@@ -26,7 +26,7 @@ export const SPONSOR: Sponsor | TextSponsor | undefined = {
   line: 'أذكار صحيحة بتخريجها',
   action: 'زوروا الموقع',
   logo: WIRDY_LOGO,
-  url: 'https://wirdy.site',
+  url: 'https://wirdy.site/qafiyah',
 };
 
 export const EXAMPLE_SPONSORS: readonly Sponsor[] = [
