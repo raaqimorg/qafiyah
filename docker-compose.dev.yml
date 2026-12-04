@@ -9,6 +9,8 @@ services:
       - ./scripts/db/sql:/docker-entrypoint-initdb.d/sql:ro
       - ./scripts/db/init.sh:/docker-entrypoint-initdb.d/10-restore.sh:ro
       - ./scripts/db/accounts-init.sh:/docker-entrypoint-initdb.d/20-accounts.sh:ro
+    healthcheck:
+      start_interval: 1s
   api:
     container_name: qafiyah-dev-api
     build:
@@ -35,9 +37,12 @@ services:
     container_name: qafiyah-dev-es
     ports: !override
       - "127.0.0.1:${DEV_ES_PORT:-9201}:9200"
+    cpus: 2.0
     environment:
-      ES_JAVA_OPTS: "-Xms1500m -Xmx1500m"
-    mem_limit: 3g
+      xpack.ml.enabled: "false"
+      xpack.watcher.enabled: "false"
+    healthcheck:
+      start_interval: 1s
   search-indexer:
     container_name: qafiyah-dev-search-indexer
     build:

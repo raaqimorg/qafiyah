@@ -26,3 +26,7 @@ services:
   mcp:
     build:
       network: host
+      cache_from:
+        - type=gha,scope=mcp
+      cache_to:
+        - type=gha,scope=mcp,mode=max

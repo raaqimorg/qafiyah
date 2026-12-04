@@ -195,12 +195,23 @@ jobs:
         with:
           key: docker-${{ matrix.phase }}
 
-      - name: Warm the dev stack so the smoke's startup wait covers only startup
+      - name: Start Postgres and Elasticsearch
+        if: matrix.phase == 'db' || matrix.phase == 'origin'
+        run: ./scripts/dev/compose.sh up -d --wait db elasticsearch
+
+      - name: Index the 100-poem sample
+        if: matrix.phase == 'db' || matrix.phase == 'origin'
+        run: ./scripts/dev/compose.sh run --rm --no-deps search-indexer
+
+      - name: Build the API, so the smoke's startup wait covers only startup
         if: matrix.phase == 'origin'
+        run: cargo build -p qafiyah-api
+
+      - name: Build the database tests, so the phase's time is the tests' own
+        if: matrix.phase == 'db'
         run: |
-          ./scripts/dev/compose.sh up -d --wait db elasticsearch
-          ./scripts/dev/compose.sh run --rm --no-deps search-indexer
-          cargo build -p qafiyah-api
+          cargo test -p qafiyah-api --locked --test db --no-run
+          cargo test -p qafiyah-search-indexer --locked --no-run
 
       - name: Docker phase (runs on the committed 100-poem sample, no secrets)
         run: bun run ci --phase ${{ matrix.phase }}
