@@ -46,7 +46,7 @@ These departures are not approved yet. A full scan found them on 2026-09-24. The
 
 - **What:** the dev override renames containers, ports, volumes, and subnets so a dev clone can run beside production on the same 8 GB host.
 - **Where:** `docker-compose.dev.yml`, `docs/deployment/architecture.md` ("Prod vs dev isolation (both on one host)"), `docs/topology.md`
-- **Why it's unusual:** the memory limits in `docker-compose.yml` already add up to about 5.5 GB on the 8 GB server. A rollout then doubles `api` and `web`. The dev override alone gives Elasticsearch a heap of 1500m and `mem_limit: 3g`. So a dev run can push production out of memory.
+- **Why it's unusual:** the memory limits in `docker-compose.yml` already add up to about 5.5 GB on the 8 GB server. A rollout then doubles `api` and `web`. A dev run adds its own Elasticsearch, with the same heap and `mem_limit` as production and 2 CPUs. So a dev run can push production out of memory, and takes CPU from it.
 - **Normal approach:** develop on laptops or a separate staging VM, and keep the production host for production.
 - **Status:** Needs review
 

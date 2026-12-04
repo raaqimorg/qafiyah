@@ -10,7 +10,7 @@ Install Bun first. Then run `bun install` and `bun run doctor`. The doctor check
 - Bash 4 or later. The dump scripts use `mapfile`, and macOS ships Bash 3.2. On a Mac, run `brew install bash`.
 - A Docker engine, such as [OrbStack](https://orbstack.dev) or Docker Desktop on a Mac. Postgres, Elasticsearch, and the app containers run through Compose.
   - It needs Docker Compose 2.24.4 or later, because `docker-compose.dev.yml` uses the `!override` tag.
-  - Give Docker at least 4 GB of memory. The dev Elasticsearch alone can use 3 GB.
+  - Give Docker at least 4 GB of memory and 2 CPUs. The dev Elasticsearch can use 1.5 GB and 2 CPUs.
   - The API reaches both databases through their published `localhost` ports. It never uses OrbStack's `*.orb.local` container DNS.
   - The reason is speed: a large search response took 78 ms there on a kept-alive connection, and 23 ms through the published port.
 - Rust through [rustup](https://rustup.rs). `rust-toolchain.toml` pins the version, and only rustup reads that file. `bun run check:rust-toolchain` checks that the pin matches.
@@ -41,7 +41,7 @@ In a terminal, each step shows a live line with its elapsed time. Where there is
 
 When you pipe the output, each step prints one plain line.
 
-The first run is the slow one. With the 100-poem sample, the restore and the indexing take seconds, so the two compiles and the download of the Postgres and Elasticsearch images take most of the time. Later runs keep the volumes, the indexer image, and `target/`. So they skip the restore and the indexing, and take about a minute. Most of that minute is the wait for Elasticsearch to report healthy.
+The first run is the slow one. With the 100-poem sample, the restore and the indexing take seconds, so the two compiles and the download of the Postgres and Elasticsearch images take most of the time. Later runs keep the volumes, the indexer image, and `target/`. So they skip the restore and the indexing, and take about 30 seconds. More than half of that is the wait for Elasticsearch to report healthy.
 
 ### Working with the full corpus
 
