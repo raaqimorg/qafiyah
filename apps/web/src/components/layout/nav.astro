@@ -43,7 +43,7 @@ const isActiveLink = (href: string): boolean => {
           <Icon name="menu" class={MENU_ICON_SIZE} strokeWidth={1.5} />
         </button>
       </div>
-      <ul class="hidden text-sm leading-[1.5] sm:flex sm:min-h-8 sm:flex-row sm:gap-3 md:gap-3.5 md:text-base xl:gap-4 xl:text-lg">
+      <ul class="hidden text-sm leading-[1.5] sm:-ml-2 sm:flex sm:min-h-8 sm:flex-row md:-ml-1.5 md:gap-0.5 md:text-base xl:-ml-1 xl:gap-2 xl:text-lg">
         {NAV_LINKS.map((link) => (
           <li>
             <a
@@ -51,7 +51,7 @@ const isActiveLink = (href: string): boolean => {
               target={link.isExternal ? '_blank' : undefined}
               rel={link.isExternal ? 'noopener noreferrer' : undefined}
               class:list={[
-                'optical-center inline-flex min-h-11 items-center rounded-sm text-text-muted focus-ring duration-200 hover:text-text hover:underline sm:top-[0.43em] md:top-[0.3em] xl:top-[0.2em]',
+                'inline-flex min-h-11 min-w-11 items-center justify-center rounded-sm px-2 text-text-muted focus-ring duration-200 hover:text-text hover:underline md:px-1.5 xl:px-1',
                 isActiveLink(link.href) &&
                   'text-text underline decoration-highlight decoration-2 underline-offset-4',
               ]}

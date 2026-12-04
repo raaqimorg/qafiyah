@@ -4,11 +4,6 @@
 
 @custom-variant dark (&:where(.dark, .dark *));
 
-@utility optical-center {
-  position: relative;
-  top: 0.3em;
-}
-
 @utility truncate-ink {
   overflow-x: clip;
   text-overflow: ellipsis;
