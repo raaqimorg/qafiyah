@@ -62,9 +62,9 @@ export function formatArabicCount({
     .exhaustive();
 }
 
-const NON_ARABIC_AND_SPACE_REGEX = /[^؀-ۿݐ-ݿࢠ-ࣿ\s]/g;
+const NON_ARABIC_AND_SPACE_REGEX = /[^؀-ۿݐ-ݿࢠ-ࣿ0-9\s]/g;
 
-export const NON_ARABIC_BASIC_REGEX = /[^؀-ۿ\s]/g;
+export const NON_ARABIC_BASIC_REGEX = /[^؀-ۿ0-9\s]/g;
 
 const WHITESPACE_RUN_REGEX = /\s+/g;
 const LEADING_WHITESPACE_REGEX = /^\s+/;

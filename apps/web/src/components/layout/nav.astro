@@ -23,7 +23,11 @@ const isActiveLink = (href: string): boolean => {
 >
   <div class="w-full">
     <div class="flex items-center justify-between gap-8">
-      <a href="/" class="flex items-center rounded-md focus-ring" aria-label="قافية - الرئيسة">
+      <a
+        href="/"
+        class="flex min-h-11 min-w-11 items-center justify-center rounded-md transition-opacity hover:opacity-80 focus-ring"
+        aria-label="قافية - الرئيسة"
+      >
         <Logo class={cn('size-10', 'md:size-12', 'xl:size-14')} />
       </a>
       <div class="flex items-center gap-3 sm:hidden">
@@ -31,7 +35,7 @@ const isActiveLink = (href: string): boolean => {
         <button
           id="qaf-menu-open"
           type="button"
-          class="-ml-1 inline-flex min-h-11 items-center rounded-md px-1 text-text-subtle opacity-75 focus-ring transition duration-200 hover:text-text hover:opacity-100"
+          class="-ml-1 inline-flex min-h-11 min-w-11 items-center justify-center rounded-md px-1 text-text-subtle opacity-75 focus-ring transition duration-200 hover:text-text hover:opacity-100"
           aria-label="فتح القائمة"
           aria-controls="qaf-mobile-menu"
           aria-expanded="false"
@@ -47,7 +51,7 @@ const isActiveLink = (href: string): boolean => {
               target={link.isExternal ? '_blank' : undefined}
               rel={link.isExternal ? 'noopener noreferrer' : undefined}
               class:list={[
-                'optical-center rounded-sm text-text-muted focus-ring duration-200 hover:text-text hover:underline sm:top-[0.43em] md:top-[0.3em] xl:top-[0.2em]',
+                'optical-center inline-flex min-h-11 items-center rounded-sm text-text-muted focus-ring duration-200 hover:text-text hover:underline sm:top-[0.43em] md:top-[0.3em] xl:top-[0.2em]',
                 isActiveLink(link.href) &&
                   'text-text underline decoration-highlight decoration-2 underline-offset-4',
               ]}
@@ -96,7 +100,7 @@ const isActiveLink = (href: string): boolean => {
     id="qaf-menu-close"
     type="button"
     tabindex="-1"
-    class="absolute top-2 left-4 -ml-1 inline-flex min-h-11 items-center rounded-md px-1 text-text-subtle opacity-75 focus-ring transition duration-200 hover:text-text hover:opacity-100"
+    class="absolute top-2 left-4 -ml-1 inline-flex min-h-11 min-w-11 items-center justify-center rounded-md px-1 text-text-subtle opacity-75 focus-ring transition duration-200 hover:text-text hover:opacity-100"
     aria-label="إغلاق القائمة"
   >
     <Icon name="menu-close" class={MENU_ICON_SIZE} strokeWidth={1.5} />

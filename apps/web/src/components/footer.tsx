@@ -26,7 +26,7 @@ export function Footer({ className }: { className?: string }) {
             href={xProfileUrl()}
             target="_blank"
             rel="noopener noreferrer"
-            className="-mr-1 inline-flex min-h-11 items-center rounded-md px-1 transition-colors hover:text-text focus-visible:ring-1 focus-visible:ring-text focus-visible:outline-none md:-mr-2 md:px-2"
+            className="-mr-1 inline-flex min-h-11 min-w-11 items-center justify-center rounded-md px-1 transition-colors hover:text-text focus-visible:ring-1 focus-visible:ring-text focus-visible:outline-none md:-mr-2 md:px-2"
           >
             تويتر
           </a>
@@ -35,28 +35,28 @@ export function Footer({ className }: { className?: string }) {
             href={githubUrl()}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex min-h-11 items-center rounded-md px-1 transition-colors hover:text-text focus-visible:ring-1 focus-visible:ring-text focus-visible:outline-none md:px-2"
+            className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-md px-1 transition-colors hover:text-text focus-visible:ring-1 focus-visible:ring-text focus-visible:outline-none md:px-2"
           >
             قتهب
           </a>
           <Separator />
           <a
             href="/about"
-            className="inline-flex min-h-11 items-center rounded-md px-1 transition-colors hover:text-text focus-visible:ring-1 focus-visible:ring-text focus-visible:outline-none md:px-2"
+            className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-md px-1 transition-colors hover:text-text focus-visible:ring-1 focus-visible:ring-text focus-visible:outline-none md:px-2"
           >
             من نحن
           </a>
           <Separator />
           <a
             href="/sponsorship"
-            className="inline-flex min-h-11 items-center rounded-md px-1 transition-colors hover:text-text focus-visible:ring-1 focus-visible:ring-text focus-visible:outline-none md:px-2"
+            className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-md px-1 transition-colors hover:text-text focus-visible:ring-1 focus-visible:ring-text focus-visible:outline-none md:px-2"
           >
             الرعاية
           </a>
           <Separator className="hidden lg:inline" />
           <a
             href="/developers"
-            className="hidden min-h-11 items-center rounded-md px-1 transition-colors hover:text-text focus-visible:ring-1 focus-visible:ring-text focus-visible:outline-none md:px-2 lg:inline-flex"
+            className="hidden min-h-11 min-w-11 items-center justify-center rounded-md px-1 transition-colors hover:text-text focus-visible:ring-1 focus-visible:ring-text focus-visible:outline-none md:px-2 lg:inline-flex"
           >
             للمطورين
           </a>

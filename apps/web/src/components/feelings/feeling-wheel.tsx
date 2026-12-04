@@ -111,6 +111,18 @@ function FeelingTree({ variant, layout, path, className }: FeelingTreeProps) {
               )}
             />
           ))}
+          <a href={feelingUrl()} className={LINK_CLASS}>
+            <text
+              x={0}
+              y={TRUNK_LABEL_Y}
+              textAnchor="middle"
+              dominantBaseline="central"
+              fontSize={TRUNK_FONT_SIZE}
+              className="cursor-pointer fill-text-muted hover:fill-text"
+            >
+              {TRUNK_LABEL}
+            </text>
+          </a>
           {layout.items.map((item) => (
             <a
               key={item.key}
@@ -144,18 +156,6 @@ function FeelingTree({ variant, layout, path, className }: FeelingTreeProps) {
               </text>
             </a>
           ))}
-          <a href={feelingUrl()} className={LINK_CLASS}>
-            <text
-              x={0}
-              y={TRUNK_LABEL_Y}
-              textAnchor="middle"
-              dominantBaseline="central"
-              fontSize={TRUNK_FONT_SIZE}
-              className="cursor-pointer fill-text-muted hover:fill-text"
-            >
-              {TRUNK_LABEL}
-            </text>
-          </a>
         </g>
       </svg>
     </div>

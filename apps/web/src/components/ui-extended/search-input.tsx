@@ -85,7 +85,7 @@ export function SearchInput({
           enterKeyHint="search"
           aria-label={searchLabel}
           className={cn(
-            'h-12 rounded-none border-0 border-b border-border bg-transparent pr-14 pl-14 text-right shadow-none ring-0 transition-colors placeholder:text-text-subtle focus-visible:border-text focus-visible:ring-0 focus-visible:outline-none md:text-lg',
+            'h-12 rounded-none border-0 border-b border-border bg-transparent pr-14 pl-14 text-right shadow-none ring-0 transition-colors placeholder:text-text-subtle hover:border-text-subtle focus-visible:border-text focus-visible:ring-0 focus-visible:outline-none md:text-lg',
             { 'border-danger focus-visible:border-danger': validationError }
           )}
           dir="rtl"
