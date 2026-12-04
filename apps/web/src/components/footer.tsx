@@ -26,7 +26,7 @@ export function Footer({ className }: { className?: string }) {
             href={xProfileUrl()}
             target="_blank"
             rel="noopener noreferrer"
-            className="-mr-3 inline-flex min-h-11 min-w-11 items-center justify-center rounded-md px-3 transition-colors hover:text-text focus-visible:ring-1 focus-visible:ring-text focus-visible:outline-none"
+            className="-ms-3 inline-flex min-h-11 min-w-11 items-center justify-center rounded-md px-3 focus-ring transition-colors hover:text-text"
           >
             تويتر
           </a>
@@ -35,28 +35,28 @@ export function Footer({ className }: { className?: string }) {
             href={githubUrl()}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-md px-3 transition-colors hover:text-text focus-visible:ring-1 focus-visible:ring-text focus-visible:outline-none"
+            className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-md px-3 focus-ring transition-colors hover:text-text"
           >
             قتهب
           </a>
           <Separator />
           <a
             href="/about"
-            className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-md px-3 transition-colors hover:text-text focus-visible:ring-1 focus-visible:ring-text focus-visible:outline-none"
+            className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-md px-3 focus-ring transition-colors hover:text-text"
           >
             من نحن
           </a>
           <Separator />
           <a
             href="/sponsorship"
-            className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-md px-3 transition-colors hover:text-text focus-visible:ring-1 focus-visible:ring-text focus-visible:outline-none"
+            className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-md px-3 focus-ring transition-colors hover:text-text"
           >
             الرعاية
           </a>
           <Separator className="hidden lg:inline" />
           <a
             href="/developers"
-            className="hidden min-h-11 min-w-11 items-center justify-center rounded-md px-3 transition-colors hover:text-text focus-visible:ring-1 focus-visible:ring-text focus-visible:outline-none lg:inline-flex"
+            className="hidden min-h-11 min-w-11 items-center justify-center rounded-md px-3 focus-ring transition-colors hover:text-text lg:inline-flex"
           >
             للمطورين
           </a>

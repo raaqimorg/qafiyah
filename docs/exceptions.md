@@ -436,8 +436,8 @@ These departures are not approved yet. A full scan found them on 2026-09-24. The
 
 ### Styling does the same things several ways
 
-- **What:** inline `style` objects repeat Tailwind classes on the same element, and two scrollbar-hiding mechanisms coexist. `design-tokens.ts` maps names to identical class strings, with a test asserting the mapping. Footer links skip the `focus-ring` utility, and `dir="rtl"` is set on inner elements under an `<html dir="rtl">`.
-- **Where:** `apps/web/src/components/ui-extended/select.tsx`, `apps/web/src/components/search/highlighted-text.tsx`, `apps/web/src/styles/globals.css` (`.search-results-scroll`), `apps/web/src/pages/poets/index.astro` (`scrollbar-none`), `apps/web/src/lib/constants/design-tokens.ts`, `apps/web/src/components/footer.tsx`, `apps/web/src/layouts/layout.astro`
+- **What:** inline `style` objects repeat Tailwind classes on the same element, and two scrollbar-hiding mechanisms coexist. `design-tokens.ts` maps names to identical class strings, with a test asserting the mapping. `dir="rtl"` is set on inner elements under an `<html dir="rtl">`.
+- **Where:** `apps/web/src/components/ui-extended/select.tsx`, `apps/web/src/components/search/highlighted-text.tsx`, `apps/web/src/styles/globals.css` (`.search-results-scroll`), `apps/web/src/pages/poets/index.astro` (`scrollbar-none`), `apps/web/src/lib/constants/design-tokens.ts`, `apps/web/src/layouts/layout.astro`
 - **Why it's unusual:** with several ways to do each of these things, a reader cannot tell which is the convention.
 - **Normal approach:** Tailwind utilities and `@theme` tokens used directly, one scrollbar utility, and `dir` only on the root.
 - **Status:** Needs review

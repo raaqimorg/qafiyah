@@ -34,7 +34,7 @@ const EDGE_CLASS = {
 const TRUNK_LABEL = 'شجرة المشاعر';
 const TRUNK_FONT_SIZE = 26;
 const LINK_CLASS = cn(
-  'transition-opacity outline-none focus-visible:[&>text]:underline',
+  'outline-hidden transition-opacity focus-visible:[&>text]:underline',
   'data-leaving:pointer-events-none data-leaving:opacity-0 data-leaving:duration-(--leave-ms) data-leaving:ease-out'
 );
 

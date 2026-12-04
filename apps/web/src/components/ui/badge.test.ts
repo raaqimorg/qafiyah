@@ -44,8 +44,7 @@ describe('badgeVariants', () => {
 
   it('uses the single documented focus effect: 1px ring, no offset', () => {
     const base = badgeVariants({ variant: 'outline' });
-    expect(base).toContain('focus-visible:ring-1');
-    expect(base).toContain('focus-visible:ring-text');
+    expect(base).toContain('focus-ring');
     expect(base).not.toContain('ring-2');
     expect(base).not.toContain('ring-offset');
   });

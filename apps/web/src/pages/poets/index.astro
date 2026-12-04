@@ -51,7 +51,8 @@ const {
 
 const chipBase =
   'focus-ring shrink-0 whitespace-nowrap rounded-md border px-4 py-2.5 text-base md:px-6 md:text-lg transition-colors duration-200 hover:cursor-pointer';
-const chipActive = 'border-transparent bg-accent text-surface';
+const chipActive =
+  'border-transparent bg-accent text-surface forced-colors:bg-[Highlight] forced-colors:text-[HighlightText] forced-colors:forced-color-adjust-none';
 const chipIdle = 'border-border bg-transparent text-text-muted hover:bg-surface-hover';
 
 const chips = [
@@ -94,7 +95,7 @@ const chips = [
             id="poets-search-error"
             role="alert"
             hidden
-            class="text-right text-xs text-danger md:text-base"
+            class="text-start text-xs text-danger md:text-base"
           >
             {SEARCH_TEXTS.arabicOnlyError}
           </p>
@@ -107,13 +108,13 @@ const chips = [
             maxlength={MAX_QUERY_LENGTH}
             placeholder="ابحث عن شاعر بالاسم"
             dir="rtl"
-            class="h-12 w-full rounded-none border-0 border-b border-border bg-transparent pr-3 pl-12 text-right text-base text-text shadow-none transition-colors outline-none placeholder:text-text-subtle hover:border-text-subtle focus-visible:border-text md:text-lg"
+            class="h-12 w-full rounded-none border-0 border-b border-border bg-transparent ps-3 pe-12 text-start text-base text-text shadow-none transition-colors outline-hidden placeholder:text-text-subtle hover:border-text-subtle focus-visible:border-text md:text-lg"
           />
           {queryFilter && (
             <a
               href={poetsUrl({ era: eraParam })}
               aria-label="مسح البحث"
-              class="absolute top-1/2 left-1 flex min-h-11 min-w-11 -translate-y-1/2 items-center justify-center rounded-lg text-text-subtle focus-ring transition-colors hover:text-text"
+              class="absolute top-1/2 inset-e-1 flex min-h-11 min-w-11 -translate-y-1/2 items-center justify-center rounded-lg text-text-subtle focus-ring transition-colors hover:text-text"
             >
               <Icon name="circle-x" class="h-5 w-5" />
             </a>

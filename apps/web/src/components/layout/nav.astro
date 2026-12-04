@@ -25,7 +25,7 @@ const isActiveLink = (href: string): boolean => {
     <div class="flex items-center justify-between gap-8">
       <a
         href="/"
-        class="flex min-h-11 min-w-11 items-center justify-center rounded-md transition-opacity hover:opacity-80 focus-ring"
+        class="-ms-0.5 flex min-h-11 min-w-11 items-center justify-center rounded-md transition-opacity hover:opacity-80 focus-ring md:ms-0"
         aria-label="قافية - الرئيسة"
       >
         <Logo class={cn('size-10', 'md:size-12', 'xl:size-14')} />
@@ -35,7 +35,7 @@ const isActiveLink = (href: string): boolean => {
         <button
           id="qaf-menu-open"
           type="button"
-          class="-ml-1 inline-flex min-h-11 min-w-11 items-center justify-center rounded-md px-1 text-text-subtle opacity-75 focus-ring transition duration-200 hover:text-text hover:opacity-100"
+          class="-me-2.5 inline-flex min-h-11 min-w-11 items-center justify-center rounded-md px-1 text-text-subtle opacity-75 focus-ring transition duration-200 hover:text-text hover:opacity-100"
           aria-label="فتح القائمة"
           aria-controls="qaf-mobile-menu"
           aria-expanded="false"
@@ -43,7 +43,7 @@ const isActiveLink = (href: string): boolean => {
           <Icon name="menu" class={MENU_ICON_SIZE} strokeWidth={1.5} />
         </button>
       </div>
-      <ul class="hidden text-sm leading-[1.5] sm:-ml-2 sm:flex sm:min-h-8 sm:flex-row md:-ml-1.5 md:gap-0.5 md:text-base xl:-ml-1 xl:gap-2 xl:text-lg">
+      <ul class="hidden text-sm leading-[1.5] sm:-me-2 sm:flex sm:min-h-8 sm:flex-row md:-me-1.5 md:gap-0.5 md:text-base xl:-me-1 xl:gap-2 xl:text-lg">
         {NAV_LINKS.map((link) => (
           <li>
             <a
@@ -51,7 +51,7 @@ const isActiveLink = (href: string): boolean => {
               target={link.isExternal ? '_blank' : undefined}
               rel={link.isExternal ? 'noopener noreferrer' : undefined}
               class:list={[
-                'inline-flex min-h-11 min-w-11 items-center justify-center rounded-sm px-2 text-text-muted focus-ring duration-200 hover:text-text hover:underline md:px-1.5 xl:px-1',
+                'inline-flex min-h-11 min-w-11 items-center justify-center rounded-sm px-2 text-text-muted focus-ring transition-colors duration-200 hover:text-text hover:underline md:px-1.5 xl:px-1',
                 isActiveLink(link.href) &&
                   'text-text underline decoration-highlight decoration-2 underline-offset-4',
               ]}
@@ -77,7 +77,7 @@ const isActiveLink = (href: string): boolean => {
   <nav class="flex flex-1 flex-col justify-end" aria-label="القائمة الرئيسية (موبايل)">
     <ul class="flex flex-col items-end text-2xl leading-[1.45] xxs:text-3xl">
       {[...NAV_LINKS].reverse().map((link) => (
-        <li class="w-full border-b border-border text-right">
+        <li class="w-full border-b border-border text-start">
           <a
             tabindex="-1"
             data-mobile-link
@@ -100,7 +100,7 @@ const isActiveLink = (href: string): boolean => {
     id="qaf-menu-close"
     type="button"
     tabindex="-1"
-    class="absolute top-2 left-4 -ml-1 inline-flex min-h-11 min-w-11 items-center justify-center rounded-md px-1 text-text-subtle opacity-75 focus-ring transition duration-200 hover:text-text hover:opacity-100"
+    class="absolute top-2 inset-e-4 -me-2.5 inline-flex min-h-11 min-w-11 items-center justify-center rounded-md px-1 text-text-subtle opacity-75 focus-ring transition duration-200 hover:text-text hover:opacity-100"
     aria-label="إغلاق القائمة"
   >
     <Icon name="menu-close" class={MENU_ICON_SIZE} strokeWidth={1.5} />
