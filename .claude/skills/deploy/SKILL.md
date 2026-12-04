@@ -16,7 +16,7 @@ A deploy ships `main`. `main` changes only in two ways:
 In every other case, release the open version (`vN`) before you deploy. Follow "Versions and releases" in `docs/pull-requests.md`:
 
 1. Write `docs/changelog/vN.md`.
-2. Merge the release pull request into `main` with a merge commit.
+2. Merge the release pull request into `main` with a rebase.
 3. Deploy. The release pull request's CI run already tested the same files, so the deploy does not wait for the CI run on `main`.
 
 After the deploy, delete `vN`, and open `v<N+1>` from `main`.

@@ -34,7 +34,7 @@ To release version N, do these steps:
 
 1. On `vN`, write `docs/changelog/vN.md` and commit it. Start from `git log --oneline main..vN`.
 2. Check that the description of the release pull request has `Closes #<number>` for every issue that the version fixed. Then mark it ready: `gh pr ready <number>`.
-3. When CI passes, merge it with a merge commit, not a squash, so each change keeps its own commit on `main`: `gh pr merge <number> --merge --subject "release: version N (#<number>)" --body ""`.
+3. When CI passes, merge it with a rebase, not a squash, so each change keeps its own commit on `main`: `gh pr merge <number> --rebase`. The `main` ruleset requires a linear history, so GitHub refuses a merge commit.
 4. Deploy `main` with the deploy runbook (`.claude/skills/deploy/SKILL.md`).
 5. Delete `vN` (`git push origin --delete vN`). Open the next version from `main` (`git push origin main:refs/heads/v<N+1>`). Its draft release pull request opens with its first change.
 
