@@ -17,6 +17,47 @@
   }
 }
 
+@property --sponsor-beam-angle {
+  syntax: "<angle>";
+  inherits: false;
+  initial-value: 0deg;
+}
+
+@utility sponsor-beam {
+  position: absolute;
+  inset: -1px;
+  border: 1px solid transparent;
+  border-radius: inherit;
+  pointer-events: none;
+  mask:
+    linear-gradient(#000 0 0) border-box,
+    linear-gradient(#000 0 0) padding-box;
+  mask-composite: exclude;
+
+  @supports (offset-path: rect(0 auto auto 0)) {
+    &::after {
+      content: "";
+      position: absolute;
+      width: 6rem;
+      height: 1rem;
+      background: linear-gradient(to left, var(--color-highlight), transparent);
+      offset-path: rect(0 auto auto 0 round var(--radius-md));
+      animation: var(--animate-sponsor-beam);
+    }
+  }
+
+  @supports not (offset-path: rect(0 auto auto 0)) {
+    background: conic-gradient(
+        from var(--sponsor-beam-angle),
+        transparent 80%,
+        var(--color-highlight) 95%,
+        transparent
+      )
+      border-box;
+    animation: var(--animate-sponsor-beam-spin);
+  }
+}
+
 @theme inline {
   --breakpoint-*: initial;
   --breakpoint-xxs: 20rem;
@@ -64,6 +105,8 @@
   --animate-feeling-draw: feeling-draw 600ms ease-out backwards;
   --animate-feeling-fade: feeling-fade 500ms ease-out backwards;
   --animate-copy-check: copy-check var(--copy-hold) ease-out forwards;
+  --animate-sponsor-beam: sponsor-beam 6s linear infinite;
+  --animate-sponsor-beam-spin: sponsor-beam-spin 6s linear infinite;
 
   @keyframes copy-check {
     0% {
@@ -91,6 +134,18 @@
   @keyframes feeling-fade {
     from {
       opacity: 0;
+    }
+  }
+
+  @keyframes sponsor-beam {
+    to {
+      offset-distance: 100%;
+    }
+  }
+
+  @keyframes sponsor-beam-spin {
+    to {
+      --sponsor-beam-angle: 360deg;
     }
   }
 
