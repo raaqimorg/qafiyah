@@ -29,7 +29,7 @@
     linear-gradient(#000 0 0) border-box;
   mask-composite: exclude;
 
-  & > i {
+  & > span {
     position: absolute;
     width: 0.75rem;
     aspect-ratio: 1;
@@ -42,27 +42,29 @@
     animation-delay: calc(var(--dot) * var(--lap) / 400 - var(--lap));
   }
 
-  @supports not (offset-path: rect(0 auto auto 0)) {
+  & > svg {
     display: none;
   }
-}
-
-@utility sponsor-beam-fallback {
-  display: none;
 
   @supports not (offset-path: rect(0 auto auto 0)) {
-    display: block;
-    position: absolute;
-    inset: -1px;
-    width: calc(100% + 2px);
-    height: calc(100% + 2px);
-    pointer-events: none;
-    fill: none;
-    stroke: var(--color-highlight);
-    stroke-width: 2px;
-    stroke-linecap: round;
-    stroke-dasharray: 4 96;
-    animation: sponsor-beam-dash 14s linear infinite;
+    border: 0;
+    mask: none;
+
+    & > span {
+      display: none;
+    }
+
+    & > svg {
+      display: block;
+      width: 100%;
+      height: 100%;
+      fill: none;
+      stroke: var(--color-highlight);
+      stroke-width: 2px;
+      stroke-linecap: round;
+      stroke-dasharray: 4 96;
+      animation: sponsor-beam-dash var(--lap) linear infinite;
+    }
   }
 }
 
