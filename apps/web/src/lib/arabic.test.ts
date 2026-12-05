@@ -7,7 +7,7 @@ import {
   countedNoun,
   formatArabicCount,
   formatArabicNumber,
-  NON_ARABIC_BASIC_REGEX,
+  NOT_BASIC_ARABIC_DIGIT_OR_SPACE_REGEX,
   sanitizeArabicInput,
   stripInputNoise,
   stripTashkeel,
@@ -196,11 +196,11 @@ describe('stripTashkeel', () => {
   });
 });
 
-describe('NON_ARABIC_BASIC_REGEX', () => {
+describe('NOT_BASIC_ARABIC_DIGIT_OR_SPACE_REGEX', () => {
   it('matches everything but the basic Arabic block, Western digits, and whitespace', () => {
-    expect('حب'.replace(NON_ARABIC_BASIC_REGEX, '')).toBe('حب');
-    expect('abc'.replace(NON_ARABIC_BASIC_REGEX, '')).toBe('');
-    expect('33'.replace(NON_ARABIC_BASIC_REGEX, '')).toBe('33');
+    expect('حب'.replace(NOT_BASIC_ARABIC_DIGIT_OR_SPACE_REGEX, '')).toBe('حب');
+    expect('abc'.replace(NOT_BASIC_ARABIC_DIGIT_OR_SPACE_REGEX, '')).toBe('');
+    expect('33'.replace(NOT_BASIC_ARABIC_DIGIT_OR_SPACE_REGEX, '')).toBe('33');
   });
 });
 
