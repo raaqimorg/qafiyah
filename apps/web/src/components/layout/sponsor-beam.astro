@@ -1,0 +1,12 @@
+---
+const DOT_COUNT = 16;
+---
+
+<span aria-hidden="true" class="sponsor-beam" style={`--dots: ${DOT_COUNT}`}>
+  {Array.from({ length: DOT_COUNT }, (_, dot) => (
+    <span style={`--dot: ${dot}`} />
+  ))}
+  <svg>
+    <rect width="100%" height="100%" rx="6" pathLength="100" />
+  </svg>
+</span>

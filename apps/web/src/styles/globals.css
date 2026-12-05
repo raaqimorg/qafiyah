@@ -17,6 +17,69 @@
   }
 }
 
+@utility sponsor-beam {
+  --lap: 14s;
+  position: absolute;
+  inset: -1px;
+  border: 1px solid transparent;
+  border-radius: inherit;
+  pointer-events: none;
+  mask:
+    linear-gradient(#000 0 0) padding-box,
+    linear-gradient(#000 0 0) border-box;
+  mask-composite: exclude;
+
+  & > span {
+    position: absolute;
+    width: 0.75rem;
+    aspect-ratio: 1;
+    border-radius: 50%;
+    background: radial-gradient(var(--color-highlight), transparent 70%);
+    offset-path: rect(0 auto auto 0 round var(--radius-md));
+    offset-rotate: 0deg;
+    opacity: calc(1 - var(--dot) / var(--dots));
+    animation: sponsor-beam-travel var(--lap) linear infinite;
+    animation-delay: calc(var(--dot) * var(--lap) / 400 - var(--lap));
+  }
+
+  & > svg {
+    display: none;
+  }
+
+  @supports not (offset-path: rect(0 auto auto 0)) {
+    border: 0;
+    mask: none;
+
+    & > span {
+      display: none;
+    }
+
+    & > svg {
+      display: block;
+      width: 100%;
+      height: 100%;
+      fill: none;
+      stroke: var(--color-highlight);
+      stroke-width: 2px;
+      stroke-linecap: round;
+      stroke-dasharray: 4 96;
+      animation: sponsor-beam-dash var(--lap) linear infinite;
+    }
+  }
+}
+
+@keyframes sponsor-beam-travel {
+  to {
+    offset-distance: 100%;
+  }
+}
+
+@keyframes sponsor-beam-dash {
+  to {
+    stroke-dashoffset: -100;
+  }
+}
+
 @theme inline {
   --breakpoint-*: initial;
   --breakpoint-xxs: 20rem;
