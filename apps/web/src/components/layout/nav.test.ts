@@ -19,13 +19,19 @@ describe('Nav', () => {
     expect(html).not.toMatch(/href="\/"[^>]*aria-current="page"/);
   });
 
-  it('renders the mobile menu as a dialog', async () => {
+  it('opens and closes the mobile menu with one collapsed toggle button', async () => {
     const html = await renderNav('/');
-    expect(html).toMatch(/<dialog[^>]*id="qaf-mobile-menu"/);
+    expect(html).toMatch(
+      /<button[^>]*id="qaf-menu-toggle"[^>]*aria-controls="qaf-mobile-menu"[^>]*aria-expanded="false"/
+    );
+    expect(html).not.toContain('qaf-menu-close');
   });
 
-  it('focuses the menu itself on open, not its close button', async () => {
+  it('starts with the mobile menu hidden inside the main navigation', async () => {
     const html = await renderNav('/');
-    expect(html).toMatch(/<dialog[^>]*id="qaf-mobile-menu"[^>]*autofocus/);
+    expect(html).toMatch(
+      /<nav[^>]*aria-label="القائمة الرئيسية"[\s\S]*id="qaf-mobile-menu" hidden/
+    );
+    expect(html.match(/<nav/g)).toHaveLength(1);
   });
 });

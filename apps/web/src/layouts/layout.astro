@@ -27,7 +27,7 @@ const htmlClass = isDev ? 'debug-screens' : '';
 <html
   lang={SITE_LANGUAGE}
   dir="rtl"
-  class={`bg-surface text-text font-sans antialiased overflow-x-hidden overflow-y-scroll ${htmlClass}`}
+  class={`bg-surface text-text font-sans antialiased overflow-x-hidden overflow-y-scroll has-[dialog:modal,#qaf-mobile-menu:not([hidden])]:overflow-y-hidden has-[dialog:modal,#qaf-mobile-menu:not([hidden])]:[scrollbar-gutter:stable] ${htmlClass}`}
 >
   <head>
     <ModuleReloadRecovery />
