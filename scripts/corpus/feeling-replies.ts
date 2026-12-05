@@ -27,7 +27,7 @@ export function parseClassifyReply(
   const answers = numberedAnswers(content);
   return Array.from({ length: count }, (_, index) => {
     const listed = answers[String(index + 1)];
-    if (!Array.isArray(listed)) throw new Error(`no list of feelings for verse ${index + 1}`);
+    if (!Array.isArray(listed)) throw new TypeError(`no list of feelings for verse ${index + 1}`);
     return listed
       .map((value: unknown) => asTag(value, slugs))
       .filter((tag) => tag !== undefined)
