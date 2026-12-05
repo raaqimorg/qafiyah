@@ -18,7 +18,7 @@ const { sponsor, class: className } = Astro.props;
     >
       <SponsorBeam />
       <span>هذه المساحة متاحة لراعٍ واحد يدعم قافية</span>
-      <span class="text-highlight underline underline-offset-4">اعرف المزيد</span>
+      <span class="font-bold text-text underline underline-offset-4">اعرف المزيد</span>
     </a>
   ) : 'logo' in sponsor ? (
     <a
@@ -39,7 +39,7 @@ const { sponsor, class: className } = Astro.props;
       <span>
         {sponsor.name}، {sponsor.line}
       </span>
-      <span class="text-highlight underline underline-offset-4">{sponsor.action}</span>
+      <span class="font-bold text-text underline underline-offset-4">{sponsor.action}</span>
     </a>
   ) : (
     <a
