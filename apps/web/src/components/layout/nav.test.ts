@@ -23,4 +23,9 @@ describe('Nav', () => {
     const html = await renderNav('/');
     expect(html).toMatch(/<dialog[^>]*id="qaf-mobile-menu"/);
   });
+
+  it('focuses the menu itself on open, not its close button', async () => {
+    const html = await renderNav('/');
+    expect(html).toMatch(/<dialog[^>]*id="qaf-mobile-menu"[^>]*autofocus/);
+  });
 });

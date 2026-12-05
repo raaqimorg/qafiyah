@@ -72,18 +72,22 @@ const isActiveLink = (href: string): boolean => {
 <dialog
   id="qaf-mobile-menu"
   aria-label="القائمة"
-  class="m-0 h-dvh max-h-none w-full max-w-none flex-col overflow-auto overscroll-contain border-0 bg-surface px-6 pb-16 text-text open:flex backdrop:bg-transparent motion-safe:transition-transform motion-safe:duration-300 motion-safe:ease-in-out motion-safe:starting:open:translate-x-full"
+  autofocus
+  class="m-0 h-dvh max-h-none w-full max-w-none flex-col overflow-hidden border-0 bg-surface px-6 pt-(--menu-button-bottom) pb-16 text-text outline-hidden open:flex backdrop:bg-transparent motion-safe:transition-transform motion-safe:duration-300 motion-safe:ease-in-out motion-safe:starting:open:translate-x-full"
 >
   <button
     id="qaf-menu-close"
     type="button"
-    class="absolute top-2 inset-e-4 -me-2.5 inline-flex min-h-11 min-w-11 items-center justify-center rounded-md px-1 text-text-subtle opacity-75 focus-ring transition duration-200 hover:text-text hover:opacity-100"
+    class="absolute top-(--menu-button-top) left-(--menu-button-left) inline-flex min-h-11 min-w-11 items-center justify-center rounded-md px-1 text-text-subtle opacity-75 focus-ring transition duration-200 hover:text-text hover:opacity-100"
     aria-label="إغلاق القائمة"
   >
     <Icon name="menu-close" class={MENU_ICON_SIZE} strokeWidth={1.5} />
   </button>
-  <nav class="flex flex-1 flex-col justify-end" aria-label="القائمة الرئيسية (موبايل)">
-    <ul class="flex flex-col items-end text-2xl leading-[1.45] xxs:text-3xl">
+  <nav
+    class="flex min-h-0 flex-1 flex-col overflow-auto overscroll-contain"
+    aria-label="القائمة الرئيسية (موبايل)"
+  >
+    <ul class="mt-auto flex flex-col items-end text-2xl leading-[1.45] xxs:text-3xl">
       {[...NAV_LINKS].reverse().map((link) => (
         <li class="w-full border-b border-border text-start">
           <a
@@ -108,13 +112,24 @@ const isActiveLink = (href: string): boolean => {
 <script>
   const openButton = document.querySelector('#qaf-menu-open');
   const menu = document.querySelector<HTMLDialogElement>('#qaf-mobile-menu');
-  if (openButton && menu) {
+  const closeButton = document.querySelector<HTMLButtonElement>('#qaf-menu-close');
+  if (openButton && menu && closeButton) {
+    const placeCloseOverOpen = () => {
+      const { top, left, bottom } = openButton.getBoundingClientRect();
+      menu.style.setProperty('--menu-button-top', `${top}px`);
+      menu.style.setProperty('--menu-button-left', `${left}px`);
+      menu.style.setProperty('--menu-button-bottom', `${bottom}px`);
+    };
     openButton.addEventListener('click', () => {
+      placeCloseOverOpen();
       menu.showModal();
       openButton.setAttribute('aria-expanded', 'true');
     });
+    window.addEventListener('resize', () => {
+      if (menu.open) placeCloseOverOpen();
+    });
     menu.addEventListener('close', () => openButton.setAttribute('aria-expanded', 'false'));
-    menu.querySelector('#qaf-menu-close')?.addEventListener('click', () => menu.close());
+    closeButton.addEventListener('click', () => menu.close());
     for (const link of menu.querySelectorAll('a')) {
       link.addEventListener('click', () => menu.close());
     }
