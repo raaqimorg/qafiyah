@@ -223,7 +223,7 @@ export function useSearch() {
       setValidationError(error);
       return;
     }
-    setValidationError(null);
+    if (trimmed !== '') setValidationError(null);
     if (filtersVisible) setFiltersVisible(false);
     if (trimmed !== query.trim()) void setQuery(trimmed, { history: 'push' });
   };

@@ -218,14 +218,6 @@ These departures are not approved yet. A full scan found them on 2026-09-24. The
 - **Normal approach:** Astro's `<div slot="fallback">` inside the `client:only` component, which Astro swaps out on load, or server-render the island with `client:load`.
 - **Status:** Needs review
 
-### The mobile menu is a hand-rolled drawer
-
-- **What:** the mobile navigation is a fixed `div`, opened by a script. The script toggles classes, `inert`, `aria-hidden`, the `tabIndex` of each link, and `body.style.overflow`. It also adds a document-level Escape listener.
-- **Where:** `apps/web/src/components/layout/nav.astro`
-- **Why it's unusual:** focus never moves into the menu on open or back to the button on close. The manual `tabIndex` and `aria-hidden` repeat what `inert` already does. The settings panel in the same app uses a native `<dialog>`, so there are two overlay implementations.
-- **Normal approach:** a `<dialog>` opened with `showModal()`, which provides the focus trap, Escape, an inert background, and focus return. A shadcn Sheet also works.
-- **Status:** Needs review
-
 ### API errors render through several paths and four problem structs
 
 - **What:** handlers return a bare status with a `Problem` in the response extensions, which `error::layer` re-renders. The limiter and the account guard call `render_at` directly, and `/account` JSON bodies fall back to axum's plain-text `Json` rejection.

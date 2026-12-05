@@ -8,8 +8,7 @@
   overflow-x: clip;
   text-overflow: ellipsis;
   white-space: nowrap;
-  margin-inline: -0.25rem;
-  padding-inline: 0.25rem;
+  @apply -mx-1 px-1;
 }
 
 @utility focus-ring {

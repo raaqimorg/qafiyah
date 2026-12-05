@@ -61,7 +61,11 @@ export function SearchInput({
     <div tabIndex={-1} className="w-full">
       <div tabIndex={-1} className={cn('mb-2 flex h-4 items-center justify-between')}>
         {validationError !== null && (
-          <p tabIndex={-1} className={cn('text-start text-xs text-danger md:text-base')}>
+          <p
+            role="alert"
+            tabIndex={-1}
+            className={cn('text-start text-xs text-danger md:text-base')}
+          >
             {validationError}
           </p>
         )}
