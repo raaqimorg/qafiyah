@@ -19,6 +19,7 @@
     "@opentelemetry/resources": "^3.0.0",
     "@opentelemetry/sdk-metrics": "^3.0.0",
     "@sentry/astro": "^11.19.0",
+    "@sentry/bun": "^11.19.0",
     "@tanstack/react-query": "^5.108.4",
     "astro": "^7.4.13",
     "class-variance-authority": "^0.7.1",

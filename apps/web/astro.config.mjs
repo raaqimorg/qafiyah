@@ -1,7 +1,7 @@
 import node from '@astrojs/node';
 import react from '@astrojs/react';
 // oxlint-disable-next-line import/default
-import sentry from '@sentry/astro';
+import sentry from '@sentry/astro/integration';
 import tailwindcss from '@tailwindcss/vite';
 import { defineConfig, fontProviders } from 'astro/config';
 

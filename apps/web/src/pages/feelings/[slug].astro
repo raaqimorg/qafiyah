@@ -25,11 +25,12 @@ const [rows, found] = await Promise.all([allFeelings(), feelingVerses(slug, curs
 const tree = buildFeelingTree(rows);
 const path = pathOf(tree, slug);
 if (!found || !path) return Astro.rewrite('/404');
-const chain = path.reduce<readonly Feeling[]>((acc, index, depth) => {
-  const level = depth === 0 ? tree : (acc.at(-1)?.children ?? []);
+const chain: Feeling[] = [];
+for (const [depth, index] of path.entries()) {
+  const level = depth === 0 ? tree : (chain.at(-1)?.children ?? []);
   const next = level[index];
-  return next ? [...acc, next] : acc;
-}, []);
+  if (next) chain.push(next);
+}
 const feeling = chain.at(-1);
 if (!feeling) return Astro.rewrite('/404');
 if (reachedFirstPage(cursor, found)) return Astro.redirect(feelingUrl(slug), 301);
