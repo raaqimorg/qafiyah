@@ -164,7 +164,7 @@
     --surface: #f8f6f3;
     --surface-raised: #ffffff;
     --surface-sunken: #f0edeb;
-    --surface-hover: #eeece9;
+    --surface-hover: #ebe9e6;
     --border: #cecbc9;
     --text: #252422;
     --text-muted: #4b4846;
@@ -266,6 +266,9 @@
 }
 
 @layer base {
+  html {
+    -webkit-tap-highlight-color: color-mix(in srgb, var(--text) 12%, transparent);
+  }
   * {
     @apply border-border;
   }
