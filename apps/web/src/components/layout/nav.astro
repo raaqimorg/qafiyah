@@ -23,31 +23,45 @@ const isActiveLink = (href: string): boolean => {
 >
   <div class="w-full">
     <div class="flex items-center justify-between gap-8">
-      <a href="/" class="flex items-center rounded-md focus-ring" aria-label="قافية - الرئيسة">
+      <a
+        href="/"
+        class="-ms-0.5 flex min-h-11 min-w-11 items-center justify-center rounded-md transition-opacity hover:opacity-80 focus-ring md:ms-0"
+        aria-label="قافية - الرئيسة"
+      >
         <Logo class={cn('size-10', 'md:size-12', 'xl:size-14')} />
       </a>
       <div class="flex items-center gap-3 sm:hidden">
         <AccountControl client:load compact />
         <button
-          id="qaf-menu-open"
+          id="qaf-menu-toggle"
           type="button"
-          class="-ml-1 inline-flex min-h-11 items-center rounded-md px-1 text-text-subtle opacity-75 focus-ring transition duration-200 hover:text-text hover:opacity-100"
-          aria-label="فتح القائمة"
+          class="group -me-2.5 inline-flex min-h-11 min-w-11 items-center justify-center rounded-md px-1 text-text-subtle opacity-75 focus-ring transition duration-200 hover:text-text hover:opacity-100"
+          aria-label="القائمة"
           aria-controls="qaf-mobile-menu"
           aria-expanded="false"
         >
-          <Icon name="menu" class={MENU_ICON_SIZE} strokeWidth={1.5} />
+          <Icon
+            name="menu"
+            class={cn(MENU_ICON_SIZE, 'group-aria-expanded:hidden')}
+            strokeWidth={1.5}
+          />
+          <Icon
+            name="menu-close"
+            class={cn(MENU_ICON_SIZE, 'hidden group-aria-expanded:block')}
+            strokeWidth={1.5}
+          />
         </button>
       </div>
-      <ul class="hidden text-sm leading-[1.5] sm:flex sm:min-h-8 sm:flex-row sm:gap-3 md:gap-3.5 md:text-base xl:gap-4 xl:text-lg">
+      <ul class="hidden text-sm leading-[1.5] sm:-me-2 sm:flex sm:min-h-8 sm:flex-row md:-me-1.5 md:gap-0.5 md:text-base xl:-me-1 xl:gap-2 xl:text-lg">
         {NAV_LINKS.map((link) => (
           <li>
             <a
               href={link.href}
               target={link.isExternal ? '_blank' : undefined}
               rel={link.isExternal ? 'noopener noreferrer' : undefined}
+              aria-current={isActiveLink(link.href) ? 'page' : undefined}
               class:list={[
-                'optical-center rounded-sm text-text-muted focus-ring duration-200 hover:text-text hover:underline sm:top-[0.43em] md:top-[0.3em] xl:top-[0.2em]',
+                'inline-flex min-h-11 min-w-11 items-center justify-center rounded-sm px-2 text-text-muted focus-ring transition-colors duration-200 hover:text-text hover:underline md:px-1.5 xl:px-1',
                 isActiveLink(link.href) &&
                   'text-text underline decoration-highlight decoration-2 underline-offset-4',
               ]}
@@ -62,24 +76,19 @@ const isActiveLink = (href: string): boolean => {
       </ul>
     </div>
   </div>
-</nav>
-
-<div
-  id="qaf-mobile-menu"
-  inert
-  aria-hidden="true"
-  class="pointer-events-none fixed inset-0 z-20 flex translate-x-full transform flex-col overflow-auto bg-surface px-6 pb-16 transition-transform duration-300 ease-in-out"
->
-  <nav class="flex flex-1 flex-col justify-end" aria-label="القائمة الرئيسية (موبايل)">
-    <ul class="flex flex-col items-end text-2xl leading-[1.45] xxs:text-3xl">
+  <div
+    id="qaf-mobile-menu"
+    hidden
+    class="fixed inset-0 -z-10 flex flex-col bg-surface px-(--gutter) pt-30 pb-16 sm:hidden motion-safe:transition-transform motion-safe:duration-300 motion-safe:ease-in-out motion-safe:starting:translate-x-full"
+  >
+    <ul class="mt-auto flex min-h-0 flex-col items-end overflow-auto overscroll-contain px-2 text-2xl leading-[1.45] xxs:text-3xl">
       {[...NAV_LINKS].reverse().map((link) => (
-        <li class="w-full border-b border-border text-right">
+        <li class="w-full border-b border-border text-start">
           <a
-            tabindex="-1"
-            data-mobile-link
             href={link.href}
             target={link.isExternal ? '_blank' : undefined}
             rel={link.isExternal ? 'noopener noreferrer' : undefined}
+            aria-current={isActiveLink(link.href) ? 'page' : undefined}
             class:list={[
               'block rounded-sm py-5 text-text-muted focus-ring hover:text-text',
               isActiveLink(link.href) &&
@@ -91,45 +100,34 @@ const isActiveLink = (href: string): boolean => {
         </li>
       ))}
     </ul>
-  </nav>
-  <button
-    id="qaf-menu-close"
-    type="button"
-    tabindex="-1"
-    class="absolute top-2 left-4 -ml-1 inline-flex min-h-11 items-center rounded-md px-1 text-text-subtle opacity-75 focus-ring transition duration-200 hover:text-text hover:opacity-100"
-    aria-label="إغلاق القائمة"
-  >
-    <Icon name="menu-close" class={MENU_ICON_SIZE} strokeWidth={1.5} />
-  </button>
-</div>
+  </div>
+</nav>
 
 <script>
-  const openBtn = document.querySelector('#qaf-menu-open');
-  const closeBtn = document.querySelector<HTMLButtonElement>('#qaf-menu-close');
-  const menu = document.querySelector('#qaf-mobile-menu');
-  if (openBtn && closeBtn && menu) {
-    const links = menu.querySelectorAll<HTMLAnchorElement>('a[data-mobile-link]');
-
+  const toggle = document.querySelector<HTMLButtonElement>('#qaf-menu-toggle');
+  const menu = document.querySelector<HTMLElement>('#qaf-mobile-menu');
+  const nav = menu?.closest('nav');
+  if (toggle && menu && nav) {
     const setOpen = (isOpen: boolean) => {
-      menu.classList.toggle('translate-x-full', !isOpen);
-      menu.classList.toggle('pointer-events-none', !isOpen);
-      menu.classList.toggle('translate-x-0', isOpen);
-      menu.setAttribute('aria-hidden', String(!isOpen));
-      if (isOpen) menu.removeAttribute('inert');
-      else menu.setAttribute('inert', '');
-      openBtn.setAttribute('aria-expanded', String(isOpen));
-      document.body.style.overflow = isOpen ? 'hidden' : '';
-      for (const l of links) l.tabIndex = isOpen ? 0 : -1;
-      closeBtn.tabIndex = isOpen ? 0 : -1;
-    };
-
-    openBtn.addEventListener('click', () => setOpen(true));
-    closeBtn.addEventListener('click', () => setOpen(false));
-    for (const l of links) l.addEventListener('click', () => setOpen(false));
-    document.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape' && menu.getAttribute('aria-hidden') === 'false') {
-        setOpen(false);
+      menu.hidden = !isOpen;
+      toggle.setAttribute('aria-expanded', String(isOpen));
+      for (const element of document.body.children) {
+        if (element !== nav && element instanceof HTMLElement) element.inert = isOpen;
       }
+    };
+    toggle.addEventListener('click', () =>
+      setOpen(toggle.getAttribute('aria-expanded') !== 'true')
+    );
+    for (const link of menu.querySelectorAll('a')) {
+      link.addEventListener('click', () => setOpen(false));
+    }
+    document.addEventListener('keydown', (event) => {
+      if (event.key !== 'Escape' || menu.hidden) return;
+      setOpen(false);
+      toggle.focus();
+    });
+    matchMedia('(width >= 40rem)').addEventListener('change', (event) => {
+      if (event.matches) setOpen(false);
     });
   }
 </script>

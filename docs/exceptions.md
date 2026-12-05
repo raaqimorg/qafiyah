@@ -218,14 +218,6 @@ These departures are not approved yet. A full scan found them on 2026-09-24. The
 - **Normal approach:** Astro's `<div slot="fallback">` inside the `client:only` component, which Astro swaps out on load, or server-render the island with `client:load`.
 - **Status:** Needs review
 
-### The mobile menu is a hand-rolled drawer
-
-- **What:** the mobile navigation is a fixed `div`, opened by a script. The script toggles classes, `inert`, `aria-hidden`, the `tabIndex` of each link, and `body.style.overflow`. It also adds a document-level Escape listener.
-- **Where:** `apps/web/src/components/layout/nav.astro`
-- **Why it's unusual:** focus never moves into the menu on open or back to the button on close. The manual `tabIndex` and `aria-hidden` repeat what `inert` already does. The settings panel in the same app uses a native `<dialog>`, so there are two overlay implementations.
-- **Normal approach:** a `<dialog>` opened with `showModal()`, which provides the focus trap, Escape, an inert background, and focus return. A shadcn Sheet also works.
-- **Status:** Needs review
-
 ### API errors render through several paths and four problem structs
 
 - **What:** handlers return a bare status with a `Problem` in the response extensions, which `error::layer` re-renders. The limiter and the account guard call `render_at` directly, and `/account` JSON bodies fall back to axum's plain-text `Json` rejection.
@@ -436,8 +428,8 @@ These departures are not approved yet. A full scan found them on 2026-09-24. The
 
 ### Styling does the same things several ways
 
-- **What:** inline `style` objects repeat Tailwind classes on the same element, and two scrollbar-hiding mechanisms coexist. `design-tokens.ts` maps names to identical class strings, with a test asserting the mapping. Footer links skip the `focus-ring` utility, and `dir="rtl"` is set on inner elements under an `<html dir="rtl">`.
-- **Where:** `apps/web/src/components/ui-extended/select.tsx`, `apps/web/src/components/search/highlighted-text.tsx`, `apps/web/src/styles/globals.css` (`.search-results-scroll`), `apps/web/src/pages/poets/index.astro` (`scrollbar-none`), `apps/web/src/lib/constants/design-tokens.ts`, `apps/web/src/components/footer.tsx`, `apps/web/src/layouts/layout.astro`
+- **What:** inline `style` objects repeat Tailwind classes on the same element, and two scrollbar-hiding mechanisms coexist. `design-tokens.ts` maps names to identical class strings, with a test asserting the mapping. `dir="rtl"` is set on inner elements under an `<html dir="rtl">`.
+- **Where:** `apps/web/src/components/ui-extended/select.tsx`, `apps/web/src/components/search/highlighted-text.tsx`, `apps/web/src/styles/globals.css` (`.search-results-scroll`), `apps/web/src/pages/poets/index.astro` (`scrollbar-none`), `apps/web/src/lib/constants/design-tokens.ts`, `apps/web/src/layouts/layout.astro`
 - **Why it's unusual:** with several ways to do each of these things, a reader cannot tell which is the convention.
 - **Normal approach:** Tailwind utilities and `@theme` tokens used directly, one scrollbar utility, and `dir` only on the root.
 - **Status:** Needs review

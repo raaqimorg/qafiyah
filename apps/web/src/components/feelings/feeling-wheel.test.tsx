@@ -19,6 +19,14 @@ describe('FeelingWheel', () => {
     expect(html).toContain('href="/feelings"');
   });
 
+  it('puts the trunk link before the feeling links, so focus starts at the top of the tree', () => {
+    const html = renderToStaticMarkup(<FeelingWheel tree={TREE} path={[]} />);
+    const trunk = html.indexOf('href="/feelings"');
+    expect(trunk).toBeGreaterThan(-1);
+    expect(trunk).toBeLessThan(html.indexOf('href="/feelings/alhuzn"'));
+    expect(trunk).toBeLessThan(html.indexOf('href="/feelings/alsurur"'));
+  });
+
   it('marks the chosen feeling as the current page', () => {
     const html = renderToStaticMarkup(<FeelingWheel tree={TREE} path={[0, 0]} />);
     expect(html).toContain('href="/feelings/alwahsha" aria-current="page"');

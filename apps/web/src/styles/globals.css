@@ -4,22 +4,16 @@
 
 @custom-variant dark (&:where(.dark, .dark *));
 
-@utility optical-center {
-  position: relative;
-  top: 0.3em;
-}
-
 @utility truncate-ink {
   overflow-x: clip;
   text-overflow: ellipsis;
   white-space: nowrap;
-  margin-inline: -0.25rem;
-  padding-inline: 0.25rem;
+  @apply -mx-1 px-1;
 }
 
 @utility focus-ring {
   &:focus-visible {
-    @apply ring-1 ring-text outline-none;
+    @apply ring-1 ring-text outline-hidden;
   }
 }
 
@@ -170,7 +164,7 @@
     --surface: #f8f6f3;
     --surface-raised: #ffffff;
     --surface-sunken: #f0edeb;
-    --surface-hover: #eeece9;
+    --surface-hover: #ebe9e6;
     --border: #cecbc9;
     --text: #252422;
     --text-muted: #4b4846;
@@ -272,6 +266,9 @@
 }
 
 @layer base {
+  html {
+    -webkit-tap-highlight-color: color-mix(in srgb, var(--text) 12%, transparent);
+  }
   * {
     @apply border-border;
   }

@@ -7,7 +7,7 @@ import {
   countedNoun,
   formatArabicCount,
   formatArabicNumber,
-  NON_ARABIC_BASIC_REGEX,
+  NOT_BASIC_ARABIC_DIGIT_OR_SPACE_REGEX,
   sanitizeArabicInput,
   stripInputNoise,
   stripTashkeel,
@@ -60,8 +60,13 @@ describe('formatArabicNumber', () => {
 });
 
 describe('sanitizeArabicInput', () => {
-  it('strips non-Arabic characters and collapses whitespace', () => {
-    expect(sanitizeArabicInput('hello يا صديقي  123')).toBe('يا صديقي ');
+  it('strips non-Arabic letters and collapses whitespace', () => {
+    expect(sanitizeArabicInput('hello يا صديقي  123')).toBe('يا صديقي 123');
+  });
+
+  it('keeps Western digits, because search treats them like Arabic-Indic digits', () => {
+    expect(sanitizeArabicInput('33')).toBe('33');
+    expect(sanitizeArabicInput('٣٣')).toBe('٣٣');
   });
 
   it('leaves nothing behind when the pasted text has no Arabic', () => {
@@ -191,10 +196,11 @@ describe('stripTashkeel', () => {
   });
 });
 
-describe('NON_ARABIC_BASIC_REGEX', () => {
-  it('matches only the basic Arabic block plus whitespace', () => {
-    expect('حب'.replace(NON_ARABIC_BASIC_REGEX, '')).toBe('حب');
-    expect('abc'.replace(NON_ARABIC_BASIC_REGEX, '')).toBe('');
+describe('NOT_BASIC_ARABIC_DIGIT_OR_SPACE_REGEX', () => {
+  it('matches everything but the basic Arabic block, Western digits, and whitespace', () => {
+    expect('حب'.replace(NOT_BASIC_ARABIC_DIGIT_OR_SPACE_REGEX, '')).toBe('حب');
+    expect('abc'.replace(NOT_BASIC_ARABIC_DIGIT_OR_SPACE_REGEX, '')).toBe('');
+    expect('33'.replace(NOT_BASIC_ARABIC_DIGIT_OR_SPACE_REGEX, '')).toBe('33');
   });
 });
 

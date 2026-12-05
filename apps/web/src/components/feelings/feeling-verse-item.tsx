@@ -24,7 +24,7 @@ export function FeelingVerseItem({ verse }: { readonly verse: FeelingVerseRow })
         href={poemUrl(verse.poem.slug, [jumpTerm(verse.parts)])}
         className={cn(
           TYPE.caption,
-          'flex w-fit max-w-full min-w-[min(16em,100%)] flex-col gap-0.5 text-text outline-none after:absolute after:inset-0 focus-visible:after:ring-1 focus-visible:after:ring-text sm:text-body'
+          'flex w-fit max-w-full min-w-[min(16em,100%)] flex-col gap-0.5 text-text outline-hidden after:absolute after:inset-0 focus-visible:after:ring-1 focus-visible:after:ring-text sm:text-body'
         )}
       >
         {verse.parts.map((part, partIndex) => (
@@ -33,7 +33,7 @@ export function FeelingVerseItem({ verse }: { readonly verse: FeelingVerseRow })
             key={`${partIndex}|${part}`}
             lang="ar"
             className={cn(
-              halves && (partIndex === 0 ? 'text-right lg:pe-12' : 'text-left lg:ps-12')
+              halves && (partIndex === 0 ? 'text-start lg:pe-12' : 'text-end lg:ps-12')
             )}
           >
             {part}

@@ -61,7 +61,11 @@ export function SearchInput({
     <div tabIndex={-1} className="w-full">
       <div tabIndex={-1} className={cn('mb-2 flex h-4 items-center justify-between')}>
         {validationError !== null && (
-          <p tabIndex={-1} className={cn('text-right text-xs text-danger md:text-base')}>
+          <p
+            role="alert"
+            tabIndex={-1}
+            className={cn('text-start text-xs text-danger md:text-base')}
+          >
             {validationError}
           </p>
         )}
@@ -85,7 +89,7 @@ export function SearchInput({
           enterKeyHint="search"
           aria-label={searchLabel}
           className={cn(
-            'h-12 rounded-none border-0 border-b border-border bg-transparent pr-14 pl-14 text-right shadow-none ring-0 transition-colors placeholder:text-text-subtle focus-visible:border-text focus-visible:ring-0 focus-visible:outline-none md:text-lg',
+            'h-12 rounded-none border-0 border-b border-border bg-transparent px-14 text-start shadow-none ring-0 transition-colors placeholder:text-text-subtle hover:border-text-subtle focus-visible:border-text focus-visible:ring-0 focus-visible:outline-hidden md:text-lg',
             { 'border-danger focus-visible:border-danger': validationError }
           )}
           dir="rtl"
@@ -93,12 +97,15 @@ export function SearchInput({
         <IconButton
           onClick={onSearch}
           aria-label={searchLabel}
-          className="absolute top-1/2 right-2 -translate-y-1/2"
+          className="absolute inset-s-2 top-1/2 -translate-y-1/2"
         >
           <Search className="h-5 w-5" aria-hidden="true" />
         </IconButton>
         {hasQueryToShow && (
-          <div tabIndex={-1} className="absolute top-1/2 left-2 flex -translate-y-1/2 items-center">
+          <div
+            tabIndex={-1}
+            className="absolute inset-e-2 top-1/2 flex -translate-y-1/2 items-center"
+          >
             <IconButton
               tabIndex={0}
               onMouseDown={preventInputBlur}

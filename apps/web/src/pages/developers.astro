@@ -20,7 +20,7 @@ const LLMS_URL = `${API_URL}/llms.txt`;
 
 const PARAGRAPH = `${TYPE.body} text-text-muted leading-[1.8]`;
 const CODE_BLOCK =
-  'overflow-x-auto rounded-md bg-surface-sunken px-4 py-3 text-left font-mono text-sm text-text';
+  'overflow-x-auto rounded-md bg-surface-sunken px-4 py-3 text-start font-mono text-sm text-text';
 const CLAUDE_CODE_COMMAND = `claude mcp add --transport http qafiyah ${PROD_MCP_URL}`;
 
 Astro.response.headers.set('Cache-Control', CACHE_HTML);

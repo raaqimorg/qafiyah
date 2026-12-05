@@ -281,7 +281,7 @@ export function Select({
                         (multiple ? (
                           <Check className="h-3 w-3 text-surface" />
                         ) : (
-                          <div className="h-2 w-2 rounded-full bg-surface" />
+                          <div className="h-2 w-2 rounded-full bg-surface forced-colors:bg-[CanvasText] forced-colors:forced-color-adjust-none" />
                         ))}
                     </div>
                     <span>{option.label}</span>

@@ -11,7 +11,7 @@ const AVATAR =
 
 const SLOT = 'hidden h-8 w-28 items-center justify-end in-data-viewer:inline-flex';
 const NAV_ITEM =
-  'text-text-muted hover:bg-surface-hover hover:text-text -my-1 -ml-2 inline-flex items-center gap-2 rounded-md px-2 py-1 whitespace-nowrap transition-colors duration-200 focus-ring';
+  'text-text-muted hover:bg-surface-hover hover:text-text -my-1 -me-2 inline-flex items-center gap-2 rounded-md px-2 py-1 whitespace-nowrap transition-colors duration-200 focus-ring';
 const COMPACT_SLOT =
   'hidden size-5 items-center justify-center xxs:size-6 in-data-viewer:inline-flex';
 
@@ -72,7 +72,7 @@ function renderKnownViewer(compact: boolean): React.ReactNode {
   }
   return (
     <a href="/account" rel="nofollow" className={cn(NAV_ITEM, shown)}>
-      <span aria-hidden="true" className={cn(avatar, 'size-5 text-[10px]')} />
+      <span aria-hidden="true" className={cn(avatar, 'size-5 text-xxs')} />
       حسابي
     </a>
   );
@@ -89,7 +89,7 @@ function renderSkeleton(compact: boolean, onlyWhileLoading: boolean): React.Reac
     );
   }
   return (
-    <span aria-hidden="true" className={cn(shown, '-ml-2 items-center gap-2 px-2 py-1')}>
+    <span aria-hidden="true" className={cn(shown, '-me-2 items-center gap-2 px-2 py-1')}>
       <span className="size-5 animate-pulse rounded-full bg-surface-sunken" />
       <span className="h-4 w-10 animate-pulse rounded bg-surface-sunken" />
     </span>
@@ -130,7 +130,7 @@ function renderState(
 
   return (
     <a href="/account" rel="nofollow" className={NAV_ITEM}>
-      <span aria-hidden="true" className={cn(AVATAR, 'size-5 text-[10px]')} style={avatarStyle}>
+      <span aria-hidden="true" className={cn(AVATAR, 'size-5 text-xxs')} style={avatarStyle}>
         {initial}
       </span>
       حسابي

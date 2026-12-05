@@ -61,7 +61,7 @@ export function RandomPoemButton() {
       }}
       aria-busy={isLoading}
       aria-label="قصيدة عشوائية"
-      className="-ml-1 inline-flex min-h-11 items-center justify-center rounded-md px-1 focus-ring"
+      className="ms-auto -me-1 inline-flex min-h-11 items-center justify-center rounded-md px-1 whitespace-nowrap focus-ring transition-colors hover:text-text"
     >
       {match(status)
         .with({ kind: 'error' }, () => (

@@ -34,7 +34,7 @@ const EDGE_CLASS = {
 const TRUNK_LABEL = 'شجرة المشاعر';
 const TRUNK_FONT_SIZE = 26;
 const LINK_CLASS = cn(
-  'transition-opacity outline-none focus-visible:[&>text]:underline',
+  'outline-hidden transition-opacity focus-visible:[&>text]:underline',
   'data-leaving:pointer-events-none data-leaving:opacity-0 data-leaving:duration-(--leave-ms) data-leaving:ease-out'
 );
 
@@ -111,6 +111,18 @@ function FeelingTree({ variant, layout, path, className }: FeelingTreeProps) {
               )}
             />
           ))}
+          <a href={feelingUrl()} className={LINK_CLASS}>
+            <text
+              x={0}
+              y={TRUNK_LABEL_Y}
+              textAnchor="middle"
+              dominantBaseline="central"
+              fontSize={TRUNK_FONT_SIZE}
+              className="cursor-pointer fill-text-muted hover:fill-text"
+            >
+              {TRUNK_LABEL}
+            </text>
+          </a>
           {layout.items.map((item) => (
             <a
               key={item.key}
@@ -144,18 +156,6 @@ function FeelingTree({ variant, layout, path, className }: FeelingTreeProps) {
               </text>
             </a>
           ))}
-          <a href={feelingUrl()} className={LINK_CLASS}>
-            <text
-              x={0}
-              y={TRUNK_LABEL_Y}
-              textAnchor="middle"
-              dominantBaseline="central"
-              fontSize={TRUNK_FONT_SIZE}
-              className="cursor-pointer fill-text-muted hover:fill-text"
-            >
-              {TRUNK_LABEL}
-            </text>
-          </a>
         </g>
       </svg>
     </div>
