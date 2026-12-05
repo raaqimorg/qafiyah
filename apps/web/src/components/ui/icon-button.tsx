@@ -11,7 +11,7 @@ const IconButton = React.forwardRef<HTMLButtonElement, IconButtonProps>(
         ref={ref}
         type={type ?? 'button'}
         className={cn(
-          'inline-flex min-h-11 min-w-11 items-center justify-center rounded-md text-text-subtle transition-colors hover:text-text focus:outline-none focus-visible:ring-1 focus-visible:ring-text disabled:pointer-events-none disabled:opacity-50',
+          'inline-flex min-h-11 min-w-11 items-center justify-center rounded-md text-text-subtle focus-ring transition-colors hover:text-text disabled:pointer-events-none disabled:opacity-50',
           className
         )}
         {...props}

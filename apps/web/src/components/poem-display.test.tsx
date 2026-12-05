@@ -42,20 +42,20 @@ describe('PoemDisplay', () => {
     const { entries } = render([['صدر', 'عجز']]);
     expect(entries).toHaveLength(1);
     expect(entries[0]?.map((line) => line.text)).toEqual(['صدر', 'عجز']);
-    expect(entries[0]?.[0]?.attributes).toContain('text-right');
-    expect(entries[0]?.[1]?.attributes).toContain('text-left');
+    expect(entries[0]?.[0]?.attributes).toContain('text-start');
+    expect(entries[0]?.[1]?.attributes).toContain('text-end');
   });
 
   it('renders a two-part entry of a nabati poem as a classical verse', () => {
     const { entries } = render([['صدر', 'عجز']], 'nabati');
-    expect(entries[0]?.[0]?.attributes).toContain('text-right');
-    expect(entries[0]?.[1]?.attributes).toContain('text-left');
+    expect(entries[0]?.[0]?.attributes).toContain('text-start');
+    expect(entries[0]?.[1]?.attributes).toContain('text-end');
   });
 
   it('centers a two-part entry of a free-verse poem', () => {
     const { entries } = render([['صدر', 'عجز']], 'hurr');
     for (const line of entries[0] ?? []) {
-      expect(line.attributes).not.toMatch(/text-right|text-left/);
+      expect(line.attributes).not.toMatch(/text-start|text-end/);
     }
   });
 
@@ -63,7 +63,7 @@ describe('PoemDisplay', () => {
     const { article, entries } = render([['صدر', 'عجز'], ['سطر وحيد'], ['صدر ثان', 'عجز ثان']]);
     expect(entries.map((entry) => entry.length)).toEqual([2, 1, 2]);
     expect(entries[1]?.[0]?.text).toBe('سطر وحيد');
-    expect(entries[1]?.[0]?.attributes).not.toMatch(/text-right|text-left/);
+    expect(entries[1]?.[0]?.attributes).not.toMatch(/text-start|text-end/);
     expect(article).not.toMatch(/<p[^>]*><\/p>/);
   });
 
@@ -80,7 +80,7 @@ describe('PoemDisplay', () => {
     const { entries } = render([['أول', 'ثان', 'ثالث']]);
     expect(entries[0]?.map((line) => line.text)).toEqual(['أول', 'ثان', 'ثالث']);
     for (const line of entries[0] ?? []) {
-      expect(line.attributes).not.toMatch(/text-right|text-left/);
+      expect(line.attributes).not.toMatch(/text-start|text-end/);
     }
   });
 

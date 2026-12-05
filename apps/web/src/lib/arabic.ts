@@ -62,9 +62,9 @@ export function formatArabicCount({
     .exhaustive();
 }
 
-const NON_ARABIC_AND_SPACE_REGEX = /[^؀-ۿݐ-ݿࢠ-ࣿ\s]/g;
+const NOT_ARABIC_DIGIT_OR_SPACE_REGEX = /[^؀-ۿݐ-ݿࢠ-ࣿ0-9\s]/g;
 
-export const NON_ARABIC_BASIC_REGEX = /[^؀-ۿ\s]/g;
+export const NOT_BASIC_ARABIC_DIGIT_OR_SPACE_REGEX = /[^؀-ۿ0-9\s]/g;
 
 const WHITESPACE_RUN_REGEX = /\s+/g;
 const LEADING_WHITESPACE_REGEX = /^\s+/;
@@ -75,7 +75,7 @@ export function sanitizeArabicInput(raw: string): string {
   return raw
     .normalize('NFKC')
     .replaceAll(INVISIBLE_FORMATTING_REGEX, '')
-    .replaceAll(NON_ARABIC_AND_SPACE_REGEX, ' ')
+    .replaceAll(NOT_ARABIC_DIGIT_OR_SPACE_REGEX, ' ')
     .replaceAll(WHITESPACE_RUN_REGEX, ' ')
     .replace(LEADING_WHITESPACE_REGEX, '');
 }

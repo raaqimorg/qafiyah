@@ -56,7 +56,7 @@ describe('buttonVariants', () => {
     }
   });
 
-  it('uses the canonical text-token focus ring', () => {
-    expect(buttonVariants({ variant: 'default' })).toContain('focus-visible:ring-text');
+  it('uses the shared focus-ring utility', () => {
+    expect(buttonVariants({ variant: 'default' })).toContain('focus-ring');
   });
 });

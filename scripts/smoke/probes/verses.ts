@@ -34,7 +34,7 @@ function expectPoemLines(halves: boolean): BodyCheck {
     if (start < 0 || end < 0) return err('the page has no poem article');
     const article = body.slice(start, end);
     if (/<p[^>]*>\s*<\/p>/.test(article)) return err('the poem shows an empty line');
-    const laidOutAsHalves = article.includes('text-right') && article.includes('text-left');
+    const laidOutAsHalves = article.includes('text-start') && article.includes('text-end');
     if (laidOutAsHalves === halves) return ok(undefined);
     return err(
       halves ? 'verses are not laid out as two halves' : 'single lines are laid out as halves'

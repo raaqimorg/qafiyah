@@ -8,6 +8,17 @@ export function validateText(input: string): string | null {
   return null;
 }
 
+type SubmitOutcome = {
+  readonly error: string | null;
+  readonly submits: boolean;
+};
+
+export function submitSearchText(query: string, shownError: string | null): SubmitOutcome {
+  const error = validateText(query);
+  if (error !== null) return { error, submits: false };
+  return { error: query === '' ? shownError : null, submits: true };
+}
+
 export function splitCsvIds(value: string | readonly string[]): readonly string[] {
   if (typeof value === 'string') {
     return value
