@@ -14,7 +14,7 @@ export function LoadingState() {
 
 export function NoResultsState({ noResultsText }: { readonly noResultsText: string }) {
   return (
-    <Card className="border-border bg-surface-sunken shadow-none">
+    <Card role="status" className="border-border bg-surface-sunken shadow-none">
       <CardContent className="flex flex-col items-center justify-center p-8 text-text-subtle">
         <SearchIcon className="mb-3 h-10 w-10 text-text-subtle" />
         <p className="text-center text-base">{noResultsText}</p>

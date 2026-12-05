@@ -17,16 +17,16 @@ export function Footer({ className }: { className?: string }) {
     <IslandErrorBoundary feature="footer" fallback={null}>
       <footer
         className={cn(
-          'relative flex w-full items-center justify-between gap-4 py-4 text-xs text-text-muted in-data-[in-app-browser=x]:pb-14 xxs:text-sm md:text-base xl:text-lg',
+          'relative flex w-full flex-wrap items-center justify-between gap-x-4 py-4 text-xs text-text-muted in-data-[in-app-browser=x]:pb-14 xxs:text-sm md:text-base xl:text-lg',
           className
         )}
       >
-        <nav className="flex items-center gap-1 md:gap-2">
+        <nav className="flex items-center md:gap-1">
           <a
             href={xProfileUrl()}
             target="_blank"
             rel="noopener noreferrer"
-            className="-mr-1 inline-flex min-h-11 items-center rounded-md px-1 transition-colors hover:text-text focus-visible:ring-1 focus-visible:ring-text focus-visible:outline-none md:-mr-2 md:px-2"
+            className="-ms-3 inline-flex min-h-11 min-w-11 items-center justify-center rounded-md px-3 focus-ring transition-colors hover:text-text"
           >
             تويتر
           </a>
@@ -35,28 +35,28 @@ export function Footer({ className }: { className?: string }) {
             href={githubUrl()}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex min-h-11 items-center rounded-md px-1 transition-colors hover:text-text focus-visible:ring-1 focus-visible:ring-text focus-visible:outline-none md:px-2"
+            className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-md px-3 focus-ring transition-colors hover:text-text"
           >
             قتهب
           </a>
           <Separator />
           <a
             href="/about"
-            className="inline-flex min-h-11 items-center rounded-md px-1 transition-colors hover:text-text focus-visible:ring-1 focus-visible:ring-text focus-visible:outline-none md:px-2"
+            className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-md px-3 focus-ring transition-colors hover:text-text"
           >
             من نحن
           </a>
           <Separator />
           <a
             href="/sponsorship"
-            className="inline-flex min-h-11 items-center rounded-md px-1 transition-colors hover:text-text focus-visible:ring-1 focus-visible:ring-text focus-visible:outline-none md:px-2"
+            className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-md px-3 focus-ring transition-colors hover:text-text"
           >
             الرعاية
           </a>
           <Separator className="hidden lg:inline" />
           <a
             href="/developers"
-            className="hidden min-h-11 items-center rounded-md px-1 transition-colors hover:text-text focus-visible:ring-1 focus-visible:ring-text focus-visible:outline-none md:px-2 lg:inline-flex"
+            className="hidden min-h-11 min-w-11 items-center justify-center rounded-md px-3 focus-ring transition-colors hover:text-text lg:inline-flex"
           >
             للمطورين
           </a>

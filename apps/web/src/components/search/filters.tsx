@@ -37,7 +37,11 @@ type Props = {
 export function Filters({ filters, wantPoems }: Props) {
   const titleId = useId();
   return (
-    <section aria-labelledby={titleId} className="px-1 pt-4 pb-2 md:pt-6 md:pb-4">
+    <section
+      id="search-filters"
+      aria-labelledby={titleId}
+      className="px-1 pt-4 pb-2 md:pt-6 md:pb-4"
+    >
       <h2 id={titleId} className="mb-4 text-lg leading-tight text-text md:mb-6">
         {SEARCH_TEXTS.filtersTitle}
       </h2>
@@ -142,12 +146,14 @@ export function FiltersButton({ onToggle, filtersVisible }: FiltersButtonProps) 
       variant="default"
       onClick={onToggle}
       className={cn(
-        'flex h-12 items-center justify-between gap-6 rounded-md border bg-transparent px-4 text-base shadow-none transition-colors outline-none',
+        'flex h-12 items-center justify-between gap-6 rounded-md border bg-transparent px-4 text-base shadow-none transition-colors',
         filtersVisible
           ? 'border-text text-text hover:bg-surface-hover'
           : 'border-border text-text-subtle hover:bg-surface-hover hover:text-text-muted'
       )}
-      aria-label={filtersVisible ? 'إخفاء الفلاتر' : 'إظهار الفلاتر'}
+      aria-label="الفلاتر"
+      aria-expanded={filtersVisible}
+      aria-controls="search-filters"
     >
       <Filter tabIndex={-1} size={16} className="h-4 w-4" />
       {filtersVisible ? (
@@ -173,7 +179,7 @@ export function ExactToggle({ enabled, onToggle }: ExactToggleProps) {
       onClick={onToggle}
       aria-pressed={enabled}
       className={cn(
-        'flex h-12 items-center justify-center gap-2 rounded-md border bg-transparent px-4 text-base shadow-none transition-colors outline-none',
+        'flex h-12 items-center justify-center gap-2 rounded-md border bg-transparent px-4 text-base shadow-none transition-colors',
         enabled
           ? 'border-text text-text hover:bg-surface-hover'
           : 'border-border text-text-subtle hover:bg-surface-hover hover:text-text-muted'

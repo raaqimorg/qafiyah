@@ -73,7 +73,7 @@ const TITLE = withBrand('حسابي');
       <div class="flex min-w-0 flex-1 flex-col">
         <h1 class="truncate-ink text-lg text-text">{viewer.displayName ?? viewer.email}</h1>
         {viewer.displayName && (
-          <p class="truncate-ink text-right text-base text-text-muted" dir="ltr">
+          <p class="truncate-ink text-end text-base text-text-muted" dir="ltr">
             {viewer.email}
           </p>
         )}
@@ -123,7 +123,7 @@ const TITLE = withBrand('حسابي');
           <div class="flex items-center gap-2">
             <code
               id="qaf-new-key"
-              class="min-w-0 flex-1 overflow-x-auto rounded-md bg-surface-sunken px-3 py-2 text-left font-mono text-sm text-text"
+              class="min-w-0 flex-1 overflow-x-auto rounded-md bg-surface-sunken px-3 py-2 text-start font-mono text-sm text-text"
               dir="ltr"
             >
               {created}

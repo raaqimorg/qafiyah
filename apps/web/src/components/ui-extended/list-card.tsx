@@ -23,7 +23,7 @@ export function ListCard({
     <a
       href={href}
       className={cn(
-        'group flex w-full break-inside-avoid flex-col gap-1 border-b border-border px-2 py-4 transition-colors hover:cursor-pointer hover:bg-surface-hover focus-visible:ring-1 focus-visible:ring-text focus-visible:outline-none sm:py-5',
+        'group flex w-full break-inside-avoid flex-col gap-1 border-b border-border px-2 py-4 focus-ring transition-colors hover:cursor-pointer hover:bg-surface-hover sm:py-5',
         className
       )}
     >

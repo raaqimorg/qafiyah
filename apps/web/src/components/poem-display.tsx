@@ -201,8 +201,8 @@ export function PoemDisplay({
         </div>
 
         <div className="flex w-full items-center justify-between px-2.5 text-poem-meta text-text-subtle md:w-8/12 md:px-8 lg:px-16">
-          <p className="flex-1 border-l py-0.5 md:py-1 lg:py-1.5">{meter.name}</p>
-          <p className="flex-1 border-l py-0.5 md:py-1 lg:py-1.5">
+          <p className="flex-1 border-e py-0.5 md:py-1 lg:py-1.5">{meter.name}</p>
+          <p className="flex-1 border-e py-0.5 md:py-1 lg:py-1.5">
             {formatArabicCount({ count: verseCount, nounForms: VERSES_NOUN_FORMS })}
           </p>
           <p className="flex-1 py-0.5 md:py-1 lg:py-1.5">{theme.name}</p>
@@ -261,7 +261,7 @@ export function PoemDisplay({
                         lang="ar"
                         dir="rtl"
                         className={cn(
-                          halves && (partIndex === 0 ? 'text-right sm:pe-12' : 'text-left sm:ps-12')
+                          halves && (partIndex === 0 ? 'text-start sm:pe-12' : 'text-end sm:ps-12')
                         )}
                       >
                         {highlightRegex ? highlightVerse(text, highlightRegex) : text}
