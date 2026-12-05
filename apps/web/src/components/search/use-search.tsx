@@ -8,7 +8,12 @@ import { apiBrowser } from '@/lib/api/browser-client';
 import { searchQueryKey, searchQueryParams } from '@/lib/api/search-query';
 import { sanitizeArabicInput, stripInputNoise } from '@/lib/arabic';
 import { SEARCH_TEXTS } from '@/lib/constants/copy';
-import { createCsvFilterSetter, splitCsvIds, validateText } from '@/lib/search/csv-filters';
+import {
+  createCsvFilterSetter,
+  splitCsvIds,
+  submitSearchText,
+  validateText,
+} from '@/lib/search/csv-filters';
 
 import { useSearchCompletedEvent } from './search-completed-event';
 import { deriveSearchStatus, deriveSectionStatus } from './search-status';
@@ -218,12 +223,9 @@ export function useSearch() {
 
   const handleSearch = () => {
     const trimmed = inputValue.trim();
-    const error = validateText(trimmed);
-    if (error !== null) {
-      setValidationError(error);
-      return;
-    }
-    if (trimmed !== '') setValidationError(null);
+    const { error, submits } = submitSearchText(trimmed, validationError);
+    setValidationError(error);
+    if (!submits) return;
     if (filtersVisible) setFiltersVisible(false);
     if (trimmed !== query.trim()) void setQuery(trimmed, { history: 'push' });
   };
