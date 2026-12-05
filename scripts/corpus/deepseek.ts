@@ -39,7 +39,7 @@ function readReply(body: unknown): Reply {
     field(Array.isArray(choices) ? choices[0] : undefined, 'message'),
     'content'
   );
-  if (typeof content !== 'string') throw new Error('the reply has no message');
+  if (typeof content !== 'string') throw new TypeError('the reply has no message');
   const usage = field(body, 'usage');
   return {
     content,
