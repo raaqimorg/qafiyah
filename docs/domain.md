@@ -122,7 +122,7 @@ The theme is the poem's genre or purpose. An example is `alnasib` (النسيب)
 
 ## Collection (ديوان, diwan)
 
-A collection is a published, curated anthology that a poem belongs to. It can be a diwan, or one of the classical foundational compilations. `apps/web/src/lib/seo/taxonomy-copy.ts` describes this taxonomy as "دواوين وأمهات الكتب" (diwans and foundational anthologies). Like themes, collections apply only to poems.
+A collection is a published, curated anthology that a poem belongs to. It can be a diwan, or one of the classical foundational compilations. `apps/web/src/lib/seo/taxonomy-copy.ts` describes this taxonomy as "دواوين وأمهات الكتب" (diwans and foundational anthologies). Like themes, collections apply only to poems. Search matches the collection name, so `المعلقات` lists the Mu'allaqat (`docs/search.md`, "Named collections").
 
 ## Feeling (شعور)
 
@@ -195,6 +195,16 @@ The pool is only as current as its last refresh.
 - Production never sees either problem, because data changes reach it only through a dump, and every restore fills the pool again.
 
 After such an edit on a running database, run `SELECT public.refresh_random_poem_pool();`.
+
+## Popularity
+
+`poem_popularity` (`poem_id`, `viewers`) holds how many people opened each poem's page, from PostHog page views. It counts distinct people, not views, so one reader who reloads a page counts once. Bots and other hosts do not count. A poem nobody opened has no row.
+
+- `bun run corpus:pull-popularity` reads the last 365 days from PostHog (`POSTHOG_PERSONAL_API_KEY`, dev secrets only). It writes `reports/corpus/popularity/poem-popularity.sql`: one transaction that replaces every row. A page under an old slug counts for the poem it now redirects to (`poem_aliases`).
+- Run it by hand now and then, apply the file to the dev database, and ship it in the next dump (the `local-db-edit` skill). It is not a scheduled job.
+- `scripts/db/sql/poem-popularity.sql` creates the table on every restore, so an older dump or the sample gets an empty table.
+- A deleted poem takes its row with it. A merge gives the survivor the absorbed poem's views at the next pull, through its alias.
+- Search uses `viewers` to order poems that match a query equally well (`docs/search.md`, "Popularity").
 
 ## Tashkeel
 

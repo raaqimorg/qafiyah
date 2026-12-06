@@ -218,6 +218,29 @@ mod tests {
     }
 
     #[test]
+    fn the_spelled_folding_is_the_hamza_keeping_folding_without_the_hamza_carrier_rules() {
+        const CARRIER_RULES: [&str; 5] = ["أ => ا", "إ => ا", "آ => ا", "ؤ => و", "ئ => ي"];
+        let schema = load();
+        for body in [&schema.poems, &schema.poets] {
+            let filters = &body["settings"]["analysis"]["char_filter"];
+            let kept: Vec<&str> = filters["arabic_letter_folding_keep_hamza"]["mappings"]
+                .as_array()
+                .expect("hamza-keeping folding")
+                .iter()
+                .filter_map(Value::as_str)
+                .filter(|rule| !CARRIER_RULES.contains(rule))
+                .collect();
+            let spelled: Vec<&str> = filters["arabic_letter_folding_keep_hamza_forms"]["mappings"]
+                .as_array()
+                .expect("spelled folding")
+                .iter()
+                .filter_map(Value::as_str)
+                .collect();
+            assert_eq!(spelled, kept);
+        }
+    }
+
+    #[test]
     fn exact_keywords_and_hamza_subfields_keep_the_standalone_hamza() {
         let schema = load();
         for body in [&schema.poems, &schema.poets] {
@@ -295,7 +318,12 @@ mod tests {
         assert_eq!(parse_rule(" => ه"), None);
     }
 
-    const BUILT_IN_FILTERS: [&str; 3] = ["lowercase", "decimal_digit", "arabic_normalization"];
+    const BUILT_IN_FILTERS: [&str; 4] = [
+        "lowercase",
+        "decimal_digit",
+        "arabic_normalization",
+        "remove_duplicates",
+    ];
 
     fn names(value: &Value) -> Vec<String> {
         value
@@ -465,7 +493,7 @@ mod tests {
     }
 
     #[test]
-    fn the_name_analyzers_serve_poet_names_and_nicknames_only() {
+    fn the_name_analyzers_serve_poet_names_only_never_poem_text() {
         let schema = load();
         let poets = &schema.poets["mappings"]["properties"];
         for field in ["name", "nickname"] {
@@ -486,7 +514,15 @@ mod tests {
                 "{field}"
             );
         }
-        let poems = analyzers_named_by_fields(&schema.poems["mappings"]["properties"]);
+        let mut poem_fields = schema.poems["mappings"]["properties"].clone();
+        let poet_name_forms = poem_fields["poetName"]["fields"]
+            .as_object_mut()
+            .and_then(|fields| fields.remove("name"));
+        assert_eq!(
+            poet_name_forms.map(|field| field["analyzer"].clone()),
+            Some(Value::from("arabic_name_normalized"))
+        );
+        let poems = analyzers_named_by_fields(&poem_fields);
         assert!(
             poems
                 .iter()

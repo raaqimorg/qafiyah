@@ -7,8 +7,8 @@ use diesel::pg::Pg;
 use diesel::prelude::*;
 use diesel_async::{AsyncConnection, AsyncPgConnection, RunQueryDsl};
 use qafiyah_corpus::schema::{
-    collections, eras, meters, poem_types, poem_verses, poems, poet_stats, poets, rhymes, themes,
-    verses,
+    collections, eras, meters, poem_popularity, poem_types, poem_verses, poems, poet_stats, poets,
+    rhymes, themes, verses,
 };
 
 use crate::docs::{PoemSource, PoetSource};
@@ -49,7 +49,13 @@ struct PoemRow {
     poem_type_slug: String,
     #[diesel(select_expression = collections::slug.nullable())]
     collection_slug: Option<String>,
+    #[diesel(select_expression = collections::name.nullable())]
+    collection_name: Option<String>,
+    #[diesel(select_expression = poet_stats::poems_count.nullable())]
+    poet_poems_count: Option<i64>,
     recension_of_id: Option<i32>,
+    #[diesel(select_expression = poem_popularity::viewers.nullable())]
+    viewers: Option<i32>,
 }
 
 #[derive(Queryable, Selectable)]
@@ -117,6 +123,9 @@ fn poem_sources(rows: Vec<PoemRow>, verses: Vec<(i32, String)>) -> Vec<PoemSourc
             rhyme_slug: row.rhyme_slug,
             poem_type_slug: row.poem_type_slug,
             collection_slug: row.collection_slug.unwrap_or_default(),
+            collection_name: row.collection_name.unwrap_or_default(),
+            poet_poems_count: row.poet_poems_count.unwrap_or(0),
+            viewers: row.viewers,
         })
         .collect()
 }
@@ -136,6 +145,8 @@ async fn stream_poem_batch(
             .inner_join(rhymes::table.on(rhymes::id.eq(poems::rhyme_id)))
             .inner_join(poem_types::table.on(poem_types::id.eq(poems::poem_type_id)))
             .left_join(collections::table.on(poems::collection_id.eq(collections::id.nullable())))
+            .left_join(poet_stats::table.on(poet_stats::slug.eq(poets::slug.nullable())))
+            .left_join(poem_popularity::table)
             .filter(poems::id.gt(after_id))
             .filter(not(poems::is_hidden))
             .order(poems::id.asc())
@@ -262,7 +273,10 @@ mod tests {
             rhyme_slug: String::new(),
             poem_type_slug: String::new(),
             collection_slug: None,
+            collection_name: None,
+            poet_poems_count: None,
             recension_of_id,
+            viewers: None,
         }
     }
 
@@ -321,6 +335,26 @@ mod tests {
             streamed += i64::try_from(batch.len()).expect("a small batch");
         }
         assert_eq!(streamed, corpus.count(false).await.expect("a count"));
+    }
+
+    #[tokio::test]
+    async fn a_poem_streams_with_its_viewer_count() {
+        let Some(corpus) = database().await else {
+            return;
+        };
+        let mut conn = &corpus.conn;
+        let viewed: Option<(i32, i32)> = poem_popularity::table
+            .inner_join(poems::table)
+            .filter(not(poems::is_hidden))
+            .select((poem_popularity::poem_id, poem_popularity::viewers))
+            .first(&mut conn)
+            .await
+            .optional()
+            .expect("a viewed poem lookup");
+        if let Some((id, viewers)) = viewed {
+            let batch = corpus.poems_after(id - 1, 1).await.expect("a batch");
+            assert_eq!((batch[0].id, batch[0].viewers), (id, Some(viewers)));
+        }
     }
 
     #[tokio::test]

@@ -58,6 +58,51 @@
               "\u00ad => "
             ]
           },
+          "arabic_letter_folding_keep_hamza_forms": {
+            "type": "mapping",
+            "mappings": [
+              "ٱ => ا",
+              "ى => ي",
+              "ة => ه",
+              "ـ => ",
+              "ی => ي",
+              "ک => ك",
+              "\u0670 => ",
+              "\u200b => ",
+              "\u200c => ",
+              "\u200d => ",
+              "\u200e => ",
+              "\u200f => ",
+              "\u061c => ",
+              "\ufeff => ",
+              "\u2060 => ",
+              "\u00ad => "
+            ]
+          },
+          "harakat_removal": {
+            "type": "pattern_replace",
+            "pattern": "[\u064b-\u0652]",
+            "replacement": ""
+          },
+          "arabic_letter_variants": {
+            "type": "mapping",
+            "mappings": [
+              "ٱ => ا",
+              "ی => ي",
+              "ک => ك",
+              "ـ => ",
+              "ٰ => ",
+              "​ => ",
+              "‌ => ",
+              "‍ => ",
+              "‎ => ",
+              "‏ => ",
+              "؜ => ",
+              "﻿ => ",
+              "⁠ => ",
+              "­ => "
+            ]
+          },
           "invisible_marks": {
             "type": "pattern_replace",
             "pattern": "[\u0610-\u061a\u0653-\u065f\u06d6-\u06ed\u202a-\u202e\u2066-\u2069]",
@@ -77,6 +122,11 @@
             "type": "pattern_replace",
             "pattern": "^\\s+|\\s+$|(\\s)\\s+",
             "replacement": "$1"
+          },
+          "spaces_removed": {
+            "type": "pattern_replace",
+            "pattern": "\\s+",
+            "replacement": ""
           }
         },
         "filter": {
@@ -87,6 +137,48 @@
           "arabic_stemmer_filter": {
             "type": "stemmer",
             "language": "arabic"
+          },
+          "arabic_dictionary_stems": {
+            "type": "hunspell",
+            "locale": "ar",
+            "dedup": true,
+            "longest_only": true
+          },
+          "waw_hamza_folding": {
+            "type": "pattern_replace",
+            "pattern": "ؤ",
+            "replacement": "و"
+          },
+          "ya_hamza_folding": {
+            "type": "pattern_replace",
+            "pattern": "ئ",
+            "replacement": "ي"
+          },
+          "lone_hamza_removal": {
+            "type": "pattern_replace",
+            "pattern": "ء",
+            "replacement": ""
+          },
+          "conjunction_function_words": {
+            "type": "stemmer_override",
+            "rules": [
+              "ولا, فلا => لا",
+              "ولم, فلم => لم",
+              "ولن, فلن => لن",
+              "ولو, فلو => لو",
+              "وقد => قد",
+              "ولقد, فلقد => لقد",
+              "وهل, فهل => هل",
+              "وكم, فكم => كم",
+              "ويا, فيا => يا",
+              "ومن, فمن => من",
+              "وما, فما => ما",
+              "وان, فان => ان",
+              "واذا, فاذا => اذا",
+              "واذ, فاذ => اذ",
+              "وكان, فكان => كان",
+              "ولكن, فلكن => لكن"
+            ]
           },
           "edge_ngram_2": {
             "type": "edge_ngram",
@@ -113,14 +205,20 @@
           },
           "arabic_stemmed": {
             "type": "custom",
-            "char_filter": ["arabic_letter_folding", "invisible_marks"],
+            "char_filter": ["arabic_letter_variants", "invisible_marks"],
             "tokenizer": "standard",
             "filter": [
               "lowercase",
               "decimal_digit",
+              "arabic_dictionary_stems",
               "arabic_normalization",
+              "waw_hamza_folding",
+              "ya_hamza_folding",
+              "lone_hamza_removal",
+              "conjunction_function_words",
               "arabic_stop_filter",
-              "arabic_stemmer_filter"
+              "arabic_stemmer_filter",
+              "remove_duplicates"
             ]
           },
           "arabic_hamza_kept": {
@@ -128,6 +226,16 @@
             "char_filter": ["arabic_letter_folding_keep_hamza", "invisible_marks"],
             "tokenizer": "standard",
             "filter": ["lowercase", "decimal_digit", "arabic_normalization"]
+          },
+          "arabic_hamza_spelled": {
+            "type": "custom",
+            "char_filter": [
+              "arabic_letter_folding_keep_hamza_forms",
+              "invisible_marks",
+              "harakat_removal"
+            ],
+            "tokenizer": "standard",
+            "filter": ["lowercase", "decimal_digit"]
           },
           "arabic_name_normalized": {
             "type": "custom",
@@ -171,6 +279,16 @@
               "trimmed_spaces"
             ],
             "filter": ["lowercase", "decimal_digit", "arabic_normalization"]
+          },
+          "arabic_compact": {
+            "type": "custom",
+            "char_filter": [
+              "arabic_letter_folding_keep_hamza",
+              "invisible_marks",
+              "punctuation_as_space",
+              "spaces_removed"
+            ],
+            "filter": ["lowercase", "decimal_digit", "arabic_normalization"]
           }
         }
       }
@@ -194,6 +312,10 @@
               "type": "text",
               "analyzer": "arabic_hamza_kept"
             },
+            "spelled": {
+              "type": "text",
+              "analyzer": "arabic_hamza_spelled"
+            },
             "exact": {
               "type": "keyword",
               "normalizer": "arabic_exact",
@@ -215,10 +337,33 @@
               "analyzer": "arabic_hamza_kept",
               "index_options": "offsets"
             },
+            "spelled": {
+              "type": "text",
+              "analyzer": "arabic_hamza_spelled"
+            },
             "stemmed": {
               "type": "text",
               "analyzer": "arabic_stemmed",
               "index_options": "offsets"
+            }
+          }
+        },
+        "poetName": {
+          "type": "text",
+          "analyzer": "arabic_normalized",
+          "fields": {
+            "stemmed": {
+              "type": "text",
+              "analyzer": "arabic_stemmed"
+            },
+            "name": {
+              "type": "text",
+              "analyzer": "arabic_name_normalized"
+            },
+            "exact": {
+              "type": "keyword",
+              "normalizer": "arabic_exact",
+              "ignore_above": 256
             }
           }
         },
@@ -270,6 +415,19 @@
         "poemTypeSlug": {
           "type": "keyword"
         },
+        "collectionName": {
+          "type": "text",
+          "analyzer": "arabic_normalized",
+          "fields": {
+            "stemmed": {
+              "type": "text",
+              "analyzer": "arabic_stemmed"
+            }
+          }
+        },
+        "poetPoemsCount": {
+          "type": "integer"
+        },
         "collectionSlug": {
           "type": "keyword"
         },
@@ -278,6 +436,9 @@
         },
         "isPrimary": {
           "type": "boolean"
+        },
+        "viewers": {
+          "type": "integer"
         }
       }
     }
@@ -341,6 +502,51 @@
               "\u00ad => "
             ]
           },
+          "arabic_letter_folding_keep_hamza_forms": {
+            "type": "mapping",
+            "mappings": [
+              "ٱ => ا",
+              "ى => ي",
+              "ة => ه",
+              "ـ => ",
+              "ی => ي",
+              "ک => ك",
+              "\u0670 => ",
+              "\u200b => ",
+              "\u200c => ",
+              "\u200d => ",
+              "\u200e => ",
+              "\u200f => ",
+              "\u061c => ",
+              "\ufeff => ",
+              "\u2060 => ",
+              "\u00ad => "
+            ]
+          },
+          "harakat_removal": {
+            "type": "pattern_replace",
+            "pattern": "[\u064b-\u0652]",
+            "replacement": ""
+          },
+          "arabic_letter_variants": {
+            "type": "mapping",
+            "mappings": [
+              "ٱ => ا",
+              "ی => ي",
+              "ک => ك",
+              "ـ => ",
+              "ٰ => ",
+              "​ => ",
+              "‌ => ",
+              "‍ => ",
+              "‎ => ",
+              "‏ => ",
+              "؜ => ",
+              "﻿ => ",
+              "⁠ => ",
+              "­ => "
+            ]
+          },
           "invisible_marks": {
             "type": "pattern_replace",
             "pattern": "[\u0610-\u061a\u0653-\u065f\u06d6-\u06ed\u202a-\u202e\u2066-\u2069]",
@@ -360,6 +566,11 @@
             "type": "pattern_replace",
             "pattern": "^\\s+|\\s+$|(\\s)\\s+",
             "replacement": "$1"
+          },
+          "spaces_removed": {
+            "type": "pattern_replace",
+            "pattern": "\\s+",
+            "replacement": ""
           }
         },
         "filter": {
@@ -370,6 +581,48 @@
           "arabic_stemmer_filter": {
             "type": "stemmer",
             "language": "arabic"
+          },
+          "arabic_dictionary_stems": {
+            "type": "hunspell",
+            "locale": "ar",
+            "dedup": true,
+            "longest_only": true
+          },
+          "waw_hamza_folding": {
+            "type": "pattern_replace",
+            "pattern": "ؤ",
+            "replacement": "و"
+          },
+          "ya_hamza_folding": {
+            "type": "pattern_replace",
+            "pattern": "ئ",
+            "replacement": "ي"
+          },
+          "lone_hamza_removal": {
+            "type": "pattern_replace",
+            "pattern": "ء",
+            "replacement": ""
+          },
+          "conjunction_function_words": {
+            "type": "stemmer_override",
+            "rules": [
+              "ولا, فلا => لا",
+              "ولم, فلم => لم",
+              "ولن, فلن => لن",
+              "ولو, فلو => لو",
+              "وقد => قد",
+              "ولقد, فلقد => لقد",
+              "وهل, فهل => هل",
+              "وكم, فكم => كم",
+              "ويا, فيا => يا",
+              "ومن, فمن => من",
+              "وما, فما => ما",
+              "وان, فان => ان",
+              "واذا, فاذا => اذا",
+              "واذ, فاذ => اذ",
+              "وكان, فكان => كان",
+              "ولكن, فلكن => لكن"
+            ]
           },
           "edge_ngram_2": {
             "type": "edge_ngram",
@@ -396,14 +649,20 @@
           },
           "arabic_stemmed": {
             "type": "custom",
-            "char_filter": ["arabic_letter_folding", "invisible_marks"],
+            "char_filter": ["arabic_letter_variants", "invisible_marks"],
             "tokenizer": "standard",
             "filter": [
               "lowercase",
               "decimal_digit",
+              "arabic_dictionary_stems",
               "arabic_normalization",
+              "waw_hamza_folding",
+              "ya_hamza_folding",
+              "lone_hamza_removal",
+              "conjunction_function_words",
               "arabic_stop_filter",
-              "arabic_stemmer_filter"
+              "arabic_stemmer_filter",
+              "remove_duplicates"
             ]
           },
           "arabic_hamza_kept": {
@@ -411,6 +670,16 @@
             "char_filter": ["arabic_letter_folding_keep_hamza", "invisible_marks"],
             "tokenizer": "standard",
             "filter": ["lowercase", "decimal_digit", "arabic_normalization"]
+          },
+          "arabic_hamza_spelled": {
+            "type": "custom",
+            "char_filter": [
+              "arabic_letter_folding_keep_hamza_forms",
+              "invisible_marks",
+              "harakat_removal"
+            ],
+            "tokenizer": "standard",
+            "filter": ["lowercase", "decimal_digit"]
           },
           "arabic_name_normalized": {
             "type": "custom",
@@ -454,6 +723,16 @@
               "trimmed_spaces"
             ],
             "filter": ["lowercase", "decimal_digit", "arabic_normalization"]
+          },
+          "arabic_compact": {
+            "type": "custom",
+            "char_filter": [
+              "arabic_letter_folding_keep_hamza",
+              "invisible_marks",
+              "punctuation_as_space",
+              "spaces_removed"
+            ],
+            "filter": ["lowercase", "decimal_digit", "arabic_normalization"]
           }
         }
       }
@@ -476,6 +755,11 @@
             "exact": {
               "type": "keyword",
               "normalizer": "arabic_exact",
+              "ignore_above": 256
+            },
+            "compact": {
+              "type": "keyword",
+              "normalizer": "arabic_compact",
               "ignore_above": 256
             },
             "stemmed": {

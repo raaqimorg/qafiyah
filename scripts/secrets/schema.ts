@@ -43,6 +43,7 @@ export const KEY_SPECS: Readonly<Record<string, KeySpec>> = {
   ANON_REQUESTS: { presence: devOnly, format: 'positive-int', isSecret: false },
   SENTRY_DSN_API: { presence: devOptional, format: 'url', isSecret: false },
   SENTRY_AUTH_TOKEN: { presence: devOptional, format: 'text', isSecret: true },
+  POSTHOG_PERSONAL_API_KEY: { presence: devOnly, format: 'text', isSecret: true },
   OAUTH_GOOGLE_CLIENT_ID: { presence: prodRequired, format: 'text', isSecret: false },
   OAUTH_GOOGLE_CLIENT_SECRET: { presence: prodRequired, format: 'text', isSecret: true },
   OAUTH_GITHUB_CLIENT_ID: { presence: prodRequired, format: 'text', isSecret: false },

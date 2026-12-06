@@ -14,6 +14,7 @@ const CORPUS_TABLES = [
   'meter_stats',
   'meters',
   'poem_aliases',
+  'poem_popularity',
   'poem_relations',
   'poem_type_stats',
   'poem_types',
