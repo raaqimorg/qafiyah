@@ -600,6 +600,14 @@ The API is not only a thin database connector. The crate has no doc comments bey
 - **Normal approach:** a popularity or canonical-source field fed to a `rank_feature` or a `function_score`.
 - **Date:** 2026-10-02
 
+### Request words are dropped from a ranked search
+
+- **What:** before a ranked poem or poet search, the query builder drops a closed list of words that describe the request, not the poem (`قصيدة`, `قصائد`, `ابيات`, `شعر`, `ديوان`, `الشاعر`, `كلمات`, `شرح`, and a few spellings), when they lead the query, and `للشاعر` anywhere. It keeps them when nothing else is left, and in an exact search. A poem search also drops `عن` right after a dropped word (`قصيدة عن الأم` searches `الأم`), and then adds no poet clause. When a word was dropped, the poems of a poet whose name is the rest of the query rank above every text match.
+- **Where:** `apps/api/src/es/query.rs` (`without_request_words`, `asked_topic`, `tier::WHOLE_POET_NAME`)
+- **Why:** readers type the request the way they would ask a person (`قصائد محمود درويش`, `قصيدة بانت سعاد`). Every word counts toward the recall floor and the tiers, so a request word made a poem that held it rank first, and made a poet search list no one. The words are real poem words, so an Elasticsearch stop filter would drop them from every query, and leave a query of one such word empty. Only 594 of 5.85 million verses begin with `شعر`, and fewer with the others, and the rest of such a line still matches as a phrase.
+- **Normal approach:** search the query as typed, or remove stopwords with the analyzer.
+- **Date:** 2026-12-05
+
 ## Web (`apps/web`)
 
 Paths are relative to `apps/web/src/` unless they start at the repo root.
@@ -885,8 +893,8 @@ Paths are relative to `apps/web/src/` unless they start at the repo root.
 ### Restores apply schema SQL instead of migrations
 
 - **What:** `scripts/db/init.sh` runs idempotent SQL files on every restore, beside the existing `refresh-poem-relations.sql` and `refresh-taxonomy-stats.sql`:
-  - `poem-aliases.sql`, `merge-poem.sql`, `hidden-poets.sql`, `random-poem.sql`, `poem-recensions.sql`, `poet-aliases.sql`, `merge-poet.sql`, and `poem-tashkeel.sql`.
-  - If they are missing, these create the `poem_aliases` and `poet_aliases` tables, the `poets.is_hidden`, `poems.is_hidden`, `poems.recension_of_id`, `poems.source`, and `poems.has_tashkeel` columns, their constraints, and the partial indexes on primaries only.
+  - `poem-aliases.sql`, `poem-popularity.sql`, `merge-poem.sql`, `hidden-poets.sql`, `random-poem.sql`, `poem-recensions.sql`, `poet-aliases.sql`, `merge-poet.sql`, and `poem-tashkeel.sql`.
+  - If they are missing, these create the `poem_aliases`, `poem_popularity`, and `poet_aliases` tables, the `poets.is_hidden`, `poems.is_hidden`, `poems.recension_of_id`, `poems.source`, and `poems.has_tashkeel` columns, their constraints, and the partial indexes on primaries only.
   - `poem-tashkeel.sql` fills `has_tashkeel` once, when it adds the column. A dump that has the column keeps its values, because the fill takes about two minutes.
   - They drop the indexes that those replace, including a primaries-only index that does not have the `is_hidden` predicate.
   - They create the `random_poem_pool` table, and fill it again after the restore.

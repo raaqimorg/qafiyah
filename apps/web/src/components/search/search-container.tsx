@@ -27,6 +27,7 @@ import {
 } from '@/lib/constants/taxonomy-data';
 import { cn } from '@/lib/utils';
 
+import { broaderSearchSuggestion } from './broader-search';
 import { FeelingsLink } from './feelings-link';
 import { ExactToggle, FilterBadges, Filters, FiltersButton } from './filters';
 import { SearchSection } from './sections';
@@ -36,7 +37,7 @@ export function SearchContainer({
 }: {
   readonly filterOptions: SearchFilterOptions;
 }) {
-  const { input, status, sections, flags, selection, handlers } = useSearch();
+  const { input, status, sections, broader, flags, selection, handlers } = useSearch();
 
   const poetsHeaderRef = useRef<HTMLHeadingElement>(null);
   const poemsHeaderRef = useRef<HTMLHeadingElement>(null);
@@ -65,6 +66,14 @@ export function SearchContainer({
     hasCommittedQuery: flags.hasCommittedQuery,
     query: input.query,
   });
+
+  const suggestion =
+    broader === null
+      ? undefined
+      : {
+          ...broaderSearchSuggestion(broader.broadening, broader.total),
+          onAction: handlers.onBroadenSearch,
+        };
 
   const poemsResultText = getSectionResultText({ count: sections.poems.total });
   const poetsResultText = getSectionResultText({ count: sections.poets.total });
@@ -191,7 +200,9 @@ export function SearchContainer({
             .with({ kind: 'idle' }, () => null)
             .with({ kind: 'loading' }, () => <LoadingState />)
             .with({ kind: 'error' }, () => <ErrorState onRetry={handlers.onRetry} />)
-            .with({ kind: 'empty' }, () => <NoResultsState noResultsText={noResultsText} />)
+            .with({ kind: 'empty' }, () => (
+              <NoResultsState noResultsText={noResultsText} suggestion={suggestion} />
+            ))
             .with({ kind: 'results' }, () => (
               <div className="flex flex-col gap-3 px-0.5 py-1">
                 {flags.wantPoets && (

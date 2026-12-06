@@ -104,6 +104,13 @@ diesel::table! {
 }
 
 diesel::table! {
+    poem_popularity (poem_id) {
+        poem_id -> Int4,
+        viewers -> Int4,
+    }
+}
+
+diesel::table! {
     poem_relations (poem_id, rank) {
         poem_id -> Int4,
         related_id -> Int4,
@@ -248,6 +255,7 @@ diesel::table! {
 
 diesel::joinable!(feeling_verses -> feelings (feeling_id));
 diesel::joinable!(poem_aliases -> poems (poem_id));
+diesel::joinable!(poem_popularity -> poems (poem_id));
 diesel::joinable!(poem_verses -> poems (poem_id));
 diesel::joinable!(poem_verses -> verses (verse_id));
 diesel::joinable!(poems -> collections (collection_id));
@@ -271,6 +279,7 @@ diesel::allow_tables_to_appear_in_same_query!(
     meter_stats,
     meters,
     poem_aliases,
+    poem_popularity,
     poem_relations,
     poem_type_stats,
     poem_types,

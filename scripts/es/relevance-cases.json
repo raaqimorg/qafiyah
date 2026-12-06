@@ -1,0 +1,1312 @@
+[
+  {
+    "id": "verse-qifa",
+    "group": "verse",
+    "q": "قفا نبك من ذكرى حبيب ومنزل",
+    "poem": {
+      "poet": "iNUk",
+      "title": "قفا نبك من ذكرى حبيب ومنزل"
+    }
+  },
+  {
+    "id": "verse-khayl",
+    "group": "verse",
+    "q": "الخيل والليل والبيداء تعرفني",
+    "poem": {
+      "poet": "tzXD",
+      "title": "واحر قلباه ممن قلبه شبم"
+    }
+  },
+  {
+    "id": "verse-shaab",
+    "group": "verse",
+    "q": "إذا الشعب يوما أراد الحياة",
+    "poem": {
+      "poet": "MQCu"
+    }
+  },
+  {
+    "id": "verse-nuqsan",
+    "group": "verse",
+    "q": "لكل شيء إذا ما تم نقصان",
+    "poem": {
+      "poet": "DPsN"
+    }
+  },
+  {
+    "id": "verse-aama",
+    "group": "verse",
+    "q": "أنا الذي نظر الأعمى إلى أدبي",
+    "poem": {
+      "poet": "tzXD",
+      "title": "واحر قلباه ممن قلبه شبم"
+    }
+  },
+  {
+    "id": "verse-shabab",
+    "group": "verse",
+    "q": "فيا ليت الشباب يعود يوما",
+    "poem": {
+      "poet": "reDh"
+    }
+  },
+  {
+    "id": "verse-bataha",
+    "group": "verse",
+    "q": "هذا الذي تعرف البطحاء وطأته",
+    "poem": {
+      "poet": "NqYP"
+    }
+  },
+  {
+    "id": "verse-asiyy",
+    "group": "verse",
+    "q": "أراك عصي الدمع شيمتك الصبر",
+    "poem": {
+      "poet": "TAIk"
+    }
+  },
+  {
+    "id": "verse-sa'imtu",
+    "group": "verse",
+    "q": "سئمت تكاليف الحياة ومن يعش",
+    "poem": {
+      "poet": "PAKT"
+    }
+  },
+  {
+    "id": "verse-satubdi",
+    "group": "verse",
+    "q": "ستبدي لك الأيام ما كنت جاهلا",
+    "poem": {
+      "poet": "BVAn"
+    }
+  },
+  {
+    "id": "verse-madhammati",
+    "group": "verse",
+    "q": "وإذا أتتك مذمتي من ناقص",
+    "poem": {
+      "poet": "tzXD"
+    }
+  },
+  {
+    "id": "verse-da'",
+    "group": "verse",
+    "q": "دع الأيام تفعل ما تشاء",
+    "poem": {
+      "poet": "jLyU"
+    }
+  },
+  {
+    "id": "verse-ghada",
+    "group": "verse",
+    "q": "ألا ليت شعري هل أبيتن ليلة بجنب الغضى",
+    "poem": {
+      "poet": "VmLC"
+    }
+  },
+  {
+    "id": "verse-azm",
+    "group": "verse",
+    "q": "على قدر أهل العزم تأتي العزائم",
+    "poem": {
+      "poet": "tzXD"
+    }
+  },
+  {
+    "id": "verse-muallim",
+    "group": "verse",
+    "q": "قم للمعلم وفه التبجيلا",
+    "poem": {
+      "poet": "fusa"
+    }
+  },
+  {
+    "id": "verse-sabb",
+    "group": "verse",
+    "q": "يا ليل الصب متى غده",
+    "poem": {
+      "poet": "KEoD"
+    }
+  },
+  {
+    "id": "verse-hubbi",
+    "group": "verse",
+    "q": "ألا هبي بصحنك فاصبحينا",
+    "poem": {
+      "poet": "qdtv"
+    }
+  },
+  {
+    "id": "verse-hurayra",
+    "group": "verse",
+    "q": "ودع هريرة إن الركب مرتحل",
+    "poem": {
+      "poet": "yFAi"
+    }
+  },
+  {
+    "id": "verse-suad",
+    "group": "verse",
+    "q": "بانت سعاد فقلبي اليوم متبول",
+    "poem": {
+      "poet": "qQXF"
+    }
+  },
+  {
+    "id": "verse-uyun",
+    "group": "verse",
+    "q": "إن العيون التي في طرفها حور",
+    "poem": {
+      "poet": "nswB"
+    }
+  },
+  {
+    "id": "verse-ghadara",
+    "group": "verse",
+    "q": "هل غادر الشعراء من متردم",
+    "poem": {
+      "poet": "imHZ"
+    }
+  },
+  {
+    "id": "verse-sharaf",
+    "group": "verse",
+    "q": "لا يسلم الشرف الرفيع من الأذى",
+    "poem": {
+      "poet": "tzXD"
+    }
+  },
+  {
+    "id": "verse-zamanana",
+    "group": "verse",
+    "q": "نعيب زماننا والعيب فينا",
+    "poem": {
+      "poet": "jLyU"
+    }
+  },
+  {
+    "id": "verse-ada'uni",
+    "group": "verse",
+    "q": "أضاعوني وأي فتى أضاعوا",
+    "poem": {
+      "poet": "CqtL"
+    }
+  },
+  {
+    "id": "verse-id",
+    "group": "verse",
+    "q": "عيد بأية حال عدت يا عيد",
+    "poem": {
+      "poet": "tzXD"
+    }
+  },
+  {
+    "id": "verse-zalimun",
+    "group": "verse",
+    "q": "أخي جاوز الظالمون المدى",
+    "poem": {
+      "poet": "zrNS"
+    }
+  },
+  {
+    "id": "verse-dhakartuki",
+    "group": "verse",
+    "q": "ولقد ذكرتك والرماح نواهل",
+    "poem": {
+      "poet": "imHZ"
+    }
+  },
+  {
+    "id": "verse-umm-awfa",
+    "group": "verse",
+    "q": "أمن أم أوفى دمنة لم تكلم",
+    "poem": {
+      "poet": "PAKT"
+    }
+  },
+  {
+    "id": "verse-khawla",
+    "group": "verse",
+    "q": "لخولة أطلال ببرقة ثهمد",
+    "poem": {
+      "poet": "BVAn"
+    }
+  },
+  {
+    "id": "verse-ghamarta",
+    "group": "verse",
+    "q": "إذا غامرت في شرف مروم",
+    "poem": {
+      "poet": "tzXD"
+    }
+  },
+  {
+    "id": "verse-tamim",
+    "group": "verse",
+    "q": "إذا غضبت عليك بنو تميم",
+    "poem": {
+      "poet": "nswB"
+    }
+  },
+  {
+    "id": "verse-numayr",
+    "group": "verse",
+    "q": "فغض الطرف إنك من نمير",
+    "poem": {
+      "poet": "nswB"
+    }
+  },
+  {
+    "id": "title-wahurra",
+    "group": "title",
+    "q": "واحر قلباه",
+    "poem": {
+      "poet": "tzXD",
+      "title": "واحر قلباه ممن قلبه شبم"
+    }
+  },
+  {
+    "id": "title-suad",
+    "group": "title",
+    "q": "بانت سعاد",
+    "poem": {
+      "poet": "qQXF"
+    }
+  },
+  {
+    "id": "title-shamul",
+    "group": "title",
+    "q": "يا من لعبت به شمول",
+    "poem": {
+      "poet": "Cdez"
+    }
+  },
+  {
+    "id": "title-azm",
+    "group": "title",
+    "q": "على قدر أهل العزم",
+    "poem": {
+      "poet": "tzXD"
+    }
+  },
+  {
+    "id": "typo-manzul",
+    "group": "typo",
+    "q": "قفا نبك من ذكرى حبيب ومنزول",
+    "poem": {
+      "poet": "iNUk"
+    }
+  },
+  {
+    "id": "typo-ta'rifuni",
+    "group": "typo",
+    "q": "الخيل والليل والبيداء تعرقني",
+    "poem": {
+      "poet": "tzXD"
+    }
+  },
+  {
+    "id": "typo-bi'ayyit",
+    "group": "typo",
+    "q": "عيد بأيت حال عدت يا عيد",
+    "poem": {
+      "poet": "tzXD"
+    }
+  },
+  {
+    "id": "typo-asa",
+    "group": "typo",
+    "q": "اراك عصى الدمع شيمتك الصبر",
+    "poem": {
+      "poet": "TAIk"
+    }
+  },
+  {
+    "id": "typo-hayah",
+    "group": "typo",
+    "q": "سئمت تكاليف الحياه ومن يعش",
+    "poem": {
+      "poet": "PAKT"
+    }
+  },
+  {
+    "id": "typo-zamanna",
+    "group": "typo",
+    "q": "نعيب زمننا والعيب فينا",
+    "poem": {
+      "poet": "jLyU"
+    }
+  },
+  {
+    "id": "typo-no-hamza",
+    "group": "typo",
+    "q": "لا يسلم الشرف الرفيع من الاذى حتى يراق على جوانبه الدم",
+    "poem": {
+      "poet": "tzXD"
+    }
+  },
+  {
+    "id": "typo-sharaf-joined",
+    "group": "typo",
+    "q": "لايسلم الشرف الرفيع",
+    "poem": {
+      "poet": "tzXD"
+    }
+  },
+  {
+    "id": "typo-qabbani-dots",
+    "group": "typo",
+    "q": "اصبح عندي الان بندقيه",
+    "poem": {
+      "poet": "tgKc"
+    }
+  },
+  {
+    "id": "recall-dropped-waw",
+    "group": "misremembered",
+    "q": "الخيل والليل البيداء تعرفني",
+    "poem": {
+      "poet": "tzXD"
+    }
+  },
+  {
+    "id": "recall-shaab-qada",
+    "group": "misremembered",
+    "q": "إذا الشعب يوما أراد الحياة فلا بد أن يستجيب القضاء",
+    "poem": {
+      "poet": "MQCu"
+    }
+  },
+  {
+    "id": "recall-ala-layta",
+    "group": "misremembered",
+    "q": "ألا ليت الشباب يعود يوما",
+    "poem": {
+      "poet": "reDh"
+    }
+  },
+  {
+    "id": "recall-shabab-full",
+    "group": "misremembered",
+    "q": "ألا ليت الشباب يعود يوما فأخبره بما صنع الزمان",
+    "poem": {
+      "poet": "reDh"
+    }
+  },
+  {
+    "id": "recall-insan",
+    "group": "misremembered",
+    "q": "ما كل ما يتمنى الإنسان يدركه",
+    "found": true
+  },
+  {
+    "id": "recall-nabki",
+    "group": "misremembered",
+    "q": "قفا نبكي من ذكرى حبيب ومنزل",
+    "poem": {
+      "poet": "iNUk"
+    }
+  },
+  {
+    "id": "recall-ghada-wadi",
+    "group": "misremembered",
+    "q": "ألا ليت شعري هل أبيتن ليلة بوادي الغضا",
+    "poem": {
+      "poet": "VmLC"
+    }
+  },
+  {
+    "id": "recall-ghada-plain",
+    "group": "misremembered",
+    "q": "الا ليت شعري هل ابيتن ليلة بوادي الغضا",
+    "poem": {
+      "poet": "VmLC"
+    }
+  },
+  {
+    "id": "meta-qasida-khayl",
+    "group": "meta",
+    "q": "قصيدة الخيل والليل",
+    "poem": {
+      "poet": "tzXD"
+    }
+  },
+  {
+    "id": "meta-sharh",
+    "group": "meta",
+    "q": "شرح قصيدة الا ليت ريعان الشباب يعود",
+    "found": true
+  },
+  {
+    "id": "meta-mu'allaqa",
+    "group": "meta",
+    "q": "معلقة امرئ القيس",
+    "poem": {
+      "poet": "iNUk"
+    }
+  },
+  {
+    "id": "meta-qasida-suad",
+    "group": "meta",
+    "q": "قصيدة بانت سعاد",
+    "poem": {
+      "poet": "qQXF"
+    }
+  },
+  {
+    "id": "meta-abyat-azm",
+    "group": "meta",
+    "q": "ابيات على قدر أهل العزم",
+    "poem": {
+      "poet": "tzXD"
+    }
+  },
+  {
+    "id": "poet-mutanabbi-khayl",
+    "group": "poet+verse",
+    "q": "المتنبي الخيل والليل",
+    "poem": {
+      "poet": "tzXD",
+      "title": "واحر قلباه ممن قلبه شبم"
+    }
+  },
+  {
+    "id": "poet-imru-qifa",
+    "group": "poet+verse",
+    "q": "امرؤ القيس قفا نبك",
+    "poem": {
+      "poet": "iNUk"
+    }
+  },
+  {
+    "id": "poet-shafii-da'",
+    "group": "poet+verse",
+    "q": "الشافعي دع الأيام تفعل ما تشاء",
+    "poem": {
+      "poet": "jLyU"
+    }
+  },
+  {
+    "id": "poet-qabbani-hubb",
+    "group": "poet+verse",
+    "q": "نزار قباني الحب",
+    "poem": {
+      "poet": "tgKc"
+    }
+  },
+  {
+    "id": "poet-darwish",
+    "group": "poet+verse",
+    "q": "قصائد محمود درويش",
+    "poem": {
+      "poet": "Idfr"
+    }
+  },
+  {
+    "id": "poet-abu-nuwas",
+    "group": "poet+verse",
+    "q": "شعر ابو نواس",
+    "poem": {
+      "poet": "tQHW"
+    }
+  },
+  {
+    "id": "poet-fatis",
+    "group": "poet+verse",
+    "q": "محمد بن فطيس وطبع حبك بقلبي والايام ماتمحيه",
+    "found": true
+  },
+  {
+    "id": "poet-atiq",
+    "group": "poet+verse",
+    "q": "قصيدة الايدي الماهرة للشاعر عبد العزيز عتيق",
+    "poem": {
+      "poet": "Uhtf"
+    }
+  },
+  {
+    "id": "poet-ibn-rayb",
+    "group": "poet+verse",
+    "q": "مالك بن الريب يرثي نفسه",
+    "poem": {
+      "poet": "VmLC"
+    }
+  },
+  {
+    "id": "partial-manzil",
+    "group": "partial",
+    "q": "قفا نبك من ذكرى حبيب ومن",
+    "poem": {
+      "poet": "iNUk"
+    }
+  },
+  {
+    "id": "partial-bayda",
+    "group": "partial",
+    "q": "الخيل والليل والبيدا",
+    "poem": {
+      "poet": "tzXD"
+    }
+  },
+  {
+    "id": "partial-azm",
+    "group": "partial",
+    "q": "على قدر أهل العز",
+    "poem": {
+      "poet": "tzXD"
+    }
+  },
+  {
+    "id": "partial-hayah",
+    "group": "partial",
+    "q": "سئمت تكاليف الحيا",
+    "poem": {
+      "poet": "PAKT"
+    }
+  },
+  {
+    "id": "joined-qifa",
+    "group": "joined",
+    "q": "قفانبك من ذكرى حبيب ومنزل",
+    "poem": {
+      "poet": "iNUk"
+    }
+  },
+  {
+    "id": "tashkeel-qifa",
+    "group": "tashkeel",
+    "q": "قِفَا نَبْكِ مِنْ ذِكْرَى حَبِيبٍ وَمَنْزِلِ",
+    "poem": {
+      "poet": "iNUk"
+    }
+  },
+  {
+    "id": "tashkeel-azm",
+    "group": "tashkeel",
+    "q": "عَلَى قَدْرِ أَهْلِ الْعَزْمِ تَأْتِي الْعَزَائِمُ",
+    "poem": {
+      "poet": "tzXD"
+    }
+  },
+  {
+    "id": "name-mutanabbi",
+    "group": "poet-name",
+    "q": "المتنبي",
+    "poet": "tzXD"
+  },
+  {
+    "id": "name-imru'",
+    "group": "poet-name",
+    "q": "امرئ القيس",
+    "poet": "iNUk"
+  },
+  {
+    "id": "name-qabbani-typo",
+    "group": "poet-name",
+    "q": "نزار فباني",
+    "poet": "tgKc"
+  },
+  {
+    "id": "name-darwish-typo",
+    "group": "poet-name",
+    "q": "محمود درزبش",
+    "poet": "Idfr"
+  },
+  {
+    "id": "name-darwish",
+    "group": "poet-name",
+    "q": "محمود درويش",
+    "poet": "Idfr"
+  },
+  {
+    "id": "name-baha'",
+    "group": "poet-name",
+    "q": "البهاء زهير",
+    "poet": "Cdez"
+  },
+  {
+    "id": "name-baha'-al",
+    "group": "poet-name",
+    "q": "البهاء الزهير",
+    "poet": "Cdez"
+  },
+  {
+    "id": "name-farazdaq",
+    "group": "poet-name",
+    "q": "الفرزدق",
+    "poet": "NqYP"
+  },
+  {
+    "id": "name-akhtal-typo",
+    "group": "poet-name",
+    "q": "الأخطل ااصعير",
+    "poet": "mBSn"
+  },
+  {
+    "id": "name-tamim-typo",
+    "group": "poet-name",
+    "q": "اميم البرغوثي",
+    "poet": "RkWc"
+  },
+  {
+    "id": "name-dhu-rumma",
+    "group": "poet-name",
+    "q": "ذو الرمة",
+    "poet": "SBSZ"
+  },
+  {
+    "id": "name-ibn-mu'tazz",
+    "group": "poet-name",
+    "q": "عبد الله بن المعتز",
+    "poet": "FdSv"
+  },
+  {
+    "id": "name-shafii",
+    "group": "poet-name",
+    "q": "الامام الشافعي",
+    "poet": "jLyU"
+  },
+  {
+    "id": "name-shafii-bare",
+    "group": "poet-name",
+    "q": "الشافعي",
+    "poet": "jLyU"
+  },
+  {
+    "id": "name-abu-nuwas",
+    "group": "poet-name",
+    "q": "ابو نواس",
+    "poet": "tQHW"
+  },
+  {
+    "id": "name-abu-nuwas-joined",
+    "group": "poet-name",
+    "q": "ابونواس",
+    "poet": "tQHW"
+  },
+  {
+    "id": "name-sayyab",
+    "group": "poet-name",
+    "q": "السياب",
+    "poet": "PaSE"
+  },
+  {
+    "id": "name-ghawri",
+    "group": "poet-name",
+    "q": "قنصوه الغوري",
+    "poet": "anRo"
+  },
+  {
+    "id": "name-ma'arri",
+    "group": "poet-name",
+    "q": "المعري",
+    "poet": "ufPs"
+  },
+  {
+    "id": "name-abu-tammam",
+    "group": "poet-name",
+    "q": "ابو تمام",
+    "poet": "GuRy"
+  },
+  {
+    "id": "name-buhturi",
+    "group": "poet-name",
+    "q": "البحتري",
+    "poet": "tutR"
+  },
+  {
+    "id": "name-khansa'",
+    "group": "poet-name",
+    "q": "الخنساء",
+    "poet": "lVwP"
+  },
+  {
+    "id": "name-zuhayr",
+    "group": "poet-name",
+    "q": "زهير بن ابي سلمى",
+    "poet": "PAKT"
+  },
+  {
+    "id": "name-antara",
+    "group": "poet-name",
+    "q": "عنتره",
+    "poet": "imHZ"
+  },
+  {
+    "id": "name-jamil",
+    "group": "poet-name",
+    "q": "جميل بثينة",
+    "poet": "OsSF"
+  },
+  {
+    "id": "empty-mukfahirr",
+    "group": "real-empty",
+    "q": "مكفهر",
+    "found": true
+  },
+  {
+    "id": "empty-itruk",
+    "group": "real-empty",
+    "q": "عطرك",
+    "found": true
+  },
+  {
+    "id": "empty-yasqik",
+    "group": "real-empty",
+    "q": "يسقيك المطر",
+    "found": true
+  },
+  {
+    "id": "empty-arar",
+    "group": "real-empty",
+    "q": "العرار غض",
+    "found": true
+  },
+  {
+    "id": "empty-mu'allilati",
+    "group": "real-empty",
+    "q": "معلّلتي",
+    "found": true
+  },
+  {
+    "id": "empty-ishtaqtukum",
+    "group": "real-empty",
+    "q": "اشتاقكم",
+    "found": true
+  },
+  {
+    "id": "empty-misr",
+    "group": "real-empty",
+    "q": "يا مصر قد سهرت عليك أسود أرواحهم حصن لديك عتيد",
+    "found": true
+  },
+  {
+    "id": "empty-raqiq",
+    "group": "real-empty",
+    "q": "كفى برقيق الطبع منك هزائما",
+    "found": true
+  },
+  {
+    "id": "empty-sayadhkuruni",
+    "group": "real-empty",
+    "q": "سيذكرني قومي",
+    "found": true
+  },
+  {
+    "id": "empty-nasim",
+    "group": "real-empty",
+    "q": "نسيم الوصل هب على الندامى فأسكرهم وما شربوا مداما",
+    "found": true
+  },
+  {
+    "id": "empty-ashbah",
+    "group": "real-empty",
+    "q": "أشباه الرجال",
+    "found": true
+  },
+  {
+    "id": "empty-ghazal",
+    "group": "real-empty",
+    "q": "الغزل الصريح",
+    "found": true
+  },
+  {
+    "id": "empty-andalus",
+    "group": "real-empty",
+    "q": "أندلس",
+    "found": true
+  },
+  {
+    "id": "empty-hamdulillah",
+    "group": "real-empty",
+    "q": "الحمدلله",
+    "found": true
+  },
+  {
+    "id": "empty-dunya",
+    "group": "real-empty",
+    "q": "الدنبا حزينة ومات القمر",
+    "found": true
+  },
+  {
+    "id": "empty-ra'aytu",
+    "group": "real-empty",
+    "q": "رأيت الناس منفضة إلى من عنده فضة",
+    "found": true
+  },
+  {
+    "id": "empty-yazunn",
+    "group": "real-empty",
+    "q": "ويظن بعض الجاهلين بأنني متكبر متغطرس كذاب",
+    "found": true
+  },
+  {
+    "id": "real-fal-yawm",
+    "group": "real",
+    "q": "فاليوم أبكي على ما فاتني",
+    "poem": {
+      "poet": "Cdez",
+      "title": "مضى الشباب وولى ما انتفعت به"
+    }
+  },
+  {
+    "id": "real-sahman",
+    "group": "real",
+    "q": "لو كان سهما واحدا",
+    "poem": {
+      "poet": "zxWg",
+      "title": "وهيهات من ريب الزمان وريحه"
+    }
+  },
+  {
+    "id": "real-murakkaba",
+    "group": "real",
+    "q": "مركبة أحداقها",
+    "poem": {
+      "poet": "tzXD",
+      "title": "لعينيك ما يلقى الفؤاد وما لقي"
+    }
+  },
+  {
+    "id": "real-mu'affar",
+    "group": "real",
+    "q": "أمعفر الليث",
+    "poem": {
+      "poet": "tzXD",
+      "title": "في الخد أن عزم الخليط رحيلا"
+    }
+  },
+  {
+    "id": "real-araka",
+    "group": "real",
+    "q": "اراك عصي الدمع",
+    "poem": {
+      "poet": "TAIk",
+      "title": "أراك عصي الدمع شيمتك الصبر"
+    }
+  },
+  {
+    "id": "real-ghadara",
+    "group": "real",
+    "q": "هل غادر الشعراء من متردم",
+    "poem": {
+      "poet": "imHZ",
+      "title": "هل غادر الشعراء من متردم"
+    }
+  },
+  {
+    "id": "real-muna",
+    "group": "real",
+    "q": "منى النفس في",
+    "poem": {
+      "poet": "tutR",
+      "title": "منى النفس في أسماء لو يستطيعها"
+    }
+  },
+  {
+    "id": "real-sighar",
+    "group": "real",
+    "q": "صغار في الذهاب وفي الإياب عدت كما أنت يا عرابي",
+    "poem": {
+      "poet": "fusa",
+      "title": "صغار في الذهاب وفي الإياب"
+    }
+  },
+  {
+    "id": "real-name-bakhit-joined",
+    "group": "real",
+    "q": "احمدبخيت",
+    "poet": "nUuF"
+  },
+  {
+    "id": "real-name-muntajab",
+    "group": "real",
+    "q": "منتجب الدين العاني",
+    "poet": "dHIo"
+  },
+  {
+    "id": "real-name-juhani",
+    "group": "real",
+    "q": "أيوب الجهني",
+    "poet": "oDbL"
+  },
+  {
+    "id": "collection-antara",
+    "group": "collection",
+    "q": "معلقة عنترة",
+    "poem": {
+      "poet": "imHZ",
+      "title": "هل غادر الشعراء من متردم"
+    }
+  },
+  {
+    "id": "collection-zuhayr",
+    "group": "collection",
+    "q": "معلقة زهير",
+    "poem": {
+      "poet": "PAKT",
+      "title": "أمن أم أوفى دمنة لم تكلم"
+    }
+  },
+  {
+    "id": "collection-amr",
+    "group": "collection",
+    "q": "معلقة عمرو بن كلثوم",
+    "poem": {
+      "poet": "qdtv",
+      "title": "ألا هبي بصحنك فاصبحينا"
+    }
+  },
+  {
+    "id": "collection-tarafa",
+    "group": "collection",
+    "q": "معلقة طرفة بن العبد",
+    "poem": {
+      "poet": "BVAn",
+      "title": "لخولة أطلال ببرقة ثهمد"
+    }
+  },
+  {
+    "id": "collection-labid",
+    "group": "collection",
+    "q": "معلقة لبيد",
+    "poem": {
+      "poet": "DtgT",
+      "title": "عفت الديار محلها فمقامها"
+    }
+  },
+  {
+    "id": "collection-harith",
+    "group": "collection",
+    "q": "معلقة الحارث بن حلزة",
+    "poem": {
+      "poet": "RwgW",
+      "title": "آذنتنا ببينها أسماء"
+    }
+  },
+  {
+    "id": "collection-guard-ruhi",
+    "group": "collection",
+    "q": "روحي معلقة",
+    "poem": {
+      "poet": "ahKG",
+      "title": "روحي معلقة به كالنار"
+    }
+  },
+  {
+    "id": "collection-guard-nafsi",
+    "group": "collection",
+    "q": "نفسي بشيء من الدنيا معلقة",
+    "poem": {
+      "poet": "reDh",
+      "title": "نفسي بشيء من الدنيا معلقة"
+    }
+  },
+  {
+    "id": "poet-poems-imri",
+    "group": "poet-poems",
+    "q": "قصائد امرئ القيس",
+    "poem": {
+      "poet": "iNUk"
+    }
+  },
+  {
+    "id": "poet-poems-abi-nuwas",
+    "group": "poet-poems",
+    "q": "قصائد أبي نواس",
+    "poem": {
+      "poet": "tQHW"
+    }
+  },
+  {
+    "id": "poet-poems-dhi-rumma",
+    "group": "poet-poems",
+    "q": "شعر ذي الرمة",
+    "poem": {
+      "poet": "SBSZ"
+    }
+  },
+  {
+    "id": "poet-poems-abi-tammam",
+    "group": "poet-poems",
+    "q": "قصائد أبي تمام",
+    "poem": {
+      "poet": "GuRy"
+    }
+  },
+  {
+    "id": "poet-poems-abi-firas",
+    "group": "poet-poems",
+    "q": "شعر أبي فراس الحمداني",
+    "poem": {
+      "poet": "TAIk"
+    }
+  },
+  {
+    "id": "poet-poems-abi-atahiya",
+    "group": "poet-poems",
+    "q": "قصائد أبي العتاهية",
+    "poem": {
+      "poet": "reDh"
+    }
+  },
+  {
+    "id": "poet-poems-shawqi-one-word",
+    "group": "poet-poems",
+    "q": "شعر شوقي",
+    "poem": {
+      "poet": "fusa"
+    }
+  },
+  {
+    "id": "poet-poems-darwish-one-word",
+    "group": "poet-poems",
+    "q": "قصائد درويش",
+    "poem": {
+      "poet": "Idfr"
+    }
+  },
+  {
+    "id": "bare-shawqi",
+    "group": "poet-bare",
+    "q": "احمد شوقي",
+    "poem": {
+      "poet": "fusa"
+    }
+  },
+  {
+    "id": "bare-nizar",
+    "group": "poet-bare",
+    "q": "نزار قباني",
+    "poem": {
+      "poet": "tgKc"
+    }
+  },
+  {
+    "id": "bare-mutanabbi",
+    "group": "poet-bare",
+    "q": "المتنبي",
+    "poem": {
+      "poet": "tzXD"
+    }
+  },
+  {
+    "id": "bare-buhturi",
+    "group": "poet-bare",
+    "q": "البحتري",
+    "poem": {
+      "poet": "tutR"
+    }
+  },
+  {
+    "id": "bare-imru",
+    "group": "poet-bare",
+    "q": "امرؤ القيس",
+    "poem": {
+      "poet": "iNUk"
+    }
+  },
+  {
+    "id": "bare-bashshar",
+    "group": "poet-bare",
+    "q": "بشار بن برد",
+    "poem": {
+      "poet": "mHsA"
+    }
+  },
+  {
+    "id": "bare-antara",
+    "group": "poet-bare",
+    "q": "عنترة بن شداد",
+    "poem": {
+      "poet": "imHZ"
+    }
+  },
+  {
+    "id": "generic-ya-rabb",
+    "group": "generic",
+    "q": "يا رب",
+    "poem": {
+      "poet": "tQHW",
+      "title": "يا رب إن عظمت ذنوبي كثرة"
+    }
+  },
+  {
+    "id": "short-title-dimashq",
+    "group": "short-title",
+    "q": "في دمشق",
+    "poem": {
+      "poet": "Idfr",
+      "title": "في دمشق"
+    }
+  },
+  {
+    "id": "short-title-hurriyyati",
+    "group": "short-title",
+    "q": "حريتي",
+    "poem": {
+      "poet": "oyGS",
+      "title": "حريتي"
+    }
+  },
+  {
+    "id": "short-title-wa'adtuk",
+    "group": "short-title",
+    "q": "وعدتك",
+    "poem": {
+      "poet": "tgKc",
+      "title": "وعدتك"
+    }
+  },
+  {
+    "id": "short-title-masa'",
+    "group": "short-title",
+    "q": "مساء الخير",
+    "poem": {
+      "poet": "PRfM",
+      "title": "مساء الخير"
+    }
+  },
+  {
+    "id": "short-title-shari'a",
+    "group": "short-title",
+    "q": "شريعة الغاب",
+    "poem": {
+      "poet": "fusa",
+      "title": "شريعة الغاب"
+    }
+  },
+  {
+    "id": "short-title-umm-nakhil",
+    "group": "short-title",
+    "q": "أم النخيل",
+    "poem": {
+      "poet": "mAQf",
+      "title": "أم النخيل"
+    }
+  },
+  {
+    "id": "joined-ya-layl",
+    "group": "joined",
+    "q": "ياليل الصب",
+    "poem": {
+      "poet": "KEoD",
+      "title": "يا ليل الصب متى غده"
+    }
+  },
+  {
+    "id": "joined-la-tasqini",
+    "group": "joined",
+    "q": "لاتسقني ماء الحياة بذلة",
+    "poem": {
+      "poet": "imHZ"
+    }
+  },
+  {
+    "id": "joined-ya-zabya",
+    "group": "joined",
+    "q": "ياظبية البان",
+    "poem": {
+      "poet": "LziJ",
+      "title": "يا ظبية البان ترعى في خمائله"
+    }
+  },
+  {
+    "id": "spaced-ma-zal-yahlif",
+    "group": "joined",
+    "q": "ما زال يحلف لي بكل آلية",
+    "poem": {
+      "poet": "HPvR",
+      "title": "مازال يحلف لي بكل آلية"
+    }
+  },
+  {
+    "id": "spaced-ma-zal-fi-qalbi",
+    "group": "joined",
+    "q": "ما زال في قلبي المحب حكاية",
+    "poem": {
+      "poet": "oJEo",
+      "title": "مازال في قلبي المحب حكاية"
+    }
+  },
+  {
+    "id": "spaced-ya-rabb-safh",
+    "group": "joined",
+    "q": "يا رب منك الصفح أن قد صدني",
+    "poem": {
+      "poet": "jmwQ",
+      "title": "يارب منك الصفح أن قد صدني"
+    }
+  },
+  {
+    "id": "bare-abu-nuwas-joined",
+    "group": "poet-bare",
+    "q": "ابونواس",
+    "poem": {
+      "poet": "tQHW"
+    }
+  },
+  {
+    "id": "bare-abdalbari-joined",
+    "group": "poet-bare",
+    "q": "محمد عبدالباري",
+    "poem": {
+      "poet": "Wkbf"
+    }
+  },
+  {
+    "id": "meta-qasida-id",
+    "group": "meta",
+    "q": "قصيدة العيد",
+    "poem": {
+      "poet": "KEoD",
+      "title": "العيد أنت وإن هنوك بالعيد"
+    }
+  },
+  {
+    "id": "meta-shi'r-hubb",
+    "group": "meta",
+    "q": "شعر الحب",
+    "poem": {
+      "poet": "Lmub",
+      "title": "الحب أول ما يكون لجاجة"
+    }
+  },
+  {
+    "id": "meta-qasida-an-umm",
+    "group": "meta",
+    "q": "قصيدة عن الأم",
+    "poem": {
+      "poet": "MQCu",
+      "title": "الأم تلثم طفلها وتضمه"
+    }
+  },
+  {
+    "id": "title-ya-layl",
+    "group": "title",
+    "q": "يا ليل",
+    "poem": {
+      "poet": "KEoD",
+      "title": "يا ليل الصب متى غده"
+    }
+  },
+  {
+    "id": "typo-urdu-heh",
+    "group": "typo",
+    "q": "ہل غادر الشعراء من متردم",
+    "poem": {
+      "poet": "imHZ"
+    }
+  },
+  {
+    "id": "typo-dad-za'",
+    "group": "typo",
+    "q": "أتضعن يا قلب مع من ضعن",
+    "poem": {
+      "poet": "tzXD",
+      "title": "أتظعن يا قلب مع من ظعن"
+    }
+  }
+]

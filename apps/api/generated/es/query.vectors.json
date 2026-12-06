@@ -28,42 +28,47 @@
               "should": [
                 {
                   "match_phrase": {
+                    "content": "حب"
+                  }
+                },
+                {
+                  "match_phrase": {
+                    "content.stemmed": "حب"
+                  }
+                },
+                {
+                  "match": {
                     "content": {
-                      "boost": 4096,
+                      "operator": "and",
+                      "query": "حب"
+                    }
+                  }
+                },
+                {
+                  "match": {
+                    "content.stemmed": {
+                      "operator": "and",
+                      "query": "حب"
+                    }
+                  }
+                },
+                {
+                  "match": {
+                    "content.stemmed": "حب"
+                  }
+                },
+                {
+                  "match_phrase": {
+                    "content": {
+                      "analyzer": "arabic_particles_split",
                       "query": "حب"
                     }
                   }
                 },
                 {
                   "match_phrase": {
-                    "content.stemmed": {
-                      "boost": 512,
-                      "query": "حب"
-                    }
-                  }
-                },
-                {
-                  "match": {
                     "content": {
-                      "boost": 64,
-                      "operator": "and",
-                      "query": "حب"
-                    }
-                  }
-                },
-                {
-                  "match": {
-                    "content.stemmed": {
-                      "boost": 8,
-                      "operator": "and",
-                      "query": "حب"
-                    }
-                  }
-                },
-                {
-                  "match": {
-                    "content.stemmed": {
-                      "boost": 1,
+                      "analyzer": "arabic_particles_joined",
                       "query": "حب"
                     }
                   }
@@ -107,6 +112,23 @@
                   }
                 },
                 "weight": 0.5
+              },
+              {
+                "filter": {
+                  "exists": {
+                    "field": "viewers"
+                  }
+                },
+                "script_score": {
+                  "script": {
+                    "params": {
+                      "field": "viewers",
+                      "pivot": 20.0,
+                      "weight": 2.0
+                    },
+                    "source": "double v = doc[params.field].value; return 1 + params.weight * v / (v + params.pivot);"
+                  }
+                }
               }
             ],
             "query": {
@@ -117,35 +139,95 @@
                       "minimum_should_match": 1,
                       "should": [
                         {
-                          "match": {
-                            "title.stemmed": {
-                              "minimum_should_match": "2<75%",
-                              "query": "حب"
-                            }
+                          "multi_match": {
+                            "fields": [
+                              "title.stemmed",
+                              "content.stemmed",
+                              "poetName.stemmed"
+                            ],
+                            "minimum_should_match": "2<75%",
+                            "query": "حب",
+                            "type": "cross_fields"
                           }
                         },
                         {
-                          "match": {
-                            "content.stemmed": {
-                              "minimum_should_match": "2<75%",
-                              "query": "حب"
-                            }
+                          "multi_match": {
+                            "fields": [
+                              "title",
+                              "content",
+                              "poetName"
+                            ],
+                            "operator": "and",
+                            "query": "حب",
+                            "type": "cross_fields"
                           }
                         },
                         {
-                          "match": {
-                            "title": {
-                              "operator": "and",
-                              "query": "حب"
-                            }
+                          "bool": {
+                            "must": [
+                              {
+                                "match": {
+                                  "collectionName": "حب"
+                                }
+                              },
+                              {
+                                "multi_match": {
+                                  "fields": [
+                                    "collectionName",
+                                    "poetName"
+                                  ],
+                                  "minimum_should_match": "-1",
+                                  "query": "حب",
+                                  "type": "cross_fields"
+                                }
+                              }
+                            ]
                           }
                         },
                         {
-                          "match": {
-                            "content": {
-                              "operator": "and",
-                              "query": "حب"
-                            }
+                          "bool": {
+                            "must": [
+                              {
+                                "match": {
+                                  "collectionName.stemmed": "حب"
+                                }
+                              },
+                              {
+                                "match": {
+                                  "poetName.name": {
+                                    "minimum_should_match": "-1",
+                                    "query": "حب"
+                                  }
+                                }
+                              }
+                            ]
+                          }
+                        },
+                        {
+                          "match_phrase": {
+                            "poetName.name": "حب"
+                          }
+                        },
+                        {
+                          "multi_match": {
+                            "analyzer": "arabic_particles_split",
+                            "fields": [
+                              "title",
+                              "content"
+                            ],
+                            "query": "حب",
+                            "type": "phrase"
+                          }
+                        },
+                        {
+                          "multi_match": {
+                            "analyzer": "arabic_particles_joined",
+                            "fields": [
+                              "title",
+                              "content"
+                            ],
+                            "query": "حب",
+                            "type": "phrase"
                           }
                         }
                       ]
@@ -154,19 +236,124 @@
                 ],
                 "should": [
                   {
-                    "term": {
-                      "title.exact": {
-                        "boost": 131072,
-                        "value": "حب"
+                    "constant_score": {
+                      "boost": 2306867,
+                      "filter": {
+                        "bool": {
+                          "filter": [
+                            {
+                              "term": {
+                                "title.exact": "حب"
+                              }
+                            },
+                            {
+                              "match_phrase": {
+                                "title": "حب"
+                              }
+                            }
+                          ]
+                        }
                       }
                     }
                   },
                   {
-                    "match_phrase": {
-                      "title": {
-                        "boost": 16384,
-                        "query": "حب"
-                      }
+                    "dis_max": {
+                      "queries": [
+                        {
+                          "constant_score": {
+                            "boost": 2097152,
+                            "filter": {
+                              "bool": {
+                                "filter": [
+                                  {
+                                    "prefix": {
+                                      "title.exact": "حب"
+                                    }
+                                  },
+                                  {
+                                    "match_phrase": {
+                                      "title": "حب"
+                                    }
+                                  }
+                                ]
+                              }
+                            }
+                          }
+                        },
+                        {
+                          "constant_score": {
+                            "boost": 1048576,
+                            "filter": {
+                              "bool": {
+                                "filter": [
+                                  {
+                                    "prefix": {
+                                      "title.exact": "حب"
+                                    }
+                                  },
+                                  {
+                                    "bool": {
+                                      "minimum_should_match": 1,
+                                      "should": [
+                                        {
+                                          "match_phrase": {
+                                            "title": {
+                                              "analyzer": "arabic_particles_split",
+                                              "boost": 1,
+                                              "query": "حب"
+                                            }
+                                          }
+                                        },
+                                        {
+                                          "match_phrase": {
+                                            "title": {
+                                              "analyzer": "arabic_particles_joined",
+                                              "boost": 1,
+                                              "query": "حب"
+                                            }
+                                          }
+                                        }
+                                      ]
+                                    }
+                                  }
+                                ]
+                              }
+                            }
+                          }
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "dis_max": {
+                      "queries": [
+                        {
+                          "match_phrase": {
+                            "title": {
+                              "boost": 16384,
+                              "query": "حب"
+                            }
+                          }
+                        },
+                        {
+                          "match_phrase": {
+                            "title": {
+                              "analyzer": "arabic_particles_split",
+                              "boost": 8192,
+                              "query": "حب"
+                            }
+                          }
+                        },
+                        {
+                          "match_phrase": {
+                            "title": {
+                              "analyzer": "arabic_particles_joined",
+                              "boost": 8192,
+                              "query": "حب"
+                            }
+                          }
+                        }
+                      ]
                     }
                   },
                   {
@@ -197,6 +384,15 @@
                   },
                   {
                     "match": {
+                      "title": {
+                        "boost": 16,
+                        "minimum_should_match": "2<-1",
+                        "query": "حب"
+                      }
+                    }
+                  },
+                  {
+                    "match": {
                       "title.stemmed": {
                         "boost": 1,
                         "query": "حب"
@@ -204,11 +400,35 @@
                     }
                   },
                   {
-                    "match_phrase": {
-                      "content": {
-                        "boost": 4096,
-                        "query": "حب"
-                      }
+                    "dis_max": {
+                      "queries": [
+                        {
+                          "match_phrase": {
+                            "content": {
+                              "boost": 4096,
+                              "query": "حب"
+                            }
+                          }
+                        },
+                        {
+                          "match_phrase": {
+                            "content": {
+                              "analyzer": "arabic_particles_split",
+                              "boost": 2048,
+                              "query": "حب"
+                            }
+                          }
+                        },
+                        {
+                          "match_phrase": {
+                            "content": {
+                              "analyzer": "arabic_particles_joined",
+                              "boost": 2048,
+                              "query": "حب"
+                            }
+                          }
+                        }
+                      ]
                     }
                   },
                   {
@@ -220,21 +440,39 @@
                     }
                   },
                   {
-                    "match": {
-                      "content": {
-                        "boost": 64,
-                        "operator": "and",
-                        "query": "حب"
-                      }
+                    "multi_match": {
+                      "boost": 64,
+                      "fields": [
+                        "content",
+                        "poetName"
+                      ],
+                      "operator": "and",
+                      "query": "حب",
+                      "type": "cross_fields"
                     }
                   },
                   {
-                    "match": {
-                      "content.stemmed": {
-                        "boost": 8,
-                        "operator": "and",
-                        "query": "حب"
-                      }
+                    "multi_match": {
+                      "boost": 8,
+                      "fields": [
+                        "content.stemmed",
+                        "poetName.stemmed"
+                      ],
+                      "operator": "and",
+                      "query": "حب",
+                      "type": "cross_fields"
+                    }
+                  },
+                  {
+                    "multi_match": {
+                      "boost": 4,
+                      "fields": [
+                        "content",
+                        "poetName"
+                      ],
+                      "minimum_should_match": "2<-1",
+                      "query": "حب",
+                      "type": "cross_fields"
                     }
                   },
                   {
@@ -242,6 +480,78 @@
                       "content.stemmed": {
                         "boost": 1,
                         "query": "حب"
+                      }
+                    }
+                  },
+                  {
+                    "constant_score": {
+                      "boost": 33554432,
+                      "filter": {
+                        "bool": {
+                          "must": [
+                            {
+                              "match": {
+                                "collectionName": "حب"
+                              }
+                            },
+                            {
+                              "multi_match": {
+                                "fields": [
+                                  "collectionName",
+                                  "poetName"
+                                ],
+                                "minimum_should_match": "-1",
+                                "query": "حب",
+                                "type": "cross_fields"
+                              }
+                            }
+                          ]
+                        }
+                      }
+                    }
+                  },
+                  {
+                    "constant_score": {
+                      "boost": 33554432,
+                      "filter": {
+                        "bool": {
+                          "must": [
+                            {
+                              "match": {
+                                "collectionName.stemmed": "حب"
+                              }
+                            },
+                            {
+                              "match": {
+                                "poetName.name": {
+                                  "minimum_should_match": "-1",
+                                  "query": "حب"
+                                }
+                              }
+                            }
+                          ]
+                        }
+                      }
+                    }
+                  },
+                  {
+                    "constant_score": {
+                      "boost": 33554432,
+                      "filter": {
+                        "bool": {
+                          "filter": {
+                            "range": {
+                              "poetPoemsCount": {
+                                "gte": 100
+                              }
+                            }
+                          },
+                          "must": {
+                            "term": {
+                              "poetName.compact": "حب"
+                            }
+                          }
+                        }
                       }
                     }
                   }
@@ -303,42 +613,47 @@
               "should": [
                 {
                   "match_phrase": {
+                    "content": "قفا نبك من"
+                  }
+                },
+                {
+                  "match_phrase": {
+                    "content.stemmed": "قفا نبك من"
+                  }
+                },
+                {
+                  "match": {
                     "content": {
-                      "boost": 4096,
+                      "operator": "and",
+                      "query": "قفا نبك من"
+                    }
+                  }
+                },
+                {
+                  "match": {
+                    "content.stemmed": {
+                      "operator": "and",
+                      "query": "قفا نبك من"
+                    }
+                  }
+                },
+                {
+                  "match": {
+                    "content.stemmed": "قفا نبك من"
+                  }
+                },
+                {
+                  "match_phrase": {
+                    "content": {
+                      "analyzer": "arabic_particles_split",
                       "query": "قفا نبك من"
                     }
                   }
                 },
                 {
                   "match_phrase": {
-                    "content.stemmed": {
-                      "boost": 512,
-                      "query": "قفا نبك من"
-                    }
-                  }
-                },
-                {
-                  "match": {
                     "content": {
-                      "boost": 64,
-                      "operator": "and",
-                      "query": "قفا نبك من"
-                    }
-                  }
-                },
-                {
-                  "match": {
-                    "content.stemmed": {
-                      "boost": 8,
-                      "operator": "and",
-                      "query": "قفا نبك من"
-                    }
-                  }
-                },
-                {
-                  "match": {
-                    "content.stemmed": {
-                      "boost": 1,
+                      "analyzer": "arabic_particles_joined",
                       "query": "قفا نبك من"
                     }
                   }
@@ -384,35 +699,95 @@
                       "minimum_should_match": 1,
                       "should": [
                         {
-                          "match": {
-                            "title.stemmed": {
-                              "minimum_should_match": "2<75%",
-                              "query": "قفا نبك من"
-                            }
+                          "multi_match": {
+                            "fields": [
+                              "title.stemmed",
+                              "content.stemmed",
+                              "poetName.stemmed"
+                            ],
+                            "minimum_should_match": "2<75%",
+                            "query": "قفا نبك من",
+                            "type": "cross_fields"
                           }
                         },
                         {
-                          "match": {
-                            "content.stemmed": {
-                              "minimum_should_match": "2<75%",
-                              "query": "قفا نبك من"
-                            }
+                          "multi_match": {
+                            "fields": [
+                              "title",
+                              "content",
+                              "poetName"
+                            ],
+                            "operator": "and",
+                            "query": "قفا نبك من",
+                            "type": "cross_fields"
                           }
                         },
                         {
-                          "match": {
-                            "title": {
-                              "operator": "and",
-                              "query": "قفا نبك من"
-                            }
+                          "bool": {
+                            "must": [
+                              {
+                                "match": {
+                                  "collectionName": "قفا نبك من"
+                                }
+                              },
+                              {
+                                "multi_match": {
+                                  "fields": [
+                                    "collectionName",
+                                    "poetName"
+                                  ],
+                                  "minimum_should_match": "-1",
+                                  "query": "قفا نبك من",
+                                  "type": "cross_fields"
+                                }
+                              }
+                            ]
                           }
                         },
                         {
-                          "match": {
-                            "content": {
-                              "operator": "and",
-                              "query": "قفا نبك من"
-                            }
+                          "bool": {
+                            "must": [
+                              {
+                                "match": {
+                                  "collectionName.stemmed": "قفا نبك من"
+                                }
+                              },
+                              {
+                                "match": {
+                                  "poetName.name": {
+                                    "minimum_should_match": "-1",
+                                    "query": "قفا نبك من"
+                                  }
+                                }
+                              }
+                            ]
+                          }
+                        },
+                        {
+                          "match_phrase": {
+                            "poetName.name": "قفا نبك من"
+                          }
+                        },
+                        {
+                          "multi_match": {
+                            "analyzer": "arabic_particles_split",
+                            "fields": [
+                              "title",
+                              "content"
+                            ],
+                            "query": "قفا نبك من",
+                            "type": "phrase"
+                          }
+                        },
+                        {
+                          "multi_match": {
+                            "analyzer": "arabic_particles_joined",
+                            "fields": [
+                              "title",
+                              "content"
+                            ],
+                            "query": "قفا نبك من",
+                            "type": "phrase"
                           }
                         }
                       ]
@@ -501,13 +876,66 @@
                             "query": {
                               "constant_score": {
                                 "filter": {
-                                  "multi_match": {
-                                    "fields": [
-                                      "title",
-                                      "content"
-                                    ],
-                                    "query": "قفا نبك من",
-                                    "type": "phrase"
+                                  "bool": {
+                                    "minimum_should_match": 1,
+                                    "should": [
+                                      {
+                                        "multi_match": {
+                                          "fields": [
+                                            "title",
+                                            "content"
+                                          ],
+                                          "query": "قفا نبك من",
+                                          "type": "phrase"
+                                        }
+                                      },
+                                      {
+                                        "bool": {
+                                          "must": [
+                                            {
+                                              "match": {
+                                                "collectionName.stemmed": "قفا نبك من"
+                                              }
+                                            },
+                                            {
+                                              "match": {
+                                                "poetName.name": {
+                                                  "minimum_should_match": "-1",
+                                                  "query": "قفا نبك من"
+                                                }
+                                              }
+                                            }
+                                          ]
+                                        }
+                                      },
+                                      {
+                                        "multi_match": {
+                                          "analyzer": "arabic_particles_split",
+                                          "fields": [
+                                            "title",
+                                            "content"
+                                          ],
+                                          "query": "قفا نبك من",
+                                          "type": "phrase"
+                                        }
+                                      },
+                                      {
+                                        "multi_match": {
+                                          "analyzer": "arabic_particles_joined",
+                                          "fields": [
+                                            "title",
+                                            "content"
+                                          ],
+                                          "query": "قفا نبك من",
+                                          "type": "phrase"
+                                        }
+                                      },
+                                      {
+                                        "term": {
+                                          "poetName.compact": "قفا نبك من"
+                                        }
+                                      }
+                                    ]
                                   }
                                 }
                               }
@@ -526,6 +954,23 @@
                                   }
                                 },
                                 "weight": 0.5
+                              },
+                              {
+                                "filter": {
+                                  "exists": {
+                                    "field": "viewers"
+                                  }
+                                },
+                                "script_score": {
+                                  "script": {
+                                    "params": {
+                                      "field": "viewers",
+                                      "pivot": 20.0,
+                                      "weight": 2.0
+                                    },
+                                    "source": "double v = doc[params.field].value; return 1 + params.weight * v / (v + params.pivot);"
+                                  }
+                                }
                               }
                             ],
                             "query": {
@@ -540,11 +985,35 @@
                                     }
                                   },
                                   {
-                                    "match_phrase": {
-                                      "title": {
-                                        "boost": 16384,
-                                        "query": "قفا نبك من"
-                                      }
+                                    "dis_max": {
+                                      "queries": [
+                                        {
+                                          "match_phrase": {
+                                            "title": {
+                                              "boost": 16384,
+                                              "query": "قفا نبك من"
+                                            }
+                                          }
+                                        },
+                                        {
+                                          "match_phrase": {
+                                            "title": {
+                                              "analyzer": "arabic_particles_split",
+                                              "boost": 8192,
+                                              "query": "قفا نبك من"
+                                            }
+                                          }
+                                        },
+                                        {
+                                          "match_phrase": {
+                                            "title": {
+                                              "analyzer": "arabic_particles_joined",
+                                              "boost": 8192,
+                                              "query": "قفا نبك من"
+                                            }
+                                          }
+                                        }
+                                      ]
                                     }
                                   },
                                   {
@@ -575,6 +1044,15 @@
                                   },
                                   {
                                     "match": {
+                                      "title": {
+                                        "boost": 16,
+                                        "minimum_should_match": "2<-1",
+                                        "query": "قفا نبك من"
+                                      }
+                                    }
+                                  },
+                                  {
+                                    "match": {
                                       "title.stemmed": {
                                         "boost": 1,
                                         "query": "قفا نبك من"
@@ -582,11 +1060,35 @@
                                     }
                                   },
                                   {
-                                    "match_phrase": {
-                                      "content": {
-                                        "boost": 4096,
-                                        "query": "قفا نبك من"
-                                      }
+                                    "dis_max": {
+                                      "queries": [
+                                        {
+                                          "match_phrase": {
+                                            "content": {
+                                              "boost": 4096,
+                                              "query": "قفا نبك من"
+                                            }
+                                          }
+                                        },
+                                        {
+                                          "match_phrase": {
+                                            "content": {
+                                              "analyzer": "arabic_particles_split",
+                                              "boost": 2048,
+                                              "query": "قفا نبك من"
+                                            }
+                                          }
+                                        },
+                                        {
+                                          "match_phrase": {
+                                            "content": {
+                                              "analyzer": "arabic_particles_joined",
+                                              "boost": 2048,
+                                              "query": "قفا نبك من"
+                                            }
+                                          }
+                                        }
+                                      ]
                                     }
                                   },
                                   {
@@ -598,21 +1100,39 @@
                                     }
                                   },
                                   {
-                                    "match": {
-                                      "content": {
-                                        "boost": 64,
-                                        "operator": "and",
-                                        "query": "قفا نبك من"
-                                      }
+                                    "multi_match": {
+                                      "boost": 64,
+                                      "fields": [
+                                        "content",
+                                        "poetName"
+                                      ],
+                                      "operator": "and",
+                                      "query": "قفا نبك من",
+                                      "type": "cross_fields"
                                     }
                                   },
                                   {
-                                    "match": {
-                                      "content.stemmed": {
-                                        "boost": 8,
-                                        "operator": "and",
-                                        "query": "قفا نبك من"
-                                      }
+                                    "multi_match": {
+                                      "boost": 8,
+                                      "fields": [
+                                        "content.stemmed",
+                                        "poetName.stemmed"
+                                      ],
+                                      "operator": "and",
+                                      "query": "قفا نبك من",
+                                      "type": "cross_fields"
+                                    }
+                                  },
+                                  {
+                                    "multi_match": {
+                                      "boost": 4,
+                                      "fields": [
+                                        "content",
+                                        "poetName"
+                                      ],
+                                      "minimum_should_match": "2<-1",
+                                      "query": "قفا نبك من",
+                                      "type": "cross_fields"
                                     }
                                   },
                                   {
@@ -620,6 +1140,99 @@
                                       "content.stemmed": {
                                         "boost": 1,
                                         "query": "قفا نبك من"
+                                      }
+                                    }
+                                  },
+                                  {
+                                    "constant_score": {
+                                      "boost": 4096,
+                                      "filter": {
+                                        "intervals": {
+                                          "content": {
+                                            "all_of": {
+                                              "intervals": [
+                                                {
+                                                  "match": {
+                                                    "query": "قفا"
+                                                  }
+                                                },
+                                                {
+                                                  "match": {
+                                                    "query": "نبك"
+                                                  }
+                                                },
+                                                {
+                                                  "match": {
+                                                    "query": "من"
+                                                  }
+                                                }
+                                              ],
+                                              "max_gaps": 0,
+                                              "ordered": true
+                                            }
+                                          }
+                                        }
+                                      }
+                                    }
+                                  },
+                                  {
+                                    "constant_score": {
+                                      "boost": 33554432,
+                                      "filter": {
+                                        "bool": {
+                                          "must": [
+                                            {
+                                              "match": {
+                                                "collectionName": "قفا نبك من"
+                                              }
+                                            },
+                                            {
+                                              "multi_match": {
+                                                "fields": [
+                                                  "collectionName",
+                                                  "poetName"
+                                                ],
+                                                "minimum_should_match": "-1",
+                                                "query": "قفا نبك من",
+                                                "type": "cross_fields"
+                                              }
+                                            }
+                                          ]
+                                        }
+                                      }
+                                    }
+                                  },
+                                  {
+                                    "constant_score": {
+                                      "boost": 33554432,
+                                      "filter": {
+                                        "bool": {
+                                          "must": [
+                                            {
+                                              "match": {
+                                                "collectionName.stemmed": "قفا نبك من"
+                                              }
+                                            },
+                                            {
+                                              "match": {
+                                                "poetName.name": {
+                                                  "minimum_should_match": "-1",
+                                                  "query": "قفا نبك من"
+                                                }
+                                              }
+                                            }
+                                          ]
+                                        }
+                                      }
+                                    }
+                                  },
+                                  {
+                                    "constant_score": {
+                                      "boost": 33554432,
+                                      "filter": {
+                                        "term": {
+                                          "poetName.compact": "قفا نبك من"
+                                        }
                                       }
                                     }
                                   }
@@ -691,42 +1304,47 @@
               "should": [
                 {
                   "match_phrase": {
+                    "content": "هذا"
+                  }
+                },
+                {
+                  "match_phrase": {
+                    "content.stemmed": "هذا"
+                  }
+                },
+                {
+                  "match": {
                     "content": {
-                      "boost": 4096,
+                      "operator": "and",
+                      "query": "هذا"
+                    }
+                  }
+                },
+                {
+                  "match": {
+                    "content.stemmed": {
+                      "operator": "and",
+                      "query": "هذا"
+                    }
+                  }
+                },
+                {
+                  "match": {
+                    "content.stemmed": "هذا"
+                  }
+                },
+                {
+                  "match_phrase": {
+                    "content": {
+                      "analyzer": "arabic_particles_split",
                       "query": "هذا"
                     }
                   }
                 },
                 {
                   "match_phrase": {
-                    "content.stemmed": {
-                      "boost": 512,
-                      "query": "هذا"
-                    }
-                  }
-                },
-                {
-                  "match": {
                     "content": {
-                      "boost": 64,
-                      "operator": "and",
-                      "query": "هذا"
-                    }
-                  }
-                },
-                {
-                  "match": {
-                    "content.stemmed": {
-                      "boost": 8,
-                      "operator": "and",
-                      "query": "هذا"
-                    }
-                  }
-                },
-                {
-                  "match": {
-                    "content.stemmed": {
-                      "boost": 1,
+                      "analyzer": "arabic_particles_joined",
                       "query": "هذا"
                     }
                   }
@@ -770,6 +1388,23 @@
                   }
                 },
                 "weight": 0.5
+              },
+              {
+                "filter": {
+                  "exists": {
+                    "field": "viewers"
+                  }
+                },
+                "script_score": {
+                  "script": {
+                    "params": {
+                      "field": "viewers",
+                      "pivot": 20.0,
+                      "weight": 2.0
+                    },
+                    "source": "double v = doc[params.field].value; return 1 + params.weight * v / (v + params.pivot);"
+                  }
+                }
               }
             ],
             "query": {
@@ -780,35 +1415,95 @@
                       "minimum_should_match": 1,
                       "should": [
                         {
-                          "match": {
-                            "title.stemmed": {
-                              "minimum_should_match": "2<75%",
-                              "query": "هذا"
-                            }
+                          "multi_match": {
+                            "fields": [
+                              "title.stemmed",
+                              "content.stemmed",
+                              "poetName.stemmed"
+                            ],
+                            "minimum_should_match": "2<75%",
+                            "query": "هذا",
+                            "type": "cross_fields"
                           }
                         },
                         {
-                          "match": {
-                            "content.stemmed": {
-                              "minimum_should_match": "2<75%",
-                              "query": "هذا"
-                            }
+                          "multi_match": {
+                            "fields": [
+                              "title",
+                              "content",
+                              "poetName"
+                            ],
+                            "operator": "and",
+                            "query": "هذا",
+                            "type": "cross_fields"
                           }
                         },
                         {
-                          "match": {
-                            "title": {
-                              "operator": "and",
-                              "query": "هذا"
-                            }
+                          "bool": {
+                            "must": [
+                              {
+                                "match": {
+                                  "collectionName": "هذا"
+                                }
+                              },
+                              {
+                                "multi_match": {
+                                  "fields": [
+                                    "collectionName",
+                                    "poetName"
+                                  ],
+                                  "minimum_should_match": "-1",
+                                  "query": "هذا",
+                                  "type": "cross_fields"
+                                }
+                              }
+                            ]
                           }
                         },
                         {
-                          "match": {
-                            "content": {
-                              "operator": "and",
-                              "query": "هذا"
-                            }
+                          "bool": {
+                            "must": [
+                              {
+                                "match": {
+                                  "collectionName.stemmed": "هذا"
+                                }
+                              },
+                              {
+                                "match": {
+                                  "poetName.name": {
+                                    "minimum_should_match": "-1",
+                                    "query": "هذا"
+                                  }
+                                }
+                              }
+                            ]
+                          }
+                        },
+                        {
+                          "match_phrase": {
+                            "poetName.name": "هذا"
+                          }
+                        },
+                        {
+                          "multi_match": {
+                            "analyzer": "arabic_particles_split",
+                            "fields": [
+                              "title",
+                              "content"
+                            ],
+                            "query": "هذا",
+                            "type": "phrase"
+                          }
+                        },
+                        {
+                          "multi_match": {
+                            "analyzer": "arabic_particles_joined",
+                            "fields": [
+                              "title",
+                              "content"
+                            ],
+                            "query": "هذا",
+                            "type": "phrase"
                           }
                         }
                       ]
@@ -817,19 +1512,124 @@
                 ],
                 "should": [
                   {
-                    "term": {
-                      "title.exact": {
-                        "boost": 131072,
-                        "value": "هذا"
+                    "constant_score": {
+                      "boost": 2306867,
+                      "filter": {
+                        "bool": {
+                          "filter": [
+                            {
+                              "term": {
+                                "title.exact": "هذا"
+                              }
+                            },
+                            {
+                              "match_phrase": {
+                                "title": "هذا"
+                              }
+                            }
+                          ]
+                        }
                       }
                     }
                   },
                   {
-                    "match_phrase": {
-                      "title": {
-                        "boost": 16384,
-                        "query": "هذا"
-                      }
+                    "dis_max": {
+                      "queries": [
+                        {
+                          "constant_score": {
+                            "boost": 2097152,
+                            "filter": {
+                              "bool": {
+                                "filter": [
+                                  {
+                                    "prefix": {
+                                      "title.exact": "هذا"
+                                    }
+                                  },
+                                  {
+                                    "match_phrase": {
+                                      "title": "هذا"
+                                    }
+                                  }
+                                ]
+                              }
+                            }
+                          }
+                        },
+                        {
+                          "constant_score": {
+                            "boost": 1048576,
+                            "filter": {
+                              "bool": {
+                                "filter": [
+                                  {
+                                    "prefix": {
+                                      "title.exact": "هذا"
+                                    }
+                                  },
+                                  {
+                                    "bool": {
+                                      "minimum_should_match": 1,
+                                      "should": [
+                                        {
+                                          "match_phrase": {
+                                            "title": {
+                                              "analyzer": "arabic_particles_split",
+                                              "boost": 1,
+                                              "query": "هذا"
+                                            }
+                                          }
+                                        },
+                                        {
+                                          "match_phrase": {
+                                            "title": {
+                                              "analyzer": "arabic_particles_joined",
+                                              "boost": 1,
+                                              "query": "هذا"
+                                            }
+                                          }
+                                        }
+                                      ]
+                                    }
+                                  }
+                                ]
+                              }
+                            }
+                          }
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "dis_max": {
+                      "queries": [
+                        {
+                          "match_phrase": {
+                            "title": {
+                              "boost": 16384,
+                              "query": "هذا"
+                            }
+                          }
+                        },
+                        {
+                          "match_phrase": {
+                            "title": {
+                              "analyzer": "arabic_particles_split",
+                              "boost": 8192,
+                              "query": "هذا"
+                            }
+                          }
+                        },
+                        {
+                          "match_phrase": {
+                            "title": {
+                              "analyzer": "arabic_particles_joined",
+                              "boost": 8192,
+                              "query": "هذا"
+                            }
+                          }
+                        }
+                      ]
                     }
                   },
                   {
@@ -860,6 +1660,15 @@
                   },
                   {
                     "match": {
+                      "title": {
+                        "boost": 16,
+                        "minimum_should_match": "2<-1",
+                        "query": "هذا"
+                      }
+                    }
+                  },
+                  {
+                    "match": {
                       "title.stemmed": {
                         "boost": 1,
                         "query": "هذا"
@@ -867,11 +1676,35 @@
                     }
                   },
                   {
-                    "match_phrase": {
-                      "content": {
-                        "boost": 4096,
-                        "query": "هذا"
-                      }
+                    "dis_max": {
+                      "queries": [
+                        {
+                          "match_phrase": {
+                            "content": {
+                              "boost": 4096,
+                              "query": "هذا"
+                            }
+                          }
+                        },
+                        {
+                          "match_phrase": {
+                            "content": {
+                              "analyzer": "arabic_particles_split",
+                              "boost": 2048,
+                              "query": "هذا"
+                            }
+                          }
+                        },
+                        {
+                          "match_phrase": {
+                            "content": {
+                              "analyzer": "arabic_particles_joined",
+                              "boost": 2048,
+                              "query": "هذا"
+                            }
+                          }
+                        }
+                      ]
                     }
                   },
                   {
@@ -883,21 +1716,39 @@
                     }
                   },
                   {
-                    "match": {
-                      "content": {
-                        "boost": 64,
-                        "operator": "and",
-                        "query": "هذا"
-                      }
+                    "multi_match": {
+                      "boost": 64,
+                      "fields": [
+                        "content",
+                        "poetName"
+                      ],
+                      "operator": "and",
+                      "query": "هذا",
+                      "type": "cross_fields"
                     }
                   },
                   {
-                    "match": {
-                      "content.stemmed": {
-                        "boost": 8,
-                        "operator": "and",
-                        "query": "هذا"
-                      }
+                    "multi_match": {
+                      "boost": 8,
+                      "fields": [
+                        "content.stemmed",
+                        "poetName.stemmed"
+                      ],
+                      "operator": "and",
+                      "query": "هذا",
+                      "type": "cross_fields"
+                    }
+                  },
+                  {
+                    "multi_match": {
+                      "boost": 4,
+                      "fields": [
+                        "content",
+                        "poetName"
+                      ],
+                      "minimum_should_match": "2<-1",
+                      "query": "هذا",
+                      "type": "cross_fields"
                     }
                   },
                   {
@@ -905,6 +1756,78 @@
                       "content.stemmed": {
                         "boost": 1,
                         "query": "هذا"
+                      }
+                    }
+                  },
+                  {
+                    "constant_score": {
+                      "boost": 33554432,
+                      "filter": {
+                        "bool": {
+                          "must": [
+                            {
+                              "match": {
+                                "collectionName": "هذا"
+                              }
+                            },
+                            {
+                              "multi_match": {
+                                "fields": [
+                                  "collectionName",
+                                  "poetName"
+                                ],
+                                "minimum_should_match": "-1",
+                                "query": "هذا",
+                                "type": "cross_fields"
+                              }
+                            }
+                          ]
+                        }
+                      }
+                    }
+                  },
+                  {
+                    "constant_score": {
+                      "boost": 33554432,
+                      "filter": {
+                        "bool": {
+                          "must": [
+                            {
+                              "match": {
+                                "collectionName.stemmed": "هذا"
+                              }
+                            },
+                            {
+                              "match": {
+                                "poetName.name": {
+                                  "minimum_should_match": "-1",
+                                  "query": "هذا"
+                                }
+                              }
+                            }
+                          ]
+                        }
+                      }
+                    }
+                  },
+                  {
+                    "constant_score": {
+                      "boost": 33554432,
+                      "filter": {
+                        "bool": {
+                          "filter": {
+                            "range": {
+                              "poetPoemsCount": {
+                                "gte": 100
+                              }
+                            }
+                          },
+                          "must": {
+                            "term": {
+                              "poetName.compact": "هذا"
+                            }
+                          }
+                        }
                       }
                     }
                   }
@@ -1000,16 +1923,29 @@
               },
               {
                 "filter": {
-                  "multi_match": {
-                    "fields": [
-                      "title.hamza",
-                      "content.hamza"
-                    ],
-                    "query": "ماء",
-                    "type": "phrase"
+                  "bool": {
+                    "minimum_should_match": 1,
+                    "should": [
+                      {
+                        "multi_match": {
+                          "fields": [
+                            "title.spelled",
+                            "content.spelled"
+                          ],
+                          "operator": "and",
+                          "query": "ماء",
+                          "type": "cross_fields"
+                        }
+                      },
+                      {
+                        "match_phrase": {
+                          "poetName.name": "ماء"
+                        }
+                      }
+                    ]
                   }
                 },
-                "weight": 1.5
+                "weight": 32.0
               },
               {
                 "filter": {
@@ -1018,6 +1954,23 @@
                   }
                 },
                 "weight": 0.5
+              },
+              {
+                "filter": {
+                  "exists": {
+                    "field": "viewers"
+                  }
+                },
+                "script_score": {
+                  "script": {
+                    "params": {
+                      "field": "viewers",
+                      "pivot": 20.0,
+                      "weight": 2.0
+                    },
+                    "source": "double v = doc[params.field].value; return 1 + params.weight * v / (v + params.pivot);"
+                  }
+                }
               }
             ],
             "query": {
@@ -1028,35 +1981,95 @@
                       "minimum_should_match": 1,
                       "should": [
                         {
-                          "match": {
-                            "title.stemmed": {
-                              "minimum_should_match": "2<75%",
-                              "query": "ماء"
-                            }
+                          "multi_match": {
+                            "fields": [
+                              "title.stemmed",
+                              "content.stemmed",
+                              "poetName.stemmed"
+                            ],
+                            "minimum_should_match": "2<75%",
+                            "query": "ماء",
+                            "type": "cross_fields"
                           }
                         },
                         {
-                          "match": {
-                            "content.stemmed": {
-                              "minimum_should_match": "2<75%",
-                              "query": "ماء"
-                            }
+                          "multi_match": {
+                            "fields": [
+                              "title",
+                              "content",
+                              "poetName"
+                            ],
+                            "operator": "and",
+                            "query": "ماء",
+                            "type": "cross_fields"
                           }
                         },
                         {
-                          "match": {
-                            "title": {
-                              "operator": "and",
-                              "query": "ماء"
-                            }
+                          "bool": {
+                            "must": [
+                              {
+                                "match": {
+                                  "collectionName": "ماء"
+                                }
+                              },
+                              {
+                                "multi_match": {
+                                  "fields": [
+                                    "collectionName",
+                                    "poetName"
+                                  ],
+                                  "minimum_should_match": "-1",
+                                  "query": "ماء",
+                                  "type": "cross_fields"
+                                }
+                              }
+                            ]
                           }
                         },
                         {
-                          "match": {
-                            "content": {
-                              "operator": "and",
-                              "query": "ماء"
-                            }
+                          "bool": {
+                            "must": [
+                              {
+                                "match": {
+                                  "collectionName.stemmed": "ماء"
+                                }
+                              },
+                              {
+                                "match": {
+                                  "poetName.name": {
+                                    "minimum_should_match": "-1",
+                                    "query": "ماء"
+                                  }
+                                }
+                              }
+                            ]
+                          }
+                        },
+                        {
+                          "match_phrase": {
+                            "poetName.name": "ماء"
+                          }
+                        },
+                        {
+                          "multi_match": {
+                            "analyzer": "arabic_particles_split",
+                            "fields": [
+                              "title",
+                              "content"
+                            ],
+                            "query": "ماء",
+                            "type": "phrase"
+                          }
+                        },
+                        {
+                          "multi_match": {
+                            "analyzer": "arabic_particles_joined",
+                            "fields": [
+                              "title",
+                              "content"
+                            ],
+                            "query": "ماء",
+                            "type": "phrase"
                           }
                         }
                       ]
@@ -1065,19 +2078,148 @@
                 ],
                 "should": [
                   {
-                    "term": {
-                      "title.exact": {
-                        "boost": 131072,
-                        "value": "ماء"
+                    "constant_score": {
+                      "boost": 2306867,
+                      "filter": {
+                        "bool": {
+                          "filter": [
+                            {
+                              "term": {
+                                "title.exact": "ماء"
+                              }
+                            },
+                            {
+                              "match_phrase": {
+                                "title": "ماء"
+                              }
+                            },
+                            {
+                              "match": {
+                                "title.spelled": {
+                                  "operator": "and",
+                                  "query": "ماء"
+                                }
+                              }
+                            }
+                          ]
+                        }
                       }
                     }
                   },
                   {
-                    "match_phrase": {
-                      "title": {
-                        "boost": 16384,
-                        "query": "ماء"
-                      }
+                    "dis_max": {
+                      "queries": [
+                        {
+                          "constant_score": {
+                            "boost": 2097152,
+                            "filter": {
+                              "bool": {
+                                "filter": [
+                                  {
+                                    "prefix": {
+                                      "title.exact": "ماء"
+                                    }
+                                  },
+                                  {
+                                    "match_phrase": {
+                                      "title": "ماء"
+                                    }
+                                  },
+                                  {
+                                    "match": {
+                                      "title.spelled": {
+                                        "operator": "and",
+                                        "query": "ماء"
+                                      }
+                                    }
+                                  }
+                                ]
+                              }
+                            }
+                          }
+                        },
+                        {
+                          "constant_score": {
+                            "boost": 1048576,
+                            "filter": {
+                              "bool": {
+                                "filter": [
+                                  {
+                                    "prefix": {
+                                      "title.exact": "ماء"
+                                    }
+                                  },
+                                  {
+                                    "bool": {
+                                      "minimum_should_match": 1,
+                                      "should": [
+                                        {
+                                          "match_phrase": {
+                                            "title": {
+                                              "analyzer": "arabic_particles_split",
+                                              "boost": 1,
+                                              "query": "ماء"
+                                            }
+                                          }
+                                        },
+                                        {
+                                          "match_phrase": {
+                                            "title": {
+                                              "analyzer": "arabic_particles_joined",
+                                              "boost": 1,
+                                              "query": "ماء"
+                                            }
+                                          }
+                                        }
+                                      ]
+                                    }
+                                  },
+                                  {
+                                    "match": {
+                                      "title.spelled": {
+                                        "operator": "and",
+                                        "query": "ماء"
+                                      }
+                                    }
+                                  }
+                                ]
+                              }
+                            }
+                          }
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "dis_max": {
+                      "queries": [
+                        {
+                          "match_phrase": {
+                            "title": {
+                              "boost": 16384,
+                              "query": "ماء"
+                            }
+                          }
+                        },
+                        {
+                          "match_phrase": {
+                            "title": {
+                              "analyzer": "arabic_particles_split",
+                              "boost": 8192,
+                              "query": "ماء"
+                            }
+                          }
+                        },
+                        {
+                          "match_phrase": {
+                            "title": {
+                              "analyzer": "arabic_particles_joined",
+                              "boost": 8192,
+                              "query": "ماء"
+                            }
+                          }
+                        }
+                      ]
                     }
                   },
                   {
@@ -1108,6 +2250,15 @@
                   },
                   {
                     "match": {
+                      "title": {
+                        "boost": 16,
+                        "minimum_should_match": "2<-1",
+                        "query": "ماء"
+                      }
+                    }
+                  },
+                  {
+                    "match": {
                       "title.stemmed": {
                         "boost": 1,
                         "query": "ماء"
@@ -1115,11 +2266,35 @@
                     }
                   },
                   {
-                    "match_phrase": {
-                      "content": {
-                        "boost": 4096,
-                        "query": "ماء"
-                      }
+                    "dis_max": {
+                      "queries": [
+                        {
+                          "match_phrase": {
+                            "content": {
+                              "boost": 4096,
+                              "query": "ماء"
+                            }
+                          }
+                        },
+                        {
+                          "match_phrase": {
+                            "content": {
+                              "analyzer": "arabic_particles_split",
+                              "boost": 2048,
+                              "query": "ماء"
+                            }
+                          }
+                        },
+                        {
+                          "match_phrase": {
+                            "content": {
+                              "analyzer": "arabic_particles_joined",
+                              "boost": 2048,
+                              "query": "ماء"
+                            }
+                          }
+                        }
+                      ]
                     }
                   },
                   {
@@ -1131,21 +2306,39 @@
                     }
                   },
                   {
-                    "match": {
-                      "content": {
-                        "boost": 64,
-                        "operator": "and",
-                        "query": "ماء"
-                      }
+                    "multi_match": {
+                      "boost": 64,
+                      "fields": [
+                        "content",
+                        "poetName"
+                      ],
+                      "operator": "and",
+                      "query": "ماء",
+                      "type": "cross_fields"
                     }
                   },
                   {
-                    "match": {
-                      "content.stemmed": {
-                        "boost": 8,
-                        "operator": "and",
-                        "query": "ماء"
-                      }
+                    "multi_match": {
+                      "boost": 8,
+                      "fields": [
+                        "content.stemmed",
+                        "poetName.stemmed"
+                      ],
+                      "operator": "and",
+                      "query": "ماء",
+                      "type": "cross_fields"
+                    }
+                  },
+                  {
+                    "multi_match": {
+                      "boost": 4,
+                      "fields": [
+                        "content",
+                        "poetName"
+                      ],
+                      "minimum_should_match": "2<-1",
+                      "query": "ماء",
+                      "type": "cross_fields"
                     }
                   },
                   {
@@ -1153,6 +2346,78 @@
                       "content.stemmed": {
                         "boost": 1,
                         "query": "ماء"
+                      }
+                    }
+                  },
+                  {
+                    "constant_score": {
+                      "boost": 33554432,
+                      "filter": {
+                        "bool": {
+                          "must": [
+                            {
+                              "match": {
+                                "collectionName": "ماء"
+                              }
+                            },
+                            {
+                              "multi_match": {
+                                "fields": [
+                                  "collectionName",
+                                  "poetName"
+                                ],
+                                "minimum_should_match": "-1",
+                                "query": "ماء",
+                                "type": "cross_fields"
+                              }
+                            }
+                          ]
+                        }
+                      }
+                    }
+                  },
+                  {
+                    "constant_score": {
+                      "boost": 33554432,
+                      "filter": {
+                        "bool": {
+                          "must": [
+                            {
+                              "match": {
+                                "collectionName.stemmed": "ماء"
+                              }
+                            },
+                            {
+                              "match": {
+                                "poetName.name": {
+                                  "minimum_should_match": "-1",
+                                  "query": "ماء"
+                                }
+                              }
+                            }
+                          ]
+                        }
+                      }
+                    }
+                  },
+                  {
+                    "constant_score": {
+                      "boost": 33554432,
+                      "filter": {
+                        "bool": {
+                          "filter": {
+                            "range": {
+                              "poetPoemsCount": {
+                                "gte": 100
+                              }
+                            }
+                          },
+                          "must": {
+                            "term": {
+                              "poetName.compact": "ماء"
+                            }
+                          }
+                        }
                       }
                     }
                   }
@@ -1568,6 +2833,23 @@
                               }
                             },
                             "weight": 0.5
+                          },
+                          {
+                            "filter": {
+                              "exists": {
+                                "field": "viewers"
+                              }
+                            },
+                            "script_score": {
+                              "script": {
+                                "params": {
+                                  "field": "viewers",
+                                  "pivot": 20.0,
+                                  "weight": 2.0
+                                },
+                                "source": "double v = doc[params.field].value; return 1 + params.weight * v / (v + params.pivot);"
+                              }
+                            }
                           }
                         ],
                         "query": {
@@ -1643,42 +2925,47 @@
               "should": [
                 {
                   "match_phrase": {
+                    "content": "دمع"
+                  }
+                },
+                {
+                  "match_phrase": {
+                    "content.stemmed": "دمع"
+                  }
+                },
+                {
+                  "match": {
                     "content": {
-                      "boost": 4096,
+                      "operator": "and",
+                      "query": "دمع"
+                    }
+                  }
+                },
+                {
+                  "match": {
+                    "content.stemmed": {
+                      "operator": "and",
+                      "query": "دمع"
+                    }
+                  }
+                },
+                {
+                  "match": {
+                    "content.stemmed": "دمع"
+                  }
+                },
+                {
+                  "match_phrase": {
+                    "content": {
+                      "analyzer": "arabic_particles_split",
                       "query": "دمع"
                     }
                   }
                 },
                 {
                   "match_phrase": {
-                    "content.stemmed": {
-                      "boost": 512,
-                      "query": "دمع"
-                    }
-                  }
-                },
-                {
-                  "match": {
                     "content": {
-                      "boost": 64,
-                      "operator": "and",
-                      "query": "دمع"
-                    }
-                  }
-                },
-                {
-                  "match": {
-                    "content.stemmed": {
-                      "boost": 8,
-                      "operator": "and",
-                      "query": "دمع"
-                    }
-                  }
-                },
-                {
-                  "match": {
-                    "content.stemmed": {
-                      "boost": 1,
+                      "analyzer": "arabic_particles_joined",
                       "query": "دمع"
                     }
                   }
@@ -1705,6 +2992,23 @@
                   }
                 },
                 "weight": 0.5
+              },
+              {
+                "filter": {
+                  "exists": {
+                    "field": "viewers"
+                  }
+                },
+                "script_score": {
+                  "script": {
+                    "params": {
+                      "field": "viewers",
+                      "pivot": 20.0,
+                      "weight": 2.0
+                    },
+                    "source": "double v = doc[params.field].value; return 1 + params.weight * v / (v + params.pivot);"
+                  }
+                }
               }
             ],
             "query": {
@@ -1715,35 +3019,95 @@
                       "minimum_should_match": 1,
                       "should": [
                         {
-                          "match": {
-                            "title.stemmed": {
-                              "minimum_should_match": "2<75%",
-                              "query": "دمع"
-                            }
+                          "multi_match": {
+                            "fields": [
+                              "title.stemmed",
+                              "content.stemmed",
+                              "poetName.stemmed"
+                            ],
+                            "minimum_should_match": "2<75%",
+                            "query": "دمع",
+                            "type": "cross_fields"
                           }
                         },
                         {
-                          "match": {
-                            "content.stemmed": {
-                              "minimum_should_match": "2<75%",
-                              "query": "دمع"
-                            }
+                          "multi_match": {
+                            "fields": [
+                              "title",
+                              "content",
+                              "poetName"
+                            ],
+                            "operator": "and",
+                            "query": "دمع",
+                            "type": "cross_fields"
                           }
                         },
                         {
-                          "match": {
-                            "title": {
-                              "operator": "and",
-                              "query": "دمع"
-                            }
+                          "bool": {
+                            "must": [
+                              {
+                                "match": {
+                                  "collectionName": "دمع"
+                                }
+                              },
+                              {
+                                "multi_match": {
+                                  "fields": [
+                                    "collectionName",
+                                    "poetName"
+                                  ],
+                                  "minimum_should_match": "-1",
+                                  "query": "دمع",
+                                  "type": "cross_fields"
+                                }
+                              }
+                            ]
                           }
                         },
                         {
-                          "match": {
-                            "content": {
-                              "operator": "and",
-                              "query": "دمع"
-                            }
+                          "bool": {
+                            "must": [
+                              {
+                                "match": {
+                                  "collectionName.stemmed": "دمع"
+                                }
+                              },
+                              {
+                                "match": {
+                                  "poetName.name": {
+                                    "minimum_should_match": "-1",
+                                    "query": "دمع"
+                                  }
+                                }
+                              }
+                            ]
+                          }
+                        },
+                        {
+                          "match_phrase": {
+                            "poetName.name": "دمع"
+                          }
+                        },
+                        {
+                          "multi_match": {
+                            "analyzer": "arabic_particles_split",
+                            "fields": [
+                              "title",
+                              "content"
+                            ],
+                            "query": "دمع",
+                            "type": "phrase"
+                          }
+                        },
+                        {
+                          "multi_match": {
+                            "analyzer": "arabic_particles_joined",
+                            "fields": [
+                              "title",
+                              "content"
+                            ],
+                            "query": "دمع",
+                            "type": "phrase"
                           }
                         }
                       ]
@@ -1759,19 +3123,124 @@
                 ],
                 "should": [
                   {
-                    "term": {
-                      "title.exact": {
-                        "boost": 131072,
-                        "value": "دمع"
+                    "constant_score": {
+                      "boost": 2306867,
+                      "filter": {
+                        "bool": {
+                          "filter": [
+                            {
+                              "term": {
+                                "title.exact": "دمع"
+                              }
+                            },
+                            {
+                              "match_phrase": {
+                                "title": "دمع"
+                              }
+                            }
+                          ]
+                        }
                       }
                     }
                   },
                   {
-                    "match_phrase": {
-                      "title": {
-                        "boost": 16384,
-                        "query": "دمع"
-                      }
+                    "dis_max": {
+                      "queries": [
+                        {
+                          "constant_score": {
+                            "boost": 2097152,
+                            "filter": {
+                              "bool": {
+                                "filter": [
+                                  {
+                                    "prefix": {
+                                      "title.exact": "دمع"
+                                    }
+                                  },
+                                  {
+                                    "match_phrase": {
+                                      "title": "دمع"
+                                    }
+                                  }
+                                ]
+                              }
+                            }
+                          }
+                        },
+                        {
+                          "constant_score": {
+                            "boost": 1048576,
+                            "filter": {
+                              "bool": {
+                                "filter": [
+                                  {
+                                    "prefix": {
+                                      "title.exact": "دمع"
+                                    }
+                                  },
+                                  {
+                                    "bool": {
+                                      "minimum_should_match": 1,
+                                      "should": [
+                                        {
+                                          "match_phrase": {
+                                            "title": {
+                                              "analyzer": "arabic_particles_split",
+                                              "boost": 1,
+                                              "query": "دمع"
+                                            }
+                                          }
+                                        },
+                                        {
+                                          "match_phrase": {
+                                            "title": {
+                                              "analyzer": "arabic_particles_joined",
+                                              "boost": 1,
+                                              "query": "دمع"
+                                            }
+                                          }
+                                        }
+                                      ]
+                                    }
+                                  }
+                                ]
+                              }
+                            }
+                          }
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "dis_max": {
+                      "queries": [
+                        {
+                          "match_phrase": {
+                            "title": {
+                              "boost": 16384,
+                              "query": "دمع"
+                            }
+                          }
+                        },
+                        {
+                          "match_phrase": {
+                            "title": {
+                              "analyzer": "arabic_particles_split",
+                              "boost": 8192,
+                              "query": "دمع"
+                            }
+                          }
+                        },
+                        {
+                          "match_phrase": {
+                            "title": {
+                              "analyzer": "arabic_particles_joined",
+                              "boost": 8192,
+                              "query": "دمع"
+                            }
+                          }
+                        }
+                      ]
                     }
                   },
                   {
@@ -1802,6 +3271,15 @@
                   },
                   {
                     "match": {
+                      "title": {
+                        "boost": 16,
+                        "minimum_should_match": "2<-1",
+                        "query": "دمع"
+                      }
+                    }
+                  },
+                  {
+                    "match": {
                       "title.stemmed": {
                         "boost": 1,
                         "query": "دمع"
@@ -1809,11 +3287,35 @@
                     }
                   },
                   {
-                    "match_phrase": {
-                      "content": {
-                        "boost": 4096,
-                        "query": "دمع"
-                      }
+                    "dis_max": {
+                      "queries": [
+                        {
+                          "match_phrase": {
+                            "content": {
+                              "boost": 4096,
+                              "query": "دمع"
+                            }
+                          }
+                        },
+                        {
+                          "match_phrase": {
+                            "content": {
+                              "analyzer": "arabic_particles_split",
+                              "boost": 2048,
+                              "query": "دمع"
+                            }
+                          }
+                        },
+                        {
+                          "match_phrase": {
+                            "content": {
+                              "analyzer": "arabic_particles_joined",
+                              "boost": 2048,
+                              "query": "دمع"
+                            }
+                          }
+                        }
+                      ]
                     }
                   },
                   {
@@ -1825,21 +3327,39 @@
                     }
                   },
                   {
-                    "match": {
-                      "content": {
-                        "boost": 64,
-                        "operator": "and",
-                        "query": "دمع"
-                      }
+                    "multi_match": {
+                      "boost": 64,
+                      "fields": [
+                        "content",
+                        "poetName"
+                      ],
+                      "operator": "and",
+                      "query": "دمع",
+                      "type": "cross_fields"
                     }
                   },
                   {
-                    "match": {
-                      "content.stemmed": {
-                        "boost": 8,
-                        "operator": "and",
-                        "query": "دمع"
-                      }
+                    "multi_match": {
+                      "boost": 8,
+                      "fields": [
+                        "content.stemmed",
+                        "poetName.stemmed"
+                      ],
+                      "operator": "and",
+                      "query": "دمع",
+                      "type": "cross_fields"
+                    }
+                  },
+                  {
+                    "multi_match": {
+                      "boost": 4,
+                      "fields": [
+                        "content",
+                        "poetName"
+                      ],
+                      "minimum_should_match": "2<-1",
+                      "query": "دمع",
+                      "type": "cross_fields"
                     }
                   },
                   {
@@ -1847,6 +3367,78 @@
                       "content.stemmed": {
                         "boost": 1,
                         "query": "دمع"
+                      }
+                    }
+                  },
+                  {
+                    "constant_score": {
+                      "boost": 33554432,
+                      "filter": {
+                        "bool": {
+                          "must": [
+                            {
+                              "match": {
+                                "collectionName": "دمع"
+                              }
+                            },
+                            {
+                              "multi_match": {
+                                "fields": [
+                                  "collectionName",
+                                  "poetName"
+                                ],
+                                "minimum_should_match": "-1",
+                                "query": "دمع",
+                                "type": "cross_fields"
+                              }
+                            }
+                          ]
+                        }
+                      }
+                    }
+                  },
+                  {
+                    "constant_score": {
+                      "boost": 33554432,
+                      "filter": {
+                        "bool": {
+                          "must": [
+                            {
+                              "match": {
+                                "collectionName.stemmed": "دمع"
+                              }
+                            },
+                            {
+                              "match": {
+                                "poetName.name": {
+                                  "minimum_should_match": "-1",
+                                  "query": "دمع"
+                                }
+                              }
+                            }
+                          ]
+                        }
+                      }
+                    }
+                  },
+                  {
+                    "constant_score": {
+                      "boost": 33554432,
+                      "filter": {
+                        "bool": {
+                          "filter": {
+                            "range": {
+                              "poetPoemsCount": {
+                                "gte": 100
+                              }
+                            }
+                          },
+                          "must": {
+                            "term": {
+                              "poetName.compact": "دمع"
+                            }
+                          }
+                        }
                       }
                     }
                   }
@@ -2217,6 +3809,11 @@
                               "query": "المتنبي"
                             }
                           }
+                        },
+                        {
+                          "term": {
+                            "name.compact": "المتنبي"
+                          }
                         }
                       ]
                     }
@@ -2227,6 +3824,14 @@
                   {
                     "term": {
                       "name.exact": {
+                        "boost": 12,
+                        "value": "المتنبي"
+                      }
+                    }
+                  },
+                  {
+                    "term": {
+                      "name.compact": {
                         "boost": 12,
                         "value": "المتنبي"
                       }
@@ -2375,6 +3980,11 @@
                               "query": "أحمد"
                             }
                           }
+                        },
+                        {
+                          "term": {
+                            "name.compact": "أحمد"
+                          }
                         }
                       ]
                     }
@@ -2385,6 +3995,14 @@
                   {
                     "term": {
                       "name.exact": {
+                        "boost": 12,
+                        "value": "أحمد"
+                      }
+                    }
+                  },
+                  {
+                    "term": {
+                      "name.compact": {
                         "boost": 12,
                         "value": "أحمد"
                       }
@@ -2591,6 +4209,11 @@
                               "query": "حب"
                             }
                           }
+                        },
+                        {
+                          "term": {
+                            "name.compact": "حب"
+                          }
                         }
                       ]
                     }
@@ -2601,6 +4224,14 @@
                   {
                     "term": {
                       "name.exact": {
+                        "boost": 12,
+                        "value": "حب"
+                      }
+                    }
+                  },
+                  {
+                    "term": {
+                      "name.compact": {
                         "boost": 12,
                         "value": "حب"
                       }
