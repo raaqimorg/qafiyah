@@ -1430,6 +1430,311 @@ async fn a_line_quoted_without_the_wa_or_fa_before_its_first_word_still_finds_it
 }
 
 #[tokio::test]
+async fn a_line_with_two_words_wrong_finds_its_poem_by_the_word_pairs_it_keeps() {
+    let Some(admin) = admin() else { return };
+    let mut docs = vec![
+        poem(
+            1,
+            "Line",
+            "قصيدة",
+            "أتظعن يا قلب مع من ظعن*حبيبين أندب نفسي إذن",
+        ),
+        poem(
+            2,
+            "Scat",
+            "يا قلب",
+            "يا قلب صبرا على من ضعن*وسر مع الركب يا قلب",
+        ),
+    ];
+    docs.extend(filler());
+    admin
+        .with_poems(&docs, |es, index| async move {
+            let es = searching(es, index);
+            let (slugs, _) = found(&es, ranked("أتضعن يا قلب مع من ضعن")).await;
+            assert_eq!(slugs.first().map(String::as_str), Some("Line"), "{slugs:?}");
+        })
+        .await;
+}
+
+#[tokio::test]
+async fn a_particle_typed_joined_to_its_word_finds_the_title_and_the_line_written_apart() {
+    let Some(admin) = admin() else { return };
+    let docs = [
+        poem(
+            1,
+            "Rabb",
+            "يا رب إن عظمت ذنوبي كثرة",
+            "يا رب إن عظمت ذنوبي كثرة*فلقد علمت بأن عفوك أعظم",
+        ),
+        poem(
+            2,
+            "Majd",
+            "دببت للمجد والساعون قد بلغوا",
+            "دببت للمجد والساعون قد بلغوا\nلا تحسب المجد تمرا أنت آكله*لن تبلغ المجد حتى تلعق الصبرا",
+        ),
+        poem(
+            3,
+            "Tamr",
+            "المجد تمرا",
+            "يحسب المجد تمرا من يجهله*والمجد صبر على طول المدى",
+        ),
+        poem(4, "Yasm", "ياسمين الشام", "ياسمين الشام فواح*على الدروب"),
+        shaped(
+            poem(5, "Smin", "يا سمين القوم", "يا سمين القوم مهلا*قد شبعنا"),
+            json!({ "viewers": 10 }),
+        ),
+    ];
+    admin
+        .with_poems(&docs, |es, index| async move {
+            let es = searching(es, index);
+            for (q, slug) in [
+                ("يارب", "Rabb"),
+                ("لاتحسب المجد تمرا", "Majd"),
+            ] {
+                let (slugs, _) = found(&es, ranked(q)).await;
+                assert_eq!(
+                    slugs.first().map(String::as_str),
+                    Some(slug),
+                    "{q}: {slugs:?}"
+                );
+            }
+            assert_eq!(found(&es, ranked("ياسمين")).await.0, ["Yasm", "Smin"]);
+            assert_eq!(
+                shown_snippets(&es, "لاتحسب المجد تمرا", false)
+                    .await
+                    .first()
+                    .map(String::as_str),
+                Some("<mark>لا تحسب المجد تمرا</mark> أنت آكله*لن تبلغ <mark>المجد</mark> حتى تلعق الصبرا")
+            );
+        })
+        .await;
+}
+
+#[tokio::test]
+async fn a_particle_typed_apart_finds_the_title_and_the_line_written_joined() {
+    let Some(admin) = admin() else { return };
+    let docs = [
+        poem(
+            1,
+            "Zaal",
+            "مازال يحلف لي بكل يمين",
+            "مازال يحلف لي بكل يمين*ألا يخون مودتي ويميني",
+        ),
+        poem(
+            2,
+            "Half",
+            "يحلف لي",
+            "صاحب يحلف لي بكل يمين*ثم ينسى ما زال من عهده",
+        ),
+        poem(3, "Yrbb", "دعاء", "دعوتك يارب العباد*فكن لي"),
+    ];
+    admin
+        .with_poems(&docs, |es, index| async move {
+            let es = searching(es, index);
+            for (q, slug) in [("ما زال يحلف لي", "Zaal"), ("يا رب", "Yrbb")] {
+                let (slugs, _) = found(&es, ranked(q)).await;
+                assert_eq!(
+                    slugs.first().map(String::as_str),
+                    Some(slug),
+                    "{q}: {slugs:?}"
+                );
+            }
+            assert_eq!(
+                shown_snippets(&es, "ما زال يحلف لي", false)
+                    .await
+                    .first()
+                    .map(String::as_str),
+                Some("<mark>مازال يحلف لي</mark> بكل يمين*ألا يخون مودتي ويميني")
+            );
+        })
+        .await;
+}
+
+#[tokio::test]
+async fn a_short_search_ranks_a_title_that_opens_with_its_words_above_one_that_opens_with_a_longer_word()
+ {
+    let Some(admin) = admin() else { return };
+    let docs = [
+        poem(
+            1,
+            "Layl",
+            "يا ليل الصب متى غده",
+            "يا ليل الصب متى غده*أقيام الساعة موعده",
+        ),
+        shaped(
+            poem(
+                2,
+                "Lyla",
+                "يا ليلى ما للهوى",
+                "يا ليلى ما للهوى*يا ليل طال السهر",
+            ),
+            json!({ "viewers": 400 }),
+        ),
+    ];
+    admin
+        .with_poems(&docs, |es, index| async move {
+            let es = searching(es, index);
+            let (slugs, _) = found(&es, ranked("يا ليل")).await;
+            assert_eq!(slugs, ["Layl", "Lyla"]);
+        })
+        .await;
+}
+
+#[tokio::test]
+async fn a_poets_name_typed_without_its_spaces_lists_that_poets_poems_first() {
+    let Some(admin) = admin() else { return };
+    let docs = [
+        shaped(
+            poem(
+                1,
+                "Nwas",
+                "دع عنك لومي",
+                "دع عنك لومي فإن اللوم إغراء*وداوني بالتي كانت هي الداء",
+            ),
+            json!({ "poetName": "أبو نواس", "poetPoemsCount": 1198 }),
+        ),
+        poem(
+            2,
+            "Awrq",
+            "من أوراق أبونواس",
+            "من أوراق أبونواس*ملك أم كتابة",
+        ),
+        shaped(
+            poem(
+                3,
+                "Bari",
+                "مرثية النار الأولى",
+                "ما لم تقله زرقاء اليمامة*شيء يطل الآن من هذي الذرى",
+            ),
+            json!({ "poetName": "محمد عبد الباري" }),
+        ),
+        poem(
+            4,
+            "Abot",
+            "إلى محمد عبدالباري",
+            "محمد عبدالباري يا شاعرا*سلام عليك",
+        ),
+    ];
+    admin
+        .with_poems(&docs, |es, index| async move {
+            let es = searching(es, index);
+            for (q, slug) in [("ابونواس", "Nwas"), ("محمد عبدالباري", "Bari")] {
+                let (slugs, _) = found(&es, ranked(q)).await;
+                assert_eq!(
+                    slugs.first().map(String::as_str),
+                    Some(slug),
+                    "{q}: {slugs:?}"
+                );
+            }
+        })
+        .await;
+}
+
+#[tokio::test]
+async fn one_word_after_a_request_word_ranks_a_title_that_opens_with_it_above_a_poet_named_with_it()
+{
+    let Some(admin) = admin() else { return };
+    let docs = [
+        poem(
+            1,
+            "Feas",
+            "العيد أقبل",
+            "العيد أقبل باسما*فاستبشرت كل القلوب",
+        ),
+        shaped(
+            poem(
+                2,
+                "Poet",
+                "وطني المفدى",
+                "وطني المفدى بالكفاح تحررا*وسما على هام الزمان",
+            ),
+            json!({ "poetName": "محمد العيد آل خليفة" }),
+        ),
+        poem(3, "Text", "صباح", "جاء الصباح وفيه العيد*فقم نغني"),
+    ];
+    admin
+        .with_poems(&docs, |es, index| async move {
+            let es = searching(es, index);
+            let (slugs, _) = found(&es, ranked("قصيدة العيد")).await;
+            assert_eq!(slugs, ["Feas", "Poet", "Text"]);
+        })
+        .await;
+}
+
+#[tokio::test]
+async fn one_word_after_a_request_word_lists_a_prolific_poet_named_with_it_above_a_title_that_opens_with_it()
+ {
+    let Some(admin) = admin() else { return };
+    let docs = [
+        poem(
+            1,
+            "Titl",
+            "شوقي إليك",
+            "شوقي إليك يزيد كل مساء*والبعد يطفئ ما بقي",
+        ),
+        shaped(
+            poem(
+                2,
+                "Shwq",
+                "نهج البردة",
+                "ريم على القاع بين البان والعلم*أحل سفك دمي في الأشهر الحرم",
+            ),
+            json!({ "poetName": "أحمد شوقي", "poetPoemsCount": 804 }),
+        ),
+    ];
+    admin
+        .with_poems(&docs, |es, index| async move {
+            let es = searching(es, index);
+            let (slugs, _) = found(&es, ranked("شعر شوقي")).await;
+            assert_eq!(slugs, ["Shwq", "Titl"]);
+        })
+        .await;
+}
+
+#[tokio::test]
+async fn asking_for_a_poem_about_a_subject_searches_the_subject_alone() {
+    let Some(admin) = admin() else { return };
+    let docs = [
+        poem(
+            1,
+            "Umma",
+            "الأم مدرسة",
+            "الأم مدرسة إذا أعددتها*أعددت شعبا طيب الأعراق",
+        ),
+        poem(2, "Asks", "سؤال", "سألت عن الأم في الدار*فقالوا مضت منذ عام"),
+        shaped(
+            poem(3, "Nams", "غريب", "غريب على الخليج*يصيح بالخليج"),
+            json!({ "poetName": "الأم الحزينة", "viewers": 90 }),
+        ),
+    ];
+    admin
+        .with_poems(&docs, |es, index| async move {
+            let es = searching(es, index);
+            let (slugs, _) = found(&es, ranked("قصيدة عن الأم")).await;
+            assert_eq!(slugs, ["Umma", "Asks", "Nams"]);
+        })
+        .await;
+}
+
+#[tokio::test]
+async fn a_word_typed_on_an_urdu_or_kurdish_keyboard_finds_its_arabic_spelling() {
+    let Some(admin) = admin() else { return };
+    let docs = [
+        poem(1, "Layl", "هذه ليلى", "هذه ليلى وهذا حيها*فانزلا"),
+        poem(2, "Othr", "سلام", "سلام على الدار*وأهل الدار"),
+    ];
+    admin
+        .with_poems(&docs, |es, index| async move {
+            let es = searching(es, index);
+            for q in ["ھذه ليلے", "ہذە ليلى"] {
+                let (slugs, _) = found(&es, ranked(q)).await;
+                assert_eq!(slugs, ["Layl"], "{q}");
+            }
+        })
+        .await;
+}
+
+#[tokio::test]
 async fn every_facet_narrows_a_search_to_poems_carrying_its_value() {
     let Some(admin) = admin() else { return };
     let variants: [(&str, &str); 7] = [

@@ -20,6 +20,11 @@
               "ء => ",
               "ی => ي",
               "ک => ك",
+              "ھ => ه",
+              "ہ => ه",
+              "ە => ه",
+              "ے => ي",
+              "ۃ => ه",
               "\u0670 => ",
               "\u200b => ",
               "\u200c => ",
@@ -46,6 +51,11 @@
               "ئ => ي",
               "ی => ي",
               "ک => ك",
+              "ھ => ه",
+              "ہ => ه",
+              "ە => ه",
+              "ے => ي",
+              "ۃ => ه",
               "\u0670 => ",
               "\u200b => ",
               "\u200c => ",
@@ -67,6 +77,11 @@
               "ـ => ",
               "ی => ي",
               "ک => ك",
+              "ھ => ه",
+              "ہ => ه",
+              "ە => ه",
+              "ے => ي",
+              "ۃ => ه",
               "\u0670 => ",
               "\u200b => ",
               "\u200c => ",
@@ -90,6 +105,11 @@
               "ٱ => ا",
               "ی => ي",
               "ک => ك",
+              "ھ => ه",
+              "ہ => ه",
+              "ە => ه",
+              "ے => ي",
+              "ۃ => ة",
               "ـ => ",
               "ٰ => ",
               "​ => ",
@@ -112,6 +132,16 @@
             "type": "pattern_replace",
             "pattern": "(^|\\s)(عبد(?=ال)|ابو(?=\\S\\S))",
             "replacement": "$1$2 "
+          },
+          "joined_particle_split": {
+            "type": "pattern_replace",
+            "pattern": "(^|\\s)(يا|لا|ما)(?=\\S\\S)",
+            "replacement": "$1$2 "
+          },
+          "spaced_particle_join": {
+            "type": "pattern_replace",
+            "pattern": "(^|\\s)(يا|لا|ما)\\s+(?=\\S\\S)",
+            "replacement": "$1$2"
           },
           "punctuation_as_space": {
             "type": "pattern_replace",
@@ -203,6 +233,18 @@
             "tokenizer": "standard",
             "filter": ["lowercase", "decimal_digit", "arabic_normalization"]
           },
+          "arabic_particles_split": {
+            "type": "custom",
+            "char_filter": ["arabic_letter_folding", "invisible_marks", "joined_particle_split"],
+            "tokenizer": "standard",
+            "filter": ["lowercase", "decimal_digit", "arabic_normalization"]
+          },
+          "arabic_particles_joined": {
+            "type": "custom",
+            "char_filter": ["arabic_letter_folding", "invisible_marks", "spaced_particle_join"],
+            "tokenizer": "standard",
+            "filter": ["lowercase", "decimal_digit", "arabic_normalization"]
+          },
           "arabic_stemmed": {
             "type": "custom",
             "char_filter": ["arabic_letter_variants", "invisible_marks"],
@@ -276,7 +318,8 @@
               "arabic_letter_folding_keep_hamza",
               "invisible_marks",
               "punctuation_as_space",
-              "trimmed_spaces"
+              "trimmed_spaces",
+              "joined_particle_split"
             ],
             "filter": ["lowercase", "decimal_digit", "arabic_normalization"]
           },
@@ -360,9 +403,9 @@
               "type": "text",
               "analyzer": "arabic_name_normalized"
             },
-            "exact": {
+            "compact": {
               "type": "keyword",
-              "normalizer": "arabic_exact",
+              "normalizer": "arabic_compact",
               "ignore_above": 256
             }
           }
@@ -464,6 +507,11 @@
               "ء => ",
               "ی => ي",
               "ک => ك",
+              "ھ => ه",
+              "ہ => ه",
+              "ە => ه",
+              "ے => ي",
+              "ۃ => ه",
               "\u0670 => ",
               "\u200b => ",
               "\u200c => ",
@@ -490,6 +538,11 @@
               "ئ => ي",
               "ی => ي",
               "ک => ك",
+              "ھ => ه",
+              "ہ => ه",
+              "ە => ه",
+              "ے => ي",
+              "ۃ => ه",
               "\u0670 => ",
               "\u200b => ",
               "\u200c => ",
@@ -511,6 +564,11 @@
               "ـ => ",
               "ی => ي",
               "ک => ك",
+              "ھ => ه",
+              "ہ => ه",
+              "ە => ه",
+              "ے => ي",
+              "ۃ => ه",
               "\u0670 => ",
               "\u200b => ",
               "\u200c => ",
@@ -534,6 +592,11 @@
               "ٱ => ا",
               "ی => ي",
               "ک => ك",
+              "ھ => ه",
+              "ہ => ه",
+              "ە => ه",
+              "ے => ي",
+              "ۃ => ة",
               "ـ => ",
               "ٰ => ",
               "​ => ",
@@ -556,6 +619,16 @@
             "type": "pattern_replace",
             "pattern": "(^|\\s)(عبد(?=ال)|ابو(?=\\S\\S))",
             "replacement": "$1$2 "
+          },
+          "joined_particle_split": {
+            "type": "pattern_replace",
+            "pattern": "(^|\\s)(يا|لا|ما)(?=\\S\\S)",
+            "replacement": "$1$2 "
+          },
+          "spaced_particle_join": {
+            "type": "pattern_replace",
+            "pattern": "(^|\\s)(يا|لا|ما)\\s+(?=\\S\\S)",
+            "replacement": "$1$2"
           },
           "punctuation_as_space": {
             "type": "pattern_replace",
@@ -647,6 +720,18 @@
             "tokenizer": "standard",
             "filter": ["lowercase", "decimal_digit", "arabic_normalization"]
           },
+          "arabic_particles_split": {
+            "type": "custom",
+            "char_filter": ["arabic_letter_folding", "invisible_marks", "joined_particle_split"],
+            "tokenizer": "standard",
+            "filter": ["lowercase", "decimal_digit", "arabic_normalization"]
+          },
+          "arabic_particles_joined": {
+            "type": "custom",
+            "char_filter": ["arabic_letter_folding", "invisible_marks", "spaced_particle_join"],
+            "tokenizer": "standard",
+            "filter": ["lowercase", "decimal_digit", "arabic_normalization"]
+          },
           "arabic_stemmed": {
             "type": "custom",
             "char_filter": ["arabic_letter_variants", "invisible_marks"],
@@ -720,7 +805,8 @@
               "arabic_letter_folding_keep_hamza",
               "invisible_marks",
               "punctuation_as_space",
-              "trimmed_spaces"
+              "trimmed_spaces",
+              "joined_particle_split"
             ],
             "filter": ["lowercase", "decimal_digit", "arabic_normalization"]
           },

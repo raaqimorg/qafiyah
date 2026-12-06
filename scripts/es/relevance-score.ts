@@ -59,7 +59,7 @@ export function rankOf(
   return index < 0 ? null : index + 1;
 }
 
-export function isRanked(expected: RelevanceCase): boolean {
+function isRanked(expected: RelevanceCase): boolean {
   return expected.poem !== undefined || expected.poet !== undefined;
 }
 

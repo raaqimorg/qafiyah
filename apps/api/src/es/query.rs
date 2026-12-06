@@ -8,11 +8,13 @@ const RECALL_FLOOR: &str = "2<75%";
 const ALL_BUT_ONE: &str = "2<-1";
 const POET_NAME: &str = "poetName";
 const POET_NAME_FORMS: &str = "poetName.name";
-const POET_WHOLE_NAME: &str = "poetName.exact";
+const POET_WHOLE_NAME: &str = "poetName.compact";
 const WHOLE_POET_NAME_MIN_WORDS: usize = 2;
 const POET_POEMS_COUNT: &str = "poetPoemsCount";
 const ONE_WORD_POET_MIN_POEMS: i64 = 100;
 const FUZZY_WORD_MIN_LETTERS: usize = 5;
+const WORD_PAIRS_MIN_WORDS: usize = 6;
+const WORD_PAIRS_ONE_WRONG_WORD_BREAKS: usize = 2;
 const COLLECTION_NAME: &str = "collectionName";
 const NAMED_COLLECTION_WORDS: &str = "-1";
 const NAMED_COLLECTION_AND_POET_WORDS: &str = "-1";
@@ -36,6 +38,8 @@ const VERBATIM_TIE_BREAKER: f64 = 0.01;
 const NAME_FUZZINESS: &str = "AUTO:4,7";
 const SIMILARITY_ONLY_REWRITE: &str = "top_terms_boost_50";
 const TEXT_FIELDS: [&str; 2] = ["title", "content"];
+const PARTICLE_SPACINGS: [&str; 2] = ["arabic_particles_split", "arabic_particles_joined"];
+const RESPACED_SHARE: i64 = 2;
 const LEADING_REQUEST_WORDS: [&str; 11] = [
     "قصيده",
     "القصيده",
@@ -50,6 +54,7 @@ const LEADING_REQUEST_WORDS: [&str; 11] = [
     "للشاعر",
 ];
 const REQUEST_WORD_ANYWHERE: &str = "للشاعر";
+const ABOUT_WORD_AFTER_A_REQUEST_WORD: &str = "عن";
 const TYPED_FIELDS: [&str; 2] = ["title.hamza", "content.hamza"];
 const SPELLED_FIELDS: [&str; 2] = ["title.spelled", "content.spelled"];
 
@@ -59,9 +64,11 @@ mod tier {
     pub(super) const WHOLE_POET_NAME: i64 = NAMED_COLLECTION;
     pub(super) const TITLE_EXACT: i64 = TITLE_START + TITLE_START / 10;
     pub(super) const TITLE_START: i64 = SURFACE_EXACT * 64;
+    pub(super) const WORD_OF_POET_NAME: i64 = TITLE_START / 2;
     pub(super) const SURFACE_PHRASE: i64 = 4096;
     pub(super) const STEM_PHRASE: i64 = 512;
     pub(super) const FUZZY_PHRASE: i64 = SURFACE_PHRASE;
+    pub(super) const WORD_PAIR: i64 = STEM_PHRASE;
     pub(super) const SURFACE_ALL: i64 = 64;
     pub(super) const STEM_ALL: i64 = 8;
     pub(super) const SURFACE_MOST: i64 = 4;
@@ -116,26 +123,59 @@ fn recall_gate(q: &str, fields: &[FieldSpec]) -> Value {
         .iter()
         .map(|name| format!("{name}.stemmed"))
         .collect();
-    json!({ "bool": {
-        "should": [
-            { "multi_match": {
+    let mut admitted = vec![
+        json!({ "multi_match": {
+            "query": q,
+            "type": "cross_fields",
+            "fields": stemmed,
+            "minimum_should_match": RECALL_FLOOR,
+        } }),
+        json!({ "multi_match": {
+            "query": q,
+            "type": "cross_fields",
+            "fields": surface,
+            "operator": "and",
+        } }),
+        named_collection(q),
+        collection_poem(q),
+        json!({ "match_phrase": { POET_NAME_FORMS: q } }),
+    ];
+    admitted.extend(respaced_phrases(q));
+    admitted.extend(word_pairs(q));
+    json!({ "bool": { "should": admitted, "minimum_should_match": 1 } })
+}
+
+fn respaced_phrases(q: &str) -> Vec<Value> {
+    PARTICLE_SPACINGS
+        .iter()
+        .map(|analyzer| {
+            json!({ "multi_match": {
                 "query": q,
-                "type": "cross_fields",
-                "fields": stemmed,
-                "minimum_should_match": RECALL_FLOOR,
-            } },
-            { "multi_match": {
+                "type": "phrase",
+                "fields": TEXT_FIELDS,
+                "analyzer": analyzer,
+            } })
+        })
+        .collect()
+}
+
+fn respaced_phrase_in(field: &str, q: &str, boost: i64) -> Vec<Value> {
+    PARTICLE_SPACINGS
+        .iter()
+        .map(|analyzer| {
+            json!({ "match_phrase": { field: {
                 "query": q,
-                "type": "cross_fields",
-                "fields": surface,
-                "operator": "and",
-            } },
-            named_collection(q),
-            collection_poem(q),
-            { "match_phrase": { POET_NAME_FORMS: q } },
-        ],
-        "minimum_should_match": 1,
-    } })
+                "analyzer": analyzer,
+                "boost": boost,
+            } } })
+        })
+        .collect()
+}
+
+fn phrase_in_any_spacing(field: &str, q: &str, boost: i64) -> Value {
+    let mut spacings = vec![json!({ "match_phrase": { field: { "query": q, "boost": boost } } })];
+    spacings.extend(respaced_phrase_in(field, q, boost / RESPACED_SHARE));
+    json!({ "dis_max": { "queries": spacings } })
 }
 
 fn fuzzy_phrase(q: &str) -> Value {
@@ -154,6 +194,26 @@ fn fuzzy_phrase(q: &str) -> Value {
         "max_gaps": 0,
         "intervals": words,
     } } } })
+}
+
+fn word_pairs(q: &str) -> Option<Value> {
+    let words: Vec<&str> = q
+        .split_whitespace()
+        .filter(|word| word.chars().any(char::is_alphanumeric))
+        .collect();
+    (words.len() >= WORD_PAIRS_MIN_WORDS).then(|| {
+        let pairs: Vec<Value> = words
+            .windows(2)
+            .map(|pair| {
+                constant(
+                    json!({ "match_phrase": { "content": pair.join(" ") } }),
+                    tier::WORD_PAIR,
+                )
+            })
+            .collect();
+        let found = pairs.len().saturating_sub(WORD_PAIRS_ONE_WRONG_WORD_BREAKS);
+        json!({ "bool": { "should": pairs, "minimum_should_match": found } })
+    })
 }
 
 fn constant(filter: Value, boost: i64) -> Value {
@@ -225,24 +285,32 @@ fn ranking_clauses(q: &str, fields: &[FieldSpec], verbatim: bool) -> Vec<Value> 
                     "operator": "and",
                 } } })
             });
-            for (title, boost) in [
-                (
-                    json!({ "term": { format!("{name}.exact"): q } }),
-                    tier::TITLE_EXACT,
-                ),
-                (
-                    json!({ "prefix": { format!("{name}.exact"): format!("{q} ") } }),
-                    tier::TITLE_START,
-                ),
-            ] {
-                let mut filter = vec![title];
+            let titled = |found: Value, spaced: Value, boost: i64| {
+                let mut filter = vec![found, spaced];
                 filter.extend(spelled_as_typed.clone());
-                should.push(constant(json!({ "bool": { "filter": filter } }), boost));
-            }
+                constant(json!({ "bool": { "filter": filter } }), boost)
+            };
+            let as_typed = json!({ "match_phrase": { name: q } });
+            let respaced = json!({ "bool": {
+                "should": respaced_phrase_in(name, q, 1),
+                "minimum_should_match": 1,
+            } });
+            let starts = json!({ "prefix": { format!("{name}.exact"): q } });
+            should.push(titled(
+                json!({ "term": { format!("{name}.exact"): q } }),
+                as_typed.clone(),
+                tier::TITLE_EXACT,
+            ));
+            should.push(json!({ "dis_max": { "queries": [
+                titled(starts.clone(), as_typed, tier::TITLE_START),
+                titled(starts, respaced, tier::TITLE_START / RESPACED_SHARE),
+            ] } }));
         }
-        should.push(
-            json!({ "match_phrase": { name: { "query": q, "boost": tier::SURFACE_PHRASE.saturating_mul(weight) } } }),
-        );
+        should.push(phrase_in_any_spacing(
+            name,
+            q,
+            tier::SURFACE_PHRASE.saturating_mul(weight),
+        ));
         should.push(json!({ "match_phrase": { format!("{name}.stemmed"): {
             "query": q,
             "boost": tier::STEM_PHRASE,
@@ -323,7 +391,9 @@ pub fn poem_search_body(params: &PoemSearchParams) -> Value {
     } else {
         without_request_words(&params.q)
     };
-    let q = searched.as_str();
+    let asked = searched != params.q;
+    let topic = asked_topic(&searched).filter(|_| asked);
+    let q = topic.unwrap_or(searched.as_str());
     let filters = term_filters(&[
         ("poetSlug", &params.poet_slugs),
         ("eraSlug", &params.era_slugs),
@@ -365,20 +435,36 @@ pub fn poem_search_body(params: &PoemSearchParams) -> Value {
         if verbatim {
             ranking.push(constant(fuzzy_phrase(q), tier::FUZZY_PHRASE));
         }
+        ranking.extend(word_pairs(q));
         let collection_poem = collection_poem(q);
         ranking.push(constant(named_collection(q), tier::NAMED_COLLECTION));
         ranking.push(constant(collection_poem.clone(), tier::NAMED_COLLECTION));
         let mut verbatim_group = vec![phrase(q, TEXT_FIELDS), collection_poem];
-        let asked_for_poet = q != params.q;
-        if asked_for_poet {
+        verbatim_group.extend(respaced_phrases(q));
+        let asked_for_poet = asked && topic.is_none();
+        let names_a_poet = word_count(q) >= WHOLE_POET_NAME_MIN_WORDS;
+        if asked_for_poet && names_a_poet {
             ranking.push(constant(
                 json!({ "match_phrase": { POET_NAME_FORMS: q } }),
                 tier::WHOLE_POET_NAME,
             ));
             verbatim_group.push(json!({ "match_phrase": { POET_NAME_FORMS: q } }));
-        } else {
+        } else if topic.is_none() {
+            if asked_for_poet {
+                ranking.push(constant(
+                    json!({ "match_phrase": { POET_NAME_FORMS: q } }),
+                    tier::WORD_OF_POET_NAME,
+                ));
+                ranking.push(constant(
+                    json!({ "bool": {
+                        "must": { "match_phrase": { POET_NAME_FORMS: q } },
+                        "filter": { "range": { POET_POEMS_COUNT: { "gte": ONE_WORD_POET_MIN_POEMS } } },
+                    } }),
+                    tier::WHOLE_POET_NAME,
+                ));
+            }
             let whole_name = json!({ "term": { POET_WHOLE_NAME: q } });
-            ranking.push(if word_count(q) >= WHOLE_POET_NAME_MIN_WORDS {
+            ranking.push(if names_a_poet {
                 constant(whole_name, tier::WHOLE_POET_NAME)
             } else {
                 constant(
@@ -464,15 +550,19 @@ fn poem_highlight(q: &str, exact: bool) -> Value {
             json!({ "match": { "content.hamza": { "query": q } } }),
         )
     } else {
+        let mut marking = vec![
+            json!({ "match_phrase": { "content": q } }),
+            json!({ "match_phrase": { "content.stemmed": q } }),
+            json!({ "match": { "content": { "query": q, "operator": "and" } } }),
+            json!({ "match": { "content.stemmed": { "query": q, "operator": "and" } } }),
+            json!({ "match": { "content.stemmed": q } }),
+        ];
+        marking.extend(PARTICLE_SPACINGS.iter().map(|analyzer| {
+            json!({ "match_phrase": { "content": { "query": q, "analyzer": analyzer } } })
+        }));
         (
             &["content", "content.stemmed"],
-            json!({ "bool": { "should": [
-                { "match_phrase": { "content": q } },
-                { "match_phrase": { "content.stemmed": q } },
-                { "match": { "content": { "query": q, "operator": "and" } } },
-                { "match": { "content.stemmed": { "query": q, "operator": "and" } } },
-                { "match": { "content.stemmed": q } },
-            ] } }),
+            json!({ "bool": { "should": marking } }),
         )
     };
     let mut hl = highlight(0, None, "content", matched);
@@ -607,6 +697,11 @@ fn without_request_words(q: &str) -> String {
         words.retain(|word| folded(word) != REQUEST_WORD_ANYWHERE);
     }
     words.join(" ")
+}
+
+fn asked_topic(q: &str) -> Option<&str> {
+    let (first, topic) = q.split_once(' ')?;
+    (folded(first) == ABOUT_WORD_AFTER_A_REQUEST_WORD).then_some(topic)
 }
 
 fn word_count(q: &str) -> usize {
@@ -759,6 +854,36 @@ mod tests {
         assert_eq!(without_request_words("شعر ديوان"), "ديوان");
         assert_eq!(without_request_words("ألا ليت شعري"), "ألا ليت شعري");
         assert_eq!(without_request_words("الخيل قصيدة"), "الخيل قصيدة");
+    }
+
+    #[test]
+    fn the_word_about_after_a_request_word_leaves_only_the_subject() {
+        assert_eq!(asked_topic("عن الام"), Some("الام"));
+        assert_eq!(asked_topic("عَنِ الوطن الغالي"), Some("الوطن الغالي"));
+        assert_eq!(asked_topic("عن"), None);
+        assert_eq!(asked_topic("الام عن"), None);
+        let asked = poem_search_body(&poems("قصيدة عن الأم", 0, false));
+        assert!(!asked.to_string().contains("عن"));
+        let typed = poem_search_body(&poems("عن الأم", 0, false));
+        assert!(typed.to_string().contains("عن الأم"));
+    }
+
+    #[test]
+    fn word_pairs_need_six_words_and_all_but_two_of_the_pairs() {
+        assert_eq!(word_pairs("قفا نبك من ذكرى حبيب"), None);
+        assert_eq!(word_pairs("قفا نبك ... من ذكرى حبيب ؟"), None);
+        for (q, pairs, found) in [
+            ("قفا نبك من ذكرى حبيب ومنزل", 5, 3),
+            ("قفا نبك من ذكرى حبيب ومنزل بسقط اللوى", 7, 5),
+        ] {
+            let clause = word_pairs(q).unwrap_or_default();
+            assert_eq!(
+                clause["bool"]["should"].as_array().map(Vec::len),
+                Some(pairs),
+                "{q}"
+            );
+            assert_eq!(clause["bool"]["minimum_should_match"], found, "{q}");
+        }
     }
 
     #[test]

@@ -44,6 +44,7 @@ One shared char filter, `arabic_letter_folding`, normalizes the letter variants 
 
 - `أ إ آ ٱ` become `ا`, `ى` becomes `ي`, `ة` becomes `ه`, `ؤ` becomes `و`, and `ئ` becomes `ي`.
 - The Persian `ی` becomes `ي`, and `ک` becomes `ك`.
+- The Urdu and Kurdish letters `ھ`, `ہ`, `ە`, and `ۃ` become `ه`, and `ے` becomes `ي`. Keyboards for those languages type them where an Arabic keyboard types `ه` and `ي`, and they look the same on screen. No poem holds them, so before this `هذا` typed with `ھ` found nothing.
 - It deletes `ء`, the tatweel `ـ`, and the dagger alef.
 
 So a search for `احمد` finds `أحمد`, and a search for `الرحمن` finds `الرحمٰن`.
@@ -86,11 +87,35 @@ So `بقلوبهم`, `فقلبي`, and `وديارنا` reach `قلوب`, `قل�
 
 The dictionary lives in `crates/elasticsearch/hunspell/ar/` with its license (GPL 2.0, LGPL 2.1, or MPL 1.1). `docker-compose.yml` mounts that folder read-only at `config/hunspell` in the Elasticsearch container, in every environment. Creating a poems index fails if the dictionary is missing.
 
+### Particles typed with or without a space
+
+Many writers join `يا`, `لا`, and `ما` to the next word: `يارب`, `لاتحسب`, `مازال`. The poems do it too: `يارب` is in 1,043 poems and `يا رب` in 5,722, `مازال` in 1,588 and `ما زال` in 4,577. The tokenizer makes one word of the joined form. So `يارب` listed only the poems that join it, and never Abu Nuwas's `يا رب إن عظمت ذنوبي كثرة`. And `ما زال يحلف لي` did not find the poem that writes `مازال يحلف لي`.
+
+Two `pattern_replace` char filters change the spacing:
+
+- `joined_particle_split` puts a space after `يا`, `لا`, or `ما` at the start of a word, when two letters or more follow.
+- `spaced_particle_join` deletes the space between one of these words and a next word of two letters or more.
+
+They run in two places:
+
+- `joined_particle_split` is in the `arabic_exact` normalizer, on the stored value and on the query. So the titles `يارب` and `يا رب` are one keyword value.
+- Each is in an analyzer of its own, `arabic_particles_split` and `arabic_particles_joined`. No field uses them at index time. A ranked poem search passes each as the `analyzer` of one more phrase clause (see "Relevance").
+
+The index keeps each poem's own spelling. Real words start with these letters too (`ياسمين`, `مالك`, `لامع`). So the changed spacing is never the only reading: the query is always matched as typed as well, and a changed reading must match as a phrase. `ياسمين` read as `يا سمين` matches only a text that holds those two words in a row.
+
+A changed reading scores half of the typed one (`RESPACED_SHARE`): the phrase tier at half its boost, and a title that starts with the changed reading at half of `TITLE_START`. So a word that is also a name keeps its own titles first: `ياسر` lists the title `ياسر شاعر غدا في دهره` above the titles that open with `يا سر`. At an equal score, four `يا سر` titles came first. Popularity is at most 3 times, so a well-read poem in the other spelling still reaches the first page: `يارب` lists `يا رب إن عظمت ذنوبي كثرة` 7th.
+
+Measured on the full corpus:
+
+- `ياليل الصب` and `ياظبية البان` now list al-Husri's and al-Sharif al-Radi's poems first. Before, neither was in the top 10.
+- Of 40 poems whose title joins a particle, searched by their first six words typed apart, 22 came first before and 40 after. Five were not in the top 40 before.
+- On a warm benchmark of the test set and 100 poet names, with the word pairs below, searches of one or two words took a median of under 1 ms more, and longer searches 1 to 5 ms more.
+
 The multi-fields are these:
 
 - `title` gets `.exact` (keyword), `.stemmed`, `.hamza`, and `.spelled`.
 - `content` gets `.stemmed`, `.hamza`, and `.spelled`, never `.exact`.
-- `poetName` gets `.stemmed`, `.name`, and `.exact` (keyword). `.name` uses `arabic_name_normalized`, the only name analyzer on the poems index, and never runs on poem text.
+- `poetName` gets `.stemmed`, `.name`, and `.compact` (keyword). `.name` uses `arabic_name_normalized`, the only name analyzer on the poems index, and never runs on poem text.
 - `collectionName` gets `.stemmed`.
 - On the poets index, `name` gets `.exact`, `.compact`, `.stemmed`, and `.autocomplete`, and `nickname` gets `.stemmed` and `.autocomplete`.
 
@@ -138,6 +163,8 @@ Membership and ranking are decided separately. This is the most important thing 
 - It matches `.stemmed` with `minimum_should_match: "2<75%"`. A query of one or two terms must match every term. With more terms, it must match 75%, rounded down. So three terms need two, and four need three.
 - It matches every term on the normalized field.
 - It belongs to a collection that the query names (see "Named collections" below).
+- It holds the query as a phrase once a particle is split from its word or joined to it (see "Particles typed with or without a space").
+- It holds all but two of the query's word pairs, for a query of six words or more (see `WORD_PAIR` below).
 
 Both clauses are one `cross_fields` match over the title, the content, and `poetName`. So a word of the poet's name counts as a word of the poem. Readers search this way (`المتنبي الخيل والليل`, `شعر نزار قباني الحب`). Before, the name was a word that no poem held, so it pushed a famous line off the first page, or cost the search its result.
 
@@ -153,25 +180,26 @@ The second clause is for a query that the stemmed analyzer drops fully, such as 
 
 The poem tiers are below. The surface tiers are multiplied by the field weight (`title: 4`, `content: 1`). The stemmed tiers are not:
 
-| Tier             | Boost   | Clause                                             |
-| ---------------- | ------- | -------------------------------------------------- |
-| `TITLE_EXACT`    | 2306867 | constant, `term` on `title.exact` (1 or 2 words)   |
-| `TITLE_START`    | 2097152 | constant, `prefix` on `title.exact` (1 or 2 words) |
-| `SURFACE_EXACT`  | 32768   | `term` on `.exact` (title only, 3+ words)          |
-| `SURFACE_PHRASE` | 4096    | `match_phrase`, normalized                         |
-| `FUZZY_PHRASE`   | 4096    | constant, fuzzy `intervals` (3+ words)             |
-| `STEM_PHRASE`    | 512     | `match_phrase` on `.stemmed`                       |
-| `SURFACE_ALL`    | 64      | `operator: and`, normalized                        |
-| `STEM_ALL`       | 8       | `operator: and`, `.stemmed`                        |
-| `SURFACE_MOST`   | 4       | `minimum_should_match: "2<-1"`, normalized         |
-| `STEM_SOME`      | 1       | `match`, default OR, `.stemmed`                    |
+| Tier             | Boost   | Clause                                                                            |
+| ---------------- | ------- | --------------------------------------------------------------------------------- |
+| `TITLE_EXACT`    | 2306867 | constant, `term` on `title.exact` and a phrase on `title` (1 or 2 words)          |
+| `TITLE_START`    | 2097152 | constant, `prefix` on `title.exact` and a phrase on `title` (1 or 2 words)        |
+| `SURFACE_EXACT`  | 32768   | `term` on `.exact` (title only, 3+ words)                                         |
+| `SURFACE_PHRASE` | 4096    | `match_phrase`, normalized (half for a changed particle spacing)                  |
+| `FUZZY_PHRASE`   | 4096    | constant, fuzzy `intervals` (3+ words)                                            |
+| `STEM_PHRASE`    | 512     | `match_phrase` on `.stemmed`                                                      |
+| `WORD_PAIR`      | 512     | constant for each pair, `match_phrase` of two query words on `content` (6+ words) |
+| `SURFACE_ALL`    | 64      | `operator: and`, normalized                                                       |
+| `STEM_ALL`       | 8       | `operator: and`, `.stemmed`                                                       |
+| `SURFACE_MOST`   | 4       | `minimum_should_match: "2<-1"`, normalized                                        |
+| `STEM_SOME`      | 1       | `match`, default OR, `.stemmed`                                                   |
 
 On the content, the three "all" and "most" tiers are a `cross_fields` match over the content and `poetName`, so the poet's name can supply a word. On the title, they are a plain `match`.
 
 **Titles that start with the query.** For one or two words, a title that is the query and a title that starts with it share one tier. `TITLE_EXACT` is `TITLE_START` plus a tenth, so the exact title wins a tie between equals.
 
 - A classical poem has no title of its own: its title is its first line. So before this tier, only a modern poem could be titled exactly `قالت` or `يا رب`, and the era weight (1.1) and popularity (at most 3) never lifted a classical poem past a tier that is 8 times higher. `قالت` listed 0 classical poems in its top 10, and `يا رب` 1, with Abu Nuwas's `يا رب إن عظمت ذنوبي كثرة` 10th. Now they list 6 and 7, and Abu Nuwas is 2nd. On the test set, `بانت سعاد` now finds Ka'b's poem first, not a later poem with that exact title.
-- `TITLE_START` is a `prefix` query on `title.exact` with the query and a space, so the title starts with the whole last word. The keyword normalizer folds the query the way it folds the title.
+- `TITLE_START` is a `prefix` query on `title.exact`, together with a phrase match on `title`. `TITLE_EXACT` needs the same phrase, so both mean the title as typed. A title that matches only with a particle split or joined gets half of `TITLE_START` (see "Particles typed with or without a space"). The prefix alone also matches a title that opens with a longer word, and the keyword normalizer trims a space typed after the query. So `يا ليل` listed `يا ليلتي` and `يا ليلة السفح` second and third, and `قال` listed `قالوا`. The phrase needs the whole last word. The keyword normalizer folds the query the way it folds the title.
 - Both clauses are constants. A scored clause ranked a short title with a rare word far above the same words in a long first line, which is the gap this tier closes. Within the tier, the other tiers, era, and popularity order the poems.
 - When the query holds a word with a hamza, both clauses also need the title to hold that word as typed (`title.spelled`, see "Typed hamza"). The keyword folds the hamza, so without this `الأم` put the titles that start with `إلام` and `ألام` above the poems about a mother.
 - The tier costs about nothing: on the test set's queries of one or two words, the Elasticsearch time stayed at p50 5 ms and p95 9 ms.
@@ -184,6 +212,13 @@ On the content, the three "all" and "most" tiers are a `cross_fields` match over
 - Of the 32 famous verses in the test set, each searched with one letter dropped from its longest word, the original came first in 22 before and 28 after. On the test set, `typo-ta'rifuni` went from 4th to 1st and `partial-hayah` from 6th to 3rd. `typo-sharaf-joined` went from 8th to 9th.
 - Short words match exactly because of cost. A fuzzy short word, such as `على` or `اهل`, expands to many common terms, and the query then walks the positions of all of them. With every word fuzzy, `على قدر أهل العزم تأتي العزائم` took 226 ms in Elasticsearch, against 56 ms with the limit. The limit gives up words of four letters or fewer: `بأيت` for `بأية` stays 10th, where it was before the tier.
 - On a warm benchmark of the test set and 100 poet names, queries of four words or more take a median of 4 to 7 ms more than without the tier.
+
+`WORD_PAIR` is for a line typed with two words wrong, or with one word wrong in the middle. A query of six words or more adds one constant `WORD_PAIR` (the `STEM_PHRASE` boost) for each pair of neighbouring query words that the content holds as a phrase, when it holds all but two of the pairs (`minimum_should_match`). One wrong word breaks the two pairs around it. The same clause opens the recall gate.
+
+- A reader typed `أتضعن يا قلب مع من ضعن`, with `ض` for `ظ` twice. Only 2 of the 4 stemmed words were right, so the recall floor did not admit al-Mutanabbi's `أتظعن يا قلب مع من ظعن` at all. It holds 3 of the 5 pairs, and now comes first.
+- On the test set, `typo-bi'ayyit` (`بأيت` for `بأية`, a word too short for `FUZZY_PHRASE`) went from 10th to 1st, and `recall-shabab-full` from 4th to 1st. No case got worse.
+- Five words or fewer get no pairs. There, all but two pairs is one phrase of three words, which is weak: `مالك بن الريب يرثي نفسه` ranked five poems that mention the poet's full name above his own.
+- The pairs are plain phrase queries on `content`. No subfield indexes them, so the index is no larger.
 
 The stemmed tiers have no title weight, because the stemmed analyzer drops stopwords. A query of mostly particles, such as `من لي لها`, becomes the single stemmed word `لي`. With a weight of 4 on a short title field, that one word ranked above the poem that held all three words as typed. The surface tiers keep the weight. So a title that holds the words as typed still ranks above the same words in the content.
 
@@ -204,8 +239,10 @@ The spacing by powers of two is wide on purpose. Many weak content matches toget
 **Request words.** A ranked search first drops the words that describe the request rather than the poem, such as `قصيدة`, `ابيات`, `شعر`, and `ديوان` at the start of the query, and `للشاعر` anywhere (see `docs/exceptions.md`). So `قصيدة بانت سعاد` searches `بانت سعاد`, and `شعر عنترة بن شداد` lists Antara.
 
 - A word stays when it is the whole query, and in an exact search.
+- `عن` right after a dropped word opens a subject, so it is dropped too: `قصيدة عن الأم` searches `الأم`. A subject gets no poet clause. Before, `عن` counted as a word of the poem, and the first result was a poem that held `عن آلام`.
 - When a word was dropped, a `match_phrase` of the rest on `poetName.name` adds the constant `WHOLE_POET_NAME` (below), above the title tiers. `poetName.name` uses the poets index's `arabic_name_normalized` analyzer, so `قصائد امرئ القيس` and `قصائد أبي نواس` match `امرؤ القيس` and `أبو نواس` (see "Poet names"). The same phrase also opens the recall gate, and passes the typed hamza test below, because the hamza of `امرئ` is in the name, not in the poem. In a search of three words or more, the poet's poems also join the verbatim group, so `شعر أبي فراس الحمداني` lists his poems above the poems that quote his full name. So `قصائد محمود درويش` lists his poems above the poems titled with his name. A bare query does not get this phrase match, because a single word of a name, like `جميل`, would then rank every poem of every poet with that word above the poems that hold it.
-- A bare query that is a poet's whole name matches `poetName.exact` instead (a keyword with the `arabic_exact` normalizer, so only the full name matches). Other poets write about famous poets, often with the name in the title, so before this `احمد شوقي` listed none of Shawqi's poems in the top 10, and `المتنبي`, `البحتري`, `امرؤ القيس`, and `نزار قباني` one each.
+- One word after a request word is a subject as often as a poet (`قصيدة العيد`, `شعر الحب`). So its phrase match on `poetName.name` adds only `WORD_OF_POET_NAME`, half of `TITLE_START`: the titles that open with the word come first, and the poems of a poet named with it follow. Before, both searches listed only the poems of poets named `العيد` and `الحب`. A poet with at least `ONE_WORD_POET_MIN_POEMS` (100) poems keeps `WHOLE_POET_NAME`, the same rule as a bare one-word name. Without it, `شعر شوقي` listed no poem by Shawqi in the first 20, and `قصائد درويش` listed Darwish second. The price: `قصيدة العيد` and `شعر الحب` list the poems of محمد العيد آل خليفة (263 poems) and محسن أبو الحب (238 poems) first. No poem count separates those two poets from Darwish (448 poems), and a poet search by surname that lists none of the poet's poems is the worse miss. A reader who asks for the subject with `عن` (`قصيدة عن العيد`) gets the subject alone.
+- A bare query that is a poet's whole name matches `poetName.compact` instead (a keyword with the `arabic_compact` normalizer: the folded name without its spaces, so only the full name matches). The name can be typed joined: `ابونواس` and `محمد عبدالباري` list that poet's poems, as `name.compact` does on the poets index. Other poets write about famous poets, often with the name in the title, so before this `احمد شوقي` listed none of Shawqi's poems in the top 10, and `المتنبي`, `البحتري`, `امرؤ القيس`, and `نزار قباني` one each.
   - On 300 random two-word poet names, the poet's own poems in the top 10 went from 0.09 to 5.1 on average. 14 of them lost poems titled with the name, such as poems addressed to `ابن سينا`, because the query names the poet exactly.
   - A name of two words or more adds the constant `WHOLE_POET_NAME` (the same as `NAMED_COLLECTION`) and joins the verbatim group, so `عنترة بن شداد` lists his poems above a poem titled with his name.
   - A one-word name adds the same constant, but only for a poet with at least `ONE_WORD_POET_MIN_POEMS` (100) poems. Each poem carries its poet's count as `poetPoemsCount`. Some one-word poet names are also common search words (`شمس`, `سلام`, `ندى`, `مها`), and those poets have under 30 poems each. Without the limit, `شمس` listed ten poems by the poet شمس and no poem about the sun. The 28 one-word poets with 100 poems or more are the well-known ones (`المتنبي`, `البحتري`, `الفرزدق`, `جرير`, `الخنساء`).
@@ -314,7 +351,7 @@ Highlighting asks for `number_of_fragments: 0`. So Elasticsearch returns the **w
 
 Every request has its own `highlight_query`, never the whole search query, because the highlighter runs that query again against each hit.
 
-- A ranked search highlights through five plain `content` clauses: the surface and stemmed phrases, both with every word, and the stemmed words with any of them. These give the same `<mark>` tags as the full query, which only adds title clauses, era weights, the verbatim group, and clauses whose words these already mark. On a long poem, this costs a quarter as much.
+- A ranked search highlights through seven plain `content` clauses: the surface and stemmed phrases, both with every word, the stemmed words with any of them, and the surface phrase in each particle spacing. These give the same `<mark>` tags as the full query, which only adds title clauses, era weights, the verbatim group, and clauses whose words these already mark. On a long poem, this costs a quarter as much.
   - The highlight does not reuse the ranking ladder. The ladder's `cross_fields` clauses and its `SURFACE_MOST` clause mark no other words, but they made the highlight of a line-length query cost about 5 ms more for each search. On the 99 queries of three words or more, the marks were identical either way.
 - For a query with a standalone `ء`, a `highlight_query` on `content.hamza` marks only the words as typed (`ماء`, not `ما`). A poem that matched only through the folded spelling then has no highlight, and shows its first verse.
 - An exact search always highlights through a `match_phrase` on `content.hamza`. So only the phrase as typed is marked.

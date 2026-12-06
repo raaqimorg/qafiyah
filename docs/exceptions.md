@@ -602,8 +602,8 @@ The API is not only a thin database connector. The crate has no doc comments bey
 
 ### Request words are dropped from a ranked search
 
-- **What:** before a ranked poem or poet search, the query builder drops a closed list of words that describe the request, not the poem (`قصيدة`, `قصائد`, `ابيات`, `شعر`, `ديوان`, `الشاعر`, `كلمات`, `شرح`, and a few spellings), when they lead the query, and `للشاعر` anywhere. It keeps them when nothing else is left, and in an exact search. When a word was dropped, the poems of a poet whose name is the rest of the query rank above every text match.
-- **Where:** `apps/api/src/es/query.rs` (`without_request_words`, `tier::WHOLE_POET_NAME`)
+- **What:** before a ranked poem or poet search, the query builder drops a closed list of words that describe the request, not the poem (`قصيدة`, `قصائد`, `ابيات`, `شعر`, `ديوان`, `الشاعر`, `كلمات`, `شرح`, and a few spellings), when they lead the query, and `للشاعر` anywhere. It keeps them when nothing else is left, and in an exact search. A poem search also drops `عن` right after a dropped word (`قصيدة عن الأم` searches `الأم`), and then adds no poet clause. When a word was dropped, the poems of a poet whose name is the rest of the query rank above every text match.
+- **Where:** `apps/api/src/es/query.rs` (`without_request_words`, `asked_topic`, `tier::WHOLE_POET_NAME`)
 - **Why:** readers type the request the way they would ask a person (`قصائد محمود درويش`, `قصيدة بانت سعاد`). Every word counts toward the recall floor and the tiers, so a request word made a poem that held it rank first, and made a poet search list no one. The words are real poem words, so an Elasticsearch stop filter would drop them from every query, and leave a query of one such word empty. Only 594 of 5.85 million verses begin with `شعر`, and fewer with the others, and the rest of such a line still matches as a phrase.
 - **Normal approach:** search the query as typed, or remove stopwords with the analyzer.
 - **Date:** 2026-12-05

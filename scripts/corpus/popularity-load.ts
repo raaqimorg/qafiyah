@@ -1,3 +1,5 @@
+import { PROD_DOMAIN } from '@qafiyah/config';
+
 const SLUG = /^[A-Za-z]{4}$/;
 
 export type PageViewers = {
@@ -16,7 +18,7 @@ FROM (
     FROM events
     WHERE event = '$pageview'
         AND timestamp > now() - INTERVAL ${days} DAY
-        AND properties.$host = 'qafiyah.com'
+        AND properties.$host = '${PROD_DOMAIN}'
         AND NOT isLikelyBot(properties.$raw_user_agent)
 )
 WHERE slug > '${afterSlug}'

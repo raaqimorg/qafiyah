@@ -105,6 +105,7 @@ mod tests {
                     "invisible_marks",
                     "punctuation_as_space",
                     "trimmed_spaces",
+                    "joined_particle_split",
                 ])
             );
             assert_eq!(normalizer["filter"], analyzer["filter"]);
@@ -241,6 +242,48 @@ mod tests {
     }
 
     #[test]
+    fn the_particle_spacings_are_query_time_readings_that_no_field_is_indexed_with() {
+        let schema = load();
+        for body in [&schema.poems, &schema.poets] {
+            let analysis = &body["settings"]["analysis"];
+            assert_eq!(
+                analysis["char_filter"]["joined_particle_split"],
+                json!({
+                    "type": "pattern_replace",
+                    "pattern": "(^|\\s)(يا|لا|ما)(?=\\S\\S)",
+                    "replacement": "$1$2 ",
+                })
+            );
+            assert_eq!(
+                analysis["char_filter"]["spaced_particle_join"],
+                json!({
+                    "type": "pattern_replace",
+                    "pattern": "(^|\\s)(يا|لا|ما)\\s+(?=\\S\\S)",
+                    "replacement": "$1$2",
+                })
+            );
+            let normalized = &analysis["analyzer"]["arabic_normalized"];
+            let indexed = analyzers_named_by_fields(&body["mappings"]["properties"]);
+            for (name, respacing) in [
+                ("arabic_particles_split", "joined_particle_split"),
+                ("arabic_particles_joined", "spaced_particle_join"),
+            ] {
+                let spacing = &analysis["analyzer"][name];
+                assert_eq!(
+                    spacing["char_filter"],
+                    json!(["arabic_letter_folding", "invisible_marks", respacing])
+                );
+                assert_eq!(spacing["tokenizer"], normalized["tokenizer"]);
+                assert_eq!(spacing["filter"], normalized["filter"]);
+                assert!(
+                    !indexed.contains(&name.to_string()),
+                    "no field is indexed with {name}"
+                );
+            }
+        }
+    }
+
+    #[test]
     fn exact_keywords_and_hamza_subfields_keep_the_standalone_hamza() {
         let schema = load();
         for body in [&schema.poems, &schema.poets] {
@@ -252,6 +295,7 @@ mod tests {
                     "invisible_marks",
                     "punctuation_as_space",
                     "trimmed_spaces",
+                    "joined_particle_split",
                 ])
             );
             let kept = &analysis["analyzer"]["arabic_hamza_kept"];

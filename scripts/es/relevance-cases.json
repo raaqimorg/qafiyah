@@ -1053,6 +1053,22 @@
     }
   },
   {
+    "id": "poet-poems-shawqi-one-word",
+    "group": "poet-poems",
+    "q": "شعر شوقي",
+    "poem": {
+      "poet": "fusa"
+    }
+  },
+  {
+    "id": "poet-poems-darwish-one-word",
+    "group": "poet-poems",
+    "q": "قصائد درويش",
+    "poem": {
+      "poet": "Idfr"
+    }
+  },
+  {
     "id": "bare-shawqi",
     "group": "poet-bare",
     "q": "احمد شوقي",
@@ -1169,6 +1185,128 @@
     "poem": {
       "poet": "mAQf",
       "title": "أم النخيل"
+    }
+  },
+  {
+    "id": "joined-ya-layl",
+    "group": "joined",
+    "q": "ياليل الصب",
+    "poem": {
+      "poet": "KEoD",
+      "title": "يا ليل الصب متى غده"
+    }
+  },
+  {
+    "id": "joined-la-tasqini",
+    "group": "joined",
+    "q": "لاتسقني ماء الحياة بذلة",
+    "poem": {
+      "poet": "imHZ"
+    }
+  },
+  {
+    "id": "joined-ya-zabya",
+    "group": "joined",
+    "q": "ياظبية البان",
+    "poem": {
+      "poet": "LziJ",
+      "title": "يا ظبية البان ترعى في خمائله"
+    }
+  },
+  {
+    "id": "spaced-ma-zal-yahlif",
+    "group": "joined",
+    "q": "ما زال يحلف لي بكل آلية",
+    "poem": {
+      "poet": "HPvR",
+      "title": "مازال يحلف لي بكل آلية"
+    }
+  },
+  {
+    "id": "spaced-ma-zal-fi-qalbi",
+    "group": "joined",
+    "q": "ما زال في قلبي المحب حكاية",
+    "poem": {
+      "poet": "oJEo",
+      "title": "مازال في قلبي المحب حكاية"
+    }
+  },
+  {
+    "id": "spaced-ya-rabb-safh",
+    "group": "joined",
+    "q": "يا رب منك الصفح أن قد صدني",
+    "poem": {
+      "poet": "jmwQ",
+      "title": "يارب منك الصفح أن قد صدني"
+    }
+  },
+  {
+    "id": "bare-abu-nuwas-joined",
+    "group": "poet-bare",
+    "q": "ابونواس",
+    "poem": {
+      "poet": "tQHW"
+    }
+  },
+  {
+    "id": "bare-abdalbari-joined",
+    "group": "poet-bare",
+    "q": "محمد عبدالباري",
+    "poem": {
+      "poet": "Wkbf"
+    }
+  },
+  {
+    "id": "meta-qasida-id",
+    "group": "meta",
+    "q": "قصيدة العيد",
+    "poem": {
+      "poet": "KEoD",
+      "title": "العيد أنت وإن هنوك بالعيد"
+    }
+  },
+  {
+    "id": "meta-shi'r-hubb",
+    "group": "meta",
+    "q": "شعر الحب",
+    "poem": {
+      "poet": "Lmub",
+      "title": "الحب أول ما يكون لجاجة"
+    }
+  },
+  {
+    "id": "meta-qasida-an-umm",
+    "group": "meta",
+    "q": "قصيدة عن الأم",
+    "poem": {
+      "poet": "MQCu",
+      "title": "الأم تلثم طفلها وتضمه"
+    }
+  },
+  {
+    "id": "title-ya-layl",
+    "group": "title",
+    "q": "يا ليل",
+    "poem": {
+      "poet": "KEoD",
+      "title": "يا ليل الصب متى غده"
+    }
+  },
+  {
+    "id": "typo-urdu-heh",
+    "group": "typo",
+    "q": "ہل غادر الشعراء من متردم",
+    "poem": {
+      "poet": "imHZ"
+    }
+  },
+  {
+    "id": "typo-dad-za'",
+    "group": "typo",
+    "q": "أتضعن يا قلب مع من ضعن",
+    "poem": {
+      "poet": "tzXD",
+      "title": "أتظعن يا قلب مع من ظعن"
     }
   }
 ]
