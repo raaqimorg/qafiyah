@@ -2,6 +2,7 @@
 
 import { Loader2, SearchIcon } from 'lucide-react';
 
+import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 
 export function LoadingState() {
@@ -12,12 +13,38 @@ export function LoadingState() {
   );
 }
 
-export function NoResultsState({ noResultsText }: { readonly noResultsText: string }) {
+type Suggestion = {
+  readonly text: string;
+  readonly actionLabel: string;
+  readonly onAction: () => void;
+};
+
+export function NoResultsState({
+  noResultsText,
+  suggestion,
+}: {
+  readonly noResultsText: string;
+  readonly suggestion?: Suggestion | undefined;
+}) {
   return (
     <Card role="status" className="border-border bg-surface-sunken shadow-none">
       <CardContent className="flex flex-col items-center justify-center p-8 text-text-subtle">
         <SearchIcon className="mb-3 h-10 w-10 text-text-subtle" />
         <p className="text-center text-base">{noResultsText}</p>
+        {suggestion && (
+          <>
+            <p className="mt-2 text-center text-sm">{suggestion.text}</p>
+            <Button
+              type="button"
+              onClick={suggestion.onAction}
+              variant="outline"
+              size="sm"
+              className="mt-4 text-sm"
+            >
+              {suggestion.actionLabel}
+            </Button>
+          </>
+        )}
       </CardContent>
     </Card>
   );

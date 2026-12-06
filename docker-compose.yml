@@ -248,6 +248,7 @@ services:
       - "127.0.0.1:9200:9200"
     volumes:
       - es_data:/usr/share/elasticsearch/data
+      - ./crates/elasticsearch/hunspell:/usr/share/elasticsearch/config/hunspell:ro
     healthcheck:
       test:
         [

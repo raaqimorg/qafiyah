@@ -19,8 +19,11 @@ pub(crate) struct PoemSource {
     pub rhyme_slug: String,
     pub poem_type_slug: String,
     pub collection_slug: String,
+    pub collection_name: String,
+    pub poet_poems_count: i64,
     pub primary_id: i32,
     pub is_primary: bool,
+    pub viewers: Option<i32>,
 }
 
 pub(crate) struct PoetSource {
@@ -40,6 +43,7 @@ pub(crate) struct PoemDoc {
     pub slug: String,
     pub title: String,
     pub content: String,
+    pub poet_name: String,
     pub title_display: String,
     pub poet_name_display: String,
     pub poet_slug: String,
@@ -53,8 +57,12 @@ pub(crate) struct PoemDoc {
     pub rhyme_slug: String,
     pub poem_type_slug: String,
     pub collection_slug: String,
+    pub collection_name: String,
+    pub poet_poems_count: i64,
     pub primary_id: i32,
     pub is_primary: bool,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub viewers: Option<i32>,
 }
 
 #[derive(Serialize)]
@@ -74,7 +82,7 @@ pub(crate) struct PoetDoc {
 #[derive(Serialize)]
 #[serde(untagged)]
 pub(crate) enum Document {
-    Poem(PoemDoc),
+    Poem(Box<PoemDoc>),
     Poet(PoetDoc),
 }
 
@@ -93,6 +101,7 @@ pub(crate) fn to_poem_doc(src: PoemSource) -> PoemDoc {
         slug: src.slug,
         title: strip_tashkeel(&src.title),
         content: src.content,
+        poet_name: strip_tashkeel(&src.poet_name),
         title_display: src.title,
         poet_name_display: src.poet_name,
         poet_slug: src.poet_slug,
@@ -106,8 +115,11 @@ pub(crate) fn to_poem_doc(src: PoemSource) -> PoemDoc {
         rhyme_slug: src.rhyme_slug,
         poem_type_slug: src.poem_type_slug,
         collection_slug: src.collection_slug,
+        collection_name: src.collection_name,
+        poet_poems_count: src.poet_poems_count,
         primary_id: src.primary_id,
         is_primary: src.is_primary,
+        viewers: src.viewers,
     }
 }
 
@@ -148,8 +160,11 @@ mod tests {
             rhyme_slug: "meem".into(),
             poem_type_slug: "amudi".into(),
             collection_slug: String::new(),
+            collection_name: String::new(),
+            poet_poems_count: 0,
             primary_id: 7,
             is_primary: true,
+            viewers: Some(12),
         }
     }
 
@@ -174,6 +189,7 @@ mod tests {
         let doc = to_poem_doc(poem());
         assert_eq!(doc.title, "قصيدة");
         assert_eq!(doc.title_display, "قَصِيدَة");
+        assert_eq!(doc.poet_name, "المتنبي");
         assert_eq!(doc.poet_name_display, "المُتَنَبِّي");
         assert_eq!(doc.content, "أ*ب", "content is never stripped in Rust");
         assert_eq!(
@@ -214,6 +230,18 @@ mod tests {
         assert_eq!(doc.name_display, " أَحْمَد ");
         assert_eq!(doc.nickname, "أمير الشعراء");
         assert_eq!(doc.poems_count, 42);
+    }
+
+    #[test]
+    fn a_poem_nobody_viewed_leaves_out_its_viewer_count() {
+        let mut source = poem();
+        source.viewers = None;
+        let doc = serde_json::to_value(to_poem_doc(source)).expect("json");
+        assert!(doc.get("viewers").is_none());
+        assert_eq!(
+            serde_json::to_value(to_poem_doc(poem())).expect("json")["viewers"],
+            12
+        );
     }
 
     #[test]

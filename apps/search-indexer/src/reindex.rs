@@ -153,7 +153,7 @@ async fn populate(ctx: &Ctx<'_>, target: &str, is_poems: bool) -> Result<usize, 
             };
             cursor = last.id;
             rows.into_iter()
-                .map(|row| Document::Poem(to_poem_doc(row)))
+                .map(|row| Document::Poem(Box::new(to_poem_doc(row))))
                 .collect()
         } else {
             let rows = corpus.poets_after(cursor, limit).await?;
@@ -350,8 +350,11 @@ mod tests {
             rhyme_slug: "rhyme".into(),
             poem_type_slug: "amudi".into(),
             collection_slug: String::new(),
+            collection_name: String::new(),
+            poet_poems_count: 0,
             primary_id: id,
             is_primary: true,
+            viewers: None,
         }
     }
 

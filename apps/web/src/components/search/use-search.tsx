@@ -1,6 +1,6 @@
 'use client';
 
-import { useInfiniteQuery } from '@tanstack/react-query';
+import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import { parseAsBoolean, useQueryState } from 'nuqs';
 import { useEffect, useState } from 'react';
 
@@ -15,26 +15,36 @@ import {
   validateText,
 } from '@/lib/search/csv-filters';
 
+import { broadeningFor } from './broader-search';
 import { useSearchCompletedEvent } from './search-completed-event';
 import { deriveSearchStatus, deriveSectionStatus } from './search-status';
 
 import type { PoemSearchResult, PoetSearchResult, SearchResponse } from '@/lib/api/result-types';
-import type { SearchQueryInput } from '@/lib/api/search-query';
+import type { SearchQueryInput, SearchQueryParams } from '@/lib/api/search-query';
 import type React from 'react';
 
 const INFINITE_SCROLL_THRESHOLD = 0.1;
 const SEARCH_RESULTS_STALE_TIME_MS = 5 * 60 * 1000;
 
-async function fetchSearch(input: SearchQueryInput): Promise<SearchResponse> {
-  const { data, error, response } = await apiBrowser.GET('/search', {
-    params: { query: searchQueryParams(input) },
-  });
+async function requestSearch(
+  query: SearchQueryParams | { readonly q: string; readonly exact: 'false' }
+): Promise<SearchResponse> {
+  const { data, error, response } = await apiBrowser.GET('/search', { params: { query } });
   if (data === undefined) {
     throw error instanceof Error
       ? error
       : new Error(`search request failed with HTTP ${response.status}`);
   }
   return data;
+}
+
+function fetchSearch(input: SearchQueryInput): Promise<SearchResponse> {
+  return requestSearch(searchQueryParams(input));
+}
+
+async function fetchBroaderTotal(q: string): Promise<number> {
+  const data = await requestSearch({ q, exact: 'false' });
+  return (data.poems?.total ?? 0) + (data.poets?.total ?? 0);
 }
 
 function useInfiniteScroll(
@@ -184,6 +194,19 @@ export function useSearch() {
     { status: poetsStatus, total: poetsTotal },
   ]);
 
+  const broadening =
+    searchStatus.kind === 'empty'
+      ? broadeningFor({ hasCommittedQuery, hasFilters, isExact: exact })
+      : null;
+  const broaderQuery = useQuery({
+    queryKey: ['search', 'broader', query],
+    queryFn: () => fetchBroaderTotal(query),
+    enabled: broadening !== null,
+    staleTime: SEARCH_RESULTS_STALE_TIME_MS,
+    refetchOnWindowFocus: false,
+  });
+  const broaderTotal = broaderQuery.data ?? 0;
+
   useSearchCompletedEvent(searchStatus.kind === 'results' || searchStatus.kind === 'empty', {
     query,
     exact,
@@ -251,6 +274,16 @@ export function useSearch() {
     void setExact((prev) => !prev);
   };
 
+  const handleBroadenSearch = () => {
+    void setEraIds(null);
+    void setMeterIds(null);
+    void setRhymeIds(null);
+    void setThemeIds(null);
+    void setPoemTypeIds(null);
+    void setCollectionIds(null);
+    void setExact(false);
+  };
+
   const handleRetry = () => {
     void poemsInfiniteQuery.refetch();
     void poetsInfiniteQuery.refetch();
@@ -291,6 +324,7 @@ export function useSearch() {
       poems,
       poets,
     },
+    broader: broadening !== null && broaderTotal > 0 ? { broadening, total: broaderTotal } : null,
     flags: {
       filtersVisible,
       hasQueryToShow,
@@ -324,6 +358,7 @@ export function useSearch() {
       onToggleExact: handleToggleExact,
       onClearInput: handleClearInput,
       onRetry: handleRetry,
+      onBroadenSearch: handleBroadenSearch,
     },
   };
 }
