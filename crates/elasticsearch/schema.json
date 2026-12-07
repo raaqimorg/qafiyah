@@ -905,6 +905,7 @@
     "apiRole": "qafiyah_reader",
     "monitorUsername": "qafiyah_monitor",
     "monitorRole": "qafiyah_monitor_role",
-    "bulkBatchSize": 1000
+    "bulkBatchSize": 1000,
+    "bulkConcurrency": 3
   }
 }

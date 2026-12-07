@@ -256,6 +256,7 @@ mod tests {
                 .expect("a count")
                 .div_ceil(20)
                 .max(10),
+            bulk_concurrency: 2,
             rules: &rules,
             progress: &|_| {},
         };
@@ -300,6 +301,7 @@ mod tests {
             index: &es,
             corpus: &corpus,
             batch_size: 1000,
+            bulk_concurrency: 2,
             rules: &rules,
             progress: &|_| {},
         };
