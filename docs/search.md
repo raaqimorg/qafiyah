@@ -85,7 +85,7 @@ The poems index's `arabic_stemmed` analyzer runs Elasticsearch's `hunspell` toke
 
 Lucene's stemmer strips the `و` only from a word of four letters or more. So the stored line `ولو كان سهما واحدا` kept `ولو`, while the search `لو كان سهما واحدا` gave `لو`, and the poem ranked 19th under poems that held other words. Step 4 fixes this for a closed list only. The list leaves out `فقد` ("loss") and `وله` ("love-madness"), which are words of their own, and the words that the stop filter drops anyway after the mapping.
 
-So `بقلوبهم`, `فقلبي`, and `وديارنا` reach `قلوب`, `قلب`, and `ديار`. On the full corpus, this made the index no larger and indexing about 30% slower. The ranking test set and the poet name checks did not change. The surface tiers still rank the word as typed first.
+So `بقلوبهم`, `فقلبي`, and `وديارنا` reach `قلوب`, `قلب`, and `ديار`. On the full corpus, this made the index no larger. It is the costliest step of indexing: on one Elasticsearch CPU, it takes about 75% of the indexing time (#462). The ranking test set and the poet name checks did not change. The surface tiers still rank the word as typed first.
 
 The dictionary lives in `crates/elasticsearch/hunspell/ar/` with its license (GPL 2.0, LGPL 2.1, or MPL 1.1). `docker-compose.yml` mounts that folder read-only at `config/hunspell` in the Elasticsearch container, in every environment. Creating a poems index fails if the dictionary is missing.
 

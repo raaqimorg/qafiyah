@@ -15,6 +15,7 @@ pub struct Identity {
     pub monitor_username: String,
     pub monitor_role: String,
     pub bulk_batch_size: usize,
+    pub bulk_concurrency: usize,
 }
 
 #[derive(Deserialize)]
@@ -485,6 +486,10 @@ mod tests {
         assert!(
             identity.bulk_batch_size <= 5_000,
             "one bulk request stays well under the Elasticsearch body limit"
+        );
+        assert!(
+            (1..=4).contains(&identity.bulk_concurrency),
+            "the bulk requests in flight fit the server's 4 vCPUs"
         );
     }
 

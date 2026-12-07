@@ -215,7 +215,11 @@ Search is served from Elasticsearch. `apps/search-indexer` fills it from Postgre
 
 The indexer is a one-shot init job, and `api` waits for it. What it does and when it reindexes are in `apps/search-indexer/AGENTS.md`. To fix differences on a populated index, run `bun run reindex:prod`. It does a full rebuild and an alias swap. The bare `bun run reindex` acts on dev. `.claude/skills/deploy/SKILL.md` has the ordered command.
 
-Elasticsearch has one CPU (`cpus: 1.0`). So its search thread pool has 2 threads, and concurrent searches wait in a queue. The dev stack gives it 2 CPUs, so it starts faster. To measure with the production limit, first run `docker update --cpus 1 qafiyah-dev-es`. These are measurements on the dev stack with one CPU and the full index:
+Elasticsearch has 3 CPUs (`cpus: 3.0`). So it has 3 write threads and 5 search threads. The indexer sends 3 bulk requests at once (`bulkConcurrency`), one for each write thread. On the dev stack, a full rebuild took 595 seconds this way, and 1,438 seconds on one CPU with one request at a time (#462). During a rebuild, the other services share the fourth vCPU.
+
+Elasticsearch sizes its thread pools when it starts. So a new `cpus` value takes effect only after a restart, and a deploy that changes it recreates the container. The dev stack gives it 2 CPUs. To measure with the production limit, run `docker update --cpus 3 qafiyah-dev-es`, then `docker restart qafiyah-dev-es`.
+
+These are measurements on the dev stack with one CPU (the limit before #462) and the full index:
 
 - A burst of 16 searches takes 1.3 to 1.9 seconds when the node is warm.
 - The same burst takes 2.8 to 3.5 seconds the first time after a restart.

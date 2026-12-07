@@ -2,7 +2,7 @@
 
 `qafiyah-elasticsearch` is the Elasticsearch code that both Rust services share. `apps/search-indexer` creates indices from it, and `apps/api` queries them through it. `docs/search.md` describes the search behavior that these definitions produce.
 
-- `schema.json` holds the index definitions (settings, analyzers, and mappings) for `poems` and `poets`. It also holds the `identity` block: the alias names, the prefixes of the versioned indices, the read-only API role and user, and the bulk batch size.
+- `schema.json` holds the index definitions (settings, analyzers, and mappings) for `poems` and `poets`. It also holds the `identity` block: the alias names, the prefixes of the versioned indices, the read-only API role and user, the bulk batch size, and the number of bulk requests in flight (`bulkConcurrency`, one for each Elasticsearch write thread).
   - `schema.rs::load` embeds it at compile time.
   - The inline tests check the properties that `docs/search.md` relies on: strict mappings, which fields have `.exact`, `.stemmed`, or `.autocomplete`, and the letter-folding char filter.
   - `scripts/es/snapshot.ts` reads the same file for the alias names.

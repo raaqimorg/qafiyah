@@ -95,7 +95,7 @@ fi
 tag_db_container "$(docker compose ps -q db)"
 
 echo "→ rebuilding search first if this build's index schema changed (the old API serves meanwhile)"
-docker compose run --rm --no-deps search-indexer
+docker compose run --rm search-indexer
 
 rollout api
 rollout mcp
