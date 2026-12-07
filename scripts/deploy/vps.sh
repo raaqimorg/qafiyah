@@ -62,7 +62,7 @@ export SENTRY_RELEASE="$target"
 
 docker compose build api web search-indexer mcp
 
-docker compose up -d --no-deps db elasticsearch search-indexer edge-gateway db-monitor-role postgres-exporter elasticsearch-exporter blackbox-exporter prometheus loki alloy grafana
+docker compose up -d --no-deps db elasticsearch edge-gateway db-monitor-role postgres-exporter elasticsearch-exporter blackbox-exporter prometheus loki alloy grafana
 changed_config=$(git diff --name-only "$deployed" HEAD -- apps/edge-gateway apps/observability) ||
   changed_config="apps/edge-gateway/proxy_backend.conf.template apps/observability/prometheus.yml apps/observability/loki.yml apps/observability/alloy/ apps/observability/grafana/"
 reload_edge=false
@@ -93,6 +93,9 @@ if ((${#recreate[@]} > 0)); then
   docker compose up -d --no-deps --force-recreate "${recreate[@]}"
 fi
 tag_db_container "$(docker compose ps -q db)"
+
+echo "→ rebuilding search first if this build's index schema changed (the old API serves meanwhile)"
+docker compose run --rm --no-deps search-indexer
 
 rollout api
 rollout mcp
