@@ -40,7 +40,7 @@ diesel = { version = "2.3", default-features = false, features = [
   "chrono",
   "32-column-tables",
 ] }
-diesel-async = { version = "0.9", features = ["postgres", "deadpool", "migrations"] }
+diesel-async = { version = "0.10", features = ["postgres", "deadpool", "migrations"] }
 deadpool = { version = "0.13", default-features = false, features = ["managed", "rt_tokio_1"] }
 futures-util = { version = "0.3", default-features = false, features = ["alloc"] }
 diesel_migrations = { version = "2.3", default-features = false }

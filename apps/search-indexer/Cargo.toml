@@ -19,7 +19,7 @@ diesel = { version = "2.3", default-features = false, features = [
   "postgres_backend",
   "32-column-tables",
 ] }
-diesel-async = { version = "0.9", features = ["postgres"] }
+diesel-async = { version = "0.10", features = ["postgres"] }
 reqwest = { version = "0.13", default-features = false, features = ["json"] }
 async-trait = "0.1"
 thiserror = "2"
