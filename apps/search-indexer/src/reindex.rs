@@ -181,42 +181,48 @@ async fn populate(ctx: &Ctx<'_>, target: &str, is_poems: bool) -> Result<usize, 
     let expected = corpus.count(is_poems).await?;
     let index = if is_poems { "poems" } else { "poets" };
     es.put_refresh_interval(target, "-1").await?;
-    let mut cursor: i32 = 0;
-    let mut total = 0usize;
     let mut in_flight = FuturesUnordered::new();
-    loop {
-        let batch: Vec<Document> = if is_poems {
-            let rows = corpus.poems_after(cursor, limit).await?;
-            let Some(last) = rows.last() else {
-                break;
+    let written = async {
+        let mut cursor: i32 = 0;
+        let mut total = 0usize;
+        loop {
+            let batch: Vec<Document> = if is_poems {
+                let rows = corpus.poems_after(cursor, limit).await?;
+                let Some(last) = rows.last() else {
+                    break;
+                };
+                cursor = last.id;
+                rows.into_iter()
+                    .map(|row| Document::Poem(Box::new(to_poem_doc(row))))
+                    .collect()
+            } else {
+                let rows = corpus.poets_after(cursor, limit).await?;
+                let Some(last) = rows.last() else {
+                    break;
+                };
+                cursor = last.id;
+                rows.into_iter()
+                    .map(|row| Document::Poet(to_poet_doc(row, rules)))
+                    .collect()
             };
-            cursor = last.id;
-            rows.into_iter()
-                .map(|row| Document::Poem(Box::new(to_poem_doc(row))))
-                .collect()
-        } else {
-            let rows = corpus.poets_after(cursor, limit).await?;
-            let Some(last) = rows.last() else {
-                break;
-            };
-            cursor = last.id;
-            rows.into_iter()
-                .map(|row| Document::Poet(to_poet_doc(row, rules)))
-                .collect()
-        };
-        if in_flight.len() >= ctx.bulk_concurrency
-            && let Some(written) = in_flight.next().await
-        {
+            if in_flight.len() >= ctx.bulk_concurrency
+                && let Some(written) = in_flight.next().await
+            {
+                total = count_written(ctx, index, expected, total, written)?;
+            }
+            in_flight.push(async move {
+                es.bulk(target, &batch).await?;
+                Ok::<usize, IndexerError>(batch.len())
+            });
+        }
+        while let Some(written) = in_flight.next().await {
             total = count_written(ctx, index, expected, total, written)?;
         }
-        in_flight.push(async move {
-            es.bulk(target, &batch).await?;
-            Ok::<usize, IndexerError>(batch.len())
-        });
+        Ok(total)
     }
-    while let Some(written) = in_flight.next().await {
-        total = count_written(ctx, index, expected, total, written)?;
-    }
+    .await;
+    while in_flight.next().await.is_some() {}
+    let total = written?;
     es.put_refresh_interval(target, "1s").await?;
     es.force_merge(target).await?;
     es.refresh(target).await?;
@@ -722,6 +728,17 @@ mod tests {
                 assert_eq!(by_id(&stored.slugs), expected, "every poet is written once");
             });
         }
+    }
+
+    #[tokio::test]
+    async fn a_failed_write_returns_only_after_every_bulk_request_in_flight_ends() {
+        let cluster = Cluster {
+            rejects_writes: true,
+            ..Cluster::default()
+        };
+        let outcome = reindex_poets_with(&cluster, &Corpus::of(1..=10), 1, 3).await;
+        assert!(outcome.is_err());
+        assert_eq!(cluster.bulks_in_flight.load(Ordering::SeqCst), 0);
     }
 
     #[tokio::test]
