@@ -31,6 +31,12 @@ if [[ "${poems}" -eq 0 ]]; then
   exit 1
 fi
 
+echo "→ rebuilding search from ${next}, while the API keeps serving ${live} and the current index"
+if ! POSTGRES_DB="${next}" docker compose run --rm --no-deps -e SEARCH_INDEXER_FORCE=true search-indexer; then
+  echo "✗ the search rebuild failed, so ${live} stays as it is; run bun run reindex:prod if an alias already moved" >&2
+  exit 1
+fi
+
 echo "→ swapping ${next} (${poems} poems) in for ${live}"
 if ! admin_psql >/dev/null <<SQL; then
 ALTER DATABASE ${live} WITH ALLOW_CONNECTIONS false;

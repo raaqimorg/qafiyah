@@ -1,11 +1,13 @@
 use async_trait::async_trait;
 use qafiyah_elasticsearch::{Schema, folding_rules};
-use serde_json::Value;
+use serde_json::{Map, Value};
+use sha2::{Digest, Sha256};
 
 use crate::docs::{Document, PoemSource, PoetSource, to_poem_doc, to_poet_doc};
 use crate::error::IndexerError;
 
 const PROGRESS_EVERY: usize = 10_000;
+pub(crate) const SCHEMA_HASH_KEY: &str = "schemaHash";
 
 #[async_trait]
 pub(crate) trait CorpusSource: Send + Sync {
@@ -32,6 +34,7 @@ pub(crate) trait IndexStore: Send + Sync {
     ) -> Result<(), IndexerError>;
     async fn delete_index_quietly(&self, index: &str);
     async fn alias_count(&self, alias: &str) -> Result<Option<u64>, IndexerError>;
+    async fn alias_schema_hash(&self, alias: &str) -> Result<Option<String>, IndexerError>;
     async fn ensure_read_only_user(
         &self,
         role: &str,
@@ -106,6 +109,37 @@ pub(crate) fn next_index_name(prefix: &str, existing: &[String]) -> String {
     format!("{prefix}{next}")
 }
 
+fn schema_hash(body: &Value) -> String {
+    Sha256::digest(body.to_string().as_bytes())
+        .iter()
+        .map(|byte| format!("{byte:02x}"))
+        .collect()
+}
+
+fn with_schema_hash(body: &Value) -> Value {
+    let mut stamped = body.clone();
+    if let Some(mappings) = stamped.get_mut("mappings").and_then(Value::as_object_mut) {
+        let meta = Map::from_iter([(
+            SCHEMA_HASH_KEY.to_string(),
+            Value::String(schema_hash(body)),
+        )]);
+        mappings.insert("_meta".to_string(), Value::Object(meta));
+    }
+    stamped
+}
+
+async fn alias_is_current(
+    index: &dyn IndexStore,
+    alias: &str,
+    body: &Value,
+) -> Result<bool, IndexerError> {
+    if index.alias_count(alias).await?.unwrap_or(0) == 0 {
+        return Ok(false);
+    }
+    let stored = index.alias_schema_hash(alias).await?;
+    Ok(stored.as_deref() == Some(schema_hash(body).as_str()))
+}
+
 fn reached_progress_mark(before: usize, after: usize) -> bool {
     after / PROGRESS_EVERY > before / PROGRESS_EVERY
 }
@@ -117,7 +151,8 @@ pub(crate) async fn reindex(
     let es = ctx.index;
     let existing = es.list_indices_for_alias(target_def.prefix).await?;
     let target = next_index_name(target_def.prefix, &existing);
-    es.create_index(&target, target_def.body).await?;
+    es.create_index(&target, &with_schema_hash(target_def.body))
+        .await?;
 
     let populated = populate(ctx, &target, target_def.is_poems).await;
     let count = match populated {
@@ -216,8 +251,8 @@ where
         )
         .await?;
 
-    let poems_ready = index.alias_count(&id.poems_alias).await?.unwrap_or(0) > 0;
-    let poets_ready = index.alias_count(&id.poets_alias).await?.unwrap_or(0) > 0;
+    let poems_ready = alias_is_current(index, &id.poems_alias, &plan.schema.poems).await?;
+    let poets_ready = alias_is_current(index, &id.poets_alias, &plan.schema.poets).await?;
     if !plan.force && poems_ready && poets_ready {
         return Ok(Outcome::Skipped);
     }
@@ -409,6 +444,7 @@ mod tests {
         slugs: Vec<String>,
         refresh: String,
         merged: bool,
+        schema_hash: Option<String>,
     }
 
     #[derive(Default)]
@@ -429,6 +465,7 @@ mod tests {
                     slugs: slugs.iter().map(|slug| (*slug).to_string()).collect(),
                     refresh: "1s".into(),
                     merged: true,
+                    schema_hash: None,
                 },
             );
             cluster
@@ -452,6 +489,12 @@ mod tests {
                 .collect()
         }
 
+        fn stamp(&self, index: &str, hash: &str) {
+            if let Some(stored) = self.indices.lock().expect("indices").get_mut(index) {
+                stored.schema_hash = Some(hash.to_string());
+            }
+        }
+
         fn with_index<T>(&self, index: &str, read: impl FnOnce(&Stored) -> T) -> T {
             read(
                 self.indices
@@ -472,13 +515,18 @@ mod tests {
                 .filter(|name| name.starts_with(prefix))
                 .collect())
         }
-        async fn create_index(&self, index: &str, _: &Value) -> Result<(), IndexerError> {
+        async fn create_index(&self, index: &str, body: &Value) -> Result<(), IndexerError> {
+            let schema_hash = body
+                .pointer(&format!("/mappings/_meta/{SCHEMA_HASH_KEY}"))
+                .and_then(Value::as_str)
+                .map(str::to_string);
             self.indices
                 .lock()
                 .expect("indices")
                 .entry(index.to_string())
                 .or_insert_with(|| Stored {
                     refresh: "1s".into(),
+                    schema_hash,
                     ..Stored::default()
                 });
             Ok(())
@@ -534,6 +582,11 @@ mod tests {
                     u64::try_from(stored.slugs.len()).expect("a small index")
                 })
             }))
+        }
+        async fn alias_schema_hash(&self, alias: &str) -> Result<Option<String>, IndexerError> {
+            Ok(self
+                .alias(alias)
+                .and_then(|index| self.with_index(&index, |stored| stored.schema_hash.clone())))
         }
         async fn ensure_read_only_user(
             &self,
@@ -693,6 +746,14 @@ mod tests {
     }
 
     fn serving_both() -> Cluster {
+        let schema = qafiyah_elasticsearch::load();
+        let cluster = serving_both_unstamped();
+        cluster.stamp("poems_v1", &schema_hash(&schema.poems));
+        cluster.stamp("poets_v1", &schema_hash(&schema.poets));
+        cluster
+    }
+
+    fn serving_both_unstamped() -> Cluster {
         let identity = qafiyah_elasticsearch::load().identity;
         let cluster = Cluster::serving(&identity.poems_alias, "poems_v1", &["a poem"]);
         let poets = Cluster::serving(&identity.poets_alias, "poets_v1", &["a poet"]);
@@ -710,7 +771,8 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn a_store_whose_aliases_hold_documents_is_left_alone_and_postgres_is_never_asked() {
+    async fn a_store_whose_aliases_hold_documents_of_this_schema_is_left_alone_and_postgres_is_never_asked()
+     {
         let cluster = serving_both();
         let (outcome, connected) = boot(&cluster, false).await;
         assert_eq!(outcome, Ok(Outcome::Skipped));
@@ -749,6 +811,62 @@ mod tests {
             cluster.alias(&identity.poets_alias).as_deref(),
             Some("poets_v1")
         );
+    }
+
+    #[tokio::test]
+    async fn an_index_built_from_another_schema_rebuilds_both_indices() {
+        let cluster = serving_both();
+        cluster.stamp("poems_v1", &schema_hash(&json!({ "mappings": {} })));
+        let (outcome, connected) = boot(&cluster, false).await;
+        assert!(connected);
+        assert!(matches!(outcome, Ok(Outcome::Rebuilt { .. })));
+        assert_eq!(cluster.index_names(), ["poems_v2", "poets_v2"]);
+    }
+
+    #[tokio::test]
+    async fn an_index_with_no_schema_hash_rebuilds_both_indices() {
+        let cluster = serving_both_unstamped();
+        let (outcome, connected) = boot(&cluster, false).await;
+        assert!(connected);
+        assert!(matches!(outcome, Ok(Outcome::Rebuilt { .. })));
+    }
+
+    #[tokio::test]
+    async fn a_rebuilt_index_carries_its_schema_hash_so_the_next_run_skips() {
+        let cluster = Cluster::default();
+        let (first, _) = boot(&cluster, false).await;
+        assert!(matches!(first, Ok(Outcome::Rebuilt { .. })));
+        let (second, connected) = boot(&cluster, false).await;
+        assert_eq!(second, Ok(Outcome::Skipped));
+        assert!(!connected);
+    }
+
+    #[test]
+    fn the_schema_hash_follows_the_index_definition() {
+        let schema = qafiyah_elasticsearch::load();
+        let mut changed = schema.poems.clone();
+        changed["settings"]["refresh_interval"] = json!("30s");
+        assert_eq!(
+            schema_hash(&schema.poems),
+            schema_hash(&schema.poems.clone())
+        );
+        assert_ne!(schema_hash(&schema.poems), schema_hash(&changed));
+        assert_ne!(schema_hash(&schema.poems), schema_hash(&schema.poets));
+    }
+
+    #[test]
+    fn the_schema_hash_goes_into_the_mapping_meta_and_leaves_the_rest_as_it_is() {
+        let schema = qafiyah_elasticsearch::load();
+        let mut stamped = with_schema_hash(&schema.poems);
+        assert_eq!(
+            stamped.pointer(&format!("/mappings/_meta/{SCHEMA_HASH_KEY}")),
+            Some(&json!(schema_hash(&schema.poems)))
+        );
+        stamped["mappings"]
+            .as_object_mut()
+            .expect("mappings")
+            .remove("_meta");
+        assert_eq!(stamped, schema.poems);
     }
 
     #[tokio::test]

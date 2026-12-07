@@ -194,14 +194,6 @@ These departures are not approved yet. A full scan found them on 2026-09-24. The
 - **Normal approach:** dependency-cruiser rules for cross-app and parent imports, and `unicorn/filename-case` or ls-lint for naming.
 - **Status:** Needs review
 
-### A search schema change is never reindexed by a deploy
-
-- **What:** the indexer skips the rebuild whenever both aliases hold documents, whatever the mapping, and the deploy has no reindex step for `schema.json` changes.
-- **Where:** `apps/search-indexer/src/main.rs`, `crates/elasticsearch/schema.json`, `crates/elasticsearch/AGENTS.md`, `scripts/deploy/vps.sh`, `.claude/skills/deploy/SKILL.md`
-- **Why it's unusual:** this goes past the approved init-job entry, which covers data-only changes. A deploy ships an API built against the new mapping while the live index keeps the old one until someone remembers `reindex:prod`.
-- **Normal approach:** put a schema version or hash in the index name, and reindex when the alias points at a different version.
-- **Status:** Needs review
-
 ### The whole poem hydrates as a React island for the reading toolbar and a private `#h=` fragment
 
 - **What:** `PoemDisplay` renders the title, byline, and every verse as a `client:idle` island. The client-side needs are the reading toolbar (font size, spacing, and tashkeel, which reset on every load, the theme toggle, the copy poem button, and the share sheet), the link on copied selections, the share button on selected verses, and highlighting from a homemade `#h=term1,term2` fragment.
@@ -840,9 +832,9 @@ Paths are relative to `apps/web/src/` unless they start at the repo root.
 
 ### A Compose init job that reindexes only empty aliases
 
-- **What:** it runs with `restart: "no"`, `api` waits on `service_completed_successfully`, and it reindexes only when an alias is empty.
+- **What:** it runs with `restart: "no"`, `api` waits on `service_completed_successfully`, and it reindexes only when an alias is empty or was built from another `schema.json` (a hash in the mapping's `_meta`).
 - **Where:** `docker-compose.yml`, `docker-compose.dev.yml`
-- **Why:** the API starts only once search is populated, and an ordinary restart does not rebuild the indices. A data-only change (a new dump restored onto a live volume) therefore needs the force flag: `bun run reindex` (dev) or `bun run reindex:prod`.
+- **Why:** the API starts only once search is populated, and an ordinary restart does not rebuild the indices. A deploy runs it before the API rollout, so a schema change is rebuilt while the old API serves. A data-only change (a new dump restored onto a live volume) therefore needs the force flag: `bun run reindex` (dev) or `bun run reindex:prod`.
 - **Normal approach:** a long-running indexer service.
 - **Date:** 2026-06-17
 
