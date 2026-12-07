@@ -2023,6 +2023,7 @@ dependencies = [
  "async-trait",
  "diesel",
  "diesel-async",
+ "futures-util",
  "qafiyah-corpus",
  "qafiyah-elasticsearch",
  "reqwest",
