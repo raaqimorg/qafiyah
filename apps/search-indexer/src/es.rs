@@ -8,7 +8,7 @@ use serde_json::{Value, json};
 
 use crate::docs::Document;
 use crate::error::IndexerError;
-use crate::reindex::IndexStore;
+use crate::reindex::{IndexStore, SCHEMA_HASH_KEY};
 
 const REQUEST_TIMEOUT: Duration = Duration::from_secs(60);
 const FORCE_MERGE_TIMEOUT: Duration = Duration::from_secs(1800);
@@ -244,6 +244,29 @@ impl IndexStore for Es {
             value.get("count").and_then(Value::as_u64).unwrap_or(0),
         ))
     }
+    async fn alias_schema_hash(&self, alias: &str) -> Result<Option<String>, IndexerError> {
+        let path = format!("/{alias}/_mapping");
+        let (status, value) = self.send_json::<()>(Method::GET, &path, None).await?;
+        if status == StatusCode::NOT_FOUND {
+            return Ok(None);
+        }
+        if !status.is_success() {
+            return Err(IndexerError::Elasticsearch(format!(
+                "{path}: {status}: {value}"
+            )));
+        }
+        Ok(stored_schema_hash(&value))
+    }
+}
+
+pub(crate) fn stored_schema_hash(mappings: &Value) -> Option<String> {
+    mappings
+        .as_object()?
+        .values()
+        .next()?
+        .pointer(&format!("/mappings/_meta/{SCHEMA_HASH_KEY}"))?
+        .as_str()
+        .map(str::to_string)
 }
 
 pub(crate) fn ndjson_body(index: &str, docs: &[Document]) -> Result<String, IndexerError> {
@@ -454,6 +477,35 @@ mod tests {
         let es = Es::with_timeout(&format!("http://{address}"), Duration::from_secs(2))
             .expect("an endpoint");
         assert_eq!(es.alias_count("poems").await.expect("a count"), Some(42));
+    }
+
+    #[tokio::test]
+    async fn a_missing_alias_has_no_schema_hash_and_an_existing_one_has_its_mapping_meta() {
+        let address = serve_raw("404 Not Found", "{\"error\":\"index_not_found_exception\"}").await;
+        let es = Es::with_timeout(&format!("http://{address}"), Duration::from_secs(2))
+            .expect("an endpoint");
+        assert_eq!(es.alias_schema_hash("poems").await.expect("a hash"), None);
+
+        let address = serve_raw(
+            "200 OK",
+            "{\"poems_v7\":{\"mappings\":{\"_meta\":{\"schemaHash\":\"abc\"},\"dynamic\":\"strict\"}}}",
+        )
+        .await;
+        let es = Es::with_timeout(&format!("http://{address}"), Duration::from_secs(2))
+            .expect("an endpoint");
+        assert_eq!(
+            es.alias_schema_hash("poems").await.expect("a hash"),
+            Some("abc".to_string())
+        );
+    }
+
+    #[test]
+    fn a_mapping_with_no_meta_has_no_schema_hash() {
+        assert_eq!(
+            stored_schema_hash(&json!({ "poems_v1": { "mappings": { "dynamic": "strict" } } })),
+            None
+        );
+        assert_eq!(stored_schema_hash(&json!({})), None);
     }
 
     #[tokio::test]

@@ -52,7 +52,7 @@ The trade-offs: there is no public port to fall back on, so if the tunnel is dow
 The last eight containers are the private observability stack (`apps/observability/AGENTS.md`). To open it, run `bun run observe`. It forwards a port over the existing SSH connection, which goes through the tunnel.
 
 - **The database seeds itself** on the first boot, from the newest dump in `data/db/` (downloaded from the R2 bucket `qafiyah-data`). This happens only when the data volume is empty.
-  - In production, `bun run db:reseed <dump-folder>` forces a restore. It downloads that dump, deletes every other dump on the server, and restores the dump into a second database beside the live one, with the restore script of the synced checkout, then swaps the two in one transaction (`scripts/db/restore-and-swap.sh`). In dev, `bun run db:reset` forces a restore.
+  - In production, `bun run db:reseed <dump-folder>` forces a restore. It downloads that dump, deletes every other dump on the server, and restores the dump into a second database beside the live one, with the restore script of the synced checkout. It rebuilds search from that second database, then swaps the two databases in one transaction (`scripts/db/restore-and-swap.sh`). In dev, `bun run db:reset` forces a restore.
   - After a restore, the script renames the running container to `<container>-<dump-number>` (for example, `qafiyah-db-0019`). So `docker ps` shows which dump is live.
   - `container_name` in the Compose files does not change. Compose keeps track of the container by its own labels.
 - **`search-indexer`** is a one-shot init job. To force a reindex, see `apps/search-indexer/AGENTS.md` and `docs/deployment/services.md`.
@@ -75,12 +75,13 @@ The deploy uploads its steps over SSH to a temporary file on the host. It runs t
 git fetch --depth 1 origin main
 git reset --hard FETCH_HEAD
 docker compose build api web search-indexer                     # build on the host network; the old stack keeps serving
-docker compose up -d --no-deps db elasticsearch search-indexer edge-gateway \
+docker compose up -d --no-deps db elasticsearch edge-gateway \
   db-monitor-role postgres-exporter elasticsearch-exporter blackbox-exporter \
   prometheus loki alloy grafana                                 # update the services that are not rolled
 # then, for each mounted configuration file that changed since the last deploy (refs/deployed):
 #   the edge template: rendered again inside the running edge-gateway, then nginx -t and nginx -s reload
 #   prometheus.yml, loki.yml, config.alloy, grafana/: docker compose up -d --no-deps --force-recreate <service>
+docker compose run --rm --no-deps search-indexer               # rebuild search when its schema hash changed; the old API serves meanwhile
 # then a rolling replace of api, then web (see rollout() in scripts/lib/rollout.sh):
 #   docker compose up -d --no-deps --no-recreate --scale api=2 api   # add a new replica
 #   <wait until the new replica's healthcheck passes>                # the old one keeps serving

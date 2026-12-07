@@ -23,7 +23,7 @@ done
 [[ -n "${folder}" ]] || usage
 data_check_name db "${folder}"
 
-echo "→ Building api and search-indexer from origin/main, then restoring ${folder} beside ${REMOTE_HOST}'s corpus database and swapping it in (the API keeps serving; qafiyah_accounts is untouched)."
+echo "→ Building api and search-indexer from origin/main, then restoring ${folder} beside ${REMOTE_HOST}'s corpus database, rebuilding search from it, and swapping it in (the API keeps serving; qafiyah_accounts is untouched)."
 if [[ "$assume_yes" != true ]]; then
   read -r -p "  Continue? [y/N] " reply
   [[ "$reply" =~ ^[Yy]$ ]] || { echo "  aborted"; exit 1; }
@@ -43,7 +43,6 @@ export SENTRY_RELEASE
 docker compose build api search-indexer
 ./scripts/db/restore-and-swap.sh
 rollout api
-docker compose run --rm -e SEARCH_INDEXER_FORCE=true search-indexer
 tag_db_container "$(docker compose ps -q db)"
 echo ""
 echo "=== prod status ==="

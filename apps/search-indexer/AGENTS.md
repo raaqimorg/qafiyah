@@ -15,9 +15,10 @@ The API only queries the alias, so a reindex has no visible effect on it. `docs/
 - `main.rs` reads the environment. It connects the real Elasticsearch client and a lazy Postgres connection to `reindex::bootstrap`. It prints its progress and its result as log lines, then exits with 0.
 - `reindex.rs` holds every decision of the job, with no I/O of its own. It reads through the `CorpusSource` trait, and writes through the `IndexStore` trait.
   - `bootstrap` provisions the read-only Elasticsearch user that the API connects as.
-  - It skips the rebuild when both aliases already hold documents, unless the rebuild is forced. In that case, it never connects to Postgres.
+  - It skips the rebuild when both aliases already hold documents and were built from the current `schema.json`, unless the rebuild is forced. In that case, it never connects to Postgres.
   - Otherwise, it rebuilds the poems, then the poets.
   - `reindex` creates the next `_v<N>` index (`next_index_name`). It streams batches by an id cursor, with refresh turned off, and reports progress through a callback every 10,000 documents. It then merges to one segment, swaps the alias, and deletes the older indices.
+  - `reindex` stores a SHA-256 hash of the index definition in the mapping's `_meta` (`schemaHash`). `bootstrap` compares it with the hash of the definition that it would build now. An index with no hash counts as older.
   - A failed write deletes only the index that it created.
   - Its tests drive it against an in-memory corpus and an in-memory cluster. They check where the alias points, and what each index holds.
 - `pg.rs` is `PgCorpus`, the `CorpusSource` adapter. It does the batched streaming reads through Diesel, over the schema in `crates/corpus`.
@@ -42,13 +43,13 @@ The API only queries the alias, so a reindex has no visible effect on it. `docs/
 | `ELASTICSEARCH_URL`    | Elasticsearch as the `elastic` superuser (it creates the reader) |
 | `ES_READER_PASSWORD`   | password to set on the read-only Elasticsearch user              |
 | `ES_MONITOR_PASSWORD`  | password to set on the monitor user elasticsearch_exporter uses  |
-| `SEARCH_INDEXER_FORCE` | `true` rebuilds even when the aliases already hold documents     |
+| `SEARCH_INDEXER_FORCE` | `true` rebuilds even when the aliases hold current documents     |
 
 ## Tests
 
 The tests are inline, next to the code that they cover.
 
-- The `reindex.rs` tests run the whole job against an in-memory corpus and cluster. They cover the alias swap and cleanup of a rebuild, a failed write, an empty corpus, progress every 10,000 documents, and `bootstrap` when it skips, forces, and provisions the reader.
+- The `reindex.rs` tests run the whole job against an in-memory corpus and cluster. They cover the alias swap and cleanup of a rebuild, a failed write, an empty corpus, progress every 10,000 documents, and `bootstrap` when it skips, forces, finds an older or missing schema hash, and provisions the reader.
 - The `es.rs` tests drive the client against a local listener in place of Elasticsearch.
 - `main.rs` holds two database-backed tests. Each runs the real `reindex` for poets into a throwaway alias.
   - One sets a low `index.translog.flush_threshold_size` in its index definition, so even a small dataset is written in several segments. It checks that the alias goes to one merged segment that holds every poet.

@@ -38,7 +38,7 @@ There are two paths:
 - [ ] It is uploaded: `bun run data:push data/db/{new-dir}`. Git ignores the folder, so the dump itself is never committed.
 - [ ] It is shipped. A deploy keeps the data volume, so production gets a new dump only in this way, and only when the maintainer asks:
   1. Release the version that holds the code for the new dump into `main` (step 0 of `.claude/skills/deploy/SKILL.md`).
-  2. Run `bun run db:reseed {new-dir}`. It builds the API and the indexer from `main`, downloads that dump to the server, deletes every other dump there, restores it in place, and rebuilds Elasticsearch. The API is down for a few minutes, and the accounts database is not touched.
+  2. Run `bun run db:reseed {new-dir}`. It builds the API and the indexer from `main`, downloads that dump to the server, deletes every other dump there, restores it beside the live database, rebuilds search from it, and swaps it in. The API keeps serving, and the accounts database is not touched.
   3. Right after it, run `bun run deploy`. This rolls out the web image, with the new filter options.
 
   The ordered steps are in step 3 of `.claude/skills/deploy/SKILL.md`.

@@ -24,7 +24,9 @@ The poems index holds every reading that is not hidden: the primaries and their 
 - Totals count poems, not readings. They come from a `cardinality` aggregation on `primaryId`. This is an estimate, close to exact below its `precision_threshold` of 10,000, which is also the cap on totals. A total at that cap is a minimum, not a count. The website shows it as `أكثر من ١٠٬٠٠٠` (more than 10,000).
 - Browsing with no text lists only primaries (`isPrimary: true`).
 
-The live index must have every field that the API reads, such as `primaryId` for the collapse. The indexer rebuilds only when it is forced or when the aliases are empty. So when a change adds a field that the API reads, run `bun run reindex:prod` right after its deploy.
+The live index must have every field that the API reads, such as `primaryId` for the collapse. The indexer stores a hash of each index's definition in `schema.json` in the index mapping's `_meta`. It rebuilds when it is forced, when an alias is empty, or when that hash differs. A deploy runs it before it rolls the API, so a new API never queries an index that is older than its schema.
+
+For the seconds of the API rollout, the old API queries the new index. So add a field or an analyzer in one release, and remove the old one in a later release. A change to how the indexer fills a field, with no change to `schema.json`, still needs `bun run reindex:prod`.
 
 ## Arabic text handling
 
