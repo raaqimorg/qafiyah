@@ -1,0 +1,14 @@
+Qafiyah
+https://qafiyah.com
+
+The code is under the MIT license (see LICENSE).
+
+The fonts in apps/web/src/assets/fonts/ are not under the MIT license. Amiri
+(https://github.com/aliftype/amiri) and Scheherazade New by SIL Global
+(https://software.sil.org/scheherazade/) are under the SIL Open Font License,
+version 1.1, whose text ships beside each font. Thmanyah Serif Text is by
+Thmanyah (https://font.thmanyah.com), under the SIL Open Font License,
+version 1.1.
+
+The edge gateway runs the stock owasp/modsecurity-crs nginx image, under its
+own license.

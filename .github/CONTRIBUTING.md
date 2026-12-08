@@ -27,7 +27,7 @@ For a large or significant change, wait until the maintainers agree on the appro
 3. Set up the repo and run it locally. See [`docs/development.md`](../docs/development.md).
 4. Run `bun run ci` before you open a pull request. It is the full gate. GitHub Actions runs the same gate on every push and pull request, and skips the Docker phases that a change does not touch.
 5. Follow [`pull-requests.md`](../docs/pull-requests.md) for commit messages and pull requests.
-6. Update the doc that describes what you changed. The "Documentation map" in `README.md` lists where each topic is documented.
+6. Update the doc that describes what you changed. The `docs/` list in [`AGENTS.md`](../AGENTS.md) says where each topic is documented.
 7. Open the pull request into the open version branch. Put `Closes #<issue>` in its description, and fill in the template. The issue closes when the version is released, not when your pull request merges.
 
 ## Working with an AI agent

@@ -1,24 +1,14 @@
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset=".github/readme_banner_darkmode.webp">
-  <source media="(prefers-color-scheme: light)" srcset=".github/readme_banner_lightmode.webp">
-  <img alt="Qafiyah" src=".github/readme_banner_fallback.webp">
-</picture>
+<h1 align="center">Qafiyah <sub dir="rtl">قافية</sub></h1>
+
+<p align="center" dir="rtl"><b>مرجع الشعر العربي</b></p>
+<p align="center">The Arabic poetry reference</p>
 
 <p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset=".github/readme_tagline_darkmode.svg">
-    <source media="(prefers-color-scheme: light)" srcset=".github/readme_tagline_lightmode.svg">
-    <img alt="مرجع الشعر العربي, the Arabic poetry reference" src=".github/readme_tagline_lightmode.svg" width="520">
-  </picture>
-</p>
-
-<p align="center">
-  <a href="https://qafiyah.com"><img alt="Live site" src="https://img.shields.io/website?url=https%3A%2F%2Fqafiyah.com&label=qafiyah.com"></a>
-  <a href="https://api.qafiyah.com/v1/docs"><img alt="API docs" src="https://img.shields.io/badge/api-docs-green.svg"></a>
+  <a href="https://github.com/raaqimorg/qafiyah/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/raaqimorg/qafiyah/actions/workflows/ci.yml/badge.svg"></a>
   <a href="LICENSE"><img alt="Code: MIT" src="https://img.shields.io/badge/code-MIT-blue.svg"></a>
 </p>
 
-Qafiyah is an open-source reference for Arabic poetry. At [qafiyah.com](https://qafiyah.com), you can search every verse for a word or a phrase. You can also browse by poet, meter, rhyme, era, and theme. The code, a free JSON API, and an MCP server for AI assistants are all public, and [contributions are welcome](#contributing).
+Qafiyah is an open-source reference for Arabic poetry. Search every verse for a word or a phrase, or browse by poet, meter, rhyme, era, and theme. The code, a free JSON API, and an MCP server for AI assistants are all public. Use it at [qafiyah.com](https://qafiyah.com).
 
 |   Poems |    Verses |  Poets | Meters | Rhymes | Eras | Themes | Collections |
 | ------: | --------: | -----: | -----: | -----: | ---: | -----: | ----------: |
@@ -31,9 +21,16 @@ Qafiyah is an open-source reference for Arabic poetry. At [qafiyah.com](https://
   <img src=".github/readme_screenshot_poem.webp" alt="A poem page on Qafiyah, showing the poet, era, meter, and verse count above the verses" width="49%">
 </p>
 
-## Try it
+## What it does
 
-**Read.** Browse [qafiyah.com](https://qafiyah.com), or follow [@qafiyahx](https://x.com/qafiyahx) on X for a poem a day.
+- **Search every verse.** Find a word or a phrase across 5,850,742 verses. Search reads Arabic the way people type it.
+- **Browse.** By poet, meter, rhyme, era, theme, and collection.
+- **A free API.** Read-only JSON for the whole catalog, with no key for light use.
+- **An MCP server.** AI assistants can search the catalog and quote it, with a link to each poem.
+
+## Use it
+
+**Read.** Browse [qafiyah.com](https://qafiyah.com), or follow [@qafiyahx](https://x.com/qafiyahx) on X for a poem a day. Qafiyah is also on [Telegram](https://t.me/qafiyahx).
 
 **Ask the API.** You need no key and no sign-up:
 
@@ -42,20 +39,6 @@ curl "https://api.qafiyah.com/v1/poems/random?option=lines"
 ```
 
 **Ask an AI assistant.** Add the [MCP server](#mcp-server) to Claude, ChatGPT, or any other MCP client.
-
-**Run it locally.** You need [Bun](https://bun.sh) 1.4.3, a Docker engine ([OrbStack](https://orbstack.dev) or Docker Desktop), [rustup](https://rustup.rs), and Bash 4 or later. Install Bun first, then run:
-
-```bash
-git clone https://github.com/raaqimorg/qafiyah.git
-cd qafiyah
-bun install
-bun run doctor
-bun run dev
-```
-
-`bun run doctor` checks every other tool and its version, and prints the command that fixes each problem. `bun run dev` runs the same check first.
-
-The first run starts Postgres and Elasticsearch in Docker, restores a 100-poem sample, and builds the search index. It needs no `.env` file and no secrets. The site is then at http://localhost:4321, and the API is at http://localhost:8787. For everyday commands and troubleshooting, see [`docs/development.md`](docs/development.md).
 
 ## API
 
@@ -83,7 +66,7 @@ Each address can make 600 calls an hour. The [developers page](https://qafiyah.c
 
 ## Data
 
-Postgres is the source of truth. Elasticsearch is a search index that is rebuilt from it. Poet avatars come from Cloudflare R2 at `cdn.qafiyah.com`. Versioned snapshots live in a private R2 bucket: database dumps ([`data/db/`](data/db/README.md)), avatar archives ([`data/avatars/`](data/avatars/README.md)), and the verse feelings ([`data/feelings/`](data/feelings/README.md)).
+Postgres is the source of truth. Elasticsearch is a search index that is rebuilt from it. Poet avatars come from Cloudflare R2 at `cdn.qafiyah.com`. Versioned snapshots hold the database dumps ([`data/db/`](data/db/README.md)), the avatar archives ([`data/avatars/`](data/avatars/README.md)), and the verse feelings ([`data/feelings/`](data/feelings/README.md)).
 
 The 100-poem sample that `bun run dev` restores is in this repo. To use the full catalog, use the free [API](#api). If you need a higher limit, write to [api@qafiyah.com](mailto:api@qafiyah.com), and we raise it for free. The snapshots are for the maintainers ([`data/README.md`](data/README.md)).
 
@@ -107,78 +90,61 @@ flowchart LR
     browser -->|"browser errors"| sentry[("Sentry")]
 ```
 
-| Part                                                     | Role                                                                                                 | Built with                                |
-| -------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- | ----------------------------------------- |
-| [`apps/web`](apps/web/AGENTS.md)                         | Server-rendered pages, with React islands for search, the random poem, the poem toolbar, and sharing | Astro, React, Tailwind CSS, Bun, PostHog  |
-| [`apps/api`](apps/api/AGENTS.md)                         | Read-only `/v1` API, its OpenAPI contract generated from the code                                    | Rust, axum, Diesel, utoipa, PostgreSQL 18 |
-| [`apps/search-indexer`](apps/search-indexer/AGENTS.md)   | One-shot job that builds a fresh index from Postgres and swaps the alias                             | Rust, Diesel, Elasticsearch 9             |
-| [`crates/elasticsearch`](crates/elasticsearch/AGENTS.md) | Index schema, Arabic analyzers, and client shared by the two above                                   | Rust                                      |
-| [`crates/corpus`](crates/corpus/AGENTS.md)               | Diesel schema of the corpus database, shared by the API and the indexer                              | Rust, Diesel                              |
-| [`apps/mcp`](apps/mcp/AGENTS.md)                         | MCP server for AI assistants, nine read-only tools over the API                                      | Rust, axum, rmcp                          |
-| [`apps/edge-gateway`](apps/edge-gateway/AGENTS.md)       | Web application firewall in front of everything, configuration only                                  | nginx, OWASP ModSecurity CRS              |
-| [`apps/inspector`](apps/inspector/AGENTS.md)             | Dev-only report of the metadata on every page type                                                   | TypeScript                                |
-| [`scripts/`](scripts/AGENTS.md)                          | Repo tooling and the CI gate, one `bun run` name per entry point                                     | Bun, Turborepo, oxlint, oxfmt, vitest     |
+| Part                                                     | Role                                                                                                 |
+| -------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| [`apps/web`](apps/web/AGENTS.md)                         | Server-rendered pages, with React islands for search, the random poem, the poem toolbar, and sharing |
+| [`apps/api`](apps/api/AGENTS.md)                         | Read-only `/v1` API, its OpenAPI contract generated from the code                                    |
+| [`apps/search-indexer`](apps/search-indexer/AGENTS.md)   | One-shot job that builds a fresh index from Postgres and swaps the alias                             |
+| [`crates/elasticsearch`](crates/elasticsearch/AGENTS.md) | Index schema, Arabic analyzers, and client shared by the two above                                   |
+| [`crates/corpus`](crates/corpus/AGENTS.md)               | Diesel schema of the corpus database, shared by the API and the indexer                              |
+| [`apps/mcp`](apps/mcp/AGENTS.md)                         | MCP server for AI assistants, nine read-only tools over the API                                      |
+| [`apps/edge-gateway`](apps/edge-gateway/AGENTS.md)       | Web application firewall in front of everything, configuration only                                  |
+| [`apps/inspector`](apps/inspector/AGENTS.md)             | Dev-only report of the metadata on every page type                                                   |
+| [`scripts/`](scripts/AGENTS.md)                          | Repo tooling and the CI gate, one `bun run` name per entry point                                     |
 
 Search reads Arabic the way people do. Hamza forms, alif maqsura, and ta marbuta fold to their base letters. Matching ignores diacritics, and the display keeps them. An exact title always ranks above scattered matches. For the full account, see [`docs/search.md`](docs/search.md).
 
-Production is one VPS behind a Cloudflare Tunnel, and nothing on it is reachable from outside. It runs fifteen containers: the site, its data stores, and a private observability stack. A deploy is a manual step. [`docs/topology.md`](docs/topology.md) maps the whole system, and [`docs/deployment/`](docs/deployment/README.md) covers operations.
+[`docs/topology.md`](docs/topology.md) maps the whole system, and [`docs/deployment/`](docs/deployment/README.md) covers operations.
+
+## Develop
+
+You need [Bun](https://bun.sh) 1.4.3, a Docker engine ([OrbStack](https://orbstack.dev) or Docker Desktop), [rustup](https://rustup.rs), and Bash 4 or later. Install Bun first, then run:
+
+```bash
+git clone https://github.com/raaqimorg/qafiyah.git
+cd qafiyah
+bun install
+bun run doctor   # checks every other tool and its version
+bun run dev      # the site at http://localhost:4321, the API at http://localhost:8787
+```
+
+`bun run doctor` prints the command that fixes each problem it finds, and `bun run dev` runs the same check first. The first run starts Postgres and Elasticsearch in Docker, restores a 100-poem sample, and builds the search index. It needs no `.env` file and no secrets. For everyday commands and troubleshooting, see [`docs/development.md`](docs/development.md).
 
 ## Contributing
 
-Report bugs and ideas in [GitHub issues](https://github.com/raaqimorg/qafiyah/issues). To change code, do these steps:
+Report a problem or suggest a change with the [issue forms](https://github.com/raaqimorg/qafiyah/issues/new/choose). To change code:
 
 1. Open an issue.
 2. Fork the repo, and branch off the open version branch (`v` and a number, such as `v2`).
 3. Run `bun run ci`.
-4. Open a pull request into that branch, linked to the issue.
+4. Open a pull request into that branch, with `Closes #<issue>` in its description.
 
-[`CONTRIBUTING.md`](.github/CONTRIBUTING.md) gives the full steps. Good places to start are the web app, search relevance, and the repo tooling. Every component has an `AGENTS.md` that describes its shape. [`docs/exceptions.md`](docs/exceptions.md) lists where the code is different from the usual approach, and why.
-
-<details>
-<summary><b>What <code>bun run ci</code> checks</b></summary>
-<br>
-
-[`scripts/ci.ts`](scripts/ci.ts) runs lint and format, type and repo checks, unit tests, and contract snapshots (OpenAPI, the generated client, Elasticsearch queries). With Docker, it then runs the database-backed tests and the smoke tests against the built stack.
-
-The pre-commit hook checks only the staged files. The pre-push hook runs the lint, format, and type checks. GitHub Actions runs the gate and gitleaks on every push and pull request. It runs each Docker phase only when the change touches what that phase uses, and the stack phase only for releases ([`docs/topology.md`](docs/topology.md), "CI/CD topology"). Clippy refuses `unwrap`, `expect`, `panic`, indexing, and lossy casts in production code. For more, see [`docs/testing.md`](docs/testing.md).
-
-</details>
-
-<details>
-<summary><b>Documentation map</b></summary>
-<br>
-
-- [`docs/development.md`](docs/development.md): how to run the stack locally, everyday commands, and committing.
-- [`docs/topology.md`](docs/topology.md): a diagram-first map of the whole system, both code and production. It is drawn from the C4 model in [`docs/architecture/workspace.dsl`](docs/architecture/workspace.dsl).
-- [`docs/deployment/README.md`](docs/deployment/README.md): the production entry point.
-- [`docs/changelog/`](docs/changelog/): what each released version changed, one file per version.
-- [`docs/domain.md`](docs/domain.md): what a poem, poet, meter, rhyme, era, theme, and collection mean.
-- [`docs/search.md`](docs/search.md): Arabic text handling, relevance tiers, and snippet selection.
-- [`docs/feelings.md`](docs/feelings.md): the /feelings wheel, how its verses were classified, and the limits of that classification.
-- [`docs/code-conventions.md`](docs/code-conventions.md) and the TypeScript, Rust, testing, and pull request files next to it: how to write code, tests, docs, and commits.
-- [`docs/identity.md`](docs/identity.md): canonical name, description, organization, and links.
-- [`AGENTS.md`](AGENTS.md) and each component's `AGENTS.md`: the repo layout and the shape of each component. They are written for AI agents, and they are useful to anyone.
-- [`data/README.md`](data/README.md): the database, avatar, and feelings snapshots, and the 100-poem sample.
-
-</details>
+[`CONTRIBUTING.md`](.github/CONTRIBUTING.md) gives the full steps. [`AGENTS.md`](AGENTS.md) gives the layout and the rules, written for AI agents and useful to anyone.
 
 ## Contact
 
-[Raaqim](https://raaqim.org) maintains Qafiyah, together with its contributors. Raaqim is an open-source organization behind several Arabic-language projects. The site's [about page](https://qafiyah.com/about) tells the story. To reach us, write to the address below that fits. API requests have their own address in the sections above.
+[Raaqim](https://raaqim.org) maintains Qafiyah.
 
-| For                                                              | Write to             |
-| ---------------------------------------------------------------- | -------------------- |
-| General contact                                                  | mail@qafiyah.com     |
-| Problems with the site or the data                               | issues@qafiyah.com   |
-| Security reports, kept private ([policy](.github/SECURITY.md))   | security@qafiyah.com |
-| Conduct concerns ([code of conduct](.github/CODE_OF_CONDUCT.md)) | conduct@qafiyah.com  |
-
-<sub>We are also on [Telegram](https://t.me/qafiyahx).</sub>
+| For                                                             | Use                                                                       |
+| --------------------------------------------------------------- | ------------------------------------------------------------------------- |
+| A problem or an idea                                            | The [issue forms](https://github.com/raaqimorg/qafiyah/issues/new/choose) |
+| A security report, kept private ([policy](.github/SECURITY.md)) | **Report a vulnerability** on the repository's Security tab               |
+| Anything else                                                   | contact@raaqim.org                                                        |
 
 ## License
 
-The code and documentation are released under the [MIT license](LICENSE). The site uses the [Amiri](https://github.com/aliftype/amiri) typeface under the [SIL Open Font License 1.1](apps/web/src/assets/fonts/Amiri-OFL.txt). It also offers [Thmanyah Serif Text](https://font.thmanyah.com) by Thmanyah, and [Scheherazade New](https://software.sil.org/scheherazade/) by SIL Global, under the [SIL Open Font License 1.1](apps/web/src/assets/fonts/ScheherazadeNew-OFL.txt). The code of conduct is adapted from the [Contributor Covenant](https://www.contributor-covenant.org) 2.1. The edge gateway runs the stock `owasp/modsecurity-crs` nginx image.
+The code is [MIT](LICENSE). [`NOTICE`](NOTICE) lists any third-party material and its terms. The code of conduct is adapted from the [Contributor Covenant](https://www.contributor-covenant.org) 2.1.
 
 <br>
 
-<p align="center" dir="rtl">الشِّعرُ ديوانُ العرب<br><sub>ابن عباس</sub></p>
+<p align="center" dir="rtl">قَالَ رَسُولُ اللَّهِ ﷺ: «إِنَّ مِنَ الشِّعْرِ حِكْمَةً»<br><sub>رواه البخاري (٦١٤٥)</sub></p>
