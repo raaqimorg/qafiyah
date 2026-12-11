@@ -2,13 +2,17 @@ use std::time::Duration;
 
 use axum::extract::MatchedPath;
 use axum::http::{Request, Response};
+use opentelemetry_sdk::trace::SdkTracerProvider;
 use tower_http::classify::{ServerErrorsAsFailures, SharedClassifier};
 use tower_http::trace::{MakeSpan, OnResponse, TraceLayer};
 use tracing::Span;
 use tracing::field::Empty;
 use tracing::subscriber::SetGlobalDefaultError;
-use tracing_subscriber::EnvFilter;
 use tracing_subscriber::fmt::MakeWriter;
+use tracing_subscriber::layer::SubscriberExt;
+use tracing_subscriber::{EnvFilter, Layer};
+
+use crate::traces;
 
 const SLOW_REQUEST: Duration = Duration::from_secs(2);
 const UNMATCHED_ROUTE: &str = "unmatched";
@@ -29,27 +33,36 @@ pub fn default_directives(environment: &str) -> &'static str {
     }
 }
 
-pub fn subscriber<W>(directives: &str, writer: W) -> impl tracing::Subscriber + Send + Sync
+pub fn subscriber<W>(
+    directives: &str,
+    writer: W,
+    traces: Option<&SdkTracerProvider>,
+) -> impl tracing::Subscriber + Send + Sync
 where
     W: for<'a> MakeWriter<'a> + Send + Sync + 'static,
 {
-    tracing_subscriber::fmt()
+    let lines = tracing_subscriber::fmt::layer()
         .json()
         .flatten_event(true)
         .with_current_span(true)
         .with_span_list(false)
         .with_target(false)
-        .with_env_filter(EnvFilter::new(directives))
         .with_writer(writer)
-        .finish()
+        .with_filter(EnvFilter::new(directives));
+    tracing_subscriber::registry()
+        .with(lines)
+        .with(traces.map(traces::layer))
 }
 
-pub fn init(environment: &str) -> Result<(), SetGlobalDefaultError> {
+pub fn init(
+    environment: &str,
+    traces: Option<&SdkTracerProvider>,
+) -> Result<(), SetGlobalDefaultError> {
     let directives = std::env::var("RUST_LOG")
         .ok()
         .filter(|value| !value.is_empty())
         .unwrap_or_else(|| default_directives(environment).to_string());
-    tracing::subscriber::set_global_default(subscriber(&directives, std::io::stdout))
+    tracing::subscriber::set_global_default(subscriber(&directives, std::io::stdout, traces))
 }
 
 #[derive(Clone, Copy, Debug, Default)]
@@ -70,12 +83,15 @@ impl<B> MakeSpan<B> for RequestSpan {
             .get("x-request-id")
             .and_then(|value| value.to_str().ok())
             .unwrap_or_default();
-        tracing::info_span!(
+        let span = tracing::info_span!(
             "request",
+            "otel.name" = format!("{} {route}", request.method()),
+            "otel.kind" = "server",
             method = %request.method(),
             route,
             path,
             request_id,
+            trace_id = Empty,
             keyed = Empty,
             api_key_id = Empty,
             rate_limit_remaining = Empty,
@@ -93,7 +109,9 @@ impl<B> MakeSpan<B> for RequestSpan {
             query_text = Empty,
             poems_count = Empty,
             poets_count = Empty,
-        )
+        );
+        traces::continue_trace(&span, request.headers());
+        span
     }
 }
 
@@ -108,6 +126,7 @@ impl<B> OnResponse<B> for RequestLine {
         let status = response.status().as_u16();
         let duration_ms = u64::try_from(latency.as_millis()).unwrap_or(u64::MAX);
         if response.status().is_server_error() {
+            traces::mark_failed(span);
             tracing::error!(status, duration_ms, "request");
         } else if latency > SLOW_REQUEST {
             tracing::warn!(status, duration_ms, "request");

@@ -22,6 +22,7 @@ pub mod rate_limit;
 pub mod routes;
 pub mod sentry;
 pub mod state;
+pub mod traces;
 
 #[cfg(test)]
 pub mod test_support;

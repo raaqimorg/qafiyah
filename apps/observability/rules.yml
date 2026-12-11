@@ -1,0 +1,108 @@
+groups:
+  - name: slo
+    rules:
+      - record: slo:objective
+        expr: vector(0.99)
+        labels: { slo: api-latency }
+      - record: slo:objective
+        expr: vector(0.99)
+        labels: { slo: search-latency }
+      - record: slo:objective
+        expr: vector(0.99)
+        labels: { slo: web-latency }
+      - record: slo:objective
+        expr: vector(0.995)
+        labels: { slo: api-availability }
+      - record: slo:objective
+        expr: vector(0.995)
+        labels: { slo: web-availability }
+
+      - record: slo:requests:rate5m
+        expr: histogram_count(sum(rate(http_server_request_duration_seconds{job="api", http_route!~"/healthz|/v1/search"}[5m])))
+        labels: { slo: api-latency }
+      - record: slo:bad_requests:rate5m
+        expr: >-
+          histogram_count(sum(rate(http_server_request_duration_seconds{job="api", http_route!~"/healthz|/v1/search"}[5m])))
+          * (1 - histogram_fraction(0, 0.3, sum(rate(http_server_request_duration_seconds{job="api", http_route!~"/healthz|/v1/search"}[5m]))))
+        labels: { slo: api-latency }
+      - record: slo:requests:rate1h
+        expr: histogram_count(sum(rate(http_server_request_duration_seconds{job="api", http_route!~"/healthz|/v1/search"}[1h])))
+        labels: { slo: api-latency }
+      - record: slo:bad_requests:rate1h
+        expr: >-
+          histogram_count(sum(rate(http_server_request_duration_seconds{job="api", http_route!~"/healthz|/v1/search"}[1h])))
+          * (1 - histogram_fraction(0, 0.3, sum(rate(http_server_request_duration_seconds{job="api", http_route!~"/healthz|/v1/search"}[1h]))))
+        labels: { slo: api-latency }
+
+      - record: slo:requests:rate5m
+        expr: histogram_count(sum(rate(http_server_request_duration_seconds{job="api", http_route="/v1/search"}[5m])))
+        labels: { slo: search-latency }
+      - record: slo:bad_requests:rate5m
+        expr: >-
+          histogram_count(sum(rate(http_server_request_duration_seconds{job="api", http_route="/v1/search"}[5m])))
+          * (1 - histogram_fraction(0, 1, sum(rate(http_server_request_duration_seconds{job="api", http_route="/v1/search"}[5m]))))
+        labels: { slo: search-latency }
+      - record: slo:requests:rate1h
+        expr: histogram_count(sum(rate(http_server_request_duration_seconds{job="api", http_route="/v1/search"}[1h])))
+        labels: { slo: search-latency }
+      - record: slo:bad_requests:rate1h
+        expr: >-
+          histogram_count(sum(rate(http_server_request_duration_seconds{job="api", http_route="/v1/search"}[1h])))
+          * (1 - histogram_fraction(0, 1, sum(rate(http_server_request_duration_seconds{job="api", http_route="/v1/search"}[1h]))))
+        labels: { slo: search-latency }
+
+      - record: slo:requests:rate5m
+        expr: histogram_count(sum(rate(http_server_request_duration_seconds{job="web", http_route!="/healthz"}[5m])))
+        labels: { slo: web-latency }
+      - record: slo:bad_requests:rate5m
+        expr: >-
+          histogram_count(sum(rate(http_server_request_duration_seconds{job="web", http_route!="/healthz"}[5m])))
+          * (1 - histogram_fraction(0, 1, sum(rate(http_server_request_duration_seconds{job="web", http_route!="/healthz"}[5m]))))
+        labels: { slo: web-latency }
+      - record: slo:requests:rate1h
+        expr: histogram_count(sum(rate(http_server_request_duration_seconds{job="web", http_route!="/healthz"}[1h])))
+        labels: { slo: web-latency }
+      - record: slo:bad_requests:rate1h
+        expr: >-
+          histogram_count(sum(rate(http_server_request_duration_seconds{job="web", http_route!="/healthz"}[1h])))
+          * (1 - histogram_fraction(0, 1, sum(rate(http_server_request_duration_seconds{job="web", http_route!="/healthz"}[1h]))))
+        labels: { slo: web-latency }
+
+      - record: slo:requests:rate5m
+        expr: histogram_count(sum(rate(http_server_request_duration_seconds{job="api", http_route!="/healthz"}[5m])))
+        labels: { slo: api-availability }
+      - record: slo:bad_requests:rate5m
+        expr: >-
+          histogram_count(sum(rate(http_server_request_duration_seconds{job="api", http_route!="/healthz", http_response_status_code=~"5.."}[5m])))
+          or (0 * histogram_count(sum(rate(http_server_request_duration_seconds{job="api", http_route!="/healthz"}[5m]))))
+        labels: { slo: api-availability }
+      - record: slo:requests:rate1h
+        expr: histogram_count(sum(rate(http_server_request_duration_seconds{job="api", http_route!="/healthz"}[1h])))
+        labels: { slo: api-availability }
+      - record: slo:bad_requests:rate1h
+        expr: >-
+          histogram_count(sum(rate(http_server_request_duration_seconds{job="api", http_route!="/healthz", http_response_status_code=~"5.."}[1h])))
+          or (0 * histogram_count(sum(rate(http_server_request_duration_seconds{job="api", http_route!="/healthz"}[1h]))))
+        labels: { slo: api-availability }
+
+      - record: slo:requests:rate5m
+        expr: histogram_count(sum(rate(http_server_request_duration_seconds{job="web", http_route!="/healthz"}[5m])))
+        labels: { slo: web-availability }
+      - record: slo:bad_requests:rate5m
+        expr: >-
+          histogram_count(sum(rate(http_server_request_duration_seconds{job="web", http_route!="/healthz", http_response_status_code=~"5.."}[5m])))
+          or (0 * histogram_count(sum(rate(http_server_request_duration_seconds{job="web", http_route!="/healthz"}[5m]))))
+        labels: { slo: web-availability }
+      - record: slo:requests:rate1h
+        expr: histogram_count(sum(rate(http_server_request_duration_seconds{job="web", http_route!="/healthz"}[1h])))
+        labels: { slo: web-availability }
+      - record: slo:bad_requests:rate1h
+        expr: >-
+          histogram_count(sum(rate(http_server_request_duration_seconds{job="web", http_route!="/healthz", http_response_status_code=~"5.."}[1h])))
+          or (0 * histogram_count(sum(rate(http_server_request_duration_seconds{job="web", http_route!="/healthz"}[1h]))))
+        labels: { slo: web-availability }
+
+      - record: slo:bad_ratio:rate5m
+        expr: slo:bad_requests:rate5m / slo:requests:rate5m
+      - record: slo:bad_ratio:rate1h
+        expr: slo:bad_requests:rate1h / slo:requests:rate1h

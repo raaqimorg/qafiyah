@@ -12,6 +12,7 @@ mod rate_limit;
 mod routing;
 mod search;
 mod site;
+mod traces;
 
 use axum::Router;
 use serde_json::{Value, json};

@@ -12,12 +12,14 @@ use rmcp::{ErrorData, ServerHandler, tool, tool_handler, tool_router};
 use schemars::JsonSchema;
 use serde::Deserialize;
 use serde_json::{Value, json};
+use tracing::Instrument;
 
 use crate::api::{Api, Failure, Reply};
 use crate::forwarding::caller_address;
 use crate::metrics::{Metrics, Outcome, Tool};
 use crate::results::{self, Kind, Subject};
 use crate::slugs::{FOUR_LETTER_PATTERN, TERM_PATTERN, is_poem_slug, is_term_slug};
+use crate::traces::{self, TARGET};
 
 const INSTRUCTIONS: &str = "Qafiyah (qafiyah.com) is an open catalog of Arabic poetry: poems, poets, eras, meters, rhymes, themes, collections, and the feelings that verses express. Search in Arabic. Quote verses exactly as the tools give them, never from memory, and give the qafiyah.com url of each poem or poet you quote.";
 
@@ -294,7 +296,19 @@ impl Catalog {
             .get::<ConnectInfo<SocketAddr>>()
             .map(|ConnectInfo(address)| address.ip());
         let caller = caller_address(&parts.headers, peer, &self.trusted);
-        let (outcome, result) = match self.api.get(segments, query, caller).await {
+        let span = tracing::info_span!(
+            target: TARGET,
+            "tool",
+            "otel.name" = format!("tool {}", tool.name()),
+            "otel.kind" = "server",
+            tool = tool.name(),
+        );
+        let reply = self
+            .api
+            .get(segments, query, caller)
+            .instrument(span.clone())
+            .await;
+        let (outcome, result) = match reply {
             Ok(Reply::Found(body)) => match shape(&body) {
                 Some(value) => (Outcome::Ok, success(&value)),
                 None => (
@@ -309,6 +323,7 @@ impl Catalog {
             ),
         };
         if outcome == Outcome::Unavailable {
+            traces::mark_failed(&span);
             tracing::warn!(tool = tool.name(), "the API call failed");
         }
         self.metrics

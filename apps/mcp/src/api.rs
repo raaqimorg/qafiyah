@@ -62,7 +62,10 @@ impl Api {
         query: &[(&str, String)],
         caller: Option<IpAddr>,
     ) -> Result<Reply, Failure> {
-        let mut request = self.client.get(self.url(segments, query)?);
+        let mut request = self
+            .client
+            .get(self.url(segments, query)?)
+            .headers(crate::traces::current_context());
         if let Some(key) = &self.key {
             request = request.header(API_KEY_HEADER, key);
         }
