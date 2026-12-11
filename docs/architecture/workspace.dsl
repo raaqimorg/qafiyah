@@ -45,8 +45,9 @@ workspace "Qafiyah" "The architecture of qafiyah.com, an Arabic poetry catalog, 
             avatars = container "Avatar store" "Poet avatar images at cdn.qafiyah.com." "Cloudflare R2" "Database"
 
             prometheus = container "Prometheus" "Scrapes and stores metrics, and receives the website's OTLP push." "Prometheus" "Observability"
-            grafana = container "Grafana" "Seven dashboards over Prometheus and Loki, for the maintainer only." "Grafana" "Observability"
+            grafana = container "Grafana" "Eight dashboards over Prometheus, Loki, and Tempo, for the maintainer only." "Grafana" "Observability"
             loki = container "Loki" "Container logs, kept 7 days." "Loki" "Observability,Database"
+            tempo = container "Tempo" "Traces of API requests and MCP tool calls, kept 3 days." "Grafana Tempo" "Observability,Database"
             alloy = container "Alloy" "Ships container logs to Loki, and exposes container and host stats." "Grafana Alloy" "Observability"
             pgExporter = container "Postgres exporter" "Query statistics and health of the corpus database." "postgres_exporter" "Observability"
             esExporter = container "Elasticsearch exporter" "Cluster health, heap, and query totals." "elasticsearch_exporter" "Observability"
@@ -94,6 +95,9 @@ workspace "Qafiyah" "The architecture of qafiyah.com, an Arabic poetry catalog, 
         qafiyah.prometheus -> qafiyah.blackbox "Runs /healthz probes through" "HTTP, default network"
         qafiyah.prometheus -> qafiyah.alloy "Scrapes container, host, and log pipeline metrics from" "HTTP, observability network"
         qafiyah.prometheus -> qafiyah.loki "Scrapes Loki's own metrics from" "HTTP, observability network"
+        qafiyah.prometheus -> qafiyah.tempo "Scrapes Tempo's own metrics from" "HTTP, observability network"
+        qafiyah.api -> qafiyah.tempo "Sends traces to" "OTLP over HTTP, traces network"
+        qafiyah.mcp -> qafiyah.tempo "Sends traces to" "OTLP over HTTP, traces network"
         qafiyah.pgExporter -> qafiyah.corpus "Reads query statistics and health from" "SQL, default network"
         qafiyah.esExporter -> qafiyah.search "Reads cluster health and stats from" "HTTP/JSON, default network"
         qafiyah.blackbox -> qafiyah.api "Probes /healthz on" "HTTP, default network"
@@ -102,6 +106,7 @@ workspace "Qafiyah" "The architecture of qafiyah.com, an Arabic poetry catalog, 
         qafiyah.alloy -> qafiyah.loki "Pushes container logs to" "HTTP, observability network"
         qafiyah.grafana -> qafiyah.prometheus "Queries" "PromQL over HTTP, observability network"
         qafiyah.grafana -> qafiyah.loki "Queries" "LogQL over HTTP, observability network"
+        qafiyah.grafana -> qafiyah.tempo "Queries" "TraceQL over HTTP, observability network"
         qafiyah.monitorRole -> qafiyah.corpus "Creates the qafiyah_monitor role in" "SQL, default network"
 
         qafiyah.edge -> qafiyah.web.nginx "Passes inspected requests to" "HTTP, edge network"
@@ -163,6 +168,7 @@ workspace "Qafiyah" "The architecture of qafiyah.com, an Arabic poetry catalog, 
                     containerInstance qafiyah.prometheus
                     containerInstance qafiyah.grafana
                     containerInstance qafiyah.loki
+                    containerInstance qafiyah.tempo
                     containerInstance qafiyah.alloy
                     containerInstance qafiyah.pgExporter
                     containerInstance qafiyah.esExporter

@@ -62,16 +62,17 @@ export SENTRY_RELEASE="$target"
 
 docker compose build api web search-indexer mcp
 
-docker compose up -d --no-deps db elasticsearch edge-gateway db-monitor-role postgres-exporter elasticsearch-exporter blackbox-exporter prometheus loki alloy grafana
+docker compose up -d --no-deps db elasticsearch edge-gateway db-monitor-role postgres-exporter elasticsearch-exporter blackbox-exporter prometheus loki tempo alloy grafana
 changed_config=$(git diff --name-only "$deployed" HEAD -- apps/edge-gateway apps/observability) ||
-  changed_config="apps/edge-gateway/proxy_backend.conf.template apps/observability/prometheus.yml apps/observability/loki.yml apps/observability/alloy/ apps/observability/grafana/"
+  changed_config="apps/edge-gateway/proxy_backend.conf.template apps/observability/prometheus.yml apps/observability/rules.yml apps/observability/loki.yml apps/observability/tempo.yml apps/observability/alloy/ apps/observability/grafana/"
 reload_edge=false
 recreate=()
 for path in $changed_config; do
   case "$path" in
     apps/edge-gateway/proxy_backend.conf.template) reload_edge=true ;;
-    apps/observability/prometheus.yml) recreate+=(prometheus) ;;
+    apps/observability/prometheus.yml | apps/observability/rules.yml) recreate+=(prometheus) ;;
     apps/observability/loki.yml) recreate+=(loki) ;;
+    apps/observability/tempo.yml) recreate+=(tempo) ;;
     apps/observability/alloy/*) recreate+=(alloy) ;;
     apps/observability/grafana/*) recreate+=(grafana) ;;
   esac

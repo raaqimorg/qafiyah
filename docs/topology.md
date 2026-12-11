@@ -16,13 +16,14 @@ Readers, API developers, and AI assistants reach Qafiyah through Cloudflare. Ass
 
 ![Containers: the edge gateway, website, API, MCP server, databases, search index, search indexer, and avatar store](architecture/generated/structurizr/containers.gen.svg)
 
-Everything except the avatar store runs in one `docker compose` project on the VPS. The project has five networks:
+Everything except the avatar store runs in one `docker compose` project on the VPS. The project has six networks:
 
 - `edge`: the edge gateway and the website.
 - `backend`: the website, the API, and the MCP server.
 - `default`: the API, Postgres, Elasticsearch, the search indexer, the monitor-role job, the three exporters, and Prometheus.
-- `observability`: Prometheus, Grafana, Loki, and Alloy.
+- `observability`: Prometheus, Grafana, Loki, Tempo, and Alloy.
 - `metrics`: the website, the MCP server, Prometheus, and the blackbox exporter. It carries the website's metrics push, the MCP server's metrics, and their health probes.
+- `traces`: the API, the MCP server, and Tempo. It carries their traces, and keeps the website away from Tempo.
 
 The website shares no network with Postgres or Elasticsearch. The API trusts forwarded visitor addresses only from `backend`, and only the website, the API, and the MCP server are on that network. The MCP server forwards a caller's address only when it came from the website's nginx (`TRUSTED_PROXIES`).
 
@@ -41,7 +42,7 @@ The observability containers run in the same Compose project (next section). A d
 
 ## Observability
 
-![The observability stack: Prometheus, Grafana, Loki, Alloy, the exporters, and what they watch](architecture/generated/structurizr/observability.gen.svg)
+![The observability stack: Prometheus, Grafana, Loki, Tempo, Alloy, the exporters, and what they watch](architecture/generated/structurizr/observability.gen.svg)
 
 The observability stack is private. Grafana listens on loopback. To reach it, run `bun run observe`, which forwards a port over SSH through the tunnel.
 
@@ -100,20 +101,20 @@ There are three independent stores, with different roles:
 
 ## Codebase topology
 
-| Package               | Language                                    | Uses                                    |
-| --------------------- | ------------------------------------------- | --------------------------------------- |
-| `apps/api`            | Rust                                        | `crates/elasticsearch`, `crates/corpus` |
-| `apps/search-indexer` | Rust                                        | `crates/elasticsearch`, `crates/corpus` |
-| `apps/mcp`            | Rust                                        | nothing                                 |
-| `apps/web`            | TypeScript (Astro + React)                  | `packages/tsconfig`, `config.ts`        |
-| `apps/inspector`      | TypeScript, dev-only                        | `packages/tsconfig`, `config.ts`        |
-| `apps/edge-gateway`   | nginx config                                | nothing                                 |
-| `apps/observability`  | Prometheus, Loki, Alloy, and Grafana config | nothing                                 |
+| Package               | Language                                           | Uses                                    |
+| --------------------- | -------------------------------------------------- | --------------------------------------- |
+| `apps/api`            | Rust                                               | `crates/elasticsearch`, `crates/corpus` |
+| `apps/search-indexer` | Rust                                               | `crates/elasticsearch`, `crates/corpus` |
+| `apps/mcp`            | Rust                                               | nothing                                 |
+| `apps/web`            | TypeScript (Astro + React)                         | `packages/tsconfig`, `config.ts`        |
+| `apps/inspector`      | TypeScript, dev-only                               | `packages/tsconfig`, `config.ts`        |
+| `apps/edge-gateway`   | nginx config                                       | nothing                                 |
+| `apps/observability`  | Prometheus, Loki, Tempo, Alloy, and Grafana config | nothing                                 |
 
 - Turborepo runs the TypeScript workspace (`apps/*` and `packages/*`).
 - A separate Cargo workspace covers the Rust side (`apps/api`, `apps/search-indexer`, `apps/mcp`, `crates/elasticsearch`, `crates/corpus`).
 - `apps/edge-gateway` is configuration only, with no build step: an nginx image and a template override.
-- `apps/observability` is also configuration only: the Prometheus, Loki, Alloy, and Grafana images, with their configuration and dashboards.
+- `apps/observability` is also configuration only: the Prometheus, Loki, Tempo, Alloy, and Grafana images, with their configuration and dashboards.
 
 The conventions are in `docs/code-conventions.md`, `docs/typescript-conventions.md`, and `docs/rust-conventions.md`. `README.md` ("Documentation map") lists the `AGENTS.md` of each component.
 

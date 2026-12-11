@@ -4,10 +4,12 @@ use qafiyah_elasticsearch::Endpoint;
 use reqwest::{Method, StatusCode};
 use serde::de::DeserializeOwned;
 use serde_json::Value;
+use tracing::Instrument;
 
 use crate::constants::ES_SEARCH_TIMEOUT_SECONDS;
 use crate::domain::StoreError;
 use crate::metrics::Metrics;
+use crate::traces::{self, TARGET};
 
 pub struct Es {
     endpoint: Endpoint,
@@ -39,7 +41,17 @@ impl Es {
         body: &Value,
     ) -> Result<T, StoreError> {
         let started = Instant::now();
-        let outcome = self.send_search(index, body).await;
+        let span = tracing::info_span!(
+            target: TARGET,
+            "search",
+            "otel.kind" = "client",
+            "db.system.name" = "elasticsearch",
+            "db.collection.name" = index,
+        );
+        let outcome = self.send_search(index, body).instrument(span.clone()).await;
+        if outcome.is_err() {
+            traces::mark_failed(&span);
+        }
         self.metrics
             .observe_search(index, started.elapsed().as_secs_f64());
         outcome

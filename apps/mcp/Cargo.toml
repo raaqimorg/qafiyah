@@ -28,10 +28,20 @@ tokio = { version = "1", features = ["macros", "rt-multi-thread", "signal", "tim
 tower = { version = "0.5", features = ["timeout"] }
 tracing = "0.1.44"
 tracing-subscriber = { version = "0.3.23", features = ["json", "env-filter", "fmt"] }
+opentelemetry = { version = "0.33", default-features = false, features = ["trace"] }
+opentelemetry_sdk = { version = "0.33", default-features = false, features = ["trace"] }
+opentelemetry-otlp = { version = "0.33", default-features = false, features = [
+  "http-proto",
+  "reqwest-blocking-client",
+  "trace",
+] }
+opentelemetry-http = { version = "0.33", default-features = false }
+tracing-opentelemetry = { version = "0.34", default-features = false }
 url = "2"
 
 [dev-dependencies]
 http-body-util = "0.1"
 prost = "0.14"
+opentelemetry_sdk = { version = "0.33", default-features = false, features = ["trace", "testing"] }
 tokio = { version = "1", features = ["sync", "time", "test-util"] }
 tower = { version = "0.5", features = ["util"] }

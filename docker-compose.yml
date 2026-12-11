@@ -105,11 +105,13 @@ services:
       MCP_ADDRESS_REQUESTS: ${MCP_ADDRESS_REQUESTS:-}
       TRUSTED_PROXIES: 172.27.0.0/24
       METRICS_PORT: "9464"
+      OTEL_EXPORTER_OTLP_TRACES_ENDPOINT: http://tempo:4318/v1/traces
     networks:
       default:
       backend:
         aliases:
           - api-backend
+      traces:
     expose:
       - "8787"
 
@@ -140,11 +142,13 @@ services:
       MCP_ALLOWED_HOSTS: mcp.qafiyah.com
       MCP_PORT: "8788"
       METRICS_PORT: "9464"
+      OTEL_EXPORTER_OTLP_TRACES_ENDPOINT: http://tempo:4318/v1/traces
     networks:
       backend:
         aliases:
           - mcp-backend
       metrics:
+      traces:
     expose:
       - "8788"
 
@@ -402,12 +406,13 @@ services:
         "--config.file=/etc/prometheus/prometheus.yml",
         "--storage.tsdb.path=/prometheus",
         "--storage.tsdb.retention.time=15d",
-        "--storage.tsdb.retention.size=1GB",
+        "--storage.tsdb.retention.size=2GB",
         "--web.enable-otlp-receiver",
         "--enable-feature=created-timestamp-zero-ingestion",
       ]
     volumes:
       - ./apps/observability/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./apps/observability/rules.yml:/etc/prometheus/rules.yml:ro
       - prometheus_data:/prometheus
     healthcheck:
       test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:9090/-/ready"]
@@ -480,6 +485,26 @@ services:
     networks:
       - observability
 
+  tempo:
+    image: grafana/tempo:3.1.2
+    container_name: qafiyah-tempo
+    restart: unless-stopped
+    stop_grace_period: 30s
+    <<: *default-logging
+    mem_limit: 384m
+    cpus: 0.5
+    pids_limit: 128
+    security_opt:
+      - no-new-privileges:true
+    read_only: true
+    command: ["-config.file=/etc/tempo/tempo.yml"]
+    volumes:
+      - ./apps/observability/tempo.yml:/etc/tempo/tempo.yml:ro
+      - tempo_data:/var/tempo
+    networks:
+      - observability
+      - traces
+
   alloy:
     image: grafana/alloy:v1.20.1
     container_name: qafiyah-alloy
@@ -529,6 +554,8 @@ volumes:
     name: qafiyah-loki-data
   alloy_data:
     name: qafiyah-alloy-data
+  tempo_data:
+    name: qafiyah-tempo-data
   web_assets:
     name: qafiyah-web-assets
 
@@ -544,6 +571,7 @@ networks:
         - subnet: 172.27.0.0/24
   observability:
   metrics:
+  traces:
 
 secrets:
   sentry_auth_token:

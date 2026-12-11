@@ -2,8 +2,12 @@ global:
   scrape_interval: 15s
   evaluation_interval: 15s
 
+rule_files:
+  - /etc/prometheus/rules.yml
+
 scrape_configs:
   - job_name: api
+    sample_limit: 500
     scrape_native_histograms: true
     dns_sd_configs:
       - names: [api]
@@ -12,6 +16,7 @@ scrape_configs:
         refresh_interval: 15s
 
   - job_name: mcp
+    sample_limit: 200
     scrape_native_histograms: true
     dns_sd_configs:
       - names: [mcp]
@@ -20,14 +25,17 @@ scrape_configs:
         refresh_interval: 15s
 
   - job_name: postgres
+    sample_limit: 7000
     static_configs:
       - targets: [postgres-exporter:9187]
 
   - job_name: elasticsearch
+    sample_limit: 2000
     static_configs:
       - targets: [elasticsearch-exporter:9114]
 
   - job_name: health
+    sample_limit: 100
     metrics_path: /probe
     params:
       module: [http_2xx]
@@ -50,23 +58,33 @@ scrape_configs:
         replacement: blackbox-exporter:9115
 
   - job_name: containers
+    sample_limit: 2000
     metrics_path: /api/v0/component/prometheus.exporter.cadvisor.containers/metrics
     static_configs:
       - targets: [alloy:12345]
 
   - job_name: host
+    sample_limit: 4000
     metrics_path: /api/v0/component/prometheus.exporter.unix.host/metrics
     static_configs:
       - targets: [alloy:12345]
 
   - job_name: alloy
+    sample_limit: 1000
     static_configs:
       - targets: [alloy:12345]
 
   - job_name: loki
+    sample_limit: 16000
     static_configs:
       - targets: [loki:3100]
 
+  - job_name: tempo
+    sample_limit: 4000
+    static_configs:
+      - targets: [tempo:3200]
+
   - job_name: prometheus
+    sample_limit: 4000
     static_configs:
       - targets: [127.0.0.1:9090]

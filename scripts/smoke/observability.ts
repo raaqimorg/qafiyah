@@ -8,6 +8,7 @@ const UIDS = [
   'latency',
   'logs',
   'resources',
+  'slo',
   'slow-queries',
 ] as const;
 const RULE_UIDS = [
@@ -25,6 +26,7 @@ const RULE_UIDS = [
   'mcp-refusals',
   'pipeline-down',
   'postgres-down',
+  'telemetry-dropped',
   'web-down',
 ] as const;
 const WAIT_MS = 90_000;
@@ -149,6 +151,15 @@ async function lokiQuery(
     return { metric: series.metric ?? {}, value: [Number(last[0]), last[1]] as const };
   });
   return { vector, error: null };
+}
+
+async function tempoTraceFound(grafana: Grafana, traceql: string): Promise<string | null> {
+  const end = Math.floor(Date.now() / 1000);
+  const url = `${grafana.url}/api/datasources/proxy/uid/tempo/api/search?q=${encodeURIComponent(traceql)}&start=${end - 3600}&end=${end}&limit=1`;
+  const response = await fetch(url, { headers: grafana.headers });
+  if (!response.ok) return `status ${response.status}: ${await response.text()}`;
+  const body = (await response.json()) as { traces?: readonly unknown[] };
+  return (body.traces?.length ?? 0) > 0 ? null : 'no trace matched';
 }
 
 async function eventually(
@@ -323,6 +334,34 @@ export async function observabilityChecks(
       'the website nginx log reaches loki as JSON',
       'sum(count_over_time({service="web"} |= `"source":"nginx"` | json | __error__="" | request_time >= 0 [1h]))',
       'loki'
+    ),
+    await positive(
+      grafana,
+      'the website nginx log carries the request id from the edge',
+      'sum(count_over_time({service="web"} |= `"source":"nginx"` | json | __error__="" | request_id != "" [1h]))',
+      'loki'
+    ),
+    await positive(grafana, 'every SLO has its objective recorded', 'count(slo:objective) - 4'),
+    await positive(
+      grafana,
+      'the SLO rules record the API traffic',
+      'slo:requests:rate5m{slo="api-availability"}'
+    ),
+    await eventually(
+      'api traces reach tempo with their postgres and elasticsearch spans',
+      'tempo /api/search',
+      async () =>
+        (await tempoTraceFound(grafana, '{ resource.service.name = "api" && name = "query" }')) ??
+        (await tempoTraceFound(grafana, '{ resource.service.name = "api" && name = "search" }'))
+    ),
+    await eventually(
+      'an mcp tool call and its api request share one trace',
+      'tempo /api/search',
+      () =>
+        tempoTraceFound(
+          grafana,
+          '{ resource.service.name = "mcp" } >> { resource.service.name = "api" }'
+        )
     ),
     await everyAlertRuleEvaluates(grafana),
   ];

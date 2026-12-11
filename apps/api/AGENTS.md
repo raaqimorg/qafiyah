@@ -51,7 +51,14 @@ The database and the search index are behind traits, so the dependencies point i
   - `trace` is `tower-http`'s `TraceLayer`, with a `request` span for each request. The span has the method, the route, the path, the request id, and every field that a handler records with `tracing::Span::current().record`. All fields are declared at the start, because tracing drops an undeclared field without a message.
   - A closing `request` event gets its level from the production rule: `error` for 5xx, `warn` over 2 seconds, and `debug` for the rest.
   - `record_results` records a result count, and logs `info` "found nothing" at zero.
-  - `tower-http`'s request-id layers set and return `x-request-id`.
+  - `tower-http`'s request-id layers set and return `x-request-id`. They keep an id that comes with the request, which the edge gateway sets.
+  - `subscriber` has two layers, each with its own filter. The JSON lines use the log directives. The trace layer (`traces.rs`) takes `qafiyah_api` spans and the `otel` target. So the Postgres and Elasticsearch spans go to traces, never into a log line.
+- `traces.rs` sends traces over OTLP when `OTEL_EXPORTER_OTLP_TRACES_ENDPOINT` is set. Only compose sets it. If the endpoint is not a valid URL, the API logs a warning and sends no traces.
+  - The request span continues an incoming `traceparent`, records its `trace_id`, and is marked failed on a 5xx.
+  - `db/mod.rs` sets a diesel `Instrumentation` on each connection, with a span for each query. The span holds no SQL, because diesel's query text includes the bound values.
+  - `PgPool::get` gives each connection a new `Instrumentation` when it leaves the pool. A request that is cancelled mid-query (a client that hangs up, or a failed `try_join!`) gets no end event for that query. With the old spans kept, every later query span on that connection would end one query late.
+  - `es::client::Es::search` puts each search in a span.
+  - The batch exporter sends from its own thread, off the request path. When Tempo is down, it drops spans, and requests go on.
 - `auth.rs` and `rate_limit.rs` decide each caller's limits. `API_KEY_INTERNAL` and `API_KEY_FULL` skip them. `API_KEY_MCP`, the key of the MCP server (`apps/mcp`), does not: its calls count against the caller's address that the MCP server forwards (`MCP_ADDRESS_REQUESTS`, 600 an hour), and against an hourly and a per-second total of all MCP calls (`MCP_REQUESTS` and `MCP_BURST`). Every other key comes from the accounts database. `docs/deployment/environments.md` ("Rate limiting and API keys") has the numbers, and `docs/exceptions.md` has the reasons.
 - The layers:
   - `cors`, the request-id and trace layers, and `error` wrap every route. `rate_limit` wraps the whole `/v1` nest.

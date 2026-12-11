@@ -6,6 +6,7 @@ use axum::extract::{Path, State};
 use axum::http::{HeaderMap, Request, StatusCode};
 use axum::routing::post;
 use axum::{Json, Router};
+use opentelemetry_sdk::trace::{InMemorySpanExporter, SdkTracerProvider, SpanData};
 use prometheus_client::encoding::prometheus_protobuf::prometheus_data_model::{
     Metric, MetricFamily,
 };
@@ -282,12 +283,35 @@ impl<'a> tracing_subscriber::fmt::MakeWriter<'a> for ThreadLogs {
     }
 }
 
+fn traces() -> &'static (SdkTracerProvider, InMemorySpanExporter) {
+    static TRACES: std::sync::OnceLock<(SdkTracerProvider, InMemorySpanExporter)> =
+        std::sync::OnceLock::new();
+    TRACES.get_or_init(|| {
+        let exporter = InMemorySpanExporter::default();
+        let provider = SdkTracerProvider::builder()
+            .with_simple_exporter(exporter.clone())
+            .build();
+        (provider, exporter)
+    })
+}
+
+pub fn exported_spans(trace_id: &str) -> Vec<SpanData> {
+    traces()
+        .1
+        .get_finished_spans()
+        .expect("the exported spans")
+        .into_iter()
+        .filter(|span| span.span_context.trace_id().to_string() == trace_id)
+        .collect()
+}
+
 pub async fn logged(app: Router, request: Request<Body>) -> (Sent, Vec<Value>) {
     static INSTALLED: std::sync::OnceLock<()> = std::sync::OnceLock::new();
     INSTALLED.get_or_init(|| {
         tracing::subscriber::set_global_default(crate::log::subscriber(
             crate::log::default_directives("development"),
             ThreadLogs,
+            Some(&traces().0),
         ))
         .expect("one global subscriber for the test binary");
     });

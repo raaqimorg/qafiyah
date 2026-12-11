@@ -13,9 +13,19 @@ use qafiyah_mcp::metrics::Metrics;
 use qafiyah_mcp::tools::Catalog;
 
 fn main() {
-    if qafiyah_mcp::log::init(&std::env::var("ENVIRONMENT").unwrap_or_default()).is_err() {
+    let traces = qafiyah_mcp::traces::from_env();
+    if qafiyah_mcp::log::init(
+        &std::env::var("ENVIRONMENT").unwrap_or_default(),
+        traces.as_ref().ok().and_then(Option::as_ref),
+    )
+    .is_err()
+    {
         std::process::exit(1);
     }
+    let traces = traces.unwrap_or_else(|e| {
+        tracing::warn!(stage = "traces", error = %e, "sending no traces");
+        None
+    });
     let config = match Config::from_env() {
         Ok(config) => config,
         Err(e) => {
@@ -34,6 +44,11 @@ fn main() {
         }
     };
     runtime.block_on(serve(config));
+    if let Some(traces) = traces
+        && let Err(e) = traces.shutdown()
+    {
+        tracing::warn!(stage = "traces", error = %e);
+    }
 }
 
 async fn serve(config: Config) {

@@ -32,6 +32,8 @@ ingester:
 
 limits_config:
   retention_period: 168h
+  max_global_streams_per_user: 500
+  max_label_names_per_series: 5
 
 compactor:
   working_directory: /loki/compactor

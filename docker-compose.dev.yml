@@ -61,6 +61,8 @@ services:
     container_name: qafiyah-dev-loki
   alloy:
     container_name: qafiyah-dev-alloy
+  tempo:
+    container_name: qafiyah-dev-tempo
   grafana:
     container_name: qafiyah-dev-grafana
     ports: !override
@@ -77,6 +79,8 @@ volumes:
     name: qafiyah-dev-loki-data
   alloy_data:
     name: qafiyah-dev-alloy-data
+  tempo_data:
+    name: qafiyah-dev-tempo-data
   web_assets:
     name: qafiyah-dev-web-assets
 
