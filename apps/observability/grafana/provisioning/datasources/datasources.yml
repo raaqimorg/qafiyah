@@ -15,3 +15,30 @@ datasources:
     access: proxy
     url: http://loki:3100
     editable: false
+    jsonData:
+      derivedFields:
+        - name: trace_id
+          matcherRegex: '"trace_id":"(\w+)"'
+          datasourceUid: tempo
+          url: "$${__value.raw}"
+          urlDisplayLabel: Open the trace
+        - name: request_id
+          matcherRegex: '"request_id":"([\w-]+)"'
+          datasourceUid: loki
+          url: '{service=~".+"} |= "$${__value.raw}"'
+          urlDisplayLabel: Find every line of this request
+  - name: Tempo
+    uid: tempo
+    type: tempo
+    access: proxy
+    url: http://tempo:3200
+    editable: false
+    jsonData:
+      tracesToLogsV2:
+        datasourceUid: loki
+        customQuery: true
+        query: '{service=~"api|mcp"} |= "$${__span.traceId}"'
+        spanStartTimeShift: -5m
+        spanEndTimeShift: 5m
+      nodeGraph:
+        enabled: true

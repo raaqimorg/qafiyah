@@ -1,7 +1,9 @@
+use std::collections::VecDeque;
 use std::time::Duration;
 
 use deadpool::Runtime;
 use deadpool::managed::PoolError;
+use diesel::connection::{Instrumentation, InstrumentationEvent};
 use diesel::pg::Pg;
 use diesel::query_builder::{AstPass, Query, QueryFragment, QueryId};
 use diesel::sql_types::{Interval, Nullable, Text, Timestamptz};
@@ -16,6 +18,7 @@ use crate::constants::{
     PG_CONNECT_RETRY_INTERVAL_MILLISECONDS, PG_LOCK_TIMEOUT_SECONDS, PG_STATEMENT_TIMEOUT_SECONDS,
 };
 use crate::domain::StoreError;
+use crate::traces::{self, TARGET};
 
 pub use qafiyah_corpus::schema as corpus;
 
@@ -62,6 +65,10 @@ impl PgPool {
                     ))
                     .await;
                 }
+                Ok(mut conn) => {
+                    conn.set_instrumentation(QuerySpans::default());
+                    return Ok(conn);
+                }
                 result => return result,
             }
         }
@@ -107,6 +114,40 @@ impl<Q: QueryFragment<Pg>> QueryFragment<Pg> for Uncached<Q> {
     fn walk_ast<'b>(&'b self, mut out: AstPass<'_, 'b, Pg>) -> QueryResult<()> {
         out.unsafe_to_cache_prepared();
         self.0.walk_ast(out.reborrow())
+    }
+}
+
+#[derive(Default)]
+struct QuerySpans {
+    open: VecDeque<tracing::Span>,
+}
+
+impl Instrumentation for QuerySpans {
+    fn on_connection_event(&mut self, event: InstrumentationEvent<'_>) {
+        match event {
+            InstrumentationEvent::StartQuery { .. } => {
+                self.open.push_back(tracing::info_span!(
+                    target: TARGET,
+                    "query",
+                    "otel.kind" = "client",
+                    "db.system.name" = "postgresql",
+                ));
+            }
+            InstrumentationEvent::FinishQuery { error, .. } => {
+                if let Some(span) = self.open.pop_front()
+                    && error.is_some()
+                {
+                    traces::mark_failed(&span);
+                }
+            }
+            InstrumentationEvent::StartEstablishConnection { .. }
+            | InstrumentationEvent::FinishEstablishConnection { .. }
+            | InstrumentationEvent::CacheQuery { .. }
+            | InstrumentationEvent::BeginTransaction { .. }
+            | InstrumentationEvent::CommitTransaction { .. }
+            | InstrumentationEvent::RollbackTransaction { .. }
+            | _ => {}
+        }
     }
 }
 

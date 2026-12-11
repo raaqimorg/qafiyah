@@ -18,18 +18,20 @@ This is the read-only MCP server for qafiyah.com, in Rust with axum and the offi
 - `tools.rs`: `Catalog`, the MCP server. Its nine tools are `search`, `list_poems`, `get_poem`, `random_poem`, `list_poets`, `get_poet`, `list_terms`, `list_feelings`, and `feeling_verses`. Each one is marked read-only, and its input schema follows the API's parameters.
 - `metrics.rs`: the native histogram `mcp_tool_call_duration_seconds`, by `tool` and `outcome`. Both labels come from fixed sets (the nine tool names, and `ok`, `bad_input`, `refused`, `not_found`, `unavailable`).
 - `log.rs`: `tracing` JSON lines. In production, only `warn` and `error`, and only `error` from rmcp. rmcp writes a `warn` for each request that it refuses (an `Origin`, a `Host`, an unknown tool), so any client could write one line for each request. The app writes a `warn` line only when the API fails; a refusal, a bad slug, or a 404 is a metric, never a log line.
+- `traces.rs`: when `OTEL_EXPORTER_OTLP_TRACES_ENDPOINT` is set (only compose sets it), each tool call is a span, and `api.rs` sends its `traceparent` to the API. So a tool call and its API request are one trace in Tempo. The spans go to Tempo only, never into a log line. If the endpoint is not a valid URL, the server logs a warning and sends no traces.
 - `lib.rs`: `app` mounts the MCP service at `/mcp` and `/healthz`, and answers 404 for every other path. `transport_config` sets the MCP transport.
 
 ## Settings
 
-| Variable            | Compose                   | `bun run dev`                 | Production                 |
-| ------------------- | ------------------------- | ----------------------------- | -------------------------- |
-| `INTERNAL_API_URL`  | `http://api-backend:8787` | `http://localhost:8787`       | required                   |
-| `API_KEY_MCP`       | from the secrets          | from the dev secrets          | required                   |
-| `TRUSTED_PROXIES`   | the `backend` subnet      | unset (no peer is trusted)    | required                   |
-| `MCP_ALLOWED_HOSTS` | `mcp.qafiyah.com`         | unset (rmcp's loopback hosts) | required                   |
-| `MCP_PORT`          | `8788`                    | `DEV_MCP_PORT` (8788)         | defaults to `DEV_MCP_PORT` |
-| `METRICS_PORT`      | `9464`                    | unset (no metrics listener)   | optional                   |
+| Variable                             | Compose                       | `bun run dev`                 | Production                 |
+| ------------------------------------ | ----------------------------- | ----------------------------- | -------------------------- |
+| `INTERNAL_API_URL`                   | `http://api-backend:8787`     | `http://localhost:8787`       | required                   |
+| `API_KEY_MCP`                        | from the secrets              | from the dev secrets          | required                   |
+| `TRUSTED_PROXIES`                    | the `backend` subnet          | unset (no peer is trusted)    | required                   |
+| `MCP_ALLOWED_HOSTS`                  | `mcp.qafiyah.com`             | unset (rmcp's loopback hosts) | required                   |
+| `MCP_PORT`                           | `8788`                        | `DEV_MCP_PORT` (8788)         | defaults to `DEV_MCP_PORT` |
+| `METRICS_PORT`                       | `9464`                        | unset (no metrics listener)   | optional                   |
+| `OTEL_EXPORTER_OTLP_TRACES_ENDPOINT` | `http://tempo:4318/v1/traces` | unset (no traces)             | optional                   |
 
 Under `ENVIRONMENT=production`, the app refuses to start without `API_KEY_MCP`, `TRUSTED_PROXIES`, or `MCP_ALLOWED_HOSTS`. Each one would otherwise fail without an error: every request refused for its `Host`, every caller in one shared bucket, or every call in the API's anonymous limits.
 

@@ -7,6 +7,7 @@ pub mod metrics;
 pub mod results;
 pub mod slugs;
 pub mod tools;
+pub mod traces;
 
 #[cfg(test)]
 mod test_support;

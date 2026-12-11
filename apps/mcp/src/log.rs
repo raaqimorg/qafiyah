@@ -1,5 +1,9 @@
+use opentelemetry_sdk::trace::SdkTracerProvider;
 use tracing::subscriber::SetGlobalDefaultError;
-use tracing_subscriber::EnvFilter;
+use tracing_subscriber::layer::SubscriberExt;
+use tracing_subscriber::{EnvFilter, Layer};
+
+use crate::traces;
 
 const PRODUCTION: &str = "production";
 
@@ -11,19 +15,25 @@ pub fn default_directives(environment: &str) -> &'static str {
     }
 }
 
-pub fn init(environment: &str) -> Result<(), SetGlobalDefaultError> {
+pub fn init(
+    environment: &str,
+    traces: Option<&SdkTracerProvider>,
+) -> Result<(), SetGlobalDefaultError> {
     let directives = std::env::var("RUST_LOG")
         .ok()
         .filter(|value| !value.is_empty())
         .unwrap_or_else(|| default_directives(environment).to_string());
-    let subscriber = tracing_subscriber::fmt()
+    let lines = tracing_subscriber::fmt::layer()
         .json()
         .flatten_event(true)
         .with_target(false)
-        .with_env_filter(EnvFilter::new(directives))
         .with_writer(std::io::stdout)
-        .finish();
-    tracing::subscriber::set_global_default(subscriber)
+        .with_filter(EnvFilter::new(directives));
+    tracing::subscriber::set_global_default(
+        tracing_subscriber::registry()
+            .with(lines)
+            .with(traces.map(traces::layer)),
+    )
 }
 
 #[cfg(test)]

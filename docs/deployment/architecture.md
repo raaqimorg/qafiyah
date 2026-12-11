@@ -45,11 +45,12 @@ The trade-offs: there is no public port to fall back on, so if the tunnel is dow
 | `qafiyah-elasticsearch-exporter`                        | cluster health, heap, query totals       | none (`:9114`)            | **no**           |
 | `qafiyah-blackbox-exporter`                             | `/healthz` probes of api, web, and mcp   | none (`:9115`)            | **no**           |
 | `qafiyah-prometheus`                                    | metrics store, scrapes, OTLP receiver    | none (`:9090`)            | **no**           |
-| `qafiyah-grafana`                                       | the seven dashboards (admin login)       | `127.0.0.1:3000`          | **no**           |
+| `qafiyah-grafana`                                       | the eight dashboards (admin login)       | `127.0.0.1:3000`          | **no**           |
 | `qafiyah-loki`                                          | container logs, kept 7 days              | none (`:3100`)            | **no**           |
+| `qafiyah-tempo`                                         | traces, kept 3 days                      | none (`:3200`, `:4318`)   | **no**           |
 | `qafiyah-alloy`                                         | log shipping, container and host stats   | none (`:12345`)           | **no**           |
 
-The last eight containers are the private observability stack (`apps/observability/AGENTS.md`). To open it, run `bun run observe`. It forwards a port over the existing SSH connection, which goes through the tunnel.
+The last nine containers are the private observability stack (`apps/observability/AGENTS.md`). To open it, run `bun run observe`. It forwards a port over the existing SSH connection, which goes through the tunnel.
 
 - **The database seeds itself** on the first boot, from the newest dump in `data/db/` (downloaded from the R2 bucket `qafiyah-data`). This happens only when the data volume is empty.
   - In production, `bun run db:reseed <dump-folder>` forces a restore. It downloads that dump, deletes every other dump on the server, and restores the dump into a second database beside the live one, with the restore script of the synced checkout. It rebuilds search from that second database, then swaps the two databases in one transaction (`scripts/db/restore-and-swap.sh`). In dev, `bun run db:reset` forces a restore.
@@ -77,10 +78,10 @@ git reset --hard FETCH_HEAD
 docker compose build api web search-indexer                     # build on the host network; the old stack keeps serving
 docker compose up -d --no-deps db elasticsearch edge-gateway \
   db-monitor-role postgres-exporter elasticsearch-exporter blackbox-exporter \
-  prometheus loki alloy grafana                                 # update the services that are not rolled
+  prometheus loki tempo alloy grafana                                 # update the services that are not rolled
 # then, for each mounted configuration file that changed since the last deploy (refs/deployed):
 #   the edge template: rendered again inside the running edge-gateway, then nginx -t and nginx -s reload
-#   prometheus.yml, loki.yml, config.alloy, grafana/: docker compose up -d --no-deps --force-recreate <service>
+#   prometheus.yml, rules.yml, loki.yml, tempo.yml, config.alloy, grafana/: docker compose up -d --no-deps --force-recreate <service>
 docker compose run --rm search-indexer                         # wait for a healthy db and elasticsearch, then rebuild search if its schema hash changed; the old API serves meanwhile
 # then a rolling replace of api, then web (see rollout() in scripts/lib/rollout.sh):
 #   docker compose up -d --no-deps --no-recreate --scale api=2 api   # add a new replica
@@ -120,7 +121,7 @@ The rollout is **fail-safe**. The old replica stops only after the new one is he
 **Mounted configuration files.** A running container keeps the old copy of a single mounted file after `git reset --hard` replaces it, and `docker compose up` does not notice a change in its contents. So the deploy compares the deployed commit (the git ref `refs/deployed` on the server, which it moves after each successful deploy) with the new one (#338):
 
 - A changed edge template is applied in the running `edge-gateway` with the image's own rendering scripts, then `nginx -t` and a graceful `nginx -s reload`, so traffic does not stop. If `nginx -t` fails, the old rendered file goes back, and the deploy stops.
-- A changed `prometheus.yml`, `loki.yml`, `config.alloy`, or Grafana provisioning recreates that service. None of them serves visitors.
+- A changed `prometheus.yml` or `rules.yml` recreates Prometheus. A changed `loki.yml`, `tempo.yml`, `config.alloy`, or Grafana provisioning recreates that service. None of them serves visitors.
 - `db` is never recreated this way. Its restore scripts run only on the first boot, and `db:reseed` pipes in the current one.
 
 **Rate limits are counted in each process, so a rollout briefly doubles them.** The limiter is an in-memory map in each `api` container (`apps/api/src/rate_limit.rs`).
