@@ -466,7 +466,7 @@ impl Builder<'_> {
                 let Some((_, analyzed)) = tokens.first() else {
                     return Box::new(EmptyQuery);
                 };
-                let distance = qafiyah_search::auto_distance(analyzed, 3, 6);
+                let distance = qafiyah_search::auto_distance(word, 3, 6);
                 let similar = similar_terms(self.searcher, field.field, analyzed, distance, 1);
                 if similar.is_empty() {
                     return Box::new(EmptyQuery);
@@ -1011,5 +1011,40 @@ mod index_tests {
             searcher.search(starts.as_ref(), &Count).expect("a count"),
             60
         );
+    }
+
+    #[test]
+    fn a_fuzzy_phrase_word_gets_its_edit_distance_from_the_word_as_typed() {
+        let (schema, fields) = poems_schema();
+        let index = Index::create_in_ram(schema);
+        let analysis = Analysis::load().expect("analysis");
+        let mut writer: IndexWriter = index.writer(15_000_000).expect("a writer");
+        let poem = Poem {
+            id: 1,
+            source: PoemSource {
+                content: "فلا بد ان يستجيب القدر".into(),
+                ..PoemSource::default()
+            },
+            ..Poem::default()
+        };
+        writer
+            .add_document(poem_document(&fields, &poem, &analysis, &NoDictionary))
+            .expect("a document");
+        writer.commit().expect("a commit");
+        let searcher = index.reader().expect("a reader").searcher();
+        let docs = DocCounts::new();
+        let builder = Builder {
+            analysis: &analysis,
+            stems: &NoDictionary,
+            searcher: &searcher,
+            docs: &docs,
+        };
+        let typed = builder.fuzzy_phrase(
+            fields.content,
+            "ان يستجيب القضاء",
+            crate::es::query::FUZZY_WORD_MIN_LETTERS,
+            crate::es::query::folded,
+        );
+        assert_eq!(searcher.search(typed.as_ref(), &Count).expect("a count"), 1);
     }
 }

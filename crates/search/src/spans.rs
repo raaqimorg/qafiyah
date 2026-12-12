@@ -77,3 +77,30 @@ mod tests {
         assert_eq!(encode(&[(1, 9), (10, 20)]).len(), 4);
     }
 }
+
+#[cfg(test)]
+mod position_tests {
+    use crate::analysis::{Analysis, Analyzer};
+    use crate::dictionary::NoDictionary;
+
+    #[test]
+    fn each_token_position_points_at_its_own_span() {
+        let analysis = Analysis::load().expect("analysis");
+        let text = "رأيت من الشاعر في الدار قصيدة";
+        let stemmed = analysis.analyze(Analyzer::Stemmed, text, &NoDictionary);
+        assert!(
+            stemmed.iter().all(|token| token.position != 1),
+            "{stemmed:?}"
+        );
+        for analyzer in [Analyzer::Normalized, Analyzer::Stemmed, Analyzer::HamzaKept] {
+            let spans = analysis.positions(analyzer, text);
+            for token in analysis.analyze(analyzer, text, &NoDictionary) {
+                let span = spans.get(token.position).copied().expect("a span");
+                assert!(
+                    span.0 <= token.start && token.end <= span.1,
+                    "{analyzer:?} {token:?} {span:?}"
+                );
+            }
+        }
+    }
+}
