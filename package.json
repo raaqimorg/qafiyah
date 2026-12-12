@@ -45,6 +45,7 @@
     "docs:diagrams:check": "bun scripts/docs/diagrams.ts --check",
     "down": "./scripts/dev/compose.sh down",
     "es:diff": "bun scripts/es/diff.ts",
+    "es:poet-cases": "bun scripts/es/poet-cases.ts",
     "es:down": "./scripts/dev/compose.sh stop elasticsearch",
     "es:query:check": "bun scripts/es/query-snapshot.ts --check",
     "es:query:snapshot": "bun scripts/es/query-snapshot.ts",
