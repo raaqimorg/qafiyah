@@ -677,8 +677,6 @@ impl Weight for MultiPhrase {
     }
 }
 
-type PositionCounts = HashMap<DocId, HashMap<u32, u32>>;
-
 #[derive(Clone, Debug)]
 struct Alternatives {
     field: Field,
@@ -717,73 +715,141 @@ impl Alternatives {
         let average = to_score(to_f64(tokens) / to_f64(docs.max(1)));
         Ok(Bm25Weight::for_one_term(most, docs, average))
     }
+}
 
-    fn frequencies(&self, reader: &SegmentReader) -> tantivy::Result<Vec<(DocId, u32)>> {
-        let inverted = reader.inverted_index(self.field)?;
-        if !self.is_phrase() {
-            let mut found: std::collections::BTreeMap<DocId, u32> =
-                std::collections::BTreeMap::new();
-            for term in self.terms() {
-                let Some(mut postings) =
-                    inverted.read_postings(&term, IndexRecordOption::WithFreqs)?
-                else {
-                    continue;
-                };
-                while postings.doc() != TERMINATED {
-                    let entry = found.entry(postings.doc()).or_insert(0);
-                    *entry = entry.saturating_add(postings.term_freq());
-                    postings.advance();
-                }
-            }
-            return Ok(found.into_iter().collect());
+struct AlternativesScorer {
+    slots: Vec<(u32, Vec<tantivy::postings::SegmentPostings>)>,
+    phrase: bool,
+    doc: DocId,
+    frequency: u32,
+    bm25: Option<Bm25Weight>,
+    lengths: Option<Column<u64>>,
+    norms: tantivy::fieldnorm::FieldNormReader,
+}
+
+fn slot_seek(postings: &mut [tantivy::postings::SegmentPostings], target: DocId) -> DocId {
+    let mut lowest = TERMINATED;
+    for posting in postings.iter_mut() {
+        if posting.doc() < target {
+            posting.seek(target);
         }
-        let mut slots: Vec<(u32, PositionCounts)> = Vec::new();
-        for (offset, terms) in &self.slots {
-            let mut at: PositionCounts = HashMap::new();
-            for term in terms {
-                let Some(mut postings) =
-                    inverted.read_postings(term, IndexRecordOption::WithFreqsAndPositions)?
-                else {
-                    continue;
-                };
-                let mut positions = Vec::new();
-                while postings.doc() != TERMINATED {
-                    positions.clear();
-                    postings.positions(&mut positions);
-                    let counts = at.entry(postings.doc()).or_default();
-                    for position in &positions {
-                        let count = counts.entry(*position).or_insert(0);
-                        *count = count.saturating_add(1);
-                    }
-                    postings.advance();
-                }
-            }
-            slots.push((*offset, at));
+        lowest = lowest.min(posting.doc());
+    }
+    lowest
+}
+
+fn position_counts(
+    postings: &mut [tantivy::postings::SegmentPostings],
+    doc: DocId,
+) -> HashMap<u32, u32> {
+    let mut counts = HashMap::new();
+    let mut positions = Vec::new();
+    for posting in postings.iter_mut().filter(|posting| posting.doc() == doc) {
+        positions.clear();
+        posting.positions(&mut positions);
+        for position in &positions {
+            let count = counts.entry(*position).or_insert(0_u32);
+            *count = count.saturating_add(1);
         }
-        let Some(((_, lead), rest)) = slots.split_first() else {
-            return Ok(Vec::new());
-        };
-        let mut found: Vec<(DocId, u32)> = lead
-            .iter()
-            .filter_map(|(doc, starts)| {
-                let others: Vec<(u32, &HashMap<u32, u32>)> = rest
-                    .iter()
-                    .map(|(offset, at)| at.get(doc).map(|counts| (*offset, counts)))
-                    .collect::<Option<_>>()?;
-                let frequency = starts
-                    .iter()
-                    .map(|(start, count)| {
-                        others.iter().fold(*count, |product, (offset, counts)| {
-                            let wanted = start.saturating_add(*offset);
-                            product.saturating_mul(counts.get(&wanted).copied().unwrap_or(0))
-                        })
-                    })
-                    .fold(0_u32, u32::saturating_add);
-                (frequency > 0).then_some((*doc, frequency))
-            })
+    }
+    counts
+}
+
+impl AlternativesScorer {
+    fn frequency_at(&mut self, doc: DocId) -> u32 {
+        if !self.phrase {
+            return self
+                .slots
+                .iter()
+                .flat_map(|(_, postings)| postings.iter())
+                .filter(|posting| posting.doc() == doc)
+                .map(Postings::term_freq)
+                .fold(0, u32::saturating_add);
+        }
+        let counts: Vec<(u32, HashMap<u32, u32>)> = self
+            .slots
+            .iter_mut()
+            .map(|(offset, postings)| (*offset, position_counts(postings, doc)))
             .collect();
-        found.sort_unstable();
-        Ok(found)
+        let Some(((_, starts), rest)) = counts.split_first() else {
+            return 0;
+        };
+        starts
+            .iter()
+            .map(|(start, count)| {
+                rest.iter().fold(*count, |product, (offset, at)| {
+                    let wanted = start.saturating_add(*offset);
+                    product.saturating_mul(at.get(&wanted).copied().unwrap_or(0))
+                })
+            })
+            .fold(0, u32::saturating_add)
+    }
+
+    fn find(&mut self, from: DocId) -> DocId {
+        let mut target = from;
+        'search: loop {
+            if target == TERMINATED {
+                break;
+            }
+            for (_, postings) in &mut self.slots {
+                let found = slot_seek(postings, target);
+                if found != target {
+                    target = found;
+                    continue 'search;
+                }
+            }
+            let frequency = self.frequency_at(target);
+            if frequency > 0 {
+                self.doc = target;
+                self.frequency = frequency;
+                return target;
+            }
+            target = target.saturating_add(1);
+        }
+        self.doc = TERMINATED;
+        TERMINATED
+    }
+}
+
+impl DocSet for AlternativesScorer {
+    fn advance(&mut self) -> DocId {
+        if self.doc == TERMINATED {
+            return TERMINATED;
+        }
+        self.find(self.doc.saturating_add(1))
+    }
+
+    fn seek(&mut self, target: DocId) -> DocId {
+        if self.doc != TERMINATED && target <= self.doc {
+            return self.doc;
+        }
+        self.find(target)
+    }
+
+    fn doc(&self) -> DocId {
+        self.doc
+    }
+
+    fn size_hint(&self) -> u32 {
+        self.slots.first().map_or(0, |(_, postings)| {
+            postings
+                .iter()
+                .map(DocSet::size_hint)
+                .fold(0, u32::saturating_add)
+        })
+    }
+}
+
+impl Scorer for AlternativesScorer {
+    fn score(&mut self) -> Score {
+        let Some(bm25) = &self.bm25 else {
+            return 1.0;
+        };
+        let id = match &self.lengths {
+            Some(column) => length_id(column.first(self.doc).unwrap_or(0)),
+            None => self.norms.fieldnorm_id(self.doc),
+        };
+        bm25.score(id, self.frequency)
     }
 }
 
@@ -820,41 +886,28 @@ fn length_id(length: u64) -> u8 {
     tantivy::fieldnorm::FieldNormReader::constant(1, length).fieldnorm_id(0)
 }
 
-struct ScoredDocs {
-    docs: Vec<(DocId, Score)>,
-    at: usize,
-}
-
-impl DocSet for ScoredDocs {
-    fn advance(&mut self) -> DocId {
-        self.at = self.at.saturating_add(1);
-        self.doc()
-    }
-
-    fn doc(&self) -> DocId {
-        self.docs.get(self.at).map_or(TERMINATED, |(doc, _)| *doc)
-    }
-
-    fn size_hint(&self) -> u32 {
-        u32::try_from(self.docs.len()).unwrap_or(u32::MAX)
-    }
-}
-
-impl Scorer for ScoredDocs {
-    fn score(&mut self) -> Score {
-        self.docs.get(self.at).map_or(0.0, |(_, score)| *score)
-    }
-}
-
 impl Weight for AlternativesWeight {
     fn scorer(&self, reader: &SegmentReader, boost: Score) -> tantivy::Result<Box<dyn Scorer>> {
-        let found = self.query.frequencies(reader)?;
-        let Some(bm25) = self.bm25.as_ref().map(|bm25| bm25.boost_by(boost)) else {
-            return Ok(Box::new(ScoredDocs {
-                docs: found.into_iter().map(|(doc, _)| (doc, boost)).collect(),
-                at: 0,
-            }));
+        let inverted = reader.inverted_index(self.query.field)?;
+        let phrase = self.query.is_phrase();
+        let option = if phrase {
+            IndexRecordOption::WithFreqsAndPositions
+        } else {
+            IndexRecordOption::WithFreqs
         };
+        let mut slots = Vec::new();
+        for (offset, terms) in &self.query.slots {
+            let mut postings = Vec::new();
+            for term in terms {
+                if let Some(found) = inverted.read_postings(term, option)? {
+                    postings.push(found);
+                }
+            }
+            if postings.is_empty() {
+                return Ok(Box::new(tantivy::query::EmptyScorer));
+            }
+            slots.push((*offset, postings));
+        }
         let lengths = match self.query.length {
             Some(length) => {
                 let name = reader.schema().get_field_name(length).to_owned();
@@ -862,18 +915,17 @@ impl Weight for AlternativesWeight {
             }
             None => None,
         };
-        let norms = reader.get_fieldnorms_reader(self.query.field)?;
-        let docs = found
-            .into_iter()
-            .map(|(doc, frequency)| {
-                let id = match &lengths {
-                    Some(column) => length_id(column.first(doc).unwrap_or(0)),
-                    None => norms.fieldnorm_id(doc),
-                };
-                (doc, bm25.score(id, frequency))
-            })
-            .collect();
-        Ok(Box::new(ScoredDocs { docs, at: 0 }))
+        let mut scorer = AlternativesScorer {
+            slots,
+            phrase,
+            doc: 0,
+            frequency: 0,
+            bm25: self.bm25.as_ref().map(|bm25| bm25.boost_by(boost)),
+            lengths,
+            norms: reader.get_fieldnorms_reader(self.query.field)?,
+        };
+        scorer.find(0);
+        Ok(Box::new(scorer))
     }
 
     fn explain(&self, reader: &SegmentReader, doc: DocId) -> tantivy::Result<Explanation> {
