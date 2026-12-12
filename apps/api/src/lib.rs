@@ -20,6 +20,7 @@ pub mod openapi;
 pub mod params;
 pub mod rate_limit;
 pub mod routes;
+pub mod search_index;
 pub mod sentry;
 pub mod state;
 pub mod traces;

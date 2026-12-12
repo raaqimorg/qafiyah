@@ -130,9 +130,13 @@ impl Metrics {
     }
 
     pub fn observe_search(&self, index: &str, seconds: f64) {
+        self.observe_search_in(ELASTICSEARCH, index, seconds);
+    }
+
+    pub fn observe_search_in(&self, system: &'static str, index: &str, seconds: f64) {
         self.searches
             .get_or_create(&SearchLabels {
-                db_system_name: ELASTICSEARCH,
+                db_system_name: system,
                 db_collection_name: index.to_string(),
             })
             .observe(seconds);

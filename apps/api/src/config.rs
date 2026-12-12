@@ -8,7 +8,17 @@ use crate::constants::{
 };
 use crate::rate_limit::McpLimits;
 
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum SearchEngine {
+    Elasticsearch,
+    Tantivy {
+        index_dir: String,
+        dictionary_dir: String,
+    },
+}
+
 pub struct Config {
+    pub search: SearchEngine,
     pub database_url: String,
     pub database_url_accounts: String,
     pub elasticsearch_url: String,
@@ -98,7 +108,16 @@ impl Config {
                     .map_err(|_| "METRICS_PORT must be a port number".to_string())
             })
             .transpose()?;
+        let search = match lookup("SEARCH_ENGINE").as_deref() {
+            None | Some("elasticsearch") => SearchEngine::Elasticsearch,
+            Some("tantivy") => SearchEngine::Tantivy {
+                index_dir: required("SEARCH_INDEX_DIR")?,
+                dictionary_dir: required("SEARCH_DICTIONARY_DIR")?,
+            },
+            Some(_) => return Err("SEARCH_ENGINE must be elasticsearch or tantivy".to_string()),
+        };
         Ok(Self {
+            search,
             database_url: required("DATABASE_URL")?,
             database_url_accounts: required("DATABASE_URL_ACCOUNTS")?,
             elasticsearch_url: required("ELASTICSEARCH_URL")?,
@@ -181,6 +200,43 @@ mod tests {
                 .find(|(n, _)| *n == name)
                 .map(|(_, v)| (*v).to_string())
         }
+    }
+
+    #[test]
+    fn the_search_engine_defaults_to_elasticsearch_and_tantivy_needs_both_directories() {
+        let base = [
+            ("DATABASE_URL", "postgres://a"),
+            ("DATABASE_URL_ACCOUNTS", "postgres://b"),
+            ("ELASTICSEARCH_URL", "http://c"),
+        ];
+        let plain = Config::from_vars(vars(&base), 8787).expect("a config");
+        assert_eq!(plain.search, SearchEngine::Elasticsearch);
+        let mut tantivy = base.to_vec();
+        tantivy.extend([
+            ("SEARCH_ENGINE", "tantivy"),
+            ("SEARCH_INDEX_DIR", "/index"),
+            ("SEARCH_DICTIONARY_DIR", "/dictionary"),
+        ]);
+        assert_eq!(
+            Config::from_vars(vars(&tantivy), 8787)
+                .expect("a config")
+                .search,
+            SearchEngine::Tantivy {
+                index_dir: "/index".into(),
+                dictionary_dir: "/dictionary".into(),
+            }
+        );
+        tantivy.retain(|(name, _)| *name != "SEARCH_DICTIONARY_DIR");
+        assert_eq!(
+            Config::from_vars(vars(&tantivy), 8787).err(),
+            Some("SEARCH_DICTIONARY_DIR is required".to_string())
+        );
+        let mut unknown = base.to_vec();
+        unknown.push(("SEARCH_ENGINE", "opensearch"));
+        assert_eq!(
+            Config::from_vars(vars(&unknown), 8787).err(),
+            Some("SEARCH_ENGINE must be elasticsearch or tantivy".to_string())
+        );
     }
 
     #[test]

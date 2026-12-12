@@ -4,43 +4,44 @@ use crate::constants::ES_MAX_RESULT_WINDOW;
 use crate::domain::paging::Cursor;
 use crate::domain::search::{PoemSearchParams, PoetListParams, PoetSearchParams};
 
-const RECALL_FLOOR: &str = "2<75%";
-const ALL_BUT_ONE: &str = "2<-1";
-const POET_NAME: &str = "poetName";
-const POET_NAME_FORMS: &str = "poetName.name";
-const POET_WHOLE_NAME: &str = "poetName.compact";
-const WHOLE_POET_NAME_MIN_WORDS: usize = 2;
-const POET_POEMS_COUNT: &str = "poetPoemsCount";
-const ONE_WORD_POET_MIN_POEMS: i64 = 100;
-const FUZZY_WORD_MIN_LETTERS: usize = 5;
-const WORD_PAIRS_MIN_WORDS: usize = 6;
-const WORD_PAIRS_ONE_WRONG_WORD_BREAKS: usize = 2;
-const COLLECTION_NAME: &str = "collectionName";
-const NAMED_COLLECTION_WORDS: &str = "-1";
-const NAMED_COLLECTION_AND_POET_WORDS: &str = "-1";
+pub(crate) const RECALL_FLOOR: &str = "2<75%";
+pub(crate) const ALL_BUT_ONE: &str = "2<-1";
+pub(crate) const POET_NAME: &str = "poetName";
+pub(crate) const POET_NAME_FORMS: &str = "poetName.name";
+pub(crate) const POET_WHOLE_NAME: &str = "poetName.compact";
+pub(crate) const WHOLE_POET_NAME_MIN_WORDS: usize = 2;
+pub(crate) const POET_POEMS_COUNT: &str = "poetPoemsCount";
+pub(crate) const ONE_WORD_POET_MIN_POEMS: i64 = 100;
+pub(crate) const FUZZY_WORD_MIN_LETTERS: usize = 5;
+pub(crate) const WORD_PAIRS_MIN_WORDS: usize = 6;
+pub(crate) const WORD_PAIRS_ONE_WRONG_WORD_BREAKS: usize = 2;
+pub(crate) const COLLECTION_NAME: &str = "collectionName";
+pub(crate) const NAMED_COLLECTION_WORDS: &str = "-1";
+pub(crate) const NAMED_COLLECTION_AND_POET_WORDS: &str = "-1";
 
-const CLASSICAL_ERA_SLUGS: [&str; 8] = [
+pub(crate) const CLASSICAL_ERA_SLUGS: [&str; 8] = [
     "jahili", "islami", "umawi", "abbasi", "andalusi", "fatimi", "ayyubi", "mamluki",
 ];
-const CLASSICAL_ERA_WEIGHT: f64 = 1.1;
-const ALTERNATE_READING_WEIGHT: f64 = 0.5;
-const TYPED_HAMZA_WEIGHT: f64 = 32.0;
-const POPULARITY_WEIGHT: f64 = 2.0;
-const POPULARITY_PIVOT: f64 = 20.0;
-const VIEWERS: &str = "viewers";
-const STANDALONE_HAMZA: char = 'ء';
-const HAMZA_FORMS: [char; 6] = ['ء', 'أ', 'إ', 'آ', 'ؤ', 'ئ'];
-const VERBATIM_MIN_WORDS: usize = 3;
-const FIRST_LETTER_TYPO_MIN_WORDS: usize = 2;
-const VERBATIM_FLOOR: f64 = 100_000_000.0;
-const VERBATIM_ERA_STEP: f64 = 1_000_000.0;
-const VERBATIM_TIE_BREAKER: f64 = 0.01;
-const NAME_FUZZINESS: &str = "AUTO:4,7";
-const SIMILARITY_ONLY_REWRITE: &str = "top_terms_boost_50";
-const TEXT_FIELDS: [&str; 2] = ["title", "content"];
-const PARTICLE_SPACINGS: [&str; 2] = ["arabic_particles_split", "arabic_particles_joined"];
-const RESPACED_SHARE: i64 = 2;
-const LEADING_REQUEST_WORDS: [&str; 11] = [
+pub(crate) const CLASSICAL_ERA_WEIGHT: f64 = 1.1;
+pub(crate) const ALTERNATE_READING_WEIGHT: f64 = 0.5;
+pub(crate) const TYPED_HAMZA_WEIGHT: f64 = 32.0;
+pub(crate) const POPULARITY_WEIGHT: f64 = 2.0;
+pub(crate) const POPULARITY_PIVOT: f64 = 20.0;
+pub(crate) const VIEWERS: &str = "viewers";
+pub(crate) const STANDALONE_HAMZA: char = 'ء';
+pub(crate) const HAMZA_FORMS: [char; 6] = ['ء', 'أ', 'إ', 'آ', 'ؤ', 'ئ'];
+pub(crate) const VERBATIM_MIN_WORDS: usize = 3;
+pub(crate) const FIRST_LETTER_TYPO_MIN_WORDS: usize = 2;
+pub(crate) const VERBATIM_FLOOR: f64 = 100_000_000.0;
+pub(crate) const VERBATIM_ERA_STEP: f64 = 1_000_000.0;
+pub(crate) const VERBATIM_TIE_BREAKER: f64 = 0.01;
+pub(crate) const NAME_FUZZINESS: &str = "AUTO:4,7";
+pub(crate) const SIMILARITY_ONLY_REWRITE: &str = "top_terms_boost_50";
+pub(crate) const TEXT_FIELDS: [&str; 2] = ["title", "content"];
+pub(crate) const PARTICLE_SPACINGS: [&str; 2] =
+    ["arabic_particles_split", "arabic_particles_joined"];
+pub(crate) const RESPACED_SHARE: i64 = 2;
+pub(crate) const LEADING_REQUEST_WORDS: [&str; 11] = [
     "قصيده",
     "القصيده",
     "قصائد",
@@ -53,36 +54,36 @@ const LEADING_REQUEST_WORDS: [&str; 11] = [
     "شرح",
     "للشاعر",
 ];
-const REQUEST_WORD_ANYWHERE: &str = "للشاعر";
-const ABOUT_WORD_AFTER_A_REQUEST_WORD: &str = "عن";
-const TYPED_FIELDS: [&str; 2] = ["title.hamza", "content.hamza"];
-const SPELLED_FIELDS: [&str; 2] = ["title.spelled", "content.spelled"];
+pub(crate) const REQUEST_WORD_ANYWHERE: &str = "للشاعر";
+pub(crate) const ABOUT_WORD_AFTER_A_REQUEST_WORD: &str = "عن";
+pub(crate) const TYPED_FIELDS: [&str; 2] = ["title.hamza", "content.hamza"];
+pub(crate) const SPELLED_FIELDS: [&str; 2] = ["title.spelled", "content.spelled"];
 
-mod tier {
-    pub(super) const SURFACE_EXACT: i64 = 32768;
-    pub(super) const NAMED_COLLECTION: i64 = SURFACE_EXACT * 1024;
-    pub(super) const WHOLE_POET_NAME: i64 = NAMED_COLLECTION;
-    pub(super) const TITLE_EXACT: i64 = TITLE_START + TITLE_START / 10;
-    pub(super) const TITLE_START: i64 = SURFACE_EXACT * 64;
-    pub(super) const WORD_OF_POET_NAME: i64 = TITLE_START / 2;
-    pub(super) const SURFACE_PHRASE: i64 = 4096;
-    pub(super) const STEM_PHRASE: i64 = 512;
-    pub(super) const FUZZY_PHRASE: i64 = SURFACE_PHRASE;
-    pub(super) const WORD_PAIR: i64 = STEM_PHRASE;
-    pub(super) const SURFACE_ALL: i64 = 64;
-    pub(super) const STEM_ALL: i64 = 8;
-    pub(super) const SURFACE_MOST: i64 = 4;
-    pub(super) const STEM_SOME: i64 = 1;
+pub(crate) mod tier {
+    pub(crate) const SURFACE_EXACT: i64 = 32768;
+    pub(crate) const NAMED_COLLECTION: i64 = SURFACE_EXACT * 1024;
+    pub(crate) const WHOLE_POET_NAME: i64 = NAMED_COLLECTION;
+    pub(crate) const TITLE_EXACT: i64 = TITLE_START + TITLE_START / 10;
+    pub(crate) const TITLE_START: i64 = SURFACE_EXACT * 64;
+    pub(crate) const WORD_OF_POET_NAME: i64 = TITLE_START / 2;
+    pub(crate) const SURFACE_PHRASE: i64 = 4096;
+    pub(crate) const STEM_PHRASE: i64 = 512;
+    pub(crate) const FUZZY_PHRASE: i64 = SURFACE_PHRASE;
+    pub(crate) const WORD_PAIR: i64 = STEM_PHRASE;
+    pub(crate) const SURFACE_ALL: i64 = 64;
+    pub(crate) const STEM_ALL: i64 = 8;
+    pub(crate) const SURFACE_MOST: i64 = 4;
+    pub(crate) const STEM_SOME: i64 = 1;
 }
 
-const POET_POPULARITY_FACTOR: f64 = 0.01;
+pub(crate) const POET_POPULARITY_FACTOR: f64 = 0.01;
 
-mod poet_boost {
-    pub(super) const EXACT: i64 = 12;
-    pub(super) const PHRASE: i64 = 6;
-    pub(super) const STEMMED: i64 = 3;
-    pub(super) const PREFIX: i64 = 2;
-    pub(super) const FUZZY: i64 = 1;
+pub(crate) mod poet_boost {
+    pub(crate) const EXACT: i64 = 12;
+    pub(crate) const PHRASE: i64 = 6;
+    pub(crate) const STEMMED: i64 = 3;
+    pub(crate) const PREFIX: i64 = 2;
+    pub(crate) const FUZZY: i64 = 1;
 }
 
 struct FieldSpec {
@@ -634,7 +635,7 @@ fn popularity_function() -> Value {
     })
 }
 
-fn hamza_words(q: &str) -> Vec<&str> {
+pub(crate) fn hamza_words(q: &str) -> Vec<&str> {
     q.split_whitespace()
         .filter(|word| word.contains(HAMZA_FORMS))
         .collect()
@@ -670,7 +671,7 @@ fn scored(query: Value, functions: Vec<Value>) -> Value {
     } })
 }
 
-fn folded(word: &str) -> String {
+pub(crate) fn folded(word: &str) -> String {
     word.chars()
         .filter(|c| {
             !matches!(c, '\u{0610}'..='\u{061A}' | '\u{064B}'..='\u{065F}' | '\u{06D6}'..='\u{06ED}' | '\u{0640}' | '\u{0670}')
@@ -684,7 +685,7 @@ fn folded(word: &str) -> String {
         .collect()
 }
 
-fn without_request_words(q: &str) -> String {
+pub(crate) fn without_request_words(q: &str) -> String {
     let mut words: Vec<&str> = q.split_whitespace().collect();
     while words.len() > 1
         && words
@@ -699,12 +700,12 @@ fn without_request_words(q: &str) -> String {
     words.join(" ")
 }
 
-fn asked_topic(q: &str) -> Option<&str> {
+pub(crate) fn asked_topic(q: &str) -> Option<&str> {
     let (first, topic) = q.split_once(' ')?;
     (folded(first) == ABOUT_WORD_AFTER_A_REQUEST_WORD).then_some(topic)
 }
 
-fn word_count(q: &str) -> usize {
+pub(crate) fn word_count(q: &str) -> usize {
     q.split_whitespace()
         .filter(|word| word.chars().any(char::is_alphanumeric))
         .count()
