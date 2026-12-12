@@ -96,7 +96,7 @@ jobs:
               - *outside-every-docker-phase
               - "!apps/inspector/**"
 
-      - name: Keep the stack phase for releases and manual runs
+      - name: Keep the stack phase for pull requests into main and manual runs
         id: phases
         env:
           EVENT: ${{ github.event_name }}
@@ -105,7 +105,7 @@ jobs:
         run: |
           if [ "$EVENT" = workflow_dispatch ]; then
             echo 'list=["db","origin","stack"]' >> "$GITHUB_OUTPUT"
-          elif [ "$TARGET" = main ]; then
+          elif [ "$EVENT" = pull_request ] && [ "$TARGET" = main ]; then
             echo "list=$CHANGED" >> "$GITHUB_OUTPUT"
           else
             echo "list=$(jq -c 'map(select(. != "stack"))' <<< "$CHANGED")" >> "$GITHUB_OUTPUT"
