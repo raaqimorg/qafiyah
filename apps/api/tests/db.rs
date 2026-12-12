@@ -109,14 +109,18 @@ pub async fn harness() -> Option<Harness> {
         Duration::ZERO,
     )
     .expect("the accounts database");
+    static SEARCH: std::sync::OnceLock<std::sync::Arc<Tantivy>> = std::sync::OnceLock::new();
+    let search = SEARCH.get_or_init(|| {
+        std::sync::Arc::new(
+            Tantivy::open(Path::new(&index_dir), &dictionary_dir(), Metrics::default())
+                .expect("the search index"),
+        )
+    });
     let metrics = Metrics::default();
     let state = AppState::new(
         pg.clone(),
         accounts.clone(),
-        std::sync::Arc::new(
-            Tantivy::open(Path::new(&index_dir), &dictionary_dir(), metrics.clone())
-                .expect("the search index"),
-        ),
+        search.clone(),
         Keys::new(Some(INTERNAL.into()), Some(FULL.into())),
         1_000_000,
         McpLimits {
