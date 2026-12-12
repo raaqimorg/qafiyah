@@ -1,0 +1,182 @@
+use sha2::{Digest, Sha256};
+use tantivy::schema::{
+    FAST, Field, INDEXED, IndexRecordOption, STORED, STRING, Schema, SchemaBuilder,
+    TextFieldIndexing, TextOptions,
+};
+
+use crate::analysis::{Analyzer, Normalizer};
+
+const PRE_TOKENIZED: &str = "raw";
+const HASH_LETTERS: usize = 16;
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Analyzed {
+    Text(Analyzer),
+    Whole(Normalizer),
+}
+
+#[derive(Clone, Copy, Debug)]
+pub struct TextField {
+    pub field: Field,
+    pub analyzed: Analyzed,
+}
+
+#[derive(Clone, Copy, Debug)]
+pub struct PoemFields {
+    pub id: Field,
+    pub primary_id: Field,
+    pub is_primary: Field,
+    pub viewers: Field,
+    pub era_rank: Field,
+    pub poet_poems_count: Field,
+    pub poet_slug: Field,
+    pub era_slug: Field,
+    pub meter_slug: Field,
+    pub theme_slug: Field,
+    pub rhyme_slug: Field,
+    pub poem_type_slug: Field,
+    pub collection_slug: Field,
+    pub title: TextField,
+    pub title_hamza: TextField,
+    pub title_spelled: TextField,
+    pub title_exact: TextField,
+    pub title_stemmed: TextField,
+    pub content: TextField,
+    pub content_hamza: TextField,
+    pub content_spelled: TextField,
+    pub content_stemmed: TextField,
+    pub poet_name: TextField,
+    pub poet_name_stemmed: TextField,
+    pub poet_name_name: TextField,
+    pub poet_name_compact: TextField,
+    pub collection_name: TextField,
+    pub collection_name_stemmed: TextField,
+    pub source: Field,
+}
+
+#[derive(Clone, Copy, Debug)]
+pub struct PoetFields {
+    pub id: Field,
+    pub poems_count: Field,
+    pub name_sort: Field,
+    pub era_slug: Field,
+    pub name: TextField,
+    pub name_exact: TextField,
+    pub name_compact: TextField,
+    pub name_stemmed: TextField,
+    pub name_autocomplete: TextField,
+    pub nickname: TextField,
+    pub nickname_stemmed: TextField,
+    pub nickname_autocomplete: TextField,
+    pub source: Field,
+}
+
+fn indexed_text() -> TextOptions {
+    TextOptions::default().set_indexing_options(
+        TextFieldIndexing::default()
+            .set_tokenizer(PRE_TOKENIZED)
+            .set_index_option(IndexRecordOption::WithFreqsAndPositions),
+    )
+}
+
+fn text(builder: &mut SchemaBuilder, name: &str, analyzer: Analyzer) -> TextField {
+    TextField {
+        field: builder.add_text_field(name, indexed_text()),
+        analyzed: Analyzed::Text(analyzer),
+    }
+}
+
+fn whole(builder: &mut SchemaBuilder, name: &str, normalizer: Normalizer) -> TextField {
+    TextField {
+        field: builder.add_text_field(name, indexed_text()),
+        analyzed: Analyzed::Whole(normalizer),
+    }
+}
+
+fn facet(builder: &mut SchemaBuilder, name: &str) -> Field {
+    builder.add_text_field(name, STRING)
+}
+
+pub fn poems_schema() -> (Schema, PoemFields) {
+    let mut builder = Schema::builder();
+    let fields = PoemFields {
+        id: builder.add_i64_field("id", FAST | INDEXED),
+        primary_id: builder.add_i64_field("primaryId", FAST),
+        is_primary: builder.add_bool_field("isPrimary", FAST | INDEXED),
+        viewers: builder.add_i64_field("viewers", FAST),
+        era_rank: builder.add_u64_field("eraRank", FAST),
+        poet_poems_count: builder.add_i64_field("poetPoemsCount", FAST | INDEXED),
+        poet_slug: facet(&mut builder, "poetSlug"),
+        era_slug: facet(&mut builder, "eraSlug"),
+        meter_slug: facet(&mut builder, "meterSlug"),
+        theme_slug: facet(&mut builder, "themeSlug"),
+        rhyme_slug: facet(&mut builder, "rhymeSlug"),
+        poem_type_slug: facet(&mut builder, "poemTypeSlug"),
+        collection_slug: facet(&mut builder, "collectionSlug"),
+        title: text(&mut builder, "title", Analyzer::Normalized),
+        title_hamza: text(&mut builder, "title_hamza", Analyzer::HamzaKept),
+        title_spelled: text(&mut builder, "title_spelled", Analyzer::HamzaSpelled),
+        title_exact: whole(&mut builder, "title_exact", Normalizer::Exact),
+        title_stemmed: text(&mut builder, "title_stemmed", Analyzer::Stemmed),
+        content: text(&mut builder, "content", Analyzer::Normalized),
+        content_hamza: text(&mut builder, "content_hamza", Analyzer::HamzaKept),
+        content_spelled: text(&mut builder, "content_spelled", Analyzer::HamzaSpelled),
+        content_stemmed: text(&mut builder, "content_stemmed", Analyzer::Stemmed),
+        poet_name: text(&mut builder, "poetName", Analyzer::Normalized),
+        poet_name_stemmed: text(&mut builder, "poetName_stemmed", Analyzer::Stemmed),
+        poet_name_name: text(&mut builder, "poetName_name", Analyzer::NameNormalized),
+        poet_name_compact: whole(&mut builder, "poetName_compact", Normalizer::Compact),
+        collection_name: text(&mut builder, "collectionName", Analyzer::Normalized),
+        collection_name_stemmed: text(&mut builder, "collectionName_stemmed", Analyzer::Stemmed),
+        source: builder.add_text_field("source", STORED),
+    };
+    (builder.build(), fields)
+}
+
+pub fn poets_schema() -> (Schema, PoetFields) {
+    let mut builder = Schema::builder();
+    let fields = PoetFields {
+        id: builder.add_i64_field("id", FAST | INDEXED),
+        poems_count: builder.add_i64_field("poemsCount", FAST),
+        name_sort: builder.add_text_field("nameSort", STRING | FAST),
+        era_slug: facet(&mut builder, "eraSlug"),
+        name: text(&mut builder, "name", Analyzer::NameNormalized),
+        name_exact: whole(&mut builder, "name_exact", Normalizer::Exact),
+        name_compact: whole(&mut builder, "name_compact", Normalizer::Compact),
+        name_stemmed: text(&mut builder, "name_stemmed", Analyzer::NameStemmed),
+        name_autocomplete: text(
+            &mut builder,
+            "name_autocomplete",
+            Analyzer::NameAutocomplete,
+        ),
+        nickname: text(&mut builder, "nickname", Analyzer::NameNormalized),
+        nickname_stemmed: text(&mut builder, "nickname_stemmed", Analyzer::NameStemmed),
+        nickname_autocomplete: text(
+            &mut builder,
+            "nickname_autocomplete",
+            Analyzer::NameAutocomplete,
+        ),
+        source: builder.add_text_field("source", STORED),
+    };
+    (builder.build(), fields)
+}
+
+pub fn schema_hash(schema: &Schema) -> String {
+    let mut hasher = Sha256::new();
+    hasher.update(serde_json::to_vec(schema).unwrap_or_default());
+    hasher.update(include_bytes!("../analysis.json"));
+    hasher.update(include_bytes!("../arabic-stopwords.txt"));
+    hasher.update(env!("CARGO_PKG_VERSION").as_bytes());
+    hasher.update(include_bytes!("document.rs"));
+    hasher.update(include_bytes!("analysis.rs"));
+    hasher.update(include_bytes!("arabic.rs"));
+    hasher.update(include_bytes!("folding.rs"));
+    let digest = hasher.finalize();
+    digest
+        .iter()
+        .map(|byte| format!("{byte:02x}"))
+        .collect::<String>()
+        .chars()
+        .take(HASH_LETTERS)
+        .collect()
+}

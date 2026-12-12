@@ -1,0 +1,220 @@
+use serde::{Deserialize, Serialize};
+use tantivy::TantivyDocument;
+use tantivy::tokenizer::{PreTokenizedString, Token as TantivyToken};
+
+use crate::analysis::Analysis;
+use crate::dictionary::DictionaryStems;
+use crate::schema::{Analyzed, PoemFields, PoetFields, TextField};
+
+const KEYWORD_MAX_LETTERS: usize = 256;
+
+pub const CLASSICAL_ERA_SLUGS: [&str; 8] = [
+    "jahili", "islami", "umawi", "abbasi", "andalusi", "fatimi", "ayyubi", "mamluki",
+];
+
+#[derive(Clone, Debug, Default, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PoemSource {
+    pub slug: String,
+    pub title_display: String,
+    pub content: String,
+    pub poet_name_display: String,
+    pub poet_slug: String,
+    pub poet_has_avatar: bool,
+    pub poet_is_anonymous: bool,
+    pub meter_name: String,
+    pub meter_slug: String,
+    pub era_name: String,
+    pub era_slug: String,
+}
+
+#[derive(Clone, Debug, Default)]
+pub struct Poem {
+    pub id: i64,
+    pub title: String,
+    pub poet_name: String,
+    pub theme_slug: String,
+    pub rhyme_slug: String,
+    pub poem_type_slug: String,
+    pub collection_slug: String,
+    pub collection_name: String,
+    pub poet_poems_count: i64,
+    pub primary_id: i64,
+    pub is_primary: bool,
+    pub viewers: Option<i64>,
+    pub source: PoemSource,
+}
+
+#[derive(Clone, Debug, Default, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PoetSource {
+    pub id: i64,
+    pub slug: String,
+    pub name_display: String,
+    pub name_sort: String,
+    pub era_name: String,
+    pub era_slug: String,
+    pub poems_count: i64,
+}
+
+#[derive(Clone, Debug, Default)]
+pub struct Poet {
+    pub name: String,
+    pub nickname: String,
+    pub source: PoetSource,
+}
+
+pub fn era_rank(era_slug: &str) -> u64 {
+    CLASSICAL_ERA_SLUGS
+        .iter()
+        .rev()
+        .position(|slug| *slug == era_slug)
+        .and_then(|at| u64::try_from(at.saturating_add(1)).ok())
+        .unwrap_or(0)
+}
+
+fn add_text(
+    document: &mut TantivyDocument,
+    field: TextField,
+    text: &str,
+    analysis: &Analysis,
+    stems: &dyn DictionaryStems,
+) {
+    let tokens: Vec<TantivyToken> = match field.analyzed {
+        Analyzed::Text(analyzer) => analysis
+            .analyze(analyzer, text, stems)
+            .into_iter()
+            .map(|token| TantivyToken {
+                offset_from: token.start,
+                offset_to: token.end,
+                position: token.position,
+                text: token.text,
+                position_length: 1,
+            })
+            .collect(),
+        Analyzed::Whole(normalizer) => {
+            if text.chars().count() > KEYWORD_MAX_LETTERS {
+                return;
+            }
+            vec![TantivyToken {
+                offset_from: 0,
+                offset_to: text.len(),
+                position: 0,
+                text: analysis.normalize(normalizer, text),
+                position_length: 1,
+            }]
+        }
+    };
+    document.add_pre_tokenized_text(
+        field.field,
+        PreTokenizedString {
+            text: text.to_owned(),
+            tokens,
+        },
+    );
+}
+
+pub fn poem_document(
+    fields: &PoemFields,
+    poem: &Poem,
+    analysis: &Analysis,
+    stems: &dyn DictionaryStems,
+) -> TantivyDocument {
+    let mut document = TantivyDocument::default();
+    document.add_i64(fields.id, poem.id);
+    document.add_i64(fields.primary_id, poem.primary_id);
+    document.add_bool(fields.is_primary, poem.is_primary);
+    document.add_i64(fields.viewers, poem.viewers.unwrap_or(0));
+    document.add_u64(fields.era_rank, era_rank(&poem.source.era_slug));
+    document.add_i64(fields.poet_poems_count, poem.poet_poems_count);
+    for (field, value) in [
+        (fields.poet_slug, &poem.source.poet_slug),
+        (fields.era_slug, &poem.source.era_slug),
+        (fields.meter_slug, &poem.source.meter_slug),
+        (fields.theme_slug, &poem.theme_slug),
+        (fields.rhyme_slug, &poem.rhyme_slug),
+        (fields.poem_type_slug, &poem.poem_type_slug),
+        (fields.collection_slug, &poem.collection_slug),
+    ] {
+        document.add_text(field, value);
+    }
+    for field in [
+        fields.title,
+        fields.title_hamza,
+        fields.title_spelled,
+        fields.title_exact,
+        fields.title_stemmed,
+    ] {
+        add_text(&mut document, field, &poem.title, analysis, stems);
+    }
+    for field in [
+        fields.content,
+        fields.content_hamza,
+        fields.content_spelled,
+        fields.content_stemmed,
+    ] {
+        add_text(&mut document, field, &poem.source.content, analysis, stems);
+    }
+    for field in [
+        fields.poet_name,
+        fields.poet_name_stemmed,
+        fields.poet_name_name,
+        fields.poet_name_compact,
+    ] {
+        add_text(&mut document, field, &poem.poet_name, analysis, stems);
+    }
+    for field in [fields.collection_name, fields.collection_name_stemmed] {
+        add_text(&mut document, field, &poem.collection_name, analysis, stems);
+    }
+    document.add_text(
+        fields.source,
+        serde_json::to_string(&poem.source).unwrap_or_default(),
+    );
+    document
+}
+
+pub fn poet_document(
+    fields: &PoetFields,
+    poet: &Poet,
+    analysis: &Analysis,
+    stems: &dyn DictionaryStems,
+) -> TantivyDocument {
+    let mut document = TantivyDocument::default();
+    document.add_i64(fields.id, poet.source.id);
+    document.add_i64(fields.poems_count, poet.source.poems_count);
+    document.add_text(fields.name_sort, &poet.source.name_sort);
+    document.add_text(fields.era_slug, &poet.source.era_slug);
+    for field in [
+        fields.name,
+        fields.name_exact,
+        fields.name_compact,
+        fields.name_stemmed,
+        fields.name_autocomplete,
+    ] {
+        add_text(&mut document, field, &poet.name, analysis, stems);
+    }
+    for field in [
+        fields.nickname,
+        fields.nickname_stemmed,
+        fields.nickname_autocomplete,
+    ] {
+        add_text(&mut document, field, &poet.nickname, analysis, stems);
+    }
+    document.add_text(
+        fields.source,
+        serde_json::to_string(&poet.source).unwrap_or_default(),
+    );
+    document
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_oldest_classical_era_ranks_highest_and_a_later_era_ranks_zero() {
+        assert_eq!(era_rank("jahili"), 8);
+        assert_eq!(era_rank("mamluki"), 1);
+        assert_eq!(era_rank("hadith"), 0);
+    }
+}

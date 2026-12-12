@@ -50,3 +50,4 @@ title-review.sqlite
 title-review-output.sqlite
 NOTES.txt
 .metrics/
+.dev/
