@@ -23,6 +23,7 @@ use tantivy::schema::{Field, FieldType, Schema};
 use tantivy::{
     DocAddress, DocId, IndexReader, Score, Searcher, SegmentOrdinal, SegmentReader, TantivyDocument,
 };
+use tokio::sync::Semaphore;
 
 use self::highlight::{DocTerms, highlight};
 use self::poems::Poems;
@@ -101,6 +102,24 @@ struct Engine {
 pub struct Tantivy {
     engine: Arc<Engine>,
     metrics: Metrics,
+    slots: Arc<Semaphore>,
+}
+
+async fn in_a_slot<T: Send + 'static>(
+    slots: &Arc<Semaphore>,
+    work: impl FnOnce() -> Result<T, String> + Send + 'static,
+) -> Result<T, String> {
+    let slot = Arc::clone(slots)
+        .acquire_owned()
+        .await
+        .map_err(|error| error.to_string())?;
+    tokio::task::spawn_blocking(move || {
+        let result = work();
+        drop(slot);
+        result
+    })
+    .await
+    .map_err(|error| error.to_string())?
 }
 
 fn side<F>(root: &Path, name: IndexName, schema: Schema, fields: F) -> Result<Side<F>, String> {
@@ -128,9 +147,11 @@ impl Tantivy {
         engine.poems.counts(&poems);
         let poets = engine.poets.reader.searcher();
         engine.poets.counts(&poets);
+        let cpus = std::thread::available_parallelism().map_or(1, usize::from);
         Ok(Self {
             engine: Arc::new(engine),
             metrics,
+            slots: Arc::new(Semaphore::new(cpus)),
         })
     }
 
@@ -141,9 +162,8 @@ impl Tantivy {
     ) -> Result<T, StoreError> {
         let engine = Arc::clone(&self.engine);
         let started = Instant::now();
-        let result = tokio::task::spawn_blocking(move || work(&engine))
+        let result = in_a_slot(&self.slots, move || work(&engine))
             .await
-            .map_err(|error| StoreError::Search(error.to_string()))?
             .map_err(StoreError::Search);
         self.metrics
             .observe_search_in(TANTIVY, index, started.elapsed().as_secs_f64());
@@ -652,5 +672,38 @@ mod tests {
                     .to_string()
             )
         );
+    }
+}
+
+#[cfg(test)]
+mod slot_tests {
+    use std::sync::atomic::{AtomicUsize, Ordering};
+    use std::time::Duration;
+
+    use super::*;
+
+    #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+    async fn no_more_searches_run_at_once_than_there_are_slots() {
+        let slots = Arc::new(Semaphore::new(2));
+        let running = Arc::new(AtomicUsize::new(0));
+        let most = Arc::new(AtomicUsize::new(0));
+        let jobs = (0..8).map(|_| {
+            let (slots, running, most) =
+                (Arc::clone(&slots), Arc::clone(&running), Arc::clone(&most));
+            tokio::spawn(async move {
+                in_a_slot(&slots, move || {
+                    let now = running.fetch_add(1, Ordering::SeqCst).saturating_add(1);
+                    most.fetch_max(now, Ordering::SeqCst);
+                    std::thread::sleep(Duration::from_millis(20));
+                    running.fetch_sub(1, Ordering::SeqCst);
+                    Ok(())
+                })
+                .await
+            })
+        });
+        for job in jobs.collect::<Vec<_>>() {
+            job.await.expect("a job").expect("a search");
+        }
+        assert_eq!(most.load(Ordering::SeqCst), 2);
     }
 }

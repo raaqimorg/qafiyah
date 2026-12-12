@@ -15,6 +15,9 @@ use qafiyah_api::es::client::Es;
 use qafiyah_api::sentry;
 use qafiyah_api::state::AppState;
 
+#[global_allocator]
+static ALLOCATOR: mimalloc::MiMalloc = mimalloc::MiMalloc;
+
 fn main() {
     let traces = qafiyah_api::traces::from_env();
     if qafiyah_api::log::init(
