@@ -41,7 +41,7 @@ git reset --hard FETCH_HEAD
 SENTRY_RELEASE=$(git rev-parse --short HEAD)
 export SENTRY_RELEASE
 docker compose build api search-indexer
-./scripts/db/restore-and-swap.sh
+./scripts/db/restore-and-swap.sh "${folder}"
 rollout api
 tag_db_container "$(docker compose ps -q db)"
 echo ""

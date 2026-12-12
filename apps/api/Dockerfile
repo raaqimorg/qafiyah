@@ -1,7 +1,8 @@
 # syntax=docker/dockerfile:1
 
 FROM rust:1.99-alpine AS chef
-RUN apk add --no-cache musl-dev && cargo install cargo-chef --locked --version 0.1.78
+RUN apk add --no-cache musl-dev clang-dev g++ && cargo install cargo-chef --locked --version 0.1.78
+ENV RUSTFLAGS="-C target-feature=-crt-static"
 WORKDIR /build
 
 FROM chef AS planner
@@ -24,8 +25,10 @@ RUN cargo build --release --locked --package qafiyah-api \
 
 FROM alpine:3.24 AS runtime
 ENV PORT=8787
-RUN apk add --no-cache tini wget && adduser -D -u 1000 api
+RUN apk add --no-cache tini wget libgcc libstdc++ && adduser -D -u 1000 api && install -d -o api -g api /search-index
 COPY --from=build /qafiyah-api /usr/local/bin/qafiyah-api
+COPY crates/elasticsearch/hunspell/ar /usr/share/hunspell/ar
+ENV SEARCH_DICTIONARY_DIR=/usr/share/hunspell/ar
 EXPOSE 8787
 USER api
 HEALTHCHECK --interval=30s --timeout=3s --start-period=10s --retries=3 \

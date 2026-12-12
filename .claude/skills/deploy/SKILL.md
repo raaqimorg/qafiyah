@@ -31,7 +31,7 @@ bun run deploy        # scripts/deploy/vps.sh
 
 1. It checks that the GitHub CI run for `origin/main` passed. If that run failed, it stops. If that run is still going or never ran, it accepts a passed CI run of a release pull request (head branch `vN`) whose commit has exactly the same files as `origin/main`; otherwise it stops. In an emergency, `bun run deploy --skip-ci-check` skips this check.
 2. It builds. It applies the mounted configuration files that changed since the last deploy: the edge template with a graceful nginx reload, and the observability files by recreating their service (`docs/deployment/architecture.md`).
-3. It runs the search indexer, which rebuilds search only if this build's `schema.json` changed. The old API serves meanwhile (about 30 minutes for the full corpus). Then it replaces `api` and `web` with zero downtime.
+3. It downloads the prebuilt search index of the current dump from the bucket, if the index volume lacks it and the bucket has it (`data/index/README.md`). Then it runs the search indexer, which rebuilds Elasticsearch only if this build's `schema.json` changed, and builds the Tantivy index only if no prebuilt one was installed. The old API serves meanwhile. Then it replaces `api` and `web` with zero downtime.
 4. It runs the edge smoke gate.
 5. It purges the Cloudflare cache. If the purge fails, the deploy exits with an error. Then purge everything in the Cloudflare dashboard at once.
 6. It prunes the build cache.
@@ -62,6 +62,15 @@ This repo has no faster path today.
 
 ## 3. Ship a new Postgres or Elasticsearch dump to prod (release data)
 
+Upload the dump's search index first, from your machine, so the server does not build it (`data/index/README.md`):
+
+```bash
+bun run db:reset --dump 0047_25_10_2026   # the dev database holds the new dump
+bun run index:push 0047_25_10_2026        # build, pack, and upload index/0047_25_10_2026_<key>
+```
+
+Build it from the commit that you deploy. A change to the search analysis changes the key, so push the index again after such a change.
+
 A normal deploy keeps the data volume. So a new dump in the R2 bucket `qafiyah-data` has no effect until it is restored.
 
 ```bash
@@ -74,7 +83,7 @@ It replaces only the corpus database (`qafiyah`). It does not touch `qafiyah_acc
 2. It builds `api` and `search-indexer` from `origin/main`, while the old stack serves.
 3. It checks that the disk can hold a second copy of the corpus, and stops if not.
 4. It restores the dump into `qafiyah_next`, while the API keeps serving `qafiyah` (#322). The restore runs the scripts of the synced checkout, not the scripts that the container started with (#209).
-5. It rebuilds Elasticsearch from `qafiyah_next` with the new indexer and an alias swap, while the old API serves (#459).
+5. It rebuilds Elasticsearch from `qafiyah_next` with the new indexer and an alias swap, while the old API serves (#459). Then it swaps in the prebuilt search index of the dump from the bucket, or builds it on the server when the bucket has none.
 6. It swaps the two databases in one transaction, and drops the old one. The queries that run at that moment fail. A request that needs a new connection waits through the swap (#330).
 7. It rolls the API to the new build, as a deploy does.
 8. It ends with the same public health check as the deploy.

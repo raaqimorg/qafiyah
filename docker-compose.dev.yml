@@ -13,8 +13,11 @@ services:
       start_interval: 1s
   api:
     container_name: qafiyah-dev-api
+    user: ${DEV_UID}:${DEV_GID}
     build:
       network: default
+    volumes:
+      - ./.dev/search-index:/search-index
     environment:
       TRUSTED_PROXIES: 172.26.0.0/24
   mcp:
@@ -45,8 +48,11 @@ services:
       start_interval: 1s
   search-indexer:
     container_name: qafiyah-dev-search-indexer
+    user: ${DEV_UID}:${DEV_GID}
     build:
       network: default
+    volumes:
+      - ./.dev/search-index:/search-index
   db-monitor-role:
     container_name: qafiyah-dev-db-monitor-role
   postgres-exporter:

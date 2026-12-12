@@ -73,8 +73,8 @@ services:
     restart: unless-stopped
     stop_grace_period: 30s
     <<: *default-logging
-    mem_limit: 256m
-    cpus: 1.0
+    mem_limit: 512m
+    cpus: 2.0
     pids_limit: 256
     security_opt:
       - no-new-privileges:true
@@ -88,10 +88,14 @@ services:
         condition: service_healthy
       search-indexer:
         condition: service_completed_successfully
+    volumes:
+      - search_index:/search-index
     environment:
       DATABASE_URL: postgresql://qafiyah_api:${PG_READER_PASSWORD:?PG_READER_PASSWORD is required (set it in .env)}@db:5432/${POSTGRES_DB:-qafiyah}
       DATABASE_URL_ACCOUNTS: postgresql://qafiyah_accounts:${PG_ACCOUNTS_PASSWORD:?PG_ACCOUNTS_PASSWORD is required (set it in .env)}@db:5432/qafiyah_accounts
       ELASTICSEARCH_URL: http://qafiyah_api:${ES_READER_PASSWORD:?ES_READER_PASSWORD is required (set it in .env)}@elasticsearch:9200
+      SEARCH_ENGINE: ${SEARCH_ENGINE:-tantivy}
+      SEARCH_INDEX_DIR: /search-index
       ENVIRONMENT: ${ENVIRONMENT:-production}
       SENTRY_DSN: ${SENTRY_DSN_API:-}
       SENTRY_RELEASE: ${SENTRY_RELEASE:-}
@@ -285,7 +289,10 @@ services:
         condition: service_healthy
       elasticsearch:
         condition: service_healthy
+    volumes:
+      - search_index:/search-index
     environment:
+      SEARCH_INDEX_DIR: /search-index
       DATABASE_URL: postgresql://qafiyah_api:${PG_READER_PASSWORD:?PG_READER_PASSWORD is required (set it in .env)}@db:5432/${POSTGRES_DB:-qafiyah}
       ELASTICSEARCH_URL: http://elastic:${ELASTIC_PASSWORD:?ELASTIC_PASSWORD is required (set it in .env)}@elasticsearch:9200
       ES_READER_PASSWORD: ${ES_READER_PASSWORD:?ES_READER_PASSWORD is required (set it in .env)}
@@ -548,6 +555,8 @@ volumes:
     name: qafiyah-db-data
   es_data:
     name: qafiyah-es-data
+  search_index:
+    name: qafiyah-search-index
   prometheus_data:
     name: qafiyah-prometheus-data
   loki_data:

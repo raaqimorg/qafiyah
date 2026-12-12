@@ -15,6 +15,9 @@ use qafiyah_api::es::client::Es;
 use qafiyah_api::sentry;
 use qafiyah_api::state::AppState;
 
+#[global_allocator]
+static ALLOCATOR: mimalloc::MiMalloc = mimalloc::MiMalloc;
+
 fn main() {
     let traces = qafiyah_api::traces::from_env();
     if qafiyah_api::log::init(
@@ -139,6 +142,23 @@ async fn serve(config: Config) {
         metrics,
     )
     .with_trusted_proxies(config.trusted_proxies);
+    let state = match &config.search {
+        qafiyah_api::config::SearchEngine::Elasticsearch => state,
+        qafiyah_api::config::SearchEngine::Tantivy {
+            index_dir,
+            dictionary_dir,
+        } => match qafiyah_api::search_index::Tantivy::open(
+            std::path::Path::new(index_dir),
+            std::path::Path::new(dictionary_dir),
+            state.metrics.clone(),
+        ) {
+            Ok(tantivy) => state.with_search(Arc::new(tantivy)),
+            Err(e) => {
+                tracing::error!(stage = "boot_search_index", error = %e);
+                std::process::exit(1);
+            }
+        },
+    };
     qafiyah_api::rate_limit::sweeper(state.limiter.clone());
     qafiyah_api::accounts::usage::flusher(
         state.usage.clone(),

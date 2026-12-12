@@ -37,13 +37,18 @@ The API only queries the alias, so a reindex has no visible effect on it. `docs/
 
 ## Environment
 
-| Variable               | Meaning                                                          |
-| ---------------------- | ---------------------------------------------------------------- |
-| `DATABASE_URL`         | Postgres, the read-only `qafiyah_api` role                       |
-| `ELASTICSEARCH_URL`    | Elasticsearch as the `elastic` superuser (it creates the reader) |
-| `ES_READER_PASSWORD`   | password to set on the read-only Elasticsearch user              |
-| `ES_MONITOR_PASSWORD`  | password to set on the monitor user elasticsearch_exporter uses  |
-| `SEARCH_INDEXER_FORCE` | `true` rebuilds even when the aliases hold current documents     |
+| Variable                 | Meaning                                                                                                                  |
+| ------------------------ | ------------------------------------------------------------------------------------------------------------------------ |
+| `DATABASE_URL`           | Postgres, the read-only `qafiyah_api` role                                                                               |
+| `ELASTICSEARCH_URL`      | Elasticsearch as the `elastic` superuser (it creates the reader)                                                         |
+| `ES_READER_PASSWORD`     | password to set on the read-only Elasticsearch user                                                                      |
+| `ES_MONITOR_PASSWORD`    | password to set on the monitor user elasticsearch_exporter uses                                                          |
+| `SEARCH_INDEXER_FORCE`   | `true` rebuilds even when the aliases hold current documents                                                             |
+| `SEARCH_INDEX_DIR`       | the root of the Tantivy indexes; unset, the job builds none                                                              |
+| `SEARCH_DICTIONARY_DIR`  | the Hunspell dictionary; required with `SEARCH_INDEX_DIR`                                                                |
+| `SEARCH_INDEXER_ENGINES` | `elasticsearch`, `tantivy`, or both (the default, comma-separated); an engine that does not run needs none of its values |
+
+`qafiyah-search-indexer dirs` prints the names of the two Tantivy index directories (the index name and its schema hash), and exits. The scripts in `scripts/data/` key the prebuilt indexes by them.
 
 ## Tests
 

@@ -4,6 +4,8 @@ import { API_KEY_HEADER, DEV_API_PORT } from '@qafiyah/config';
 
 import {
   type CaseResult,
+  listed,
+  median,
   type PoemHit,
   type PoetHit,
   type RelevanceCase,
@@ -11,17 +13,28 @@ import {
   summarize,
 } from './relevance-score';
 
-const CASES_PATH = `${import.meta.dir}/relevance-cases.json`;
+const DEFAULT_CASES_PATH = `${import.meta.dir}/relevance-cases.json`;
 
 function option(name: string): string | undefined {
   const at = process.argv.indexOf(name);
   return at < 0 ? undefined : process.argv[at + 1];
 }
 
+function options(name: string): string[] {
+  return process.argv.flatMap((arg, at) => {
+    const value = process.argv[at + 1];
+    return arg === name && value !== undefined ? [value] : [];
+  });
+}
+
 const api = option('--api') ?? `http://localhost:${DEV_API_PORT}`;
 const savePath = option('--save');
 const baselinePath = option('--baseline');
 const key = process.env['API_KEY_INTERNAL'];
+const casePaths = options('--cases');
+const repeat = Number(option('--repeat') ?? '1');
+if (!Number.isInteger(repeat) || repeat < 1)
+  throw new Error('--repeat takes a whole number of 1 or more');
 
 type SearchBody = {
   readonly poems?: { readonly data: readonly PoemHit[]; readonly total: number };
@@ -38,21 +51,37 @@ async function search(q: string): Promise<{ readonly body: SearchBody; readonly 
   return { body, ms: Math.round(performance.now() - started) };
 }
 
-const cases = (await Bun.file(CASES_PATH).json()) as readonly RelevanceCase[];
+const cases: RelevanceCase[] = [];
+for (const path of casePaths.length === 0 ? [DEFAULT_CASES_PATH] : casePaths) {
+  cases.push(...((await Bun.file(path).json()) as RelevanceCase[]));
+}
+
+async function timed(q: string): Promise<{ readonly body: SearchBody; readonly ms: number }> {
+  if (repeat === 1) return await search(q);
+  const first = await search(q);
+  const times: number[] = [];
+  for (let run = 0; run < repeat; run += 1) times.push((await search(q)).ms);
+  return { body: first.body, ms: median(times) };
+}
+
 const results: CaseResult[] = [];
 for (const entry of cases) {
-  const { body, ms } = await search(entry.q);
+  const { body, ms } = await timed(entry.q);
   const poems = body.poems?.data ?? [];
   const poets = body.poets?.data ?? [];
-  const total = (body.poems?.total ?? 0) + (body.poets?.total ?? 0);
+  const poemsTotal = body.poems?.total ?? 0;
+  const poetsTotal = body.poets?.total ?? 0;
   results.push({
     id: entry.id,
     group: entry.group,
     q: entry.q,
     rank: rankOf(entry, poems, poets),
-    isFound: total > 0,
-    total,
+    isFound: poemsTotal + poetsTotal > 0,
+    total: poemsTotal + poetsTotal,
     ms,
+    ...listed(poems, poets),
+    poemsTotal,
+    poetsTotal,
   });
 }
 
