@@ -71,6 +71,11 @@ export type WordEndingSeo = WordEndingsSeo & { readonly crumbItems: readonly Bre
 const homeCrumb: BreadcrumbItem = { name: SITE_NAME_AR, path: '/' };
 const indexCrumb: BreadcrumbItem = { name: 'الكلمات', path: wordEndingUrl() };
 
+export function wordEndingLabel(ending: string): string {
+  const letter = LETTER_NAMES[ending];
+  return letter === undefined ? ending : `${letter} (${ending})`;
+}
+
 export function wordEndingHeading(ending: string): string {
   const letter = LETTER_NAMES[ending];
   return letter === undefined
