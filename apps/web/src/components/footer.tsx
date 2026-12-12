@@ -41,6 +41,13 @@ export function Footer({ className }: { className?: string }) {
           </a>
           <Separator />
           <a
+            href="/words"
+            className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-md px-3 focus-ring transition-colors hover:text-text"
+          >
+            الكلمات
+          </a>
+          <Separator />
+          <a
             href="/about"
             className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-md px-3 focus-ring transition-colors hover:text-text"
           >

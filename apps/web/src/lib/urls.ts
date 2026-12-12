@@ -81,6 +81,14 @@ export function feelingUrl(slug?: string, cursor?: string): string {
   return slug === undefined ? '/feelings' : withCursor(encodedPath(`/feelings/${slug}`), cursor);
 }
 
+export function searchUrl(q: string): string {
+  return `/?${new URLSearchParams({ q }).toString()}`;
+}
+
+export function wordsUrl(slug?: string, cursor?: string): string {
+  return slug === undefined ? '/words' : withCursor(encodedPath(`/words/${slug}`), cursor);
+}
+
 export function poetsUrl(opts?: {
   cursor?: string | undefined;
   era?: string | undefined;

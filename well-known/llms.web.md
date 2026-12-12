@@ -9,6 +9,7 @@
 - [Rhymes]({SITE}/rhymes): Rhyme letters (qāfiyah)
 - [Themes]({SITE}/themes): Thematic categories
 - [Feelings]({SITE}/feelings): The Feelings Wheel in Arabic, with the classical verses that express each feeling
+- [Words by ending]({SITE}/words): The words of the catalog's poems by their last one to four letters, the words that end verses most often first
 
 ## Data & API
 

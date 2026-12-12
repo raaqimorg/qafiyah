@@ -1,0 +1,69 @@
+---
+import ListPageBody from '@/components/list-page-body.astro';
+import { CardList } from '@/components/card-list';
+import { Pagination } from '@/components/pagination';
+import Layout from '@/layouts/layout.astro';
+import { formatArabicCount } from '@/lib/arabic';
+import { TYPE } from '@/lib/constants/design-tokens';
+import { WORDS_NOUN_FORMS } from '@/lib/constants/taxonomy-data';
+import { derivePagination, reachedFirstPage, readCursor } from '@/lib/pagination';
+import { CACHE_HTML } from '@/lib/server/cache';
+import { wordEnding, wordEndingWords } from '@/lib/server/word-endings';
+import { buildWordEndingSeo, wordEndingHeading } from '@/lib/seo/word-endings-page';
+import { isCanonical, searchUrl, wordsUrl } from '@/lib/urls';
+import { cn } from '@/lib/utils';
+
+const SLUG = /^[A-Za-z]{4}$/;
+
+const cursor = readCursor(Astro.url);
+const { slug } = Astro.params;
+if (slug === undefined || !SLUG.test(slug)) return Astro.rewrite('/404');
+const canonical = wordsUrl(slug, cursor);
+if (!isCanonical(Astro.url, canonical)) return Astro.redirect(canonical, 301);
+const [ending, found] = await Promise.all([wordEnding(slug), wordEndingWords(slug, cursor)]);
+if (!ending || !found) return Astro.rewrite('/404');
+if (reachedFirstPage(cursor, found)) return Astro.redirect(wordsUrl(slug), 301);
+const pagination = derivePagination(found, (c) => wordsUrl(slug, c));
+const seo = buildWordEndingSeo({ ending, words: found.data, cursor });
+const countOf = (count: number): string =>
+  formatArabicCount({ count, nounForms: WORDS_NOUN_FORMS });
+const longer = ending.longer.map((item) => ({
+  title: wordEndingHeading(item.ending),
+  subtitle: countOf(item.wordCount),
+  href: wordsUrl(item.slug),
+}));
+Astro.response.headers.set('Cache-Control', CACHE_HTML);
+---
+
+<Layout
+  title={seo.title}
+  description={seo.description}
+  canonical={canonical}
+  jsonLd={seo.jsonLd}
+  prevUrl={pagination.prevUrl}
+  nextUrl={pagination.nextUrl}
+>
+  <ListPageBody heading={wordEndingHeading(ending.ending)} crumbItems={seo.crumbItems}>
+    <p class={cn(TYPE.micro, 'text-text-subtle')}>{countOf(ending.wordCount)}</p>
+    <ul class="w-full columns-2 gap-x-8 sm:columns-3 md:columns-4" dir="rtl">
+      {found.data.map((item) => (
+        <li class="break-inside-avoid py-1">
+          <a
+            href={searchUrl(item.word)}
+            rel="nofollow"
+            class={cn(TYPE.body, 'rounded-sm text-text focus-ring hover:text-text-muted')}
+          >
+            {item.word}
+          </a>
+        </li>
+      ))}
+    </ul>
+    <Pagination {...pagination} />
+    {longer.length > 0 && (
+      <section class="flex w-full flex-col gap-4 pt-8">
+        <h2 class={cn(TYPE.caption, 'text-text-muted')}>نهايات أطول</h2>
+        <CardList items={longer} emptyText="" />
+      </section>
+    )}
+  </ListPageBody>
+</Layout>
