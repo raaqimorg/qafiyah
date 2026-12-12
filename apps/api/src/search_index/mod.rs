@@ -2,6 +2,7 @@ mod highlight;
 mod poems;
 mod poets;
 mod query;
+mod rules;
 
 use std::cmp::Ordering;
 use std::collections::HashMap;
@@ -30,7 +31,7 @@ use self::highlight::{DocTerms, highlight};
 use self::poems::Poems;
 use self::poets::poet_query;
 use self::query::{Builder, DocCounts, from_score};
-use crate::constants::ES_MAX_RESULT_WINDOW;
+use crate::constants::SEARCH_RESULT_WINDOW;
 use crate::domain::paging::{self, Slice};
 use crate::domain::search::{
     Page, PoemHit, PoemSearchParams, PoetHit, PoetListParams, PoetListing, PoetPosition,
@@ -189,7 +190,7 @@ impl Tantivy {
         })
         .await;
         self.metrics
-            .observe_search_in(TANTIVY, index, started.elapsed().as_secs_f64());
+            .observe_search(index, started.elapsed().as_secs_f64());
         result
     }
 }
@@ -353,7 +354,7 @@ impl DocTerms for StoredTerms<'_> {
 fn window(total: usize) -> u32 {
     u32::try_from(total)
         .unwrap_or(u32::MAX)
-        .min(ES_MAX_RESULT_WINDOW)
+        .min(SEARCH_RESULT_WINDOW)
 }
 
 fn page<T: Clone>(rows: &[T], offset: u32, size: u32) -> Vec<T> {
@@ -760,12 +761,8 @@ mod span_tests {
     async fn a_search_exports_a_client_span_named_for_tantivy() {
         logged(axum::Router::new(), request("GET", "/")).await;
         let parent = tracing::info_span!(target: crate::traces::TARGET, "parent");
-        let trace_id = parent
-            .context()
-            .span()
-            .span_context()
-            .trace_id()
-            .to_string();
+        let parent_context = parent.context().span().span_context().clone();
+        let trace_id = parent_context.trace_id().to_string();
         traced("poems", async { Ok::<_, StoreError>(()) })
             .instrument(parent.clone())
             .await
@@ -785,6 +782,7 @@ mod span_tests {
         };
         assert_eq!(attribute("db.system.name").as_deref(), Some(TANTIVY));
         assert_eq!(attribute("db.collection.name").as_deref(), Some("poems"));
+        assert_eq!(search.parent_span_id, parent_context.span_id());
     }
 }
 

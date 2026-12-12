@@ -31,8 +31,6 @@
       "cache": false,
       "persistent": true,
       "passThroughEnv": [
-        "ELASTICSEARCH_URL",
-        "ELASTIC_PASSWORD",
         "WEB_PORT",
         "INSPECTOR_PORT",
         "WEB_BASE_URL",

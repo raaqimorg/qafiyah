@@ -11,9 +11,9 @@ use qafiyah_corpus::schema::{
     rhymes, themes, verses,
 };
 
+use crate::corpus::CorpusSource;
 use crate::docs::{PoemSource, PoetSource};
 use crate::error::IndexerError;
-use crate::reindex::CorpusSource;
 
 const CONNECT_TIMEOUT: Duration = Duration::from_secs(10);
 const QUERY_TIMEOUT: Duration = Duration::from_secs(60);

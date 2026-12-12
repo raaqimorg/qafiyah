@@ -3,15 +3,7 @@ export type SecretsEnvironment = (typeof SECRETS_ENVIRONMENTS)[number];
 
 type Presence = 'required' | 'optional' | 'forbidden';
 
-const SECRET_FORMATS = [
-  'text',
-  'password',
-  'url-password',
-  'hex64',
-  'url',
-  'positive-int',
-  'production',
-] as const;
+const SECRET_FORMATS = ['text', 'password', 'hex64', 'url', 'positive-int', 'production'] as const;
 export type SecretFormat = (typeof SECRET_FORMATS)[number];
 
 export type KeySpec = {
@@ -31,11 +23,7 @@ export const KEY_SPECS: Readonly<Record<string, KeySpec>> = {
   POSTGRES_PASSWORD: { presence: prodRequired, format: 'password', isSecret: true },
   PG_READER_PASSWORD: { presence: prodRequired, format: 'password', isSecret: true },
   PG_ACCOUNTS_PASSWORD: { presence: prodRequired, format: 'password', isSecret: true },
-  ELASTIC_PASSWORD: { presence: prodRequired, format: 'url-password', isSecret: true },
-  ES_READER_PASSWORD: { presence: prodRequired, format: 'url-password', isSecret: true },
-  SEARCH_ENGINE: { presence: devOptional, format: 'text', isSecret: false },
   PG_MONITOR_PASSWORD: { presence: prodRequired, format: 'password', isSecret: true },
-  ES_MONITOR_PASSWORD: { presence: prodRequired, format: 'password', isSecret: true },
   GRAFANA_ADMIN_PASSWORD: { presence: prodRequired, format: 'password', isSecret: true },
   ENVIRONMENT: { presence: prodOnly, format: 'production', isSecret: false },
   API_KEY_INTERNAL: { presence: prodRequired, format: 'hex64', isSecret: true },

@@ -36,16 +36,6 @@ services:
       SET_REAL_IP_FROM: 172.29.0.1
     ports: !override
       - "127.0.0.1:${DEV_EDGE_PORT:-8090}:8080"
-  elasticsearch:
-    container_name: qafiyah-dev-es
-    ports: !override
-      - "127.0.0.1:${DEV_ES_PORT:-9201}:9200"
-    cpus: 2.0
-    environment:
-      xpack.ml.enabled: "false"
-      xpack.watcher.enabled: "false"
-    healthcheck:
-      start_interval: 1s
   search-indexer:
     container_name: qafiyah-dev-search-indexer
     user: ${DEV_UID}:${DEV_GID}
@@ -57,8 +47,6 @@ services:
     container_name: qafiyah-dev-db-monitor-role
   postgres-exporter:
     container_name: qafiyah-dev-postgres-exporter
-  elasticsearch-exporter:
-    container_name: qafiyah-dev-elasticsearch-exporter
   blackbox-exporter:
     container_name: qafiyah-dev-blackbox-exporter
   prometheus:
@@ -77,8 +65,6 @@ services:
 volumes:
   db_data:
     name: qafiyah-dev-db-data
-  es_data:
-    name: qafiyah-dev-es-data
   prometheus_data:
     name: qafiyah-dev-prometheus-data
   loki_data:

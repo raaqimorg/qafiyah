@@ -23,7 +23,6 @@ use crate::domain::poets::PoetRepository;
 use crate::domain::search::SearchIndex;
 use crate::domain::taxonomy::TaxonomyRepository;
 use crate::domain::word_endings::WordEndingRepository;
-use crate::es::client::Es;
 use crate::metrics::Metrics;
 use crate::rate_limit::{Limiter, McpLimits};
 
@@ -52,7 +51,7 @@ impl AppState {
     pub fn new(
         corpus: PgPool,
         accounts: PgPool,
-        search: Es,
+        search: Arc<dyn SearchIndex>,
         keys: Keys,
         anon_requests: u32,
         mcp: McpLimits,
@@ -64,7 +63,7 @@ impl AppState {
             taxonomy: Arc::new(PgTaxonomy::new(corpus.clone())),
             feelings: Arc::new(PgFeelings::new(corpus.clone())),
             word_endings: Arc::new(PgWordEndings::new(corpus)),
-            search: Arc::new(search),
+            search,
             users: Arc::new(PgUsers::new(accounts.clone())),
             sessions: Arc::new(PgSessions::new(accounts.clone())),
             api_keys: Arc::new(PgKeys::new(accounts)),
@@ -77,10 +76,6 @@ impl AppState {
             trusted_proxies: Arc::default(),
             metrics,
         }
-    }
-
-    pub fn with_search(self, search: Arc<dyn SearchIndex>) -> Self {
-        Self { search, ..self }
     }
 
     pub fn with_trusted_proxies(self, trusted_proxies: Vec<IpNet>) -> Self {

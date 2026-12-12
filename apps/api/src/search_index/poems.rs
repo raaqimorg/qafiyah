@@ -10,8 +10,7 @@ use super::query::{
     Builder, ByEra, Clause, Factor, Words, all, any, at_least, best_of, boxed, constant, filtered,
     one_of, scored, tier,
 };
-use crate::domain::search::PoemSearchParams;
-use crate::es::query::{
+use super::rules::{
     ALL_BUT_ONE, ALTERNATE_READING_WEIGHT, CLASSICAL_ERA_WEIGHT, FUZZY_WORD_MIN_LETTERS,
     NAMED_COLLECTION_AND_POET_WORDS, NAMED_COLLECTION_WORDS, ONE_WORD_POET_MIN_POEMS,
     POPULARITY_PIVOT, POPULARITY_WEIGHT, RECALL_FLOOR, RESPACED_SHARE, STANDALONE_HAMZA,
@@ -20,6 +19,7 @@ use crate::es::query::{
     WORD_PAIRS_ONE_WRONG_WORD_BREAKS, asked_topic, folded, hamza_words, tier as tiers,
     without_request_words, word_count,
 };
+use crate::domain::search::PoemSearchParams;
 
 const SPACINGS: [Analyzer; 2] = [Analyzer::ParticlesSplit, Analyzer::ParticlesJoined];
 

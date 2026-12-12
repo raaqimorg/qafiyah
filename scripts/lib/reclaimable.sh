@@ -16,6 +16,6 @@ print_reclaimable() {
   echo ""
   echo "── reclaimable docker leftovers (optional cleanup) ──"
   printf '%s' "$body"
-  echo "  → docker system prune    (frees the above; keeps all named volumes, incl. db/es data)"
+  echo "  → docker system prune    (frees the above; keeps all named volumes, incl. the db data and the search index)"
   echo ""
 }

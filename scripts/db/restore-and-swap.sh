@@ -16,7 +16,7 @@ db_bytes="$(admin_psql -c "SELECT pg_database_size('${live}')")"
 read -r disk_kb free_kb < <(docker compose exec -T db df -Pk /var/lib/postgresql | awk 'NR == 2 { print $2, $4 }')
 needed_kb=$((db_bytes / 1024 + disk_kb / 10))
 if ((free_kb < needed_kb)); then
-  echo "✗ a restore beside ${live} needs $((needed_kb / 1048576)) GB free (its size, plus 10% of the disk for Elasticsearch's 90% watermark), and the disk has $((free_kb / 1048576)) GB" >&2
+  echo "✗ a restore beside ${live} needs $((needed_kb / 1048576)) GB free (its size, plus 10% of the disk), and the disk has $((free_kb / 1048576)) GB" >&2
   exit 1
 fi
 
@@ -33,21 +33,11 @@ if [[ "${poems}" -eq 0 ]]; then
   exit 1
 fi
 
-rebuild_search() {
-  POSTGRES_DB="${next}" docker compose run --rm --no-deps -e SEARCH_INDEXER_FORCE=true -e SEARCH_INDEXER_ENGINES="$1" search-indexer
-}
-
-echo "→ rebuilding Elasticsearch from ${next}, while the API keeps serving ${live} and the current index"
-if ! rebuild_search elasticsearch; then
-  echo "✗ the search rebuild failed, so ${live} stays as it is; run bun run reindex:prod if an alias already moved" >&2
-  exit 1
-fi
-
 if [[ -n "${folder}" ]] && ./scripts/data/index-install.sh "${folder}" "${next}" --replace; then
   echo "→ installed the prebuilt search index of ${folder}"
 else
   echo "→ building the search index from ${next}, while the API keeps serving ${live} and the current index"
-  if ! rebuild_search tantivy; then
+  if ! POSTGRES_DB="${next}" docker compose run --rm --no-deps -e SEARCH_INDEXER_FORCE=true search-indexer; then
     echo "✗ the search index build failed, so ${live} stays as it is" >&2
     exit 1
   fi

@@ -3,7 +3,7 @@ set -euo pipefail
 
 source ./scripts/lib/remote.sh
 
-echo "→ Reindexing Elasticsearch on ${REMOTE_HOST} (full rebuild + alias swap) ..."
+echo "→ Rebuilding the search index on ${REMOTE_HOST} from the corpus database ..."
 
 remote_exec <<'REMOTE'
 set -euo pipefail

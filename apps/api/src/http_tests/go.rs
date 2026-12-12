@@ -1,13 +1,15 @@
+use std::sync::Arc;
+
 use axum::http::StatusCode;
 
 use crate::constants::{GITHUB_URL, RAAQIM_URL, TELEGRAM_URL, X_PROFILE_URL};
-use crate::http_tests::{app_with, empty_hits};
-use crate::test_support::{FakeEs, request, send};
+use crate::http_tests::app_with;
+use crate::test_support::{FakeSearch, request, send};
 
 const INTENT: &str = "https://x.com/intent/tweet?url=https%3A%2F%2Fqafiyah.com%2Fpoems%2FTnKK";
 
-async fn es() -> FakeEs {
-    FakeEs::serving(StatusCode::OK, empty_hits()).await
+async fn es() -> Arc<FakeSearch> {
+    FakeSearch::empty()
 }
 
 #[tokio::test]

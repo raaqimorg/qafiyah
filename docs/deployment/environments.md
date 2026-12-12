@@ -16,25 +16,25 @@ docker compose up -d --build   # or, from a dev machine: bun run deploy
 
 This builds and starts every service. Dependency conditions set the order:
 
-1. `db` and `elasticsearch` become healthy.
+1. `db` becomes healthy.
 2. `search-indexer` runs to completion.
 3. `api` starts after the indexer exits with 0, and becomes healthy.
 4. `web` starts and becomes healthy.
 5. `edge-gateway` starts.
 
-The observability containers follow their own conditions. `db-monitor-role` runs once after `db` is healthy, and `postgres-exporter` waits for it. `elasticsearch-exporter` waits for the indexer. `grafana` waits for a healthy `prometheus`, and `alloy` waits for `loki`.
+The observability containers follow their own conditions. `db-monitor-role` runs once after `db` is healthy, and `postgres-exporter` waits for it. `grafana` waits for a healthy `prometheus`, and `alloy` waits for `loki`.
 
 **First boot only:** on an empty data volume, Postgres restores the newest dump from `data/db/` through `scripts/db/init.sh`. This takes a few minutes. The `start_period` of the `db` healthcheck is 300 seconds. The `db` container is then renamed to `<container>-<dump-number>` (for example, `qafiyah-db-0019`), so `docker ps` shows which dump it runs. Later starts use the same volume, so the name stays until the next real restore. To wipe and seed again locally, run `bun run db:reset`.
 
 The dumps live in the R2 bucket `qafiyah-data`, not in git. On a new server, run `./scripts/db/use-dump.sh <dump-folder>` before the first start. Otherwise the first boot restores the 100-poem sample.
 
-To ship a new Postgres or Elasticsearch dump to production, follow the ordered steps (`bun run db:reseed <dump-folder>`) in `.claude/skills/deploy/SKILL.md`. A major version upgrade of `postgres` or `elasticsearch` needs a volume wipe; see `docs/deployment/troubleshooting.md`.
+To ship a new database dump to production, follow the ordered steps (`bun run db:reseed <dump-folder>`) in `.claude/skills/deploy/SKILL.md`. A major version upgrade of `postgres` needs a volume wipe; see `docs/deployment/troubleshooting.md`.
 
 ## The server checkout
 
 The server holds only the dump in use. `bun run db:reseed` downloads it from R2 into `data/db/`, and deletes every other dump there. Git holds no snapshots, so the checkout at `/opt/qafiyah` is a plain checkout. The site reads avatars from R2, never from `data/avatars/`.
 
-Before each `bun run db:reseed`, run `df -h /` on the server. The reseed restores the corpus (about 2.3 GB) beside the live one, and Elasticsearch then builds the new index (about 1.1 GB) beside the old one. The reseed refuses to start unless the disk stays under 90% with the second corpus on it, because Elasticsearch refuses new shards above 90%. During the version 6 release, the disk passed Elasticsearch's 90% and 95% watermarks, and the reseed and the first deploy failed.
+Before each `bun run db:reseed`, run `df -h /` on the server. The reseed restores the corpus (about 2.3 GB) beside the live one, then installs or builds the new search index. The reseed refuses to start unless the disk keeps 10% free with the second corpus on it.
 
 A server set up before version 16 has a sparse checkout that leaves out the old encrypted snapshots. Show it with `git -C /opt/qafiyah sparse-checkout list`. Remove it with `git -C /opt/qafiyah sparse-checkout disable`. This changes production, so do it only when the maintainer asks.
 

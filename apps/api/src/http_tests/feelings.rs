@@ -8,9 +8,8 @@ use crate::domain::feelings::{Feeling, FeelingRepository, FeelingVerse};
 use crate::domain::paging::{Cursor, Slice};
 use crate::domain::poems::PoemLink;
 use crate::domain::{PoetBrief, Term};
-use crate::http_tests::empty_hits;
 use crate::state::AppState;
-use crate::test_support::{FakeEs, request, send, state};
+use crate::test_support::{FakeSearch, request, send, state};
 
 struct Feelings {
     with_verses: bool,
@@ -90,8 +89,8 @@ impl FeelingRepository for Feelings {
     }
 }
 
-async fn with_feelings(with_verses: bool) -> (FakeEs, AppState) {
-    let es = FakeEs::serving(StatusCode::OK, empty_hits()).await;
+async fn with_feelings(with_verses: bool) -> (Arc<FakeSearch>, AppState) {
+    let es = FakeSearch::empty();
     let mut state = state(&es);
     state.feelings = Arc::new(Feelings { with_verses });
     (es, state)

@@ -136,6 +136,22 @@ fn pattern(source: &str, owner: &str) -> Result<Regex, String> {
     Regex::new(&folding::java_pattern(source)).map_err(|error| format!("{owner}: {error}"))
 }
 
+pub fn folding_rules() -> Result<Vec<(String, String)>, String> {
+    let analysis: Value = serde_json::from_str(ANALYSIS).map_err(|e| e.to_string())?;
+    strings(at(
+        at(at(&analysis, "char_filter"), "arabic_letter_folding"),
+        "mappings",
+    ))
+    .into_iter()
+    .map(|rule| {
+        rule.split_once(" => ")
+            .filter(|(from, _)| !from.is_empty())
+            .map(|(from, to)| (from.to_owned(), to.to_owned()))
+            .ok_or_else(|| format!("arabic_letter_folding: rule {rule:?}"))
+    })
+    .collect()
+}
+
 fn char_filter(name: &str, definitions: &Value) -> Result<CharFilter, String> {
     let definition = at(definitions, name);
     match at(definition, "type").as_str() {
@@ -491,7 +507,7 @@ mod tests {
     }
 
     fn dictionary() -> Dictionary {
-        let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../elasticsearch/hunspell/ar");
+        let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("hunspell/ar");
         Dictionary::open(&dir, 2, 10_000).expect("the Ayaspell dictionary")
     }
 
@@ -659,12 +675,10 @@ mod tests {
     }
 
     #[test]
-    fn the_rules_are_the_rules_of_the_elasticsearch_schema() {
-        let schema = qafiyah_elasticsearch::load();
-        let ours: Value =
-            serde_json::from_str(include_str!("../analysis.json")).expect("analysis.json");
-        assert_eq!(ours, schema.poems["settings"]["analysis"]);
-        assert_eq!(ours, schema.poets["settings"]["analysis"]);
+    fn the_folding_rules_are_the_letter_folding_mappings_split_at_their_arrow() {
+        let rules = folding_rules().expect("the folding rules");
+        assert_eq!(rules.len(), 27);
+        assert_eq!(rules.first(), Some(&("أ".to_owned(), "ا".to_owned())));
     }
 
     #[test]

@@ -1,8 +1,8 @@
 use axum::http::StatusCode;
 use opentelemetry::trace::{SpanId, Status};
 
-use crate::http_tests::{app_with, empty_hits};
-use crate::test_support::{FakeEs, exported_spans, logged, request};
+use crate::http_tests::app_with;
+use crate::test_support::{FakeSearch, exported_spans, logged, request};
 
 const PARENT_SPAN: &str = "00f067aa0ba902b7";
 
@@ -26,7 +26,7 @@ fn with_traceparent(
 #[tokio::test]
 async fn a_request_continues_the_callers_trace_and_logs_its_id() {
     let trace_id = "4bf92f3577b34da6a3ce929d0e0e4736";
-    let es = FakeEs::serving(StatusCode::OK, empty_hits()).await;
+    let es = FakeSearch::empty();
     let (sent, lines) = logged(
         app_with(&es),
         with_traceparent("GET", "/robots.txt", trace_id),
@@ -44,7 +44,7 @@ async fn a_request_continues_the_callers_trace_and_logs_its_id() {
 
 #[tokio::test]
 async fn a_request_without_a_caller_trace_starts_its_own() {
-    let es = FakeEs::serving(StatusCode::OK, empty_hits()).await;
+    let es = FakeSearch::empty();
     let (_, lines) = logged(app_with(&es), request("GET", "/robots.txt")).await;
     let trace_id = lines[0]["span"]["trace_id"]
         .as_str()
@@ -57,31 +57,9 @@ async fn a_request_without_a_caller_trace_starts_its_own() {
 }
 
 #[tokio::test]
-async fn a_search_exports_its_elasticsearch_call_as_a_child_span() {
-    let trace_id = "0af7651916cd43dd8448eb211c80319c";
-    let es = FakeEs::serving(StatusCode::OK, empty_hits()).await;
-    let (sent, _) = logged(
-        app_with(&es),
-        with_traceparent("GET", "/v1/search?q=abc&types=poems", trace_id),
-    )
-    .await;
-    assert_eq!(sent.status, StatusCode::OK);
-    let spans = exported_spans(trace_id);
-    let server = spans
-        .iter()
-        .find(|span| span.name == "GET /v1/search")
-        .expect("the request span");
-    let search = spans
-        .iter()
-        .find(|span| span.name == "search")
-        .expect("the Elasticsearch span");
-    assert_eq!(search.parent_span_id, server.span_context.span_id());
-}
-
-#[tokio::test]
 async fn a_server_error_marks_its_span_failed() {
     let trace_id = "5b8efff798038103d269b633813fc60c";
-    let es = FakeEs::serving(StatusCode::OK, empty_hits()).await;
+    let es = FakeSearch::empty();
     let (sent, _) = logged(
         app_with(&es),
         with_traceparent("GET", "/v1/poems/gnNg", trace_id),

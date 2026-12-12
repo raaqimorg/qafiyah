@@ -1,10 +1,12 @@
+use std::sync::Arc;
+
 use axum::http::StatusCode;
 
-use crate::http_tests::{app_with, empty_hits};
-use crate::test_support::{FakeEs, request, send};
+use crate::http_tests::app_with;
+use crate::test_support::{FakeSearch, request, send};
 
-async fn es() -> FakeEs {
-    FakeEs::serving(StatusCode::OK, empty_hits()).await
+async fn es() -> Arc<FakeSearch> {
+    FakeSearch::empty()
 }
 
 #[tokio::test]

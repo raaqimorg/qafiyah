@@ -525,12 +525,9 @@ async function shutdown(children: Watched[]): Promise<void> {
 
 process.env['LANG'] = 'en_US.UTF-8';
 process.env['POSTGRES_PASSWORD'] ??= 'qafiyah';
-process.env['ELASTIC_PASSWORD'] ??= 'qafiyah-dev-es';
-process.env['ES_READER_PASSWORD'] ??= 'qafiyah-dev-reader';
 process.env['PG_READER_PASSWORD'] ??= 'qafiyah-dev-pg-reader';
 process.env['PG_ACCOUNTS_PASSWORD'] ??= 'qafiyah-dev-pg-accounts';
 process.env['PG_MONITOR_PASSWORD'] ??= 'qafiyah-dev-pg-monitor';
-process.env['ES_MONITOR_PASSWORD'] ??= 'qafiyah-dev-es-monitor';
 process.env['GRAFANA_ADMIN_PASSWORD'] ??= 'qafiyah-dev-grafana';
 process.env['INTERNAL_API_KEY'] = process.env['API_KEY_INTERNAL'] ?? '';
 
@@ -552,11 +549,10 @@ function watchDbLog(onLine: (line: string) => void): () => void {
   return () => clearInterval(timer);
 }
 
-await runStage(
-  'docker (db, elasticsearch)',
-  ['./scripts/dev/compose.sh', 'up', '-d', '--wait', 'db', 'elasticsearch'],
-  { progress: composeProgress(), watch: watchDbLog }
-);
+await runStage('docker (db)', ['./scripts/dev/compose.sh', 'up', '-d', '--wait', 'db'], {
+  progress: composeProgress(),
+  watch: watchDbLog,
+});
 await tagDbContainer();
 await runStage(
   'search-indexer',
@@ -566,12 +562,10 @@ await runStage(
 await ensureWebEnvFile();
 
 const urls = serviceUrls(process.env);
-process.env['ELASTICSEARCH_URL'] = urls.elasticsearch;
 process.env['DATABASE_URL'] = urls.database;
 process.env['DATABASE_URL_ACCOUNTS'] = urls.accounts;
-process.env['SEARCH_ENGINE'] ??= 'tantivy';
 process.env['SEARCH_INDEX_DIR'] = `${ROOT}/.dev/search-index`;
-process.env['SEARCH_DICTIONARY_DIR'] = `${ROOT}/crates/elasticsearch/hunspell/ar`;
+process.env['SEARCH_DICTIONARY_DIR'] = `${ROOT}/crates/search/hunspell/ar`;
 
 await printReclaimable();
 await preflightStage('api');

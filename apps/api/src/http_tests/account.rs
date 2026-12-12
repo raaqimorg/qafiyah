@@ -7,8 +7,8 @@ use serde_json::json;
 
 use crate::accounts::users::{Identity, Profile, UpsertError, UserRepository};
 use crate::domain::StoreError;
-use crate::http_tests::{app_with, empty_hits};
-use crate::test_support::{FakeEs, request, send, state};
+use crate::http_tests::app_with;
+use crate::test_support::{FakeSearch, request, send, state};
 
 fn keyed(method: &str, path: &str, key: &str) -> Request<Body> {
     Request::builder()
@@ -33,7 +33,7 @@ const ACCOUNT_ROUTES: [(&str, &str); 8] = [
 
 #[tokio::test]
 async fn without_the_internal_key_every_account_route_is_unauthorized_at_its_full_path() {
-    let es = FakeEs::serving(StatusCode::OK, empty_hits()).await;
+    let es = FakeSearch::empty();
     let keys = [
         None,
         Some(""),
@@ -76,7 +76,7 @@ async fn without_the_internal_key_every_account_route_is_unauthorized_at_its_ful
 
 #[tokio::test]
 async fn the_internal_key_in_a_query_string_or_another_header_is_not_accepted() {
-    let es = FakeEs::serving(StatusCode::OK, empty_hits()).await;
+    let es = FakeSearch::empty();
     for (method, path) in ACCOUNT_ROUTES {
         for request in [
             Request::builder()
@@ -97,7 +97,7 @@ async fn the_internal_key_in_a_query_string_or_another_header_is_not_accepted() 
 
 #[tokio::test]
 async fn with_the_internal_key_the_guard_lets_the_request_through_and_forbids_storing_it() {
-    let es = FakeEs::serving(StatusCode::OK, empty_hits()).await;
+    let es = FakeSearch::empty();
     let sent = send(
         app_with(&es),
         keyed("GET", "/account/sessions/not-base64!!", "internal"),
@@ -110,7 +110,7 @@ async fn with_the_internal_key_the_guard_lets_the_request_through_and_forbids_st
 
 #[tokio::test]
 async fn account_routes_carry_no_rate_limit_headers_and_no_etag() {
-    let es = FakeEs::serving(StatusCode::OK, empty_hits()).await;
+    let es = FakeSearch::empty();
     let sent = send(
         app_with(&es),
         keyed("DELETE", "/account/sessions/not-base64!!", "internal"),
@@ -124,7 +124,7 @@ async fn account_routes_carry_no_rate_limit_headers_and_no_etag() {
 
 #[tokio::test]
 async fn an_unknown_account_path_is_a_plain_404_that_reveals_nothing() {
-    let es = FakeEs::serving(StatusCode::OK, empty_hits()).await;
+    let es = FakeSearch::empty();
     let sent = send(app_with(&es), request("GET", "/account/nope")).await;
     assert_eq!(sent.status, StatusCode::NOT_FOUND);
     assert_eq!(sent.json()["detail"], "No route matches GET /account/nope");
@@ -133,7 +133,7 @@ async fn an_unknown_account_path_is_a_plain_404_that_reveals_nothing() {
 
 #[tokio::test]
 async fn the_wildcard_cors_origin_is_stamped_on_account_responses_pinned_not_endorsed() {
-    let es = FakeEs::serving(StatusCode::OK, empty_hits()).await;
+    let es = FakeSearch::empty();
     let sent = send(app_with(&es), request("GET", "/account/nope")).await;
     assert_eq!(sent.header("access-control-allow-origin"), Some("*"));
 }
@@ -152,7 +152,7 @@ impl UserRepository for EmailTaken {
 
 #[tokio::test]
 async fn an_email_that_belongs_to_another_account_is_a_409_conflict() {
-    let es = FakeEs::serving(StatusCode::OK, empty_hits()).await;
+    let es = FakeSearch::empty();
     let mut state = state(&es);
     state.users = Arc::new(EmailTaken);
     let identity = json!({

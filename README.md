@@ -66,13 +66,13 @@ Each address can make 600 calls an hour. The [developers page](https://qafiyah.c
 
 ## Data
 
-Postgres is the source of truth. Elasticsearch is a search index that is rebuilt from it. Poet avatars come from Cloudflare R2 at `cdn.qafiyah.com`. Versioned snapshots hold the database dumps ([`data/db/`](data/db/README.md)), the avatar archives ([`data/avatars/`](data/avatars/README.md)), and the verse feelings ([`data/feelings/`](data/feelings/README.md)).
+Postgres is the source of truth. The search index is built from it, and the API opens it from disk. Poet avatars come from Cloudflare R2 at `cdn.qafiyah.com`. Versioned snapshots hold the database dumps ([`data/db/`](data/db/README.md)), the avatar archives ([`data/avatars/`](data/avatars/README.md)), and the verse feelings ([`data/feelings/`](data/feelings/README.md)).
 
 The 100-poem sample that `bun run dev` restores is in this repo. To use the full catalog, use the free [API](#api). If you need a higher limit, write to [api@qafiyah.com](mailto:api@qafiyah.com), and we raise it for free. The snapshots are for the maintainers ([`data/README.md`](data/README.md)).
 
 ## How it works
 
-A request enters through Cloudflare, passes the web application firewall, and reaches the web app, the API, or the MCP server. The web app renders pages on the server, and it calls the API to do so. The MCP server calls the API for each tool. The API reads records from Postgres and searches Elasticsearch.
+A request enters through Cloudflare, passes the web application firewall, and reaches the web app, the API, or the MCP server. The web app renders pages on the server, and it calls the API to do so. The MCP server calls the API for each tool. The API reads records from Postgres and searches its own index on disk.
 
 ```mermaid
 flowchart LR
@@ -84,23 +84,23 @@ flowchart LR
     web -->|"mcp.qafiyah.com"| mcp["mcp<br/>Rust, axum, rmcp"]
     mcp --> api
     api --> db[("Postgres")]
-    api --> es[("Elasticsearch")]
+    api --> index[("search index<br/>Tantivy, on disk")]
     indexer["search-indexer<br/>one-shot job"] --> db
-    indexer --> es
+    indexer --> index
     browser -->|"browser errors"| sentry[("Sentry")]
 ```
 
-| Part                                                     | Role                                                                                                 |
-| -------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
-| [`apps/web`](apps/web/AGENTS.md)                         | Server-rendered pages, with React islands for search, the random poem, the poem toolbar, and sharing |
-| [`apps/api`](apps/api/AGENTS.md)                         | Read-only `/v1` API, its OpenAPI contract generated from the code                                    |
-| [`apps/search-indexer`](apps/search-indexer/AGENTS.md)   | One-shot job that builds a fresh index from Postgres and swaps the alias                             |
-| [`crates/elasticsearch`](crates/elasticsearch/AGENTS.md) | Index schema, Arabic analyzers, and client shared by the two above                                   |
-| [`crates/corpus`](crates/corpus/AGENTS.md)               | Diesel schema of the corpus database, shared by the API and the indexer                              |
-| [`apps/mcp`](apps/mcp/AGENTS.md)                         | MCP server for AI assistants, nine read-only tools over the API                                      |
-| [`apps/edge-gateway`](apps/edge-gateway/AGENTS.md)       | Web application firewall in front of everything, configuration only                                  |
-| [`apps/inspector`](apps/inspector/AGENTS.md)             | Dev-only report of the metadata on every page type                                                   |
-| [`scripts/`](scripts/AGENTS.md)                          | Repo tooling and the CI gate, one `bun run` name per entry point                                     |
+| Part                                                   | Role                                                                                                 |
+| ------------------------------------------------------ | ---------------------------------------------------------------------------------------------------- |
+| [`apps/web`](apps/web/AGENTS.md)                       | Server-rendered pages, with React islands for search, the random poem, the poem toolbar, and sharing |
+| [`apps/api`](apps/api/AGENTS.md)                       | Read-only `/v1` API, its OpenAPI contract generated from the code                                    |
+| [`apps/search-indexer`](apps/search-indexer/AGENTS.md) | One-shot job that builds the search index from Postgres                                              |
+| [`crates/search`](crates/search/AGENTS.md)             | Index schema and Arabic analysis shared by the two above                                             |
+| [`crates/corpus`](crates/corpus/AGENTS.md)             | Diesel schema of the corpus database, shared by the API and the indexer                              |
+| [`apps/mcp`](apps/mcp/AGENTS.md)                       | MCP server for AI assistants, nine read-only tools over the API                                      |
+| [`apps/edge-gateway`](apps/edge-gateway/AGENTS.md)     | Web application firewall in front of everything, configuration only                                  |
+| [`apps/inspector`](apps/inspector/AGENTS.md)           | Dev-only report of the metadata on every page type                                                   |
+| [`scripts/`](scripts/AGENTS.md)                        | Repo tooling and the CI gate, one `bun run` name per entry point                                     |
 
 Search reads Arabic the way people do. Hamza forms, alif maqsura, and ta marbuta fold to their base letters. Matching ignores diacritics, and the display keeps them. An exact title always ranks above scattered matches. For the full account, see [`docs/search.md`](docs/search.md).
 
@@ -118,7 +118,7 @@ bun run doctor   # checks every other tool and its version
 bun run dev      # the site at http://localhost:4321, the API at http://localhost:8787
 ```
 
-`bun run doctor` prints the command that fixes each problem it finds, and `bun run dev` runs the same check first. The first run starts Postgres and Elasticsearch in Docker, restores a 100-poem sample, and builds the search index. It needs no `.env` file and no secrets. For everyday commands and troubleshooting, see [`docs/development.md`](docs/development.md).
+`bun run doctor` prints the command that fixes each problem it finds, and `bun run dev` runs the same check first. The first run starts Postgres in Docker, restores a 100-poem sample, and builds the search index. It needs no `.env` file and no secrets. For everyday commands and troubleshooting, see [`docs/development.md`](docs/development.md).
 
 ## Contributing
 

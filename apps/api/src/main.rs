@@ -11,7 +11,6 @@ use qafiyah_api::constants::{
     PG_ACCOUNTS_POOL_MAX_CONNECTIONS, PG_ACQUIRE_TIMEOUT_SECONDS, PG_CONNECT_RETRY_SECONDS,
     PG_POOL_MAX_CONNECTIONS,
 };
-use qafiyah_api::es::client::Es;
 use qafiyah_api::sentry;
 use qafiyah_api::state::AppState;
 
@@ -97,10 +96,14 @@ async fn serve(config: Config) {
 
     let metrics = qafiyah_api::metrics::Metrics::default();
     metrics.set_mcp_hourly_limit(config.mcp.requests);
-    let es = match Es::new(&config.elasticsearch_url, metrics.clone()) {
-        Ok(es) => es,
+    let search = match qafiyah_api::search_index::Tantivy::open(
+        std::path::Path::new(&config.search_index_dir),
+        std::path::Path::new(&config.search_dictionary_dir),
+        metrics.clone(),
+    ) {
+        Ok(search) => Arc::new(search),
         Err(e) => {
-            tracing::error!(stage = "boot_es", error = %e);
+            tracing::error!(stage = "boot_search_index", error = %e);
             std::process::exit(1);
         }
     };
@@ -135,30 +138,13 @@ async fn serve(config: Config) {
     let state = AppState::new(
         pg,
         accounts.clone(),
-        es,
+        search,
         config.keys,
         config.anon_requests,
         config.mcp,
         metrics,
     )
     .with_trusted_proxies(config.trusted_proxies);
-    let state = match &config.search {
-        qafiyah_api::config::SearchEngine::Elasticsearch => state,
-        qafiyah_api::config::SearchEngine::Tantivy {
-            index_dir,
-            dictionary_dir,
-        } => match qafiyah_api::search_index::Tantivy::open(
-            std::path::Path::new(index_dir),
-            std::path::Path::new(dictionary_dir),
-            state.metrics.clone(),
-        ) {
-            Ok(tantivy) => state.with_search(Arc::new(tantivy)),
-            Err(e) => {
-                tracing::error!(stage = "boot_search_index", error = %e);
-                std::process::exit(1);
-            }
-        },
-    };
     qafiyah_api::rate_limit::sweeper(state.limiter.clone());
     qafiyah_api::accounts::usage::flusher(
         state.usage.clone(),

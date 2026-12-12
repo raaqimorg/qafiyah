@@ -79,22 +79,6 @@ pub(crate) struct PoetDoc {
     pub era_name: String,
 }
 
-#[derive(Serialize)]
-#[serde(untagged)]
-pub(crate) enum Document {
-    Poem(Box<PoemDoc>),
-    Poet(PoetDoc),
-}
-
-impl Document {
-    pub(crate) fn slug(&self) -> &str {
-        match self {
-            Document::Poem(poem) => &poem.slug,
-            Document::Poet(poet) => &poet.slug,
-        }
-    }
-}
-
 pub(crate) fn to_poem_doc(src: PoemSource) -> PoemDoc {
     PoemDoc {
         id: src.id,
@@ -140,7 +124,6 @@ pub(crate) fn to_poet_doc(src: PoetSource, rules: &[(String, String)]) -> PoetDo
 #[cfg(test)]
 mod tests {
     use super::*;
-    use std::collections::BTreeSet;
 
     fn poem() -> PoemSource {
         PoemSource {
@@ -181,7 +164,7 @@ mod tests {
     }
 
     fn rules() -> Vec<(String, String)> {
-        qafiyah_elasticsearch::folding_rules(&qafiyah_elasticsearch::load().poems)
+        qafiyah_search::folding_rules().expect("the folding rules")
     }
 
     #[test]
@@ -249,34 +232,5 @@ mod tests {
         let mut source = poem();
         source.content = String::new();
         assert_eq!(to_poem_doc(source).content, "");
-    }
-
-    #[test]
-    fn the_document_keys_match_the_strict_mappings_exactly() {
-        let schema = qafiyah_elasticsearch::load();
-        let keys = |value: serde_json::Value| {
-            value
-                .as_object()
-                .expect("object")
-                .keys()
-                .cloned()
-                .collect::<BTreeSet<_>>()
-        };
-        let mapped = |body: &serde_json::Value| {
-            body["mappings"]["properties"]
-                .as_object()
-                .expect("properties")
-                .keys()
-                .cloned()
-                .collect::<BTreeSet<_>>()
-        };
-        assert_eq!(
-            keys(serde_json::to_value(to_poem_doc(poem())).expect("json")),
-            mapped(&schema.poems)
-        );
-        assert_eq!(
-            keys(serde_json::to_value(to_poet_doc(poet(), &rules())).expect("json")),
-            mapped(&schema.poets)
-        );
     }
 }

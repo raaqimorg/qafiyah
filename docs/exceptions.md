@@ -20,9 +20,9 @@ These departures are not approved yet. A full scan found them on 2026-09-24. The
 
 ### Search runs inside the API on Tantivy, with a port of the Elasticsearch analysis
 
-- **What:** with `SEARCH_ENGINE=tantivy`, the API searches a Tantivy index on disk in its own process. `crates/search` repeats the Elasticsearch analysis chain (character filters with Lucene's offset correction, the Hunspell stemmer with Lucene's longest-stem rule, the edge n-grams), and `apps/api/src/search_index` repeats each Elasticsearch query clause, including Lucene's per-field document count, the `cross_fields` blended frequency, and the 50-term fuzzy cap. The search indexer writes one index directory for each schema hash beside the Elasticsearch indexes.
-- **Where:** `crates/search`, `apps/api/src/search_index`, `apps/search-indexer/src/build.rs`, `apps/api/src/config.rs`
-- **Why it's unusual:** apps like ours run a search server (Elasticsearch, OpenSearch, Meilisearch) and use its built-in analyzers and query DSL. Here the repo owns the analysis and the scoring, so a change to either needs the comparison scripts (`es:relevance`, `scripts/es/diff.ts`) to prove it still matches.
+- **What:** the API searches a Tantivy index on disk in its own process. Elasticsearch, which served search until version 34, is gone. `crates/search` repeats the Elasticsearch analysis chain (character filters with Lucene's offset correction, the Hunspell stemmer with Lucene's longest-stem rule, the edge n-grams), and `apps/api/src/search_index` repeats each Elasticsearch query clause, including Lucene's per-field document count, the `cross_fields` blended frequency, and the 50-term fuzzy cap. The search indexer writes one index directory for each schema hash.
+- **Where:** `crates/search`, `apps/api/src/search_index`, `apps/search-indexer/src/build.rs`
+- **Why it's unusual:** apps like ours run a search server (Elasticsearch, OpenSearch, Meilisearch) and use its built-in analyzers and query DSL. Here the repo owns the analysis and the scoring. The guards in `apps/api/tests/db/search.rs` and the relevance runs (`search:relevance`, `search:diff`) hold a change to either to the rules in `docs/search.md`.
 - **Normal approach:** keep a search server. The local scale test on 2026-12-12 measured Elasticsearch at about 222 searches a second with 3 CPUs and 1.1 GiB, and Tantivy at about 285 with 4 CPUs and at most 512 MiB.
 - **Status:** Needs review
 
@@ -45,7 +45,7 @@ These departures are not approved yet. A full scan found them on 2026-09-24. The
 ### Deploys build images on the production VPS over SSH
 
 - **What:** `bun run deploy` joins shell files, uploads them over SSH to a temporary file on the host, and runs that file there with stdin from `/dev/null`. It runs `git reset --hard`, builds every image on the 8 GB production server, and rolls replicas with a custom `rollout()`. `bun run db:reseed` builds `api` and `search-indexer` in the same way before it restores.
-- **Where:** `scripts/deploy/vps.sh`, `scripts/lib/remote.sh`, `scripts/lib/rollout.sh`, `scripts/db/reseed.sh`, `scripts/es/reindex-prod.sh`, `.github/workflows/images.yml`, `.claude/skills/deploy/SKILL.md`, `docs/deployment/architecture.md`
+- **Where:** `scripts/deploy/vps.sh`, `scripts/lib/remote.sh`, `scripts/lib/rollout.sh`, `scripts/db/reseed.sh`, `scripts/search/reindex-prod.sh`, `.github/workflows/images.yml`, `.claude/skills/deploy/SKILL.md`, `docs/deployment/architecture.md`
 - **Why it's unusual:** release Rust builds (thin LTO, `Cargo.toml`) and the Astro build compete with the live stack for memory. This is why the docs keep swap. With no registry, a rollback means a revert of `main` and a new build. The Images workflow builds each image and discards it. `rollout()` copies the docker-rollout plugin, with fixed timings: a health deadline of 150 seconds, and a settle time of 7 seconds.
 - **Normal approach:** CI builds on merge and pushes SHA-tagged images to GHCR, the VPS runs `docker compose pull` and `docker rollout` (or Kamal), and rollback redeploys the previous tag.
 - **Status:** Needs review
@@ -54,7 +54,7 @@ These departures are not approved yet. A full scan found them on 2026-09-24. The
 
 - **What:** `.github/dependabot.yml` has `bun`, `cargo`, and `github-actions` entries but no `docker` or `docker-compose` entry.
 - **Where:** `.github/dependabot.yml`
-- **Why it's unusual:** base images (`rust`, `alpine`, `oven/bun`, `postgres`, and the exact Elasticsearch and CRS tags) never get update PRs.
+- **Why it's unusual:** base images (`rust`, `alpine`, `oven/bun`, `postgres`, and the exact CRS tags) never get update PRs.
 - **Normal approach:** `docker` and `docker-compose` entries next to the existing ones.
 - **Status:** Needs review
 
@@ -62,7 +62,7 @@ These departures are not approved yet. A full scan found them on 2026-09-24. The
 
 - **What:** the dev override renames containers, ports, volumes, and subnets so a dev clone can run beside production on the same 8 GB host.
 - **Where:** `docker-compose.dev.yml`, `docs/deployment/architecture.md` ("Prod vs dev isolation (both on one host)"), `docs/topology.md`
-- **Why it's unusual:** the memory limits in `docker-compose.yml` already add up to about 5.5 GB on the 8 GB server. A rollout then doubles `api` and `web`. A dev run adds its own Elasticsearch, with the same heap and `mem_limit` as production and 2 CPUs. So a dev run can push production out of memory, and takes CPU from it.
+- **Why it's unusual:** the memory limits in `docker-compose.yml` already add up to about 5.5 GB on the 8 GB server. A rollout then doubles `api` and `web`. A dev run adds its own Postgres, indexer, and app processes. So a dev run can push production out of memory, and takes CPU from it.
 - **Normal approach:** develop on laptops or a separate staging VM, and keep the production host for production.
 - **Status:** Needs review
 
@@ -126,7 +126,7 @@ These departures are not approved yet. A full scan found them on 2026-09-24. The
 
 - **What:** `scripts/dev/run.ts` (560 lines) starts cargo, turbo, astro, and the inspector. It decides readiness and status by regex-matching their stdout, the API's JSON log fields, and `scripts/data/pull.sh`'s stderr.
 - **Where:** `scripts/dev/run.ts`, `scripts/dev/clean.sh`, `scripts/smoke/run.ts`, `apps/web/package.json` (`dev`)
-- **Why it's unusual:** startup depends on the exact words of other programs' output: Astro's "Local" banner, turbo's banners, shell log lines, and field names in `apps/api/src/log.rs`. So a reworded line breaks `dev`, the smoke phase, and the gate, with no clear error. Leftovers are killed with `pkill -f "${ROOT}.*astro"`. A local `bun run ci` stack run stops the shared `qafiyah-dev` project, then starts again only the dev `db` and `elasticsearch` containers that were running. A dev server that uses them loses them while the stack phase runs.
+- **Why it's unusual:** startup depends on the exact words of other programs' output: Astro's "Local" banner, turbo's banners, shell log lines, and field names in `apps/api/src/log.rs`. So a reworded line breaks `dev`, the smoke phase, and the gate, with no clear error. Leftovers are killed with `pkill -f "${ROOT}.*astro"`. A local `bun run ci` stack run stops the shared `qafiyah-dev` project, then starts again only the dev `db` container if it was running. A dev server that uses it loses it while the stack phase runs.
 - **Normal approach:** a `dev` script in `apps/api/package.json` (`cargo watch -x run`) supervised by `turbo run dev`, or `docker compose watch`, with readiness checked through `/healthz`.
 - **Status:** Needs review
 
@@ -140,7 +140,7 @@ These departures are not approved yet. A full scan found them on 2026-09-24. The
 
 ### Shared constants are hand-copied into Rust and infra files and synced by regex
 
-- **What:** 29 `config.ts` values are copied into `apps/api/src/constants.rs`, and more are pinned as literals in nginx, Astro, Compose, the Elasticsearch schema, and `vps.sh`. `scripts/check/constants.ts` parses them all with regexes to catch drift.
+- **What:** 29 `config.ts` values are copied into `apps/api/src/constants.rs`, and more are pinned as literals in nginx, Astro, Compose, and `vps.sh`. `scripts/check/constants.ts` parses them all with regexes to catch drift.
 - **Where:** `config.ts`, `apps/api/src/constants.rs`, `scripts/check/constants.ts`, root `AGENTS.md`
 - **Why it's unusual:** there are two sources of truth, plus a third file that encodes the mapping between them, down to Rust syntax. At least six `config.ts` values have no TypeScript consumer except the checker: `X_PROFILE_URL`, `TELEGRAM_URL`, `GITHUB_URL`, `RAAQIM_URL`, `X_INTENT_TWEET_URL`, and `MAX_TWEET_LENGTH`. The checker also hides them from knip.
 - **Normal approach:** the API publishes its contract limits through the OpenAPI document, which already generates the TypeScript types. Anything else shared lives in one JSON or TOML file that Rust reads with `include_str!` and TypeScript imports.
@@ -276,16 +276,16 @@ These departures are not approved yet. A full scan found them on 2026-09-24. The
 
 ### The API's tests use homemade snapshot, randomness, and skip tooling
 
-- **What:** ES query snapshots go through a dedicated `es-query-dump` binary, a Bun script, and a committed vectors file. An xorshift `Rng` drives the "never panics" loops, and DB tests return early, and so pass, when `QAFIYAH_TEST_*` is unset.
-- **Where:** `apps/api/src/bin/es-query-dump.rs`, `scripts/es/query-snapshot.ts`, `apps/api/generated/es/query.vectors.json`, `apps/api/src/test_support.rs`, `apps/api/tests/db.rs`, `apps/api/src/es/query.rs`, `apps/api/src/domain/search.rs`
-- **Why it's unusual:** each piece is a homemade version of a standard crate. The dump binary ships in the release build, `rand` is already a dependency, and a skipped DB test shows up as a pass.
+- **What:** an xorshift `Rng` drives the "never panics" loops, and DB tests return early, and so pass, when `QAFIYAH_TEST_*` is unset.
+- **Where:** `apps/api/src/test_support.rs`, `apps/api/tests/db.rs`, `apps/api/src/domain/search.rs`
+- **Why it's unusual:** each piece is a homemade version of a standard crate. `rand` is already a dependency, and a skipped DB test shows up as a pass.
 - **Normal approach:** `insta::assert_json_snapshot!`, `proptest` (or a seeded `rand` RNG), and `#[ignore = "needs QAFIYAH_TEST_*"]`.
 - **Status:** Needs review
 
 ### Text files and snapshots go through custom codegen and duplicate checks
 
-- **What:** three `well-known/` templates are escaped into template literals in a generated TypeScript module with a drift check. The OpenAPI and ES-query snapshots are checked both by Rust tests and by `--check` scripts that `cargo run` a dump binary.
-- **Where:** `scripts/well-known/generate.ts`, `apps/web/src/lib/generated/well-known/`, `apps/web/src/pages/robots.txt.ts`, `apps/web/src/pages/llms.txt.ts`, `apps/web/src/pages/.well-known/security.txt.ts`, `scripts/openapi/snapshot.ts`, `scripts/es/query-snapshot.ts`, `scripts/ci.ts`
+- **What:** three `well-known/` templates are escaped into template literals in a generated TypeScript module with a drift check. The OpenAPI snapshot is checked both by a Rust test and by a `--check` script that runs a dump binary with `cargo run`.
+- **Where:** `scripts/well-known/generate.ts`, `apps/web/src/lib/generated/well-known/`, `apps/web/src/pages/robots.txt.ts`, `apps/web/src/pages/llms.txt.ts`, `apps/web/src/pages/.well-known/security.txt.ts`, `scripts/openapi/snapshot.ts`, `scripts/ci.ts`
 - **Why it's unusual:** Vite imports text files as strings with `?raw`, and the API side already uses `include_str!` for the same files. The contract phase recompiles and repeats a comparison that `cargo test` already makes.
 - **Normal approach:** a `?raw` import through an alias, and one snapshot mechanism (typically `insta`).
 - **Status:** Needs review
@@ -300,8 +300,8 @@ These departures are not approved yet. A full scan found them on 2026-09-24. The
 
 ### Poets are served from two stores with different count types
 
-- **What:** `GET /poets` reads Elasticsearch, while `GET /poets/{slug}` and `/poets/slugs` read Postgres.
-- **Where:** `apps/api/src/routes/poets.rs`, `apps/api/src/es/search.rs`, `apps/api/src/db/poets.rs`, `apps/api/generated/openapi/openapi.json`
+- **What:** `GET /poets` reads the search index, while `GET /poets/{slug}` and `/poets/slugs` read Postgres.
+- **Where:** `apps/api/src/routes/poets.rs`, `apps/api/src/search_index/poets.rs`, `apps/api/src/db/poets.rs`, `apps/api/generated/openapi/openapi.json`
 - **Why it's unusual:** the two reads can disagree on counts until a reindex. The contract also shows the same `poemsCount` as `int64` in `PoetListItem`, and as `int32` in `PoetStats`.
 - **Normal approach:** one source per resource, or at least one type for the shared field.
 - **Status:** Needs review
@@ -397,7 +397,7 @@ These departures are not approved yet. A full scan found them on 2026-09-24. The
 ### The Rust lint wall enables clippy's restriction group
 
 - **What:** the workspace denies `arithmetic_side_effects`, `as_conversions`, `indexing_slicing`, `string_slice`, `print_stdout`, `print_stderr`, `exit`, `wildcard_enum_match_arm`, and more.
-- **Where:** `Cargo.toml` (`[workspace.lints]`), `docs/rust-conventions.md`, and the `#[expect(..)]` sites across `apps/api` and `crates/elasticsearch`
+- **Where:** `Cargo.toml` (`[workspace.lints]`), `docs/rust-conventions.md`, and the `#[expect(..)]` sites across `apps/api` and `crates/search`
 - **Why it's unusual:** clippy's documentation says that restriction lints are not meant to be enabled as a whole group. Here they cause 26 `#[expect]` sites, and repeated `match`, `eprintln!`, and `exit` blocks in `main.rs`. They also cause saturating math, which clamps without a message instead of showing an overflow. `overflow-checks` is also on in release.
 - **Normal approach:** `clippy::all` plus selected pedantic lints, `unwrap_used` and `expect_used` if wanted, and `fn main() -> anyhow::Result<()>` for boot errors.
 - **Status:** Needs review
@@ -467,9 +467,9 @@ These departures are not approved yet. A full scan found them on 2026-09-24. The
 
 ### Snippets highlight the whole poem and the API picks the verse
 
-- **What:** the poem search asks Elasticsearch to highlight the whole `content` field (`number_of_fragments: 0`). Then `domain/search.rs` splits it into its stored rows (joined by a newline in the index). It balances the `<mark>` tags across hemistichs and rows again, and keeps the row with the longest marked run.
-- **Where:** `apps/api/src/es/query.rs` (`poem_highlight`), `apps/api/src/domain/search.rs` (`poem_snippet`, `balanced_rows`), `docs/search.md` ("Snippets")
-- **Why it's unusual:** the highlighter already picks and ranks fragments. Here it returns the full text, and Rust makes the choice again. It may well be justified:
+- **What:** the poem search highlights the whole `content` field, as Elasticsearch did with `number_of_fragments: 0`. Then `domain/search.rs` splits it into its stored rows (joined by a newline in the index). It balances the `<mark>` tags across hemistichs and rows again, and keeps the row with the longest marked run.
+- **Where:** `apps/api/src/search_index/highlight.rs`, `apps/api/src/search_index/poems.rs` (`marks`), `apps/api/src/domain/search.rs` (`poem_snippet`, `balanced_rows`), `docs/search.md` ("Snippets")
+- **Why it's unusual:** a search library's highlighter picks and ranks fragments. Here it marks the full text, and Rust makes the choice again. The measurements below were made on Elasticsearch:
   - Measured on 2026-10-02 over 180 queries on the dev index, whole-field highlighting costs the same as one fragment of 120 characters: a mean of 28.9 ms against 30.5 ms, and 5.9 ms with no highlighting.
   - While rows were joined by `*`, no fragmenter could cut on the row separator. Rows are now joined by a newline, which a sentence boundary scanner may cut on. So one fragment for each row is worth a measurement.
   - Since 2026-10-02, `content` indexes its offsets. That made the highlighting of a page that holds the longest poems eight to fourteen times faster.
@@ -603,7 +603,7 @@ The API is not only a thin database connector. The crate has no doc comments bey
 ### Famous lines rank by an era group with constant scores
 
 - **What:** a poem search of three words or more puts the poems that hold the words as a phrase above every other result. It is a `dis_max`. Its verbatim side is a constant score for each era (101 to 109 million, with the oldest classical era highest). Its other side is the tier ladder. Exact search orders its hits in the same way.
-- **Where:** `apps/api/src/es/query.rs` (`verbatim_by_era`, `verbatim_first`), `docs/search.md` ("Relevance")
+- **Where:** `apps/api/src/search_index/poems.rs` (`verbatim_first`), `docs/search.md` ("Relevance")
 - **Why:** many later poems quote a famous line, often as their title, and BM25 ranks the short later quotation first. The catalog has no popularity or citation data, and the production database stays read-only for the API. So the era of the poem is the only signal of where a line comes from. Measured on 76 famous lines, the source poem was first in 46 before, and in 67 after (exact search: 43 and 72). The constants are far above every tier score, so the group is a strict band. They also show in the `relevance` field.
 - **Normal approach:** a popularity or canonical-source field fed to a `rank_feature` or a `function_score`.
 - **Date:** 2026-10-02
@@ -611,8 +611,8 @@ The API is not only a thin database connector. The crate has no doc comments bey
 ### Request words are dropped from a ranked search
 
 - **What:** before a ranked poem or poet search, the query builder drops a closed list of words that describe the request, not the poem (`قصيدة`, `قصائد`, `ابيات`, `شعر`, `ديوان`, `الشاعر`, `كلمات`, `شرح`, and a few spellings), when they lead the query, and `للشاعر` anywhere. It keeps them when nothing else is left, and in an exact search. A poem search also drops `عن` right after a dropped word (`قصيدة عن الأم` searches `الأم`), and then adds no poet clause. When a word was dropped, the poems of a poet whose name is the rest of the query rank above every text match.
-- **Where:** `apps/api/src/es/query.rs` (`without_request_words`, `asked_topic`, `tier::WHOLE_POET_NAME`)
-- **Why:** readers type the request the way they would ask a person (`قصائد محمود درويش`, `قصيدة بانت سعاد`). Every word counts toward the recall floor and the tiers, so a request word made a poem that held it rank first, and made a poet search list no one. The words are real poem words, so an Elasticsearch stop filter would drop them from every query, and leave a query of one such word empty. Only 594 of 5.85 million verses begin with `شعر`, and fewer with the others, and the rest of such a line still matches as a phrase.
+- **Where:** `apps/api/src/search_index/rules.rs` (`without_request_words`, `asked_topic`, `tier::WHOLE_POET_NAME`)
+- **Why:** readers type the request the way they would ask a person (`قصائد محمود درويش`, `قصيدة بانت سعاد`). Every word counts toward the recall floor and the tiers, so a request word made a poem that held it rank first, and made a poet search list no one. The words are real poem words, so a stop filter would drop them from every query, and leave a query of one such word empty. Only 594 of 5.85 million verses begin with `شعر`, and fewer with the others, and the rest of such a line still matches as a phrase.
 - **Normal approach:** search the query as typed, or remove stopwords with the analyzer.
 - **Date:** 2026-12-05
 
@@ -846,9 +846,9 @@ Paths are relative to `apps/web/src/` unless they start at the repo root.
 
 ## Search indexer (`apps/search-indexer`)
 
-### A Compose init job that reindexes only empty aliases
+### A Compose init job that builds only a missing index
 
-- **What:** it runs with `restart: "no"`, `api` waits on `service_completed_successfully`, and it reindexes only when an alias is empty or was built from another `schema.json` (a hash in the mapping's `_meta`).
+- **What:** it runs with `restart: "no"`, `api` waits on `service_completed_successfully`, and it builds only when the index directory of the current schema hash is missing or empty.
 - **Where:** `docker-compose.yml`, `docker-compose.dev.yml`
 - **Why:** the API starts only once search is populated, and an ordinary restart does not rebuild the indices. A deploy runs it before the API rollout, so a schema change is rebuilt while the old API serves. A data-only change (a new dump restored onto a live volume) therefore needs the force flag: `bun run reindex` (dev) or `bun run reindex:prod`.
 - **Normal approach:** a long-running indexer service.
@@ -856,19 +856,11 @@ Paths are relative to `apps/web/src/` unless they start at the repo root.
 
 ### A failed populate cleans up after itself
 
-- **What:** a failed populate deletes the half-built index and leaves the live alias untouched; the previous versioned indices are deleted only after the swap succeeds.
-- **Where:** `apps/search-indexer/src/`
+- **What:** a failed populate rolls back, so the index keeps its old documents; older index directories are deleted only after the commit succeeds.
+- **Where:** `apps/search-indexer/src/build.rs`
 - **Why:** there is nothing to roll back by hand.
-- **Normal approach:** the standard Elasticsearch alias swap, listed here for its cleanup guarantees.
+- **Normal approach:** a build into a new directory and a swap, listed here for its cleanup guarantees.
 - **Date:** 2026-06-26
-
-### It needs the Elasticsearch superuser URL
-
-- **What:** the indexer connects as the Elasticsearch superuser.
-- **Where:** `apps/search-indexer/AGENTS.md` ("Environment")
-- **Why:** it provisions the reader role that `api` uses; `api` never does.
-- **Normal approach:** a least-privilege service account.
-- **Date:** 2026-09-23
 
 ## Inspector (`apps/inspector`)
 

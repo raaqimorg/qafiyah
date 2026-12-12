@@ -213,7 +213,7 @@ A word ending page (`/words/{slug}`) lists the corpus words that end with the sa
 - **Word:** a run of Arabic letters in a verse of a shown poem. `count_verse_words()` (`scripts/db/sql/word-endings.sql`) splits each verse at `*`, removes tashkeel, Quranic marks, and tatweel, maps Persian yeh to ي, keheh to ك, and alef wasla to ا, and splits on every other character. A hidden poem does not count.
 - **Base word:** `bun run corpus:list-words` joins each prefixed form to its base word (`scripts/corpus/word-bases.ts`). It strips و ف ب ك ل and the article forms (ال، لل، وال، بال، and so on), longest first, while the rest has 3 letters or more and is itself a corpus word with 2 uses or more.
   - والقلب and بالقلب join القلب, and then قلب.
-  - A guard keeps a word whose letters are a stem in the Hunspell dictionary (`crates/elasticsearch/hunspell/ar/ar.dic`): كتاب, بلد, and فقد stay whole.
+  - A guard keeps a word whose letters are a stem in the Hunspell dictionary (`crates/search/hunspell/ar/ar.dic`): كتاب, بلد, and فقد stay whole.
   - The article guard keeps الله, اللهم, the relative pronouns, and dictionary words that start with الت (التقى).
   - The rule is wrong on about 1 or 2 merges in 100. Known errors: لوائه joins ائه and بطرس joins طرس, while وتارة and وصلاة stay apart. Hamza spellings stay apart too (أحلام and احلام).
 - **Ending:** the last 1 to 4 letters of a word, as spelled. ة and ه, ى and ي, and the hamza forms stay distinct. A word is longer than its ending, so a two-letter word shows only on its one-letter page.

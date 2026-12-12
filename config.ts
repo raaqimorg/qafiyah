@@ -9,7 +9,7 @@ export const SITEMAP_POEMS_PER_SHARD = 45_000;
 export const SITEMAP_POETS_PER_SHARD = 45_000;
 export const SEARCH_POETS_PER_PAGE = 20;
 
-export const ES_MAX_RESULT_WINDOW = 10_000;
+export const SEARCH_RESULT_WINDOW = 10_000;
 
 export const MAX_FILTER_SLUGS = 100;
 export const MAX_QUERY_LENGTH = 100;
@@ -60,6 +60,5 @@ export const DEV_MCP_PORT = 8788;
 export const DEV_POSTGRES_PORT = 5434;
 export const DEV_INSPECTOR_PORT = 4322;
 
-export const DEV_ES_PORT = 9201;
 export const DEV_EDGE_PORT = 8090;
 export const DEV_GRAFANA_PORT = 3300;

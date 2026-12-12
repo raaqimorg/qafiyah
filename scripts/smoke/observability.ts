@@ -3,11 +3,11 @@ import { Glob } from 'bun';
 const DASHBOARD_DIR = `${import.meta.dir}/../../apps/observability/grafana/dashboards`;
 const UIDS = [
   'edge',
-  'elasticsearch',
   'health',
   'latency',
   'logs',
   'resources',
+  'search',
   'slo',
   'slow-queries',
 ] as const;
@@ -16,7 +16,6 @@ const RULE_UIDS = [
   'api-down',
   'container-memory',
   'disk',
-  'elasticsearch-unhealthy',
   'error-rate',
   'latency-api',
   'latency-search',
@@ -304,7 +303,7 @@ export async function observabilityChecks(
     await positive(grafana, 'mcp admissions are recorded', 'sum(mcp_rate_limit_admitted_total)'),
     await positive(
       grafana,
-      'elasticsearch searches are recorded',
+      'searches are recorded',
       'histogram_count(sum(db_client_operation_duration_seconds))'
     ),
     await positive(grafana, 'postgres is up for the exporter', 'max(pg_up)'),
@@ -312,11 +311,6 @@ export async function observabilityChecks(
       grafana,
       'statement text joins its timing',
       'count(pg_stat_statements_seconds_total * on (queryid) group_left (query) max by (queryid, query) (pg_stat_statements_query_id))'
-    ),
-    await positive(
-      grafana,
-      'elasticsearch is reachable and not red',
-      'min(elasticsearch_clusterinfo_up) * (1 - max(elasticsearch_cluster_health_status{color="red"}))'
     ),
     await positive(
       grafana,

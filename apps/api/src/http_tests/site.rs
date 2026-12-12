@@ -1,15 +1,17 @@
+use std::sync::Arc;
+
 use axum::http::StatusCode;
 
 use crate::constants::{
     FAVICON_CACHE_CONTROL, LLMS_CACHE_CONTROL, ROBOTS_CACHE_CONTROL, SECURITY_CACHE_CONTROL,
 };
-use crate::http_tests::{app_with, empty_hits};
-use crate::test_support::{FakeEs, request, send};
+use crate::http_tests::app_with;
+use crate::test_support::{FakeSearch, request, send};
 
 const TEMPLATE_TOKENS: [&str; 5] = ["{NAME}", "{BASE}", "{SITE}", "{API}", "{EMAIL}"];
 
-async fn es() -> FakeEs {
-    FakeEs::serving(StatusCode::OK, empty_hits()).await
+async fn es() -> Arc<FakeSearch> {
+    FakeSearch::empty()
 }
 
 fn fully_rendered(body: &str) -> bool {

@@ -1,8 +1,8 @@
 use axum::http::StatusCode;
 use serde_json::Value;
 
-use crate::http_tests::{app_with, empty_hits};
-use crate::test_support::{FakeEs, logged, request};
+use crate::http_tests::app_with;
+use crate::test_support::{FakeSearch, logged, request};
 
 fn requests(lines: &[Value]) -> Vec<&Value> {
     lines
@@ -13,7 +13,7 @@ fn requests(lines: &[Value]) -> Vec<&Value> {
 
 #[tokio::test]
 async fn a_fast_success_logs_one_debug_line_with_the_request_span() {
-    let es = FakeEs::serving(StatusCode::OK, empty_hits()).await;
+    let es = FakeSearch::empty();
     let (sent, lines) = logged(app_with(&es), request("GET", "/robots.txt")).await;
     assert_eq!(sent.status, StatusCode::OK);
     assert_eq!(lines.len(), 1, "{lines:?}");
@@ -35,7 +35,7 @@ async fn a_fast_success_logs_one_debug_line_with_the_request_span() {
 
 #[tokio::test]
 async fn a_server_error_is_logged_once_at_error_level() {
-    let es = FakeEs::serving(StatusCode::OK, empty_hits()).await;
+    let es = FakeSearch::empty();
     let (sent, lines) = logged(app_with(&es), request("GET", "/v1/poems/gnNg")).await;
     assert!(sent.status.is_server_error(), "{}", sent.status);
     let requests = requests(&lines);
@@ -47,7 +47,7 @@ async fn a_server_error_is_logged_once_at_error_level() {
 
 #[tokio::test]
 async fn a_search_that_found_nothing_is_logged_at_info_with_its_text() {
-    let es = FakeEs::serving(StatusCode::OK, empty_hits()).await;
+    let es = FakeSearch::empty();
     let (sent, lines) = logged(
         app_with(&es),
         request("GET", "/v1/search?q=abc&types=poems"),
@@ -68,7 +68,7 @@ async fn a_search_that_found_nothing_is_logged_at_info_with_its_text() {
 
 #[tokio::test]
 async fn the_health_check_is_never_logged() {
-    let es = FakeEs::serving(StatusCode::OK, empty_hits()).await;
+    let es = FakeSearch::empty();
     let (sent, lines) = logged(app_with(&es), request("GET", "/healthz")).await;
     assert_eq!(sent.status, StatusCode::OK);
     assert_eq!(lines, Vec::<Value>::new());
@@ -76,7 +76,7 @@ async fn the_health_check_is_never_logged() {
 
 #[tokio::test]
 async fn every_response_carries_the_request_id_it_was_logged_under() {
-    let es = FakeEs::serving(StatusCode::OK, empty_hits()).await;
+    let es = FakeSearch::empty();
     let (sent, lines) = logged(app_with(&es), request("GET", "/robots.txt")).await;
     let id = sent
         .header("x-request-id")

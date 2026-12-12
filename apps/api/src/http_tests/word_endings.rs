@@ -6,9 +6,8 @@ use axum::http::StatusCode;
 use crate::domain::StoreError;
 use crate::domain::paging::{Cursor, Slice};
 use crate::domain::word_endings::{WordEnding, WordEndingRepository, WordEndingWord};
-use crate::http_tests::empty_hits;
 use crate::state::AppState;
-use crate::test_support::{FakeEs, request, send, state};
+use crate::test_support::{FakeSearch, request, send, state};
 
 struct Endings {
     rows: Vec<(&'static str, &'static str, i32)>,
@@ -83,8 +82,8 @@ impl WordEndingRepository for Endings {
     }
 }
 
-async fn with_endings(full: bool) -> (FakeEs, AppState) {
-    let es = FakeEs::serving(StatusCode::OK, empty_hits()).await;
+async fn with_endings(full: bool) -> (Arc<FakeSearch>, AppState) {
+    let es = FakeSearch::empty();
     let mut state = state(&es);
     let rows = if full {
         vec![

@@ -1,7 +1,7 @@
 use serde::Serialize;
 use utoipa::ToSchema;
 
-use crate::constants::ES_MAX_RESULT_WINDOW;
+use crate::constants::SEARCH_RESULT_WINDOW;
 use crate::cursor::{self, Key};
 use crate::domain::paging::Slice;
 
@@ -39,7 +39,7 @@ impl<T> PageEnvelope<T> {
             data,
             total,
             next: (following < total
-                && following.saturating_add(page_size) <= ES_MAX_RESULT_WINDOW)
+                && following.saturating_add(page_size) <= SEARCH_RESULT_WINDOW)
                 .then(|| cursor::encode_offset(following)),
             prev: (offset > 0).then(|| cursor::encode_offset(offset.saturating_sub(page_size))),
         }
