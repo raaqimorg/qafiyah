@@ -275,7 +275,7 @@ mod tests {
     fn declares_every_contract_path() {
         let doc = document();
         let paths: Vec<&str> = doc.paths.paths.keys().map(String::as_str).collect();
-        assert_eq!(paths.len(), 29, "expected 29 paths, got {paths:?}");
+        assert_eq!(paths.len(), 46, "expected 46 paths, got {paths:?}");
         for expected in [
             "/collections",
             "/collections/{slug}",
@@ -306,6 +306,23 @@ mod tests {
             "/words/slugs",
             "/words/{slug}",
             "/words/{slug}/words",
+            "/translations",
+            "/translations/alternates/{kind}/{slug}",
+            "/translations/{locale}/feelings",
+            "/translations/{locale}/feelings/{slug}",
+            "/translations/{locale}/feelings/{slug}/verses",
+            "/translations/{locale}/poems",
+            "/translations/{locale}/poems/slugs",
+            "/translations/{locale}/poems/{slug}",
+            "/translations/{locale}/poets",
+            "/translations/{locale}/poets/slugs",
+            "/translations/{locale}/poets/{slug}",
+            "/translations/{locale}/terms/{kind}",
+            "/translations/{locale}/terms/{kind}/{slug}",
+            "/translations/{locale}/words",
+            "/translations/{locale}/words/slugs",
+            "/translations/{locale}/words/{slug}",
+            "/translations/{locale}/words/{slug}/words",
         ] {
             assert!(paths.contains(&expected), "missing path {expected}");
         }
