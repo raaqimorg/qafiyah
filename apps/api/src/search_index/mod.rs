@@ -329,7 +329,11 @@ impl DocTerms for StoredTerms<'_> {
             return Vec::new();
         };
         let mut positions = Vec::new();
-        if postings.seek(self.address.doc_id) == self.address.doc_id {
+        let doc = self.address.doc_id;
+        if postings.doc() < doc {
+            postings.seek(doc);
+        }
+        if postings.doc() == doc {
             postings.positions(&mut positions);
         }
         positions
@@ -701,6 +705,46 @@ mod tests {
                     .to_string()
             )
         );
+    }
+
+    #[test]
+    fn a_word_that_first_appears_in_a_later_poem_has_no_positions_in_an_earlier_one() {
+        let (schema, fields) = poems_schema();
+        let index = Index::create_in_ram(schema);
+        let analysis = Analysis::load().expect("analysis");
+        let mut writer: IndexWriter = index.writer(15_000_000).expect("a writer");
+        for (id, content) in [(1, "قفا نبك"), (2, "من ذكرى حبيب")] {
+            let poem = Poem {
+                id,
+                source: PoemSource {
+                    content: content.into(),
+                    ..PoemSource::default()
+                },
+                ..Poem::default()
+            };
+            writer
+                .add_document(poem_document(&fields, &poem, &analysis, &NoDictionary))
+                .expect("a document");
+        }
+        writer.commit().expect("a commit");
+        let searcher = index.reader().expect("a reader").searcher();
+        let address = DocAddress::new(0, 0);
+        let document: TantivyDocument = searcher.doc(address).expect("a document");
+        let stored = StoredTerms::of(&searcher, address, &document, &fields);
+        let later = analysis
+            .analyze(qafiyah_search::Analyzer::Normalized, "ذكرى", &NoDictionary)
+            .into_iter()
+            .map(|token| token.text)
+            .next()
+            .expect("a token");
+        let later_poem = StoredTerms::of(
+            &searcher,
+            DocAddress::new(0, 1),
+            &searcher.doc(DocAddress::new(0, 1)).expect("a document"),
+            &fields,
+        );
+        assert_eq!(later_poem.positions(fields.content, &later), vec![1]);
+        assert_eq!(stored.positions(fields.content, &later), Vec::<u32>::new());
     }
 }
 
