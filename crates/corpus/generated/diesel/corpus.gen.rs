@@ -11,6 +11,15 @@ diesel::table! {
 }
 
 diesel::table! {
+    collection_translations (collection_id, locale) {
+        collection_id -> Int4,
+        locale -> Text,
+        name -> Text,
+        description -> Nullable<Text>,
+    }
+}
+
+diesel::table! {
     collections (id) {
         id -> Int4,
         name -> Text,
@@ -26,6 +35,15 @@ diesel::table! {
         sort_order -> Nullable<Int4>,
         poets_count -> Nullable<Int8>,
         poems_count -> Nullable<Int8>,
+    }
+}
+
+diesel::table! {
+    era_translations (era_id, locale) {
+        era_id -> Int4,
+        locale -> Text,
+        name -> Text,
+        description -> Nullable<Text>,
     }
 }
 
@@ -58,6 +76,15 @@ diesel::table! {
 }
 
 diesel::table! {
+    feeling_translations (feeling_id, locale) {
+        feeling_id -> Int4,
+        locale -> Text,
+        name -> Text,
+        description -> Nullable<Text>,
+    }
+}
+
+diesel::table! {
     feeling_verses (poem_id, position, feeling_id) {
         poem_id -> Int4,
         position -> Int4,
@@ -84,6 +111,15 @@ diesel::table! {
         slug -> Nullable<Text>,
         poems_count -> Nullable<Int8>,
         poets_count -> Nullable<Int8>,
+    }
+}
+
+diesel::table! {
+    meter_translations (meter_id, locale) {
+        meter_id -> Int4,
+        locale -> Text,
+        name -> Text,
+        description -> Nullable<Text>,
     }
 }
 
@@ -120,12 +156,40 @@ diesel::table! {
 }
 
 diesel::table! {
+    poem_translation_verses (poem_id, locale, position) {
+        poem_id -> Int4,
+        locale -> Text,
+        position -> Int4,
+        content -> Text,
+    }
+}
+
+diesel::table! {
+    poem_translations (poem_id, locale) {
+        poem_id -> Int4,
+        locale -> Text,
+        title -> Text,
+        translator -> Nullable<Text>,
+        source -> Nullable<Text>,
+    }
+}
+
+diesel::table! {
     poem_type_stats (id) {
         id -> Int8,
         name -> Nullable<Text>,
         slug -> Nullable<Text>,
         poems_count -> Nullable<Int8>,
         poets_count -> Nullable<Int8>,
+    }
+}
+
+diesel::table! {
+    poem_type_translations (poem_type_id, locale) {
+        poem_type_id -> Int8,
+        locale -> Text,
+        name -> Text,
+        description -> Nullable<Text>,
     }
 }
 
@@ -185,6 +249,16 @@ diesel::table! {
 }
 
 diesel::table! {
+    poet_translations (poet_id, locale) {
+        poet_id -> Int4,
+        locale -> Text,
+        name -> Text,
+        nickname -> Nullable<Text>,
+        bio -> Nullable<Text>,
+    }
+}
+
+diesel::table! {
     poets (id) {
         id -> Int4,
         era_id -> Int4,
@@ -218,6 +292,15 @@ diesel::table! {
 }
 
 diesel::table! {
+    rhyme_translations (rhyme_id, locale) {
+        rhyme_id -> Int4,
+        locale -> Text,
+        name -> Text,
+        description -> Nullable<Text>,
+    }
+}
+
+diesel::table! {
     rhymes (id) {
         id -> Int4,
         letter -> Text,
@@ -238,6 +321,15 @@ diesel::table! {
 }
 
 diesel::table! {
+    theme_translations (theme_id, locale) {
+        theme_id -> Int4,
+        locale -> Text,
+        name -> Text,
+        description -> Nullable<Text>,
+    }
+}
+
+diesel::table! {
     themes (id) {
         id -> Int4,
         name -> Text,
@@ -250,6 +342,15 @@ diesel::table! {
         id -> Int8,
         content -> Text,
         content_hash -> Text,
+    }
+}
+
+diesel::table! {
+    word_ending_translations (ending, locale) {
+        ending -> Text,
+        locale -> Text,
+        label -> Nullable<Text>,
+        description -> Text,
     }
 }
 
@@ -272,9 +373,23 @@ diesel::table! {
     }
 }
 
+diesel::table! {
+    word_glosses (word, locale) {
+        word -> Text,
+        locale -> Text,
+        gloss -> Text,
+    }
+}
+
+diesel::joinable!(collection_translations -> collections (collection_id));
+diesel::joinable!(era_translations -> eras (era_id));
+diesel::joinable!(feeling_translations -> feelings (feeling_id));
 diesel::joinable!(feeling_verses -> feelings (feeling_id));
+diesel::joinable!(meter_translations -> meters (meter_id));
 diesel::joinable!(poem_aliases -> poems (poem_id));
 diesel::joinable!(poem_popularity -> poems (poem_id));
+diesel::joinable!(poem_translations -> poems (poem_id));
+diesel::joinable!(poem_type_translations -> poem_types (poem_type_id));
 diesel::joinable!(poem_verses -> poems (poem_id));
 diesel::joinable!(poem_verses -> verses (verse_id));
 diesel::joinable!(poems -> collections (collection_id));
@@ -284,34 +399,49 @@ diesel::joinable!(poems -> poem_types (poem_type_id));
 diesel::joinable!(poems -> rhymes (rhyme_id));
 diesel::joinable!(poems -> themes (theme_id));
 diesel::joinable!(poet_aliases -> poets (poet_id));
+diesel::joinable!(poet_translations -> poets (poet_id));
 diesel::joinable!(poets -> eras (era_id));
+diesel::joinable!(rhyme_translations -> rhymes (rhyme_id));
+diesel::joinable!(theme_translations -> themes (theme_id));
 
 diesel::allow_tables_to_appear_in_same_query!(
     collection_stats,
+    collection_translations,
     collections,
     era_stats,
+    era_translations,
     eras,
     feeling_branch_verses,
     feeling_stats,
+    feeling_translations,
     feeling_verses,
     feelings,
     meter_stats,
+    meter_translations,
     meters,
     poem_aliases,
     poem_popularity,
     poem_relations,
+    poem_translation_verses,
+    poem_translations,
     poem_type_stats,
+    poem_type_translations,
     poem_types,
     poem_verses,
     poems,
     poet_aliases,
     poet_stats,
+    poet_translations,
     poets,
     rhyme_stats,
+    rhyme_translations,
     rhymes,
     theme_stats,
+    theme_translations,
     themes,
     verses,
+    word_ending_translations,
     word_ending_words,
     word_endings,
+    word_glosses,
 );
