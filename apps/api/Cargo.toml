@@ -13,6 +13,8 @@ base64 = "0.23"
 tokio = { version = "1", features = ["macros", "rt-multi-thread", "signal", "time"] }
 qafiyah-corpus = { path = "../../crates/corpus" }
 qafiyah-elasticsearch = { path = "../../crates/elasticsearch" }
+qafiyah-search = { path = "../../crates/search" }
+tantivy = "0.27"
 serde = { version = "1", features = ["derive"] }
 form_urlencoded = "1"
 serde_html_form = "0.4"
@@ -63,6 +65,7 @@ prometheus-client = { version = "0.26.0", default-features = false, features = [
   "prometheus_protobuf",
   "protobuf-protox",
 ] }
+mimalloc = "0.1.52"
 
 [dev-dependencies]
 tokio = { version = "1", features = ["sync", "time", "test-util"] }

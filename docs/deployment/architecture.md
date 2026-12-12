@@ -82,6 +82,7 @@ docker compose up -d --no-deps db elasticsearch edge-gateway \
 # then, for each mounted configuration file that changed since the last deploy (refs/deployed):
 #   the edge template: rendered again inside the running edge-gateway, then nginx -t and nginx -s reload
 #   prometheus.yml, rules.yml, loki.yml, tempo.yml, config.alloy, grafana/: docker compose up -d --no-deps --force-recreate <service>
+./scripts/data/index-install.sh <dump> qafiyah               # download and swap in the prebuilt search index of the current dump, if the volume lacks it and the bucket has it
 docker compose run --rm search-indexer                         # wait for a healthy db and elasticsearch, then rebuild search if its schema hash changed; the old API serves meanwhile
 # then a rolling replace of api, then web (see rollout() in scripts/lib/rollout.sh):
 #   docker compose up -d --no-deps --no-recreate --scale api=2 api   # add a new replica

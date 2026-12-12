@@ -6,6 +6,8 @@ pub(crate) enum IndexerError {
     Postgres(String),
     #[error("{0}")]
     Elasticsearch(String),
+    #[error("{0}")]
+    Search(String),
     #[error("indexed count overflow")]
     CountOverflow,
 }

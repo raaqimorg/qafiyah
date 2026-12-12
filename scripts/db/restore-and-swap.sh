@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+folder="${1:-}"
+
 admin_psql() {
   docker compose exec -T -e PSQL_DATABASE="${PSQL_DATABASE:-postgres}" db \
     sh -c 'exec psql -v ON_ERROR_STOP=1 -qtA --username "$POSTGRES_USER" --dbname "$PSQL_DATABASE" "$@"' psql "$@"
@@ -31,10 +33,24 @@ if [[ "${poems}" -eq 0 ]]; then
   exit 1
 fi
 
-echo "→ rebuilding search from ${next}, while the API keeps serving ${live} and the current index"
-if ! POSTGRES_DB="${next}" docker compose run --rm --no-deps -e SEARCH_INDEXER_FORCE=true search-indexer; then
+rebuild_search() {
+  POSTGRES_DB="${next}" docker compose run --rm --no-deps -e SEARCH_INDEXER_FORCE=true -e SEARCH_INDEXER_ENGINES="$1" search-indexer
+}
+
+echo "→ rebuilding Elasticsearch from ${next}, while the API keeps serving ${live} and the current index"
+if ! rebuild_search elasticsearch; then
   echo "✗ the search rebuild failed, so ${live} stays as it is; run bun run reindex:prod if an alias already moved" >&2
   exit 1
+fi
+
+if [[ -n "${folder}" ]] && ./scripts/data/index-install.sh "${folder}" "${next}" --replace; then
+  echo "→ installed the prebuilt search index of ${folder}"
+else
+  echo "→ building the search index from ${next}, while the API keeps serving ${live} and the current index"
+  if ! rebuild_search tantivy; then
+    echo "✗ the search index build failed, so ${live} stays as it is" >&2
+    exit 1
+  fi
 fi
 
 echo "→ swapping ${next} (${poems} poems) in for ${live}"

@@ -7,7 +7,12 @@ export type RelevanceCase = {
   readonly found?: boolean;
 };
 
-export type PoemHit = { readonly title: string; readonly poet: { readonly slug: string } };
+export type PoemHit = {
+  readonly slug: string;
+  readonly snippet: string;
+  readonly title: string;
+  readonly poet: { readonly slug: string };
+};
 export type PoetHit = { readonly slug: string };
 
 export type CaseResult = {
@@ -18,6 +23,11 @@ export type CaseResult = {
   readonly isFound: boolean;
   readonly total: number;
   readonly ms: number;
+  readonly poems: readonly string[];
+  readonly poets: readonly string[];
+  readonly poemsTotal: number;
+  readonly poetsTotal: number;
+  readonly snippets: readonly string[];
 };
 
 export type GroupSummary = {
@@ -90,4 +100,22 @@ export function summarize(
       found: inGroup.filter((result) => result.isFound).length,
     };
   });
+}
+
+export function listed(
+  poems: readonly PoemHit[],
+  poets: readonly PoetHit[]
+): { readonly poems: string[]; readonly snippets: string[]; readonly poets: string[] } {
+  return {
+    poems: poems.map((hit) => hit.slug),
+    snippets: poems.map((hit) => hit.snippet),
+    poets: poets.map((hit) => hit.slug),
+  };
+}
+
+export function median(values: readonly number[]): number {
+  const sorted = [...values].sort((a, b) => a - b);
+  const middle = Math.floor(sorted.length / 2);
+  if (sorted.length % 2 === 1) return sorted[middle] ?? 0;
+  return ((sorted[middle - 1] ?? 0) + (sorted[middle] ?? 0)) / 2;
 }

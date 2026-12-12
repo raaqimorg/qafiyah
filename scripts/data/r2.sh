@@ -21,10 +21,15 @@ data_r2_require() {
 }
 
 data_check_name() {
-  if [[ ! "$1" =~ ^(db|avatars|feelings)$ || ! "$2" =~ ^[0-9]{4}_[0-9]{2}_[0-9]{2}_[0-9]{4}$ ]]; then
-    echo "[data] not a snapshot name: $1/$2" >&2
-    exit 1
+  local dated='[0-9]{4}_[0-9]{2}_[0-9]{2}_[0-9]{4}'
+  if [[ "$1" =~ ^(db|avatars|feelings)$ && "$2" =~ ^${dated}$ ]]; then
+    return 0
   fi
+  if [[ "$1" == index && "$2" =~ ^${dated}_[0-9a-f]{12}$ ]]; then
+    return 0
+  fi
+  echo "[data] not a snapshot name: $1/$2" >&2
+  exit 1
 }
 
 data_r2() {

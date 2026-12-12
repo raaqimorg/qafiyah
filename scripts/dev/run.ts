@@ -569,6 +569,9 @@ const urls = serviceUrls(process.env);
 process.env['ELASTICSEARCH_URL'] = urls.elasticsearch;
 process.env['DATABASE_URL'] = urls.database;
 process.env['DATABASE_URL_ACCOUNTS'] = urls.accounts;
+process.env['SEARCH_ENGINE'] ??= 'tantivy';
+process.env['SEARCH_INDEX_DIR'] = `${ROOT}/.dev/search-index`;
+process.env['SEARCH_DICTIONARY_DIR'] = `${ROOT}/crates/elasticsearch/hunspell/ar`;
 
 await printReclaimable();
 await preflightStage('api');

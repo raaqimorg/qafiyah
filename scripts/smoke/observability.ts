@@ -348,7 +348,7 @@ export async function observabilityChecks(
       'slo:requests:rate5m{slo="api-availability"}'
     ),
     await eventually(
-      'api traces reach tempo with their postgres and elasticsearch spans',
+      'api traces reach tempo with their postgres and search spans',
       'tempo /api/search',
       async () =>
         (await tempoTraceFound(grafana, '{ resource.service.name = "api" && name = "query" }')) ??

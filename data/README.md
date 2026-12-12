@@ -5,13 +5,14 @@ The versioned snapshots of the data live in the private R2 bucket `qafiyah-data`
 - `db/`: PostgreSQL dumps. Scripts handle them (`bun run db:reset`, `bun run db:reseed`). `bun run dev --dump <folder>` downloads one and seeds itself from it. See `db/README.md` and `db/MAINTAINERS_GUIDE.md`.
 - `avatars/`: zips of the poet avatar images. R2 serves a copy at `cdn.qafiyah.com`. See `avatars/README.md`.
 - `feelings/`: the feelings that a language model gave each classical verse, the input of `feeling_verses`. See `feelings/README.md`.
+- `index/`: prebuilt search indexes, one for each dump and analysis version. See `index/README.md`.
 
-All three use the same layout, in the bucket and on disk: `{category}/{sequence}_{DD}_{MM}_{YYYY}/`. Git ignores every downloaded folder. Only `db/0000_default/` (the sample) is committed.
+All four use the same layout, in the bucket and on disk: `{category}/{sequence}_{DD}_{MM}_{YYYY}/`. An `index/` folder adds a key to the name of its dump. Git ignores every downloaded folder. Only `db/0000_default/` (the sample) is committed.
 
 ## The bucket
 
 - Each snapshot folder holds its files and a `SHA256SUMS`. The upload writes `SHA256SUMS` last, so a folder without it is not complete.
-- A bucket lock keeps every snapshot under `db/`, `avatars/`, and `feelings/` forever. No token can delete or overwrite one, not even the maintainer's.
+- A bucket lock keeps every snapshot under `db/`, `avatars/`, and `feelings/` forever. No token can delete or overwrite one, not even the maintainer's. The lock does not cover `index/`, which can be built again.
 - The bucket has no public URL.
 
 ## Access

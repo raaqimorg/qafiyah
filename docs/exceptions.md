@@ -18,6 +18,22 @@ Each entry has this form:
 
 These departures are not approved yet. A full scan found them on 2026-09-24. They are in order, from the most to the least concerning. These entries use **Why it's unusual** and **Status** in place of **Why** and **Date**. After a review, a justified entry moves into its component section below, with a **Why** and a **Date**. Every other entry gets a plan to replace it.
 
+### Search runs inside the API on Tantivy, with a port of the Elasticsearch analysis
+
+- **What:** with `SEARCH_ENGINE=tantivy`, the API searches a Tantivy index on disk in its own process. `crates/search` repeats the Elasticsearch analysis chain (character filters with Lucene's offset correction, the Hunspell stemmer with Lucene's longest-stem rule, the edge n-grams), and `apps/api/src/search_index` repeats each Elasticsearch query clause, including Lucene's per-field document count, the `cross_fields` blended frequency, and the 50-term fuzzy cap. The search indexer writes one index directory for each schema hash beside the Elasticsearch indexes.
+- **Where:** `crates/search`, `apps/api/src/search_index`, `apps/search-indexer/src/build.rs`, `apps/api/src/config.rs`
+- **Why it's unusual:** apps like ours run a search server (Elasticsearch, OpenSearch, Meilisearch) and use its built-in analyzers and query DSL. Here the repo owns the analysis and the scoring, so a change to either needs the comparison scripts (`es:relevance`, `scripts/es/diff.ts`) to prove it still matches.
+- **Normal approach:** keep a search server. The local scale test on 2026-12-12 measured Elasticsearch at about 222 searches a second with 3 CPUs and 1.1 GiB, and Tantivy at about 285 with 4 CPUs and at most 512 MiB.
+- **Status:** Needs review
+
+### The API uses mimalloc
+
+- **What:** `apps/api/src/main.rs` sets `mimalloc::MiMalloc` as the global allocator.
+- **Where:** `apps/api/src/main.rs`, `apps/api/Cargo.toml`
+- **Why it's unusual:** Rust apps keep the system allocator. On the Alpine (musl) image, Tantivy searches on 4 threads served 16 searches a second at 64 connections with musl's allocator and about 200 with mimalloc, on the same index and limits.
+- **Normal approach:** the system allocator, or a glibc base image.
+- **Status:** Needs review
+
 ### The quality gate is a custom runner
 
 - **What:** the gate is `scripts/ci.ts`, a 340-line orchestrator with phases, a worker pool, and output scrubbing. GitHub Actions runs it on every push and pull request. The non-Docker phases run in one job. Each Docker phase (`--phase db`, `origin`, `stack`) runs in its own job, when the change touches what that phase uses. `stack` runs only for `main`.

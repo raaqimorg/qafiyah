@@ -79,6 +79,10 @@ impl AppState {
         }
     }
 
+    pub fn with_search(self, search: Arc<dyn SearchIndex>) -> Self {
+        Self { search, ..self }
+    }
+
     pub fn with_trusted_proxies(self, trusted_proxies: Vec<IpNet>) -> Self {
         Self {
             trusted_proxies: trusted_proxies.into(),

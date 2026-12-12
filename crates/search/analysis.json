@@ -1,0 +1,332 @@
+{
+  "char_filter": {
+    "arabic_letter_folding": {
+      "type": "mapping",
+      "mappings": [
+        "أ => ا",
+        "إ => ا",
+        "آ => ا",
+        "ٱ => ا",
+        "ى => ي",
+        "ة => ه",
+        "ـ => ",
+        "ؤ => و",
+        "ئ => ي",
+        "ء => ",
+        "ی => ي",
+        "ک => ك",
+        "ھ => ه",
+        "ہ => ه",
+        "ە => ه",
+        "ے => ي",
+        "ۃ => ه",
+        "ٰ => ",
+        "​ => ",
+        "‌ => ",
+        "‍ => ",
+        "‎ => ",
+        "‏ => ",
+        "؜ => ",
+        "﻿ => ",
+        "⁠ => ",
+        "­ => "
+      ]
+    },
+    "arabic_letter_folding_keep_hamza": {
+      "type": "mapping",
+      "mappings": [
+        "أ => ا",
+        "إ => ا",
+        "آ => ا",
+        "ٱ => ا",
+        "ى => ي",
+        "ة => ه",
+        "ـ => ",
+        "ؤ => و",
+        "ئ => ي",
+        "ی => ي",
+        "ک => ك",
+        "ھ => ه",
+        "ہ => ه",
+        "ە => ه",
+        "ے => ي",
+        "ۃ => ه",
+        "ٰ => ",
+        "​ => ",
+        "‌ => ",
+        "‍ => ",
+        "‎ => ",
+        "‏ => ",
+        "؜ => ",
+        "﻿ => ",
+        "⁠ => ",
+        "­ => "
+      ]
+    },
+    "arabic_letter_folding_keep_hamza_forms": {
+      "type": "mapping",
+      "mappings": [
+        "ٱ => ا",
+        "ى => ي",
+        "ة => ه",
+        "ـ => ",
+        "ی => ي",
+        "ک => ك",
+        "ھ => ه",
+        "ہ => ه",
+        "ە => ه",
+        "ے => ي",
+        "ۃ => ه",
+        "ٰ => ",
+        "​ => ",
+        "‌ => ",
+        "‍ => ",
+        "‎ => ",
+        "‏ => ",
+        "؜ => ",
+        "﻿ => ",
+        "⁠ => ",
+        "­ => "
+      ]
+    },
+    "harakat_removal": {
+      "type": "pattern_replace",
+      "pattern": "[ً-ْ]",
+      "replacement": ""
+    },
+    "arabic_letter_variants": {
+      "type": "mapping",
+      "mappings": [
+        "ٱ => ا",
+        "ی => ي",
+        "ک => ك",
+        "ھ => ه",
+        "ہ => ه",
+        "ە => ه",
+        "ے => ي",
+        "ۃ => ة",
+        "ـ => ",
+        "ٰ => ",
+        "​ => ",
+        "‌ => ",
+        "‍ => ",
+        "‎ => ",
+        "‏ => ",
+        "؜ => ",
+        "﻿ => ",
+        "⁠ => ",
+        "­ => "
+      ]
+    },
+    "invisible_marks": {
+      "type": "pattern_replace",
+      "pattern": "[ؐ-ؚٓ-ٟۖ-ۭ‪-‮⁦-⁩]",
+      "replacement": ""
+    },
+    "name_compound_split": {
+      "type": "pattern_replace",
+      "pattern": "(^|\\s)(عبد(?=ال)|ابو(?=\\S\\S))",
+      "replacement": "$1$2 "
+    },
+    "joined_particle_split": {
+      "type": "pattern_replace",
+      "pattern": "(^|\\s)(يا|لا|ما)(?=\\S\\S)",
+      "replacement": "$1$2 "
+    },
+    "spaced_particle_join": {
+      "type": "pattern_replace",
+      "pattern": "(^|\\s)(يا|لا|ما)\\s+(?=\\S\\S)",
+      "replacement": "$1$2"
+    },
+    "punctuation_as_space": {
+      "type": "pattern_replace",
+      "pattern": "\\p{P}+",
+      "replacement": " "
+    },
+    "trimmed_spaces": {
+      "type": "pattern_replace",
+      "pattern": "^\\s+|\\s+$|(\\s)\\s+",
+      "replacement": "$1"
+    },
+    "spaces_removed": {
+      "type": "pattern_replace",
+      "pattern": "\\s+",
+      "replacement": ""
+    }
+  },
+  "filter": {
+    "arabic_stop_filter": {
+      "type": "stop",
+      "stopwords": "_arabic_"
+    },
+    "arabic_stemmer_filter": {
+      "type": "stemmer",
+      "language": "arabic"
+    },
+    "arabic_dictionary_stems": {
+      "type": "hunspell",
+      "locale": "ar",
+      "dedup": true,
+      "longest_only": true
+    },
+    "waw_hamza_folding": {
+      "type": "pattern_replace",
+      "pattern": "ؤ",
+      "replacement": "و"
+    },
+    "ya_hamza_folding": {
+      "type": "pattern_replace",
+      "pattern": "ئ",
+      "replacement": "ي"
+    },
+    "lone_hamza_removal": {
+      "type": "pattern_replace",
+      "pattern": "ء",
+      "replacement": ""
+    },
+    "conjunction_function_words": {
+      "type": "stemmer_override",
+      "rules": [
+        "ولا, فلا => لا",
+        "ولم, فلم => لم",
+        "ولن, فلن => لن",
+        "ولو, فلو => لو",
+        "وقد => قد",
+        "ولقد, فلقد => لقد",
+        "وهل, فهل => هل",
+        "وكم, فكم => كم",
+        "ويا, فيا => يا",
+        "ومن, فمن => من",
+        "وما, فما => ما",
+        "وان, فان => ان",
+        "واذا, فاذا => اذا",
+        "واذ, فاذ => اذ",
+        "وكان, فكان => كان",
+        "ولكن, فلكن => لكن"
+      ]
+    },
+    "edge_ngram_2": {
+      "type": "edge_ngram",
+      "min_gram": 2,
+      "max_gram": 20
+    },
+    "name_equivalents": {
+      "type": "synonym",
+      "synonyms": [
+        "ابن, بن",
+        "ابو, ابي, ابا",
+        "اخو, اخي, اخا",
+        "ذو, ذي, ذا",
+        "امرو, امري, امرا, امر"
+      ]
+    }
+  },
+  "analyzer": {
+    "arabic_normalized": {
+      "type": "custom",
+      "char_filter": ["arabic_letter_folding", "invisible_marks"],
+      "tokenizer": "standard",
+      "filter": ["lowercase", "decimal_digit", "arabic_normalization"]
+    },
+    "arabic_particles_split": {
+      "type": "custom",
+      "char_filter": ["arabic_letter_folding", "invisible_marks", "joined_particle_split"],
+      "tokenizer": "standard",
+      "filter": ["lowercase", "decimal_digit", "arabic_normalization"]
+    },
+    "arabic_particles_joined": {
+      "type": "custom",
+      "char_filter": ["arabic_letter_folding", "invisible_marks", "spaced_particle_join"],
+      "tokenizer": "standard",
+      "filter": ["lowercase", "decimal_digit", "arabic_normalization"]
+    },
+    "arabic_stemmed": {
+      "type": "custom",
+      "char_filter": ["arabic_letter_variants", "invisible_marks"],
+      "tokenizer": "standard",
+      "filter": [
+        "lowercase",
+        "decimal_digit",
+        "arabic_dictionary_stems",
+        "arabic_normalization",
+        "waw_hamza_folding",
+        "ya_hamza_folding",
+        "lone_hamza_removal",
+        "conjunction_function_words",
+        "arabic_stop_filter",
+        "arabic_stemmer_filter",
+        "remove_duplicates"
+      ]
+    },
+    "arabic_hamza_kept": {
+      "type": "custom",
+      "char_filter": ["arabic_letter_folding_keep_hamza", "invisible_marks"],
+      "tokenizer": "standard",
+      "filter": ["lowercase", "decimal_digit", "arabic_normalization"]
+    },
+    "arabic_hamza_spelled": {
+      "type": "custom",
+      "char_filter": [
+        "arabic_letter_folding_keep_hamza_forms",
+        "invisible_marks",
+        "harakat_removal"
+      ],
+      "tokenizer": "standard",
+      "filter": ["lowercase", "decimal_digit"]
+    },
+    "arabic_name_normalized": {
+      "type": "custom",
+      "char_filter": ["arabic_letter_folding", "invisible_marks", "name_compound_split"],
+      "tokenizer": "standard",
+      "filter": ["lowercase", "decimal_digit", "arabic_normalization", "name_equivalents"]
+    },
+    "arabic_name_stemmed": {
+      "type": "custom",
+      "char_filter": ["arabic_letter_folding", "invisible_marks", "name_compound_split"],
+      "tokenizer": "standard",
+      "filter": [
+        "lowercase",
+        "decimal_digit",
+        "arabic_normalization",
+        "name_equivalents",
+        "arabic_stop_filter",
+        "arabic_stemmer_filter"
+      ]
+    },
+    "autocomplete_name": {
+      "type": "custom",
+      "char_filter": ["arabic_letter_folding", "invisible_marks", "name_compound_split"],
+      "tokenizer": "standard",
+      "filter": [
+        "lowercase",
+        "decimal_digit",
+        "arabic_normalization",
+        "name_equivalents",
+        "edge_ngram_2"
+      ]
+    }
+  },
+  "normalizer": {
+    "arabic_exact": {
+      "type": "custom",
+      "char_filter": [
+        "arabic_letter_folding_keep_hamza",
+        "invisible_marks",
+        "punctuation_as_space",
+        "trimmed_spaces",
+        "joined_particle_split"
+      ],
+      "filter": ["lowercase", "decimal_digit", "arabic_normalization"]
+    },
+    "arabic_compact": {
+      "type": "custom",
+      "char_filter": [
+        "arabic_letter_folding_keep_hamza",
+        "invisible_marks",
+        "punctuation_as_space",
+        "spaces_removed"
+      ],
+      "filter": ["lowercase", "decimal_digit", "arabic_normalization"]
+    }
+  }
+}

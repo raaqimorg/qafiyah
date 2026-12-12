@@ -18,6 +18,10 @@ dev_default PG_MONITOR_PASSWORD qafiyah-dev-pg-monitor
 dev_default ES_MONITOR_PASSWORD qafiyah-dev-es-monitor
 dev_default GRAFANA_ADMIN_PASSWORD qafiyah-dev-grafana
 
+dev_default DEV_UID "$(id -u)"
+dev_default DEV_GID "$(id -g)"
+mkdir -p .dev/search-index
+
 export COMPOSE_PROJECT_NAME="${COMPOSE_PROJECT_NAME:-qafiyah-dev}"
 
 files=(-f docker-compose.yml -f docker-compose.dev.yml)
