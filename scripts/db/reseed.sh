@@ -23,7 +23,11 @@ done
 [[ -n "${folder}" ]] || usage
 data_check_name db "${folder}"
 
-echo "→ Building api and search-indexer from origin/main, then restoring ${folder} beside ${REMOTE_HOST}'s corpus database, rebuilding search from it, and swapping it in (the API keeps serving; qafiyah_accounts is untouched)."
+git fetch --quiet origin
+target_sha="$(git rev-parse origin/main)"
+require_images "${target_sha}"
+
+echo "→ Pulling the api and search-indexer images of origin/main, then restoring ${folder} beside ${REMOTE_HOST}'s corpus database, rebuilding search from it, and swapping it in (the API keeps serving; qafiyah_accounts is untouched)."
 if [[ "$assume_yes" != true ]]; then
   read -r -p "  Continue? [y/N] " reply
   [[ "$reply" =~ ^[Yy]$ ]] || { echo "  aborted"; exit 1; }
@@ -31,16 +35,15 @@ fi
 
 {
   printf 'folder=%q\n' "${folder}"
+  printf 'target_sha=%q\n' "${target_sha}"
   cat <<'REMOTE'
 set -euo pipefail
 cd "$REMOTE_DIR"
-git fetch --depth 1 origin main
-git reset --hard FETCH_HEAD
+git fetch --depth 1 origin "$target_sha"
+git reset --hard "$target_sha"
 ./scripts/secrets/pull.sh prod
 ./scripts/db/use-dump.sh "${folder}"
-SENTRY_RELEASE=$(git rev-parse --short HEAD)
-export SENTRY_RELEASE
-docker compose build api search-indexer
+docker compose pull api search-indexer
 ./scripts/db/restore-and-swap.sh "${folder}"
 rollout api
 tag_db_container "$(docker compose ps -q db)"

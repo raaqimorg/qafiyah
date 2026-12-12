@@ -68,12 +68,13 @@ So a dev clone can run **on the same VPS** without a collision. A dev `down -v` 
 
 `.claude/skills/deploy/SKILL.md` has the ordered procedure. This section shows what happens inside it.
 
-The deploy uploads its steps over SSH to a temporary file on the host. It runs that file with stdin from `/dev/null` (`remote_exec` in `scripts/lib/remote.sh`, which `db:reseed` and `reindex:prod` also use). So a step that reads stdin, such as `docker compose exec`, cannot consume the steps after it. In `/opt/qafiyah`, it runs these commands:
+The deploy uploads its steps over SSH to a temporary file on the host. It runs that file with stdin from `/dev/null` (`remote_exec` in `scripts/lib/remote.sh`, which `db:reseed` and `reindex:prod` also use). So a step that reads stdin, such as `docker compose exec`, cannot consume the steps after it. In `/opt/qafiyah`, it runs these commands, for the `origin/main` commit that it checked on the dev machine:
 
 ```bash
-git fetch --depth 1 origin main
-git reset --hard FETCH_HEAD
-docker compose build api web search-indexer                     # build on the host network; the old stack keeps serving
+git fetch --depth 1 origin <sha>
+git reset --hard <sha>
+./scripts/secrets/pull.sh prod                                   # write .env, with IMAGE_TAG and SENTRY_RELEASE from the checked-out commit
+docker compose pull api web search-indexer mcp                  # pull the images that the Images workflow built for <sha>; the old stack keeps serving
 docker compose up -d --no-deps db edge-gateway \
   db-monitor-role postgres-exporter blackbox-exporter \
   prometheus loki tempo alloy grafana                                 # update the services that are not rolled
@@ -91,10 +92,10 @@ curl -fsS -H 'Host: api.qafiyah.com' 'http://127.0.0.1:80/v1/poems/random?option
 curl -fsS -H 'Host: mcp.qafiyah.com' -H 'Content-Type: application/json' -H 'Accept: application/json, text/event-stream' \
   --data '{"jsonrpc":"2.0","id":1,"method":"tools/list"}' 'http://127.0.0.1:80/mcp' -o /dev/null
 docker compose ps
-docker builder prune -f --max-used-space 5GB   # cap the build cache so that it cannot fill the disk
+docker image prune -af --filter until=168h --filter label=org.opencontainers.image.source=https://github.com/raaqimorg/qafiyah   # remove unused app images older than a week
 ```
 
-On the server and in CI, the four images build on the host network (`network: host` under `build:` in `docker-compose.yml`). Local builds use the default build network (`docker-compose.dev.yml`). On the default build network, a build step gets the server's upstream DNS servers with the two IPv6 servers first, but it has no IPv6 route. musl reads only the first three servers, so one IPv4 server had to answer every `apk add`, and builds failed at random with "DNS: transient error" (#261). On the host network, build steps use the server's own resolver.
+**The server never builds.** `docker-compose.yml` names each app image as `ghcr.io/raaqimorg/qafiyah-<service>:${IMAGE_TAG}`, and it has no `build:` section. So `docker compose` on the server can only pull. `./scripts/secrets/pull.sh prod` writes `IMAGE_TAG` (the full SHA of the checked-out commit) and `SENTRY_RELEASE` (its short SHA) into `.env`, so every compose command on the server uses the images of the deployed commit, even after a manual `.env` regeneration. The Images workflow (`.github/workflows/images.yml`) builds the four images on each push to `main` and pushes them to GHCR, tagged with the full commit SHA. `bun run deploy` refuses a commit whose Images run did not pass. `docker-compose.dev.yml` adds the `build:` sections for dev and CI. CI builds on the host network (`docker-compose.ci.yml`), because the server's resolver once failed builds at random (#261).
 
 Back on the dev machine, `check_public_health` (`scripts/lib/remote.sh`) does a final check:
 
@@ -103,7 +104,7 @@ Back on the dev machine, `check_public_health` (`scripts/lib/remote.sh`) does a 
 - These checks, like the edge smoke gate, use a path that reaches the API and Postgres. The edge gateway image answers `/healthz` itself for every host, so a `/healthz` check would pass with `web` or `api` down.
 - The live random poem is `no-store`, so no cache can answer it either.
 
-After that, the script caps the Docker **build cache** at about 5 GB. It keeps the recent layers, so the next builds stay fast. It then prints a one-line summary of what else can be removed. This is the **only** thing that a deploy ever deletes, and it deletes only build cache. It never deletes images in use, containers, or named volumes, and it never touches the database or the search index. To remove the rest by hand, run `docker system prune`, which also keeps the volumes. It also removes stopped containers, including the finished one-shot jobs.
+After that, the script removes the app images that no container uses and that are older than a week. Images of the last week stay, so a rollback to a recent commit pulls nothing. It then prints a one-line summary of what else can be removed. This is the **only** thing that a deploy ever deletes. It never deletes images in use, containers, or named volumes, and it never touches the database or the search index. To remove the rest by hand, run `docker system prune`, which also keeps the volumes. It also removes stopped containers, including the finished one-shot jobs.
 
 **Zero downtime.** The `rollout()` helper in `scripts/lib/rollout.sh` needs no plugin. `bun run deploy` rolls `api`, `mcp`, and `web` with it, and `bun run db:reseed` rolls `api` after its database swap. It works like this:
 
@@ -139,7 +140,7 @@ The volumes persist, and a failed build leaves the running stack as it was. **Bu
   - The inbound firewall denies everything by default, and has **no** allow rules. `sshd` listens on loopback only, and the tunnel reaches it.
   - SSH accepts keys only, and bans repeated failed logins.
   - Security updates install automatically.
-  - Swap prevents out-of-memory failures during builds and in Postgres.
+  - Swap prevents out-of-memory failures in Postgres.
 - Every service has a `mem_limit`, `cpus`, and `pids_limit` in `docker-compose.yml`. Postgres also has a `mem_reservation`. The limits fit the server: 4 vCPUs and 8 GB of RAM, measured on 2026-10-05. So a leak or a fork storm in one container cannot bring down the whole host. `api` and `search-indexer` also run with `read_only: true`.
 - Base images are pinned by tag, not by digest, on purpose. Floating `-alpine` tags pick up security patches of the base OS on each rebuild. The application dependencies are locked by `--locked` (Rust) and `--frozen-lockfile` (Bun). When a specific base revision matters, change the tag explicitly.
 - Alloy mounts the Docker socket, the containerd socket, and the host's `/`, `/proc`, `/sys`, and `/var/lib/docker`, all read-only, to read every container's logs and stats.

@@ -14,6 +14,7 @@ dev_default PG_READER_PASSWORD qafiyah-dev-pg-reader
 dev_default PG_ACCOUNTS_PASSWORD qafiyah-dev-pg-accounts
 dev_default PG_MONITOR_PASSWORD qafiyah-dev-pg-monitor
 dev_default GRAFANA_ADMIN_PASSWORD qafiyah-dev-grafana
+dev_default IMAGE_TAG dev
 
 dev_default DEV_UID "$(id -u)"
 dev_default DEV_GID "$(id -g)"

@@ -15,7 +15,8 @@ services:
     container_name: qafiyah-dev-api
     user: ${DEV_UID}:${DEV_GID}
     build:
-      network: default
+      context: .
+      dockerfile: apps/api/Dockerfile
     volumes:
       - ./.dev/search-index:/search-index
     environment:
@@ -23,13 +24,15 @@ services:
   mcp:
     container_name: qafiyah-dev-mcp
     build:
-      network: default
+      context: .
+      dockerfile: apps/mcp/Dockerfile
     environment:
       TRUSTED_PROXIES: 172.26.0.0/24
   web:
     container_name: qafiyah-dev-web
     build:
-      network: default
+      context: .
+      dockerfile: apps/web/Dockerfile
   edge-gateway:
     container_name: qafiyah-dev-edge-gateway
     environment:
@@ -40,7 +43,8 @@ services:
     container_name: qafiyah-dev-search-indexer
     user: ${DEV_UID}:${DEV_GID}
     build:
-      network: default
+      context: .
+      dockerfile: apps/search-indexer/Dockerfile
     volumes:
       - ./.dev/search-index:/search-index
   db-monitor-role:
