@@ -1,6 +1,6 @@
 import { lettersOnly } from './arabic-text';
 
-const PIECE_VERSES = 150;
+export const PIECE_VERSES = 150;
 
 type PoemVerse = { readonly position: number; readonly content: string };
 

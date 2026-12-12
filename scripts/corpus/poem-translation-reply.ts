@@ -1,6 +1,6 @@
 import { halves, type Piece } from './poem-translation-request';
 
-const MAX_HALF_WORDS = 16;
+const MAX_HALF_WORDS = 24;
 
 export type TranslatedVerse = { readonly position: number; readonly content: string };
 
@@ -28,9 +28,17 @@ function isRecord(value: unknown): value is Readonly<Record<string, unknown>> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
+function plainText(text: string): string {
+  return text
+    .normalize('NFD')
+    .replaceAll(/[\u0300-\u036F\u02BB-\u02BF]/g, '')
+    .replaceAll('\u2026', '...')
+    .trim();
+}
+
 function stringField(record: Readonly<Record<string, unknown>>, key: string): string | null {
   const value = record[key];
-  return typeof value === 'string' ? value.trim() : null;
+  return typeof value === 'string' ? plainText(value) : null;
 }
 
 function parseJson(text: string): unknown {

@@ -57,7 +57,7 @@ describe('parseReply', () => {
       piece!,
       reply([
         { position: 1, first: 'one*two (note) \u2014 ق', second: '' },
-        { position: 2, first: Array.from({ length: 17 }, () => 'word').join(' '), second: 'extra' },
+        { position: 2, first: Array.from({ length: 25 }, () => 'word').join(' '), second: 'extra' },
       ]),
       false
     );
@@ -69,8 +69,27 @@ describe('parseReply', () => {
       'verse 1 first has a bracket',
       'verse 1 first has a dash',
       'verse 1 first has a non-ASCII character',
-      'verse 2 first has more than 16 words',
+      'verse 2 first has more than 24 words',
     ]);
+  });
+
+  it('removes transliteration marks from names', () => {
+    const result = parseReply(
+      piece!,
+      reply([
+        {
+          position: 1,
+          first: 'We lived at Sala\u02BF and \u1E62\u0101lih',
+          second: 'and waited\u2026',
+        },
+        { position: 2, first: 'c', second: '' },
+      ]),
+      false
+    );
+    expect(result.ok && result.verses[0]).toEqual({
+      position: 1,
+      content: 'We lived at Sala and Salih*and waited...',
+    });
   });
 
   it('joins the two lines of a single-line verse into one', () => {

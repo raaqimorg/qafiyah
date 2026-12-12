@@ -11,7 +11,13 @@ import { ROOT } from '../lib/root';
 
 import { JUDGE_SYSTEM, parseScores, type VerseScore } from './poem-translation-judge';
 import { parseReply, type TranslatedVerse } from './poem-translation-reply';
-import { pieces, titleIsFirstHalf, userMessage, type SourcePoem } from './poem-translation-request';
+import {
+  PIECE_VERSES,
+  pieces,
+  titleIsFirstHalf,
+  userMessage,
+  type SourcePoem,
+} from './poem-translation-request';
 import { sqliteSchema } from './translation-load';
 
 const FILE = resolve(ROOT, 'data/translations/translations.sqlite');
@@ -26,7 +32,8 @@ const JUDGE_VERSES = 12;
 const JUDGE_WORKERS = 8;
 const MAX_BATCH_BYTES = 200 * 1024 * 1024;
 const MAX_BATCH_REQUESTS = 100_000;
-const MAX_ATTEMPTS = 2;
+const MAX_ATTEMPTS = 3;
+const RETRY_PIECE_VERSES = 40;
 const SLUG = /^[A-Za-z0-9]+$/;
 const DOLLARS_PER_TOKEN = {
   input: 0.05 / 1e6,
@@ -44,6 +51,7 @@ CREATE TABLE IF NOT EXISTS translation_batches (
 CREATE TABLE IF NOT EXISTS translation_batch_poems (
   batch_id TEXT NOT NULL,
   poem_slug TEXT NOT NULL,
+  piece_verses INTEGER NOT NULL DEFAULT ${PIECE_VERSES},
   PRIMARY KEY (batch_id, poem_slug)
 );`;
 
@@ -105,6 +113,14 @@ function openDatabase(): Database {
   const db = new Database(FILE);
   db.run(sqliteSchema());
   db.run(STATE_SCHEMA);
+  const columns = db
+    .query<{ name: string }, []>('PRAGMA table_info(translation_batch_poems)')
+    .all()
+    .map((column) => column.name);
+  if (!columns.includes('piece_verses'))
+    db.run(
+      `ALTER TABLE translation_batch_poems ADD COLUMN piece_verses INTEGER NOT NULL DEFAULT ${PIECE_VERSES}`
+    );
   return db;
 }
 
@@ -131,6 +147,7 @@ async function submit(count: number): Promise<void> {
     db,
     `SELECT poem_slug AS slug FROM translation_batch_poems GROUP BY poem_slug HAVING count(*) >= ${MAX_ATTEMPTS}`
   );
+  const tried = slugSet(db, 'SELECT DISTINCT poem_slug AS slug FROM translation_batch_poems');
   const chosen = query(SLUGS_SQL)
     .filter((slug) => !done.has(slug) && !open.has(slug) && !spent.has(slug))
     .slice(0, count);
@@ -141,12 +158,13 @@ async function submit(count: number): Promise<void> {
   const system = await Bun.file(PROMPT).text();
   const poems = sourcePoems(chosen);
   const requests: Anthropic.Messages.Batches.BatchCreateParams.Request[] = [];
-  const included: string[] = [];
+  const included: { slug: string; pieceVerses: number }[] = [];
   let bytes = 0;
   for (const slug of chosen) {
     const poem = poems.get(slug);
     if (poem === undefined || poem.verses.length === 0) continue;
-    const poemRequests = pieces(poem).map((piece) => ({
+    const pieceVerses = tried.has(slug) ? RETRY_PIECE_VERSES : PIECE_VERSES;
+    const poemRequests = pieces(poem, pieceVerses).map((piece) => ({
       custom_id: piece.id,
       params: {
         model: MODEL,
@@ -168,7 +186,7 @@ async function submit(count: number): Promise<void> {
     )
       break;
     requests.push(...poemRequests);
-    included.push(slug);
+    included.push({ slug, pieceVerses });
     bytes += poemBytes;
   }
   const batch = await new Anthropic().messages.batches.create({ requests });
@@ -178,9 +196,9 @@ async function submit(count: number): Promise<void> {
       new Date().toISOString(),
     ]);
     const insert = db.prepare(
-      'INSERT INTO translation_batch_poems (batch_id, poem_slug) VALUES (?, ?)'
+      'INSERT INTO translation_batch_poems (batch_id, poem_slug, piece_verses) VALUES (?, ?, ?)'
     );
-    for (const slug of included) insert.run(batch.id, slug);
+    for (const { slug, pieceVerses } of included) insert.run(batch.id, slug, pieceVerses);
   })();
   db.close();
   console.log(
@@ -196,12 +214,13 @@ type Collected = {
 
 function poemRows(
   poem: SourcePoem,
+  pieceVerses: number,
   replies: ReadonlyMap<string, string>
 ): { title: string; verses: TranslatedVerse[] } | string {
   const needsTitle = !titleIsFirstHalf(poem);
   const verses: TranslatedVerse[] = [];
   let title = '';
-  for (const [index, piece] of pieces(poem).entries()) {
+  for (const [index, piece] of pieces(poem, pieceVerses).entries()) {
     const text = replies.get(piece.id);
     if (text === undefined) return `${piece.id} has no reply`;
     const reply = parseReply(piece, text, needsTitle && index === 0);
@@ -241,13 +260,17 @@ async function collectBatch(
       message.content.flatMap((block) => (block.type === 'text' ? [block.text] : [])).join('')
     );
   }
-  const slugs = db
-    .query<{ slug: string }, [string]>(
-      'SELECT poem_slug AS slug FROM translation_batch_poems WHERE batch_id = ?'
+  const done = slugSet(
+    db,
+    `SELECT poem_slug AS slug FROM poem_translations WHERE locale = '${LOCALE}'`
+  );
+  const rows = db
+    .query<{ slug: string; pieceVerses: number }, [string]>(
+      'SELECT poem_slug AS slug, piece_verses AS pieceVerses FROM translation_batch_poems WHERE batch_id = ?'
     )
     .all(id)
-    .map((row) => row.slug);
-  const poems = sourcePoems(slugs);
+    .filter((row) => !done.has(row.slug));
+  const poems = sourcePoems(rows.map((row) => row.slug));
   const failed: string[] = [];
   let translated = 0;
   db.transaction(() => {
@@ -260,17 +283,20 @@ async function collectBatch(
     const verseInsert = db.prepare(
       'INSERT INTO poem_translation_verses (poem_slug, locale, position, content) VALUES (?, ?, ?, ?)'
     );
-    for (const slug of slugs) {
+    for (const { slug, pieceVerses } of rows) {
       const poem = poems.get(slug);
-      const rows =
-        poem === undefined ? `${slug} is no longer in the database` : poemRows(poem, replies);
-      if (typeof rows === 'string') {
-        failed.push(rows);
+      const translation =
+        poem === undefined
+          ? `${slug} is no longer in the database`
+          : poemRows(poem, pieceVerses, replies);
+      if (typeof translation === 'string') {
+        failed.push(translation);
         continue;
       }
-      poemInsert.run(slug, LOCALE, rows.title);
+      poemInsert.run(slug, LOCALE, translation.title);
       verseDelete.run(slug, LOCALE);
-      for (const verse of rows.verses) verseInsert.run(slug, LOCALE, verse.position, verse.content);
+      for (const verse of translation.verses)
+        verseInsert.run(slug, LOCALE, verse.position, verse.content);
       translated += 1;
     }
     db.run('UPDATE translation_batches SET collected_at = ? WHERE id = ?', [
@@ -281,12 +307,12 @@ async function collectBatch(
   return { translated, failed, dollars };
 }
 
-async function collect(): Promise<void> {
+async function collect(again: boolean): Promise<void> {
   const db = openDatabase();
   const client = new Anthropic();
   const open = db
     .query<{ id: string }, []>(
-      'SELECT id FROM translation_batches WHERE collected_at IS NULL ORDER BY created_at'
+      `SELECT id FROM translation_batches ${again ? '' : 'WHERE collected_at IS NULL'} ORDER BY created_at`
     )
     .all();
   if (open.length === 0) console.log('no batch is waiting');
@@ -381,11 +407,13 @@ function positiveNumber(text: string | undefined): number {
   return Number.isInteger(value) && value > 0 ? value : fail(USAGE);
 }
 
-const USAGE = 'usage: translate-poems.ts submit <poems> | collect | judge <batch id> <poems>';
+const USAGE =
+  'usage: translate-poems.ts submit <poems> | collect | recollect | judge <batch id> <poems>';
 const [mode, first, second] = Bun.argv.slice(2);
 const MODES: Readonly<Record<string, () => Promise<void>>> = {
   submit: async () => await submit(positiveNumber(first)),
-  collect: async () => await collect(),
+  collect: async () => await collect(false),
+  recollect: async () => await collect(true),
   judge: async () => await judge(first ?? fail(USAGE), positiveNumber(second)),
 };
 await (MODES[mode ?? ''] ?? (() => fail(USAGE)))();
