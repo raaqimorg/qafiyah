@@ -2,6 +2,7 @@ services:
   api:
     build:
       cache_from:
+        - type=registry,ref=ghcr.io/raaqimorg/qafiyah-api:buildcache
         - type=gha,scope=api
       cache_to:
         - type=gha,scope=api,mode=max
@@ -9,6 +10,7 @@ services:
   web:
     build:
       cache_from:
+        - type=registry,ref=ghcr.io/raaqimorg/qafiyah-web:buildcache
         - type=gha,scope=web
       cache_to:
         - type=gha,scope=web,mode=max
@@ -16,6 +18,7 @@ services:
   search-indexer:
     build:
       cache_from:
+        - type=registry,ref=ghcr.io/raaqimorg/qafiyah-search-indexer:buildcache
         - type=gha,scope=search-indexer
       cache_to:
         - type=gha,scope=search-indexer,mode=max
@@ -23,6 +26,7 @@ services:
   mcp:
     build:
       cache_from:
+        - type=registry,ref=ghcr.io/raaqimorg/qafiyah-mcp:buildcache
         - type=gha,scope=mcp
       cache_to:
         - type=gha,scope=mcp,mode=max

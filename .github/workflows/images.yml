@@ -70,8 +70,8 @@ jobs:
           push: true
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
-          cache-from: type=gha,scope=${{ matrix.service }}
-          cache-to: type=gha,scope=${{ matrix.service }},mode=max
+          cache-from: type=registry,ref=ghcr.io/raaqimorg/qafiyah-${{ matrix.service }}:buildcache
+          cache-to: type=registry,ref=ghcr.io/raaqimorg/qafiyah-${{ matrix.service }}:buildcache,mode=max
           provenance: mode=max
           sbom: true
           build-args: ${{ matrix.service == 'web' && format('SENTRY_RELEASE={0}', steps.release.outputs.name) || '' }}
