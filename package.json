@@ -28,6 +28,7 @@
     "corpus:promote-reading": "bun scripts/corpus/promote-reading.ts",
     "corpus:pull-popularity": "bun scripts/corpus/pull-popularity.ts",
     "corpus:repair-rows": "bun scripts/corpus/repair-rows.ts",
+    "corpus:translate": "bun scripts/corpus/translate-poems.ts",
     "corpus:translations": "bun scripts/corpus/translations.ts",
     "corpus:verify-classical": "bun scripts/corpus/verify-classical.ts",
     "data:pull": "./scripts/data/pull.sh",
@@ -83,6 +84,7 @@
     "well-known:generate:check": "bun scripts/well-known/generate.ts --check"
   },
   "devDependencies": {
+    "@anthropic-ai/sdk": "^1.20.0",
     "@types/bun": "^1.4.5",
     "dependency-cruiser": "18.9.0",
     "husky": "^9.1.7",
