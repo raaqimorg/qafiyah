@@ -3,7 +3,7 @@
 ## Prerequisites (VPS)
 
 1. **Docker and Docker Compose 5.2.0**, with the repo at `/opt/qafiyah` (see "The server checkout" below). The server builds nothing: it pulls the app images from GHCR (`docs/deployment/architecture.md`). The packages `qafiyah-api`, `qafiyah-mcp`, `qafiyah-search-indexer`, and `qafiyah-web` of the `raaqimorg` account must be public, so the server pulls them without a token. The CI Docker jobs install the same Compose version. When you upgrade Compose on the server, change the version in `ci.yml` and here.
-2. **sops, age, and the VPS age key.** See `docs/deployment/secrets.md`. Every deploy generates the root `.env` from `secrets/prod.enc.env`. Compose loads that file automatically for `${VAR}`. Never edit it on the server.
+2. **sops, age, and the VPS age key.** See `docs/deployment/secrets.md`. Every deploy generates the root `.env` from `secrets/prod.enc.env`, and adds `IMAGE_TAG` and `SENTRY_RELEASE` from the checked-out commit. Compose loads that file automatically for `${VAR}`. Never edit it on the server.
 3. **A Cloudflare Tunnel** (or an equivalent) for ingress and TLS. It reaches the gateway over loopback: both hosts go to `127.0.0.1:80`, and nginx routes by `Host`.
 
 The API's `DATABASE_URL` uses the read-only role `qafiyah_api`, with `PG_READER_PASSWORD` and `POSTGRES_DB`. Its `DATABASE_URL_ACCOUNTS` uses the role `qafiyah_accounts`, with `PG_ACCOUNTS_PASSWORD`. Local development needs no `.env`: `scripts/dev/compose.sh` sets default dev passwords (see `docs/development.md`).

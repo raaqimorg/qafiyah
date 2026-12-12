@@ -45,16 +45,7 @@ else
   esac
 fi
 
-if command -v gh >/dev/null; then
-  images_state="$(gh run list --workflow images.yml --commit "${target_sha}" --limit 1 \
-    --json status,conclusion --jq '.[0] | "\(.status) \(.conclusion)"' 2>/dev/null || true)"
-  case "${images_state}" in
-    "completed success") echo "✓ the images for ${target_sha:0:7} are in GHCR" ;;
-    completed*) refuse "the Images run failed for ${target_sha:0:7} (${images_state#completed }); run it again with: gh workflow run images.yml --ref main" ;;
-    "" | "null null") refuse "no Images run found for ${target_sha:0:7}; it starts on each push to main" ;;
-    *) refuse "the Images run for ${target_sha:0:7} is still going; deploy once it passes (gh run watch)" ;;
-  esac
-fi
+require_images "${target_sha}"
 
 echo "→ Deploying origin/main to ${REMOTE_HOST} (zero-downtime) ..."
 
@@ -70,7 +61,6 @@ deployed=$(git rev-parse --verify --quiet refs/deployed || git rev-parse HEAD)
 echo "  current ${current}  ->  target ${target_sha:0:7}"
 git reset --hard "$target_sha"
 ./scripts/secrets/pull.sh prod
-printf '\n# Set by the deploy: the images and the Sentry release of this commit\nIMAGE_TAG=%s\nSENTRY_RELEASE=%s\n' "$target_sha" "${target_sha:0:7}" >>.env
 
 docker compose pull api web search-indexer mcp
 

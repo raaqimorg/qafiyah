@@ -17,6 +17,12 @@ trap 'rm -f "${tmp_env}"' EXIT
 {
   echo "# Generated from ${source_file} by scripts/secrets/pull.sh. Edit with: bun run secrets:edit ${env_name}"
   sops_dotenv decrypt "${source_file}"
+  if [[ "${env_name}" == prod ]]; then
+    commit="$(git rev-parse HEAD)"
+    echo "# The images and the Sentry release of the checked-out commit"
+    echo "IMAGE_TAG=${commit}"
+    echo "SENTRY_RELEASE=${commit:0:7}"
+  fi
 } >"${tmp_env}"
 mv "${tmp_env}" .env
 trap - EXIT

@@ -23,6 +23,10 @@ done
 [[ -n "${folder}" ]] || usage
 data_check_name db "${folder}"
 
+git fetch --quiet origin
+target_sha="$(git rev-parse origin/main)"
+require_images "${target_sha}"
+
 echo "→ Pulling the api and search-indexer images of origin/main, then restoring ${folder} beside ${REMOTE_HOST}'s corpus database, rebuilding search from it, and swapping it in (the API keeps serving; qafiyah_accounts is untouched)."
 if [[ "$assume_yes" != true ]]; then
   read -r -p "  Continue? [y/N] " reply
@@ -31,15 +35,14 @@ fi
 
 {
   printf 'folder=%q\n' "${folder}"
+  printf 'target_sha=%q\n' "${target_sha}"
   cat <<'REMOTE'
 set -euo pipefail
 cd "$REMOTE_DIR"
-git fetch --depth 1 origin main
-git reset --hard FETCH_HEAD
+git fetch --depth 1 origin "$target_sha"
+git reset --hard "$target_sha"
 ./scripts/secrets/pull.sh prod
 ./scripts/db/use-dump.sh "${folder}"
-target_sha=$(git rev-parse HEAD)
-printf '\n# Set by the deploy: the images and the Sentry release of this commit\nIMAGE_TAG=%s\nSENTRY_RELEASE=%s\n' "$target_sha" "${target_sha:0:7}" >>.env
 docker compose pull api search-indexer
 ./scripts/db/restore-and-swap.sh "${folder}"
 rollout api
