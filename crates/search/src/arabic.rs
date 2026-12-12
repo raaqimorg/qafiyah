@@ -39,6 +39,13 @@ pub(crate) fn ascii_digits(word: &str) -> String {
         .collect()
 }
 
+pub(crate) fn is_decimal_digit(letter: char) -> bool {
+    let code = u32::from(letter);
+    DECIMAL_ZEROS
+        .iter()
+        .any(|zero| code >= *zero && code.saturating_sub(*zero) < 10)
+}
+
 pub(crate) fn lowercase(word: &str) -> String {
     word.chars().flat_map(char::to_lowercase).collect()
 }

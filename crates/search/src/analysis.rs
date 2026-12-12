@@ -257,8 +257,16 @@ fn is_combining_mark(letter: char) -> bool {
     )
 }
 
-fn starts_a_word(letter: char) -> bool {
-    letter.is_alphanumeric() && !is_combining_mark(letter)
+fn is_word_letter(letter: char) -> bool {
+    (letter.is_alphabetic() && !is_combining_mark(letter)) || arabic::is_decimal_digit(letter)
+}
+
+fn is_word(segment: &str) -> bool {
+    segment
+        .chars()
+        .next()
+        .is_some_and(|first| !first.is_whitespace() && !is_combining_mark(first))
+        && segment.chars().any(is_word_letter)
 }
 
 fn byte_offsets(text: &str) -> Vec<usize> {
@@ -317,7 +325,7 @@ impl Analysis {
         };
         let mut tokens = Vec::new();
         for (byte, segment) in filtered_text.split_word_bound_indices() {
-            if !segment.chars().next().is_some_and(starts_a_word) {
+            if !is_word(segment) {
                 continue;
             }
             let Some(first) = letter_at.get(&byte).copied() else {
@@ -684,6 +692,20 @@ mod tests {
         let tokens = analysis.analyze(Analyzer::Stemmed, "قفا نبك من ذكرى", &NoDictionary);
         let positions: Vec<usize> = tokens.iter().map(|token| token.position).collect();
         assert_eq!(positions, vec![0, 1, 3]);
+    }
+
+    #[test]
+    fn an_underscore_joins_words_and_a_superscript_digit_is_no_word() {
+        let analysis = Analysis::load().expect("analysis");
+        let texts = |text: &str| -> Vec<String> {
+            analysis
+                .analyze(Analyzer::Normalized, text, &NoDictionary)
+                .into_iter()
+                .map(|token| token.text)
+                .collect()
+        };
+        assert_eq!(texts("_قلبي"), vec!["_قلبي"]);
+        assert_eq!(texts("تهتها²"), vec!["تهتها"]);
     }
 
     #[test]
