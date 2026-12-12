@@ -21,12 +21,13 @@ release_run_with_same_files() {
   return 1
 }
 
+git fetch --quiet origin
+target_sha="$(git rev-parse origin/main)"
+
 if [[ "${1:-}" == --skip-ci-check ]]; then
   echo "⚠ skipping the GitHub CI check, deploying origin/main unverified"
 else
   command -v gh >/dev/null || refuse "the GitHub CLI (gh) is needed to confirm CI passed; pass --skip-ci-check to deploy anyway"
-  git fetch --quiet origin
-  target_sha="$(git rev-parse origin/main)"
   ci_state="$(gh run list --workflow ci.yml --commit "${target_sha}" --event push --limit 1 \
     --json status,conclusion --jq '.[0] | "\(.status) \(.conclusion)"' 2>/dev/null || true)"
   case "${ci_state}" in
@@ -44,23 +45,34 @@ else
   esac
 fi
 
+if command -v gh >/dev/null; then
+  images_state="$(gh run list --workflow images.yml --commit "${target_sha}" --limit 1 \
+    --json status,conclusion --jq '.[0] | "\(.status) \(.conclusion)"' 2>/dev/null || true)"
+  case "${images_state}" in
+    "completed success") echo "✓ the images for ${target_sha:0:7} are in GHCR" ;;
+    completed*) refuse "the Images run failed for ${target_sha:0:7} (${images_state#completed }); run it again with: gh workflow run images.yml --ref main" ;;
+    "" | "null null") refuse "no Images run found for ${target_sha:0:7}; it starts on each push to main" ;;
+    *) refuse "the Images run for ${target_sha:0:7} is still going; deploy once it passes (gh run watch)" ;;
+  esac
+fi
+
 echo "→ Deploying origin/main to ${REMOTE_HOST} (zero-downtime) ..."
 
-remote_exec ./scripts/lib/reclaimable.sh ./scripts/lib/tag-db-container.sh ./scripts/lib/rollout.sh <<'REMOTE'
+{
+  printf 'target_sha=%q\n' "${target_sha}"
+  cat <<'REMOTE'
 set -euo pipefail
 cd "$REMOTE_DIR"
 
-git fetch --depth 1 origin main
+git fetch --depth 1 origin "$target_sha"
 current=$(git rev-parse --short HEAD)
-target=$(git rev-parse --short FETCH_HEAD)
 deployed=$(git rev-parse --verify --quiet refs/deployed || git rev-parse HEAD)
-echo "  current ${current}  ->  target ${target}"
-git reset --hard FETCH_HEAD
+echo "  current ${current}  ->  target ${target_sha:0:7}"
+git reset --hard "$target_sha"
 ./scripts/secrets/pull.sh prod
+printf '\n# Set by the deploy: the images and the Sentry release of this commit\nIMAGE_TAG=%s\nSENTRY_RELEASE=%s\n' "$target_sha" "${target_sha:0:7}" >>.env
 
-export SENTRY_RELEASE="$target"
-
-docker compose build api web search-indexer mcp
+docker compose pull api web search-indexer mcp
 
 docker compose up -d --no-deps db edge-gateway db-monitor-role postgres-exporter blackbox-exporter prometheus loki tempo alloy grafana
 changed_config=$(git diff --name-only "$deployed" HEAD -- apps/edge-gateway apps/observability) ||
@@ -143,10 +155,11 @@ git update-ref refs/deployed HEAD
 echo "✓ deployed $(git rev-parse --short HEAD)"
 
 echo ""
-echo "→ capping build cache at 5GB (keeps recent layers for fast rebuilds)"
-docker builder prune -f --max-used-space 5GB 2>&1 | tail -1 || true
+echo "→ removing app images that no container uses and that are older than a week"
+docker image prune -af --filter "until=168h" --filter "label=org.opencontainers.image.source=https://github.com/raaqimorg/qafiyah" 2>&1 | tail -1 || true
 
 print_reclaimable
 REMOTE
+} | remote_exec ./scripts/lib/reclaimable.sh ./scripts/lib/tag-db-container.sh ./scripts/lib/rollout.sh
 
 check_public_health

@@ -23,7 +23,7 @@ done
 [[ -n "${folder}" ]] || usage
 data_check_name db "${folder}"
 
-echo "→ Building api and search-indexer from origin/main, then restoring ${folder} beside ${REMOTE_HOST}'s corpus database, rebuilding search from it, and swapping it in (the API keeps serving; qafiyah_accounts is untouched)."
+echo "→ Pulling the api and search-indexer images of origin/main, then restoring ${folder} beside ${REMOTE_HOST}'s corpus database, rebuilding search from it, and swapping it in (the API keeps serving; qafiyah_accounts is untouched)."
 if [[ "$assume_yes" != true ]]; then
   read -r -p "  Continue? [y/N] " reply
   [[ "$reply" =~ ^[Yy]$ ]] || { echo "  aborted"; exit 1; }
@@ -38,9 +38,9 @@ git fetch --depth 1 origin main
 git reset --hard FETCH_HEAD
 ./scripts/secrets/pull.sh prod
 ./scripts/db/use-dump.sh "${folder}"
-SENTRY_RELEASE=$(git rev-parse --short HEAD)
-export SENTRY_RELEASE
-docker compose build api search-indexer
+target_sha=$(git rev-parse HEAD)
+printf '\n# Set by the deploy: the images and the Sentry release of this commit\nIMAGE_TAG=%s\nSENTRY_RELEASE=%s\n' "$target_sha" "${target_sha:0:7}" >>.env
+docker compose pull api search-indexer
 ./scripts/db/restore-and-swap.sh "${folder}"
 rollout api
 tag_db_container "$(docker compose ps -q db)"

@@ -1,71 +1,76 @@
 name: Images
 
 on:
+  push:
+    branches:
+      - main
   workflow_dispatch:
 
-permissions:
-  contents: read
+permissions: {}
 
 concurrency:
   group: images-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
-  discover-images:
-    name: Discover images
-    runs-on: ubuntu-latest
-    outputs:
-      services: ${{ steps.list.outputs.services }}
-
-    steps:
-      - name: Checkout code
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
-
-      - name: Setup Bun
-        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6
-        with:
-          bun-version: 1.4.3
-
-      - name: List buildable services
-        id: list
-        run: echo "services=$(bun scripts/deploy/build-images.ts --list)" >> "$GITHUB_OUTPUT"
-
-  images:
+  image:
     name: Image (${{ matrix.service }})
-    needs: discover-images
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
+    timeout-minutes: 45
+    environment: production
+    permissions:
+      contents: read
+      packages: write
     strategy:
       fail-fast: false
       matrix:
-        service: ${{ fromJSON(needs.discover-images.outputs.services) }}
+        service:
+          - api
+          - mcp
+          - search-indexer
+          - web
 
     steps:
       - name: Checkout code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
-
-      - name: Setup Bun
-        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6
         with:
-          bun-version: 1.4.3
+          persist-credentials: false
 
-      - name: Install the Docker Compose version that the server runs
-        uses: docker/setup-compose-action@54042514f505b273907334ae2b9cdbb9a0213c1a # v2.4.0
-        with:
-          version: v5.2.0
-
-      - name: Install the Buildx version that the server runs
+      - name: Set up Buildx
         uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
         with:
           version: v0.35.0
 
-      - name: Free disk space
-        run: |
-          avail=$(df -BG --output=avail / | tail -1 | tr -dc '0-9')
-          echo "available: ${avail}G"
-          if [ "$avail" -lt 20 ]; then
-            sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/lib/android /opt/hostedtoolcache/CodeQL
-            df -h --output=avail / | tail -1
-          fi
+      - name: Log in to GHCR
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Build
-        run: bun scripts/deploy/build-images.ts ${{ matrix.service }}
+      - name: Tag the image with the commit
+        id: meta
+        uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6.2.0
+        with:
+          images: ghcr.io/raaqimorg/qafiyah-${{ matrix.service }}
+          tags: type=sha,format=long,prefix=
+
+      - name: Name the Sentry release
+        id: release
+        run: echo "name=${GITHUB_SHA::7}" >> "$GITHUB_OUTPUT"
+
+      - name: Build and push
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          file: apps/${{ matrix.service }}/Dockerfile
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          cache-from: type=gha,scope=${{ matrix.service }}
+          cache-to: type=gha,scope=${{ matrix.service }},mode=max
+          provenance: mode=max
+          sbom: true
+          build-args: ${{ matrix.service == 'web' && format('SENTRY_RELEASE={0}', steps.release.outputs.name) || '' }}
+          secrets: ${{ matrix.service == 'web' && format('sentry_auth_token={0}', secrets.SENTRY_AUTH_TOKEN) || '' }}
