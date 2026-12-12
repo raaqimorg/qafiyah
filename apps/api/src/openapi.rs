@@ -254,6 +254,7 @@ The API's code is MIT licensed: https://github.com/raaqimorg/qafiyah",
         (name = "words", description = "The words of the catalog's poems by their last one to four letters."),
         (name = "collections", description = "Curated collections (al-dawawin) of poems."),
         (name = "poem-types", description = "Verse forms (anwa' al-qasida): classical amudi verse, free verse, and the rest."),
+        (name = "translations", description = "Translated pages in languages other than Arabic. Each translated page shares its slug with the Arabic page it translates."),
     ),
     components(schemas(
         ProblemDetail,

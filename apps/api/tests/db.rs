@@ -9,6 +9,7 @@ mod db {
     pub(crate) mod accounts;
     pub(crate) mod contract;
     pub(crate) mod search;
+    pub(crate) mod translations;
 }
 
 use std::path::{Path, PathBuf};

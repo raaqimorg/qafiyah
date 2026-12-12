@@ -7,6 +7,7 @@ pub mod search;
 pub mod site;
 pub mod spec;
 pub mod taxonomy;
+pub mod translations;
 pub mod word_endings;
 
 use axum::body::Body;

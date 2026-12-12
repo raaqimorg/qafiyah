@@ -31,6 +31,7 @@ pub mod poems;
 pub mod poets;
 pub mod sessions;
 pub mod taxonomy;
+pub mod translations;
 pub mod usage;
 pub mod users;
 pub mod word_endings;
