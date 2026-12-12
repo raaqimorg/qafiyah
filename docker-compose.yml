@@ -66,10 +66,7 @@ services:
       start_period: 300s
 
   api:
-    build:
-      context: .
-      dockerfile: apps/api/Dockerfile
-      network: host
+    image: ghcr.io/raaqimorg/qafiyah-api:${IMAGE_TAG:?IMAGE_TAG is required (bun run deploy sets it in .env)}
     restart: unless-stopped
     stop_grace_period: 30s
     <<: *default-logging
@@ -116,10 +113,7 @@ services:
       - "8787"
 
   mcp:
-    build:
-      context: .
-      dockerfile: apps/mcp/Dockerfile
-      network: host
+    image: ghcr.io/raaqimorg/qafiyah-mcp:${IMAGE_TAG:?IMAGE_TAG is required (bun run deploy sets it in .env)}
     restart: unless-stopped
     stop_grace_period: 30s
     <<: *default-logging
@@ -153,14 +147,7 @@ services:
       - "8788"
 
   web:
-    build:
-      context: .
-      dockerfile: apps/web/Dockerfile
-      network: host
-      secrets:
-        - sentry_auth_token
-      args:
-        SENTRY_RELEASE: ${SENTRY_RELEASE:-}
+    image: ghcr.io/raaqimorg/qafiyah-web:${IMAGE_TAG:?IMAGE_TAG is required (bun run deploy sets it in .env)}
     restart: unless-stopped
     stop_grace_period: 30s
     <<: *default-logging
@@ -228,10 +215,7 @@ services:
       - "127.0.0.1:80:8080"
 
   search-indexer:
-    build:
-      context: .
-      dockerfile: apps/search-indexer/Dockerfile
-      network: host
+    image: ghcr.io/raaqimorg/qafiyah-search-indexer:${IMAGE_TAG:?IMAGE_TAG is required (bun run deploy sets it in .env)}
     container_name: qafiyah-search-indexer
     restart: "no"
     <<: *default-logging
@@ -509,7 +493,3 @@ networks:
   observability:
   metrics:
   traces:
-
-secrets:
-  sentry_auth_token:
-    environment: SENTRY_AUTH_TOKEN

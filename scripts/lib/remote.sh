@@ -13,6 +13,22 @@ remote_exec() {
   } | ssh "$REMOTE_HOST" 'script=$(mktemp) && cat >"$script" && bash "$script" </dev/null; status=$?; rm -f "$script"; exit "$status"'
 }
 
+require_images() {
+  local sha="$1" state
+  if ! command -v gh >/dev/null; then
+    echo "⚠ the GitHub CLI (gh) is missing, so the Images run of ${sha:0:7} is not checked; the pull fails if its images are missing" >&2
+    return 0
+  fi
+  state="$(gh run list --workflow images.yml --commit "${sha}" --limit 1 \
+    --json status,conclusion --jq '.[0] | "\(.status) \(.conclusion)"' 2>/dev/null || true)"
+  case "${state}" in
+    "completed success") echo "✓ the images for ${sha:0:7} are in GHCR" ;;
+    completed*) echo "✗ the Images run failed for ${sha:0:7} (${state#completed }); run it again with: gh workflow run images.yml --ref main" >&2; exit 1 ;;
+    "" | "null null") echo "✗ no Images run found for ${sha:0:7}; it starts on each push to main" >&2; exit 1 ;;
+    *) echo "✗ the Images run for ${sha:0:7} is still going; try again once it passes (gh run watch)" >&2; exit 1 ;;
+  esac
+}
+
 check_public_health() {
   echo ""
   echo "→ public health check (through Cloudflare to the API and database)"

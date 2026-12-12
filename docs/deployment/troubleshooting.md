@@ -42,7 +42,7 @@ The corpus comes from the dumps, so you can wipe its volume and let it seed agai
    ```bash
    docker compose down                # no -v
    docker volume rm qafiyah-db-data
-   docker compose up -d --build --wait
+   docker compose up -d --wait
    ```
 
 3. Restore the accounts backup. The steps are in `docs/deployment/services.md` ("Accounts database backups").
