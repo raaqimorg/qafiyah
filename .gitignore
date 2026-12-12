@@ -38,6 +38,7 @@ target/
 /graft/
 data/db/*/
 !data/db/0000_default/
+data/translations/*.sqlite*
 data/avatars/*/
 data/feelings/*/
 data/index/*/
