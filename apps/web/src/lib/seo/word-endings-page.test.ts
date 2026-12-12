@@ -83,6 +83,18 @@ describe('buildWordEndingSeo', () => {
     ]);
   });
 
+  it('names each breadcrumb step by its letters alone', () => {
+    const seo = buildWordEndingSeo({ ending: yara, words: words('سيارة'), cursor: undefined });
+    expect(seo.crumbItems.map((crumb) => crumb.name)).toEqual([
+      SITE_NAME_AR,
+      'الكلمات',
+      'ة',
+      'رة',
+      'ارة',
+      'يارة',
+    ]);
+  });
+
   it('lists the longer endings in the collection page', () => {
     const seo = buildWordEndingSeo({ ending: yara, words: words('سيارة'), cursor: undefined });
     const [page] = seo.jsonLd;

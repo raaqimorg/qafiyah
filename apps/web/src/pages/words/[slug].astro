@@ -42,22 +42,26 @@ Astro.response.headers.set('Cache-Control', CACHE_HTML);
   jsonLd={seo.jsonLd}
   prevUrl={pagination.prevUrl}
   nextUrl={pagination.nextUrl}
+  crumbItems={seo.crumbItems}
 >
-  <ListPageBody heading={wordEndingHeading(ending.ending)} crumbItems={seo.crumbItems}>
+  <ListPageBody heading={wordEndingHeading(ending.ending)}>
     <p class={cn(TYPE.micro, 'text-text-subtle')}>{countOf(ending.wordsCount)}</p>
-    <ul class="w-full columns-2 gap-x-8 sm:columns-3 md:columns-4" dir="rtl">
+    <ol class="grid w-full grid-cols-2 border-t border-border xs:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
       {found.data.map((item) => (
-        <li class="break-inside-avoid py-1">
+        <li class="border-b border-border">
           <a
             href={searchUrl(item.word)}
             rel="nofollow"
-            class={cn(TYPE.body, 'rounded-sm text-text focus-ring hover:text-text-muted')}
+            class={cn(
+              TYPE.body,
+              'flex min-h-14 items-center justify-center px-3 text-text focus-ring transition-colors hover:bg-surface-hover'
+            )}
           >
             {item.word}
           </a>
         </li>
       ))}
-    </ul>
+    </ol>
     <Pagination {...pagination} />
     {longer.length > 0 && (
       <section class="flex w-full flex-col gap-4 pt-8">

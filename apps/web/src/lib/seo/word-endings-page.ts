@@ -69,7 +69,7 @@ export type WordEndingsSeo = {
 export type WordEndingSeo = WordEndingsSeo & { readonly crumbItems: readonly BreadcrumbItem[] };
 
 const homeCrumb: BreadcrumbItem = { name: SITE_NAME_AR, path: '/' };
-const indexCrumb: BreadcrumbItem = { name: INDEX_HEADING, path: wordEndingUrl() };
+const indexCrumb: BreadcrumbItem = { name: 'الكلمات', path: wordEndingUrl() };
 
 export function wordEndingHeading(ending: string): string {
   const letter = LETTER_NAMES[ending];
@@ -120,7 +120,7 @@ export function buildWordEndingSeo(input: {
     homeCrumb,
     indexCrumb,
     ...[...ending.shorter, ending].map((step) => ({
-      name: wordEndingHeading(step.ending),
+      name: step.ending,
       path: wordEndingUrl(step.slug),
     })),
   ];
