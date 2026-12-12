@@ -24,6 +24,7 @@
     "clean": "./scripts/dev/clean.sh",
     "corpus:apply-classical": "bun scripts/corpus/apply-verdicts.ts",
     "corpus:classify-feelings": "bun scripts/corpus/classify-feelings.ts",
+    "corpus:list-words": "bun scripts/corpus/list-words.ts",
     "corpus:promote-reading": "bun scripts/corpus/promote-reading.ts",
     "corpus:pull-popularity": "bun scripts/corpus/pull-popularity.ts",
     "corpus:repair-rows": "bun scripts/corpus/repair-rows.ts",
