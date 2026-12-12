@@ -1,0 +1,12 @@
+---
+import TermPage from '@/components/locale/term-page.astro';
+import { loadTermPage } from '@/lib/i18n/term-pages';
+import { CACHE_HTML } from '@/lib/server/cache';
+
+const result = await loadTermPage(Astro.url, Astro.params, 'themes');
+if (result.kind === 'not-found') return Astro.rewrite('/404');
+if (result.kind === 'redirect') return Astro.redirect(result.location, 301);
+Astro.response.headers.set('Cache-Control', CACHE_HTML);
+---
+
+<TermPage {...result.view} />

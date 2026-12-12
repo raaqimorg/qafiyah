@@ -616,6 +616,14 @@ The API is not only a thin database connector. The crate has no doc comments bey
 - **Normal approach:** search the query as typed, or remove stopwords with the analyzer.
 - **Date:** 2026-12-05
 
+### Translated resources are served under one `/v1/translations` tag, with the kind as a path parameter
+
+- **What:** `/v1/translations/{locale}/...` mirrors the Arabic resources, and `alternates/{kind}/{slug}` and `terms/{kind}` take the resource kind as a path value. The conformance runs accept a 404 for the tag.
+- **Where:** `apps/api/src/routes/translations.rs`, `scripts/api/schemathesis.toml`, `scripts/api/schemathesis-fuzz.toml`
+- **Why:** the Arabic operations must not change, and a translated page is a 404 until its rows exist, so generated requests meet 404s that are correct.
+- **Normal approach:** a `locale` query parameter or `Accept-Language` on each existing operation.
+- **Date:** 2026-12-12
+
 ## Web (`apps/web`)
 
 Paths are relative to `apps/web/src/` unless they start at the repo root.
@@ -844,6 +852,30 @@ Paths are relative to `apps/web/src/` unless they start at the repo root.
 - **Normal approach:** emphasis by color and contrast, or motion that stops within 5 seconds (WCAG 2.2.2) and is off under `prefers-reduced-motion` (WCAG 2.3.3).
 - **Date:** 2026-12-05
 
+### Translated pages use a `[locale]` route folder, not Astro's i18n routing
+
+- **What:** translated pages live in `pages/[locale]/`, which checks the locale against `LOCALES` in `config.ts` and renders a 404 for anything else, `ar` included.
+- **Where:** `apps/web/src/pages/[locale]/`, `apps/web/src/lib/i18n/`
+- **Why:** Astro's `i18n` config owns every route. It rewrites links, adds redirects, and can prefix the default locale. Arabic URLs must not change at all, and a translated page must exist only when its rows exist. A route folder leaves every Arabic route untouched.
+- **Normal approach:** Astro's built-in `i18n` routing with `prefixDefaultLocale: false`.
+- **Date:** 2026-12-12
+
+### Arabic strings stay inline, and only translated pages use a message catalog
+
+- **What:** the Arabic pages keep their strings in components and `lib/constants/copy.ts`. Only the translated pages read `lib/i18n/messages/`.
+- **Where:** `apps/web/src/lib/i18n/messages/`
+- **Why:** moving every Arabic string into a catalog would touch every page and risk a change of the Arabic markup, which must stay byte for byte the same.
+- **Normal approach:** one catalog for all locales, the default included.
+- **Date:** 2026-12-12
+
+### Arabic pages ask the API for their translations and ignore a failure
+
+- **What:** the Arabic poem, poet, term, feeling, and word ending pages call `/v1/translations/alternates/{kind}/{slug}`, and the index pages call `/v1/translations`. A failure reports to Sentry and renders the page without alternates.
+- **Where:** `apps/web/src/lib/server/translations/alternates.ts`
+- **Why:** hreflang links must appear on the Arabic page as soon as a translation exists, and a translation problem must never break an Arabic page.
+- **Normal approach:** one fetch that fails the page, or alternates that ship in the page's own API response.
+- **Date:** 2026-12-12
+
 ## Search indexer (`apps/search-indexer`)
 
 ### A Compose init job that builds only a missing index
@@ -945,6 +977,14 @@ Paths are relative to `apps/web/src/` unless they start at the repo root.
 - **Where:** `scripts/corpus/list-words.ts`, `scripts/db/sql/word-endings.sql`, and `docs/domain.md` ("Word ending")
 - **Why:** the merge needs the dictionary stems and takes about a minute over the whole corpus, too slow for a request. Slugs must be minted in one place, the database that makes the dump, so a restore creates the empty tables and never runs the refresh. `poem_popularity` and `feeling_verses` work the same way.
 - **Normal approach:** a materialized view, or tables filled by a scheduled job on the production database.
+- **Date:** 2026-12-12
+
+### `word_glosses` has no foreign key, and each table repeats the locale check
+
+- **What:** `word_glosses.word` references no table, and every translation table carries the same `CHECK` on `locale`, `<> 'ar'` included.
+- **Where:** `scripts/db/sql/translations.sql`
+- **Why:** a word may appear under several endings, and `word_ending_words` has no unique key on the word alone. The tables have no shared locale table, so each one guards its own column.
+- **Normal approach:** a `locales` table that every translation row references, and a foreign key from each gloss to its word.
 - **Date:** 2026-12-12
 
 ## Static checks (`docs/development.md`)

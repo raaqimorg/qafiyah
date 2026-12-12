@@ -1,0 +1,68 @@
+---
+import LocaleLayout from '@/layouts/locale-layout.astro';
+import { localeHead } from '@/lib/i18n/locale-head';
+import { localePath, resolveLocale } from '@/lib/i18n/locales';
+import { MESSAGES } from '@/lib/i18n/messages';
+import { CACHE_HTML } from '@/lib/server/cache';
+import { localesWith, translationCounts } from '@/lib/server/translations/alternates';
+import { translatedFeelings } from '@/lib/server/translations/feelings';
+import { feelingUrl } from '@/lib/urls';
+
+const locale = resolveLocale(Astro.params['locale']);
+if (locale === null) return Astro.rewrite('/404');
+if (Astro.url.search !== '') return Astro.redirect(localePath(locale, feelingUrl()), 301);
+const [counts, feelings] = await Promise.all([translationCounts(), translatedFeelings(locale)]);
+if (feelings.length === 0) return Astro.rewrite('/404');
+Astro.response.headers.set('Cache-Control', CACHE_HTML);
+
+const messages = MESSAGES[locale];
+const head = localeHead({
+  locale,
+  arabicPath: feelingUrl(),
+  locales: localesWith(counts, 'feelings'),
+  title: messages.sections.feelings,
+  description: messages.sectionDescriptions.feelings,
+  crumbs: [{ name: messages.sections.feelings, arabicPath: feelingUrl() }],
+});
+const slugs = new Set(feelings.map((feeling) => feeling.slug));
+const roots = feelings.filter(
+  (feeling) => feeling.parentSlug === undefined || !slugs.has(feeling.parentSlug)
+);
+const childrenOf = (slug: string) => feelings.filter((feeling) => feeling.parentSlug === slug);
+---
+
+<LocaleLayout
+  locale={locale}
+  arabicPath={feelingUrl()}
+  title={head.title}
+  description={head.description}
+  canonical={head.canonical}
+  alternates={head.alternates}
+  jsonLd={head.crumbs}
+>
+  <section class="flex flex-col gap-6">
+    <h1 class="text-3xl">{messages.sections.feelings}</h1>
+    <p class="text-text-muted">{messages.sectionDescriptions.feelings}</p>
+    <ul class="flex flex-col gap-4">
+      {roots.map((root) => (
+        <li class="flex flex-col gap-2">
+          <a href={localePath(locale, feelingUrl(root.slug))} class="text-lg underline focus-ring">
+            {root.name}
+          </a>
+          <span class="text-sm text-text-muted">{messages.counts.verses(root.verseCount)}</span>
+          {childrenOf(root.slug).length > 0 && (
+            <ul class="flex flex-wrap gap-3 ps-4 text-sm">
+              {childrenOf(root.slug).map((child) => (
+                <li>
+                  <a href={localePath(locale, feelingUrl(child.slug))} class="underline focus-ring">
+                    {child.name}
+                  </a>
+                </li>
+              ))}
+            </ul>
+          )}
+        </li>
+      ))}
+    </ul>
+  </section>
+</LocaleLayout>

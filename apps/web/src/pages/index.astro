@@ -6,6 +6,7 @@ import { SEARCH_TEXTS } from '@/lib/constants/copy';
 import { SITE_DESCRIPTION, SITE_NAME_AR, SITE_TITLE } from '@/lib/constants/site-meta';
 import { TYPE } from '@/lib/constants/design-tokens';
 import Layout from '@/layouts/layout.astro';
+import { buildAlternates } from '@/lib/i18n/alternates';
 import { organizationNode } from '@/lib/seo/json-ld/organization';
 import { websiteNode } from '@/lib/seo/json-ld/website';
 import { reportError } from '@/lib/observability/report-error';
@@ -14,7 +15,9 @@ import {
   loadSearchFilterOptions,
   NO_SEARCH_FILTER_OPTIONS,
 } from '@/lib/server/search-filter-options';
+import { localesWith, translationCounts } from '@/lib/server/translations/alternates';
 
+const countsPromise = Astro.url.search === '' ? translationCounts() : Promise.resolve([]);
 const filterOptions = await loadSearchFilterOptions().match(
   (options) => {
     Astro.response.headers.set('Cache-Control', CACHE_HTML);
@@ -31,9 +34,16 @@ const filterOptions = await loadSearchFilterOptions().match(
 );
 
 const jsonLd = [websiteNode(), organizationNode()];
+const alternates = buildAlternates('/', localesWith(await countsPromise, 'poems'));
 ---
 
-<Layout title={SITE_TITLE} description={SITE_DESCRIPTION} canonical="/" jsonLd={jsonLd}>
+<Layout
+  title={SITE_TITLE}
+  description={SITE_DESCRIPTION}
+  canonical="/"
+  alternates={alternates}
+  jsonLd={jsonLd}
+>
   <p class="text-opacity-0 pointer-events-none sr-only opacity-0" aria-hidden="true" tabindex="-1">
     {SITE_DESCRIPTION}
   </p>

@@ -1,0 +1,106 @@
+---
+import Pager from '@/components/locale/pager.astro';
+import PoemList from '@/components/locale/poem-list.astro';
+import LocaleLayout from '@/layouts/locale-layout.astro';
+import { SITE_URL } from '@/lib/constants/config';
+import { localeHead } from '@/lib/i18n/locale-head';
+import { localePath, resolveLocale } from '@/lib/i18n/locales';
+import { MESSAGES } from '@/lib/i18n/messages';
+import { derivePagination, reachedFirstPage, readCursor } from '@/lib/pagination';
+import { CACHE_HTML } from '@/lib/server/cache';
+import { translatedPoems } from '@/lib/server/translations/poems';
+import { translatedPoet } from '@/lib/server/translations/poets';
+import { personNode } from '@/lib/seo/json-ld/person';
+import { isCanonical, poetsUrl, poetUrl } from '@/lib/urls';
+
+const locale = resolveLocale(Astro.params['locale']);
+const { slug } = Astro.params;
+if (locale === null || slug === undefined) return Astro.rewrite('/404');
+const cursor = readCursor(Astro.url);
+const pagePath = poetUrl(slug, { cursor });
+if (!isCanonical(Astro.url, localePath(locale, pagePath))) {
+  return Astro.redirect(localePath(locale, pagePath), 301);
+}
+const [poet, page] = await Promise.all([
+  translatedPoet(locale, slug),
+  translatedPoems(locale, { poet: slug, cursor }),
+]);
+if (poet === null) return Astro.rewrite('/404');
+if (cursor !== undefined && page === null) return Astro.rewrite('/404');
+if (page !== null && reachedFirstPage(cursor, page)) {
+  return Astro.redirect(localePath(locale, poetUrl(slug)), 301);
+}
+Astro.response.headers.set('Cache-Control', CACHE_HTML);
+
+const messages = MESSAGES[locale];
+const arabicPath = poetUrl(poet.slug);
+const head = localeHead({
+  locale,
+  arabicPath,
+  arabicPagePath: pagePath,
+  locales: poet.locales,
+  title: poet.name,
+  description: poet.bio ?? messages.poet.description(poet.name, poet.poemsCount),
+  crumbs: [
+    { name: messages.sections.poets, arabicPath: poetsUrl() },
+    { name: poet.name, arabicPath },
+  ],
+});
+const poetPageUrl = `${SITE_URL}${localePath(locale, arabicPath)}`;
+const person = personNode({
+  name: poet.name,
+  url: poetPageUrl,
+  description: head.description,
+  alternateName: poet.original.name,
+  mainEntityOfPage: { '@type': 'CollectionPage', name: poet.name, url: poetPageUrl },
+});
+const pagination =
+  page === null
+    ? { prevUrl: undefined, nextUrl: undefined }
+    : derivePagination(page, (next) => localePath(locale, poetUrl(slug, { cursor: next })));
+---
+
+<LocaleLayout
+  locale={locale}
+  arabicPath={arabicPath}
+  title={head.title}
+  description={head.description}
+  canonical={head.canonical}
+  alternates={head.alternates}
+  ogType="profile"
+  prevUrl={pagination.prevUrl}
+  nextUrl={pagination.nextUrl}
+  jsonLd={[person, head.crumbs]}
+>
+  <section class="flex flex-col gap-6">
+    <header class="flex flex-col gap-2">
+      <h1 class="text-3xl">{poet.name}</h1>
+      {poet.nickname !== undefined && <p class="text-text-muted">{poet.nickname}</p>}
+      <p class="text-sm text-text-muted">
+        {messages.poet.originalName}:{' '}
+        <span lang="ar" dir="rtl">
+          {poet.original.name}
+        </span>
+        {poet.era !== undefined && <span> · {poet.era.name}</span>}
+      </p>
+    </header>
+    {poet.bio !== undefined && <p class="leading-relaxed">{poet.bio}</p>}
+    {page !== null && page.data.length > 0 && (
+      <>
+        <h2 class="text-xl">{messages.poet.poemsHeading(poet.name)}</h2>
+        <PoemList locale={locale} poems={page.data} />
+        <Pager
+          prevUrl={pagination.prevUrl}
+          nextUrl={pagination.nextUrl}
+          previous={messages.paging.previous}
+          next={messages.paging.next}
+        />
+      </>
+    )}
+    <p>
+      <a href={arabicPath} hreflang="ar" class="underline focus-ring">
+        {messages.poet.readOriginal}
+      </a>
+    </p>
+  </section>
+</LocaleLayout>

@@ -3,10 +3,11 @@ import ListPageBody from '@/components/list-page-body.astro';
 import Layout from '@/layouts/layout.astro';
 import { CACHE_HTML } from '@/lib/server/cache';
 import { buildTaxonomyIndexView, loadTaxonomyIndex } from '@/lib/seo/taxonomy-pages';
+import { localesWith, translationCounts } from '@/lib/server/translations/alternates';
 
-const terms = await loadTaxonomyIndex('meters');
+const [terms, counts] = await Promise.all([loadTaxonomyIndex('meters'), translationCounts()]);
 Astro.response.headers.set('Cache-Control', CACHE_HTML);
-const { layout, body } = buildTaxonomyIndexView('meters', terms);
+const { layout, body } = buildTaxonomyIndexView('meters', terms, localesWith(counts, 'meters'));
 ---
 
 <Layout {...layout}>

@@ -1,4 +1,5 @@
 import { isStatus } from '../checks/status';
+import { FIXTURE_POET } from '../fixtures';
 import { API, WEB } from '../target';
 
 import type { Probe } from '../types';
@@ -17,6 +18,25 @@ export const routingProbes: readonly Probe[] = [
     expect: 'not-found',
     surfaces: ALL,
   },
+  {
+    url: `${WEB}/ar/poems/${FIXTURE_POET.poems[0]}`,
+    note: 'Arabic has no locale prefix',
+    expect: 'not-found',
+    surfaces: ALL,
+  },
+  {
+    url: `${WEB}/xx/poems/${FIXTURE_POET.poems[0]}`,
+    note: 'unknown locale maps to 404',
+    expect: 'not-found',
+    surfaces: ALL,
+  },
+  {
+    url: `${WEB}/en/poems/${FIXTURE_POET.poems[0]}`,
+    note: 'untranslated poem maps to 404',
+    expect: 'not-found',
+    surfaces: ALL,
+  },
+  { url: `${API}/v1/translations`, note: 'translation locales', expect: 'ok', surfaces: ALL },
   {
     url: `${WEB}/500`,
     note: 'server error page',

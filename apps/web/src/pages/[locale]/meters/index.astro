@@ -1,0 +1,12 @@
+---
+import TermIndex from '@/components/locale/term-index.astro';
+import { loadTermIndex } from '@/lib/i18n/term-pages';
+import { CACHE_HTML } from '@/lib/server/cache';
+
+const result = await loadTermIndex(Astro.url, Astro.params['locale'], 'meters');
+if (result.kind === 'not-found') return Astro.rewrite('/404');
+if (result.kind === 'redirect') return Astro.redirect(result.location, 301);
+Astro.response.headers.set('Cache-Control', CACHE_HTML);
+---
+
+<TermIndex {...result.view} />

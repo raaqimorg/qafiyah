@@ -10,6 +10,8 @@ import {
   type SocialImage,
 } from '@/lib/constants/site-meta';
 import { SITE_URL } from '@/lib/constants/config';
+import type { Alternate } from '@/lib/i18n/alternates';
+import { DEFAULT_LOCALE, LOCALES, type Locale } from '@qafiyah/config';
 import { serializeJsonLd, type AnyJsonLdDoc } from '@/lib/seo/serialize-json-ld';
 import { resolveSocialImages } from '@/lib/seo/social-images';
 
@@ -32,6 +34,9 @@ export interface Props {
   nextUrl?: string | undefined;
   jsonLd?: AnyJsonLdDoc | readonly AnyJsonLdDoc[] | undefined;
   preconnect?: readonly string[] | undefined;
+  locale?: Locale | undefined;
+  siteName?: string | undefined;
+  alternates?: readonly Alternate[] | undefined;
 }
 
 const {
@@ -51,6 +56,9 @@ const {
   nextUrl,
   jsonLd,
   preconnect = [],
+  locale = DEFAULT_LOCALE,
+  siteName = SITE_NAME_AR,
+  alternates = [],
 } = Astro.props;
 
 const absolutize = (value: string): string =>
@@ -71,6 +79,11 @@ const jsonLdRaw = jsonLd ?? [];
 const jsonLdEntries = Array.isArray(jsonLdRaw) ? jsonLdRaw : [jsonLdRaw];
 
 const allPreconnect = [...new Set(preconnect)];
+const ogLocale = LOCALES[locale].ogLocale;
+const ogLocaleAlternates = alternates.flatMap((alternate) => {
+  const meta = Object.values(LOCALES).find((entry) => entry.htmlLang === alternate.hreflang);
+  return meta === undefined || meta.ogLocale === ogLocale ? [] : [meta.ogLocale];
+});
 const isArticle = ogType === 'article';
 ---
 
@@ -82,18 +95,27 @@ const isArticle = ogType === 'article';
 
 <title>{title}</title>
 <meta name="description" content={description} />
-<meta name="author" content={SITE_NAME_AR} />
+<meta name="author" content={siteName} />
 <meta name="robots" content={robotsContent} />
 <meta name="googlebot" content={robotsContent} />
 
 {robotsIndex && <link rel="canonical" href={canonicalUrl} />}
-{robotsIndex && <link rel="alternate" hreflang={SITE_LANGUAGE} href={canonicalUrl} />}
+{robotsIndex && alternates.length === 0 && (
+  <link rel="alternate" hreflang={SITE_LANGUAGE} href={canonicalUrl} />
+)}
+{robotsIndex &&
+  alternates.map((alternate) => (
+    <link rel="alternate" hreflang={alternate.hreflang} href={absolutize(alternate.href)} />
+  ))}
 {prevUrl && <link rel="prev" href={absolutize(prevUrl)} />}
 {nextUrl && <link rel="next" href={absolutize(nextUrl)} />}
 
 <meta property="og:type" content={ogType} />
-<meta property="og:site_name" content={SITE_NAME_AR} />
-<meta property="og:locale" content="ar_AR" />
+<meta property="og:site_name" content={siteName} />
+<meta property="og:locale" content={ogLocale} />
+{ogLocaleAlternates.map((alternate) => (
+  <meta property="og:locale:alternate" content={alternate} />
+))}
 <meta property="og:url" content={canonicalUrl} />
 <meta property="og:title" content={resolvedOgTitle} />
 <meta property="og:description" content={resolvedOgDescription} />

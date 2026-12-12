@@ -8,6 +8,8 @@ import { TYPE } from '@/lib/constants/design-tokens';
 import { WORDS_NOUN_FORMS } from '@/lib/constants/taxonomy-data';
 import { derivePagination, reachedFirstPage, readCursor } from '@/lib/pagination';
 import { CACHE_HTML } from '@/lib/server/cache';
+import { arabicAlternates } from '@/lib/server/translations/alternates';
+import { buildAlternates } from '@/lib/i18n/alternates';
 import { wordEnding, wordEndingWords } from '@/lib/server/word-endings';
 import {
   buildWordEndingSeo,
@@ -24,7 +26,11 @@ const { slug } = Astro.params;
 if (slug === undefined || !SLUG.test(slug)) return Astro.rewrite('/404');
 const canonical = wordEndingUrl(slug, cursor);
 if (!isCanonical(Astro.url, canonical)) return Astro.redirect(canonical, 301);
-const [ending, found] = await Promise.all([wordEnding(slug), wordEndingWords(slug, cursor)]);
+const [ending, found, translationLocales] = await Promise.all([
+  wordEnding(slug),
+  wordEndingWords(slug, cursor),
+  cursor === undefined ? arabicAlternates('words', slug) : Promise.resolve([]),
+]);
 if (!ending || !found) return Astro.rewrite('/404');
 if (reachedFirstPage(cursor, found)) return Astro.redirect(wordEndingUrl(slug), 301);
 const pagination = derivePagination(found, (c) => wordEndingUrl(slug, c));
@@ -43,6 +49,7 @@ Astro.response.headers.set('Cache-Control', CACHE_HTML);
   title={seo.title}
   description={seo.description}
   canonical={canonical}
+  alternates={buildAlternates(wordEndingUrl(slug), translationLocales)}
   jsonLd={seo.jsonLd}
   prevUrl={pagination.prevUrl}
   nextUrl={pagination.nextUrl}

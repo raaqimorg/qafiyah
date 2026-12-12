@@ -225,6 +225,10 @@ A word ending page (`/words/{slug}`) lists the corpus words that end with the sa
   - `word_endings (ending, slug, parent, words_count)` and `word_ending_words (ending, rank, word, uses, final_uses)`: the pages that exist now, and their ranked words. `refresh_word_endings()` rebuilds both from `words`. An ending that falls below 10 words loses its page, and its slug answers 404.
 - **Rebuild:** run `bun run corpus:list-words` (about a minute), apply `reports/corpus/words/words.sql` to the dev database, and ship the tables in the next dump (the `local-db-edit` skill). Run it only on a database that holds the newest dump, because it mints the slugs. A restore creates empty tables on an older dump, and never runs the refresh.
 
+## Translation
+
+A translation is a set of rows in the translation tables (`scripts/db/sql/translations.sql`) for one locale. The Arabic text stays the original, and the translated page links back to it. A translated poem may cover only some verses. A word ending keeps its Arabic words, and a translation adds a label, a description, and an optional gloss for each word. Search never holds translated text. The rules for when a page exists are in `docs/i18n.md`.
+
 ## Tashkeel
 
 `poems.has_tashkeel` says that a poem is vocalized. It is true when the poem's verses hold at least 0.3 harakat (U+064B to U+0652) for each Arabic letter (U+0621 to U+064A). A careful selective vocalization measures about 0.4, and a full one about 0.8.

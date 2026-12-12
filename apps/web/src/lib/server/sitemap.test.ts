@@ -59,6 +59,31 @@ describe('urlsetXml', () => {
   });
 });
 
+describe('urlsetXml alternates', () => {
+  it('keeps the exact output for entries without alternates', () => {
+    expect(urlsetXml(['https://qafiyah.com/poems/a'])).toBe(
+      '<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>https://qafiyah.com/poems/a</loc></url></urlset>'
+    );
+  });
+
+  it('declares the xhtml namespace and lists each alternate', () => {
+    const xml = urlsetXml([
+      {
+        loc: 'https://qafiyah.com/en/poems/a',
+        alternates: [
+          { hreflang: 'ar', href: 'https://qafiyah.com/poems/a' },
+          { hreflang: 'en', href: 'https://qafiyah.com/en/poems/a' },
+          { hreflang: 'x-default', href: 'https://qafiyah.com/poems/a' },
+        ],
+      },
+    ]);
+    expect(xml).toContain('xmlns:xhtml="http://www.w3.org/1999/xhtml"');
+    expect(xml).toContain(
+      '<url><loc>https://qafiyah.com/en/poems/a</loc><xhtml:link rel="alternate" hreflang="ar" href="https://qafiyah.com/poems/a"/><xhtml:link rel="alternate" hreflang="en" href="https://qafiyah.com/en/poems/a"/><xhtml:link rel="alternate" hreflang="x-default" href="https://qafiyah.com/poems/a"/></url>'
+    );
+  });
+});
+
 describe('sitemapIndexXml', () => {
   it('lists child sitemap URLs under the given base URL', () => {
     const xml = sitemapIndexXml('https://qafiyah.com', [

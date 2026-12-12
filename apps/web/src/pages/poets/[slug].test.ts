@@ -46,6 +46,7 @@ function answer(facets: ReturnType<typeof ok> | ReturnType<typeof failure>) {
   get.mockImplementation((path: string) => {
     if (path === '/poets/{slug}') return ok({ data: POET });
     if (path === '/poems') return ok(POEMS);
+    if (path === '/translations/alternates/{kind}/{slug}') return failure(404);
     return facets;
   });
 }

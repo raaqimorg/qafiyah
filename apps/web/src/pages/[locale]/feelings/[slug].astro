@@ -1,0 +1,94 @@
+---
+import Pager from '@/components/locale/pager.astro';
+import LocaleLayout from '@/layouts/locale-layout.astro';
+import { localeHead } from '@/lib/i18n/locale-head';
+import { localePath, resolveLocale } from '@/lib/i18n/locales';
+import { MESSAGES } from '@/lib/i18n/messages';
+import { derivePagination, reachedFirstPage, readCursor } from '@/lib/pagination';
+import { CACHE_HTML } from '@/lib/server/cache';
+import { translatedFeelings, translatedFeelingVerses } from '@/lib/server/translations/feelings';
+import { feelingUrl, isCanonical, poemUrl } from '@/lib/urls';
+
+const locale = resolveLocale(Astro.params['locale']);
+const slug = Astro.params['slug'];
+if (locale === null || slug === undefined) return Astro.rewrite('/404');
+const cursor = readCursor(Astro.url);
+const pagePath = feelingUrl(slug, cursor);
+if (!isCanonical(Astro.url, localePath(locale, pagePath))) {
+  return Astro.redirect(localePath(locale, pagePath), 301);
+}
+const [feelings, page] = await Promise.all([
+  translatedFeelings(locale),
+  translatedFeelingVerses(locale, slug, cursor),
+]);
+const feeling = feelings.find((entry) => entry.slug === slug);
+if (feeling === undefined || page === null || page.data.length === 0) return Astro.rewrite('/404');
+if (reachedFirstPage(cursor, page))
+  return Astro.redirect(localePath(locale, feelingUrl(slug)), 301);
+Astro.response.headers.set('Cache-Control', CACHE_HTML);
+
+const messages = MESSAGES[locale];
+const arabicPath = feelingUrl(feeling.slug);
+const head = localeHead({
+  locale,
+  arabicPath,
+  arabicPagePath: pagePath,
+  locales: feeling.locales,
+  title: `${feeling.name} - ${messages.sections.feelings}`,
+  description:
+    feeling.description ?? messages.feeling.description(feeling.name, feeling.verseCount),
+  crumbs: [
+    { name: messages.sections.feelings, arabicPath: feelingUrl() },
+    { name: feeling.name, arabicPath },
+  ],
+});
+const pagination = derivePagination(page, (next) => localePath(locale, feelingUrl(slug, next)));
+---
+
+<LocaleLayout
+  locale={locale}
+  arabicPath={arabicPath}
+  title={head.title}
+  description={head.description}
+  canonical={head.canonical}
+  alternates={head.alternates}
+  prevUrl={pagination.prevUrl}
+  nextUrl={pagination.nextUrl}
+  jsonLd={head.crumbs}
+>
+  <section class="flex flex-col gap-6">
+    <header class="flex flex-col gap-2">
+      <h1 class="text-3xl">{messages.feeling.versesHeading(feeling.name)}</h1>
+      <p class="text-sm text-text-muted">
+        <span lang="ar" dir="rtl">
+          {feeling.original.name}
+        </span>{' '}
+        · {messages.counts.verses(feeling.verseCount)}
+      </p>
+      {feeling.description !== undefined && <p class="leading-relaxed">{feeling.description}</p>}
+    </header>
+    <ul class="divide-y divide-border border-y border-border">
+      {page.data.map((verse) => (
+        <li class="flex flex-col gap-2 py-4">
+          <blockquote class="flex flex-col gap-1 text-lg">
+            {verse.parts.map((part) => (
+              <p>{part}</p>
+            ))}
+          </blockquote>
+          <a
+            href={localePath(locale, poemUrl(verse.poem.slug))}
+            class="text-sm text-text-muted underline focus-ring"
+          >
+            {verse.poem.title} · {verse.poet.name}
+          </a>
+        </li>
+      ))}
+    </ul>
+    <Pager
+      prevUrl={pagination.prevUrl}
+      nextUrl={pagination.nextUrl}
+      previous={messages.paging.previous}
+      next={messages.paging.next}
+    />
+  </section>
+</LocaleLayout>

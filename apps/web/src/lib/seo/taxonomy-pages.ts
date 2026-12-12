@@ -3,6 +3,7 @@ import { SITE_URL } from '@/lib/constants/config';
 import { ERROR_TEXTS } from '@/lib/constants/copy';
 import { SITE_NAME_AR } from '@/lib/constants/site-meta';
 import { POEMS_NOUN_FORMS } from '@/lib/constants/taxonomy-data';
+import { buildAlternates, type Alternate } from '@/lib/i18n/alternates';
 import { derivePagination } from '@/lib/pagination';
 import {
   type BreadcrumbItem,
@@ -19,6 +20,7 @@ import {
 import { websiteRef } from '@/lib/seo/json-ld/website';
 import { withBrand } from '@/lib/seo/meta-text';
 import { listPoems, type PoemsList } from '@/lib/server/poems';
+import { arabicAlternates } from '@/lib/server/translations/alternates';
 import { poemUrl, type TaxonomySection, taxonomyIndexUrl, taxonomyUrl } from '@/lib/urls';
 
 import {
@@ -36,6 +38,7 @@ type LayoutView = {
   readonly canonical: string;
   readonly prevUrl?: string | undefined;
   readonly nextUrl?: string | undefined;
+  readonly alternates: readonly Alternate[];
   readonly jsonLd: readonly [CollectionPageDoc<CreativeWorkRef | CollectionRef>, BreadcrumbListDoc];
 };
 
@@ -43,6 +46,7 @@ export type TaxonomyTermLoad = {
   readonly term: TermData;
   readonly cursor: string | undefined;
   readonly page: PoemsList;
+  readonly locales?: readonly string[] | undefined;
 };
 
 export async function loadTaxonomyTerm(
@@ -51,9 +55,13 @@ export async function loadTaxonomyTerm(
   cursor: string | undefined
 ): Promise<TaxonomyTermLoad | null> {
   const cfg = TERM_PAGE_CONFIG[section];
-  const [term, page] = await Promise.all([cfg.get(slug), listPoems(cfg.makeFilters(slug), cursor)]);
+  const [term, page, locales] = await Promise.all([
+    cfg.get(slug),
+    listPoems(cfg.makeFilters(slug), cursor),
+    cursor === undefined ? arabicAlternates(section, slug) : Promise.resolve([]),
+  ]);
   if (!(term && page)) return null;
-  return { term, cursor, page };
+  return { term, cursor, page, locales };
 }
 
 export function buildTaxonomyTermView(section: TaxonomySection, load: TaxonomyTermLoad) {
@@ -99,6 +107,8 @@ export function buildTaxonomyTermView(section: TaxonomySection, load: TaxonomyTe
     canonical: taxonomyUrl(section, slug, cursor),
     prevUrl: pag.prevUrl,
     nextUrl: pag.nextUrl,
+    alternates:
+      cursor === undefined ? buildAlternates(taxonomyUrl(section, slug), load.locales ?? []) : [],
     jsonLd: [collectionJsonLd, buildBreadcrumbList(crumbItems)],
   };
 
@@ -123,7 +133,11 @@ export async function loadTaxonomyIndex(
   return predicate ? terms.filter((term) => predicate(term)) : terms;
 }
 
-export function buildTaxonomyIndexView(section: TaxonomySection, terms: readonly IndexTermData[]) {
+export function buildTaxonomyIndexView(
+  section: TaxonomySection,
+  terms: readonly IndexTermData[],
+  locales: readonly string[] = []
+) {
   const cfg = INDEX_PAGE_CONFIG[section];
   const termsLabel = formatArabicCount({ count: terms.length, nounForms: cfg.nounForms });
 
@@ -162,6 +176,7 @@ export function buildTaxonomyIndexView(section: TaxonomySection, terms: readonly
     title: cfg.metaTitle,
     description: cfg.metaDescription(terms, termsLabel),
     canonical: taxonomyIndexUrl(section),
+    alternates: buildAlternates(taxonomyIndexUrl(section), locales),
     jsonLd: [collectionJsonLd, crumbsJsonLd],
   };
 

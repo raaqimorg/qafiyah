@@ -9,6 +9,8 @@ import { SEARCH_TEXTS } from '@/lib/constants/copy';
 import Layout from '@/layouts/layout.astro';
 import { buildPoetsIndexView } from '@/lib/seo/poets-page';
 import { CACHE_HTML } from '@/lib/server/cache';
+import { localesWith, translationCounts } from '@/lib/server/translations/alternates';
+import { buildAlternates } from '@/lib/i18n/alternates';
 import { getPoetsPage } from '@/lib/server/poets';
 import { allEras } from '@/lib/server/taxonomies';
 import { reachedFirstPage, readCursor } from '@/lib/pagination';
@@ -24,9 +26,12 @@ const eraParam = rawEra || undefined;
 const canonical = poetsUrl({ era: eraParam, q: queryFilter, cursor });
 if (!isCanonical(Astro.url, canonical)) return Astro.redirect(canonical, 301);
 
-const [eras, data] = await Promise.all([
+const isFirstPlainPage =
+  cursor === undefined && eraParam === undefined && queryFilter === undefined;
+const [eras, data, counts] = await Promise.all([
   allEras(),
   getPoetsPage(cursor, { era: eraParam as EraSlug | undefined, q: queryFilter }),
+  isFirstPlainPage ? translationCounts() : Promise.resolve([]),
 ]);
 const activeEra = rawEra ? eras.find((era) => era.slug === rawEra) : undefined;
 if (rawEra && !activeEra) return Astro.rewrite('/404');
@@ -69,6 +74,7 @@ const chips = [
   title={title}
   description={description}
   canonical={canonical}
+  alternates={buildAlternates(poetsUrl(), localesWith(counts, 'poets'))}
   robotsIndex={!isFiltered}
   prevUrl={pag.prevUrl}
   nextUrl={pag.nextUrl}

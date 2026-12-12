@@ -4,13 +4,15 @@ import Layout from '@/layouts/layout.astro';
 import { formatArabicCount } from '@/lib/arabic';
 import { WORDS_NOUN_FORMS } from '@/lib/constants/taxonomy-data';
 import { CACHE_HTML } from '@/lib/server/cache';
+import { localesWith, translationCounts } from '@/lib/server/translations/alternates';
+import { buildAlternates } from '@/lib/i18n/alternates';
 import { oneLetterEndings } from '@/lib/server/word-endings';
 import { buildWordEndingsIndexSeo, wordEndingLabel } from '@/lib/seo/word-endings-page';
 import { isCanonical, wordEndingUrl } from '@/lib/urls';
 
 const canonical = wordEndingUrl();
 if (!isCanonical(Astro.url, canonical)) return Astro.redirect(canonical, 301);
-const endings = await oneLetterEndings();
+const [endings, counts] = await Promise.all([oneLetterEndings(), translationCounts()]);
 if (endings.length === 0) return Astro.rewrite('/404');
 const seo = buildWordEndingsIndexSeo(endings);
 const items = endings.map((item) => ({
@@ -21,6 +23,12 @@ const items = endings.map((item) => ({
 Astro.response.headers.set('Cache-Control', CACHE_HTML);
 ---
 
-<Layout title={seo.title} description={seo.description} canonical={canonical} jsonLd={seo.jsonLd}>
+<Layout
+  title={seo.title}
+  description={seo.description}
+  canonical={canonical}
+  alternates={buildAlternates(canonical, localesWith(counts, 'words'))}
+  jsonLd={seo.jsonLd}
+>
   <ListPageBody heading="كلمات تنتهي بحرف" items={items} />
 </Layout>

@@ -1,0 +1,127 @@
+---
+import LocaleLayout from '@/layouts/locale-layout.astro';
+import { SITE_URL } from '@/lib/constants/config';
+import { localeHead } from '@/lib/i18n/locale-head';
+import { localePath, resolveLocale } from '@/lib/i18n/locales';
+import { MESSAGES } from '@/lib/i18n/messages';
+import { CACHE_HTML } from '@/lib/server/cache';
+import { translatedPoem } from '@/lib/server/translations/poems';
+import { buildTranslatedPoem } from '@/lib/seo/json-ld/translated-poem';
+import { buildThingRef } from '@/lib/seo/json-ld/thing-ref';
+import { isCanonical, poemUrl, poetUrl, poetsUrl, taxonomyUrl } from '@/lib/urls';
+import { LOCALES } from '@qafiyah/config';
+
+const locale = resolveLocale(Astro.params['locale']);
+const { slug } = Astro.params;
+if (locale === null || slug === undefined) return Astro.rewrite('/404');
+if (!isCanonical(Astro.url, localePath(locale, poemUrl(slug)))) {
+  return Astro.redirect(localePath(locale, poemUrl(slug)), 301);
+}
+const poem = await translatedPoem(locale, slug);
+if (poem === null) return Astro.rewrite('/404');
+if (poem.slug !== slug) return Astro.redirect(localePath(locale, poemUrl(poem.slug)), 301);
+Astro.response.headers.set('Cache-Control', CACHE_HTML);
+
+const messages = MESSAGES[locale];
+const arabicPath = poemUrl(poem.slug);
+const opening = poem.verses[0]?.join(' / ') ?? '';
+const head = localeHead({
+  locale,
+  arabicPath,
+  locales: poem.locales,
+  title: `${poem.title} - ${poem.poet.name}`,
+  description: messages.poem.description(poem.title, poem.poet.name, opening),
+  crumbs: [
+    { name: messages.sections.poets, arabicPath: poetsUrl() },
+    { name: poem.poet.name, arabicPath: poetUrl(poem.poet.slug) },
+    { name: poem.title, arabicPath },
+  ],
+});
+const pageUrl = `${SITE_URL}${head.canonical}`;
+const poetHref = `${SITE_URL}${localePath(locale, poetUrl(poem.poet.slug))}`;
+const article = buildTranslatedPoem({
+  name: poem.title,
+  headline: `${poem.title} - ${poem.poet.name}`,
+  author: buildThingRef({ '@type': 'Person', name: poem.poet.name, url: poetHref }),
+  inLanguage: LOCALES[locale].htmlLang,
+  url: pageUrl,
+  originalUrl: `${SITE_URL}${arabicPath}`,
+  translator: poem.translator,
+  description: head.description,
+  text: poem.verses.map((verse) => verse.join(' / ')).join('\n'),
+});
+const labels = [
+  { label: messages.labels.era, term: poem.era, section: undefined },
+  { label: messages.labels.meter, term: poem.meter, section: 'meters' as const },
+  { label: messages.labels.rhyme, term: poem.rhyme, section: 'rhymes' as const },
+  { label: messages.labels.theme, term: poem.theme, section: 'themes' as const },
+  { label: messages.labels.poemType, term: poem.poemType, section: undefined },
+].filter((entry) => entry.term !== undefined);
+---
+
+<LocaleLayout
+  locale={locale}
+  arabicPath={arabicPath}
+  title={head.title}
+  description={head.description}
+  canonical={head.canonical}
+  alternates={head.alternates}
+  ogType="article"
+  jsonLd={[article, head.crumbs]}
+>
+  <article class="flex flex-col gap-8">
+    <header class="flex flex-col gap-2">
+      <h1 class="text-3xl">{poem.title}</h1>
+      <p class="text-lg">
+        <a href={localePath(locale, poetUrl(poem.poet.slug))} class="underline focus-ring">
+          {poem.poet.name}
+        </a>
+      </p>
+      <dl class="flex flex-wrap gap-x-6 gap-y-1 text-sm text-text-muted">
+        {labels.map((entry) => (
+          <div class="flex gap-1">
+            <dt>{entry.label}:</dt>
+            <dd>
+              {entry.section === undefined || entry.term === undefined ? (
+                entry.term?.name
+              ) : (
+                <a
+                  href={localePath(locale, taxonomyUrl(entry.section, entry.term.slug))}
+                  class="underline focus-ring"
+                >
+                  {entry.term.name}
+                </a>
+              )}
+            </dd>
+          </div>
+        ))}
+      </dl>
+    </header>
+    <div class="flex flex-col gap-4 text-lg leading-relaxed">
+      {poem.verses.map((verse) => (
+        <p>
+          {verse.map((part, index) => (
+            <span class="block" data-part={index}>
+              {part}
+            </span>
+          ))}
+        </p>
+      ))}
+    </div>
+    <footer class="flex flex-col gap-2 text-sm text-text-muted">
+      {poem.verseCount < poem.originalVerseCount && (
+        <p>{messages.poem.excerpt(poem.verseCount, poem.originalVerseCount)}</p>
+      )}
+      {poem.translator !== undefined && <p>{messages.poem.translatedBy(poem.translator)}</p>}
+      {poem.source !== undefined && <p>{messages.poem.source(poem.source)}</p>}
+      <p class="flex flex-wrap items-baseline gap-x-2">
+        <a href={arabicPath} hreflang="ar" class="underline focus-ring">
+          {messages.poem.readOriginal}
+        </a>
+        <bdi lang="ar">{poem.original.title}</bdi>
+        <span aria-hidden="true">·</span>
+        <bdi lang="ar">{poem.original.poetName}</bdi>
+      </p>
+    </footer>
+  </article>
+</LocaleLayout>

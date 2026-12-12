@@ -9,8 +9,9 @@ vi.mock('@/lib/server/client', () => ({ apiServer: { GET: vi.fn() } }));
 vi.mock('@/lib/server/cache', () => ({ CACHE_HTML: 'cache-html', CACHE_NONE: 'cache-none' }));
 vi.mock('@/lib/observability/report-error', () => ({ reportError: vi.fn() }));
 
+import { SITE_URL } from '@/lib/constants/config';
 import { apiServer } from '@/lib/server/client';
-import { ok } from '@/test/api-results';
+import { failure, ok } from '@/test/api-results';
 
 import PoemPage from './[slug].astro';
 
@@ -63,5 +64,34 @@ describe('GET /poems/[slug]', () => {
     expect(response.status).toBe(200);
     expect(html).toContain('قفا نبك من ذكرى حبيب ومنزل');
     expect(html).not.toContain(SOURCE);
+  });
+
+  it('keeps the Arabic head exactly as before when the poem has no translation', async () => {
+    get.mockImplementation((path: string) =>
+      path === '/translations/alternates/{kind}/{slug}' ? failure(404) : ok({ data: POEM })
+    );
+    const html = await (await render('https://qafiyah.com/poems/rHUD')).text();
+    expect(html.match(/hreflang=/g)).toHaveLength(1);
+    expect(html).toContain(`<link rel="alternate" hreflang="ar" href="${SITE_URL}/poems/rHUD">`);
+    expect(html).toContain('<meta property="og:locale" content="ar_AR">');
+    expect(html).not.toContain('og:locale:alternate');
+    expect(html).not.toContain('x-default');
+    expect(html).not.toContain('workTranslation');
+  });
+
+  it('links a translated poem to its translations in the head and the structured data', async () => {
+    get.mockImplementation((path: string) =>
+      path === '/translations/alternates/{kind}/{slug}'
+        ? ok({ data: { locales: ['en'] } })
+        : ok({ data: POEM })
+    );
+    const html = await (await render('https://qafiyah.com/poems/rHUD')).text();
+    expect(html).toContain(`<link rel="alternate" hreflang="ar" href="${SITE_URL}/poems/rHUD">`);
+    expect(html).toContain(`<link rel="alternate" hreflang="en" href="${SITE_URL}/en/poems/rHUD">`);
+    expect(html).toContain(
+      `<link rel="alternate" hreflang="x-default" href="${SITE_URL}/poems/rHUD">`
+    );
+    expect(html).toContain('<meta property="og:locale:alternate" content="en_US">');
+    expect(html).toContain(`"workTranslation":[{"@id":"${SITE_URL}/en/poems/rHUD#creativework"}]`);
   });
 });
