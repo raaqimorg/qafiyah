@@ -1,0 +1,29 @@
+import { expect, test } from 'bun:test';
+
+import { parseWordCounts, wordsLoadSql } from './word-load';
+
+test('parses psql rows', () =>
+  expect(parseWordCounts('سلام\t4\t3\nنادر\t2\t0\n')).toEqual([
+    { word: 'سلام', uses: 4, finalUses: 3 },
+    { word: 'نادر', uses: 2, finalUses: 0 },
+  ]));
+
+test('rejects a row with a missing column', () =>
+  expect(() => parseWordCounts('سلام\t4\n')).toThrow());
+
+test('rejects a count that is not a whole number', () =>
+  expect(() => parseWordCounts('سلام\t4.5\t3\n')).toThrow());
+
+test('writes one transaction that replaces the words and refreshes the endings', () =>
+  expect(wordsLoadSql([{ word: 'سلام', uses: 4, finalUses: 3 }])).toBe(
+    [
+      'BEGIN;',
+      'DELETE FROM public.words;',
+      'COPY public.words (word, uses, final_uses) FROM STDIN;',
+      'سلام\t4\t3',
+      '\\.',
+      'SELECT public.refresh_word_endings();',
+      'COMMIT;',
+      '',
+    ].join('\n')
+  ));

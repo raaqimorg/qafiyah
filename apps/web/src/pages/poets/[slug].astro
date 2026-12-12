@@ -110,8 +110,9 @@ const {
   twitterDescription={description}
   preconnect={avatarUrl ? [CDN_URL] : []}
   jsonLd={[personJsonLd, worksJsonLd, crumbsJsonLd]}
+  crumbItems={crumbItems}
 >
-  <ListPageBody heading={heading} crumbItems={crumbItems}>
+  <ListPageBody heading={heading}>
     <div slot="header" class="flex w-full items-center gap-4 xs:gap-5">
       {avatarUrl && (
         <div class="relative size-24 shrink-0">

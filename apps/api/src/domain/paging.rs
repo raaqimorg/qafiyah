@@ -45,6 +45,15 @@ pub fn fetch_limit(page_size: u32) -> i64 {
     i64::from(page_size).saturating_add(1)
 }
 
+pub fn rank_window(cursor: Option<&Cursor<i32>>, page_size: u32) -> (i32, i32) {
+    let span = i32::try_from(fetch_limit(page_size)).unwrap_or(i32::MAX);
+    match cursor {
+        Some(Cursor::Before(rank)) => (rank.saturating_sub(span).max(1), rank.saturating_sub(1)),
+        Some(Cursor::After(rank)) => (rank.saturating_add(1), rank.saturating_add(span)),
+        None => (1, span),
+    }
+}
+
 pub fn slice<T, K>(
     mut rows: Vec<T>,
     cursor: Option<&Cursor<K>>,
@@ -84,6 +93,21 @@ mod tests {
 
     fn page(rows: &[i32], cursor: Option<Cursor<i32>>) -> Slice<i32, i32> {
         slice(rows.to_vec(), cursor.as_ref(), 3, |row| *row)
+    }
+
+    #[test]
+    fn a_rank_window_starts_at_rank_one_and_fetches_one_extra_row() {
+        assert_eq!(rank_window(None, 3), (1, 4));
+    }
+
+    #[test]
+    fn a_rank_window_after_a_rank_starts_on_the_next_rank() {
+        assert_eq!(rank_window(Some(&Cursor::After(4)), 3), (5, 8));
+    }
+
+    #[test]
+    fn a_rank_window_before_a_rank_never_goes_below_rank_one() {
+        assert_eq!(rank_window(Some(&Cursor::Before(3)), 3), (1, 2));
     }
 
     #[test]

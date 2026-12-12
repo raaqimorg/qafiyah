@@ -23,5 +23,6 @@ describe('GET /sitemap-index.xml', () => {
     expect(text).toContain('/sitemap/poems/2.xml');
     expect(text).toContain('/sitemap/poets.xml');
     expect(text).toContain('/sitemap/taxonomies.xml');
+    expect(text).toContain('/sitemap/words.xml');
   });
 });

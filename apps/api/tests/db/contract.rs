@@ -1275,3 +1275,131 @@ async fn a_feeling_page_lists_each_verse_of_its_branch_once_and_matches_its_coun
         }
     }
 }
+
+#[tokio::test]
+async fn the_word_endings_list_holds_every_one_letter_ending_most_words_first() {
+    let Some(h) = h().await else { return };
+    let body = h.get("/v1/words").await.json();
+    let rows = body["data"].as_array().expect("data");
+    let live = h
+        .count(
+            "SELECT count(*) AS value FROM public.word_endings WHERE parent IS NULL",
+            &[],
+        )
+        .await;
+    assert_eq!(i64::try_from(rows.len()).unwrap_or(-1), live);
+    let counts: Vec<u64> = rows
+        .iter()
+        .filter_map(|row| row["wordsCount"].as_u64())
+        .collect();
+    assert!(counts.windows(2).all(|pair| pair[0] >= pair[1]));
+    assert!(rows.iter().all(|row| {
+        row["ending"]
+            .as_str()
+            .is_some_and(|e| e.chars().count() == 1)
+    }));
+}
+
+#[tokio::test]
+async fn a_word_ending_page_lists_its_words_once_in_rank_order() {
+    let Some(h) = h().await else { return };
+    let Some(slug) = h
+        .text(
+            "SELECT slug AS value FROM public.word_endings \
+             WHERE words_count BETWEEN 101 AND 400 ORDER BY ending LIMIT 1",
+            &[],
+        )
+        .await
+    else {
+        return;
+    };
+    let detail = h.get(&format!("/v1/words/{slug}")).await.json();
+    let ending = detail["data"]["ending"]
+        .as_str()
+        .expect("ending")
+        .to_string();
+    let expected = h
+        .texts(
+            "SELECT word AS value FROM public.word_ending_words WHERE ending = $1 ORDER BY rank",
+            &[&ending],
+        )
+        .await;
+    let mut seen = Vec::new();
+    let mut path = format!("/v1/words/{slug}/words");
+    let first = h.get(&path).await.json();
+    assert_eq!(
+        total(&first),
+        detail["data"]["wordsCount"].as_u64().expect("wordsCount")
+    );
+    let mut page = first;
+    loop {
+        for item in page["data"].as_array().expect("data") {
+            let word = item["word"].as_str().expect("word");
+            assert!(word.ends_with(&ending), "{word} does not end with {ending}");
+            seen.push(word.to_string());
+        }
+        let Some(next) = page["next"].as_str() else {
+            break;
+        };
+        path = format!("/v1/words/{slug}/words?cursor={next}");
+        page = h.get(&path).await.json();
+        let prev = page["prev"].as_str().expect("prev");
+        let back = h
+            .get(&format!("/v1/words/{slug}/words?cursor={prev}"))
+            .await
+            .json();
+        assert_eq!(
+            back["data"][0]["word"].as_str(),
+            seen.get(seen.len().saturating_sub(100)).map(String::as_str)
+        );
+    }
+    assert_eq!(seen, expected);
+}
+
+#[tokio::test]
+async fn a_word_ending_names_the_endings_inside_it_and_around_it() {
+    let Some(h) = h().await else { return };
+    let Some(slug) = h
+        .text(
+            "SELECT slug AS value FROM public.word_endings \
+             WHERE char_length(ending) = 2 ORDER BY words_count DESC, ending LIMIT 1",
+            &[],
+        )
+        .await
+    else {
+        return;
+    };
+    let body = h.get(&format!("/v1/words/{slug}")).await.json();
+    let ending = body["data"]["ending"].as_str().expect("ending");
+    let shorter = body["data"]["shorter"].as_array().expect("shorter");
+    assert_eq!(shorter.len(), 1);
+    assert!(
+        shorter[0]["ending"]
+            .as_str()
+            .is_some_and(|e| ending.ends_with(e))
+    );
+    let longer = body["data"]["longer"].as_array().expect("longer");
+    let live = h
+        .count(
+            "SELECT count(*) AS value FROM public.word_endings WHERE parent = $1",
+            &[ending],
+        )
+        .await;
+    assert_eq!(i64::try_from(longer.len()).unwrap_or(-1), live);
+    assert!(longer.iter().all(|item| {
+        item["ending"]
+            .as_str()
+            .is_some_and(|e| e.ends_with(ending) && e.chars().count() == 3)
+    }));
+}
+
+#[tokio::test]
+async fn the_word_ending_slugs_cover_every_ending() {
+    let Some(h) = h().await else { return };
+    let body = h.get("/v1/words/slugs").await.json();
+    let rows = body["data"].as_array().expect("data");
+    let live = h
+        .count("SELECT count(*) AS value FROM public.word_endings", &[])
+        .await;
+    assert_eq!(i64::try_from(rows.len()).unwrap_or(-1), live);
+}

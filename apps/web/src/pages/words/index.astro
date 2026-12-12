@@ -1,0 +1,26 @@
+---
+import ListPageBody from '@/components/list-page-body.astro';
+import Layout from '@/layouts/layout.astro';
+import { formatArabicCount } from '@/lib/arabic';
+import { WORDS_NOUN_FORMS } from '@/lib/constants/taxonomy-data';
+import { CACHE_HTML } from '@/lib/server/cache';
+import { oneLetterEndings } from '@/lib/server/word-endings';
+import { buildWordEndingsIndexSeo, wordEndingHeading } from '@/lib/seo/word-endings-page';
+import { isCanonical, wordEndingUrl } from '@/lib/urls';
+
+const canonical = wordEndingUrl();
+if (!isCanonical(Astro.url, canonical)) return Astro.redirect(canonical, 301);
+const endings = await oneLetterEndings();
+if (endings.length === 0) return Astro.rewrite('/404');
+const seo = buildWordEndingsIndexSeo(endings);
+const items = endings.map((item) => ({
+  title: wordEndingHeading(item.ending),
+  subtitle: formatArabicCount({ count: item.wordsCount, nounForms: WORDS_NOUN_FORMS }),
+  href: wordEndingUrl(item.slug),
+}));
+Astro.response.headers.set('Cache-Control', CACHE_HTML);
+---
+
+<Layout title={seo.title} description={seo.description} canonical={canonical} jsonLd={seo.jsonLd}>
+  <ListPageBody heading="كلمات تنتهي بحرف" items={items} />
+</Layout>

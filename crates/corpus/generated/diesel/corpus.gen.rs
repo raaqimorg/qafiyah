@@ -253,6 +253,25 @@ diesel::table! {
     }
 }
 
+diesel::table! {
+    word_ending_words (ending, rank) {
+        ending -> Text,
+        rank -> Int4,
+        word -> Text,
+        uses -> Int4,
+        final_uses -> Int4,
+    }
+}
+
+diesel::table! {
+    word_endings (ending) {
+        ending -> Text,
+        slug -> Text,
+        parent -> Nullable<Text>,
+        words_count -> Int4,
+    }
+}
+
 diesel::joinable!(feeling_verses -> feelings (feeling_id));
 diesel::joinable!(poem_aliases -> poems (poem_id));
 diesel::joinable!(poem_popularity -> poems (poem_id));
@@ -293,4 +312,6 @@ diesel::allow_tables_to_appear_in_same_query!(
     theme_stats,
     themes,
     verses,
+    word_ending_words,
+    word_endings,
 );

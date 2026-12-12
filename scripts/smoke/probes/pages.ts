@@ -1,6 +1,6 @@
 import { ar, BIDI_OVERRIDE, cursorOf, POET_QUERY_AR, QUERY_AR } from '../checks';
 import { containsText } from '../checks/body';
-import { FIXTURE_POET } from '../fixtures';
+import { FIXTURE_POET, WORD_ENDING_FIXTURE } from '../fixtures';
 import { WEB } from '../target';
 
 import type { Probe } from '../types';
@@ -14,6 +14,8 @@ export const pageProbes: readonly Probe[] = [
   { url: `${WEB}/themes/almutafarriqat`, expect: 'ok', note: 'theme detail' },
   { url: `${WEB}/feelings`, expect: 'ok', note: 'feelings wheel' },
   { url: `${WEB}/feelings/alhuzn`, expect: 'ok', note: 'feeling detail' },
+  { url: `${WEB}/words`, expect: 'ok', note: 'word endings index' },
+  { url: `${WEB}/words/${WORD_ENDING_FIXTURE.slug}`, expect: 'ok', note: 'word ending detail' },
   { url: `${WEB}/collections/almuallaqat`, expect: 'ok', note: 'collection detail' },
   { url: `${WEB}/poets/${FIXTURE_POET.slug}`, expect: 'ok', note: 'poet detail' },
 ];
@@ -85,6 +87,16 @@ export const detailBoundaryProbes: readonly Probe[] = [
     url: `${WEB}/feelings/alhuzn?cursor=${AFTER_LAST_ID}`,
     expect: 'not-found',
     note: 'feeling cursor past last',
+  },
+  {
+    url: `${WEB}/words/ZzZz`,
+    expect: 'not-found',
+    note: 'well-formed but absent word ending slug',
+  },
+  {
+    url: `${WEB}/words/${WORD_ENDING_FIXTURE.slug}?cursor=${AFTER_LAST_ID}`,
+    expect: 'not-found',
+    note: 'word ending cursor past last',
   },
   {
     url: `${WEB}/collections/almuallaqat?cursor=${AFTER_LAST_ID}`,

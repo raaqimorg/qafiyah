@@ -28,6 +28,8 @@ const CORPUS_TABLES = [
   'theme_stats',
   'themes',
   'verses',
+  'word_ending_words',
+  'word_endings',
 ] as const;
 
 const ACCOUNTS_TABLES = [

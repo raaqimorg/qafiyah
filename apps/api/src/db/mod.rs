@@ -33,6 +33,7 @@ pub mod sessions;
 pub mod taxonomy;
 pub mod usage;
 pub mod users;
+pub mod word_endings;
 
 #[diesel::declare_sql_function]
 extern "SQL" {

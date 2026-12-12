@@ -101,6 +101,13 @@ export const POEMS_NOUN_FORMS = {
   plural: 'قصائد',
 } as const satisfies ArabicNounForms;
 
+export const WORDS_NOUN_FORMS = {
+  singular: 'كلمة',
+  accusative: 'كلمة',
+  dual: 'كلمتان',
+  plural: 'كلمات',
+} as const satisfies ArabicNounForms;
+
 export const VERSES_NOUN_FORMS = {
   singular: 'بيت',
   accusative: 'بيتا',

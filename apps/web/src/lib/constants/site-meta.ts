@@ -54,6 +54,7 @@ export const NAV_LINKS = [
   { name: 'الأغراض', href: '/themes', isExternal: false },
   { name: 'البحور', href: '/meters', isExternal: false },
   { name: 'القوافي', href: '/rhymes', isExternal: false },
+  { name: 'الكلمات', href: '/words', isExternal: false },
   { name: 'الدواوين', href: '/collections', isExternal: false },
 ] as const satisfies readonly NavLink[];
 

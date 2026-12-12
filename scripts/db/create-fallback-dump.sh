@@ -54,6 +54,9 @@ docker exec "${container_name}" pg_restore -U postgres -d qafiyah --format=custo
 echo "[create-fallback-dump] analyzing before sampling..."
 docker exec "${container_name}" psql -U postgres -d qafiyah -c 'ANALYZE;'
 
+docker cp scripts/db/sql/word-endings.sql "${container_name}:/tmp/word-endings.sql"
+docker exec "${container_name}" psql -v ON_ERROR_STOP=1 -U postgres -d qafiyah -f /tmp/word-endings.sql
+
 docker cp scripts/db/sql/sample-dump.sql "${container_name}:/tmp/sample-dump.sql"
 docker exec "${container_name}" psql -v ON_ERROR_STOP=1 -v poem_count="${POEM_COUNT}" -v fixture_poets="${fixture_poets}" -U postgres -d qafiyah -f /tmp/sample-dump.sql
 
