@@ -27,6 +27,7 @@ Return only one JSON object. Start with `{` and end with `}`. Write no prose bef
 {"verses": [{"position": 1, "gloss": "...", "first": "...", "second": "..."}, ...], "title": "..."}
 - Return one verse for each input verse, with the same position numbers in the same order. Never skip, merge, split, or reorder verses.
 - When the input "second" has text, both "first" and "second" must have text: never put the whole verse in "first". When the input "second" is empty, the output "second" is "".
+- Some poems are split unevenly: a verse may hold only part of a line, or a sentence may run on across several verses. Still give each verse its own entry, and divide the English sense between the verses and halves in the order of the Arabic, so that every half that has Arabic text gets English text.
 - Sometimes the meter splits one Arabic word between the two halves. Join the word to read it, then divide your English at a natural break and fill both halves.
 - Write "title" last: a short, natural English title that agrees with your verses.
 - The output must be valid JSON. Each value is one line with no line breaks. Escape any straight double quote inside a string.

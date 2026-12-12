@@ -32,8 +32,8 @@ const JUDGE_VERSES = 12;
 const JUDGE_WORKERS = 8;
 const MAX_BATCH_BYTES = 200 * 1024 * 1024;
 const MAX_BATCH_REQUESTS = 100_000;
-const MAX_ATTEMPTS = 3;
-const RETRY_PIECE_VERSES = 40;
+const MAX_ATTEMPTS = 4;
+const RETRY_PIECE_VERSES = 20;
 const SLUG = /^[A-Za-z0-9]+$/;
 const DOLLARS_PER_TOKEN = {
   input: 0.05 / 1e6,
