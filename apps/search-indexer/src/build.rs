@@ -15,6 +15,11 @@ use crate::error::IndexerError;
 use crate::reindex::{CorpusSource, Progress};
 
 const WRITER_MEMORY_BYTES: usize = 96 * 1024 * 1024;
+const WRITER_THREAD_MIN_BYTES: usize = 15_000_000;
+
+fn writer_threads(threads: usize) -> usize {
+    threads.clamp(1, WRITER_MEMORY_BYTES / WRITER_THREAD_MIN_BYTES)
+}
 const BATCH: i64 = 2_000;
 const PROGRESS_EVERY: usize = 10_000;
 
@@ -171,7 +176,7 @@ async fn rebuild_one(
     let directory = MmapDirectory::open(&path).map_err(search_error)?;
     let index = Index::open_or_create(directory, schema).map_err(search_error)?;
     let mut writer: IndexWriter = index
-        .writer_with_num_threads(build.threads.max(1), WRITER_MEMORY_BYTES)
+        .writer_with_num_threads(writer_threads(build.threads), WRITER_MEMORY_BYTES)
         .map_err(search_error)?;
     writer.set_merge_policy(Box::new(NoMergePolicy));
     writer.delete_all_documents().map_err(search_error)?;
@@ -330,6 +335,15 @@ mod tests {
     }
 
     async fn run(corpus: &Corpus, root: &Path, force: bool) -> Result<Built, IndexerError> {
+        run_on(corpus, root, force, 2).await
+    }
+
+    async fn run_on(
+        corpus: &Corpus,
+        root: &Path,
+        force: bool,
+        threads: usize,
+    ) -> Result<Built, IndexerError> {
         let analysis = Analysis::load().expect("analysis");
         rebuild(&Build {
             corpus,
@@ -337,11 +351,18 @@ mod tests {
             analysis: &analysis,
             stems: &NoDictionary,
             rules: &[],
-            threads: 2,
+            threads,
             force,
             progress: &|_| {},
         })
         .await
+    }
+
+    #[tokio::test]
+    async fn a_host_with_many_cpus_still_gets_a_writer() {
+        let root = tempfile::tempdir().expect("a directory");
+        let built = run_on(&corpus(1..=5, 1..=3), root.path(), false, 32).await;
+        assert_eq!(built, Ok(Built::Rebuilt { poems: 5, poets: 3 }));
     }
 
     fn count(root: &Path, name: IndexName, schema: &Schema) -> usize {
