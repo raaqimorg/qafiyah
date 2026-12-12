@@ -68,12 +68,12 @@ export function parseReply(piece: Piece, text: string, needsTitle: boolean): Pie
     const wantsSecond = halves(source.content)[1].trim() !== '';
     if (first === '') problems.push(`${label} has no first half`);
     if (wantsSecond && second === '') problems.push(`${label} has no second half`);
-    if (!wantsSecond && second !== '') problems.push(`${label} has a second half it should not`);
     problems.push(
       ...textProblems(`${label} first`, first),
       ...textProblems(`${label} second`, second)
     );
-    return { position: source.position, content: wantsSecond ? `${first}*${second}` : first };
+    const single = second === '' ? first : `${first} ${second}`;
+    return { position: source.position, content: wantsSecond ? `${first}*${second}` : single };
   });
   if (byPosition.size !== piece.verses.length)
     problems.push(`${byPosition.size} verses for ${piece.verses.length}`);

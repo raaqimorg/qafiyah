@@ -52,7 +52,7 @@ describe('parseReply', () => {
     expect(parseReply(piece!, fenced, false).ok).toBe(true);
   });
 
-  it('refuses a missing half, a stray half, a star, a dash, a bracket, Arabic, and a long half', () => {
+  it('refuses a missing half, a star, a dash, a bracket, Arabic, and a long half', () => {
     const result = parseReply(
       piece!,
       reply([
@@ -69,9 +69,23 @@ describe('parseReply', () => {
       'verse 1 first has a bracket',
       'verse 1 first has a dash',
       'verse 1 first has a non-ASCII character',
-      'verse 2 has a second half it should not',
       'verse 2 first has more than 16 words',
     ]);
+  });
+
+  it('joins the two lines of a single-line verse into one', () => {
+    const result = parseReply(
+      piece!,
+      reply([
+        { position: 1, first: 'a', second: 'b' },
+        { position: 2, first: 'A long single line', second: 'that the model broke in two' },
+      ]),
+      false
+    );
+    expect(result.ok && result.verses[1]).toEqual({
+      position: 2,
+      content: 'A long single line that the model broke in two',
+    });
   });
 
   it('refuses a reply that skips a verse', () => {
