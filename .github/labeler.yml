@@ -13,7 +13,7 @@
   - changed-files:
       - any-glob-to-any-file:
           - apps/search-indexer/**
-          - crates/elasticsearch/**
+          - crates/search/**
           - crates/corpus/**
 
 "🏗️ infra":
@@ -45,10 +45,10 @@
 "🔍 search":
   - changed-files:
       - any-glob-to-any-file:
-          - apps/api/src/es/**
+          - apps/api/src/search_index/**
           - apps/api/src/domain/search.rs
           - apps/api/src/routes/search.rs
-          - crates/elasticsearch/**
+          - crates/search/**
           - docs/search.md
 
 "📈 seo":

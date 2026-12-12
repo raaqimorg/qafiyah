@@ -10,9 +10,9 @@ use tantivy::indexer::NoMergePolicy;
 use tantivy::schema::Schema;
 use tantivy::{Index, IndexWriter, TantivyDocument};
 
+use crate::corpus::{CorpusSource, Progress};
 use crate::docs::{PoemDoc, PoetDoc, to_poem_doc, to_poet_doc};
 use crate::error::IndexerError;
-use crate::reindex::{CorpusSource, Progress};
 
 const WRITER_MEMORY_BYTES: usize = 96 * 1024 * 1024;
 const WRITER_THREAD_MIN_BYTES: usize = 15_000_000;

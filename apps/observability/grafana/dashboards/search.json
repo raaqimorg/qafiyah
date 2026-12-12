@@ -1,6 +1,6 @@
 {
-  "uid": "elasticsearch",
-  "title": "Elasticsearch",
+  "uid": "search",
+  "title": "Search",
   "tags": ["qafiyah"],
   "editable": true,
   "schemaVersion": 41,
@@ -35,220 +35,16 @@
       "type": "text",
       "title": "",
       "gridPos": {
-        "h": 4,
+        "h": 3,
         "w": 24,
         "x": 0,
         "y": 0
       },
       "options": {
         "mode": "markdown",
-        "content": "**Search latency** is what the API waited for on each Elasticsearch search, as percentiles from merged histograms, with the same thresholds as the latency dashboard (p95 needs 100 searches in the window, p99 needs 500). **Cluster numbers** are Elasticsearch's own totals through elasticsearch_exporter; \"time spent\" is a cost, not a latency."
-      }
-    },
-    {
-      "type": "stat",
-      "title": "Cluster health",
-      "datasource": {
-        "type": "prometheus",
-        "uid": "prometheus"
+        "content": "**Search latency** is the time the API spent on each search of its embedded index, as percentiles from merged histograms, with the same thresholds as the latency dashboard (p95 needs 100 searches in the window, p99 needs 500)."
       },
-      "gridPos": {
-        "h": 4,
-        "w": 8,
-        "x": 0,
-        "y": 4
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          },
-          "expr": "sum(elasticsearch_cluster_health_status{color=\"green\"}) * 2 + sum(elasticsearch_cluster_health_status{color=\"yellow\"})",
-          "instant": false,
-          "range": true
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "noValue": "unknown",
-          "color": {
-            "mode": "thresholds"
-          },
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "text",
-                "value": null
-              }
-            ]
-          },
-          "mappings": [
-            {
-              "type": "value",
-              "options": {
-                "2": {
-                  "text": "green",
-                  "color": "green",
-                  "index": 0
-                },
-                "1": {
-                  "text": "yellow",
-                  "color": "yellow",
-                  "index": 1
-                },
-                "0": {
-                  "text": "red",
-                  "color": "red",
-                  "index": 2
-                }
-              }
-            }
-          ]
-        },
-        "overrides": []
-      },
-      "options": {
-        "colorMode": "background",
-        "graphMode": "none",
-        "justifyMode": "auto",
-        "textMode": "auto",
-        "wideLayout": true,
-        "reduceOptions": {
-          "calcs": ["lastNotNull"],
-          "fields": "",
-          "values": false
-        }
-      }
-    },
-    {
-      "type": "stat",
-      "title": "Heap used",
-      "datasource": {
-        "type": "prometheus",
-        "uid": "prometheus"
-      },
-      "gridPos": {
-        "h": 4,
-        "w": 8,
-        "x": 8,
-        "y": 4
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          },
-          "expr": "100 * max(elasticsearch_jvm_memory_used_bytes{area=\"heap\"}) / max(elasticsearch_jvm_memory_max_bytes{area=\"heap\"})",
-          "instant": false,
-          "range": true
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "unit": "percent",
-          "noValue": "unknown",
-          "color": {
-            "mode": "thresholds"
-          },
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "green",
-                "value": null
-              },
-              {
-                "color": "orange",
-                "value": 75
-              },
-              {
-                "color": "red",
-                "value": 90
-              }
-            ]
-          }
-        },
-        "overrides": []
-      },
-      "options": {
-        "colorMode": "background",
-        "graphMode": "none",
-        "justifyMode": "auto",
-        "textMode": "auto",
-        "wideLayout": true,
-        "reduceOptions": {
-          "calcs": ["lastNotNull"],
-          "fields": "",
-          "values": false
-        }
-      }
-    },
-    {
-      "type": "stat",
-      "title": "Search rejections over the range",
-      "datasource": {
-        "type": "prometheus",
-        "uid": "prometheus"
-      },
-      "gridPos": {
-        "h": 4,
-        "w": 8,
-        "x": 16,
-        "y": 4
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          },
-          "expr": "sum(increase(elasticsearch_thread_pool_rejected_count{type=\"search\"}[$__range]))",
-          "instant": false,
-          "range": true
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "unit": "short",
-          "decimals": 0,
-          "noValue": "unknown",
-          "color": {
-            "mode": "thresholds"
-          },
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "green",
-                "value": null
-              },
-              {
-                "color": "red",
-                "value": 1
-              }
-            ]
-          }
-        },
-        "overrides": []
-      },
-      "options": {
-        "colorMode": "background",
-        "graphMode": "none",
-        "justifyMode": "auto",
-        "textMode": "auto",
-        "wideLayout": true,
-        "reduceOptions": {
-          "calcs": ["lastNotNull"],
-          "fields": "",
-          "values": false
-        }
-      }
+      "id": 1
     },
     {
       "type": "table",
@@ -261,7 +57,7 @@
         "h": 10,
         "w": 24,
         "x": 0,
-        "y": 8
+        "y": 3
       },
       "targets": [
         {
@@ -385,7 +181,8 @@
       },
       "options": {
         "showHeader": true
-      }
+      },
+      "id": 2
     },
     {
       "type": "timeseries",
@@ -398,7 +195,7 @@
         "h": 9,
         "w": 24,
         "x": 0,
-        "y": 18
+        "y": 13
       },
       "targets": [
         {
@@ -451,51 +248,8 @@
           "mode": "multi",
           "sort": "desc"
         }
-      }
-    },
-    {
-      "type": "timeseries",
-      "title": "Search time spent per second (cost, not latency)",
-      "datasource": {
-        "type": "prometheus",
-        "uid": "prometheus"
       },
-      "gridPos": {
-        "h": 8,
-        "w": 12,
-        "x": 0,
-        "y": 27
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          },
-          "expr": "sum(rate(elasticsearch_indices_search_query_time_seconds[$__rate_interval]))",
-          "instant": false,
-          "range": true,
-          "legendFormat": "time spent"
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "unit": "s"
-        },
-        "overrides": []
-      },
-      "options": {
-        "legend": {
-          "displayMode": "table",
-          "placement": "bottom",
-          "calcs": ["lastNotNull", "max"]
-        },
-        "tooltip": {
-          "mode": "multi",
-          "sort": "desc"
-        }
-      }
+      "id": 3
     },
     {
       "type": "timeseries",
@@ -506,9 +260,9 @@
       },
       "gridPos": {
         "h": 8,
-        "w": 12,
-        "x": 12,
-        "y": 27
+        "w": 24,
+        "x": 0,
+        "y": 22
       },
       "targets": [
         {
@@ -517,10 +271,10 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "sum(rate(elasticsearch_indices_search_query_total[$__rate_interval]))",
+          "expr": "sum by (db_collection_name) (histogram_count(rate(db_client_operation_duration_seconds[$__rate_interval])))",
           "instant": false,
           "range": true,
-          "legendFormat": "searches"
+          "legendFormat": "{{db_collection_name}}"
         }
       ],
       "fieldConfig": {
@@ -539,7 +293,8 @@
           "mode": "multi",
           "sort": "desc"
         }
-      }
+      },
+      "id": 4
     }
   ]
 }

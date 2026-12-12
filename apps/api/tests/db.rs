@@ -11,6 +11,7 @@ mod db {
     pub(crate) mod search;
 }
 
+use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::Duration;
 
@@ -22,19 +23,21 @@ use diesel::query_builder::{BoxedSqlQuery, SqlQuery};
 use diesel::sql_types::{BigInt, Bool, Text};
 use diesel::{ExpressionMethods, OptionalExtension, QueryDsl, QueryableByName};
 use diesel_async::RunQueryDsl;
-use qafiyah_elasticsearch::Endpoint;
-use reqwest::Method;
-use serde_json::{Value, json};
+use serde_json::Value;
 use tokio::sync::OnceCell;
 use tower::ServiceExt;
 
 use qafiyah_api::auth::Keys;
 use qafiyah_api::db::accounts_schema::users;
 use qafiyah_api::db::lower;
-use qafiyah_api::es::client::Es;
 use qafiyah_api::metrics::Metrics;
 use qafiyah_api::rate_limit::McpLimits;
+use qafiyah_api::search_index::Tantivy;
 use qafiyah_api::state::AppState;
+use qafiyah_search::{
+    Analysis, Dictionary, IndexName, Poem, PoemSource, Poet, PoetSource, index_path, poem_document,
+    poems_schema, poet_document, poets_schema, schema_hash,
+};
 
 pub const INTERNAL: &str = "internal-test-key";
 const CHECK_STATEMENT_TIMEOUT: &str = "SET statement_timeout = '60s'";
@@ -66,10 +69,10 @@ impl Sent {
 }
 
 pub async fn harness() -> Option<Harness> {
-    let (Ok(pg_url), Ok(accounts_url), Ok(es_url)) = (
+    let (Ok(pg_url), Ok(accounts_url), Ok(index_dir)) = (
         std::env::var("QAFIYAH_TEST_DATABASE_URL"),
         std::env::var("QAFIYAH_TEST_DATABASE_URL_ACCOUNTS"),
-        std::env::var("QAFIYAH_TEST_ELASTICSEARCH_URL"),
+        std::env::var("QAFIYAH_TEST_SEARCH_INDEX_DIR"),
     ) else {
         eprintln!("skipping: QAFIYAH_TEST_* variables are not set");
         return None;
@@ -110,7 +113,10 @@ pub async fn harness() -> Option<Harness> {
     let state = AppState::new(
         pg.clone(),
         accounts.clone(),
-        Es::new(&es_url, metrics.clone()).expect("an Elasticsearch endpoint"),
+        std::sync::Arc::new(
+            Tantivy::open(Path::new(&index_dir), &dictionary_dir(), metrics.clone())
+                .expect("the search index"),
+        ),
         Keys::new(Some(INTERNAL.into()), Some(FULL.into())),
         1_000_000,
         McpLimits {
@@ -297,106 +303,147 @@ fn scratch_names_never_repeat_even_within_one_clock_tick() {
     assert_eq!(names.len(), 10_000);
 }
 
-pub struct Admin {
-    endpoint: Endpoint,
-    url: String,
+fn text(doc: &Value, key: &str) -> String {
+    doc.get(key)
+        .and_then(Value::as_str)
+        .unwrap_or_default()
+        .to_string()
 }
 
-pub fn admin() -> Option<Admin> {
-    let Ok(url) = std::env::var("QAFIYAH_TEST_ELASTICSEARCH_ADMIN_URL") else {
-        eprintln!("skipping: QAFIYAH_TEST_ELASTICSEARCH_ADMIN_URL is not set");
-        return None;
-    };
-    let endpoint = Endpoint::new(&url).expect("an Elasticsearch admin endpoint");
-    Some(Admin { endpoint, url })
+fn number(doc: &Value, key: &str) -> i64 {
+    doc.get(key).and_then(Value::as_i64).unwrap_or_default()
 }
 
-impl Admin {
-    pub fn endpoint(&self) -> Endpoint {
-        Endpoint::new(&self.url).expect("an Elasticsearch admin endpoint")
+fn scratch_poem(doc: &Value) -> Poem {
+    let title = text(doc, "title");
+    let poet_name = text(doc, "poetName");
+    Poem {
+        id: number(doc, "id"),
+        poet_name: poet_name.clone(),
+        theme_slug: text(doc, "themeSlug"),
+        rhyme_slug: text(doc, "rhymeSlug"),
+        poem_type_slug: text(doc, "poemTypeSlug"),
+        collection_slug: text(doc, "collectionSlug"),
+        collection_name: text(doc, "collectionName"),
+        poet_poems_count: number(doc, "poetPoemsCount"),
+        primary_id: doc
+            .get("primaryId")
+            .and_then(Value::as_i64)
+            .unwrap_or_else(|| number(doc, "id")),
+        is_primary: doc
+            .get("isPrimary")
+            .and_then(Value::as_bool)
+            .unwrap_or(true),
+        viewers: doc.get("viewers").and_then(Value::as_i64),
+        source: PoemSource {
+            slug: text(doc, "slug"),
+            title_display: doc
+                .get("titleDisplay")
+                .and_then(Value::as_str)
+                .map_or_else(|| title.clone(), str::to_string),
+            content: text(doc, "content"),
+            poet_name_display: doc
+                .get("poetNameDisplay")
+                .and_then(Value::as_str)
+                .map_or(poet_name, str::to_string),
+            poet_slug: text(doc, "poetSlug"),
+            poet_has_avatar: false,
+            poet_is_anonymous: false,
+            meter_name: text(doc, "meterName"),
+            meter_slug: text(doc, "meterSlug"),
+            era_name: text(doc, "eraName"),
+            era_slug: text(doc, "eraSlug"),
+        },
+        title,
     }
+}
 
-    pub async fn with_poems<F, Fut>(&self, docs: &[Value], body: F)
-    where
-        F: FnOnce(Es, String) -> Fut,
-        Fut: Future<Output = ()> + Send + 'static,
-    {
-        self.with_poems_and_settings(docs, &json!({}), body).await;
+fn scratch_poet(doc: &Value) -> Poet {
+    let name = text(doc, "name");
+    Poet {
+        nickname: text(doc, "nickname"),
+        source: PoetSource {
+            id: number(doc, "id"),
+            slug: text(doc, "slug"),
+            name_display: doc
+                .get("nameDisplay")
+                .and_then(Value::as_str)
+                .map_or_else(|| name.clone(), str::to_string),
+            name_sort: text(doc, "nameSort"),
+            era_name: text(doc, "eraName"),
+            era_slug: text(doc, "eraSlug"),
+            poems_count: number(doc, "poemsCount"),
+        },
+        name,
     }
+}
 
-    pub async fn with_poems_and_settings<F, Fut>(&self, docs: &[Value], settings: &Value, body: F)
-    where
-        F: FnOnce(Es, String) -> Fut,
-        Fut: Future<Output = ()> + Send + 'static,
-    {
-        let mut definition = qafiyah_elasticsearch::load().poems;
-        if let (Some(target), Some(extra)) = (
-            definition
-                .get_mut("settings")
-                .and_then(Value::as_object_mut),
-            settings.as_object(),
-        ) {
-            target.extend(extra.clone());
-        }
-        self.with_index("poems", &definition, docs, body).await;
-    }
+pub fn dictionary_dir() -> PathBuf {
+    Path::new(env!("CARGO_MANIFEST_DIR")).join("../../crates/search/hunspell/ar")
+}
 
-    pub async fn with_poets<F, Fut>(&self, docs: &[Value], body: F)
-    where
-        F: FnOnce(Es, String) -> Fut,
-        Fut: Future<Output = ()> + Send + 'static,
-    {
-        let definition = qafiyah_elasticsearch::load().poets;
-        self.with_index("poets", &definition, docs, body).await;
+fn write_index(
+    root: &Path,
+    name: IndexName,
+    schema: tantivy::schema::Schema,
+    documents: Vec<tantivy::TantivyDocument>,
+) {
+    let path = index_path(root, name, &schema_hash(&schema));
+    std::fs::create_dir_all(&path).expect("the scratch index directory");
+    let index = tantivy::Index::create_in_dir(&path, schema).expect("a scratch index");
+    let mut writer: tantivy::IndexWriter =
+        index.writer(50_000_000).expect("a scratch index writer");
+    for document in documents {
+        writer.add_document(document).expect("a scratch document");
     }
+    writer.commit().expect("the scratch documents committed");
+}
 
-    async fn with_index<F, Fut>(&self, kind: &str, definition: &Value, docs: &[Value], body: F)
-    where
-        F: FnOnce(Es, String) -> Fut,
-        Fut: Future<Output = ()> + Send + 'static,
-    {
-        let index = format!("test-guard-{kind}-{}", unique_suffix());
-        let created = self
-            .endpoint
-            .request(Method::PUT, &format!("/{index}"))
-            .json(definition)
-            .send()
-            .await
-            .expect("create the scratch index");
-        let status = created.status();
-        assert!(
-            status.is_success(),
-            "create {index}: {status}: {}",
-            created.text().await.unwrap_or_default()
-        );
-        let mut bulk = String::new();
-        for doc in docs {
-            bulk.push_str(&json!({ "index": { "_index": index, "_id": doc["slug"] } }).to_string());
-            bulk.push('\n');
-            bulk.push_str(&doc.to_string());
-            bulk.push('\n');
-        }
-        let report: Value = self
-            .endpoint
-            .request(Method::POST, "/_bulk?refresh=wait_for")
-            .header("content-type", "application/x-ndjson")
-            .body(bulk)
-            .send()
-            .await
-            .expect("index the scratch documents")
-            .json()
-            .await
-            .expect("a bulk report");
-        let es = Es::new(&self.url, Metrics::default()).expect("an Elasticsearch endpoint");
-        let outcome = tokio::spawn(body(es, index.clone())).await;
-        self.endpoint
-            .request(Method::DELETE, &format!("/{index}"))
-            .send()
-            .await
-            .expect("delete the scratch index");
-        assert_eq!(report.get("errors"), Some(&Value::Bool(false)), "{report}");
-        if let Err(error) = outcome {
-            std::panic::resume_unwind(error.into_panic());
-        }
-    }
+pub async fn with_scratch<F, Fut>(poems: &[Value], poets: &[Value], body: F)
+where
+    F: FnOnce(Tantivy) -> Fut,
+    Fut: Future<Output = ()>,
+{
+    let root = tempfile::tempdir().expect("a scratch directory");
+    let analysis = Analysis::load().expect("the analysis");
+    let stems = Dictionary::open(&dictionary_dir(), 1, 10_000).expect("the dictionary");
+    let (poems_schema, poem_fields) = poems_schema();
+    let (poets_schema, poet_fields) = poets_schema();
+    write_index(
+        root.path(),
+        IndexName::Poems,
+        poems_schema,
+        poems
+            .iter()
+            .map(|doc| poem_document(&poem_fields, &scratch_poem(doc), &analysis, &stems))
+            .collect(),
+    );
+    write_index(
+        root.path(),
+        IndexName::Poets,
+        poets_schema,
+        poets
+            .iter()
+            .map(|doc| poet_document(&poet_fields, &scratch_poet(doc), &analysis, &stems))
+            .collect(),
+    );
+    let search = Tantivy::open(root.path(), &dictionary_dir(), Metrics::default())
+        .expect("the scratch search index");
+    body(search).await;
+}
+
+pub async fn with_poems<F, Fut>(docs: &[Value], body: F)
+where
+    F: FnOnce(Tantivy) -> Fut,
+    Fut: Future<Output = ()>,
+{
+    with_scratch(docs, &[], body).await;
+}
+
+pub async fn with_poets<F, Fut>(docs: &[Value], body: F)
+where
+    F: FnOnce(Tantivy) -> Fut,
+    Fut: Future<Output = ()>,
+{
+    with_scratch(&[], docs, body).await;
 }

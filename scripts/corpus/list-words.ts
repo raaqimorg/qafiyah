@@ -7,7 +7,7 @@ import { dictionaryStems, mergeWords } from './word-bases';
 import { parseWordCounts, wordsLoadSql } from './word-load';
 
 const MIN_WORD_USES = 3;
-const DICTIONARY = 'crates/elasticsearch/hunspell/ar/ar.dic';
+const DICTIONARY = 'crates/search/hunspell/ar/ar.dic';
 const DIR = 'reports/corpus/words';
 
 function fail(message: string): never {

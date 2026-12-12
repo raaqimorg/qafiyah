@@ -109,32 +109,6 @@ groups:
         annotations:
           summary: postgres_exporter cannot reach Postgres.
 
-      - uid: elasticsearch-unhealthy
-        title: Elasticsearch unhealthy
-        condition: C
-        data:
-          - refId: A
-            relativeTimeRange: { from: 600, to: 0 }
-            datasourceUid: prometheus
-            model:
-              refId: A
-              instant: true
-              expr: min(elasticsearch_clusterinfo_up) * (1 - max(elasticsearch_cluster_health_status{color="red"}))
-          - refId: C
-            datasourceUid: __expr__
-            model:
-              refId: C
-              type: threshold
-              expression: A
-              conditions:
-                - evaluator: { type: lt, params: [1] }
-        for: 1m
-        noDataState: OK
-        execErrState: Error
-        labels: { severity: critical, service: elasticsearch }
-        annotations:
-          summary: Elasticsearch is unreachable, or its cluster is red.
-
       - uid: pipeline-down
         title: Metrics pipeline down
         condition: C
@@ -145,7 +119,7 @@ groups:
             model:
               refId: A
               instant: true
-              expr: min by (job) (up{job=~"containers|host|loki|health|postgres|elasticsearch"})
+              expr: min by (job) (up{job=~"containers|host|loki|health|postgres"})
           - refId: C
             datasourceUid: __expr__
             model:

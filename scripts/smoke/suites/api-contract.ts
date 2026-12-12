@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 
-import { ES_MAX_RESULT_WINDOW } from '@qafiyah/config';
+import { SEARCH_RESULT_WINDOW } from '@qafiyah/config';
 
 import { ROOT } from '../../lib/root';
 import { offsetCursor } from '../checks';
@@ -61,7 +61,7 @@ export const apiContractProbes: readonly Probe[] = [
     surfaces: ALL,
   },
   {
-    url: `${API}/v1/search?q=%D8%AD%D8%A8&poemsCursor=${offsetCursor(ES_MAX_RESULT_WINDOW)}`,
+    url: `${API}/v1/search?q=%D8%AD%D8%A8&poemsCursor=${offsetCursor(SEARCH_RESULT_WINDOW)}`,
     note: 'search cursor past window is 400',
     checks: [expectProblemJson('BAD_REQUEST')],
     surfaces: ALL,

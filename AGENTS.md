@@ -1,6 +1,6 @@
 # Qafiyah Agent Guidelines
 
-This monorepo holds qafiyah.com, an Arabic poetry catalog. It has a Rust/axum API over Postgres and Elasticsearch, and an Astro/React web frontend. Turborepo builds the TypeScript and Rust workspaces.
+This monorepo holds qafiyah.com, an Arabic poetry catalog. It has a Rust/axum API over Postgres and an embedded Tantivy search index, and an Astro/React web frontend. Turborepo builds the TypeScript and Rust workspaces.
 
 ## Layout
 
@@ -12,7 +12,7 @@ This monorepo holds qafiyah.com, an Arabic poetry catalog. It has a Rust/axum AP
   - `edge-gateway` (nginx configuration only)
   - `observability` (Prometheus, Loki, Alloy, and Grafana configuration only)
   - `inspector` (TypeScript, for development only)
-- `crates/elasticsearch/`: the Elasticsearch schema and client that `api` and `search-indexer` share. See its `AGENTS.md`.
+- `crates/search/`: the search index schema and the Arabic analysis that `api` and `search-indexer` share. See its `AGENTS.md`.
 - `crates/corpus/`: the corpus database's Diesel schema that `api` and `search-indexer` share. See its `AGENTS.md`.
 - `packages/tsconfig/`: the TypeScript configuration bases (`base`, `astro`, `bun`).
 - `config.ts` (root): constants that every TypeScript app and script shares. Each `tsconfig.json` imports it as `@qafiyah/config` through `paths`. `scripts/check/constants.ts` keeps the Rust side in sync.

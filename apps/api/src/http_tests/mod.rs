@@ -15,15 +15,12 @@ mod site;
 mod traces;
 mod word_endings;
 
+use std::sync::Arc;
+
 use axum::Router;
-use serde_json::{Value, json};
 
-use crate::test_support::{FakeEs, state};
+use crate::test_support::{FakeSearch, state};
 
-pub(crate) fn empty_hits() -> Value {
-    json!({ "hits": { "total": { "value": 0 }, "hits": [] } })
-}
-
-pub(crate) fn app_with(es: &FakeEs) -> Router {
-    crate::app(state(es))
+pub(crate) fn app_with(search: &Arc<FakeSearch>) -> Router {
+    crate::app(state(search))
 }

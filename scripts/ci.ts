@@ -67,7 +67,6 @@ const CONTRACT: Task[] = [
   { name: 'openapi', cmd: ['bun', 'run', 'openapi:check'] },
   { name: 'openapi-types', cmd: ['bun', 'run', 'openapi:types:check'] },
   { name: 'well-known', cmd: ['bun', 'run', 'well-known:generate:check'] },
-  { name: 'es-query', cmd: ['bun', 'run', 'es:query:check'] },
 ];
 
 const PHASES: readonly Phase[] = [

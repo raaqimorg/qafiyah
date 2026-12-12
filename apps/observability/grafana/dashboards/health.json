@@ -42,7 +42,7 @@
       },
       "options": {
         "mode": "markdown",
-        "content": "**Up** means the last check passed: an HTTP probe of `/healthz` for the API and the website, the exporter's connection for Postgres, and a reachable cluster that is not red for Elasticsearch. **Unknown** means there is no data, so the check itself is not running; it never means up. **Metrics freshness** shows when Prometheus last scraped the API and when the website last pushed its numbers, so an empty latency view reads as a broken pipe, not as no traffic, and whether Loki (logs) and Alloy (log shipping, container and host metrics) are up. **Log lines dropped** counts what Alloy discarded because a service logged more than 10 lines a second beyond a burst of 2,000 (a flood); the metrics still count every request."
+        "content": "**Up** means the last check passed: an HTTP probe of `/healthz` for the API and the website, and the exporter's connection for Postgres. **Unknown** means there is no data, so the check itself is not running; it never means up. **Metrics freshness** shows when Prometheus last scraped the API and when the website last pushed its numbers, so an empty latency view reads as a broken pipe, not as no traffic, and whether Loki (logs) and Alloy (log shipping, container and host metrics) are up. **Log lines dropped** counts what Alloy discarded because a service logged more than 10 lines a second beyond a burst of 2,000 (a flood); the metrics still count every request."
       }
     },
     {
@@ -54,7 +54,7 @@
       },
       "gridPos": {
         "h": 4,
-        "w": 6,
+        "w": 8,
         "x": 0,
         "y": 4
       },
@@ -127,8 +127,8 @@
       },
       "gridPos": {
         "h": 4,
-        "w": 6,
-        "x": 6,
+        "w": 8,
+        "x": 8,
         "y": 4
       },
       "targets": [
@@ -200,8 +200,8 @@
       },
       "gridPos": {
         "h": 4,
-        "w": 6,
-        "x": 12,
+        "w": 8,
+        "x": 16,
         "y": 4
       },
       "targets": [
@@ -212,79 +212,6 @@
             "uid": "prometheus"
           },
           "expr": "max(pg_up)",
-          "instant": false,
-          "range": true
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "noValue": "unknown",
-          "color": {
-            "mode": "thresholds"
-          },
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "text",
-                "value": null
-              }
-            ]
-          },
-          "mappings": [
-            {
-              "type": "value",
-              "options": {
-                "1": {
-                  "text": "up",
-                  "color": "green",
-                  "index": 0
-                },
-                "0": {
-                  "text": "down",
-                  "color": "red",
-                  "index": 1
-                }
-              }
-            }
-          ]
-        },
-        "overrides": []
-      },
-      "options": {
-        "colorMode": "background",
-        "graphMode": "none",
-        "justifyMode": "auto",
-        "textMode": "auto",
-        "wideLayout": true,
-        "reduceOptions": {
-          "calcs": ["lastNotNull"],
-          "fields": "",
-          "values": false
-        }
-      }
-    },
-    {
-      "type": "stat",
-      "title": "Elasticsearch",
-      "datasource": {
-        "type": "prometheus",
-        "uid": "prometheus"
-      },
-      "gridPos": {
-        "h": 4,
-        "w": 6,
-        "x": 18,
-        "y": 4
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          },
-          "expr": "min(elasticsearch_clusterinfo_up) * (1 - max(elasticsearch_cluster_health_status{color=\"red\"}))",
           "instant": false,
           "range": true
         }
@@ -383,17 +310,6 @@
           "instant": false,
           "range": true,
           "legendFormat": "Postgres"
-        },
-        {
-          "refId": "D",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          },
-          "expr": "min(elasticsearch_clusterinfo_up) * (1 - max(elasticsearch_cluster_health_status{color=\"red\"}))",
-          "instant": false,
-          "range": true,
-          "legendFormat": "Elasticsearch"
         },
         {
           "refId": "E",
@@ -502,17 +418,6 @@
           "instant": false,
           "range": true,
           "legendFormat": "Postgres"
-        },
-        {
-          "refId": "D",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          },
-          "expr": "time() - max(timestamp(elasticsearch_clusterinfo_up))",
-          "instant": false,
-          "range": true,
-          "legendFormat": "Elasticsearch"
         }
       ],
       "fieldConfig": {

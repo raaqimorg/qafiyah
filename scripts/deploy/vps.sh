@@ -62,7 +62,7 @@ export SENTRY_RELEASE="$target"
 
 docker compose build api web search-indexer mcp
 
-docker compose up -d --no-deps db elasticsearch edge-gateway db-monitor-role postgres-exporter elasticsearch-exporter blackbox-exporter prometheus loki tempo alloy grafana
+docker compose up -d --no-deps db edge-gateway db-monitor-role postgres-exporter blackbox-exporter prometheus loki tempo alloy grafana
 changed_config=$(git diff --name-only "$deployed" HEAD -- apps/edge-gateway apps/observability) ||
   changed_config="apps/edge-gateway/proxy_backend.conf.template apps/observability/prometheus.yml apps/observability/rules.yml apps/observability/loki.yml apps/observability/tempo.yml apps/observability/alloy/ apps/observability/grafana/"
 reload_edge=false

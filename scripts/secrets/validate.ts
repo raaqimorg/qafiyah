@@ -14,8 +14,6 @@ const ENCRYPTED_VALUE_PREFIX = 'ENC[';
 
 type FormatCheck = (value: string, env: SecretsEnvironment) => string | undefined;
 
-const URL_SAFE_PASSWORD = /^[A-Za-z0-9._~-]+$/;
-
 const passwordTooShort = (value: string, env: SecretsEnvironment) =>
   env === 'prod' && value.length < PROD_PASSWORD_MIN_LENGTH
     ? `must be at least ${PROD_PASSWORD_MIN_LENGTH} characters in prod`
@@ -24,11 +22,6 @@ const passwordTooShort = (value: string, env: SecretsEnvironment) =>
 const FORMAT_CHECKS: Readonly<Record<SecretFormat, FormatCheck>> = {
   text: () => undefined,
   password: passwordTooShort,
-  'url-password': (value, env) =>
-    passwordTooShort(value, env) ??
-    (URL_SAFE_PASSWORD.test(value)
-      ? undefined
-      : 'must contain only URL-safe characters (letters, digits, and . _ ~ -)'),
   hex64: (value) =>
     /^[0-9a-f]{64}$/.test(value)
       ? undefined

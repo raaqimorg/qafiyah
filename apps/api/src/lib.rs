@@ -11,7 +11,6 @@ pub mod db;
 pub mod domain;
 pub mod envelope;
 pub mod error;
-pub mod es;
 pub mod extract;
 pub mod js;
 pub mod log;
@@ -301,11 +300,7 @@ mod tests {
 
     #[tokio::test]
     async fn the_assembled_router_answers_the_health_probe() {
-        let es = crate::test_support::FakeEs::serving(
-            axum::http::StatusCode::OK,
-            serde_json::json!({ "hits": { "total": { "value": 0 }, "hits": [] } }),
-        )
-        .await;
+        let es = crate::test_support::FakeSearch::empty();
         let app = super::app(crate::test_support::state(&es));
         let sent =
             crate::test_support::send(app, crate::test_support::request("GET", "/healthz")).await;

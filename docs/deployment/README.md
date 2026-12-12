@@ -10,8 +10,8 @@ Pick the part that you need:
 
 - **To deploy, release, or roll back:** follow the `deploy` skill (`.claude/skills/deploy/SKILL.md`). It is the ordered runbook for these tasks:
   - a VPS deploy, and a rollback
-  - a new database or Elasticsearch dump, and a reindex
-  - a major Postgres or Elasticsearch version upgrade
+  - a new database dump, and a reindex
+  - a major Postgres version upgrade
   - the WAF change from DetectionOnly to On
 
   The skill is manual only (`disable-model-invocation: true`), so ask for it by name or start it yourself.

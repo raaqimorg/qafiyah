@@ -1,11 +1,11 @@
 use axum::http::StatusCode;
 
-use crate::http_tests::{app_with, empty_hits};
-use crate::test_support::{FakeEs, request, send};
+use crate::http_tests::app_with;
+use crate::test_support::{FakeSearch, request, send};
 
 #[tokio::test]
 async fn any_options_request_is_answered_by_the_preflight_before_routing() {
-    let es = FakeEs::serving(StatusCode::OK, empty_hits()).await;
+    let es = FakeSearch::empty();
     for path in [
         "/v1/search",
         "/v1/nope",
@@ -32,7 +32,7 @@ async fn any_options_request_is_answered_by_the_preflight_before_routing() {
 
 #[tokio::test]
 async fn every_response_exposes_the_ratelimit_headers_to_browsers() {
-    let es = FakeEs::serving(StatusCode::OK, empty_hits()).await;
+    let es = FakeSearch::empty();
     for path in ["/v1/openapi.json", "/v1/poems/abc", "/nope", "/healthz"] {
         let sent = send(app_with(&es), request("GET", path)).await;
         assert_eq!(

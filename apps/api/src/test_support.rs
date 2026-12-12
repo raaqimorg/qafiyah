@@ -2,22 +2,26 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use axum::body::{Body, to_bytes};
-use axum::extract::{Path, State};
+
+use async_trait::async_trait;
+use axum::Router;
 use axum::http::{HeaderMap, Request, StatusCode};
-use axum::routing::post;
-use axum::{Json, Router};
 use opentelemetry_sdk::trace::{InMemorySpanExporter, SdkTracerProvider, SpanData};
 use prometheus_client::encoding::prometheus_protobuf::prometheus_data_model::{
     Metric, MetricFamily,
 };
 use prost::Message;
 use serde_json::Value;
-use tokio::sync::Mutex;
 use tower::ServiceExt;
 
 use crate::auth::Keys;
 use crate::constants::{DEV_MCP_ADDRESS_REQUESTS, DEV_MCP_BURST, DEV_MCP_REQUESTS};
-use crate::es::client::Es;
+use crate::domain::paging::{Slice, slice};
+use crate::domain::search::{
+    Page, PoemHit, PoemSearchParams, PoetHit, PoetListParams, PoetListing, PoetPosition,
+    PoetSearchParams, SearchIndex,
+};
+use crate::domain::{PoetBrief, StoreError, Term};
 use crate::metrics::Metrics;
 use crate::rate_limit::McpLimits;
 use crate::state::AppState;
@@ -35,62 +39,146 @@ pub fn lazy_pool() -> crate::db::PgPool {
     .expect("a pool never connects at construction")
 }
 
-#[derive(Clone)]
-struct Canned {
-    status: StatusCode,
-    body: Value,
-    seen: Arc<Mutex<Vec<(String, Value)>>>,
+#[derive(Debug, Clone, PartialEq)]
+pub enum Asked {
+    Poems(PoemSearchParams),
+    Poets(PoetSearchParams),
+    PoetList(PoetListParams),
 }
 
-pub struct FakeEs {
-    pub url: String,
-    seen: Arc<Mutex<Vec<(String, Value)>>>,
+#[derive(Clone, Copy)]
+enum Answer {
+    Nothing,
+    OneOfEach,
+    Failure,
 }
 
-async fn answer(
-    State(canned): State<Canned>,
-    Path(index): Path<String>,
-    Json(body): Json<Value>,
-) -> (StatusCode, Json<Value>) {
-    canned.seen.lock().await.push((index, body));
-    (canned.status, Json(canned.body.clone()))
+pub struct FakeSearch {
+    answer: Answer,
+    asked: std::sync::Mutex<Vec<Asked>>,
 }
 
-impl FakeEs {
-    pub async fn serving(status: StatusCode, body: Value) -> Self {
-        let seen = Arc::new(Mutex::new(Vec::new()));
-        let router = Router::new()
-            .route("/{index}/_search", post(answer))
-            .with_state(Canned {
-                status,
-                body,
-                seen: seen.clone(),
-            });
-        let listener = tokio::net::TcpListener::bind("127.0.0.1:0")
-            .await
-            .expect("an ephemeral port");
-        let address = listener.local_addr().expect("a bound address");
-        tokio::spawn(async move {
-            let _result = axum::serve(listener, router).await;
-        });
-        Self {
-            url: format!("http://{address}"),
-            seen,
+impl FakeSearch {
+    fn answering(answer: Answer) -> Arc<Self> {
+        Arc::new(Self {
+            answer,
+            asked: std::sync::Mutex::default(),
+        })
+    }
+
+    pub fn empty() -> Arc<Self> {
+        Self::answering(Answer::Nothing)
+    }
+
+    pub fn one_poem_and_one_poet() -> Arc<Self> {
+        Self::answering(Answer::OneOfEach)
+    }
+
+    pub fn failing() -> Arc<Self> {
+        Self::answering(Answer::Failure)
+    }
+
+    pub fn asked(&self) -> Vec<Asked> {
+        self.asked
+            .lock()
+            .map(|asked| asked.clone())
+            .unwrap_or_default()
+    }
+
+    fn record(&self, asked: Asked) -> Result<bool, StoreError> {
+        if let Ok(mut seen) = self.asked.lock() {
+            seen.push(asked);
+        }
+        match self.answer {
+            Answer::Nothing => Ok(false),
+            Answer::OneOfEach => Ok(true),
+            Answer::Failure => Err(StoreError::Search("the fake search fails".into())),
         }
     }
+}
 
-    pub async fn requests(&self) -> Vec<(String, Value)> {
-        self.seen.lock().await.clone()
+fn term(name: &str, slug: &str) -> Term {
+    Term {
+        name: name.into(),
+        slug: slug.into(),
     }
 }
 
-pub fn state_with(es: &FakeEs, keys: Keys, anon_requests: u32) -> AppState {
+#[async_trait]
+impl SearchIndex for FakeSearch {
+    async fn search_poems(&self, params: &PoemSearchParams) -> Result<Page<PoemHit>, StoreError> {
+        let found = self.record(Asked::Poems(params.clone()))?;
+        Ok(Page {
+            hits: found
+                .then(|| PoemHit {
+                    title: "T".into(),
+                    slug: "TnKK".into(),
+                    snippet: "a*<mark>b</mark>".into(),
+                    poet: PoetBrief {
+                        name: "P".into(),
+                        slug: "yoFB".into(),
+                        has_avatar: false,
+                        is_anonymous: false,
+                    },
+                    meter: term("m", "altawil"),
+                    era: term("e", "abbasi"),
+                    relevance: 2.0,
+                })
+                .into_iter()
+                .collect(),
+            total: u32::from(found),
+        })
+    }
+
+    async fn search_poets(&self, params: &PoetSearchParams) -> Result<Page<PoetHit>, StoreError> {
+        let found = self.record(Asked::Poets(params.clone()))?;
+        Ok(Page {
+            hits: found
+                .then(|| PoetHit {
+                    name: "N".into(),
+                    slug: "abcd".into(),
+                    era: term("e", "abbasi"),
+                    relevance: 2.0,
+                })
+                .into_iter()
+                .collect(),
+            total: u32::from(found),
+        })
+    }
+
+    async fn list_poets(
+        &self,
+        params: &PoetListParams,
+    ) -> Result<(Slice<PoetListing, PoetPosition>, u32), StoreError> {
+        let found = self.record(Asked::PoetList(params.clone()))?;
+        let rows: Vec<PoetListing> = found
+            .then(|| PoetListing {
+                name: "N".into(),
+                slug: "abcd".into(),
+                poems_count: 7,
+            })
+            .into_iter()
+            .collect();
+        Ok((
+            slice(rows, params.cursor.as_ref(), params.page_size, |poet| {
+                PoetPosition {
+                    score: None,
+                    poems_count: poet.poems_count,
+                    name_sort: "n".into(),
+                    id: 3,
+                }
+            }),
+            u32::from(found),
+        ))
+    }
+}
+
+pub fn state_with(search: &Arc<FakeSearch>, keys: Keys, anon_requests: u32) -> AppState {
     let metrics = Metrics::default();
     AppState::new(
         lazy_pool(),
         lazy_pool(),
-        Es::with_timeout(&es.url, Duration::from_secs(2), metrics.clone())
-            .expect("a fake endpoint"),
+        search.clone(),
         keys,
         anon_requests,
         McpLimits {
@@ -102,9 +190,9 @@ pub fn state_with(es: &FakeEs, keys: Keys, anon_requests: u32) -> AppState {
     )
 }
 
-pub fn state(es: &FakeEs) -> AppState {
+pub fn state(search: &Arc<FakeSearch>) -> AppState {
     state_with(
-        es,
+        search,
         Keys::new(Some("internal".into()), Some("full".into())).with_mcp(Some("mcp".into())),
         1_000_000,
     )

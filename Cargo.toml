@@ -1,13 +1,6 @@
 [workspace]
 resolver = "3"
-members = [
-  "apps/search-indexer",
-  "apps/api",
-  "apps/mcp",
-  "crates/elasticsearch",
-  "crates/corpus",
-  "crates/search",
-]
+members = ["apps/search-indexer", "apps/api", "apps/mcp", "crates/corpus", "crates/search"]
 
 [workspace.package]
 version = "0.0.0"
@@ -54,6 +47,9 @@ allow_attributes_without_reason = "deny"
 
 [profile.dev]
 debug = "line-tables-only"
+
+[profile.dev.package."*"]
+opt-level = 3
 
 [profile.mutants]
 inherits = "test"
