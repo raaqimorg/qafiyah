@@ -5,6 +5,7 @@ import { join, relative } from 'node:path';
 
 import { reportViolations } from '../lib/report';
 import { ROOT } from '../lib/root';
+import { listUnignoredFiles } from '../lib/tracked-files';
 import { IGNORED_DIRS as BUILD_DIRS, toPosixPath } from '../lib/walk';
 
 const IGNORED_DIRS = new Set([
@@ -95,6 +96,18 @@ function isValidDir(name: string): boolean {
   return stripped.split('.').every((segment) => isValidSegment(segment));
 }
 
+const listed = listUnignoredFiles();
+if (listed.isErr()) {
+  console.error(listed.error);
+  process.exit(1);
+}
+
+const visible = new Set<string>();
+for (const path of listed.value) {
+  const parts = path.split('/');
+  for (let end = 1; end <= parts.length; end++) visible.add(parts.slice(0, end).join('/'));
+}
+
 type Violation = { kind: 'file' | 'dir'; path: string };
 
 const violations: Violation[] = [];
@@ -103,6 +116,7 @@ function walk(dir: string): void {
   for (const entry of readdirSync(dir)) {
     const full = join(dir, entry);
     const rel = toPosixPath(relative(ROOT, full));
+    if (!visible.has(rel)) continue;
     const s = statSync(full);
     if (s.isDirectory()) {
       if (IGNORED_DIRS.has(entry)) continue;
