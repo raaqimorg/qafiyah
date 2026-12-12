@@ -10,7 +10,7 @@ workspace = true
 [dependencies]
 axum = "0.8"
 ipnet = "2"
-prometheus-client = { version = "0.25.1", default-features = false, features = [
+prometheus-client = { version = "0.26.0", default-features = false, features = [
   "prometheus_protobuf",
   "protobuf-protox",
 ] }
