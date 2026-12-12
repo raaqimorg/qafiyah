@@ -1,4 +1,4 @@
-use qafiyah_search::{Analysis, Analyzed, Analyzer, DictionaryStems, TextField, Token};
+use qafiyah_search::TextField;
 
 const OPEN: &str = "<mark>";
 const CLOSE: &str = "</mark>";
@@ -43,43 +43,73 @@ impl Mark {
     }
 }
 
-fn phrase_spans(tokens: &[Token], terms: &[(usize, String)]) -> Vec<(usize, usize)> {
+pub(crate) trait DocTerms {
+    fn positions(&self, field: TextField, term: &str) -> Vec<u32>;
+    fn spans(&self, field: TextField) -> &[(usize, usize)];
+}
+
+fn span_of(spans: &[(usize, usize)], position: u32) -> Option<(usize, usize)> {
+    usize::try_from(position)
+        .ok()
+        .and_then(|at| spans.get(at))
+        .copied()
+}
+
+fn phrase_spans(
+    doc: &dyn DocTerms,
+    field: TextField,
+    terms: &[(usize, String)],
+) -> Vec<(usize, usize)> {
     let mut wanted: Vec<(usize, &str)> = Vec::new();
     for (position, text) in terms {
         if wanted.iter().all(|(seen, _)| seen != position) {
             wanted.push((*position, text.as_str()));
         }
     }
-    let Some((first_position, first_text)) = wanted.first().copied() else {
+    let Some((first_position, _)) = wanted.first().copied() else {
         return Vec::new();
     };
-    let mut spans = Vec::new();
-    for start in tokens.iter().filter(|token| token.text == first_text) {
-        let mut span = (start.start, start.end);
-        let found = wanted.iter().all(|(position, text)| {
-            let at = start
-                .position
-                .saturating_add(position.saturating_sub(first_position));
-            tokens
+    let found: Vec<(u32, Vec<u32>)> = wanted
+        .iter()
+        .map(|(position, text)| {
+            let offset = u32::try_from(position.saturating_sub(first_position)).unwrap_or(u32::MAX);
+            (offset, doc.positions(field, text))
+        })
+        .collect();
+    let spans = doc.spans(field);
+    let Some((_, starts)) = found.first() else {
+        return Vec::new();
+    };
+    starts
+        .iter()
+        .filter(|start| {
+            found.iter().all(|(offset, positions)| {
+                start
+                    .checked_add(*offset)
+                    .is_some_and(|wanted| positions.binary_search(&wanted).is_ok())
+            })
+        })
+        .filter_map(|start| {
+            let last = found
                 .iter()
-                .find(|token| token.position == at && token.text == *text)
-                .is_some_and(|token| {
-                    span = (span.0.min(token.start), span.1.max(token.end));
-                    true
-                })
-        });
-        if found {
-            spans.push(span);
-        }
-    }
-    spans
+                .map(|(offset, _)| start.saturating_add(*offset))
+                .max()
+                .unwrap_or(*start);
+            Some((span_of(spans, *start)?.0, span_of(spans, last)?.1))
+        })
+        .collect()
 }
 
-fn term_spans(tokens: &[Token], terms: &[(usize, String)]) -> Vec<(usize, usize)> {
-    tokens
+fn term_spans(
+    doc: &dyn DocTerms,
+    field: TextField,
+    terms: &[(usize, String)],
+) -> Vec<(usize, usize)> {
+    let spans = doc.spans(field);
+    terms
         .iter()
-        .filter(|token| terms.iter().any(|(_, text)| *text == token.text))
-        .map(|token| (token.start, token.end))
+        .flat_map(|(_, text)| doc.positions(field, text))
+        .filter_map(|position| span_of(spans, position))
         .collect()
 }
 
@@ -95,37 +125,22 @@ fn merged(mut spans: Vec<(usize, usize)>) -> Vec<(usize, usize)> {
     out
 }
 
-pub(crate) fn highlight(
-    content: &str,
-    marks: &[Mark],
-    analysis: &Analysis,
-    stems: &dyn DictionaryStems,
-) -> Option<String> {
-    let mut analyzed: Vec<(Analyzer, Vec<Token>)> = Vec::new();
+pub(crate) fn highlight(content: &str, marks: &[Mark], doc: &dyn DocTerms) -> Option<String> {
     let mut spans = Vec::new();
     for mark in marks {
-        let Analyzed::Text(analyzer) = mark.field.analyzed else {
-            continue;
-        };
         if mark.terms.is_empty() {
             continue;
         }
-        if analyzed.iter().all(|(seen, _)| *seen != analyzer) {
-            analyzed.push((analyzer, analysis.analyze(analyzer, content, stems)));
-        }
-        let Some((_, tokens)) = analyzed.iter().find(|(seen, _)| *seen == analyzer) else {
-            continue;
-        };
         match mark.rule {
-            Rule::Phrase => spans.extend(phrase_spans(tokens, &mark.terms)),
-            Rule::Any => spans.extend(term_spans(tokens, &mark.terms)),
+            Rule::Phrase => spans.extend(phrase_spans(doc, mark.field, &mark.terms)),
+            Rule::Any => spans.extend(term_spans(doc, mark.field, &mark.terms)),
             Rule::Every => {
                 let all_found = mark
                     .terms
                     .iter()
-                    .all(|(_, text)| tokens.iter().any(|token| token.text == *text));
+                    .all(|(_, text)| !doc.positions(mark.field, text).is_empty());
                 if all_found {
-                    spans.extend(term_spans(tokens, &mark.terms));
+                    spans.extend(term_spans(doc, mark.field, &mark.terms));
                 }
             }
         }
@@ -150,13 +165,43 @@ pub(crate) fn highlight(
 
 #[cfg(test)]
 mod tests {
-    use qafiyah_search::{NoDictionary, poems_schema};
+    use qafiyah_search::{Analysis, Analyzed, NoDictionary, poems_schema};
 
     use super::*;
 
+    struct AnalyzedText {
+        analysis: Analysis,
+        content: String,
+        spans: Vec<(usize, usize)>,
+    }
+
+    impl DocTerms for AnalyzedText {
+        fn positions(&self, field: TextField, term: &str) -> Vec<u32> {
+            let Analyzed::Text(analyzer) = field.analyzed else {
+                return Vec::new();
+            };
+            self.analysis
+                .analyze(analyzer, &self.content, &NoDictionary)
+                .into_iter()
+                .filter(|token| token.text == term)
+                .filter_map(|token| u32::try_from(token.position).ok())
+                .collect()
+        }
+
+        fn spans(&self, _field: TextField) -> &[(usize, usize)] {
+            &self.spans
+        }
+    }
+
     fn marked(content: &str, marks: &[Mark]) -> Option<String> {
         let analysis = Analysis::load().expect("analysis");
-        highlight(content, marks, &analysis, &NoDictionary)
+        let spans = analysis.positions(qafiyah_search::Analyzer::Normalized, content);
+        let doc = AnalyzedText {
+            analysis,
+            content: content.to_string(),
+            spans,
+        };
+        highlight(content, marks, &doc)
     }
 
     fn terms(words: &[&str]) -> Vec<(usize, String)> {

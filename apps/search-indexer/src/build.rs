@@ -6,6 +6,7 @@ use qafiyah_search::{
     poets_schema, schema_hash, stale_directories,
 };
 use tantivy::directory::MmapDirectory;
+use tantivy::indexer::NoMergePolicy;
 use tantivy::schema::Schema;
 use tantivy::{Index, IndexWriter, TantivyDocument};
 
@@ -172,6 +173,7 @@ async fn rebuild_one(
     let mut writer: IndexWriter = index
         .writer_with_num_threads(build.threads.max(1), WRITER_MEMORY_BYTES)
         .map_err(search_error)?;
+    writer.set_merge_policy(Box::new(NoMergePolicy));
     writer.delete_all_documents().map_err(search_error)?;
     let written = match name {
         IndexName::Poems => write_poems(build, &writer).await,

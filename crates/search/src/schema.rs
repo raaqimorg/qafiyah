@@ -51,6 +51,9 @@ pub struct PoemFields {
     pub poet_name_compact: TextField,
     pub collection_name: TextField,
     pub collection_name_stemmed: TextField,
+    pub content_spans: Field,
+    pub content_stemmed_spans: Field,
+    pub content_hamza_spans: Field,
     pub source: Field,
 }
 
@@ -128,6 +131,9 @@ pub fn poems_schema() -> (Schema, PoemFields) {
         poet_name_compact: whole(&mut builder, "poetName_compact", Normalizer::Compact),
         collection_name: text(&mut builder, "collectionName", Analyzer::Normalized),
         collection_name_stemmed: text(&mut builder, "collectionName_stemmed", Analyzer::Stemmed),
+        content_spans: builder.add_bytes_field("contentSpans", STORED),
+        content_stemmed_spans: builder.add_bytes_field("contentStemmedSpans", STORED),
+        content_hamza_spans: builder.add_bytes_field("contentHamzaSpans", STORED),
         source: builder.add_text_field("source", STORED),
     };
     (builder.build(), fields)

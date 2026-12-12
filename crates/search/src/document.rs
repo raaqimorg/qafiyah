@@ -2,9 +2,10 @@ use serde::{Deserialize, Serialize};
 use tantivy::TantivyDocument;
 use tantivy::tokenizer::{PreTokenizedString, Token as TantivyToken};
 
-use crate::analysis::Analysis;
+use crate::analysis::{Analysis, Analyzer};
 use crate::dictionary::DictionaryStems;
 use crate::schema::{Analyzed, PoemFields, PoetFields, TextField};
+use crate::spans::encode as encode_spans;
 
 const KEYWORD_MAX_LETTERS: usize = 256;
 
@@ -166,6 +167,20 @@ pub fn poem_document(
     for field in [fields.collection_name, fields.collection_name_stemmed] {
         add_text(&mut document, field, &poem.collection_name, analysis, stems);
     }
+    let normalized = analysis.positions(Analyzer::Normalized, &poem.source.content);
+    for (field, analyzer) in [
+        (fields.content_stemmed_spans, Analyzer::Stemmed),
+        (fields.content_hamza_spans, Analyzer::HamzaKept),
+    ] {
+        let own = analysis.positions(analyzer, &poem.source.content);
+        let stored = if own == normalized {
+            Vec::new()
+        } else {
+            encode_spans(&own)
+        };
+        document.add_bytes(field, &stored);
+    }
+    document.add_bytes(fields.content_spans, &encode_spans(&normalized));
     document.add_text(
         fields.source,
         serde_json::to_string(&poem.source).unwrap_or_default(),

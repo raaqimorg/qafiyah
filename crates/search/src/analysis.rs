@@ -310,27 +310,18 @@ impl Analysis {
         let filtered = folding::apply(&filters, text);
         let original = byte_offsets(text);
         let filtered_text: String = filtered.letters.iter().collect();
-        let letter_at: HashMap<usize, usize> = filtered_text
-            .char_indices()
-            .enumerate()
-            .map(|(letter, (byte, _))| (byte, letter))
-            .chain(std::iter::once((
-                filtered_text.len(),
-                filtered.letters.len(),
-            )))
-            .collect();
         let to_byte = |letter: usize| -> usize {
             let corrected = filtered.original_offset(letter);
             original.get(corrected).copied().unwrap_or(text.len())
         };
         let mut tokens = Vec::new();
-        for (byte, segment) in filtered_text.split_word_bound_indices() {
+        let mut letter_cursor = 0_usize;
+        for (_, segment) in filtered_text.split_word_bound_indices() {
+            let first = letter_cursor;
+            letter_cursor = letter_cursor.saturating_add(segment.chars().count());
             if !is_word(segment) {
                 continue;
             }
-            let Some(first) = letter_at.get(&byte).copied() else {
-                continue;
-            };
             let letters: Vec<char> = segment.chars().collect();
             for (index, piece) in letters.chunks(MAX_TOKEN_LETTERS).enumerate() {
                 let start = first.saturating_add(index.saturating_mul(MAX_TOKEN_LETTERS));

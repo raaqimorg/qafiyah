@@ -11,17 +11,20 @@ use std::time::Instant;
 
 use async_trait::async_trait;
 use qafiyah_search::{
-    Analysis, Dictionary, IndexName, PoemFields, PoemSource, PoetFields, PoetSource,
-    open_for_search, poems_schema, poets_schema, schema_hash,
+    Analysis, Dictionary, IndexName, PoemFields, PoemSource, PoetFields, PoetSource, TextField,
+    decode_spans, open_for_search, poems_schema, poets_schema, schema_hash,
 };
+use tantivy::DocSet;
 use tantivy::collector::{Collector, SegmentCollector};
+use tantivy::postings::Postings;
+use tantivy::schema::IndexRecordOption;
 use tantivy::schema::document::Value;
 use tantivy::schema::{Field, FieldType, Schema};
 use tantivy::{
     DocAddress, DocId, IndexReader, Score, Searcher, SegmentOrdinal, SegmentReader, TantivyDocument,
 };
 
-use self::highlight::highlight;
+use self::highlight::{DocTerms, highlight};
 use self::poems::Poems;
 use self::poets::poet_query;
 use self::query::{Builder, DocCounts, from_score};
@@ -222,11 +225,82 @@ fn source<S: serde::de::DeserializeOwned>(
     address: DocAddress,
 ) -> Result<S, String> {
     let document: TantivyDocument = searcher.doc(address).map_err(|error| error.to_string())?;
+    source_of(&document, field)
+}
+
+fn source_of<S: serde::de::DeserializeOwned>(
+    document: &TantivyDocument,
+    field: Field,
+) -> Result<S, String> {
     let text = document
         .get_first(field)
         .and_then(|value| value.as_str())
         .ok_or("a document has no source")?;
     serde_json::from_str(text).map_err(|error| error.to_string())
+}
+
+struct StoredTerms<'a> {
+    searcher: &'a Searcher,
+    address: DocAddress,
+    fields: &'a PoemFields,
+    normalized: Vec<(usize, usize)>,
+    stemmed: Vec<(usize, usize)>,
+    hamza: Vec<(usize, usize)>,
+}
+
+impl<'a> StoredTerms<'a> {
+    fn of(
+        searcher: &'a Searcher,
+        address: DocAddress,
+        document: &TantivyDocument,
+        fields: &'a PoemFields,
+    ) -> Self {
+        let spans = |field: Field| {
+            document
+                .get_first(field)
+                .and_then(|value| value.as_bytes())
+                .map(decode_spans)
+                .unwrap_or_default()
+        };
+        Self {
+            searcher,
+            address,
+            fields,
+            normalized: spans(fields.content_spans),
+            stemmed: spans(fields.content_stemmed_spans),
+            hamza: spans(fields.content_hamza_spans),
+        }
+    }
+}
+
+impl DocTerms for StoredTerms<'_> {
+    fn positions(&self, field: TextField, term: &str) -> Vec<u32> {
+        let reader = self.searcher.segment_reader(self.address.segment_ord);
+        let Ok(inverted) = reader.inverted_index(field.field) else {
+            return Vec::new();
+        };
+        let Ok(Some(mut postings)) = inverted.read_postings(
+            &tantivy::Term::from_field_text(field.field, term),
+            IndexRecordOption::WithFreqsAndPositions,
+        ) else {
+            return Vec::new();
+        };
+        let mut positions = Vec::new();
+        if postings.seek(self.address.doc_id) == self.address.doc_id {
+            postings.positions(&mut positions);
+        }
+        positions
+    }
+
+    fn spans(&self, field: TextField) -> &[(usize, usize)] {
+        if field.field == self.fields.content_stemmed.field && !self.stemmed.is_empty() {
+            &self.stemmed
+        } else if field.field == self.fields.content_hamza.field && !self.hamza.is_empty() {
+            &self.hamza
+        } else {
+            &self.normalized
+        }
+    }
 }
 
 fn window(total: usize) -> u32 {
@@ -316,11 +390,15 @@ impl Engine {
         let hits = page(&rows, params.offset, params.page_size)
             .into_iter()
             .map(|(score, address)| {
-                let poem: PoemSource = source(&searcher, self.poems.fields.source, address)?;
-                let marked = plan
-                    .has_text
-                    .then(|| highlight(&poem.content, &plan.marks, &self.analysis, &self.stems))
-                    .flatten();
+                let document: TantivyDocument =
+                    searcher.doc(address).map_err(|error| error.to_string())?;
+                let poem: PoemSource = source_of(&document, self.poems.fields.source)?;
+                let marked = if plan.has_text {
+                    let stored = StoredTerms::of(&searcher, address, &document, &self.poems.fields);
+                    highlight(&poem.content, &plan.marks, &stored)
+                } else {
+                    None
+                };
                 Ok(PoemHit {
                     snippet: poem_snippet(marked.as_deref(), &poem.content),
                     relevance: from_score(score),
@@ -518,5 +596,61 @@ impl SearchIndex for Tantivy {
         let params = owned_list(params);
         self.run("poets", move |engine| engine.list_poets(&params))
             .await
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use qafiyah_search::{NoDictionary, Poem, poem_document};
+    use tantivy::{Index, IndexWriter};
+
+    use super::highlight::Mark;
+    use super::*;
+
+    #[test]
+    fn a_stored_poem_is_highlighted_from_its_postings_and_spans() {
+        let (schema, fields) = poems_schema();
+        let index = Index::create_in_ram(schema);
+        let analysis = Analysis::load().expect("analysis");
+        let mut writer: IndexWriter = index.writer(15_000_000).expect("a writer");
+        let content = "قِفا نَبكِ مِن ذِكرى\nحَبيبٍ وَمَنزِلِ نَبكِ";
+        let poem = Poem {
+            id: 1,
+            source: PoemSource {
+                content: content.into(),
+                ..PoemSource::default()
+            },
+            ..Poem::default()
+        };
+        writer
+            .add_document(poem_document(&fields, &poem, &analysis, &NoDictionary))
+            .expect("a document");
+        writer.commit().expect("a commit");
+        let searcher = index.reader().expect("a reader").searcher();
+        let address = DocAddress::new(0, 0);
+        let document: TantivyDocument = searcher.doc(address).expect("a document");
+        let stored = StoredTerms::of(&searcher, address, &document, &fields);
+        let marks = [
+            Mark::phrase(
+                fields.content,
+                analysis
+                    .analyze(
+                        qafiyah_search::Analyzer::Normalized,
+                        "ذكرى حبيب",
+                        &NoDictionary,
+                    )
+                    .into_iter()
+                    .map(|token| (token.position, token.text))
+                    .collect(),
+            ),
+            Mark::any(fields.content, vec![(0, "نبك".to_string())]),
+        ];
+        assert_eq!(
+            highlight(content, &marks, &stored),
+            Some(
+                "قِفا <mark>نَبكِ</mark> مِن <mark>ذِكرى\nحَبيبٍ</mark> وَمَنزِلِ <mark>نَبكِ</mark>"
+                    .to_string()
+            )
+        );
     }
 }

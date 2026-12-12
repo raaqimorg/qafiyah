@@ -1,7 +1,8 @@
 # syntax=docker/dockerfile:1
 
 FROM rust:1.99-alpine AS chef
-RUN apk add --no-cache musl-dev && cargo install cargo-chef --locked --version 0.1.78
+RUN apk add --no-cache musl-dev clang-dev g++ && cargo install cargo-chef --locked --version 0.1.78
+ENV RUSTFLAGS="-C target-feature=-crt-static"
 WORKDIR /build
 
 FROM chef AS planner
@@ -22,8 +23,10 @@ RUN cargo build --release --locked --package qafiyah-search-indexer \
     && cp target/release/qafiyah-search-indexer /qafiyah-search-indexer
 
 FROM alpine:3.24 AS runtime
-RUN apk add --no-cache tini && adduser -D -u 1000 indexer
+RUN apk add --no-cache tini libgcc libstdc++ && adduser -D -u 1000 indexer
 COPY --from=build /qafiyah-search-indexer /usr/local/bin/qafiyah-search-indexer
+COPY crates/elasticsearch/hunspell/ar /usr/share/hunspell/ar
+ENV SEARCH_DICTIONARY_DIR=/usr/share/hunspell/ar
 USER indexer
 ENTRYPOINT ["/sbin/tini", "--"]
 CMD ["/usr/local/bin/qafiyah-search-indexer"]
