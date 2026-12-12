@@ -147,13 +147,39 @@ function insertSql(table: TranslationTable): string {
   return `INSERT INTO public.${table.name} (${reference.into}, ${names.join(', ')}) SELECT t.${reference.select}, ${selected} FROM ${stageName(table)} s JOIN public.${reference.table} t ON t.slug = s.${reference.column};`;
 }
 
+function eachForeignKeySql(statement: string): string[] {
+  return [
+    'DO $$ DECLARE k record; BEGIN',
+    `  FOR k IN SELECT * FROM stage_foreign_keys LOOP EXECUTE ${statement}; END LOOP;`,
+    'END $$;',
+  ];
+}
+
+function foreignKeySql(): { drop: string[]; add: string[] } {
+  const relations = TRANSLATION_TABLES.map((table) => `'public.${table.name}'::regclass`).join(
+    ', '
+  );
+  return {
+    drop: [
+      `CREATE TEMP TABLE stage_foreign_keys ON COMMIT DROP AS SELECT conrelid::regclass::text AS relation, conname AS name, pg_get_constraintdef(oid) AS definition FROM pg_constraint WHERE contype = 'f' AND conrelid IN (${relations});`,
+      ...eachForeignKeySql("format('ALTER TABLE %s DROP CONSTRAINT %I', k.relation, k.name)"),
+    ],
+    add: eachForeignKeySql(
+      "format('ALTER TABLE %s ADD CONSTRAINT %I %s', k.relation, k.name, k.definition)"
+    ),
+  };
+}
+
 export function loadSql(rows: ReadonlyMap<string, readonly Row[]>): string {
+  const foreignKeys = foreignKeySql();
   return [
     'BEGIN;',
     ...TRANSLATION_TABLES.flatMap((table) => stageSql(table, rows.get(table.name) ?? [])),
     ...TRANSLATION_TABLES.flatMap((table) => missingCheckSql(table)),
-    ...TRANSLATION_TABLES.map((table) => `DELETE FROM public.${table.name};`),
+    `TRUNCATE ${TRANSLATION_TABLES.map((table) => `public.${table.name}`).join(', ')};`,
+    ...foreignKeys.drop,
     ...TRANSLATION_TABLES.map((table) => insertSql(table)),
+    ...foreignKeys.add,
     'COMMIT;',
     '',
   ].join('\n');

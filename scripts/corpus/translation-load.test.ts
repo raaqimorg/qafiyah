@@ -35,11 +35,21 @@ describe('loadSql', () => {
     expect(sql.startsWith('BEGIN;\n')).toBe(true);
     expect(sql.endsWith('COMMIT;\n')).toBe(true);
     for (const table of TRANSLATION_TABLES) {
-      expect(sql).toContain(`DELETE FROM public.${table.name};`);
+      expect(sql).toContain(`public.${table.name}`);
     }
+    expect(sql).toContain('TRUNCATE public.');
     expect(sql.indexOf('INSERT INTO public.poem_translations ')).toBeLessThan(
       sql.indexOf('INSERT INTO public.poem_translation_verses ')
     );
+  });
+
+  test('drops the foreign keys around the inserts and adds them back', () => {
+    const sql = loadSql(new Map());
+    const drop = sql.indexOf("format('ALTER TABLE %s DROP CONSTRAINT %I'");
+    const add = sql.indexOf("format('ALTER TABLE %s ADD CONSTRAINT %I %s'");
+    expect(sql.indexOf('TRUNCATE public.')).toBeLessThan(drop);
+    expect(drop).toBeLessThan(sql.indexOf('INSERT INTO public.'));
+    expect(sql.lastIndexOf('INSERT INTO public.')).toBeLessThan(add);
   });
 
   test('quotes values for CSV and leaves a missing value as NULL', () => {
