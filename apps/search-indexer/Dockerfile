@@ -23,7 +23,7 @@ RUN cargo build --release --locked --package qafiyah-search-indexer \
     && cp target/release/qafiyah-search-indexer /qafiyah-search-indexer
 
 FROM alpine:3.24 AS runtime
-RUN apk add --no-cache tini libgcc libstdc++ && adduser -D -u 1000 indexer
+RUN apk add --no-cache tini libgcc libstdc++ && adduser -D -u 1000 indexer && install -d -o indexer -g indexer /search-index
 COPY --from=build /qafiyah-search-indexer /usr/local/bin/qafiyah-search-indexer
 COPY crates/elasticsearch/hunspell/ar /usr/share/hunspell/ar
 ENV SEARCH_DICTIONARY_DIR=/usr/share/hunspell/ar

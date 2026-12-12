@@ -210,9 +210,13 @@ CRS can block **Arabic search input** by mistake, because unusual encodings or p
 > - **CRS did not block legitimate Arabic `/v1/search` queries.** They reached the API and its normal input validation. This answers the main concern about false positives.
 > - Synthetic fuzzing cannot model real traffic perfectly. So after the change, still follow `docker compose logs -f edge-gateway` for the first day. The result stays a go-ahead.
 
-## Elasticsearch and the indexer (`apps/search-indexer`, Rust)
+## Search: Tantivy, Elasticsearch, and the indexer (`apps/search-indexer`, Rust)
 
-Search is served from Elasticsearch. `apps/search-indexer` fills it from Postgres. Both are in the same Compose stack, and bind only to loopback.
+The API serves search from a Tantivy index in the `qafiyah-search-index` volume (`SEARCH_ENGINE=tantivy`, the Compose default). `apps/search-indexer` builds that index and the Elasticsearch indices from Postgres. Elasticsearch still runs and stays indexed, so `SEARCH_ENGINE=elasticsearch` in `secrets/prod.enc.env`, then a deploy, goes back to it.
+
+- The API has 2 CPUs and 512 MiB. It runs one search per CPU at a time. At these limits it served about 150 searches a second in the local load test, against a production peak of 5.2 a second in a week (2026-12-12).
+- The API mounts the volume read-write, because Tantivy's reader takes a lock file in the index directory. The API still runs with `read_only: true`.
+- A deploy or a reseed first tries to download a prebuilt index for the current dump from the bucket (`data/index/README.md`). When none matches, the indexer builds it on the server: about 14 minutes (834 seconds) for the full corpus at the indexer's 1 CPU and 512 MiB.
 
 The indexer is a one-shot init job, and `api` waits for it. What it does and when it reindexes are in `apps/search-indexer/AGENTS.md`. To fix differences on a populated index, run `bun run reindex:prod`. It does a full rebuild and an alias swap. The bare `bun run reindex` acts on dev. `.claude/skills/deploy/SKILL.md` has the ordered command.
 

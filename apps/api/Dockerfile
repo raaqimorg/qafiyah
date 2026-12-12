@@ -25,7 +25,7 @@ RUN cargo build --release --locked --package qafiyah-api \
 
 FROM alpine:3.24 AS runtime
 ENV PORT=8787
-RUN apk add --no-cache tini wget libgcc libstdc++ && adduser -D -u 1000 api
+RUN apk add --no-cache tini wget libgcc libstdc++ && adduser -D -u 1000 api && install -d -o api -g api /search-index
 COPY --from=build /qafiyah-api /usr/local/bin/qafiyah-api
 COPY crates/elasticsearch/hunspell/ar /usr/share/hunspell/ar
 ENV SEARCH_DICTIONARY_DIR=/usr/share/hunspell/ar
