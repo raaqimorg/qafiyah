@@ -45,6 +45,7 @@ export const apiContractProbes: readonly Probe[] = [
   list('/rhymes', 'rhymes list'),
   list('/themes', 'themes list'),
   list('/feelings', 'feelings list'),
+  list('/word-endings', 'word endings list'),
   list('/collections', 'collections list'),
   list('/poem-types', 'verse forms list'),
   {

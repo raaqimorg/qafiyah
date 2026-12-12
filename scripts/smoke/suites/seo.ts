@@ -1,5 +1,6 @@
 import { err, ok } from 'neverthrow';
 
+import { WORD_ENDING_FIXTURE } from '../fixtures';
 import { WEB } from '../target';
 
 import type { Check, Probe } from '../types';
@@ -141,6 +142,8 @@ const EXPECTED_JSON_LD_TYPES: Record<string, readonly string[]> = {
   '/poets': ['CollectionPage'],
   '/feelings': ['CollectionPage', 'BreadcrumbList'],
   '/feelings/alhuzn': ['CollectionPage', 'BreadcrumbList'],
+  '/words': ['CollectionPage', 'BreadcrumbList'],
+  [`/words/${WORD_ENDING_FIXTURE.slug}`]: ['CollectionPage', 'BreadcrumbList'],
 };
 if (ERA_SLUG) EXPECTED_JSON_LD_TYPES[`/poets?era=${ERA_SLUG}`] = ['CollectionPage'];
 if (POET_SLUG)
@@ -157,6 +160,8 @@ const paths = [
   '/collections',
   '/feelings',
   '/feelings/alhuzn',
+  '/words',
+  `/words/${WORD_ENDING_FIXTURE.slug}`,
   '/poets',
   '/404',
 ];

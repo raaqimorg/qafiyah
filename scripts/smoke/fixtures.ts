@@ -14,3 +14,8 @@ export const HALF_LINES_FIXTURE_POEM = {
   poet: 'BKQD',
   slug: 'KDCz',
 } as const;
+
+export const WORD_ENDING_FIXTURE = {
+  ending: 'ا',
+  slug: 'zHmY',
+} as const;
