@@ -9,6 +9,8 @@ import {
   poetsUrl,
   isCanonical,
   poetUrl,
+  searchUrl,
+  wordEndingUrl,
   retryUrl,
   shareIntent,
   taxonomyIndexUrl,
@@ -194,5 +196,19 @@ describe('feelingUrl', () => {
     expect(feelingUrl()).toBe('/feelings');
     expect(feelingUrl('alhuzn')).toBe('/feelings/alhuzn');
     expect(feelingUrl('alhuzn', 'c')).toBe('/feelings/alhuzn?cursor=c');
+  });
+});
+
+describe('wordEndingUrl', () => {
+  it('builds the letters, an ending, and a later page', () => {
+    expect(wordEndingUrl()).toBe('/words');
+    expect(wordEndingUrl('AbCd')).toBe('/words/AbCd');
+    expect(wordEndingUrl('AbCd', 'c')).toBe('/words/AbCd?cursor=c');
+  });
+});
+
+describe('searchUrl', () => {
+  it('puts the encoded text in the home page query', () => {
+    expect(searchUrl('سلام')).toBe('/?q=%D8%B3%D9%84%D8%A7%D9%85');
   });
 });

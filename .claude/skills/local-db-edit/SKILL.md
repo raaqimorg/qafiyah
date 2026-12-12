@@ -60,9 +60,11 @@ scripts/db/snapshot-state.sh "$AFTER" {table}...
 scripts/db/diff-state.sh "$BEFORE" "$AFTER" data/db/{new-dir}/CHANGES.md
 ```
 
-`diff-state.sh` creates `data/db/{new-dir}/` if it does not exist. Then refresh the derived rows (`data/db/MAINTAINERS_GUIDE.md`, "Create the dump"), and write the real dump directly into that directory:
+`diff-state.sh` creates `data/db/{new-dir}/` if it does not exist. Then refresh the derived rows (`data/db/MAINTAINERS_GUIDE.md`, "Create the dump"), and write the real dump directly into that directory. If the edit changed verses, or hid or showed a poet or a poem, run the first two lines below too. They rebuild the word endings (`docs/domain.md`, "Word ending"):
 
 ```bash
+bun run corpus:list-words
+./scripts/dev/compose.sh exec -T db psql -U qafiyah -d qafiyah -v ON_ERROR_STOP=1 <reports/corpus/words/words.sql
 ./scripts/dev/compose.sh exec -T db psql -U qafiyah -d qafiyah -v ON_ERROR_STOP=1 -c 'SELECT public.refresh_poem_tashkeel();'
 ./scripts/dev/compose.sh exec -T db psql -U qafiyah -d qafiyah -v ON_ERROR_STOP=1 -c 'SELECT public.refresh_poem_relations();'
 ./scripts/dev/compose.sh exec -T db psql -U qafiyah -d qafiyah -v ON_ERROR_STOP=1 -c 'SELECT public.refresh_taxonomy_stats();'

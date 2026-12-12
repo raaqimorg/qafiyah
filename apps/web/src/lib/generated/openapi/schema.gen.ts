@@ -427,6 +427,74 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/words": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description The one-letter endings of the words in the catalog's poems, most words first. Each ending leads to the longer endings inside it. */
+        get: operations["words.list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/words/slugs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description The slug of every ending of one to four letters that has a page, in the order of the endings. */
+        get: operations["words.listSlugs"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/words/{slug}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description An ending by slug, with its word count, the shorter endings inside it, and the longer endings that have a page. An ending with fewer than 10 words is not found. */
+        get: operations["words.get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/words/{slug}/words": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description A page of 100 words that end with the ending. The words that end a verse most often come first, then the words used most. Pass the page's `next` or `prev` as `cursor` for the page after or before it. */
+        get: operations["words.words"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -715,6 +783,31 @@ export interface components {
                 total: number;
             };
         };
+        /** @description The requested item under `data`. */
+        ItemEnvelope_WordEndingDetail: {
+            data: {
+                /**
+                 * @description The ending: one to four Arabic letters, without tashkeel.
+                 * @example ا
+                 */
+                ending: string;
+                /** @description The endings one letter longer that have a page, most words first. */
+                longer: components["schemas"]["WordEndingItem"][];
+                /** @description The shorter endings inside this one, shortest first. Empty for a one-letter ending. */
+                shorter: components["schemas"]["WordEndingItem"][];
+                /**
+                 * @description The ending's slug.
+                 * @example zHmY
+                 */
+                slug: string;
+                /**
+                 * Format: int32
+                 * @description Number of words that end with these letters.
+                 * @example 72501
+                 */
+                wordsCount: number;
+            };
+        };
         /** @description Every item of a short list under `data`. */
         ListEnvelope_CountedStats: {
             /** @description The items. */
@@ -793,6 +886,39 @@ export interface components {
                 /**
                  * @description The term's slug.
                  * @example alhikma
+                 */
+                slug: string;
+            }[];
+        };
+        /** @description Every item of a short list under `data`. */
+        ListEnvelope_WordEndingItem: {
+            /** @description The items. */
+            data: {
+                /**
+                 * @description The ending: one to four Arabic letters, without tashkeel.
+                 * @example ا
+                 */
+                ending: string;
+                /**
+                 * @description The ending's slug, for `GET /words/{slug}`.
+                 * @example zHmY
+                 */
+                slug: string;
+                /**
+                 * Format: int32
+                 * @description Number of words in the catalog's poems that end with these letters. At least 10, since an ending with fewer words has no page.
+                 * @example 72501
+                 */
+                wordsCount: number;
+            }[];
+        };
+        /** @description Every item of a short list under `data`. */
+        ListEnvelope_WordEndingSlugEntry: {
+            /** @description The items. */
+            data: {
+                /**
+                 * @description The ending's slug, for `GET /words/{slug}`.
+                 * @example zHmY
                  */
                 slug: string;
             }[];
@@ -1051,6 +1177,45 @@ export interface components {
                  * @example PAKT
                  */
                 slug: string;
+            }[];
+            /**
+             * @description The cursor of the next page, or null on the last page.
+             * @example eyJhZnRlciI6MTI2NH0
+             */
+            next: string | null;
+            /**
+             * @description The cursor of the previous page, or null on the first page.
+             * @example eyJiZWZvcmUiOjEyMzV9
+             */
+            prev: string | null;
+            /**
+             * Format: int32
+             * @description Number of items in the whole list. In a search section it stops at 10,000.
+             * @example 104
+             */
+            total: number;
+        };
+        /** @description One page of a longer list under `data`. Pass `next` or `prev` as the `cursor` parameter to get the next or previous page. */
+        PageEnvelope_WordEndingWordItem: {
+            /** @description The items of this page. */
+            data: {
+                /**
+                 * Format: int32
+                 * @description Number of times the word is the last word of a verse.
+                 * @example 3534
+                 */
+                finalUses: number;
+                /**
+                 * Format: int32
+                 * @description Number of times the word appears in the verses of the catalog's poems.
+                 * @example 71427
+                 */
+                uses: number;
+                /**
+                 * @description The word, without tashkeel. A form with an attached particle or article counts as its base word.
+                 * @example أنا
+                 */
+                word: string;
             }[];
             /**
              * @description The cursor of the next page, or null on the last page.
@@ -1377,6 +1542,72 @@ export interface components {
             total: number;
         };
         TransliteratedSlug: string;
+        WordEndingDetail: {
+            /**
+             * @description The ending: one to four Arabic letters, without tashkeel.
+             * @example ا
+             */
+            ending: string;
+            /** @description The endings one letter longer that have a page, most words first. */
+            longer: components["schemas"]["WordEndingItem"][];
+            /** @description The shorter endings inside this one, shortest first. Empty for a one-letter ending. */
+            shorter: components["schemas"]["WordEndingItem"][];
+            /**
+             * @description The ending's slug.
+             * @example zHmY
+             */
+            slug: string;
+            /**
+             * Format: int32
+             * @description Number of words that end with these letters.
+             * @example 72501
+             */
+            wordsCount: number;
+        };
+        WordEndingItem: {
+            /**
+             * @description The ending: one to four Arabic letters, without tashkeel.
+             * @example ا
+             */
+            ending: string;
+            /**
+             * @description The ending's slug, for `GET /words/{slug}`.
+             * @example zHmY
+             */
+            slug: string;
+            /**
+             * Format: int32
+             * @description Number of words in the catalog's poems that end with these letters. At least 10, since an ending with fewer words has no page.
+             * @example 72501
+             */
+            wordsCount: number;
+        };
+        WordEndingSlugEntry: {
+            /**
+             * @description The ending's slug, for `GET /words/{slug}`.
+             * @example zHmY
+             */
+            slug: string;
+        };
+        WordEndingWordItem: {
+            /**
+             * Format: int32
+             * @description Number of times the word is the last word of a verse.
+             * @example 3534
+             */
+            finalUses: number;
+            /**
+             * Format: int32
+             * @description Number of times the word appears in the verses of the catalog's poems.
+             * @example 71427
+             */
+            uses: number;
+            /**
+             * @description The word, without tashkeel. A form with an attached particle or article counts as its base word.
+             * @example أنا
+             */
+            word: string;
+        };
     };
     responses: never;
     parameters: never;
@@ -4348,6 +4579,474 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ItemEnvelope_PoemCountStats"];
+                };
+            };
+            /** @description Not modified: the If-None-Match ETag still matches, so the body is empty. */
+            304: {
+                headers: {
+                    /** @description Requests allowed per hour */
+                    "x-ratelimit-limit"?: number;
+                    /** @description Requests left in the current hour */
+                    "x-ratelimit-remaining"?: number;
+                    /** @description Unix seconds at which the window resets */
+                    "x-ratelimit-reset"?: number;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description A query or path parameter is invalid or unknown; `detail` names it */
+            400: {
+                headers: {
+                    /** @description Requests allowed per hour */
+                    "x-ratelimit-limit"?: number;
+                    /** @description Requests left in the current hour */
+                    "x-ratelimit-remaining"?: number;
+                    /** @description Unix seconds at which the window resets */
+                    "x-ratelimit-reset"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    /** @description Requests allowed per hour */
+                    "x-ratelimit-limit"?: number;
+                    /** @description Requests left in the current hour */
+                    "x-ratelimit-remaining"?: number;
+                    /** @description Unix seconds at which the window resets */
+                    "x-ratelimit-reset"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    /** @description Seconds until the window resets */
+                    "retry-after"?: number;
+                    /** @description Requests allowed per hour */
+                    "x-ratelimit-limit"?: number;
+                    /** @description Requests left in the current hour */
+                    "x-ratelimit-remaining"?: number;
+                    /** @description Unix seconds at which the window resets */
+                    "x-ratelimit-reset"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Internal server error */
+            500: {
+                headers: {
+                    /** @description Requests allowed per hour */
+                    "x-ratelimit-limit"?: number;
+                    /** @description Requests left in the current hour */
+                    "x-ratelimit-remaining"?: number;
+                    /** @description Unix seconds at which the window resets */
+                    "x-ratelimit-reset"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Temporarily unavailable: the database or search index did not answer in time */
+            503: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "retry-after"?: number;
+                    /** @description Requests allowed per hour */
+                    "x-ratelimit-limit"?: number;
+                    /** @description Requests left in the current hour */
+                    "x-ratelimit-remaining"?: number;
+                    /** @description Unix seconds at which the window resets */
+                    "x-ratelimit-reset"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    "words.list": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Every one-letter ending. */
+            200: {
+                headers: {
+                    /** @description Send back in If-None-Match to get 304 while the data is unchanged */
+                    ETag?: string;
+                    /** @description Requests allowed per hour */
+                    "x-ratelimit-limit"?: number;
+                    /** @description Requests left in the current hour */
+                    "x-ratelimit-remaining"?: number;
+                    /** @description Unix seconds at which the window resets */
+                    "x-ratelimit-reset"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ListEnvelope_WordEndingItem"];
+                };
+            };
+            /** @description Not modified: the If-None-Match ETag still matches, so the body is empty. */
+            304: {
+                headers: {
+                    /** @description Requests allowed per hour */
+                    "x-ratelimit-limit"?: number;
+                    /** @description Requests left in the current hour */
+                    "x-ratelimit-remaining"?: number;
+                    /** @description Unix seconds at which the window resets */
+                    "x-ratelimit-reset"?: number;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description A query or path parameter is invalid or unknown; `detail` names it */
+            400: {
+                headers: {
+                    /** @description Requests allowed per hour */
+                    "x-ratelimit-limit"?: number;
+                    /** @description Requests left in the current hour */
+                    "x-ratelimit-remaining"?: number;
+                    /** @description Unix seconds at which the window resets */
+                    "x-ratelimit-reset"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    /** @description Seconds until the window resets */
+                    "retry-after"?: number;
+                    /** @description Requests allowed per hour */
+                    "x-ratelimit-limit"?: number;
+                    /** @description Requests left in the current hour */
+                    "x-ratelimit-remaining"?: number;
+                    /** @description Unix seconds at which the window resets */
+                    "x-ratelimit-reset"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Internal server error */
+            500: {
+                headers: {
+                    /** @description Requests allowed per hour */
+                    "x-ratelimit-limit"?: number;
+                    /** @description Requests left in the current hour */
+                    "x-ratelimit-remaining"?: number;
+                    /** @description Unix seconds at which the window resets */
+                    "x-ratelimit-reset"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Temporarily unavailable: the database or search index did not answer in time */
+            503: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "retry-after"?: number;
+                    /** @description Requests allowed per hour */
+                    "x-ratelimit-limit"?: number;
+                    /** @description Requests left in the current hour */
+                    "x-ratelimit-remaining"?: number;
+                    /** @description Unix seconds at which the window resets */
+                    "x-ratelimit-reset"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    "words.listSlugs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Every ending slug. */
+            200: {
+                headers: {
+                    /** @description Send back in If-None-Match to get 304 while the data is unchanged */
+                    ETag?: string;
+                    /** @description Requests allowed per hour */
+                    "x-ratelimit-limit"?: number;
+                    /** @description Requests left in the current hour */
+                    "x-ratelimit-remaining"?: number;
+                    /** @description Unix seconds at which the window resets */
+                    "x-ratelimit-reset"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ListEnvelope_WordEndingSlugEntry"];
+                };
+            };
+            /** @description Not modified: the If-None-Match ETag still matches, so the body is empty. */
+            304: {
+                headers: {
+                    /** @description Requests allowed per hour */
+                    "x-ratelimit-limit"?: number;
+                    /** @description Requests left in the current hour */
+                    "x-ratelimit-remaining"?: number;
+                    /** @description Unix seconds at which the window resets */
+                    "x-ratelimit-reset"?: number;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description A query or path parameter is invalid or unknown; `detail` names it */
+            400: {
+                headers: {
+                    /** @description Requests allowed per hour */
+                    "x-ratelimit-limit"?: number;
+                    /** @description Requests left in the current hour */
+                    "x-ratelimit-remaining"?: number;
+                    /** @description Unix seconds at which the window resets */
+                    "x-ratelimit-reset"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    /** @description Seconds until the window resets */
+                    "retry-after"?: number;
+                    /** @description Requests allowed per hour */
+                    "x-ratelimit-limit"?: number;
+                    /** @description Requests left in the current hour */
+                    "x-ratelimit-remaining"?: number;
+                    /** @description Unix seconds at which the window resets */
+                    "x-ratelimit-reset"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Internal server error */
+            500: {
+                headers: {
+                    /** @description Requests allowed per hour */
+                    "x-ratelimit-limit"?: number;
+                    /** @description Requests left in the current hour */
+                    "x-ratelimit-remaining"?: number;
+                    /** @description Unix seconds at which the window resets */
+                    "x-ratelimit-reset"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Temporarily unavailable: the database or search index did not answer in time */
+            503: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "retry-after"?: number;
+                    /** @description Requests allowed per hour */
+                    "x-ratelimit-limit"?: number;
+                    /** @description Requests left in the current hour */
+                    "x-ratelimit-remaining"?: number;
+                    /** @description Unix seconds at which the window resets */
+                    "x-ratelimit-reset"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    "words.get": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /**
+                 * @description The ending's `slug`, from a list or another ending.
+                 * @example zHmY
+                 */
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The requested ending. */
+            200: {
+                headers: {
+                    /** @description Send back in If-None-Match to get 304 while the data is unchanged */
+                    ETag?: string;
+                    /** @description Requests allowed per hour */
+                    "x-ratelimit-limit"?: number;
+                    /** @description Requests left in the current hour */
+                    "x-ratelimit-remaining"?: number;
+                    /** @description Unix seconds at which the window resets */
+                    "x-ratelimit-reset"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ItemEnvelope_WordEndingDetail"];
+                };
+            };
+            /** @description Not modified: the If-None-Match ETag still matches, so the body is empty. */
+            304: {
+                headers: {
+                    /** @description Requests allowed per hour */
+                    "x-ratelimit-limit"?: number;
+                    /** @description Requests left in the current hour */
+                    "x-ratelimit-remaining"?: number;
+                    /** @description Unix seconds at which the window resets */
+                    "x-ratelimit-reset"?: number;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description A query or path parameter is invalid or unknown; `detail` names it */
+            400: {
+                headers: {
+                    /** @description Requests allowed per hour */
+                    "x-ratelimit-limit"?: number;
+                    /** @description Requests left in the current hour */
+                    "x-ratelimit-remaining"?: number;
+                    /** @description Unix seconds at which the window resets */
+                    "x-ratelimit-reset"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    /** @description Requests allowed per hour */
+                    "x-ratelimit-limit"?: number;
+                    /** @description Requests left in the current hour */
+                    "x-ratelimit-remaining"?: number;
+                    /** @description Unix seconds at which the window resets */
+                    "x-ratelimit-reset"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    /** @description Seconds until the window resets */
+                    "retry-after"?: number;
+                    /** @description Requests allowed per hour */
+                    "x-ratelimit-limit"?: number;
+                    /** @description Requests left in the current hour */
+                    "x-ratelimit-remaining"?: number;
+                    /** @description Unix seconds at which the window resets */
+                    "x-ratelimit-reset"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Internal server error */
+            500: {
+                headers: {
+                    /** @description Requests allowed per hour */
+                    "x-ratelimit-limit"?: number;
+                    /** @description Requests left in the current hour */
+                    "x-ratelimit-remaining"?: number;
+                    /** @description Unix seconds at which the window resets */
+                    "x-ratelimit-reset"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Temporarily unavailable: the database or search index did not answer in time */
+            503: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "retry-after"?: number;
+                    /** @description Requests allowed per hour */
+                    "x-ratelimit-limit"?: number;
+                    /** @description Requests left in the current hour */
+                    "x-ratelimit-remaining"?: number;
+                    /** @description Unix seconds at which the window resets */
+                    "x-ratelimit-reset"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    "words.words": {
+        parameters: {
+            query?: {
+                /**
+                 * @description The `next` or `prev` value of a page of this list. Leave it out for the first page.
+                 * @example eyJhZnRlciI6MX0
+                 */
+                cursor?: string;
+            };
+            header?: never;
+            path: {
+                /**
+                 * @description The ending's `slug`, from a list or another ending.
+                 * @example zHmY
+                 */
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description A page of words, with the cursors of the pages around it. */
+            200: {
+                headers: {
+                    /** @description Send back in If-None-Match to get 304 while the data is unchanged */
+                    ETag?: string;
+                    /** @description Requests allowed per hour */
+                    "x-ratelimit-limit"?: number;
+                    /** @description Requests left in the current hour */
+                    "x-ratelimit-remaining"?: number;
+                    /** @description Unix seconds at which the window resets */
+                    "x-ratelimit-reset"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PageEnvelope_WordEndingWordItem"];
                 };
             };
             /** @description Not modified: the If-None-Match ETag still matches, so the body is empty. */

@@ -1,6 +1,5 @@
 ---
 import type { PoemSlug } from '@/lib/api/brands';
-import Breadcrumbs from '@/components/breadcrumbs.astro';
 import AdjacentPoems from '@/components/adjacent-poems.astro';
 import { PoemDisplay } from '@/components/poem-display';
 import Recensions from '@/components/recensions.astro';
@@ -41,10 +40,10 @@ const layout = buildPoemLayout(detail, slug as PoemSlug);
   articleAuthor={layout.articleAuthor}
   articleSection={layout.articleSection}
   jsonLd={layout.jsonLd}
+  crumbItems={layout.crumbItems}
 >
   <div class="w-full">
     <div class="pt-8 xs:pt-10">
-      <Breadcrumbs items={layout.crumbItems} />
       {poem.recensionOf && (
         <p class="text-text-subtle">
           هذه رواية أخرى لقصيدة{' '}

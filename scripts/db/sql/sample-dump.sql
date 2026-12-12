@@ -46,4 +46,18 @@ DELETE FROM poets pt WHERE NOT EXISTS (
   SELECT 1 FROM poems p WHERE p.poet_id = pt.id
 );
 
+CREATE TEMP TABLE sample_word_tails AS
+SELECT DISTINCT right(t.word, char_length(t.word) - dropped) AS word
+FROM public.count_verse_words() t
+CROSS JOIN generate_series(0, 4) AS dropped
+WHERE char_length(t.word) - dropped >= 2;
+
+DELETE FROM public.words w
+WHERE NOT EXISTS (SELECT 1 FROM sample_word_tails s WHERE s.word = w.word);
+
+SELECT public.refresh_word_endings();
+
+DELETE FROM public.word_ending_slugs s
+WHERE NOT EXISTS (SELECT 1 FROM public.word_endings e WHERE e.ending = s.ending);
+
 COMMIT;

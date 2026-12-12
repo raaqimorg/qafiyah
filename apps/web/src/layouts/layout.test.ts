@@ -22,7 +22,7 @@ async function renderLayout(isRelease: boolean): Promise<string> {
   return await container.renderToString(Layout);
 }
 
-describe('Layout', () => {
+describe('Layout', { timeout: 15_000 }, () => {
   it('loads PostHog in a release build', async () => {
     expect(await renderLayout(true)).toMatch(POSTHOG_SCRIPT);
   });

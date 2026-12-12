@@ -25,6 +25,8 @@ Three sets of derived rows must be current before `pg_dump`. `docs/domain.md` ex
 - `poem_relations`, from `refresh_poem_relations()`. It does a TRUNCATE and an INSERT, in about six minutes on the full corpus on the dev stack. It drops the two foreign keys of the table around the insert, and adds them again. That locks `poems` against reads for the last part of the run. So on a live database, it briefly stops every poem query.
 - the `*_stats` count tables, from `refresh_taxonomy_stats()`, in a few seconds.
 
+When the new dump changes verses, or hides or shows a poet or a poem, also rebuild the word endings first: run `bun run corpus:list-words`, and apply `reports/corpus/words/words.sql` (`docs/domain.md`, "Word ending"). Run it only on a database that holds the newest dump, because it mints the slugs that the dump ships.
+
 There are two paths:
 
 - **From the local dev database.** This is the usual path after a manual edit. `.claude/skills/local-db-edit/SKILL.md` is the ordered runbook. It refreshes all three sets, dumps inside the `db` container directly into the new directory, and records a `CHANGES.md` diff of the tables that you changed.

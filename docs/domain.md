@@ -206,6 +206,25 @@ After such an edit on a running database, run `SELECT public.refresh_random_poem
 - A deleted poem takes its row with it. A merge gives the survivor the absorbed poem's views at the next pull, through its alias.
 - Search uses `viewers` to order poems that match a query equally well (`docs/search.md`, "Popularity").
 
+## Word ending
+
+A word ending page (`/words/{slug}`) lists the corpus words that end with the same 1 to 4 letters, for a reader who looks for "words that end with" those letters. "Rhyme" stays the name of the rawiy taxonomy (`/rhymes`); this feature never uses it.
+
+- **Word:** a run of Arabic letters in a verse of a shown poem. `count_verse_words()` (`scripts/db/sql/word-endings.sql`) splits each verse at `*`, removes tashkeel, Quranic marks, and tatweel, maps Persian yeh to ي, keheh to ك, and alef wasla to ا, and splits on every other character. A hidden poem does not count.
+- **Base word:** `bun run corpus:list-words` joins each prefixed form to its base word (`scripts/corpus/word-bases.ts`). It strips و ف ب ك ل and the article forms (ال، لل، وال، بال، and so on), longest first, while the rest has 3 letters or more and is itself a corpus word with 2 uses or more.
+  - والقلب and بالقلب join القلب, and then قلب.
+  - A guard keeps a word whose letters are a stem in the Hunspell dictionary (`crates/elasticsearch/hunspell/ar/ar.dic`): كتاب, بلد, and فقد stay whole.
+  - The article guard keeps الله, اللهم, the relative pronouns, and dictionary words that start with الت (التقى).
+  - The rule is wrong on about 1 or 2 merges in 100. Known errors: لوائه joins ائه and بطرس joins طرس, while وتارة and وصلاة stay apart. Hamza spellings stay apart too (أحلام and احلام).
+- **Ending:** the last 1 to 4 letters of a word, as spelled. ة and ه, ى and ي, and the hamza forms stay distinct. A word is longer than its ending, so a two-letter word shows only on its one-letter page.
+- **`uses` and `final_uses`:** how often the word and its prefixed forms appear in all verses, and how often as the last word of a verse. A page ranks its words by `final_uses`, then `uses`, then the word.
+- **Thresholds:** a word needs 3 uses (`MIN_WORD_USES` in `scripts/corpus/list-words.ts`), and a page needs 10 words (`min_ending_words` in `refresh_word_endings()`). On dump 0049 that gives 292,622 words and 10,316 pages.
+- **Tables:**
+  - `words (word, uses, final_uses)`: the merged list that the job writes. The API does not read it.
+  - `word_ending_slugs (ending, slug)`: the permanent slug of each ending. The refresh only adds rows, so a URL never moves to another ending.
+  - `word_endings (ending, slug, parent, words_count)` and `word_ending_words (ending, rank, word, uses, final_uses)`: the pages that exist now, and their ranked words. `refresh_word_endings()` rebuilds both from `words`. An ending that falls below 10 words loses its page, and its slug answers 404.
+- **Rebuild:** run `bun run corpus:list-words` (about a minute), apply `reports/corpus/words/words.sql` to the dev database, and ship the tables in the next dump (the `local-db-edit` skill). Run it only on a database that holds the newest dump, because it mints the slugs. A restore creates empty tables on an older dump, and never runs the refresh.
+
 ## Tashkeel
 
 `poems.has_tashkeel` says that a poem is vocalized. It is true when the poem's verses hold at least 0.3 harakat (U+064B to U+0652) for each Arabic letter (U+0621 to U+064A). A careful selective vocalization measures about 0.4, and a full one about 0.8.

@@ -13,6 +13,7 @@ export const GET: APIRoute = async () => {
     ...Array.from({ length: poemShards }, (_, i) => `/sitemap/poems/${i + 1}.xml`),
     '/sitemap/poets.xml',
     '/sitemap/taxonomies.xml',
+    '/sitemap/words.xml',
   ];
   return new Response(sitemapIndexXml(SITE_URL, paths), {
     headers: { 'Content-Type': 'application/xml; charset=utf-8', 'Cache-Control': CACHE_SITEMAP },

@@ -1,0 +1,74 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+vi.mock('./client', () => ({
+  apiServer: { GET: vi.fn() },
+}));
+
+import { failure, ok } from '@/test/api-results';
+
+import { apiServer } from './client';
+import { oneLetterEndings, wordEnding, wordEndingSlugs, wordEndingWords } from './word-endings';
+
+const get = apiServer.GET as unknown as ReturnType<typeof vi.fn>;
+
+const ENDING = { ending: 'ا', slug: 'zHmY', wordsCount: 12 };
+const DETAIL = { ...ENDING, shorter: [], longer: [] };
+
+beforeEach(() => {
+  get.mockReset();
+});
+
+describe('oneLetterEndings', () => {
+  it('returns the list data', async () => {
+    get.mockResolvedValue(ok({ data: [ENDING] }));
+    expect(await oneLetterEndings()).toEqual([ENDING]);
+    expect(get).toHaveBeenCalledWith('/words');
+  });
+});
+
+describe('wordEndingSlugs', () => {
+  it('returns every slug', async () => {
+    get.mockResolvedValue(ok({ data: [{ slug: 'zHmY' }, { slug: 'AbCd' }] }));
+    expect(await wordEndingSlugs()).toEqual(['zHmY', 'AbCd']);
+    expect(get).toHaveBeenCalledWith('/words/slugs');
+  });
+});
+
+describe('wordEnding', () => {
+  it('returns the ending of a slug', async () => {
+    get.mockResolvedValue(ok({ data: DETAIL }));
+    expect(await wordEnding('zHmY')).toEqual(DETAIL);
+    expect(get).toHaveBeenCalledWith('/words/{slug}', {
+      params: { path: { slug: 'zHmY' } },
+    });
+  });
+
+  it('returns null on a 404 and throws on a 500', async () => {
+    get.mockResolvedValue(failure(404));
+    expect(await wordEnding('ZzZz')).toBeNull();
+    get.mockResolvedValue(failure(500));
+    await expect(wordEnding('zHmY')).rejects.toThrow();
+  });
+});
+
+describe('wordEndingWords', () => {
+  it('asks for the page of the ending', async () => {
+    const page = { data: [], total: 0, next: null, prev: null };
+    get.mockResolvedValue(ok(page));
+    expect(await wordEndingWords('zHmY', undefined)).toEqual(page);
+    expect(get).toHaveBeenCalledWith('/words/{slug}/words', {
+      params: { path: { slug: 'zHmY' }, query: {} },
+    });
+    await wordEndingWords('zHmY', 'c');
+    expect(get).toHaveBeenLastCalledWith('/words/{slug}/words', {
+      params: { path: { slug: 'zHmY' }, query: { cursor: 'c' } },
+    });
+  });
+
+  it('returns null on a 404 and past the last word', async () => {
+    get.mockResolvedValue(failure(404));
+    expect(await wordEndingWords('ZzZz', undefined)).toBeNull();
+    get.mockResolvedValue(ok({ data: [], total: 40, next: null, prev: null }));
+    expect(await wordEndingWords('zHmY', 'c')).toBeNull();
+  });
+});

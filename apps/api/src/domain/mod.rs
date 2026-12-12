@@ -4,6 +4,7 @@ pub mod poems;
 pub mod poets;
 pub mod search;
 pub mod taxonomy;
+pub mod word_endings;
 
 pub struct Term {
     pub name: String,

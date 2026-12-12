@@ -1,0 +1,73 @@
+---
+import ListPageBody from '@/components/list-page-body.astro';
+import { CardList } from '@/components/card-list';
+import { Pagination } from '@/components/pagination';
+import Layout from '@/layouts/layout.astro';
+import { formatArabicCount } from '@/lib/arabic';
+import { TYPE } from '@/lib/constants/design-tokens';
+import { WORDS_NOUN_FORMS } from '@/lib/constants/taxonomy-data';
+import { derivePagination, reachedFirstPage, readCursor } from '@/lib/pagination';
+import { CACHE_HTML } from '@/lib/server/cache';
+import { wordEnding, wordEndingWords } from '@/lib/server/word-endings';
+import { buildWordEndingSeo, wordEndingHeading } from '@/lib/seo/word-endings-page';
+import { isCanonical, searchUrl, wordEndingUrl } from '@/lib/urls';
+import { cn } from '@/lib/utils';
+
+const SLUG = /^[A-Za-z]{4}$/;
+
+const cursor = readCursor(Astro.url);
+const { slug } = Astro.params;
+if (slug === undefined || !SLUG.test(slug)) return Astro.rewrite('/404');
+const canonical = wordEndingUrl(slug, cursor);
+if (!isCanonical(Astro.url, canonical)) return Astro.redirect(canonical, 301);
+const [ending, found] = await Promise.all([wordEnding(slug), wordEndingWords(slug, cursor)]);
+if (!ending || !found) return Astro.rewrite('/404');
+if (reachedFirstPage(cursor, found)) return Astro.redirect(wordEndingUrl(slug), 301);
+const pagination = derivePagination(found, (c) => wordEndingUrl(slug, c));
+const seo = buildWordEndingSeo({ ending, words: found.data, cursor });
+const countOf = (count: number): string =>
+  formatArabicCount({ count, nounForms: WORDS_NOUN_FORMS });
+const longer = ending.longer.map((item) => ({
+  title: wordEndingHeading(item.ending),
+  subtitle: countOf(item.wordsCount),
+  href: wordEndingUrl(item.slug),
+}));
+Astro.response.headers.set('Cache-Control', CACHE_HTML);
+---
+
+<Layout
+  title={seo.title}
+  description={seo.description}
+  canonical={canonical}
+  jsonLd={seo.jsonLd}
+  prevUrl={pagination.prevUrl}
+  nextUrl={pagination.nextUrl}
+  crumbItems={seo.crumbItems}
+>
+  <ListPageBody heading={wordEndingHeading(ending.ending)}>
+    <p class={cn(TYPE.micro, 'text-text-subtle')}>{countOf(ending.wordsCount)}</p>
+    <ol class="grid w-full grid-cols-2 border-t border-border xs:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
+      {found.data.map((item) => (
+        <li class="border-b border-border">
+          <a
+            href={searchUrl(item.word)}
+            rel="nofollow"
+            class={cn(
+              TYPE.body,
+              'flex min-h-14 items-center justify-center px-3 text-text focus-ring transition-colors hover:bg-surface-hover'
+            )}
+          >
+            {item.word}
+          </a>
+        </li>
+      ))}
+    </ol>
+    <Pagination {...pagination} />
+    {longer.length > 0 && (
+      <section class="flex w-full flex-col gap-4 pt-8">
+        <h2 class={cn(TYPE.caption, 'text-text-muted')}>نهايات أطول</h2>
+        <CardList items={longer} emptyText="" />
+      </section>
+    )}
+  </ListPageBody>
+</Layout>

@@ -11,15 +11,6 @@ use crate::domain::paging::{self, Cursor, Slice};
 use crate::domain::poems::PoemLink;
 use crate::domain::{PoetBrief, StoreError, Term};
 
-fn rank_window(cursor: Option<&Cursor<i32>>, page_size: u32) -> (i32, i32) {
-    let span = i32::try_from(paging::fetch_limit(page_size)).unwrap_or(i32::MAX);
-    match cursor {
-        Some(Cursor::Before(rank)) => (rank.saturating_sub(span).max(1), rank.saturating_sub(1)),
-        Some(Cursor::After(rank)) => (rank.saturating_add(1), rank.saturating_add(span)),
-        None => (1, span),
-    }
-}
-
 pub struct PgFeelings {
     pool: PgPool,
 }
@@ -133,7 +124,7 @@ impl FeelingRepository for PgFeelings {
         cursor: Option<&Cursor<i32>>,
         page_size: u32,
     ) -> Result<Slice<FeelingVerse, i32>, StoreError> {
-        let (first, last) = rank_window(cursor, page_size);
+        let (first, last) = paging::rank_window(cursor, page_size);
         let mut conn = self.pool.get().await?;
         let query = feeling_branch_verses::table
             .inner_join(
