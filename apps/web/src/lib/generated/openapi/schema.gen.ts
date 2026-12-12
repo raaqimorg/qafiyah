@@ -805,7 +805,7 @@ export interface components {
                  * @description Number of words that end with these letters.
                  * @example 72501
                  */
-                wordCount: number;
+                wordsCount: number;
             };
         };
         /** @description Every item of a short list under `data`. */
@@ -909,7 +909,7 @@ export interface components {
                  * @description Number of words in the catalog's poems that end with these letters. At least 10, since an ending with fewer words has no page.
                  * @example 72501
                  */
-                wordCount: number;
+                wordsCount: number;
             }[];
         };
         /** @description Every item of a short list under `data`. */
@@ -1196,7 +1196,7 @@ export interface components {
             total: number;
         };
         /** @description One page of a longer list under `data`. Pass `next` or `prev` as the `cursor` parameter to get the next or previous page. */
-        PageEnvelope_WordItem: {
+        PageEnvelope_WordEndingWordItem: {
             /** @description The items of this page. */
             data: {
                 /**
@@ -1562,7 +1562,7 @@ export interface components {
              * @description Number of words that end with these letters.
              * @example 72501
              */
-            wordCount: number;
+            wordsCount: number;
         };
         WordEndingItem: {
             /**
@@ -1580,7 +1580,7 @@ export interface components {
              * @description Number of words in the catalog's poems that end with these letters. At least 10, since an ending with fewer words has no page.
              * @example 72501
              */
-            wordCount: number;
+            wordsCount: number;
         };
         WordEndingSlugEntry: {
             /**
@@ -1589,7 +1589,7 @@ export interface components {
              */
             slug: string;
         };
-        WordItem: {
+        WordEndingWordItem: {
             /**
              * Format: int32
              * @description Number of times the word is the last word of a verse.
@@ -5046,7 +5046,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["PageEnvelope_WordItem"];
+                    "application/json": components["schemas"]["PageEnvelope_WordEndingWordItem"];
                 };
             };
             /** @description Not modified: the If-None-Match ETag still matches, so the body is empty. */

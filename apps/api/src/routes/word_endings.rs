@@ -4,7 +4,7 @@ use serde::Deserialize;
 
 use crate::constants::WORD_ENDING_WORDS_PER_PAGE;
 use crate::contract::word_endings::{
-    WordEndingDetail, WordEndingItem, WordEndingSlugEntry, WordItem,
+    WordEndingDetail, WordEndingItem, WordEndingSlugEntry, WordEndingWordItem,
 };
 use crate::domain::word_endings::{WordEnding, shorter_endings};
 use crate::envelope::{ItemEnvelope, ListEnvelope, PageEnvelope};
@@ -113,7 +113,7 @@ pub(crate) async fn get(
         data: WordEndingDetail {
             ending: ending.ending,
             slug: ending.slug,
-            word_count: ending.words_count.cast_unsigned(),
+            words_count: ending.words_count.cast_unsigned(),
             shorter: items(shorter),
             longer: items(longer),
         },
@@ -131,7 +131,7 @@ pub(crate) async fn get(
         WordsParams,
     ),
     responses(
-        (status = 200, description = "A page of words, with the cursors of the pages around it.", body = PageEnvelope<WordItem>),
+        (status = 200, description = "A page of words, with the cursors of the pages around it.", body = PageEnvelope<WordEndingWordItem>),
         LookupErrors,
     ),
 )]
@@ -139,7 +139,7 @@ pub(crate) async fn words(
     State(state): State<AppState>,
     SafePath(raw): SafePath<String>,
     SafeQuery(params): SafeQuery<WordsParams>,
-) -> Result<Json<PageEnvelope<WordItem>>, AppError> {
+) -> Result<Json<PageEnvelope<WordEndingWordItem>>, AppError> {
     let ending = find(&state, &raw).await?;
     let cursor = params.cursor.map(PageCursor::into_inner);
     let found = state
@@ -148,5 +148,9 @@ pub(crate) async fn words(
         .await?;
     let total = ending.words_count.cast_unsigned();
     crate::log::record_results(u64::from(total));
-    Ok(Json(PageEnvelope::new(found, total, WordItem::from)))
+    Ok(Json(PageEnvelope::new(
+        found,
+        total,
+        WordEndingWordItem::from,
+    )))
 }

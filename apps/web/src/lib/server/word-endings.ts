@@ -6,9 +6,9 @@ import type { Ok } from './types';
 
 export type WordEndingRow = Ok<'/word-endings'>['data'][number];
 export type WordEnding = Ok<'/word-endings/{slug}'>['data'];
-export type WordsPage = Ok<'/word-endings/{slug}/words'>;
+export type WordEndingWordsPage = Ok<'/word-endings/{slug}/words'>;
 
-export const letterEndings = (): Promise<readonly WordEndingRow[]> =>
+export const oneLetterEndings = (): Promise<readonly WordEndingRow[]> =>
   unwrap(() => apiServer.GET('/word-endings'));
 
 export async function wordEndingSlugs(): Promise<readonly string[]> {
@@ -30,7 +30,7 @@ export async function wordEnding(slug: string): Promise<WordEnding | null> {
 export async function wordEndingWords(
   slug: string,
   cursor: string | undefined
-): Promise<WordsPage | null> {
+): Promise<WordEndingWordsPage | null> {
   const result = await safeCall(() =>
     apiServer.GET('/word-endings/{slug}/words', {
       params: { path: { slug }, query: cursor === undefined ? {} : { cursor } },

@@ -85,7 +85,7 @@ export function searchUrl(q: string): string {
   return `/?${new URLSearchParams({ q }).toString()}`;
 }
 
-export function wordsUrl(slug?: string, cursor?: string): string {
+export function wordEndingUrl(slug?: string, cursor?: string): string {
   return slug === undefined ? '/words' : withCursor(encodedPath(`/words/${slug}`), cursor);
 }
 

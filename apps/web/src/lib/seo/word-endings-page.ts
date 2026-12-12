@@ -12,9 +12,9 @@ import { buildItemList } from '@/lib/seo/json-ld/item-list';
 import { buildThingRef, type CollectionPageRef } from '@/lib/seo/json-ld/thing-ref';
 import { websiteRef } from '@/lib/seo/json-ld/website';
 import { sanitizeMetaText, withBrand } from '@/lib/seo/meta-text';
-import { wordsUrl } from '@/lib/urls';
+import { wordEndingUrl } from '@/lib/urls';
 
-import type { WordEnding, WordEndingRow, WordsPage } from '@/lib/server/word-endings';
+import type { WordEnding, WordEndingRow, WordEndingWordsPage } from '@/lib/server/word-endings';
 
 export const LETTER_NAMES: Readonly<Record<string, string>> = {
   ء: 'الهمزة',
@@ -69,7 +69,7 @@ export type WordEndingsSeo = {
 export type WordEndingSeo = WordEndingsSeo & { readonly crumbItems: readonly BreadcrumbItem[] };
 
 const homeCrumb: BreadcrumbItem = { name: SITE_NAME_AR, path: '/' };
-const indexCrumb: BreadcrumbItem = { name: INDEX_HEADING, path: wordsUrl() };
+const indexCrumb: BreadcrumbItem = { name: INDEX_HEADING, path: wordEndingUrl() };
 
 export function wordEndingHeading(ending: string): string {
   const letter = LETTER_NAMES[ending];
@@ -86,18 +86,18 @@ const endingRefs = (endings: readonly WordEndingRow[]): readonly CollectionPageR
     buildThingRef({
       '@type': 'CollectionPage',
       name: wordEndingHeading(item.ending),
-      url: `${SITE_URL}${wordsUrl(item.slug)}`,
+      url: `${SITE_URL}${wordEndingUrl(item.slug)}`,
     })
   );
 
-export function buildWordsIndexSeo(endings: readonly WordEndingRow[]): WordEndingsSeo {
+export function buildWordEndingsIndexSeo(endings: readonly WordEndingRow[]): WordEndingsSeo {
   return {
     title: withBrand(INDEX_HEADING),
     description: INDEX_DESCRIPTION,
     jsonLd: [
       collectionPageNode({
         name: INDEX_HEADING,
-        url: `${SITE_URL}${wordsUrl()}`,
+        url: `${SITE_URL}${wordEndingUrl()}`,
         description: INDEX_DESCRIPTION,
         isPartOf: websiteRef(),
         mainEntity: buildItemList(endingRefs(endings)),
@@ -109,19 +109,19 @@ export function buildWordsIndexSeo(endings: readonly WordEndingRow[]): WordEndin
 
 export function buildWordEndingSeo(input: {
   readonly ending: WordEnding;
-  readonly words: readonly WordsPage['data'][number][];
+  readonly words: readonly WordEndingWordsPage['data'][number][];
   readonly cursor: string | undefined;
 }): WordEndingSeo {
   const { ending, words, cursor } = input;
   const heading = wordEndingHeading(ending.ending);
-  const count = wordsLabel(ending.wordCount);
+  const count = wordsLabel(ending.wordsCount);
   const firstWords = words.slice(0, FIRST_WORDS).map((word) => sanitizeMetaText(word.word));
   const crumbItems: readonly BreadcrumbItem[] = [
     homeCrumb,
     indexCrumb,
     ...[...ending.shorter, ending].map((step) => ({
       name: wordEndingHeading(step.ending),
-      path: wordsUrl(step.slug),
+      path: wordEndingUrl(step.slug),
     })),
   ];
   return {
@@ -131,7 +131,7 @@ export function buildWordEndingSeo(input: {
     jsonLd: [
       collectionPageNode({
         name: heading,
-        url: `${SITE_URL}${wordsUrl(ending.slug, cursor)}`,
+        url: `${SITE_URL}${wordEndingUrl(ending.slug, cursor)}`,
         description: `${heading} (${count})`,
         isPartOf: websiteRef(),
         mainEntity: buildItemList(endingRefs(ending.longer)),

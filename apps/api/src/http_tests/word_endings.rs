@@ -5,7 +5,7 @@ use axum::http::StatusCode;
 
 use crate::domain::StoreError;
 use crate::domain::paging::{Cursor, Slice};
-use crate::domain::word_endings::{EndingWord, WordEnding, WordEndingRepository};
+use crate::domain::word_endings::{WordEnding, WordEndingRepository, WordEndingWord};
 use crate::http_tests::empty_hits;
 use crate::state::AppState;
 use crate::test_support::{FakeEs, request, send, state};
@@ -62,7 +62,7 @@ impl WordEndingRepository for Endings {
         ending: &str,
         _: Option<&Cursor<i32>>,
         _: u32,
-    ) -> Result<Slice<EndingWord, i32>, StoreError> {
+    ) -> Result<Slice<WordEndingWord, i32>, StoreError> {
         let count = self
             .rows
             .iter()
@@ -70,7 +70,7 @@ impl WordEndingRepository for Endings {
             .map_or(0, |row| row.2);
         Ok(Slice {
             items: (1..=count)
-                .map(|rank| EndingWord {
+                .map(|rank| WordEndingWord {
                     rank,
                     word: format!("كلمة{ending}"),
                     uses: 5,
@@ -108,7 +108,7 @@ async fn the_list_holds_the_one_letter_endings() {
         .json();
     assert_eq!(
         body["data"],
-        serde_json::json!([{ "ending": "ة", "slug": "aaaa", "wordCount": 13 }])
+        serde_json::json!([{ "ending": "ة", "slug": "aaaa", "wordsCount": 13 }])
     );
 }
 
@@ -127,7 +127,7 @@ async fn an_ending_names_its_shorter_and_longer_endings() {
         .await
         .json();
     assert_eq!(body["data"]["ending"], "ارة");
-    assert_eq!(body["data"]["wordCount"], 12);
+    assert_eq!(body["data"]["wordsCount"], 12);
     let shorter: Vec<&str> = body["data"]["shorter"]
         .as_array()
         .expect("shorter")

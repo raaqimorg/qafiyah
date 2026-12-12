@@ -1,7 +1,7 @@
 use serde::Serialize;
 use utoipa::ToSchema;
 
-use crate::domain::word_endings::{EndingWord, WordEnding};
+use crate::domain::word_endings::{WordEnding, WordEndingWord};
 
 #[derive(Serialize, ToSchema)]
 #[serde(rename_all = "camelCase")]
@@ -14,7 +14,7 @@ pub struct WordEndingItem {
     pub slug: String,
     /// Number of words in the catalog's poems that end with these letters. At least 10, since an ending with fewer words has no page.
     #[schema(example = 72501)]
-    pub word_count: u32,
+    pub words_count: u32,
 }
 
 #[derive(Serialize, ToSchema)]
@@ -35,7 +35,7 @@ pub struct WordEndingDetail {
     pub slug: String,
     /// Number of words that end with these letters.
     #[schema(example = 72501)]
-    pub word_count: u32,
+    pub words_count: u32,
     /// The shorter endings inside this one, shortest first. Empty for a one-letter ending.
     pub shorter: Vec<WordEndingItem>,
     /// The endings one letter longer that have a page, most words first.
@@ -44,7 +44,7 @@ pub struct WordEndingDetail {
 
 #[derive(Serialize, ToSchema)]
 #[serde(rename_all = "camelCase")]
-pub struct WordItem {
+pub struct WordEndingWordItem {
     /// The word, without tashkeel. A form with an attached particle or article counts as its base word.
     #[schema(example = "أنا")]
     pub word: String,
@@ -61,14 +61,14 @@ impl From<WordEnding> for WordEndingItem {
         WordEndingItem {
             ending: ending.ending,
             slug: ending.slug,
-            word_count: ending.words_count.cast_unsigned(),
+            words_count: ending.words_count.cast_unsigned(),
         }
     }
 }
 
-impl From<EndingWord> for WordItem {
-    fn from(word: EndingWord) -> Self {
-        WordItem {
+impl From<WordEndingWord> for WordEndingWordItem {
+    fn from(word: WordEndingWord) -> Self {
+        WordEndingWordItem {
             word: word.word,
             uses: word.uses.cast_unsigned(),
             final_uses: word.final_uses.cast_unsigned(),

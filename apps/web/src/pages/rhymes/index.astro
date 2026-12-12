@@ -4,7 +4,7 @@ import Layout from '@/layouts/layout.astro';
 import { CACHE_HTML } from '@/lib/server/cache';
 import { TYPE } from '@/lib/constants/design-tokens';
 import { buildTaxonomyIndexView, loadTaxonomyIndex } from '@/lib/seo/taxonomy-pages';
-import { wordsUrl } from '@/lib/urls';
+import { wordEndingUrl } from '@/lib/urls';
 
 const terms = await loadTaxonomyIndex('rhymes');
 Astro.response.headers.set('Cache-Control', CACHE_HTML);
@@ -14,7 +14,7 @@ const { layout, body } = buildTaxonomyIndexView('rhymes', terms);
 <Layout {...layout}>
   <ListPageBody {...body}>
     <a
-      href={wordsUrl()}
+      href={wordEndingUrl()}
       class={`${TYPE.caption} rounded-sm text-text-muted underline underline-offset-4 focus-ring hover:text-text`}
     >
       كلمات تنتهي بكل حرف

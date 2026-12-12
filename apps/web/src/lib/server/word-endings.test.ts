@@ -7,21 +7,21 @@ vi.mock('./client', () => ({
 import { failure, ok } from '@/test/api-results';
 
 import { apiServer } from './client';
-import { letterEndings, wordEnding, wordEndingSlugs, wordEndingWords } from './word-endings';
+import { oneLetterEndings, wordEnding, wordEndingSlugs, wordEndingWords } from './word-endings';
 
 const get = apiServer.GET as unknown as ReturnType<typeof vi.fn>;
 
-const ENDING = { ending: 'ا', slug: 'zHmY', wordCount: 12 };
+const ENDING = { ending: 'ا', slug: 'zHmY', wordsCount: 12 };
 const DETAIL = { ...ENDING, shorter: [], longer: [] };
 
 beforeEach(() => {
   get.mockReset();
 });
 
-describe('letterEndings', () => {
+describe('oneLetterEndings', () => {
   it('returns the list data', async () => {
     get.mockResolvedValue(ok({ data: [ENDING] }));
-    expect(await letterEndings()).toEqual([ENDING]);
+    expect(await oneLetterEndings()).toEqual([ENDING]);
     expect(get).toHaveBeenCalledWith('/word-endings');
   });
 });

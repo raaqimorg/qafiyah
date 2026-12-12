@@ -6,7 +6,7 @@ use crate::db::PgPool;
 use crate::db::corpus::{word_ending_words, word_endings};
 use crate::domain::StoreError;
 use crate::domain::paging::{self, Cursor, Slice};
-use crate::domain::word_endings::{EndingWord, WordEnding, WordEndingRepository};
+use crate::domain::word_endings::{WordEnding, WordEndingRepository, WordEndingWord};
 
 pub struct PgWordEndings {
     pool: PgPool,
@@ -18,9 +18,9 @@ impl PgWordEndings {
     }
 }
 
-type EndingRow = (String, String, i32);
+type WordEndingRow = (String, String, i32);
 
-fn ending((ending, slug, words_count): EndingRow) -> WordEnding {
+fn ending((ending, slug, words_count): WordEndingRow) -> WordEnding {
     WordEnding {
         ending,
         slug,
@@ -45,7 +45,7 @@ impl WordEndingRepository for PgWordEndings {
         Ok(word_endings::table
             .filter(word_endings::slug.eq(slug))
             .select(ENDING_COLUMNS)
-            .first::<EndingRow>(&mut conn)
+            .first::<WordEndingRow>(&mut conn)
             .await
             .optional()?
             .map(ending))
@@ -56,7 +56,7 @@ impl WordEndingRepository for PgWordEndings {
         Ok(word_endings::table
             .filter(word_endings::ending.eq_any(endings))
             .select(ENDING_COLUMNS)
-            .load::<EndingRow>(&mut conn)
+            .load::<WordEndingRow>(&mut conn)
             .await?
             .into_iter()
             .map(ending)
@@ -72,7 +72,7 @@ impl WordEndingRepository for PgWordEndings {
         };
         Ok(query
             .order((word_endings::words_count.desc(), word_endings::ending.asc()))
-            .load::<EndingRow>(&mut conn)
+            .load::<WordEndingRow>(&mut conn)
             .await?
             .into_iter()
             .map(ending)
@@ -93,7 +93,7 @@ impl WordEndingRepository for PgWordEndings {
         ending: &str,
         cursor: Option<&Cursor<i32>>,
         page_size: u32,
-    ) -> Result<Slice<EndingWord, i32>, StoreError> {
+    ) -> Result<Slice<WordEndingWord, i32>, StoreError> {
         let (first, last) = paging::rank_window(cursor, page_size);
         let mut conn = self.pool.get().await?;
         let query = word_ending_words::table
@@ -114,7 +114,7 @@ impl WordEndingRepository for PgWordEndings {
         let rows = query.load::<(i32, String, i32, i32)>(&mut conn).await?;
         Ok(
             paging::slice(rows, cursor, page_size, |(rank, ..)| *rank).map(
-                |(rank, word, uses, final_uses)| EndingWord {
+                |(rank, word, uses, final_uses)| WordEndingWord {
                     rank,
                     word,
                     uses,

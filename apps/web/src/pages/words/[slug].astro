@@ -10,7 +10,7 @@ import { derivePagination, reachedFirstPage, readCursor } from '@/lib/pagination
 import { CACHE_HTML } from '@/lib/server/cache';
 import { wordEnding, wordEndingWords } from '@/lib/server/word-endings';
 import { buildWordEndingSeo, wordEndingHeading } from '@/lib/seo/word-endings-page';
-import { isCanonical, searchUrl, wordsUrl } from '@/lib/urls';
+import { isCanonical, searchUrl, wordEndingUrl } from '@/lib/urls';
 import { cn } from '@/lib/utils';
 
 const SLUG = /^[A-Za-z]{4}$/;
@@ -18,19 +18,19 @@ const SLUG = /^[A-Za-z]{4}$/;
 const cursor = readCursor(Astro.url);
 const { slug } = Astro.params;
 if (slug === undefined || !SLUG.test(slug)) return Astro.rewrite('/404');
-const canonical = wordsUrl(slug, cursor);
+const canonical = wordEndingUrl(slug, cursor);
 if (!isCanonical(Astro.url, canonical)) return Astro.redirect(canonical, 301);
 const [ending, found] = await Promise.all([wordEnding(slug), wordEndingWords(slug, cursor)]);
 if (!ending || !found) return Astro.rewrite('/404');
-if (reachedFirstPage(cursor, found)) return Astro.redirect(wordsUrl(slug), 301);
-const pagination = derivePagination(found, (c) => wordsUrl(slug, c));
+if (reachedFirstPage(cursor, found)) return Astro.redirect(wordEndingUrl(slug), 301);
+const pagination = derivePagination(found, (c) => wordEndingUrl(slug, c));
 const seo = buildWordEndingSeo({ ending, words: found.data, cursor });
 const countOf = (count: number): string =>
   formatArabicCount({ count, nounForms: WORDS_NOUN_FORMS });
 const longer = ending.longer.map((item) => ({
   title: wordEndingHeading(item.ending),
-  subtitle: countOf(item.wordCount),
-  href: wordsUrl(item.slug),
+  subtitle: countOf(item.wordsCount),
+  href: wordEndingUrl(item.slug),
 }));
 Astro.response.headers.set('Cache-Control', CACHE_HTML);
 ---
@@ -44,7 +44,7 @@ Astro.response.headers.set('Cache-Control', CACHE_HTML);
   nextUrl={pagination.nextUrl}
 >
   <ListPageBody heading={wordEndingHeading(ending.ending)} crumbItems={seo.crumbItems}>
-    <p class={cn(TYPE.micro, 'text-text-subtle')}>{countOf(ending.wordCount)}</p>
+    <p class={cn(TYPE.micro, 'text-text-subtle')}>{countOf(ending.wordsCount)}</p>
     <ul class="w-full columns-2 gap-x-8 sm:columns-3 md:columns-4" dir="rtl">
       {found.data.map((item) => (
         <li class="break-inside-avoid py-1">

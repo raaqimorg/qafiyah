@@ -5,7 +5,7 @@ import { SITE_NAME_AR } from '@/lib/constants/site-meta';
 
 import {
   buildWordEndingSeo,
-  buildWordsIndexSeo,
+  buildWordEndingsIndexSeo,
   LETTER_NAMES,
   wordEndingHeading,
 } from './word-endings-page';
@@ -13,7 +13,7 @@ import {
 type Ending = Parameters<typeof buildWordEndingSeo>[0]['ending'];
 type Word = Parameters<typeof buildWordEndingSeo>[0]['words'][number];
 
-const item = (ending: string, slug: string, wordCount: number) => ({ ending, slug, wordCount });
+const item = (ending: string, slug: string, wordsCount: number) => ({ ending, slug, wordsCount });
 
 const yara: Ending = {
   ...item('يارة', 'AbCd', 66),
@@ -56,8 +56,8 @@ describe('buildWordEndingSeo', () => {
   });
 
   it('keeps the description inside the smoke limits', () => {
-    const big = { ...yara, ending: 'ا', wordCount: 72501, shorter: [] };
-    const small = { ...yara, wordCount: 10 };
+    const big = { ...yara, ending: 'ا', wordsCount: 72501, shorter: [] };
+    const small = { ...yara, wordsCount: 10 };
     for (const seo of [
       buildWordEndingSeo({ ending: big, words: words('أنا'), cursor: undefined }),
       buildWordEndingSeo({
@@ -99,9 +99,9 @@ describe('buildWordEndingSeo', () => {
   });
 });
 
-describe('buildWordsIndexSeo', () => {
+describe('buildWordEndingsIndexSeo', () => {
   it('lists every letter in the collection page', () => {
-    const seo = buildWordsIndexSeo([item('ا', 'zHmY', 72501), item('م', 'mmmm', 30000)]);
+    const seo = buildWordEndingsIndexSeo([item('ا', 'zHmY', 72501), item('م', 'mmmm', 30000)]);
     const [page, crumbs] = seo.jsonLd;
     expect(seo.title).toBe(`كلمات تنتهي بحرف | ${SITE_NAME_AR}`);
     expect(page.mainEntity.itemListElement.map((entry) => entry.item.url)).toEqual([

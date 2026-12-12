@@ -6862,7 +6862,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/PageEnvelope_WordItem"
+                  "$ref": "#/components/schemas/PageEnvelope_WordEndingWordItem"
                 }
               }
             }
@@ -7617,7 +7617,7 @@
             "required": [
               "ending",
               "slug",
-              "wordCount",
+              "wordsCount",
               "shorter",
               "longer"
             ],
@@ -7647,7 +7647,7 @@
                 "example": "zHmY",
                 "pattern": "^[a-zA-Z]{4}$"
               },
-              "wordCount": {
+              "wordsCount": {
                 "type": "integer",
                 "format": "int32",
                 "description": "Number of words that end with these letters.",
@@ -7816,7 +7816,7 @@
               "required": [
                 "ending",
                 "slug",
-                "wordCount"
+                "wordsCount"
               ],
               "properties": {
                 "ending": {
@@ -7830,7 +7830,7 @@
                   "example": "zHmY",
                   "pattern": "^[a-zA-Z]{4}$"
                 },
-                "wordCount": {
+                "wordsCount": {
                   "type": "integer",
                   "format": "int32",
                   "description": "Number of words in the catalog's poems that end with these letters. At least 10, since an ending with fewer words has no page.",
@@ -8380,7 +8380,7 @@
           }
         }
       },
-      "PageEnvelope_WordItem": {
+      "PageEnvelope_WordEndingWordItem": {
         "type": "object",
         "description": "One page of a longer list under `data`. Pass `next` or `prev` as the `cursor` parameter to get the next or previous page.",
         "required": [
@@ -9020,7 +9020,7 @@
         "required": [
           "ending",
           "slug",
-          "wordCount",
+          "wordsCount",
           "shorter",
           "longer"
         ],
@@ -9050,7 +9050,7 @@
             "example": "zHmY",
             "pattern": "^[a-zA-Z]{4}$"
           },
-          "wordCount": {
+          "wordsCount": {
             "type": "integer",
             "format": "int32",
             "description": "Number of words that end with these letters.",
@@ -9064,7 +9064,7 @@
         "required": [
           "ending",
           "slug",
-          "wordCount"
+          "wordsCount"
         ],
         "properties": {
           "ending": {
@@ -9078,7 +9078,7 @@
             "example": "zHmY",
             "pattern": "^[a-zA-Z]{4}$"
           },
-          "wordCount": {
+          "wordsCount": {
             "type": "integer",
             "format": "int32",
             "description": "Number of words in the catalog's poems that end with these letters. At least 10, since an ending with fewer words has no page.",
@@ -9101,7 +9101,7 @@
           }
         }
       },
-      "WordItem": {
+      "WordEndingWordItem": {
         "type": "object",
         "required": [
           "word",

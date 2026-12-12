@@ -1290,7 +1290,7 @@ async fn the_word_endings_list_holds_every_one_letter_ending_most_words_first() 
     assert_eq!(i64::try_from(rows.len()).unwrap_or(-1), live);
     let counts: Vec<u64> = rows
         .iter()
-        .filter_map(|row| row["wordCount"].as_u64())
+        .filter_map(|row| row["wordsCount"].as_u64())
         .collect();
     assert!(counts.windows(2).all(|pair| pair[0] >= pair[1]));
     assert!(rows.iter().all(|row| {
@@ -1329,7 +1329,7 @@ async fn a_word_ending_page_lists_its_words_once_in_rank_order() {
     let first = h.get(&path).await.json();
     assert_eq!(
         total(&first),
-        detail["data"]["wordCount"].as_u64().expect("wordCount")
+        detail["data"]["wordsCount"].as_u64().expect("wordsCount")
     );
     let mut page = first;
     loop {

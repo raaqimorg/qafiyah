@@ -9,7 +9,7 @@ pub struct WordEnding {
     pub words_count: i32,
 }
 
-pub struct EndingWord {
+pub struct WordEndingWord {
     pub rank: i32,
     pub word: String,
     pub uses: i32,
@@ -27,7 +27,7 @@ pub trait WordEndingRepository: Send + Sync {
         ending: &str,
         cursor: Option<&Cursor<i32>>,
         page_size: u32,
-    ) -> Result<Slice<EndingWord, i32>, StoreError>;
+    ) -> Result<Slice<WordEndingWord, i32>, StoreError>;
 }
 
 pub fn shorter_endings(ending: &str) -> Vec<String> {

@@ -10,7 +10,7 @@ import {
   isCanonical,
   poetUrl,
   searchUrl,
-  wordsUrl,
+  wordEndingUrl,
   retryUrl,
   shareIntent,
   taxonomyIndexUrl,
@@ -199,11 +199,11 @@ describe('feelingUrl', () => {
   });
 });
 
-describe('wordsUrl', () => {
+describe('wordEndingUrl', () => {
   it('builds the letters, an ending, and a later page', () => {
-    expect(wordsUrl()).toBe('/words');
-    expect(wordsUrl('AbCd')).toBe('/words/AbCd');
-    expect(wordsUrl('AbCd', 'c')).toBe('/words/AbCd?cursor=c');
+    expect(wordEndingUrl()).toBe('/words');
+    expect(wordEndingUrl('AbCd')).toBe('/words/AbCd');
+    expect(wordEndingUrl('AbCd', 'c')).toBe('/words/AbCd?cursor=c');
   });
 });
 
