@@ -340,19 +340,25 @@ fn by_score(a: Score, b: Score) -> Ordering {
 }
 
 impl Engine {
-    fn builder<'a>(&'a self, searcher: &'a Searcher, counts: &'a DocCounts) -> Builder<'a> {
+    fn builder<'a>(
+        &'a self,
+        searcher: &'a Searcher,
+        counts: &'a DocCounts,
+        lengths: &'a [(TextField, Field)],
+    ) -> Builder<'a> {
         Builder {
             analysis: &self.analysis,
             stems: &self.stems,
             searcher,
             docs: counts,
+            lengths,
         }
     }
 
     fn search_poems(&self, params: &PoemSearchParams) -> Result<Page<PoemHit>, String> {
         let searcher = self.poems.reader.searcher();
         let counts = self.poems.counts(&searcher);
-        let builder = self.builder(&searcher, &counts);
+        let builder = self.builder(&searcher, &counts, &[]);
         let plan = Poems {
             b: &builder,
             f: &self.poems.fields,
@@ -452,7 +458,7 @@ impl Engine {
     ) -> Result<(Searcher, Vec<PoetRow>), String> {
         let searcher = self.poets.reader.searcher();
         let counts = self.poets.counts(&searcher);
-        let builder = self.builder(&searcher, &counts);
+        let builder = self.builder(&searcher, &counts, &self.poets.fields.lengths);
         let query = poet_query(&builder, &self.poets.fields, q, exact, era_slugs);
         let found = searcher
             .search(query.as_ref(), &Everything)

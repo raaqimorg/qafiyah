@@ -215,11 +215,40 @@ pub fn poet_document(
     ] {
         add_text(&mut document, field, &poet.nickname, analysis, stems);
     }
+    for (field, length) in fields.lengths {
+        let text = if field.field == fields.nickname.field
+            || field.field == fields.nickname_stemmed.field
+            || field.field == fields.nickname_autocomplete.field
+        {
+            &poet.nickname
+        } else {
+            &poet.name
+        };
+        document.add_u64(length, positions(field, text, analysis, stems));
+    }
     document.add_text(
         fields.source,
         serde_json::to_string(&poet.source).unwrap_or_default(),
     );
     document
+}
+
+fn positions(
+    field: TextField,
+    text: &str,
+    analysis: &Analysis,
+    stems: &dyn DictionaryStems,
+) -> u64 {
+    let Analyzed::Text(analyzer) = field.analyzed else {
+        return 1;
+    };
+    let mut seen: Vec<usize> = analysis
+        .analyze(analyzer, text, stems)
+        .into_iter()
+        .map(|token| token.position)
+        .collect();
+    seen.dedup();
+    u64::try_from(seen.len()).unwrap_or(u64::MAX)
 }
 
 #[cfg(test)]
@@ -231,5 +260,23 @@ mod tests {
         assert_eq!(era_rank("jahili"), 8);
         assert_eq!(era_rank("mamluki"), 1);
         assert_eq!(era_rank("hadith"), 0);
+    }
+
+    #[test]
+    fn a_name_length_counts_its_positions_and_not_its_stacked_tokens() {
+        use tantivy::schema::document::Value as _;
+
+        let (_, fields) = crate::schema::poets_schema();
+        let analysis = Analysis::load().expect("analysis");
+        let poet = Poet {
+            name: "ابن زيدون".into(),
+            nickname: String::new(),
+            source: PoetSource::default(),
+        };
+        let document = poet_document(&fields, &poet, &analysis, &crate::dictionary::NoDictionary);
+        let length = |field| document.get_first(field).and_then(|value| value.as_u64());
+        assert_eq!(length(fields.lengths[2].1), Some(2));
+        assert_eq!(length(fields.lengths[0].1), Some(2));
+        assert_eq!(fields.lengths[2].0.field, fields.name_autocomplete.field);
     }
 }

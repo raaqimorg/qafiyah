@@ -5,7 +5,7 @@ use qafiyah_search::{
 };
 use tantivy::columnar::Column;
 use tantivy::postings::Postings;
-use tantivy::query::Bm25StatisticsProvider;
+use tantivy::query::{Bm25StatisticsProvider, Bm25Weight};
 use tantivy::query::{
     BooleanQuery, BoostQuery, ConstScoreQuery, ConstScorer, DisjunctionMaxQuery, EmptyQuery,
     EnableScoring, Explanation, Occur, PhrasePrefixQuery, PhraseQuery, Query, Scorer, TermQuery,
@@ -224,6 +224,7 @@ pub(crate) struct Builder<'a> {
     pub stems: &'a dyn DictionaryStems,
     pub searcher: &'a Searcher,
     pub docs: &'a DocCounts,
+    pub lengths: &'a [(TextField, Field)],
 }
 
 impl Builder<'_> {
@@ -251,15 +252,20 @@ impl Builder<'_> {
         })
     }
 
+    fn term_query(&self, term: Term) -> Clause {
+        let field = term.field();
+        match self.lengths.iter().find(|(text, _)| text.field == field) {
+            Some((_, length)) => Box::new(LengthTerm {
+                term,
+                length: *length,
+            }),
+            None => Box::new(TermQuery::new(term, IndexRecordOption::WithFreqs)),
+        }
+    }
+
     fn term(&self, field: Field, text: &str, blend: &[Field]) -> Clause {
-        self.statistics(
-            field,
-            Box::new(TermQuery::new(
-                Term::from_field_text(field, text),
-                IndexRecordOption::WithFreqs,
-            )),
-            blend,
-        )
+        let inner = self.term_query(Term::from_field_text(field, text));
+        self.statistics(field, inner, blend)
     }
 
     pub(crate) fn match_words(
@@ -355,7 +361,7 @@ impl Builder<'_> {
         let first = terms.first().map_or(0, |(position, _)| *position);
         let inner: Clause = match terms.as_slice() {
             [] => return Box::new(EmptyQuery),
-            [(_, term)] => Box::new(TermQuery::new(term.clone(), IndexRecordOption::WithFreqs)),
+            [(_, term)] => self.term_query(term.clone()),
             _ => Box::new(PhraseQuery::new_with_offset(
                 terms
                     .into_iter()
@@ -624,6 +630,109 @@ impl Weight for MultiPhrase {
     fn explain(&self, reader: &SegmentReader, doc: DocId) -> tantivy::Result<Explanation> {
         if self.docs(reader)?.contains(&doc) {
             Ok(Explanation::new("multi phrase", 1.0))
+        } else {
+            Err(tantivy::TantivyError::InvalidArgument(format!(
+                "document {doc} does not match"
+            )))
+        }
+    }
+}
+
+#[derive(Clone, Debug)]
+struct LengthTerm {
+    term: Term,
+    length: Field,
+}
+
+struct LengthTermWeight {
+    term: Term,
+    length: Field,
+    bm25: Option<Bm25Weight>,
+}
+
+impl Query for LengthTerm {
+    fn weight(&self, scoring: EnableScoring<'_>) -> tantivy::Result<Box<dyn Weight>> {
+        let bm25 = match scoring {
+            EnableScoring::Enabled {
+                statistics_provider,
+                ..
+            } => Some(Bm25Weight::for_terms(
+                statistics_provider,
+                std::slice::from_ref(&self.term),
+            )?),
+            EnableScoring::Disabled { .. } => None,
+        };
+        Ok(Box::new(LengthTermWeight {
+            term: self.term.clone(),
+            length: self.length,
+            bm25,
+        }))
+    }
+
+    fn query_terms<'a>(&'a self, visitor: &mut dyn FnMut(&'a Term, bool)) {
+        visitor(&self.term, false);
+    }
+}
+
+struct LengthTermScorer {
+    postings: tantivy::postings::SegmentPostings,
+    lengths: Column<u64>,
+    bm25: Option<Bm25Weight>,
+}
+
+fn length_id(length: u64) -> u8 {
+    let length = u32::try_from(length).unwrap_or(u32::MAX);
+    tantivy::fieldnorm::FieldNormReader::constant(1, length).fieldnorm_id(0)
+}
+
+impl DocSet for LengthTermScorer {
+    fn advance(&mut self) -> DocId {
+        self.postings.advance()
+    }
+
+    fn seek(&mut self, target: DocId) -> DocId {
+        self.postings.seek(target)
+    }
+
+    fn doc(&self) -> DocId {
+        self.postings.doc()
+    }
+
+    fn size_hint(&self) -> u32 {
+        self.postings.size_hint()
+    }
+}
+
+impl Scorer for LengthTermScorer {
+    fn score(&mut self) -> Score {
+        let Some(bm25) = &self.bm25 else {
+            return 1.0;
+        };
+        let length = self.lengths.first(self.doc()).unwrap_or(0);
+        bm25.score(length_id(length), self.postings.term_freq())
+    }
+}
+
+impl Weight for LengthTermWeight {
+    fn scorer(&self, reader: &SegmentReader, boost: Score) -> tantivy::Result<Box<dyn Scorer>> {
+        let postings = reader
+            .inverted_index(self.term.field())?
+            .read_postings(&self.term, IndexRecordOption::WithFreqs)?;
+        let Some(postings) = postings else {
+            return Ok(Box::new(tantivy::query::EmptyScorer));
+        };
+        let name = reader.schema().get_field_name(self.length).to_owned();
+        Ok(Box::new(LengthTermScorer {
+            postings,
+            lengths: reader.fast_fields().u64(&name)?,
+            bm25: self.bm25.as_ref().map(|bm25| bm25.boost_by(boost)),
+        }))
+    }
+
+    fn explain(&self, reader: &SegmentReader, doc: DocId) -> tantivy::Result<Explanation> {
+        let mut scorer = self.scorer(reader, 1.0)?;
+        if scorer.seek(doc) == doc {
+            Ok(Explanation::new("length term", scorer.score()))
         } else {
             Err(tantivy::TantivyError::InvalidArgument(format!(
                 "document {doc} does not match"
@@ -1005,6 +1114,7 @@ mod index_tests {
             stems: &NoDictionary,
             searcher: &searcher,
             docs: &docs,
+            lengths: &[],
         };
         let starts = builder.prefix(fields.title_exact, "يا رب");
         assert_eq!(
@@ -1038,6 +1148,7 @@ mod index_tests {
             stems: &NoDictionary,
             searcher: &searcher,
             docs: &docs,
+            lengths: &[],
         };
         let typed = builder.fuzzy_phrase(
             fields.content,
@@ -1046,5 +1157,48 @@ mod index_tests {
             crate::es::query::folded,
         );
         assert_eq!(searcher.search(typed.as_ref(), &Count).expect("a count"), 1);
+    }
+
+    #[test]
+    fn a_name_term_is_scored_with_the_length_in_positions() {
+        use qafiyah_search::{Poet, PoetSource, poet_document, poets_schema};
+        use tantivy::collector::TopDocs;
+        use tantivy::fieldnorm::FieldNormReader;
+        use tantivy::query::Bm25Weight;
+
+        let (schema, fields) = poets_schema();
+        let index = Index::create_in_ram(schema);
+        let analysis = Analysis::load().expect("analysis");
+        let mut writer: IndexWriter = index.writer(15_000_000).expect("a writer");
+        for name in ["قيس", "قيس بن الملوح العامري"] {
+            let poet = Poet {
+                name: name.into(),
+                nickname: String::new(),
+                source: PoetSource::default(),
+            };
+            writer
+                .add_document(poet_document(&fields, &poet, &analysis, &NoDictionary))
+                .expect("a document");
+        }
+        writer.commit().expect("a commit");
+        let searcher = index.reader().expect("a reader").searcher();
+        let docs = DocCounts::new();
+        let builder = Builder {
+            analysis: &analysis,
+            stems: &NoDictionary,
+            searcher: &searcher,
+            docs: &docs,
+            lengths: &fields.lengths,
+        };
+        let query = builder.match_words(fields.name_autocomplete, "قيس", Words::Any, 1.0);
+        let found = searcher
+            .search(query.as_ref(), &TopDocs::with_limit(2).order_by_score())
+            .expect("a search");
+        let term = Term::from_field_text(fields.name_autocomplete.field, "قيس");
+        let expected = Bm25Weight::for_terms(&searcher, &[term])
+            .expect("a weight")
+            .score(FieldNormReader::constant(1, 1).fieldnorm_id(0), 1);
+        let best = found.first().map(|(score, _)| *score).expect("a match");
+        assert!((best - expected).abs() < 1e-4, "{best} {expected}");
     }
 }

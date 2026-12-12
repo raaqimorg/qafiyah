@@ -71,6 +71,7 @@ pub struct PoetFields {
     pub nickname: TextField,
     pub nickname_stemmed: TextField,
     pub nickname_autocomplete: TextField,
+    pub lengths: [(TextField, Field); 6],
     pub source: Field,
 }
 
@@ -141,27 +142,43 @@ pub fn poems_schema() -> (Schema, PoemFields) {
 
 pub fn poets_schema() -> (Schema, PoetFields) {
     let mut builder = Schema::builder();
+    let name = text(&mut builder, "name", Analyzer::NameNormalized);
+    let name_stemmed = text(&mut builder, "name_stemmed", Analyzer::NameStemmed);
+    let name_autocomplete = text(
+        &mut builder,
+        "name_autocomplete",
+        Analyzer::NameAutocomplete,
+    );
+    let nickname = text(&mut builder, "nickname", Analyzer::NameNormalized);
+    let nickname_stemmed = text(&mut builder, "nickname_stemmed", Analyzer::NameStemmed);
+    let nickname_autocomplete = text(
+        &mut builder,
+        "nickname_autocomplete",
+        Analyzer::NameAutocomplete,
+    );
+    let lengths = [
+        (name, "name_length"),
+        (name_stemmed, "name_stemmed_length"),
+        (name_autocomplete, "name_autocomplete_length"),
+        (nickname, "nickname_length"),
+        (nickname_stemmed, "nickname_stemmed_length"),
+        (nickname_autocomplete, "nickname_autocomplete_length"),
+    ]
+    .map(|(field, length)| (field, builder.add_u64_field(length, FAST)));
     let fields = PoetFields {
         id: builder.add_i64_field("id", FAST | INDEXED),
         poems_count: builder.add_i64_field("poemsCount", FAST),
         name_sort: builder.add_text_field("nameSort", STRING | FAST),
         era_slug: facet(&mut builder, "eraSlug"),
-        name: text(&mut builder, "name", Analyzer::NameNormalized),
+        name,
         name_exact: whole(&mut builder, "name_exact", Normalizer::Exact),
         name_compact: whole(&mut builder, "name_compact", Normalizer::Compact),
-        name_stemmed: text(&mut builder, "name_stemmed", Analyzer::NameStemmed),
-        name_autocomplete: text(
-            &mut builder,
-            "name_autocomplete",
-            Analyzer::NameAutocomplete,
-        ),
-        nickname: text(&mut builder, "nickname", Analyzer::NameNormalized),
-        nickname_stemmed: text(&mut builder, "nickname_stemmed", Analyzer::NameStemmed),
-        nickname_autocomplete: text(
-            &mut builder,
-            "nickname_autocomplete",
-            Analyzer::NameAutocomplete,
-        ),
+        name_stemmed,
+        name_autocomplete,
+        nickname,
+        nickname_stemmed,
+        nickname_autocomplete,
+        lengths,
         source: builder.add_text_field("source", STORED),
     };
     (builder.build(), fields)
