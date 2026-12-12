@@ -113,6 +113,7 @@ nginx also does these things:
 - the API proxy under `/api/`
 - the taxonomy term pages (`/collections`, `/meters`, `/rhymes`, and `/themes`, which read `cursor`)
 - the feeling pages (`/feelings/{slug}`, which read `cursor`)
+- the word ending pages (`/words/{slug}`, which read `cursor`)
 - `/poets` (`cursor`, `era`, `q`)
 - `/poets/{slug}` (`cursor`, `meter`, `rhyme`, `theme`)
 

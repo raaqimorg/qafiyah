@@ -885,8 +885,8 @@ Paths are relative to `apps/web/src/` unless they start at the repo root.
 ### Restores apply schema SQL instead of migrations
 
 - **What:** `scripts/db/init.sh` runs idempotent SQL files on every restore, beside the existing `refresh-poem-relations.sql` and `refresh-taxonomy-stats.sql`:
-  - `poem-aliases.sql`, `poem-popularity.sql`, `merge-poem.sql`, `hidden-poets.sql`, `random-poem.sql`, `poem-recensions.sql`, `poet-aliases.sql`, `merge-poet.sql`, and `poem-tashkeel.sql`.
-  - If they are missing, these create the `poem_aliases`, `poem_popularity`, and `poet_aliases` tables, the `poets.is_hidden`, `poems.is_hidden`, `poems.recension_of_id`, `poems.source`, and `poems.has_tashkeel` columns, their constraints, and the partial indexes on primaries only.
+  - `poem-aliases.sql`, `poem-popularity.sql`, `merge-poem.sql`, `hidden-poets.sql`, `random-poem.sql`, `poem-recensions.sql`, `poet-aliases.sql`, `merge-poet.sql`, `poem-tashkeel.sql`, and `word-endings.sql`.
+  - If they are missing, these create the `poem_aliases`, `poem_popularity`, `poet_aliases`, `words`, `word_ending_slugs`, `word_endings`, and `word_ending_words` tables, the `poets.is_hidden`, `poems.is_hidden`, `poems.recension_of_id`, `poems.source`, and `poems.has_tashkeel` columns, their constraints, and the partial indexes on primaries only.
   - `poem-tashkeel.sql` fills `has_tashkeel` once, when it adds the column. A dump that has the column keeps its values, because the fill takes about two minutes.
   - They drop the indexes that those replace, including a primaries-only index that does not have the `is_hidden` predicate.
   - They create the `random_poem_pool` table, and fill it again after the restore.
@@ -914,6 +914,30 @@ Paths are relative to `apps/web/src/` unless they start at the repo root.
 - **Why:** the maintainer wants readers to filter Nabati poetry, and the poem type is the filter that the API, search, and site already have.
 - **Normal approach:** keep the type as the form only (`amudi`, `hurr`), and add a separate dialect field with its own filter in the API, the search index, and the site.
 - **Date:** 2026-10-12
+
+### Word endings join prefixed words with a homemade rule
+
+- **What:** `bun run corpus:list-words` joins each prefixed word to its base word with a list of proclitics and a guard that reads the stems of the Hunspell dictionary, not with a morphological analyzer.
+- **Where:** `scripts/corpus/word-bases.ts`, `scripts/corpus/list-words.ts`, and `docs/domain.md` ("Word ending")
+- **Why:** Hunspell accepts the prefixed forms as words, because `ar.aff` declares the proclitics as prefix rules. The Rust Hunspell port has no stemmer, and the stems of the Elasticsearch `hunspell` filter are junk. The rule is wrong on about 1 or 2 merges in 100, and the known errors are listed in `docs/domain.md`.
+- **Normal approach:** a stemmer or a morphological analyzer library.
+- **Date:** 2026-12-12
+
+### Word ending pages use random slugs that never move
+
+- **What:** each word ending gets a random four-letter slug, as poems do, and `word_ending_slugs` keeps every slug it ever gave, so a URL never moves to another ending.
+- **Where:** `scripts/db/sql/word-endings.sql` (`refresh_word_endings()`), `apps/api/src/routes/word_endings.rs`, and `apps/web/src/pages/words/[slug].astro`
+- **Why:** the maintainer wants no Arabic letter in a URL, and rejected a transliteration. An ending that falls below 10 words loses its page but keeps its slug, so the slug answers 404 and never serves a different ending.
+- **Normal approach:** the term itself, or its transliteration, in the URL.
+- **Date:** 2026-12-12
+
+### Word ending pages come from an offline job and ship in the dump
+
+- **What:** an offline job writes the word list as one SQL file. Applying it runs `refresh_word_endings()`, which rebuilds `word_endings` and `word_ending_words`, and the tables ship in the next dump. The API only reads them.
+- **Where:** `scripts/corpus/list-words.ts`, `scripts/db/sql/word-endings.sql`, and `docs/domain.md` ("Word ending")
+- **Why:** the merge needs the dictionary stems and takes about a minute over the whole corpus, too slow for a request. Slugs must be minted in one place, the database that makes the dump, so a restore creates the empty tables and never runs the refresh. `poem_popularity` and `feeling_verses` work the same way.
+- **Normal approach:** a materialized view, or tables filled by a scheduled job on the production database.
+- **Date:** 2026-12-12
 
 ## Static checks (`docs/development.md`)
 
