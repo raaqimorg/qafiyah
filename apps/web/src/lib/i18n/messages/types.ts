@@ -40,6 +40,7 @@ export type Messages = {
     readonly poemsHeading: (poet: string) => string;
     readonly description: (poet: string, poems: number) => string;
     readonly readOriginal: string;
+    readonly machineTranslatedBio: string;
   };
   readonly term: {
     readonly poemsHeading: (term: string) => string;

@@ -68,6 +68,8 @@ export const en = {
         ? `${poet}, an Arabic poet, on Qafiyah.`
         : `${poet}, an Arabic poet, with ${poems(count)} translated into English on Qafiyah.`,
     readOriginal: 'Read this poet in Arabic',
+    machineTranslatedBio:
+      'This biography is a machine translation and may contain errors. The Arabic page is the reference.',
   },
   term: {
     poemsHeading: (term) => `Poems in ${term}`,

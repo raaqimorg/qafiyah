@@ -84,7 +84,12 @@ const pagination =
         {poet.era !== undefined && <span> · {poet.era.name}</span>}
       </p>
     </header>
-    {poet.bio !== undefined && <p class="leading-relaxed">{poet.bio}</p>}
+    {poet.bio !== undefined && (
+      <div class="flex flex-col gap-2">
+        <p class="leading-relaxed">{poet.bio}</p>
+        <p class="text-sm text-text-muted">{messages.poet.machineTranslatedBio}</p>
+      </div>
+    )}
     {page !== null && page.data.length > 0 && (
       <>
         <h2 class="text-xl">{messages.poet.poemsHeading(poet.name)}</h2>
