@@ -6,7 +6,7 @@ This directory is configuration only: the Prometheus, Loki, Tempo, Alloy, and Gr
 
 - `prometheus.yml`: Prometheus scrapes every 15 seconds.
   - It scrapes every API replica on its metrics port (`dns_sd_configs` on `api:9464`, with native histograms on), and every MCP server replica the same way (`mcp:9464`).
-  - It also scrapes postgres_exporter, elasticsearch_exporter, the `/healthz` probes of `api`, `web`, and `mcp` from blackbox_exporter, Alloy's container (cAdvisor) and host (node exporter) components, Loki, and itself.
+  - It also scrapes postgres_exporter, the `/healthz` probes of `api`, `web`, and `mcp` from blackbox_exporter, Alloy's container (cAdvisor) and host (node exporter) components, Loki, and itself.
   - It does not scrape the website. The website pushes over OTLP to the receiver that `--web.enable-otlp-receiver` turns on.
   - `--enable-feature=created-timestamp-zero-ingestion` stores the start time of each series as a zero sample. So a burst that creates a series (the first errors of a route) is counted.
   - Retention is 15 days or 2 GB, whichever comes first. At 1 GB, the size cap cut history before the 15 days ended.
@@ -42,7 +42,7 @@ This directory is configuration only: the Prometheus, Loki, Tempo, Alloy, and Gr
   - `GF_LOG_FILTERS` raises the `plugin.prometheus` logger to warn. At info, it writes one line for every query of the alert scheduler: about 52,000 lines a day, and 10% of Loki's disk (#326). Failed queries still log.
   - The dashboard provider loads `grafana/dashboards/` into the `Qafiyah` folder on every start.
   - `alerting/` holds the alert rules, the Telegram contact point, and the notification policy (see "Alerts").
-- `grafana/dashboards/`: `latency.json`, `slo.json`, `slow-queries.json`, `elasticsearch.json`, `health.json` (the home dashboard), `resources.json`, `edge.json`, and `logs.json`. Each one starts with a text panel that says what it measures and how to read it.
+- `grafana/dashboards/`: `latency.json`, `slo.json`, `slow-queries.json`, `search.json`, `health.json` (the home dashboard), `resources.json`, `edge.json`, and `logs.json`. Each one starts with a text panel that says what it measures and how to read it.
 
 ## Where the numbers come from
 
@@ -52,19 +52,18 @@ This directory is configuration only: the Prometheus, Loki, Tempo, Alloy, and Gr
 | `http_server_request_duration_seconds{job="web"}`        | `apps/web/src/middleware.ts`                                                       | every request that reaches Astro, timed to the end of its body (once, even when the page rewrites to `/404`), by method, route pattern, and status; an OpenTelemetry exponential histogram pushed every 15 s                                                                        |
 | `mcp_tool_call_duration_seconds`                         | `apps/mcp/src/metrics.rs`, once for each tool call                                 | every MCP tool call, by tool and outcome (`ok`, `bad_input`, `refused`, `not_found`, `unavailable`); a native histogram                                                                                                                                                             |
 | `mcp_rate_limit_*`                                       | `apps/api/src/rate_limit.rs`                                                       | the MCP-key calls the API let through (`admitted_total`), the ones it refused by the limit that refused (`refusals_total`, `limit` is `address`, `hourly`, or `per_second`), and the hourly ceiling on all MCP calls (`hourly_limit`)                                               |
-| `db_client_operation_duration_seconds`                   | `apps/api/src/es/client.rs`                                                        | every Elasticsearch search the API sends, by alias, failures included                                                                                                                                                                                                               |
+| `db_client_operation_duration_seconds`                   | `apps/api/src/search_index/mod.rs`                                                 | every search the API runs, by index, failures included                                                                                                                                                                                                                              |
 | `pg_stat_statements_*`                                   | postgres_exporter as `qafiyah_monitor`                                             | the 100 statements with the most total time since the last reset, with their text                                                                                                                                                                                                   |
-| `elasticsearch_*`                                        | elasticsearch_exporter as `qafiyah_monitor`                                        | cluster health, heap, search totals, thread pool rejections                                                                                                                                                                                                                         |
 | `probe_success`                                          | blackbox_exporter                                                                  | whether `/healthz` answered 2xx                                                                                                                                                                                                                                                     |
 | `container_*`                                            | cAdvisor in Alloy                                                                  | each container's memory (working set and RSS) and CPU, its limits, and its start time (restarts)                                                                                                                                                                                    |
 | `node_*`                                                 | node exporter in Alloy                                                             | the host's CPU, memory, swap, and disk                                                                                                                                                                                                                                              |
 | `qafiyah_accounts_backup_last_success_timestamp_seconds` | `scripts/accounts/backup.sh`, through the node exporter's text-file collector      | the Unix time of the last successful accounts backup; absent until the first one                                                                                                                                                                                                    |
 | `{service="web"}` nginx lines                            | the website's nginx (`apps/web/nginx.conf`, `log_format json`) via Alloy into Loki | one JSON line per request nginx answered: host, uri, status, `request_time`, `upstream_time`, `cache`, and the `request_id` that the edge gateway set                                                                                                                               |
 | `{service="api"}` lines                                  | `apps/api/src/log.rs` via Alloy into Loki                                          | `tracing` JSON; in production only `error` and `warn` lines (a 5xx, a request over 2 s, a failed query or search) and `info` "found nothing" lines, each with its request span (`span_route`, `span_request_id`, `span_trace_id`, `span_query_text`, and the other recorded fields) |
-| traces in Tempo                                          | `apps/api/src/traces.rs` and `apps/mcp/src/traces.rs`, over OTLP                   | one trace for each API request: a server span named by method and route, a child span for each Postgres query and each Elasticsearch search. An MCP tool call starts its own trace, and its API request joins it                                                                    |
+| traces in Tempo                                          | `apps/api/src/traces.rs` and `apps/mcp/src/traces.rs`, over OTLP                   | one trace for each API request: a server span named by method and route, a child span for each Postgres query and each search. An MCP tool call starts its own trace, and its API request joins it                                                                                  |
 | `slo:*`                                                  | `rules.yml` in Prometheus                                                          | the request rate, the rate of bad requests, and the objective of each SLO, over 5 minutes and 1 hour                                                                                                                                                                                |
 
-The one-shot `db-monitor-role` job (`scripts/db/monitor-role.sh`) makes sure that the Postgres role exists, on every `up`. The search indexer does the same for the Elasticsearch user, on every run. So a new volume, the existing production volume, and a reseed all get the same result, with no manual step.
+The one-shot `db-monitor-role` job (`scripts/db/monitor-role.sh`) makes sure that the Postgres role exists, on every `up`. So a new volume, the existing production volume, and a reseed all get the same result, with no manual step.
 
 ## Rules the dashboards follow
 
@@ -73,7 +72,7 @@ The one-shot `db-monitor-role` job (`scripts/db/monitor-role.sh`) makes sure tha
   - For nginx, it comes from the raw logged `request_time` values (`quantile_over_time`).
 - Every percentile has its request count next to it. p95 shows only with at least 100 requests in the window, and p99 only with at least 500. So at least five requests are beyond it. Otherwise, the cell is empty.
 - Every latency and error view leaves out `/healthz`, because the health probe and Docker call it every few seconds.
-- `pg_stat_statements` and the Elasticsearch node totals are costs. They are labeled "time spent", never latency.
+- `pg_stat_statements` totals are costs. They are labeled "time spent", never latency.
 - No data shows as "unknown", never as up. The freshness panel of the health dashboard tells a broken pipeline from no traffic, and shows whether Loki and Alloy are up.
 
 ## Traces and request ids
@@ -119,7 +118,6 @@ Grafana alerting sends every alert to the Telegram group "Qafiyah Alerts", throu
 | ------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------ |
 | API down, Website down, MCP down      | the `/healthz` probe fails                                                                                                                                                                                                      | 1 min  |
 | Postgres down                         | `pg_up` is 0                                                                                                                                                                                                                    | 1 min  |
-| Elasticsearch unhealthy               | the cluster is unreachable or red                                                                                                                                                                                               | 1 min  |
 | Metrics pipeline down                 | Prometheus cannot scrape Alloy, Loki, the probes, or an exporter                                                                                                                                                                | 1 min  |
 | Telemetry dropped                     | Prometheus dropped a scrape over its `sample_limit`, or Loki or Tempo refused data at a limit, in the last 15 minutes. Loki's drops of old lines after a restart (`greater_than_max_sample_age`, `too_far_behind`) do not count | 1 min  |
 | Error rate                            | more than 5% of API or website requests answer 5xx over 5 minutes, with at least 20 requests                                                                                                                                    | 2 min  |
@@ -150,7 +148,7 @@ Grafana alerting sends every alert to the Telegram group "Qafiyah Alerts", throu
 - Every alert rule is provisioned, and its query evaluates against Prometheus.
 - The website's nginx log carries the request id from the edge.
 - The SLO rules record their objectives and the API traffic.
-- API traces reach Tempo with their Postgres and Elasticsearch spans, and an MCP tool call shares one trace with its API request.
+- API traces reach Tempo with their Postgres and search spans, and an MCP tool call shares one trace with its API request.
 
 ## Security and privacy
 

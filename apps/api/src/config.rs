@@ -8,20 +8,11 @@ use crate::constants::{
 };
 use crate::rate_limit::McpLimits;
 
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub enum SearchEngine {
-    Elasticsearch,
-    Tantivy {
-        index_dir: String,
-        dictionary_dir: String,
-    },
-}
-
 pub struct Config {
-    pub search: SearchEngine,
     pub database_url: String,
     pub database_url_accounts: String,
-    pub elasticsearch_url: String,
+    pub search_index_dir: String,
+    pub search_dictionary_dir: String,
     pub port: u16,
     pub metrics_port: Option<u16>,
     pub environment: String,
@@ -108,19 +99,11 @@ impl Config {
                     .map_err(|_| "METRICS_PORT must be a port number".to_string())
             })
             .transpose()?;
-        let search = match lookup("SEARCH_ENGINE").as_deref() {
-            None | Some("elasticsearch") => SearchEngine::Elasticsearch,
-            Some("tantivy") => SearchEngine::Tantivy {
-                index_dir: required("SEARCH_INDEX_DIR")?,
-                dictionary_dir: required("SEARCH_DICTIONARY_DIR")?,
-            },
-            Some(_) => return Err("SEARCH_ENGINE must be elasticsearch or tantivy".to_string()),
-        };
         Ok(Self {
-            search,
             database_url: required("DATABASE_URL")?,
             database_url_accounts: required("DATABASE_URL_ACCOUNTS")?,
-            elasticsearch_url: required("ELASTICSEARCH_URL")?,
+            search_index_dir: required("SEARCH_INDEX_DIR")?,
+            search_dictionary_dir: required("SEARCH_DICTIONARY_DIR")?,
             port: lookup("PORT")
                 .and_then(|v| v.parse().ok())
                 .unwrap_or(default_port),
@@ -203,49 +186,13 @@ mod tests {
     }
 
     #[test]
-    fn the_search_engine_defaults_to_elasticsearch_and_tantivy_needs_both_directories() {
-        let base = [
-            ("DATABASE_URL", "postgres://a"),
-            ("DATABASE_URL_ACCOUNTS", "postgres://b"),
-            ("ELASTICSEARCH_URL", "http://c"),
-        ];
-        let plain = Config::from_vars(vars(&base), 8787).expect("a config");
-        assert_eq!(plain.search, SearchEngine::Elasticsearch);
-        let mut tantivy = base.to_vec();
-        tantivy.extend([
-            ("SEARCH_ENGINE", "tantivy"),
-            ("SEARCH_INDEX_DIR", "/index"),
-            ("SEARCH_DICTIONARY_DIR", "/dictionary"),
-        ]);
-        assert_eq!(
-            Config::from_vars(vars(&tantivy), 8787)
-                .expect("a config")
-                .search,
-            SearchEngine::Tantivy {
-                index_dir: "/index".into(),
-                dictionary_dir: "/dictionary".into(),
-            }
-        );
-        tantivy.retain(|(name, _)| *name != "SEARCH_DICTIONARY_DIR");
-        assert_eq!(
-            Config::from_vars(vars(&tantivy), 8787).err(),
-            Some("SEARCH_DICTIONARY_DIR is required".to_string())
-        );
-        let mut unknown = base.to_vec();
-        unknown.push(("SEARCH_ENGINE", "opensearch"));
-        assert_eq!(
-            Config::from_vars(vars(&unknown), 8787).err(),
-            Some("SEARCH_ENGINE must be elasticsearch or tantivy".to_string())
-        );
-    }
-
-    #[test]
     fn every_url_is_required_and_the_port_defaults() {
         let config = Config::from_vars(
             vars(&[
                 ("DATABASE_URL", "postgres://a"),
                 ("DATABASE_URL_ACCOUNTS", "postgres://b"),
-                ("ELASTICSEARCH_URL", "http://c"),
+                ("SEARCH_INDEX_DIR", "/index"),
+                ("SEARCH_DICTIONARY_DIR", "/dictionary"),
             ]),
             8787,
         )
@@ -254,11 +201,17 @@ mod tests {
         assert_eq!(config.environment, UNKNOWN_ENVIRONMENT);
         assert_eq!(config.anon_requests, DEV_ANON_REQUESTS);
         assert!(!config.keys.is_unlimited(Some("anything")));
-        for missing in ["DATABASE_URL", "DATABASE_URL_ACCOUNTS", "ELASTICSEARCH_URL"] {
+        for missing in [
+            "DATABASE_URL",
+            "DATABASE_URL_ACCOUNTS",
+            "SEARCH_INDEX_DIR",
+            "SEARCH_DICTIONARY_DIR",
+        ] {
             let pairs: Vec<(&str, &str)> = [
                 ("DATABASE_URL", "x"),
                 ("DATABASE_URL_ACCOUNTS", "y"),
-                ("ELASTICSEARCH_URL", "z"),
+                ("SEARCH_INDEX_DIR", "/index"),
+                ("SEARCH_DICTIONARY_DIR", "/dictionary"),
             ]
             .into_iter()
             .filter(|(n, _)| *n != missing)
@@ -273,7 +226,8 @@ mod tests {
         let base = [
             ("DATABASE_URL", "x"),
             ("DATABASE_URL_ACCOUNTS", "y"),
-            ("ELASTICSEARCH_URL", "z"),
+            ("SEARCH_INDEX_DIR", "/index"),
+            ("SEARCH_DICTIONARY_DIR", "/dictionary"),
             ("ENVIRONMENT", "production"),
         ];
         assert_eq!(
@@ -296,10 +250,11 @@ mod tests {
         assert!(config.keys.is_internal(Some("i")) && config.keys.is_unlimited(Some("f")));
     }
 
-    const PRODUCTION_VARS: [(&str, &str); 7] = [
+    const PRODUCTION_VARS: [(&str, &str); 8] = [
         ("DATABASE_URL", "x"),
         ("DATABASE_URL_ACCOUNTS", "y"),
-        ("ELASTICSEARCH_URL", "z"),
+        ("SEARCH_INDEX_DIR", "/index"),
+        ("SEARCH_DICTIONARY_DIR", "/dictionary"),
         ("ENVIRONMENT", "production"),
         ("API_KEY_INTERNAL", "i"),
         ("API_KEY_FULL", "f"),
@@ -328,7 +283,8 @@ mod tests {
         let base = [
             ("DATABASE_URL", "x"),
             ("DATABASE_URL_ACCOUNTS", "y"),
-            ("ELASTICSEARCH_URL", "z"),
+            ("SEARCH_INDEX_DIR", "/index"),
+            ("SEARCH_DICTIONARY_DIR", "/dictionary"),
         ];
         let unset = Config::from_vars(vars(&base), 1).expect("a dev config");
         assert!(unset.trusted_proxies.is_empty());
@@ -388,7 +344,8 @@ mod tests {
             vars(&[
                 ("DATABASE_URL", "x"),
                 ("DATABASE_URL_ACCOUNTS", "y"),
-                ("ELASTICSEARCH_URL", "z"),
+                ("SEARCH_INDEX_DIR", "/index"),
+                ("SEARCH_DICTIONARY_DIR", "/dictionary"),
             ]),
             1,
         )
@@ -422,7 +379,8 @@ mod tests {
             vars(&[
                 ("DATABASE_URL", "x"),
                 ("DATABASE_URL_ACCOUNTS", "y"),
-                ("ELASTICSEARCH_URL", "z"),
+                ("SEARCH_INDEX_DIR", "/index"),
+                ("SEARCH_DICTIONARY_DIR", "/dictionary"),
                 ("ANON_REQUESTS", "40"),
                 ("PORT", "9000"),
             ]),
@@ -438,7 +396,8 @@ mod tests {
         let base = [
             ("DATABASE_URL", "x"),
             ("DATABASE_URL_ACCOUNTS", "y"),
-            ("ELASTICSEARCH_URL", "z"),
+            ("SEARCH_INDEX_DIR", "/index"),
+            ("SEARCH_DICTIONARY_DIR", "/dictionary"),
         ];
         let unset = Config::from_vars(vars(&base), 1).expect("a config");
         assert_eq!(unset.metrics_port, None);

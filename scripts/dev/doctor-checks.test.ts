@@ -102,7 +102,7 @@ describe('runChecks', () => {
     expect(memory.status).toBe('skip');
   });
 
-  test('fails a Docker with too little memory for Elasticsearch', async () => {
+  test('fails a Docker with too little memory for the stack', async () => {
     const memory = await outcome('Docker memory', {
       outputs: { 'docker info --format {{.MemTotal}}': String(2 * GIB) },
     });

@@ -1,10 +1,10 @@
 # API Agent Guide
 
-This is the read-only Rust and axum service over Postgres and Elasticsearch for the qafiyah.com Arabic poetry catalog. It is versioned under `/v1`, and is contract-first through `utoipa`. If the code no longer matches the committed `generated/openapi/openapi.json`, CI fails (`openapi.rs`).
+This is the read-only Rust and axum service over Postgres and an embedded Tantivy search index for the qafiyah.com Arabic poetry catalog. It is versioned under `/v1`, and is contract-first through `utoipa`. If the code no longer matches the committed `generated/openapi/openapi.json`, CI fails (`openapi.rs`).
 
 ## Shape
 
-The database and the search index are behind traits, so the dependencies point inward. `routes/` calls the domain. The domain declares what it needs as repository traits. `db/` and `es/` implement them.
+The database and the search index are behind traits, so the dependencies point inward. `routes/` calls the domain. The domain declares what it needs as repository traits. `db/` and `search_index/` implement them.
 
 - `domain/` is pure, with no I/O.
   - It holds plain types in domain words (`Poem`, `PoemSummary`, `PoetProfile`, `Term`, `PoemHit`, and so on), with no `serde` or `utoipa`. It also holds the filter and facet types.
@@ -20,7 +20,7 @@ The database and the search index are behind traits, so the dependencies point i
 - `params.rs` and `extract.rs` are the request side.
   - `SafeQuery<T>` (`serde_html_form` and `serde_path_to_error`) decodes every query into one `#[derive(Deserialize, utoipa::IntoParams)]` struct for each endpoint. That struct also generates the endpoint's spec parameters.
   - Each value type in `params.rs` (`FourLetterSlug`, `TransliteratedSlug`, `PageCursor<K>`, `SearchCursor<PAGE_SIZE>`, `SearchText`, `PoetSlugs`, `TermSlugs`) pairs its check with its schema.
-  - Lists page by cursor. `domain/paging.rs` holds `Cursor` (after or before a key) and `Slice`, a page with its `next` and `prev` keys. `cursor.rs` writes a cursor as base64url JSON. The search sections use an offset cursor (`{"offset"}`), because Elasticsearch ranks by score.
+  - Lists page by cursor. `domain/paging.rs` holds `Cursor` (after or before a key) and `Slice`, a page with its `next` and `prev` keys. `cursor.rs` writes a cursor as base64url JSON. The search sections use an offset cursor (`{"offset"}`), because search ranks by score.
   - Unknown parameters are refused (`deny_unknown_fields`, and `NoParams` on operations that take none). The `detail` of every 400 names the parameter.
   - Derive `utoipa::IntoParams` and implement `utoipa::PartialSchema` by their full path. Do not import the traits. utoipa's macros write those paths with the span of the field, and `unused_qualifications` refuses them when the trait is imported.
 - `accounts/` does the same for the separate `qafiyah_accounts` database.
@@ -35,14 +35,14 @@ The database and the search index are behind traits, so the dependencies point i
   - Adapters return `domain::StoreError`, never `AppError`. "Not found" is `None`.
   - A pool that times out or cannot reach Postgres gives `StoreError::Unavailable` (503 with `Retry-After`). Any other failure is `Database` (500).
   - `PgPool::get` tries again to open a refused connection for up to 2 seconds (`PG_CONNECT_RETRY_SECONDS`), before that 503. The reseed's database swap refuses new connections for about a tenth of a second, and a request waits through it (#330). deadpool alone returns the first refusal.
-- `es/` is the Elasticsearch adapter.
-  - `es/query.rs` holds the query bodies, with their relevance tiers.
-  - `es/client.rs` is the client. It reports these as `StoreError::Unavailable`: a search that times out, a search that cannot connect, and a 429, 503, or 504 from Elasticsearch. The message holds the HTTP client's whole cause chain. So a failed lookup, a refused connection, and a timeout look different in the log.
-  - `es/search.rs` deserializes the responses into typed hits, and implements `SearchIndex` for `Es`. A missing field fails the search, so it never shows empty text.
-- `state.rs`: `AppState` holds every repository as `Arc<dyn Trait>`. `AppState::new` connects the Postgres and Elasticsearch adapters. A test can replace any field with a fake.
+- `search_index/` is the search adapter. `Tantivy` opens the two indexes that `apps/search-indexer` builds, from `SEARCH_INDEX_DIR`, and implements `SearchIndex`. The API does not start without them.
+  - `rules.rs` holds the tuning constants: the relevance tiers, the poet boosts, and the request words.
+  - `query.rs` builds the queries, `poems.rs` and `poets.rs` run them, and `highlight.rs` picks the snippet.
+  - Each search runs on a blocking thread, at most one for each CPU.
+- `state.rs`: `AppState` holds every repository as `Arc<dyn Trait>`. `AppState::new` takes the Postgres pools and the search index. A test can replace any field with a fake.
 - `routes/` has one file for each resource, connected to the OpenAPI contract in `lib.rs::app`.
 - `metrics.rs`: the outermost layer records every request into the native histogram `http_server_request_duration_seconds`, by method, status, and the matched route template (or `unmatched`).
-  - `es::client::Es::search` records every Elasticsearch search into `db_client_operation_duration_seconds`, by alias.
+  - `search_index::Tantivy` records every search into `db_client_operation_duration_seconds`, by index.
   - `Metrics` is in `AppState`, so each test reads its own.
   - When `METRICS_PORT` is set, `main.rs` serves `metrics::router` on that port, in the Prometheus protobuf format. Only compose sets it, to 9464, which is not published. The public router never serves `/metrics`.
   - What reads the metrics is in `apps/observability/AGENTS.md`.
@@ -52,12 +52,12 @@ The database and the search index are behind traits, so the dependencies point i
   - A closing `request` event gets its level from the production rule: `error` for 5xx, `warn` over 2 seconds, and `debug` for the rest.
   - `record_results` records a result count, and logs `info` "found nothing" at zero.
   - `tower-http`'s request-id layers set and return `x-request-id`. They keep an id that comes with the request, which the edge gateway sets.
-  - `subscriber` has two layers, each with its own filter. The JSON lines use the log directives. The trace layer (`traces.rs`) takes `qafiyah_api` spans and the `otel` target. So the Postgres and Elasticsearch spans go to traces, never into a log line.
+  - `subscriber` has two layers, each with its own filter. The JSON lines use the log directives. The trace layer (`traces.rs`) takes `qafiyah_api` spans and the `otel` target. So the Postgres and search spans go to traces, never into a log line.
 - `traces.rs` sends traces over OTLP when `OTEL_EXPORTER_OTLP_TRACES_ENDPOINT` is set. Only compose sets it. If the endpoint is not a valid URL, the API logs a warning and sends no traces.
   - The request span continues an incoming `traceparent`, records its `trace_id`, and is marked failed on a 5xx.
   - `db/mod.rs` sets a diesel `Instrumentation` on each connection, with a span for each query. The span holds no SQL, because diesel's query text includes the bound values.
   - `PgPool::get` gives each connection a new `Instrumentation` when it leaves the pool. A request that is cancelled mid-query (a client that hangs up, or a failed `try_join!`) gets no end event for that query. With the old spans kept, every later query span on that connection would end one query late.
-  - `es::client::Es::search` puts each search in a span.
+  - `search_index::Tantivy` puts each search in a span.
   - The batch exporter sends from its own thread, off the request path. When Tempo is down, it drops spans, and requests go on.
 - `auth.rs` and `rate_limit.rs` decide each caller's limits. `API_KEY_INTERNAL` and `API_KEY_FULL` skip them. `API_KEY_MCP`, the key of the MCP server (`apps/mcp`), does not: its calls count against the caller's address that the MCP server forwards (`MCP_ADDRESS_REQUESTS`, 600 an hour), and against an hourly and a per-second total of all MCP calls (`MCP_REQUESTS` and `MCP_BURST`). Every other key comes from the accounts database. `docs/deployment/environments.md` ("Rate limiting and API keys") has the numbers, and `docs/exceptions.md` has the reasons.
 - The layers:
@@ -67,8 +67,7 @@ The database and the search index are behind traits, so the dependencies point i
   - `routes::poems::random` and the `go` redirect routes are merged outside the cache layer on purpose (see `lib.rs::app`). The random poem is still in the OpenAPI document, listed in the `paths` of `ApiDoc`.
 - `generated/`: nothing here is written by hand (see "Generated files" in `docs/code-conventions.md`).
   - `openapi/openapi.json` is the output of `document()`. The drift test in `openapi.rs` checks against it. To generate it again, run `bun run openapi:snapshot`.
-  - `es/query.vectors.json` is the output of the Elasticsearch query builder. The drift test in `src/bin/es-query-dump.rs` checks against it. To generate it again, run `bun run es:query:snapshot`.
-  - Only `#[cfg(test)]` code includes these two files, with `include_str!` at compile time. So if they move or are missing, only `cargo test` is affected, never a release build.
+  - Only `#[cfg(test)]` code includes this file, with `include_str!` at compile time. So if it moves or is missing, only `cargo test` is affected, never a release build.
   - `diesel/accounts.gen.rs` is the accounts Diesel schema that `db/mod.rs` compiles in. The corpus schema is in `crates/corpus`. After a dump that changes the corpus schema, or after a new accounts migration, generate both again with `bun run db:schema`.
 
 ## Deliberate, non-obvious behavior
@@ -91,10 +90,9 @@ So a 503 from one of those routes proves that the request tried to use the datab
 
 **`tests/db.rs`** runs every contract operation and the accounts flows against the dump that is loaded.
 
-- It returns early unless all three `QAFIYAH_TEST_*` variables are set. So plain `cargo test` needs no infrastructure. `bun run rust:test:db` sets them from the dev stack.
-- The search guards in `tests/db/search.rs` also need `QAFIYAH_TEST_ELASTICSEARCH_ADMIN_URL`, which `bun run rust:test:db` sets. They build a throwaway index from `schema.json` with prepared poems or poets, and delete it after.
+- It returns early unless all three `QAFIYAH_TEST_*` variables are set (the two databases and `QAFIYAH_TEST_SEARCH_INDEX_DIR`). So plain `cargo test` needs no infrastructure. `bun run rust:test:db` sets them from the dev stack.
+- Most search guards in `tests/db/search.rs` need no database. Each builds a throwaway Tantivy index in a temporary directory, with prepared poems or poets, so plain `cargo test` runs them.
 - Every search rule is tested there by what a search returns: recall, ranking and its tie-breaks, the classical-era and typed-hamza boosts, alternate readings, browse order, facets, and poet order.
-- `es/query.rs` keeps only two kinds of checks: that every field a query names exists in the mappings, and the paging of the search and the poet list. `generated/es/query.vectors.json` catches any change to the request bodies.
 - Each accounts test runs inside `Harness::isolated`, which deletes its user even when the test panics.
 
 Request examples are only in the `example` of each parameter, never in description text. `bun run api:conformance`, which the origin smoke run calls, sends them through Schemathesis. It fails unless every operation answers 2xx. So an example must exist in the 100-poem sample, and in the full dump. The same run then calls `bun run api:fuzz`, which sends generated input to every operation. So each parameter's schema must state the bounds that its parser checks (for example, the `minimum` and `maximum` of a page).

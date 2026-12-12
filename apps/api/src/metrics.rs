@@ -20,7 +20,6 @@ pub const PROMETHEUS_PROTOBUF: &str =
 
 const UNMATCHED_ROUTE: &str = "unmatched";
 const OTHER_METHOD: &str = "_OTHER";
-const ELASTICSEARCH: &str = "elasticsearch";
 
 #[derive(Clone, Debug, Hash, PartialEq, Eq, EncodeLabelSet)]
 struct RequestLabels {
@@ -80,7 +79,7 @@ impl Default for Metrics {
         );
         registry.register(
             "db_client_operation_duration_seconds",
-            "Duration of every Elasticsearch search the API sent",
+            "Duration of every search the API ran on its search index",
             searches.clone(),
         );
         let mcp_admitted = Counter::default();
@@ -130,13 +129,9 @@ impl Metrics {
     }
 
     pub fn observe_search(&self, index: &str, seconds: f64) {
-        self.observe_search_in(ELASTICSEARCH, index, seconds);
-    }
-
-    pub fn observe_search_in(&self, system: &'static str, index: &str, seconds: f64) {
         self.searches
             .get_or_create(&SearchLabels {
-                db_system_name: system,
+                db_system_name: crate::search_index::TANTIVY,
                 db_collection_name: index.to_string(),
             })
             .observe(seconds);

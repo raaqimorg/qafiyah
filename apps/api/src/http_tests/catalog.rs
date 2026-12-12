@@ -12,9 +12,8 @@ use crate::domain::poems::{
 };
 use crate::domain::poets::{PoetProfile, PoetRepository, PoetSlug};
 use crate::domain::{PoetBrief, Term};
-use crate::http_tests::empty_hits;
 use crate::state::AppState;
-use crate::test_support::{FakeEs, request, send, state};
+use crate::test_support::{FakeSearch, request, send, state};
 
 #[derive(Default)]
 struct Poems {
@@ -139,8 +138,8 @@ impl PoetRepository for Poets {
     }
 }
 
-async fn with_poems(poems: Poems) -> (FakeEs, AppState) {
-    let es = FakeEs::serving(StatusCode::OK, empty_hits()).await;
+async fn with_poems(poems: Poems) -> (Arc<FakeSearch>, AppState) {
+    let es = FakeSearch::empty();
     let mut state = state(&es);
     state.poems = Arc::new(poems);
     (es, state)
@@ -205,7 +204,7 @@ async fn facets_for_a_poet_that_is_not_shown_are_a_404() {
 
 #[tokio::test]
 async fn a_merged_poet_slug_redirects_to_the_poet_it_was_merged_into() {
-    let es = FakeEs::serving(StatusCode::OK, empty_hits()).await;
+    let es = FakeSearch::empty();
     let mut state = state(&es);
     state.poets = Arc::new(Poets {
         survivor: Some("Abcd"),

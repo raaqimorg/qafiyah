@@ -2,7 +2,7 @@ import { describe, expect, test } from 'bun:test';
 
 import { baseWord, dictionaryStems, mergeWords } from './word-bases';
 
-const stems = dictionaryStems(await Bun.file('crates/elasticsearch/hunspell/ar/ar.dic').text());
+const stems = dictionaryStems(await Bun.file('crates/search/hunspell/ar/ar.dic').text());
 
 const MERGED: readonly (readonly [string, string])[] = [
   ['وسلام', 'سلام'],

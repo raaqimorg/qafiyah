@@ -2,8 +2,8 @@ use axum::body::Body;
 use axum::http::{Request, StatusCode};
 
 use crate::constants::READ_CACHE_CONTROL;
-use crate::http_tests::{app_with, empty_hits};
-use crate::test_support::{FakeEs, request, send};
+use crate::http_tests::app_with;
+use crate::test_support::{FakeSearch, request, send};
 
 fn conditional(validator: &str) -> Request<Body> {
     Request::builder()
@@ -15,7 +15,7 @@ fn conditional(validator: &str) -> Request<Body> {
 
 #[tokio::test]
 async fn a_json_success_is_stamped_with_a_weak_etag_and_the_read_policy() {
-    let es = FakeEs::serving(StatusCode::OK, empty_hits()).await;
+    let es = FakeSearch::empty();
     let sent = send(app_with(&es), request("GET", "/v1/openapi.json")).await;
     assert_eq!(sent.status, StatusCode::OK);
     assert!(sent.header("etag").expect("an etag").starts_with("W/\""));
@@ -24,7 +24,7 @@ async fn a_json_success_is_stamped_with_a_weak_etag_and_the_read_policy() {
 
 #[tokio::test]
 async fn a_json_success_is_cacheable_only_by_the_callers_own_browser() {
-    let es = FakeEs::serving(StatusCode::OK, empty_hits()).await;
+    let es = FakeSearch::empty();
     let sent = send(app_with(&es), request("GET", "/v1/openapi.json")).await;
     assert_eq!(
         sent.header("cache-control"),
@@ -34,7 +34,7 @@ async fn a_json_success_is_cacheable_only_by_the_callers_own_browser() {
 
 #[tokio::test]
 async fn a_matching_validator_yields_not_modified_with_no_body() {
-    let es = FakeEs::serving(StatusCode::OK, empty_hits()).await;
+    let es = FakeSearch::empty();
     let first = send(app_with(&es), request("GET", "/v1/openapi.json")).await;
     let etag = first.header("etag").expect("an etag").to_string();
     for validator in [
@@ -54,7 +54,7 @@ async fn a_matching_validator_yields_not_modified_with_no_body() {
 
 #[tokio::test]
 async fn a_not_modified_response_keeps_only_the_validator_headers_plus_outer_layers() {
-    let es = FakeEs::serving(StatusCode::OK, empty_hits()).await;
+    let es = FakeSearch::empty();
     let first = send(app_with(&es), request("GET", "/v1/openapi.json")).await;
     let etag = first.header("etag").expect("an etag").to_string();
     let request = Request::builder()
@@ -72,7 +72,7 @@ async fn a_not_modified_response_keeps_only_the_validator_headers_plus_outer_lay
 
 #[tokio::test]
 async fn a_stale_validator_returns_the_full_body() {
-    let es = FakeEs::serving(StatusCode::OK, empty_hits()).await;
+    let es = FakeSearch::empty();
     let sent = send(app_with(&es), conditional("W/\"0000000000000000\"")).await;
     assert_eq!(sent.status, StatusCode::OK);
     assert!(!sent.body.is_empty());
@@ -80,7 +80,7 @@ async fn a_stale_validator_returns_the_full_body() {
 
 #[tokio::test]
 async fn errors_and_non_json_bodies_are_never_stamped() {
-    let es = FakeEs::serving(StatusCode::OK, empty_hits()).await;
+    let es = FakeSearch::empty();
     let error = send(app_with(&es), request("GET", "/v1/poems/abc")).await;
     assert!(error.header("etag").is_none());
     assert_eq!(error.header("cache-control"), Some("no-store"));
@@ -91,7 +91,7 @@ async fn errors_and_non_json_bodies_are_never_stamped() {
 
 #[tokio::test]
 async fn the_random_poem_and_go_routes_are_outside_the_cache_layer() {
-    let es = FakeEs::serving(StatusCode::OK, empty_hits()).await;
+    let es = FakeSearch::empty();
     let go = send(app_with(&es), request("GET", "/v1/go/x")).await;
     assert!(go.header("etag").is_none());
     let random = send(app_with(&es), request("GET", "/v1/poems/random")).await;

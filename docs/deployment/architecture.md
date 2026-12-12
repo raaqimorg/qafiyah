@@ -38,11 +38,9 @@ The trade-offs: there is no public port to fall back on, so if the tunnel is dow
 | `qafiyah-api-N`                                         | Rust / axum API (mounted at `/v1`)       | none (`api-backend:8787`) | via nginx        |
 | `qafiyah-mcp-N`                                         | Rust MCP server (at `/mcp`)              | none (`mcp-backend:8788`) | via nginx        |
 | `qafiyah-db` (renamed `qafiyah-db-<N>` after a restore) | PostgreSQL                               | `127.0.0.1:5433`          | **no**           |
-| `qafiyah-es`                                            | Elasticsearch                            | `127.0.0.1:9200`          | **no**           |
-| `qafiyah-search-indexer`                                | Postgres → Elasticsearch sync            | none (init job)           | **no**           |
+| `qafiyah-search-indexer`                                | builds the search index from Postgres    | none (init job)           | **no**           |
 | `qafiyah-db-monitor-role`                               | ensures the `qafiyah_monitor` role       | none (init job)           | **no**           |
 | `qafiyah-postgres-exporter`                             | `pg_stat_statements` and Postgres health | none (`:9187`)            | **no**           |
-| `qafiyah-elasticsearch-exporter`                        | cluster health, heap, query totals       | none (`:9114`)            | **no**           |
 | `qafiyah-blackbox-exporter`                             | `/healthz` probes of api, web, and mcp   | none (`:9115`)            | **no**           |
 | `qafiyah-prometheus`                                    | metrics store, scrapes, OTLP receiver    | none (`:9090`)            | **no**           |
 | `qafiyah-grafana`                                       | the eight dashboards (admin login)       | `127.0.0.1:3000`          | **no**           |
@@ -60,9 +58,9 @@ The last nine containers are the private observability stack (`apps/observabilit
 
 ### Isolation of production from dev (both on one host)
 
-The bare `docker compose` commands, and `scripts/deploy/vps.sh` and `scripts/db/reseed.sh`, act on the **production** stack. Only `docker-compose.yml` defines it: the project `qafiyah`, the containers `qafiyah-*`, the host ports `5433`, `9200`, and `80`, and the volumes `qafiyah-db-data` and `qafiyah-es-data`.
+The bare `docker compose` commands, and `scripts/deploy/vps.sh` and `scripts/db/reseed.sh`, act on the **production** stack. Only `docker-compose.yml` defines it: the project `qafiyah`, the containers `qafiyah-*`, the host ports `5433` and `80`, and the volumes `qafiyah-db-data` and `qafiyah-search-index`.
 
-Every **dev** command goes through `scripts/dev/compose.sh`: `bun run dev`, `up`, `down`, `db:up`, `db:reset`, `es:*`, and `reindex`. This script sets a separate project (`qafiyah-dev`), and adds `docker-compose.dev.yml`. That file moves everything into a `-dev` namespace: the containers `qafiyah-dev-*`, the host ports `5434`, `9201`, and `8090`, and the volumes `qafiyah-dev-*`.
+Every **dev** command goes through `scripts/dev/compose.sh`: `bun run dev`, `up`, `down`, `db:up`, `db:reset`, and `reindex`. This script sets a separate project (`qafiyah-dev`), and adds `docker-compose.dev.yml`. That file moves everything into a `-dev` namespace: the containers `qafiyah-dev-*`, the host ports `5434` and `8090`, and the volumes `qafiyah-dev-*`.
 
 So a dev clone can run **on the same VPS** without a collision. A dev `down -v` or `db:reset` can only wipe `qafiyah-dev-*` volumes. Nothing changes `docker-compose.yml` for dev, so a deploy never changes the identity of production.
 
@@ -76,14 +74,14 @@ The deploy uploads its steps over SSH to a temporary file on the host. It runs t
 git fetch --depth 1 origin main
 git reset --hard FETCH_HEAD
 docker compose build api web search-indexer                     # build on the host network; the old stack keeps serving
-docker compose up -d --no-deps db elasticsearch edge-gateway \
-  db-monitor-role postgres-exporter elasticsearch-exporter blackbox-exporter \
+docker compose up -d --no-deps db edge-gateway \
+  db-monitor-role postgres-exporter blackbox-exporter \
   prometheus loki tempo alloy grafana                                 # update the services that are not rolled
 # then, for each mounted configuration file that changed since the last deploy (refs/deployed):
 #   the edge template: rendered again inside the running edge-gateway, then nginx -t and nginx -s reload
 #   prometheus.yml, rules.yml, loki.yml, tempo.yml, config.alloy, grafana/: docker compose up -d --no-deps --force-recreate <service>
 ./scripts/data/index-install.sh <dump> qafiyah               # download and swap in the prebuilt search index of the current dump, if the volume lacks it and the bucket has it
-docker compose run --rm search-indexer                         # wait for a healthy db and elasticsearch, then rebuild search if its schema hash changed; the old API serves meanwhile
+docker compose run --rm search-indexer                         # wait for a healthy db, then rebuild search if its schema hash changed; the old API serves meanwhile
 # then a rolling replace of api, then web (see rollout() in scripts/lib/rollout.sh):
 #   docker compose up -d --no-deps --no-recreate --scale api=2 api   # add a new replica
 #   <wait until the new replica's healthcheck passes>                # the old one keeps serving
@@ -105,7 +103,7 @@ Back on the dev machine, `check_public_health` (`scripts/lib/remote.sh`) does a 
 - These checks, like the edge smoke gate, use a path that reaches the API and Postgres. The edge gateway image answers `/healthz` itself for every host, so a `/healthz` check would pass with `web` or `api` down.
 - The live random poem is `no-store`, so no cache can answer it either.
 
-After that, the script caps the Docker **build cache** at about 5 GB. It keeps the recent layers, so the next builds stay fast. It then prints a one-line summary of what else can be removed. This is the **only** thing that a deploy ever deletes, and it deletes only build cache. It never deletes images in use, containers, or named volumes, and it never touches the database or Elasticsearch data. To remove the rest by hand, run `docker system prune`, which also keeps the volumes. It also removes stopped containers, including the finished one-shot jobs.
+After that, the script caps the Docker **build cache** at about 5 GB. It keeps the recent layers, so the next builds stay fast. It then prints a one-line summary of what else can be removed. This is the **only** thing that a deploy ever deletes, and it deletes only build cache. It never deletes images in use, containers, or named volumes, and it never touches the database or the search index. To remove the rest by hand, run `docker system prune`, which also keeps the volumes. It also removes stopped containers, including the finished one-shot jobs.
 
 **Zero downtime.** The `rollout()` helper in `scripts/lib/rollout.sh` needs no plugin. `bun run deploy` rolls `api`, `mcp`, and `web` with it, and `bun run db:reseed` rolls `api` after its database swap. It works like this:
 
@@ -117,7 +115,7 @@ For the overlap to serve traffic, both nginx hops look up their upstream for eac
 
 Because the rollout scales `web` and `api`, they have **no `container_name`**. Their replicas are `qafiyah-web-2` and so on, so address them by service name. They also have **no host port**; they only `expose` one.
 
-The rollout is **fail-safe**. The old replica stops only after the new one is healthy. So a bad build stops the deploy while the old container still serves. The stateful and init services (`db`, `elasticsearch`, `search-indexer`) and the `edge-gateway` are updated in place. The `edge-gateway` is never recreated by a deploy, unless its Compose configuration changes. A recreate takes the edge down for about 20 seconds, while the old container waits for its open connections.
+The rollout is **fail-safe**. The old replica stops only after the new one is healthy. So a bad build stops the deploy while the old container still serves. The stateful and init services (`db`, `search-indexer`) and the `edge-gateway` are updated in place. The `edge-gateway` is never recreated by a deploy, unless its Compose configuration changes. A recreate takes the edge down for about 20 seconds, while the old container waits for its open connections.
 
 **Mounted configuration files.** A running container keeps the old copy of a single mounted file after `git reset --hard` replaces it, and `docker compose up` does not notice a change in its contents. So the deploy compares the deployed commit (the git ref `refs/deployed` on the server, which it moves after each successful deploy) with the new one (#338):
 
@@ -136,13 +134,13 @@ The volumes persist, and a failed build leaves the running stack as it was. **Bu
 
 ## Security posture
 
-- **Nothing is reachable from outside, not even SSH.** The web, the API, and SSH arrive over the tunnel, and `cloudflared` only connects out. Every listener binds to `127.0.0.1`, so SSH, the database, Elasticsearch, and the search indexer are never public. A port published on `0.0.0.0` goes around the firewall, so keep every bind on loopback. This is deliberate everywhere.
+- **Nothing is reachable from outside, not even SSH.** The web, the API, and SSH arrive over the tunnel, and `cloudflared` only connects out. Every listener binds to `127.0.0.1`, so SSH, the database, and the search indexer are never public. A port published on `0.0.0.0` goes around the firewall, so keep every bind on loopback. This is deliberate everywhere.
 - The host has a baseline of hardening. The exact rules are on the server.
   - The inbound firewall denies everything by default, and has **no** allow rules. `sshd` listens on loopback only, and the tunnel reaches it.
   - SSH accepts keys only, and bans repeated failed logins.
   - Security updates install automatically.
-  - Swap prevents out-of-memory failures during builds and in Elasticsearch and Postgres.
-- Every service has a `mem_limit`, `cpus`, and `pids_limit` in `docker-compose.yml`. Elasticsearch and Postgres also have a `mem_reservation`. The limits fit the server: 4 vCPUs and 8 GB of RAM, measured on 2026-10-05. So a leak or a fork storm in one container cannot bring down the whole host. `api` and `search-indexer` also run with `read_only: true`.
+  - Swap prevents out-of-memory failures during builds and in Postgres.
+- Every service has a `mem_limit`, `cpus`, and `pids_limit` in `docker-compose.yml`. Postgres also has a `mem_reservation`. The limits fit the server: 4 vCPUs and 8 GB of RAM, measured on 2026-10-05. So a leak or a fork storm in one container cannot bring down the whole host. `api` and `search-indexer` also run with `read_only: true`.
 - Base images are pinned by tag, not by digest, on purpose. Floating `-alpine` tags pick up security patches of the base OS on each rebuild. The application dependencies are locked by `--locked` (Rust) and `--frozen-lockfile` (Bun). When a specific base revision matters, change the tag explicitly.
 - Alloy mounts the Docker socket, the containerd socket, and the host's `/`, `/proc`, `/sys`, and `/var/lib/docker`, all read-only, to read every container's logs and stats.
   - So if an attacker takes over Alloy, they have the equivalent of root. Alloy publishes no port, and joins only the `observability` network.
@@ -152,5 +150,5 @@ The volumes persist, and a failed build leaves the running stack as it was. **Bu
   - Grafana binds `127.0.0.1:3000`, and joins only the `observability` network, with Prometheus.
   - The API's metrics port (`9464`) is reachable only on the internal networks.
   - Prometheus's OTLP receiver is on `default`, and on `metrics`, which is the website's only way to reach it.
-  - The exporters use their own monitor credentials (`PG_MONITOR_PASSWORD`, `ES_MONITOR_PASSWORD`), with read-only monitoring rights.
+  - The exporters use their own monitor credentials (`PG_MONITOR_PASSWORD`), with read-only monitoring rights.
 - To check exposure, run `ss -tulpn | grep -vE '127\.0\.0\.1|\[::1\]'`. It must show **no** public listeners, only the outbound QUIC sockets of `cloudflared`. To see the firewall, run `ufw status verbose`.

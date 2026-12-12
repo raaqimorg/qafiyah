@@ -381,7 +381,7 @@ function describeUnready(name: string, error: ServerUnready): string {
 }
 
 const RUNNING_CHECK_MS = 10_000;
-const DEV_CONTAINERS = ['db', 'elasticsearch'];
+const DEV_CONTAINERS = ['db'];
 
 async function answers(url: string): Promise<boolean> {
   const response = await fetchWire(url, RUNNING_CHECK_MS);

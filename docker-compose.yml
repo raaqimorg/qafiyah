@@ -84,8 +84,6 @@ services:
     depends_on:
       db:
         condition: service_healthy
-      elasticsearch:
-        condition: service_healthy
       search-indexer:
         condition: service_completed_successfully
     volumes:
@@ -93,8 +91,6 @@ services:
     environment:
       DATABASE_URL: postgresql://qafiyah_api:${PG_READER_PASSWORD:?PG_READER_PASSWORD is required (set it in .env)}@db:5432/${POSTGRES_DB:-qafiyah}
       DATABASE_URL_ACCOUNTS: postgresql://qafiyah_accounts:${PG_ACCOUNTS_PASSWORD:?PG_ACCOUNTS_PASSWORD is required (set it in .env)}@db:5432/qafiyah_accounts
-      ELASTICSEARCH_URL: http://qafiyah_api:${ES_READER_PASSWORD:?ES_READER_PASSWORD is required (set it in .env)}@elasticsearch:9200
-      SEARCH_ENGINE: ${SEARCH_ENGINE:-tantivy}
       SEARCH_INDEX_DIR: /search-index
       ENVIRONMENT: ${ENVIRONMENT:-production}
       SENTRY_DSN: ${SENTRY_DSN_API:-}
@@ -231,43 +227,6 @@ services:
     ports:
       - "127.0.0.1:80:8080"
 
-  elasticsearch:
-    image: docker.elastic.co/elasticsearch/elasticsearch:9.5.4
-    container_name: qafiyah-es
-    restart: unless-stopped
-    stop_grace_period: 60s
-    <<: *default-logging
-    mem_limit: 1536m
-    mem_reservation: 768m
-    cpus: 3.0
-    pids_limit: 4096
-    security_opt:
-      - no-new-privileges:true
-    environment:
-      discovery.type: single-node
-      xpack.security.enabled: "true"
-      ELASTIC_PASSWORD: ${ELASTIC_PASSWORD:?ELASTIC_PASSWORD is required (set it in .env)}
-      bootstrap.memory_lock: "true"
-      ES_JAVA_OPTS: "-Xms512m -Xmx512m"
-      ingest.geoip.downloader.enabled: "false"
-    ulimits:
-      memlock: { soft: -1, hard: -1 }
-    ports:
-      - "127.0.0.1:9200:9200"
-    volumes:
-      - es_data:/usr/share/elasticsearch/data
-      - ./crates/elasticsearch/hunspell:/usr/share/elasticsearch/config/hunspell:ro
-    healthcheck:
-      test:
-        [
-          "CMD-SHELL",
-          'curl -fsS -u "elastic:$$ELASTIC_PASSWORD" ''http://localhost:9200/_cluster/health?wait_for_status=yellow&timeout=5s'' || exit 1',
-        ]
-      interval: 10s
-      timeout: 10s
-      retries: 30
-      start_period: 60s
-
   search-indexer:
     build:
       context: .
@@ -287,16 +246,11 @@ services:
     depends_on:
       db:
         condition: service_healthy
-      elasticsearch:
-        condition: service_healthy
     volumes:
       - search_index:/search-index
     environment:
       SEARCH_INDEX_DIR: /search-index
       DATABASE_URL: postgresql://qafiyah_api:${PG_READER_PASSWORD:?PG_READER_PASSWORD is required (set it in .env)}@db:5432/${POSTGRES_DB:-qafiyah}
-      ELASTICSEARCH_URL: http://elastic:${ELASTIC_PASSWORD:?ELASTIC_PASSWORD is required (set it in .env)}@elasticsearch:9200
-      ES_READER_PASSWORD: ${ES_READER_PASSWORD:?ES_READER_PASSWORD is required (set it in .env)}
-      ES_MONITOR_PASSWORD: ${ES_MONITOR_PASSWORD:?ES_MONITOR_PASSWORD is required (set it in .env)}
 
   db-monitor-role:
     image: postgres:18-alpine
@@ -348,30 +302,6 @@ services:
       DATA_SOURCE_PASS: ${PG_MONITOR_PASSWORD:?PG_MONITOR_PASSWORD is required (set it in .env)}
     healthcheck:
       test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:9187/metrics"]
-      interval: 15s
-      timeout: 5s
-      retries: 5
-
-  elasticsearch-exporter:
-    image: prometheuscommunity/elasticsearch-exporter:v1.11.0
-    container_name: qafiyah-elasticsearch-exporter
-    restart: unless-stopped
-    <<: *default-logging
-    mem_limit: 64m
-    cpus: 0.5
-    pids_limit: 64
-    security_opt:
-      - no-new-privileges:true
-    read_only: true
-    depends_on:
-      search-indexer:
-        condition: service_completed_successfully
-    command: ["--es.uri=http://elasticsearch:9200"]
-    environment:
-      ES_USERNAME: qafiyah_monitor
-      ES_PASSWORD: ${ES_MONITOR_PASSWORD:?ES_MONITOR_PASSWORD is required (set it in .env)}
-    healthcheck:
-      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:9114/metrics"]
       interval: 15s
       timeout: 5s
       retries: 5
@@ -553,8 +483,6 @@ services:
 volumes:
   db_data:
     name: qafiyah-db-data
-  es_data:
-    name: qafiyah-es-data
   search_index:
     name: qafiyah-search-index
   prometheus_data:

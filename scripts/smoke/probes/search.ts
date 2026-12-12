@@ -1,7 +1,7 @@
 import {
   MAX_FILTER_SLUGS,
   MAX_QUERY_LENGTH,
-  ES_MAX_RESULT_WINDOW,
+  SEARCH_RESULT_WINDOW,
   SEARCH_POEMS_PER_PAGE,
   SEARCH_POETS_PER_PAGE,
   SEARCH_TYPE_VALUES,
@@ -134,7 +134,7 @@ export const searchOkProbes: readonly Probe[] = [
   {
     url: searchUrl({
       q: QUERY_AR,
-      poemsCursor: offsetCursor(ES_MAX_RESULT_WINDOW - SEARCH_POEMS_PER_PAGE),
+      poemsCursor: offsetCursor(SEARCH_RESULT_WINDOW - SEARCH_POEMS_PER_PAGE),
     }),
     expect: 'ok',
     note: 'poems page at ES window boundary',
@@ -142,7 +142,7 @@ export const searchOkProbes: readonly Probe[] = [
   {
     url: searchUrl({
       q: QUERY_AR,
-      poetsCursor: offsetCursor(ES_MAX_RESULT_WINDOW - SEARCH_POETS_PER_PAGE),
+      poetsCursor: offsetCursor(SEARCH_RESULT_WINDOW - SEARCH_POETS_PER_PAGE),
       types: ['poets'],
     }),
     expect: 'ok',
@@ -387,7 +387,7 @@ export const searchRejectProbes: readonly Probe[] = [
   {
     url: searchUrl({
       q: QUERY_AR,
-      poemsCursor: offsetCursor(ES_MAX_RESULT_WINDOW - SEARCH_POEMS_PER_PAGE + 1),
+      poemsCursor: offsetCursor(SEARCH_RESULT_WINDOW - SEARCH_POEMS_PER_PAGE + 1),
     }),
     expect: 'client-error',
     note: 'poems cursor past ES window (would 500 ES)',
@@ -395,7 +395,7 @@ export const searchRejectProbes: readonly Probe[] = [
   {
     url: searchUrl({
       q: QUERY_AR,
-      poetsCursor: offsetCursor(ES_MAX_RESULT_WINDOW - SEARCH_POETS_PER_PAGE + 1),
+      poetsCursor: offsetCursor(SEARCH_RESULT_WINDOW - SEARCH_POETS_PER_PAGE + 1),
       types: ['poets'],
     }),
     expect: 'client-error',
@@ -445,7 +445,7 @@ export const searchRejectProbes: readonly Probe[] = [
     url: searchUrl({
       q: QUERY_AR,
       types: ['poets'],
-      poemsCursor: offsetCursor(ES_MAX_RESULT_WINDOW),
+      poemsCursor: offsetCursor(SEARCH_RESULT_WINDOW),
     }),
     expect: 'client-error',
     note: 'unused section cursor still validated',

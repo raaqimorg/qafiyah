@@ -2,7 +2,9 @@
 
 This doc explains how full-text search works, and what the code does to Arabic text on the way in and out. For the domain terms used here (poem, poet, hemistich, verse), see `docs/domain.md`. For the module layout, see `apps/api/AGENTS.md`.
 
-There are **no explanatory comments in `apps/api/src/es/`**. The constant names carry the intent, and this doc is the missing commentary.
+There are **no explanatory comments in `apps/api/src/search_index/`**. The constant names carry the intent, and this doc is the missing commentary.
+
+Search runs on Tantivy, inside the API. Until version 34 it ran on Elasticsearch, and the rules below were made there. So this doc names them in Elasticsearch's terms: char filters, analyzers, query clauses, and highlight settings. `crates/search` runs the same analysis from `analysis.json`, which keeps Elasticsearch's format, and `apps/api/src/search_index/` builds the same queries and snippets. The guards in `apps/api/tests/db/search.rs` hold it to these rules.
 
 ## Pipeline
 
@@ -10,11 +12,10 @@ There are **no explanatory comments in `apps/api/src/es/`**. The constant names 
 
 1. It reads Postgres. A poem's content is its stored rows joined by a newline. Each full verse keeps the `*` between its hemistichs.
 2. It maps the rows to documents.
-3. It writes them in bulk into a new versioned index (`poems_v<N>`, `poets_v<N>`).
-4. It force-merges the index to a single segment. Nothing writes to the index again, and one segment halves the query phase.
-5. It swaps the `poems` or `poets` alias to the new index in one atomic step.
+3. It writes them into the index directory of the current schema hash (`poems-<hash>`, `poets-<hash>`), and commits once, at the end.
+4. It merges the index to a single segment. Nothing writes to the index again until the next rebuild.
 
-The API only queries the alias, so a reindex has no visible effect on it. Poems and poets are **separate indices**.
+A search sees the old documents until the commit, so a reindex has no visible effect on it before it is done. Poems and poets are **separate indices**.
 
 The poems index holds every reading that is not hidden: the primaries and their alternate readings (recensions, see `docs/domain.md`). Each document has `primaryId` (the id of its primary, or its own id for a primary) and `isPrimary`.
 
@@ -24,9 +25,9 @@ The poems index holds every reading that is not hidden: the primaries and their 
 - Totals count poems, not readings. They come from a `cardinality` aggregation on `primaryId`. This is an estimate, close to exact below its `precision_threshold` of 10,000, which is also the cap on totals. A total at that cap is a minimum, not a count. The website shows it as `أكثر من ١٠٬٠٠٠` (more than 10,000).
 - Browsing with no text lists only primaries (`isPrimary: true`).
 
-The live index must have every field that the API reads, such as `primaryId` for the collapse. The indexer stores a hash of each index's definition in `schema.json` in the index mapping's `_meta`. It rebuilds when it is forced, when an alias is empty, or when that hash differs. A deploy runs it before it rolls the API, so a new API never queries an index that is older than its schema.
+The live index must have every field that the API reads, such as `primaryId` for the collapse. The name of each index directory holds a hash of its schema and its analysis (`crates/search/src/schema.rs`). The indexer rebuilds when it is forced, or when a directory of the current hash is missing or empty. A deploy installs a prebuilt index or runs the indexer before it rolls the API, so a new API never opens an index that is older than its schema.
 
-For the seconds of the API rollout, the old API queries the new index. So add a field or an analyzer in one release, and remove the old one in a later release. A change to how the indexer fills a field, with no change to `schema.json`, still needs `bun run reindex:prod`.
+A new schema hash gives a new directory, so the old API keeps its own index during the rollout. A change to how the indexer fills a field, with no change to the hashed files, still needs `bun run reindex:prod`.
 
 ## Arabic text handling
 
@@ -36,11 +37,10 @@ There are two layers, and the split is important: **what is searched is not what
 
 `title` (poems) and `name` (poets) are stored without tashkeel (U+0610-061A, U+064B-065F, U+06D6-06ED, and the tatweel U+0640). The original vocalized text is kept next to them, in `titleDisplay` and `nameDisplay`. A poem also carries its poet's name, as `poetName` (without tashkeel, with a `.stemmed` subfield) and `poetNameDisplay`. The search matches `poetName` together with the content, so a reader can type the poet beside the words of a line (see "Relevance"). API responses use the Display fields. So a reader sees the vocalized original, while the match uses the stripped form.
 
-Every field that the API only shows is mapped with `index: false` and `doc_values: false`. These fields are the Display fields, `eraName`, `meterName`, `slug`, `poetHasAvatar`, and `poetIsAnonymous`. They are kept in `_source` for the output, but they cannot be searched or sorted, so a reindex spends nothing on them. The `every_field_the_indices_can_search_or_sort_is_one_a_search_reads` test in `es/query.rs` builds every kind of request. It fails when the schema indexes a field that no request reads.
-
+Every field that the API only shows is mapped with `index: false` and `doc_values: false`. These fields are the Display fields, `eraName`, `meterName`, `slug`, `poetHasAvatar`, and `poetIsAnonymous`. They are kept in `_source` for the output, but they cannot be searched or sorted, so a reindex spends nothing on them.
 `content` is **not** stripped in Rust, on purpose. It relies fully on the analyzer below. `nameSort` is a fully folded keyword, used only to break ties alphabetically when browsing.
 
-### In Elasticsearch
+### In the analysis
 
 One shared char filter, `arabic_letter_folding`, normalizes the letter variants that make Arabic search difficult:
 
@@ -87,7 +87,7 @@ Lucene's stemmer strips the `و` only from a word of four letters or more. So th
 
 So `بقلوبهم`, `فقلبي`, and `وديارنا` reach `قلوب`, `قلب`, and `ديار`. On the full corpus, this made the index no larger. It is the costliest step of indexing: on one Elasticsearch CPU, it takes about 75% of the indexing time (#462). The ranking test set and the poet name checks did not change. The surface tiers still rank the word as typed first.
 
-The dictionary lives in `crates/elasticsearch/hunspell/ar/` with its license (GPL 2.0, LGPL 2.1, or MPL 1.1). `docker-compose.yml` mounts that folder read-only at `config/hunspell` in the Elasticsearch container, in every environment. Creating a poems index fails if the dictionary is missing.
+The dictionary lives in `crates/search/hunspell/ar/` with its license (GPL 2.0, LGPL 2.1, or MPL 1.1). The API and indexer images copy it in, and `SEARCH_DICTIONARY_DIR` points at it. Neither starts without it.
 
 ### Particles typed with or without a space
 

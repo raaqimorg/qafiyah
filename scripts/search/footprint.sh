@@ -2,7 +2,7 @@
 set -euo pipefail
 
 if [[ $# -eq 0 ]]; then
-  echo "usage: bun run es:footprint <container>..." >&2
+  echo "usage: bun run search:footprint <container>..." >&2
   exit 1
 fi
 

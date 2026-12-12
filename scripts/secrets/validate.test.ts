@@ -11,10 +11,7 @@ const VALID_PROD = [
   'POSTGRES_PASSWORD=postgres-password-0001',
   'PG_READER_PASSWORD=reader-password-00002',
   'PG_ACCOUNTS_PASSWORD=accounts-password-003',
-  'ELASTIC_PASSWORD=elastic-password-00004',
-  'ES_READER_PASSWORD=es-reader-password-05',
   'PG_MONITOR_PASSWORD=pg-monitor-password-10',
-  'ES_MONITOR_PASSWORD=es-monitor-password-11',
   'GRAFANA_ADMIN_PASSWORD=grafana-admin-password-12',
   'ENVIRONMENT=production',
   `API_KEY_INTERNAL=${HEX_A}`,
@@ -53,7 +50,7 @@ describe('checkDecryptedValues', () => {
   test('a key set twice is reported with both lines', () => {
     const text = `${VALID_PROD}\nAPI_KEY_FULL=${HEX_B}`;
     expect(checkDecryptedValues('prod', text)).toContain(
-      'API_KEY_FULL is set 2 times (lines 11, 31)'
+      'API_KEY_FULL is set 2 times (lines 8, 28)'
     );
   });
 
@@ -116,17 +113,6 @@ describe('checkDecryptedValues', () => {
       'POSTGRES_PASSWORD must be at least 16 characters in prod'
     );
     expect(checkDecryptedValues('dev', 'POSTGRES_PASSWORD=qafiyah')).toEqual([]);
-  });
-
-  test('an Elasticsearch password with a URL-reserved character is rejected', () => {
-    for (const reserved of ['ab@cd', 'a/b', 'a#b', 'a?b', 'a:b', 'a b', 'a%b']) {
-      const text = withLine(VALID_PROD, 'ES_READER_PASSWORD', `password-long-enough-${reserved}`);
-      expect(checkDecryptedValues('prod', text)).toContain(
-        'ES_READER_PASSWORD must contain only URL-safe characters (letters, digits, and . _ ~ -)'
-      );
-    }
-    const safe = withLine(VALID_PROD, 'ES_READER_PASSWORD', 'password-long-enough.url_safe~1');
-    expect(checkDecryptedValues('prod', safe)).toEqual([]);
   });
 
   test('two secrets holding the same value are reported without the value', () => {

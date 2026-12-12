@@ -34,13 +34,13 @@ workspace "Qafiyah" "The architecture of qafiyah.com, an Arabic poetry catalog, 
                 contract = component "Contract" "The public JSON types and the OpenAPI document." "serde, utoipa"
                 accounts = component "Accounts" "Key hashing and the key cache, sessions, and usage recording." "Rust"
                 postgres = component "Postgres adapters" "The repositories over the corpus and accounts databases." "Diesel, deadpool"
-                elasticsearch = component "Elasticsearch adapter" "Query bodies with relevance tiers, and typed hits." "reqwest"
+                searchIndex = component "Search adapter" "Opens the Tantivy indexes, builds the queries with their relevance tiers, and picks the snippets." "Tantivy"
                 metrics = component "Metrics endpoint" "Serves the request and search histograms on port 9464." "prometheus-client"
             }
             mcp = container "MCP server" "Serves nine read-only catalog tools over MCP at mcp.qafiyah.com; each tool makes one API call." "Rust, axum, rmcp"
             corpus = container "Corpus database" "Poems, poets, and every taxonomy: the source of truth." "PostgreSQL" "Database"
             accountsDb = container "Accounts database" "Users, sessions, API keys, and usage." "PostgreSQL" "Database"
-            search = container "Search index" "Poems and poets for full-text search, rebuilt from the corpus." "Elasticsearch" "Database"
+            search = container "Search index" "Poems and poets for full-text search, built from the corpus, on a Docker volume." "Tantivy" "Database"
             indexer = container "Search indexer" "Rebuilds the search index from the corpus database." "Rust, one-shot job"
             avatars = container "Avatar store" "Poet avatar images at cdn.qafiyah.com." "Cloudflare R2" "Database"
 
@@ -50,7 +50,6 @@ workspace "Qafiyah" "The architecture of qafiyah.com, an Arabic poetry catalog, 
             tempo = container "Tempo" "Traces of API requests and MCP tool calls, kept 3 days." "Grafana Tempo" "Observability,Database"
             alloy = container "Alloy" "Ships container logs to Loki, and exposes container and host stats." "Grafana Alloy" "Observability"
             pgExporter = container "Postgres exporter" "Query statistics and health of the corpus database." "postgres_exporter" "Observability"
-            esExporter = container "Elasticsearch exporter" "Cluster health, heap, and query totals." "elasticsearch_exporter" "Observability"
             blackbox = container "Blackbox exporter" "Probes /healthz on the API, the MCP server, and the website." "blackbox_exporter" "Observability"
             monitorRole = container "Monitor role job" "Creates the read-only role the Postgres exporter signs in as." "PostgreSQL client, one-shot job" "Observability"
         }
@@ -76,9 +75,9 @@ workspace "Qafiyah" "The architecture of qafiyah.com, an Arabic poetry catalog, 
         qafiyah.mcp -> qafiyah.api "Calls the catalog with the MCP key and the caller's address" "HTTP/JSON, backend network"
         qafiyah.api -> qafiyah.corpus "Reads poems, poets, and taxonomies from" "SQL, default network"
         qafiyah.api -> qafiyah.accountsDb "Reads and writes users, keys, sessions, and usage in" "SQL, default network"
-        qafiyah.api -> qafiyah.search "Searches" "HTTP/JSON, default network"
+        qafiyah.api -> qafiyah.search "Opens and searches" "Files, shared volume"
         qafiyah.indexer -> qafiyah.corpus "Streams poems and poets from" "SQL, default network"
-        qafiyah.indexer -> qafiyah.search "Writes a new versioned index and swaps the alias in" "HTTP/JSON, default network"
+        qafiyah.indexer -> qafiyah.search "Writes the index of the current schema hash" "Files, shared volume"
         reader -> qafiyah.avatars "Loads poet avatars from" "HTTPS, cdn.qafiyah.com"
         qafiyah.web -> sentry "Reports server errors to" "HTTPS"
         qafiyah.api -> sentry "Reports errors to" "HTTPS"
@@ -91,7 +90,6 @@ workspace "Qafiyah" "The architecture of qafiyah.com, an Arabic poetry catalog, 
         qafiyah.prometheus -> qafiyah.api "Scrapes request and search histograms from" "HTTP, protobuf, default network"
         qafiyah.prometheus -> qafiyah.mcp "Scrapes tool call histograms from" "HTTP, protobuf, metrics network"
         qafiyah.prometheus -> qafiyah.pgExporter "Scrapes" "HTTP, default network"
-        qafiyah.prometheus -> qafiyah.esExporter "Scrapes" "HTTP, default network"
         qafiyah.prometheus -> qafiyah.blackbox "Runs /healthz probes through" "HTTP, default network"
         qafiyah.prometheus -> qafiyah.alloy "Scrapes container, host, and log pipeline metrics from" "HTTP, observability network"
         qafiyah.prometheus -> qafiyah.loki "Scrapes Loki's own metrics from" "HTTP, observability network"
@@ -99,7 +97,6 @@ workspace "Qafiyah" "The architecture of qafiyah.com, an Arabic poetry catalog, 
         qafiyah.api -> qafiyah.tempo "Sends traces to" "OTLP over HTTP, traces network"
         qafiyah.mcp -> qafiyah.tempo "Sends traces to" "OTLP over HTTP, traces network"
         qafiyah.pgExporter -> qafiyah.corpus "Reads query statistics and health from" "SQL, default network"
-        qafiyah.esExporter -> qafiyah.search "Reads cluster health and stats from" "HTTP/JSON, default network"
         qafiyah.blackbox -> qafiyah.api "Probes /healthz on" "HTTP, default network"
         qafiyah.blackbox -> qafiyah.web "Probes /healthz on" "HTTP, metrics network"
         qafiyah.blackbox -> qafiyah.mcp "Probes /healthz on" "HTTP, metrics network"
@@ -137,12 +134,12 @@ workspace "Qafiyah" "The architecture of qafiyah.com, an Arabic poetry catalog, 
         qafiyah.api.routes -> qafiyah.api.contract "Converts results to" "Rust"
         qafiyah.api.routes -> qafiyah.api.accounts "Manages users, keys, and sessions through" "Rust"
         qafiyah.api.domain -> qafiyah.api.postgres "Reads through the repository traits, implemented by" "Rust"
-        qafiyah.api.domain -> qafiyah.api.elasticsearch "Searches through the SearchIndex trait, implemented by" "Rust"
+        qafiyah.api.domain -> qafiyah.api.searchIndex "Searches through the SearchIndex trait, implemented by" "Rust"
         qafiyah.api.accounts -> qafiyah.api.postgres "Stores users, sessions, keys, and usage through" "Rust"
-        qafiyah.api.elasticsearch -> qafiyah.api.metrics "Records each search in" "Rust"
+        qafiyah.api.searchIndex -> qafiyah.api.metrics "Records each search in" "Rust"
         qafiyah.api.postgres -> qafiyah.corpus "Reads from" "SQL, default network"
         qafiyah.api.postgres -> qafiyah.accountsDb "Reads and writes" "SQL, default network"
-        qafiyah.api.elasticsearch -> qafiyah.search "Searches" "HTTP/JSON, default network"
+        qafiyah.api.searchIndex -> qafiyah.search "Searches" "Files, shared volume"
 
         production = deploymentEnvironment "Production" {
             cf = deploymentNode "Cloudflare" "The global network in front of every qafiyah.com host." "Cloudflare" {
@@ -171,7 +168,6 @@ workspace "Qafiyah" "The architecture of qafiyah.com, an Arabic poetry catalog, 
                     containerInstance qafiyah.tempo
                     containerInstance qafiyah.alloy
                     containerInstance qafiyah.pgExporter
-                    containerInstance qafiyah.esExporter
                     containerInstance qafiyah.blackbox
                     containerInstance qafiyah.monitorRole
                 }
@@ -246,8 +242,8 @@ workspace "Qafiyah" "The architecture of qafiyah.com, an Arabic poetry catalog, 
             title "Qafiyah: a forced reindex (bun run reindex:prod)"
             maintainer -> qafiyah.indexer "Starts it with docker compose run, over SSH"
             qafiyah.indexer -> qafiyah.corpus "Streams every poem and poet"
-            qafiyah.indexer -> qafiyah.search "Writes poems_vN and poets_vN, force-merges them, and swaps the aliases"
-            qafiyah.api -> qafiyah.search "Searches the new index through the alias"
+            qafiyah.indexer -> qafiyah.search "Rewrites the poems and poets indexes, and commits each once, at the end"
+            qafiyah.api -> qafiyah.search "Sees the new documents after the commit"
             autoLayout lr
         }
 

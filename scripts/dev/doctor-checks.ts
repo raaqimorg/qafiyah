@@ -29,7 +29,7 @@ type Requirement = { readonly version: Version; readonly label: string };
 const GIB = 1024 ** 3;
 const BASH_WITH_MAPFILE: Requirement = { version: [4, 0, 0], label: '4' };
 const COMPOSE_WITH_OVERRIDE_TAG: Requirement = { version: [2, 24, 4], label: '2.24.4' };
-const DOCKER_MEMORY_FOR_ELASTICSEARCH_BYTES = 3.5 * GIB;
+const DOCKER_MEMORY_FOR_THE_STACK_BYTES = 3.5 * GIB;
 
 const FIX = {
   git: { darwin: 'xcode-select --install', linux: 'sudo apt install git' },
@@ -119,7 +119,7 @@ function checkDockerMemory(env: DoctorEnv, output: string): CheckOutcome {
     return outcome('run', 'Docker memory', 'skip', 'unknown');
   }
   const detail = `${(bytes / GIB).toFixed(1)} GB (needs 4 GB)`;
-  return bytes >= DOCKER_MEMORY_FOR_ELASTICSEARCH_BYTES
+  return bytes >= DOCKER_MEMORY_FOR_THE_STACK_BYTES
     ? outcome('run', 'Docker memory', 'ok', detail)
     : outcome('run', 'Docker memory', 'fail', detail, fixFor(env, FIX.dockerMemory));
 }

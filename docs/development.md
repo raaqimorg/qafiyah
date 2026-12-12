@@ -8,9 +8,9 @@ Install Bun first. Then run `bun install` and `bun run doctor`. The doctor check
 
 - [Bun](https://bun.sh) 1 or later.
 - Bash 4 or later. The dump scripts use `mapfile`, and macOS ships Bash 3.2. On a Mac, run `brew install bash`.
-- A Docker engine, such as [OrbStack](https://orbstack.dev) or Docker Desktop on a Mac. Postgres, Elasticsearch, and the app containers run through Compose.
+- A Docker engine, such as [OrbStack](https://orbstack.dev) or Docker Desktop on a Mac. Postgres and the app containers run through Compose.
   - It needs Docker Compose 2.24.4 or later, because `docker-compose.dev.yml` uses the `!override` tag.
-  - Give Docker at least 4 GB of memory and 2 CPUs. The dev Elasticsearch can use 1.5 GB and 2 CPUs.
+  - Give Docker at least 4 GB of memory and 2 CPUs.
   - The API reaches both databases through their published `localhost` ports. It never uses OrbStack's `*.orb.local` container DNS.
   - The reason is speed: a large search response took 78 ms there on a kept-alive connection, and 23 ms through the published port.
 - Rust through [rustup](https://rustup.rs). `rust-toolchain.toml` pins the version, and only rustup reads that file. `bun run check:rust-toolchain` checks that the pin matches.
@@ -28,8 +28,8 @@ bun run dev
 
 1. It checks the prerequisites (`bun run doctor`, without the optional tools). It stops if a tool to run the site is missing or too old, and only warns about the tools for committing.
 2. It picks the dump: the bundled `data/db/0000_default/` sample of 100 poems, even when a full dump is on disk. `--dump <folder>` picks a full dump instead, and downloads it with `bun run data:pull` if it is missing. See "Working with the full corpus" below.
-3. It starts Postgres and Elasticsearch with Docker Compose, and restores the dump on a new volume. `docker-compose.dev.yml` mounts only the chosen folder at `/dumps`.
-4. It runs the search indexer once to fill Elasticsearch.
+3. It starts Postgres with Docker Compose, and restores the dump on a new volume. `docker-compose.dev.yml` mounts only the chosen folder at `/dumps`.
+4. It runs the search indexer once to build the search index in `.dev/search-index/`.
 5. It creates `apps/web/.env` if that file does not exist. The file holds only `PUBLIC_API_URL`, which points at the local API.
 6. It builds the API and the MCP server (`cargo build -p qafiyah-api -p qafiyah-mcp`), and starts the API, then the MCP server, then the web app. The combined log gives each one a prefix and a color. To also start the inspector after the web app is ready, pass `--inspector`.
 
@@ -41,7 +41,7 @@ In a terminal, each step shows a live line with its elapsed time. Where there is
 
 When you pipe the output, each step prints one plain line.
 
-The first run is the slow one. With the 100-poem sample, the restore and the indexing take seconds, so the two compiles and the download of the Postgres and Elasticsearch images take most of the time. Later runs keep the volumes, the indexer image, and `target/`. So they skip the restore and the indexing, and take about 30 seconds. More than half of that is the wait for Elasticsearch to report healthy.
+The first run is the slow one. With the 100-poem sample, the restore and the indexing take seconds, so the two compiles and the download of the Postgres image take most of the time. Later runs keep the volumes, the indexer image, and `target/`. So they skip the restore and the indexing.
 
 ### Working with the full corpus
 
@@ -57,16 +57,15 @@ A database keeps its data until `db:reset`, so `bun run dev` without `--dump` do
 
 Default URLs:
 
-| Service       | URL                       |
-| ------------- | ------------------------- |
-| Web           | http://localhost:4321     |
-| API           | http://localhost:8787     |
-| MCP server    | http://localhost:8788/mcp |
-| Inspector     | http://localhost:4322     |
-| Postgres      | localhost:5434            |
-| Elasticsearch | localhost:9201            |
+| Service    | URL                       |
+| ---------- | ------------------------- |
+| Web        | http://localhost:4321     |
+| API        | http://localhost:8787     |
+| MCP server | http://localhost:8788/mcp |
+| Inspector  | http://localhost:4322     |
+| Postgres   | localhost:5434            |
 
-The ports come from `config.ts` (`DEV_WEB_PORT`, `DEV_API_PORT`, `DEV_MCP_PORT`, `DEV_INSPECTOR_PORT`, `DEV_POSTGRES_PORT`, `DEV_ES_PORT`, `DEV_EDGE_PORT`). Each app also reads its port from an environment variable: `PORT` for the API, `MCP_PORT` for the MCP server, `WEB_PORT`, `INSPECTOR_PORT`, and `DEV_POSTGRES_PORT`.
+The ports come from `config.ts` (`DEV_WEB_PORT`, `DEV_API_PORT`, `DEV_MCP_PORT`, `DEV_INSPECTOR_PORT`, `DEV_POSTGRES_PORT`, `DEV_EDGE_PORT`). Each app also reads its port from an environment variable: `PORT` for the API, `MCP_PORT` for the MCP server, `WEB_PORT`, `INSPECTOR_PORT`, and `DEV_POSTGRES_PORT`.
 
 To stop every running process, press `Ctrl-C`. The runner sends SIGTERM, then SIGKILL after 5 seconds.
 
@@ -74,11 +73,11 @@ To stop every running process, press `Ctrl-C`. The runner sends SIGTERM, then SI
 
 ```bash
 bun run dev:preflight   # check that the dev ports are free (bun run dev runs it for you)
-bun run db:up           # start only Postgres and Elasticsearch (docker compose up -d --wait)
+bun run db:up           # start only Postgres (docker compose up -d --wait)
 bun run db:reset        # wipe the local Postgres volume and restore the dump again
 bun run down            # stop the Docker Compose stack
 bun run clean           # stop leftover astro, qafiyah-api, and qafiyah-mcp processes from an earlier run
-bun run reindex         # rebuild the indexer image, then rebuild the Elasticsearch indices from Postgres
+bun run reindex         # rebuild the indexer image, then rebuild the search index from Postgres
 ```
 
 `bun run dev` records no metrics, because the API, the MCP server, and the website run on the host without `METRICS_PORT` or an OTLP endpoint. To see the observability dashboards locally, run the full Docker stack:
@@ -87,7 +86,7 @@ bun run reindex         # rebuild the indexer image, then rebuild the Elasticsea
 - For a stack that stays up, see `apps/observability/AGENTS.md`.
 - Open Grafana at `http://127.0.0.1:3300`, and sign in as `admin` with `GRAFANA_ADMIN_PASSWORD`.
 
-The sample dataset needs no credentials. `scripts/dev/compose.sh` and `scripts/dev/run.ts` set a default for every dev database and Elasticsearch password, so a new clone has no `.env` file at all. Two things change this:
+The sample dataset needs no credentials. `scripts/dev/compose.sh` and `scripts/dev/run.ts` set a default for every dev database password, so a new clone has no `.env` file at all. Two things change this:
 
 - **A real dump.** It needs a token for the data bucket (`data/README.md`). Put its four `DATA_*` values in a root `.env` file, which git ignores. `bun run dev --dump <folder>` and `bun run db:reset --dump <folder>` then download that dump (see "Working with the full corpus").
 - **The maintainers' age key.** With this key, `bun run secrets:pull` generates `.env` from `secrets/dev.enc.env`, which holds the maintainer token of the data bucket. On such a machine, never edit `.env` by hand. See `docs/deployment/secrets.md`. Without the key, the `secrets:*` commands do not apply, and you write `.env` yourself.
@@ -121,10 +120,10 @@ The "Static checks" section of `docs/exceptions.md` explains the deliberate, non
 The smoke runs leave your dev environment as they found it:
 
 - `smoke:dev` starts its own `bun run dev`, and stops it at the end. If the dev web and API already answer, it uses them, and leaves them running.
-- The `stack` phase of `bun run ci` (`smoke:stack`) runs the production-mode stack in the same Compose project, and removes it at the end. It then starts again the dev `db` and `elasticsearch` containers that were running before.
+- The `stack` phase of `bun run ci` (`smoke:stack`) runs the production-mode stack in the same Compose project, and removes it at the end. It then starts again the dev `db` container if it was running before.
 - When a check fails or you press Ctrl-C, `bun run ci` stops only the tasks that it started, because each task runs in its own process group. So a running `bun run dev` keeps running.
 
-`rust:test:db` starts the dev Postgres and Elasticsearch, and runs the one-shot indexer. It then runs `apps/api/tests/db.rs` and the indexer's tests, with the same connection strings that `bun run dev` uses. Without the `QAFIYAH_TEST_*` variables, the database-backed tests skip themselves. That is why plain `cargo test` needs no infrastructure. The API under test keeps its 5 second statement timeout. The harness's own checks, some of which scan the whole corpus, run on a separate pool with 60 seconds (#233).
+`rust:test:db` starts the dev Postgres, and runs the one-shot indexer. It then runs `apps/api/tests/db.rs` and the indexer's tests, with the same connection strings that `bun run dev` uses. Without the `QAFIYAH_TEST_*` variables, the database-backed tests skip themselves. That is why plain `cargo test` needs no infrastructure. The API under test keeps its 5 second statement timeout. The harness's own checks, some of which scan the whole corpus, run on a separate pool with 60 seconds (#233).
 
 Run `bun run ci` before you open a pull request, because it is the full gate. GitHub Actions runs the same gate, and skips a Docker phase when the change touches nothing that the phase uses (`docs/topology.md`, "CI/CD topology"). If Docker is not available, `bun run ci --no-docker` skips the Docker steps: the database-backed tests and both smoke runs. `bun run ci --docker-only` runs only those steps. The stack smoke builds the three images through `compose up --build`, so a full run also proves that every image builds.
 

@@ -20,12 +20,12 @@ Everything except the avatar store runs in one `docker compose` project on the V
 
 - `edge`: the edge gateway and the website.
 - `backend`: the website, the API, and the MCP server.
-- `default`: the API, Postgres, Elasticsearch, the search indexer, the monitor-role job, the three exporters, and Prometheus.
+- `default`: the API, Postgres, the search indexer, the monitor-role job, the two exporters, and Prometheus.
 - `observability`: Prometheus, Grafana, Loki, Tempo, and Alloy.
 - `metrics`: the website, the MCP server, Prometheus, and the blackbox exporter. It carries the website's metrics push, the MCP server's metrics, and their health probes.
 - `traces`: the API, the MCP server, and Tempo. It carries their traces, and keeps the website away from Tempo.
 
-The website shares no network with Postgres or Elasticsearch. The API trusts forwarded visitor addresses only from `backend`, and only the website, the API, and the MCP server are on that network. The MCP server forwards a caller's address only when it came from the website's nginx (`TRUSTED_PROXIES`).
+The website shares no network with Postgres. The API trusts forwarded visitor addresses only from `backend`, and only the website, the API, and the MCP server are on that network. The MCP server forwards a caller's address only when it came from the website's nginx (`TRUSTED_PROXIES`).
 
 Three hosts never touch the VPS, the WAF, or the Compose stack:
 
@@ -53,7 +53,7 @@ The observability stack is private. Grafana listens on loopback. To reach it, ru
 
 ### A website search
 
-![A website search, from the search island through Cloudflare, the edge gateway, the website, and the API to Elasticsearch](architecture/generated/structurizr/search.gen.svg)
+![A website search, from the search island through Cloudflare, the edge gateway, the website, and the API to the search index](architecture/generated/structurizr/search.gen.svg)
 
 Cloudflare never caches `/api/`. So the website's nginx is the one shared cache for searches.
 
@@ -67,15 +67,15 @@ The first render is on the server. After that, a change of meter, rhyme, or them
 
 ### A forced reindex
 
-![A forced reindex: the maintainer starts the indexer, which streams the corpus into a new index and swaps the alias](architecture/generated/structurizr/reindex.gen.svg)
+![A forced reindex: the maintainer starts the indexer, which streams the corpus into the search index and commits](architecture/generated/structurizr/reindex.gen.svg)
 
-The indexer builds a new versioned index. It moves the alias to the new index only when the index is complete. So searches keep using the old index until then. When and how to force a reindex is in `apps/search-indexer/AGENTS.md` and `docs/deployment/services.md`.
+The indexer rewrites the index and commits once, at the end. So searches keep seeing the old documents until then. When and how to force a reindex is in `apps/search-indexer/AGENTS.md` and `docs/deployment/services.md`.
 
 ## Components
 
 ### API
 
-![The API: HTTP layers, routes, request parsing, contract, domain, accounts, and the Postgres and Elasticsearch adapters](architecture/generated/structurizr/api-components.gen.svg)
+![The API: HTTP layers, routes, request parsing, contract, domain, accounts, and the Postgres and search index adapters](architecture/generated/structurizr/api-components.gen.svg)
 
 This diagram comes from the "Shape" section of `apps/api/AGENTS.md`, which says what each part owns.
 
@@ -90,7 +90,7 @@ This diagram comes from the "Shape" section of `apps/web/AGENTS.md`.
 There are three independent stores, with different roles:
 
 - **Postgres** is the source of truth for poems, poets, and every taxonomy table.
-- **Elasticsearch** is a derived search index. `search-indexer` rebuilds it fully from Postgres. Nothing backs it up directly. `bun run reindex` or `bun run reindex:prod` makes it again from Postgres when necessary.
+- **The search index** is derived from Postgres. `search-indexer` rebuilds it fully, and the deploy installs a prebuilt copy from R2 when one matches (`data/index/`). Nothing backs it up directly. `bun run reindex` or `bun run reindex:prod` makes it again from Postgres when necessary.
 - **R2** is object storage for poet avatar images. It is independent of Postgres: `poet.has_avatar` refers to an image, but Postgres does not store it.
 
 `data/` holds the READMEs of the data that is hard to make again. The snapshots themselves live in the private R2 bucket `qafiyah-data`, and `bun run data:pull` downloads them:
@@ -101,18 +101,18 @@ There are three independent stores, with different roles:
 
 ## Codebase topology
 
-| Package               | Language                                           | Uses                                    |
-| --------------------- | -------------------------------------------------- | --------------------------------------- |
-| `apps/api`            | Rust                                               | `crates/elasticsearch`, `crates/corpus` |
-| `apps/search-indexer` | Rust                                               | `crates/elasticsearch`, `crates/corpus` |
-| `apps/mcp`            | Rust                                               | nothing                                 |
-| `apps/web`            | TypeScript (Astro + React)                         | `packages/tsconfig`, `config.ts`        |
-| `apps/inspector`      | TypeScript, dev-only                               | `packages/tsconfig`, `config.ts`        |
-| `apps/edge-gateway`   | nginx config                                       | nothing                                 |
-| `apps/observability`  | Prometheus, Loki, Tempo, Alloy, and Grafana config | nothing                                 |
+| Package               | Language                                           | Uses                             |
+| --------------------- | -------------------------------------------------- | -------------------------------- |
+| `apps/api`            | Rust                                               | `crates/search`, `crates/corpus` |
+| `apps/search-indexer` | Rust                                               | `crates/search`, `crates/corpus` |
+| `apps/mcp`            | Rust                                               | nothing                          |
+| `apps/web`            | TypeScript (Astro + React)                         | `packages/tsconfig`, `config.ts` |
+| `apps/inspector`      | TypeScript, dev-only                               | `packages/tsconfig`, `config.ts` |
+| `apps/edge-gateway`   | nginx config                                       | nothing                          |
+| `apps/observability`  | Prometheus, Loki, Tempo, Alloy, and Grafana config | nothing                          |
 
 - Turborepo runs the TypeScript workspace (`apps/*` and `packages/*`).
-- A separate Cargo workspace covers the Rust side (`apps/api`, `apps/search-indexer`, `apps/mcp`, `crates/elasticsearch`, `crates/corpus`).
+- A separate Cargo workspace covers the Rust side (`apps/api`, `apps/search-indexer`, `apps/mcp`, `crates/search`, `crates/corpus`).
 - `apps/edge-gateway` is configuration only, with no build step: an nginx image and a template override.
 - `apps/observability` is also configuration only: the Prometheus, Loki, Tempo, Alloy, and Grafana images, with their configuration and dashboards.
 

@@ -210,39 +210,26 @@ CRS can block **Arabic search input** by mistake, because unusual encodings or p
 > - **CRS did not block legitimate Arabic `/v1/search` queries.** They reached the API and its normal input validation. This answers the main concern about false positives.
 > - Synthetic fuzzing cannot model real traffic perfectly. So after the change, still follow `docker compose logs -f edge-gateway` for the first day. The result stays a go-ahead.
 
-## Search: Tantivy, Elasticsearch, and the indexer (`apps/search-indexer`, Rust)
+## Search: Tantivy and the indexer (`apps/search-indexer`, Rust)
 
-The API serves search from a Tantivy index in the `qafiyah-search-index` volume (`SEARCH_ENGINE=tantivy`, the Compose default). `apps/search-indexer` builds that index and the Elasticsearch indices from Postgres. Elasticsearch still runs and stays indexed, so `SEARCH_ENGINE=elasticsearch` in `secrets/prod.enc.env`, then a deploy, goes back to it.
+The API serves search from a Tantivy index in the `qafiyah-search-index` volume. `apps/search-indexer` builds that index from Postgres. Elasticsearch served search until version 34.
 
 - The API has 2 CPUs and 512 MiB. It runs one search per CPU at a time. At these limits it served about 150 searches a second in the local load test, against a production peak of 5.2 a second in a week (2026-12-12).
 - The API mounts the volume read-write, because Tantivy's reader takes a lock file in the index directory. The API still runs with `read_only: true`.
 - A deploy or a reseed first tries to download a prebuilt index for the current dump from the bucket (`data/index/README.md`). When none matches, the indexer builds it on the server: about 14 minutes (834 seconds) for the full corpus at the indexer's 1 CPU and 512 MiB.
 
-The indexer is a one-shot init job, and `api` waits for it. What it does and when it reindexes are in `apps/search-indexer/AGENTS.md`. To fix differences on a populated index, run `bun run reindex:prod`. It does a full rebuild and an alias swap. The bare `bun run reindex` acts on dev. `.claude/skills/deploy/SKILL.md` has the ordered command.
-
-Elasticsearch has 3 CPUs (`cpus: 3.0`). So it has 3 write threads and 5 search threads. The indexer sends 3 bulk requests at once (`bulkConcurrency`), one for each write thread. On the dev stack, a full rebuild took 595 seconds this way, and 1,438 seconds on one CPU with one request at a time (#462). During a rebuild, the other services share the fourth vCPU.
-
-Elasticsearch sizes its thread pools when it starts. So a new `cpus` value takes effect only after a restart, and a deploy that changes it recreates the container. The dev stack gives it 2 CPUs. To measure with the production limit, run `docker update --cpus 3 qafiyah-dev-es`, then `docker restart qafiyah-dev-es`.
-
-These are measurements on the dev stack with one CPU (the limit before #462) and the full index:
-
-- A burst of 16 searches takes 1.3 to 1.9 seconds when the node is warm.
-- The same burst takes 2.8 to 3.5 seconds the first time after a restart.
-- A single search right after a restart takes about 0.45 seconds.
-
-So the node serves normal traffic normally after a restart. Only a burst on a cold node comes near the API's search deadline of 5 seconds (#208).
+The indexer is a one-shot init job, and `api` waits for it. What it does and when it reindexes are in `apps/search-indexer/AGENTS.md`. To fix differences on a populated index, run `bun run reindex:prod`. It does a full rebuild, and the API sees the new documents at the commit. The bare `bun run reindex` acts on dev. `.claude/skills/deploy/SKILL.md` has the ordered command.
 
 ## Observability (`apps/observability`)
 
-Prometheus, Loki, Alloy, Grafana, postgres_exporter, elasticsearch_exporter, blackbox_exporter, and the one-shot `db-monitor-role` job run in the same Compose stack. `bun run deploy` updates them together with `db` and `elasticsearch`. What each dashboard shows, and how to read it, is in `apps/observability/AGENTS.md`.
+Prometheus, Loki, Alloy, Grafana, postgres_exporter, blackbox_exporter, and the one-shot `db-monitor-role` job run in the same Compose stack. `bun run deploy` updates them together with `db`. What each dashboard shows, and how to read it, is in `apps/observability/AGENTS.md`.
 
 - **To open it:** run `bun run observe` on your laptop. It forwards `127.0.0.1:3301` to Grafana's `127.0.0.1:3000` on the VPS. Sign in as `admin` with `GRAFANA_ADMIN_PASSWORD`; the script prints the `sops` command that reads it. Grafana keeps no volume. So a deploy that recreates it (a new image or a changed configuration) asks for the sign-in again. Other deploys leave it running.
 - **Alerts:** Grafana sends alerts to the Telegram group "Qafiyah Alerts". `apps/observability/AGENTS.md` ("Alerts") lists them, and says how to silence them.
 - **To restart it:** run `docker compose restart prometheus loki tempo alloy grafana`. Neither the API nor the website waits for them. If Prometheus, Loki, or Tempo is down, there are only gaps in the graphs and the log views. Docker keeps writing its own rotated log files in either case.
 - **Monitor credentials:**
   - `db-monitor-role` sets `PG_MONITOR_PASSWORD` on the `qafiyah_monitor` Postgres role on every `up`. `bun run db:reseed` also sets it on the new database, before it swaps that database in.
-  - The search indexer sets `ES_MONITOR_PASSWORD` on the Elasticsearch monitor user on every run.
-  - A change to either one in `secrets/prod.enc.env` takes effect on the next deploy.
+  - A change to it in `secrets/prod.enc.env` takes effect on the next deploy.
 - **Disk:**
   - Prometheus keeps 15 days or 1 GB in the `qafiyah-prometheus-data` volume, whichever is smaller. A wipe loses only history. Do it only when someone asks: `docker compose rm -sf prometheus && docker volume rm qafiyah-prometheus-data`, then `docker compose up -d prometheus`.
   - Loki keeps 7 days of logs in `qafiyah-loki-data`. Alloy limits each service to 10 lines a second, beyond a burst of 2,000. So a flood of requests keeps Loki under about 1 GB.

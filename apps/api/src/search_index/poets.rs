@@ -5,7 +5,7 @@ use super::poems::with_filter;
 use super::query::{
     Builder, Clause, Factor, Words, all, any, best_of, filtered, one_of, scored, tier,
 };
-use crate::es::query::{
+use super::rules::{
     FIRST_LETTER_TYPO_MIN_WORDS, POET_POPULARITY_FACTOR, poet_boost, without_request_words,
     word_count,
 };

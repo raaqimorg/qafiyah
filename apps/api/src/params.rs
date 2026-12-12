@@ -5,8 +5,8 @@ use utoipa::openapi::schema::{ArrayBuilder, ObjectBuilder, Schema, Type};
 use utoipa::openapi::{Ref, RefOr};
 
 use crate::constants::{
-    ES_MAX_RESULT_WINDOW, MAX_CURSOR_LENGTH, MAX_FILTER_SLUGS, MAX_QUERY_LENGTH,
-    MAX_TERM_SLUG_LENGTH,
+    MAX_CURSOR_LENGTH, MAX_FILTER_SLUGS, MAX_QUERY_LENGTH, MAX_TERM_SLUG_LENGTH,
+    SEARCH_RESULT_WINDOW,
 };
 use crate::cursor::{self, Key};
 use crate::domain::paging::Cursor;
@@ -131,7 +131,7 @@ pub struct SearchCursor<const PAGE_SIZE: u32>(u32);
 impl<const PAGE_SIZE: u32> SearchCursor<PAGE_SIZE> {
     pub fn parse(raw: &str) -> Result<Self, String> {
         cursor::decode_offset(raw)
-            .filter(|offset| offset.saturating_add(PAGE_SIZE) <= ES_MAX_RESULT_WINDOW)
+            .filter(|offset| offset.saturating_add(PAGE_SIZE) <= SEARCH_RESULT_WINDOW)
             .map(Self)
             .ok_or_else(|| NOT_A_CURSOR.to_string())
     }
@@ -365,9 +365,9 @@ mod tests {
 
     #[test]
     fn a_search_cursor_stays_inside_the_result_window() {
-        let last = cursor::encode_offset(ES_MAX_RESULT_WINDOW - 20);
+        let last = cursor::encode_offset(SEARCH_RESULT_WINDOW - 20);
         assert_eq!(SearchCursor::<20>::parse(&last).unwrap().offset(), 9980);
-        let past = cursor::encode_offset(ES_MAX_RESULT_WINDOW - 19);
+        let past = cursor::encode_offset(SEARCH_RESULT_WINDOW - 19);
         assert_eq!(SearchCursor::<20>::parse(&past).unwrap_err(), NOT_A_CURSOR);
         let poems = cursor::encode(Cursor::After(1));
         assert!(SearchCursor::<20>::parse(&poems).is_err());

@@ -1353,8 +1353,8 @@ mod index_tests {
         let typed = builder.fuzzy_phrase(
             fields.content,
             "ان يستجيب القضاء",
-            crate::es::query::FUZZY_WORD_MIN_LETTERS,
-            crate::es::query::folded,
+            crate::search_index::rules::FUZZY_WORD_MIN_LETTERS,
+            crate::search_index::rules::folded,
         );
         assert_eq!(searcher.search(typed.as_ref(), &Count).expect("a count"), 1);
     }

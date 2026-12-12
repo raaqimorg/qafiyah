@@ -35,6 +35,7 @@ pub struct Page<T> {
     pub total: u32,
 }
 
+#[derive(Debug, Clone, PartialEq)]
 pub struct PoemSearchParams {
     pub q: String,
     pub offset: u32,
@@ -67,6 +68,7 @@ impl Default for PoemSearchParams {
     }
 }
 
+#[derive(Debug, Clone, PartialEq)]
 pub struct PoetSearchParams {
     pub q: String,
     pub offset: u32,
@@ -95,6 +97,7 @@ pub struct PoetPosition {
     pub id: i32,
 }
 
+#[derive(Debug, Clone, PartialEq)]
 pub struct PoetListParams {
     pub q: String,
     pub era_slugs: Vec<String>,

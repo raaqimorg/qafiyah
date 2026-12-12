@@ -1,3 +1,5 @@
+use std::sync::Arc;
+
 use std::net::SocketAddr;
 
 use axum::body::Body;
@@ -6,12 +8,11 @@ use axum::http::{HeaderValue, Request, StatusCode};
 
 use crate::auth::Keys;
 use crate::constants::{VISITOR_REQUESTS, WINDOW_SECONDS};
-use crate::http_tests::empty_hits;
 use crate::rate_limit::McpLimits;
 use crate::state::AppState;
-use crate::test_support::{FakeEs, request, send, state_with};
+use crate::test_support::{FakeSearch, request, send, state_with};
 
-fn app(es: &FakeEs, anon: u32) -> axum::Router {
+fn app(es: &Arc<FakeSearch>, anon: u32) -> axum::Router {
     crate::app(
         state_with(
             es,
@@ -47,7 +48,7 @@ fn unforwarded(path: &str, key: &str) -> Request<Body> {
 
 #[tokio::test]
 async fn anonymous_callers_are_counted_per_address_and_refused_at_the_ceiling() {
-    let es = FakeEs::serving(StatusCode::OK, empty_hits()).await;
+    let es = FakeSearch::empty();
     let app = app(&es, 2);
     let first = send(app.clone(), from("/v1/openapi.json", "203.0.113.1", None)).await;
     assert_eq!(first.status, StatusCode::OK);
@@ -98,7 +99,7 @@ async fn anonymous_callers_are_counted_per_address_and_refused_at_the_ceiling() 
 
 #[tokio::test]
 async fn an_untrusted_peer_is_counted_on_its_own_address_whatever_address_it_claims() {
-    let es = FakeEs::serving(StatusCode::OK, empty_hits()).await;
+    let es = FakeSearch::empty();
     let app = app(&es, 1);
     let first = send(app.clone(), from_peer("198.51.100.7", "203.0.113.10", None)).await;
     assert_eq!(first.status, StatusCode::OK);
@@ -112,7 +113,7 @@ async fn an_untrusted_peer_is_counted_on_its_own_address_whatever_address_it_cla
 
 #[tokio::test]
 async fn the_full_key_and_the_sites_own_calls_bypass_the_limiter_and_carry_no_headers() {
-    let es = FakeEs::serving(StatusCode::OK, empty_hits()).await;
+    let es = FakeSearch::empty();
     let app = app(&es, 1);
     for _ in 0..3 {
         for (label, request) in [
@@ -138,7 +139,7 @@ async fn the_full_key_and_the_sites_own_calls_bypass_the_limiter_and_carry_no_he
 
 #[tokio::test]
 async fn a_visitor_the_website_forwards_is_counted_per_slash_64_at_the_visitor_ceiling() {
-    let es = FakeEs::serving(StatusCode::OK, empty_hits()).await;
+    let es = FakeSearch::empty();
     let app = app(&es, 1);
     let ceiling = VISITOR_REQUESTS.to_string();
     for (ip, remaining) in [
@@ -163,7 +164,7 @@ async fn a_visitor_the_website_forwards_is_counted_per_slash_64_at_the_visitor_c
 
 #[tokio::test]
 async fn a_visitor_forwarded_by_the_trusted_web_container_is_counted() {
-    let es = FakeEs::serving(StatusCode::OK, empty_hits()).await;
+    let es = FakeSearch::empty();
     let app = app(&es, 1);
     let sent = send(
         app,
@@ -183,7 +184,7 @@ async fn a_visitor_forwarded_by_the_trusted_web_container_is_counted() {
 
 #[tokio::test]
 async fn a_forwarded_visitor_never_touches_the_key_cache_even_with_a_key_shaped_internal_key() {
-    let es = FakeEs::serving(StatusCode::OK, empty_hits()).await;
+    let es = FakeSearch::empty();
     let internal = "qaf_abcdefghijklmnopqrstuvwxyz012345";
     let state = state_with(
         &es,
@@ -206,7 +207,7 @@ async fn a_forwarded_visitor_never_touches_the_key_cache_even_with_a_key_shaped_
 
 #[tokio::test]
 async fn website_visitors_and_anonymous_callers_are_counted_apart() {
-    let es = FakeEs::serving(StatusCode::OK, empty_hits()).await;
+    let es = FakeSearch::empty();
     let app = app(&es, 1);
     let first = send(app.clone(), from("/v1/openapi.json", "203.0.113.40", None)).await;
     assert_eq!(first.status, StatusCode::OK);
@@ -226,7 +227,7 @@ async fn website_visitors_and_anonymous_callers_are_counted_apart() {
 
 #[tokio::test]
 async fn a_keyed_caller_the_accounts_database_cannot_resolve_falls_back_to_anonymous_pinned() {
-    let es = FakeEs::serving(StatusCode::OK, empty_hits()).await;
+    let es = FakeSearch::empty();
     let app = app(&es, 1);
     let unknown = "qaf_00000000000000000000000000000000";
     let first = send(
@@ -242,7 +243,7 @@ async fn a_keyed_caller_the_accounts_database_cannot_resolve_falls_back_to_anony
 
 #[tokio::test]
 async fn a_malformed_key_is_anonymous_and_never_touches_the_key_cache() {
-    let es = FakeEs::serving(StatusCode::OK, empty_hits()).await;
+    let es = FakeSearch::empty();
     let state = state_with(
         &es,
         Keys::new(Some("internal".into()), Some("full".into())),
@@ -268,7 +269,7 @@ async fn a_malformed_key_is_anonymous_and_never_touches_the_key_cache() {
 
 #[tokio::test]
 async fn a_non_utf8_key_header_is_treated_as_anonymous() {
-    let es = FakeEs::serving(StatusCode::OK, empty_hits()).await;
+    let es = FakeSearch::empty();
     let app = app(&es, 5);
     let request = Request::builder()
         .uri("/v1/openapi.json")
@@ -285,7 +286,7 @@ async fn a_non_utf8_key_header_is_treated_as_anonymous() {
 
 #[tokio::test]
 async fn callers_without_a_resolvable_address_share_one_bucket() {
-    let es = FakeEs::serving(StatusCode::OK, empty_hits()).await;
+    let es = FakeSearch::empty();
     let app = app(&es, 1);
     assert_eq!(
         send(app.clone(), request("GET", "/v1/openapi.json"))
@@ -301,7 +302,7 @@ async fn callers_without_a_resolvable_address_share_one_bucket() {
 
 #[tokio::test]
 async fn the_health_probe_and_the_account_api_sit_outside_the_limiter() {
-    let es = FakeEs::serving(StatusCode::OK, empty_hits()).await;
+    let es = FakeSearch::empty();
     let app = app(&es, 1);
     for _ in 0..3 {
         assert_eq!(
@@ -315,13 +316,13 @@ async fn the_health_probe_and_the_account_api_sit_outside_the_limiter() {
 
 #[tokio::test]
 async fn a_refused_request_does_not_touch_the_backend() {
-    let es = FakeEs::serving(StatusCode::OK, empty_hits()).await;
+    let es = FakeSearch::empty();
     let app = app(&es, 1);
     let _result = send(app.clone(), from("/v1/search?q=x", "203.0.113.5", None)).await;
     let refused = send(app, from("/v1/search?q=x", "203.0.113.5", None)).await;
     assert_eq!(refused.status, StatusCode::TOO_MANY_REQUESTS);
     assert_eq!(
-        es.requests().await.len(),
+        es.asked().len(),
         2,
         "the first request asked both indices, the refused one asked nothing"
     );
@@ -329,7 +330,7 @@ async fn a_refused_request_does_not_touch_the_backend() {
 
 #[tokio::test]
 async fn a_refused_request_still_reports_the_quota_it_spent() {
-    let es = FakeEs::serving(StatusCode::OK, empty_hits()).await;
+    let es = FakeSearch::empty();
     for path in [
         "/v1/poems?cursor=0",
         "/v1/meters/ALTAWIL",
@@ -355,7 +356,7 @@ const WIDE: McpLimits = McpLimits {
     address_requests: 500,
 };
 
-fn mcp_app(es: &FakeEs, key: &str, mcp: McpLimits) -> (AppState, axum::Router) {
+fn mcp_app(es: &Arc<FakeSearch>, key: &str, mcp: McpLimits) -> (AppState, axum::Router) {
     let mut state = state_with(
         es,
         Keys::new(Some("internal".into()), Some("full".into())).with_mcp(Some(key.into())),
@@ -367,7 +368,7 @@ fn mcp_app(es: &FakeEs, key: &str, mcp: McpLimits) -> (AppState, axum::Router) {
 
 #[tokio::test]
 async fn mcp_callers_are_counted_per_address_apart_from_visitors_and_anonymous_callers() {
-    let es = FakeEs::serving(StatusCode::OK, empty_hits()).await;
+    let es = FakeSearch::empty();
     let (_, app) = mcp_app(&es, "mcp", WIDE);
     let ceiling = WIDE.address_requests.to_string();
     for (ip, remaining) in [
@@ -395,7 +396,7 @@ async fn mcp_callers_are_counted_per_address_apart_from_visitors_and_anonymous_c
 
 #[tokio::test]
 async fn an_mcp_call_with_no_address_is_limited_never_unlimited() {
-    let es = FakeEs::serving(StatusCode::OK, empty_hits()).await;
+    let es = FakeSearch::empty();
     let (_, app) = mcp_app(&es, "mcp", WIDE);
     let sent = send(app, unforwarded("/v1/openapi.json", "mcp")).await;
     assert_eq!(sent.status, StatusCode::OK);
@@ -407,7 +408,7 @@ async fn an_mcp_call_with_no_address_is_limited_never_unlimited() {
 
 #[tokio::test]
 async fn an_untrusted_peer_cannot_choose_the_mcp_address() {
-    let es = FakeEs::serving(StatusCode::OK, empty_hits()).await;
+    let es = FakeSearch::empty();
     let (_, app) = mcp_app(&es, "mcp", WIDE);
     for (claimed, remaining) in [
         ("203.0.113.10", WIDE.address_requests - 1),
@@ -425,7 +426,7 @@ async fn an_untrusted_peer_cannot_choose_the_mcp_address() {
 
 #[tokio::test]
 async fn the_mcp_hourly_total_refuses_over_http() {
-    let es = FakeEs::serving(StatusCode::OK, empty_hits()).await;
+    let es = FakeSearch::empty();
     let (_, app) = mcp_app(
         &es,
         "mcp",
@@ -447,7 +448,7 @@ async fn the_mcp_hourly_total_refuses_over_http() {
 
 #[tokio::test]
 async fn an_mcp_call_never_touches_the_key_cache() {
-    let es = FakeEs::serving(StatusCode::OK, empty_hits()).await;
+    let es = FakeSearch::empty();
     let key = "qaf_abcdefghijklmnopqrstuvwxyz012345";
     let (state, app) = mcp_app(&es, key, WIDE);
     let sent = send(app, from("/v1/openapi.json", "2001:db8:9:9::1", Some(key))).await;
@@ -461,7 +462,7 @@ async fn an_mcp_call_never_touches_the_key_cache() {
 
 #[tokio::test]
 async fn without_trusted_proxies_the_web_container_cannot_forward_a_visitor() {
-    let es = FakeEs::serving(StatusCode::OK, empty_hits()).await;
+    let es = FakeSearch::empty();
     let app = crate::app(state_with(
         &es,
         Keys::new(Some("internal".into()), Some("full".into())),
