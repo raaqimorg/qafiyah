@@ -20,35 +20,59 @@ struct SearchEnv {
     dictionary_dir: String,
 }
 
+struct ElasticsearchEnv {
+    url: String,
+    reader_password: String,
+    monitor_password: String,
+}
+
 struct Env {
     database_url: String,
-    elasticsearch_url: String,
-    es_reader_password: String,
-    es_monitor_password: String,
     force: bool,
-    elasticsearch: bool,
+    elasticsearch: Option<ElasticsearchEnv>,
     search: Option<SearchEnv>,
 }
 
 const INDEXER_CACHED_WORDS: usize = 300_000;
 
+fn index_directories() -> [String; 2] {
+    [
+        format!(
+            "{}-{}",
+            qafiyah_search::IndexName::Poems.as_str(),
+            qafiyah_search::schema_hash(&qafiyah_search::poems_schema().0)
+        ),
+        format!(
+            "{}-{}",
+            qafiyah_search::IndexName::Poets.as_str(),
+            qafiyah_search::schema_hash(&qafiyah_search::poets_schema().0)
+        ),
+    ]
+}
+
 fn parse_env(lookup: impl Fn(&str) -> Option<String>) -> Result<Env, IndexerError> {
     let need =
         |key: &str| lookup(key).ok_or_else(|| IndexerError::Config(format!("{key} is required")));
+    let engines = lookup("SEARCH_INDEXER_ENGINES");
+    let runs = |engine: &str| {
+        engines
+            .as_deref()
+            .is_none_or(|engines| engines.split(',').any(|name| name.trim() == engine))
+    };
     Ok(Env {
         database_url: need("DATABASE_URL")?,
-        elasticsearch_url: need("ELASTICSEARCH_URL")?,
-        es_reader_password: need("ES_READER_PASSWORD")?,
-        es_monitor_password: need("ES_MONITOR_PASSWORD")?,
         force: lookup("SEARCH_INDEXER_FORCE").as_deref() == Some("true"),
-        elasticsearch: lookup("SEARCH_INDEXER_ENGINES").is_none_or(|engines| {
-            engines
-                .split(',')
-                .any(|engine| engine.trim() == "elasticsearch")
-        }),
+        elasticsearch: if runs("elasticsearch") {
+            Some(ElasticsearchEnv {
+                url: need("ELASTICSEARCH_URL")?,
+                reader_password: need("ES_READER_PASSWORD")?,
+                monitor_password: need("ES_MONITOR_PASSWORD")?,
+            })
+        } else {
+            None
+        },
         search: match lookup("SEARCH_INDEX_DIR") {
-            None => None,
-            Some(index_dir) => Some(SearchEnv {
+            Some(index_dir) if runs("tantivy") => Some(SearchEnv {
                 index_dir,
                 dictionary_dir: lookup("SEARCH_DICTIONARY_DIR").ok_or_else(|| {
                     IndexerError::Config(
@@ -56,6 +80,7 @@ fn parse_env(lookup: impl Fn(&str) -> Option<String>) -> Result<Env, IndexerErro
                     )
                 })?,
             }),
+            _ => None,
         },
     })
 }
@@ -79,8 +104,8 @@ fn report(progress: Progress<'_>) {
 }
 
 async fn run(env: &Env, schema: &Schema) -> Result<(), IndexerError> {
-    if env.elasticsearch {
-        run_elasticsearch(env, schema).await?;
+    if let Some(elasticsearch) = &env.elasticsearch {
+        run_elasticsearch(env, elasticsearch, schema).await?;
     }
     if let Some(search) = &env.search {
         run_search_index(env, search, schema).await?;
@@ -135,15 +160,19 @@ async fn run_search_index(
     clippy::print_stdout,
     reason = "this batch job's output is its structured log"
 )]
-async fn run_elasticsearch(env: &Env, schema: &Schema) -> Result<(), IndexerError> {
+async fn run_elasticsearch(
+    env: &Env,
+    elasticsearch: &ElasticsearchEnv,
+    schema: &Schema,
+) -> Result<(), IndexerError> {
     let started = std::time::Instant::now();
-    let es = Es::new(&env.elasticsearch_url)?;
+    let es = Es::new(&elasticsearch.url)?;
     let outcome = bootstrap(
         &es,
         &Plan {
             schema,
-            reader_password: &env.es_reader_password,
-            monitor_password: &env.es_monitor_password,
+            reader_password: &elasticsearch.reader_password,
+            monitor_password: &elasticsearch.monitor_password,
             force: env.force,
         },
         || async {
@@ -183,6 +212,12 @@ async fn run_elasticsearch(env: &Env, schema: &Schema) -> Result<(), IndexerErro
 )]
 #[tokio::main]
 async fn main() {
+    if std::env::args().nth(1).as_deref() == Some("dirs") {
+        for name in index_directories() {
+            println!("{name}");
+        }
+        return;
+    }
     let schema = load_schema();
     let env = match read_env() {
         Ok(env) => env,
@@ -226,7 +261,7 @@ mod tests {
         ];
         let plain = parse_env(vars(&base)).expect("an env");
         assert!(plain.search.is_none());
-        assert!(plain.elasticsearch);
+        assert!(plain.elasticsearch.is_some());
         let mut with_index = base.to_vec();
         with_index.extend([
             ("SEARCH_INDEX_DIR", "/index"),
@@ -237,10 +272,10 @@ mod tests {
             both.search.as_ref().map(|search| search.index_dir.as_str()),
             Some("/index")
         );
-        assert!(both.elasticsearch);
+        assert!(both.elasticsearch.is_some());
         with_index.push(("SEARCH_INDEXER_ENGINES", "tantivy"));
         let only = parse_env(vars(&with_index)).expect("an env");
-        assert!(!only.elasticsearch && only.search.is_some());
+        assert!(only.elasticsearch.is_none() && only.search.is_some());
         let mut no_dictionary = base.to_vec();
         no_dictionary.push(("SEARCH_INDEX_DIR", "/index"));
         assert_eq!(
@@ -248,6 +283,46 @@ mod tests {
             Some(IndexerError::Config(
                 "SEARCH_DICTIONARY_DIR is required with SEARCH_INDEX_DIR".into()
             ))
+        );
+    }
+
+    #[test]
+    fn the_engines_list_picks_each_engine_and_only_a_running_engine_needs_its_values() {
+        let index = [
+            ("DATABASE_URL", "p"),
+            ("SEARCH_INDEX_DIR", "/index"),
+            ("SEARCH_DICTIONARY_DIR", "/dictionary"),
+        ];
+        let mut tantivy = index.to_vec();
+        tantivy.push(("SEARCH_INDEXER_ENGINES", "tantivy"));
+        let only_tantivy = parse_env(vars(&tantivy)).expect("an env without Elasticsearch values");
+        assert!(only_tantivy.elasticsearch.is_none() && only_tantivy.search.is_some());
+        let mut elasticsearch = index.to_vec();
+        elasticsearch.extend([
+            ("SEARCH_INDEXER_ENGINES", "elasticsearch"),
+            ("ELASTICSEARCH_URL", "e"),
+            ("ES_READER_PASSWORD", "x"),
+            ("ES_MONITOR_PASSWORD", "m"),
+        ]);
+        let only_elasticsearch = parse_env(vars(&elasticsearch)).expect("an env");
+        assert!(only_elasticsearch.elasticsearch.is_some() && only_elasticsearch.search.is_none());
+    }
+
+    #[test]
+    fn the_directories_are_the_index_name_and_the_schema_hash_of_each_index() {
+        let names = index_directories();
+        assert_eq!(
+            names,
+            [
+                format!(
+                    "poems-{}",
+                    qafiyah_search::schema_hash(&qafiyah_search::poems_schema().0)
+                ),
+                format!(
+                    "poets-{}",
+                    qafiyah_search::schema_hash(&qafiyah_search::poets_schema().0)
+                ),
+            ]
         );
     }
 

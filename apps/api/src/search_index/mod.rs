@@ -24,6 +24,7 @@ use tantivy::{
     DocAddress, DocId, IndexReader, Score, Searcher, SegmentOrdinal, SegmentReader, TantivyDocument,
 };
 use tokio::sync::Semaphore;
+use tracing::Instrument;
 
 use self::highlight::{DocTerms, highlight};
 use self::poems::Poems;
@@ -122,6 +123,24 @@ async fn in_a_slot<T: Send + 'static>(
     .map_err(|error| error.to_string())?
 }
 
+async fn traced<T>(
+    index: &'static str,
+    search: impl Future<Output = Result<T, StoreError>>,
+) -> Result<T, StoreError> {
+    let span = tracing::info_span!(
+        target: crate::traces::TARGET,
+        "search",
+        "otel.kind" = "client",
+        "db.system.name" = TANTIVY,
+        "db.collection.name" = index,
+    );
+    let outcome = search.instrument(span.clone()).await;
+    if outcome.is_err() {
+        crate::traces::mark_failed(&span);
+    }
+    outcome
+}
+
 fn side<F>(root: &Path, name: IndexName, schema: Schema, fields: F) -> Result<Side<F>, String> {
     let index = open_for_search(root, name, &schema_hash(&schema))?;
     let reader = index.reader().map_err(|error| error.to_string())?;
@@ -162,9 +181,13 @@ impl Tantivy {
     ) -> Result<T, StoreError> {
         let engine = Arc::clone(&self.engine);
         let started = Instant::now();
-        let result = in_a_slot(&self.slots, move || work(&engine))
-            .await
-            .map_err(StoreError::Search);
+        let slots = Arc::clone(&self.slots);
+        let result = traced(index, async move {
+            in_a_slot(&slots, move || work(&engine))
+                .await
+                .map_err(StoreError::Search)
+        })
+        .await;
         self.metrics
             .observe_search_in(TANTIVY, index, started.elapsed().as_secs_f64());
         result
@@ -678,6 +701,46 @@ mod tests {
                     .to_string()
             )
         );
+    }
+}
+
+#[cfg(test)]
+mod span_tests {
+    use opentelemetry::trace::TraceContextExt;
+    use tracing_opentelemetry::OpenTelemetrySpanExt;
+
+    use super::*;
+    use crate::test_support::{exported_spans, logged, request};
+
+    #[tokio::test]
+    async fn a_search_exports_a_client_span_named_for_tantivy() {
+        logged(axum::Router::new(), request("GET", "/")).await;
+        let parent = tracing::info_span!(target: crate::traces::TARGET, "parent");
+        let trace_id = parent
+            .context()
+            .span()
+            .span_context()
+            .trace_id()
+            .to_string();
+        traced("poems", async { Ok::<_, StoreError>(()) })
+            .instrument(parent.clone())
+            .await
+            .expect("a search");
+        drop(parent);
+        let spans = exported_spans(&trace_id);
+        let search = spans
+            .iter()
+            .find(|span| span.name == "search")
+            .expect("the search span");
+        let attribute = |key: &str| {
+            search
+                .attributes
+                .iter()
+                .find(|value| value.key.as_str() == key)
+                .map(|value| value.value.as_str().into_owned())
+        };
+        assert_eq!(attribute("db.system.name").as_deref(), Some(TANTIVY));
+        assert_eq!(attribute("db.collection.name").as_deref(), Some("poems"));
     }
 }
 
