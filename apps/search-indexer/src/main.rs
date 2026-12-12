@@ -30,8 +30,7 @@ struct Env {
     search: Option<SearchEnv>,
 }
 
-const SEARCH_INDEXER_THREADS: usize = 3;
-const INDEXER_CACHED_WORDS: usize = 2_000_000;
+const INDEXER_CACHED_WORDS: usize = 300_000;
 
 fn parse_env(lookup: impl Fn(&str) -> Option<String>) -> Result<Env, IndexerError> {
     let need =
@@ -99,10 +98,11 @@ async fn run_search_index(
     schema: &Schema,
 ) -> Result<(), IndexerError> {
     let started = std::time::Instant::now();
+    let threads = std::thread::available_parallelism().map_or(1, usize::from);
     let analysis = Analysis::load().map_err(IndexerError::Search)?;
     let stems = Dictionary::open(
         std::path::Path::new(&search.dictionary_dir),
-        SEARCH_INDEXER_THREADS,
+        threads,
         INDEXER_CACHED_WORDS,
     )
     .map_err(IndexerError::Search)?;
@@ -114,7 +114,7 @@ async fn run_search_index(
         analysis: &analysis,
         stems: &stems,
         rules: &rules,
-        threads: SEARCH_INDEXER_THREADS,
+        threads,
         force: env.force,
         progress: &report,
     })

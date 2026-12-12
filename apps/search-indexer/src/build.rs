@@ -14,7 +14,7 @@ use crate::docs::{PoemDoc, PoetDoc, to_poem_doc, to_poet_doc};
 use crate::error::IndexerError;
 use crate::reindex::{CorpusSource, Progress};
 
-const WRITER_MEMORY_BYTES: usize = 256 * 1024 * 1024;
+const WRITER_MEMORY_BYTES: usize = 96 * 1024 * 1024;
 const BATCH: i64 = 2_000;
 const PROGRESS_EVERY: usize = 10_000;
 
