@@ -1,6 +1,7 @@
 import { TRANSLATED_LOCALES } from '@/lib/i18n/locales';
 import { reportError } from '@/lib/observability/report-error';
 
+import { isNotFoundStatus } from '../api-error';
 import { apiServer } from '../client';
 import { safeCall } from '../unwrap';
 
@@ -29,7 +30,7 @@ export async function arabicAlternates(kind: PageKind, slug: string): Promise<re
     apiServer.GET('/translations/alternates/{kind}/{slug}', { params: { path: { kind, slug } } })
   );
   if (result.data === undefined) {
-    if (result.status !== 404) {
+    if (!isNotFoundStatus(result.status)) {
       reportError('translation alternates failed', result.error, {
         feature: 'translations',
         tags: { surface: 'server' },
