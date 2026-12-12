@@ -40,6 +40,7 @@ data/db/*/
 !data/db/0000_default/
 data/avatars/*/
 data/feelings/*/
+data/index/*/
 .husky/_/
 .local
 tmp
