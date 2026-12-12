@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Qafiyah API",
-    "description": "Public, read-only REST API for Qafiyah, an open catalog of Arabic poetry from the pre-Islamic era to the present: poems with their full verse text, poets, and the eras, meters, rhymes, themes, verse forms, and collections that classify them, with full-text search over poems and poets.\n\nConventions:\n- Every endpoint is GET. Responses are JSON, except `GET /poems/random`, which answers in plain text.\n- No key is needed. Without one, a caller gets 60 requests an hour per address (an IPv6 /64 counts as one address, and its /48 shares ten times that). A free key from https://qafiyah.com/developers, sent in the `x-api-key` header, gives 500 an hour and 10 a second, and at most 1,500 an hour from any one address. A key the API does not recognize counts as no key, so check `x-ratelimit-limit` after adding one.\n- Every rate-limited response, errors included, carries `x-ratelimit-limit`, `x-ratelimit-remaining`, and `x-ratelimit-reset` (Unix seconds). Past the limit the answer is 429 with `Retry-After`. When the API is briefly overloaded or a backing store does not answer in time, it is 503 with `Retry-After`.\n- Poems and poets are addressed by four-letter, case-sensitive slugs (`gnNg`, `PAKT`), and eras, meters, rhymes, themes, verse forms, and collections by lowercase transliterated slugs (`jahili`, `altawil`). Take them from list responses.\n- Paged lists (`GET /poems`, `GET /poems/slugs`, `GET /poets`, `GET /poets/slugs`, and `GET /feelings/{slug}/verses`) return `total`, `next`, and `prev`. For the next page, send `next` back as `cursor`. `next` is null on the last page and `prev` on the first. A cursor works only on the list that gave it out. `GET /search` pages its two sections with `poemsCursor` and `poetsCursor`. The taxonomy lists return every term at once.\n- To select several values of one filter, repeat the parameter once per value. `GET /poets` takes a single `era`.\n- Unknown query parameters are refused with 400, and every 400's `detail` names the parameter at fault, so a misspelled filter fails instead of returning unfiltered results.\n- JSON responses carry an `ETag`. Send it back in `If-None-Match` to get 304 Not Modified while the data is unchanged.\n- Errors are RFC 9457 problem details served as `application/problem+json`, with a stable `code`.\n\nThe API's code is MIT licensed: https://github.com/raaqimorg/qafiyah",
+    "description": "Public, read-only REST API for Qafiyah, an open catalog of Arabic poetry from the pre-Islamic era to the present: poems with their full verse text, poets, and the eras, meters, rhymes, themes, verse forms, and collections that classify them, with full-text search over poems and poets.\n\nConventions:\n- Every endpoint is GET. Responses are JSON, except `GET /poems/random`, which answers in plain text.\n- No key is needed. Without one, a caller gets 60 requests an hour per address (an IPv6 /64 counts as one address, and its /48 shares ten times that). A free key from https://qafiyah.com/developers, sent in the `x-api-key` header, gives 500 an hour and 10 a second, and at most 1,500 an hour from any one address. A key the API does not recognize counts as no key, so check `x-ratelimit-limit` after adding one.\n- Every rate-limited response, errors included, carries `x-ratelimit-limit`, `x-ratelimit-remaining`, and `x-ratelimit-reset` (Unix seconds). Past the limit the answer is 429 with `Retry-After`. When the API is briefly overloaded or a backing store does not answer in time, it is 503 with `Retry-After`.\n- Poems and poets are addressed by four-letter, case-sensitive slugs (`gnNg`, `PAKT`), and eras, meters, rhymes, themes, verse forms, and collections by lowercase transliterated slugs (`jahili`, `altawil`). Take them from list responses.\n- Paged lists (`GET /poems`, `GET /poems/slugs`, `GET /poets`, `GET /poets/slugs`, `GET /feelings/{slug}/verses`, and `GET /word-endings/{slug}/words`) return `total`, `next`, and `prev`. For the next page, send `next` back as `cursor`. `next` is null on the last page and `prev` on the first. A cursor works only on the list that gave it out. `GET /search` pages its two sections with `poemsCursor` and `poetsCursor`. The taxonomy lists return every term at once.\n- To select several values of one filter, repeat the parameter once per value. `GET /poets` takes a single `era`.\n- Unknown query parameters are refused with 400, and every 400's `detail` names the parameter at fault, so a misspelled filter fails instead of returning unfiltered results.\n- JSON responses carry an `ETag`. Send it back in `If-None-Match` to get 304 Not Modified while the data is unchanged.\n- Errors are RFC 9457 problem details served as `application/problem+json`, with a stable `code`.\n\nThe API's code is MIT licensed: https://github.com/raaqimorg/qafiyah",
     "contact": {
       "name": "Qafiyah",
       "url": "https://qafiyah.com"
@@ -6133,6 +6133,932 @@
           }
         }
       }
+    },
+    "/word-endings": {
+      "get": {
+        "tags": [
+          "word-endings"
+        ],
+        "description": "The one-letter endings of the words in the catalog's poems, most words first. Each ending leads to the longer endings inside it.",
+        "operationId": "wordEndings.list",
+        "responses": {
+          "200": {
+            "description": "Every one-letter ending.",
+            "headers": {
+              "ETag": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Send back in If-None-Match to get 304 while the data is unchanged"
+              },
+              "x-ratelimit-limit": {
+                "schema": {
+                  "type": "integer"
+                },
+                "description": "Requests allowed per hour"
+              },
+              "x-ratelimit-remaining": {
+                "schema": {
+                  "type": "integer"
+                },
+                "description": "Requests left in the current hour"
+              },
+              "x-ratelimit-reset": {
+                "schema": {
+                  "type": "integer"
+                },
+                "description": "Unix seconds at which the window resets"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ListEnvelope_WordEndingItem"
+                }
+              }
+            }
+          },
+          "304": {
+            "description": "Not modified: the If-None-Match ETag still matches, so the body is empty.",
+            "headers": {
+              "x-ratelimit-limit": {
+                "schema": {
+                  "type": "integer"
+                },
+                "description": "Requests allowed per hour"
+              },
+              "x-ratelimit-remaining": {
+                "schema": {
+                  "type": "integer"
+                },
+                "description": "Requests left in the current hour"
+              },
+              "x-ratelimit-reset": {
+                "schema": {
+                  "type": "integer"
+                },
+                "description": "Unix seconds at which the window resets"
+              }
+            }
+          },
+          "400": {
+            "description": "A query or path parameter is invalid or unknown; `detail` names it",
+            "headers": {
+              "x-ratelimit-limit": {
+                "schema": {
+                  "type": "integer"
+                },
+                "description": "Requests allowed per hour"
+              },
+              "x-ratelimit-remaining": {
+                "schema": {
+                  "type": "integer"
+                },
+                "description": "Requests left in the current hour"
+              },
+              "x-ratelimit-reset": {
+                "schema": {
+                  "type": "integer"
+                },
+                "description": "Unix seconds at which the window resets"
+              }
+            },
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests",
+            "headers": {
+              "retry-after": {
+                "schema": {
+                  "type": "integer",
+                  "format": "int64"
+                },
+                "description": "Seconds until the window resets"
+              },
+              "x-ratelimit-limit": {
+                "schema": {
+                  "type": "integer",
+                  "format": "int64"
+                },
+                "description": "Requests allowed per hour"
+              },
+              "x-ratelimit-remaining": {
+                "schema": {
+                  "type": "integer",
+                  "format": "int64"
+                },
+                "description": "Requests left in the current hour"
+              },
+              "x-ratelimit-reset": {
+                "schema": {
+                  "type": "integer",
+                  "format": "int64"
+                },
+                "description": "Unix seconds at which the window resets"
+              }
+            },
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal server error",
+            "headers": {
+              "x-ratelimit-limit": {
+                "schema": {
+                  "type": "integer"
+                },
+                "description": "Requests allowed per hour"
+              },
+              "x-ratelimit-remaining": {
+                "schema": {
+                  "type": "integer"
+                },
+                "description": "Requests left in the current hour"
+              },
+              "x-ratelimit-reset": {
+                "schema": {
+                  "type": "integer"
+                },
+                "description": "Unix seconds at which the window resets"
+              }
+            },
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Temporarily unavailable: the database or search index did not answer in time",
+            "headers": {
+              "retry-after": {
+                "schema": {
+                  "type": "integer",
+                  "format": "int64"
+                },
+                "description": "Seconds to wait before retrying"
+              },
+              "x-ratelimit-limit": {
+                "schema": {
+                  "type": "integer"
+                },
+                "description": "Requests allowed per hour"
+              },
+              "x-ratelimit-remaining": {
+                "schema": {
+                  "type": "integer"
+                },
+                "description": "Requests left in the current hour"
+              },
+              "x-ratelimit-reset": {
+                "schema": {
+                  "type": "integer"
+                },
+                "description": "Unix seconds at which the window resets"
+              }
+            },
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/word-endings/slugs": {
+      "get": {
+        "tags": [
+          "word-endings"
+        ],
+        "description": "The slug of every ending of one to four letters that has a page, in the order of the endings.",
+        "operationId": "wordEndings.listSlugs",
+        "responses": {
+          "200": {
+            "description": "Every ending slug.",
+            "headers": {
+              "ETag": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Send back in If-None-Match to get 304 while the data is unchanged"
+              },
+              "x-ratelimit-limit": {
+                "schema": {
+                  "type": "integer"
+                },
+                "description": "Requests allowed per hour"
+              },
+              "x-ratelimit-remaining": {
+                "schema": {
+                  "type": "integer"
+                },
+                "description": "Requests left in the current hour"
+              },
+              "x-ratelimit-reset": {
+                "schema": {
+                  "type": "integer"
+                },
+                "description": "Unix seconds at which the window resets"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ListEnvelope_WordEndingSlugEntry"
+                }
+              }
+            }
+          },
+          "304": {
+            "description": "Not modified: the If-None-Match ETag still matches, so the body is empty.",
+            "headers": {
+              "x-ratelimit-limit": {
+                "schema": {
+                  "type": "integer"
+                },
+                "description": "Requests allowed per hour"
+              },
+              "x-ratelimit-remaining": {
+                "schema": {
+                  "type": "integer"
+                },
+                "description": "Requests left in the current hour"
+              },
+              "x-ratelimit-reset": {
+                "schema": {
+                  "type": "integer"
+                },
+                "description": "Unix seconds at which the window resets"
+              }
+            }
+          },
+          "400": {
+            "description": "A query or path parameter is invalid or unknown; `detail` names it",
+            "headers": {
+              "x-ratelimit-limit": {
+                "schema": {
+                  "type": "integer"
+                },
+                "description": "Requests allowed per hour"
+              },
+              "x-ratelimit-remaining": {
+                "schema": {
+                  "type": "integer"
+                },
+                "description": "Requests left in the current hour"
+              },
+              "x-ratelimit-reset": {
+                "schema": {
+                  "type": "integer"
+                },
+                "description": "Unix seconds at which the window resets"
+              }
+            },
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests",
+            "headers": {
+              "retry-after": {
+                "schema": {
+                  "type": "integer",
+                  "format": "int64"
+                },
+                "description": "Seconds until the window resets"
+              },
+              "x-ratelimit-limit": {
+                "schema": {
+                  "type": "integer",
+                  "format": "int64"
+                },
+                "description": "Requests allowed per hour"
+              },
+              "x-ratelimit-remaining": {
+                "schema": {
+                  "type": "integer",
+                  "format": "int64"
+                },
+                "description": "Requests left in the current hour"
+              },
+              "x-ratelimit-reset": {
+                "schema": {
+                  "type": "integer",
+                  "format": "int64"
+                },
+                "description": "Unix seconds at which the window resets"
+              }
+            },
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal server error",
+            "headers": {
+              "x-ratelimit-limit": {
+                "schema": {
+                  "type": "integer"
+                },
+                "description": "Requests allowed per hour"
+              },
+              "x-ratelimit-remaining": {
+                "schema": {
+                  "type": "integer"
+                },
+                "description": "Requests left in the current hour"
+              },
+              "x-ratelimit-reset": {
+                "schema": {
+                  "type": "integer"
+                },
+                "description": "Unix seconds at which the window resets"
+              }
+            },
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Temporarily unavailable: the database or search index did not answer in time",
+            "headers": {
+              "retry-after": {
+                "schema": {
+                  "type": "integer",
+                  "format": "int64"
+                },
+                "description": "Seconds to wait before retrying"
+              },
+              "x-ratelimit-limit": {
+                "schema": {
+                  "type": "integer"
+                },
+                "description": "Requests allowed per hour"
+              },
+              "x-ratelimit-remaining": {
+                "schema": {
+                  "type": "integer"
+                },
+                "description": "Requests left in the current hour"
+              },
+              "x-ratelimit-reset": {
+                "schema": {
+                  "type": "integer"
+                },
+                "description": "Unix seconds at which the window resets"
+              }
+            },
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/word-endings/{slug}": {
+      "get": {
+        "tags": [
+          "word-endings"
+        ],
+        "description": "An ending by slug, with its word count, the shorter endings inside it, and the longer endings that have a page. An ending with fewer than 10 words is not found.",
+        "operationId": "wordEndings.get",
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "description": "The ending's `slug`, from a list or another ending.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-zA-Z]{4}$"
+            },
+            "example": "zHmY"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The requested ending.",
+            "headers": {
+              "ETag": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Send back in If-None-Match to get 304 while the data is unchanged"
+              },
+              "x-ratelimit-limit": {
+                "schema": {
+                  "type": "integer"
+                },
+                "description": "Requests allowed per hour"
+              },
+              "x-ratelimit-remaining": {
+                "schema": {
+                  "type": "integer"
+                },
+                "description": "Requests left in the current hour"
+              },
+              "x-ratelimit-reset": {
+                "schema": {
+                  "type": "integer"
+                },
+                "description": "Unix seconds at which the window resets"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ItemEnvelope_WordEndingDetail"
+                }
+              }
+            }
+          },
+          "304": {
+            "description": "Not modified: the If-None-Match ETag still matches, so the body is empty.",
+            "headers": {
+              "x-ratelimit-limit": {
+                "schema": {
+                  "type": "integer"
+                },
+                "description": "Requests allowed per hour"
+              },
+              "x-ratelimit-remaining": {
+                "schema": {
+                  "type": "integer"
+                },
+                "description": "Requests left in the current hour"
+              },
+              "x-ratelimit-reset": {
+                "schema": {
+                  "type": "integer"
+                },
+                "description": "Unix seconds at which the window resets"
+              }
+            }
+          },
+          "400": {
+            "description": "A query or path parameter is invalid or unknown; `detail` names it",
+            "headers": {
+              "x-ratelimit-limit": {
+                "schema": {
+                  "type": "integer"
+                },
+                "description": "Requests allowed per hour"
+              },
+              "x-ratelimit-remaining": {
+                "schema": {
+                  "type": "integer"
+                },
+                "description": "Requests left in the current hour"
+              },
+              "x-ratelimit-reset": {
+                "schema": {
+                  "type": "integer"
+                },
+                "description": "Unix seconds at which the window resets"
+              }
+            },
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "headers": {
+              "x-ratelimit-limit": {
+                "schema": {
+                  "type": "integer"
+                },
+                "description": "Requests allowed per hour"
+              },
+              "x-ratelimit-remaining": {
+                "schema": {
+                  "type": "integer"
+                },
+                "description": "Requests left in the current hour"
+              },
+              "x-ratelimit-reset": {
+                "schema": {
+                  "type": "integer"
+                },
+                "description": "Unix seconds at which the window resets"
+              }
+            },
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests",
+            "headers": {
+              "retry-after": {
+                "schema": {
+                  "type": "integer",
+                  "format": "int64"
+                },
+                "description": "Seconds until the window resets"
+              },
+              "x-ratelimit-limit": {
+                "schema": {
+                  "type": "integer",
+                  "format": "int64"
+                },
+                "description": "Requests allowed per hour"
+              },
+              "x-ratelimit-remaining": {
+                "schema": {
+                  "type": "integer",
+                  "format": "int64"
+                },
+                "description": "Requests left in the current hour"
+              },
+              "x-ratelimit-reset": {
+                "schema": {
+                  "type": "integer",
+                  "format": "int64"
+                },
+                "description": "Unix seconds at which the window resets"
+              }
+            },
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal server error",
+            "headers": {
+              "x-ratelimit-limit": {
+                "schema": {
+                  "type": "integer"
+                },
+                "description": "Requests allowed per hour"
+              },
+              "x-ratelimit-remaining": {
+                "schema": {
+                  "type": "integer"
+                },
+                "description": "Requests left in the current hour"
+              },
+              "x-ratelimit-reset": {
+                "schema": {
+                  "type": "integer"
+                },
+                "description": "Unix seconds at which the window resets"
+              }
+            },
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Temporarily unavailable: the database or search index did not answer in time",
+            "headers": {
+              "retry-after": {
+                "schema": {
+                  "type": "integer",
+                  "format": "int64"
+                },
+                "description": "Seconds to wait before retrying"
+              },
+              "x-ratelimit-limit": {
+                "schema": {
+                  "type": "integer"
+                },
+                "description": "Requests allowed per hour"
+              },
+              "x-ratelimit-remaining": {
+                "schema": {
+                  "type": "integer"
+                },
+                "description": "Requests left in the current hour"
+              },
+              "x-ratelimit-reset": {
+                "schema": {
+                  "type": "integer"
+                },
+                "description": "Unix seconds at which the window resets"
+              }
+            },
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/word-endings/{slug}/words": {
+      "get": {
+        "tags": [
+          "word-endings"
+        ],
+        "description": "A page of 100 words that end with the ending. The words that end a verse most often come first, then the words used most. Pass the page's `next` or `prev` as `cursor` for the page after or before it.",
+        "operationId": "wordEndings.words",
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "description": "The ending's `slug`, from a list or another ending.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-zA-Z]{4}$"
+            },
+            "example": "zHmY"
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "description": "The `next` or `prev` value of a page of this list. Leave it out for the first page.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 512,
+              "pattern": "^[A-Za-z0-9_-]+$"
+            },
+            "example": "eyJhZnRlciI6MX0"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A page of words, with the cursors of the pages around it.",
+            "headers": {
+              "ETag": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Send back in If-None-Match to get 304 while the data is unchanged"
+              },
+              "x-ratelimit-limit": {
+                "schema": {
+                  "type": "integer"
+                },
+                "description": "Requests allowed per hour"
+              },
+              "x-ratelimit-remaining": {
+                "schema": {
+                  "type": "integer"
+                },
+                "description": "Requests left in the current hour"
+              },
+              "x-ratelimit-reset": {
+                "schema": {
+                  "type": "integer"
+                },
+                "description": "Unix seconds at which the window resets"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PageEnvelope_WordItem"
+                }
+              }
+            }
+          },
+          "304": {
+            "description": "Not modified: the If-None-Match ETag still matches, so the body is empty.",
+            "headers": {
+              "x-ratelimit-limit": {
+                "schema": {
+                  "type": "integer"
+                },
+                "description": "Requests allowed per hour"
+              },
+              "x-ratelimit-remaining": {
+                "schema": {
+                  "type": "integer"
+                },
+                "description": "Requests left in the current hour"
+              },
+              "x-ratelimit-reset": {
+                "schema": {
+                  "type": "integer"
+                },
+                "description": "Unix seconds at which the window resets"
+              }
+            }
+          },
+          "400": {
+            "description": "A query or path parameter is invalid or unknown; `detail` names it",
+            "headers": {
+              "x-ratelimit-limit": {
+                "schema": {
+                  "type": "integer"
+                },
+                "description": "Requests allowed per hour"
+              },
+              "x-ratelimit-remaining": {
+                "schema": {
+                  "type": "integer"
+                },
+                "description": "Requests left in the current hour"
+              },
+              "x-ratelimit-reset": {
+                "schema": {
+                  "type": "integer"
+                },
+                "description": "Unix seconds at which the window resets"
+              }
+            },
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "headers": {
+              "x-ratelimit-limit": {
+                "schema": {
+                  "type": "integer"
+                },
+                "description": "Requests allowed per hour"
+              },
+              "x-ratelimit-remaining": {
+                "schema": {
+                  "type": "integer"
+                },
+                "description": "Requests left in the current hour"
+              },
+              "x-ratelimit-reset": {
+                "schema": {
+                  "type": "integer"
+                },
+                "description": "Unix seconds at which the window resets"
+              }
+            },
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests",
+            "headers": {
+              "retry-after": {
+                "schema": {
+                  "type": "integer",
+                  "format": "int64"
+                },
+                "description": "Seconds until the window resets"
+              },
+              "x-ratelimit-limit": {
+                "schema": {
+                  "type": "integer",
+                  "format": "int64"
+                },
+                "description": "Requests allowed per hour"
+              },
+              "x-ratelimit-remaining": {
+                "schema": {
+                  "type": "integer",
+                  "format": "int64"
+                },
+                "description": "Requests left in the current hour"
+              },
+              "x-ratelimit-reset": {
+                "schema": {
+                  "type": "integer",
+                  "format": "int64"
+                },
+                "description": "Unix seconds at which the window resets"
+              }
+            },
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal server error",
+            "headers": {
+              "x-ratelimit-limit": {
+                "schema": {
+                  "type": "integer"
+                },
+                "description": "Requests allowed per hour"
+              },
+              "x-ratelimit-remaining": {
+                "schema": {
+                  "type": "integer"
+                },
+                "description": "Requests left in the current hour"
+              },
+              "x-ratelimit-reset": {
+                "schema": {
+                  "type": "integer"
+                },
+                "description": "Unix seconds at which the window resets"
+              }
+            },
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Temporarily unavailable: the database or search index did not answer in time",
+            "headers": {
+              "retry-after": {
+                "schema": {
+                  "type": "integer",
+                  "format": "int64"
+                },
+                "description": "Seconds to wait before retrying"
+              },
+              "x-ratelimit-limit": {
+                "schema": {
+                  "type": "integer"
+                },
+                "description": "Requests allowed per hour"
+              },
+              "x-ratelimit-remaining": {
+                "schema": {
+                  "type": "integer"
+                },
+                "description": "Requests left in the current hour"
+              },
+              "x-ratelimit-reset": {
+                "schema": {
+                  "type": "integer"
+                },
+                "description": "Unix seconds at which the window resets"
+              }
+            },
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -6679,6 +7605,59 @@
           }
         }
       },
+      "ItemEnvelope_WordEndingDetail": {
+        "type": "object",
+        "description": "The requested item under `data`.",
+        "required": [
+          "data"
+        ],
+        "properties": {
+          "data": {
+            "type": "object",
+            "required": [
+              "ending",
+              "slug",
+              "wordCount",
+              "shorter",
+              "longer"
+            ],
+            "properties": {
+              "ending": {
+                "type": "string",
+                "description": "The ending: one to four Arabic letters, without tashkeel.",
+                "example": "ا"
+              },
+              "longer": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/WordEndingItem"
+                },
+                "description": "The endings one letter longer that have a page, most words first."
+              },
+              "shorter": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/WordEndingItem"
+                },
+                "description": "The shorter endings inside this one, shortest first. Empty for a one-letter ending."
+              },
+              "slug": {
+                "type": "string",
+                "description": "The ending's slug.",
+                "example": "zHmY",
+                "pattern": "^[a-zA-Z]{4}$"
+              },
+              "wordCount": {
+                "type": "integer",
+                "format": "int32",
+                "description": "Number of words that end with these letters.",
+                "example": 72501,
+                "minimum": 0
+              }
+            }
+          }
+        }
+      },
       "ListEnvelope_CountedStats": {
         "type": "object",
         "description": "Every item of a short list under `data`.",
@@ -6816,6 +7795,74 @@
                   "description": "The term's slug.",
                   "example": "alhikma",
                   "pattern": "^[a-z][a-z-]*$"
+                }
+              }
+            },
+            "description": "The items."
+          }
+        }
+      },
+      "ListEnvelope_WordEndingItem": {
+        "type": "object",
+        "description": "Every item of a short list under `data`.",
+        "required": [
+          "data"
+        ],
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "ending",
+                "slug",
+                "wordCount"
+              ],
+              "properties": {
+                "ending": {
+                  "type": "string",
+                  "description": "The ending: one to four Arabic letters, without tashkeel.",
+                  "example": "ا"
+                },
+                "slug": {
+                  "type": "string",
+                  "description": "The ending's slug, for `GET /word-endings/{slug}`.",
+                  "example": "zHmY",
+                  "pattern": "^[a-zA-Z]{4}$"
+                },
+                "wordCount": {
+                  "type": "integer",
+                  "format": "int32",
+                  "description": "Number of words in the catalog's poems that end with these letters. At least 10, since an ending with fewer words has no page.",
+                  "example": 72501,
+                  "minimum": 0
+                }
+              }
+            },
+            "description": "The items."
+          }
+        }
+      },
+      "ListEnvelope_WordEndingSlugEntry": {
+        "type": "object",
+        "description": "Every item of a short list under `data`.",
+        "required": [
+          "data"
+        ],
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "slug"
+              ],
+              "properties": {
+                "slug": {
+                  "type": "string",
+                  "description": "The ending's slug, for `GET /word-endings/{slug}`.",
+                  "example": "zHmY",
+                  "pattern": "^[a-zA-Z]{4}$"
                 }
               }
             },
@@ -7303,6 +8350,74 @@
                   "description": "The poet's four-letter, case-sensitive slug, for `GET /poets/{slug}`.",
                   "example": "PAKT",
                   "pattern": "^[a-zA-Z]{4}$"
+                }
+              }
+            },
+            "description": "The items of this page."
+          },
+          "next": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The cursor of the next page, or null on the last page.",
+            "example": "eyJhZnRlciI6MTI2NH0"
+          },
+          "prev": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The cursor of the previous page, or null on the first page.",
+            "example": "eyJiZWZvcmUiOjEyMzV9"
+          },
+          "total": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Number of items in the whole list. In a search section it stops at 10,000.",
+            "example": 104,
+            "minimum": 0
+          }
+        }
+      },
+      "PageEnvelope_WordItem": {
+        "type": "object",
+        "description": "One page of a longer list under `data`. Pass `next` or `prev` as the `cursor` parameter to get the next or previous page.",
+        "required": [
+          "data",
+          "total",
+          "next",
+          "prev"
+        ],
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "word",
+                "uses",
+                "finalUses"
+              ],
+              "properties": {
+                "finalUses": {
+                  "type": "integer",
+                  "format": "int32",
+                  "description": "Number of times the word is the last word of a verse.",
+                  "example": 3534,
+                  "minimum": 0
+                },
+                "uses": {
+                  "type": "integer",
+                  "format": "int32",
+                  "description": "Number of times the word appears in the verses of the catalog's poems.",
+                  "example": 71427,
+                  "minimum": 0
+                },
+                "word": {
+                  "type": "string",
+                  "description": "The word, without tashkeel. A form with an attached particle or article counts as its base word.",
+                  "example": "أنا"
                 }
               }
             },
@@ -7899,6 +9014,121 @@
         "type": "string",
         "maxLength": 64,
         "pattern": "^[a-z][a-z-]*$"
+      },
+      "WordEndingDetail": {
+        "type": "object",
+        "required": [
+          "ending",
+          "slug",
+          "wordCount",
+          "shorter",
+          "longer"
+        ],
+        "properties": {
+          "ending": {
+            "type": "string",
+            "description": "The ending: one to four Arabic letters, without tashkeel.",
+            "example": "ا"
+          },
+          "longer": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WordEndingItem"
+            },
+            "description": "The endings one letter longer that have a page, most words first."
+          },
+          "shorter": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WordEndingItem"
+            },
+            "description": "The shorter endings inside this one, shortest first. Empty for a one-letter ending."
+          },
+          "slug": {
+            "type": "string",
+            "description": "The ending's slug.",
+            "example": "zHmY",
+            "pattern": "^[a-zA-Z]{4}$"
+          },
+          "wordCount": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Number of words that end with these letters.",
+            "example": 72501,
+            "minimum": 0
+          }
+        }
+      },
+      "WordEndingItem": {
+        "type": "object",
+        "required": [
+          "ending",
+          "slug",
+          "wordCount"
+        ],
+        "properties": {
+          "ending": {
+            "type": "string",
+            "description": "The ending: one to four Arabic letters, without tashkeel.",
+            "example": "ا"
+          },
+          "slug": {
+            "type": "string",
+            "description": "The ending's slug, for `GET /word-endings/{slug}`.",
+            "example": "zHmY",
+            "pattern": "^[a-zA-Z]{4}$"
+          },
+          "wordCount": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Number of words in the catalog's poems that end with these letters. At least 10, since an ending with fewer words has no page.",
+            "example": 72501,
+            "minimum": 0
+          }
+        }
+      },
+      "WordEndingSlugEntry": {
+        "type": "object",
+        "required": [
+          "slug"
+        ],
+        "properties": {
+          "slug": {
+            "type": "string",
+            "description": "The ending's slug, for `GET /word-endings/{slug}`.",
+            "example": "zHmY",
+            "pattern": "^[a-zA-Z]{4}$"
+          }
+        }
+      },
+      "WordItem": {
+        "type": "object",
+        "required": [
+          "word",
+          "uses",
+          "finalUses"
+        ],
+        "properties": {
+          "finalUses": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Number of times the word is the last word of a verse.",
+            "example": 3534,
+            "minimum": 0
+          },
+          "uses": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Number of times the word appears in the verses of the catalog's poems.",
+            "example": 71427,
+            "minimum": 0
+          },
+          "word": {
+            "type": "string",
+            "description": "The word, without tashkeel. A form with an attached particle or article counts as its base word.",
+            "example": "أنا"
+          }
+        }
       }
     },
     "securitySchemes": {
@@ -7948,6 +9178,10 @@
     {
       "name": "feelings",
       "description": "The Feelings Wheel in Arabic, and the classical verses that express each feeling."
+    },
+    {
+      "name": "word-endings",
+      "description": "The words of the catalog's poems by their last one to four letters."
     },
     {
       "name": "collections",

@@ -106,6 +106,7 @@ impl<B> MakeSpan<B> for RequestSpan {
             collection = Empty,
             poem_type = Empty,
             feeling = Empty,
+            word_ending = Empty,
             query_text = Empty,
             poems_count = Empty,
             poets_count = Empty,

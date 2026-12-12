@@ -1,0 +1,126 @@
+use async_trait::async_trait;
+use diesel::prelude::*;
+use diesel_async::RunQueryDsl;
+
+use crate::db::PgPool;
+use crate::db::corpus::{word_ending_words, word_endings};
+use crate::domain::StoreError;
+use crate::domain::paging::{self, Cursor, Slice};
+use crate::domain::word_endings::{EndingWord, WordEnding, WordEndingRepository};
+
+pub struct PgWordEndings {
+    pool: PgPool,
+}
+
+impl PgWordEndings {
+    pub fn new(pool: PgPool) -> Self {
+        Self { pool }
+    }
+}
+
+type EndingRow = (String, String, i32);
+
+fn ending((ending, slug, words_count): EndingRow) -> WordEnding {
+    WordEnding {
+        ending,
+        slug,
+        words_count,
+    }
+}
+
+const ENDING_COLUMNS: (
+    word_endings::ending,
+    word_endings::slug,
+    word_endings::words_count,
+) = (
+    word_endings::ending,
+    word_endings::slug,
+    word_endings::words_count,
+);
+
+#[async_trait]
+impl WordEndingRepository for PgWordEndings {
+    async fn find_by_slug(&self, slug: &str) -> Result<Option<WordEnding>, StoreError> {
+        let mut conn = self.pool.get().await?;
+        Ok(word_endings::table
+            .filter(word_endings::slug.eq(slug))
+            .select(ENDING_COLUMNS)
+            .first::<EndingRow>(&mut conn)
+            .await
+            .optional()?
+            .map(ending))
+    }
+
+    async fn among(&self, endings: &[String]) -> Result<Vec<WordEnding>, StoreError> {
+        let mut conn = self.pool.get().await?;
+        Ok(word_endings::table
+            .filter(word_endings::ending.eq_any(endings))
+            .select(ENDING_COLUMNS)
+            .load::<EndingRow>(&mut conn)
+            .await?
+            .into_iter()
+            .map(ending)
+            .collect())
+    }
+
+    async fn children(&self, parent: Option<&str>) -> Result<Vec<WordEnding>, StoreError> {
+        let mut conn = self.pool.get().await?;
+        let query = word_endings::table.select(ENDING_COLUMNS).into_boxed();
+        let query = match parent {
+            Some(parent) => query.filter(word_endings::parent.eq(parent.to_string())),
+            None => query.filter(word_endings::parent.is_null()),
+        };
+        Ok(query
+            .order((word_endings::words_count.desc(), word_endings::ending.asc()))
+            .load::<EndingRow>(&mut conn)
+            .await?
+            .into_iter()
+            .map(ending)
+            .collect())
+    }
+
+    async fn slugs(&self) -> Result<Vec<String>, StoreError> {
+        let mut conn = self.pool.get().await?;
+        Ok(word_endings::table
+            .select(word_endings::slug)
+            .order(word_endings::ending.asc())
+            .load::<String>(&mut conn)
+            .await?)
+    }
+
+    async fn words(
+        &self,
+        ending: &str,
+        cursor: Option<&Cursor<i32>>,
+        page_size: u32,
+    ) -> Result<Slice<EndingWord, i32>, StoreError> {
+        let (first, last) = paging::rank_window(cursor, page_size);
+        let mut conn = self.pool.get().await?;
+        let query = word_ending_words::table
+            .filter(word_ending_words::ending.eq(ending))
+            .filter(word_ending_words::rank.between(first, last))
+            .select((
+                word_ending_words::rank,
+                word_ending_words::word,
+                word_ending_words::uses,
+                word_ending_words::final_uses,
+            ))
+            .into_boxed();
+        let query = if cursor.is_some_and(Cursor::is_before) {
+            query.order(word_ending_words::rank.desc())
+        } else {
+            query.order(word_ending_words::rank.asc())
+        };
+        let rows = query.load::<(i32, String, i32, i32)>(&mut conn).await?;
+        Ok(
+            paging::slice(rows, cursor, page_size, |(rank, ..)| *rank).map(
+                |(rank, word, uses, final_uses)| EndingWord {
+                    rank,
+                    word,
+                    uses,
+                    final_uses,
+                },
+            ),
+        )
+    }
+}

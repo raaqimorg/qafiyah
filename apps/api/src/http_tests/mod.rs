@@ -13,6 +13,7 @@ mod routing;
 mod search;
 mod site;
 mod traces;
+mod word_endings;
 
 use axum::Router;
 use serde_json::{Value, json};
