@@ -252,19 +252,38 @@ impl Builder<'_> {
         })
     }
 
-    fn term_query(&self, term: Term) -> Clause {
-        let field = term.field();
-        match self.lengths.iter().find(|(text, _)| text.field == field) {
-            Some((_, length)) => Box::new(LengthTerm {
-                term,
-                length: *length,
-            }),
-            None => Box::new(TermQuery::new(term, IndexRecordOption::WithFreqs)),
-        }
+    fn length_of(&self, field: Field) -> Option<Field> {
+        self.lengths
+            .iter()
+            .find(|(text, _)| text.field == field)
+            .map(|(_, length)| *length)
     }
 
-    fn term(&self, field: Field, text: &str, blend: &[Field]) -> Clause {
-        let inner = self.term_query(Term::from_field_text(field, text));
+    fn slots(&self, analyzer: Analyzer, q: &str) -> Vec<(usize, Vec<String>)> {
+        let mut slots: Vec<(usize, Vec<String>)> = Vec::new();
+        for (position, text) in self.tokens(analyzer, q) {
+            match slots.last_mut() {
+                Some((last, texts)) if *last == position => texts.push(text),
+                _ => slots.push((position, vec![text])),
+            }
+        }
+        slots
+    }
+
+    fn term(&self, field: Field, texts: &[String], blend: &[Field]) -> Clause {
+        let terms: Vec<Term> = texts
+            .iter()
+            .map(|text| Term::from_field_text(field, text))
+            .collect();
+        let length = self.length_of(field);
+        let inner: Clause = match (terms.as_slice(), length) {
+            ([term], None) => Box::new(TermQuery::new(term.clone(), IndexRecordOption::WithFreqs)),
+            _ => Box::new(Alternatives {
+                field,
+                slots: vec![(0, terms)],
+                length,
+            }),
+        };
         self.statistics(field, inner, blend)
     }
 
@@ -279,9 +298,9 @@ impl Builder<'_> {
             return self.whole(field, q, boost);
         };
         let clauses: Vec<Clause> = self
-            .tokens(analyzer, q)
+            .slots(analyzer, q)
             .into_iter()
-            .map(|(_, text)| self.term(field.field, &text, &[]))
+            .map(|(_, texts)| self.term(field.field, &texts, &[]))
             .collect();
         boosted(Self::combine(clauses, words), boost)
     }
@@ -310,13 +329,13 @@ impl Builder<'_> {
         };
         let group: Vec<Field> = fields.iter().map(|field| field.field).collect();
         let clauses: Vec<Clause> = self
-            .tokens(analyzer, q)
+            .slots(analyzer, q)
             .into_iter()
-            .map(|(_, text)| {
+            .map(|(_, texts)| {
                 best_of(
                     group
                         .iter()
-                        .map(|field| self.term(*field, &text, &group))
+                        .map(|field| self.term(*field, &texts, &group))
                         .collect(),
                     0.0,
                 )
@@ -349,23 +368,40 @@ impl Builder<'_> {
         q: &str,
         boost: f64,
     ) -> Clause {
-        let mut seen: Vec<usize> = Vec::new();
-        let mut terms: Vec<(usize, Term)> = Vec::new();
-        for (position, text) in self.tokens(analyzer, q) {
-            if seen.contains(&position) {
-                continue;
-            }
-            seen.push(position);
-            terms.push((position, Term::from_field_text(field.field, &text)));
-        }
-        let first = terms.first().map_or(0, |(position, _)| *position);
-        let inner: Clause = match terms.as_slice() {
+        let slots = self.slots(analyzer, q);
+        let first = slots.first().map_or(0, |(position, _)| *position);
+        let stacked = slots.iter().any(|(_, texts)| texts.len() > 1);
+        let length = self.length_of(field.field);
+        let inner: Clause = match slots.as_slice() {
             [] => return Box::new(EmptyQuery),
-            [(_, term)] => self.term_query(term.clone()),
-            _ => Box::new(PhraseQuery::new_with_offset(
-                terms
+            [(_, texts)] => return boosted(self.term(field.field, texts, &[]), boost),
+            _ if stacked || length.is_some() => Box::new(Alternatives {
+                field: field.field,
+                slots: slots
                     .into_iter()
-                    .map(|(position, term)| (position.saturating_sub(first), term))
+                    .map(|(position, texts)| {
+                        (
+                            u32::try_from(position.saturating_sub(first)).unwrap_or(u32::MAX),
+                            texts
+                                .iter()
+                                .map(|text| Term::from_field_text(field.field, text))
+                                .collect(),
+                        )
+                    })
+                    .collect(),
+                length,
+            }),
+            _ => Box::new(PhraseQuery::new_with_offset(
+                slots
+                    .into_iter()
+                    .filter_map(|(position, texts)| {
+                        texts.first().map(|text| {
+                            (
+                                position.saturating_sub(first),
+                                Term::from_field_text(field.field, text),
+                            )
+                        })
+                    })
                     .collect(),
             )),
         };
@@ -377,7 +413,10 @@ impl Builder<'_> {
             return self.match_words(field, q, Words::Any, boost);
         };
         let value = self.analysis.normalize(normalizer, q);
-        boosted(self.term(field.field, &value, &[]), boost)
+        boosted(
+            self.term(field.field, std::slice::from_ref(&value), &[]),
+            boost,
+        )
     }
 
     pub(crate) fn prefix(&self, field: TextField, q: &str) -> Clause {
@@ -638,46 +677,142 @@ impl Weight for MultiPhrase {
     }
 }
 
+type PositionCounts = HashMap<DocId, HashMap<u32, u32>>;
+
 #[derive(Clone, Debug)]
-struct LengthTerm {
-    term: Term,
-    length: Field,
+struct Alternatives {
+    field: Field,
+    slots: Vec<(u32, Vec<Term>)>,
+    length: Option<Field>,
 }
 
-struct LengthTermWeight {
-    term: Term,
-    length: Field,
+struct AlternativesWeight {
+    query: Alternatives,
     bm25: Option<Bm25Weight>,
 }
 
-impl Query for LengthTerm {
+impl Alternatives {
+    fn is_phrase(&self) -> bool {
+        self.slots.len() > 1
+    }
+
+    fn terms(&self) -> Vec<Term> {
+        self.slots
+            .iter()
+            .flat_map(|(_, terms)| terms.iter().cloned())
+            .collect()
+    }
+
+    fn bm25(&self, statistics: &dyn Bm25StatisticsProvider) -> tantivy::Result<Bm25Weight> {
+        let terms = self.terms();
+        if self.is_phrase() {
+            return Bm25Weight::for_terms(statistics, &terms);
+        }
+        let mut most = 0_u64;
+        for term in &terms {
+            most = most.max(statistics.doc_freq(term)?);
+        }
+        let docs = statistics.total_num_docs()?;
+        let tokens = statistics.total_num_tokens(self.field)?;
+        let average = to_score(to_f64(tokens) / to_f64(docs.max(1)));
+        Ok(Bm25Weight::for_one_term(most, docs, average))
+    }
+
+    fn frequencies(&self, reader: &SegmentReader) -> tantivy::Result<Vec<(DocId, u32)>> {
+        let inverted = reader.inverted_index(self.field)?;
+        if !self.is_phrase() {
+            let mut found: std::collections::BTreeMap<DocId, u32> =
+                std::collections::BTreeMap::new();
+            for term in self.terms() {
+                let Some(mut postings) =
+                    inverted.read_postings(&term, IndexRecordOption::WithFreqs)?
+                else {
+                    continue;
+                };
+                while postings.doc() != TERMINATED {
+                    let entry = found.entry(postings.doc()).or_insert(0);
+                    *entry = entry.saturating_add(postings.term_freq());
+                    postings.advance();
+                }
+            }
+            return Ok(found.into_iter().collect());
+        }
+        let mut slots: Vec<(u32, PositionCounts)> = Vec::new();
+        for (offset, terms) in &self.slots {
+            let mut at: PositionCounts = HashMap::new();
+            for term in terms {
+                let Some(mut postings) =
+                    inverted.read_postings(term, IndexRecordOption::WithFreqsAndPositions)?
+                else {
+                    continue;
+                };
+                let mut positions = Vec::new();
+                while postings.doc() != TERMINATED {
+                    positions.clear();
+                    postings.positions(&mut positions);
+                    let counts = at.entry(postings.doc()).or_default();
+                    for position in &positions {
+                        let count = counts.entry(*position).or_insert(0);
+                        *count = count.saturating_add(1);
+                    }
+                    postings.advance();
+                }
+            }
+            slots.push((*offset, at));
+        }
+        let Some(((_, lead), rest)) = slots.split_first() else {
+            return Ok(Vec::new());
+        };
+        let mut found: Vec<(DocId, u32)> = lead
+            .iter()
+            .filter_map(|(doc, starts)| {
+                let others: Vec<(u32, &HashMap<u32, u32>)> = rest
+                    .iter()
+                    .map(|(offset, at)| at.get(doc).map(|counts| (*offset, counts)))
+                    .collect::<Option<_>>()?;
+                let frequency = starts
+                    .iter()
+                    .map(|(start, count)| {
+                        others.iter().fold(*count, |product, (offset, counts)| {
+                            let wanted = start.saturating_add(*offset);
+                            product.saturating_mul(counts.get(&wanted).copied().unwrap_or(0))
+                        })
+                    })
+                    .fold(0_u32, u32::saturating_add);
+                (frequency > 0).then_some((*doc, frequency))
+            })
+            .collect();
+        found.sort_unstable();
+        Ok(found)
+    }
+}
+
+fn to_f64(value: u64) -> f64 {
+    f64::from(u32::try_from(value).unwrap_or(u32::MAX))
+}
+
+impl Query for Alternatives {
     fn weight(&self, scoring: EnableScoring<'_>) -> tantivy::Result<Box<dyn Weight>> {
         let bm25 = match scoring {
             EnableScoring::Enabled {
                 statistics_provider,
                 ..
-            } => Some(Bm25Weight::for_terms(
-                statistics_provider,
-                std::slice::from_ref(&self.term),
-            )?),
+            } => Some(self.bm25(statistics_provider)?),
             EnableScoring::Disabled { .. } => None,
         };
-        Ok(Box::new(LengthTermWeight {
-            term: self.term.clone(),
-            length: self.length,
+        Ok(Box::new(AlternativesWeight {
+            query: self.clone(),
             bm25,
         }))
     }
 
     fn query_terms<'a>(&'a self, visitor: &mut dyn FnMut(&'a Term, bool)) {
-        visitor(&self.term, false);
+        for (_, terms) in &self.slots {
+            for term in terms {
+                visitor(term, self.slots.len() > 1);
+            }
+        }
     }
-}
-
-struct LengthTermScorer {
-    postings: tantivy::postings::SegmentPostings,
-    lengths: Column<u64>,
-    bm25: Option<Bm25Weight>,
 }
 
 fn length_id(length: u64) -> u8 {
@@ -685,54 +820,66 @@ fn length_id(length: u64) -> u8 {
     tantivy::fieldnorm::FieldNormReader::constant(1, length).fieldnorm_id(0)
 }
 
-impl DocSet for LengthTermScorer {
-    fn advance(&mut self) -> DocId {
-        self.postings.advance()
-    }
+struct ScoredDocs {
+    docs: Vec<(DocId, Score)>,
+    at: usize,
+}
 
-    fn seek(&mut self, target: DocId) -> DocId {
-        self.postings.seek(target)
+impl DocSet for ScoredDocs {
+    fn advance(&mut self) -> DocId {
+        self.at = self.at.saturating_add(1);
+        self.doc()
     }
 
     fn doc(&self) -> DocId {
-        self.postings.doc()
+        self.docs.get(self.at).map_or(TERMINATED, |(doc, _)| *doc)
     }
 
     fn size_hint(&self) -> u32 {
-        self.postings.size_hint()
+        u32::try_from(self.docs.len()).unwrap_or(u32::MAX)
     }
 }
 
-impl Scorer for LengthTermScorer {
+impl Scorer for ScoredDocs {
     fn score(&mut self) -> Score {
-        let Some(bm25) = &self.bm25 else {
-            return 1.0;
-        };
-        let length = self.lengths.first(self.doc()).unwrap_or(0);
-        bm25.score(length_id(length), self.postings.term_freq())
+        self.docs.get(self.at).map_or(0.0, |(_, score)| *score)
     }
 }
 
-impl Weight for LengthTermWeight {
+impl Weight for AlternativesWeight {
     fn scorer(&self, reader: &SegmentReader, boost: Score) -> tantivy::Result<Box<dyn Scorer>> {
-        let postings = reader
-            .inverted_index(self.term.field())?
-            .read_postings(&self.term, IndexRecordOption::WithFreqs)?;
-        let Some(postings) = postings else {
-            return Ok(Box::new(tantivy::query::EmptyScorer));
+        let found = self.query.frequencies(reader)?;
+        let Some(bm25) = self.bm25.as_ref().map(|bm25| bm25.boost_by(boost)) else {
+            return Ok(Box::new(ScoredDocs {
+                docs: found.into_iter().map(|(doc, _)| (doc, boost)).collect(),
+                at: 0,
+            }));
         };
-        let name = reader.schema().get_field_name(self.length).to_owned();
-        Ok(Box::new(LengthTermScorer {
-            postings,
-            lengths: reader.fast_fields().u64(&name)?,
-            bm25: self.bm25.as_ref().map(|bm25| bm25.boost_by(boost)),
-        }))
+        let lengths = match self.query.length {
+            Some(length) => {
+                let name = reader.schema().get_field_name(length).to_owned();
+                Some(reader.fast_fields().u64(&name)?)
+            }
+            None => None,
+        };
+        let norms = reader.get_fieldnorms_reader(self.query.field)?;
+        let docs = found
+            .into_iter()
+            .map(|(doc, frequency)| {
+                let id = match &lengths {
+                    Some(column) => length_id(column.first(doc).unwrap_or(0)),
+                    None => norms.fieldnorm_id(doc),
+                };
+                (doc, bm25.score(id, frequency))
+            })
+            .collect();
+        Ok(Box::new(ScoredDocs { docs, at: 0 }))
     }
 
     fn explain(&self, reader: &SegmentReader, doc: DocId) -> tantivy::Result<Explanation> {
         let mut scorer = self.scorer(reader, 1.0)?;
         if scorer.seek(doc) == doc {
-            Ok(Explanation::new("length term", scorer.score()))
+            Ok(Explanation::new("alternatives", scorer.score()))
         } else {
             Err(tantivy::TantivyError::InvalidArgument(format!(
                 "document {doc} does not match"
@@ -1085,6 +1232,7 @@ mod tests {
 mod index_tests {
     use qafiyah_search::{NoDictionary, Poem, PoemSource, poem_document, poems_schema};
     use tantivy::collector::Count;
+    use tantivy::fieldnorm::FieldNormReader;
     use tantivy::{Index, IndexWriter};
 
     use super::*;
@@ -1163,7 +1311,6 @@ mod index_tests {
     fn a_name_term_is_scored_with_the_length_in_positions() {
         use qafiyah_search::{Poet, PoetSource, poet_document, poets_schema};
         use tantivy::collector::TopDocs;
-        use tantivy::fieldnorm::FieldNormReader;
         use tantivy::query::Bm25Weight;
 
         let (schema, fields) = poets_schema();
@@ -1199,6 +1346,97 @@ mod index_tests {
             .expect("a weight")
             .score(FieldNormReader::constant(1, 1).fieldnorm_id(0), 1);
         let best = found.first().map(|(score, _)| *score).expect("a match");
+        assert!((best - expected).abs() < 1e-4, "{best} {expected}");
+    }
+
+    fn poets_index(names: &[&str]) -> (Index, qafiyah_search::PoetFields, Analysis) {
+        use qafiyah_search::{Poet, PoetSource, poet_document, poets_schema};
+
+        let (schema, fields) = poets_schema();
+        let index = Index::create_in_ram(schema);
+        let analysis = Analysis::load().expect("analysis");
+        let mut writer: IndexWriter = index.writer(15_000_000).expect("a writer");
+        for name in names {
+            let poet = Poet {
+                name: (*name).into(),
+                nickname: String::new(),
+                source: PoetSource::default(),
+            };
+            writer
+                .add_document(poet_document(&fields, &poet, &analysis, &NoDictionary))
+                .expect("a document");
+        }
+        writer.commit().expect("a commit");
+        (index, fields, analysis)
+    }
+
+    fn best_score(searcher: &Searcher, query: &dyn Query) -> Score {
+        use tantivy::collector::TopDocs;
+
+        searcher
+            .search(query, &TopDocs::with_limit(1).order_by_score())
+            .expect("a search")
+            .first()
+            .map(|(score, _)| *score)
+            .expect("a match")
+    }
+
+    #[test]
+    fn stacked_words_score_as_one_synonym_term() {
+        use tantivy::query::Bm25Weight;
+
+        let (index, fields, analysis) = poets_index(&["ابن زيدون", "بن علي", "ابن الرومي", "قيس"]);
+        let searcher = index.reader().expect("a reader").searcher();
+        let docs = DocCounts::new();
+        let builder = Builder {
+            analysis: &analysis,
+            stems: &NoDictionary,
+            searcher: &searcher,
+            docs: &docs,
+            lengths: &fields.lengths,
+        };
+        let query = builder.match_words(fields.name, "ابن", Words::Any, 1.0);
+        let field = fields.name.field;
+        let df = ["ابن", "بن"]
+            .iter()
+            .map(|text| {
+                searcher
+                    .doc_freq(&Term::from_field_text(field, text))
+                    .expect("a count")
+            })
+            .max()
+            .unwrap_or(0);
+        let average = to_score(to_f64(searcher.total_num_tokens(field).expect("tokens")) / 4.0);
+        let expected = Bm25Weight::for_one_term(df, 4, average)
+            .score(FieldNormReader::constant(1, 2).fieldnorm_id(0), 2);
+        let best = best_score(&searcher, query.as_ref());
+        assert!((best - expected).abs() < 1e-4, "{best} {expected}");
+    }
+
+    #[test]
+    fn a_phrase_counts_every_stacked_word_and_sums_the_idf_of_every_term() {
+        use tantivy::query::Bm25Weight;
+
+        let (index, fields, analysis) = poets_index(&["ابن زيدون", "بن علي", "ابن الرومي", "قيس"]);
+        let searcher = index.reader().expect("a reader").searcher();
+        let docs = DocCounts::new();
+        let builder = Builder {
+            analysis: &analysis,
+            stems: &NoDictionary,
+            searcher: &searcher,
+            docs: &docs,
+            lengths: &fields.lengths,
+        };
+        let query = builder.phrase(fields.name, "ابن زيدون", 1.0);
+        let field = fields.name.field;
+        let terms: Vec<Term> = ["ابن", "بن", "زيدون"]
+            .iter()
+            .map(|text| Term::from_field_text(field, text))
+            .collect();
+        let expected = Bm25Weight::for_terms(&searcher, &terms)
+            .expect("a weight")
+            .score(FieldNormReader::constant(1, 2).fieldnorm_id(0), 2);
+        let best = best_score(&searcher, query.as_ref());
         assert!((best - expected).abs() < 1e-4, "{best} {expected}");
     }
 }

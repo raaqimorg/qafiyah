@@ -54,6 +54,7 @@ pub struct PoemFields {
     pub content_spans: Field,
     pub content_stemmed_spans: Field,
     pub content_hamza_spans: Field,
+    pub lengths: [(TextField, Field); 1],
     pub source: Field,
 }
 
@@ -103,6 +104,7 @@ fn facet(builder: &mut SchemaBuilder, name: &str) -> Field {
 
 pub fn poems_schema() -> (Schema, PoemFields) {
     let mut builder = Schema::builder();
+    let poet_name_name = text(&mut builder, "poetName_name", Analyzer::NameNormalized);
     let fields = PoemFields {
         id: builder.add_i64_field("id", FAST | INDEXED),
         primary_id: builder.add_i64_field("primaryId", FAST),
@@ -128,13 +130,17 @@ pub fn poems_schema() -> (Schema, PoemFields) {
         content_stemmed: text(&mut builder, "content_stemmed", Analyzer::Stemmed),
         poet_name: text(&mut builder, "poetName", Analyzer::Normalized),
         poet_name_stemmed: text(&mut builder, "poetName_stemmed", Analyzer::Stemmed),
-        poet_name_name: text(&mut builder, "poetName_name", Analyzer::NameNormalized),
+        poet_name_name,
         poet_name_compact: whole(&mut builder, "poetName_compact", Normalizer::Compact),
         collection_name: text(&mut builder, "collectionName", Analyzer::Normalized),
         collection_name_stemmed: text(&mut builder, "collectionName_stemmed", Analyzer::Stemmed),
         content_spans: builder.add_bytes_field("contentSpans", STORED),
         content_stemmed_spans: builder.add_bytes_field("contentStemmedSpans", STORED),
         content_hamza_spans: builder.add_bytes_field("contentHamzaSpans", STORED),
+        lengths: [(
+            poet_name_name,
+            builder.add_u64_field("poetName_name_length", FAST),
+        )],
         source: builder.add_text_field("source", STORED),
     };
     (builder.build(), fields)

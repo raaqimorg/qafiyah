@@ -358,7 +358,7 @@ impl Engine {
     fn search_poems(&self, params: &PoemSearchParams) -> Result<Page<PoemHit>, String> {
         let searcher = self.poems.reader.searcher();
         let counts = self.poems.counts(&searcher);
-        let builder = self.builder(&searcher, &counts, &[]);
+        let builder = self.builder(&searcher, &counts, &self.poems.fields.lengths);
         let plan = Poems {
             b: &builder,
             f: &self.poems.fields,

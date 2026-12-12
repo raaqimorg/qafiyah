@@ -167,6 +167,9 @@ pub fn poem_document(
     for field in [fields.collection_name, fields.collection_name_stemmed] {
         add_text(&mut document, field, &poem.collection_name, analysis, stems);
     }
+    for (field, length) in fields.lengths {
+        document.add_u64(length, positions(field, &poem.poet_name, analysis, stems));
+    }
     let normalized = analysis.positions(Analyzer::Normalized, &poem.source.content);
     for (field, analyzer) in [
         (fields.content_stemmed_spans, Analyzer::Stemmed),

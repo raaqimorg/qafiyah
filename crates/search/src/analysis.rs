@@ -85,7 +85,7 @@ enum TokenFilter {
     Stop(HashSet<String>),
     ArabicStem,
     RemoveDuplicates,
-    Synonyms(HashMap<String, String>),
+    Synonyms(HashMap<String, Vec<String>>),
     EdgeNgram { min: usize, max: usize },
 }
 
@@ -99,6 +99,7 @@ pub struct Analysis {
     normalizers: HashMap<Normalizer, Chain>,
 }
 
+#[derive(Clone)]
 struct Working {
     text: String,
     position: usize,
@@ -190,17 +191,19 @@ fn token_filter(name: &str, definitions: &Value) -> Result<TokenFilter, String> 
             Ok(TokenFilter::Override(overrides))
         }
         Some("synonym") => {
-            let mut canonical = HashMap::new();
+            let mut groups = HashMap::new();
             for rule in strings(at(definition, "synonyms")) {
-                let members: Vec<&str> = rule.split(',').map(str::trim).collect();
-                let Some(first) = members.first() else {
-                    continue;
-                };
+                let members: Vec<String> = rule
+                    .split(',')
+                    .map(|member| member.trim().to_owned())
+                    .collect();
                 for member in &members {
-                    canonical.insert((*member).to_owned(), (*first).to_owned());
+                    let mut group = vec![member.clone()];
+                    group.extend(members.iter().filter(|other| *other != member).cloned());
+                    groups.insert(member.clone(), group);
                 }
             }
-            Ok(TokenFilter::Synonyms(canonical))
+            Ok(TokenFilter::Synonyms(groups))
         }
         Some("edge_ngram") => {
             let size = |key: &str| {
@@ -382,9 +385,15 @@ impl Analysis {
                         continue;
                     }
                 }
-                TokenFilter::Synonyms(canonical) => {
-                    if let Some(first) = canonical.get(&token.text) {
-                        token.text.clone_from(first);
+                TokenFilter::Synonyms(groups) => {
+                    if let Some(group) = groups.get(&token.text) {
+                        for member in group {
+                            out.push(Working {
+                                text: member.clone(),
+                                ..token.clone()
+                            });
+                        }
+                        continue;
                     }
                 }
                 TokenFilter::EdgeNgram { min, max } => {
@@ -419,18 +428,6 @@ impl Analysis {
         let mut tokens = Self::tokenize(chain, text);
         for filter in &chain.filters {
             tokens = Self::filter(filter, tokens, stems);
-        }
-        let synonyms = chain
-            .filters
-            .iter()
-            .find(|filter| matches!(filter, TokenFilter::Synonyms(_)));
-        let has_ngrams = chain
-            .filters
-            .iter()
-            .any(|filter| matches!(filter, TokenFilter::EdgeNgram { .. }));
-        if let (Some(synonyms), false) = (synonyms, has_ngrams) {
-            tokens = Self::filter(synonyms, tokens, stems);
-            tokens = Self::filter(&TokenFilter::RemoveDuplicates, tokens, stems);
         }
         tokens
             .into_iter()
@@ -493,14 +490,6 @@ mod tests {
         tokens: Vec<(String, usize, usize, usize)>,
     }
 
-    const SYNONYM_GROUPS: [&[&str]; 5] = [
-        &["ابن", "بن"],
-        &["ابو", "ابي", "ابا"],
-        &["اخو", "اخي", "اخا"],
-        &["ذو", "ذي", "ذا"],
-        &["امرو", "امري", "امرا", "امر"],
-    ];
-
     fn dictionary() -> Dictionary {
         let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../elasticsearch/hunspell/ar");
         Dictionary::open(&dir, 2, 10_000).expect("the Ayaspell dictionary")
@@ -517,43 +506,13 @@ mod tests {
         text.len()
     }
 
-    fn canonical(analyzer: &str, token: &str) -> String {
-        if !analyzer.starts_with("arabic_name") {
-            return token.to_owned();
-        }
-        for group in SYNONYM_GROUPS {
-            if group.contains(&token) {
-                return group[0].to_owned();
-            }
-        }
-        token.to_owned()
-    }
-
     fn expected(vector: &Vector) -> BTreeSet<(String, usize, usize, usize)> {
-        let named = vector.analyzer.starts_with("arabic_name");
-        let grouped: BTreeSet<usize> = vector
-            .tokens
-            .iter()
-            .filter(|(token, ..)| {
-                named
-                    && SYNONYM_GROUPS
-                        .iter()
-                        .any(|group| group.contains(&token.as_str()))
-            })
-            .map(|(_, position, ..)| *position)
-            .collect();
         vector
             .tokens
             .iter()
-            .filter(|(token, position, ..)| {
-                !grouped.contains(position)
-                    || SYNONYM_GROUPS
-                        .iter()
-                        .any(|group| group.contains(&token.as_str()))
-            })
             .map(|(token, position, start, end)| {
                 (
-                    canonical(&vector.analyzer, token),
+                    token.clone(),
                     *position,
                     byte_offset(&vector.text, *start),
                     byte_offset(&vector.text, *end),
@@ -575,6 +534,47 @@ mod tests {
             "autocomplete_name" => Analyzer::NameAutocomplete,
             _ => return None,
         })
+    }
+
+    #[test]
+    fn name_analyzers_give_the_tokens_of_elasticsearch_in_order_with_duplicates() {
+        let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("analysis.vectors.json");
+        let vectors: Vec<Vector> =
+            serde_json::from_str(&std::fs::read_to_string(path).expect("vectors"))
+                .expect("vectors parse");
+        let analysis = Analysis::load().expect("analysis");
+        let stems = dictionary();
+        let mut checked = 0_usize;
+        let mut differing = Vec::new();
+        for vector in &vectors {
+            let named = vector.analyzer.starts_with("arabic_name")
+                || vector.analyzer == "autocomplete_name";
+            let Some(analyzer) = analyzer_named(&vector.analyzer).filter(|_| named) else {
+                continue;
+            };
+            checked = checked.saturating_add(1);
+            let found: Vec<(String, usize)> = analysis
+                .analyze(analyzer, &vector.text, &stems)
+                .into_iter()
+                .map(|token| (token.text, token.position))
+                .collect();
+            let wanted: Vec<(String, usize)> = vector
+                .tokens
+                .iter()
+                .map(|(token, position, ..)| (token.clone(), *position))
+                .collect();
+            if found != wanted {
+                differing.push(vector.text.clone());
+            }
+        }
+        assert!(checked > 0);
+        assert_eq!(
+            differing.len(),
+            0,
+            "{} of {checked}: {:?}",
+            differing.len(),
+            differing.iter().take(5).collect::<Vec<_>>()
+        );
     }
 
     #[test]
