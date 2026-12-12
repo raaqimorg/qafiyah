@@ -40,7 +40,7 @@ diesel = { version = "2.3", default-features = false, features = [
   "chrono",
   "32-column-tables",
 ] }
-diesel-async = { version = "0.9", features = ["postgres", "deadpool", "migrations"] }
+diesel-async = { version = "0.10", features = ["postgres", "deadpool", "migrations"] }
 deadpool = { version = "0.13", default-features = false, features = ["managed", "rt_tokio_1"] }
 futures-util = { version = "0.3", default-features = false, features = ["alloc"] }
 diesel_migrations = { version = "2.3", default-features = false }
@@ -59,7 +59,7 @@ opentelemetry-otlp = { version = "0.33", default-features = false, features = [
 ] }
 opentelemetry-http = { version = "0.33", default-features = false }
 tracing-opentelemetry = { version = "0.34", default-features = false }
-prometheus-client = { version = "0.25.1", default-features = false, features = [
+prometheus-client = { version = "0.26.0", default-features = false, features = [
   "prometheus_protobuf",
   "protobuf-protox",
 ] }

@@ -6,6 +6,7 @@ use deadpool::managed::PoolError;
 use diesel::connection::{Instrumentation, InstrumentationEvent};
 use diesel::pg::Pg;
 use diesel::query_builder::{AstPass, Query, QueryFragment, QueryId};
+use diesel::query_dsl::RunQueryDslSupport;
 use diesel::sql_types::{Interval, Nullable, Text, Timestamptz};
 use diesel::{Connection, ConnectionError, QueryResult};
 use diesel_async::async_connection_wrapper::AsyncConnectionWrapper;
@@ -104,6 +105,8 @@ pub struct Uncached<Q>(pub Q);
 impl<Q: Query> Query for Uncached<Q> {
     type SqlType = Q::SqlType;
 }
+
+impl<Q> RunQueryDslSupport for Uncached<Q> {}
 
 impl<Q> QueryId for Uncached<Q> {
     type QueryId = ();
