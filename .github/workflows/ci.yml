@@ -206,9 +206,9 @@ jobs:
         if: matrix.phase == 'db' || matrix.phase == 'origin'
         run: ./scripts/dev/compose.sh run --rm --no-deps search-indexer
 
-      - name: Build the API, so the smoke's startup wait covers only startup
+      - name: Build the API and the MCP server, so the smoke's startup wait covers only startup
         if: matrix.phase == 'origin'
-        run: cargo build -p qafiyah-api
+        run: cargo build -p qafiyah-api -p qafiyah-mcp
 
       - name: Build the database tests, so the phase's time is the tests' own
         if: matrix.phase == 'db'
