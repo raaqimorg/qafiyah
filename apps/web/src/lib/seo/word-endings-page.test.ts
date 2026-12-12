@@ -8,6 +8,7 @@ import {
   buildWordEndingsIndexSeo,
   LETTER_NAMES,
   wordEndingHeading,
+  wordEndingLabel,
 } from './word-endings-page';
 
 type Ending = Parameters<typeof buildWordEndingSeo>[0]['ending'];
@@ -23,6 +24,16 @@ const yara: Ending = {
 
 const words = (...list: readonly string[]): readonly Word[] =>
   list.map((word) => ({ word, uses: 5, finalUses: 2 }));
+
+describe('wordEndingLabel', () => {
+  it('names a one-letter ending by its letter alone, since the list heading already says what the items are', () => {
+    expect(wordEndingLabel('م')).toBe('الميم (م)');
+  });
+
+  it('shows a longer ending as its letters', () => {
+    expect(wordEndingLabel('يارة')).toBe('يارة');
+  });
+});
 
 describe('wordEndingHeading', () => {
   it('names a longer ending by its letters', () => {

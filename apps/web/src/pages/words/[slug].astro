@@ -9,7 +9,11 @@ import { WORDS_NOUN_FORMS } from '@/lib/constants/taxonomy-data';
 import { derivePagination, reachedFirstPage, readCursor } from '@/lib/pagination';
 import { CACHE_HTML } from '@/lib/server/cache';
 import { wordEnding, wordEndingWords } from '@/lib/server/word-endings';
-import { buildWordEndingSeo, wordEndingHeading } from '@/lib/seo/word-endings-page';
+import {
+  buildWordEndingSeo,
+  wordEndingHeading,
+  wordEndingLabel,
+} from '@/lib/seo/word-endings-page';
 import { isCanonical, searchUrl, wordEndingUrl } from '@/lib/urls';
 import { cn } from '@/lib/utils';
 
@@ -28,7 +32,7 @@ const seo = buildWordEndingSeo({ ending, words: found.data, cursor });
 const countOf = (count: number): string =>
   formatArabicCount({ count, nounForms: WORDS_NOUN_FORMS });
 const longer = ending.longer.map((item) => ({
-  title: wordEndingHeading(item.ending),
+  title: wordEndingLabel(item.ending),
   subtitle: countOf(item.wordsCount),
   href: wordEndingUrl(item.slug),
 }));
