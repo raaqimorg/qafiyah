@@ -29,6 +29,7 @@ export type Messages = {
     readonly readOriginal: string;
     readonly originalTitle: string;
     readonly translatedBy: (name: string) => string;
+    readonly machineTranslated: string;
     readonly source: (source: string) => string;
     readonly excerpt: (shown: number, total: number) => string;
     readonly description: (title: string, poet: string, opening: string) => string;

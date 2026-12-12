@@ -112,7 +112,11 @@ const labels = [
       {poem.verseCount < poem.originalVerseCount && (
         <p>{messages.poem.excerpt(poem.verseCount, poem.originalVerseCount)}</p>
       )}
-      {poem.translator !== undefined && <p>{messages.poem.translatedBy(poem.translator)}</p>}
+      {poem.translator === undefined ? (
+        <p>{messages.poem.machineTranslated}</p>
+      ) : (
+        <p>{messages.poem.translatedBy(poem.translator)}</p>
+      )}
       {poem.source !== undefined && <p>{messages.poem.source(poem.source)}</p>}
       <p class="flex flex-wrap items-baseline gap-x-2">
         <a href={arabicPath} hreflang="ar" class="underline focus-ring">
