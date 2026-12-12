@@ -1,0 +1,698 @@
+use std::collections::{HashMap, HashSet};
+
+use fancy_regex::Regex;
+use serde_json::Value;
+use unicode_segmentation::UnicodeSegmentation;
+
+use crate::arabic;
+use crate::dictionary::DictionaryStems;
+use crate::folding::{self, CharFilter};
+
+const ANALYSIS: &str = include_str!("../analysis.json");
+const MAX_TOKEN_LETTERS: usize = 255;
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum Analyzer {
+    Normalized,
+    ParticlesSplit,
+    ParticlesJoined,
+    Stemmed,
+    HamzaKept,
+    HamzaSpelled,
+    NameNormalized,
+    NameStemmed,
+    NameAutocomplete,
+}
+
+impl Analyzer {
+    pub const ALL: [Self; 9] = [
+        Self::Normalized,
+        Self::ParticlesSplit,
+        Self::ParticlesJoined,
+        Self::Stemmed,
+        Self::HamzaKept,
+        Self::HamzaSpelled,
+        Self::NameNormalized,
+        Self::NameStemmed,
+        Self::NameAutocomplete,
+    ];
+
+    fn name(self) -> &'static str {
+        match self {
+            Self::Normalized => "arabic_normalized",
+            Self::ParticlesSplit => "arabic_particles_split",
+            Self::ParticlesJoined => "arabic_particles_joined",
+            Self::Stemmed => "arabic_stemmed",
+            Self::HamzaKept => "arabic_hamza_kept",
+            Self::HamzaSpelled => "arabic_hamza_spelled",
+            Self::NameNormalized => "arabic_name_normalized",
+            Self::NameStemmed => "arabic_name_stemmed",
+            Self::NameAutocomplete => "autocomplete_name",
+        }
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum Normalizer {
+    Exact,
+    Compact,
+}
+
+impl Normalizer {
+    fn name(self) -> &'static str {
+        match self {
+            Self::Exact => "arabic_exact",
+            Self::Compact => "arabic_compact",
+        }
+    }
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Token {
+    pub text: String,
+    pub position: usize,
+    pub start: usize,
+    pub end: usize,
+}
+
+enum TokenFilter {
+    Lowercase,
+    DecimalDigit,
+    ArabicNormalization,
+    Dictionary,
+    Pattern { regex: Regex, replacement: String },
+    Override(HashMap<String, String>),
+    Stop(HashSet<String>),
+    ArabicStem,
+    RemoveDuplicates,
+    Synonyms(HashMap<String, String>),
+    EdgeNgram { min: usize, max: usize },
+}
+
+struct Chain {
+    char_filters: Vec<CharFilter>,
+    filters: Vec<TokenFilter>,
+}
+
+pub struct Analysis {
+    analyzers: HashMap<Analyzer, Chain>,
+    normalizers: HashMap<Normalizer, Chain>,
+}
+
+struct Working {
+    text: String,
+    position: usize,
+    start: usize,
+    end: usize,
+    is_keyword: bool,
+}
+
+static NULL: Value = Value::Null;
+
+fn at<'a>(value: &'a Value, key: &str) -> &'a Value {
+    value.get(key).unwrap_or(&NULL)
+}
+
+fn strings(value: &Value) -> Vec<String> {
+    value
+        .as_array()
+        .map(|items| {
+            items
+                .iter()
+                .filter_map(|item| item.as_str().map(str::to_owned))
+                .collect()
+        })
+        .unwrap_or_default()
+}
+
+fn text_of<'a>(value: &'a Value, key: &str, owner: &str) -> Result<&'a str, String> {
+    at(value, key)
+        .as_str()
+        .ok_or_else(|| format!("{owner} has no {key}"))
+}
+
+fn pattern(source: &str, owner: &str) -> Result<Regex, String> {
+    Regex::new(&folding::java_pattern(source)).map_err(|error| format!("{owner}: {error}"))
+}
+
+fn char_filter(name: &str, definitions: &Value) -> Result<CharFilter, String> {
+    let definition = at(definitions, name);
+    match at(definition, "type").as_str() {
+        Some("mapping") => {
+            let mut mappings = Vec::new();
+            for rule in strings(at(definition, "mappings")) {
+                let (from, to) = rule
+                    .split_once(" => ")
+                    .ok_or_else(|| format!("{name}: rule {rule:?}"))?;
+                let mut letters = from.chars();
+                let (Some(letter), None) = (letters.next(), letters.next()) else {
+                    return Err(format!("{name}: {from:?} is not one letter"));
+                };
+                mappings.push((letter, to.to_owned()));
+            }
+            Ok(CharFilter::Mapping(mappings))
+        }
+        Some("pattern_replace") => Ok(CharFilter::Pattern {
+            regex: pattern(text_of(definition, "pattern", name)?, name)?,
+            replacement: text_of(definition, "replacement", name)?.to_owned(),
+        }),
+        other => Err(format!("char filter {name} has the unknown type {other:?}")),
+    }
+}
+
+fn token_filter(name: &str, definitions: &Value) -> Result<TokenFilter, String> {
+    match name {
+        "lowercase" => return Ok(TokenFilter::Lowercase),
+        "decimal_digit" => return Ok(TokenFilter::DecimalDigit),
+        "arabic_normalization" => return Ok(TokenFilter::ArabicNormalization),
+        "remove_duplicates" => return Ok(TokenFilter::RemoveDuplicates),
+        _ => {}
+    }
+    let definition = at(definitions, name);
+    match at(definition, "type").as_str() {
+        Some("hunspell") => Ok(TokenFilter::Dictionary),
+        Some("stop") => Ok(TokenFilter::Stop(arabic::stopwords())),
+        Some("stemmer") => Ok(TokenFilter::ArabicStem),
+        Some("pattern_replace") => Ok(TokenFilter::Pattern {
+            regex: pattern(text_of(definition, "pattern", name)?, name)?,
+            replacement: text_of(definition, "replacement", name)?.to_owned(),
+        }),
+        Some("stemmer_override") => {
+            let mut overrides = HashMap::new();
+            for rule in strings(at(definition, "rules")) {
+                let (words, target) = rule
+                    .split_once(" => ")
+                    .ok_or_else(|| format!("{name}: rule {rule:?}"))?;
+                for word in words.split(',') {
+                    overrides.insert(word.trim().to_owned(), target.trim().to_owned());
+                }
+            }
+            Ok(TokenFilter::Override(overrides))
+        }
+        Some("synonym") => {
+            let mut canonical = HashMap::new();
+            for rule in strings(at(definition, "synonyms")) {
+                let members: Vec<&str> = rule.split(',').map(str::trim).collect();
+                let Some(first) = members.first() else {
+                    continue;
+                };
+                for member in &members {
+                    canonical.insert((*member).to_owned(), (*first).to_owned());
+                }
+            }
+            Ok(TokenFilter::Synonyms(canonical))
+        }
+        Some("edge_ngram") => {
+            let size = |key: &str| {
+                at(definition, key)
+                    .as_u64()
+                    .and_then(|value| usize::try_from(value).ok())
+                    .ok_or_else(|| format!("{name} has no {key}"))
+            };
+            Ok(TokenFilter::EdgeNgram {
+                min: size("min_gram")?,
+                max: size("max_gram")?,
+            })
+        }
+        other => Err(format!("filter {name} has the unknown type {other:?}")),
+    }
+}
+
+fn chain(definition: &Value, analysis: &Value, owner: &str) -> Result<Chain, String> {
+    let char_filters = strings(at(definition, "char_filter"))
+        .iter()
+        .map(|name| char_filter(name, at(analysis, "char_filter")))
+        .collect::<Result<Vec<_>, _>>()?;
+    let filters = strings(at(definition, "filter"))
+        .iter()
+        .map(|name| token_filter(name, at(analysis, "filter")))
+        .collect::<Result<Vec<_>, _>>()?;
+    if char_filters.is_empty() && filters.is_empty() {
+        return Err(format!("{owner} is not defined"));
+    }
+    Ok(Chain {
+        char_filters,
+        filters,
+    })
+}
+
+fn is_combining_mark(letter: char) -> bool {
+    matches!(
+        letter,
+        '\u{0300}'..='\u{036F}'
+            | '\u{0483}'..='\u{0489}'
+            | '\u{0591}'..='\u{05BD}'
+            | '\u{0610}'..='\u{061A}'
+            | '\u{064B}'..='\u{065F}'
+            | '\u{0670}'
+            | '\u{06D6}'..='\u{06DC}'
+            | '\u{06DF}'..='\u{06E4}'
+            | '\u{06E7}'..='\u{06E8}'
+            | '\u{06EA}'..='\u{06ED}'
+            | '\u{08D3}'..='\u{08FF}'
+            | '\u{1AB0}'..='\u{1AFF}'
+            | '\u{1DC0}'..='\u{1DFF}'
+            | '\u{20D0}'..='\u{20FF}'
+            | '\u{FE20}'..='\u{FE2F}'
+    )
+}
+
+fn starts_a_word(letter: char) -> bool {
+    letter.is_alphanumeric() && !is_combining_mark(letter)
+}
+
+fn byte_offsets(text: &str) -> Vec<usize> {
+    let mut offsets: Vec<usize> = text.char_indices().map(|(at, _)| at).collect();
+    offsets.push(text.len());
+    offsets
+}
+
+fn replace_all(regex: &Regex, text: &str, replacement: &str) -> String {
+    regex.replace_all(text, replacement).into_owned()
+}
+
+impl Analysis {
+    pub fn load() -> Result<Self, String> {
+        let analysis: Value =
+            serde_json::from_str(ANALYSIS).map_err(|error| format!("analysis.json: {error}"))?;
+        let mut analyzers = HashMap::new();
+        for analyzer in Analyzer::ALL {
+            let definition = at(at(&analysis, "analyzer"), analyzer.name());
+            if at(definition, "tokenizer").as_str() != Some("standard") {
+                return Err(format!(
+                    "{} must use the standard tokenizer",
+                    analyzer.name()
+                ));
+            }
+            analyzers.insert(analyzer, chain(definition, &analysis, analyzer.name())?);
+        }
+        let mut normalizers = HashMap::new();
+        for normalizer in [Normalizer::Exact, Normalizer::Compact] {
+            let definition = at(at(&analysis, "normalizer"), normalizer.name());
+            normalizers.insert(normalizer, chain(definition, &analysis, normalizer.name())?);
+        }
+        Ok(Self {
+            analyzers,
+            normalizers,
+        })
+    }
+
+    fn tokenize(chain: &Chain, text: &str) -> Vec<Working> {
+        let filters: Vec<&CharFilter> = chain.char_filters.iter().collect();
+        let filtered = folding::apply(&filters, text);
+        let original = byte_offsets(text);
+        let filtered_text: String = filtered.letters.iter().collect();
+        let letter_at: HashMap<usize, usize> = filtered_text
+            .char_indices()
+            .enumerate()
+            .map(|(letter, (byte, _))| (byte, letter))
+            .chain(std::iter::once((
+                filtered_text.len(),
+                filtered.letters.len(),
+            )))
+            .collect();
+        let to_byte = |letter: usize| -> usize {
+            let corrected = filtered.original_offset(letter);
+            original.get(corrected).copied().unwrap_or(text.len())
+        };
+        let mut tokens = Vec::new();
+        for (byte, segment) in filtered_text.split_word_bound_indices() {
+            if !segment.chars().next().is_some_and(starts_a_word) {
+                continue;
+            }
+            let Some(first) = letter_at.get(&byte).copied() else {
+                continue;
+            };
+            let letters: Vec<char> = segment.chars().collect();
+            for (index, piece) in letters.chunks(MAX_TOKEN_LETTERS).enumerate() {
+                let start = first.saturating_add(index.saturating_mul(MAX_TOKEN_LETTERS));
+                let end = start.saturating_add(piece.len());
+                tokens.push(Working {
+                    text: piece.iter().collect(),
+                    position: tokens.len(),
+                    start: to_byte(start),
+                    end: to_byte(end),
+                    is_keyword: false,
+                });
+            }
+        }
+        tokens
+    }
+
+    fn filter(
+        filter: &TokenFilter,
+        tokens: Vec<Working>,
+        stems: &dyn DictionaryStems,
+    ) -> Vec<Working> {
+        let mut out = Vec::with_capacity(tokens.len());
+        for mut token in tokens {
+            match filter {
+                TokenFilter::Lowercase => token.text = arabic::lowercase(&token.text),
+                TokenFilter::DecimalDigit => token.text = arabic::ascii_digits(&token.text),
+                TokenFilter::ArabicNormalization => token.text = arabic::normalize(&token.text),
+                TokenFilter::Dictionary => {
+                    if let Some(stem) = stems.longest_stem(&token.text) {
+                        token.text = stem;
+                    }
+                }
+                TokenFilter::Pattern { regex, replacement } => {
+                    token.text = replace_all(regex, &token.text, replacement);
+                }
+                TokenFilter::Override(overrides) => {
+                    if let Some(target) = overrides.get(&token.text) {
+                        token.text.clone_from(target);
+                        token.is_keyword = true;
+                    }
+                }
+                TokenFilter::Stop(words) => {
+                    if words.contains(&token.text) {
+                        continue;
+                    }
+                }
+                TokenFilter::ArabicStem => {
+                    if !token.is_keyword {
+                        token.text = arabic::light_stem(&token.text);
+                    }
+                }
+                TokenFilter::RemoveDuplicates => {
+                    let seen = out
+                        .iter()
+                        .rev()
+                        .take_while(|kept: &&Working| kept.position == token.position);
+                    if seen.into_iter().any(|kept| kept.text == token.text) {
+                        continue;
+                    }
+                }
+                TokenFilter::Synonyms(canonical) => {
+                    if let Some(first) = canonical.get(&token.text) {
+                        token.text.clone_from(first);
+                    }
+                }
+                TokenFilter::EdgeNgram { min, max } => {
+                    let letters: Vec<char> = token.text.chars().collect();
+                    let longest = letters.len().min(*max);
+                    for size in *min..=longest {
+                        out.push(Working {
+                            text: letters.iter().take(size).collect(),
+                            position: token.position,
+                            start: token.start,
+                            end: token.end,
+                            is_keyword: token.is_keyword,
+                        });
+                    }
+                    continue;
+                }
+            }
+            out.push(token);
+        }
+        out
+    }
+
+    pub fn analyze(
+        &self,
+        analyzer: Analyzer,
+        text: &str,
+        stems: &dyn DictionaryStems,
+    ) -> Vec<Token> {
+        let Some(chain) = self.analyzers.get(&analyzer) else {
+            return Vec::new();
+        };
+        let mut tokens = Self::tokenize(chain, text);
+        for filter in &chain.filters {
+            tokens = Self::filter(filter, tokens, stems);
+        }
+        let synonyms = chain
+            .filters
+            .iter()
+            .find(|filter| matches!(filter, TokenFilter::Synonyms(_)));
+        let has_ngrams = chain
+            .filters
+            .iter()
+            .any(|filter| matches!(filter, TokenFilter::EdgeNgram { .. }));
+        if let (Some(synonyms), false) = (synonyms, has_ngrams) {
+            tokens = Self::filter(synonyms, tokens, stems);
+            tokens = Self::filter(&TokenFilter::RemoveDuplicates, tokens, stems);
+        }
+        tokens
+            .into_iter()
+            .map(|token| Token {
+                text: token.text,
+                position: token.position,
+                start: token.start,
+                end: token.end,
+            })
+            .collect()
+    }
+
+    pub fn positions(&self, analyzer: Analyzer, text: &str) -> Vec<(usize, usize)> {
+        self.analyzers
+            .get(&analyzer)
+            .map(|chain| {
+                Self::tokenize(chain, text)
+                    .into_iter()
+                    .map(|token| (token.start, token.end))
+                    .collect()
+            })
+            .unwrap_or_default()
+    }
+
+    pub fn normalize(&self, normalizer: Normalizer, text: &str) -> String {
+        let Some(chain) = self.normalizers.get(&normalizer) else {
+            return text.to_owned();
+        };
+        let filters: Vec<&CharFilter> = chain.char_filters.iter().collect();
+        let filtered: String = folding::apply(&filters, text).letters.into_iter().collect();
+        let token = Working {
+            text: filtered,
+            position: 0,
+            start: 0,
+            end: 0,
+            is_keyword: false,
+        };
+        let mut tokens = vec![token];
+        for filter in &chain.filters {
+            tokens = Self::filter(filter, tokens, &crate::dictionary::NoDictionary);
+        }
+        tokens.into_iter().map(|token| token.text).collect()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use std::collections::BTreeSet;
+    use std::path::Path;
+
+    use serde::Deserialize;
+
+    use super::*;
+    use crate::dictionary::{Dictionary, NoDictionary};
+
+    #[derive(Deserialize)]
+    struct Vector {
+        analyzer: String,
+        text: String,
+        tokens: Vec<(String, usize, usize, usize)>,
+    }
+
+    const SYNONYM_GROUPS: [&[&str]; 5] = [
+        &["ابن", "بن"],
+        &["ابو", "ابي", "ابا"],
+        &["اخو", "اخي", "اخا"],
+        &["ذو", "ذي", "ذا"],
+        &["امرو", "امري", "امرا", "امر"],
+    ];
+
+    fn dictionary() -> Dictionary {
+        let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../elasticsearch/hunspell/ar");
+        Dictionary::open(&dir, 2, 10_000).expect("the Ayaspell dictionary")
+    }
+
+    fn byte_offset(text: &str, utf16: usize) -> usize {
+        let mut units = 0;
+        for (at, letter) in text.char_indices() {
+            if units >= utf16 {
+                return at;
+            }
+            units = units.saturating_add(letter.len_utf16());
+        }
+        text.len()
+    }
+
+    fn canonical(analyzer: &str, token: &str) -> String {
+        if !analyzer.starts_with("arabic_name") {
+            return token.to_owned();
+        }
+        for group in SYNONYM_GROUPS {
+            if group.contains(&token) {
+                return group[0].to_owned();
+            }
+        }
+        token.to_owned()
+    }
+
+    fn expected(vector: &Vector) -> BTreeSet<(String, usize, usize, usize)> {
+        let named = vector.analyzer.starts_with("arabic_name");
+        let grouped: BTreeSet<usize> = vector
+            .tokens
+            .iter()
+            .filter(|(token, ..)| {
+                named
+                    && SYNONYM_GROUPS
+                        .iter()
+                        .any(|group| group.contains(&token.as_str()))
+            })
+            .map(|(_, position, ..)| *position)
+            .collect();
+        vector
+            .tokens
+            .iter()
+            .filter(|(token, position, ..)| {
+                !grouped.contains(position)
+                    || SYNONYM_GROUPS
+                        .iter()
+                        .any(|group| group.contains(&token.as_str()))
+            })
+            .map(|(token, position, start, end)| {
+                (
+                    canonical(&vector.analyzer, token),
+                    *position,
+                    byte_offset(&vector.text, *start),
+                    byte_offset(&vector.text, *end),
+                )
+            })
+            .collect()
+    }
+
+    fn analyzer_named(name: &str) -> Option<Analyzer> {
+        Some(match name {
+            "arabic_normalized" => Analyzer::Normalized,
+            "arabic_particles_split" => Analyzer::ParticlesSplit,
+            "arabic_particles_joined" => Analyzer::ParticlesJoined,
+            "arabic_stemmed" => Analyzer::Stemmed,
+            "arabic_hamza_kept" => Analyzer::HamzaKept,
+            "arabic_hamza_spelled" => Analyzer::HamzaSpelled,
+            "arabic_name_normalized" => Analyzer::NameNormalized,
+            "arabic_name_stemmed" => Analyzer::NameStemmed,
+            "autocomplete_name" => Analyzer::NameAutocomplete,
+            _ => return None,
+        })
+    }
+
+    #[test]
+    fn every_analyzer_and_normalizer_gives_the_tokens_that_elasticsearch_gave() {
+        let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("analysis.vectors.json");
+        let vectors: Vec<Vector> =
+            serde_json::from_str(&std::fs::read_to_string(path).expect("vectors"))
+                .expect("vectors parse");
+        let analysis = Analysis::load().expect("analysis");
+        let stems = dictionary();
+        let mut differing = Vec::new();
+        for vector in &vectors {
+            let found: BTreeSet<(String, usize, usize, usize)> =
+                match analyzer_named(&vector.analyzer) {
+                    Some(analyzer) => analysis
+                        .analyze(analyzer, &vector.text, &stems)
+                        .into_iter()
+                        .map(|token| (token.text, token.position, token.start, token.end))
+                        .collect(),
+                    None => {
+                        let normalizer = if vector.analyzer == "arabic_exact" {
+                            Normalizer::Exact
+                        } else {
+                            Normalizer::Compact
+                        };
+                        let text = analysis.normalize(normalizer, &vector.text);
+                        vector
+                            .tokens
+                            .first()
+                            .map(|(_, position, start, end)| {
+                                (
+                                    text,
+                                    *position,
+                                    byte_offset(&vector.text, *start),
+                                    byte_offset(&vector.text, *end),
+                                )
+                            })
+                            .into_iter()
+                            .collect()
+                    }
+                };
+            let wanted = expected(vector);
+            let matches = if vector.analyzer == "autocomplete_name" {
+                let raw: BTreeSet<(String, usize, usize, usize)> = vector
+                    .tokens
+                    .iter()
+                    .map(|(token, position, start, end)| {
+                        (
+                            token.clone(),
+                            *position,
+                            byte_offset(&vector.text, *start),
+                            byte_offset(&vector.text, *end),
+                        )
+                    })
+                    .collect();
+                let positions = |set: &BTreeSet<(String, usize, usize, usize)>| -> BTreeSet<usize> {
+                    set.iter().map(|token| token.1).collect()
+                };
+                found.is_subset(&raw) && positions(&found) == positions(&raw)
+            } else {
+                found == wanted
+            };
+            if !matches {
+                differing.push(format!(
+                    "{} {:?}\n  es:   {:?}\n  ours: {:?}",
+                    vector.analyzer, vector.text, wanted, found
+                ));
+            }
+        }
+        assert!(
+            differing.is_empty(),
+            "{} of {} vectors differ, first:\n{}",
+            differing.len(),
+            vectors.len(),
+            differing
+                .iter()
+                .take(8)
+                .cloned()
+                .collect::<Vec<_>>()
+                .join("\n")
+        );
+    }
+
+    #[test]
+    fn the_rules_are_the_rules_of_the_elasticsearch_schema() {
+        let schema = qafiyah_elasticsearch::load();
+        let ours: Value =
+            serde_json::from_str(include_str!("../analysis.json")).expect("analysis.json");
+        assert_eq!(ours, schema.poems["settings"]["analysis"]);
+        assert_eq!(ours, schema.poets["settings"]["analysis"]);
+    }
+
+    #[test]
+    fn a_deleted_letter_keeps_the_offsets_of_the_original_text() {
+        let analysis = Analysis::load().expect("analysis");
+        let text = "قـلـب حب";
+        let tokens = analysis.analyze(Analyzer::Normalized, text, &NoDictionary);
+        assert_eq!(tokens.first().map(|token| token.text.as_str()), Some("قلب"));
+        let second = tokens.get(1).expect("a second word");
+        assert_eq!(text.get(second.start..second.end), Some("حب"));
+    }
+
+    #[test]
+    fn a_removed_stopword_leaves_its_position_empty() {
+        let analysis = Analysis::load().expect("analysis");
+        let tokens = analysis.analyze(Analyzer::Stemmed, "قفا نبك من ذكرى", &NoDictionary);
+        let positions: Vec<usize> = tokens.iter().map(|token| token.position).collect();
+        assert_eq!(positions, vec![0, 1, 3]);
+    }
+
+    #[test]
+    fn a_text_of_only_punctuation_has_no_tokens() {
+        let analysis = Analysis::load().expect("analysis");
+        assert!(
+            analysis
+                .analyze(Analyzer::Normalized, "... ؟ ،", &NoDictionary)
+                .is_empty()
+        );
+    }
+}
