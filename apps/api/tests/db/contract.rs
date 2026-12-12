@@ -1279,7 +1279,7 @@ async fn a_feeling_page_lists_each_verse_of_its_branch_once_and_matches_its_coun
 #[tokio::test]
 async fn the_word_endings_list_holds_every_one_letter_ending_most_words_first() {
     let Some(h) = h().await else { return };
-    let body = h.get("/v1/word-endings").await.json();
+    let body = h.get("/v1/words").await.json();
     let rows = body["data"].as_array().expect("data");
     let live = h
         .count(
@@ -1313,7 +1313,7 @@ async fn a_word_ending_page_lists_its_words_once_in_rank_order() {
     else {
         return;
     };
-    let detail = h.get(&format!("/v1/word-endings/{slug}")).await.json();
+    let detail = h.get(&format!("/v1/words/{slug}")).await.json();
     let ending = detail["data"]["ending"]
         .as_str()
         .expect("ending")
@@ -1325,7 +1325,7 @@ async fn a_word_ending_page_lists_its_words_once_in_rank_order() {
         )
         .await;
     let mut seen = Vec::new();
-    let mut path = format!("/v1/word-endings/{slug}/words");
+    let mut path = format!("/v1/words/{slug}/words");
     let first = h.get(&path).await.json();
     assert_eq!(
         total(&first),
@@ -1341,11 +1341,11 @@ async fn a_word_ending_page_lists_its_words_once_in_rank_order() {
         let Some(next) = page["next"].as_str() else {
             break;
         };
-        path = format!("/v1/word-endings/{slug}/words?cursor={next}");
+        path = format!("/v1/words/{slug}/words?cursor={next}");
         page = h.get(&path).await.json();
         let prev = page["prev"].as_str().expect("prev");
         let back = h
-            .get(&format!("/v1/word-endings/{slug}/words?cursor={prev}"))
+            .get(&format!("/v1/words/{slug}/words?cursor={prev}"))
             .await
             .json();
         assert_eq!(
@@ -1369,7 +1369,7 @@ async fn a_word_ending_names_the_endings_inside_it_and_around_it() {
     else {
         return;
     };
-    let body = h.get(&format!("/v1/word-endings/{slug}")).await.json();
+    let body = h.get(&format!("/v1/words/{slug}")).await.json();
     let ending = body["data"]["ending"].as_str().expect("ending");
     let shorter = body["data"]["shorter"].as_array().expect("shorter");
     assert_eq!(shorter.len(), 1);
@@ -1396,7 +1396,7 @@ async fn a_word_ending_names_the_endings_inside_it_and_around_it() {
 #[tokio::test]
 async fn the_word_ending_slugs_cover_every_ending() {
     let Some(h) = h().await else { return };
-    let body = h.get("/v1/word-endings/slugs").await.json();
+    let body = h.get("/v1/words/slugs").await.json();
     let rows = body["data"].as_array().expect("data");
     let live = h
         .count("SELECT count(*) AS value FROM public.word_endings", &[])

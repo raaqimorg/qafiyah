@@ -55,7 +55,7 @@ include-path = "/feelings/{slug}/verses"
 expected-statuses = ["2xx", "400", "404"]
 
 [[operations]]
-include-path = "/word-endings/{slug}/words"
+include-path = "/words/{slug}/words"
 
 [operations.checks.positive_data_acceptance]
 expected-statuses = ["2xx", "400", "404"]

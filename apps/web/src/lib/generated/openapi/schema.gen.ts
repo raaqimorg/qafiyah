@@ -427,7 +427,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/word-endings": {
+    "/words": {
         parameters: {
             query?: never;
             header?: never;
@@ -435,7 +435,7 @@ export interface paths {
             cookie?: never;
         };
         /** @description The one-letter endings of the words in the catalog's poems, most words first. Each ending leads to the longer endings inside it. */
-        get: operations["wordEndings.list"];
+        get: operations["words.list"];
         put?: never;
         post?: never;
         delete?: never;
@@ -444,7 +444,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/word-endings/slugs": {
+    "/words/slugs": {
         parameters: {
             query?: never;
             header?: never;
@@ -452,7 +452,7 @@ export interface paths {
             cookie?: never;
         };
         /** @description The slug of every ending of one to four letters that has a page, in the order of the endings. */
-        get: operations["wordEndings.listSlugs"];
+        get: operations["words.listSlugs"];
         put?: never;
         post?: never;
         delete?: never;
@@ -461,7 +461,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/word-endings/{slug}": {
+    "/words/{slug}": {
         parameters: {
             query?: never;
             header?: never;
@@ -469,7 +469,7 @@ export interface paths {
             cookie?: never;
         };
         /** @description An ending by slug, with its word count, the shorter endings inside it, and the longer endings that have a page. An ending with fewer than 10 words is not found. */
-        get: operations["wordEndings.get"];
+        get: operations["words.get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -478,7 +478,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/word-endings/{slug}/words": {
+    "/words/{slug}/words": {
         parameters: {
             query?: never;
             header?: never;
@@ -486,7 +486,7 @@ export interface paths {
             cookie?: never;
         };
         /** @description A page of 100 words that end with the ending. The words that end a verse most often come first, then the words used most. Pass the page's `next` or `prev` as `cursor` for the page after or before it. */
-        get: operations["wordEndings.words"];
+        get: operations["words.words"];
         put?: never;
         post?: never;
         delete?: never;
@@ -900,7 +900,7 @@ export interface components {
                  */
                 ending: string;
                 /**
-                 * @description The ending's slug, for `GET /word-endings/{slug}`.
+                 * @description The ending's slug, for `GET /words/{slug}`.
                  * @example zHmY
                  */
                 slug: string;
@@ -917,7 +917,7 @@ export interface components {
             /** @description The items. */
             data: {
                 /**
-                 * @description The ending's slug, for `GET /word-endings/{slug}`.
+                 * @description The ending's slug, for `GET /words/{slug}`.
                  * @example zHmY
                  */
                 slug: string;
@@ -1571,7 +1571,7 @@ export interface components {
              */
             ending: string;
             /**
-             * @description The ending's slug, for `GET /word-endings/{slug}`.
+             * @description The ending's slug, for `GET /words/{slug}`.
              * @example zHmY
              */
             slug: string;
@@ -1584,7 +1584,7 @@ export interface components {
         };
         WordEndingSlugEntry: {
             /**
-             * @description The ending's slug, for `GET /word-endings/{slug}`.
+             * @description The ending's slug, for `GET /words/{slug}`.
              * @example zHmY
              */
             slug: string;
@@ -4675,7 +4675,7 @@ export interface operations {
             };
         };
     };
-    "wordEndings.list": {
+    "words.list": {
         parameters: {
             query?: never;
             header?: never;
@@ -4780,7 +4780,7 @@ export interface operations {
             };
         };
     };
-    "wordEndings.listSlugs": {
+    "words.listSlugs": {
         parameters: {
             query?: never;
             header?: never;
@@ -4885,7 +4885,7 @@ export interface operations {
             };
         };
     };
-    "wordEndings.get": {
+    "words.get": {
         parameters: {
             query?: never;
             header?: never;
@@ -5011,7 +5011,7 @@ export interface operations {
             };
         };
     };
-    "wordEndings.words": {
+    "words.words": {
         parameters: {
             query?: {
                 /**

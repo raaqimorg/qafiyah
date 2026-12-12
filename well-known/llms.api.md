@@ -61,10 +61,10 @@ Each list returns every term with its counts. Each item takes the term's slug.
 
 ## Word endings
 
-- [GET /v1/word-endings]({BASE}/word-endings): The one-letter endings of the words in the catalog's poems, most words first
-- [GET /v1/word-endings/slugs]({BASE}/word-endings/slugs): The slug of every ending of one to four letters that has a page
-- [GET /v1/word-endings/{slug}]({BASE}/word-endings/zHmY): One ending, with its word count, the shorter endings inside it, and the longer endings that have a page
-- [GET /v1/word-endings/{slug}/words]({BASE}/word-endings/zHmY/words): The words that end with the ending, 100 a page, the words that end a verse most often first. Params: `cursor`.
+- [GET /v1/words]({BASE}/words): The one-letter endings of the words in the catalog's poems, most words first
+- [GET /v1/words/slugs]({BASE}/words/slugs): The slug of every ending of one to four letters that has a page
+- [GET /v1/words/{slug}]({BASE}/words/zHmY): One ending, with its word count, the shorter endings inside it, and the longer endings that have a page
+- [GET /v1/words/{slug}/words]({BASE}/words/zHmY/words): The words that end with the ending, 100 a page, the words that end a verse most often first. Params: `cursor`.
 
 ## MCP
 

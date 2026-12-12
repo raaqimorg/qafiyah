@@ -22,7 +22,7 @@ describe('oneLetterEndings', () => {
   it('returns the list data', async () => {
     get.mockResolvedValue(ok({ data: [ENDING] }));
     expect(await oneLetterEndings()).toEqual([ENDING]);
-    expect(get).toHaveBeenCalledWith('/word-endings');
+    expect(get).toHaveBeenCalledWith('/words');
   });
 });
 
@@ -30,7 +30,7 @@ describe('wordEndingSlugs', () => {
   it('returns every slug', async () => {
     get.mockResolvedValue(ok({ data: [{ slug: 'zHmY' }, { slug: 'AbCd' }] }));
     expect(await wordEndingSlugs()).toEqual(['zHmY', 'AbCd']);
-    expect(get).toHaveBeenCalledWith('/word-endings/slugs');
+    expect(get).toHaveBeenCalledWith('/words/slugs');
   });
 });
 
@@ -38,7 +38,7 @@ describe('wordEnding', () => {
   it('returns the ending of a slug', async () => {
     get.mockResolvedValue(ok({ data: DETAIL }));
     expect(await wordEnding('zHmY')).toEqual(DETAIL);
-    expect(get).toHaveBeenCalledWith('/word-endings/{slug}', {
+    expect(get).toHaveBeenCalledWith('/words/{slug}', {
       params: { path: { slug: 'zHmY' } },
     });
   });
@@ -56,11 +56,11 @@ describe('wordEndingWords', () => {
     const page = { data: [], total: 0, next: null, prev: null };
     get.mockResolvedValue(ok(page));
     expect(await wordEndingWords('zHmY', undefined)).toEqual(page);
-    expect(get).toHaveBeenCalledWith('/word-endings/{slug}/words', {
+    expect(get).toHaveBeenCalledWith('/words/{slug}/words', {
       params: { path: { slug: 'zHmY' }, query: {} },
     });
     await wordEndingWords('zHmY', 'c');
-    expect(get).toHaveBeenLastCalledWith('/word-endings/{slug}/words', {
+    expect(get).toHaveBeenLastCalledWith('/words/{slug}/words', {
       params: { path: { slug: 'zHmY' }, query: { cursor: 'c' } },
     });
   });

@@ -39,9 +39,9 @@ async fn find(state: &AppState, raw: &str) -> Result<WordEnding, AppError> {
 
 #[utoipa::path(
     get,
-    path = "/word-endings",
-    tag = "word-endings",
-    operation_id = "wordEndings.list",
+    path = "/words",
+    tag = "words",
+    operation_id = "words.list",
     description = "The one-letter endings of the words in the catalog's poems, most words first. Each ending leads to the longer endings inside it.",
     responses(
         (status = 200, description = "Every one-letter ending.", body = ListEnvelope<WordEndingItem>),
@@ -59,9 +59,9 @@ pub(crate) async fn list(
 
 #[utoipa::path(
     get,
-    path = "/word-endings/slugs",
-    tag = "word-endings",
-    operation_id = "wordEndings.listSlugs",
+    path = "/words/slugs",
+    tag = "words",
+    operation_id = "words.listSlugs",
     description = "The slug of every ending of one to four letters that has a page, in the order of the endings.",
     responses(
         (status = 200, description = "Every ending slug.", body = ListEnvelope<WordEndingSlugEntry>),
@@ -85,9 +85,9 @@ pub(crate) async fn list_slugs(
 
 #[utoipa::path(
     get,
-    path = "/word-endings/{slug}",
-    tag = "word-endings",
-    operation_id = "wordEndings.get",
+    path = "/words/{slug}",
+    tag = "words",
+    operation_id = "words.get",
     description = "An ending by slug, with its word count, the shorter endings inside it, and the longer endings that have a page. An ending with fewer than 10 words is not found.",
     params(
         ("slug" = String, Path, description = "The ending's `slug`, from a list or another ending.", pattern = "^[a-zA-Z]{4}$", example = "zHmY"),
@@ -122,9 +122,9 @@ pub(crate) async fn get(
 
 #[utoipa::path(
     get,
-    path = "/word-endings/{slug}/words",
-    tag = "word-endings",
-    operation_id = "wordEndings.words",
+    path = "/words/{slug}/words",
+    tag = "words",
+    operation_id = "words.words",
     description = "A page of 100 words that end with the ending. The words that end a verse most often come first, then the words used most. Pass the page's `next` or `prev` as `cursor` for the page after or before it.",
     params(
         ("slug" = String, Path, description = "The ending's `slug`, from a list or another ending.", pattern = "^[a-zA-Z]{4}$", example = "zHmY"),

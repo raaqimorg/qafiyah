@@ -9,7 +9,7 @@ pub struct WordEndingItem {
     /// The ending: one to four Arabic letters, without tashkeel.
     #[schema(example = "ا")]
     pub ending: String,
-    /// The ending's slug, for `GET /word-endings/{slug}`.
+    /// The ending's slug, for `GET /words/{slug}`.
     #[schema(pattern = "^[a-zA-Z]{4}$", example = "zHmY")]
     pub slug: String,
     /// Number of words in the catalog's poems that end with these letters. At least 10, since an ending with fewer words has no page.
@@ -19,7 +19,7 @@ pub struct WordEndingItem {
 
 #[derive(Serialize, ToSchema)]
 pub struct WordEndingSlugEntry {
-    /// The ending's slug, for `GET /word-endings/{slug}`.
+    /// The ending's slug, for `GET /words/{slug}`.
     #[schema(pattern = "^[a-zA-Z]{4}$", example = "zHmY")]
     pub slug: String,
 }

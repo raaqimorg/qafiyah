@@ -103,7 +103,7 @@ async fn with_endings(full: bool) -> (FakeEs, AppState) {
 #[tokio::test]
 async fn the_list_holds_the_one_letter_endings() {
     let (_es, state) = with_endings(true).await;
-    let body = send(crate::app(state), request("GET", "/v1/word-endings"))
+    let body = send(crate::app(state), request("GET", "/v1/words"))
         .await
         .json();
     assert_eq!(
@@ -115,7 +115,7 @@ async fn the_list_holds_the_one_letter_endings() {
 #[tokio::test]
 async fn an_empty_catalog_lists_nothing() {
     let (_es, state) = with_endings(false).await;
-    let sent = send(crate::app(state), request("GET", "/v1/word-endings")).await;
+    let sent = send(crate::app(state), request("GET", "/v1/words")).await;
     assert_eq!(sent.status, StatusCode::OK);
     assert_eq!(sent.json()["data"], serde_json::json!([]));
 }
@@ -123,7 +123,7 @@ async fn an_empty_catalog_lists_nothing() {
 #[tokio::test]
 async fn an_ending_names_its_shorter_and_longer_endings() {
     let (_es, state) = with_endings(true).await;
-    let body = send(crate::app(state), request("GET", "/v1/word-endings/cccc"))
+    let body = send(crate::app(state), request("GET", "/v1/words/cccc"))
         .await
         .json();
     assert_eq!(body["data"]["ending"], "ارة");
@@ -141,7 +141,7 @@ async fn an_ending_names_its_shorter_and_longer_endings() {
 #[tokio::test]
 async fn the_slugs_list_every_ending() {
     let (_es, state) = with_endings(true).await;
-    let body = send(crate::app(state), request("GET", "/v1/word-endings/slugs"))
+    let body = send(crate::app(state), request("GET", "/v1/words/slugs"))
         .await
         .json();
     assert_eq!(
@@ -153,18 +153,10 @@ async fn the_slugs_list_every_ending() {
 #[tokio::test]
 async fn an_unknown_or_retired_slug_is_not_found() {
     let (_es, state) = with_endings(true).await;
-    let one = send(
-        crate::app(state.clone()),
-        request("GET", "/v1/word-endings/ZzZz"),
-    )
-    .await;
+    let one = send(crate::app(state.clone()), request("GET", "/v1/words/ZzZz")).await;
     assert_eq!(one.status, StatusCode::NOT_FOUND);
     assert_eq!(one.json()["detail"], "Word ending not found");
-    let words = send(
-        crate::app(state),
-        request("GET", "/v1/word-endings/ZzZz/words"),
-    )
-    .await;
+    let words = send(crate::app(state), request("GET", "/v1/words/ZzZz/words")).await;
     assert_eq!(words.status, StatusCode::NOT_FOUND);
 }
 
@@ -172,9 +164,9 @@ async fn an_unknown_or_retired_slug_is_not_found() {
 async fn a_malformed_slug_is_a_bad_request() {
     let (_es, state) = with_endings(true).await;
     for path in [
-        "/v1/word-endings/abc",
-        "/v1/word-endings/%D8%A7%D9%85",
-        "/v1/word-endings/ab1d/words",
+        "/v1/words/abc",
+        "/v1/words/%D8%A7%D9%85",
+        "/v1/words/ab1d/words",
     ] {
         let sent = send(crate::app(state.clone()), request("GET", path)).await;
         assert_eq!(sent.status, StatusCode::BAD_REQUEST, "{path}");
@@ -184,12 +176,9 @@ async fn a_malformed_slug_is_a_bad_request() {
 #[tokio::test]
 async fn the_words_page_carries_the_total_and_cursors() {
     let (_es, state) = with_endings(true).await;
-    let body = send(
-        crate::app(state),
-        request("GET", "/v1/word-endings/AbCd/words"),
-    )
-    .await
-    .json();
+    let body = send(crate::app(state), request("GET", "/v1/words/AbCd/words"))
+        .await
+        .json();
     assert_eq!(body["total"], 12);
     assert_eq!(body["data"].as_array().expect("data").len(), 12);
     assert_eq!(
@@ -202,6 +191,6 @@ async fn the_words_page_carries_the_total_and_cursors() {
 #[tokio::test]
 async fn an_unknown_query_parameter_is_a_bad_request() {
     let (_es, state) = with_endings(true).await;
-    let sent = send(crate::app(state), request("GET", "/v1/word-endings?page=2")).await;
+    let sent = send(crate::app(state), request("GET", "/v1/words?page=2")).await;
     assert_eq!(sent.status, StatusCode::BAD_REQUEST);
 }

@@ -232,7 +232,7 @@ Conventions:
 - No key is needed. Without one, a caller gets 60 requests an hour per address (an IPv6 /64 counts as one address, and its /48 shares ten times that). A free key from https://qafiyah.com/developers, sent in the `x-api-key` header, gives 500 an hour and 10 a second, and at most 1,500 an hour from any one address. A key the API does not recognize counts as no key, so check `x-ratelimit-limit` after adding one.
 - Every rate-limited response, errors included, carries `x-ratelimit-limit`, `x-ratelimit-remaining`, and `x-ratelimit-reset` (Unix seconds). Past the limit the answer is 429 with `Retry-After`. When the API is briefly overloaded or a backing store does not answer in time, it is 503 with `Retry-After`.
 - Poems and poets are addressed by four-letter, case-sensitive slugs (`gnNg`, `PAKT`), and eras, meters, rhymes, themes, verse forms, and collections by lowercase transliterated slugs (`jahili`, `altawil`). Take them from list responses.
-- Paged lists (`GET /poems`, `GET /poems/slugs`, `GET /poets`, `GET /poets/slugs`, `GET /feelings/{slug}/verses`, and `GET /word-endings/{slug}/words`) return `total`, `next`, and `prev`. For the next page, send `next` back as `cursor`. `next` is null on the last page and `prev` on the first. A cursor works only on the list that gave it out. `GET /search` pages its two sections with `poemsCursor` and `poetsCursor`. The taxonomy lists return every term at once.
+- Paged lists (`GET /poems`, `GET /poems/slugs`, `GET /poets`, `GET /poets/slugs`, `GET /feelings/{slug}/verses`, and `GET /words/{slug}/words`) return `total`, `next`, and `prev`. For the next page, send `next` back as `cursor`. `next` is null on the last page and `prev` on the first. A cursor works only on the list that gave it out. `GET /search` pages its two sections with `poemsCursor` and `poetsCursor`. The taxonomy lists return every term at once.
 - To select several values of one filter, repeat the parameter once per value. `GET /poets` takes a single `era`.
 - Unknown query parameters are refused with 400, and every 400's `detail` names the parameter at fault, so a misspelled filter fails instead of returning unfiltered results.
 - JSON responses carry an `ETag`. Send it back in `If-None-Match` to get 304 Not Modified while the data is unchanged.
@@ -251,7 +251,7 @@ The API's code is MIT licensed: https://github.com/raaqimorg/qafiyah",
         (name = "rhymes", description = "Rhyme letters (al-qawafi) used to classify poems."),
         (name = "themes", description = "Thematic categories (al-aghrad) of poems."),
         (name = "feelings", description = "The Feelings Wheel in Arabic, and the classical verses that express each feeling."),
-        (name = "word-endings", description = "The words of the catalog's poems by their last one to four letters."),
+        (name = "words", description = "The words of the catalog's poems by their last one to four letters."),
         (name = "collections", description = "Curated collections (al-dawawin) of poems."),
         (name = "poem-types", description = "Verse forms (anwa' al-qasida): classical amudi verse, free verse, and the rest."),
     ),
@@ -301,10 +301,10 @@ mod tests {
             "/search",
             "/themes",
             "/themes/{slug}",
-            "/word-endings",
-            "/word-endings/slugs",
-            "/word-endings/{slug}",
-            "/word-endings/{slug}/words",
+            "/words",
+            "/words/slugs",
+            "/words/{slug}",
+            "/words/{slug}/words",
         ] {
             assert!(paths.contains(&expected), "missing path {expected}");
         }

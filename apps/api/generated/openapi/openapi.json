@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Qafiyah API",
-    "description": "Public, read-only REST API for Qafiyah, an open catalog of Arabic poetry from the pre-Islamic era to the present: poems with their full verse text, poets, and the eras, meters, rhymes, themes, verse forms, and collections that classify them, with full-text search over poems and poets.\n\nConventions:\n- Every endpoint is GET. Responses are JSON, except `GET /poems/random`, which answers in plain text.\n- No key is needed. Without one, a caller gets 60 requests an hour per address (an IPv6 /64 counts as one address, and its /48 shares ten times that). A free key from https://qafiyah.com/developers, sent in the `x-api-key` header, gives 500 an hour and 10 a second, and at most 1,500 an hour from any one address. A key the API does not recognize counts as no key, so check `x-ratelimit-limit` after adding one.\n- Every rate-limited response, errors included, carries `x-ratelimit-limit`, `x-ratelimit-remaining`, and `x-ratelimit-reset` (Unix seconds). Past the limit the answer is 429 with `Retry-After`. When the API is briefly overloaded or a backing store does not answer in time, it is 503 with `Retry-After`.\n- Poems and poets are addressed by four-letter, case-sensitive slugs (`gnNg`, `PAKT`), and eras, meters, rhymes, themes, verse forms, and collections by lowercase transliterated slugs (`jahili`, `altawil`). Take them from list responses.\n- Paged lists (`GET /poems`, `GET /poems/slugs`, `GET /poets`, `GET /poets/slugs`, `GET /feelings/{slug}/verses`, and `GET /word-endings/{slug}/words`) return `total`, `next`, and `prev`. For the next page, send `next` back as `cursor`. `next` is null on the last page and `prev` on the first. A cursor works only on the list that gave it out. `GET /search` pages its two sections with `poemsCursor` and `poetsCursor`. The taxonomy lists return every term at once.\n- To select several values of one filter, repeat the parameter once per value. `GET /poets` takes a single `era`.\n- Unknown query parameters are refused with 400, and every 400's `detail` names the parameter at fault, so a misspelled filter fails instead of returning unfiltered results.\n- JSON responses carry an `ETag`. Send it back in `If-None-Match` to get 304 Not Modified while the data is unchanged.\n- Errors are RFC 9457 problem details served as `application/problem+json`, with a stable `code`.\n\nThe API's code is MIT licensed: https://github.com/raaqimorg/qafiyah",
+    "description": "Public, read-only REST API for Qafiyah, an open catalog of Arabic poetry from the pre-Islamic era to the present: poems with their full verse text, poets, and the eras, meters, rhymes, themes, verse forms, and collections that classify them, with full-text search over poems and poets.\n\nConventions:\n- Every endpoint is GET. Responses are JSON, except `GET /poems/random`, which answers in plain text.\n- No key is needed. Without one, a caller gets 60 requests an hour per address (an IPv6 /64 counts as one address, and its /48 shares ten times that). A free key from https://qafiyah.com/developers, sent in the `x-api-key` header, gives 500 an hour and 10 a second, and at most 1,500 an hour from any one address. A key the API does not recognize counts as no key, so check `x-ratelimit-limit` after adding one.\n- Every rate-limited response, errors included, carries `x-ratelimit-limit`, `x-ratelimit-remaining`, and `x-ratelimit-reset` (Unix seconds). Past the limit the answer is 429 with `Retry-After`. When the API is briefly overloaded or a backing store does not answer in time, it is 503 with `Retry-After`.\n- Poems and poets are addressed by four-letter, case-sensitive slugs (`gnNg`, `PAKT`), and eras, meters, rhymes, themes, verse forms, and collections by lowercase transliterated slugs (`jahili`, `altawil`). Take them from list responses.\n- Paged lists (`GET /poems`, `GET /poems/slugs`, `GET /poets`, `GET /poets/slugs`, `GET /feelings/{slug}/verses`, and `GET /words/{slug}/words`) return `total`, `next`, and `prev`. For the next page, send `next` back as `cursor`. `next` is null on the last page and `prev` on the first. A cursor works only on the list that gave it out. `GET /search` pages its two sections with `poemsCursor` and `poetsCursor`. The taxonomy lists return every term at once.\n- To select several values of one filter, repeat the parameter once per value. `GET /poets` takes a single `era`.\n- Unknown query parameters are refused with 400, and every 400's `detail` names the parameter at fault, so a misspelled filter fails instead of returning unfiltered results.\n- JSON responses carry an `ETag`. Send it back in `If-None-Match` to get 304 Not Modified while the data is unchanged.\n- Errors are RFC 9457 problem details served as `application/problem+json`, with a stable `code`.\n\nThe API's code is MIT licensed: https://github.com/raaqimorg/qafiyah",
     "contact": {
       "name": "Qafiyah",
       "url": "https://qafiyah.com"
@@ -6134,13 +6134,13 @@
         }
       }
     },
-    "/word-endings": {
+    "/words": {
       "get": {
         "tags": [
-          "word-endings"
+          "words"
         ],
         "description": "The one-letter endings of the words in the catalog's poems, most words first. Each ending leads to the longer endings inside it.",
-        "operationId": "wordEndings.list",
+        "operationId": "words.list",
         "responses": {
           "200": {
             "description": "Every one-letter ending.",
@@ -6341,13 +6341,13 @@
         }
       }
     },
-    "/word-endings/slugs": {
+    "/words/slugs": {
       "get": {
         "tags": [
-          "word-endings"
+          "words"
         ],
         "description": "The slug of every ending of one to four letters that has a page, in the order of the endings.",
-        "operationId": "wordEndings.listSlugs",
+        "operationId": "words.listSlugs",
         "responses": {
           "200": {
             "description": "Every ending slug.",
@@ -6548,13 +6548,13 @@
         }
       }
     },
-    "/word-endings/{slug}": {
+    "/words/{slug}": {
       "get": {
         "tags": [
-          "word-endings"
+          "words"
         ],
         "description": "An ending by slug, with its word count, the shorter endings inside it, and the longer endings that have a page. An ending with fewer than 10 words is not found.",
-        "operationId": "wordEndings.get",
+        "operationId": "words.get",
         "parameters": [
           {
             "name": "slug",
@@ -6798,13 +6798,13 @@
         }
       }
     },
-    "/word-endings/{slug}/words": {
+    "/words/{slug}/words": {
       "get": {
         "tags": [
-          "word-endings"
+          "words"
         ],
         "description": "A page of 100 words that end with the ending. The words that end a verse most often come first, then the words used most. Pass the page's `next` or `prev` as `cursor` for the page after or before it.",
-        "operationId": "wordEndings.words",
+        "operationId": "words.words",
         "parameters": [
           {
             "name": "slug",
@@ -7826,7 +7826,7 @@
                 },
                 "slug": {
                   "type": "string",
-                  "description": "The ending's slug, for `GET /word-endings/{slug}`.",
+                  "description": "The ending's slug, for `GET /words/{slug}`.",
                   "example": "zHmY",
                   "pattern": "^[a-zA-Z]{4}$"
                 },
@@ -7860,7 +7860,7 @@
               "properties": {
                 "slug": {
                   "type": "string",
-                  "description": "The ending's slug, for `GET /word-endings/{slug}`.",
+                  "description": "The ending's slug, for `GET /words/{slug}`.",
                   "example": "zHmY",
                   "pattern": "^[a-zA-Z]{4}$"
                 }
@@ -9074,7 +9074,7 @@
           },
           "slug": {
             "type": "string",
-            "description": "The ending's slug, for `GET /word-endings/{slug}`.",
+            "description": "The ending's slug, for `GET /words/{slug}`.",
             "example": "zHmY",
             "pattern": "^[a-zA-Z]{4}$"
           },
@@ -9095,7 +9095,7 @@
         "properties": {
           "slug": {
             "type": "string",
-            "description": "The ending's slug, for `GET /word-endings/{slug}`.",
+            "description": "The ending's slug, for `GET /words/{slug}`.",
             "example": "zHmY",
             "pattern": "^[a-zA-Z]{4}$"
           }
@@ -9180,7 +9180,7 @@
       "description": "The Feelings Wheel in Arabic, and the classical verses that express each feeling."
     },
     {
-      "name": "word-endings",
+      "name": "words",
       "description": "The words of the catalog's poems by their last one to four letters."
     },
     {
