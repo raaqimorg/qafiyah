@@ -1,3 +1,4 @@
+import { expectJsonObject } from '../checks';
 import { isStatus } from '../checks/status';
 import { FIXTURE_POET } from '../fixtures';
 import { API, WEB } from '../target';
@@ -36,7 +37,13 @@ export const routingProbes: readonly Probe[] = [
     expect: 'not-found',
     surfaces: ALL,
   },
-  { url: `${API}/v1/locales`, note: 'published locales', expect: 'ok', surfaces: ALL },
+  {
+    url: `${API}/v1/locales`,
+    note: 'published locales',
+    expect: 'ok',
+    check: expectJsonObject,
+    surfaces: ALL,
+  },
   {
     url: `${WEB}/500`,
     note: 'server error page',
