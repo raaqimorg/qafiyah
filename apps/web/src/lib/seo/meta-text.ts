@@ -1,7 +1,6 @@
 import { SITE_NAME_AR } from '@/lib/constants/site-meta';
 
 const META_DESCRIPTION_OPTIMAL_LENGTH = 300;
-export const UNKNOWN_ENTITY_NAME = 'غير معروف';
 
 export function sanitizeMetaText(value: string): string {
   return value

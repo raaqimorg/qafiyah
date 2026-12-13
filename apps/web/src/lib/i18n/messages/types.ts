@@ -9,7 +9,7 @@ import type {
 } from '@/lib/constants/copy';
 import type { Locale } from '@qafiyah/config';
 
-export type PoemMeta = {
+type PoemMeta = {
   readonly title: string;
   readonly poet: string;
   readonly verseCount: number;
@@ -73,7 +73,7 @@ export type Chrome = {
   };
 };
 
-export type PoetsText = {
+type PoetsText = {
   readonly indexTitle: string;
   readonly indexDescription: string;
   readonly indexListName: string;
@@ -99,7 +99,7 @@ export type PoetsText = {
 };
 
 export type TermSample = { readonly title: string; readonly poet: string };
-export type IndexTerm = {
+type IndexTerm = {
   readonly name: string;
   readonly slug: string;
   readonly poemsCount: number;
@@ -157,7 +157,7 @@ export type SearchResultsText = {
   readonly browsePoets: string;
 };
 
-export type PageText = { readonly title: string; readonly description: string };
+type PageText = { readonly title: string; readonly description: string };
 
 export type PagesText = Readonly<
   Record<'about' | 'privacy' | 'developers' | 'sponsorship' | 'login' | 'account', PageText>

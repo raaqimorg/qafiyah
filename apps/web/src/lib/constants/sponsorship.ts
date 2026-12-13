@@ -6,7 +6,7 @@ export type Sponsor = {
   readonly url: string;
 };
 
-export type SponsorText = {
+type SponsorText = {
   readonly name: string;
   readonly line: string;
   readonly action: string;

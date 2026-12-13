@@ -79,19 +79,6 @@ export async function getOrNull<E extends { readonly data: unknown }>(
   return result.data.data;
 }
 
-export async function getPageOrNull<P extends { readonly data: readonly unknown[] }>(
-  factory: () => Promise<FetchResult<P>>,
-  cursor: string | undefined
-): Promise<P | null> {
-  const result = await safeCall(factory);
-  if (result.data === undefined) {
-    if (isNotFoundStatus(result.status)) return null;
-    throw apiFailure(result);
-  }
-  if (cursor !== undefined && result.data.data.length === 0) return null;
-  return result.data;
-}
-
 export async function getInLanguageOrNull<E extends { readonly data: unknown }>(
   language: string,
   factory: () => Promise<FetchResult<E>>
