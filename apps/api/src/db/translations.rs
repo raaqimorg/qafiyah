@@ -46,15 +46,6 @@ fn shown_poem<'a>(locale: &'a str) -> _ {
     > = poem_translations::table
         .filter(poem_translations::locale.eq(locale))
         .select(poem_translations::poem_id);
-    let with_verses: dsl::Select<
-        dsl::Filter<
-            poem_translation_verses::table,
-            dsl::Eq<poem_translation_verses::locale, &'a str>,
-        >,
-        poem_translation_verses::poem_id,
-    > = poem_translation_verses::table
-        .filter(poem_translation_verses::locale.eq(locale))
-        .select(poem_translation_verses::poem_id);
     let named: dsl::Select<
         dsl::Filter<poet_translations::table, dsl::Eq<poet_translations::locale, &'a str>>,
         poet_translations::poet_id,
@@ -65,7 +56,6 @@ fn shown_poem<'a>(locale: &'a str) -> _ {
         .eq(false)
         .and(poems::recension_of_id.is_null())
         .and(poems::id.eq_any(translated))
-        .and(poems::id.eq_any(with_verses))
         .and(poems::poet_id.eq_any(named))
 }
 
@@ -88,10 +78,10 @@ fn shown_poet(locale: &str) -> PoetPredicate<'_> {
                             .filter(poet_translations::bio.is_not_null())
                             .select(poet_translations::poet_id),
                     )
-                    .or(poets::id.eq_any(
+                    .or(dsl::exists(
                         poems::table
-                            .filter(shown_poem(locale))
-                            .select(poems::poet_id),
+                            .filter(poems::poet_id.eq(poets::id))
+                            .filter(shown_poem(locale)),
                     )),
             ),
     )

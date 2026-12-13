@@ -137,6 +137,13 @@ function missingCheckSql(table: TranslationTable): string[] {
   ];
 }
 
+const VERSELESS_CHECK_SQL = [
+  'DO $$ DECLARE verseless text; BEGIN',
+  '  SELECT t.poem_slug INTO verseless FROM stage_poem_translations t WHERE NOT EXISTS (SELECT 1 FROM stage_poem_translation_verses v WHERE v.poem_slug = t.poem_slug AND v.locale = t.locale) LIMIT 1;',
+  "  IF verseless IS NOT NULL THEN RAISE EXCEPTION 'poem_translations: the poem % has no translated verses', verseless; END IF;",
+  'END $$;',
+];
+
 function insertSql(table: TranslationTable): string {
   const names = table.columns.map((column) => column.name);
   const reference = table.reference;
@@ -176,6 +183,7 @@ export function loadSql(rows: ReadonlyMap<string, readonly Row[]>): string {
     'BEGIN;',
     ...TRANSLATION_TABLES.flatMap((table) => stageSql(table, rows.get(table.name) ?? [])),
     ...TRANSLATION_TABLES.flatMap((table) => missingCheckSql(table)),
+    ...VERSELESS_CHECK_SQL,
     `TRUNCATE ${TRANSLATION_TABLES.map((table) => `public.${table.name}`).join(', ')};`,
     ...foreignKeys.drop,
     ...TRANSLATION_TABLES.map((table) => insertSql(table)),

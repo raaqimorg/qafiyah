@@ -79,4 +79,12 @@ describe('loadSql', () => {
       'INSERT INTO public.word_glosses (word, locale, gloss) SELECT word, locale, gloss FROM stage_word_glosses;'
     );
   });
+
+  test('fails on a translated poem that has no translated verses', () => {
+    const sql = loadSql(new Map());
+    expect(sql).toContain(
+      "RAISE EXCEPTION 'poem_translations: the poem % has no translated verses', verseless;"
+    );
+    expect(sql.indexOf('verseless')).toBeLessThan(sql.indexOf('TRUNCATE'));
+  });
 });
