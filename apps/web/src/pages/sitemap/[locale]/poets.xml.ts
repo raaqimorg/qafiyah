@@ -4,7 +4,7 @@ import { localeEntry } from '@/lib/server/locale-sitemap';
 import { getPoetSlugsPage } from '@/lib/server/poets';
 import { publishedLocales } from '@/lib/server/published-locales';
 import { collectPagedSlugs, urlsetXml } from '@/lib/server/sitemap';
-import { poetUrl } from '@/lib/urls';
+import { poetAvatarUrl, poetUrl } from '@/lib/urls';
 
 import type { APIRoute } from 'astro';
 
@@ -15,7 +15,10 @@ export const GET: APIRoute = async ({ params }) => {
   if (!locales.includes(locale)) return new Response('Not found', { status: 404 });
   const poets = await collectPagedSlugs(getPoetSlugsPage);
   if (poets.length === 0) return new Response('Not found', { status: 404 });
-  const entries = poets.map((poet) => localeEntry(locale, poetUrl(poet.slug), locales));
+  const entries = poets.map((poet) => ({
+    ...localeEntry(locale, poetUrl(poet.slug), locales),
+    ...(poet.hasAvatar ? { imageLoc: poetAvatarUrl(poet.slug) } : {}),
+  }));
   return new Response(urlsetXml(entries), {
     headers: { 'Content-Type': 'application/xml; charset=utf-8', 'Cache-Control': CACHE_SITEMAP },
   });
