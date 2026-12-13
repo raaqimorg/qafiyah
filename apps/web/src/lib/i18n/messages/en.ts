@@ -336,7 +336,6 @@ export const en = {
       collections: 'Collections',
     },
     breadcrumbs: 'Breadcrumb',
-    wordsByLetter: 'Arabic words ending in each letter',
     sponsorAside: 'Site sponsor',
     sponsorSpace: 'This space is open to one sponsor who supports Qafiyah',
     sponsorLearnMore: 'Learn more',

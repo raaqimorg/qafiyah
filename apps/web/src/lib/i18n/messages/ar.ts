@@ -77,7 +77,6 @@ const chrome = {
     collections: 'الدواوين',
   },
   breadcrumbs: 'مسار التصفح',
-  wordsByLetter: 'كلمات تنتهي بكل حرف',
   sponsorAside: 'رعاية الموقع',
   sponsorSpace: 'هذه المساحة متاحة لراعٍ واحد يدعم قافية',
   sponsorLearnMore: 'اعرف المزيد',
