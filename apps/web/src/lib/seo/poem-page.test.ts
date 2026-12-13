@@ -118,6 +118,17 @@ describe('buildPoemLayout', () => {
     expect(layout.twitterTitle).toBe(layout.ogTitle);
   });
 
+  it("titles an English muallaqa as the Mu'allaqa of its poet while share cards keep the poem title", () => {
+    const poem = {
+      ...basePoem,
+      title: 'Stop, my friends, and let us weep',
+      poet: { name: "Imru' al-Qais", slug: 'imru' },
+    } as Parameters<typeof buildPoemLayout>[0];
+    const layout = buildPoemLayout(poem, 'rHUD' as Parameters<typeof buildPoemLayout>[1], [], 'en');
+    expect(layout.title).toBe("Mu'allaqa of Imru al-Qais | Qafiyah");
+    expect(layout.ogTitle).toBe('Stop, my friends, and let us weep - Imru al-Qais | Qafiyah');
+  });
+
   it('ends the title with the brand suffix', () => {
     const layout = buildPoemLayout(basePoem, 'brda' as Parameters<typeof buildPoemLayout>[1]);
     expect(layout.title).toBe('البردة - المتنبي | قافية');

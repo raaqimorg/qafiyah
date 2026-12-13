@@ -46,6 +46,16 @@ const MUALLAQA_SEARCH_TITLES: Readonly<Record<string, string>> = {
   oMec: 'معلقة عبيد بن الأبرص',
 };
 
+function muallaqaSearchTitle(
+  slug: string,
+  poetName: string,
+  messages: Messages
+): string | undefined {
+  const arabic = MUALLAQA_SEARCH_TITLES[slug];
+  if (arabic === undefined || messages.locale === DEFAULT_LOCALE) return arabic;
+  return messages.poem.muallaqaTitle(sanitizeMetaText(poetName));
+}
+
 type PoemLayoutProps = {
   readonly title: string;
   readonly description: string;
@@ -172,7 +182,7 @@ export function buildPoemLayout(
     `${sanitizeMetaText(displayTitle)} - ${sanitizeMetaText(poetName)}`,
     messages.siteName
   );
-  const muallaqaTitle = locale === DEFAULT_LOCALE ? MUALLAQA_SEARCH_TITLES[slug] : undefined;
+  const muallaqaTitle = muallaqaSearchTitle(slug, poetName, messages);
   const canonicalSlug = poem.recensionOf?.slug ?? slug;
   const canonical = localized(locale, poemUrl(canonicalSlug));
   const pageUrl = `${SITE_URL}${canonical}`;
@@ -183,7 +193,7 @@ export function buildPoemLayout(
     (translated) => `${SITE_URL}${localePath(translated, poemUrl(canonicalSlug))}`
   );
   return {
-    title: muallaqaTitle === undefined ? pageTitle : withBrand(muallaqaTitle),
+    title: muallaqaTitle === undefined ? pageTitle : withBrand(muallaqaTitle, messages.siteName),
     description,
     canonical,
     ogTitle: pageTitle,

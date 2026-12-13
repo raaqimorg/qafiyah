@@ -298,6 +298,7 @@ export const ar = {
     related: 'قد يعجبك أيضا',
     noRelated: 'لا توجد قصائد مشابهة حاليًا.',
     recensionOf: 'هذه رواية أخرى لقصيدة',
+    muallaqaTitle: (poet) => `معلقة ${poet}`,
     listSeparator: '، ',
     translatedBy: (name) => `ترجمة ${name}.`,
     machineTranslated: 'ترجمة آلية.',

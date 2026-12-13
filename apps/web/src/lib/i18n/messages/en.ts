@@ -112,12 +112,12 @@ const terms = {
 } as const satisfies Readonly<Record<TermSection, TermPageText>>;
 
 const feelings = {
-  tree: 'Feelings tree',
-  indexTitle: 'The feelings tree of Arabic poetry',
+  tree: 'Feelings wheel',
+  indexTitle: 'Feelings wheel of Arabic poetry',
   indexDescription:
-    'Not sure how to put a feeling into words? Pick the nearest one on the feelings tree and read the poetry that matches it.',
+    'Not sure how to put a feeling into words? Pick the nearest one on the feelings wheel and read the poetry that matches it.',
   indexJsonLdDescription:
-    'The feelings on the feelings tree, with the Arabic verses that express each one',
+    'The feelings on the feelings wheel, with the Arabic verses that express each one',
   heading: (feeling) => `${feeling} verses`,
   itemDescription: (feeling, versesLabel) => `${feeling} verses (${versesLabel})`,
   description: (feeling, versesLabel, poets) =>
@@ -355,9 +355,9 @@ export const en = {
     },
   },
   siteName: 'Qafiyah',
-  tagline: 'Classical Arabic poetry in translation',
+  tagline: 'Classical Arabic poetry',
   homeDescription:
-    'Classical Arabic poems translated into English, each linked to its original Arabic text on Qafiyah.',
+    'We collect the poetry of the Arabs, for preserving it is part of preserving the Book of God. As Ibn Abbas said: poetry is the record of the Arabs; when a word of the Quran is unclear to us, we return to their poetry and seek its meaning there.',
   poem: {
     adjacentNav: "Browse the poet's poems",
     next: 'Next poem',
@@ -368,6 +368,7 @@ export const en = {
     related: 'You may also like',
     noRelated: 'No similar poems yet.',
     recensionOf: 'This is another version of the poem',
+    muallaqaTitle: (poet) => `Mu'allaqa of ${poet}`,
     listSeparator: ', ',
     translatedBy: (name) => `Translated by ${name}.`,
     machineTranslated: 'Machine translation.',

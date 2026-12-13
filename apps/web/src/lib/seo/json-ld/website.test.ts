@@ -25,7 +25,7 @@ describe('websiteNode', () => {
     const node = websiteNode('en');
     expect(node['@id']).toBe(`${SITE_URL}/#website`);
     expect(node.name).toBe('Qafiyah');
-    expect(node.alternateName).toBe('Classical Arabic poetry in translation');
+    expect(node.alternateName).toBe('Classical Arabic poetry');
     expect(node.inLanguage).toBe('en');
     expect(node.publisher.name).toBe('Qafiyah');
     expect(node.potentialAction.target).toBe(`${SITE_URL}/en?q={search_term_string}`);
