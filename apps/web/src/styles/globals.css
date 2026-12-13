@@ -171,6 +171,24 @@
   --color-danger: var(--danger);
 }
 
+@font-face {
+  font-family: "KFGQPC Uthman Taha Naskh";
+  src: url("../assets/fonts/kfgqpc-naskh-regular.ttf") format("truetype");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+  size-adjust: 112%;
+}
+
+@font-face {
+  font-family: "KFGQPC Uthman Taha Naskh";
+  src: url("../assets/fonts/kfgqpc-naskh-bold.ttf") format("truetype");
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+  size-adjust: 112%;
+}
+
 @layer base {
   :root {
     --gutter: 1rem;
@@ -200,8 +218,8 @@
     --heading-leading: 2rem;
 
     --ui-font: var(--font-plex);
-    --poem-font: var(--font-naskh);
-    --poem-font-scale: 1.12;
+    --poem-font: "KFGQPC Uthman Taha Naskh", serif;
+    --poem-font-scale: 1;
   }
 
   :root:lang(en) {

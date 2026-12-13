@@ -83,19 +83,6 @@ export default defineConfig({
     },
     {
       provider: fontProviders.local(),
-      name: 'KFGQPC Uthman Taha Naskh',
-      cssVariable: '--font-naskh',
-      fallbacks: ['serif'],
-      display: 'swap',
-      options: {
-        variants: [
-          { weight: 400, style: 'normal', src: ['./src/assets/fonts/kfgqpc-naskh-regular.ttf'] },
-          { weight: 700, style: 'normal', src: ['./src/assets/fonts/kfgqpc-naskh-bold.ttf'] },
-        ],
-      },
-    },
-    {
-      provider: fontProviders.local(),
       name: 'Source Serif 4',
       cssVariable: '--font-source-serif',
       fallbacks: ['serif'],

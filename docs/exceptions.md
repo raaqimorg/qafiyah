@@ -768,8 +768,8 @@ Paths are relative to `apps/web/src/` unless they start at the repo root.
 ### The KFGQPC Naskh faces ship as TTF, unchanged
 
 - **What:** Arabic poem text (titles, verses, feeling verses, search snippets) is set in KFGQPC Uthman Taha Naskh, regular and bold, from the King Fahd Glorious Quran Printing Complex (qurancomplex.gov.sa/fonts). The two files sit in `apps/web/src/assets/fonts/` byte for byte as the Complex gives them, and `NOTICE` carries their license. The owner asked for them.
-- **Where:** `apps/web/src/assets/fonts/kfgqpc-naskh-regular.ttf`, `apps/web/src/assets/fonts/kfgqpc-naskh-bold.ttf`, `apps/web/astro.config.mjs`, `apps/web/src/styles/globals.css`
-- **Why:** the Complex's license forbids modifying the font, so there is no subset and no WOFF2. The edge compresses the TTF on the way. Its letters are smaller than its size says, and Astro's font config has no `size-adjust`, so the Arabic poem sizes take `--poem-font-scale: 1.12`, which brings the face to the size the sizes were tuned for.
+- **Where:** `apps/web/src/assets/fonts/kfgqpc-naskh-regular.ttf`, `apps/web/src/assets/fonts/kfgqpc-naskh-bold.ttf`, `apps/web/src/styles/globals.css`, `apps/web/src/layouts/layout.astro`
+- **Why:** the Complex's license forbids modifying the font, so there is no subset and no WOFF2. The edge compresses the TTF on the way. Its letters are smaller than its size says, so its `@font-face` takes `size-adjust: 112%`, at every size it is used. Astro's font config has no `size-adjust`, so the two faces are plain `@font-face` rules in `globals.css`, not entries in `astro.config.mjs`, and the layout preloads the regular file with a `<link>` on Arabic pages.
 - **Normal approach:** a subset WOFF2, as `@fontsource` gives IBM Plex Sans Arabic and Source Serif 4.
 - **Date:** 2026-12-13
 

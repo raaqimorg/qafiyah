@@ -16,6 +16,7 @@ import { islandLocale, messagesFor, pageLocale } from '@/lib/i18n/page';
 import { DEFAULT_LOCALE, LOCALES } from '@qafiyah/config';
 import { SPONSOR } from '@/lib/constants/sponsorship';
 import type { BreadcrumbItem } from '@/lib/seo/json-ld/breadcrumb-list';
+import naskhUrl from '@/assets/fonts/kfgqpc-naskh-regular.ttf?url';
 import '@/styles/globals.css';
 
 interface Props extends SeoProps {
@@ -40,7 +41,9 @@ const chrome = messagesFor(locale).chrome;
     <ModuleReloadRecovery />
     <SEO {...seo} />
     <Font cssVariable="--font-plex" preload={[{ weight: 400 }]} />
-    <Font cssVariable="--font-naskh" preload={locale === DEFAULT_LOCALE && [{ weight: 400 }]} />
+    {locale === DEFAULT_LOCALE && (
+      <link rel="preload" href={naskhUrl} as="font" type="font/ttf" crossorigin />
+    )}
     <Font
       cssVariable="--font-source-serif"
       preload={locale !== DEFAULT_LOCALE && [{ weight: 400 }]}
