@@ -20,12 +20,17 @@ export type SearchType = (typeof SEARCH_TYPE_VALUES)[number];
 export const DEFAULT_LOCALE = 'ar';
 
 export const LOCALES = {
-  ar: { htmlLang: 'ar', dir: 'rtl', ogLocale: 'ar_AR' },
-  en: { htmlLang: 'en', dir: 'ltr', ogLocale: 'en_US' },
+  ar: { htmlLang: 'ar', dir: 'rtl', ogLocale: 'ar_AR', nativeName: 'العربية' },
+  en: { htmlLang: 'en', dir: 'ltr', ogLocale: 'en_US', nativeName: 'English' },
 } as const satisfies Readonly<
   Record<
     string,
-    { readonly htmlLang: string; readonly dir: 'ltr' | 'rtl'; readonly ogLocale: string }
+    {
+      readonly htmlLang: string;
+      readonly dir: 'ltr' | 'rtl';
+      readonly ogLocale: string;
+      readonly nativeName: string;
+    }
   >
 >;
 

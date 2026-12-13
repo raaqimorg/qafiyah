@@ -1,15 +1,21 @@
+import type { TranslatedLocale } from '@/lib/i18n/locales';
+
 export type Sponsor = {
   readonly name: string;
   readonly image: string;
   readonly url: string;
 };
 
-export type TextSponsor = {
+export type SponsorText = {
   readonly name: string;
   readonly line: string;
   readonly action: string;
+};
+
+export type TextSponsor = SponsorText & {
   readonly logo: string;
   readonly url: string;
+  readonly translations?: Readonly<Partial<Record<TranslatedLocale, SponsorText>>>;
 };
 
 export type SponsorshipPlan = {
@@ -27,6 +33,9 @@ export const SPONSOR: Sponsor | TextSponsor | undefined = {
   action: 'زوروا الموقع',
   logo: WIRDY_LOGO,
   url: 'https://wirdy.site/qafiyah',
+  translations: {
+    en: { name: 'Wirdy', line: 'authentic adhkar with their sources', action: 'Visit the site' },
+  },
 };
 
 export const EXAMPLE_SPONSORS: readonly Sponsor[] = [

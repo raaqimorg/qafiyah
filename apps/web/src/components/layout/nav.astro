@@ -3,10 +3,18 @@ import { AccountControl } from '@/components/layout/account-control';
 import Logo from '@/components/layout/logo.astro';
 import Icon from '@/components/ui/icon.astro';
 import { NAV_LINKS } from '@/lib/constants/site-meta';
+import { otherLanguages, type Alternate } from '@/lib/i18n/alternates';
 import { islandLocale, localized, messagesFor, pageLocale } from '@/lib/i18n/page';
 import { cn } from '@/lib/utils';
+import { LOCALES } from '@qafiyah/config';
+
+interface Props {
+  alternates?: readonly Alternate[] | undefined;
+}
 
 const MENU_ICON_SIZE = 'size-6';
+
+const { alternates = [] } = Astro.props;
 
 const path = Astro.url.pathname;
 const locale = pageLocale(Astro.locals);
@@ -15,6 +23,10 @@ const links = NAV_LINKS.map((link) => ({
   ...link,
   name: chrome.nav[link.section],
   localHref: localized(locale, link.href),
+}));
+const languages = otherLanguages(alternates, locale).map((language) => ({
+  ...language,
+  name: LOCALES[language.locale].nativeName,
 }));
 
 const isActiveLink = (href: string): boolean => {
@@ -78,6 +90,18 @@ const isActiveLink = (href: string): boolean => {
             </a>
           </li>
         ))}
+        {languages.map((language) => (
+          <li>
+            <a
+              href={language.href}
+              hreflang={language.locale}
+              lang={language.locale}
+              class="inline-flex min-h-11 min-w-11 items-center justify-center rounded-sm px-2 text-text-muted focus-ring transition-colors duration-200 hover:text-text hover:underline md:px-1.5 xl:px-1"
+            >
+              {language.name}
+            </a>
+          </li>
+        ))}
         <li class="hidden items-center in-data-viewer:flex">
           <AccountControl client:load {...islandLocale(locale)} />
         </li>
@@ -104,6 +128,18 @@ const isActiveLink = (href: string): boolean => {
             ]}
           >
             {link.name}
+          </a>
+        </li>
+      ))}
+      {languages.map((language) => (
+        <li class="w-full border-b border-border text-start">
+          <a
+            href={language.href}
+            hreflang={language.locale}
+            lang={language.locale}
+            class="block rounded-sm py-5 text-text-muted focus-ring hover:text-text"
+          >
+            {language.name}
           </a>
         </li>
       ))}
