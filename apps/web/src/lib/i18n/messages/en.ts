@@ -118,10 +118,10 @@ const feelings = {
     'Not sure how to put a feeling into words? Pick the nearest one on the feelings wheel and read the poetry that matches it.',
   indexJsonLdDescription:
     'The feelings on the feelings wheel, with the Arabic verses that express each one',
-  heading: (feeling) => `${feeling} verses`,
-  itemDescription: (feeling, versesLabel) => `${feeling} verses (${versesLabel})`,
+  heading: (feeling) => `Verses on ${feeling.toLowerCase()}`,
+  itemDescription: (feeling, versesLabel) => `Verses on ${feeling.toLowerCase()} (${versesLabel})`,
   description: (feeling, versesLabel, poets) =>
-    `${feeling} verses from pre-Islamic to Andalusian poetry: ${versesLabel}${
+    `Verses on ${feeling.toLowerCase()} from pre-Islamic to Andalusian poetry: ${versesLabel}${
       poets.length === 0 ? '' : `, by poets such as ${poets.join(' and ')}`
     }.`,
 } as const satisfies FeelingsText;

@@ -4,7 +4,7 @@ const META_DESCRIPTION_OPTIMAL_LENGTH = 300;
 
 export function sanitizeMetaText(value: string): string {
   return value
-    .replaceAll(/['"\\]/g, '')
+    .replaceAll(/["\\]|(?<![A-Za-z])'/g, '')
     .replaceAll(/\s+/g, ' ')
     .trim();
 }

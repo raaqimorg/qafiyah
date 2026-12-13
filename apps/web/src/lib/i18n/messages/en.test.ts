@@ -23,3 +23,10 @@ describe('en.poem.metaDescription', () => {
     );
   });
 });
+
+describe('en.feelings', () => {
+  it('titles a feeling page as verses on the feeling, as the Arabic does', () => {
+    expect(en.feelings.heading('Happiness')).toBe('Verses on happiness');
+    expect(en.feelings.heading('Loss of control')).toBe('Verses on loss of control');
+  });
+});

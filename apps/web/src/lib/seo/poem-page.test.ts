@@ -125,8 +125,8 @@ describe('buildPoemLayout', () => {
       poet: { name: "Imru' al-Qais", slug: 'imru' },
     } as Parameters<typeof buildPoemLayout>[0];
     const layout = buildPoemLayout(poem, 'rHUD' as Parameters<typeof buildPoemLayout>[1], [], 'en');
-    expect(layout.title).toBe("Mu'allaqa of Imru al-Qais | Qafiyah");
-    expect(layout.ogTitle).toBe('Stop, my friends, and let us weep - Imru al-Qais | Qafiyah');
+    expect(layout.title).toBe("Mu'allaqa of Imru' al-Qais | Qafiyah");
+    expect(layout.ogTitle).toBe("Stop, my friends, and let us weep - Imru' al-Qais | Qafiyah");
   });
 
   it('ends the title with the brand suffix', () => {
