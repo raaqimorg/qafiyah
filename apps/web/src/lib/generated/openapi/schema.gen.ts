@@ -121,6 +121,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/locales": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description The languages, other than Arabic, that every poem, poet, term, and feeling is translated into. Pass one as `locale` to a read route to get its text in that language. Empty until the first translation is added. */
+        get: operations["locales.list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/meters": {
         parameters: {
             query?: never;
@@ -1369,6 +1386,17 @@ export interface components {
             }[];
         };
         /** @description Every item of a short list under `data`. */
+        ListEnvelope_LocaleItem: {
+            /** @description The items. */
+            data: {
+                /**
+                 * @description A language code to pass as `locale`.
+                 * @example en
+                 */
+                locale: string;
+            }[];
+        };
+        /** @description Every item of a short list under `data`. */
         ListEnvelope_PoemCountStats: {
             /** @description The items. */
             data: {
@@ -1557,6 +1585,13 @@ export interface components {
                  */
                 slug: string;
             }[];
+        };
+        LocaleItem: {
+            /**
+             * @description A language code to pass as `locale`.
+             * @example en
+             */
+            locale: string;
         };
         MeterRef: {
             /**
@@ -3552,6 +3587,111 @@ export interface operations {
             };
             /** @description Not found */
             404: {
+                headers: {
+                    /** @description Requests allowed per hour */
+                    "x-ratelimit-limit"?: number;
+                    /** @description Requests left in the current hour */
+                    "x-ratelimit-remaining"?: number;
+                    /** @description Unix seconds at which the window resets */
+                    "x-ratelimit-reset"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    /** @description Seconds until the window resets */
+                    "retry-after"?: number;
+                    /** @description Requests allowed per hour */
+                    "x-ratelimit-limit"?: number;
+                    /** @description Requests left in the current hour */
+                    "x-ratelimit-remaining"?: number;
+                    /** @description Unix seconds at which the window resets */
+                    "x-ratelimit-reset"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Internal server error */
+            500: {
+                headers: {
+                    /** @description Requests allowed per hour */
+                    "x-ratelimit-limit"?: number;
+                    /** @description Requests left in the current hour */
+                    "x-ratelimit-remaining"?: number;
+                    /** @description Unix seconds at which the window resets */
+                    "x-ratelimit-reset"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Temporarily unavailable: the database or search index did not answer in time */
+            503: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "retry-after"?: number;
+                    /** @description Requests allowed per hour */
+                    "x-ratelimit-limit"?: number;
+                    /** @description Requests left in the current hour */
+                    "x-ratelimit-remaining"?: number;
+                    /** @description Unix seconds at which the window resets */
+                    "x-ratelimit-reset"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    "locales.list": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Every published language. */
+            200: {
+                headers: {
+                    /** @description Send back in If-None-Match to get 304 while the data is unchanged */
+                    ETag?: string;
+                    /** @description Requests allowed per hour */
+                    "x-ratelimit-limit"?: number;
+                    /** @description Requests left in the current hour */
+                    "x-ratelimit-remaining"?: number;
+                    /** @description Unix seconds at which the window resets */
+                    "x-ratelimit-reset"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ListEnvelope_LocaleItem"];
+                };
+            };
+            /** @description Not modified: the If-None-Match ETag still matches, so the body is empty. */
+            304: {
+                headers: {
+                    /** @description Requests allowed per hour */
+                    "x-ratelimit-limit"?: number;
+                    /** @description Requests left in the current hour */
+                    "x-ratelimit-remaining"?: number;
+                    /** @description Unix seconds at which the window resets */
+                    "x-ratelimit-reset"?: number;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description A query or path parameter is invalid or unknown; `detail` names it */
+            400: {
                 headers: {
                     /** @description Requests allowed per hour */
                     "x-ratelimit-limit"?: number;

@@ -189,6 +189,8 @@ pub struct SlugLocales {
 
 #[async_trait]
 pub trait TranslationRepository: Send + Sync {
+    async fn published(&self, locale: &str) -> Result<bool, StoreError>;
+    async fn published_locales(&self) -> Result<Vec<String>, StoreError>;
     async fn counts(&self) -> Result<Vec<LocaleCounts>, StoreError>;
     async fn alternates(
         &self,

@@ -43,6 +43,18 @@ fn empty<T>() -> Slice<T, i32> {
 
 #[async_trait]
 impl TranslationRepository for Translations {
+    async fn published(&self, locale: &str) -> Result<bool, StoreError> {
+        Ok(self.full && locale == "en")
+    }
+
+    async fn published_locales(&self) -> Result<Vec<String>, StoreError> {
+        Ok(if self.full {
+            vec!["en".into()]
+        } else {
+            Vec::new()
+        })
+    }
+
     async fn counts(&self) -> Result<Vec<LocaleCounts>, StoreError> {
         Ok(if self.full {
             vec![LocaleCounts {
@@ -410,4 +422,19 @@ async fn arabic_operations_still_refuse_a_language_parameter() {
     let (_es, state) = with_translations(true).await;
     let sent = send(crate::app(state), request("GET", "/v1/words?locale=en")).await;
     assert_eq!(sent.status, StatusCode::BAD_REQUEST);
+}
+
+#[tokio::test]
+async fn locales_lists_the_published_locales() {
+    let (_es, state) = with_translations(true).await;
+    let sent = send(crate::app(state), request("GET", "/v1/locales")).await;
+    assert_eq!(sent.status, StatusCode::OK);
+    assert_eq!(sent.json()["data"], serde_json::json!([{ "locale": "en" }]));
+}
+
+#[tokio::test]
+async fn locales_is_empty_before_the_first_translation() {
+    let (_es, state) = with_translations(false).await;
+    let sent = send(crate::app(state), request("GET", "/v1/locales")).await;
+    assert_eq!(sent.json()["data"], serde_json::json!([]));
 }

@@ -12,6 +12,7 @@ pub mod domain;
 pub mod envelope;
 pub mod error;
 pub mod extract;
+pub mod i18n;
 pub mod js;
 pub mod log;
 pub mod metrics;
@@ -74,6 +75,7 @@ fn build_contract() -> (Router<AppState>, utoipa::openapi::OpenApi) {
         .routes(routes!(routes::word_endings::list_slugs))
         .routes(routes!(routes::word_endings::get))
         .routes(routes!(routes::word_endings::words))
+        .routes(routes!(routes::locales::list))
         .routes(routes!(routes::translations::list))
         .routes(routes!(routes::translations::alternates))
         .routes(routes!(routes::translations::poems))

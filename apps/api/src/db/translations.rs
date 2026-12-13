@@ -741,6 +741,26 @@ fn len(items: usize) -> u32 {
 
 #[async_trait]
 impl TranslationRepository for PgTranslations {
+    async fn published(&self, locale: &str) -> Result<bool, StoreError> {
+        use crate::db::corpus::translation_locales::dsl as published;
+        let mut conn = self.pool.get().await?;
+        Ok(diesel::select(dsl::exists(
+            published::translation_locales.filter(published::locale.eq(locale)),
+        ))
+        .get_result(&mut conn)
+        .await?)
+    }
+
+    async fn published_locales(&self) -> Result<Vec<String>, StoreError> {
+        use crate::db::corpus::translation_locales::dsl as published;
+        let mut conn = self.pool.get().await?;
+        Ok(published::translation_locales
+            .select(published::locale)
+            .order(published::locale.asc())
+            .load(&mut conn)
+            .await?)
+    }
+
     async fn counts(&self) -> Result<Vec<LocaleCounts>, StoreError> {
         let mut conn = self.pool.get().await?;
         let mut all = Vec::new();
