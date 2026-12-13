@@ -57,6 +57,33 @@ describe('publishedLocales', () => {
   });
 });
 
+describe('a failed fetch', () => {
+  it('waits a minute before it asks the API again', async () => {
+    const { loadPublishedLocales } = await freshModule();
+    get.mockResolvedValue(failure(503));
+    await loadPublishedLocales();
+    vi.advanceTimersByTime(59 * 1000);
+    expect(await loadPublishedLocales()).toBeNull();
+    expect(get).toHaveBeenCalledOnce();
+    expect(reportError).toHaveBeenCalledOnce();
+    vi.advanceTimersByTime(1000);
+    get.mockResolvedValue(ok({ data: [{ locale: 'en' }] }));
+    expect(await loadPublishedLocales()).toEqual(['en']);
+    expect(get).toHaveBeenCalledTimes(2);
+  });
+
+  it('keeps the last good list while it waits', async () => {
+    const { loadPublishedLocales } = await freshModule();
+    get.mockResolvedValue(ok({ data: [{ locale: 'en' }] }));
+    await loadPublishedLocales();
+    vi.advanceTimersByTime(5 * 60 * 1000);
+    get.mockResolvedValue(failure(503));
+    expect(await loadPublishedLocales()).toEqual(['en']);
+    expect(await loadPublishedLocales()).toEqual(['en']);
+    expect(get).toHaveBeenCalledTimes(2);
+  });
+});
+
 describe('loadPublishedLocales', () => {
   it('returns null when the API fails and no list was ever loaded', async () => {
     const { loadPublishedLocales } = await freshModule();

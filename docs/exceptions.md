@@ -849,7 +849,7 @@ Paths are relative to `apps/web/src/` unless they start at the repo root.
 
 ### Arabic pages ask the API for their translations and ignore a failure
 
-- **What:** the pages call `GET /v1/locales` for the published locales and keep the answer in memory for five minutes. A failure reports to Sentry and keeps the last answer. With no answer at all, an Arabic page renders without alternates and is sent with `no-store`, so no cache keeps it, and a translated page answers 503.
+- **What:** the pages call `GET /v1/locales` for the published locales and keep the answer in memory for five minutes. A failure reports to Sentry, keeps the last answer, and blocks a new fetch for a minute, so an outage costs one call and one report a minute. With no answer at all, an Arabic page renders without alternates and is sent with `no-store`, so no cache keeps it, and a translated page answers 503.
 - **Where:** `apps/web/src/lib/server/published-locales.ts`, `apps/web/src/lib/server/route-locale.ts`
 - **Why:** hreflang links must appear on the Arabic page as soon as a translation exists, and a translation problem must never break an Arabic page.
 - **Normal approach:** one fetch that fails the page, or alternates that ship in the page's own API response.
