@@ -48,31 +48,31 @@ pub(crate) struct SearchParams {
     #[param(inline, example = "eyJvZmZzZXQiOjIwfQ")]
     poets_cursor: Option<SearchCursor<{ SEARCH_POETS_PER_PAGE }>>,
     /// Narrow the poems section to these poets. The poets section ignores it. Repeatable. Values are `slug` from GET /poets.
-    #[serde(default)]
+    #[serde(default, alias = "poetSlugs")]
     #[param(inline, example = json!(["PAKT"]))]
     poet: PoetSlugs,
     /// Narrow both sections to these eras. Repeatable. Values are `slug` from GET /eras.
-    #[serde(default)]
+    #[serde(default, alias = "eraSlugs")]
     #[param(inline, example = json!(["jahili"]))]
     era: TermSlugs,
     /// Narrow the poems section to these meters. Poems only: needs `types=poems`. Repeatable. Values are `slug` from GET /meters.
-    #[serde(default)]
+    #[serde(default, alias = "meterSlugs")]
     #[param(inline, example = json!(["altawil"]))]
     meter: TermSlugs,
     /// Narrow the poems section to these rhymes. Poems only: needs `types=poems`. Repeatable. Values are `slug` from GET /rhymes.
-    #[serde(default)]
+    #[serde(default, alias = "rhymeSlugs")]
     #[param(inline, example = json!(["meem"]))]
     rhyme: TermSlugs,
     /// Narrow the poems section to these themes. Poems only: needs `types=poems`. Repeatable. Values are `slug` from GET /themes.
-    #[serde(default)]
+    #[serde(default, alias = "themeSlugs")]
     #[param(inline, example = json!(["alhikma"]))]
     theme: TermSlugs,
     /// Narrow the poems section to these verse forms (amudi, hurr, and the rest). Poems only: needs `types=poems`. Repeatable. Values are `slug` from GET /poem-types.
-    #[serde(default)]
+    #[serde(default, alias = "poemTypeSlugs")]
     #[param(inline, example = json!(["amudi"]))]
     poem_type: TermSlugs,
     /// Narrow the poems section to these collections. Poems only: needs `types=poems`. Repeatable. Values are `slug` from GET /collections.
-    #[serde(default)]
+    #[serde(default, alias = "collectionSlugs")]
     #[param(inline, example = json!(["almuallaqat"]))]
     collection: TermSlugs,
     /// When true, match the literal phrase only (poem title or text, and poet name or nickname), with no stemming, fuzzy, or autocomplete expansion (Arabic letter normalization still applies, except that a standalone hamza in a poem phrase must match as typed). Applies to both result sets.

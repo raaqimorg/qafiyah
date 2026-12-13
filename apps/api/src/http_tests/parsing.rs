@@ -69,6 +69,31 @@ async fn a_verse_form_filter_reaches_the_search_as_its_slugs() {
 }
 
 #[tokio::test]
+async fn the_old_filter_names_still_reach_the_search() {
+    let es = FakeSearch::empty();
+    let sent = send(
+        app_with(&es),
+        request(
+            "GET",
+            "/v1/search?types=poems&poetSlugs=PAKT&eraSlugs=jahili&meterSlugs=altawil&rhymeSlugs=meem&themeSlugs=alhikma&poemTypeSlugs=amudi&collectionSlugs=almuallaqat",
+        ),
+    )
+    .await;
+    assert_eq!(sent.status, StatusCode::OK, "{}", sent.body);
+    let asked = es.asked();
+    let [Asked::Poems(params)] = asked.as_slice() else {
+        panic!("one poems search: {asked:?}");
+    };
+    assert_eq!(params.poet_slugs, vec!["PAKT".to_string()]);
+    assert_eq!(params.era_slugs, vec!["jahili".to_string()]);
+    assert_eq!(params.meter_slugs, vec!["altawil".to_string()]);
+    assert_eq!(params.rhyme_slugs, vec!["meem".to_string()]);
+    assert_eq!(params.theme_slugs, vec!["alhikma".to_string()]);
+    assert_eq!(params.poem_type_slugs, vec!["amudi".to_string()]);
+    assert_eq!(params.collection_slugs, vec!["almuallaqat".to_string()]);
+}
+
+#[tokio::test]
 async fn a_whitespace_only_query_is_empty_on_search_and_the_poets_list_alike() {
     let es = FakeSearch::empty();
     let search = send(
