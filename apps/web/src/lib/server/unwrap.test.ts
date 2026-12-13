@@ -53,6 +53,12 @@ describe('getInLanguageOrNull', () => {
     ).toBeNull();
   });
 
+  it('trusts an Arabic answer whatever language header it carries, as Arabic pages did before translations', async () => {
+    expect(
+      await getInLanguageOrNull('ar', () => Promise.resolve(ok({ data: { name: 'x' } })))
+    ).toEqual({ name: 'x' });
+  });
+
   it('returns null on a 404', async () => {
     expect(await getInLanguageOrNull('en', () => Promise.resolve(failure(404)))).toBeNull();
   });
@@ -68,6 +74,11 @@ describe('getPageInLanguageOrNull', () => {
 
   it('returns null when the answer falls back to Arabic', async () => {
     expect(await getPageInLanguageOrNull('en', () => page('ar'), undefined)).toBeNull();
+  });
+
+  it('trusts an Arabic page whatever language header it carries', async () => {
+    const unlabeled = Promise.resolve(ok({ data: [1], next: null, prev: null, total: 1 }));
+    expect((await getPageInLanguageOrNull('ar', () => unlabeled, undefined))?.data).toEqual([1]);
   });
 });
 

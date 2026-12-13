@@ -4,6 +4,7 @@ import {
   SSR_RETRY_MAX_DELAY_MS,
 } from '@/lib/constants/config';
 import { isTransientNetworkError } from '@/lib/observability/is-transient-network-error';
+import { DEFAULT_LOCALE } from '@qafiyah/config';
 
 import { isNotFoundStatus } from './api-error';
 
@@ -79,6 +80,10 @@ export async function getOrNull<E extends { readonly data: unknown }>(
   return result.data.data;
 }
 
+function inLanguage(answered: string | null | undefined, wanted: string): boolean {
+  return wanted === DEFAULT_LOCALE || answered === wanted;
+}
+
 export async function getInLanguageOrNull<E extends { readonly data: unknown }>(
   language: string,
   factory: () => Promise<FetchResult<E>>
@@ -88,7 +93,7 @@ export async function getInLanguageOrNull<E extends { readonly data: unknown }>(
     if (isNotFoundStatus(result.status)) return null;
     throw apiFailure(result);
   }
-  return result.language === language ? result.data.data : null;
+  return inLanguage(result.language, language) ? result.data.data : null;
 }
 
 export async function getPageInLanguageOrNull<P extends { readonly data: readonly unknown[] }>(
@@ -101,7 +106,7 @@ export async function getPageInLanguageOrNull<P extends { readonly data: readonl
     if (isNotFoundStatus(result.status)) return null;
     throw apiFailure(result);
   }
-  if (result.language !== language) return null;
+  if (!inLanguage(result.language, language)) return null;
   if (cursor !== undefined && result.data.data.length === 0) return null;
   return result.data;
 }
