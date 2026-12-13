@@ -2,14 +2,17 @@
 import SponsorshipAr from '@/components/prose/sponsorship/ar.astro';
 import SponsorshipEn from '@/components/prose/sponsorship/en.astro';
 import Layout from '@/layouts/layout.astro';
+import { buildAlternates } from '@/lib/i18n/alternates';
 import { localized, messagesFor, pageLocale } from '@/lib/i18n/page';
 import { CACHE_HTML } from '@/lib/server/cache';
 import { withBrand } from '@/lib/seo/meta-text';
+import { publishedLocales } from '@/lib/server/published-locales';
 import { LOCALES } from '@qafiyah/config';
 
 const BODY = { ar: SponsorshipAr, en: SponsorshipEn } as const;
 
 const locale = pageLocale(Astro.locals);
+const locales = await publishedLocales();
 const messages = messagesFor(locale);
 const page = messages.pages.sponsorship;
 const Body = BODY[locale];
@@ -22,6 +25,7 @@ Astro.response.headers.set('Cache-Control', CACHE_HTML);
   description={page.description}
   canonical={localized(locale, '/sponsorship')}
   robotsIndex={false}
+  alternates={buildAlternates('/sponsorship', locales)}
 >
   <div class="mx-auto flex w-full max-w-3xl flex-col gap-16 py-16" dir={LOCALES[locale].dir}>
     <Body />

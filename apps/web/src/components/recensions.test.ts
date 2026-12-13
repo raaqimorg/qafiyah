@@ -7,11 +7,11 @@ import Recensions from './recensions.astro';
 
 const SOURCE = 'رواية الأنباري، بضبط فيصل المنصور';
 
-async function render(recensions: unknown[]) {
+async function render(recensions: unknown[], locals: App.Locals = {}) {
   const container = await AstroContainer.create({
     renderers: await loadRenderers([getContainerRenderer()]),
   });
-  return await container.renderToString(Recensions, { props: { recensions } });
+  return await container.renderToString(Recensions, { props: { recensions }, locals });
 }
 
 describe('Recensions', () => {
@@ -24,5 +24,20 @@ describe('Recensions', () => {
     const html = await render([{ title: 'قفا نبك', slug: 'pxyk', verseCount: 94 }]);
     expect(html).toContain('pxyk');
     expect(html).not.toContain('رواية الأنباري');
+  });
+
+  it('links a reading to its Arabic page from an English page, since readings stay Arabic', async () => {
+    const html = await render([{ title: 'قفا نبك', slug: 'pxyk', verseCount: 94 }], {
+      locale: 'en',
+    });
+    expect(html).toMatch(/<a href="\/poems\/pxyk" hreflang="ar"/i);
+    expect(html).toContain('lang="ar"');
+    expect(html).not.toContain('/en/poems/pxyk');
+  });
+
+  it('keeps the Arabic page markup free of language attributes', async () => {
+    const html = await render([{ title: 'قفا نبك', slug: 'pxyk', verseCount: 94 }]);
+    expect(html).toContain('href="/poems/pxyk"');
+    expect(html).not.toContain('lang=');
   });
 });

@@ -1,8 +1,9 @@
 ---
 import { ListCard } from '@/components/ui-extended/list-card';
 import { TYPE } from '@/lib/constants/design-tokens';
-import { localized, messagesFor, pageLocale } from '@/lib/i18n/page';
+import { messagesFor, pageLocale } from '@/lib/i18n/page';
 import { poemUrl } from '@/lib/urls';
+import { DEFAULT_LOCALE } from '@qafiyah/config';
 
 import type { Poem } from '@/lib/api/result-types';
 
@@ -13,6 +14,7 @@ interface Props {
 const { recensions } = Astro.props;
 const locale = pageLocale(Astro.locals);
 const messages = messagesFor(locale);
+const titleLang = locale === DEFAULT_LOCALE ? undefined : DEFAULT_LOCALE;
 ---
 
 {recensions.length > 0 && (
@@ -25,7 +27,8 @@ const messages = messagesFor(locale);
           subtitle={[messages.count('verses', item.verseCount), item.source]
             .filter(Boolean)
             .join(messages.poem.listSeparator)}
-          href={localized(locale, poemUrl(item.slug))}
+          href={poemUrl(item.slug)}
+          titleLang={titleLang}
           headingTag="h4"
         />
       ))}
