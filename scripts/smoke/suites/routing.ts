@@ -31,12 +31,12 @@ export const routingProbes: readonly Probe[] = [
     surfaces: ALL,
   },
   {
-    url: `${WEB}/en/poems/${FIXTURE_POET.poems[0]}`,
-    note: 'untranslated poem maps to 404',
+    url: `${WEB}/en/poems/zzzz`,
+    note: 'unknown poem in a translated locale maps to 404',
     expect: 'not-found',
     surfaces: ALL,
   },
-  { url: `${API}/v1/translations`, note: 'translation locales', expect: 'ok', surfaces: ALL },
+  { url: `${API}/v1/locales`, note: 'published locales', expect: 'ok', surfaces: ALL },
   {
     url: `${WEB}/500`,
     note: 'server error page',

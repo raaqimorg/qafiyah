@@ -1,10 +1,10 @@
 import { resolveLocale } from '@/lib/i18n/locales';
+import { loadTaxonomyIndex } from '@/lib/seo/taxonomy-pages';
 import { CACHE_SITEMAP } from '@/lib/server/cache';
+import { allFeelings } from '@/lib/server/feelings';
 import { urlsetXml, type SitemapEntry } from '@/lib/server/sitemap';
-import { localesWith, translationCounts } from '@/lib/server/translations/alternates';
-import { translatedFeelings } from '@/lib/server/translations/feelings';
+import { publishedLocales } from '@/lib/server/translations/alternates';
 import { localeEntry } from '@/lib/server/translations/sitemap';
-import { translatedTerms } from '@/lib/server/translations/terms';
 import {
   feelingUrl,
   poetsUrl,
@@ -21,36 +21,23 @@ const TERM_SECTIONS: readonly TaxonomySection[] = ['meters', 'rhymes', 'themes',
 export const GET: APIRoute = async ({ params }) => {
   const locale = resolveLocale(params['locale']);
   if (locale === null) return new Response('Not found', { status: 404 });
-  const [counts, feelings, ...terms] = await Promise.all([
-    translationCounts(),
-    translatedFeelings(locale),
-    ...TERM_SECTIONS.map((section) => translatedTerms(locale, section)),
+  const locales = await publishedLocales();
+  if (!locales.includes(locale)) return new Response('Not found', { status: 404 });
+  const [feelings, ...terms] = await Promise.all([
+    allFeelings(),
+    ...TERM_SECTIONS.map((section) => loadTaxonomyIndex(section)),
   ]);
-  const own = counts.find((entry) => entry.locale === locale);
-  if (own === undefined || own.counts.poems === 0)
-    return new Response('Not found', { status: 404 });
-  const sections = [
-    { present: own.counts.poets > 0, path: poetsUrl(), kind: 'poets' },
-    { present: own.counts.feelings > 0, path: feelingUrl(), kind: 'feelings' },
-    { present: own.counts.words > 0, path: wordEndingUrl(), kind: 'words' },
-  ] as const;
+  const entry = (path: string): SitemapEntry => localeEntry(locale, path, locales);
   const entries: readonly SitemapEntry[] = [
-    localeEntry(locale, '/', localesWith(counts, 'poems')),
-    ...sections.flatMap((section) =>
-      section.present ? [localeEntry(locale, section.path, localesWith(counts, section.kind))] : []
-    ),
-    ...TERM_SECTIONS.flatMap((section, index) => {
-      const list = terms[index] ?? [];
-      return list.length === 0
-        ? []
-        : [
-            localeEntry(locale, taxonomyIndexUrl(section), localesWith(counts, section)),
-            ...list.map((term) =>
-              localeEntry(locale, taxonomyUrl(section, term.slug), term.locales)
-            ),
-          ];
-    }),
-    ...feelings.map((feeling) => localeEntry(locale, feelingUrl(feeling.slug), feeling.locales)),
+    entry('/'),
+    entry(poetsUrl()),
+    entry(feelingUrl()),
+    entry(wordEndingUrl()),
+    ...TERM_SECTIONS.flatMap((section, index) => [
+      entry(taxonomyIndexUrl(section)),
+      ...(terms[index] ?? []).map((term) => entry(taxonomyUrl(section, term.slug))),
+    ]),
+    ...feelings.map((feeling) => entry(feelingUrl(feeling.slug))),
   ];
   return new Response(urlsetXml(entries), {
     headers: { 'Content-Type': 'application/xml; charset=utf-8', 'Cache-Control': CACHE_SITEMAP },

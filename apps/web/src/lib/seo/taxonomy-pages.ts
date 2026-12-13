@@ -20,7 +20,7 @@ import {
 import { websiteRef } from '@/lib/seo/json-ld/website';
 import { withBrand } from '@/lib/seo/meta-text';
 import { listPoems, type PoemsList } from '@/lib/server/poems';
-import { arabicAlternates } from '@/lib/server/translations/alternates';
+import { publishedLocales } from '@/lib/server/translations/alternates';
 import { poemUrl, type TaxonomySection, taxonomyIndexUrl, taxonomyUrl } from '@/lib/urls';
 
 import {
@@ -58,7 +58,7 @@ export async function loadTaxonomyTerm(
   const [term, page, locales] = await Promise.all([
     cfg.get(slug),
     listPoems(cfg.makeFilters(slug), cursor),
-    cursor === undefined ? arabicAlternates(section, slug) : Promise.resolve([]),
+    cursor === undefined ? publishedLocales() : Promise.resolve([]),
   ]);
   if (!(term && page)) return null;
   return { term, cursor, page, locales };

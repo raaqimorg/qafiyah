@@ -52,8 +52,6 @@ export const en = {
     machineTranslated:
       'This is a machine translation and may miss some of the meaning. The Arabic original is the reference.',
     source: (source) => `Source: ${source}`,
-    excerpt: (shown, total) =>
-      `This translation covers ${verses(shown)} of the poem's ${number.format(total)}.`,
     description: (title, poet, opening) =>
       opening === ''
         ? `"${title}" by ${poet}, translated from the Arabic.`

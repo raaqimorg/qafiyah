@@ -5,12 +5,12 @@ import { FeelingWheel } from '@/components/feelings/feeling-wheel';
 import Layout from '@/layouts/layout.astro';
 import { buildFeelingTree } from '@/lib/feelings/feeling-tree';
 import { CACHE_HTML } from '@/lib/server/cache';
-import { localesWith, translationCounts } from '@/lib/server/translations/alternates';
+import { publishedLocales } from '@/lib/server/translations/alternates';
 import { buildAlternates } from '@/lib/i18n/alternates';
 import { allFeelings } from '@/lib/server/feelings';
 import { buildFeelingsIndexSeo } from '@/lib/seo/feelings-page';
 
-const [feelings, counts] = await Promise.all([allFeelings(), translationCounts()]);
+const [feelings, locales] = await Promise.all([allFeelings(), publishedLocales()]);
 const tree = buildFeelingTree(feelings);
 const seo = buildFeelingsIndexSeo(feelings);
 Astro.response.headers.set('Cache-Control', CACHE_HTML);
@@ -20,7 +20,7 @@ Astro.response.headers.set('Cache-Control', CACHE_HTML);
   title={seo.title}
   description={seo.description}
   canonical="/feelings"
-  alternates={buildAlternates('/feelings', localesWith(counts, 'feelings'))}
+  alternates={buildAlternates('/feelings', locales)}
   jsonLd={seo.jsonLd}
 >
   <FeelingNavigation slot="head" />

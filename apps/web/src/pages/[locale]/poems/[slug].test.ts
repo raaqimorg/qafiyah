@@ -11,24 +11,34 @@ vi.mock('@/lib/observability/report-error', () => ({ reportError: vi.fn() }));
 
 import { SITE_URL } from '@/lib/constants/config';
 import { apiServer } from '@/lib/server/client';
-import { failure, ok } from '@/test/api-results';
+import { failure, ok, okIn } from '@/test/api-results';
 
 import TranslatedPoemPage from './[slug].astro';
 
 const get = apiServer.GET as unknown as ReturnType<typeof vi.fn>;
 
+const TERM = { name: 'Term', slug: 'term' };
+
 const POEM = {
   slug: 'rHUD',
-  locale: 'en',
-  locales: ['en'],
   title: 'Halt, Let Us Weep',
-  translator: 'A. Translator',
   verses: [['Halt, friends both, let us weep', 'for a beloved and a dwelling']],
   verseCount: 1,
-  originalVerseCount: 1,
-  poet: { name: 'Imru al-Qais', slug: 'lVoU' },
+  sample: '',
+  keywords: '',
+  poet: { name: 'Imru al-Qais', slug: 'lVoU', hasAvatar: false, isAnonymous: false },
+  era: TERM,
   meter: { name: 'Al-Tawil', slug: 'altawil' },
-  original: { title: 'قفا نبك من ذكرى حبيب ومنزل', poetName: 'امرؤ القيس' },
+  theme: TERM,
+  rhyme: TERM,
+  poemType: TERM,
+  recensions: [],
+  relatedPoems: [],
+  translation: {
+    locale: 'en',
+    translator: 'A. Translator',
+    original: { title: 'قفا نبك من ذكرى حبيب ومنزل', poetName: 'امرؤ القيس' },
+  },
 };
 
 async function render(url: string, params: Record<string, string>) {
@@ -43,7 +53,9 @@ async function render(url: string, params: Record<string, string>) {
 }
 
 function answer(poem: ReturnType<typeof ok> | ReturnType<typeof failure>) {
-  get.mockImplementation((path: string) => (path === '/translations' ? ok({ data: [] }) : poem));
+  get.mockImplementation((path: string) =>
+    path === '/locales' ? ok({ data: [{ locale: 'en' }] }) : poem
+  );
 }
 
 beforeEach(() => {
@@ -52,7 +64,7 @@ beforeEach(() => {
 
 describe('GET /[locale]/poems/[slug]', () => {
   it('renders the translation in its own language and direction with links to the original', async () => {
-    answer(ok({ data: POEM }));
+    answer(okIn({ data: POEM }, 'en'));
     const response = await render(`${SITE_URL}/en/poems/rHUD`, { locale: 'en', slug: 'rHUD' });
     const html = await response.text();
     expect(response.status).toBe(200);
@@ -78,6 +90,13 @@ describe('GET /[locale]/poems/[slug]', () => {
 
   it('rewrites to the 404 page when the poem has no translation', async () => {
     answer(failure(404));
+    await expect(
+      render(`${SITE_URL}/en/poems/rHUD`, { locale: 'en', slug: 'rHUD' })
+    ).rejects.toThrow('/404');
+  });
+
+  it('rewrites to the 404 page when the API answers in Arabic, as for a recension', async () => {
+    answer(okIn({ data: POEM }, 'ar'));
     await expect(
       render(`${SITE_URL}/en/poems/rHUD`, { locale: 'en', slug: 'rHUD' })
     ).rejects.toThrow('/404');

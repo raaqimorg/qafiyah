@@ -4,7 +4,7 @@ import {
   reachedFirstPage,
   type PaginationView,
 } from '@/lib/pagination';
-import { localesWith, translationCounts } from '@/lib/server/translations/alternates';
+import { publishedLocales } from '@/lib/server/translations/alternates';
 import { translatedPoems, type TranslatedPoemsPage } from '@/lib/server/translations/poems';
 import {
   translatedTerm,
@@ -54,8 +54,8 @@ export async function loadTermIndex(
   if (locale === null) return { kind: 'not-found' };
   if (url.search !== '')
     return { kind: 'redirect', location: localePath(locale, taxonomyIndexUrl(section)) };
-  const [counts, terms] = await Promise.all([
-    translationCounts(),
+  const [locales, terms] = await Promise.all([
+    publishedLocales(),
     translatedTerms(locale, section),
   ]);
   if (terms.length === 0) return { kind: 'not-found' };
@@ -63,7 +63,7 @@ export async function loadTermIndex(
   const head = localeHead({
     locale,
     arabicPath: taxonomyIndexUrl(section),
-    locales: localesWith(counts, section),
+    locales,
     title: messages.sections[section],
     description: messages.sectionDescriptions[section],
     crumbs: [{ name: messages.sections[section], arabicPath: taxonomyIndexUrl(section) }],
@@ -84,9 +84,10 @@ export async function loadTermPage(
   if (!isCanonical(url, localePath(locale, pagePath))) {
     return { kind: 'redirect', location: localePath(locale, pagePath) };
   }
-  const [term, poems] = await Promise.all([
+  const [term, poems, locales] = await Promise.all([
     translatedTerm(locale, section, slug),
     translatedPoems(locale, { [FILTER[section]]: slug, cursor }),
+    publishedLocales(),
   ]);
   if (term === null || poems === null || poems.data.length === 0) return { kind: 'not-found' };
   if (reachedFirstPage(cursor, poems)) {
@@ -98,7 +99,7 @@ export async function loadTermPage(
     locale,
     arabicPath,
     arabicPagePath: pagePath,
-    locales: term.locales,
+    locales,
     title: `${term.name} - ${messages.sections[section]}`,
     description:
       term.description ??

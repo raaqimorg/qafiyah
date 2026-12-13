@@ -5,6 +5,7 @@ import { localeHead } from '@/lib/i18n/locale-head';
 import { localePath, resolveLocale } from '@/lib/i18n/locales';
 import { MESSAGES } from '@/lib/i18n/messages';
 import { CACHE_HTML } from '@/lib/server/cache';
+import { publishedLocales } from '@/lib/server/translations/alternates';
 import { translatedPoem } from '@/lib/server/translations/poems';
 import { buildTranslatedPoem } from '@/lib/seo/json-ld/translated-poem';
 import { buildThingRef } from '@/lib/seo/json-ld/thing-ref';
@@ -17,7 +18,7 @@ if (locale === null || slug === undefined) return Astro.rewrite('/404');
 if (!isCanonical(Astro.url, localePath(locale, poemUrl(slug)))) {
   return Astro.redirect(localePath(locale, poemUrl(slug)), 301);
 }
-const poem = await translatedPoem(locale, slug);
+const [poem, locales] = await Promise.all([translatedPoem(locale, slug), publishedLocales()]);
 if (poem === null) return Astro.rewrite('/404');
 if (poem.slug !== slug) return Astro.redirect(localePath(locale, poemUrl(poem.slug)), 301);
 Astro.response.headers.set('Cache-Control', CACHE_HTML);
@@ -28,7 +29,7 @@ const opening = poem.verses[0]?.join(' / ') ?? '';
 const head = localeHead({
   locale,
   arabicPath,
-  locales: poem.locales,
+  locales,
   title: `${poem.title} - ${poem.poet.name}`,
   description: messages.poem.description(poem.title, poem.poet.name, opening),
   crumbs: [
@@ -109,9 +110,6 @@ const labels = [
       ))}
     </div>
     <footer class="flex flex-col gap-2 text-sm text-text-muted">
-      {poem.verseCount < poem.originalVerseCount && (
-        <p>{messages.poem.excerpt(poem.verseCount, poem.originalVerseCount)}</p>
-      )}
       {poem.translator === undefined ? (
         <p>{messages.poem.machineTranslated}</p>
       ) : (

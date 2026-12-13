@@ -6,6 +6,7 @@ import { localePath, resolveLocale } from '@/lib/i18n/locales';
 import { MESSAGES } from '@/lib/i18n/messages';
 import { derivePagination, reachedFirstPage, readCursor } from '@/lib/pagination';
 import { CACHE_HTML } from '@/lib/server/cache';
+import { publishedLocales } from '@/lib/server/translations/alternates';
 import { translatedFeelings, translatedFeelingVerses } from '@/lib/server/translations/feelings';
 import { feelingUrl, isCanonical, poemUrl } from '@/lib/urls';
 
@@ -17,9 +18,10 @@ const pagePath = feelingUrl(slug, cursor);
 if (!isCanonical(Astro.url, localePath(locale, pagePath))) {
   return Astro.redirect(localePath(locale, pagePath), 301);
 }
-const [feelings, page] = await Promise.all([
+const [feelings, page, locales] = await Promise.all([
   translatedFeelings(locale),
   translatedFeelingVerses(locale, slug, cursor),
+  publishedLocales(),
 ]);
 const feeling = feelings.find((entry) => entry.slug === slug);
 if (feeling === undefined || page === null || page.data.length === 0) return Astro.rewrite('/404');
@@ -33,7 +35,7 @@ const head = localeHead({
   locale,
   arabicPath,
   arabicPagePath: pagePath,
-  locales: feeling.locales,
+  locales,
   title: `${feeling.name} - ${messages.sections.feelings}`,
   description:
     feeling.description ?? messages.feeling.description(feeling.name, feeling.verseCount),

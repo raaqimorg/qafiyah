@@ -9,6 +9,7 @@ import { MESSAGES } from '@/lib/i18n/messages';
 import { derivePagination, reachedFirstPage, readCursor } from '@/lib/pagination';
 import { CACHE_HTML } from '@/lib/server/cache';
 import { translatedPoems } from '@/lib/server/translations/poems';
+import { publishedLocales } from '@/lib/server/translations/alternates';
 import { translatedPoet } from '@/lib/server/translations/poets';
 import { personNode } from '@/lib/seo/json-ld/person';
 import { isCanonical, poetsUrl, poetUrl } from '@/lib/urls';
@@ -21,9 +22,10 @@ const pagePath = poetUrl(slug, { cursor });
 if (!isCanonical(Astro.url, localePath(locale, pagePath))) {
   return Astro.redirect(localePath(locale, pagePath), 301);
 }
-const [poet, page] = await Promise.all([
+const [poet, page, locales] = await Promise.all([
   translatedPoet(locale, slug),
   translatedPoems(locale, { poet: slug, cursor }),
+  publishedLocales(),
 ]);
 if (poet === null) return Astro.rewrite('/404');
 if (cursor !== undefined && page === null) return Astro.rewrite('/404');
@@ -38,7 +40,7 @@ const head = localeHead({
   locale,
   arabicPath,
   arabicPagePath: pagePath,
-  locales: poet.locales,
+  locales,
   title: poet.name,
   description: poet.bio ?? messages.poet.description(poet.name, poet.poemsCount),
   crumbs: [
@@ -81,7 +83,7 @@ const pagination =
         <span lang="ar" dir="rtl">
           {poet.original.name}
         </span>
-        {poet.era !== undefined && <span> · {poet.era.name}</span>}
+        <span> · {poet.era.name}</span>
       </p>
     </header>
     {poet.bio !== undefined && (

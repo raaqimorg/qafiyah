@@ -12,10 +12,11 @@ const get = apiServer.GET as unknown as ReturnType<typeof vi.fn>;
 
 describe('GET /sitemap-index.xml', () => {
   it('lists the root, poets, and taxonomies sitemaps plus one shard per page of poems', async () => {
-    get.mockResolvedValue({
-      data: { data: { total: 45001 } },
-      response: new Response(null, { status: 200 }),
-    });
+    get.mockImplementation((path: string) =>
+      path === '/locales'
+        ? { data: { data: [] }, response: new Response(null, { status: 200 }) }
+        : { data: { data: { total: 45001 } }, response: new Response(null, { status: 200 }) }
+    );
     const response = await GET(fakeContext());
     expect(response.status).toBe(200);
     const text = await response.text();
@@ -29,7 +30,7 @@ describe('GET /sitemap-index.xml', () => {
 
   it('keeps the exact index when no page is translated', async () => {
     get.mockImplementation((path: string) =>
-      path === '/translations'
+      path === '/locales'
         ? { data: { data: [] }, response: new Response(null, { status: 200 }) }
         : { data: { data: { total: 10 } }, response: new Response(null, { status: 200 }) }
     );
@@ -42,9 +43,9 @@ describe('GET /sitemap-index.xml', () => {
     );
   });
 
-  it('keeps the exact index when the translation counts fail', async () => {
+  it('keeps the exact index when the published locales fail', async () => {
     get.mockImplementation((path: string) =>
-      path === '/translations'
+      path === '/locales'
         ? { data: undefined, error: { status: 500 }, response: new Response(null, { status: 500 }) }
         : { data: { data: { total: 10 } }, response: new Response(null, { status: 200 }) }
     );
@@ -52,29 +53,16 @@ describe('GET /sitemap-index.xml', () => {
     expect(text).not.toContain('/sitemap/en/');
   });
 
-  it('adds the sitemaps of a translated locale', async () => {
-    const counts = {
-      poems: 2,
-      poets: 1,
-      words: 0,
-      meters: 1,
-      rhymes: 0,
-      themes: 0,
-      collections: 0,
-      feelings: 0,
-    };
+  it('adds every sitemap of a published locale', async () => {
     get.mockImplementation((path: string) =>
-      path === '/translations'
-        ? {
-            data: { data: [{ locale: 'en', counts }] },
-            response: new Response(null, { status: 200 }),
-          }
-        : { data: { data: { total: 10 } }, response: new Response(null, { status: 200 }) }
+      path === '/locales'
+        ? { data: { data: [{ locale: 'en' }] }, response: new Response(null, { status: 200 }) }
+        : { data: { data: { total: 45001 } }, response: new Response(null, { status: 200 }) }
     );
     const text = await (await GET(fakeContext())).text();
     expect(text).toContain('/sitemap/en/pages.xml');
-    expect(text).toContain('/sitemap/en/poems/1.xml');
+    expect(text).toContain('/sitemap/en/poems/2.xml');
     expect(text).toContain('/sitemap/en/poets.xml');
-    expect(text).not.toContain('/sitemap/en/words.xml');
+    expect(text).toContain('/sitemap/en/words.xml');
   });
 });

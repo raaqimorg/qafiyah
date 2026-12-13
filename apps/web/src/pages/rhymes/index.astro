@@ -4,12 +4,12 @@ import Layout from '@/layouts/layout.astro';
 import { CACHE_HTML } from '@/lib/server/cache';
 import { TYPE } from '@/lib/constants/design-tokens';
 import { buildTaxonomyIndexView, loadTaxonomyIndex } from '@/lib/seo/taxonomy-pages';
-import { localesWith, translationCounts } from '@/lib/server/translations/alternates';
+import { publishedLocales } from '@/lib/server/translations/alternates';
 import { wordEndingUrl } from '@/lib/urls';
 
-const [terms, counts] = await Promise.all([loadTaxonomyIndex('rhymes'), translationCounts()]);
+const [terms, locales] = await Promise.all([loadTaxonomyIndex('rhymes'), publishedLocales()]);
 Astro.response.headers.set('Cache-Control', CACHE_HTML);
-const { layout, body } = buildTaxonomyIndexView('rhymes', terms, localesWith(counts, 'rhymes'));
+const { layout, body } = buildTaxonomyIndexView('rhymes', terms, locales);
 ---
 
 <Layout {...layout}>

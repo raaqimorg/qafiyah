@@ -15,9 +15,9 @@ import {
   loadSearchFilterOptions,
   NO_SEARCH_FILTER_OPTIONS,
 } from '@/lib/server/search-filter-options';
-import { localesWith, translationCounts } from '@/lib/server/translations/alternates';
+import { publishedLocales } from '@/lib/server/translations/alternates';
 
-const countsPromise = Astro.url.search === '' ? translationCounts() : Promise.resolve([]);
+const localesPromise = Astro.url.search === '' ? publishedLocales() : Promise.resolve([]);
 const filterOptions = await loadSearchFilterOptions().match(
   (options) => {
     Astro.response.headers.set('Cache-Control', CACHE_HTML);
@@ -34,7 +34,7 @@ const filterOptions = await loadSearchFilterOptions().match(
 );
 
 const jsonLd = [websiteNode(), organizationNode()];
-const alternates = buildAlternates('/', localesWith(await countsPromise, 'poems'));
+const alternates = buildAlternates('/', await localesPromise);
 ---
 
 <Layout

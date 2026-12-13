@@ -19,7 +19,7 @@ import { reportError } from '@/lib/observability/report-error';
 import { CACHE_HTML, CACHE_NONE } from '@/lib/server/cache';
 import { listPoems } from '@/lib/server/poems';
 import { getPoet, getPoetFacets, movedPoetPath } from '@/lib/server/poets';
-import { arabicAlternates } from '@/lib/server/translations/alternates';
+import { publishedLocales } from '@/lib/server/translations/alternates';
 import { buildAlternates } from '@/lib/i18n/alternates';
 import { isCanonical, poetUrl } from '@/lib/urls';
 import { CDN_URL } from '@qafiyah/config';
@@ -47,7 +47,7 @@ const [poet, list, facetsResult, poetLocales] = poetSlug
         cursor
       ),
       ResultAsync.fromPromise(getPoetFacets(poetSlug, filters), (error) => error),
-      isFirstPlainPage ? arabicAlternates('poets', poetSlug) : Promise.resolve([]),
+      isFirstPlainPage ? publishedLocales() : Promise.resolve([]),
     ])
   : [null, null, null, []];
 if (!poet) return Astro.rewrite('/404');

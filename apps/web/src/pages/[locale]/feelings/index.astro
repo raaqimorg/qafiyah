@@ -4,14 +4,14 @@ import { localeHead } from '@/lib/i18n/locale-head';
 import { localePath, resolveLocale } from '@/lib/i18n/locales';
 import { MESSAGES } from '@/lib/i18n/messages';
 import { CACHE_HTML } from '@/lib/server/cache';
-import { localesWith, translationCounts } from '@/lib/server/translations/alternates';
+import { publishedLocales } from '@/lib/server/translations/alternates';
 import { translatedFeelings } from '@/lib/server/translations/feelings';
 import { feelingUrl } from '@/lib/urls';
 
 const locale = resolveLocale(Astro.params['locale']);
 if (locale === null) return Astro.rewrite('/404');
 if (Astro.url.search !== '') return Astro.redirect(localePath(locale, feelingUrl()), 301);
-const [counts, feelings] = await Promise.all([translationCounts(), translatedFeelings(locale)]);
+const [locales, feelings] = await Promise.all([publishedLocales(), translatedFeelings(locale)]);
 if (feelings.length === 0) return Astro.rewrite('/404');
 Astro.response.headers.set('Cache-Control', CACHE_HTML);
 
@@ -19,7 +19,7 @@ const messages = MESSAGES[locale];
 const head = localeHead({
   locale,
   arabicPath: feelingUrl(),
-  locales: localesWith(counts, 'feelings'),
+  locales,
   title: messages.sections.feelings,
   description: messages.sectionDescriptions.feelings,
   crumbs: [{ name: messages.sections.feelings, arabicPath: feelingUrl() }],

@@ -6,6 +6,7 @@ import { localePath, resolveLocale } from '@/lib/i18n/locales';
 import { MESSAGES } from '@/lib/i18n/messages';
 import { derivePagination, reachedFirstPage, readCursor } from '@/lib/pagination';
 import { CACHE_HTML } from '@/lib/server/cache';
+import { publishedLocales } from '@/lib/server/translations/alternates';
 import { glossedWords, translatedEnding } from '@/lib/server/translations/words';
 import { isCanonical, searchUrl, wordEndingUrl } from '@/lib/urls';
 
@@ -17,9 +18,10 @@ const pagePath = wordEndingUrl(slug, cursor);
 if (!isCanonical(Astro.url, localePath(locale, pagePath))) {
   return Astro.redirect(localePath(locale, pagePath), 301);
 }
-const [ending, page] = await Promise.all([
+const [ending, page, locales] = await Promise.all([
   translatedEnding(locale, slug),
   glossedWords(locale, slug, cursor),
+  publishedLocales(),
 ]);
 if (ending === null || page === null || page.data.length === 0) return Astro.rewrite('/404');
 if (reachedFirstPage(cursor, page))
@@ -33,7 +35,7 @@ const head = localeHead({
   locale,
   arabicPath,
   arabicPagePath: pagePath,
-  locales: ending.locales,
+  locales,
   title: messages.word.heading(name),
   description: ending.description,
   crumbs: [

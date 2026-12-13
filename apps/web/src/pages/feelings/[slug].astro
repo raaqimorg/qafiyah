@@ -11,7 +11,7 @@ import { VERSES_NOUN_FORMS } from '@/lib/constants/taxonomy-data';
 import { buildFeelingTree, pathOf, type Feeling } from '@/lib/feelings/feeling-tree';
 import { derivePagination, reachedFirstPage, readCursor } from '@/lib/pagination';
 import { CACHE_HTML } from '@/lib/server/cache';
-import { arabicAlternates } from '@/lib/server/translations/alternates';
+import { publishedLocales } from '@/lib/server/translations/alternates';
 import { buildAlternates } from '@/lib/i18n/alternates';
 import { allFeelings, feelingVerses } from '@/lib/server/feelings';
 import { buildFeelingSeo } from '@/lib/seo/feelings-page';
@@ -26,7 +26,7 @@ if (!isCanonical(Astro.url, canonical)) return Astro.redirect(canonical, 301);
 const [rows, found, translationLocales] = await Promise.all([
   allFeelings(),
   feelingVerses(slug, cursor),
-  cursor === undefined ? arabicAlternates('feelings', slug) : Promise.resolve([]),
+  cursor === undefined ? publishedLocales() : Promise.resolve([]),
 ]);
 const tree = buildFeelingTree(rows);
 const path = pathOf(tree, slug);

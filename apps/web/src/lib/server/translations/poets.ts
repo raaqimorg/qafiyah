@@ -1,32 +1,57 @@
 import { apiServer } from '../client';
-import { getOrNull, getPageOrNull, unwrap } from '../unwrap';
+import { getInLanguageOrNull, getPageInLanguageOrNull } from '../unwrap';
 
 import type { Ok } from '../types';
+import type { TranslatedLabel } from './poems';
 import type { TranslatedLocale } from '@/lib/i18n/locales';
 
-export type TranslatedPoet = Ok<'/translations/{locale}/poets/{slug}'>['data'];
-export type TranslatedPoetsPage = Ok<'/translations/{locale}/poets'>;
-export type TranslatedSlugEntry = Ok<'/translations/{locale}/poets/slugs'>['data'][number];
+type PoetsPage = Ok<'/poets'>;
 
-export const translatedPoet = (
+export type TranslatedPoet = {
+  readonly slug: string;
+  readonly name: string;
+  readonly nickname?: string | undefined;
+  readonly bio?: string | undefined;
+  readonly era: TranslatedLabel;
+  readonly poemsCount: number;
+  readonly original: { readonly name: string };
+};
+
+export type TranslatedPoetsPage = Omit<PoetsPage, 'data'> & {
+  readonly data: readonly { readonly slug: string; readonly name: string }[];
+};
+
+export async function translatedPoet(
   locale: TranslatedLocale,
   slug: string
-): Promise<TranslatedPoet | null> =>
-  getOrNull(() =>
-    apiServer.GET('/translations/{locale}/poets/{slug}', { params: { path: { locale, slug } } })
+): Promise<TranslatedPoet | null> {
+  const poet = await getInLanguageOrNull(locale, () =>
+    apiServer.GET('/poets/{slug}', { params: { path: { slug }, query: { locale } } })
   );
+  if (poet?.translation === undefined || poet.translation === null) return null;
+  return {
+    slug: poet.slug,
+    name: poet.name,
+    nickname: poet.nickname ?? undefined,
+    bio: poet.bio ?? undefined,
+    era: { slug: poet.era.slug, name: poet.era.name },
+    poemsCount: poet.poemsCount,
+    original: { name: poet.translation.original.name },
+  };
+}
 
-export const translatedPoets = (
+export async function translatedPoets(
   locale: TranslatedLocale,
   era: string | undefined,
   cursor: string | undefined
-): Promise<TranslatedPoetsPage | null> =>
-  getPageOrNull(
+): Promise<TranslatedPoetsPage | null> {
+  const page = await getPageInLanguageOrNull(
+    locale,
     () =>
-      apiServer.GET('/translations/{locale}/poets', {
+      apiServer.GET('/poets', {
         params: {
-          path: { locale },
           query: {
+            locale,
             ...(era === undefined ? {} : { era }),
             ...(cursor === undefined ? {} : { cursor }),
           },
@@ -34,10 +59,7 @@ export const translatedPoets = (
       }),
     cursor
   );
-
-export const translatedPoetSlugs = (
-  locale: TranslatedLocale
-): Promise<readonly TranslatedSlugEntry[]> =>
-  unwrap(() =>
-    apiServer.GET('/translations/{locale}/poets/slugs', { params: { path: { locale } } })
-  );
+  return page === null
+    ? null
+    : { ...page, data: page.data.map((poet) => ({ slug: poet.slug, name: poet.name })) };
+}

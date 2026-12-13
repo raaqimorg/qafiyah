@@ -17,6 +17,7 @@ type Attempt<D> = {
   readonly data?: D | undefined;
   readonly error?: unknown;
   readonly status: number | null;
+  readonly language?: string | null;
 };
 
 const delay = (ms: number): Promise<void> =>
@@ -27,7 +28,12 @@ const delay = (ms: number): Promise<void> =>
 async function attempt<D>(factory: () => Promise<FetchResult<D>>): Promise<Attempt<D>> {
   try {
     const { data, error, response } = await factory();
-    return { data, error, status: response.status };
+    return {
+      data,
+      error,
+      status: response.status,
+      language: response.headers.get('content-language'),
+    };
   } catch (cause) {
     return { error: cause, status: null };
   }
@@ -82,6 +88,33 @@ export async function getPageOrNull<P extends { readonly data: readonly unknown[
     if (isNotFoundStatus(result.status)) return null;
     throw apiFailure(result);
   }
+  if (cursor !== undefined && result.data.data.length === 0) return null;
+  return result.data;
+}
+
+export async function getInLanguageOrNull<E extends { readonly data: unknown }>(
+  language: string,
+  factory: () => Promise<FetchResult<E>>
+): Promise<E['data'] | null> {
+  const result = await safeCall(factory);
+  if (result.data === undefined) {
+    if (isNotFoundStatus(result.status)) return null;
+    throw apiFailure(result);
+  }
+  return result.language === language ? result.data.data : null;
+}
+
+export async function getPageInLanguageOrNull<P extends { readonly data: readonly unknown[] }>(
+  language: string,
+  factory: () => Promise<FetchResult<P>>,
+  cursor: string | undefined
+): Promise<P | null> {
+  const result = await safeCall(factory);
+  if (result.data === undefined) {
+    if (isNotFoundStatus(result.status)) return null;
+    throw apiFailure(result);
+  }
+  if (result.language !== language) return null;
   if (cursor !== undefined && result.data.data.length === 0) return null;
   return result.data;
 }

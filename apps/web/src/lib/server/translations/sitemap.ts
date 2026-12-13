@@ -20,15 +20,16 @@ export function localeEntry(
 
 export function localeSitemapPaths(
   locale: TranslatedLocale,
-  counts: { readonly poems: number; readonly poets: number; readonly words: number },
-  poemsPerShard: number
+  poemShards: number
 ): readonly string[] {
-  if (counts.poems === 0) return [];
-  const shards = Math.ceil(counts.poems / poemsPerShard);
+  if (poemShards === 0) return [];
   return [
     `/sitemap/${locale}/pages.xml`,
-    ...Array.from({ length: shards }, (_, index) => `/sitemap/${locale}/poems/${index + 1}.xml`),
-    ...(counts.poets > 0 ? [`/sitemap/${locale}/poets.xml`] : []),
-    ...(counts.words > 0 ? [`/sitemap/${locale}/words.xml`] : []),
+    ...Array.from(
+      { length: poemShards },
+      (_, index) => `/sitemap/${locale}/poems/${index + 1}.xml`
+    ),
+    `/sitemap/${locale}/poets.xml`,
+    `/sitemap/${locale}/words.xml`,
   ];
 }

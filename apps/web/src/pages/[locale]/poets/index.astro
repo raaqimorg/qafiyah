@@ -6,7 +6,7 @@ import { localePath, resolveLocale } from '@/lib/i18n/locales';
 import { MESSAGES } from '@/lib/i18n/messages';
 import { derivePagination, reachedFirstPage, readCursor } from '@/lib/pagination';
 import { CACHE_HTML } from '@/lib/server/cache';
-import { localesWith, translationCounts } from '@/lib/server/translations/alternates';
+import { publishedLocales } from '@/lib/server/translations/alternates';
 import { translatedPoets } from '@/lib/server/translations/poets';
 import { translatedTerms } from '@/lib/server/translations/terms';
 import { isCanonical, poetsUrl, poetUrl } from '@/lib/urls';
@@ -20,8 +20,8 @@ const pagePath = poetsUrl({ era, cursor });
 if (!isCanonical(Astro.url, localePath(locale, pagePath))) {
   return Astro.redirect(localePath(locale, pagePath), 301);
 }
-const [counts, eras, page] = await Promise.all([
-  translationCounts(),
+const [locales, eras, page] = await Promise.all([
+  publishedLocales(),
   translatedTerms(locale, 'eras'),
   translatedPoets(locale, era, cursor),
 ]);
@@ -33,7 +33,6 @@ if (reachedFirstPage(cursor, page))
 Astro.response.headers.set('Cache-Control', CACHE_HTML);
 
 const messages = MESSAGES[locale];
-const locales = localesWith(counts, 'poets');
 const heading =
   activeEra === undefined
     ? messages.sections.poets
@@ -95,7 +94,6 @@ const pagination = derivePagination(page, (next) =>
             class="flex flex-col gap-1 py-4 focus-ring hover:bg-surface-hover"
           >
             <span class="text-lg">{poet.name}</span>
-            {poet.era !== undefined && <span class="text-sm text-text-muted">{poet.era.name}</span>}
           </a>
         </li>
       ))}

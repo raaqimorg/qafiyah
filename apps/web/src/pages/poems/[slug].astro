@@ -8,12 +8,12 @@ import Layout from '@/layouts/layout.astro';
 import { buildPoemLayout } from '@/lib/seo/poem-page';
 import { CACHE_HTML } from '@/lib/server/cache';
 import { getPoem, movedPoemPath } from '@/lib/server/poems';
-import { arabicAlternates } from '@/lib/server/translations/alternates';
+import { publishedLocales } from '@/lib/server/translations/alternates';
 import { poemUrl } from '@/lib/urls';
 
 const { slug } = Astro.params;
 const [detail, translationLocales] = slug
-  ? await Promise.all([getPoem(slug as PoemSlug), arabicAlternates('poems', slug)])
+  ? await Promise.all([getPoem(slug as PoemSlug), publishedLocales()])
   : [null, []];
 if (!detail) return Astro.rewrite('/404');
 const moved = movedPoemPath(slug as string, detail);

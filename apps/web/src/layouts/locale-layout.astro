@@ -7,7 +7,6 @@ import SettingsInit from '@/components/layout/settings-init.astro';
 import { isRelease, POSTHOG_HOST } from '@/lib/constants/config';
 import { localePath, type TranslatedLocale } from '@/lib/i18n/locales';
 import { MESSAGES } from '@/lib/i18n/messages';
-import { translationCounts } from '@/lib/server/translations/alternates';
 import { LOCALES } from '@qafiyah/config';
 import '@/styles/globals.css';
 
@@ -19,7 +18,6 @@ interface Props extends Omit<SeoProps, 'locale' | 'siteName'> {
 const { locale, arabicPath, ...seo } = Astro.props;
 const meta = LOCALES[locale];
 const messages = MESSAGES[locale];
-const counts = (await translationCounts()).find((entry) => entry.locale === locale)?.counts;
 const SECTIONS = [
   'poets',
   'feelings',
@@ -29,7 +27,7 @@ const SECTIONS = [
   'words',
   'collections',
 ] as const;
-const links = SECTIONS.filter((section) => (counts?.[section] ?? 0) > 0).map((section) => ({
+const links = SECTIONS.map((section) => ({
   href: localePath(locale, `/${section}`),
   label: messages.sections[section],
 }));
