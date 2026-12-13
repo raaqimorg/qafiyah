@@ -60,11 +60,7 @@ const messages = messagesFor(locale);
           </a>
         </p>
       )}
-      {poem.source && (
-        <p class="text-text-subtle" lang={locale === DEFAULT_LOCALE ? undefined : DEFAULT_LOCALE}>
-          {poem.source}
-        </p>
-      )}
+      {poem.source && locale === DEFAULT_LOCALE && <p class="text-text-subtle">{poem.source}</p>}
     </div>
     <div class="my-14 flex w-full flex-col items-center gap-10 xs:my-20 lg:my-28">
       <div class="flex w-full max-w-5xl flex-col items-center gap-10">

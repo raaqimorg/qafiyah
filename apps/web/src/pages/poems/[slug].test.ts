@@ -155,6 +155,12 @@ describe('GET /en/poems/[slug] through the shared page', () => {
     await expect(render(`${SITE_URL}/poems/rHUD`, ENGLISH)).rejects.toThrow('/404');
   });
 
+  it('shows no source line on an English page, since the reading it names is Arabic', async () => {
+    answer(okIn({ data: { ...TRANSLATED, source: SOURCE } }, 'en'));
+    const html = await (await render(`${SITE_URL}/poems/rHUD`, ENGLISH)).text();
+    expect(html).not.toContain(SOURCE);
+  });
+
   it('keeps the canonical URL without the query string, as the Arabic page does', async () => {
     answer(okIn({ data: TRANSLATED }, 'en'));
     const response = await render(`${SITE_URL}/poems/rHUD?utm_source=x`, ENGLISH);
