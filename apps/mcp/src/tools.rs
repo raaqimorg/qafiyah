@@ -65,25 +65,25 @@ pub struct SearchInput {
         description = "The `next` or `prev` of an earlier poets section, for the page after or before it. Send the same search with it."
     )]
     pub poets_cursor: Option<String>,
-    #[serde(default)]
+    #[serde(default, alias = "poetSlugs")]
     #[schemars(description = "Poet slugs to filter by.")]
     pub poet: Vec<String>,
-    #[serde(default)]
+    #[serde(default, alias = "eraSlugs")]
     #[schemars(description = "Era slugs to filter by.")]
     pub era: Vec<String>,
-    #[serde(default)]
+    #[serde(default, alias = "meterSlugs")]
     #[schemars(description = "Meter slugs to filter by.")]
     pub meter: Vec<String>,
-    #[serde(default)]
+    #[serde(default, alias = "rhymeSlugs")]
     #[schemars(description = "Rhyme slugs to filter by.")]
     pub rhyme: Vec<String>,
-    #[serde(default)]
+    #[serde(default, alias = "themeSlugs")]
     #[schemars(description = "Theme slugs to filter by.")]
     pub theme: Vec<String>,
-    #[serde(default)]
+    #[serde(default, alias = "poemTypeSlugs")]
     #[schemars(description = "Poem type slugs to filter by.")]
     pub poem_type: Vec<String>,
-    #[serde(default)]
+    #[serde(default, alias = "collectionSlugs")]
     #[schemars(description = "Collection slugs to filter by.")]
     pub collection: Vec<String>,
     #[serde(default)]
@@ -1026,6 +1026,27 @@ mod tests {
                 "{outcome}"
             );
         }
+    }
+
+    #[test]
+    fn search_still_reads_the_old_filter_names() {
+        let input: SearchInput = serde_json::from_value(json!({
+            "poetSlugs": ["poet"],
+            "eraSlugs": ["era"],
+            "meterSlugs": ["meter"],
+            "rhymeSlugs": ["rhyme"],
+            "themeSlugs": ["theme"],
+            "poemTypeSlugs": ["type"],
+            "collectionSlugs": ["collection"],
+        }))
+        .expect("the old names");
+        assert_eq!(input.poet, ["poet"]);
+        assert_eq!(input.era, ["era"]);
+        assert_eq!(input.meter, ["meter"]);
+        assert_eq!(input.rhyme, ["rhyme"]);
+        assert_eq!(input.theme, ["theme"]);
+        assert_eq!(input.poem_type, ["type"]);
+        assert_eq!(input.collection, ["collection"]);
     }
 
     #[test]
