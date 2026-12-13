@@ -143,7 +143,10 @@ describe('buildWordEndingSeo', () => {
         ...yara,
         shorter: [],
         longer: [
-          { ...item('ميارة', 'dddd', 12), translation: { label: 'miyara' } },
+          {
+            ...item('ميارة', 'dddd', 12),
+            translation: { label: 'miyara', description: 'Words ending in miyara', locale: 'en' },
+          },
           item('ليارة', 'eeee', 11),
         ],
       },
