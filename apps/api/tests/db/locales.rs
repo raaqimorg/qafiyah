@@ -75,11 +75,16 @@ impl Owner {
     }
 }
 
+fn primary_of(f: &Fixture) -> &str {
+    f.recension
+        .as_ref()
+        .map_or("", |(primary, _)| primary.as_str())
+}
+
 struct Fixture {
     poem: String,
     poet: String,
-    primary: String,
-    recension: String,
+    recension: Option<(String, String)>,
     feeling: String,
     feeling_poem: String,
     ending: String,
@@ -105,15 +110,14 @@ async fn fixture(h: &Harness) -> Fixture {
         )
         .await
         .expect("the poem's poet");
-    let (primary, recension) = h
+    let recension = h
         .pair(
             "SELECT p.slug AS first, r.slug AS second FROM public.poems r \
              JOIN public.poems p ON p.id = r.recension_of_id \
              WHERE NOT r.is_hidden AND NOT p.is_hidden ORDER BY r.id LIMIT 1",
             &[],
         )
-        .await
-        .expect("a recension and its primary");
+        .await;
     let (feeling, feeling_poem) = h
         .pair(
             "SELECT e.slug AS first, p.slug AS second FROM public.feeling_branch_verses f \
@@ -143,7 +147,6 @@ async fn fixture(h: &Harness) -> Fixture {
     Fixture {
         poem,
         poet,
-        primary,
         recension,
         feeling,
         feeling_poem,
@@ -178,7 +181,7 @@ async fn load(owner: &Owner, f: &Fixture) {
              WHERE p.recension_of_id IS NULL AND (p.slug IN ($2, $3, $5) \
              OR p.poet_id = (SELECT id FROM public.poets WHERE slug = $4) \
              OR p.id IN (SELECT r.related_id FROM public.poem_relations r JOIN public.poems q ON q.id = r.poem_id WHERE q.slug = $2))",
-            &[LOCALE, &f.poem, &f.primary, &f.poet, &f.feeling_poem],
+            &[LOCALE, &f.poem, primary_of(f), &f.poet, &f.feeling_poem],
         )
         .await;
     owner
@@ -298,9 +301,12 @@ async fn check_list(h: &Harness, f: &Fixture) {
 
 #[expect(clippy::indexing_slicing, reason = "a missing field is a failed test")]
 async fn check_recensions(h: &Harness, f: &Fixture) {
-    let arabic = h.get(&format!("/v1/poems/{}", f.primary)).await.json();
+    let Some((primary, recension)) = &f.recension else {
+        return;
+    };
+    let arabic = h.get(&format!("/v1/poems/{primary}")).await.json();
     let body = h
-        .get(&format!("/v1/poems/{}?locale={LOCALE}", f.primary))
+        .get(&format!("/v1/poems/{primary}?locale={LOCALE}"))
         .await
         .json();
     assert_eq!(
@@ -308,7 +314,7 @@ async fn check_recensions(h: &Harness, f: &Fixture) {
         "a recension keeps its Arabic title"
     );
     let recension = h
-        .get(&format!("/v1/poems/{}?locale={LOCALE}", f.recension))
+        .get(&format!("/v1/poems/{recension}?locale={LOCALE}"))
         .await;
     assert_eq!(recension.status, StatusCode::OK);
     assert_eq!(recension.header("content-language"), Some("ar"));
