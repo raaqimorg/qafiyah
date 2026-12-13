@@ -39,7 +39,7 @@ const NON_PAGE_PATHS = [
   '/500',
 ] as const;
 
-function isPage(path: string): boolean {
+export function isPage(path: string): boolean {
   return (
     !NON_PAGE_PREFIXES.some((prefix) => path.startsWith(prefix)) &&
     !NON_PAGE_PATHS.some((page) => path === page)

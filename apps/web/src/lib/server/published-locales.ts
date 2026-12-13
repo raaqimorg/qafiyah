@@ -8,15 +8,28 @@ import { reportError } from '@/lib/observability/report-error';
 import { apiServer } from './client';
 import { safeCall } from './unwrap';
 
-export async function publishedLocales(): Promise<readonly TranslatedLocale[]> {
+const FRESH_MS = 5 * 60 * 1000;
+
+let lastKnown: { readonly locales: readonly TranslatedLocale[]; readonly at: number } | undefined;
+
+export async function loadPublishedLocales(): Promise<readonly TranslatedLocale[] | null> {
   if (TRANSLATED_LOCALES.length === 0) return [];
+  if (lastKnown !== undefined && Date.now() - lastKnown.at < FRESH_MS) return lastKnown.locales;
   const result = await safeCall(() => apiServer.GET('/locales'));
   if (result.data === undefined) {
     reportError('published locales failed', result.error, {
       feature: 'translations',
       tags: { surface: 'server' },
     });
-    return [];
+    return lastKnown?.locales ?? null;
   }
-  return knownTranslatedLocales(result.data.data.map((entry) => entry.locale));
+  lastKnown = {
+    locales: knownTranslatedLocales(result.data.data.map((entry) => entry.locale)),
+    at: Date.now(),
+  };
+  return lastKnown.locales;
+}
+
+export async function publishedLocales(): Promise<readonly TranslatedLocale[]> {
+  return (await loadPublishedLocales()) ?? [];
 }

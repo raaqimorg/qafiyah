@@ -842,15 +842,15 @@ Paths are relative to `apps/web/src/` unless they start at the repo root.
 ### A middleware serves translated pages with the Arabic page files, not Astro's i18n routing
 
 - **What:** `routeLocale` rewrites `/en/x` to `/x` and sets `Astro.locals.locale`, so both languages render the same page file. It does so only for a locale that `GET /v1/locales` lists, so an unpublished locale is a 404.
-- **Where:** `apps/web/src/middleware.ts`, `apps/web/src/lib/i18n/locales.ts`, `apps/web/src/lib/i18n/page.ts`
+- **Where:** `apps/web/src/lib/server/route-locale.ts`, `apps/web/src/lib/i18n/locales.ts`, `apps/web/src/lib/i18n/page.ts`
 - **Why:** Astro's `i18n` config owns every route. It rewrites links, adds redirects, and wants a folder of pages for each locale. Arabic URLs must not change at all, a translated page must exist only when its rows exist, and both languages must share one layout and one set of pages.
 - **Normal approach:** Astro's built-in `i18n` routing with `prefixDefaultLocale: false`.
 - **Date:** 2026-12-13
 
 ### Arabic pages ask the API for their translations and ignore a failure
 
-- **What:** the Arabic pages call `GET /v1/locales` for the published locales. A failure reports to Sentry and renders the page without alternates.
-- **Where:** `apps/web/src/lib/server/published-locales.ts`
+- **What:** the pages call `GET /v1/locales` for the published locales and keep the answer in memory for five minutes. A failure reports to Sentry and keeps the last answer. With no answer at all, an Arabic page renders without alternates and is sent with `no-store`, so no cache keeps it, and a translated page answers 503.
+- **Where:** `apps/web/src/lib/server/published-locales.ts`, `apps/web/src/lib/server/route-locale.ts`
 - **Why:** hreflang links must appear on the Arabic page as soon as a translation exists, and a translation problem must never break an Arabic page.
 - **Normal approach:** one fetch that fails the page, or alternates that ship in the page's own API response.
 - **Date:** 2026-12-12
