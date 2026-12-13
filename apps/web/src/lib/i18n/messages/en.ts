@@ -127,11 +127,11 @@ const feelings = {
 } as const satisfies FeelingsText;
 
 const wordEndings = {
-  indexHeading: 'Words by their last letter',
+  indexHeading: 'Arabic words by their last letter',
   indexDescription:
     'The words of Arabic poetry, grouped by their last letters. Pick a letter to browse the words that end in it, then narrow to two, three, and four letters.',
   label: (ending, translated) => translated ?? ending,
-  heading: (ending, translated) => `Words ending in ${translated ?? ending}`,
+  heading: (ending, translated) => `Arabic words ending in ${translated ?? ending}`,
   description: (heading, wordsLabel, firstWords) =>
     `${heading}: ${wordsLabel} of Arabic poetry, ordered by how often they close a verse, among them ${firstWords.join(', ')}.`,
   longer: 'Longer endings',
@@ -336,7 +336,7 @@ export const en = {
       collections: 'Collections',
     },
     breadcrumbs: 'Breadcrumb',
-    wordsByLetter: 'Words ending in each letter',
+    wordsByLetter: 'Arabic words ending in each letter',
     sponsorAside: 'Site sponsor',
     sponsorSpace: 'This space is open to one sponsor who supports Qafiyah',
     sponsorLearnMore: 'Learn more',
