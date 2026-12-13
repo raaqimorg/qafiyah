@@ -347,6 +347,7 @@ fn scratch_poem(doc: &Value) -> Poem {
                 .and_then(Value::as_str)
                 .map_or_else(|| title.clone(), str::to_string),
             content: text(doc, "content"),
+            content_en: text(doc, "contentEn"),
             poet_name_display: doc
                 .get("poetNameDisplay")
                 .and_then(Value::as_str)
@@ -360,6 +361,8 @@ fn scratch_poem(doc: &Value) -> Poem {
             era_slug: text(doc, "eraSlug"),
         },
         title,
+        title_en: text(doc, "titleEn"),
+        poet_name_en: text(doc, "poetNameEn"),
     }
 }
 
@@ -367,6 +370,8 @@ fn scratch_poet(doc: &Value) -> Poet {
     let name = text(doc, "name");
     Poet {
         nickname: text(doc, "nickname"),
+        name_en: text(doc, "nameEn"),
+        nickname_en: text(doc, "nicknameEn"),
         source: PoetSource {
             id: number(doc, "id"),
             slug: text(doc, "slug"),

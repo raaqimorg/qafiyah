@@ -1,4 +1,6 @@
-import type { SearchType } from '@qafiyah/config';
+import { localeQuery } from '@/lib/i18n/page';
+
+import type { Locale, SearchType } from '@qafiyah/config';
 
 export type SearchQueryInput = {
   readonly q: string;
@@ -11,6 +13,7 @@ export type SearchQueryInput = {
   readonly poemTypes: readonly string[];
   readonly collections: readonly string[];
   readonly exact: boolean;
+  readonly locale: Locale;
 };
 
 export type SearchQueryParams = {
@@ -26,6 +29,7 @@ export type SearchQueryParams = {
   readonly collection: string[];
   readonly poet: string[];
   readonly exact: 'true' | 'false';
+  readonly locale?: Locale;
 };
 
 export function searchQueryParams(input: SearchQueryInput): SearchQueryParams {
@@ -44,6 +48,7 @@ export function searchQueryParams(input: SearchQueryInput): SearchQueryParams {
     collection: poems ? [...input.collections] : [],
     poet: [],
     exact: input.exact ? 'true' : 'false',
+    ...localeQuery(input.locale),
   };
 }
 

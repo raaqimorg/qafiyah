@@ -3982,7 +3982,7 @@ export interface operations {
                  */
                 q?: string;
                 /**
-                 * @description A language from GET /locales, for the names in that language. `q` still searches the Arabic names. Arabic when left out, `ar`, or a language that GET /locales does not list. The `Content-Language` header names the language returned.
+                 * @description A language from GET /locales, for the names in that language. With `en`, `q` also searches the English names. Arabic when left out, `ar`, or a language that GET /locales does not list. The `Content-Language` header names the language returned.
                  * @example en
                  */
                 locale?: string;
@@ -4594,7 +4594,7 @@ export interface operations {
         parameters: {
             query?: {
                 /**
-                 * @description Search query in Arabic, up to 100 characters. It is normalized (Unicode NFKC, whitespace collapsed and trimmed) and echoed back as `q`. A query of three words or more puts poems holding the words as a phrase above every other result, the oldest classical era first. When empty, the sections are browsed (see above).
+                 * @description Search query, up to 100 characters. In Arabic, or also in English when `locale=en`. It is normalized (Unicode NFKC, whitespace collapsed and trimmed) and echoed back as `q`. A query of three words or more puts poems holding the words as a phrase above every other result, the oldest classical era first. When empty, the sections are browsed (see above).
                  * @example أمن أم أوفى
                  */
                 q?: string;
@@ -4669,6 +4669,11 @@ export interface operations {
                  * @example false
                  */
                 exact?: components["schemas"]["ExactFlag"];
+                /**
+                 * @description A language from GET /locales. With `en`, `q` also searches the English titles, verses, and poet names, and the results carry their English names, with English snippets when the English text matched. Arabic when left out, `ar`, or a language that GET /locales does not list. The `Content-Language` header names the language returned.
+                 * @example en
+                 */
+                locale?: string;
             };
             header?: never;
             path?: never;

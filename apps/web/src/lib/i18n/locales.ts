@@ -18,6 +18,10 @@ export function knownTranslatedLocales(locales: readonly string[]): readonly Tra
   return TRANSLATED_LOCALES.filter((locale) => locales.includes(locale));
 }
 
+export function searchTextDir(locale: Locale): 'rtl' | 'auto' {
+  return locale === DEFAULT_LOCALE ? 'rtl' : 'auto';
+}
+
 export function localePath(locale: TranslatedLocale, path: string): string {
   const root = path === '/' || path.startsWith('/?') || path.startsWith('/#');
   return root ? `/${locale}${path.slice(1)}` : `/${locale}${path}`;

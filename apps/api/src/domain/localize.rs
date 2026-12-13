@@ -3,7 +3,7 @@ use std::collections::HashMap;
 use crate::domain::feelings::FeelingVerse;
 use crate::domain::poems::{FacetCounts, Poem, PoemSummary, parse_poem_rows};
 use crate::domain::poets::PoetProfile;
-use crate::domain::search::PoetListing;
+use crate::domain::search::{PoemHit, PoetHit, PoetListing};
 use crate::domain::taxonomy::TermCount;
 use crate::domain::translations::{
     EndingText, PoemText, TermKind, TermText, TextRequest, Texts, TranslationRepository,
@@ -206,6 +206,38 @@ pub async fn poet_listings(
         }
     }
     Ok(items)
+}
+
+pub async fn search_hits(
+    repo: &dyn TranslationRepository,
+    locale: &str,
+    mut poems: Vec<PoemHit>,
+    mut poets: Vec<PoetHit>,
+) -> Result<(Vec<PoemHit>, Vec<PoetHit>), StoreError> {
+    let request = TextRequest {
+        poems: poems.iter().map(|hit| hit.slug.clone()).collect(),
+        poets: poems
+            .iter()
+            .map(|hit| hit.poet.slug.clone())
+            .chain(poets.iter().map(|hit| hit.slug.clone()))
+            .collect(),
+        terms: vec![TermKind::Meters, TermKind::Eras],
+        ..TextRequest::default()
+    };
+    let texts = repo.texts(locale, &request).await?;
+    for hit in &mut poems {
+        texts.poem_title(&hit.slug, &mut hit.title);
+        texts.poet(&mut hit.poet);
+        texts.term(TermKind::Meters, &mut hit.meter);
+        texts.term(TermKind::Eras, &mut hit.era);
+    }
+    for hit in &mut poets {
+        if let Some(text) = texts.poets.get(&hit.slug) {
+            hit.name.clone_from(&text.name);
+        }
+        texts.term(TermKind::Eras, &mut hit.era);
+    }
+    Ok((poems, poets))
 }
 
 pub async fn feeling_verses(

@@ -6,14 +6,16 @@ import { useEffect, useState } from 'react';
 
 import { apiBrowser } from '@/lib/api/browser-client';
 import { searchQueryKey, searchQueryParams } from '@/lib/api/search-query';
-import { sanitizeArabicInput, stripInputNoise } from '@/lib/arabic';
+import { sanitizeArabicInput, sanitizeArabicOrLatinInput, stripInputNoise } from '@/lib/arabic';
 import { useMessages } from '@/lib/i18n/messages-context';
+import { localeQuery } from '@/lib/i18n/page';
 import {
   createCsvFilterSetter,
   splitCsvIds,
   submitSearchText,
   validateText,
 } from '@/lib/search/csv-filters';
+import { DEFAULT_LOCALE } from '@qafiyah/config';
 
 import { broadeningFor } from './broader-search';
 import { useSearchCompletedEvent } from './search-completed-event';
@@ -21,13 +23,16 @@ import { deriveSearchStatus, deriveSectionStatus } from './search-status';
 
 import type { PoemSearchResult, PoetSearchResult, SearchResponse } from '@/lib/api/result-types';
 import type { SearchQueryInput, SearchQueryParams } from '@/lib/api/search-query';
+import type { Locale } from '@qafiyah/config';
 import type React from 'react';
 
 const INFINITE_SCROLL_THRESHOLD = 0.1;
 const SEARCH_RESULTS_STALE_TIME_MS = 5 * 60 * 1000;
 
 async function requestSearch(
-  query: SearchQueryParams | { readonly q: string; readonly exact: 'false' }
+  query:
+    | SearchQueryParams
+    | { readonly q: string; readonly exact: 'false'; readonly locale?: Locale }
 ): Promise<SearchResponse> {
   const { data, error, response } = await apiBrowser.GET('/search', { params: { query } });
   if (data === undefined) {
@@ -42,8 +47,8 @@ function fetchSearch(input: SearchQueryInput): Promise<SearchResponse> {
   return requestSearch(searchQueryParams(input));
 }
 
-async function fetchBroaderTotal(q: string): Promise<number> {
-  const data = await requestSearch({ q, exact: 'false' });
+async function fetchBroaderTotal(q: string, locale: Locale): Promise<number> {
+  const data = await requestSearch({ q, exact: 'false', ...localeQuery(locale) });
   return (data.poems?.total ?? 0) + (data.poets?.total ?? 0);
 }
 
@@ -145,6 +150,7 @@ export function useSearch() {
     poemTypes: selectedPoemTypes,
     collections: selectedCollections,
     exact,
+    locale: messages.locale,
   });
 
   const poemsInfiniteQuery = useInfiniteQuery({
@@ -200,8 +206,8 @@ export function useSearch() {
       ? broadeningFor({ hasCommittedQuery, hasFilters, isExact: exact })
       : null;
   const broaderQuery = useQuery({
-    queryKey: ['search', 'broader', query],
-    queryFn: () => fetchBroaderTotal(query),
+    queryKey: ['search', 'broader', query, messages.locale],
+    queryFn: () => fetchBroaderTotal(query, messages.locale),
     enabled: broadening !== null,
     staleTime: SEARCH_RESULTS_STALE_TIME_MS,
     refetchOnWindowFocus: false,
@@ -236,7 +242,10 @@ export function useSearch() {
 
   const handleInputChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     const raw = event.target.value;
-    const sanitized = sanitizeArabicInput(raw);
+    const sanitized =
+      messages.locale === DEFAULT_LOCALE
+        ? sanitizeArabicInput(raw)
+        : sanitizeArabicOrLatinInput(raw);
     setInputValue(sanitized);
     if (stripInputNoise(raw) !== sanitized) {
       setValidationError(messages.search.arabicOnlyError);

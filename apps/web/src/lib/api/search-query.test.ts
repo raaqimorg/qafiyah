@@ -11,6 +11,7 @@ const base = {
   poemTypes: [],
   collections: [],
   exact: false,
+  locale: 'ar',
 } as const;
 
 describe('searchQueryParams', () => {
@@ -70,6 +71,14 @@ describe('searchQueryParams', () => {
     expect(params.era).toStrictEqual(['jahili']);
   });
 
+  it('sends no locale for Arabic, so the root search stays Arabic only', () => {
+    expect(searchQueryParams({ ...base, type: 'poems' })).not.toHaveProperty('locale');
+  });
+
+  it('sends the locale of a translated page, so search also covers its language', () => {
+    expect(searchQueryParams({ ...base, type: 'poems', locale: 'en' }).locale).toBe('en');
+  });
+
   it('passes exact through as the literal the API declares', () => {
     expect(searchQueryParams({ ...base, type: 'poems', exact: true }).exact).toBe('true');
   });
@@ -79,6 +88,12 @@ describe('searchQueryKey', () => {
   it('keys poems and poets separately', () => {
     expect(searchQueryKey({ ...base, type: 'poems' })).not.toStrictEqual(
       searchQueryKey({ ...base, type: 'poets' })
+    );
+  });
+
+  it('keys each language separately', () => {
+    expect(searchQueryKey({ ...base, type: 'poems' })).not.toStrictEqual(
+      searchQueryKey({ ...base, type: 'poems', locale: 'en' })
     );
   });
 

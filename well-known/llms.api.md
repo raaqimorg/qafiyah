@@ -40,7 +40,7 @@ Base URL: {BASE}
 
 ## Search
 
-- [GET /v1/search]({BASE}/search?q=%D8%A3%D9%85%D9%86%20%D8%A3%D9%85%20%D8%A3%D9%88%D9%81%D9%89&types=poems): Full-text search in Arabic over poems (title and verses) and poets (name and nickname), as two sections paged on their own, 20 a page. Params: `q` (up to 100 characters), `types` (`poems`, `poets`, or both, the default), `poemsCursor`, `poetsCursor`, `exact=true` for the literal phrase only, and the repeatable filters `poet`, `era`, `meter`, `rhyme`, `theme`, `poemType`, `collection`. `era` narrows both sections and `poet` only the poems section. The meter, rhyme, theme, verse form, and collection filters apply to poems only and need `types=poems`. Without `q` the sections are browsed instead. Each section's `total` stops at 10,000, and its last page ends there.
+- [GET /v1/search]({BASE}/search?q=%D8%A3%D9%85%D9%86%20%D8%A3%D9%85%20%D8%A3%D9%88%D9%81%D9%89&types=poems): Full-text search in Arabic over poems (title and verses) and poets (name and nickname), as two sections paged on their own, 20 a page. Params: `q` (up to 100 characters), `types` (`poems`, `poets`, or both, the default), `poemsCursor`, `poetsCursor`, `exact=true` for the literal phrase only, `locale=en` to also search the English titles, verses, and names, and the repeatable filters `poet`, `era`, `meter`, `rhyme`, `theme`, `poemType`, `collection`. `era` narrows both sections and `poet` only the poems section. The meter, rhyme, theme, verse form, and collection filters apply to poems only and need `types=poems`. Without `q` the sections are browsed instead. Each section's `total` stops at 10,000, and its last page ends there.
 
 ## Classification
 

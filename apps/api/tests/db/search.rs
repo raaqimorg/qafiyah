@@ -1763,3 +1763,135 @@ async fn a_poet_is_found_by_nickname_and_every_word_must_reach_the_same_poet() {
     })
     .await;
 }
+
+fn translated(doc: Value, title: &str, content: &str, poet_name: &str) -> Value {
+    let mut doc = doc;
+    if let Some(fields) = doc.as_object_mut() {
+        fields.insert("titleEn".into(), json!(title));
+        fields.insert("contentEn".into(), json!(content));
+        fields.insert("poetNameEn".into(), json!(poet_name));
+    }
+    doc
+}
+
+fn bilingual_poems() -> Vec<Value> {
+    vec![
+        translated(
+            poem(1, "Ruin", "قفا نبك", "قفا نبك من ذكرى حبيب ومنزل"),
+            "Halt and Weep",
+            "Halt, my friends, let us weep\nfor the ruins of a beloved home",
+            "Imru' al-Qais",
+        ),
+        poem(2, "Sand", "الرمل", "سرى الطيف في الظلام فاستهام فؤادي"),
+    ]
+}
+
+#[expect(clippy::expect_used, reason = "a failed search is a failed test")]
+async fn english_hits(es: &Tantivy, q: &str, english: bool) -> Vec<PoemHit> {
+    es.search_poems(&PoemSearchParams {
+        q: q.into(),
+        english,
+        ..PoemSearchParams::default()
+    })
+    .await
+    .expect("a search")
+    .hits
+}
+
+#[tokio::test]
+async fn an_english_search_finds_a_poem_by_its_english_verses_only_when_english_is_asked() {
+    with_poems(&bilingual_poems(), |es| async move {
+        let hits = english_hits(&es, "weeping ruins", true).await;
+        assert_eq!(slugs(&hits), ["Ruin"]);
+        assert_eq!(
+            hits.first().map(|hit| hit.snippet.as_str()),
+            Some("for the <mark>ruins</mark> of a beloved home")
+        );
+        assert!(english_hits(&es, "weeping ruins", false).await.is_empty());
+        assert_eq!(slugs(&english_hits(&es, "imru qais", true).await), ["Ruin"]);
+    })
+    .await;
+}
+
+#[tokio::test]
+async fn an_arabic_search_with_english_asked_finds_and_marks_the_same_arabic_verses() {
+    with_poems(&bilingual_poems(), |es| async move {
+        for q in ["ذكرى حبيب", "الطيف"] {
+            let arabic = english_hits(&es, q, false).await;
+            let english = english_hits(&es, q, true).await;
+            assert_eq!(slugs(&english), slugs(&arabic), "{q}");
+            assert_eq!(
+                english.iter().map(|hit| &hit.snippet).collect::<Vec<_>>(),
+                arabic.iter().map(|hit| &hit.snippet).collect::<Vec<_>>(),
+                "{q}"
+            );
+        }
+    })
+    .await;
+}
+
+#[tokio::test]
+async fn browsing_in_english_shows_the_opening_english_verse() {
+    with_poems(&bilingual_poems(), |es| async move {
+        let hits = english_hits(&es, "", true).await;
+        let ruin = hits
+            .iter()
+            .find(|hit| hit.slug == "Ruin")
+            .expect("the poem");
+        assert_eq!(ruin.snippet, "Halt, my friends, let us weep");
+        let sand = hits
+            .iter()
+            .find(|hit| hit.slug == "Sand")
+            .expect("the poem");
+        assert_eq!(sand.snippet, "سرى الطيف في الظلام فاستهام فؤادي");
+    })
+    .await;
+}
+
+#[tokio::test]
+async fn an_english_search_finds_a_poet_by_the_start_of_the_english_name() {
+    let mut poets = poets();
+    if let Some(fields) = poets.last_mut().and_then(Value::as_object_mut) {
+        fields.insert("nameEn".into(), json!("al-Mutanabbi"));
+        fields.insert("nicknameEn".into(), json!("Abu al-Tayyib"));
+    }
+    with_poets(&poets, |es| async move {
+        for q in ["mutan", "al-Mutanabbi", "abu tayyib"] {
+            let found = es
+                .search_poets(&PoetSearchParams {
+                    q: q.into(),
+                    english: true,
+                    ..PoetSearchParams::default()
+                })
+                .await
+                .expect("a search");
+            assert_eq!(
+                found.hits.first().map(|poet| poet.slug.as_str()),
+                Some("Mtnb"),
+                "{q}"
+            );
+            let (listed, _) = es
+                .list_poets(&PoetListParams {
+                    q: q.into(),
+                    english: true,
+                    ..PoetListParams::default()
+                })
+                .await
+                .expect("a list");
+            assert_eq!(
+                listed.items.first().map(|poet| poet.slug.as_str()),
+                Some("Mtnb"),
+                "{q}"
+            );
+            let arabic = es
+                .search_poets(&PoetSearchParams {
+                    q: q.into(),
+                    ..PoetSearchParams::default()
+                })
+                .await
+                .expect("a search");
+            assert!(arabic.hits.is_empty(), "{q}");
+        }
+    })
+    .await;
+}

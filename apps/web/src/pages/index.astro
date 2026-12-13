@@ -5,6 +5,7 @@ import Icon from '@/components/ui/icon.astro';
 import { TYPE } from '@/lib/constants/design-tokens';
 import Layout from '@/layouts/layout.astro';
 import { buildAlternates } from '@/lib/i18n/alternates';
+import { searchTextDir } from '@/lib/i18n/locales';
 import { islandLocale, localized, messagesFor, pageLocale } from '@/lib/i18n/page';
 import { organizationNode } from '@/lib/seo/json-ld/organization';
 import { websiteNode } from '@/lib/seo/json-ld/website';
@@ -71,7 +72,7 @@ const alternates = buildAlternates('/', await localesPromise);
                     placeholder={text.poemsSearchPlaceholder}
                     aria-label={text.poemsSearchPlaceholder}
                     autocomplete="off"
-                    dir="rtl"
+                    dir={searchTextDir(locale)}
                     readonly
                     tabindex="-1"
                     aria-hidden="true"

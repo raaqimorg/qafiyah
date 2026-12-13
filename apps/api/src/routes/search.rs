@@ -1,14 +1,18 @@
 use axum::Json;
 use axum::extract::State;
+use axum::response::Response;
+use qafiyah_search::ENGLISH;
 use serde::{Deserialize, Serialize};
 use utoipa::ToSchema;
 
 use crate::constants::{SEARCH_POEMS_PER_PAGE, SEARCH_POETS_PER_PAGE};
 use crate::contract::search::{PoemResult, PoetResult};
+use crate::domain::localize;
 use crate::domain::search::{self, PoemSearchParams, PoetSearchParams};
 use crate::envelope::PageEnvelope;
 use crate::error::{AppError, RouteProblem};
 use crate::extract::SafeQuery;
+use crate::i18n::{LocaleParam, served, with_language};
 use crate::openapi::ListErrors;
 use crate::params::{ExactFlag, PoetSlugs, SearchCursor, SearchText, SearchTypeParam, TermSlugs};
 use crate::state::AppState;
@@ -31,7 +35,7 @@ pub(crate) struct SearchResponse {
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 #[into_params(parameter_in = Query)]
 pub(crate) struct SearchParams {
-    /// Search query in Arabic, up to 100 characters. It is normalized (Unicode NFKC, whitespace collapsed and trimmed) and echoed back as `q`. A query of three words or more puts poems holding the words as a phrase above every other result, the oldest classical era first. When empty, the sections are browsed (see above).
+    /// Search query, up to 100 characters. In Arabic, or also in English when `locale=en`. It is normalized (Unicode NFKC, whitespace collapsed and trimmed) and echoed back as `q`. A query of three words or more puts poems holding the words as a phrase above every other result, the oldest classical era first. When empty, the sections are browsed (see above).
     #[param(inline, example = "أمن أم أوفى")]
     q: Option<SearchText>,
     /// Sections to include: `poems`, `poets`, or both, which is the default. Repeat it to send both. Send `types=poems` alone to use any poem-only filter.
@@ -74,6 +78,9 @@ pub(crate) struct SearchParams {
     /// When true, match the literal phrase only (poem title or text, and poet name or nickname), with no stemming, fuzzy, or autocomplete expansion (Arabic letter normalization still applies, except that a standalone hamza in a poem phrase must match as typed). Applies to both result sets.
     #[param(example = "false")]
     exact: Option<ExactFlag>,
+    /// A language from GET /locales. With `en`, `q` also searches the English titles, verses, and poet names, and the results carry their English names, with English snippets when the English text matched. Arabic when left out, `ar`, or a language that GET /locales does not list. The `Content-Language` header names the language returned.
+    #[param(inline, example = "en")]
+    locale: Option<LocaleParam>,
 }
 
 #[utoipa::path(
@@ -91,7 +98,9 @@ pub(crate) struct SearchParams {
 pub(crate) async fn search(
     State(state): State<AppState>,
     SafeQuery(params): SafeQuery<SearchParams>,
-) -> Result<Json<SearchResponse>, AppError> {
+) -> Result<Response, AppError> {
+    let served = served(&state, params.locale.as_ref()).await?;
+    let english = served.locale() == Some(ENGLISH);
     let q = params
         .q
         .map(|text| search::normalize_query(text.as_str()))
@@ -133,6 +142,7 @@ pub(crate) async fn search(
         poem_type_slugs: params.poem_type.into_strings(),
         collection_slugs: params.collection.into_strings(),
         exact,
+        english,
     };
     let poet_params = PoetSearchParams {
         q: q.clone(),
@@ -140,6 +150,7 @@ pub(crate) async fn search(
         page_size: SEARCH_POETS_PER_PAGE,
         era_slugs,
         exact,
+        english,
     };
     let poems = async {
         if !want_poems {
@@ -153,7 +164,28 @@ pub(crate) async fn search(
         }
         state.search.search_poets(&poet_params).await.map(Some)
     };
-    let (poems, poets) = tokio::try_join!(poems, poets)?;
+    let (mut poems, mut poets) = tokio::try_join!(poems, poets)?;
+    if let Some(locale) = served.locale() {
+        let (poem_hits, poet_hits) = localize::search_hits(
+            state.translations.as_ref(),
+            locale,
+            poems
+                .as_mut()
+                .map(|page| std::mem::take(&mut page.hits))
+                .unwrap_or_default(),
+            poets
+                .as_mut()
+                .map(|page| std::mem::take(&mut page.hits))
+                .unwrap_or_default(),
+        )
+        .await?;
+        if let Some(page) = poems.as_mut() {
+            page.hits = poem_hits;
+        }
+        if let Some(page) = poets.as_mut() {
+            page.hits = poet_hits;
+        }
+    }
 
     if !q.is_empty() {
         tracing::Span::current().record("query_text", q.as_str());
@@ -173,23 +205,26 @@ pub(crate) async fn search(
     let found = u64::from(poems.as_ref().map_or(0, |page| page.total))
         .saturating_add(u64::from(poets.as_ref().map_or(0, |page| page.total)));
     crate::log::record_results(found);
-    Ok(Json(SearchResponse {
-        q,
-        poems: poems.map(|page| {
-            PageEnvelope::at_offset(
-                page.hits.into_iter().map(PoemResult::from).collect(),
-                page.total,
-                poems_offset,
-                SEARCH_POEMS_PER_PAGE,
-            )
+    Ok(with_language(
+        &served,
+        Json(SearchResponse {
+            q,
+            poems: poems.map(|page| {
+                PageEnvelope::at_offset(
+                    page.hits.into_iter().map(PoemResult::from).collect(),
+                    page.total,
+                    poems_offset,
+                    SEARCH_POEMS_PER_PAGE,
+                )
+            }),
+            poets: poets.map(|page| {
+                PageEnvelope::at_offset(
+                    page.hits.into_iter().map(PoetResult::from).collect(),
+                    page.total,
+                    poets_offset,
+                    SEARCH_POETS_PER_PAGE,
+                )
+            }),
         }),
-        poets: poets.map(|page| {
-            PageEnvelope::at_offset(
-                page.hits.into_iter().map(PoetResult::from).collect(),
-                page.total,
-                poets_offset,
-                SEARCH_POETS_PER_PAGE,
-            )
-        }),
-    }))
+    ))
 }

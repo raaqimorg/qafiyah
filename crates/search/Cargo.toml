@@ -9,6 +9,7 @@ workspace = true
 
 [dependencies]
 fancy-regex = "0.21"
+frostem = "1"
 hunspell-rs = "0.4"
 hunspell-sys = { version = "0.3", features = ["bundled"] }
 lru = "0.19"

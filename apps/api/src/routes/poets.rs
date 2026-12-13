@@ -1,6 +1,7 @@
 use axum::Json;
 use axum::extract::State;
 use axum::response::Response;
+use qafiyah_search::ENGLISH;
 use serde::Deserialize;
 
 use crate::constants::{
@@ -39,7 +40,7 @@ pub(crate) struct PoetsParams {
     /// Search poet names and nicknames, up to 100 characters. A poet is listed when every word matches the name or the nickname as a stem, or every word is the start of a word of them (two letters or more), or every word is within a typo of a word of the name. A typo is not allowed in a word of up to three letters; one is allowed from four letters and two from seven, and the first letter must be right.
     #[param(inline, example = "زهير بن أبي سلمى")]
     q: Option<SearchText>,
-    /// A language from GET /locales, for the names in that language. `q` still searches the Arabic names. Arabic when left out, `ar`, or a language that GET /locales does not list. The `Content-Language` header names the language returned.
+    /// A language from GET /locales, for the names in that language. With `en`, `q` also searches the English names. Arabic when left out, `ar`, or a language that GET /locales does not list. The `Content-Language` header names the language returned.
     #[param(inline, example = "en")]
     locale: Option<LocaleParam>,
 }
@@ -83,6 +84,7 @@ pub(crate) async fn list(
                 .collect(),
             cursor,
             page_size: POEMS_PER_PAGE,
+            english: served.locale() == Some(ENGLISH),
         })
         .await?;
     if let Some(locale) = served.locale() {
