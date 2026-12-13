@@ -199,7 +199,7 @@ function PoemBody({
     <>
       <header className="flex w-full flex-col items-center justify-center gap-4 text-center xxs:gap-6">
         <div className="flex flex-col gap-2 xxs:gap-4">
-          <h1 className="text-poem-title text-text">{title}</h1>
+          <h1 className="font-poem text-poem-title text-text">{title}</h1>
 
           <h2 className="text-poem-byline text-text-muted">
             <a
@@ -248,7 +248,7 @@ function PoemBody({
           <div
             ref={columnRef}
             className={cn(
-              'flex w-full flex-col text-verse font-normal',
+              'flex w-full flex-col font-poem text-verse font-normal',
               lineByLine ? HEMISTICH_GAP : VERSE_GAP,
               isClassical
                 ? 'w-fit max-w-full min-w-[min(calc(16em*var(--poem-scale)),100%)]'

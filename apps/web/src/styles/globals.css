@@ -1,6 +1,6 @@
 @import "tailwindcss";
 
-@plugin "tailwindcss-debug-screens";
+@plugin 'tailwindcss-debug-screens';
 
 @custom-variant dark (&:where(.dark, .dark *));
 
@@ -103,9 +103,9 @@
   --text-interface-heading--line-height: 2.5rem;
   --text-subheading: 1.25rem;
   --text-subheading--line-height: 2rem;
-  --text-verse: var(--verse-size);
+  --text-verse: calc(var(--verse-size) * var(--poem-font-scale));
   --text-verse--line-height: 1.8;
-  --text-poem-title: var(--poem-title-size);
+  --text-poem-title: calc(var(--poem-title-size) * var(--poem-font-scale));
   --text-poem-title--line-height: 1.4;
   --text-poem-byline: var(--poem-byline-size);
   --text-poem-byline--line-height: 1.6;
@@ -118,7 +118,8 @@
   --text-micro: 0.875rem;
   --text-micro--line-height: 1.375rem;
 
-  --font-sans: var(--font-body);
+  --font-sans: var(--ui-font);
+  --font-poem: var(--poem-font);
 
   --radius-sm: 4px;
   --radius-md: 6px;
@@ -170,51 +171,6 @@
   --color-danger: var(--danger);
 }
 
-@font-face {
-  font-family: "Amiri Fallback Times";
-  src: local("Times New Roman"), local("TimesNewRomanPSMT");
-  font-weight: 400;
-  font-style: normal;
-  size-adjust: 101.5%;
-  ascent-override: 110.8%;
-  descent-override: 62.5%;
-  line-gap-override: 0%;
-}
-
-@font-face {
-  font-family: "Amiri Fallback Times";
-  src: local("Times New Roman Bold"), local("TimesNewRomanPS-BoldMT");
-  font-weight: 700;
-  font-style: normal;
-  size-adjust: 99.4%;
-  ascent-override: 113%;
-  descent-override: 63.8%;
-  line-gap-override: 0%;
-}
-
-@font-face {
-  font-family: "Amiri Fallback Noto";
-  src:
-    local("Noto Naskh Arabic Regular"), local("NotoNaskhArabic-Regular"), local("NotoNaskhArabic");
-  font-weight: 400;
-  font-style: normal;
-  size-adjust: 92.6%;
-  ascent-override: 121.4%;
-  descent-override: 68.5%;
-  line-gap-override: 0%;
-}
-
-@font-face {
-  font-family: "Amiri Fallback Noto";
-  src: local("Noto Naskh Arabic Bold"), local("NotoNaskhArabic-Bold");
-  font-weight: 700;
-  font-style: normal;
-  size-adjust: 89.5%;
-  ascent-override: 125.6%;
-  descent-override: 70.9%;
-  line-gap-override: 0%;
-}
-
 @layer base {
   :root {
     --gutter: 1rem;
@@ -243,15 +199,14 @@
     --heading-size: 1.25rem;
     --heading-leading: 2rem;
 
-    --font-body: var(--font-amiri);
+    --ui-font: var(--font-plex);
+    --poem-font: var(--font-naskh);
+    --poem-font-scale: 1.12;
   }
 
-  :root[data-font="thmanyah"] {
-    --font-body: var(--font-thousands-separator), var(--font-thmanyah);
-  }
-
-  :root[data-font="scheherazade"] {
-    --font-body: var(--font-thousands-separator), var(--font-scheherazade);
+  :root:lang(en) {
+    --poem-font: var(--font-source-serif);
+    --poem-font-scale: 0.8;
   }
 
   .dark {

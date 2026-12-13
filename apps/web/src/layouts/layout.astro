@@ -13,7 +13,7 @@ import ViewerInit from '@/components/layout/viewer-init.astro';
 import LayoutDebug from '@/components/layout/layout-debug.astro';
 import { isDev, isRelease, POSTHOG_HOST } from '@/lib/constants/config';
 import { islandLocale, messagesFor, pageLocale } from '@/lib/i18n/page';
-import { LOCALES } from '@qafiyah/config';
+import { DEFAULT_LOCALE, LOCALES } from '@qafiyah/config';
 import { SPONSOR } from '@/lib/constants/sponsorship';
 import type { BreadcrumbItem } from '@/lib/seo/json-ld/breadcrumb-list';
 import '@/styles/globals.css';
@@ -39,10 +39,12 @@ const chrome = messagesFor(locale).chrome;
   <head>
     <ModuleReloadRecovery />
     <SEO {...seo} />
-    <Font cssVariable="--font-amiri" preload={[{ weight: 400 }]} />
-    <Font cssVariable="--font-thousands-separator" />
-    <Font cssVariable="--font-thmanyah" />
-    <Font cssVariable="--font-scheherazade" />
+    <Font cssVariable="--font-plex" preload={[{ weight: 400 }]} />
+    <Font cssVariable="--font-naskh" preload={locale === DEFAULT_LOCALE && [{ weight: 400 }]} />
+    <Font
+      cssVariable="--font-source-serif"
+      preload={locale !== DEFAULT_LOCALE && [{ weight: 400 }]}
+    />
     {isRelease && <PostHog />}
     {isRelease && <link rel="preconnect" href={POSTHOG_HOST} crossorigin />}
     <SettingsInit />

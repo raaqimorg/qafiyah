@@ -36,7 +36,7 @@ export function FeelingVerseItem({
         href={localized(locale, poemUrl(verse.poem.slug, [jumpTerm(verse.parts)]))}
         className={cn(
           TYPE.caption,
-          'flex w-fit max-w-full min-w-[min(16em,100%)] flex-col gap-0.5 text-text outline-hidden after:absolute after:inset-0 focus-visible:after:ring-1 focus-visible:after:ring-text sm:text-body'
+          'flex w-fit max-w-full min-w-[min(16em,100%)] flex-col gap-0.5 font-poem text-text outline-hidden after:absolute after:inset-0 focus-visible:after:ring-1 focus-visible:after:ring-text sm:text-body'
         )}
       >
         {verse.parts.map((part, partIndex) => (

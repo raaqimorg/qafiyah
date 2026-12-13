@@ -9,7 +9,6 @@ import {
   Minus,
   Plus,
   SunMoon,
-  Type,
 } from 'lucide-react';
 import { useEffect, useState, type ReactNode } from 'react';
 
@@ -17,7 +16,6 @@ import { IconButton } from '@/components/ui/icon-button';
 import { captureEvent } from '@/lib/analytics/capture-event';
 import { useMessages } from '@/lib/i18n/messages-context';
 import { POEM_SCALE, stepScale } from '@/lib/poem-scale';
-import { cycleFontFamily } from '@/lib/settings/font-actions';
 import { toggleTheme } from '@/lib/settings/theme-actions';
 import { cn } from '@/lib/utils';
 
@@ -172,13 +170,6 @@ export function PoemToolbar({
       </button>
       <IconButton onClick={toggleTheme} aria-label={messages.toolbar.toggleTheme} className={TOOL}>
         <SunMoon className={ICON} strokeWidth={ICON_STROKE} />
-      </IconButton>
-      <IconButton
-        onClick={cycleFontFamily}
-        aria-label={messages.toolbar.cycleFontFamily}
-        className={TOOL}
-      >
-        <Type className={ICON} strokeWidth={ICON_STROKE} />
       </IconButton>
     </div>
   );

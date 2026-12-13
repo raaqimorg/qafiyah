@@ -252,10 +252,10 @@ These departures are not approved yet. A full scan found them on 2026-09-24. The
 
 ### The settings store is built for more than two values
 
-- **What:** a module cache persists through a versioned, forward-compatible schema, with migration of legacy keys. All of this holds only `theme` and `fontFamily`.
+- **What:** a module cache persists through a versioned, forward-compatible schema, with migration of legacy keys. All of this holds only `theme`.
 - **Where:** `apps/web/src/lib/settings/settings-store.ts`, `apps/web/src/lib/settings/settings-storage.ts`, `apps/web/src/lib/settings/settings-schema.ts`
 - **Why it's unusual:** a whole schema layer (a version field, a fallback for each field, and the keeping of unknown keys) guards two values. `applyTheme` also repeats `settings-init.astro`'s apply logic, while the approved entry covers only the parse duplication.
-- **Normal approach:** read and write the `theme` and `fontFamily` keys in `localStorage` directly.
+- **Normal approach:** read and write the `theme` key in `localStorage` directly.
 - **Status:** Needs review
 
 ### Outbound links go through the API's `/v1/go/*` redirector
@@ -719,7 +719,7 @@ Paths are relative to `apps/web/src/` unless they start at the repo root.
 
 ### `settings-init.astro` duplicates `parseSettings`
 
-- **What:** the inline theme and font-family read logic is a hand-kept-in-sync duplicate of `settings-schema.ts::parseSettings`; change one, mirror the other.
+- **What:** the inline theme read logic is a hand-kept-in-sync duplicate of `settings-schema.ts::parseSettings`; change one, mirror the other.
 - **Where:** `components/layout/settings-init.astro`, `lib/settings/settings-schema.ts`
 - **Why:** it runs `is:inline`, before hydration, so it can't import TS modules.
 - **Normal approach:** import the shared function.
@@ -765,18 +765,13 @@ Paths are relative to `apps/web/src/` unless they start at the repo root.
 - **Normal approach:** the component's default sort.
 - **Date:** 2026-06-18
 
-### The bundled Amiri fonts are patched to draw `٬` as the ASCII comma
+### The KFGQPC Naskh faces ship as TTF, unchanged
 
-- **What:** both Amiri `.woff2` files map U+066C (the Arabic thousands separator) to the glyph of the ASCII comma `,` (U+002C). They do not use Amiri's own `٬` glyph, or the Arabic comma `،` (U+060C).
-- **Where:** `apps/web/src/assets/fonts/Amiri-Regular-400.woff2`, `apps/web/src/assets/fonts/Amiri-Bold-700.woff2`
-- **Why:** `Intl.NumberFormat('ar-SA')` groups with U+066C. Amiri draws it as a small raised mark that looks like an apostrophe between digits.
-  - Amiri has no alternate glyph for it that CSS could select.
-  - Swapping the character in code would put a Latin comma into the text that copy and paste and screen readers see.
-  - Amiri is OFL 1.1 with no Reserved Font Name, so the patched files keep the name.
-  - Thmanyah has no `٬` glyph. Scheherazade New reserves its name, so a patched file would need a new name. So in those two fonts, the `Qafiyah Thousands Separator` family in `astro.config.mjs` takes only U+066C (`unicodeRange`) from the patched Amiri files. It uses the same files as Amiri, so the build serves one copy of each, and the browser reuses the Amiri file that every page preloads.
-  - Replacing or downloading the fonts again drops the patch. Apply it again with fontTools: for each file, `f = TTFont(path)`. In every `f['cmap'].tables` entry that has U+066C, set `table.cmap[0x066C] = table.cmap[0x2C]`. Then `f.save(path)`.
-- **Normal approach:** ship the font files unmodified.
-- **Date:** 2026-09-24
+- **What:** Arabic poem text (titles, verses, feeling verses, search snippets) is set in KFGQPC Uthman Taha Naskh, regular and bold, from the King Fahd Glorious Quran Printing Complex (qurancomplex.gov.sa/fonts). The two files sit in `apps/web/src/assets/fonts/` byte for byte as the Complex gives them, and `NOTICE` carries their license. The owner asked for them.
+- **Where:** `apps/web/src/assets/fonts/kfgqpc-naskh-regular.ttf`, `apps/web/src/assets/fonts/kfgqpc-naskh-bold.ttf`, `apps/web/astro.config.mjs`, `apps/web/src/styles/globals.css`
+- **Why:** the Complex's license forbids modifying the font, so there is no subset and no WOFF2. The edge compresses the TTF on the way. Its letters are smaller than its size says, and Astro's font config has no `size-adjust`, so the Arabic poem sizes take `--poem-font-scale: 1.12`, which brings the face to the size the sizes were tuned for.
+- **Normal approach:** a subset WOFF2, as `@fontsource` gives IBM Plex Sans Arabic and Source Serif 4.
+- **Date:** 2026-12-13
 
 ### Truncated text uses `truncate-ink`, not `truncate`
 

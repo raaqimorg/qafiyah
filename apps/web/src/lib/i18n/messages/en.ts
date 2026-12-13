@@ -254,7 +254,6 @@ export const en = {
     spacingDecrease: 'Less space between verses',
     spacingIncrease: 'More space between verses',
     toggleTheme: 'Switch the theme',
-    cycleFontFamily: 'Switch the font',
     hideTashkeel: 'Hide the diacritics',
     copyPoem: 'Copy the poem',
     poemCopied: 'Poem copied',
