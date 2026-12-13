@@ -47,7 +47,7 @@ const terms = {
   meters: {
     titleLead: (name) => `The ${name} meter: its poems and poets`,
     description: (name, poemsLabel, poets) =>
-      `Browse ${poemsLabel} in the ${name} meter on ${SITE}${poetsPart(poets)}, in an archive of Arabic poetry.`,
+      `Arabic poems in the ${name} meter: ${poemsLabel}${poetsPart(poets)}.`,
     jsonLdName: (name) => `Poems in the ${name} meter`,
     jsonLdDescLead: (name) => `A collection of poems in the ${name} meter`,
     heading: (name, poemsLabel) => `Poems in the ${name} meter (${poemsLabel})`,
@@ -65,7 +65,7 @@ const terms = {
   rhymes: {
     titleLead: (name) => `Poems rhyming on ${name}`,
     description: (name, poemsLabel, _poets, sample) =>
-      `Browse ${poemsLabel} rhyming on ${name} on ${SITE}${samplePart(sample)}, in an archive of Arabic poetry.`,
+      `Arabic poems rhyming on ${name}: ${poemsLabel}${samplePart(sample)}.`,
     jsonLdName: (name) => `Poems rhyming on ${name}`,
     jsonLdDescLead: (name) => `A collection of poems rhyming on ${name}`,
     heading: (name, poemsLabel) => `${name} (${poemsLabel})`,
@@ -81,7 +81,7 @@ const terms = {
   themes: {
     titleLead: (name) => `${name} poetry`,
     description: (name, poemsLabel, poets) =>
-      `Browse ${poemsLabel} on the theme of ${name} on ${SITE}${poetsPart(poets)}, in an archive of Arabic poetry.`,
+      `Arabic poems on ${name}: ${poemsLabel}${poetsPart(poets)}.`,
     jsonLdName: (name) => `Poems on ${name}`,
     jsonLdDescLead: (name) => `A collection of poems on the theme of ${name}`,
     heading: (name, poemsLabel) => `Poems on ${name} (${poemsLabel})`,
@@ -96,7 +96,7 @@ const terms = {
   collections: {
     titleLead: (name) => name,
     description: (name, poemsLabel, _poets, sample) =>
-      `Browse ${poemsLabel} in ${name} on ${SITE}${samplePart(sample)}, in an archive of Arabic poetry.`,
+      `Poems in ${name}: ${poemsLabel}${samplePart(sample)}.`,
     jsonLdName: (name) => `Poems in ${name}`,
     jsonLdDescLead: (name) => `The poems of ${name}`,
     heading: (name, poemsLabel) => `Poems in ${name} (${poemsLabel})`,
@@ -121,9 +121,9 @@ const feelings = {
   heading: (feeling) => `${feeling} verses`,
   itemDescription: (feeling, versesLabel) => `${feeling} verses (${versesLabel})`,
   description: (feeling, versesLabel, poets) =>
-    `Browse ${feeling} verses (${versesLabel}), from pre-Islamic to Andalusian poetry${
-      poets.length === 0 ? '' : `, with poets such as ${poets.join(' and ')}`
-    }, in an archive of Arabic poetry on ${SITE}.`,
+    `${feeling} verses from pre-Islamic to Andalusian poetry: ${versesLabel}${
+      poets.length === 0 ? '' : `, by poets such as ${poets.join(' and ')}`
+    }.`,
 } as const satisfies FeelingsText;
 
 const wordEndings = {
@@ -158,7 +158,7 @@ const pages = {
   about: {
     title: 'About us',
     description:
-      'About Qafiyah, an open source digital reference for Arabic poetry that collects, archives, and opens it to researchers and lovers of poetry. It is a project of the Raaqim organization.',
+      'Qafiyah is an open source reference for Arabic poetry, collected and archived for readers and researchers. A project of the Raaqim organization.',
   },
   privacy: {
     title: 'Privacy policy',
@@ -357,7 +357,7 @@ export const en = {
   siteName: 'Qafiyah',
   tagline: 'Classical Arabic poetry',
   homeDescription:
-    'We collect the poetry of the Arabs, for preserving it is part of preserving the Book of God. As Ibn Abbas said: poetry is the record of the Arabs; when a word of the Quran is unclear to us, we return to their poetry and seek its meaning there.',
+    'We collect the poetry of the Arabs. Ibn Abbas said: poetry is the record of the Arabs; when a word of the Quran eludes us, we seek it there.',
   poem: {
     adjacentNav: "Browse the poet's poems",
     next: 'Next poem',
@@ -373,9 +373,9 @@ export const en = {
     translatedBy: (name) => `Translated by ${name}.`,
     machineTranslated: 'Machine translation.',
     readOriginal: 'Read the original Arabic poem',
-    metaDescription: ({ title, poet, opening }) =>
-      opening === ''
-        ? `"${title}" by ${poet}, translated from the Arabic.`
-        : `"${title}" by ${poet}, translated from the Arabic. It opens: ${opening}`,
+    metaDescription: ({ title, poet, meter, opening }) => {
+      const lead = `${title}: a poem by ${poet}${meter === undefined ? '' : ` in the ${meter} meter`}, translated from the Arabic.`;
+      return opening === '' || opening === title ? lead : `${lead} It opens: ${opening}`;
+    },
   },
 } as const satisfies Messages;
