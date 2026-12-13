@@ -26,13 +26,11 @@ describe('Recensions', () => {
     expect(html).not.toContain('رواية الأنباري');
   });
 
-  it('links a reading to its Arabic page from an English page, since readings stay Arabic', async () => {
+  it('lists no readings on an English page, since readings stay Arabic', async () => {
     const html = await render([{ title: 'قفا نبك', slug: 'pxyk', verseCount: 94 }], {
       locale: 'en',
     });
-    expect(html).toMatch(/<a href="\/poems\/pxyk" hreflang="ar"/i);
-    expect(html).toContain('lang="ar"');
-    expect(html).not.toContain('/en/poems/pxyk');
+    expect(html).not.toContain('pxyk');
   });
 
   it('keeps the Arabic page markup free of language attributes', async () => {

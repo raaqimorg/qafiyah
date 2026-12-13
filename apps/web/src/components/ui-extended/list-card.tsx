@@ -9,7 +9,6 @@ type ListCardProps = {
   readonly era?: string | undefined;
   readonly headingTag?: 'h2' | 'h4';
   readonly className?: string;
-  readonly titleLang?: string | undefined;
 };
 
 export function ListCard({
@@ -19,12 +18,10 @@ export function ListCard({
   era,
   headingTag: Heading = 'h2',
   className = '',
-  titleLang,
 }: ListCardProps) {
   return (
     <a
       href={href}
-      hrefLang={titleLang}
       className={cn(
         'group flex w-full break-inside-avoid flex-col gap-1 border-b border-border px-2 py-4 focus-ring transition-colors hover:cursor-pointer hover:bg-surface-hover sm:py-5',
         className
@@ -32,7 +29,6 @@ export function ListCard({
     >
       <Heading className="w-full min-w-0">
         <span
-          lang={titleLang}
           className={cn(
             TYPE.heading,
             'truncate-ink block text-text duration-300 group-hover:text-text-muted group-hover:underline group-hover:underline-offset-4'

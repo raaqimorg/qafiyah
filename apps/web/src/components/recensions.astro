@@ -14,10 +14,9 @@ interface Props {
 const { recensions } = Astro.props;
 const locale = pageLocale(Astro.locals);
 const messages = messagesFor(locale);
-const titleLang = locale === DEFAULT_LOCALE ? undefined : DEFAULT_LOCALE;
 ---
 
-{recensions.length > 0 && (
+{locale === DEFAULT_LOCALE && recensions.length > 0 && (
   <div class="flex w-full flex-col gap-6 xl:gap-8">
     <h3 class={`${TYPE.heading} text-text`}>{messages.poem.recensions}</h3>
     <div class="w-full columns-1 gap-x-10 sm:columns-2">
@@ -28,7 +27,6 @@ const titleLang = locale === DEFAULT_LOCALE ? undefined : DEFAULT_LOCALE;
             .filter(Boolean)
             .join(messages.poem.listSeparator)}
           href={poemUrl(item.slug)}
-          titleLang={titleLang}
           headingTag="h4"
         />
       ))}
