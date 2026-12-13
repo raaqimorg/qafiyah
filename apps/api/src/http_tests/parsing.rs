@@ -214,7 +214,7 @@ async fn empty_pairs_in_a_query_string_are_nothing_but_an_empty_value_is_still_a
 
 #[tokio::test]
 async fn operations_without_text_refuse_a_locale() {
-    let es = FakeEs::serving(StatusCode::OK, empty_hits()).await;
+    let es = FakeSearch::empty();
     for path in [
         "/v1/poems/count?locale=en",
         "/v1/poems/slugs?locale=en",

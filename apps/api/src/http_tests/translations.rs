@@ -8,9 +8,8 @@ use crate::domain::StoreError;
 use crate::domain::translations::{
     EndingText, PoemText, PoetText, TermKind, TermText, TranslationRepository,
 };
-use crate::http_tests::empty_hits;
 use crate::state::AppState;
-use crate::test_support::{FakeEs, request, send, state};
+use crate::test_support::{FakeSearch, request, send, state};
 
 struct Translations {
     full: bool,
@@ -79,16 +78,15 @@ impl TranslationRepository for Translations {
     }
 }
 
-async fn with_translations(full: bool) -> (FakeEs, AppState) {
-    let es = FakeEs::serving(StatusCode::OK, empty_hits()).await;
-    let mut state = state(&es);
+fn with_translations(full: bool) -> AppState {
+    let mut state = state(&FakeSearch::empty());
     state.translations = Arc::new(Translations { full });
-    (es, state)
+    state
 }
 
 #[tokio::test]
 async fn locales_lists_the_published_locales() {
-    let (_es, state) = with_translations(true).await;
+    let state = with_translations(true);
     let sent = send(crate::app(state), request("GET", "/v1/locales")).await;
     assert_eq!(sent.status, StatusCode::OK);
     assert_eq!(sent.json()["data"], serde_json::json!([{ "locale": "en" }]));
@@ -96,7 +94,7 @@ async fn locales_lists_the_published_locales() {
 
 #[tokio::test]
 async fn locales_is_empty_before_the_first_translation() {
-    let (_es, state) = with_translations(false).await;
+    let state = with_translations(false);
     let sent = send(crate::app(state), request("GET", "/v1/locales")).await;
     assert_eq!(sent.json()["data"], serde_json::json!([]));
 }
