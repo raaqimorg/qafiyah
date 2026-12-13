@@ -375,7 +375,7 @@ With no highlight, the API uses the first row.
 
 ## English
 
-The index holds the English translation next to the Arabic text: `title_en`, `content_en`, and `poetName_en` for poems, and `name_en`, `name_en.autocomplete`, and `nickname_en` for poets. The indexer reads them from the translation tables. A poem or poet without a translation leaves them empty.
+The index holds the English translation next to the Arabic text: `title_en`, `content_en`, and `poetName_en` for poems, and `name_en`, `name_en_autocomplete`, and `nickname_en` for poets. The indexer reads them from the translation tables. A poem or poet without a translation leaves them empty.
 
 - Only a request with `locale=en` searches them, on `/search` and on the `q` of `/poets`. The query is then "the Arabic query, or the English query", over the same filters. Without `locale`, the query and its results are the Arabic search as before.
 - English text uses the `english_stemmed` analyzer: the standard tokenizer, lowercase, and the Snowball English stemmer, so `weeping` finds `weep`. Poet names also get an edge ngram (`english_autocomplete`), which the search matches with `english_plain` (lowercase only), so `mutan` finds `al-Mutanabbi`.

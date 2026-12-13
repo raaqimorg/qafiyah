@@ -227,7 +227,7 @@ A word ending page (`/words/{slug}`) lists the corpus words that end with the sa
 
 ## Translation
 
-A translation is a set of rows in the translation tables (`scripts/db/sql/translations.sql`) for one locale. The Arabic text stays the original, and the translated page links back to it. A published locale translates every shown poem, poet, and term. A word ending keeps its Arabic words, and a translation adds a label, a description, and an optional gloss for each word. Search never holds translated text. The rules for when a page exists are in `docs/i18n.md`.
+A translation is a set of rows in the translation tables (`scripts/db/sql/translations.sql`) for one locale. The Arabic text stays the original, and the translated page links back to it. A published locale translates every shown poem, poet, and term. A word ending keeps its Arabic words, and a translation adds a label, a description, and an optional gloss for each word. The search index holds the English text of poems and poets next to the Arabic (`docs/search.md`). The rules for when a page exists are in `docs/i18n.md`.
 
 ## Tashkeel
 
