@@ -39,11 +39,13 @@ if (reachedFirstPage(cursor, found)) {
 }
 const pagination = derivePagination(found, (c) => localized(locale, wordEndingUrl(slug, c)));
 const seo = buildWordEndingSeo({ ending, words: found.data, cursor, locale });
-const longer = ending.longer.map((item) => ({
-  title: wordEndingLabel(item, locale),
-  subtitle: messages.count('words', item.wordsCount),
-  href: localized(locale, wordEndingUrl(item.slug)),
-}));
+const longer = ending.longer
+  .filter((item) => locale === DEFAULT_LOCALE || item.translation != null)
+  .map((item) => ({
+    title: wordEndingLabel(item, locale),
+    subtitle: messages.count('words', item.wordsCount),
+    href: localized(locale, wordEndingUrl(item.slug)),
+  }));
 Astro.response.headers.set('Cache-Control', CACHE_HTML);
 ---
 

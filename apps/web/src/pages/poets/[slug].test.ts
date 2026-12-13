@@ -8,9 +8,11 @@ import type { SSRManifest } from 'astro';
 vi.mock('@/lib/server/client', () => ({ apiServer: { GET: vi.fn() } }));
 vi.mock('@/lib/server/cache', () => ({ CACHE_HTML: 'cache-html', CACHE_NONE: 'cache-none' }));
 vi.mock('@/lib/observability/report-error', () => ({ reportError: vi.fn() }));
+vi.mock('@/lib/server/published-locales', () => ({ publishedLocales: vi.fn() }));
 
 import { reportError } from '@/lib/observability/report-error';
 import { apiServer } from '@/lib/server/client';
+import { publishedLocales } from '@/lib/server/published-locales';
 import { failure, ok, okIn } from '@/test/api-results';
 
 import PoetPage from './[slug].astro';
@@ -43,10 +45,10 @@ const FACETS = {
 };
 
 function answer(facets: ReturnType<typeof okIn> | ReturnType<typeof failure>) {
+  vi.mocked(publishedLocales).mockResolvedValue([]);
   get.mockImplementation((path: string) => {
     if (path === '/poets/{slug}') return okIn({ data: POET }, 'ar');
     if (path === '/poems') return ok(POEMS);
-    if (path === '/locales') return ok({ data: [] });
     return facets;
   });
 }

@@ -8,14 +8,17 @@ import type { SSRManifest } from 'astro';
 vi.mock('@/lib/server/client', () => ({ apiServer: { GET: vi.fn() } }));
 vi.mock('@/lib/server/cache', () => ({ CACHE_HTML: 'cache-html', CACHE_NONE: 'cache-none' }));
 vi.mock('@/lib/observability/report-error', () => ({ reportError: vi.fn() }));
+vi.mock('@/lib/server/published-locales', () => ({ publishedLocales: vi.fn() }));
 
 import { SITE_URL } from '@/lib/constants/config';
 import { apiServer } from '@/lib/server/client';
+import { publishedLocales } from '@/lib/server/published-locales';
 import { failure, ok, okIn } from '@/test/api-results';
 
 import PoemPage from './[slug].astro';
 
 const get = apiServer.GET as unknown as ReturnType<typeof vi.fn>;
+const locales = vi.mocked(publishedLocales);
 
 const SOURCE = 'رواية الأنباري، بضبط فيصل المنصور';
 const POEM = {
@@ -49,21 +52,18 @@ async function render(url: string, locals: App.Locals = {}) {
 
 beforeEach(() => {
   get.mockReset();
+  locales.mockResolvedValue([]);
 });
 
 describe('GET /poems/[slug]', () => {
   it('shows the source of a reading under the breadcrumbs', async () => {
-    get.mockImplementation((path: string) =>
-      path === '/locales' ? ok({ data: [] }) : okIn({ data: { ...POEM, source: SOURCE } }, 'ar')
-    );
+    get.mockResolvedValue(okIn({ data: { ...POEM, source: SOURCE } }, 'ar'));
     const html = await (await render('https://qafiyah.com/poems/rHUD')).text();
     expect(html).toContain(SOURCE);
   });
 
   it('shows no source line when the reading has none', async () => {
-    get.mockImplementation((path: string) =>
-      path === '/locales' ? ok({ data: [] }) : okIn({ data: POEM }, 'ar')
-    );
+    get.mockResolvedValue(okIn({ data: POEM }, 'ar'));
     const response = await render('https://qafiyah.com/poems/rHUD');
     const html = await response.text();
     expect(response.status).toBe(200);
@@ -72,9 +72,7 @@ describe('GET /poems/[slug]', () => {
   });
 
   it('keeps the Arabic head exactly as before when the poem has no translation', async () => {
-    get.mockImplementation((path: string) =>
-      path === '/locales' ? ok({ data: [] }) : okIn({ data: POEM }, 'ar')
-    );
+    get.mockResolvedValue(okIn({ data: POEM }, 'ar'));
     const html = await (await render('https://qafiyah.com/poems/rHUD')).text();
     expect(html.match(/hreflang=/g)).toHaveLength(1);
     expect(html).toContain(`<link rel="alternate" hreflang="ar" href="${SITE_URL}/poems/rHUD">`);
@@ -85,9 +83,8 @@ describe('GET /poems/[slug]', () => {
   });
 
   it('links a translated poem to its translations in the head and the structured data', async () => {
-    get.mockImplementation((path: string) =>
-      path === '/locales' ? ok({ data: [{ locale: 'en' }] }) : okIn({ data: POEM }, 'ar')
-    );
+    locales.mockResolvedValue(['en']);
+    get.mockResolvedValue(okIn({ data: POEM }, 'ar'));
     const html = await (await render('https://qafiyah.com/poems/rHUD')).text();
     expect(html).toContain(`<link rel="alternate" hreflang="ar" href="${SITE_URL}/poems/rHUD">`);
     expect(html).toContain(`<link rel="alternate" hreflang="en" href="${SITE_URL}/en/poems/rHUD">`);
@@ -99,10 +96,9 @@ describe('GET /poems/[slug]', () => {
   });
 
   it('lists no translations on a recension, which is never translated', async () => {
-    get.mockImplementation((path: string) =>
-      path === '/locales'
-        ? ok({ data: [{ locale: 'en' }] })
-        : okIn({ data: { ...POEM, recensionOf: { title: 'Primary', slug: 'pRmY' } } }, 'ar')
+    locales.mockResolvedValue(['en']);
+    get.mockResolvedValue(
+      okIn({ data: { ...POEM, recensionOf: { title: 'Primary', slug: 'pRmY' } } }, 'ar')
     );
     const html = await (await render('https://qafiyah.com/poems/rHUD')).text();
     expect(html).not.toContain('hreflang="en"');
@@ -124,9 +120,8 @@ const TRANSLATED = {
 const ENGLISH: App.Locals = { locale: 'en' };
 
 function answer(poem: ReturnType<typeof ok> | ReturnType<typeof failure>) {
-  get.mockImplementation((path: string) =>
-    path === '/locales' ? ok({ data: [{ locale: 'en' }] }) : poem
-  );
+  locales.mockResolvedValue(['en']);
+  get.mockResolvedValue(poem);
 }
 
 describe('GET /en/poems/[slug] through the shared page', () => {

@@ -3,7 +3,7 @@ import { DEFAULT_LOCALE, type Locale } from '@qafiyah/config';
 
 import { isNotFoundStatus } from './api-error';
 import { apiServer } from './client';
-import { apiFailure, safeCall, unwrap } from './unwrap';
+import { apiFailure, getInLanguageOrNull, safeCall, unwrap } from './unwrap';
 
 import type { Ok } from './types';
 
@@ -21,19 +21,13 @@ export async function wordEndingSlugs(): Promise<readonly string[]> {
   return rows.map((row) => row.slug);
 }
 
-export async function wordEnding(
+export const wordEnding = (
   slug: string,
   locale: Locale = DEFAULT_LOCALE
-): Promise<WordEnding | null> {
-  const result = await safeCall(() =>
+): Promise<WordEnding | null> =>
+  getInLanguageOrNull(locale, () =>
     apiServer.GET('/words/{slug}', { params: { path: { slug }, query: localeQuery(locale) } })
   );
-  if (result.data === undefined) {
-    if (isNotFoundStatus(result.status)) return null;
-    throw apiFailure(result);
-  }
-  return result.data.data;
-}
 
 export async function wordEndingWords(
   slug: string,

@@ -1,22 +1,25 @@
 import { describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/lib/server/client', () => ({ apiServer: { GET: vi.fn() } }));
+vi.mock('@/lib/server/published-locales', () => ({ publishedLocales: vi.fn() }));
 
 import { SITE_URL } from '@/lib/constants/config';
 import { apiServer } from '@/lib/server/client';
+import { publishedLocales } from '@/lib/server/published-locales';
 import { fakeContext } from '@/test/context';
 
 import { GET } from './sitemap-index.xml';
 
 const get = apiServer.GET as unknown as ReturnType<typeof vi.fn>;
+const locales = vi.mocked(publishedLocales);
 
 describe('GET /sitemap-index.xml', () => {
   it('lists the root, poets, and taxonomies sitemaps plus one shard per page of poems', async () => {
-    get.mockImplementation((path: string) =>
-      path === '/locales'
-        ? { data: { data: [] }, response: new Response(null, { status: 200 }) }
-        : { data: { data: { total: 45001 } }, response: new Response(null, { status: 200 }) }
-    );
+    locales.mockResolvedValue([]);
+    get.mockResolvedValue({
+      data: { data: { total: 45001 } },
+      response: new Response(null, { status: 200 }),
+    });
     const response = await GET(fakeContext());
     expect(response.status).toBe(200);
     const text = await response.text();
@@ -29,11 +32,11 @@ describe('GET /sitemap-index.xml', () => {
   });
 
   it('keeps the exact index when no page is translated', async () => {
-    get.mockImplementation((path: string) =>
-      path === '/locales'
-        ? { data: { data: [] }, response: new Response(null, { status: 200 }) }
-        : { data: { data: { total: 10 } }, response: new Response(null, { status: 200 }) }
-    );
+    locales.mockResolvedValue([]);
+    get.mockResolvedValue({
+      data: { data: { total: 10 } },
+      response: new Response(null, { status: 200 }),
+    });
     const text = await (await GET(fakeContext())).text();
     const paths = ['root', 'poems/1', 'poets', 'taxonomies', 'words'];
     expect(text).toBe(
@@ -43,22 +46,22 @@ describe('GET /sitemap-index.xml', () => {
     );
   });
 
-  it('keeps the exact index when the published locales fail', async () => {
-    get.mockImplementation((path: string) =>
-      path === '/locales'
-        ? { data: undefined, error: { status: 500 }, response: new Response(null, { status: 500 }) }
-        : { data: { data: { total: 10 } }, response: new Response(null, { status: 200 }) }
-    );
+  it('keeps the exact index when the published locales are unknown', async () => {
+    locales.mockResolvedValue([]);
+    get.mockResolvedValue({
+      data: { data: { total: 10 } },
+      response: new Response(null, { status: 200 }),
+    });
     const text = await (await GET(fakeContext())).text();
     expect(text).not.toContain('/sitemap/en/');
   });
 
   it('adds every sitemap of a published locale', async () => {
-    get.mockImplementation((path: string) =>
-      path === '/locales'
-        ? { data: { data: [{ locale: 'en' }] }, response: new Response(null, { status: 200 }) }
-        : { data: { data: { total: 45001 } }, response: new Response(null, { status: 200 }) }
-    );
+    locales.mockResolvedValue(['en']);
+    get.mockResolvedValue({
+      data: { data: { total: 45001 } },
+      response: new Response(null, { status: 200 }),
+    });
     const text = await (await GET(fakeContext())).text();
     expect(text).toContain('/sitemap/en/pages.xml');
     expect(text).toContain('/sitemap/en/poems/2.xml');

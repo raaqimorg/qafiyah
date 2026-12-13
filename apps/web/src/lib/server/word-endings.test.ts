@@ -4,7 +4,7 @@ vi.mock('./client', () => ({
   apiServer: { GET: vi.fn() },
 }));
 
-import { failure, ok } from '@/test/api-results';
+import { failure, ok, okIn } from '@/test/api-results';
 
 import { apiServer } from './client';
 import { oneLetterEndings, wordEnding, wordEndingSlugs, wordEndingWords } from './word-endings';
@@ -36,11 +36,21 @@ describe('wordEndingSlugs', () => {
 
 describe('wordEnding', () => {
   it('returns the ending of a slug', async () => {
-    get.mockResolvedValue(ok({ data: DETAIL }));
+    get.mockResolvedValue(okIn({ data: DETAIL }, 'ar'));
     expect(await wordEnding('zHmY')).toEqual(DETAIL);
     expect(get).toHaveBeenCalledWith('/words/{slug}', {
       params: { path: { slug: 'zHmY' }, query: {} },
     });
+  });
+
+  it('returns null when the API answers an English request in Arabic', async () => {
+    get.mockResolvedValue(okIn({ data: DETAIL }, 'ar'));
+    expect(await wordEnding('zHmY', 'en')).toBeNull();
+  });
+
+  it('returns the English ending when the API answers in English', async () => {
+    get.mockResolvedValue(okIn({ data: DETAIL }, 'en'));
+    expect(await wordEnding('zHmY', 'en')).toEqual(DETAIL);
   });
 
   it('returns null on a 404 and throws on a 500', async () => {
