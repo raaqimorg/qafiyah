@@ -11,7 +11,6 @@ const personNodeSchema = v.object({
   description: v.pipe(v.string(), v.minLength(1)),
   image: v.optional(absoluteUrl),
   mainEntityOfPage: collectionPageRefSchema,
-  alternateName: v.optional(v.pipe(v.string(), v.minLength(1))),
 });
 
 type PersonNode = v.InferOutput<typeof personNodeSchema>;
@@ -23,7 +22,6 @@ export function personNode(input: {
   readonly description: string;
   readonly image?: string | undefined;
   readonly mainEntityOfPage: CollectionPageRef;
-  readonly alternateName?: string | undefined;
 }): PersonDoc {
   return withContext(
     parseNode(
@@ -36,7 +34,6 @@ export function personNode(input: {
         description: input.description,
         ...(input.image === undefined ? {} : { image: input.image }),
         mainEntityOfPage: input.mainEntityOfPage,
-        ...(input.alternateName === undefined ? {} : { alternateName: input.alternateName }),
       },
       'personNode'
     )

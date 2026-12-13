@@ -8,6 +8,8 @@ import {
   TELEGRAM_HANDLE_URL,
   X_HANDLE_URL,
 } from '@/lib/constants/site-meta';
+import { messagesFor } from '@/lib/i18n/page';
+import { DEFAULT_LOCALE, type Locale } from '@qafiyah/config';
 
 import { absoluteUrl, parseNode, withContext, type JsonLdDocument } from './document';
 
@@ -32,11 +34,11 @@ export const organizationSchema = v.object({
 export type OrganizationNode = v.InferOutput<typeof organizationSchema>;
 export type OrganizationDoc = JsonLdDocument<OrganizationNode>;
 
-function buildOrganizationFields(): OrganizationNode {
+function buildOrganizationFields(name: string = SITE_NAME_AR): OrganizationNode {
   return {
     '@type': 'Organization',
     '@id': ORGANIZATION_ID,
-    name: SITE_NAME_AR,
+    name,
     url: `${SITE_URL}/`,
     logo: {
       '@type': 'ImageObject',
@@ -48,8 +50,16 @@ function buildOrganizationFields(): OrganizationNode {
   };
 }
 
-export function organizationNode(): OrganizationDoc {
-  return withContext(parseNode(organizationSchema, buildOrganizationFields(), 'organizationNode'));
+export function organizationNodeFields(locale: Locale = DEFAULT_LOCALE): OrganizationNode {
+  return parseNode(
+    organizationSchema,
+    buildOrganizationFields(messagesFor(locale).siteName),
+    'organizationNode'
+  );
+}
+
+export function organizationNode(locale: Locale = DEFAULT_LOCALE): OrganizationDoc {
+  return withContext(organizationNodeFields(locale));
 }
 
 export function organizationRef(): OrganizationNode {

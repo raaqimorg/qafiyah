@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
+import { SITE_URL } from '@/lib/constants/config';
+
 import { websiteNode, websiteRef } from './website';
 
 describe('websiteNode', () => {
@@ -9,6 +11,24 @@ describe('websiteNode', () => {
     expect(node.publisher['@type']).toBe('Organization');
     expect(node.publisher.logo['@type']).toBe('ImageObject');
     expect(node.potentialAction['@type']).toBe('SearchAction');
+  });
+
+  it('describes the Arabic home in Arabic', () => {
+    const node = websiteNode();
+    expect(node.name).toBe('قافية');
+    expect(node.inLanguage).toBe('ar');
+    expect(node.publisher.name).toBe('قافية');
+    expect(node.potentialAction.target).toBe(`${SITE_URL}/?q={search_term_string}`);
+  });
+
+  it('describes the English home in English', () => {
+    const node = websiteNode('en');
+    expect(node['@id']).toBe(`${SITE_URL}/#website`);
+    expect(node.name).toBe('Qafiyah');
+    expect(node.alternateName).toBe('Classical Arabic poetry in translation');
+    expect(node.inLanguage).toBe('en');
+    expect(node.publisher.name).toBe('Qafiyah');
+    expect(node.potentialAction.target).toBe(`${SITE_URL}/en?q={search_term_string}`);
   });
 });
 
