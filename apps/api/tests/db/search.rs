@@ -1611,6 +1611,21 @@ async fn the_poets_list_puts_more_poems_first_then_orders_by_name_then_by_id() {
     .await;
 }
 
+#[tokio::test]
+async fn the_poets_list_and_its_total_leave_out_a_poet_with_no_poems() {
+    let mut list = poets();
+    list.push(poet(7, "Emty", "خالد", "خالد", "", 0));
+    with_poets(&list, |es| async move {
+        let (page, total) = es
+            .list_poets(&PoetListParams::default())
+            .await
+            .expect("a list");
+        assert!(page.items.iter().all(|poet| poet.slug != "Emty"));
+        assert_eq!(total, 6);
+    })
+    .await;
+}
+
 #[expect(clippy::expect_used, reason = "a failed list is a failed test")]
 async fn poet_pages(
     es: &Tantivy,

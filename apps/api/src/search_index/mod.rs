@@ -533,7 +533,8 @@ impl Engine {
         &self,
         params: &PoetListParams,
     ) -> Result<(Slice<PoetListing, PoetPosition>, u32), String> {
-        let (_, rows) = self.poets_found(&params.q, false, &params.era_slugs)?;
+        let (_, mut rows) = self.poets_found(&params.q, false, &params.era_slugs)?;
+        rows.retain(|row| row.poet.poems_count > 0);
         let total = u32::try_from(rows.len()).unwrap_or(u32::MAX);
         let has_text = !params.q.is_empty();
         let before = params
