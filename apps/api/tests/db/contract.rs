@@ -615,9 +615,7 @@ async fn search_returns_both_envelopes_with_the_documented_hit_shape() {
         .expect("era")
         .to_string();
     let filtered = h
-        .get(&format!(
-            "/v1/search?q=%D8%AD%D8%A8&types=poems&eraSlugs={era}"
-        ))
+        .get(&format!("/v1/search?q=%D8%AD%D8%A8&types=poems&era={era}"))
         .await
         .json();
     assert!(total(&filtered["poems"]) <= total(&body["poems"]));

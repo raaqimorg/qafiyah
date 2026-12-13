@@ -41,10 +41,10 @@ const [poet, list, facetsResult, poetLocales] = poetSlug
       getPoet(poetSlug, locale),
       listPoems(
         {
-          poetSlugs: [poetSlug],
-          meterSlugs: filters.meter as readonly MeterSlug[],
-          rhymeSlugs: filters.rhyme as readonly RhymeSlug[],
-          themeSlugs: filters.theme as readonly ThemeSlug[],
+          poet: [poetSlug],
+          meter: filters.meter as readonly MeterSlug[],
+          rhyme: filters.rhyme as readonly RhymeSlug[],
+          theme: filters.theme as readonly ThemeSlug[],
         },
         cursor,
         locale

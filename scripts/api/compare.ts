@@ -260,8 +260,8 @@ async function targets(): Promise<Target[]> {
   add(
     'search',
     '/v1/search?q=%D8%AD%D8%A8',
-    '/v1/search?q=&types=poets&eraSlugs=jahili',
-    '/v1/search?q=&types=poems&eraSlugs=jahili'
+    '/v1/search?q=&types=poets&era=jahili',
+    '/v1/search?q=&types=poems&era=jahili'
   );
   out.push(
     { path: '/v1/poems/random', group: 'random poem', statusOnly: true },

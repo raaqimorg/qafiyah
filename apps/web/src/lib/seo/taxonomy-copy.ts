@@ -34,22 +34,22 @@ export type TermPageConfig = {
 export const TERM_PAGE_CONFIG: Record<TaxonomySection, TermPageConfig> = {
   meters: {
     get: (slug, locale) => getMeter(slug as MeterSlug, locale),
-    makeFilters: (slug) => ({ meterSlugs: [slug as MeterSlug] }),
+    makeFilters: (slug) => ({ meter: [slug as MeterSlug] }),
     secondary: (poem) => poem.poet.name,
   },
   rhymes: {
     get: (slug, locale) => getRhyme(slug as RhymeSlug, locale),
-    makeFilters: (slug) => ({ rhymeSlugs: [slug as RhymeSlug] }),
+    makeFilters: (slug) => ({ rhyme: [slug as RhymeSlug] }),
     secondary: (poem) => poem.meter.name,
   },
   themes: {
     get: (slug, locale) => getTheme(slug as ThemeSlug, locale),
-    makeFilters: (slug) => ({ themeSlugs: [slug as ThemeSlug] }),
+    makeFilters: (slug) => ({ theme: [slug as ThemeSlug] }),
     secondary: (poem) => poem.poet.name,
   },
   collections: {
     get: (slug, locale) => getCollection(slug as CollectionSlug, locale),
-    makeFilters: (slug) => ({ collectionSlugs: [slug as CollectionSlug] }),
+    makeFilters: (slug) => ({ collection: [slug as CollectionSlug] }),
     secondary: (poem) => poem.poet.name,
   },
 };

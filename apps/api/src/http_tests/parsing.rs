@@ -31,13 +31,10 @@ async fn a_cursor_no_page_gave_out_is_refused_before_any_backend_call() {
 async fn search_refuses_a_poem_only_facet_when_poets_are_requested() {
     let es = FakeSearch::empty();
     for (path, name) in [
-        ("/v1/search?types=poets&meterSlugs=altawil", "meterSlugs"),
-        ("/v1/search?rhymeSlugs=meem", "rhymeSlugs"),
-        (
-            "/v1/search?types=poems&types=poets&themeSlugs=alnasib",
-            "themeSlugs",
-        ),
-        ("/v1/search?types=poets&poemTypeSlugs=hurr", "poemTypeSlugs"),
+        ("/v1/search?types=poets&meter=altawil", "meter"),
+        ("/v1/search?rhyme=meem", "rhyme"),
+        ("/v1/search?types=poems&types=poets&theme=alnasib", "theme"),
+        ("/v1/search?types=poets&poemType=hurr", "poemType"),
     ] {
         let sent = send(app_with(&es), request("GET", path)).await;
         assert_eq!(sent.status, StatusCode::BAD_REQUEST, "{path}");
@@ -49,7 +46,7 @@ async fn search_refuses_a_poem_only_facet_when_poets_are_requested() {
     }
     let ok = send(
         app_with(&es),
-        request("GET", "/v1/search?types=poems&meterSlugs=altawil"),
+        request("GET", "/v1/search?types=poems&meter=altawil"),
     )
     .await;
     assert_eq!(ok.status, StatusCode::OK);
@@ -60,7 +57,7 @@ async fn a_verse_form_filter_reaches_the_search_as_its_slugs() {
     let es = FakeSearch::empty();
     let sent = send(
         app_with(&es),
-        request("GET", "/v1/search?types=poems&poemTypeSlugs=hurr"),
+        request("GET", "/v1/search?types=poems&poemType=hurr"),
     )
     .await;
     assert_eq!(sent.status, StatusCode::OK);
@@ -97,7 +94,7 @@ async fn unknown_parameters_and_bracket_forms_are_refused_by_name() {
     for (path, name) in [
         ("/v1/search?foo=bar&types=poems", "foo"),
         ("/v1/search?types[]=poems", "types[]"),
-        ("/v1/search?eraSlugs[0]=jahili", "eraSlugs[0]"),
+        ("/v1/search?era[0]=jahili", "era[0]"),
     ] {
         let sent = send(app_with(&es), request("GET", path)).await;
         assert_eq!(sent.status, StatusCode::BAD_REQUEST, "{path}");
@@ -135,7 +132,7 @@ async fn injection_shaped_text_and_broken_escapes_are_searched_as_text() {
 async fn the_poets_section_ignores_poet_slugs_and_repeated_types_are_harmless() {
     let es = FakeSearch::empty();
     for path in [
-        "/v1/search?types=poets&poetSlugs=PAKT",
+        "/v1/search?types=poets&poet=PAKT",
         "/v1/search?types=poems&types=poems&types=poems",
     ] {
         let sent = send(app_with(&es), request("GET", path)).await;

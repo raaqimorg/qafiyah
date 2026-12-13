@@ -707,7 +707,7 @@ async fn an_exact_search_finds_a_poem_by_a_title_that_is_not_in_its_text() {
 async fn browsed_eras(h: &Harness, section: &str) -> Vec<String> {
     let sent = h
         .get(&format!(
-            "/v1/search?q=&types={section}&eraSlugs=jahili&exact=false"
+            "/v1/search?q=&types={section}&era=jahili&exact=false"
         ))
         .await;
     assert_eq!(sent.status, StatusCode::OK, "{section}: {}", sent.body);

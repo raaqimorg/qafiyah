@@ -67,25 +67,25 @@ pub struct SearchInput {
     pub poets_cursor: Option<String>,
     #[serde(default)]
     #[schemars(description = "Poet slugs to filter by.")]
-    pub poet_slugs: Vec<String>,
+    pub poet: Vec<String>,
     #[serde(default)]
     #[schemars(description = "Era slugs to filter by.")]
-    pub era_slugs: Vec<String>,
+    pub era: Vec<String>,
     #[serde(default)]
     #[schemars(description = "Meter slugs to filter by.")]
-    pub meter_slugs: Vec<String>,
+    pub meter: Vec<String>,
     #[serde(default)]
     #[schemars(description = "Rhyme slugs to filter by.")]
-    pub rhyme_slugs: Vec<String>,
+    pub rhyme: Vec<String>,
     #[serde(default)]
     #[schemars(description = "Theme slugs to filter by.")]
-    pub theme_slugs: Vec<String>,
+    pub theme: Vec<String>,
     #[serde(default)]
     #[schemars(description = "Poem type slugs to filter by.")]
-    pub poem_type_slugs: Vec<String>,
+    pub poem_type: Vec<String>,
     #[serde(default)]
     #[schemars(description = "Collection slugs to filter by.")]
-    pub collection_slugs: Vec<String>,
+    pub collection: Vec<String>,
     #[serde(default)]
     #[schemars(
         with = "bool",
@@ -351,13 +351,13 @@ impl Catalog {
         }
         push(&mut query, "poemsCursor", input.poems_cursor);
         push(&mut query, "poetsCursor", input.poets_cursor);
-        push_all(&mut query, "poetSlugs", &input.poet_slugs);
-        push_all(&mut query, "eraSlugs", &input.era_slugs);
-        push_all(&mut query, "meterSlugs", &input.meter_slugs);
-        push_all(&mut query, "rhymeSlugs", &input.rhyme_slugs);
-        push_all(&mut query, "themeSlugs", &input.theme_slugs);
-        push_all(&mut query, "poemTypeSlugs", &input.poem_type_slugs);
-        push_all(&mut query, "collectionSlugs", &input.collection_slugs);
+        push_all(&mut query, "poet", &input.poet);
+        push_all(&mut query, "era", &input.era);
+        push_all(&mut query, "meter", &input.meter);
+        push_all(&mut query, "rhyme", &input.rhyme);
+        push_all(&mut query, "theme", &input.theme);
+        push_all(&mut query, "poemType", &input.poem_type);
+        push_all(&mut query, "collection", &input.collection);
         push(
             &mut query,
             "exact",
@@ -682,13 +682,13 @@ mod tests {
             types: vec![SearchType::Poems, SearchType::Poets],
             poems_cursor: Some("eyJvZmZzZXQiOjIwfQ".into()),
             poets_cursor: None,
-            poet_slugs: vec![],
-            era_slugs: vec!["jahili".into()],
-            meter_slugs: vec![],
-            rhyme_slugs: vec![],
-            theme_slugs: vec![],
-            poem_type_slugs: vec![],
-            collection_slugs: vec![],
+            poet: vec![],
+            era: vec!["jahili".into()],
+            meter: vec![],
+            rhyme: vec![],
+            theme: vec![],
+            poem_type: vec![],
+            collection: vec![],
             exact: Some(true),
         };
         let result = catalog(&fake)
@@ -722,7 +722,7 @@ mod tests {
             ("types", "poems"),
             ("types", "poets"),
             ("poemsCursor", "eyJvZmZzZXQiOjIwfQ"),
-            ("eraSlugs", "jahili"),
+            ("era", "jahili"),
             ("exact", "true"),
         ]
         .iter()

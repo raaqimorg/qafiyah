@@ -63,7 +63,7 @@ The difference between these types is structural, with one exception. `nabati` a
 `poem_type` has no listing page on the website. These parts use it:
 
 - The API lists it with counts (`GET /v1/poem-types`, from `poem_type_stats`).
-- Search filters poems by it (`poemTypeSlugs`).
+- Search filters poems by it (`poemType`).
 - The poem detail endpoint returns it as `poemType` (`{ name, slug }`).
 - The poem page on the website reads it for the layout.
   - An `amudi` or `nabati` poem shows each two-part entry as two offset lines. The sadr is against the right, and the ajuz is against the left, of a column sized in `em`.

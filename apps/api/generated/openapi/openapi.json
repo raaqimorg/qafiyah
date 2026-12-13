@@ -5783,7 +5783,7 @@
             "example": "eyJvZmZzZXQiOjIwfQ"
           },
           {
-            "name": "poetSlugs",
+            "name": "poet",
             "in": "query",
             "description": "Narrow the poems section to these poets. The poets section ignores it. Repeatable. Values are `slug` from GET /poets.",
             "required": false,
@@ -5800,7 +5800,7 @@
             ]
           },
           {
-            "name": "eraSlugs",
+            "name": "era",
             "in": "query",
             "description": "Narrow both sections to these eras. Repeatable. Values are `slug` from GET /eras.",
             "required": false,
@@ -5817,7 +5817,7 @@
             ]
           },
           {
-            "name": "meterSlugs",
+            "name": "meter",
             "in": "query",
             "description": "Narrow the poems section to these meters. Poems only: needs `types=poems`. Repeatable. Values are `slug` from GET /meters.",
             "required": false,
@@ -5834,7 +5834,7 @@
             ]
           },
           {
-            "name": "rhymeSlugs",
+            "name": "rhyme",
             "in": "query",
             "description": "Narrow the poems section to these rhymes. Poems only: needs `types=poems`. Repeatable. Values are `slug` from GET /rhymes.",
             "required": false,
@@ -5851,7 +5851,7 @@
             ]
           },
           {
-            "name": "themeSlugs",
+            "name": "theme",
             "in": "query",
             "description": "Narrow the poems section to these themes. Poems only: needs `types=poems`. Repeatable. Values are `slug` from GET /themes.",
             "required": false,
@@ -5868,7 +5868,7 @@
             ]
           },
           {
-            "name": "poemTypeSlugs",
+            "name": "poemType",
             "in": "query",
             "description": "Narrow the poems section to these verse forms (amudi, hurr, and the rest). Poems only: needs `types=poems`. Repeatable. Values are `slug` from GET /poem-types.",
             "required": false,
@@ -5885,7 +5885,7 @@
             ]
           },
           {
-            "name": "collectionSlugs",
+            "name": "collection",
             "in": "query",
             "description": "Narrow the poems section to these collections. Poems only: needs `types=poems`. Repeatable. Values are `slug` from GET /collections.",
             "required": false,

@@ -46,31 +46,31 @@ pub(crate) struct SearchParams {
     /// Narrow the poems section to these poets. The poets section ignores it. Repeatable. Values are `slug` from GET /poets.
     #[serde(default)]
     #[param(inline, example = json!(["PAKT"]))]
-    poet_slugs: PoetSlugs,
+    poet: PoetSlugs,
     /// Narrow both sections to these eras. Repeatable. Values are `slug` from GET /eras.
     #[serde(default)]
     #[param(inline, example = json!(["jahili"]))]
-    era_slugs: TermSlugs,
+    era: TermSlugs,
     /// Narrow the poems section to these meters. Poems only: needs `types=poems`. Repeatable. Values are `slug` from GET /meters.
     #[serde(default)]
     #[param(inline, example = json!(["altawil"]))]
-    meter_slugs: TermSlugs,
+    meter: TermSlugs,
     /// Narrow the poems section to these rhymes. Poems only: needs `types=poems`. Repeatable. Values are `slug` from GET /rhymes.
     #[serde(default)]
     #[param(inline, example = json!(["meem"]))]
-    rhyme_slugs: TermSlugs,
+    rhyme: TermSlugs,
     /// Narrow the poems section to these themes. Poems only: needs `types=poems`. Repeatable. Values are `slug` from GET /themes.
     #[serde(default)]
     #[param(inline, example = json!(["alhikma"]))]
-    theme_slugs: TermSlugs,
+    theme: TermSlugs,
     /// Narrow the poems section to these verse forms (amudi, hurr, and the rest). Poems only: needs `types=poems`. Repeatable. Values are `slug` from GET /poem-types.
     #[serde(default)]
     #[param(inline, example = json!(["amudi"]))]
-    poem_type_slugs: TermSlugs,
+    poem_type: TermSlugs,
     /// Narrow the poems section to these collections. Poems only: needs `types=poems`. Repeatable. Values are `slug` from GET /collections.
     #[serde(default)]
     #[param(inline, example = json!(["almuallaqat"]))]
-    collection_slugs: TermSlugs,
+    collection: TermSlugs,
     /// When true, match the literal phrase only (poem title or text, and poet name or nickname), with no stemming, fuzzy, or autocomplete expansion (Arabic letter normalization still applies, except that a standalone hamza in a poem phrase must match as typed). Applies to both result sets.
     #[param(example = "false")]
     exact: Option<ExactFlag>,
@@ -107,11 +107,11 @@ pub(crate) async fn search(
     let exact = params.exact == Some(ExactFlag::True);
 
     let poem_only = [
-        ("meterSlugs", params.meter_slugs.is_empty()),
-        ("rhymeSlugs", params.rhyme_slugs.is_empty()),
-        ("themeSlugs", params.theme_slugs.is_empty()),
-        ("poemTypeSlugs", params.poem_type_slugs.is_empty()),
-        ("collectionSlugs", params.collection_slugs.is_empty()),
+        ("meter", params.meter.is_empty()),
+        ("rhyme", params.rhyme.is_empty()),
+        ("theme", params.theme.is_empty()),
+        ("poemType", params.poem_type.is_empty()),
+        ("collection", params.collection.is_empty()),
     ];
     if want_poets && let Some((name, _)) = poem_only.iter().find(|(_, empty)| !empty) {
         return Err(RouteProblem::bad_request(&format!(
@@ -120,18 +120,18 @@ pub(crate) async fn search(
         .into());
     }
 
-    let era_slugs = params.era_slugs.into_strings();
+    let era_slugs = params.era.into_strings();
     let poem_params = PoemSearchParams {
         q: q.clone(),
         offset: poems_offset,
         page_size: SEARCH_POEMS_PER_PAGE,
-        poet_slugs: params.poet_slugs.into_strings(),
+        poet_slugs: params.poet.into_strings(),
         era_slugs: era_slugs.clone(),
-        meter_slugs: params.meter_slugs.into_strings(),
-        theme_slugs: params.theme_slugs.into_strings(),
-        rhyme_slugs: params.rhyme_slugs.into_strings(),
-        poem_type_slugs: params.poem_type_slugs.into_strings(),
-        collection_slugs: params.collection_slugs.into_strings(),
+        meter_slugs: params.meter.into_strings(),
+        theme_slugs: params.theme.into_strings(),
+        rhyme_slugs: params.rhyme.into_strings(),
+        poem_type_slugs: params.poem_type.into_strings(),
+        collection_slugs: params.collection.into_strings(),
         exact,
     };
     let poet_params = PoetSearchParams {

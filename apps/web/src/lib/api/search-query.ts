@@ -18,13 +18,13 @@ export type SearchQueryParams = {
   readonly types: SearchType[];
   readonly poemsCursor?: string;
   readonly poetsCursor?: string;
-  readonly eraSlugs: string[];
-  readonly meterSlugs: string[];
-  readonly rhymeSlugs: string[];
-  readonly themeSlugs: string[];
-  readonly poemTypeSlugs: string[];
-  readonly collectionSlugs: string[];
-  readonly poetSlugs: string[];
+  readonly era: string[];
+  readonly meter: string[];
+  readonly rhyme: string[];
+  readonly theme: string[];
+  readonly poemType: string[];
+  readonly collection: string[];
+  readonly poet: string[];
   readonly exact: 'true' | 'false';
 };
 
@@ -36,13 +36,13 @@ export function searchQueryParams(input: SearchQueryInput): SearchQueryParams {
     types: [input.type],
     ...(poems && cursor !== undefined ? { poemsCursor: cursor } : {}),
     ...(!poems && cursor !== undefined ? { poetsCursor: cursor } : {}),
-    eraSlugs: [...input.eras],
-    meterSlugs: poems ? [...input.meters] : [],
-    rhymeSlugs: poems ? [...input.rhymes] : [],
-    themeSlugs: poems ? [...input.themes] : [],
-    poemTypeSlugs: poems ? [...input.poemTypes] : [],
-    collectionSlugs: poems ? [...input.collections] : [],
-    poetSlugs: [],
+    era: [...input.eras],
+    meter: poems ? [...input.meters] : [],
+    rhyme: poems ? [...input.rhymes] : [],
+    theme: poems ? [...input.themes] : [],
+    poemType: poems ? [...input.poemTypes] : [],
+    collection: poems ? [...input.collections] : [],
+    poet: [],
     exact: input.exact ? 'true' : 'false',
   };
 }

@@ -77,7 +77,7 @@ describe('listPoems', () => {
   it('returns the page with its cursors on success', async () => {
     const page = { data: [POEM_ROW], total: 31, next: 'n', prev: 'p' };
     get.mockResolvedValue(ok(page));
-    expect(await listPoems({ poetSlugs: ['poet-x' as PoetSlug] }, 'c')).toEqual(page);
+    expect(await listPoems({ poet: ['poet-x' as PoetSlug] }, 'c')).toEqual(page);
     expect(get).toHaveBeenCalledWith('/poems', {
       params: {
         query: {

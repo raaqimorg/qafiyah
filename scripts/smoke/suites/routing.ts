@@ -31,8 +31,8 @@ export const routingProbes: readonly Probe[] = [
     surfaces: ALL,
   },
   {
-    url: `${WEB}/en/poems/zzzz`,
-    note: 'unknown poem in a translated locale maps to 404',
+    url: `${WEB}/en/poems/zzzzz`,
+    note: 'a poem slug that cannot exist in a translated locale maps to 404',
     expect: 'not-found',
     surfaces: ALL,
   },

@@ -4621,49 +4621,49 @@ export interface operations {
                  *       "PAKT"
                  *     ]
                  */
-                poetSlugs?: components["schemas"]["FourLetterSlug"][];
+                poet?: components["schemas"]["FourLetterSlug"][];
                 /**
                  * @description Narrow both sections to these eras. Repeatable. Values are `slug` from GET /eras.
                  * @example [
                  *       "jahili"
                  *     ]
                  */
-                eraSlugs?: components["schemas"]["TransliteratedSlug"][];
+                era?: components["schemas"]["TransliteratedSlug"][];
                 /**
                  * @description Narrow the poems section to these meters. Poems only: needs `types=poems`. Repeatable. Values are `slug` from GET /meters.
                  * @example [
                  *       "altawil"
                  *     ]
                  */
-                meterSlugs?: components["schemas"]["TransliteratedSlug"][];
+                meter?: components["schemas"]["TransliteratedSlug"][];
                 /**
                  * @description Narrow the poems section to these rhymes. Poems only: needs `types=poems`. Repeatable. Values are `slug` from GET /rhymes.
                  * @example [
                  *       "meem"
                  *     ]
                  */
-                rhymeSlugs?: components["schemas"]["TransliteratedSlug"][];
+                rhyme?: components["schemas"]["TransliteratedSlug"][];
                 /**
                  * @description Narrow the poems section to these themes. Poems only: needs `types=poems`. Repeatable. Values are `slug` from GET /themes.
                  * @example [
                  *       "alhikma"
                  *     ]
                  */
-                themeSlugs?: components["schemas"]["TransliteratedSlug"][];
+                theme?: components["schemas"]["TransliteratedSlug"][];
                 /**
                  * @description Narrow the poems section to these verse forms (amudi, hurr, and the rest). Poems only: needs `types=poems`. Repeatable. Values are `slug` from GET /poem-types.
                  * @example [
                  *       "amudi"
                  *     ]
                  */
-                poemTypeSlugs?: components["schemas"]["TransliteratedSlug"][];
+                poemType?: components["schemas"]["TransliteratedSlug"][];
                 /**
                  * @description Narrow the poems section to these collections. Poems only: needs `types=poems`. Repeatable. Values are `slug` from GET /collections.
                  * @example [
                  *       "almuallaqat"
                  *     ]
                  */
-                collectionSlugs?: components["schemas"]["TransliteratedSlug"][];
+                collection?: components["schemas"]["TransliteratedSlug"][];
                 /**
                  * @description When true, match the literal phrase only (poem title or text, and poet name or nickname), with no stemming, fuzzy, or autocomplete expansion (Arabic letter normalization still applies, except that a standalone hamza in a poem phrase must match as typed). Applies to both result sets.
                  * @example false

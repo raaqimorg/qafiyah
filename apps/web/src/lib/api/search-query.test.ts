@@ -21,20 +21,20 @@ describe('searchQueryParams', () => {
       q: 'حب',
       types: ['poems'],
       poemsCursor: 'c',
-      eraSlugs: ['jahili'],
-      meterSlugs: [],
-      rhymeSlugs: [],
-      themeSlugs: [],
-      poemTypeSlugs: [],
-      collectionSlugs: [],
-      poetSlugs: [],
+      era: ['jahili'],
+      meter: [],
+      rhyme: [],
+      theme: [],
+      poemType: [],
+      collection: [],
+      poet: [],
       exact: 'false',
     });
   });
 
   it('sends the verse form filter for poems', () => {
     expect(
-      searchQueryParams({ ...base, type: 'poems', poemTypes: ['hurr'] }).poemTypeSlugs
+      searchQueryParams({ ...base, type: 'poems', poemTypes: ['hurr'] }).poemType
     ).toStrictEqual(['hurr']);
   });
 
@@ -62,12 +62,12 @@ describe('searchQueryParams', () => {
       collections: ['almuallaqat'],
       eras: ['jahili'],
     });
-    expect(params.meterSlugs).toStrictEqual([]);
-    expect(params.rhymeSlugs).toStrictEqual([]);
-    expect(params.themeSlugs).toStrictEqual([]);
-    expect(params.poemTypeSlugs).toStrictEqual([]);
-    expect(params.collectionSlugs).toStrictEqual([]);
-    expect(params.eraSlugs).toStrictEqual(['jahili']);
+    expect(params.meter).toStrictEqual([]);
+    expect(params.rhyme).toStrictEqual([]);
+    expect(params.theme).toStrictEqual([]);
+    expect(params.poemType).toStrictEqual([]);
+    expect(params.collection).toStrictEqual([]);
+    expect(params.era).toStrictEqual(['jahili']);
   });
 
   it('passes exact through as the literal the API declares', () => {
