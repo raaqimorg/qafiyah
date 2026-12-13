@@ -1,5 +1,7 @@
 import { SITE_NAME_EN } from '@/lib/constants/site-meta';
 
+const withoutEndPunctuation = (text: string): string => text.replace(/[\s.,;:!?…]+$/u, '');
+
 import type {
   AccountText,
   CountKind,
@@ -376,8 +378,11 @@ export const en = {
     machineTranslated: 'Machine translation.',
     readOriginal: 'Read the original Arabic poem',
     metaDescription: ({ title, poet, meter, opening }) => {
-      const lead = `${title}: a poem by ${poet}${meter === undefined ? '' : ` in the ${meter} meter`}, translated from the Arabic.`;
-      return opening === '' || opening === title ? lead : `${lead} It opens: ${opening}`;
+      const bareTitle = withoutEndPunctuation(title);
+      const lead = `${bareTitle}: a poem by ${poet}${meter === undefined ? '' : ` in the ${meter} meter`}, translated from the Arabic.`;
+      return opening === '' || withoutEndPunctuation(opening) === bareTitle
+        ? lead
+        : `${lead} It opens: ${opening}`;
     },
   },
 } as const satisfies Messages;

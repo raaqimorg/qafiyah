@@ -22,6 +22,24 @@ describe('en.poem.metaDescription', () => {
       'Halt and weep: a poem by Imru al-Qais, translated from the Arabic. It opens: Friends, stop here'
     );
   });
+
+  it('drops the end punctuation of a title before the colon', () => {
+    expect(en.poem.metaDescription({ ...META, title: 'Follow me.', opening: '' })).toBe(
+      'Follow me: a poem by Imru al-Qais, translated from the Arabic.'
+    );
+    expect(
+      en.poem.metaDescription({ ...META, title: 'Why do tears keep flowing?', opening: '' })
+    ).toBe('Why do tears keep flowing: a poem by Imru al-Qais, translated from the Arabic.');
+  });
+
+  it('leaves out an opening that matches the title apart from punctuation', () => {
+    expect(en.poem.metaDescription({ ...META, title: 'Follow me.', opening: 'Follow me' })).toBe(
+      'Follow me: a poem by Imru al-Qais, translated from the Arabic.'
+    );
+    expect(en.poem.metaDescription({ ...META, title: 'Follow me', opening: 'Follow me,' })).toBe(
+      'Follow me: a poem by Imru al-Qais, translated from the Arabic.'
+    );
+  });
 });
 
 describe('en.feelings', () => {
