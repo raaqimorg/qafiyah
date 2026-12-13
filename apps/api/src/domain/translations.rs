@@ -1,3 +1,5 @@
+use std::collections::HashMap;
+
 use async_trait::async_trait;
 
 use crate::domain::StoreError;
@@ -17,7 +19,7 @@ pub enum PageKind {
     Words,
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum TermKind {
     Eras,
     Meters,
@@ -78,6 +80,24 @@ impl LocaleCounts {
 pub struct Label {
     pub slug: String,
     pub name: String,
+}
+
+pub struct PoemText {
+    pub title: String,
+    pub translator: Option<String>,
+    pub source: Option<String>,
+    pub lines: Vec<String>,
+}
+
+pub struct PoetText {
+    pub name: String,
+    pub nickname: Option<String>,
+    pub bio: Option<String>,
+}
+
+pub struct TermText {
+    pub name: String,
+    pub description: Option<String>,
 }
 
 #[derive(Default)]
@@ -191,6 +211,22 @@ pub struct SlugLocales {
 pub trait TranslationRepository: Send + Sync {
     async fn published(&self, locale: &str) -> Result<bool, StoreError>;
     async fn published_locales(&self) -> Result<Vec<String>, StoreError>;
+    async fn poem_text(&self, locale: &str, slug: &str) -> Result<Option<PoemText>, StoreError>;
+    async fn poem_titles(
+        &self,
+        locale: &str,
+        slugs: &[String],
+    ) -> Result<HashMap<String, String>, StoreError>;
+    async fn poet_texts(
+        &self,
+        locale: &str,
+        slugs: &[String],
+    ) -> Result<HashMap<String, PoetText>, StoreError>;
+    async fn term_texts(
+        &self,
+        locale: &str,
+        kind: TermKind,
+    ) -> Result<HashMap<String, TermText>, StoreError>;
     async fn counts(&self) -> Result<Vec<LocaleCounts>, StoreError>;
     async fn alternates(
         &self,

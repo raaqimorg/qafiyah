@@ -27,6 +27,7 @@ pub use qafiyah_corpus::schema as corpus;
 pub mod accounts_schema;
 pub mod feelings;
 pub mod keys;
+pub mod localize;
 pub mod poems;
 pub mod poets;
 pub mod sessions;

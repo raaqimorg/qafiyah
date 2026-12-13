@@ -1,0 +1,189 @@
+use std::collections::HashMap;
+
+use crate::domain::poems::{FacetCounts, Poem, PoemSummary, parse_poem_rows};
+use crate::domain::taxonomy::TermCount;
+use crate::domain::translations::{PoemText, PoetText, TermKind, TermText, TranslationRepository};
+use crate::domain::{PoetBrief, StoreError, Term};
+
+pub struct PoemTranslation {
+    pub locale: String,
+    pub translator: Option<String>,
+    pub source: Option<String>,
+    pub original_title: String,
+    pub original_poet_name: String,
+}
+
+#[derive(Default)]
+pub struct Texts {
+    pub poems: HashMap<String, String>,
+    pub poets: HashMap<String, PoetText>,
+    pub terms: HashMap<TermKind, HashMap<String, TermText>>,
+}
+
+impl Texts {
+    fn poem_title(&self, slug: &str, title: &mut String) {
+        if let Some(text) = self.poems.get(slug) {
+            title.clone_from(text);
+        }
+    }
+
+    fn poet(&self, poet: &mut PoetBrief) {
+        if let Some(text) = self.poets.get(&poet.slug) {
+            poet.name.clone_from(&text.name);
+        }
+    }
+
+    fn term(&self, kind: TermKind, term: &mut Term) {
+        if let Some(text) = self
+            .terms
+            .get(&kind)
+            .and_then(|terms| terms.get(&term.slug))
+        {
+            term.name.clone_from(&text.name);
+        }
+    }
+
+    fn summary(&self, item: &mut PoemSummary) {
+        self.poem_title(&item.slug, &mut item.title);
+        self.poet(&mut item.poet);
+        self.term(TermKind::Meters, &mut item.meter);
+        if let Some(era) = item.era.as_mut() {
+            self.term(TermKind::Eras, era);
+        }
+    }
+}
+
+pub fn apply_summaries(texts: &Texts, mut items: Vec<PoemSummary>) -> Vec<PoemSummary> {
+    for item in &mut items {
+        texts.summary(item);
+    }
+    items
+}
+
+pub fn apply_poem(
+    texts: &Texts,
+    locale: &str,
+    text: PoemText,
+    mut poem: Poem,
+) -> (Poem, PoemTranslation) {
+    let translation = PoemTranslation {
+        locale: locale.to_string(),
+        translator: text.translator,
+        source: text.source,
+        original_title: poem.title.clone(),
+        original_poet_name: poem.poet.name.clone(),
+    };
+    let parsed = parse_poem_rows(&text.lines);
+    poem.title = text.title;
+    poem.verses = parsed.verses;
+    poem.sample = parsed.sample;
+    poem.keywords = parsed.keywords;
+    texts.poet(&mut poem.poet);
+    texts.term(TermKind::Eras, &mut poem.era);
+    texts.term(TermKind::Meters, &mut poem.meter);
+    texts.term(TermKind::Themes, &mut poem.theme);
+    texts.term(TermKind::Rhymes, &mut poem.rhyme);
+    texts.term(TermKind::PoemTypes, &mut poem.poem_type);
+    for link in [&mut poem.prev, &mut poem.next, &mut poem.recension_of]
+        .into_iter()
+        .flatten()
+    {
+        texts.poem_title(&link.slug, &mut link.title);
+    }
+    for item in &mut poem.related {
+        texts.summary(item);
+    }
+    (poem, translation)
+}
+
+async fn terms(
+    repo: &dyn TranslationRepository,
+    locale: &str,
+    kinds: &[TermKind],
+) -> Result<HashMap<TermKind, HashMap<String, TermText>>, StoreError> {
+    let mut found = HashMap::new();
+    for kind in kinds {
+        found.insert(*kind, repo.term_texts(locale, *kind).await?);
+    }
+    Ok(found)
+}
+
+pub async fn summaries(
+    repo: &dyn TranslationRepository,
+    locale: &str,
+    items: Vec<PoemSummary>,
+) -> Result<Vec<PoemSummary>, StoreError> {
+    let poem_slugs: Vec<String> = items.iter().map(|item| item.slug.clone()).collect();
+    let poet_slugs: Vec<String> = items.iter().map(|item| item.poet.slug.clone()).collect();
+    let texts = Texts {
+        poems: repo.poem_titles(locale, &poem_slugs).await?,
+        poets: repo.poet_texts(locale, &poet_slugs).await?,
+        terms: terms(repo, locale, &[TermKind::Meters, TermKind::Eras]).await?,
+    };
+    Ok(apply_summaries(&texts, items))
+}
+
+pub async fn poem(
+    repo: &dyn TranslationRepository,
+    locale: &str,
+    poem: Poem,
+) -> Result<(Poem, Option<PoemTranslation>), StoreError> {
+    let Some(text) = repo.poem_text(locale, &poem.slug).await? else {
+        return Ok((poem, None));
+    };
+    let poem_slugs: Vec<String> = [&poem.prev, &poem.next, &poem.recension_of]
+        .into_iter()
+        .flatten()
+        .map(|link| link.slug.clone())
+        .chain(poem.related.iter().map(|item| item.slug.clone()))
+        .collect();
+    let poet_slugs: Vec<String> = std::iter::once(poem.poet.slug.clone())
+        .chain(poem.related.iter().map(|item| item.poet.slug.clone()))
+        .collect();
+    let texts = Texts {
+        poems: repo.poem_titles(locale, &poem_slugs).await?,
+        poets: repo.poet_texts(locale, &poet_slugs).await?,
+        terms: terms(
+            repo,
+            locale,
+            &[
+                TermKind::Eras,
+                TermKind::Meters,
+                TermKind::Themes,
+                TermKind::Rhymes,
+                TermKind::PoemTypes,
+            ],
+        )
+        .await?,
+    };
+    let (poem, translation) = apply_poem(&texts, locale, text, poem);
+    Ok((poem, Some(translation)))
+}
+
+fn rename_counts(terms: Option<&HashMap<String, TermText>>, counts: &mut [TermCount]) {
+    let Some(terms) = terms else {
+        return;
+    };
+    for count in counts {
+        if let Some(text) = terms.get(&count.slug) {
+            count.name.clone_from(&text.name);
+        }
+    }
+}
+
+pub async fn facets(
+    repo: &dyn TranslationRepository,
+    locale: &str,
+    mut counts: FacetCounts,
+) -> Result<FacetCounts, StoreError> {
+    let terms = terms(
+        repo,
+        locale,
+        &[TermKind::Meters, TermKind::Rhymes, TermKind::Themes],
+    )
+    .await?;
+    rename_counts(terms.get(&TermKind::Meters), &mut counts.meters);
+    rename_counts(terms.get(&TermKind::Rhymes), &mut counts.rhymes);
+    rename_counts(terms.get(&TermKind::Themes), &mut counts.themes);
+    Ok(counts)
+}

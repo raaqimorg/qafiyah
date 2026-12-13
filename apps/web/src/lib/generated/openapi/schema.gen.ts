@@ -1049,6 +1049,7 @@ export interface components {
                  * @example أمن أم أوفى دمنة لم تكلم
                  */
                 title: string;
+                translation?: components["schemas"]["PoemTranslationInfo"] | null;
                 /**
                  * Format: int32
                  * @description Number of stored lines, equal to the length of `verses`.
@@ -2163,6 +2164,7 @@ export interface components {
              * @example أمن أم أوفى دمنة لم تكلم
              */
             title: string;
+            translation?: components["schemas"]["PoemTranslationInfo"] | null;
             /**
              * Format: int32
              * @description Number of stored lines, equal to the length of `verses`.
@@ -2212,6 +2214,18 @@ export interface components {
              */
             title: string;
         };
+        PoemOriginal: {
+            /**
+             * @description The poet's name in Arabic.
+             * @example امرؤ القيس
+             */
+            poetName: string;
+            /**
+             * @description The poem's title in Arabic.
+             * @example قفا نبك
+             */
+            title: string;
+        };
         PoemRecensionRef: {
             /**
              * @description The poem's four-letter, case-sensitive slug, for `GET /poems/{slug}`.
@@ -2234,6 +2248,19 @@ export interface components {
              * @example 68
              */
             verseCount: number;
+        };
+        PoemTranslationInfo: {
+            /**
+             * @description The language of the text, as passed in `locale`.
+             * @example en
+             */
+            locale: string;
+            /** @description The Arabic original. */
+            original: components["schemas"]["PoemOriginal"];
+            /** @description Where the translation comes from. */
+            source?: string | null;
+            /** @description Who or what made the translation. */
+            translator?: string | null;
         };
         PoemTypeRef: {
             /**
@@ -4268,6 +4295,11 @@ export interface operations {
                  *     ]
                  */
                 collection?: components["schemas"]["TransliteratedSlug"][];
+                /**
+                 * @description A language from GET /locales, for the titles and names in that language. Arabic when left out, `ar`, or a language that GET /locales does not list. The `Content-Language` header names the language returned.
+                 * @example en
+                 */
+                locale?: string;
             };
             header?: never;
             path?: never;
@@ -4505,6 +4537,11 @@ export interface operations {
                  *     ]
                  */
                 theme?: components["schemas"]["TransliteratedSlug"][];
+                /**
+                 * @description A language from GET /locales, for the names in that language. Arabic when left out, `ar`, or a language that GET /locales does not list. The `Content-Language` header names the language returned.
+                 * @example en
+                 */
+                locale?: string;
             };
             header?: never;
             path?: never;
@@ -4728,6 +4765,11 @@ export interface operations {
                  * @example eyJhZnRlciI6MX0
                  */
                 cursor?: string;
+                /**
+                 * @description A language from GET /locales. Slugs are the same in every language, so only the `Content-Language` header changes.
+                 * @example en
+                 */
+                locale?: string;
             };
             header?: never;
             path?: never;
@@ -5101,6 +5143,11 @@ export interface operations {
                  * @example eyJhZnRlciI6MX0
                  */
                 cursor?: string;
+                /**
+                 * @description A language from GET /locales. Slugs are the same in every language, so only the `Content-Language` header changes.
+                 * @example en
+                 */
+                locale?: string;
             };
             header?: never;
             path?: never;

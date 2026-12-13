@@ -19,9 +19,9 @@ use crate::db::{PgPool, int};
 use crate::domain::StoreError;
 use crate::domain::paging::{self, Cursor, Slice};
 use crate::domain::translations::{
-    GlossedWord, Label, LocaleCounts, PageKind, PoemFilter, SlugLocales, TermKind,
-    TranslatedEnding, TranslatedFeeling, TranslatedPoem, TranslatedPoemItem, TranslatedPoet,
-    TranslatedPoetItem, TranslatedTerm, TranslatedVerse, TranslationRepository,
+    GlossedWord, Label, LocaleCounts, PageKind, PoemFilter, PoemText, PoetText, SlugLocales,
+    TermKind, TermText, TranslatedEnding, TranslatedFeeling, TranslatedPoem, TranslatedPoemItem,
+    TranslatedPoet, TranslatedPoetItem, TranslatedTerm, TranslatedVerse, TranslationRepository,
 };
 
 pub struct PgTranslations {
@@ -749,6 +749,50 @@ impl TranslationRepository for PgTranslations {
         ))
         .get_result(&mut conn)
         .await?)
+    }
+
+    async fn poem_text(&self, locale: &str, slug: &str) -> Result<Option<PoemText>, StoreError> {
+        let mut conn = self.pool.get().await?;
+        Ok(crate::db::localize::poem_text(&mut conn, locale, slug).await?)
+    }
+
+    async fn poem_titles(
+        &self,
+        locale: &str,
+        slugs: &[String],
+    ) -> Result<HashMap<String, String>, StoreError> {
+        let mut conn = self.pool.get().await?;
+        Ok(crate::db::localize::poem_titles(&mut conn, locale, slugs).await?)
+    }
+
+    async fn poet_texts(
+        &self,
+        locale: &str,
+        slugs: &[String],
+    ) -> Result<HashMap<String, PoetText>, StoreError> {
+        let mut conn = self.pool.get().await?;
+        Ok(crate::db::localize::poet_texts(&mut conn, locale, slugs).await?)
+    }
+
+    async fn term_texts(
+        &self,
+        locale: &str,
+        kind: TermKind,
+    ) -> Result<HashMap<String, TermText>, StoreError> {
+        let mut conn = self.pool.get().await?;
+        Ok(term_rows(&mut conn, locale, kind)
+            .await?
+            .into_iter()
+            .map(|row| {
+                (
+                    row.slug,
+                    TermText {
+                        name: row.name,
+                        description: row.description,
+                    },
+                )
+            })
+            .collect())
     }
 
     async fn published_locales(&self) -> Result<Vec<String>, StoreError> {

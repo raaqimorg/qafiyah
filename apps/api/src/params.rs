@@ -300,6 +300,9 @@ pub struct SlugsParams {
     /// The `next` or `prev` value of a page of slugs. Leave it out for the first page.
     #[param(inline, example = "eyJhZnRlciI6MX0")]
     pub cursor: Option<IdCursor>,
+    /// A language from GET /locales. Slugs are the same in every language, so only the `Content-Language` header changes.
+    #[param(inline, example = "en")]
+    pub locale: Option<LocaleParam>,
 }
 
 #[cfg(test)]

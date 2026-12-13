@@ -146,7 +146,7 @@ async fn the_poets_section_ignores_poet_slugs_and_repeated_types_are_harmless() 
 #[tokio::test]
 async fn the_poems_list_refuses_what_it_does_not_read_and_names_it() {
     let es = FakeSearch::empty();
-    let poems = "expected one of `cursor`, `poet`, `era`, `theme`, `meter`, `rhyme`, `collection`";
+    let poems = "expected one of `cursor`, `poet`, `era`, `theme`, `meter`, `rhyme`, `collection`, `locale`";
     let cursor = "must be the `next` or `prev` value of a page of this list";
     for (path, detail) in [
         (
@@ -187,7 +187,8 @@ async fn the_poems_list_refuses_what_it_does_not_read_and_names_it() {
         ),
         (
             "/v1/poems/slugs?pages=2",
-            "Invalid query parameter `pages`: unknown field `pages`, expected `cursor`".to_string(),
+            "Invalid query parameter `pages`: unknown field `pages`, expected `cursor` or `locale`"
+                .to_string(),
         ),
     ] {
         let sent = send(app_with(&es), request("GET", path)).await;
@@ -211,6 +212,8 @@ async fn empty_pairs_in_a_query_string_are_nothing_but_an_empty_value_is_still_a
         "Invalid query parameter `cursor`: must be the `next` or `prev` value of a page of this list"
     );
 }
+
+const TAKES_A_LOCALE: [&str; 2] = ["/v1/poems/count", "/v1/poems/gnNg"];
 
 #[tokio::test]
 async fn an_operation_that_takes_no_parameters_refuses_any() {
@@ -241,11 +244,14 @@ async fn an_operation_that_takes_no_parameters_refuses_any() {
             .split('=')
             .next()
             .expect("a name");
+        let expected = if TAKES_A_LOCALE.iter().any(|prefix| path.starts_with(prefix)) {
+            "expected `locale`"
+        } else {
+            "there are no fields"
+        };
         assert_eq!(
             sent.json()["detail"],
-            format!(
-                "Invalid query parameter `{name}`: unknown field `{name}`, there are no fields"
-            ),
+            format!("Invalid query parameter `{name}`: unknown field `{name}`, {expected}"),
             "{path}"
         );
     }

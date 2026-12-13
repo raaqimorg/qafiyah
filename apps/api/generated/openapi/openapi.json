@@ -2894,6 +2894,18 @@
             "example": [
               "almuallaqat"
             ]
+          },
+          {
+            "name": "locale",
+            "in": "query",
+            "description": "A language from GET /locales, for the titles and names in that language. Arabic when left out, `ar`, or a language that GET /locales does not list. The `Content-Language` header names the language returned.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "example": "en",
+              "pattern": "^[a-z]{2,3}(-[a-z0-9]{2,8})?$"
+            },
+            "example": "en"
           }
         ],
         "responses": {
@@ -3372,6 +3384,18 @@
             "example": [
               "alhikma"
             ]
+          },
+          {
+            "name": "locale",
+            "in": "query",
+            "description": "A language from GET /locales, for the names in that language. Arabic when left out, `ar`, or a language that GET /locales does not list. The `Content-Language` header names the language returned.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "example": "en",
+              "pattern": "^[a-z]{2,3}(-[a-z0-9]{2,8})?$"
+            },
+            "example": "en"
           }
         ],
         "responses": {
@@ -3814,6 +3838,18 @@
               "pattern": "^[A-Za-z0-9_-]+$"
             },
             "example": "eyJhZnRlciI6MX0"
+          },
+          {
+            "name": "locale",
+            "in": "query",
+            "description": "A language from GET /locales. Slugs are the same in every language, so only the `Content-Language` header changes.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "example": "en",
+              "pattern": "^[a-z]{2,3}(-[a-z0-9]{2,8})?$"
+            },
+            "example": "en"
           }
         ],
         "responses": {
@@ -4558,6 +4594,18 @@
               "pattern": "^[A-Za-z0-9_-]+$"
             },
             "example": "eyJhZnRlciI6MX0"
+          },
+          {
+            "name": "locale",
+            "in": "query",
+            "description": "A language from GET /locales. Slugs are the same in every language, so only the `Content-Language` header changes.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "example": "en",
+              "pattern": "^[a-z]{2,3}(-[a-z0-9]{2,8})?$"
+            },
+            "example": "en"
           }
         ],
         "responses": {
@@ -11934,6 +11982,17 @@
                 "description": "The poem's title, without diacritics. Most poems are titled by their opening half-line.",
                 "example": "أمن أم أوفى دمنة لم تكلم"
               },
+              "translation": {
+                "oneOf": [
+                  {
+                    "$ref": "#/components/schemas/PoemTranslationInfo",
+                    "description": "Present only when the text is a translation: the language, the translator, and the Arabic original."
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
               "verseCount": {
                 "type": "integer",
                 "format": "int32",
@@ -14066,6 +14125,17 @@
             "description": "The poem's title, without diacritics. Most poems are titled by their opening half-line.",
             "example": "أمن أم أوفى دمنة لم تكلم"
           },
+          "translation": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/PoemTranslationInfo",
+                "description": "Present only when the text is a translation: the language, the translator, and the Arabic original."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "verseCount": {
             "type": "integer",
             "format": "int32",
@@ -14176,6 +14246,25 @@
           }
         }
       },
+      "PoemOriginal": {
+        "type": "object",
+        "required": [
+          "title",
+          "poetName"
+        ],
+        "properties": {
+          "poetName": {
+            "type": "string",
+            "description": "The poet's name in Arabic.",
+            "example": "امرؤ القيس"
+          },
+          "title": {
+            "type": "string",
+            "description": "The poem's title in Arabic.",
+            "example": "قفا نبك"
+          }
+        }
+      },
       "PoemRecensionRef": {
         "type": "object",
         "required": [
@@ -14205,6 +14294,38 @@
             "format": "int32",
             "description": "Number of verses as stored in this reading, counted like `verseCount` on a poem.",
             "example": 68
+          }
+        }
+      },
+      "PoemTranslationInfo": {
+        "type": "object",
+        "required": [
+          "locale",
+          "original"
+        ],
+        "properties": {
+          "locale": {
+            "type": "string",
+            "description": "The language of the text, as passed in `locale`.",
+            "example": "en"
+          },
+          "original": {
+            "$ref": "#/components/schemas/PoemOriginal",
+            "description": "The Arabic original."
+          },
+          "source": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Where the translation comes from."
+          },
+          "translator": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Who or what made the translation."
           }
         }
       },

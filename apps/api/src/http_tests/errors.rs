@@ -41,7 +41,7 @@ async fn malformed_input_is_refused_by_name_before_any_backend_is_asked() {
     let es = FakeSearch::empty();
     let four = "must be four letters, a to z or A to Z";
     let term = "must be a lowercase slug of letters and hyphens, at most 64 characters";
-    let facets = "expected one of `poet`, `meter`, `rhyme`, `theme`";
+    let facets = "expected one of `poet`, `meter`, `rhyme`, `theme`, `locale`";
     for (path, detail) in [
         (
             "/v1/poems/abc",

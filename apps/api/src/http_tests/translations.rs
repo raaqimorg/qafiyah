@@ -1,3 +1,4 @@
+use std::collections::HashMap;
 use std::sync::Arc;
 
 use async_trait::async_trait;
@@ -6,9 +7,9 @@ use axum::http::StatusCode;
 use crate::domain::StoreError;
 use crate::domain::paging::{Cursor, Slice};
 use crate::domain::translations::{
-    GlossedWord, Label, LocaleCounts, PageKind, PoemFilter, SlugLocales, TermKind,
-    TranslatedEnding, TranslatedFeeling, TranslatedPoem, TranslatedPoemItem, TranslatedPoet,
-    TranslatedPoetItem, TranslatedTerm, TranslatedVerse, TranslationRepository,
+    GlossedWord, Label, LocaleCounts, PageKind, PoemFilter, PoemText, PoetText, SlugLocales,
+    TermKind, TermText, TranslatedEnding, TranslatedFeeling, TranslatedPoem, TranslatedPoemItem,
+    TranslatedPoet, TranslatedPoetItem, TranslatedTerm, TranslatedVerse, TranslationRepository,
 };
 use crate::http_tests::empty_hits;
 use crate::state::AppState;
@@ -45,6 +46,34 @@ fn empty<T>() -> Slice<T, i32> {
 impl TranslationRepository for Translations {
     async fn published(&self, locale: &str) -> Result<bool, StoreError> {
         Ok(self.full && locale == "en")
+    }
+
+    async fn poem_text(&self, _: &str, _: &str) -> Result<Option<PoemText>, StoreError> {
+        Ok(None)
+    }
+
+    async fn poem_titles(
+        &self,
+        _: &str,
+        _: &[String],
+    ) -> Result<HashMap<String, String>, StoreError> {
+        Ok(HashMap::new())
+    }
+
+    async fn poet_texts(
+        &self,
+        _: &str,
+        _: &[String],
+    ) -> Result<HashMap<String, PoetText>, StoreError> {
+        Ok(HashMap::new())
+    }
+
+    async fn term_texts(
+        &self,
+        _: &str,
+        _: TermKind,
+    ) -> Result<HashMap<String, TermText>, StoreError> {
+        Ok(HashMap::new())
     }
 
     async fn published_locales(&self) -> Result<Vec<String>, StoreError> {
