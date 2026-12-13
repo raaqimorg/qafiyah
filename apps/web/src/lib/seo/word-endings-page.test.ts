@@ -137,6 +137,26 @@ describe('buildWordEndingSeo', () => {
     ]);
   });
 
+  it('lists only the longer endings that have the page language', () => {
+    const seo = buildWordEndingSeo({
+      ending: {
+        ...yara,
+        shorter: [],
+        longer: [
+          { ...item('ميارة', 'dddd', 12), translation: { label: 'miyara' } },
+          item('ليارة', 'eeee', 11),
+        ],
+      },
+      words: words('سيارة'),
+      cursor: undefined,
+      locale: 'en',
+    });
+    const [page] = seo.jsonLd;
+    expect(page.mainEntity.itemListElement.map((entry) => entry.item.url)).toEqual([
+      `${SITE_URL}/en/words/dddd`,
+    ]);
+  });
+
   it('keeps the cursor in the url of a later page', () => {
     const seo = buildWordEndingSeo({
       ending: yara,

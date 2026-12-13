@@ -11,6 +11,7 @@ import { buildThingRef, type CollectionPageRef } from '@/lib/seo/json-ld/thing-r
 import { websiteRef } from '@/lib/seo/json-ld/website';
 import { sanitizeMetaText, withBrand } from '@/lib/seo/meta-text';
 import { wordEndingUrl } from '@/lib/urls';
+import { DEFAULT_LOCALE } from '@qafiyah/config';
 
 import type { WordEnding, WordEndingRow, WordEndingWordsPage } from '@/lib/server/word-endings';
 import type { Locale } from '@qafiyah/config';
@@ -31,6 +32,13 @@ type EndingText = Pick<WordEndingRow, 'ending'> & {
 
 const translatedLabel = (row: EndingText): string | undefined =>
   row.translation?.label ?? undefined;
+
+export function readableLonger<T extends EndingText>(
+  longer: readonly T[],
+  locale: Locale
+): readonly T[] {
+  return longer.filter((item) => locale === DEFAULT_LOCALE || (item.translation ?? null) !== null);
+}
 
 export function wordEndingLabel(row: EndingText, locale: Locale): string {
   return messagesFor(locale).wordEndings.label(row.ending, translatedLabel(row));
@@ -110,7 +118,7 @@ export function buildWordEndingSeo(input: {
         url: `${SITE_URL}${localized(locale, wordEndingUrl(ending.slug, cursor))}`,
         description: `${heading} (${count})`,
         isPartOf: websiteRef(),
-        mainEntity: buildItemList(endingRefs(ending.longer, locale)),
+        mainEntity: buildItemList(endingRefs(readableLonger(ending.longer, locale), locale)),
       }),
       buildBreadcrumbList(crumbItems),
     ],

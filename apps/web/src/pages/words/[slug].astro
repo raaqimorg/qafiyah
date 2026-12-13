@@ -12,6 +12,7 @@ import { localized, messagesFor, pageLocale } from '@/lib/i18n/page';
 import { wordEnding, wordEndingWords } from '@/lib/server/word-endings';
 import {
   buildWordEndingSeo,
+  readableLonger,
   wordEndingHeading,
   wordEndingLabel,
 } from '@/lib/seo/word-endings-page';
@@ -39,13 +40,11 @@ if (reachedFirstPage(cursor, found)) {
 }
 const pagination = derivePagination(found, (c) => localized(locale, wordEndingUrl(slug, c)));
 const seo = buildWordEndingSeo({ ending, words: found.data, cursor, locale });
-const longer = ending.longer
-  .filter((item) => locale === DEFAULT_LOCALE || (item.translation ?? null) !== null)
-  .map((item) => ({
-    title: wordEndingLabel(item, locale),
-    subtitle: messages.count('words', item.wordsCount),
-    href: localized(locale, wordEndingUrl(item.slug)),
-  }));
+const longer = readableLonger(ending.longer, locale).map((item) => ({
+  title: wordEndingLabel(item, locale),
+  subtitle: messages.count('words', item.wordsCount),
+  href: localized(locale, wordEndingUrl(item.slug)),
+}));
 Astro.response.headers.set('Cache-Control', CACHE_HTML);
 ---
 
