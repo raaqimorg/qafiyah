@@ -338,6 +338,12 @@ diesel::table! {
 }
 
 diesel::table! {
+    translation_locales (locale) {
+        locale -> Text,
+    }
+}
+
+diesel::table! {
     verses (id) {
         id -> Int8,
         content -> Text,
@@ -439,6 +445,7 @@ diesel::allow_tables_to_appear_in_same_query!(
     theme_stats,
     theme_translations,
     themes,
+    translation_locales,
     verses,
     word_ending_translations,
     word_ending_words,

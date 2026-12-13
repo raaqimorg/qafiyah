@@ -123,6 +123,7 @@ function stageSql(table: TranslationTable, rows: readonly Row[]): string[] {
     `CREATE TEMP TABLE ${stageName(table)} (${definition}) ON COMMIT DROP;`,
     `COPY ${stageName(table)} (${names.join(', ')}) FROM STDIN WITH (FORMAT csv);`,
     `${data}\\.`,
+    `ANALYZE ${stageName(table)};`,
   ];
 }
 
@@ -137,11 +138,72 @@ function missingCheckSql(table: TranslationTable): string[] {
   ];
 }
 
-const VERSELESS_CHECK_SQL = [
-  'DO $$ DECLARE verseless text; BEGIN',
-  '  SELECT t.poem_slug INTO verseless FROM stage_poem_translations t WHERE NOT EXISTS (SELECT 1 FROM stage_poem_translation_verses v WHERE v.poem_slug = t.poem_slug AND v.locale = t.locale) LIMIT 1;',
-  "  IF verseless IS NOT NULL THEN RAISE EXCEPTION 'poem_translations: the poem % has no translated verses', verseless; END IF;",
-  'END $$;',
+const LOCALES_SQL = `CREATE TEMP TABLE stage_locales ON COMMIT DROP AS ${TRANSLATION_TABLES.map(
+  (table) => `SELECT locale FROM ${stageName(table)}`
+).join(' UNION ')};`;
+
+const SHOWN_POEMS =
+  'public.poems p JOIN public.poets a ON a.id = p.poet_id WHERE NOT p.is_hidden AND NOT a.is_hidden AND p.recension_of_id IS NULL';
+
+function missingRow(kind: string, query: string): string[] {
+  return [
+    'DO $$ DECLARE missing_locale text; missing_slug text; BEGIN',
+    `  ${query} LIMIT 1;`,
+    `  IF missing_slug IS NOT NULL THEN RAISE EXCEPTION 'coverage: the % translation misses the ${kind} %', missing_locale, missing_slug; END IF;`,
+    'END $$;',
+  ];
+}
+
+function missingEntity(kind: string, stage: string, column: string, shown: string): string[] {
+  return missingRow(
+    kind,
+    `SELECT l.locale, x.slug INTO missing_locale, missing_slug FROM stage_locales l CROSS JOIN (${shown}) x WHERE NOT EXISTS (SELECT 1 FROM ${stage} s WHERE s.${column} = x.slug AND s.locale = l.locale)`
+  );
+}
+
+function missingTerm(kind: string, entity: string, table: string): string[] {
+  return missingEntity(
+    kind,
+    `stage_${entity}_translations`,
+    `${entity}_slug`,
+    `SELECT slug FROM public.${table}`
+  );
+}
+
+const COVERAGE_CHECK_SQL = [
+  ...missingEntity(
+    'poem',
+    'stage_poem_translations',
+    'poem_slug',
+    `SELECT p.slug FROM ${SHOWN_POEMS}`
+  ),
+  ...missingRow(
+    'verses of the poem',
+    `SELECT m.locale, m.slug INTO missing_locale, missing_slug FROM (SELECT l.locale, p.slug, p.verse_count::bigint AS n FROM stage_locales l CROSS JOIN ${SHOWN_POEMS} EXCEPT SELECT locale, poem_slug, count(*) FROM stage_poem_translation_verses GROUP BY locale, poem_slug) m`
+  ),
+  ...missingEntity(
+    'poet',
+    'stage_poet_translations',
+    'poet_slug',
+    'SELECT a.slug FROM public.poets a WHERE NOT a.is_hidden'
+  ),
+  ...missingRow(
+    'bio of the poet',
+    "SELECT l.locale, a.slug INTO missing_locale, missing_slug FROM stage_locales l CROSS JOIN public.poets a WHERE NOT a.is_hidden AND coalesce(a.bio, '') <> '' AND NOT EXISTS (SELECT 1 FROM stage_poet_translations s WHERE s.poet_slug = a.slug AND s.locale = l.locale AND coalesce(s.bio, '') <> '')"
+  ),
+  ...missingTerm('era', 'era', 'eras'),
+  ...missingTerm('meter', 'meter', 'meters'),
+  ...missingTerm('rhyme', 'rhyme', 'rhymes'),
+  ...missingTerm('theme', 'theme', 'themes'),
+  ...missingTerm('collection', 'collection', 'collections'),
+  ...missingTerm('poem type', 'poem_type', 'poem_types'),
+  ...missingTerm('feeling', 'feeling', 'feelings'),
+  ...missingEntity(
+    'word ending',
+    'stage_word_ending_translations',
+    'ending_slug',
+    'SELECT slug FROM public.word_endings WHERE parent IS NULL'
+  ),
 ];
 
 function insertSql(table: TranslationTable): string {
@@ -183,10 +245,13 @@ export function loadSql(rows: ReadonlyMap<string, readonly Row[]>): string {
     'BEGIN;',
     ...TRANSLATION_TABLES.flatMap((table) => stageSql(table, rows.get(table.name) ?? [])),
     ...TRANSLATION_TABLES.flatMap((table) => missingCheckSql(table)),
-    ...VERSELESS_CHECK_SQL,
-    `TRUNCATE ${TRANSLATION_TABLES.map((table) => `public.${table.name}`).join(', ')};`,
+    LOCALES_SQL,
+    'ANALYZE stage_locales;',
+    ...COVERAGE_CHECK_SQL,
+    `TRUNCATE ${TRANSLATION_TABLES.map((table) => `public.${table.name}`).join(', ')}, public.translation_locales;`,
     ...foreignKeys.drop,
     ...TRANSLATION_TABLES.map((table) => insertSql(table)),
+    'INSERT INTO public.translation_locales (locale) SELECT locale FROM stage_locales;',
     ...foreignKeys.add,
     'COMMIT;',
     '',

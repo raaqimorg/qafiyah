@@ -101,3 +101,7 @@ CREATE TABLE IF NOT EXISTS public.word_glosses (
   gloss text NOT NULL CHECK (gloss <> ''),
   PRIMARY KEY (word, locale)
 );
+
+CREATE TABLE IF NOT EXISTS public.translation_locales (
+  locale text PRIMARY KEY CHECK (locale ~ '^[a-z]{2,3}(-[a-z0-9]{2,8})?$' AND locale <> 'ar')
+);

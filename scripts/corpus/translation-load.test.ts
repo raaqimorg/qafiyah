@@ -80,11 +80,43 @@ describe('loadSql', () => {
     );
   });
 
-  test('fails on a translated poem that has no translated verses', () => {
+  test.each([
+    ['poem', 'stage_poem_translations'],
+    ['verses of the poem', 'stage_poem_translation_verses'],
+    ['poet', 'stage_poet_translations'],
+    ['bio of the poet', 'stage_poet_translations'],
+    ['era', 'stage_era_translations'],
+    ['meter', 'stage_meter_translations'],
+    ['rhyme', 'stage_rhyme_translations'],
+    ['theme', 'stage_theme_translations'],
+    ['collection', 'stage_collection_translations'],
+    ['poem type', 'stage_poem_type_translations'],
+    ['feeling', 'stage_feeling_translations'],
+    ['word ending', 'stage_word_ending_translations'],
+  ])('refuses a locale that misses a shown %s', (kind, stage) => {
     const sql = loadSql(new Map());
+    const check = `RAISE EXCEPTION 'coverage: the % translation misses the ${kind} %', missing_locale, missing_slug;`;
+    expect(sql).toContain(check);
+    const block = sql.slice(sql.lastIndexOf('DO $$', sql.indexOf(check)), sql.indexOf(check));
+    expect(block).toContain(stage);
+    expect(sql.indexOf(check)).toBeLessThan(sql.indexOf('TRUNCATE'));
+  });
+
+  test('counts only shown primary poems and their poets', () => {
+    const sql = loadSql(new Map());
+    expect(sql).toContain('p.recension_of_id IS NULL');
+    expect(sql).toContain('NOT p.is_hidden');
+    expect(sql).toContain('NOT a.is_hidden');
+  });
+
+  test('fills translation_locales with every loaded locale', () => {
+    const sql = loadSql(new Map());
+    expect(sql).toMatch(/TRUNCATE [^;]*public\.translation_locales;/);
     expect(sql).toContain(
-      "RAISE EXCEPTION 'poem_translations: the poem % has no translated verses', verseless;"
+      'INSERT INTO public.translation_locales (locale) SELECT locale FROM stage_locales;'
     );
-    expect(sql.indexOf('verseless')).toBeLessThan(sql.indexOf('TRUNCATE'));
+    expect(sql.indexOf('INSERT INTO public.translation_locales')).toBeLessThan(
+      sql.indexOf('COMMIT;')
+    );
   });
 });

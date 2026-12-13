@@ -37,6 +37,7 @@ const CORPUS_TABLES = [
   'theme_stats',
   'theme_translations',
   'themes',
+  'translation_locales',
   'verses',
   'word_ending_translations',
   'word_ending_words',
