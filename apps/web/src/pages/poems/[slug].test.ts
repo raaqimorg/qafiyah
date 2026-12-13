@@ -140,6 +140,21 @@ describe('GET /en/poems/[slug] through the shared page', () => {
     expect(html).toContain('href="/poems/rHUD" hreflang="ar"');
   });
 
+  it('names the translator under a translated poem and links to the Arabic original', async () => {
+    answer(okIn({ data: TRANSLATED }, 'en'));
+    const html = await (await render(`${SITE_URL}/poems/rHUD`, ENGLISH)).text();
+    expect(html).toContain('Translated by A. Translator.');
+    expect(html).toContain('Read the original Arabic poem');
+  });
+
+  it('says a translation with no translator is a machine translation', async () => {
+    const machine = { ...TRANSLATED, translation: { ...TRANSLATED.translation, translator: null } };
+    answer(okIn({ data: machine }, 'en'));
+    const html = await (await render(`${SITE_URL}/poems/rHUD`, ENGLISH)).text();
+    expect(html).toContain('Machine translation.');
+    expect(html).toContain('Read the original Arabic poem');
+  });
+
   it('rewrites to the 404 page when the poem has no translation', async () => {
     answer(failure(404));
     await expect(render(`${SITE_URL}/poems/rHUD`, ENGLISH)).rejects.toThrow('/404');

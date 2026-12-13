@@ -78,6 +78,16 @@ const messages = messagesFor(locale);
           sharePath={localized(locale, poemUrl(slug as string))}
         />
       </div>
+      {poem.translation && (
+        <p class="w-full text-sm text-text-subtle">
+          {poem.translation.translator
+            ? messages.poem.translatedBy(poem.translation.translator)
+            : messages.poem.machineTranslated}{' '}
+          <a href={poemUrl(poem.slug)} hreflang="ar" class="underline focus-ring">
+            {messages.poem.readOriginal}
+          </a>
+        </p>
+      )}
       <AdjacentPoems
         prevHref={layout.adjacentPoems.prevHref}
         prevTitle={layout.adjacentPoems.prevTitle}

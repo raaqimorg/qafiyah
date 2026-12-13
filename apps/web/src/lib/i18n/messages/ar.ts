@@ -299,6 +299,9 @@ export const ar = {
     noRelated: 'لا توجد قصائد مشابهة حاليًا.',
     recensionOf: 'هذه رواية أخرى لقصيدة',
     listSeparator: '، ',
+    translatedBy: (name) => `ترجمة ${name}.`,
+    machineTranslated: 'ترجمة آلية.',
+    readOriginal: 'اقرأ القصيدة العربية الأصلية',
     metaDescription: ({ title, poet, verseCount, meter, rhyme, opening }) => {
       const facets = [
         meter === undefined ? undefined : `بحر ${meter}`,
