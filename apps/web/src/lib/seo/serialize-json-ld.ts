@@ -6,9 +6,11 @@ import type { OrganizationDoc } from '@/lib/seo/json-ld/organization';
 import type { PersonDoc } from '@/lib/seo/json-ld/person';
 import type { PoemArticleDoc } from '@/lib/seo/json-ld/poem-article';
 import type { ThingRef } from '@/lib/seo/json-ld/thing-ref';
+import type { TranslatedPoemDoc } from '@/lib/seo/json-ld/translated-poem';
 import type { WebSiteDoc } from '@/lib/seo/json-ld/website';
 
 export type AnyJsonLdDoc =
+  | TranslatedPoemDoc
   | OrganizationDoc
   | WebSiteDoc
   | PersonDoc

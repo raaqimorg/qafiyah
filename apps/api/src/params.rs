@@ -11,6 +11,7 @@ use crate::constants::{
 use crate::cursor::{self, Key};
 use crate::domain::paging::Cursor;
 use crate::domain::search::PoetPosition;
+use crate::i18n::LocaleParam;
 
 const FOUR_LETTERS: &str = "must be four letters, a to z or A to Z";
 
@@ -286,6 +287,15 @@ pub struct NoParams {}
 #[derive(Debug, Deserialize, utoipa::IntoParams)]
 #[serde(deny_unknown_fields)]
 #[into_params(parameter_in = Query)]
+pub struct LocaleParams {
+    /// A language from GET /locales, for the text in that language. Arabic when left out, `ar`, or a language that GET /locales does not list. The `Content-Language` header names the language returned.
+    #[param(inline, example = "en")]
+    pub locale: Option<LocaleParam>,
+}
+
+#[derive(Debug, Deserialize, utoipa::IntoParams)]
+#[serde(deny_unknown_fields)]
+#[into_params(parameter_in = Query)]
 pub struct SlugsParams {
     /// The `next` or `prev` value of a page of slugs. Leave it out for the first page.
     #[param(inline, example = "eyJhZnRlciI6MX0")]
@@ -444,5 +454,13 @@ mod tests {
     fn no_params_accepts_only_an_empty_query() {
         assert!(serde_html_form::from_str::<NoParams>("").is_ok());
         assert!(serde_html_form::from_str::<NoParams>("cursor=x").is_err());
+    }
+
+    #[test]
+    fn locale_params_take_only_a_language_code() {
+        assert!(serde_html_form::from_str::<LocaleParams>("").is_ok());
+        assert!(serde_html_form::from_str::<LocaleParams>("locale=en").is_ok());
+        assert!(serde_html_form::from_str::<LocaleParams>("locale=EN").is_err());
+        assert!(serde_html_form::from_str::<LocaleParams>("cursor=x").is_err());
     }
 }

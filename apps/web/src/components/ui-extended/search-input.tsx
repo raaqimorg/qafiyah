@@ -10,6 +10,8 @@ import {
 
 import { IconButton } from '@/components/ui/icon-button';
 import { Input } from '@/components/ui/input';
+import { searchTextDir } from '@/lib/i18n/locales';
+import { useMessages } from '@/lib/i18n/messages-context';
 import { cn } from '@/lib/utils';
 import { MAX_QUERY_LENGTH } from '@qafiyah/config';
 
@@ -17,6 +19,7 @@ type Props = {
   readonly inputValue: string;
   readonly validationError: string | null;
   readonly searchLabel: string;
+  readonly clearLabel: string;
   readonly onKeyDown: KeyboardEventHandler<HTMLInputElement>;
   readonly onInputChange: ChangeEventHandler<HTMLInputElement>;
   readonly onInputBlur: () => void;
@@ -34,6 +37,7 @@ export function SearchInput({
   inputValue,
   validationError,
   searchLabel,
+  clearLabel,
   onKeyDown,
   onInputChange,
   onInputBlur,
@@ -42,6 +46,7 @@ export function SearchInput({
   placeholder,
   hasQueryToShow,
 }: Props) {
+  const messages = useMessages();
   const wasFocusedRef = useRef(false);
 
   const handleInputMouseDown: MouseEventHandler<HTMLInputElement> = (event) => {
@@ -92,7 +97,7 @@ export function SearchInput({
             'h-12 rounded-none border-0 border-b border-border bg-transparent px-14 text-start shadow-none ring-0 transition-colors placeholder:text-text-subtle hover:border-text-subtle focus-visible:border-text focus-visible:ring-0 focus-visible:outline-hidden md:text-lg',
             { 'border-danger focus-visible:border-danger': validationError }
           )}
-          dir="rtl"
+          dir={searchTextDir(messages.locale)}
         />
         <IconButton
           onClick={onSearch}
@@ -110,7 +115,7 @@ export function SearchInput({
               tabIndex={0}
               onMouseDown={preventInputBlur}
               onClick={onClearInput}
-              aria-label="مسح البحث"
+              aria-label={clearLabel}
             >
               <X className="h-4 w-4" aria-hidden="true" />
             </IconButton>

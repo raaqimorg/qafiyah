@@ -1,7 +1,7 @@
 ---
 import { CARD_LIST_CLASS, CardList } from '@/components/card-list';
 import { Pagination } from '@/components/pagination';
-import { ERROR_TEXTS } from '@/lib/constants/copy';
+import { messagesFor, pageLocale } from '@/lib/i18n/page';
 import { SUPPORT_EMAIL } from '@/lib/constants/config';
 import { TYPE } from '@/lib/constants/design-tokens';
 import type { CardListItem } from '@/components/card-list';
@@ -26,6 +26,8 @@ const {
 } = Astro.props;
 
 const retryHref = Astro.url.pathname;
+const locale = pageLocale(Astro.locals);
+const errors = messagesFor(locale).errors;
 ---
 
 <section class="relative my-14 flex w-full flex-col items-center justify-center xs:my-20 lg:my-28">
@@ -41,7 +43,7 @@ const retryHref = Astro.url.pathname;
         <div class="col-span-full flex flex-col items-center gap-3 rounded-lg border border-danger bg-surface-raised px-4 py-8 text-center">
           <p class="text-danger">{emptyText}</p>
           <p class="text-sm text-danger">
-            {ERROR_TEXTS.supportPrefix}{' '}
+            {errors.supportPrefix}{' '}
             <a
               href={`mailto:${SUPPORT_EMAIL}`}
               dir="ltr"
@@ -54,13 +56,13 @@ const retryHref = Astro.url.pathname;
             href={retryHref}
             class="mt-1 rounded-md border border-danger px-4 py-1.5 text-sm text-danger focus-ring transition-colors hover:bg-surface-hover"
           >
-            {ERROR_TEXTS.retry}
+            {errors.retry}
           </a>
         </div>
       </div>
     ) : (
       items !== undefined && <CardList items={items} emptyText={emptyText} />
     )}
-    {pagination && <Pagination {...pagination} />}
+    {pagination && <Pagination {...pagination} locale={locale} />}
   </div>
 </section>

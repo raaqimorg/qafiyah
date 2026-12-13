@@ -1,0 +1,50 @@
+---
+import { INLINE_LINK } from '@/lib/constants/design-tokens';
+import { cn } from '@/lib/utils';
+import { API_EMAIL } from '@qafiyah/config';
+
+type Props = {
+  readonly class?: string;
+  readonly plan?: string | undefined;
+};
+
+const { class: textClass, plan } = Astro.props;
+
+const LIMITS = [
+  { plan: 'anonymous', tier: 'No key', requests: 60 },
+  { plan: 'free', tier: 'Free key', requests: 500 },
+] as const;
+const FREE_BURST_PER_SECOND = 10;
+const FREE_CEILING_PER_ADDRESS = 1500;
+const number = new Intl.NumberFormat('en');
+---
+
+<ul class="flex flex-col">
+  {LIMITS.map((limit) => (
+    <li
+      class={cn(textClass, 'flex items-center justify-between gap-4 border-b border-border py-3')}
+    >
+      <span class="flex items-center gap-2 text-text">
+        {limit.tier}
+        {limit.plan === plan && (
+          <span class="rounded-md border border-border px-2 py-0.5 text-sm text-text-muted">
+            Your plan
+          </span>
+        )}
+      </span>
+      <span class="text-text-muted">{number.format(limit.requests)} requests an hour</span>
+    </li>
+  ))}
+</ul>
+<p class={textClass}>
+  A free key makes no more than {FREE_BURST_PER_SECOND} requests a second, and no more than
+  {number.format(FREE_CEILING_PER_ADDRESS)} requests an hour from one address.
+</p>
+<p class={textClass}>
+  Responses under the usage limits carry an <code>x-ratelimit-remaining</code> header that tells you
+  what you have left. If you need higher limits, write to us by{' '}
+  <a href={`mailto:${API_EMAIL}`} class={INLINE_LINK}>
+    email
+  </a>{' '}
+  and we will raise them for free.
+</p>

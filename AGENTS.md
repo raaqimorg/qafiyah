@@ -45,6 +45,7 @@ This monorepo holds qafiyah.com, an Arabic poetry catalog. It has a Rust/axum AP
 - Topology: `docs/topology.md` is a diagram-first map of the whole system, both code and production.
 - Domain: `docs/domain.md` says what a poem, poet, meter, rhyme, era, theme, and collection mean.
 - Search: `docs/search.md` covers Arabic text handling, relevance tiers, and snippet selection.
+- Translations: `docs/i18n.md` covers the translated pages under `/{locale}/`, when a page exists, and how search engines learn about it.
 - TypeScript: read `docs/typescript-conventions.md` before you write or change TypeScript code.
 - Rust: read `docs/rust-conventions.md` before you write or change Rust code.
 - Code conventions (architecture, naming, errors, comments, writing): read `docs/code-conventions.md` before you structure or review code, and before you write docs.

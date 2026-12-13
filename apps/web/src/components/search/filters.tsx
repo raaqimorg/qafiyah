@@ -4,16 +4,8 @@ import { useId } from 'react';
 import { Select } from '@/components/ui-extended/select';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { SEARCH_TEXTS } from '@/lib/constants/copy';
-import {
-  COLLECTIONS_NOUN_FORMS,
-  ERAS_NOUN_FORMS,
-  METERS_NOUN_FORMS,
-  POEM_TYPES_NOUN_FORMS,
-  RHYMES_NOUN_FORMS,
-  type SelectOption,
-  THEMES_NOUN_FORMS,
-} from '@/lib/constants/taxonomy-data';
+import { type SelectOption } from '@/lib/constants/taxonomy-data';
+import { useMessages } from '@/lib/i18n/messages-context';
 import { cn } from '@/lib/utils';
 
 type MultiFilter = {
@@ -36,6 +28,7 @@ type Props = {
 
 export function Filters({ filters, wantPoems }: Props) {
   const titleId = useId();
+  const text = useMessages().search;
   return (
     <section
       id="search-filters"
@@ -43,17 +36,17 @@ export function Filters({ filters, wantPoems }: Props) {
       className="px-1 pt-4 pb-2 md:pt-6 md:pb-4"
     >
       <h2 id={titleId} className="mb-4 text-lg leading-tight text-text md:mb-6">
-        {SEARCH_TEXTS.filtersTitle}
+        {text.filtersTitle}
       </h2>
       <div className="grid grid-cols-2 gap-4 md:grid-cols-3 md:gap-6">
         <Select
-          label={SEARCH_TEXTS.erasLabel}
+          label={text.erasLabel}
           options={filters.eras.options}
           value={filters.eras.selected}
-          placeholderNounForms={ERAS_NOUN_FORMS}
+          placeholderCount="eras"
           onChange={filters.eras.onChange}
-          placeholder={SEARCH_TEXTS.allPlaceholder}
-          allOptionLabel={SEARCH_TEXTS.allPlaceholder}
+          placeholder={text.allPlaceholder}
+          allOptionLabel={text.allPlaceholder}
           multiple={true}
           sortOptions={false}
           showCounts={true}
@@ -62,65 +55,65 @@ export function Filters({ filters, wantPoems }: Props) {
         {wantPoems && (
           <>
             <Select
-              label={SEARCH_TEXTS.metersLabel}
+              label={text.metersLabel}
               options={filters.meters.options}
               value={filters.meters.selected}
-              placeholderNounForms={METERS_NOUN_FORMS}
+              placeholderCount="meters"
               onChange={filters.meters.onChange}
-              placeholder={SEARCH_TEXTS.allPlaceholder}
-              allOptionLabel={SEARCH_TEXTS.allPlaceholder}
+              placeholder={text.allPlaceholder}
+              allOptionLabel={text.allPlaceholder}
               multiple={true}
               sortOptions={false}
               showCounts={true}
             />
 
             <Select
-              label={SEARCH_TEXTS.poemTypesLabel}
+              label={text.poemTypesLabel}
               options={filters.poemTypes.options}
               value={filters.poemTypes.selected}
-              placeholderNounForms={POEM_TYPES_NOUN_FORMS}
+              placeholderCount="poemTypes"
               onChange={filters.poemTypes.onChange}
-              placeholder={SEARCH_TEXTS.allPlaceholder}
-              allOptionLabel={SEARCH_TEXTS.allPlaceholder}
+              placeholder={text.allPlaceholder}
+              allOptionLabel={text.allPlaceholder}
               multiple={true}
               sortOptions={false}
               showCounts={true}
             />
 
             <Select
-              label={SEARCH_TEXTS.themesLabel}
+              label={text.themesLabel}
               options={filters.themes.options}
               value={filters.themes.selected}
-              placeholderNounForms={THEMES_NOUN_FORMS}
+              placeholderCount="themes"
               onChange={filters.themes.onChange}
-              placeholder={SEARCH_TEXTS.allPlaceholder}
-              allOptionLabel={SEARCH_TEXTS.allPlaceholder}
+              placeholder={text.allPlaceholder}
+              allOptionLabel={text.allPlaceholder}
               multiple={true}
               sortOptions={false}
               showCounts={true}
             />
 
             <Select
-              label={SEARCH_TEXTS.rhymesLabel}
+              label={text.rhymesLabel}
               options={filters.rhymes.options}
               value={filters.rhymes.selected}
-              placeholderNounForms={RHYMES_NOUN_FORMS}
+              placeholderCount="rhymes"
               onChange={filters.rhymes.onChange}
-              placeholder={SEARCH_TEXTS.allPlaceholder}
-              allOptionLabel={SEARCH_TEXTS.allPlaceholder}
+              placeholder={text.allPlaceholder}
+              allOptionLabel={text.allPlaceholder}
               multiple={true}
               sortOptions={false}
               showCounts={true}
             />
 
             <Select
-              label={SEARCH_TEXTS.collectionsLabel}
+              label={text.collectionsLabel}
               options={filters.collections.options}
               value={filters.collections.selected}
-              placeholderNounForms={COLLECTIONS_NOUN_FORMS}
+              placeholderCount="collections"
               onChange={filters.collections.onChange}
-              placeholder={SEARCH_TEXTS.allPlaceholder}
-              allOptionLabel={SEARCH_TEXTS.allPlaceholder}
+              placeholder={text.allPlaceholder}
+              allOptionLabel={text.allPlaceholder}
               multiple={true}
               sortOptions={false}
               showCounts={true}
@@ -138,6 +131,7 @@ type FiltersButtonProps = {
 };
 
 export function FiltersButton({ onToggle, filtersVisible }: FiltersButtonProps) {
+  const text = useMessages().search;
   return (
     <Button
       type="button"
@@ -151,7 +145,7 @@ export function FiltersButton({ onToggle, filtersVisible }: FiltersButtonProps) 
           ? 'border-text text-text hover:bg-surface-hover'
           : 'border-border text-text-subtle hover:bg-surface-hover hover:text-text-muted'
       )}
-      aria-label="الفلاتر"
+      aria-label={text.filtersTitle}
       aria-expanded={filtersVisible}
       aria-controls="search-filters"
     >
@@ -171,6 +165,7 @@ type ExactToggleProps = {
 };
 
 export function ExactToggle({ enabled, onToggle }: ExactToggleProps) {
+  const text = useMessages().search;
   return (
     <Button
       type="button"
@@ -184,12 +179,10 @@ export function ExactToggle({ enabled, onToggle }: ExactToggleProps) {
           ? 'border-text text-text hover:bg-surface-hover'
           : 'border-border text-text-subtle hover:bg-surface-hover hover:text-text-muted'
       )}
-      aria-label={
-        enabled ? SEARCH_TEXTS.exactToggleDisableAria : SEARCH_TEXTS.exactToggleEnableAria
-      }
+      aria-label={enabled ? text.exactToggleDisableAria : text.exactToggleEnableAria}
     >
       <WholeWord tabIndex={-1} size={16} className="h-4 w-4" />
-      <span>{SEARCH_TEXTS.exactLabel}</span>
+      <span>{text.exactLabel}</span>
     </Button>
   );
 }

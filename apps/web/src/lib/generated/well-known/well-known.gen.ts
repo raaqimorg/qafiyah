@@ -17,16 +17,23 @@ Disallow: /auth/
 Disallow: /login
 Disallow: /api/
 Disallow: /poems/random
+Disallow: /en/account
+Disallow: /en/login
+Disallow: /en/poems/random
 
 User-agent: archive.org_bot
 User-agent: ia_archiver
 Allow: /
 Disallow: /sponsorship
+Disallow: /en/sponsorship
 Disallow: /account
 Disallow: /auth/
 Disallow: /login
 Disallow: /api/
 Disallow: /poems/random
+Disallow: /en/account
+Disallow: /en/login
+Disallow: /en/poems/random
 
 Sitemap: {SITE}/sitemap-index.xml
 `;

@@ -8,6 +8,8 @@ import {
 import { allCollections } from '@/lib/server/collections';
 import { allEras, allMeters, allPoemTypes, allRhymes, allThemes } from '@/lib/server/taxonomies';
 
+import type { Locale } from '@qafiyah/config';
+
 export const NO_SEARCH_FILTER_OPTIONS: SearchFilterOptions = {
   eras: [],
   meters: [],
@@ -17,15 +19,15 @@ export const NO_SEARCH_FILTER_OPTIONS: SearchFilterOptions = {
   collections: [],
 };
 
-export function loadSearchFilterOptions(): ResultAsync<SearchFilterOptions, unknown> {
+export function loadSearchFilterOptions(locale: Locale): ResultAsync<SearchFilterOptions, unknown> {
   return ResultAsync.fromPromise(
     Promise.all([
-      allEras(),
-      allMeters(),
-      allRhymes(),
-      allThemes(),
-      allPoemTypes(),
-      allCollections(),
+      allEras(locale),
+      allMeters(locale),
+      allRhymes(locale),
+      allThemes(locale),
+      allPoemTypes(locale),
+      allCollections(locale),
     ]),
     (error) => error
   ).map(([eras, meters, rhymes, themes, poemTypes, collections]) => ({

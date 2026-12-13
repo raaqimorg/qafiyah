@@ -15,6 +15,7 @@ use crate::db::poems::PgPoems;
 use crate::db::poets::PgPoets;
 use crate::db::sessions::PgSessions;
 use crate::db::taxonomy::PgTaxonomy;
+use crate::db::translations::PgTranslations;
 use crate::db::users::PgUsers;
 use crate::db::word_endings::PgWordEndings;
 use crate::domain::feelings::FeelingRepository;
@@ -22,6 +23,7 @@ use crate::domain::poems::PoemRepository;
 use crate::domain::poets::PoetRepository;
 use crate::domain::search::SearchIndex;
 use crate::domain::taxonomy::TaxonomyRepository;
+use crate::domain::translations::TranslationRepository;
 use crate::domain::word_endings::WordEndingRepository;
 use crate::metrics::Metrics;
 use crate::rate_limit::{Limiter, McpLimits};
@@ -33,6 +35,7 @@ pub struct AppState {
     pub taxonomy: Arc<dyn TaxonomyRepository>,
     pub feelings: Arc<dyn FeelingRepository>,
     pub word_endings: Arc<dyn WordEndingRepository>,
+    pub translations: Arc<dyn TranslationRepository>,
     pub search: Arc<dyn SearchIndex>,
     pub users: Arc<dyn UserRepository>,
     pub sessions: Arc<dyn SessionRepository>,
@@ -62,7 +65,8 @@ impl AppState {
             poets: Arc::new(PgPoets::new(corpus.clone())),
             taxonomy: Arc::new(PgTaxonomy::new(corpus.clone())),
             feelings: Arc::new(PgFeelings::new(corpus.clone())),
-            word_endings: Arc::new(PgWordEndings::new(corpus)),
+            word_endings: Arc::new(PgWordEndings::new(corpus.clone())),
+            translations: Arc::new(PgTranslations::new(corpus)),
             search,
             users: Arc::new(PgUsers::new(accounts.clone())),
             sessions: Arc::new(PgSessions::new(accounts.clone())),

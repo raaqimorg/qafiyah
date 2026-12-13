@@ -1,7 +1,6 @@
-import { formatArabicCount } from '@/lib/arabic';
 import { SITE_URL } from '@/lib/constants/config';
-import { SITE_NAME_AR, type SocialImage } from '@/lib/constants/site-meta';
-import { POEMS_NOUN_FORMS, POETS_NOUN_FORMS } from '@/lib/constants/taxonomy-data';
+import { type SocialImage } from '@/lib/constants/site-meta';
+import { localized, messagesFor } from '@/lib/i18n/page';
 import { derivePagination, type PaginationView } from '@/lib/pagination';
 import { NO_POET_FILTERS, type PoetFilterSelection } from '@/lib/poet-filters';
 import {
@@ -18,12 +17,14 @@ import { websiteRef } from '@/lib/seo/json-ld/website';
 import {
   excerptAtWordBoundary,
   sanitizeMetaText,
-  UNKNOWN_ENTITY_NAME,
+  UNKNOWN_TERM_SLUG,
   withBrand,
 } from '@/lib/seo/meta-text';
 import { poetAvatarImage } from '@/lib/seo/social-images';
 import { poemUrl, poetsUrl, poetUrl } from '@/lib/urls';
+import { DEFAULT_LOCALE, type Locale } from '@qafiyah/config';
 
+import type { Messages } from '@/lib/i18n/messages/types';
 import type { PoemsList } from '@/lib/server/poems';
 import type { Poet, PoetsList } from '@/lib/server/poets';
 import type { Ok } from '@/lib/server/types';
@@ -56,55 +57,61 @@ export function buildPoetsIndexView(input: {
   readonly activeEra: EraOption | undefined;
   readonly queryFilter: string | undefined;
   readonly eraParam: string | undefined;
+  readonly locale?: Locale | undefined;
 }): PoetsIndexView {
-  const { page, cursor, activeEra, queryFilter, eraParam } = input;
+  const { page, cursor, activeEra, queryFilter, eraParam, locale = DEFAULT_LOCALE } = input;
+  const messages = messagesFor(locale);
+  const text = messages.poets;
+  const at = (path: string): string => localized(locale, path);
   const poets = page.data;
   const isFiltered = Boolean(activeEra ?? queryFilter);
 
-  const pag = derivePagination(page, (c) => poetsUrl({ era: eraParam, q: queryFilter, cursor: c }));
+  const pag = derivePagination(page, (c) =>
+    at(poetsUrl({ era: eraParam, q: queryFilter, cursor: c }))
+  );
 
-  const poetsLabel = formatArabicCount({ count: page.total, nounForms: POETS_NOUN_FORMS });
+  const poetsLabel = messages.count('poets', page.total);
 
   let heading: string;
   if (activeEra) {
-    heading = `شعراء العصر ال${activeEra.name} (${poetsLabel})`;
+    heading = text.headingEra(activeEra.name, poetsLabel);
   } else if (queryFilter !== undefined && queryFilter !== '') {
-    heading = `نتائج البحث عن ${queryFilter} (${poetsLabel})`;
+    heading = text.headingSearch(queryFilter, poetsLabel);
   } else {
-    heading = `جميع الشعراء (${poetsLabel})`;
+    heading = text.headingAll(poetsLabel);
   }
 
-  const emptyText = isFiltered ? 'لا يوجد شعراء مطابقون' : 'لا يوجد المزيد من الشعراء';
+  const emptyText = isFiltered ? text.emptyFiltered : text.empty;
 
-  const title = withBrand('شعراء العرب ودواوينهم');
-  const description = `صفحة الشعراء على ${SITE_NAME_AR}. تصفح دواوين الشعراء من العصر الجاهلي إلى المعاصر.`;
+  const title = withBrand(text.indexTitle, messages.siteName);
+  const description = text.indexDescription;
 
   const collectionJsonLd = collectionPageNode({
-    name: 'قائمة الشعراء',
-    url: `${SITE_URL}${poetsUrl({ cursor })}`,
-    description: `قائمة بجميع الشعراء في موقع ${SITE_NAME_AR}`,
+    name: text.indexListName,
+    url: `${SITE_URL}${at(poetsUrl({ cursor }))}`,
+    description: text.indexListDescription,
     isPartOf: websiteRef(),
     mainEntity: buildItemList(
       poets.map((poet) =>
         buildThingRef({
           '@type': 'Person',
           name: poet.name,
-          url: `${SITE_URL}${poetUrl(poet.slug)}`,
+          url: `${SITE_URL}${at(poetUrl(poet.slug))}`,
         })
       )
     ),
   });
 
   const crumbItems: readonly BreadcrumbItem[] = [
-    { name: SITE_NAME_AR, path: '/' },
-    { name: 'الشعراء', path: poetsUrl() },
+    { name: messages.siteName, path: at('/') },
+    { name: messages.chrome.nav.poets, path: at(poetsUrl()) },
   ];
   const crumbsJsonLd = buildBreadcrumbList(crumbItems);
 
   const items: readonly ListCardItem[] = poets.map((poet) => ({
     title: poet.name,
-    subtitle: formatArabicCount({ count: poet.poemsCount, nounForms: POEMS_NOUN_FORMS }),
-    href: poetUrl(poet.slug),
+    subtitle: messages.count('poems', poet.poemsCount),
+    href: at(poetUrl(poet.slug)),
   }));
 
   return {
@@ -150,18 +157,18 @@ function pickAdditiveNickname(poet: Poet): string | undefined {
   return poet.name.includes(nickname) ? undefined : nickname;
 }
 
-function buildWorksJsonLd(poet: Poet, listedPoems: readonly PoemRow[]) {
+function buildWorksJsonLd(poet: Poet, listedPoems: readonly PoemRow[], messages: Messages) {
   return withContext(
     buildItemList<CreativeWorkRef>(
       listedPoems.map((poem) =>
         buildThingRef({
           '@type': 'CreativeWork',
           name: poem.title,
-          description: `قصيدة (${poem.title}) على ${poem.meter.name}`,
-          url: `${SITE_URL}${poemUrl(poem.slug)}`,
+          description: messages.poets.workDescription(poem.title, poem.meter.name),
+          url: `${SITE_URL}${localized(messages.locale, poemUrl(poem.slug))}`,
         })
       ),
-      { name: `قصائد ${poet.name}` }
+      { name: messages.poets.worksName(poet.name) }
     )
   );
 }
@@ -170,12 +177,12 @@ function describePoetWithoutBio(
   lead: string,
   summary: string,
   poemsCount: number,
-  poems: readonly PoemRow[]
+  poems: readonly PoemRow[],
+  messages: Messages
 ): string {
-  const titles = poems.slice(0, 2).map((poem) => `«${sanitizeMetaText(poem.title)}»`);
+  const titles = poems.slice(0, 2).map((poem) => sanitizeMetaText(poem.title));
   const candidates = [titles, titles.slice(0, 1), []].map((shown) => {
-    const samplesLead = poemsCount <= shown.length ? ': ' : '، منها ';
-    const samples = shown.length === 0 ? '' : `${samplesLead}${shown.join(' و')}`;
+    const samples = messages.poets.samples(shown, poemsCount <= shown.length);
     return `${lead} ${summary}${samples}.`;
   });
   const fitting = candidates.find((text) => text.length <= POET_DESCRIPTION_TARGET_LENGTH);
@@ -188,16 +195,20 @@ export function buildPoetLayout(input: {
   readonly poet: Poet;
   readonly page: PoemsList;
   readonly filters?: PoetFilterSelection | undefined;
+  readonly locale?: Locale | undefined;
 }): PoetLayoutView {
-  const { poet, page, filters = NO_POET_FILTERS } = input;
+  const { poet, page, filters = NO_POET_FILTERS, locale = DEFAULT_LOCALE } = input;
+  const messages = messagesFor(locale);
+  const text = messages.poets;
+  const at = (path: string): string => localized(locale, path);
   const poems = page.data;
   const slug = poet.slug;
-  const pag = derivePagination(page, (c) => poetUrl(slug, { ...filters, cursor: c }));
+  const pag = derivePagination(page, (c) => at(poetUrl(slug, { ...filters, cursor: c })));
 
-  const poemsLabel = formatArabicCount({ count: poet.poemsCount, nounForms: POEMS_NOUN_FORMS });
+  const poemsLabel = messages.count('poems', poet.poemsCount);
 
-  const title = withBrand(`ديوان ${poet.name}`);
-  const knownEra = poet.era.name === UNKNOWN_ENTITY_NAME ? undefined : poet.era.name;
+  const title = withBrand(text.diwan(poet.name), messages.siteName);
+  const knownEra = poet.era.slug === UNKNOWN_TERM_SLUG ? undefined : poet.era.name;
   const subtitle = [poemsLabel, knownEra, pickAdditiveNickname(poet)]
     .filter((part): part is string => part !== undefined)
     .join(` ${SUBTITLE_SEPARATOR} `);
@@ -207,32 +218,37 @@ export function buildPoetLayout(input: {
   const bioText = rawBio === undefined || rawBio === '' ? undefined : rawBio;
   const bio = bioText === undefined ? undefined : buildBioView(bioText);
   const metaBio = bioText === undefined ? undefined : sanitizeMetaText(bioText);
-  const eraClause = knownEra === undefined ? '' : `من العصر ال${knownEra}، `;
-  const lead = `ديوان ${poet.name} على ${SITE_NAME_AR}.`;
+  const lead = text.descriptionLead(poet.name);
   const description =
     metaBio === undefined
-      ? describePoetWithoutBio(lead, `شاعر ${eraClause}له ${poemsLabel}`, poet.poemsCount, poems)
+      ? describePoetWithoutBio(
+          lead,
+          text.summary(knownEra, poemsLabel),
+          poet.poemsCount,
+          poems,
+          messages
+        )
       : excerptAtWordBoundary(`${lead} ${metaBio}`, POET_DESCRIPTION_TARGET_LENGTH);
 
   const personJsonLd = personNode({
     name: poet.name,
-    url: `${SITE_URL}${poetUrl(slug)}`,
-    description: `ديوان ${poet.name} (${poemsLabel})`,
+    url: `${SITE_URL}${at(poetUrl(slug))}`,
+    description: text.personDescription(poet.name, poemsLabel),
     image: avatarUrl,
     mainEntityOfPage: buildThingRef({
       '@type': 'CollectionPage',
-      name: `ديوان ${poet.name}`,
-      url: `${SITE_URL}${poetUrl(slug)}`,
+      name: text.diwan(poet.name),
+      url: `${SITE_URL}${at(poetUrl(slug))}`,
     }),
   });
 
   const listedPoems = poems.slice(0, 10);
-  const worksJsonLd = buildWorksJsonLd(poet, listedPoems);
+  const worksJsonLd = buildWorksJsonLd(poet, listedPoems, messages);
 
   const crumbItems: readonly BreadcrumbItem[] = [
-    { name: SITE_NAME_AR, path: '/' },
-    { name: 'الشعراء', path: poetsUrl() },
-    { name: poet.name, path: poetUrl(slug) },
+    { name: messages.siteName, path: at('/') },
+    { name: messages.chrome.nav.poets, path: at(poetsUrl()) },
+    { name: poet.name, path: at(poetUrl(slug)) },
   ];
   const crumbsJsonLd = buildBreadcrumbList(crumbItems);
 
@@ -253,11 +269,12 @@ export function buildPoetLayout(input: {
 }
 
 export function poetPoemItems(
-  poems: readonly Pick<PoemRow, 'title' | 'slug' | 'meter'>[]
+  poems: readonly Pick<PoemRow, 'title' | 'slug' | 'meter'>[],
+  locale: Locale = DEFAULT_LOCALE
 ): readonly ListCardItem[] {
   return poems.map((poem) => ({
     title: poem.title,
     subtitle: poem.meter.name,
-    href: poemUrl(poem.slug),
+    href: localized(locale, poemUrl(poem.slug)),
   }));
 }

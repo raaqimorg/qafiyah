@@ -1,11 +1,10 @@
 import { SITE_NAME_AR } from '@/lib/constants/site-meta';
 
 const META_DESCRIPTION_OPTIMAL_LENGTH = 300;
-export const UNKNOWN_ENTITY_NAME = 'غير معروف';
 
 export function sanitizeMetaText(value: string): string {
   return value
-    .replaceAll(/['"\\]/g, '')
+    .replaceAll(/["\\]|(?<![A-Za-z])'/g, '')
     .replaceAll(/\s+/g, ' ')
     .trim();
 }
@@ -23,6 +22,8 @@ export function excerptAtWordBoundary(value: string, maxLength: number): string 
   return lastSpace > 0 ? cut.slice(0, lastSpace) : cut;
 }
 
-export function withBrand(lead: string): string {
-  return `${lead} | ${SITE_NAME_AR}`;
+export const UNKNOWN_TERM_SLUG = 'ghayrmaruf';
+
+export function withBrand(lead: string, siteName: string = SITE_NAME_AR): string {
+  return `${lead} | ${siteName}`;
 }

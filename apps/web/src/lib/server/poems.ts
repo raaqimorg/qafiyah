@@ -1,8 +1,10 @@
+import { localeQuery } from '@/lib/i18n/page';
 import { poemUrl } from '@/lib/urls';
+import { DEFAULT_LOCALE, type Locale } from '@qafiyah/config';
 
 import { isNotFoundStatus } from './api-error';
 import { apiServer } from './client';
-import { apiFailure, getOrNull, safeCall, unwrap } from './unwrap';
+import { apiFailure, getInLanguageOrNull, safeCall, unwrap } from './unwrap';
 
 import type { Ok } from './types';
 import type {
@@ -18,12 +20,12 @@ import type {
 export type Poem = Ok<'/poems/{slug}'>['data'];
 
 export type PoemFilters = {
-  readonly poetSlugs?: readonly PoetSlug[];
-  readonly eraSlugs?: readonly EraSlug[];
-  readonly themeSlugs?: readonly ThemeSlug[];
-  readonly meterSlugs?: readonly MeterSlug[];
-  readonly rhymeSlugs?: readonly RhymeSlug[];
-  readonly collectionSlugs?: readonly CollectionSlug[];
+  readonly poet?: readonly PoetSlug[];
+  readonly era?: readonly EraSlug[];
+  readonly theme?: readonly ThemeSlug[];
+  readonly meter?: readonly MeterSlug[];
+  readonly rhyme?: readonly RhymeSlug[];
+  readonly collection?: readonly CollectionSlug[];
 };
 
 export type PoemsList = Ok<'/poems'>;
@@ -44,8 +46,10 @@ export async function getPoemSlugsPage(
   return { slugs: result.data.data, next: result.data.next };
 }
 
-export const getPoem = (slug: PoemSlug): Promise<Poem | null> =>
-  getOrNull(() => apiServer.GET('/poems/{slug}', { params: { path: { slug } } }));
+export const getPoem = (slug: PoemSlug, locale: Locale = DEFAULT_LOCALE): Promise<Poem | null> =>
+  getInLanguageOrNull(locale, () =>
+    apiServer.GET('/poems/{slug}', { params: { path: { slug }, query: localeQuery(locale) } })
+  );
 
 export function movedPoemPath(requested: string, poem: Pick<Poem, 'slug'>): string | null {
   return poem.slug === requested ? null : poemUrl(poem.slug);
@@ -53,19 +57,21 @@ export function movedPoemPath(requested: string, poem: Pick<Poem, 'slug'>): stri
 
 export async function listPoems(
   filters: PoemFilters,
-  cursor: string | undefined
+  cursor: string | undefined,
+  locale: Locale = DEFAULT_LOCALE
 ): Promise<PoemsList | null> {
   const result = await safeCall(() =>
     apiServer.GET('/poems', {
       params: {
         query: {
           ...(cursor === undefined ? {} : { cursor }),
-          poet: [...(filters.poetSlugs ?? [])],
-          era: [...(filters.eraSlugs ?? [])],
-          theme: [...(filters.themeSlugs ?? [])],
-          meter: [...(filters.meterSlugs ?? [])],
-          rhyme: [...(filters.rhymeSlugs ?? [])],
-          collection: [...(filters.collectionSlugs ?? [])],
+          poet: [...(filters.poet ?? [])],
+          era: [...(filters.era ?? [])],
+          theme: [...(filters.theme ?? [])],
+          meter: [...(filters.meter ?? [])],
+          rhyme: [...(filters.rhyme ?? [])],
+          collection: [...(filters.collection ?? [])],
+          ...localeQuery(locale),
         },
       },
     })

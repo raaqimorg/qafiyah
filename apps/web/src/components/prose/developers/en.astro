@@ -1,0 +1,81 @@
+---
+import ApiExample from '@/components/prose/api-example/en.astro';
+import RateLimits from '@/components/prose/rate-limits/en.astro';
+import { buttonVariants } from '@/components/ui/button';
+import { API_URL } from '@/lib/constants/config';
+import { INLINE_LINK, TYPE } from '@/lib/constants/design-tokens';
+import { localized } from '@/lib/i18n/page';
+import { cn } from '@/lib/utils';
+import { API_V1_PREFIX, PROD_MCP_URL } from '@qafiyah/config';
+
+const API_DOCS_URL = `${API_URL}${API_V1_PREFIX}/docs`;
+const OPENAPI_URL = `${API_URL}${API_V1_PREFIX}/openapi.json`;
+const LLMS_URL = `${API_URL}/llms.txt`;
+
+const PARAGRAPH = `${TYPE.body} text-text-muted leading-[1.8]`;
+const CODE_BLOCK =
+  'overflow-x-auto rounded-md bg-surface-sunken px-4 py-3 text-start font-mono text-sm text-text';
+const CLAUDE_CODE_COMMAND = `claude mcp add --transport http qafiyah ${PROD_MCP_URL}`;
+---
+
+<header class="flex flex-col gap-4">
+  <h1 class={`${TYPE.heading} text-text`}>For developers</h1>
+  <p class={PARAGRAPH}>
+    Everything on Qafiyah is available through an open API that returns JSON: poems, poets, meters,
+    rhymes, themes, eras, and collections, and search that works the same way as the site.
+  </p>
+  <div class="flex flex-wrap items-center gap-4">
+    <a
+      href={localized('en', '/login')}
+      rel="nofollow"
+      class={cn(buttonVariants(), 'h-10 px-5 text-base')}
+    >
+      Get a key
+    </a>
+    <a href={API_DOCS_URL} target="_blank" rel="noopener noreferrer" class={INLINE_LINK}>
+      Full documentation
+    </a>
+    <a href={OPENAPI_URL} target="_blank" rel="noopener noreferrer" class={INLINE_LINK}>
+      OpenAPI specification
+    </a>
+    <a href={LLMS_URL} target="_blank" rel="noopener noreferrer" class={INLINE_LINK}>
+      llms.txt
+    </a>
+  </div>
+</header>
+
+<section class="flex flex-col gap-4" aria-labelledby="dev-example">
+  <h2 id="dev-example" class={`${TYPE.subheading} text-text`}>
+    Example
+  </h2>
+  <ApiExample class={PARAGRAPH} />
+</section>
+
+<section class="flex flex-col gap-4" aria-labelledby="dev-limits">
+  <h2 id="dev-limits" class={`${TYPE.subheading} text-text`}>
+    Usage limits
+  </h2>
+  <RateLimits class={PARAGRAPH} />
+</section>
+
+<section class="flex flex-col gap-4" aria-labelledby="dev-mcp">
+  <h2 id="dev-mcp" class={`${TYPE.subheading} text-text`}>
+    For AI assistants (MCP)
+  </h2>
+  <p class={PARAGRAPH}>
+    The MCP server lets AI assistants such as Claude, ChatGPT, and Cursor search Qafiyah and quote
+    verses exactly as they appear, with a link to each poem. The server is read only and needs no
+    key.
+  </p>
+  <pre class={CODE_BLOCK} dir="ltr"><code>{PROD_MCP_URL}</code></pre>
+  <ul class={cn(PARAGRAPH, 'flex list-disc flex-col gap-2 ps-6')}>
+    <li>In Claude: add a custom connector with this address.</li>
+    <li>In ChatGPT: add a connector with this address.</li>
+    <li>
+      In Cursor: add the server to the <code>mcp.json</code> file, with the address in the
+      <code>url</code> field.
+    </li>
+    <li>In Claude Code: run this command.</li>
+  </ul>
+  <pre class={CODE_BLOCK} dir="ltr"><code>{CLAUDE_CODE_COMMAND}</code></pre>
+</section>

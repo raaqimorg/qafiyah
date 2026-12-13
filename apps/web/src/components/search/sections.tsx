@@ -5,7 +5,7 @@ import { Loader2 } from 'lucide-react';
 import { match } from 'ts-pattern';
 
 import { Button } from '@/components/ui/button';
-import { SEARCH_TEXTS } from '@/lib/constants/copy';
+import { useMessages } from '@/lib/i18n/messages-context';
 import { cn } from '@/lib/utils';
 
 import { PoemCard, PoetCard } from './result-cards';
@@ -27,6 +27,7 @@ type SectionProps = {
 
 export function SearchSection(props: SectionProps) {
   const { title, items, resultText, isFetchingMore, headingRef } = props;
+  const messages = useMessages();
 
   if (items.length === 0) return null;
 
@@ -93,7 +94,7 @@ export function SearchSection(props: SectionProps) {
                 className="group h-auto w-full px-0 py-4 hover:bg-transparent focus-visible:ring-0"
               >
                 <span className="inline-flex items-center justify-center rounded-md border border-border bg-surface px-4 py-2 text-sm transition-colors group-hover:bg-surface-hover group-focus-visible:ring-1 group-focus-visible:ring-text">
-                  {SEARCH_TEXTS.loadMorePoems}
+                  {messages.search.loadMorePoems}
                 </span>
               </Button>
             ))}

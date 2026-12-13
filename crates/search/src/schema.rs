@@ -6,6 +6,7 @@ use tantivy::schema::{
 
 use crate::analysis::{Analyzer, Normalizer};
 
+pub const ENGLISH: &str = "en";
 const PRE_TOKENIZED: &str = "raw";
 const HASH_LETTERS: usize = 16;
 
@@ -51,9 +52,13 @@ pub struct PoemFields {
     pub poet_name_compact: TextField,
     pub collection_name: TextField,
     pub collection_name_stemmed: TextField,
+    pub title_en: TextField,
+    pub content_en: TextField,
+    pub poet_name_en: TextField,
     pub content_spans: Field,
     pub content_stemmed_spans: Field,
     pub content_hamza_spans: Field,
+    pub content_en_spans: Field,
     pub lengths: [(TextField, Field); 1],
     pub source: Field,
 }
@@ -72,6 +77,9 @@ pub struct PoetFields {
     pub nickname: TextField,
     pub nickname_stemmed: TextField,
     pub nickname_autocomplete: TextField,
+    pub name_en: TextField,
+    pub name_en_autocomplete: TextField,
+    pub nickname_en: TextField,
     pub lengths: [(TextField, Field); 6],
     pub source: Field,
 }
@@ -134,9 +142,13 @@ pub fn poems_schema() -> (Schema, PoemFields) {
         poet_name_compact: whole(&mut builder, "poetName_compact", Normalizer::Compact),
         collection_name: text(&mut builder, "collectionName", Analyzer::Normalized),
         collection_name_stemmed: text(&mut builder, "collectionName_stemmed", Analyzer::Stemmed),
+        title_en: text(&mut builder, "title_en", Analyzer::English),
+        content_en: text(&mut builder, "content_en", Analyzer::English),
+        poet_name_en: text(&mut builder, "poetName_en", Analyzer::English),
         content_spans: builder.add_bytes_field("contentSpans", STORED),
         content_stemmed_spans: builder.add_bytes_field("contentStemmedSpans", STORED),
         content_hamza_spans: builder.add_bytes_field("contentHamzaSpans", STORED),
+        content_en_spans: builder.add_bytes_field("contentEnSpans", STORED),
         lengths: [(
             poet_name_name,
             builder.add_u64_field("poetName_name_length", FAST),
@@ -184,6 +196,13 @@ pub fn poets_schema() -> (Schema, PoetFields) {
         nickname,
         nickname_stemmed,
         nickname_autocomplete,
+        name_en: text(&mut builder, "name_en", Analyzer::English),
+        name_en_autocomplete: text(
+            &mut builder,
+            "name_en_autocomplete",
+            Analyzer::EnglishAutocomplete,
+        ),
+        nickname_en: text(&mut builder, "nickname_en", Analyzer::English),
         lengths,
         source: builder.add_text_field("source", STORED),
     };

@@ -19,12 +19,75 @@ pub(crate) fn poet_query(
     q: &str,
     exact: bool,
     era_slugs: &[String],
+    english: bool,
 ) -> Clause {
-    let filters: Vec<Clause> = if era_slugs.is_empty() {
+    let arabic = arabic_query(b, f, q, exact, era_slugs);
+    if !english || q.is_empty() {
+        return arabic;
+    }
+    any(vec![arabic, english_query(b, f, q, exact, era_slugs)])
+}
+
+fn era_filters(f: &PoetFields, era_slugs: &[String]) -> Vec<Clause> {
+    if era_slugs.is_empty() {
         Vec::new()
     } else {
         vec![one_of(f.era_slug, era_slugs)]
-    };
+    }
+}
+
+fn english_query(
+    b: &Builder<'_>,
+    f: &PoetFields,
+    q: &str,
+    exact: bool,
+    era_slugs: &[String],
+) -> Clause {
+    let filters = era_filters(f, era_slugs);
+    if exact {
+        return with_filter(
+            best_of(
+                vec![b.phrase(f.name_en, q, 1.0), b.phrase(f.nickname_en, q, 1.0)],
+                0.0,
+            ),
+            filters,
+        );
+    }
+    let mut gate = filters;
+    gate.push(b.cross_groups(
+        &[&[f.name_en_autocomplete], &[f.name_en, f.nickname_en]],
+        q,
+        Words::All,
+    ));
+    let should = vec![
+        b.phrase(f.name_en, q, tier(poet_boost::PHRASE)),
+        b.match_words(
+            f.name_en_autocomplete,
+            q,
+            Words::Any,
+            tier(poet_boost::PREFIX),
+        ),
+        b.match_words(f.name_en, q, Words::Any, tier(poet_boost::STEMMED)),
+        b.phrase(f.nickname_en, q, tier(poet_boost::PHRASE)),
+        b.match_words(f.nickname_en, q, Words::Any, tier(poet_boost::STEMMED)),
+    ];
+    scored(
+        all(vec![filtered(gate, Vec::new()), any(should)]),
+        vec![Factor::PoetPopularity {
+            factor: POET_POPULARITY_FACTOR,
+        }],
+        Vec::new(),
+    )
+}
+
+fn arabic_query(
+    b: &Builder<'_>,
+    f: &PoetFields,
+    q: &str,
+    exact: bool,
+    era_slugs: &[String],
+) -> Clause {
+    let filters = era_filters(f, era_slugs);
     if q.is_empty() {
         return with_filter(
             Box::new(ConstScoreQuery::new(Box::new(AllQuery), 1.0)),

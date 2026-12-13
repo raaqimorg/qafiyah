@@ -34,7 +34,7 @@ describe('loadSearchFilterOptions', () => {
   });
 
   it('turns each taxonomy list into select options with their poem counts', async () => {
-    const options = (await loadSearchFilterOptions())._unsafeUnwrap();
+    const options = (await loadSearchFilterOptions('ar'))._unsafeUnwrap();
     expect(options.eras).toEqual([{ value: 'jahili', label: 'جاهلي', poemsCount: 5 }]);
     expect(options.collections).toEqual([
       { value: 'almuallaqat', label: 'المعلقات', poemsCount: 10 },
@@ -46,12 +46,12 @@ describe('loadSearchFilterOptions', () => {
   });
 
   it('orders the meters classically, the way the filter shows them', async () => {
-    const options = (await loadSearchFilterOptions())._unsafeUnwrap();
+    const options = (await loadSearchFilterOptions('ar'))._unsafeUnwrap();
     expect(options.meters.map((option) => option.value)).toEqual(['altawil', 'alrajz']);
   });
 
   it('fails as a whole when one list cannot be fetched, so the page can skip caching', async () => {
     answer('/themes');
-    expect((await loadSearchFilterOptions()).isErr()).toBe(true);
+    expect((await loadSearchFilterOptions('ar')).isErr()).toBe(true);
   });
 });

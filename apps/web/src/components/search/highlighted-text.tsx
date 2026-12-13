@@ -2,6 +2,8 @@
 
 import { Fragment } from 'react';
 
+import { searchTextDir } from '@/lib/i18n/locales';
+import { useMessages } from '@/lib/i18n/messages-context';
 import { splitHighlightedParts } from '@/lib/search/highlighted-terms';
 import { cn } from '@/lib/utils';
 
@@ -13,6 +15,7 @@ type Props = {
 };
 
 export function HighlightedText({ text, className = '' }: Props) {
+  const messages = useMessages();
   const parts = splitHighlightedParts(text);
 
   const renderedParts = parts.map((part, index) => {
@@ -43,7 +46,11 @@ export function HighlightedText({ text, className = '' }: Props) {
   });
 
   return (
-    <div className={cn(className)} dir="rtl" style={{ userSelect: 'text' }}>
+    <div
+      className={cn(className)}
+      dir={searchTextDir(messages.locale)}
+      style={{ userSelect: 'text' }}
+    >
       {renderedParts}
     </div>
   );

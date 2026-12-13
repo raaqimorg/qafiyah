@@ -7,6 +7,16 @@ describe('sanitizeMetaText', () => {
     expect(sanitizeMetaText('شاعرة "سورية"  معاصرة\\')).toBe('شاعرة سورية معاصرة');
   });
 
+  it('keeps an apostrophe inside a Latin word, as in English names', () => {
+    expect(sanitizeMetaText("Mu'allaqa of Imru' al-Qais, don't")).toBe(
+      "Mu'allaqa of Imru' al-Qais, don't"
+    );
+  });
+
+  it('still strips an apostrophe that follows no Latin letter', () => {
+    expect(sanitizeMetaText("'quoted' نص' x")).toBe("quoted' نص x");
+  });
+
   it('trims surrounding whitespace', () => {
     expect(sanitizeMetaText('  نص  ')).toBe('نص');
   });

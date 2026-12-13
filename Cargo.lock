@@ -2478,6 +2478,7 @@ name = "qafiyah-search"
 version = "0.0.0"
 dependencies = [
  "fancy-regex",
+ "frostem",
  "hunspell-rs",
  "hunspell-sys",
  "levenshtein_automata",

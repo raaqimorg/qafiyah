@@ -7,6 +7,7 @@ import { requestDurationRecorder } from './lib/observability/request-metrics';
 import { claimTiming, timeRequest } from './lib/observability/request-timing';
 import { stripCachedTraceTags } from './lib/observability/strip-cached-trace-tags';
 import { OTLP_METRICS_ENDPOINT } from './lib/server/env';
+import { routeLocale } from './lib/server/route-locale';
 
 import type { MiddlewareHandler } from 'astro';
 
@@ -17,4 +18,4 @@ const timeRequests: MiddlewareHandler = (context, next) =>
     ? next()
     : timeRequest(record, { method: context.request.method, route: context.routePattern }, next);
 
-export const onRequest = sequence(stripCachedTraceTags, handleRequest(), timeRequests);
+export const onRequest = sequence(routeLocale, stripCachedTraceTags, handleRequest(), timeRequests);

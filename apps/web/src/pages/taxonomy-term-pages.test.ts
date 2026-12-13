@@ -8,7 +8,7 @@ vi.mock('@/lib/server/cache', () => ({ CACHE_HTML: 'cache-html', CACHE_NONE: 'ca
 vi.mock('@/lib/observability/report-error', () => ({ reportError: vi.fn() }));
 
 import { apiServer } from '@/lib/server/client';
-import { failure, ok } from '@/test/api-results';
+import { failure, ok, okIn } from '@/test/api-results';
 
 import CollectionPage from './collections/[slug].astro';
 import MeterPage from './meters/[slug].astro';
@@ -77,7 +77,7 @@ describe.each(PAGES)('GET /%s/[slug]', (section, page) => {
             next: 'n',
             prev: null,
           })
-        : ok({ data: { name: 'الطويل', slug: 'altawil', poemsCount: 31 } })
+        : okIn({ data: { name: 'الطويل', slug: 'altawil', poemsCount: 31 } }, 'ar')
     );
     const response = await render(page, `${base}?cursor=b`);
     expect(response.status).toBe(301);

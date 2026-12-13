@@ -163,4 +163,19 @@ describe('POST /account/keys', () => {
     expect(response.status).toBe(302);
     expect(response.headers.get('location')).toBe('/account?error=1');
   });
+
+  it('sends an English page back to the English account page', async () => {
+    vi.stubGlobal('fetch', signedInFetch());
+    const { POST } = await load();
+    const body = new URLSearchParams({ action: 'revoke', key_id: '5', locale: 'en' });
+    const response = await POST(
+      fakeContext({
+        method: 'POST',
+        url: 'https://qafiyah.com/account/keys',
+        cookies: { qaf_session: 'sess-1' },
+        body,
+      })
+    );
+    expect(response.headers.get('location')).toBe('/en/account');
+  });
 });

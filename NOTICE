@@ -3,12 +3,37 @@ https://qafiyah.com
 
 The code is under the MIT license (see LICENSE).
 
-The fonts in apps/web/src/assets/fonts/ are not under the MIT license. Amiri
-(https://github.com/aliftype/amiri) and Scheherazade New by SIL Global
-(https://software.sil.org/scheherazade/) are under the SIL Open Font License,
-version 1.1, whose text ships beside each font. Thmanyah Serif Text is by
-Thmanyah (https://font.thmanyah.com), under the SIL Open Font License,
-version 1.1.
+The fonts in apps/web/src/assets/fonts/ (kfgqpc-naskh-regular.ttf and
+kfgqpc-naskh-bold.ttf) are KFGQPC Uthman Taha Naskh 2.0, from the King Fahd
+Glorious Quran Printing Complex (https://qurancomplex.gov.sa/fonts). They are
+not under the MIT license. They ship as the Complex gives them, unmodified,
+under the license each file carries, which reads:
+
+  Copyright (c) 2008 by King Fahd Glorious Quran
+  Printing Complex (KFGQPC), AlMadinah AlMunawarrah, Kingdom of Saudi
+  Arabia. All Rights Reserved.
+
+  Permission is hereby granted, Free of Cost, to any person obtaining a
+  copy of this Font accompanying this license, the rights to Use, Copy,
+  Distribute, subject to the following conditions:
+
+  1. The Font Software cannot be Sold, Modified, Altered, Translated,
+     Reverse Engineered, Decompiled, Disassembled, Reproduced or Attempted
+     to discover the Source Code of this Font in no means.
+
+  2. The Font Software is provided "AS IS", and KFGQPC makes no warranties
+     as to its use or performance, fitness for a particular purpose. KFGQPC
+     does not and cannot warrant the performance or results you may obtain
+     by using the Font. In no event shall KFGQPC be liable for any Claims,
+     Damages or other Liability, including any Damages, arising from, out
+     of the use or inability to use the Font or from other dealings in the
+     Font.
+
+The interface font is IBM Plex Sans Arabic, and the English poem font is
+Source Serif 4 by Adobe (https://github.com/adobe-fonts/source-serif). Both
+are under the SIL Open Font License, version 1.1, and not under the MIT
+license. The site serves them from the @fontsource/ibm-plex-sans-arabic and
+@fontsource/source-serif-4 packages, unmodified.
 
 The edge gateway runs the stock owasp/modsecurity-crs nginx image, under its
 own license.

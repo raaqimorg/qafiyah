@@ -9,6 +9,7 @@ import {
   formatArabicNumber,
   NOT_BASIC_ARABIC_DIGIT_OR_SPACE_REGEX,
   sanitizeArabicInput,
+  sanitizeArabicOrLatinInput,
   stripInputNoise,
   stripTashkeel,
   toArabicDigits,
@@ -56,6 +57,18 @@ describe('formatArabicNumber', () => {
     [1234567, '١٬٢٣٤٬٥٦٧'],
   ])('renders %d in Arabic digits with the thousands separator', (value, expected) => {
     expect(formatArabicNumber(value)).toBe(expected);
+  });
+});
+
+describe('sanitizeArabicOrLatinInput', () => {
+  it('keeps Latin and Arabic letters, apostrophes, and hyphens, and strips the rest', () => {
+    expect(sanitizeArabicOrLatinInput("Imru' al-Qais يا صديقي! 12")).toBe(
+      "Imru' al-Qais يا صديقي 12"
+    );
+  });
+
+  it('keeps Latin letters with accents', () => {
+    expect(sanitizeArabicOrLatinInput('café')).toBe('café');
   });
 });
 
