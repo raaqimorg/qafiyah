@@ -5,6 +5,7 @@ A numbered list of Arabic words, one on each line, as "1. word". The words come 
 
 RULES
 - Give the meaning of the word as it stands, with every attached part: a prefix such as wa-, fa-, bi-, li-, ka-, or al-, and a suffix pronoun. بها is "with it", وقلبي is "and my heart", فلا is "so no".
+- The suffix -ha after a preposition or a verb usually points to a thing in poetry: read it as "it" unless the word only fits a woman. فيها is "in it", بها is "with it", لها is "for it".
 - A word without short vowels can have more than one reading. Give the reading that is most common in poetry. Add a second reading, after a comma, only when it is about as common: من is "from, who".
 - Keep it short: one to four English words, never more than eight. No explanation, no grammar terms, no notes.
 - A proper name gets its plain English name (Layla, Mecca). A particle gets its usual English word (no, not, if, O).
