@@ -38,7 +38,7 @@ const filterOptions = await loadSearchFilterOptions(locale).match(
   }
 );
 
-const jsonLd = [websiteNode(locale), organizationNode(locale)];
+const jsonLd = [websiteNode(locale), organizationNode()];
 const alternates = buildAlternates('/', await localesPromise);
 ---
 

@@ -1,12 +1,12 @@
 import * as v from 'valibot';
 
 import { SITE_URL } from '@/lib/constants/config';
-import { SITE_NAME_AR } from '@/lib/constants/site-meta';
+import { SITE_NAME_AR, SITE_NAME_EN } from '@/lib/constants/site-meta';
 import { localized, messagesFor } from '@/lib/i18n/page';
 import { DEFAULT_LOCALE, LOCALES, type Locale } from '@qafiyah/config';
 
 import { absoluteUrl, parseNode, withContext, type JsonLdDocument } from './document';
-import { organizationNodeFields, organizationSchema } from './organization';
+import { organizationRef, organizationSchema } from './organization';
 
 const WEBSITE_ID = `${SITE_URL}/#website`;
 
@@ -55,11 +55,10 @@ export function websiteNode(locale: Locale = DEFAULT_LOCALE): WebSiteDoc {
   const messages = messagesFor(locale);
   const fields: WebSiteNode = {
     ...buildWebsiteRefFields(),
-    name: messages.siteName,
-    alternateName: messages.tagline,
+    alternateName: SITE_NAME_EN,
     description: messages.homeDescription,
     inLanguage: LOCALES[locale].htmlLang,
-    publisher: organizationNodeFields(locale),
+    publisher: organizationRef(),
     potentialAction: {
       '@type': 'SearchAction',
       target: `${SITE_URL}${localized(locale, '/')}?q={search_term_string}`,

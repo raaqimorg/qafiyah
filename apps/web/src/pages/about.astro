@@ -19,7 +19,7 @@ const Body = BODY[locale];
 const locales = await publishedLocales();
 
 Astro.response.headers.set('Cache-Control', CACHE_HTML);
-const jsonLd = organizationNode(locale);
+const jsonLd = organizationNode();
 ---
 
 <Layout

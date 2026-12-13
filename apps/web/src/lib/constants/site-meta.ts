@@ -1,6 +1,7 @@
 import type { NavSection } from '@/lib/i18n/messages/types';
 
 export const SITE_NAME_AR = 'قافية';
+export const SITE_NAME_EN = 'Qafiyah';
 
 const OPEN_GRAPH_URL_PATH = '/open-graph.png';
 export const SITE_LOGO_PATH = '/organization-logo.png';

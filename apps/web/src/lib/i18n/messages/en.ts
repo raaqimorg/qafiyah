@@ -1,3 +1,5 @@
+import { SITE_NAME_EN } from '@/lib/constants/site-meta';
+
 import type {
   AccountText,
   CountKind,
@@ -354,7 +356,7 @@ export const en = {
       developers: 'Developers',
     },
   },
-  siteName: 'Qafiyah',
+  siteName: SITE_NAME_EN,
   tagline: 'Classical Arabic poetry',
   homeDescription:
     'We collect the poetry of the Arabs. Ibn Abbas said: poetry is the record of the Arabs; when a word of the Quran eludes us, we seek it there.',

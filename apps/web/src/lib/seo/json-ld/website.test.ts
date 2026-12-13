@@ -16,18 +16,19 @@ describe('websiteNode', () => {
   it('describes the Arabic home in Arabic', () => {
     const node = websiteNode();
     expect(node.name).toBe('قافية');
+    expect(node.alternateName).toBe('Qafiyah');
     expect(node.inLanguage).toBe('ar');
     expect(node.publisher.name).toBe('قافية');
     expect(node.potentialAction.target).toBe(`${SITE_URL}/?q={search_term_string}`);
   });
 
-  it('describes the English home in English', () => {
+  it('keeps one site name on the English home and describes it in English', () => {
     const node = websiteNode('en');
     expect(node['@id']).toBe(`${SITE_URL}/#website`);
-    expect(node.name).toBe('Qafiyah');
-    expect(node.alternateName).toBe('Classical Arabic poetry');
+    expect(node.name).toBe('قافية');
+    expect(node.alternateName).toBe('Qafiyah');
     expect(node.inLanguage).toBe('en');
-    expect(node.publisher.name).toBe('Qafiyah');
+    expect(node.publisher.name).toBe('قافية');
     expect(node.potentialAction.target).toBe(`${SITE_URL}/en?q={search_term_string}`);
   });
 });
