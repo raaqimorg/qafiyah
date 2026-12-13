@@ -9,7 +9,7 @@ RULES
 - A word without short vowels can have more than one reading. Give the reading that is most common in poetry. Add a second reading, after a comma, only when it is about as common: من is "from, who".
 - Keep it short: one to four English words, never more than eight. No explanation, no grammar terms, no notes.
 - A proper name gets its plain English name (Layla, Mecca). A particle gets its usual English word (no, not, if, O).
-- Plain ASCII letters, spaces, commas, and apostrophes only: no transliteration, no Arabic, no dashes, no brackets, no other punctuation.
+- Plain ASCII letters, spaces, commas, apostrophes, and the hyphen inside an English compound word (dark-eyed) only: no transliteration, no Arabic, no brackets, no other punctuation.
 - Write in lowercase, except proper names and the word I.
 
 OUTPUT

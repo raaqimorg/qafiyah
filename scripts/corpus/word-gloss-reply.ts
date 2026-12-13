@@ -8,7 +8,7 @@ export type GlossReply = {
   readonly problems: readonly string[];
 };
 
-const ALLOWED = /^[A-Za-z][A-Za-z ',]*$/;
+const ALLOWED = /^[A-Za-z]+(?:-[A-Za-z]+)*(?:[ ',]+[A-Za-z]+(?:-[A-Za-z]+)*)*'?$/;
 const MAX_GLOSS_WORDS = 8;
 
 function isRecord(value: unknown): value is Readonly<Record<string, unknown>> {

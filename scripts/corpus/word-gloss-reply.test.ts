@@ -19,10 +19,17 @@ describe('parseGlossReply', () => {
     expect(parseGlossReply(['ليلي'], reply).glosses).toEqual([{ word: 'ليلي', gloss: 'my night' }]);
   });
 
-  it('skips a missing word, a gloss with marks or a dash, and a long gloss', () => {
+  it('keeps a hyphen inside a compound word', () => {
+    const reply = JSON.stringify({ '1': 'dark-eyed' });
+    expect(parseGlossReply(['أحور'], reply).glosses).toEqual([
+      { word: 'أحور', gloss: 'dark-eyed' },
+    ]);
+  });
+
+  it('skips a missing word, a gloss with marks a loose hyphen, and a long gloss', () => {
     const reply = JSON.stringify({
       '2': 'ʿayn',
-      '3': 'well-being',
+      '3': 'well -',
       '4': 'one two three four five six seven eight nine',
     });
     const result = parseGlossReply(['أ', 'عين', 'عافية', 'كلام'], reply);
