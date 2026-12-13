@@ -10,6 +10,7 @@ use crate::contract::locales::EndingTranslation;
 use crate::contract::word_endings::{
     WordEndingDetail, WordEndingItem, WordEndingSlugEntry, WordEndingWordItem,
 };
+use crate::domain::localize;
 use crate::domain::translations::EndingText;
 use crate::domain::word_endings::{WordEnding, shorter_endings};
 use crate::envelope::{ItemEnvelope, ListEnvelope, PageEnvelope};
@@ -59,7 +60,7 @@ async fn ending_texts(
     served: &Served,
 ) -> Result<HashMap<String, EndingText>, AppError> {
     Ok(match served.locale() {
-        Some(locale) => state.translations.ending_texts(locale).await?,
+        Some(locale) => localize::endings(state.translations.as_ref(), locale).await?,
         None => HashMap::new(),
     })
 }
@@ -212,7 +213,7 @@ pub(crate) async fn words(
     let glosses = match served.locale() {
         Some(locale) => {
             let words: Vec<String> = found.items.iter().map(|word| word.word.clone()).collect();
-            state.translations.glosses(locale, &words).await?
+            localize::glosses(state.translations.as_ref(), locale, words).await?
         }
         None => HashMap::new(),
     };

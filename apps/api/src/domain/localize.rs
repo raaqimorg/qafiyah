@@ -1,13 +1,13 @@
 use std::collections::HashMap;
 
-use futures_util::future::try_join_all;
-
 use crate::domain::feelings::FeelingVerse;
 use crate::domain::poems::{FacetCounts, Poem, PoemSummary, parse_poem_rows};
 use crate::domain::poets::PoetProfile;
 use crate::domain::search::PoetListing;
 use crate::domain::taxonomy::TermCount;
-use crate::domain::translations::{PoemText, PoetText, TermKind, TermText, TranslationRepository};
+use crate::domain::translations::{
+    EndingText, PoemText, TermKind, TermText, TextRequest, Texts, TranslationRepository,
+};
 use crate::domain::{PoetBrief, StoreError, Term};
 
 pub struct PoemTranslation {
@@ -16,13 +16,6 @@ pub struct PoemTranslation {
     pub source: Option<String>,
     pub original_title: String,
     pub original_poet_name: String,
-}
-
-#[derive(Default)]
-pub struct Texts {
-    pub poems: HashMap<String, String>,
-    pub poets: HashMap<String, PoetText>,
-    pub terms: HashMap<TermKind, HashMap<String, TermText>>,
 }
 
 impl Texts {
@@ -101,32 +94,18 @@ pub fn apply_poem(
     (poem, translation)
 }
 
-async fn terms(
-    repo: &dyn TranslationRepository,
-    locale: &str,
-    kinds: &[TermKind],
-) -> Result<HashMap<TermKind, HashMap<String, TermText>>, StoreError> {
-    let texts = try_join_all(kinds.iter().map(|kind| repo.term_texts(locale, *kind))).await?;
-    Ok(kinds.iter().copied().zip(texts).collect())
-}
-
 pub async fn summaries(
     repo: &dyn TranslationRepository,
     locale: &str,
     items: Vec<PoemSummary>,
 ) -> Result<Vec<PoemSummary>, StoreError> {
-    let poem_slugs: Vec<String> = items.iter().map(|item| item.slug.clone()).collect();
-    let poet_slugs: Vec<String> = items.iter().map(|item| item.poet.slug.clone()).collect();
-    let (poems, poets, terms) = tokio::try_join!(
-        repo.poem_titles(locale, &poem_slugs),
-        repo.poet_texts(locale, &poet_slugs),
-        terms(repo, locale, &[TermKind::Meters, TermKind::Eras]),
-    )?;
-    let texts = Texts {
-        poems,
-        poets,
-        terms,
+    let request = TextRequest {
+        poems: items.iter().map(|item| item.slug.clone()).collect(),
+        poets: items.iter().map(|item| item.poet.slug.clone()).collect(),
+        terms: vec![TermKind::Meters, TermKind::Eras],
+        ..TextRequest::default()
     };
+    let texts = repo.texts(locale, &request).await?;
     Ok(apply_summaries(&texts, items))
 }
 
@@ -135,37 +114,29 @@ pub async fn poem(
     locale: &str,
     poem: Poem,
 ) -> Result<(Poem, Option<PoemTranslation>), StoreError> {
-    let Some(text) = repo.poem_text(locale, &poem.slug).await? else {
-        return Ok((poem, None));
+    let request = TextRequest {
+        poem: Some(poem.slug.clone()),
+        poems: [&poem.prev, &poem.next, &poem.recension_of]
+            .into_iter()
+            .flatten()
+            .map(|link| link.slug.clone())
+            .chain(poem.related.iter().map(|item| item.slug.clone()))
+            .collect(),
+        poets: std::iter::once(poem.poet.slug.clone())
+            .chain(poem.related.iter().map(|item| item.poet.slug.clone()))
+            .collect(),
+        terms: vec![
+            TermKind::Eras,
+            TermKind::Meters,
+            TermKind::Themes,
+            TermKind::Rhymes,
+            TermKind::PoemTypes,
+        ],
+        ..TextRequest::default()
     };
-    let poem_slugs: Vec<String> = [&poem.prev, &poem.next, &poem.recension_of]
-        .into_iter()
-        .flatten()
-        .map(|link| link.slug.clone())
-        .chain(poem.related.iter().map(|item| item.slug.clone()))
-        .collect();
-    let poet_slugs: Vec<String> = std::iter::once(poem.poet.slug.clone())
-        .chain(poem.related.iter().map(|item| item.poet.slug.clone()))
-        .collect();
-    let (poems, poets, terms) = tokio::try_join!(
-        repo.poem_titles(locale, &poem_slugs),
-        repo.poet_texts(locale, &poet_slugs),
-        terms(
-            repo,
-            locale,
-            &[
-                TermKind::Eras,
-                TermKind::Meters,
-                TermKind::Themes,
-                TermKind::Rhymes,
-                TermKind::PoemTypes,
-            ],
-        ),
-    )?;
-    let texts = Texts {
-        poems,
-        poets,
-        terms,
+    let mut texts = repo.texts(locale, &request).await?;
+    let Some(text) = texts.poem.take() else {
+        return Ok((poem, None));
     };
     let (poem, translation) = apply_poem(&texts, locale, text, poem);
     Ok((poem, Some(translation)))
@@ -187,15 +158,14 @@ pub async fn facets(
     locale: &str,
     mut counts: FacetCounts,
 ) -> Result<FacetCounts, StoreError> {
-    let terms = terms(
-        repo,
-        locale,
-        &[TermKind::Meters, TermKind::Rhymes, TermKind::Themes],
-    )
-    .await?;
-    rename_counts(terms.get(&TermKind::Meters), &mut counts.meters);
-    rename_counts(terms.get(&TermKind::Rhymes), &mut counts.rhymes);
-    rename_counts(terms.get(&TermKind::Themes), &mut counts.themes);
+    let request = TextRequest {
+        terms: vec![TermKind::Meters, TermKind::Rhymes, TermKind::Themes],
+        ..TextRequest::default()
+    };
+    let texts = repo.texts(locale, &request).await?;
+    rename_counts(texts.terms.get(&TermKind::Meters), &mut counts.meters);
+    rename_counts(texts.terms.get(&TermKind::Rhymes), &mut counts.rhymes);
+    rename_counts(texts.terms.get(&TermKind::Themes), &mut counts.themes);
     Ok(counts)
 }
 
@@ -204,20 +174,19 @@ pub async fn poet(
     locale: &str,
     mut poet: PoetProfile,
 ) -> Result<(PoetProfile, Option<String>), StoreError> {
-    let Some(text) = repo
-        .poet_texts(locale, std::slice::from_ref(&poet.slug))
-        .await?
-        .remove(&poet.slug)
-    else {
+    let request = TextRequest {
+        poets: vec![poet.slug.clone()],
+        terms: vec![TermKind::Eras],
+        ..TextRequest::default()
+    };
+    let mut texts = repo.texts(locale, &request).await?;
+    let Some(text) = texts.poets.remove(&poet.slug) else {
         return Ok((poet, None));
     };
-    let eras = repo.term_texts(locale, TermKind::Eras).await?;
     let original = std::mem::replace(&mut poet.name, text.name);
     poet.nickname = text.nickname;
     poet.bio = text.bio;
-    if let Some(era) = eras.get(&poet.era.slug) {
-        poet.era.name.clone_from(&era.name);
-    }
+    texts.term(TermKind::Eras, &mut poet.era);
     Ok((poet, Some(original)))
 }
 
@@ -226,10 +195,13 @@ pub async fn poet_listings(
     locale: &str,
     mut items: Vec<PoetListing>,
 ) -> Result<Vec<PoetListing>, StoreError> {
-    let slugs: Vec<String> = items.iter().map(|item| item.slug.clone()).collect();
-    let texts = repo.poet_texts(locale, &slugs).await?;
+    let request = TextRequest {
+        poets: items.iter().map(|item| item.slug.clone()).collect(),
+        ..TextRequest::default()
+    };
+    let texts = repo.texts(locale, &request).await?;
     for item in &mut items {
-        if let Some(text) = texts.get(&item.slug) {
+        if let Some(text) = texts.poets.get(&item.slug) {
             item.name.clone_from(&text.name);
         }
     }
@@ -241,29 +213,23 @@ pub async fn feeling_verses(
     locale: &str,
     mut items: Vec<FeelingVerse>,
 ) -> Result<Vec<FeelingVerse>, StoreError> {
-    let keys: Vec<(String, i32)> = items
-        .iter()
-        .map(|item| (item.poem.slug.clone(), item.position))
-        .collect();
-    let poem_slugs: Vec<String> = items.iter().map(|item| item.poem.slug.clone()).collect();
-    let poet_slugs: Vec<String> = items.iter().map(|item| item.poet.slug.clone()).collect();
-    let (verses, feelings, poems, poets, terms) = tokio::try_join!(
-        repo.verse_texts(locale, &keys),
-        repo.feeling_texts(locale),
-        repo.poem_titles(locale, &poem_slugs),
-        repo.poet_texts(locale, &poet_slugs),
-        terms(repo, locale, &[TermKind::Eras]),
-    )?;
-    let texts = Texts {
-        poems,
-        poets,
-        terms,
+    let request = TextRequest {
+        poems: items.iter().map(|item| item.poem.slug.clone()).collect(),
+        poets: items.iter().map(|item| item.poet.slug.clone()).collect(),
+        terms: vec![TermKind::Eras],
+        feelings: true,
+        verses: items
+            .iter()
+            .map(|item| (item.poem.slug.clone(), item.position))
+            .collect(),
+        ..TextRequest::default()
     };
+    let texts = repo.texts(locale, &request).await?;
     for item in &mut items {
-        if let Some(content) = verses.get(&(item.poem.slug.clone(), item.position)) {
+        if let Some(content) = texts.verses.get(&(item.poem.slug.clone(), item.position)) {
             item.parts = content.split('*').map(str::to_string).collect();
         }
-        if let Some(feeling) = feelings.get(&item.feeling.slug) {
+        if let Some(feeling) = texts.feelings.get(&item.feeling.slug) {
             item.feeling.name.clone_from(&feeling.name);
         }
         texts.poem_title(&item.poem.slug, &mut item.poem.title);
@@ -271,4 +237,173 @@ pub async fn feeling_verses(
         texts.term(TermKind::Eras, &mut item.era);
     }
     Ok(items)
+}
+
+pub async fn feelings(
+    repo: &dyn TranslationRepository,
+    locale: &str,
+) -> Result<HashMap<String, TermText>, StoreError> {
+    let request = TextRequest {
+        feelings: true,
+        ..TextRequest::default()
+    };
+    Ok(repo.texts(locale, &request).await?.feelings)
+}
+
+pub async fn terms(
+    repo: &dyn TranslationRepository,
+    locale: &str,
+    kind: TermKind,
+) -> Result<HashMap<String, TermText>, StoreError> {
+    let request = TextRequest {
+        terms: vec![kind],
+        ..TextRequest::default()
+    };
+    Ok(repo
+        .texts(locale, &request)
+        .await?
+        .terms
+        .remove(&kind)
+        .unwrap_or_default())
+}
+
+pub async fn endings(
+    repo: &dyn TranslationRepository,
+    locale: &str,
+) -> Result<HashMap<String, EndingText>, StoreError> {
+    let request = TextRequest {
+        endings: true,
+        ..TextRequest::default()
+    };
+    Ok(repo.texts(locale, &request).await?.endings)
+}
+
+pub async fn glosses(
+    repo: &dyn TranslationRepository,
+    locale: &str,
+    words: Vec<String>,
+) -> Result<HashMap<String, String>, StoreError> {
+    let request = TextRequest {
+        words,
+        ..TextRequest::default()
+    };
+    Ok(repo.texts(locale, &request).await?.glosses)
+}
+
+#[cfg(test)]
+mod tests {
+    use std::sync::Mutex;
+
+    use async_trait::async_trait;
+
+    use super::*;
+    use crate::domain::poems::PoemLink;
+
+    #[derive(Default)]
+    struct Recorder {
+        requests: Mutex<Vec<TextRequest>>,
+    }
+
+    #[async_trait]
+    impl TranslationRepository for Recorder {
+        async fn published(&self, _: &str) -> Result<bool, StoreError> {
+            Ok(true)
+        }
+
+        async fn published_locales(&self) -> Result<Vec<String>, StoreError> {
+            Ok(vec!["en".into()])
+        }
+
+        async fn texts(&self, _: &str, request: &TextRequest) -> Result<Texts, StoreError> {
+            self.requests
+                .lock()
+                .expect("the requests")
+                .push(TextRequest {
+                    poem: request.poem.clone(),
+                    poems: request.poems.clone(),
+                    poets: request.poets.clone(),
+                    terms: request.terms.clone(),
+                    ..TextRequest::default()
+                });
+            Ok(Texts {
+                poem: Some(PoemText {
+                    title: "Translated".into(),
+                    translator: None,
+                    source: None,
+                    lines: vec!["one*two".into()],
+                }),
+                ..Texts::default()
+            })
+        }
+    }
+
+    fn term(slug: &str) -> Term {
+        Term {
+            name: slug.into(),
+            slug: slug.into(),
+        }
+    }
+
+    fn poet(slug: &str) -> PoetBrief {
+        PoetBrief {
+            name: slug.into(),
+            slug: slug.into(),
+            has_avatar: false,
+            is_anonymous: false,
+        }
+    }
+
+    fn link(slug: &str) -> Option<PoemLink> {
+        Some(PoemLink {
+            title: slug.into(),
+            slug: slug.into(),
+        })
+    }
+
+    fn arabic_poem() -> Poem {
+        Poem {
+            title: "original".into(),
+            slug: "poem".into(),
+            verses: Vec::new(),
+            verse_count: 1,
+            sample: String::new(),
+            keywords: String::new(),
+            poet: poet("poet"),
+            era: term("era"),
+            meter: term("meter"),
+            theme: term("theme"),
+            rhyme: term("rhyme"),
+            poem_type: term("type"),
+            source: None,
+            prev: link("prev"),
+            next: link("next"),
+            recension_of: None,
+            recensions: Vec::new(),
+            related: vec![PoemSummary {
+                title: "related".into(),
+                slug: "related".into(),
+                poet: poet("other"),
+                meter: term("meter"),
+                era: Some(term("era")),
+            }],
+        }
+    }
+
+    #[tokio::test]
+    async fn a_translated_poem_reads_all_its_texts_in_one_repository_call() {
+        let repo = Recorder::default();
+        let (translated, translation) = poem(&repo, "en", arabic_poem()).await.expect("a poem");
+        let requests = repo.requests.into_inner().expect("the requests");
+        assert_eq!(requests.len(), 1);
+        let request = &requests[0];
+        assert_eq!(request.poem.as_deref(), Some("poem"));
+        assert_eq!(request.poems, ["prev", "next", "related"]);
+        assert_eq!(request.poets, ["poet", "other"]);
+        assert_eq!(request.terms.len(), 5);
+        assert_eq!(translated.title, "Translated");
+        assert_eq!(
+            translation.expect("a translation").original_title,
+            "original"
+        );
+    }
 }

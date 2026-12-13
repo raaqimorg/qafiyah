@@ -2,16 +2,22 @@ use std::collections::HashMap;
 
 use diesel::prelude::*;
 use diesel_async::{AsyncPgConnection, RunQueryDsl};
+use futures_util::future::try_join_all;
 
 use crate::db::corpus::{
-    feeling_translations, feelings, poem_translation_verses, poem_translations, poems,
-    poet_translations, poets, word_ending_translations, word_glosses,
+    collection_translations, collections, era_translations, eras, feeling_translations, feelings,
+    meter_translations, meters, poem_translation_verses, poem_translations, poem_type_translations,
+    poem_types, poems, poet_translations, poets, rhyme_translations, rhymes, theme_translations,
+    themes, word_ending_translations, word_glosses,
 };
-use crate::domain::translations::{EndingText, PoemText, PoetText, TermText};
+use crate::domain::translations::{
+    EndingText, PoemText, PoetText, TermKind, TermText, TextRequest, Texts,
+};
 
 type Conn = AsyncPgConnection;
+type TermRow = (String, String, Option<String>);
 
-pub async fn poem_text(conn: &mut Conn, locale: &str, slug: &str) -> QueryResult<Option<PoemText>> {
+async fn poem_text(mut conn: &Conn, locale: &str, slug: &str) -> QueryResult<Option<PoemText>> {
     let Some((id, title, translator, source)) = poem_translations::table
         .inner_join(poems::table)
         .filter(poems::slug.eq(slug))
@@ -22,7 +28,7 @@ pub async fn poem_text(conn: &mut Conn, locale: &str, slug: &str) -> QueryResult
             poem_translations::translator,
             poem_translations::source,
         ))
-        .first::<(i32, String, Option<String>, Option<String>)>(conn)
+        .first::<(i32, String, Option<String>, Option<String>)>(&mut conn)
         .await
         .optional()?
     else {
@@ -33,7 +39,7 @@ pub async fn poem_text(conn: &mut Conn, locale: &str, slug: &str) -> QueryResult
         .filter(poem_translation_verses::locale.eq(locale))
         .order(poem_translation_verses::position.asc())
         .select(poem_translation_verses::content)
-        .load::<String>(conn)
+        .load::<String>(&mut conn)
         .await?;
     if lines.is_empty() {
         return Ok(None);
@@ -46,8 +52,8 @@ pub async fn poem_text(conn: &mut Conn, locale: &str, slug: &str) -> QueryResult
     }))
 }
 
-pub async fn poem_titles(
-    conn: &mut Conn,
+async fn poem_titles(
+    mut conn: &Conn,
     locale: &str,
     slugs: &[String],
 ) -> QueryResult<HashMap<String, String>> {
@@ -59,14 +65,14 @@ pub async fn poem_titles(
         .filter(poems::slug.eq_any(slugs))
         .filter(poem_translations::locale.eq(locale))
         .select((poems::slug, poem_translations::title))
-        .load::<(String, String)>(conn)
+        .load::<(String, String)>(&mut conn)
         .await?
         .into_iter()
         .collect())
 }
 
-pub async fn poet_texts(
-    conn: &mut Conn,
+async fn poet_texts(
+    mut conn: &Conn,
     locale: &str,
     slugs: &[String],
 ) -> QueryResult<HashMap<String, PoetText>> {
@@ -83,7 +89,7 @@ pub async fn poet_texts(
             poet_translations::nickname,
             poet_translations::bio,
         ))
-        .load::<(String, String, Option<String>, Option<String>)>(conn)
+        .load::<(String, String, Option<String>, Option<String>)>(&mut conn)
         .await?
         .into_iter()
         .map(|(slug, name, nickname, bio)| {
@@ -99,10 +105,7 @@ pub async fn poet_texts(
         .collect())
 }
 
-pub async fn feeling_texts(
-    conn: &mut Conn,
-    locale: &str,
-) -> QueryResult<HashMap<String, TermText>> {
+async fn feeling_texts(mut conn: &Conn, locale: &str) -> QueryResult<HashMap<String, TermText>> {
     Ok(feeling_translations::table
         .inner_join(feelings::table)
         .filter(feeling_translations::locale.eq(locale))
@@ -111,17 +114,14 @@ pub async fn feeling_texts(
             feeling_translations::name,
             feeling_translations::description,
         ))
-        .load::<(String, String, Option<String>)>(conn)
+        .load::<(String, String, Option<String>)>(&mut conn)
         .await?
         .into_iter()
         .map(|(slug, name, description)| (slug, TermText { name, description }))
         .collect())
 }
 
-pub async fn ending_texts(
-    conn: &mut Conn,
-    locale: &str,
-) -> QueryResult<HashMap<String, EndingText>> {
+async fn ending_texts(mut conn: &Conn, locale: &str) -> QueryResult<HashMap<String, EndingText>> {
     Ok(word_ending_translations::table
         .filter(word_ending_translations::locale.eq(locale))
         .select((
@@ -129,15 +129,15 @@ pub async fn ending_texts(
             word_ending_translations::label,
             word_ending_translations::description,
         ))
-        .load::<(String, Option<String>, String)>(conn)
+        .load::<(String, Option<String>, String)>(&mut conn)
         .await?
         .into_iter()
         .map(|(ending, label, description)| (ending, EndingText { label, description }))
         .collect())
 }
 
-pub async fn glosses(
-    conn: &mut Conn,
+async fn glosses(
+    mut conn: &Conn,
     locale: &str,
     words: &[String],
 ) -> QueryResult<HashMap<String, String>> {
@@ -148,14 +148,14 @@ pub async fn glosses(
         .filter(word_glosses::locale.eq(locale))
         .filter(word_glosses::word.eq_any(words))
         .select((word_glosses::word, word_glosses::gloss))
-        .load::<(String, String)>(conn)
+        .load::<(String, String)>(&mut conn)
         .await?
         .into_iter()
         .collect())
 }
 
-pub async fn verse_texts(
-    conn: &mut Conn,
+async fn verse_texts(
+    mut conn: &Conn,
     locale: &str,
     verses: &[(String, i32)],
 ) -> QueryResult<HashMap<(String, i32), String>> {
@@ -174,10 +174,152 @@ pub async fn verse_texts(
             poem_translation_verses::position,
             poem_translation_verses::content,
         ))
-        .load::<(String, i32, String)>(conn)
+        .load::<(String, i32, String)>(&mut conn)
         .await?
         .into_iter()
         .filter(|(slug, position, _)| verses.contains(&(slug.clone(), *position)))
         .map(|(slug, position, content)| ((slug, position), content))
         .collect())
+}
+
+async fn term_rows(mut conn: &Conn, locale: &str, kind: TermKind) -> QueryResult<Vec<TermRow>> {
+    match kind {
+        TermKind::Eras => {
+            eras::table
+                .inner_join(era_translations::table)
+                .filter(era_translations::locale.eq(locale))
+                .select((
+                    eras::slug,
+                    era_translations::name,
+                    era_translations::description,
+                ))
+                .load(&mut conn)
+                .await
+        }
+        TermKind::Meters => {
+            meters::table
+                .inner_join(meter_translations::table)
+                .filter(meter_translations::locale.eq(locale))
+                .select((
+                    meters::slug,
+                    meter_translations::name,
+                    meter_translations::description,
+                ))
+                .load(&mut conn)
+                .await
+        }
+        TermKind::Rhymes => {
+            rhymes::table
+                .inner_join(rhyme_translations::table)
+                .filter(rhyme_translations::locale.eq(locale))
+                .select((
+                    rhymes::slug,
+                    rhyme_translations::name,
+                    rhyme_translations::description,
+                ))
+                .load(&mut conn)
+                .await
+        }
+        TermKind::Themes => {
+            themes::table
+                .inner_join(theme_translations::table)
+                .filter(theme_translations::locale.eq(locale))
+                .select((
+                    themes::slug,
+                    theme_translations::name,
+                    theme_translations::description,
+                ))
+                .load(&mut conn)
+                .await
+        }
+        TermKind::Collections => {
+            collections::table
+                .inner_join(collection_translations::table)
+                .filter(collection_translations::locale.eq(locale))
+                .select((
+                    collections::slug,
+                    collection_translations::name,
+                    collection_translations::description,
+                ))
+                .load(&mut conn)
+                .await
+        }
+        TermKind::PoemTypes => {
+            poem_types::table
+                .inner_join(poem_type_translations::table)
+                .filter(poem_type_translations::locale.eq(locale))
+                .select((
+                    poem_types::slug,
+                    poem_type_translations::name,
+                    poem_type_translations::description,
+                ))
+                .load(&mut conn)
+                .await
+        }
+    }
+}
+
+async fn terms(
+    conn: &Conn,
+    locale: &str,
+    kinds: &[TermKind],
+) -> QueryResult<HashMap<TermKind, HashMap<String, TermText>>> {
+    let rows = try_join_all(kinds.iter().map(|kind| term_rows(conn, locale, *kind))).await?;
+    Ok(kinds
+        .iter()
+        .copied()
+        .zip(rows)
+        .map(|(kind, rows)| {
+            let texts = rows
+                .into_iter()
+                .map(|(slug, name, description)| (slug, TermText { name, description }))
+                .collect();
+            (kind, texts)
+        })
+        .collect())
+}
+
+async fn optional_poem_text(
+    conn: &Conn,
+    locale: &str,
+    slug: Option<&str>,
+) -> QueryResult<Option<PoemText>> {
+    match slug {
+        Some(slug) => poem_text(conn, locale, slug).await,
+        None => Ok(None),
+    }
+}
+
+async fn when<T: Default>(
+    wanted: bool,
+    query: impl Future<Output = QueryResult<T>>,
+) -> QueryResult<T> {
+    if wanted {
+        query.await
+    } else {
+        Ok(T::default())
+    }
+}
+
+pub async fn texts(conn: &Conn, locale: &str, request: &TextRequest) -> QueryResult<Texts> {
+    let (poem, poems, poets, terms, feelings, endings, glosses, verses) = tokio::try_join!(
+        optional_poem_text(conn, locale, request.poem.as_deref()),
+        poem_titles(conn, locale, &request.poems),
+        poet_texts(conn, locale, &request.poets),
+        terms(conn, locale, &request.terms),
+        when(request.feelings, feeling_texts(conn, locale)),
+        when(request.endings, ending_texts(conn, locale)),
+        glosses(conn, locale, &request.words),
+        verse_texts(conn, locale, &request.verses),
+    )?;
+    Ok(Texts {
+        poem,
+        poems,
+        poets,
+        terms,
+        feelings,
+        endings,
+        glosses,
+        verses,
+    })
 }

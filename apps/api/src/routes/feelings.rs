@@ -36,7 +36,7 @@ async fn items(
     nodes: Vec<FeelingNode>,
 ) -> Result<Vec<FeelingItem>, AppError> {
     let texts = match served.locale() {
-        Some(locale) => state.translations.feeling_texts(locale).await?,
+        Some(locale) => localize::feelings(state.translations.as_ref(), locale).await?,
         None => HashMap::new(),
     };
     Ok(nodes

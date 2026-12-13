@@ -7,6 +7,7 @@ use axum::response::Response;
 
 use crate::contract::locales::{OriginalName, TermTranslation};
 use crate::contract::taxonomy::{CountedStats, PoemCountStats};
+use crate::domain::localize;
 use crate::domain::taxonomy::{Counted, PoemCounted};
 use crate::domain::translations::{TermKind, TermText};
 use crate::envelope::{ItemEnvelope, ListEnvelope};
@@ -80,7 +81,7 @@ async fn texts(
     kind: TermKind,
 ) -> Result<HashMap<String, TermText>, AppError> {
     Ok(match served.locale() {
-        Some(locale) => state.translations.term_texts(locale, kind).await?,
+        Some(locale) => localize::terms(state.translations.as_ref(), locale, kind).await?,
         None => HashMap::new(),
     })
 }

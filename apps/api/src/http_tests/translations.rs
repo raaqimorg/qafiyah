@@ -1,13 +1,10 @@
-use std::collections::HashMap;
 use std::sync::Arc;
 
 use async_trait::async_trait;
 use axum::http::StatusCode;
 
 use crate::domain::StoreError;
-use crate::domain::translations::{
-    EndingText, PoemText, PoetText, TermKind, TermText, TranslationRepository,
-};
+use crate::domain::translations::{TextRequest, Texts, TranslationRepository};
 use crate::state::AppState;
 use crate::test_support::{FakeSearch, request, send, state};
 
@@ -21,52 +18,8 @@ impl TranslationRepository for Translations {
         Ok(self.full && locale == "en")
     }
 
-    async fn poem_text(&self, _: &str, _: &str) -> Result<Option<PoemText>, StoreError> {
-        Ok(None)
-    }
-
-    async fn poem_titles(
-        &self,
-        _: &str,
-        _: &[String],
-    ) -> Result<HashMap<String, String>, StoreError> {
-        Ok(HashMap::new())
-    }
-
-    async fn poet_texts(
-        &self,
-        _: &str,
-        _: &[String],
-    ) -> Result<HashMap<String, PoetText>, StoreError> {
-        Ok(HashMap::new())
-    }
-
-    async fn term_texts(
-        &self,
-        _: &str,
-        _: TermKind,
-    ) -> Result<HashMap<String, TermText>, StoreError> {
-        Ok(HashMap::new())
-    }
-
-    async fn feeling_texts(&self, _: &str) -> Result<HashMap<String, TermText>, StoreError> {
-        Ok(HashMap::new())
-    }
-
-    async fn ending_texts(&self, _: &str) -> Result<HashMap<String, EndingText>, StoreError> {
-        Ok(HashMap::new())
-    }
-
-    async fn glosses(&self, _: &str, _: &[String]) -> Result<HashMap<String, String>, StoreError> {
-        Ok(HashMap::new())
-    }
-
-    async fn verse_texts(
-        &self,
-        _: &str,
-        _: &[(String, i32)],
-    ) -> Result<HashMap<(String, i32), String>, StoreError> {
-        Ok(HashMap::new())
+    async fn texts(&self, _: &str, _: &TextRequest) -> Result<Texts, StoreError> {
+        Ok(Texts::default())
     }
 
     async fn published_locales(&self) -> Result<Vec<String>, StoreError> {

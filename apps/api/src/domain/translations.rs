@@ -50,38 +50,35 @@ pub struct EndingText {
     pub description: String,
 }
 
+#[derive(Default)]
+pub struct TextRequest {
+    pub poem: Option<String>,
+    pub poems: Vec<String>,
+    pub poets: Vec<String>,
+    pub terms: Vec<TermKind>,
+    pub feelings: bool,
+    pub endings: bool,
+    pub words: Vec<String>,
+    pub verses: Vec<(String, i32)>,
+}
+
+#[derive(Default)]
+pub struct Texts {
+    pub poem: Option<PoemText>,
+    pub poems: HashMap<String, String>,
+    pub poets: HashMap<String, PoetText>,
+    pub terms: HashMap<TermKind, HashMap<String, TermText>>,
+    pub feelings: HashMap<String, TermText>,
+    pub endings: HashMap<String, EndingText>,
+    pub glosses: HashMap<String, String>,
+    pub verses: HashMap<(String, i32), String>,
+}
+
 #[async_trait]
 pub trait TranslationRepository: Send + Sync {
     async fn published(&self, locale: &str) -> Result<bool, StoreError>;
     async fn published_locales(&self) -> Result<Vec<String>, StoreError>;
-    async fn poem_text(&self, locale: &str, slug: &str) -> Result<Option<PoemText>, StoreError>;
-    async fn poem_titles(
-        &self,
-        locale: &str,
-        slugs: &[String],
-    ) -> Result<HashMap<String, String>, StoreError>;
-    async fn poet_texts(
-        &self,
-        locale: &str,
-        slugs: &[String],
-    ) -> Result<HashMap<String, PoetText>, StoreError>;
-    async fn term_texts(
-        &self,
-        locale: &str,
-        kind: TermKind,
-    ) -> Result<HashMap<String, TermText>, StoreError>;
-    async fn feeling_texts(&self, locale: &str) -> Result<HashMap<String, TermText>, StoreError>;
-    async fn ending_texts(&self, locale: &str) -> Result<HashMap<String, EndingText>, StoreError>;
-    async fn glosses(
-        &self,
-        locale: &str,
-        words: &[String],
-    ) -> Result<HashMap<String, String>, StoreError>;
-    async fn verse_texts(
-        &self,
-        locale: &str,
-        verses: &[(String, i32)],
-    ) -> Result<HashMap<(String, i32), String>, StoreError>;
+    async fn texts(&self, locale: &str, request: &TextRequest) -> Result<Texts, StoreError>;
 }
 
 pub fn is_locale_code(raw: &str) -> bool {
