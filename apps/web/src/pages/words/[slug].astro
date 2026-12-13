@@ -40,7 +40,7 @@ if (reachedFirstPage(cursor, found)) {
 const pagination = derivePagination(found, (c) => localized(locale, wordEndingUrl(slug, c)));
 const seo = buildWordEndingSeo({ ending, words: found.data, cursor, locale });
 const longer = ending.longer
-  .filter((item) => locale === DEFAULT_LOCALE || item.translation != null)
+  .filter((item) => locale === DEFAULT_LOCALE || (item.translation ?? null) !== null)
   .map((item) => ({
     title: wordEndingLabel(item, locale),
     subtitle: messages.count('words', item.wordsCount),
