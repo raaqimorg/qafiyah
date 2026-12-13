@@ -129,6 +129,39 @@ describe('buildPoemLayout', () => {
     expect(layout.ogTitle).toBe("Stop, my friends, and let us weep - Imru' al-Qais | Qafiyah");
   });
 
+  it('shortens a long English opening in the title on a word boundary while share cards keep it whole', () => {
+    const poem = {
+      ...basePoem,
+      title: 'Turn me toward the ruined campsite, where the sweet-smelling trees still grow',
+      poet: { name: 'Muhammad ibn Hamza', slug: 'mhmd' },
+    } as Parameters<typeof buildPoemLayout>[0];
+    const layout = buildPoemLayout(poem, 'brda' as Parameters<typeof buildPoemLayout>[1], [], 'en');
+    expect(layout.title).toBe(
+      'Turn me toward the ruined campsite, where… - Muhammad ibn Hamza | Qafiyah'
+    );
+    expect(layout.ogTitle).toBe(
+      'Turn me toward the ruined campsite, where the sweet-smelling trees still grow - Muhammad ibn Hamza | Qafiyah'
+    );
+  });
+
+  it('keeps a short English opening and every Arabic opening whole in the title', () => {
+    const short = {
+      ...basePoem,
+      title: 'How long, O branch of the arak tree',
+      poet: { name: 'Salim Anhuri', slug: 'slm' },
+    } as Parameters<typeof buildPoemLayout>[0];
+    expect(
+      buildPoemLayout(short, 'brda' as Parameters<typeof buildPoemLayout>[1], [], 'en').title
+    ).toBe('How long, O branch of the arak tree - Salim Anhuri | Qafiyah');
+    const arabic = {
+      ...basePoem,
+      title: 'قفا نبك من ذكرى حبيب ومنزل بسقط اللوى بين الدخول فحومل',
+    };
+    expect(buildPoemLayout(arabic, 'brda' as Parameters<typeof buildPoemLayout>[1]).title).toBe(
+      'قفا نبك من ذكرى حبيب ومنزل بسقط اللوى بين الدخول فحومل - المتنبي | قافية'
+    );
+  });
+
   it('ends the title with the brand suffix', () => {
     const layout = buildPoemLayout(basePoem, 'brda' as Parameters<typeof buildPoemLayout>[1]);
     expect(layout.title).toBe('البردة - المتنبي | قافية');

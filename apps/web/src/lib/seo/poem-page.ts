@@ -16,6 +16,7 @@ import { buildTranslatedPoem, type TranslatedPoemDoc } from '@/lib/seo/json-ld/t
 import { websiteRef } from '@/lib/seo/json-ld/website';
 import {
   sanitizeMetaText,
+  excerptAtWordBoundary,
   truncateMetaText,
   UNKNOWN_TERM_SLUG,
   withBrand,
@@ -156,6 +157,13 @@ function buildJsonLd(
   return [article, buildBreadcrumbList(crumbItems)];
 }
 
+const TITLE_OPENING_LIMIT = 45;
+
+function shortOpening(title: string): string {
+  if (title.length <= TITLE_OPENING_LIMIT) return title;
+  return `${excerptAtWordBoundary(title, TITLE_OPENING_LIMIT).replace(/[\s,;:.!?-]+$/, '')}…`;
+}
+
 export function buildPoemLayout(
   poem: Poem,
   slug: PoemSlug,
@@ -178,10 +186,11 @@ export function buildPoemLayout(
       })
     )
   );
-  const pageTitle = withBrand(
-    `${sanitizeMetaText(displayTitle)} - ${sanitizeMetaText(poetName)}`,
-    messages.siteName
-  );
+  const titleOf = (lead: string) =>
+    withBrand(`${lead} - ${sanitizeMetaText(poetName)}`, messages.siteName);
+  const pageTitle = titleOf(sanitizeMetaText(displayTitle));
+  const searchTitle =
+    locale === DEFAULT_LOCALE ? pageTitle : titleOf(shortOpening(sanitizeMetaText(displayTitle)));
   const muallaqaTitle = muallaqaSearchTitle(slug, poetName, messages);
   const canonicalSlug = poem.recensionOf?.slug ?? slug;
   const canonical = localized(locale, poemUrl(canonicalSlug));
@@ -193,7 +202,7 @@ export function buildPoemLayout(
     (translated) => `${SITE_URL}${localePath(translated, poemUrl(canonicalSlug))}`
   );
   return {
-    title: muallaqaTitle === undefined ? pageTitle : withBrand(muallaqaTitle, messages.siteName),
+    title: muallaqaTitle === undefined ? searchTitle : withBrand(muallaqaTitle, messages.siteName),
     description,
     canonical,
     ogTitle: pageTitle,
