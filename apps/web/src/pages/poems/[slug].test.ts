@@ -142,7 +142,7 @@ describe('GET /en/poems/[slug] through the shared page', () => {
     expect(html).toContain('<meta property="og:locale" content="en_US">');
     expect(html).toContain('<meta property="og:locale:alternate" content="ar_AR">');
     expect(html).toContain(`"translationOfWork":{"@id":"${SITE_URL}/poems/rHUD#creativework"}`);
-    expect(html).toContain('href="/poems/rHUD" hreflang="ar" lang="ar"');
+    expect(html).toContain('href="/poems/rHUD" hreflang="ar"');
   });
 
   it('rewrites to the 404 page when the poem has no translation', async () => {

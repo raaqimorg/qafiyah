@@ -48,8 +48,8 @@ describe('Nav', () => {
     const html = await renderNav('/poems/rHUD', {
       alternates: buildAlternates('/poems/rHUD', ['en']),
     });
-    expect(html.match(/href="\/en\/poems\/rHUD" hreflang="en" lang="en"/g)).toHaveLength(2);
-    expect(html).toContain('>English</a>');
+    expect(html.match(/href="\/en\/poems\/rHUD" hreflang="en"/g)).toHaveLength(2);
+    expect(html).toContain('>الإنجليزية</a>');
   });
 
   it('links the Arabic page from an English page', async () => {
@@ -57,8 +57,9 @@ describe('Nav', () => {
       alternates: buildAlternates('/poems/rHUD', ['en']),
       locals: { locale: 'en' },
     });
-    expect(html.match(/href="\/poems\/rHUD" hreflang="ar" lang="ar"/g)).toHaveLength(2);
-    expect(html).not.toContain('>English</a>');
+    expect(html.match(/href="\/poems\/rHUD" hreflang="ar"/g)).toHaveLength(2);
+    expect(html).toContain('>Arabic</a>');
+    expect(html).not.toMatch(/[\u0600-\u06FF]<\/a>/);
   });
 
   it('links no other language when the page has no translation', async () => {

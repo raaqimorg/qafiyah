@@ -48,6 +48,7 @@ export type NavSection =
 export type Chrome = {
   readonly skipToContent: string;
   readonly mainMenu: string;
+  readonly languages: Readonly<Record<Locale, string>>;
   readonly homeLabel: string;
   readonly menu: string;
   readonly nav: Readonly<Record<NavSection, string>>;

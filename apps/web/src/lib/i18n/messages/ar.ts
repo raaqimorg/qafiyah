@@ -63,6 +63,7 @@ const NOUN_FORMS = {
 const chrome = {
   skipToContent: 'تخطَّ إلى المحتوى',
   mainMenu: 'القائمة الرئيسية',
+  languages: { ar: 'العربية', en: 'الإنجليزية' },
   homeLabel: 'قافية - الرئيسة',
   menu: 'القائمة',
   nav: {

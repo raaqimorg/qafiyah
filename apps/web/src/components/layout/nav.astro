@@ -6,7 +6,6 @@ import { NAV_LINKS } from '@/lib/constants/site-meta';
 import { otherLanguages, type Alternate } from '@/lib/i18n/alternates';
 import { islandLocale, localized, messagesFor, pageLocale } from '@/lib/i18n/page';
 import { cn } from '@/lib/utils';
-import { LOCALES } from '@qafiyah/config';
 
 interface Props {
   alternates?: readonly Alternate[] | undefined;
@@ -26,7 +25,7 @@ const links = NAV_LINKS.map((link) => ({
 }));
 const languages = otherLanguages(alternates, locale).map((language) => ({
   ...language,
-  name: LOCALES[language.locale].nativeName,
+  name: chrome.languages[language.locale],
 }));
 
 const isActiveLink = (href: string): boolean => {
@@ -95,7 +94,6 @@ const isActiveLink = (href: string): boolean => {
             <a
               href={language.href}
               hreflang={language.locale}
-              lang={language.locale}
               class="inline-flex min-h-11 min-w-11 items-center justify-center rounded-sm px-2 text-text-muted focus-ring transition-colors duration-200 hover:text-text hover:underline md:px-1.5 xl:px-1"
             >
               {language.name}
@@ -136,7 +134,6 @@ const isActiveLink = (href: string): boolean => {
           <a
             href={language.href}
             hreflang={language.locale}
-            lang={language.locale}
             class="block rounded-sm py-5 text-text-muted focus-ring hover:text-text"
           >
             {language.name}

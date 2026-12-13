@@ -322,6 +322,7 @@ export const en = {
   chrome: {
     skipToContent: 'Skip to content',
     mainMenu: 'Main menu',
+    languages: { ar: 'Arabic', en: 'English' },
     homeLabel: 'Qafiyah - Home',
     menu: 'Menu',
     nav: {
