@@ -19,5 +19,33 @@ export function knownTranslatedLocales(locales: readonly string[]): readonly Tra
 }
 
 export function localePath(locale: TranslatedLocale, path: string): string {
-  return path === '/' ? `/${locale}` : `/${locale}${path}`;
+  const root = path === '/' || path.startsWith('/?') || path.startsWith('/#');
+  return root ? `/${locale}${path.slice(1)}` : `/${locale}${path}`;
+}
+
+export type LocaleRoute = { readonly locale: TranslatedLocale; readonly path: string };
+
+const NON_PAGE_PREFIXES = ['/api/', '/auth/', '/sitemap', '/.well-known/', '/_'] as const;
+const NON_PAGE_PATHS = [
+  '/robots.txt',
+  '/llms.txt',
+  '/sitemap-index.xml',
+  '/account/keys',
+  '/404',
+  '/500',
+] as const;
+
+function isPage(path: string): boolean {
+  return (
+    !NON_PAGE_PREFIXES.some((prefix) => path.startsWith(prefix)) &&
+    !NON_PAGE_PATHS.some((page) => path === page)
+  );
+}
+
+export function localeRoute(pathname: string): LocaleRoute | null {
+  const [, first, ...rest] = pathname.split('/');
+  const locale = resolveLocale(first);
+  if (locale === null) return null;
+  const path = `/${rest.join('/')}`;
+  return isPage(path) ? { locale, path } : null;
 }

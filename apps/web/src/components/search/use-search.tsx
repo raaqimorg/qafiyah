@@ -7,7 +7,7 @@ import { useEffect, useState } from 'react';
 import { apiBrowser } from '@/lib/api/browser-client';
 import { searchQueryKey, searchQueryParams } from '@/lib/api/search-query';
 import { sanitizeArabicInput, stripInputNoise } from '@/lib/arabic';
-import { SEARCH_TEXTS } from '@/lib/constants/copy';
+import { useMessages } from '@/lib/i18n/messages-context';
 import {
   createCsvFilterSetter,
   splitCsvIds,
@@ -87,6 +87,7 @@ type PoetsSectionViewModel = {
 };
 
 export function useSearch() {
+  const messages = useMessages();
   const [query, setQuery] = useQueryState('q', { defaultValue: '' });
   const [eraIds, setEraIds] = useQueryState('era_slugs', { defaultValue: '' });
   const [meterIds, setMeterIds] = useQueryState('meter_slugs', { defaultValue: '' });
@@ -238,15 +239,15 @@ export function useSearch() {
     const sanitized = sanitizeArabicInput(raw);
     setInputValue(sanitized);
     if (stripInputNoise(raw) !== sanitized) {
-      setValidationError(SEARCH_TEXTS.arabicOnlyError);
+      setValidationError(messages.search.arabicOnlyError);
       return;
     }
-    setValidationError(validateText(sanitized));
+    setValidationError(validateText(sanitized, messages));
   };
 
   const handleSearch = () => {
     const trimmed = inputValue.trim();
-    const { error, submits } = submitSearchText(trimmed, validationError);
+    const { error, submits } = submitSearchText(trimmed, validationError, messages);
     setValidationError(error);
     if (!submits) return;
     if (filtersVisible) setFiltersVisible(false);

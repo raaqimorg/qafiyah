@@ -5,39 +5,44 @@ import { MAX_QUERY_LENGTH } from '@qafiyah/config';
 import type { EraSlug } from '@/lib/api/brands';
 import ListPageBody from '@/components/list-page-body.astro';
 import Icon from '@/components/ui/icon.astro';
-import { SEARCH_TEXTS } from '@/lib/constants/copy';
 import Layout from '@/layouts/layout.astro';
 import { buildPoetsIndexView } from '@/lib/seo/poets-page';
 import { CACHE_HTML } from '@/lib/server/cache';
-import { publishedLocales } from '@/lib/server/translations/alternates';
+import { publishedLocales } from '@/lib/server/published-locales';
 import { buildAlternates } from '@/lib/i18n/alternates';
+import { localized, messagesFor, pageLocale } from '@/lib/i18n/page';
+import { DEFAULT_LOCALE, LOCALES } from '@qafiyah/config';
 import { getPoetsPage } from '@/lib/server/poets';
 import { allEras } from '@/lib/server/taxonomies';
 import { reachedFirstPage, readCursor } from '@/lib/pagination';
 import { isCanonical, poetsUrl } from '@/lib/urls';
 
+const locale = pageLocale(Astro.locals);
+const messages = messagesFor(locale);
+const arabicOnly = locale === DEFAULT_LOCALE;
 const cursor = readCursor(Astro.url);
 const rawEra = (Astro.url.searchParams.get('era') ?? '').trim();
-const rawQuery = sanitizeArabicInput(Astro.url.searchParams.get('q') ?? '')
+const typedQuery = Astro.url.searchParams.get('q') ?? '';
+const rawQuery = (arabicOnly ? sanitizeArabicInput(typedQuery) : typedQuery)
   .trim()
   .slice(0, MAX_QUERY_LENGTH);
 const queryFilter = rawQuery || undefined;
 const eraParam = rawEra || undefined;
 const canonical = poetsUrl({ era: eraParam, q: queryFilter, cursor });
-if (!isCanonical(Astro.url, canonical)) return Astro.redirect(canonical, 301);
+if (!isCanonical(Astro.url, canonical)) return Astro.redirect(localized(locale, canonical), 301);
 
 const isFirstPlainPage =
   cursor === undefined && eraParam === undefined && queryFilter === undefined;
 const [eras, data, locales] = await Promise.all([
-  allEras(),
-  getPoetsPage(cursor, { era: eraParam as EraSlug | undefined, q: queryFilter }),
+  allEras(locale),
+  getPoetsPage(cursor, { era: eraParam as EraSlug | undefined, q: queryFilter }, locale),
   isFirstPlainPage ? publishedLocales() : Promise.resolve([]),
 ]);
 const activeEra = rawEra ? eras.find((era) => era.slug === rawEra) : undefined;
 if (rawEra && !activeEra) return Astro.rewrite('/404');
 if (!data) return Astro.rewrite('/404');
 if (reachedFirstPage(cursor, data)) {
-  return Astro.redirect(poetsUrl({ era: eraParam, q: queryFilter }), 301);
+  return Astro.redirect(localized(locale, poetsUrl({ era: eraParam, q: queryFilter })), 301);
 }
 Astro.response.headers.set('Cache-Control', CACHE_HTML);
 
@@ -52,7 +57,7 @@ const {
   heading,
   emptyText,
   items,
-} = buildPoetsIndexView({ page: data, cursor, activeEra, queryFilter, eraParam });
+} = buildPoetsIndexView({ page: data, cursor, activeEra, queryFilter, eraParam, locale });
 
 const chipBase =
   'focus-ring shrink-0 whitespace-nowrap rounded-md border px-4 py-2.5 text-base md:px-6 md:text-lg transition-colors duration-200 hover:cursor-pointer';
@@ -61,10 +66,14 @@ const chipActive =
 const chipIdle = 'border-border bg-transparent text-text-muted hover:bg-surface-hover';
 
 const chips = [
-  { label: 'الكل', href: poetsUrl({ q: queryFilter }), isActive: !activeEra },
+  {
+    label: messages.search.allPlaceholder,
+    href: localized(locale, poetsUrl({ q: queryFilter })),
+    isActive: !activeEra,
+  },
   ...eras.map((era) => ({
     label: era.name,
-    href: poetsUrl({ era: era.slug, q: queryFilter }),
+    href: localized(locale, poetsUrl({ era: era.slug, q: queryFilter })),
     isActive: era.slug === activeEra?.slug,
   })),
 ];
@@ -73,7 +82,7 @@ const chips = [
 <Layout
   title={title}
   description={description}
-  canonical={canonical}
+  canonical={localized(locale, canonical)}
   alternates={buildAlternates(poetsUrl(), locales)}
   robotsIndex={!isFiltered}
   prevUrl={pag.prevUrl}
@@ -90,8 +99,9 @@ const chips = [
   >
     <form
       method="GET"
-      action="/poets"
+      action={localized(locale, '/poets')}
       role="search"
+      data-any-script={arabicOnly ? undefined : ''}
       class="flex w-full flex-col gap-6 xs:gap-8 sm:gap-10"
     >
       {activeEra && <input type="hidden" name="era" value={activeEra.slug} />}
@@ -103,7 +113,7 @@ const chips = [
             hidden
             class="text-start text-xs text-danger md:text-base"
           >
-            {SEARCH_TEXTS.arabicOnlyError}
+            {messages.search.arabicOnlyError}
           </p>
         </div>
         <div class="relative w-full">
@@ -112,14 +122,14 @@ const chips = [
             name="q"
             value={queryFilter ?? ''}
             maxlength={MAX_QUERY_LENGTH}
-            placeholder="ابحث عن شاعر بالاسم"
-            dir="rtl"
+            placeholder={messages.poets.searchByName}
+            dir={LOCALES[locale].dir}
             class="h-12 w-full rounded-none border-0 border-b border-border bg-transparent ps-3 pe-12 text-start text-base text-text shadow-none transition-colors outline-hidden placeholder:text-text-subtle hover:border-text-subtle focus-visible:border-text md:text-lg"
           />
           {queryFilter && (
             <a
-              href={poetsUrl({ era: eraParam })}
-              aria-label="مسح البحث"
+              href={localized(locale, poetsUrl({ era: eraParam }))}
+              aria-label={messages.poets.clearSearch}
               class="absolute top-1/2 inset-e-1 flex min-h-11 min-w-11 -translate-y-1/2 items-center justify-center rounded-lg text-text-subtle focus-ring transition-colors hover:text-text"
             >
               <Icon name="circle-x" class="h-5 w-5" />
@@ -153,7 +163,9 @@ const chips = [
 <script>
   import { sanitizeArabicInput, stripInputNoise } from '@/lib/arabic';
 
-  const input = document.querySelector('form[role="search"] input[name="q"]');
+  const input = document.querySelector(
+    'form[role="search"]:not([data-any-script]) input[name="q"]'
+  );
   const error = document.querySelector('#poets-search-error');
   if (input instanceof HTMLInputElement && error instanceof HTMLElement) {
     input.addEventListener('input', () => {

@@ -10,6 +10,7 @@ describe('SearchInput', () => {
         inputValue=""
         validationError="البحث بالعربية فقط"
         searchLabel="ابحث"
+        clearLabel="مسح"
         placeholder="ابحث"
         hasQueryToShow={false}
         onInputChange={() => {}}

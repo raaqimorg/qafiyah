@@ -37,7 +37,7 @@ This is the frontend for the qafiyah.com Arabic poetry catalog: Astro with serve
   - `shared`: a press on a network in the share sheet of a poem, a poet, or selected verses, with the network. A share of selected verses as an image sends `image` as the network.
 - `lib/arabic.ts` holds text helpers for Arabic: digit conversion, the agreement of singular, dual, and plural nouns, and input sanitization.
 - `lib/seo/` holds the metadata and JSON-LD builders for each route type.
-- `pages/[locale]/` holds the translated pages, and `lib/i18n/` holds the locale helpers, the hreflang builder, and the message catalogs. `lib/server/translations/` calls the existing routes with `locale`, and `GET /v1/locales` for the published locales. The rules are in `docs/i18n.md`.
+- Every language uses the same pages: the middleware serves `/en/x` with the page file of `/x`. `lib/i18n/` holds the locale helpers, the hreflang builder, and the message catalogs. The fetchers in `lib/server/` take a `locale`, and `lib/server/published-locales.ts` reads `GET /v1/locales`. The rules are in `docs/i18n.md`.
 
 ## Deliberate, non-obvious behavior
 

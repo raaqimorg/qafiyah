@@ -11,7 +11,7 @@ vi.mock('@/lib/observability/report-error', () => ({ reportError: vi.fn() }));
 
 import { reportError } from '@/lib/observability/report-error';
 import { apiServer } from '@/lib/server/client';
-import { failure, ok } from '@/test/api-results';
+import { failure, ok, okIn } from '@/test/api-results';
 
 import PoetPage from './[slug].astro';
 
@@ -42,9 +42,9 @@ const FACETS = {
   },
 };
 
-function answer(facets: ReturnType<typeof ok> | ReturnType<typeof failure>) {
+function answer(facets: ReturnType<typeof okIn> | ReturnType<typeof failure>) {
   get.mockImplementation((path: string) => {
-    if (path === '/poets/{slug}') return ok({ data: POET });
+    if (path === '/poets/{slug}') return okIn({ data: POET }, 'ar');
     if (path === '/poems') return ok(POEMS);
     if (path === '/locales') return ok({ data: [] });
     return facets;
@@ -69,7 +69,7 @@ beforeEach(() => {
 
 describe('GET /poets/[slug]', () => {
   it('looks up a slug with Arabic letters, instead of failing on a redirect to it', async () => {
-    answer(ok(FACETS));
+    answer(okIn(FACETS, 'ar'));
     const response = await render(
       `https://qafiyah.com/poets/${encodeURIComponent('الفرزدق')}`,
       'الفرزدق'
@@ -80,7 +80,7 @@ describe('GET /poets/[slug]', () => {
   });
 
   it('shows the filters and caches the page when the facets load', async () => {
-    answer(ok(FACETS));
+    answer(okIn(FACETS, 'ar'));
     const response = await render('https://qafiyah.com/poets/oNbs');
     expect(response.headers.get('cache-control')).toBe('cache-html');
     expect(await response.text()).toContain('role="combobox"');
@@ -98,7 +98,7 @@ describe('GET /poets/[slug]', () => {
   });
 
   it('server-renders a filtered URL with its poems, match count, and clear link, without indexing it', async () => {
-    answer(ok(FACETS));
+    answer(okIn(FACETS, 'ar'));
     const response = await render('https://qafiyah.com/poets/oNbs?meter=altawil');
     const html = await response.text();
     expect(html).toContain('لم أر خيلا');

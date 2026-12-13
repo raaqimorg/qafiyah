@@ -1,4 +1,15 @@
-import type { Messages } from './types';
+import type {
+  AccountText,
+  CountKind,
+  FeelingsText,
+  Messages,
+  PagesText,
+  SearchResultsText,
+  TermPageText,
+  TermSample,
+  TermSection,
+  WordEndingsText,
+} from './types';
 
 const plural = new Intl.PluralRules('en');
 const number = new Intl.NumberFormat('en');
@@ -7,90 +18,366 @@ function counted(one: string, other: string): (count: number) => string {
   return (count) => `${number.format(count)} ${plural.select(count) === 'one' ? one : other}`;
 }
 
-const poems = counted('poem', 'poems');
-const verses = counted('verse', 'verses');
-const words = counted('word', 'words');
+const NOUNS = {
+  eras: ['era', 'eras'],
+  poemTypes: ['form', 'forms'],
+  meters: ['meter', 'meters'],
+  themes: ['theme', 'themes'],
+  rhymes: ['rhyme', 'rhymes'],
+  collections: ['collection', 'collections'],
+  poems: ['poem', 'poems'],
+  words: ['word', 'words'],
+  verses: ['verse', 'verses'],
+  poets: ['poet', 'poets'],
+  letters: ['letter', 'letters'],
+  requests: ['request', 'requests'],
+  results: ['result', 'results'],
+} as const satisfies Readonly<Record<CountKind, readonly [string, string]>>;
+
+const SITE = 'Qafiyah';
+
+const poetsPart = (poets: readonly string[]) =>
+  poets.length > 0 ? `, with poets such as ${poets.join(' and ')}` : '';
+const samplePart = (sample: TermSample | undefined) =>
+  sample ? `, among them "${sample.title}" by ${sample.poet}` : '';
+const names = (known: readonly { readonly name: string }[]) =>
+  known.map((term) => term.name).join(', ');
+
+const terms = {
+  meters: {
+    titleLead: (name) => `The ${name} meter: its poems and poets`,
+    description: (name, poemsLabel, poets) =>
+      `Browse ${poemsLabel} in the ${name} meter on ${SITE}${poetsPart(poets)}, in an archive of Arabic poetry.`,
+    jsonLdName: (name) => `Poems in the ${name} meter`,
+    jsonLdDescLead: (name) => `A collection of poems in the ${name} meter`,
+    heading: (name, poemsLabel) => `Poems in the ${name} meter (${poemsLabel})`,
+    emptyText: 'No poems use this meter.',
+    indexTitle: 'Meters of Arabic poetry',
+    indexDescription: (known, termsLabel) =>
+      `${termsLabel} of Arabic poetry, led by ${names(
+        [...known].sort((a, b) => b.poemsCount - a.poemsCount).slice(0, 6)
+      )}.`,
+    indexJsonLdName: 'Poetic meters',
+    indexJsonLdList: (termsLabel) => `Every poetic meter on ${SITE}: ${termsLabel}`,
+    indexJsonLdItem: (name, poemsLabel) => `Poems in the ${name} meter: ${poemsLabel}`,
+    indexHeading: (termsLabel) => `All meters (${termsLabel})`,
+  },
+  rhymes: {
+    titleLead: (name) => `Poems rhyming on ${name}`,
+    description: (name, poemsLabel, _poets, sample) =>
+      `Browse ${poemsLabel} rhyming on ${name} on ${SITE}${samplePart(sample)}, in an archive of Arabic poetry.`,
+    jsonLdName: (name) => `Poems rhyming on ${name}`,
+    jsonLdDescLead: (name) => `A collection of poems rhyming on ${name}`,
+    heading: (name, poemsLabel) => `${name} (${poemsLabel})`,
+    emptyText: 'No poems use this rhyme.',
+    indexTitle: 'Rhymes of Arabic poetry',
+    indexDescription: (_known, termsLabel) =>
+      `Rhymes of Arabic poetry from hamza to ya: ${termsLabel}, each with its count of poems.`,
+    indexJsonLdName: 'Rhymes',
+    indexJsonLdList: (termsLabel) => `Every rhyme on ${SITE}: ${termsLabel}`,
+    indexJsonLdItem: (name, poemsLabel) => `Poems rhyming on ${name}: ${poemsLabel}`,
+    indexHeading: (termsLabel) => `All rhymes (${termsLabel})`,
+  },
+  themes: {
+    titleLead: (name) => `${name} poetry`,
+    description: (name, poemsLabel, poets) =>
+      `Browse ${poemsLabel} on the theme of ${name} on ${SITE}${poetsPart(poets)}, in an archive of Arabic poetry.`,
+    jsonLdName: (name) => `Poems on ${name}`,
+    jsonLdDescLead: (name) => `A collection of poems on the theme of ${name}`,
+    heading: (name, poemsLabel) => `Poems on ${name} (${poemsLabel})`,
+    emptyText: 'No poems have this theme.',
+    indexTitle: 'Themes of Arabic poetry',
+    indexDescription: (known) => `Themes of Arabic poetry: ${names(known)}.`,
+    indexJsonLdName: 'Poetic themes',
+    indexJsonLdList: (termsLabel) => `Every poetic theme on ${SITE}: ${termsLabel}`,
+    indexJsonLdItem: (name, poemsLabel) => `Poems on ${name}: ${poemsLabel}`,
+    indexHeading: (termsLabel) => `All themes (${termsLabel})`,
+  },
+  collections: {
+    titleLead: (name) => name,
+    description: (name, poemsLabel, _poets, sample) =>
+      `Browse ${poemsLabel} in ${name} on ${SITE}${samplePart(sample)}, in an archive of Arabic poetry.`,
+    jsonLdName: (name) => `Poems in ${name}`,
+    jsonLdDescLead: (name) => `The poems of ${name}`,
+    heading: (name, poemsLabel) => `Poems in ${name} (${poemsLabel})`,
+    emptyText: 'This collection has no poems.',
+    indexTitle: 'Collections of Arabic poetry',
+    indexDescription: (known) =>
+      `Collections and anthologies of Arabic poetry on ${SITE}: ${names(known)}, each with its count of poems.`,
+    indexJsonLdName: 'Poetry collections',
+    indexJsonLdList: (termsLabel) => `Every poetry collection on ${SITE}: ${termsLabel}`,
+    indexJsonLdItem: (name, poemsLabel) => `Poems in ${name}: ${poemsLabel}`,
+    indexHeading: (termsLabel) => `All collections (${termsLabel})`,
+  },
+} as const satisfies Readonly<Record<TermSection, TermPageText>>;
+
+const feelings = {
+  tree: 'Feelings tree',
+  indexTitle: 'The feelings tree of Arabic poetry',
+  indexDescription:
+    'Not sure how to put a feeling into words? Pick the nearest one on the feelings tree and read the poetry that matches it.',
+  indexJsonLdDescription:
+    'The feelings on the feelings tree, with the Arabic verses that express each one',
+  heading: (feeling) => `${feeling} verses`,
+  itemDescription: (feeling, versesLabel) => `${feeling} verses (${versesLabel})`,
+  description: (feeling, versesLabel, poets) =>
+    `Browse ${feeling} verses (${versesLabel}), from pre-Islamic to Andalusian poetry${
+      poets.length === 0 ? '' : `, with poets such as ${poets.join(' and ')}`
+    }, in an archive of Arabic poetry on ${SITE}.`,
+} as const satisfies FeelingsText;
+
+const wordEndings = {
+  indexHeading: 'Words by their last letter',
+  indexDescription:
+    'The words of Arabic poetry, grouped by their last letters. Pick a letter to browse the words that end in it, then narrow to two, three, and four letters.',
+  label: (ending, translated) => translated ?? ending,
+  heading: (ending, translated) => `Words ending in ${translated ?? ending}`,
+  description: (heading, wordsLabel, firstWords) =>
+    `${heading}: ${wordsLabel} of Arabic poetry, ordered by how often they close a verse, among them ${firstWords.join(', ')}.`,
+  longer: 'Longer endings',
+} as const satisfies WordEndingsText;
+
+const searchResults = {
+  noResultsFor: (query) => `No results for "${query}"`,
+  found: (resultsLabel, capped) => (capped ? `More than ${resultsLabel}` : resultsLabel),
+  without: {
+    filters: 'without the filters',
+    exact: 'without exact matching',
+    'filters-and-exact': 'without the filters and exact matching',
+  },
+  broaden: {
+    filters: 'Remove the filters',
+    exact: 'Turn off exact matching',
+    'filters-and-exact': 'Remove the filters and exact matching',
+  },
+  needsJavaScript: 'Search needs JavaScript turned on in the browser.',
+  browsePoets: 'Browse the poets',
+} as const satisfies SearchResultsText;
+
+const pages = {
+  about: {
+    title: 'About us',
+    description:
+      'About Qafiyah, an open source digital reference for Arabic poetry that collects, archives, and opens it to researchers and lovers of poetry. It is a project of the Raaqim organization.',
+  },
+  privacy: {
+    title: 'Privacy policy',
+    description:
+      'What Qafiyah collects when you visit the site or use the API and the MCP server, and why.',
+  },
+  developers: {
+    title: 'For developers',
+    description:
+      'The Qafiyah API: open access to poems, poets, meters, rhymes, themes, collections, and search, with a free key for higher usage limits.',
+  },
+  sponsorship: {
+    title: 'Sponsorship',
+    description: 'The sponsor banner at the top of every Qafiyah page.',
+  },
+  login: { title: 'Sign in', description: 'Sign in to your Qafiyah account.' },
+  account: { title: 'My account', description: 'Account settings and API keys.' },
+} as const satisfies PagesText;
+
+const account = {
+  chooseMethod: 'Sign in with one of these methods',
+  signInFailed: 'Sign in failed. Try again.',
+  continueWithGoogle: 'Continue with Google',
+  continueWithGithub: 'Continue with GitHub',
+  backHome: 'Back to the home page',
+  signOut: 'Sign out',
+  actionFailed: 'That did not work. Try again.',
+  keysTitle: 'API keys',
+  usageThisHour: (used, requests) =>
+    `${number.format(used)} of ${number.format(requests)} requests this hour`,
+  copyKeyNow: 'Copy your key now. It will not be shown again.',
+  copy: 'Copy',
+  copied: 'Copied',
+  noKeys: 'No keys yet.',
+  revoke: 'Revoke',
+  createKey: 'Create a key',
+  howToUse: 'How to use it',
+  howToUseLead:
+    'The API returns JSON for everything on Qafiyah: poems, poets, meters, rhymes, themes, eras, and collections, and search. The details are in the',
+  fullDocs: 'full documentation',
+  usageLimits: 'Usage limits',
+} as const satisfies AccountText;
 
 export const en = {
+  locale: 'en',
+  count: (kind, count) => {
+    const [one, other] = NOUNS[kind];
+    return counted(one, other)(count);
+  },
+  number: (value) => number.format(value),
+  errors: {
+    unexpected: 'Sorry, something went wrong.',
+    loadFailed: 'Could not load the data.',
+    retry: 'Try again',
+    goHome: 'Back to the home page',
+    supportPrefix: 'If the problem continues, write to us at',
+  },
+  search: {
+    currentHeaderTitle: 'The reference for Arabic poetry',
+    search: 'Search',
+    filtersTitle: 'Filters',
+    erasLabel: 'Eras',
+    metersLabel: 'Meters',
+    poemTypesLabel: 'Forms',
+    themesLabel: 'Themes',
+    collectionsLabel: 'Collections',
+    rhymesLabel: 'Rhymes',
+    allPlaceholder: 'All',
+    filterOnlyResultLabel: 'with these filters',
+    noFilterResultsText: 'No results with these filters',
+    arabicOnlyError: 'Search in Arabic or English',
+    poemsSearchPlaceholder: 'Search more than 6 million verses',
+    poetsSearchPlaceholder: 'Search for a poet',
+    poemSingular: 'verse',
+    poetSingular: 'poet',
+    maxLengthErrorTemplate: 'The text must not be longer than {n} characters',
+    poemsSectionTitle: 'Poems',
+    poetsSectionTitle: 'Poets',
+    loadMorePoems: 'Load more',
+    exactLabel: 'Exact match',
+    exactToggleEnableAria: 'Turn on exact matching in the search results',
+    exactToggleDisableAria: 'Turn off exact matching in the search results',
+    feelingsLabel: 'Search by feeling',
+  },
+  feelingVerse: {
+    copyVerse: 'Copy the verse',
+    verseCopied: 'Verse copied',
+  },
+  toolbar: {
+    label: 'Reading tools',
+    fontSizeDecrease: 'Make the poem text smaller',
+    fontSizeIncrease: 'Make the poem text larger',
+    spacingDecrease: 'Less space between verses',
+    spacingIncrease: 'More space between verses',
+    toggleTheme: 'Switch the theme',
+    cycleFontFamily: 'Switch the font',
+    hideTashkeel: 'Hide the diacritics',
+    copyPoem: 'Copy the poem',
+    poemCopied: 'Poem copied',
+    copyFailed: 'Could not copy. Try again, or copy the text by hand.',
+  },
+  share: {
+    open: 'Open the share window',
+    close: 'Close the share window',
+    poemTitle: 'Share the poem',
+    poetTitle: 'Share the poet page',
+    quote: 'Share',
+    quoteTitle: 'Share the verses',
+    x: 'Share on X',
+    facebook: 'Share on Facebook',
+    whatsapp: 'Share on WhatsApp',
+    telegram: 'Share on Telegram',
+    image: 'Share as an image',
+    imageFile: 'qafiyah',
+    imageFailed: 'Could not create the image',
+  },
+  shareNetworks: {
+    x: 'X',
+    whatsapp: 'WhatsApp',
+    facebook: 'Facebook',
+    telegram: 'Telegram',
+    image: 'Image',
+  },
+  terms,
+  feelings,
+  wordEndings,
+  searchResults,
+  pages,
+  account,
+  poets: {
+    indexTitle: 'Arab poets and their poems',
+    indexDescription:
+      'The poets on Qafiyah. Browse the poems of Arab poets from the pre-Islamic era to today, in English translation.',
+    indexListName: 'List of poets',
+    indexListDescription: 'A list of every poet on Qafiyah',
+    headingEra: (era, count) => `Poets of the ${era} era (${count})`,
+    headingSearch: (query, count) => `Results for ${query} (${count})`,
+    headingAll: (count) => `All poets (${count})`,
+    emptyFiltered: 'No matching poets',
+    empty: 'No more poets',
+    diwan: (poet) => `Poems of ${poet}`,
+    descriptionLead: (poet) => `The poems of ${poet} on Qafiyah.`,
+    summary: (era, poems) => `A poet${era === undefined ? '' : ` of the ${era} era`} with ${poems}`,
+    samples: (titles, all) => {
+      if (titles.length === 0) return '';
+      const quoted = titles.map((title) => `"${title}"`);
+      return `${all ? ': ' : ', including '}${quoted.join(' and ')}`;
+    },
+    personDescription: (poet, poems) => `Poems of ${poet} (${poems})`,
+    worksName: (poet) => `Poems by ${poet}`,
+    workDescription: (title, meter) => `The poem "${title}" in the ${meter} meter`,
+    showMore: 'Show more',
+    collapse: 'Show less',
+    searchByName: 'Search for a poet by name',
+    clearSearch: 'Clear the search',
+    noMatchingPoems: 'No matching poems.',
+    noPoems: 'No poems by this poet.',
+  },
+  notFound: { code: '404', message: 'Page not found' },
+  serverError: { code: '500', message: 'Server error' },
+  chrome: {
+    skipToContent: 'Skip to content',
+    mainMenu: 'Main menu',
+    homeLabel: 'Qafiyah - Home',
+    menu: 'Menu',
+    nav: {
+      home: 'Home',
+      poets: 'Poets',
+      feelings: 'Feelings',
+      themes: 'Themes',
+      meters: 'Meters',
+      rhymes: 'Rhymes',
+      words: 'Words',
+      collections: 'Collections',
+    },
+    breadcrumbs: 'Breadcrumb',
+    wordsByLetter: 'Words ending in each letter',
+    sponsorAside: 'Site sponsor',
+    sponsorSpace: 'This space is open to one sponsor who supports Qafiyah',
+    sponsorLearnMore: 'Learn more',
+    account: 'My account',
+    randomPoem: 'Random poem',
+    pagination: 'Pagination',
+    nextPage: 'Next',
+    previousPage: 'Previous',
+    clearAll: 'Clear all',
+    clear: 'Clear',
+    randomPoemFailed: 'Could not load. Tap to try again.',
+    footer: {
+      x: 'X',
+      github: 'GitHub',
+      about: 'About',
+      sponsorship: 'Sponsorship',
+      developers: 'Developers',
+    },
+  },
   siteName: 'Qafiyah',
   tagline: 'Classical Arabic poetry in translation',
   homeDescription:
     'Classical Arabic poems translated into English, each linked to its original Arabic text on Qafiyah.',
-  skipToContent: 'Skip to content',
-  arabicSite: 'العربية',
-  sections: {
-    poems: 'Poems',
-    poets: 'Poets',
-    feelings: 'Feelings',
-    words: 'Words by ending',
-    meters: 'Meters',
-    rhymes: 'Rhymes',
-    themes: 'Themes',
-    collections: 'Collections',
-  },
-  sectionDescriptions: {
-    poets: 'Arabic poets whose poems are translated into English on Qafiyah.',
-    feelings: 'The feelings that translated Arabic verses express.',
-    words: 'Arabic words grouped by the letters they end with, with their meanings in English.',
-    meters: 'The meters of classical Arabic poetry, with translated poems in each.',
-    rhymes: 'The rhyme letters of classical Arabic poetry, with translated poems in each.',
-    themes: 'The themes of classical Arabic poetry, with translated poems in each.',
-    collections: 'Collections of classical Arabic poems, with their translations.',
-  },
-  labels: {
-    era: 'Era',
-    meter: 'Meter',
-    theme: 'Theme',
-    rhyme: 'Rhyme',
-    poemType: 'Form',
-    allEras: 'All eras',
-  },
   poem: {
+    adjacentNav: "Browse the poet's poems",
+    next: 'Next poem',
+    noNext: 'No next poem',
+    previous: 'Previous poem',
+    noPrevious: 'No previous poem',
+    recensions: 'Other versions of the poem',
+    related: 'You may also like',
+    noRelated: 'No similar poems yet.',
+    recensionOf: 'This is another version of the poem',
+    listSeparator: ', ',
     readOriginal: 'Read the original Arabic poem',
-    originalTitle: 'Original title',
     translatedBy: (name) => `Translated by ${name}`,
     machineTranslated:
       'This is a machine translation and may miss some of the meaning. The Arabic original is the reference.',
     source: (source) => `Source: ${source}`,
-    description: (title, poet, opening) =>
+    metaDescription: ({ title, poet, opening }) =>
       opening === ''
         ? `"${title}" by ${poet}, translated from the Arabic.`
         : `"${title}" by ${poet}, translated from the Arabic. It opens: ${opening}`,
-    by: (poet) => `by ${poet}`,
   },
-  poet: {
-    originalName: 'Name in Arabic',
-    poemsHeading: (poet) => `Poems by ${poet}`,
-    description: (poet, count) =>
-      count === 0
-        ? `${poet}, an Arabic poet, on Qafiyah.`
-        : `${poet}, an Arabic poet, with ${poems(count)} translated into English on Qafiyah.`,
-    readOriginal: 'Read this poet in Arabic',
-    machineTranslatedBio:
-      'This biography is a machine translation and may contain errors. The Arabic page is the reference.',
-  },
-  term: {
-    poemsHeading: (term) => `Poems in ${term}`,
-    description: (term, section, count) =>
-      `${term}: ${poems(count)} of classical Arabic poetry translated into English, listed under ${section.toLowerCase()} on Qafiyah.`,
-    originalName: 'Name in Arabic',
-  },
-  feeling: {
-    versesHeading: (feeling) => `Verses of ${feeling}`,
-    description: (feeling, count) =>
-      `${verses(count)} of classical Arabic poetry that express ${feeling.toLowerCase()}, translated into English.`,
-  },
-  word: {
-    heading: (ending) => `Arabic words ending in ${ending}`,
-    description: (ending, count) =>
-      `${words(count)} in classical Arabic poetry end in ${ending}. See them with their meanings in English.`,
-    shorter: 'Shorter endings',
-    longer: 'Longer endings',
-    word: 'Word',
-    meaning: 'Meaning',
-    uses: 'Uses',
-  },
-  formatNumber: (value) => number.format(value),
-  counts: { poems, verses, words },
-  paging: { previous: 'Previous', next: 'Next' },
 } as const satisfies Messages;

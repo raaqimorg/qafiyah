@@ -1,13 +1,18 @@
 ---
 import ListPageBody from '@/components/list-page-body.astro';
 import Layout from '@/layouts/layout.astro';
+import { pageLocale } from '@/lib/i18n/page';
 import { CACHE_HTML } from '@/lib/server/cache';
 import { buildTaxonomyIndexView, loadTaxonomyIndex } from '@/lib/seo/taxonomy-pages';
-import { publishedLocales } from '@/lib/server/translations/alternates';
+import { publishedLocales } from '@/lib/server/published-locales';
 
-const [terms, locales] = await Promise.all([loadTaxonomyIndex('themes'), publishedLocales()]);
+const locale = pageLocale(Astro.locals);
+const [terms, locales] = await Promise.all([
+  loadTaxonomyIndex('themes', locale),
+  publishedLocales(),
+]);
 Astro.response.headers.set('Cache-Control', CACHE_HTML);
-const { layout, body } = buildTaxonomyIndexView('themes', terms, locales);
+const { layout, body } = buildTaxonomyIndexView('themes', terms, locales, locale);
 ---
 
 <Layout {...layout}>

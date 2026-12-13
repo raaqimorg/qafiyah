@@ -1,0 +1,67 @@
+---
+import { localized } from '@/lib/i18n/page';
+import { INLINE_LINK, TYPE } from '@/lib/constants/design-tokens';
+import { githubUrl, raaqimUrl, telegramUrl, xProfileUrl } from '@/lib/urls';
+import { CONTACT_EMAIL } from '@qafiyah/config';
+
+const PARAGRAPH = `${TYPE.body} text-text-muted leading-[1.8]`;
+---
+
+<h1 class={`${TYPE.heading} text-text`}>About us</h1>
+
+<p class={PARAGRAPH}>
+  Qafiyah is an open source Arabic project. It serves the Arabic language and opens its poetic
+  heritage to everyone, for researchers and for lovers of Arabic poetry. We care about quality:
+  precise search, a simple interface, and reliable texts that we keep checking and improving.
+</p>
+
+<p class={PARAGRAPH}>
+  Qafiyah is owned and run by
+  <a href={raaqimUrl()} target="_blank" rel="noopener noreferrer" class={INLINE_LINK}>
+    Raaqim
+  </a>
+  , an Arabic open source organization that hosts several projects, Qafiyah among them.
+</p>
+
+<p class={PARAGRAPH}>
+  The code of Qafiyah is open, organized, and documented on
+  <a href={githubUrl()} target="_blank" rel="noopener noreferrer" class={INLINE_LINK}>
+    GitHub
+  </a>
+  . The{' '}
+  <a href={localized('en', '/developers')} class={INLINE_LINK}>
+    API
+  </a>{' '}
+  is free for everyone, so there is no need to scrape the site. If you are a developer looking for
+  an open source project to learn from or contribute to, Qafiyah is a good place to start, and every
+  contribution is welcome.
+</p>
+
+<p class={PARAGRAPH}>
+  We post a poem every day on our
+  <a href={xProfileUrl()} target="_blank" rel="noopener noreferrer" class={INLINE_LINK}>
+    X account
+  </a>
+  .
+</p>
+
+<p class={PARAGRAPH}>
+  Your ideas and support are welcome. If you hold the rights to content on the site and want it
+  removed, write to us by{' '}
+  <a href={`mailto:${CONTACT_EMAIL}`} class={INLINE_LINK}>
+    email
+  </a>{' '}
+  or on
+  <a href={telegramUrl()} target="_blank" rel="noopener noreferrer" class={INLINE_LINK}>
+    Telegram
+  </a>
+  , and we will settle it as soon as we can.
+</p>
+
+<p class={PARAGRAPH}>
+  To learn what data we collect and why, read the
+  <a href={localized('en', '/privacy')} class={INLINE_LINK}>
+    privacy policy
+  </a>
+  .
+</p>

@@ -1,17 +1,14 @@
 ---
 import {
-  SITE_DESCRIPTION,
-  SITE_LANGUAGE,
-  SITE_NAME_AR,
   SITE_THEME_COLOR_HEX,
-  SITE_TITLE,
   TWITTER_HANDLE,
   TWITTER_ID,
   type SocialImage,
 } from '@/lib/constants/site-meta';
 import { SITE_URL } from '@/lib/constants/config';
 import type { Alternate } from '@/lib/i18n/alternates';
-import { DEFAULT_LOCALE, LOCALES, type Locale } from '@qafiyah/config';
+import { messagesFor, pageLocale } from '@/lib/i18n/page';
+import { LOCALES } from '@qafiyah/config';
 import { serializeJsonLd, type AnyJsonLdDoc } from '@/lib/seo/serialize-json-ld';
 import { resolveSocialImages } from '@/lib/seo/social-images';
 
@@ -34,14 +31,17 @@ export interface Props {
   nextUrl?: string | undefined;
   jsonLd?: AnyJsonLdDoc | readonly AnyJsonLdDoc[] | undefined;
   preconnect?: readonly string[] | undefined;
-  locale?: Locale | undefined;
-  siteName?: string | undefined;
   alternates?: readonly Alternate[] | undefined;
 }
 
+const locale = pageLocale(Astro.locals);
+const messages = messagesFor(locale);
+const { siteName } = messages;
+const siteTitle = `${siteName} | ${messages.tagline}`;
+
 const {
-  title = SITE_TITLE,
-  description = SITE_DESCRIPTION,
+  title = siteTitle,
+  description = messages.homeDescription,
   canonical = '/',
   ogType = 'website',
   ogTitle,
@@ -56,8 +56,6 @@ const {
   nextUrl,
   jsonLd,
   preconnect = [],
-  locale = DEFAULT_LOCALE,
-  siteName = SITE_NAME_AR,
   alternates = [],
 } = Astro.props;
 
@@ -65,7 +63,11 @@ const absolutize = (value: string): string =>
   value.startsWith('http') ? value : `${SITE_URL}${value}`;
 
 const canonicalUrl = absolutize(canonical);
-const { openGraph: ogImage, twitter: twitterImage } = resolveSocialImages(socialImage);
+const images = resolveSocialImages(socialImage);
+const ogImage =
+  socialImage === undefined ? { ...images.openGraph, alt: siteTitle } : images.openGraph;
+const twitterImage =
+  socialImage === undefined ? { ...images.twitter, alt: siteTitle } : images.twitter;
 const resolvedOgImageUrl = absolutize(ogImage.url);
 const resolvedTwitterImageUrl = absolutize(twitterImage.url);
 const resolvedOgTitle = ogTitle ?? title;
@@ -79,7 +81,7 @@ const jsonLdRaw = jsonLd ?? [];
 const jsonLdEntries = Array.isArray(jsonLdRaw) ? jsonLdRaw : [jsonLdRaw];
 
 const allPreconnect = [...new Set(preconnect)];
-const ogLocale = LOCALES[locale].ogLocale;
+const { htmlLang, ogLocale } = LOCALES[locale];
 const ogLocaleAlternates = alternates.flatMap((alternate) => {
   const meta = Object.values(LOCALES).find((entry) => entry.htmlLang === alternate.hreflang);
   return meta === undefined || meta.ogLocale === ogLocale ? [] : [meta.ogLocale];
@@ -101,7 +103,7 @@ const isArticle = ogType === 'article';
 
 {robotsIndex && <link rel="canonical" href={canonicalUrl} />}
 {robotsIndex && alternates.length === 0 && (
-  <link rel="alternate" hreflang={SITE_LANGUAGE} href={canonicalUrl} />
+  <link rel="alternate" hreflang={htmlLang} href={canonicalUrl} />
 )}
 {robotsIndex &&
   alternates.map((alternate) => (

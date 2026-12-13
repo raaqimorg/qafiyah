@@ -21,7 +21,13 @@ describe('allFeelings', () => {
   it('returns the list data', async () => {
     get.mockResolvedValue(ok({ data: [FEELING] }));
     expect(await allFeelings()).toEqual([FEELING]);
-    expect(get).toHaveBeenCalledWith('/feelings');
+    expect(get).toHaveBeenCalledWith('/feelings', { params: { query: {} } });
+  });
+
+  it('asks for the English names on an English page', async () => {
+    get.mockResolvedValue(ok({ data: [FEELING] }));
+    await allFeelings('en');
+    expect(get).toHaveBeenCalledWith('/feelings', { params: { query: { locale: 'en' } } });
   });
 });
 

@@ -1,9 +1,9 @@
 import { SITE_URL } from '@/lib/constants/config';
 import { CACHE_SITEMAP } from '@/lib/server/cache';
+import { localeSitemapPaths } from '@/lib/server/locale-sitemap';
 import { getPoemCount } from '@/lib/server/poems';
+import { publishedLocales } from '@/lib/server/published-locales';
 import { shardCount, sitemapIndexXml } from '@/lib/server/sitemap';
-import { publishedLocales } from '@/lib/server/translations/alternates';
-import { localeSitemapPaths } from '@/lib/server/translations/sitemap';
 import { SITEMAP_POEMS_PER_SHARD } from '@qafiyah/config';
 
 import type { APIRoute } from 'astro';

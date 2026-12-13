@@ -22,7 +22,7 @@ describe('oneLetterEndings', () => {
   it('returns the list data', async () => {
     get.mockResolvedValue(ok({ data: [ENDING] }));
     expect(await oneLetterEndings()).toEqual([ENDING]);
-    expect(get).toHaveBeenCalledWith('/words');
+    expect(get).toHaveBeenCalledWith('/words', { params: { query: {} } });
   });
 });
 
@@ -39,7 +39,7 @@ describe('wordEnding', () => {
     get.mockResolvedValue(ok({ data: DETAIL }));
     expect(await wordEnding('zHmY')).toEqual(DETAIL);
     expect(get).toHaveBeenCalledWith('/words/{slug}', {
-      params: { path: { slug: 'zHmY' } },
+      params: { path: { slug: 'zHmY' }, query: {} },
     });
   });
 
@@ -62,6 +62,10 @@ describe('wordEndingWords', () => {
     await wordEndingWords('zHmY', 'c');
     expect(get).toHaveBeenLastCalledWith('/words/{slug}/words', {
       params: { path: { slug: 'zHmY' }, query: { cursor: 'c' } },
+    });
+    await wordEndingWords('zHmY', 'c', 'en');
+    expect(get).toHaveBeenLastCalledWith('/words/{slug}/words', {
+      params: { path: { slug: 'zHmY' }, query: { locale: 'en', cursor: 'c' } },
     });
   });
 

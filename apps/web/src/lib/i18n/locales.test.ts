@@ -35,4 +35,8 @@ describe('localePath', () => {
   it('maps the home page to the bare prefix', () => {
     expect(localePath('en', '/')).toBe('/en');
   });
+
+  it('keeps the query of a home page link on the bare prefix', () => {
+    expect(localePath('en', '/?q=%D9%84%D9%83')).toBe('/en?q=%D9%84%D9%83');
+  });
 });

@@ -1,6 +1,8 @@
 ---
 import SponsorBeam from '@/components/layout/sponsor-beam.astro';
+import { localized, messagesFor, pageLocale } from '@/lib/i18n/page';
 import { BANNER_IMAGE_SIZE, type Sponsor, type TextSponsor } from '@/lib/constants/sponsorship';
+import { DEFAULT_LOCALE } from '@qafiyah/config';
 
 interface Props {
   sponsor?: Sponsor | TextSponsor | undefined;
@@ -8,23 +10,29 @@ interface Props {
 }
 
 const { sponsor, class: className } = Astro.props;
+const locale = pageLocale(Astro.locals);
+const chrome = messagesFor(locale).chrome;
+const sponsorLanguage = locale === DEFAULT_LOCALE ? {} : { lang: DEFAULT_LOCALE, dir: 'rtl' };
 ---
 
-<aside aria-label="رعاية الموقع" class={className}>
+<aside aria-label={chrome.sponsorAside} class={className}>
   {sponsor === undefined ? (
     <a
-      href="/sponsorship"
+      href={localized(locale, '/sponsorship')}
       class="relative flex min-h-11 w-full items-center justify-center gap-2 rounded-md border border-dashed border-border px-3 py-1.5 text-center text-micro text-text-subtle transition-colors hover:border-text-subtle hover:text-text focus-ring"
     >
       <SponsorBeam />
-      <span>هذه المساحة متاحة لراعٍ واحد يدعم قافية</span>
-      <span class="font-bold text-text underline underline-offset-4">اعرف المزيد</span>
+      <span>{chrome.sponsorSpace}</span>
+      <span class="font-bold text-text underline underline-offset-4">
+        {chrome.sponsorLearnMore}
+      </span>
     </a>
   ) : 'logo' in sponsor ? (
     <a
       href={sponsor.url}
       target="_blank"
       rel="sponsored noopener noreferrer"
+      {...sponsorLanguage}
       aria-label={`${sponsor.name}، ${sponsor.line}، ${sponsor.action}`}
       class="relative flex min-h-11 w-full items-center justify-center gap-2 rounded-md border border-dashed border-border px-3 py-1.5 text-center text-micro text-text-subtle transition-colors hover:border-text-subtle hover:text-text focus-ring"
     >

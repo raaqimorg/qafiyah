@@ -1,24 +1,29 @@
 ---
 import ListPageBody from '@/components/list-page-body.astro';
 import Layout from '@/layouts/layout.astro';
-import { CACHE_HTML } from '@/lib/server/cache';
 import { TYPE } from '@/lib/constants/design-tokens';
+import { localized, messagesFor, pageLocale } from '@/lib/i18n/page';
+import { CACHE_HTML } from '@/lib/server/cache';
 import { buildTaxonomyIndexView, loadTaxonomyIndex } from '@/lib/seo/taxonomy-pages';
-import { publishedLocales } from '@/lib/server/translations/alternates';
+import { publishedLocales } from '@/lib/server/published-locales';
 import { wordEndingUrl } from '@/lib/urls';
 
-const [terms, locales] = await Promise.all([loadTaxonomyIndex('rhymes'), publishedLocales()]);
+const locale = pageLocale(Astro.locals);
+const [terms, locales] = await Promise.all([
+  loadTaxonomyIndex('rhymes', locale),
+  publishedLocales(),
+]);
 Astro.response.headers.set('Cache-Control', CACHE_HTML);
-const { layout, body } = buildTaxonomyIndexView('rhymes', terms, locales);
+const { layout, body } = buildTaxonomyIndexView('rhymes', terms, locales, locale);
 ---
 
 <Layout {...layout}>
   <ListPageBody {...body}>
     <a
-      href={wordEndingUrl()}
+      href={localized(locale, wordEndingUrl())}
       class={`${TYPE.caption} rounded-sm text-text-muted underline underline-offset-4 focus-ring hover:text-text`}
     >
-      كلمات تنتهي بكل حرف
+      {messagesFor(locale).chrome.wordsByLetter}
     </a>
   </ListPageBody>
 </Layout>

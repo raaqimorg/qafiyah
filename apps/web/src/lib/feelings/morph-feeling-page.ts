@@ -1,14 +1,22 @@
 import { Idiomorph } from 'idiomorph';
 
+import { localeRoute } from '@/lib/i18n/locales';
 import { feelingUrl } from '@/lib/urls';
 
 const LEAVE_MS = 300;
 
-const isFeelingPath = (url: URL): boolean =>
-  url.pathname === feelingUrl() || url.pathname.startsWith(`${feelingUrl()}/`);
+const isFeelingPath = (path: string): boolean =>
+  path === feelingUrl() || path.startsWith(`${feelingUrl()}/`);
 
-export const isFeelingNavigation = (from: URL, to: URL): boolean =>
-  isFeelingPath(from) && isFeelingPath(to);
+export const isFeelingNavigation = (from: URL, to: URL): boolean => {
+  const fromRoute = localeRoute(from.pathname);
+  const toRoute = localeRoute(to.pathname);
+  return (
+    fromRoute?.locale === toRoute?.locale &&
+    isFeelingPath(fromRoute?.path ?? from.pathname) &&
+    isFeelingPath(toRoute?.path ?? to.pathname)
+  );
+};
 
 function fadeOutBeforeRemoving(node: Node): boolean {
   if (!(node instanceof SVGElement) || !Object.hasOwn(node.dataset, 'feelingNode')) return true;

@@ -1,6 +1,8 @@
 'use client';
 
 import { Badge } from '@/components/ui/badge';
+import { useMessages } from '@/lib/i18n/messages-context';
+import { localized } from '@/lib/i18n/page';
 import { highlightedTerms } from '@/lib/search/highlighted-terms';
 import { poemUrl, poetUrl } from '@/lib/urls';
 
@@ -18,7 +20,8 @@ const badgeClassname = 'text-xs py-1 text-text-subtle';
 
 export function PoemCard({ item, number }: { item: PoemSearchResult; number: number }) {
   const { title, slug, snippet, poet, meter, era } = item;
-  const href = poemUrl(slug, highlightedTerms(snippet));
+  const { locale } = useMessages();
+  const href = localized(locale, poemUrl(slug, highlightedTerms(snippet)));
   return (
     // oxlint-disable-next-line jsx-a11y/no-static-element-interactions -- the title anchor is the accessible link; the card click is a pointer convenience
     <div
@@ -41,7 +44,7 @@ export function PoemCard({ item, number }: { item: PoemSearchResult; number: num
             </a>
 
             <a
-              href={poetUrl(poet.slug)}
+              href={localized(locale, poetUrl(poet.slug))}
               className="w-fit rounded-sm text-sm text-text-muted focus-ring transition-colors hover:text-text hover:underline hover:underline-offset-4 md:text-base"
             >
               {poet.name}
@@ -77,8 +80,9 @@ export function PoemCard({ item, number }: { item: PoemSearchResult; number: num
 
 export function PoetCard({ item }: { item: PoetSearchResult }) {
   const { name, slug, era } = item;
+  const { locale } = useMessages();
   return (
-    <a href={poetUrl(slug)} className={poetCardClassname}>
+    <a href={localized(locale, poetUrl(slug))} className={poetCardClassname}>
       <span className="flex-1 text-base text-text transition-colors hover:underline hover:underline-offset-4 md:text-lg">
         {name}
       </span>

@@ -1,6 +1,10 @@
+import { DEFAULT_LOCALE, type Locale } from '@qafiyah/config';
+
+import { ar } from './ar';
 import { en } from './en';
 
 import type { Messages } from './types';
-import type { TranslatedLocale } from '@/lib/i18n/locales';
 
-export const MESSAGES = { en } as const satisfies Readonly<Record<TranslatedLocale, Messages>>;
+export const MESSAGES = { [DEFAULT_LOCALE]: ar, en } as const satisfies Readonly<
+  Record<Locale, Messages>
+>;

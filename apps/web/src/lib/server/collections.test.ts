@@ -6,7 +6,7 @@ vi.mock('./client', () => ({
   apiServer: { GET: vi.fn() },
 }));
 
-import { failure, ok } from '@/test/api-results';
+import { failure, ok, okIn } from '@/test/api-results';
 
 import { apiServer } from './client';
 import { allCollections, getCollection } from './collections';
@@ -25,17 +25,17 @@ describe('allCollections', () => {
     const collections = await allCollections();
     expect(collections).toHaveLength(1);
     expect(collections[0]?.name).toBe('المعلقات');
-    expect(get).toHaveBeenCalledWith('/collections');
+    expect(get).toHaveBeenCalledWith('/collections', { params: { query: {} } });
   });
 });
 
 describe('getCollection', () => {
   it('returns the unwrapped collection on success', async () => {
-    get.mockResolvedValue(ok({ data: COLLECTION }));
+    get.mockResolvedValue(okIn({ data: COLLECTION }, 'ar'));
     const collection = await getCollection('almuallaqat' as CollectionSlug);
     expect(collection).toEqual(COLLECTION);
     expect(get).toHaveBeenCalledWith('/collections/{slug}', {
-      params: { path: { slug: 'almuallaqat' } },
+      params: { path: { slug: 'almuallaqat' }, query: {} },
     });
   });
 

@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest';
 
 import { SITE_URL } from '@/lib/constants/config';
+import { LETTER_NAMES } from '@/lib/constants/letter-names';
 import { SITE_NAME_AR } from '@/lib/constants/site-meta';
 
 import {
   buildWordEndingSeo,
   buildWordEndingsIndexSeo,
-  LETTER_NAMES,
   wordEndingHeading,
   wordEndingLabel,
 } from './word-endings-page';
@@ -27,21 +27,21 @@ const words = (...list: readonly string[]): readonly Word[] =>
 
 describe('wordEndingLabel', () => {
   it('names a one-letter ending by its letter alone, since the list heading already says what the items are', () => {
-    expect(wordEndingLabel('م')).toBe('الميم (م)');
+    expect(wordEndingLabel({ ending: 'م' }, 'ar')).toBe('الميم (م)');
   });
 
   it('shows a longer ending as its letters', () => {
-    expect(wordEndingLabel('يارة')).toBe('يارة');
+    expect(wordEndingLabel({ ending: 'يارة' }, 'ar')).toBe('يارة');
   });
 });
 
 describe('wordEndingHeading', () => {
   it('names a longer ending by its letters', () => {
-    expect(wordEndingHeading('يارة')).toBe('كلمات تنتهي بـ يارة');
+    expect(wordEndingHeading({ ending: 'يارة' }, 'ar')).toBe('كلمات تنتهي بـ يارة');
   });
 
   it('names a one-letter ending by its letter', () => {
-    expect(wordEndingHeading('م')).toBe('كلمات تنتهي بحرف الميم (م)');
+    expect(wordEndingHeading({ ending: 'م' }, 'ar')).toBe('كلمات تنتهي بحرف الميم (م)');
   });
 
   it('has a name for each of the 36 letters', () => {
@@ -51,7 +51,12 @@ describe('wordEndingHeading', () => {
 
 describe('buildWordEndingSeo', () => {
   it('carries the brand in the title', () => {
-    const seo = buildWordEndingSeo({ ending: yara, words: words('سيارة'), cursor: undefined });
+    const seo = buildWordEndingSeo({
+      ending: yara,
+      words: words('سيارة'),
+      cursor: undefined,
+      locale: 'ar',
+    });
     expect(seo.title).toBe(`كلمات تنتهي بـ يارة | ${SITE_NAME_AR}`);
   });
 
@@ -60,6 +65,7 @@ describe('buildWordEndingSeo', () => {
       ending: yara,
       words: words('سيارة', 'زيارة', 'طيارة', 'حيارة', 'ديارة', 'نيارة'),
       cursor: undefined,
+      locale: 'ar',
     });
     expect(seo.description).toContain('٦٦ كلمة');
     expect(seo.description).toContain('سيارة، زيارة، طيارة، حيارة، ديارة');
@@ -70,11 +76,12 @@ describe('buildWordEndingSeo', () => {
     const big = { ...yara, ending: 'ا', wordsCount: 72501, shorter: [] };
     const small = { ...yara, wordsCount: 10 };
     for (const seo of [
-      buildWordEndingSeo({ ending: big, words: words('أنا'), cursor: undefined }),
+      buildWordEndingSeo({ ending: big, words: words('أنا'), cursor: undefined, locale: 'ar' }),
       buildWordEndingSeo({
         ending: small,
         words: words('مستشاريارة', 'متطايريارة', 'مستنيريارة', 'متساويارة', 'مستديريارة'),
         cursor: undefined,
+        locale: 'ar',
       }),
     ]) {
       expect(seo.description.length).toBeGreaterThanOrEqual(60);
@@ -83,7 +90,12 @@ describe('buildWordEndingSeo', () => {
   });
 
   it('runs the breadcrumb from home through each shorter ending', () => {
-    const seo = buildWordEndingSeo({ ending: yara, words: words('سيارة'), cursor: undefined });
+    const seo = buildWordEndingSeo({
+      ending: yara,
+      words: words('سيارة'),
+      cursor: undefined,
+      locale: 'ar',
+    });
     expect(seo.crumbItems.map((crumb) => crumb.path)).toEqual([
       '/',
       '/words',
@@ -95,7 +107,12 @@ describe('buildWordEndingSeo', () => {
   });
 
   it('names each breadcrumb step by its letters alone', () => {
-    const seo = buildWordEndingSeo({ ending: yara, words: words('سيارة'), cursor: undefined });
+    const seo = buildWordEndingSeo({
+      ending: yara,
+      words: words('سيارة'),
+      cursor: undefined,
+      locale: 'ar',
+    });
     expect(seo.crumbItems.map((crumb) => crumb.name)).toEqual([
       SITE_NAME_AR,
       'الكلمات',
@@ -107,7 +124,12 @@ describe('buildWordEndingSeo', () => {
   });
 
   it('lists the longer endings in the collection page', () => {
-    const seo = buildWordEndingSeo({ ending: yara, words: words('سيارة'), cursor: undefined });
+    const seo = buildWordEndingSeo({
+      ending: yara,
+      words: words('سيارة'),
+      cursor: undefined,
+      locale: 'ar',
+    });
     const [page] = seo.jsonLd;
     expect(page.mainEntity.itemListElement.map((entry) => entry.item.url)).toEqual([
       `${SITE_URL}/words/dddd`,
@@ -116,7 +138,12 @@ describe('buildWordEndingSeo', () => {
   });
 
   it('keeps the cursor in the url of a later page', () => {
-    const seo = buildWordEndingSeo({ ending: yara, words: words('سيارة'), cursor: 'c' });
+    const seo = buildWordEndingSeo({
+      ending: yara,
+      words: words('سيارة'),
+      cursor: 'c',
+      locale: 'ar',
+    });
     const [page] = seo.jsonLd;
     expect(page.url).toBe(`${SITE_URL}/words/AbCd?cursor=c`);
   });
@@ -124,7 +151,10 @@ describe('buildWordEndingSeo', () => {
 
 describe('buildWordEndingsIndexSeo', () => {
   it('lists every letter in the collection page', () => {
-    const seo = buildWordEndingsIndexSeo([item('ا', 'zHmY', 72501), item('م', 'mmmm', 30000)]);
+    const seo = buildWordEndingsIndexSeo(
+      [item('ا', 'zHmY', 72501), item('م', 'mmmm', 30000)],
+      'ar'
+    );
     const [page, crumbs] = seo.jsonLd;
     expect(seo.title).toBe(`كلمات تنتهي بحرف | ${SITE_NAME_AR}`);
     expect(page.mainEntity.itemListElement.map((entry) => entry.item.url)).toEqual([

@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
+import { MESSAGES } from '@/lib/i18n/messages';
+
 import { broaderSearchSuggestion, broadeningFor } from './broader-search';
 
 describe('broadeningFor', () => {
@@ -28,14 +30,14 @@ describe('broadeningFor', () => {
 
 describe('broaderSearchSuggestion', () => {
   it('counts the results without what it drops, and names the action', () => {
-    expect(broaderSearchSuggestion('exact', 35)).toEqual({
+    expect(broaderSearchSuggestion('exact', 35, MESSAGES.ar)).toEqual({
       text: 'عثر على ٣٥ نتيجة دون التطابق الحرفي',
       actionLabel: 'إلغاء التطابق الحرفي',
     });
   });
 
   it('says more than the cap when the count reaches it', () => {
-    expect(broaderSearchSuggestion('filters', 10_000).text).toBe(
+    expect(broaderSearchSuggestion('filters', 10_000, MESSAGES.ar).text).toBe(
       'عثر على أكثر من ١٠٬٠٠٠ نتيجة دون الفلاتر'
     );
   });

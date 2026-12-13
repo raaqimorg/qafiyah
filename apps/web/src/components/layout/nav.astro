@@ -3,11 +3,19 @@ import { AccountControl } from '@/components/layout/account-control';
 import Logo from '@/components/layout/logo.astro';
 import Icon from '@/components/ui/icon.astro';
 import { NAV_LINKS } from '@/lib/constants/site-meta';
+import { islandLocale, localized, messagesFor, pageLocale } from '@/lib/i18n/page';
 import { cn } from '@/lib/utils';
 
 const MENU_ICON_SIZE = 'size-6';
 
 const path = Astro.url.pathname;
+const locale = pageLocale(Astro.locals);
+const chrome = messagesFor(locale).chrome;
+const links = NAV_LINKS.map((link) => ({
+  ...link,
+  name: chrome.nav[link.section],
+  localHref: localized(locale, link.href),
+}));
 
 const isActiveLink = (href: string): boolean => {
   if (href === '/') return path === '/';
@@ -19,24 +27,24 @@ const isActiveLink = (href: string): boolean => {
 
 <nav
   class="sticky top-0 z-10 -mx-(--gutter) bg-surface px-(--gutter) py-2"
-  aria-label="القائمة الرئيسية"
+  aria-label={chrome.mainMenu}
 >
   <div class="w-full">
     <div class="flex items-center justify-between gap-8">
       <a
-        href="/"
+        href={localized(locale, '/')}
         class="-ms-0.5 flex min-h-11 min-w-11 items-center justify-center rounded-md transition-opacity hover:opacity-80 focus-ring md:ms-0"
-        aria-label="قافية - الرئيسة"
+        aria-label={chrome.homeLabel}
       >
         <Logo class={cn('size-10', 'md:size-12', 'xl:size-14')} />
       </a>
       <div class="flex items-center gap-3 sm:hidden">
-        <AccountControl client:load compact />
+        <AccountControl client:load compact {...islandLocale(locale)} />
         <button
           id="qaf-menu-toggle"
           type="button"
           class="group -me-2.5 inline-flex min-h-11 min-w-11 items-center justify-center rounded-md px-1 text-text-subtle opacity-75 focus-ring transition duration-200 hover:text-text hover:opacity-100"
-          aria-label="القائمة"
+          aria-label={chrome.menu}
           aria-controls="qaf-mobile-menu"
           aria-expanded="false"
         >
@@ -53,10 +61,10 @@ const isActiveLink = (href: string): boolean => {
         </button>
       </div>
       <ul class="hidden text-sm leading-[1.5] sm:-me-2 sm:flex sm:min-h-8 sm:flex-row md:-me-1.5 md:gap-0.5 md:text-base xl:-me-1 xl:gap-2 xl:text-lg">
-        {NAV_LINKS.map((link) => (
+        {links.map((link) => (
           <li>
             <a
-              href={link.href}
+              href={link.localHref}
               target={link.isExternal ? '_blank' : undefined}
               rel={link.isExternal ? 'noopener noreferrer' : undefined}
               aria-current={isActiveLink(link.href) ? 'page' : undefined}
@@ -71,7 +79,7 @@ const isActiveLink = (href: string): boolean => {
           </li>
         ))}
         <li class="hidden items-center in-data-viewer:flex">
-          <AccountControl client:load />
+          <AccountControl client:load {...islandLocale(locale)} />
         </li>
       </ul>
     </div>
@@ -82,10 +90,10 @@ const isActiveLink = (href: string): boolean => {
     class="fixed inset-0 -z-10 flex flex-col bg-surface px-(--gutter) pt-30 pb-16 sm:hidden motion-safe:transition-transform motion-safe:duration-300 motion-safe:ease-in-out motion-safe:starting:translate-x-full"
   >
     <ul class="mt-auto flex min-h-0 flex-col items-end overflow-auto overscroll-contain px-2 text-2xl leading-[1.45] xxs:text-3xl">
-      {[...NAV_LINKS].reverse().map((link) => (
+      {[...links].reverse().map((link) => (
         <li class="w-full border-b border-border text-start">
           <a
-            href={link.href}
+            href={link.localHref}
             target={link.isExternal ? '_blank' : undefined}
             rel={link.isExternal ? 'noopener noreferrer' : undefined}
             aria-current={isActiveLink(link.href) ? 'page' : undefined}

@@ -4,14 +4,14 @@ import { Check, ChevronDown } from 'lucide-react';
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 
 import { Badge } from '@/components/ui/badge';
-import { type ArabicNounForms, formatArabicCount, formatArabicNumber } from '@/lib/arabic';
+import { useMessages } from '@/lib/i18n/messages-context';
 import { cn } from '@/lib/utils';
 
 import type { SelectOption } from '@/lib/constants/taxonomy-data';
+import type { CountKind } from '@/lib/i18n/messages/types';
 import type React from 'react';
 
 const ALL_OPTION_VALUE = '__all__';
-const CLEAR_LABEL = 'مسح';
 
 type Props = {
   readonly label: string;
@@ -19,7 +19,7 @@ type Props = {
   readonly value: string | readonly string[];
   readonly onChange: (value: string | string[]) => void;
   readonly placeholder: string;
-  readonly placeholderNounForms?: ArabicNounForms;
+  readonly placeholderCount?: CountKind;
   readonly disabled?: boolean;
   readonly className?: string;
   readonly multiple?: boolean;
@@ -37,7 +37,7 @@ export function Select({
   value,
   onChange,
   placeholder,
-  placeholderNounForms,
+  placeholderCount,
   disabled = false,
   className,
   multiple = false,
@@ -48,6 +48,7 @@ export function Select({
   onOpenChange,
   onEscape,
 }: Props) {
+  const messages = useMessages();
   const [isOpen, setIsOpen] = useState(false);
   const [highlightedIndex, setHighlightedIndex] = useState(0);
   const containerRef = useRef<HTMLDivElement>(null);
@@ -127,8 +128,8 @@ export function Select({
       const option = options.find((o) => o.value === selectedValues[0]);
       return option?.label ?? placeholder;
     }
-    return placeholderNounForms
-      ? formatArabicCount({ count: selectedValues.length, nounForms: placeholderNounForms })
+    return placeholderCount
+      ? messages.count(placeholderCount, selectedValues.length)
       : String(selectedValues.length);
   };
 
@@ -198,9 +199,9 @@ export function Select({
             type="button"
             onClick={clearSelection}
             className="rounded-sm text-sm text-text-subtle underline underline-offset-4 focus-ring transition-colors hover:text-text"
-            aria-label={`${CLEAR_LABEL} ${label}`}
+            aria-label={`${messages.chrome.clear} ${label}`}
           >
-            {CLEAR_LABEL}
+            {messages.chrome.clear}
           </button>
         )}
       </div>
@@ -287,7 +288,7 @@ export function Select({
                     <span>{option.label}</span>
                     {showCounts && option.poemsCount !== undefined && (
                       <Badge variant="outline" className="shrink-0 text-xs text-text-subtle">
-                        {formatArabicNumber(option.poemsCount)}
+                        {messages.number(option.poemsCount)}
                       </Badge>
                     )}
                   </div>

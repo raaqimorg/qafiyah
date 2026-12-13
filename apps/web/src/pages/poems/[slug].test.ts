@@ -11,7 +11,7 @@ vi.mock('@/lib/observability/report-error', () => ({ reportError: vi.fn() }));
 
 import { SITE_URL } from '@/lib/constants/config';
 import { apiServer } from '@/lib/server/client';
-import { ok } from '@/test/api-results';
+import { failure, ok, okIn } from '@/test/api-results';
 
 import PoemPage from './[slug].astro';
 
@@ -35,7 +35,7 @@ const POEM = {
   relatedPoems: [],
 };
 
-async function render(url: string) {
+async function render(url: string, locals: App.Locals = {}) {
   const container = await AstroContainer.create({
     manifest: { trailingSlash: 'never' } as SSRManifest,
     renderers: await loadRenderers([getContainerRenderer()]),
@@ -43,6 +43,7 @@ async function render(url: string) {
   return await container.renderToResponse(PoemPage, {
     request: new Request(url),
     params: { slug: 'rHUD' },
+    locals,
   });
 }
 
@@ -53,7 +54,7 @@ beforeEach(() => {
 describe('GET /poems/[slug]', () => {
   it('shows the source of a reading under the breadcrumbs', async () => {
     get.mockImplementation((path: string) =>
-      path === '/locales' ? ok({ data: [] }) : ok({ data: { ...POEM, source: SOURCE } })
+      path === '/locales' ? ok({ data: [] }) : okIn({ data: { ...POEM, source: SOURCE } }, 'ar')
     );
     const html = await (await render('https://qafiyah.com/poems/rHUD')).text();
     expect(html).toContain(SOURCE);
@@ -61,7 +62,7 @@ describe('GET /poems/[slug]', () => {
 
   it('shows no source line when the reading has none', async () => {
     get.mockImplementation((path: string) =>
-      path === '/locales' ? ok({ data: [] }) : ok({ data: POEM })
+      path === '/locales' ? ok({ data: [] }) : okIn({ data: POEM }, 'ar')
     );
     const response = await render('https://qafiyah.com/poems/rHUD');
     const html = await response.text();
@@ -72,7 +73,7 @@ describe('GET /poems/[slug]', () => {
 
   it('keeps the Arabic head exactly as before when the poem has no translation', async () => {
     get.mockImplementation((path: string) =>
-      path === '/locales' ? ok({ data: [] }) : ok({ data: POEM })
+      path === '/locales' ? ok({ data: [] }) : okIn({ data: POEM }, 'ar')
     );
     const html = await (await render('https://qafiyah.com/poems/rHUD')).text();
     expect(html.match(/hreflang=/g)).toHaveLength(1);
@@ -85,7 +86,7 @@ describe('GET /poems/[slug]', () => {
 
   it('links a translated poem to its translations in the head and the structured data', async () => {
     get.mockImplementation((path: string) =>
-      path === '/locales' ? ok({ data: [{ locale: 'en' }] }) : ok({ data: POEM })
+      path === '/locales' ? ok({ data: [{ locale: 'en' }] }) : okIn({ data: POEM }, 'ar')
     );
     const html = await (await render('https://qafiyah.com/poems/rHUD')).text();
     expect(html).toContain(`<link rel="alternate" hreflang="ar" href="${SITE_URL}/poems/rHUD">`);
@@ -101,9 +102,65 @@ describe('GET /poems/[slug]', () => {
     get.mockImplementation((path: string) =>
       path === '/locales'
         ? ok({ data: [{ locale: 'en' }] })
-        : ok({ data: { ...POEM, recensionOf: { title: 'Primary', slug: 'pRmY' } } })
+        : okIn({ data: { ...POEM, recensionOf: { title: 'Primary', slug: 'pRmY' } } }, 'ar')
     );
     const html = await (await render('https://qafiyah.com/poems/rHUD')).text();
     expect(html).not.toContain('hreflang="en"');
+  });
+});
+
+const TRANSLATED = {
+  ...POEM,
+  title: 'Halt, Let Us Weep',
+  verses: [['Halt, friends both, let us weep', 'for a beloved and a dwelling']],
+  poet: { name: 'Imru al-Qais', slug: 'lVoU', hasAvatar: false, isAnonymous: false },
+  translation: {
+    locale: 'en',
+    translator: 'A. Translator',
+    original: { title: 'قفا نبك من ذكرى حبيب ومنزل', poetName: 'امرؤ القيس' },
+  },
+};
+
+const ENGLISH: App.Locals = { locale: 'en' };
+
+function answer(poem: ReturnType<typeof ok> | ReturnType<typeof failure>) {
+  get.mockImplementation((path: string) =>
+    path === '/locales' ? ok({ data: [{ locale: 'en' }] }) : poem
+  );
+}
+
+describe('GET /en/poems/[slug] through the shared page', () => {
+  it('renders the translation in its own language and direction with links to the original', async () => {
+    answer(okIn({ data: TRANSLATED }, 'en'));
+    const response = await render(`${SITE_URL}/poems/rHUD`, ENGLISH);
+    const html = await response.text();
+    expect(response.status).toBe(200);
+    expect(html).toContain('<html lang="en" dir="ltr"');
+    expect(html).toContain(`<link rel="canonical" href="${SITE_URL}/en/poems/rHUD">`);
+    expect(html).toContain(`<link rel="alternate" hreflang="ar" href="${SITE_URL}/poems/rHUD">`);
+    expect(html).toContain(`<link rel="alternate" hreflang="en" href="${SITE_URL}/en/poems/rHUD">`);
+    expect(html).toContain('<meta property="og:locale" content="en_US">');
+    expect(html).toContain('<meta property="og:locale:alternate" content="ar_AR">');
+    expect(html).toContain(`"translationOfWork":{"@id":"${SITE_URL}/poems/rHUD#creativework"}`);
+    expect(html).toContain('href="/poems/rHUD"');
+  });
+
+  it('rewrites to the 404 page when the poem has no translation', async () => {
+    answer(failure(404));
+    await expect(render(`${SITE_URL}/poems/rHUD`, ENGLISH)).rejects.toThrow('/404');
+  });
+
+  it('rewrites to the 404 page when the API answers in Arabic, as for a recension', async () => {
+    answer(okIn({ data: TRANSLATED }, 'ar'));
+    await expect(render(`${SITE_URL}/poems/rHUD`, ENGLISH)).rejects.toThrow('/404');
+  });
+
+  it('keeps the canonical URL without the query string, as the Arabic page does', async () => {
+    answer(okIn({ data: TRANSLATED }, 'en'));
+    const response = await render(`${SITE_URL}/poems/rHUD?utm_source=x`, ENGLISH);
+    expect(response.status).toBe(200);
+    expect(await response.text()).toContain(
+      `<link rel="canonical" href="${SITE_URL}/en/poems/rHUD">`
+    );
   });
 });

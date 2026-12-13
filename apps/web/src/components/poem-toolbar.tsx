@@ -15,7 +15,7 @@ import { useEffect, useState, type ReactNode } from 'react';
 
 import { IconButton } from '@/components/ui/icon-button';
 import { captureEvent } from '@/lib/analytics/capture-event';
-import { POEM_TOOLBAR_TEXTS } from '@/lib/constants/copy';
+import { useMessages } from '@/lib/i18n/messages-context';
 import { POEM_SCALE, stepScale } from '@/lib/poem-scale';
 import { cycleFontFamily } from '@/lib/settings/font-actions';
 import { toggleTheme } from '@/lib/settings/theme-actions';
@@ -31,6 +31,7 @@ const COPY_STATUS_MS = { copied: 2000, failed: 5000 } as const;
 type CopyStatus = 'idle' | keyof typeof COPY_STATUS_MS;
 
 function CopyPoemButton({ text }: { readonly text: string }) {
+  const messages = useMessages();
   const [status, setStatus] = useState<CopyStatus>('idle');
   useEffect(() => {
     if (status === 'idle') return;
@@ -39,8 +40,8 @@ function CopyPoemButton({ text }: { readonly text: string }) {
   }, [status]);
   const statusText = {
     idle: '',
-    copied: POEM_TOOLBAR_TEXTS.poemCopied,
-    failed: POEM_TOOLBAR_TEXTS.copyFailed,
+    copied: messages.toolbar.poemCopied,
+    failed: messages.toolbar.copyFailed,
   }[status];
   const handleCopy = async () => {
     setStatus('idle');
@@ -57,9 +58,7 @@ function CopyPoemButton({ text }: { readonly text: string }) {
         onClick={() => {
           void handleCopy();
         }}
-        aria-label={
-          status === 'copied' ? POEM_TOOLBAR_TEXTS.poemCopied : POEM_TOOLBAR_TEXTS.copyPoem
-        }
+        aria-label={status === 'copied' ? messages.toolbar.poemCopied : messages.toolbar.copyPoem}
         className={TOOL}
       >
         {status === 'copied' ? (
@@ -105,6 +104,7 @@ export function PoemToolbar({
   onToggleTashkeel,
   children,
 }: PoemToolbarProps) {
+  const messages = useMessages();
   const spacingRange = { ...POEM_SCALE.spacing, min: spacingMin };
   const stepFontScale = (direction: 1 | -1) => {
     const next = stepScale(fontScale, direction, POEM_SCALE.font);
@@ -121,7 +121,7 @@ export function PoemToolbar({
   return (
     <div
       role="group"
-      aria-label={POEM_TOOLBAR_TEXTS.label}
+      aria-label={messages.toolbar.label}
       className="flex flex-wrap items-center justify-center select-none"
     >
       <CopyPoemButton text={copyText} />
@@ -129,7 +129,7 @@ export function PoemToolbar({
       <IconButton
         onClick={() => stepFontScale(1)}
         aria-disabled={fontScale >= POEM_SCALE.font.max}
-        aria-label={POEM_TOOLBAR_TEXTS.fontSizeIncrease}
+        aria-label={messages.toolbar.fontSizeIncrease}
         className={STEP_BUTTON}
       >
         <Plus className={ICON} strokeWidth={ICON_STROKE} />
@@ -137,7 +137,7 @@ export function PoemToolbar({
       <IconButton
         onClick={() => stepFontScale(-1)}
         aria-disabled={fontScale <= POEM_SCALE.font.min}
-        aria-label={POEM_TOOLBAR_TEXTS.fontSizeDecrease}
+        aria-label={messages.toolbar.fontSizeDecrease}
         className={STEP_BUTTON}
       >
         <Minus className={ICON} strokeWidth={ICON_STROKE} />
@@ -145,7 +145,7 @@ export function PoemToolbar({
       <IconButton
         onClick={() => stepSpacingScale(-1)}
         aria-disabled={spacingScale <= spacingMin}
-        aria-label={POEM_TOOLBAR_TEXTS.spacingDecrease}
+        aria-label={messages.toolbar.spacingDecrease}
         className={STEP_BUTTON}
       >
         <ListChevronsDownUp className={ICON} strokeWidth={ICON_STROKE} />
@@ -153,7 +153,7 @@ export function PoemToolbar({
       <IconButton
         onClick={() => stepSpacingScale(1)}
         aria-disabled={spacingScale >= POEM_SCALE.spacing.max}
-        aria-label={POEM_TOOLBAR_TEXTS.spacingIncrease}
+        aria-label={messages.toolbar.spacingIncrease}
         className={STEP_BUTTON}
       >
         <ListChevronsUpDown className={ICON} strokeWidth={ICON_STROKE} />
@@ -161,7 +161,7 @@ export function PoemToolbar({
       <button
         type="button"
         aria-pressed={!showTashkeel}
-        aria-label={POEM_TOOLBAR_TEXTS.hideTashkeel}
+        aria-label={messages.toolbar.hideTashkeel}
         onClick={onToggleTashkeel}
         className={cn(
           'inline-flex min-h-11 min-w-9 items-center justify-center rounded-md focus-ring hover:text-text sm:min-w-11',
@@ -170,16 +170,12 @@ export function PoemToolbar({
       >
         <Eraser className={ICON} strokeWidth={ICON_STROKE} />
       </button>
-      <IconButton
-        onClick={toggleTheme}
-        aria-label={POEM_TOOLBAR_TEXTS.toggleTheme}
-        className={TOOL}
-      >
+      <IconButton onClick={toggleTheme} aria-label={messages.toolbar.toggleTheme} className={TOOL}>
         <SunMoon className={ICON} strokeWidth={ICON_STROKE} />
       </IconButton>
       <IconButton
         onClick={cycleFontFamily}
-        aria-label={POEM_TOOLBAR_TEXTS.cycleFontFamily}
+        aria-label={messages.toolbar.cycleFontFamily}
         className={TOOL}
       >
         <Type className={ICON} strokeWidth={ICON_STROKE} />

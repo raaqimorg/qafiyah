@@ -4,28 +4,33 @@ import AdjacentPoems from '@/components/adjacent-poems.astro';
 import { PoemDisplay } from '@/components/poem-display';
 import Recensions from '@/components/recensions.astro';
 import RelatedPoems from '@/components/related-poems.astro';
+import TranslationNote from '@/components/translation-note.astro';
 import Layout from '@/layouts/layout.astro';
+import { islandLocale, localized, messagesFor, pageLocale } from '@/lib/i18n/page';
 import { buildPoemLayout } from '@/lib/seo/poem-page';
 import { CACHE_HTML } from '@/lib/server/cache';
 import { getPoem, movedPoemPath } from '@/lib/server/poems';
-import { publishedLocales } from '@/lib/server/translations/alternates';
+import { publishedLocales } from '@/lib/server/published-locales';
 import { poemUrl } from '@/lib/urls';
+import { DEFAULT_LOCALE } from '@qafiyah/config';
 
 const { slug } = Astro.params;
+const locale = pageLocale(Astro.locals);
 const [detail, translationLocales] = slug
-  ? await Promise.all([getPoem(slug as PoemSlug), publishedLocales()])
+  ? await Promise.all([getPoem(slug as PoemSlug, locale), publishedLocales()])
   : [null, []];
 if (!detail) return Astro.rewrite('/404');
 const moved = movedPoemPath(slug as string, detail);
 if (moved) {
-  const redirect = Astro.redirect(moved, 301);
+  const redirect = Astro.redirect(localized(locale, moved), 301);
   redirect.headers.set('Cache-Control', CACHE_HTML);
   return redirect;
 }
 
 Astro.response.headers.set('Cache-Control', CACHE_HTML);
 const poem = detail;
-const layout = buildPoemLayout(detail, slug as PoemSlug, translationLocales);
+const layout = buildPoemLayout(detail, slug as PoemSlug, translationLocales, locale);
+const messages = messagesFor(locale);
 ---
 
 <Layout
@@ -50,18 +55,23 @@ const layout = buildPoemLayout(detail, slug as PoemSlug, translationLocales);
     <div class="pt-8 xs:pt-10">
       {poem.recensionOf && (
         <p class="text-text-subtle">
-          هذه رواية أخرى لقصيدة{' '}
-          <a class="underline" href={poemUrl(poem.recensionOf.slug)}>
+          {messages.poem.recensionOf}{' '}
+          <a class="underline" href={localized(locale, poemUrl(poem.recensionOf.slug))}>
             {poem.recensionOf.title}
           </a>
         </p>
       )}
-      {poem.source && <p class="text-text-subtle">{poem.source}</p>}
+      {poem.source && (
+        <p class="text-text-subtle" lang={locale === DEFAULT_LOCALE ? undefined : DEFAULT_LOCALE}>
+          {poem.source}
+        </p>
+      )}
     </div>
     <div class="my-14 flex w-full flex-col items-center gap-10 xs:my-20 lg:my-28">
       <div class="flex w-full max-w-5xl flex-col items-center gap-10">
         <PoemDisplay
           client:idle
+          {...islandLocale(locale)}
           title={poem.title}
           poet={poem.poet}
           era={poem.era}
@@ -70,7 +80,7 @@ const layout = buildPoemLayout(detail, slug as PoemSlug, translationLocales);
           verses={poem.verses}
           verseCount={poem.verseCount}
           poemType={poem.poemType}
-          sharePath={poemUrl(slug as string)}
+          sharePath={localized(locale, poemUrl(slug as string))}
         />
       </div>
       <AdjacentPoems
@@ -80,6 +90,9 @@ const layout = buildPoemLayout(detail, slug as PoemSlug, translationLocales);
         nextTitle={layout.adjacentPoems.nextTitle}
         hidden={layout.adjacentPoems.hidden}
       />
+      {poem.translation && (
+        <TranslationNote translation={poem.translation} originalPath={poemUrl(poem.slug)} />
+      )}
       <Recensions recensions={poem.recensions} />
       <RelatedPoems relatedPoems={poem.relatedPoems} />
     </div>

@@ -31,8 +31,7 @@ describe('buildPoemLayout', () => {
   it('keywords are the poem facets, not every word of the poem', () => {
     const layout = buildPoemLayout(basePoem, 'brda' as Parameters<typeof buildPoemLayout>[1]);
     const [article] = layout.jsonLd;
-    expect(article.keywords).toBe('المديح, الطويل, الراء, العباسي, المتنبي');
-    expect(article.keywords).not.toContain('صدر');
+    expect(article).toHaveProperty('keywords', 'المديح, الطويل, الراء, العباسي, المتنبي');
   });
 
   it('puts the poem body in text, one verse per line', () => {
@@ -75,7 +74,7 @@ describe('buildPoemLayout', () => {
     };
     const layout = buildPoemLayout(poem, 'brda' as Parameters<typeof buildPoemLayout>[1]);
     const [article] = layout.jsonLd;
-    expect(article.keywords).toBe('الطويل, الراء, العباسي, المتنبي');
+    expect(article).toHaveProperty('keywords', 'الطويل, الراء, العباسي, المتنبي');
   });
 
   it('points a recension canonical URL at its primary poem', () => {
@@ -104,7 +103,7 @@ describe('buildPoemLayout', () => {
     };
     const layout = buildPoemLayout(poem, 'brda' as Parameters<typeof buildPoemLayout>[1]);
     const [article] = layout.jsonLd;
-    expect(article.keywords).toBe('المديح, الطويل, الراء, العباسي');
+    expect(article).toHaveProperty('keywords', 'المديح, الطويل, الراء, العباسي');
   });
 
   it('titles a muallaqa by its traditional name in search while share cards keep the poem title', () => {

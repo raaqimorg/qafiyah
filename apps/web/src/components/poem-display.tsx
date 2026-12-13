@@ -20,18 +20,17 @@ import { PoemToolbar } from '@/components/poem-toolbar';
 import { QuoteShareButton } from '@/components/quote-share-button';
 import { ShareButton } from '@/components/share-button';
 import { ShareSheet } from '@/components/share-sheet';
-import { formatArabicCount, stripTashkeel } from '@/lib/arabic';
+import { stripTashkeel } from '@/lib/arabic';
 import { SHARE_BUTTON_DELAY_MS, SHARE_QUOTE_MAX_LENGTH, SITE_URL } from '@/lib/constants/config';
-import { formatPoemQuote, formatPoemText, SHARE_TEXTS } from '@/lib/constants/copy';
-import {
-  CLASSICAL_LAYOUT_POEM_TYPES,
-  FREE_VERSE_POEM_TYPE,
-  VERSES_NOUN_FORMS,
-} from '@/lib/constants/taxonomy-data';
+import { formatPoemQuote, formatPoemText } from '@/lib/constants/copy';
+import { CLASSICAL_LAYOUT_POEM_TYPES, FREE_VERSE_POEM_TYPE } from '@/lib/constants/taxonomy-data';
 import { buildHighlightRegex, highlightSegments, parseHighlightTerms } from '@/lib/highlight';
+import { MessagesProvider, useMessages } from '@/lib/i18n/messages-context';
+import { localized } from '@/lib/i18n/page';
 import { halvesSpacing, POEM_SCALE } from '@/lib/poem-scale';
 import { poetsUrl, poetUrl } from '@/lib/urls';
 import { cn } from '@/lib/utils';
+import { LOCALES, type Locale } from '@qafiyah/config';
 
 import type { Poem } from '@/lib/api/result-types';
 import type { ClipboardEvent } from 'react';
@@ -96,6 +95,17 @@ type PoemDisplayProps = {
 };
 
 export function PoemDisplay({
+  locale,
+  ...props
+}: PoemDisplayProps & { readonly locale?: Locale | undefined }) {
+  return (
+    <MessagesProvider locale={locale}>
+      <PoemBody {...props} />
+    </MessagesProvider>
+  );
+}
+
+function PoemBody({
   title,
   poet,
   era,
@@ -106,6 +116,7 @@ export function PoemDisplay({
   poemType,
   sharePath,
 }: PoemDisplayProps) {
+  const messages = useMessages();
   const columnRef = useRef<HTMLDivElement>(null);
   const quoteSheetRef = useRef<HTMLDialogElement>(null);
   const wrapperRef = useRef<HTMLDivElement>(null);
@@ -191,10 +202,16 @@ export function PoemDisplay({
           <h1 className="text-poem-title text-text">{title}</h1>
 
           <h2 className="text-poem-byline text-text-muted">
-            <a href={poetUrl(poet.slug)} className="rounded-sm focus-ring hover:underline">
+            <a
+              href={localized(messages.locale, poetUrl(poet.slug))}
+              className="rounded-sm focus-ring hover:underline"
+            >
               {poet.name}
             </a>{' '}
-            <a href={poetsUrl({ era: era.slug })} className="rounded-sm focus-ring hover:underline">
+            <a
+              href={localized(messages.locale, poetsUrl({ era: era.slug }))}
+              className="rounded-sm focus-ring hover:underline"
+            >
               {`(${era.name})`}
             </a>
           </h2>
@@ -203,7 +220,7 @@ export function PoemDisplay({
         <div className="flex w-full items-center justify-between px-2.5 text-poem-meta text-text-subtle md:w-8/12 md:px-8 lg:px-16">
           <p className="flex-1 border-e py-0.5 md:py-1 lg:py-1.5">{meter.name}</p>
           <p className="flex-1 border-e py-0.5 md:py-1 lg:py-1.5">
-            {formatArabicCount({ count: verseCount, nounForms: VERSES_NOUN_FORMS })}
+            {messages.count('verses', verseCount)}
           </p>
           <p className="flex-1 py-0.5 md:py-1 lg:py-1.5">{theme.name}</p>
         </div>
@@ -219,7 +236,7 @@ export function PoemDisplay({
           onToggleTashkeel={() => setShowTashkeel((shown) => !shown)}
         >
           <ShareButton
-            title={SHARE_TEXTS.poemTitle}
+            title={messages.share.poemTitle}
             body={formatPoemText(shownVerses.slice(0, 1), poet.name)}
             path={sharePath}
           />
@@ -258,8 +275,8 @@ export function PoemDisplay({
                         // oxlint-disable-next-line react/no-array-index-key -- parts keep their order within the stored row and can repeat
                         key={`${partIndex}|${part}`}
                         style={{ fontSize: `${fontScale}em` }}
-                        lang="ar"
-                        dir="rtl"
+                        lang={messages.locale}
+                        dir={LOCALES[messages.locale].dir}
                         className={cn(
                           halves && (partIndex === 0 ? 'text-start sm:pe-12' : 'text-end sm:ps-12')
                         )}
@@ -279,7 +296,7 @@ export function PoemDisplay({
         {quote !== null && (
           <ShareSheet
             ref={quoteSheetRef}
-            title={SHARE_TEXTS.quoteTitle}
+            title={messages.share.quoteTitle}
             body={formatPoemQuote(quote, poet.name)}
             path={sharePath}
             image={{ text: quote, poet: poet.name, font: quoteFont }}

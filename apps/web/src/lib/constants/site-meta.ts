@@ -1,3 +1,5 @@
+import type { NavSection } from '@/lib/i18n/messages/types';
+
 export const SITE_NAME_AR = 'قافية';
 
 export const SITE_LANGUAGE = 'ar';
@@ -42,20 +44,20 @@ export const SITE_THEME_COLOR_DARK_HEX = '#0e0c0c';
 export const SCHEMA_ORG_CONTEXT = 'https://schema.org';
 
 type NavLink = {
-  readonly name: string;
+  readonly section: NavSection;
   readonly href: string;
   readonly isExternal: boolean;
 };
 
 export const NAV_LINKS = [
-  { name: 'الرئيسة', href: '/', isExternal: false },
-  { name: 'الشعراء', href: '/poets', isExternal: false },
-  { name: 'المشاعر', href: '/feelings', isExternal: false },
-  { name: 'الأغراض', href: '/themes', isExternal: false },
-  { name: 'البحور', href: '/meters', isExternal: false },
-  { name: 'القوافي', href: '/rhymes', isExternal: false },
-  { name: 'الكلمات', href: '/words', isExternal: false },
-  { name: 'الدواوين', href: '/collections', isExternal: false },
+  { section: 'home', href: '/', isExternal: false },
+  { section: 'poets', href: '/poets', isExternal: false },
+  { section: 'feelings', href: '/feelings', isExternal: false },
+  { section: 'themes', href: '/themes', isExternal: false },
+  { section: 'meters', href: '/meters', isExternal: false },
+  { section: 'rhymes', href: '/rhymes', isExternal: false },
+  { section: 'words', href: '/words', isExternal: false },
+  { section: 'collections', href: '/collections', isExternal: false },
 ] as const satisfies readonly NavLink[];
 
 export const TWITTER_HANDLE = '@qafiyahx';

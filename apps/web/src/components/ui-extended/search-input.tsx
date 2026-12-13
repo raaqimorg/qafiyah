@@ -17,6 +17,7 @@ type Props = {
   readonly inputValue: string;
   readonly validationError: string | null;
   readonly searchLabel: string;
+  readonly clearLabel: string;
   readonly onKeyDown: KeyboardEventHandler<HTMLInputElement>;
   readonly onInputChange: ChangeEventHandler<HTMLInputElement>;
   readonly onInputBlur: () => void;
@@ -34,6 +35,7 @@ export function SearchInput({
   inputValue,
   validationError,
   searchLabel,
+  clearLabel,
   onKeyDown,
   onInputChange,
   onInputBlur,
@@ -110,7 +112,7 @@ export function SearchInput({
               tabIndex={0}
               onMouseDown={preventInputBlur}
               onClick={onClearInput}
-              aria-label="مسح البحث"
+              aria-label={clearLabel}
             >
               <X className="h-4 w-4" aria-hidden="true" />
             </IconButton>

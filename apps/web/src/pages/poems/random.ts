@@ -1,4 +1,5 @@
 import { fetchRandomPoemSlugWithRetry } from '@/lib/api/random-poem';
+import { localized, pageLocale } from '@/lib/i18n/page';
 import { reportError } from '@/lib/observability/report-error';
 import { INTERNAL_API_KEY, INTERNAL_API_URL } from '@/lib/server/env';
 import { poemUrl } from '@/lib/urls';
@@ -8,7 +9,7 @@ import type { APIRoute } from 'astro';
 
 export const prerender = false;
 
-export const GET: APIRoute = async ({ rewrite }) => {
+export const GET: APIRoute = async ({ locals, rewrite }) => {
   const result = await fetchRandomPoemSlugWithRetry(
     INTERNAL_API_URL,
     INTERNAL_API_KEY ? { headers: { [API_KEY_HEADER]: INTERNAL_API_KEY } } : {}
@@ -23,6 +24,9 @@ export const GET: APIRoute = async ({ rewrite }) => {
   }
   return new Response(null, {
     status: 302,
-    headers: { Location: poemUrl(result.value), 'Cache-Control': 'no-store' },
+    headers: {
+      Location: localized(pageLocale(locals), poemUrl(result.value)),
+      'Cache-Control': 'no-store',
+    },
   });
 };

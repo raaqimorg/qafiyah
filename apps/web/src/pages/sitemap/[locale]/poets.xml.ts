@@ -1,9 +1,9 @@
 import { resolveLocale } from '@/lib/i18n/locales';
 import { CACHE_SITEMAP } from '@/lib/server/cache';
+import { localeEntry } from '@/lib/server/locale-sitemap';
 import { getPoetSlugsPage } from '@/lib/server/poets';
+import { publishedLocales } from '@/lib/server/published-locales';
 import { collectPagedSlugs, urlsetXml } from '@/lib/server/sitemap';
-import { publishedLocales } from '@/lib/server/translations/alternates';
-import { localeEntry } from '@/lib/server/translations/sitemap';
 import { poetUrl } from '@/lib/urls';
 
 import type { APIRoute } from 'astro';

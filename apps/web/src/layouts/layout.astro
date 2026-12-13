@@ -12,7 +12,8 @@ import SponsorBanner from '@/components/layout/sponsor-banner.astro';
 import ViewerInit from '@/components/layout/viewer-init.astro';
 import LayoutDebug from '@/components/layout/layout-debug.astro';
 import { isDev, isRelease, POSTHOG_HOST } from '@/lib/constants/config';
-import { SITE_LANGUAGE } from '@/lib/constants/site-meta';
+import { islandLocale, messagesFor, pageLocale } from '@/lib/i18n/page';
+import { LOCALES } from '@qafiyah/config';
 import { SPONSOR } from '@/lib/constants/sponsorship';
 import type { BreadcrumbItem } from '@/lib/seo/json-ld/breadcrumb-list';
 import '@/styles/globals.css';
@@ -25,11 +26,14 @@ interface Props extends SeoProps {
 const { bare = false, crumbItems, ...seo } = Astro.props;
 
 const htmlClass = isDev ? 'debug-screens' : '';
+const locale = pageLocale(Astro.locals);
+const { htmlLang, dir } = LOCALES[locale];
+const chrome = messagesFor(locale).chrome;
 ---
 
 <html
-  lang={SITE_LANGUAGE}
-  dir="rtl"
+  lang={htmlLang}
+  dir={dir}
   class={`bg-surface text-text font-sans antialiased overflow-x-hidden overflow-y-scroll has-[dialog:modal,#qaf-mobile-menu:not([hidden])]:overflow-y-hidden has-[dialog:modal,#qaf-mobile-menu:not([hidden])]:[scrollbar-gutter:stable] ${htmlClass}`}
 >
   <head>
@@ -59,7 +63,7 @@ const htmlClass = isDev ? 'debug-screens' : '';
         href="#main"
         class="sr-only focus-ring focus:not-sr-only focus:absolute focus:top-2 focus:inset-s-2 focus:z-50 focus:rounded-md focus:bg-accent focus:px-4 focus:py-2 focus:text-surface"
       >
-        تخطَّ إلى المحتوى
+        {chrome.skipToContent}
       </a>
       <SponsorBanner sponsor={SPONSOR} class="pt-2 pb-px" />
       <Nav />
@@ -75,7 +79,7 @@ const htmlClass = isDev ? 'debug-screens' : '';
           <Breadcrumbs items={crumbItems} />
         </div>
       )}
-      <Footer client:idle />
+      <Footer client:idle {...islandLocale(locale)} />
     </body>
   )}
 </html>

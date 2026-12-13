@@ -844,26 +844,18 @@ Paths are relative to `apps/web/src/` unless they start at the repo root.
 - **Normal approach:** emphasis by color and contrast, or motion that stops within 5 seconds (WCAG 2.2.2) and is off under `prefers-reduced-motion` (WCAG 2.3.3).
 - **Date:** 2026-12-05
 
-### Translated pages use a `[locale]` route folder, not Astro's i18n routing
+### A middleware serves translated pages with the Arabic page files, not Astro's i18n routing
 
-- **What:** translated pages live in `pages/[locale]/`, which checks the locale against `LOCALES` in `config.ts` and renders a 404 for anything else, `ar` included.
-- **Where:** `apps/web/src/pages/[locale]/`, `apps/web/src/lib/i18n/`
-- **Why:** Astro's `i18n` config owns every route. It rewrites links, adds redirects, and can prefix the default locale. Arabic URLs must not change at all, and a translated page must exist only when its rows exist. A route folder leaves every Arabic route untouched.
+- **What:** `routeLocale` rewrites `/en/x` to `/x` and sets `Astro.locals.locale`, so both languages render the same page file. It does so only for a locale that `GET /v1/locales` lists, so an unpublished locale is a 404.
+- **Where:** `apps/web/src/middleware.ts`, `apps/web/src/lib/i18n/locales.ts`, `apps/web/src/lib/i18n/page.ts`
+- **Why:** Astro's `i18n` config owns every route. It rewrites links, adds redirects, and wants a folder of pages for each locale. Arabic URLs must not change at all, a translated page must exist only when its rows exist, and both languages must share one layout and one set of pages.
 - **Normal approach:** Astro's built-in `i18n` routing with `prefixDefaultLocale: false`.
-- **Date:** 2026-12-12
-
-### Arabic strings stay inline, and only translated pages use a message catalog
-
-- **What:** the Arabic pages keep their strings in components and `lib/constants/copy.ts`. Only the translated pages read `lib/i18n/messages/`.
-- **Where:** `apps/web/src/lib/i18n/messages/`
-- **Why:** moving every Arabic string into a catalog would touch every page and risk a change of the Arabic markup, which must stay byte for byte the same.
-- **Normal approach:** one catalog for all locales, the default included.
-- **Date:** 2026-12-12
+- **Date:** 2026-12-13
 
 ### Arabic pages ask the API for their translations and ignore a failure
 
 - **What:** the Arabic pages call `GET /v1/locales` for the published locales. A failure reports to Sentry and renders the page without alternates.
-- **Where:** `apps/web/src/lib/server/translations/alternates.ts`
+- **Where:** `apps/web/src/lib/server/published-locales.ts`
 - **Why:** hreflang links must appear on the Arabic page as soon as a translation exists, and a translation problem must never break an Arabic page.
 - **Normal approach:** one fetch that fails the page, or alternates that ship in the page's own API response.
 - **Date:** 2026-12-12
