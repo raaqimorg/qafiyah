@@ -9,6 +9,7 @@ type FakeContextOptions = {
   readonly cookies?: Readonly<Record<string, string>>;
   readonly body?: BodyInit | null;
   readonly params?: Readonly<Record<string, string | undefined>>;
+  readonly locals?: App.Locals;
 };
 
 const redirect = (path: string, status = 302) =>
@@ -41,6 +42,7 @@ export function fakeContext(options: FakeContextOptions = {}): APIContext {
   const context = {
     url,
     params: options.params ?? {},
+    locals: options.locals ?? {},
     request,
     cookies,
     redirect,

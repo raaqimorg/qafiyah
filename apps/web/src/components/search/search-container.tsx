@@ -3,29 +3,17 @@
 import { useEffect, useRef } from 'react';
 import { match } from 'ts-pattern';
 
-import {
-  getBadgeCount,
-  getNoResultsText,
-  getSectionResultText,
-} from '@/components/search/search-format';
+import { getNoResultsText, getSectionResultText } from '@/components/search/search-format';
 import { useSearch } from '@/components/search/use-search';
 import { ErrorState } from '@/components/ui-extended/error-state';
 import { SearchInput } from '@/components/ui-extended/search-input';
 import { LoadingState, NoResultsState } from '@/components/ui-extended/search-states';
 import { Card } from '@/components/ui/card';
-import { SEARCH_TEXTS } from '@/lib/constants/copy';
 import { TYPE } from '@/lib/constants/design-tokens';
-import { SITE_NAME_AR } from '@/lib/constants/site-meta';
-import {
-  COLLECTIONS_NOUN_FORMS,
-  ERAS_NOUN_FORMS,
-  METERS_NOUN_FORMS,
-  POEM_TYPES_NOUN_FORMS,
-  RHYMES_NOUN_FORMS,
-  type SearchFilterOptions,
-  THEMES_NOUN_FORMS,
-} from '@/lib/constants/taxonomy-data';
+import { type SearchFilterOptions } from '@/lib/constants/taxonomy-data';
+import { useMessages } from '@/lib/i18n/messages-context';
 import { cn } from '@/lib/utils';
+import { LOCALES } from '@qafiyah/config';
 
 import { broaderSearchSuggestion } from './broader-search';
 import { FeelingsLink } from './feelings-link';
@@ -38,6 +26,8 @@ export function SearchContainer({
   readonly filterOptions: SearchFilterOptions;
 }) {
   const { input, status, sections, broader, flags, selection, handlers } = useSearch();
+  const messages = useMessages();
+  const text = messages.search;
 
   const poetsHeaderRef = useRef<HTMLHeadingElement>(null);
   const poemsHeaderRef = useRef<HTMLHeadingElement>(null);
@@ -65,22 +55,21 @@ export function SearchContainer({
   const noResultsText = getNoResultsText({
     hasCommittedQuery: flags.hasCommittedQuery,
     query: input.query,
+    messages,
   });
 
   const suggestion =
     broader === null
       ? undefined
       : {
-          ...broaderSearchSuggestion(broader.broadening, broader.total),
+          ...broaderSearchSuggestion(broader.broadening, broader.total, messages),
           onAction: handlers.onBroadenSearch,
         };
 
-  const poemsResultText = getSectionResultText({ count: sections.poems.total });
-  const poetsResultText = getSectionResultText({ count: sections.poets.total });
+  const poemsResultText = getSectionResultText({ count: sections.poems.total, messages });
+  const poetsResultText = getSectionResultText({ count: sections.poets.total, messages });
 
-  const placeholder = flags.wantPoems
-    ? SEARCH_TEXTS.poemsSearchPlaceholder
-    : SEARCH_TEXTS.poetsSearchPlaceholder;
+  const placeholder = flags.wantPoems ? text.poemsSearchPlaceholder : text.poetsSearchPlaceholder;
 
   return (
     <section className="mx-auto flex w-full max-w-3xl flex-col justify-start pb-24">
@@ -91,9 +80,9 @@ export function SearchContainer({
         )}
       ></div>
 
-      <div className="flex w-full flex-col gap-4 md:gap-6" dir="rtl">
+      <div className="flex w-full flex-col gap-4 md:gap-6" dir={LOCALES[messages.locale].dir}>
         <div className="flex flex-col gap-10 md:gap-16">
-          <h1 className="sr-only">{SITE_NAME_AR}</h1>
+          <h1 className="sr-only">{messages.siteName}</h1>
           <p
             className={cn(
               'flex items-center justify-center py-2 text-center',
@@ -101,14 +90,15 @@ export function SearchContainer({
               'text-text'
             )}
           >
-            {SEARCH_TEXTS.currentHeaderTitle}
+            {text.currentHeaderTitle}
           </p>
           <Card className="border-0 bg-transparent shadow-none">
             <div className="bg p-0">
               <div className="flex flex-col gap-4">
                 <SearchInput
                   placeholder={placeholder}
-                  searchLabel={SEARCH_TEXTS.search}
+                  searchLabel={text.search}
+                  clearLabel={messages.poets.clearSearch}
                   inputValue={input.inputValue}
                   validationError={input.validationError}
                   onKeyDown={handlers.onKeyDown}
@@ -132,18 +122,12 @@ export function SearchContainer({
                   </div>
 
                   <FilterBadges
-                    erasCount={getBadgeCount(selection.eras.length || 0, ERAS_NOUN_FORMS)}
-                    metersCount={getBadgeCount(selection.meters.length || 0, METERS_NOUN_FORMS)}
-                    poemTypesCount={getBadgeCount(
-                      selection.poemTypes.length || 0,
-                      POEM_TYPES_NOUN_FORMS
-                    )}
-                    themesCount={getBadgeCount(selection.themes.length || 0, THEMES_NOUN_FORMS)}
-                    rhymesCount={getBadgeCount(selection.rhymes.length || 0, RHYMES_NOUN_FORMS)}
-                    collectionsCount={getBadgeCount(
-                      selection.collections.length || 0,
-                      COLLECTIONS_NOUN_FORMS
-                    )}
+                    erasCount={messages.count('eras', selection.eras.length)}
+                    metersCount={messages.count('meters', selection.meters.length)}
+                    poemTypesCount={messages.count('poemTypes', selection.poemTypes.length)}
+                    themesCount={messages.count('themes', selection.themes.length)}
+                    rhymesCount={messages.count('rhymes', selection.rhymes.length)}
+                    collectionsCount={messages.count('collections', selection.collections.length)}
                     selectedErasLength={selection.eras.length}
                     selectedMetersLength={selection.meters.length}
                     selectedPoemTypesLength={selection.poemTypes.length}
@@ -207,7 +191,7 @@ export function SearchContainer({
               <div className="flex flex-col gap-3 px-0.5 py-1">
                 {flags.wantPoets && (
                   <SearchSection
-                    title={SEARCH_TEXTS.poetsSectionTitle}
+                    title={text.poetsSectionTitle}
                     items={sections.poets.items}
                     resultText={poetsResultText}
                     isFetchingMore={sections.poets.isFetchingMore}
@@ -219,7 +203,7 @@ export function SearchContainer({
 
                 {flags.wantPoems && (
                   <SearchSection
-                    title={SEARCH_TEXTS.poemsSectionTitle}
+                    title={text.poemsSectionTitle}
                     items={sections.poems.items}
                     resultText={poemsResultText}
                     isFetchingMore={sections.poems.isFetchingMore}

@@ -19,17 +19,21 @@ import {
   SEARCH_RETRY_BASE_DELAY_MS,
   SEARCH_RETRY_MAX_DELAY_MS,
 } from '@/lib/constants/config';
+import { MessagesProvider } from '@/lib/i18n/messages-context';
 import { isTransientNetworkError } from '@/lib/observability/is-transient-network-error';
 import { reportError } from '@/lib/observability/report-error';
 
 import { SearchContainer } from './search-container';
 
 import type { SearchFilterOptions } from '@/lib/constants/taxonomy-data';
+import type { Locale } from '@qafiyah/config';
 
 export function SearchWithProviders({
   filterOptions,
+  locale,
 }: {
   readonly filterOptions: SearchFilterOptions;
+  readonly locale?: Locale;
 }) {
   const [queryClient] = useState(
     () =>
@@ -69,15 +73,17 @@ export function SearchWithProviders({
   }, []);
 
   return (
-    <QueryClientProvider client={queryClient}>
-      <IslandErrorBoundary
-        feature="search"
-        fallback={<ErrorState onRetry={() => window.location.reload()} />}
-      >
-        <NuqsAdapter>
-          <SearchContainer filterOptions={filterOptions} />
-        </NuqsAdapter>
-      </IslandErrorBoundary>
-    </QueryClientProvider>
+    <MessagesProvider locale={locale}>
+      <QueryClientProvider client={queryClient}>
+        <IslandErrorBoundary
+          feature="search"
+          fallback={<ErrorState onRetry={() => window.location.reload()} />}
+        >
+          <NuqsAdapter>
+            <SearchContainer filterOptions={filterOptions} />
+          </NuqsAdapter>
+        </IslandErrorBoundary>
+      </QueryClientProvider>
+    </MessagesProvider>
   );
 }

@@ -41,7 +41,7 @@ function llmsSlugs(pattern: RegExp): readonly string[] {
 const REAL_SLUG_LITERALS = [
   /POEM_DETAIL\(\s*['"`]([A-Za-z]{4})['"`]\s*\)/g,
   /\/(?:poems|poets)\/([A-Za-z]{4})(?![A-Za-z0-9])/g,
-  /poetSlugs:\s*\[\s*['"`]([A-Za-z]{4})['"`]/g,
+  /poet:\s*\[\s*['"`]([A-Za-z]{4})['"`]/g,
 ];
 
 async function probeSources(): Promise<ReadonlyMap<string, string>> {
@@ -99,8 +99,7 @@ describe('the API docs', () => {
     ];
     const poets = [
       ...specExamples(
-        (path, name) =>
-          (path === '/poets/{slug}' && name === 'slug') || name === 'poet' || name === 'poetSlugs'
+        (path, name) => (path === '/poets/{slug}' && name === 'slug') || name === 'poet'
       ),
       ...llmsSlugs(/\/poets\/([A-Za-z]{4})(?![A-Za-z0-9])/g),
       ...llmsSlugs(/[?&]poet=([A-Za-z]{4})(?![A-Za-z0-9])/g),

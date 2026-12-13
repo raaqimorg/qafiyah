@@ -4,6 +4,7 @@ import {
   SSR_RETRY_MAX_DELAY_MS,
 } from '@/lib/constants/config';
 import { isTransientNetworkError } from '@/lib/observability/is-transient-network-error';
+import { DEFAULT_LOCALE } from '@qafiyah/config';
 
 import { isNotFoundStatus } from './api-error';
 
@@ -17,6 +18,7 @@ type Attempt<D> = {
   readonly data?: D | undefined;
   readonly error?: unknown;
   readonly status: number | null;
+  readonly language?: string | null;
 };
 
 const delay = (ms: number): Promise<void> =>
@@ -27,7 +29,12 @@ const delay = (ms: number): Promise<void> =>
 async function attempt<D>(factory: () => Promise<FetchResult<D>>): Promise<Attempt<D>> {
   try {
     const { data, error, response } = await factory();
-    return { data, error, status: response.status };
+    return {
+      data,
+      error,
+      status: response.status,
+      language: response.headers.get('content-language'),
+    };
   } catch (cause) {
     return { error: cause, status: null };
   }
@@ -71,4 +78,35 @@ export async function getOrNull<E extends { readonly data: unknown }>(
     throw apiFailure(result);
   }
   return result.data.data;
+}
+
+function inLanguage(answered: string | null | undefined, wanted: string): boolean {
+  return wanted === DEFAULT_LOCALE || answered === wanted;
+}
+
+export async function getInLanguageOrNull<E extends { readonly data: unknown }>(
+  language: string,
+  factory: () => Promise<FetchResult<E>>
+): Promise<E['data'] | null> {
+  const result = await safeCall(factory);
+  if (result.data === undefined) {
+    if (isNotFoundStatus(result.status)) return null;
+    throw apiFailure(result);
+  }
+  return inLanguage(result.language, language) ? result.data.data : null;
+}
+
+export async function getPageInLanguageOrNull<P extends { readonly data: readonly unknown[] }>(
+  language: string,
+  factory: () => Promise<FetchResult<P>>,
+  cursor: string | undefined
+): Promise<P | null> {
+  const result = await safeCall(factory);
+  if (result.data === undefined) {
+    if (isNotFoundStatus(result.status)) return null;
+    throw apiFailure(result);
+  }
+  if (!inLanguage(result.language, language)) return null;
+  if (cursor !== undefined && result.data.data.length === 0) return null;
+  return result.data;
 }

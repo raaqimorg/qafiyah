@@ -17,6 +17,20 @@ export const MAX_QUERY_LENGTH = 100;
 export const SEARCH_TYPE_VALUES = ['poems', 'poets'] as const;
 export type SearchType = (typeof SEARCH_TYPE_VALUES)[number];
 
+export const DEFAULT_LOCALE = 'ar';
+
+export const LOCALES = {
+  ar: { htmlLang: 'ar', dir: 'rtl', ogLocale: 'ar_AR' },
+  en: { htmlLang: 'en', dir: 'ltr', ogLocale: 'en_US' },
+} as const satisfies Readonly<
+  Record<
+    string,
+    { readonly htmlLang: string; readonly dir: 'ltr' | 'rtl'; readonly ogLocale: string }
+  >
+>;
+
+export type Locale = keyof typeof LOCALES;
+
 export const PROD_DOMAIN = 'qafiyah.com';
 export const PROD_SITE_URL = `https://${PROD_DOMAIN}`;
 export const PROD_API_URL = 'https://api.qafiyah.com';

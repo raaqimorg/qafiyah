@@ -5,7 +5,6 @@ import ListPageBody from '@/components/list-page-body.astro';
 import { PoetPoems } from '@/components/poet-poems';
 import { ShareButton } from '@/components/share-button';
 import Layout from '@/layouts/layout.astro';
-import { SHARE_TEXTS } from '@/lib/constants/copy';
 import { TYPE } from '@/lib/constants/design-tokens';
 import { buildPoetLayout } from '@/lib/seo/poets-page';
 import { reachedFirstPage, readCursor } from '@/lib/pagination';
@@ -19,9 +18,14 @@ import { reportError } from '@/lib/observability/report-error';
 import { CACHE_HTML, CACHE_NONE } from '@/lib/server/cache';
 import { listPoems } from '@/lib/server/poems';
 import { getPoet, getPoetFacets, movedPoetPath } from '@/lib/server/poets';
+import { publishedLocales } from '@/lib/server/published-locales';
+import { buildAlternates } from '@/lib/i18n/alternates';
+import { islandLocale, localized, messagesFor, pageLocale } from '@/lib/i18n/page';
 import { isCanonical, poetUrl } from '@/lib/urls';
 import { CDN_URL } from '@qafiyah/config';
 
+const locale = pageLocale(Astro.locals);
+const messages = messagesFor(locale);
 const cursor = readCursor(Astro.url);
 const { meter, rhyme, theme } = loadPoetSearchParams(Astro.url.searchParams);
 const filters: PoetFilterSelection = { meter, rhyme, theme };
@@ -29,32 +33,37 @@ const { slug: slugParam } = Astro.params;
 const poetSlug = slugParam as PoetSlug | undefined;
 const canonical = poetSlug ? poetUrl(poetSlug, { ...filters, cursor }) : null;
 if (canonical !== null && !isCanonical(Astro.url, canonical)) {
-  return Astro.redirect(canonical, 301);
+  return Astro.redirect(localized(locale, canonical), 301);
 }
-const [poet, list, facetsResult] = poetSlug
+const isFirstPlainPage = cursor === undefined && !hasPoetFilters(filters);
+const [poet, list, facetsResult, poetLocales] = poetSlug
   ? await Promise.all([
-      getPoet(poetSlug),
+      getPoet(poetSlug, locale),
       listPoems(
         {
-          poetSlugs: [poetSlug],
-          meterSlugs: filters.meter as readonly MeterSlug[],
-          rhymeSlugs: filters.rhyme as readonly RhymeSlug[],
-          themeSlugs: filters.theme as readonly ThemeSlug[],
+          poet: [poetSlug],
+          meter: filters.meter as readonly MeterSlug[],
+          rhyme: filters.rhyme as readonly RhymeSlug[],
+          theme: filters.theme as readonly ThemeSlug[],
         },
-        cursor
+        cursor,
+        locale
       ),
-      ResultAsync.fromPromise(getPoetFacets(poetSlug, filters), (error) => error),
+      ResultAsync.fromPromise(getPoetFacets(poetSlug, filters, locale), (error) => error),
+      isFirstPlainPage ? publishedLocales() : Promise.resolve([]),
     ])
-  : [null, null, null];
+  : [null, null, null, []];
 if (!poet) return Astro.rewrite('/404');
 const moved = movedPoetPath(slugParam as string, poet, { ...filters, cursor });
 if (moved) {
-  const redirect = Astro.redirect(moved, 301);
+  const redirect = Astro.redirect(localized(locale, moved), 301);
   redirect.headers.set('Cache-Control', CACHE_HTML);
   return redirect;
 }
 if (!list || !facetsResult) return Astro.rewrite('/404');
-if (reachedFirstPage(cursor, list)) return Astro.redirect(poetUrl(poet.slug, filters), 301);
+if (reachedFirstPage(cursor, list)) {
+  return Astro.redirect(localized(locale, poetUrl(poet.slug, filters)), 301);
+}
 const facets = facetsResult.match(
   (value) => value,
   (error) => {
@@ -92,13 +101,14 @@ const {
   worksJsonLd,
   crumbItems,
   crumbsJsonLd,
-} = buildPoetLayout({ poet, page: list, filters });
+} = buildPoetLayout({ poet, page: list, filters, locale });
 ---
 
 <Layout
   title={title}
   description={description}
-  canonical={poetUrl(slug, { ...filters, cursor })}
+  canonical={localized(locale, poetUrl(slug, { ...filters, cursor }))}
+  alternates={isFirstPlainPage ? buildAlternates(poetUrl(slug), poetLocales) : []}
   robotsIndex={!isFiltered}
   prevUrl={pag.prevUrl}
   nextUrl={pag.nextUrl}
@@ -134,9 +144,10 @@ const {
           <div class="flex h-(--title-leading) shrink-0 items-center">
             <ShareButton
               client:idle
-              title={SHARE_TEXTS.poetTitle}
+              {...islandLocale(locale)}
+              title={messages.share.poetTitle}
               body={heading}
-              path={poetUrl(slug)}
+              path={localized(locale, poetUrl(slug))}
               className="translate-y-0.5 md:[&_svg]:size-6"
             />
           </div>
@@ -158,14 +169,15 @@ const {
             aria-expanded="false"
             aria-controls={BIO_ID}
           >
-            <span class="group-aria-expanded:hidden">عرض المزيد</span>
-            <span class="hidden group-aria-expanded:inline">طي</span>
+            <span class="group-aria-expanded:hidden">{messages.poets.showMore}</span>
+            <span class="hidden group-aria-expanded:inline">{messages.poets.collapse}</span>
           </button>
         </>
       )}
     </div>
     <PoetPoems
       client:load
+      {...islandLocale(locale)}
       poetSlug={slug}
       serverSearch={Astro.url.search}
       poems={list}

@@ -1,27 +1,40 @@
 import { SESSION_MAX_AGE_SECONDS } from '@/lib/constants/config';
+import { localized } from '@/lib/i18n/page';
 import { accountFetch } from '@/lib/server/account-client';
 import { CACHE_NONE } from '@/lib/server/cache';
 import { SESSION_STATE_SECRET } from '@/lib/server/env';
 import { exchangeCode } from '@/lib/server/oauth/exchange';
 import { resolveProvider } from '@/lib/server/oauth/providers';
-import { readStateCookie, redirectUriFor, STATE_COOKIE } from '@/lib/server/oauth/redirect';
+import {
+  EXPIRED_COOKIE_ATTRIBUTES,
+  LOCALE_COOKIE,
+  readLocaleCookie,
+  readStateCookie,
+  redirectUriFor,
+  STATE_COOKIE,
+} from '@/lib/server/oauth/redirect';
 import { verifyState } from '@/lib/server/oauth/state';
 import { SESSION_COOKIE, sessionCookieAttributes } from '@/lib/server/session';
 import { viewerHintCookie } from '@/lib/viewer-hint';
+import { DEFAULT_LOCALE, type Locale } from '@qafiyah/config';
 
 import type { APIRoute } from 'astro';
 
 export const prerender = false;
 
-function fail(): Response {
-  return new Response(null, {
-    status: 302,
-    headers: {
-      Location: '/login?error=1',
-      'Cache-Control': CACHE_NONE,
-      'Set-Cookie': `${STATE_COOKIE}=; Path=/auth; HttpOnly; Secure; SameSite=Lax; Max-Age=0`,
-    },
+function clearAuthCookies(headers: Headers, locale: Locale): void {
+  headers.append('Set-Cookie', `${STATE_COOKIE}=; ${EXPIRED_COOKIE_ATTRIBUTES}`);
+  if (locale !== DEFAULT_LOCALE)
+    headers.append('Set-Cookie', `${LOCALE_COOKIE}=; ${EXPIRED_COOKIE_ATTRIBUTES}`);
+}
+
+function fail(locale: Locale): Response {
+  const headers = new Headers({
+    Location: localized(locale, '/login?error=1'),
+    'Cache-Control': CACHE_NONE,
   });
+  clearAuthCookies(headers, locale);
+  return new Response(null, { status: 302, headers });
 }
 
 export const GET: APIRoute = async ({ params, request, url }) => {
@@ -29,13 +42,14 @@ export const GET: APIRoute = async ({ params, request, url }) => {
   const code = url.searchParams.get('code');
   const state = url.searchParams.get('state');
   const cookieState = readStateCookie(request.headers.get('cookie'));
+  const locale = readLocaleCookie(request.headers.get('cookie'));
 
-  if (provider === undefined || code === null || state === null) return fail();
-  if (cookieState === undefined || cookieState !== state) return fail();
-  if (!(await verifyState(SESSION_STATE_SECRET, state))) return fail();
+  if (provider === undefined || code === null || state === null) return fail(locale);
+  if (cookieState === undefined || cookieState !== state) return fail(locale);
+  if (!(await verifyState(SESSION_STATE_SECRET, state))) return fail(locale);
 
   const identity = await exchangeCode(provider, code, redirectUriFor(provider, url));
-  if (identity === undefined) return fail();
+  if (identity === undefined) return fail(locale);
 
   const profile = await accountFetch<{ readonly id: number }>('/users', {
     method: 'POST',
@@ -47,23 +61,23 @@ export const GET: APIRoute = async ({ params, request, url }) => {
       avatar_url: identity.avatarUrl,
     }),
   });
-  if (!profile.ok || profile.value === undefined) return fail();
+  if (!profile.ok || profile.value === undefined) return fail(locale);
 
   const session = await accountFetch<{ readonly id: string }>('/sessions', {
     method: 'POST',
     body: JSON.stringify({ user_id: profile.value.id }),
   });
-  if (!session.ok || session.value === undefined) return fail();
+  if (!session.ok || session.value === undefined) return fail(locale);
 
-  const headers = new Headers({ Location: '/account', 'Cache-Control': CACHE_NONE });
+  const headers = new Headers({
+    Location: localized(locale, '/account'),
+    'Cache-Control': CACHE_NONE,
+  });
   headers.append(
     'Set-Cookie',
     `${SESSION_COOKIE}=${session.value.id}; ${sessionCookieAttributes(SESSION_MAX_AGE_SECONDS)}`
   );
   headers.append('Set-Cookie', viewerHintCookie(true));
-  headers.append(
-    'Set-Cookie',
-    `${STATE_COOKIE}=; Path=/auth; HttpOnly; Secure; SameSite=Lax; Max-Age=0`
-  );
+  clearAuthCookies(headers, locale);
   return new Response(null, { status: 302, headers });
 };

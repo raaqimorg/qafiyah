@@ -239,6 +239,7 @@ impl Builder<'_> {
     fn search_analyzer(field: TextField) -> Option<Analyzer> {
         match field.analyzed {
             Analyzed::Text(Analyzer::NameAutocomplete) => Some(Analyzer::NameNormalized),
+            Analyzed::Text(Analyzer::EnglishAutocomplete) => Some(Analyzer::EnglishPlain),
             Analyzed::Text(analyzer) => Some(analyzer),
             Analyzed::Whole(_) => None,
         }
@@ -1373,6 +1374,8 @@ mod index_tests {
             let poet = Poet {
                 name: name.into(),
                 nickname: String::new(),
+                name_en: String::new(),
+                nickname_en: String::new(),
                 source: PoetSource::default(),
             };
             writer
@@ -1412,6 +1415,8 @@ mod index_tests {
             let poet = Poet {
                 name: (*name).into(),
                 nickname: String::new(),
+                name_en: String::new(),
+                nickname_en: String::new(),
                 source: PoetSource::default(),
             };
             writer

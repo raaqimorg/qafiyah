@@ -2,7 +2,7 @@
 
 This Rust binary builds the Tantivy search indexes that `apps/api` opens. It does these steps:
 
-1. It reads poems and poets from Postgres.
+1. It reads poems and poets from Postgres, with their English translations.
 2. It maps each row to a document.
 3. It writes the documents into the directory of each index (`poems-<hash>`, `poets-<hash>`), where the hash is the schema hash from `crates/search`.
 4. It commits, merges the index to one segment, and deletes older index directories.
@@ -20,6 +20,7 @@ A search keeps seeing the old documents until the commit, so a rebuild has no vi
 - `pg.rs` is `PgCorpus`, the `CorpusSource` adapter. It does the batched streaming reads through Diesel, over the schema in `crates/corpus`.
   - A page of poems is two queries: the poems' rows, then their verses.
   - Each poem's content is its stored rows joined by a newline. A full verse keeps the `*` between its hemistichs.
+  - It reads the English title and verses of each poem (`poem_translations`, `poem_translation_verses`) and the English name and nickname of each poet (`poet_translations`). A row without a translation leaves the English fields empty.
 - `docs.rs` maps a row to a document (`to_poem_doc`, `to_poet_doc`).
 - `arabic.rs` does the tashkeel stripping, and the sort folding that comes from the letter-folding rules in `crates/search/analysis.json`. `arabic-text.vectors.json` is the fixture for the `matches_the_shared_vectors` test, which holds this crate's output to it.
 - `error.rs` is `IndexerError`. It says which side failed (the configuration, Postgres, or the search index), and keeps the message of each failure.

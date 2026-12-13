@@ -7,9 +7,10 @@ use diesel::pg::Pg;
 use diesel::prelude::*;
 use diesel_async::{AsyncConnection, AsyncPgConnection, RunQueryDsl};
 use qafiyah_corpus::schema::{
-    collections, eras, meters, poem_popularity, poem_types, poem_verses, poems, poet_stats, poets,
-    rhymes, themes, verses,
+    collections, eras, meters, poem_popularity, poem_translation_verses, poem_translations,
+    poem_types, poem_verses, poems, poet_stats, poet_translations, poets, rhymes, themes, verses,
 };
+use qafiyah_search::ENGLISH;
 
 use crate::corpus::CorpusSource;
 use crate::docs::{PoemSource, PoetSource};
@@ -25,6 +26,8 @@ struct PoemRow {
     id: i32,
     slug: String,
     title: String,
+    #[diesel(select_expression = poets::id)]
+    poet_id: i32,
     #[diesel(select_expression = poets::name)]
     poet_name: String,
     #[diesel(select_expression = poets::slug)]
@@ -95,16 +98,40 @@ async fn within<T>(
         .map_err(|e| IndexerError::Postgres(format!("{stage}: {e}")))
 }
 
-fn poem_sources(rows: Vec<PoemRow>, verses: Vec<(i32, String)>) -> Vec<PoemSource> {
+#[derive(Default)]
+struct English {
+    titles: HashMap<i32, String>,
+    verses: Vec<(i32, String)>,
+    poet_names: HashMap<i32, String>,
+}
+
+fn joined(verses: Vec<(i32, String)>) -> HashMap<i32, String> {
     let mut contents: HashMap<i32, Vec<String>> = HashMap::new();
     for (poem_id, content) in verses {
         contents.entry(poem_id).or_default().push(content);
     }
+    contents
+        .into_iter()
+        .map(|(poem_id, lines)| (poem_id, lines.join(ROW_SEPARATOR)))
+        .collect()
+}
+
+fn poem_sources(
+    rows: Vec<PoemRow>,
+    verses: Vec<(i32, String)>,
+    mut english: English,
+) -> Vec<PoemSource> {
+    let mut contents = joined(verses);
+    let mut english_contents = joined(english.verses);
     rows.into_iter()
         .map(|row| PoemSource {
-            content: contents
-                .remove(&row.id)
-                .map(|lines| lines.join(ROW_SEPARATOR))
+            content: contents.remove(&row.id).unwrap_or_default(),
+            title_en: english.titles.remove(&row.id).unwrap_or_default(),
+            content_en: english_contents.remove(&row.id).unwrap_or_default(),
+            poet_name_en: english
+                .poet_names
+                .get(&row.poet_id)
+                .cloned()
                 .unwrap_or_default(),
             primary_id: row.recension_of_id.unwrap_or(row.id),
             is_primary: row.recension_of_id.is_none(),
@@ -166,7 +193,55 @@ async fn stream_poem_batch(
             .load(&mut conn),
     )
     .await?;
-    Ok(poem_sources(rows, verses))
+    let english = english_texts(conn, &rows).await?;
+    Ok(poem_sources(rows, verses, english))
+}
+
+async fn english_texts(
+    mut conn: &AsyncPgConnection,
+    rows: &[PoemRow],
+) -> Result<English, IndexerError> {
+    let ids: Vec<i32> = rows.iter().map(|row| row.id).collect();
+    let poet_ids: Vec<i32> = rows.iter().map(|row| row.poet_id).collect();
+    let titles: Vec<(i32, String)> = within(
+        "streamPoemBatch",
+        poem_translations::table
+            .filter(poem_translations::locale.eq(ENGLISH))
+            .filter(poem_translations::poem_id.eq_any(&ids))
+            .select((poem_translations::poem_id, poem_translations::title))
+            .load(&mut conn),
+    )
+    .await?;
+    let verses: Vec<(i32, String)> = within(
+        "streamPoemBatch",
+        poem_translation_verses::table
+            .filter(poem_translation_verses::locale.eq(ENGLISH))
+            .filter(poem_translation_verses::poem_id.eq_any(&ids))
+            .order((
+                poem_translation_verses::poem_id.asc(),
+                poem_translation_verses::position.asc(),
+            ))
+            .select((
+                poem_translation_verses::poem_id,
+                poem_translation_verses::content,
+            ))
+            .load(&mut conn),
+    )
+    .await?;
+    let poet_names: Vec<(i32, String)> = within(
+        "streamPoemBatch",
+        poet_translations::table
+            .filter(poet_translations::locale.eq(ENGLISH))
+            .filter(poet_translations::poet_id.eq_any(&poet_ids))
+            .select((poet_translations::poet_id, poet_translations::name))
+            .load(&mut conn),
+    )
+    .await?;
+    Ok(English {
+        titles: titles.into_iter().collect(),
+        verses,
+        poet_names: poet_names.into_iter().collect(),
+    })
 }
 
 async fn count_rows(mut conn: &AsyncPgConnection, is_poems: bool) -> Result<i64, IndexerError> {
@@ -209,9 +284,30 @@ async fn stream_poet_batch(
             .load(&mut conn),
     )
     .await?;
+    let ids: Vec<i32> = rows.iter().map(|row| row.id).collect();
+    let english: Vec<(i32, String, Option<String>)> = within(
+        "streamPoetBatch",
+        poet_translations::table
+            .filter(poet_translations::locale.eq(ENGLISH))
+            .filter(poet_translations::poet_id.eq_any(&ids))
+            .select((
+                poet_translations::poet_id,
+                poet_translations::name,
+                poet_translations::nickname,
+            ))
+            .load(&mut conn),
+    )
+    .await?;
+    let mut english: HashMap<i32, (String, Option<String>)> = english
+        .into_iter()
+        .map(|(poet_id, name, nickname)| (poet_id, (name, nickname)))
+        .collect();
     rows.into_iter()
         .map(|row| {
+            let (name_en, nickname_en) = english.remove(&row.id).unwrap_or_default();
             Ok(PoetSource {
+                name_en,
+                nickname_en: nickname_en.unwrap_or_default(),
                 poems_count: i32::try_from(row.poems_count.unwrap_or(0)).map_err(|_| {
                     IndexerError::Postgres(format!(
                         "streamPoetBatch: poet {} poems_count out of range",
@@ -261,6 +357,7 @@ mod tests {
             id,
             slug: format!("poem-{id}"),
             title: String::new(),
+            poet_id: 0,
             poet_name: String::new(),
             poet_slug: String::new(),
             poet_has_avatar: false,
@@ -281,8 +378,36 @@ mod tests {
     }
 
     #[test]
+    fn a_poem_carries_its_english_title_verses_and_poet_name_when_they_exist() {
+        let mut translated = row(1, None);
+        translated.poet_id = 5;
+        let english = English {
+            titles: HashMap::from([(1, "Halt".to_string())]),
+            verses: vec![(1, "first".into()), (1, "second".into())],
+            poet_names: HashMap::from([(5, "Imru al-Qais".to_string())]),
+        };
+        let sources = poem_sources(vec![translated, row(2, Some(1))], Vec::new(), english);
+        assert_eq!(
+            (
+                sources[0].title_en.as_str(),
+                sources[0].content_en.as_str(),
+                sources[0].poet_name_en.as_str()
+            ),
+            ("Halt", "first\nsecond", "Imru al-Qais")
+        );
+        assert_eq!(
+            (sources[1].title_en.as_str(), sources[1].content_en.as_str()),
+            ("", "")
+        );
+    }
+
+    #[test]
     fn a_poem_with_no_verses_gets_an_empty_content_string() {
-        let sources = poem_sources(vec![row(1, None)], vec![(2, "other".into())]);
+        let sources = poem_sources(
+            vec![row(1, None)],
+            vec![(2, "other".into())],
+            English::default(),
+        );
         assert_eq!(sources[0].content, "");
     }
 
@@ -290,14 +415,18 @@ mod tests {
     fn rows_join_with_a_newline_in_the_order_they_are_read_and_keep_empty_ones() {
         let verses = vec![(1, "a".into()), (1, String::new()), (1, "b".into())];
         assert_eq!(
-            poem_sources(vec![row(1, None)], verses)[0].content,
+            poem_sources(vec![row(1, None)], verses, English::default())[0].content,
             "a\n\nb"
         );
     }
 
     #[test]
     fn a_recension_carries_the_id_of_its_primary() {
-        let sources = poem_sources(vec![row(1, None), row(2, Some(1))], Vec::new());
+        let sources = poem_sources(
+            vec![row(1, None), row(2, Some(1))],
+            Vec::new(),
+            English::default(),
+        );
         assert_eq!((sources[0].primary_id, sources[0].is_primary), (1, true));
         assert_eq!((sources[1].primary_id, sources[1].is_primary), (1, false));
     }
@@ -305,7 +434,7 @@ mod tests {
     #[test]
     fn a_poem_outside_any_collection_gets_an_empty_collection_slug() {
         assert_eq!(
-            poem_sources(vec![row(1, None)], Vec::new())[0].collection_slug,
+            poem_sources(vec![row(1, None)], Vec::new(), English::default())[0].collection_slug,
             ""
         );
     }

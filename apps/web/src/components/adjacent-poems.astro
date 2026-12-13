@@ -1,4 +1,6 @@
 ---
+import { messagesFor, pageLocale } from '@/lib/i18n/page';
+
 interface Props {
   prevHref: string | undefined;
   prevTitle: string | undefined;
@@ -8,12 +10,13 @@ interface Props {
 }
 
 const { prevHref, prevTitle, nextHref, nextTitle, hidden } = Astro.props;
+const text = messagesFor(pageLocale(Astro.locals)).poem;
 ---
 
 {!hidden && (
   <nav
     class="flex w-full flex-row-reverse items-center justify-between gap-4"
-    aria-label="تصفح قصائد الشاعر"
+    aria-label={text.adjacentNav}
   >
     {nextHref ? (
       <a
@@ -21,7 +24,7 @@ const { prevHref, prevTitle, nextHref, nextTitle, hidden } = Astro.props;
         rel="next"
         class="flex w-40 min-w-0 flex-col items-end rounded-md border border-border px-3 py-2 text-text-muted focus-ring transition-colors hover:bg-surface-hover"
       >
-        <span class="text-sm text-text-subtle">القصيدة التالية</span>
+        <span class="text-sm text-text-subtle">{text.next}</span>
         <span class="block self-stretch truncate-ink">{nextTitle}</span>
       </a>
     ) : (
@@ -29,8 +32,8 @@ const { prevHref, prevTitle, nextHref, nextTitle, hidden } = Astro.props;
         class="flex w-40 min-w-0 cursor-not-allowed flex-col items-end rounded-md border border-border px-3 py-2 text-text-subtle opacity-40"
         aria-disabled="true"
       >
-        <span class="text-sm">القصيدة التالية</span>
-        <span>لا توجد قصيدة تالية</span>
+        <span class="text-sm">{text.next}</span>
+        <span>{text.noNext}</span>
       </span>
     )}
     {prevHref ? (
@@ -39,7 +42,7 @@ const { prevHref, prevTitle, nextHref, nextTitle, hidden } = Astro.props;
         rel="prev"
         class="flex w-40 min-w-0 flex-col items-start rounded-md border border-border px-3 py-2 text-text-muted focus-ring transition-colors hover:bg-surface-hover"
       >
-        <span class="text-sm text-text-subtle">القصيدة السابقة</span>
+        <span class="text-sm text-text-subtle">{text.previous}</span>
         <span class="block self-stretch truncate-ink">{prevTitle}</span>
       </a>
     ) : (
@@ -47,8 +50,8 @@ const { prevHref, prevTitle, nextHref, nextTitle, hidden } = Astro.props;
         class="flex w-40 min-w-0 cursor-not-allowed flex-col items-start rounded-md border border-border px-3 py-2 text-text-subtle opacity-40"
         aria-disabled="true"
       >
-        <span class="text-sm">القصيدة السابقة</span>
-        <span>لا توجد قصيدة سابقة</span>
+        <span class="text-sm">{text.previous}</span>
+        <span>{text.noPrevious}</span>
       </span>
     )}
   </nav>

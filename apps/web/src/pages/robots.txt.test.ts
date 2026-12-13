@@ -20,6 +20,13 @@ describe('GET /robots.txt', () => {
     expect(await response.text()).toContain('Disallow: /poems/random');
   });
 
+  it('keeps crawlers off the English random poem, account, and sign-in pages too', async () => {
+    const text = await (await GET(fakeContext())).text();
+    expect(text).toContain('Disallow: /en/poems/random');
+    expect(text).toContain('Disallow: /en/account');
+    expect(text).toContain('Disallow: /en/login');
+  });
+
   it('keeps archive crawlers off the sponsorship page but lets search engines read its noindex', async () => {
     const text = await (await GET(fakeContext())).text();
     const groups = text.split('\n\n');
@@ -30,6 +37,8 @@ describe('GET /robots.txt', () => {
     expect(archives).toContain('User-agent: archive.org_bot');
     expect(archives).toContain('User-agent: ia_archiver');
     expect(archives).toContain('Disallow: /sponsorship');
+    expect(archives).toContain('Disallow: /en/sponsorship');
+    expect(everyone).not.toContain('/en/sponsorship');
     expect(archives).toContain('Disallow: /poems/random');
   });
 });

@@ -350,6 +350,43 @@ impl Poems<'_> {
         marks
     }
 
+    fn english(&self, q: &str, exact: bool) -> Clause {
+        let f = self.f;
+        if exact {
+            return best_of(
+                vec![
+                    self.b.phrase(f.title_en, q, 1.0),
+                    self.b.phrase(f.content_en, q, 1.0),
+                ],
+                0.0,
+            );
+        }
+        let gate = vec![self.b.cross_fields(
+            &[f.content_en, f.title_en, f.poet_name_en],
+            q,
+            Words::All,
+            1.0,
+        )];
+        let ranking = vec![
+            constant(self.b.phrase(f.title_en, q, 1.0), tiers::TITLE_START),
+            constant(
+                self.b.phrase(f.poet_name_en, q, 1.0),
+                tiers::WORD_OF_POET_NAME,
+            ),
+            constant(self.b.phrase(f.content_en, q, 1.0), tiers::SURFACE_PHRASE),
+            self.b.match_words(f.title_en, q, Words::Any, 1.0),
+            self.b.match_words(f.content_en, q, Words::Any, 1.0),
+        ];
+        scored(
+            filtered(gate, ranking),
+            vec![Factor::Popularity {
+                weight: POPULARITY_WEIGHT,
+                pivot: POPULARITY_PIVOT,
+            }],
+            Vec::new(),
+        )
+    }
+
     pub(crate) fn plan(&self, params: &PoemSearchParams) -> Plan {
         let has_text = !params.q.is_empty();
         let searched = if params.exact {
@@ -462,6 +499,14 @@ impl Poems<'_> {
                 });
             }
             scored(ranked, factors, matching)
+        };
+        let query = if has_text && params.english {
+            any(vec![
+                query,
+                with_filter(self.english(&params.q, params.exact), self.facets(params)),
+            ])
+        } else {
+            query
         };
         Plan {
             query,

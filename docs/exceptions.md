@@ -252,10 +252,10 @@ These departures are not approved yet. A full scan found them on 2026-09-24. The
 
 ### The settings store is built for more than two values
 
-- **What:** a module cache persists through a versioned, forward-compatible schema, with migration of legacy keys. All of this holds only `theme` and `fontFamily`.
+- **What:** a module cache persists through a versioned, forward-compatible schema, with migration of legacy keys. All of this holds only `theme`.
 - **Where:** `apps/web/src/lib/settings/settings-store.ts`, `apps/web/src/lib/settings/settings-storage.ts`, `apps/web/src/lib/settings/settings-schema.ts`
 - **Why it's unusual:** a whole schema layer (a version field, a fallback for each field, and the keeping of unknown keys) guards two values. `applyTheme` also repeats `settings-init.astro`'s apply logic, while the approved entry covers only the parse duplication.
-- **Normal approach:** read and write the `theme` and `fontFamily` keys in `localStorage` directly.
+- **Normal approach:** read and write the `theme` key in `localStorage` directly.
 - **Status:** Needs review
 
 ### Outbound links go through the API's `/v1/go/*` redirector
@@ -719,7 +719,7 @@ Paths are relative to `apps/web/src/` unless they start at the repo root.
 
 ### `settings-init.astro` duplicates `parseSettings`
 
-- **What:** the inline theme and font-family read logic is a hand-kept-in-sync duplicate of `settings-schema.ts::parseSettings`; change one, mirror the other.
+- **What:** the inline theme read logic is a hand-kept-in-sync duplicate of `settings-schema.ts::parseSettings`; change one, mirror the other.
 - **Where:** `components/layout/settings-init.astro`, `lib/settings/settings-schema.ts`
 - **Why:** it runs `is:inline`, before hydration, so it can't import TS modules.
 - **Normal approach:** import the shared function.
@@ -765,18 +765,13 @@ Paths are relative to `apps/web/src/` unless they start at the repo root.
 - **Normal approach:** the component's default sort.
 - **Date:** 2026-06-18
 
-### The bundled Amiri fonts are patched to draw `٬` as the ASCII comma
+### The KFGQPC Naskh faces ship as TTF, unchanged
 
-- **What:** both Amiri `.woff2` files map U+066C (the Arabic thousands separator) to the glyph of the ASCII comma `,` (U+002C). They do not use Amiri's own `٬` glyph, or the Arabic comma `،` (U+060C).
-- **Where:** `apps/web/src/assets/fonts/Amiri-Regular-400.woff2`, `apps/web/src/assets/fonts/Amiri-Bold-700.woff2`
-- **Why:** `Intl.NumberFormat('ar-SA')` groups with U+066C. Amiri draws it as a small raised mark that looks like an apostrophe between digits.
-  - Amiri has no alternate glyph for it that CSS could select.
-  - Swapping the character in code would put a Latin comma into the text that copy and paste and screen readers see.
-  - Amiri is OFL 1.1 with no Reserved Font Name, so the patched files keep the name.
-  - Thmanyah has no `٬` glyph. Scheherazade New reserves its name, so a patched file would need a new name. So in those two fonts, the `Qafiyah Thousands Separator` family in `astro.config.mjs` takes only U+066C (`unicodeRange`) from the patched Amiri files. It uses the same files as Amiri, so the build serves one copy of each, and the browser reuses the Amiri file that every page preloads.
-  - Replacing or downloading the fonts again drops the patch. Apply it again with fontTools: for each file, `f = TTFont(path)`. In every `f['cmap'].tables` entry that has U+066C, set `table.cmap[0x066C] = table.cmap[0x2C]`. Then `f.save(path)`.
-- **Normal approach:** ship the font files unmodified.
-- **Date:** 2026-09-24
+- **What:** Arabic poem text (titles, verses, feeling verses, search snippets) is set in KFGQPC Uthman Taha Naskh, regular and bold, from the King Fahd Glorious Quran Printing Complex (qurancomplex.gov.sa/fonts). The two files sit in `apps/web/src/assets/fonts/` byte for byte as the Complex gives them, and `NOTICE` carries their license. The owner asked for them.
+- **Where:** `apps/web/src/assets/fonts/kfgqpc-naskh-regular.ttf`, `apps/web/src/assets/fonts/kfgqpc-naskh-bold.ttf`, `apps/web/src/styles/globals.css`, `apps/web/src/layouts/layout.astro`
+- **Why:** the Complex's license forbids modifying the font, so there is no subset and no WOFF2. The edge compresses the TTF on the way. Its letters are smaller than its size says, so its `@font-face` takes `size-adjust: 112%`, at every size it is used. Astro's font config has no `size-adjust`, so the two faces are plain `@font-face` rules in `globals.css`, not entries in `astro.config.mjs`, and the layout preloads the regular file with a `<link>` on Arabic pages.
+- **Normal approach:** a subset WOFF2, as `@fontsource` gives IBM Plex Sans Arabic and Source Serif 4.
+- **Date:** 2026-12-13
 
 ### Truncated text uses `truncate-ink`, not `truncate`
 
@@ -843,6 +838,22 @@ Paths are relative to `apps/web/src/` unless they start at the repo root.
 - **Why:** the maintainer wants the sponsor spot to stand out for every visitor, so the sponsor gets the attention that the slot promises.
 - **Normal approach:** emphasis by color and contrast, or motion that stops within 5 seconds (WCAG 2.2.2) and is off under `prefers-reduced-motion` (WCAG 2.3.3).
 - **Date:** 2026-12-05
+
+### A middleware serves translated pages with the Arabic page files, not Astro's i18n routing
+
+- **What:** `routeLocale` rewrites `/en/x` to `/x` and sets `Astro.locals.locale`, so both languages render the same page file. It does so only for a locale that `GET /v1/locales` lists, so an unpublished locale is a 404.
+- **Where:** `apps/web/src/lib/server/route-locale.ts`, `apps/web/src/lib/i18n/locales.ts`, `apps/web/src/lib/i18n/page.ts`
+- **Why:** Astro's `i18n` config owns every route. It rewrites links, adds redirects, and wants a folder of pages for each locale. Arabic URLs must not change at all, a translated page must exist only when its rows exist, and both languages must share one layout and one set of pages.
+- **Normal approach:** Astro's built-in `i18n` routing with `prefixDefaultLocale: false`.
+- **Date:** 2026-12-13
+
+### Arabic pages ask the API for their translations and ignore a failure
+
+- **What:** the pages call `GET /v1/locales` for the published locales and keep the answer in memory for five minutes. A failure reports to Sentry, keeps the last answer, and blocks a new fetch for a minute, so an outage costs one call and one report a minute. With no answer at all, an Arabic page renders without alternates and is sent with `no-store`, so no cache keeps it, and a translated page answers 503.
+- **Where:** `apps/web/src/lib/server/published-locales.ts`, `apps/web/src/lib/server/route-locale.ts`
+- **Why:** hreflang links must appear on the Arabic page as soon as a translation exists, and a translation problem must never break an Arabic page.
+- **Normal approach:** one fetch that fails the page, or alternates that ship in the page's own API response.
+- **Date:** 2026-12-12
 
 ## Search indexer (`apps/search-indexer`)
 
@@ -945,6 +956,14 @@ Paths are relative to `apps/web/src/` unless they start at the repo root.
 - **Where:** `scripts/corpus/list-words.ts`, `scripts/db/sql/word-endings.sql`, and `docs/domain.md` ("Word ending")
 - **Why:** the merge needs the dictionary stems and takes about a minute over the whole corpus, too slow for a request. Slugs must be minted in one place, the database that makes the dump, so a restore creates the empty tables and never runs the refresh. `poem_popularity` and `feeling_verses` work the same way.
 - **Normal approach:** a materialized view, or tables filled by a scheduled job on the production database.
+- **Date:** 2026-12-12
+
+### `word_glosses` has no foreign key, and each table repeats the locale check
+
+- **What:** `word_glosses.word` references no table, and every translation table carries the same `CHECK` on `locale`, `<> 'ar'` included.
+- **Where:** `scripts/db/sql/translations.sql`
+- **Why:** a word may appear under several endings, and `word_ending_words` has no unique key on the word alone. The tables have no shared locale table, so each one guards its own column.
+- **Normal approach:** a `locales` table that every translation row references, and a foreign key from each gloss to its word.
 - **Date:** 2026-12-12
 
 ## Static checks (`docs/development.md`)

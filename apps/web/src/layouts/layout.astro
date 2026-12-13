@@ -12,9 +12,11 @@ import SponsorBanner from '@/components/layout/sponsor-banner.astro';
 import ViewerInit from '@/components/layout/viewer-init.astro';
 import LayoutDebug from '@/components/layout/layout-debug.astro';
 import { isDev, isRelease, POSTHOG_HOST } from '@/lib/constants/config';
-import { SITE_LANGUAGE } from '@/lib/constants/site-meta';
+import { islandLocale, messagesFor, pageLocale } from '@/lib/i18n/page';
+import { DEFAULT_LOCALE, LOCALES } from '@qafiyah/config';
 import { SPONSOR } from '@/lib/constants/sponsorship';
 import type { BreadcrumbItem } from '@/lib/seo/json-ld/breadcrumb-list';
+import naskhUrl from '@/assets/fonts/kfgqpc-naskh-regular.ttf?url';
 import '@/styles/globals.css';
 
 interface Props extends SeoProps {
@@ -25,20 +27,27 @@ interface Props extends SeoProps {
 const { bare = false, crumbItems, ...seo } = Astro.props;
 
 const htmlClass = isDev ? 'debug-screens' : '';
+const locale = pageLocale(Astro.locals);
+const { htmlLang, dir } = LOCALES[locale];
+const chrome = messagesFor(locale).chrome;
 ---
 
 <html
-  lang={SITE_LANGUAGE}
-  dir="rtl"
+  lang={htmlLang}
+  dir={dir}
   class={`bg-surface text-text font-sans antialiased overflow-x-hidden overflow-y-scroll has-[dialog:modal,#qaf-mobile-menu:not([hidden])]:overflow-y-hidden has-[dialog:modal,#qaf-mobile-menu:not([hidden])]:[scrollbar-gutter:stable] ${htmlClass}`}
 >
   <head>
     <ModuleReloadRecovery />
     <SEO {...seo} />
-    <Font cssVariable="--font-amiri" preload={[{ weight: 400 }]} />
-    <Font cssVariable="--font-thousands-separator" />
-    <Font cssVariable="--font-thmanyah" />
-    <Font cssVariable="--font-scheherazade" />
+    <Font cssVariable="--font-plex" preload={[{ weight: 400 }]} />
+    {locale === DEFAULT_LOCALE && (
+      <link rel="preload" href={naskhUrl} as="font" type="font/ttf" crossorigin />
+    )}
+    <Font
+      cssVariable="--font-source-serif"
+      preload={locale !== DEFAULT_LOCALE && [{ weight: 400 }]}
+    />
     {isRelease && <PostHog />}
     {isRelease && <link rel="preconnect" href={POSTHOG_HOST} crossorigin />}
     <SettingsInit />
@@ -59,10 +68,10 @@ const htmlClass = isDev ? 'debug-screens' : '';
         href="#main"
         class="sr-only focus-ring focus:not-sr-only focus:absolute focus:top-2 focus:inset-s-2 focus:z-50 focus:rounded-md focus:bg-accent focus:px-4 focus:py-2 focus:text-surface"
       >
-        تخطَّ إلى المحتوى
+        {chrome.skipToContent}
       </a>
       <SponsorBanner sponsor={SPONSOR} class="pt-2 pb-px" />
-      <Nav />
+      <Nav alternates={seo.alternates} />
       <main
         id="main"
         tabindex="-1"
@@ -75,7 +84,7 @@ const htmlClass = isDev ? 'debug-screens' : '';
           <Breadcrumbs items={crumbItems} />
         </div>
       )}
-      <Footer client:idle />
+      <Footer client:idle {...islandLocale(locale)} />
     </body>
   )}
 </html>

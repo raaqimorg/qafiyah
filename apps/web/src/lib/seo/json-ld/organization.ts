@@ -48,10 +48,10 @@ function buildOrganizationFields(): OrganizationNode {
   };
 }
 
-export function organizationNode(): OrganizationDoc {
-  return withContext(parseNode(organizationSchema, buildOrganizationFields(), 'organizationNode'));
-}
-
 export function organizationRef(): OrganizationNode {
   return parseNode(organizationSchema, buildOrganizationFields(), 'organizationRef');
+}
+
+export function organizationNode(): OrganizationDoc {
+  return withContext(organizationRef());
 }

@@ -24,6 +24,9 @@ pub(crate) struct PoemSource {
     pub primary_id: i32,
     pub is_primary: bool,
     pub viewers: Option<i32>,
+    pub title_en: String,
+    pub content_en: String,
+    pub poet_name_en: String,
 }
 
 pub(crate) struct PoetSource {
@@ -34,6 +37,8 @@ pub(crate) struct PoetSource {
     pub era_name: String,
     pub era_slug: String,
     pub poems_count: i32,
+    pub name_en: String,
+    pub nickname_en: String,
 }
 
 #[derive(Serialize)]
@@ -63,6 +68,9 @@ pub(crate) struct PoemDoc {
     pub is_primary: bool,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub viewers: Option<i32>,
+    pub title_en: String,
+    pub content_en: String,
+    pub poet_name_en: String,
 }
 
 #[derive(Serialize)]
@@ -77,6 +85,8 @@ pub(crate) struct PoetDoc {
     pub poems_count: i32,
     pub era_slug: String,
     pub era_name: String,
+    pub name_en: String,
+    pub nickname_en: String,
 }
 
 pub(crate) fn to_poem_doc(src: PoemSource) -> PoemDoc {
@@ -104,6 +114,9 @@ pub(crate) fn to_poem_doc(src: PoemSource) -> PoemDoc {
         primary_id: src.primary_id,
         is_primary: src.is_primary,
         viewers: src.viewers,
+        title_en: src.title_en,
+        content_en: src.content_en,
+        poet_name_en: src.poet_name_en,
     }
 }
 
@@ -118,6 +131,8 @@ pub(crate) fn to_poet_doc(src: PoetSource, rules: &[(String, String)]) -> PoetDo
         poems_count: src.poems_count,
         era_slug: src.era_slug,
         era_name: src.era_name,
+        name_en: src.name_en,
+        nickname_en: src.nickname_en,
     }
 }
 
@@ -148,6 +163,9 @@ mod tests {
             primary_id: 7,
             is_primary: true,
             viewers: Some(12),
+            title_en: String::new(),
+            content_en: String::new(),
+            poet_name_en: String::new(),
         }
     }
 
@@ -160,6 +178,8 @@ mod tests {
             era_name: "عباسي".into(),
             era_slug: "abbasi".into(),
             poems_count: 42,
+            name_en: String::new(),
+            nickname_en: String::new(),
         }
     }
 

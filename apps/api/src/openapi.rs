@@ -254,6 +254,7 @@ The API's code is MIT licensed: https://github.com/raaqimorg/qafiyah",
         (name = "words", description = "The words of the catalog's poems by their last one to four letters."),
         (name = "collections", description = "Curated collections (al-dawawin) of poems."),
         (name = "poem-types", description = "Verse forms (anwa' al-qasida): classical amudi verse, free verse, and the rest."),
+        (name = "locales", description = "The languages, other than Arabic, that the catalog is translated into. Pass one as `locale` to a read route."),
     ),
     components(schemas(
         ProblemDetail,
@@ -274,13 +275,14 @@ mod tests {
     fn declares_every_contract_path() {
         let doc = document();
         let paths: Vec<&str> = doc.paths.paths.keys().map(String::as_str).collect();
-        assert_eq!(paths.len(), 29, "expected 29 paths, got {paths:?}");
+        assert_eq!(paths.len(), 30, "expected 30 paths, got {paths:?}");
         for expected in [
             "/collections",
             "/collections/{slug}",
             "/eras",
             "/eras/{slug}",
             "/feelings",
+            "/locales",
             "/feelings/{slug}",
             "/feelings/{slug}/verses",
             "/meters",

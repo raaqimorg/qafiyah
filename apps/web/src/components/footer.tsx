@@ -1,8 +1,11 @@
+import { localized, messagesFor } from '@/lib/i18n/page';
 import { githubUrl, xProfileUrl } from '@/lib/urls';
 import { cn } from '@/lib/utils';
 
 import { IslandErrorBoundary } from './island-error-boundary';
 import { RandomPoemButton } from './random-poem-button';
+
+import type { Locale } from '@qafiyah/config';
 
 function Separator({ className }: { readonly className?: string }) {
   return (
@@ -12,7 +15,14 @@ function Separator({ className }: { readonly className?: string }) {
   );
 }
 
-export function Footer({ className }: { className?: string }) {
+export function Footer({
+  className,
+  locale = 'ar',
+}: {
+  className?: string;
+  locale?: Locale | undefined;
+}) {
+  const footer = messagesFor(locale).chrome.footer;
   return (
     <IslandErrorBoundary feature="footer" fallback={null}>
       <footer
@@ -28,7 +38,7 @@ export function Footer({ className }: { className?: string }) {
             rel="noopener noreferrer"
             className="-ms-3 inline-flex min-h-11 min-w-11 items-center justify-center rounded-md px-3 focus-ring transition-colors hover:text-text"
           >
-            تويتر
+            {footer.x}
           </a>
           <Separator />
           <a
@@ -37,31 +47,31 @@ export function Footer({ className }: { className?: string }) {
             rel="noopener noreferrer"
             className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-md px-3 focus-ring transition-colors hover:text-text"
           >
-            قتهب
+            {footer.github}
           </a>
           <Separator />
           <a
-            href="/about"
+            href={localized(locale, '/about')}
             className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-md px-3 focus-ring transition-colors hover:text-text"
           >
-            من نحن
+            {footer.about}
           </a>
           <Separator />
           <a
-            href="/sponsorship"
+            href={localized(locale, '/sponsorship')}
             className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-md px-3 focus-ring transition-colors hover:text-text"
           >
-            الرعاية
+            {footer.sponsorship}
           </a>
           <Separator className="hidden lg:inline" />
           <a
-            href="/developers"
+            href={localized(locale, '/developers')}
             className="hidden min-h-11 min-w-11 items-center justify-center rounded-md px-3 focus-ring transition-colors hover:text-text lg:inline-flex"
           >
-            للمطورين
+            {footer.developers}
           </a>
         </nav>
-        <RandomPoemButton />
+        <RandomPoemButton locale={locale} />
       </footer>
     </IslandErrorBoundary>
   );

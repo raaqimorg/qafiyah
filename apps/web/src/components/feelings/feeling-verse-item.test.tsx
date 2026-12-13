@@ -17,7 +17,8 @@ const verse = (overrides: Partial<FeelingVerseRow>): FeelingVerseRow => ({
   ...overrides,
 });
 
-const render = (row: FeelingVerseRow) => renderToStaticMarkup(<FeelingVerseItem verse={row} />);
+const render = (row: FeelingVerseRow) =>
+  renderToStaticMarkup(<FeelingVerseItem verse={row} locale="ar" />);
 
 describe('FeelingVerseItem', () => {
   it('names the poet under the verse, and not the era or the poem title', () => {
@@ -28,7 +29,7 @@ describe('FeelingVerseItem', () => {
   });
 
   it('copies each half on its own line, a blank line, the poet, and the poem link', () => {
-    expect(verseCopyText(verse({}))).toBe(
+    expect(verseCopyText(verse({}), 'ar')).toBe(
       [
         'وَرَدَ الفِراقُ عَلَيَّ يُتلِفُ مُهجَتي',
         'يا بَرحَ قَلبي بِالفِراقِ الوارِدِ',

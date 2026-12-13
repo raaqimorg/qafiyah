@@ -23,6 +23,7 @@ const urls = serviceUrls(process.env);
 
 const api = await run(['cargo', 'test', '-p', 'qafiyah-api', '--locked', '--test', 'db'], {
   QAFIYAH_TEST_DATABASE_URL: urls.database,
+  QAFIYAH_TEST_DATABASE_ADMIN_URL: urls.databaseOwner,
   QAFIYAH_TEST_DATABASE_URL_ACCOUNTS: urls.accounts,
   QAFIYAH_TEST_SEARCH_INDEX_DIR: `${ROOT}/.dev/search-index`,
 });

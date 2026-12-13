@@ -6,42 +6,33 @@ import { type Ref, useEffect, useId, useState } from 'react';
 import { IconButton } from '@/components/ui/icon-button';
 import { captureEvent } from '@/lib/analytics/capture-event';
 import { SITE_URL } from '@/lib/constants/config';
-import { SHARE_NETWORK_NAMES, SHARE_TEXTS } from '@/lib/constants/copy';
+import { useMessages } from '@/lib/i18n/messages-context';
 import { reportError } from '@/lib/observability/report-error';
 import { shareIntent, type ShareNetwork } from '@/lib/urls';
 import { drawVerseCard, type VerseCardText } from '@/lib/verse-image';
+import { LOCALES } from '@qafiyah/config';
 
 type ShareLink = {
   readonly network: ShareNetwork;
-  readonly label: string;
-  readonly name: string;
   readonly iconPath: string;
 };
 
 const SHARE_LINKS: readonly ShareLink[] = [
   {
     network: 'telegram',
-    label: SHARE_TEXTS.telegram,
-    name: SHARE_NETWORK_NAMES.telegram,
     iconPath: 'M15 10l-4 4l6 6l4 -16l-18 7l4 2l2 6l3 -4',
   },
   {
     network: 'whatsapp',
-    label: SHARE_TEXTS.whatsapp,
-    name: SHARE_NETWORK_NAMES.whatsapp,
     iconPath:
       'M3 21l1.65 -3.8a9 9 0 1 1 3.4 2.9l-5.05 .9 M9 10a.5 .5 0 0 0 1 0v-1a.5 .5 0 0 0 -1 0v1a5 5 0 0 0 5 5h1a.5 .5 0 0 0 0 -1h-1a.5 .5 0 0 0 0 1',
   },
   {
     network: 'facebook',
-    label: SHARE_TEXTS.facebook,
-    name: SHARE_NETWORK_NAMES.facebook,
     iconPath: 'M7 10v4h3v7h4v-7h3l1 -4h-4v-2a1 1 0 0 1 1 -1h3v-4h-3a5 5 0 0 0 -5 5v2h-3',
   },
   {
     network: 'x',
-    label: SHARE_TEXTS.x,
-    name: SHARE_NETWORK_NAMES.x,
     iconPath:
       'M4 4l11.733 16h4.267l-11.733 -16l-4.267 0 M4 20l6.768 -6.768m2.46 -2.46l6.772 -6.772',
   },
@@ -76,7 +67,11 @@ type VerseCard =
 
 const DOWNLOAD_URL_LIFETIME_MS = 40_000;
 
-function useVerseCard(image: VerseCardText | undefined): VerseCard {
+function useVerseCard(
+  image: VerseCardText | undefined,
+  fileName: string,
+  direction: CanvasDirection
+): VerseCard {
   const [drawn, setDrawn] = useState<{ readonly key: string; readonly card: VerseCard } | null>(
     null
   );
@@ -87,7 +82,7 @@ function useVerseCard(image: VerseCardText | undefined): VerseCard {
   useEffect(() => {
     if (text === undefined || poet === undefined || font === undefined) return;
     let isCurrent = true;
-    void drawVerseCard({ text, poet, font }).match(
+    void drawVerseCard({ text, poet, font }, fileName, direction).match(
       (file) => {
         if (!isCurrent) return;
         setDrawn({ key, card: file === null ? { status: 'too-long' } : { status: 'ready', file } });
@@ -103,7 +98,7 @@ function useVerseCard(image: VerseCardText | undefined): VerseCard {
     return () => {
       isCurrent = false;
     };
-  }, [key, text, poet, font]);
+  }, [key, text, poet, font, fileName, direction]);
   return drawn?.key === key ? drawn.card : { status: 'drawing' };
 }
 
@@ -138,9 +133,10 @@ type ShareSheetProps = {
 };
 
 export function ShareSheet({ ref, title, body, path, image }: ShareSheetProps) {
+  const messages = useMessages();
   const titleId = useId();
   const url = `${SITE_URL}${path}`;
-  const card = useVerseCard(image);
+  const card = useVerseCard(image, messages.share.imageFile, LOCALES[messages.locale].dir);
 
   return (
     // oxlint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- a click on the backdrop closes the dialog, because Safari lacks closedby, and Escape already closes it from the keyboard
@@ -162,7 +158,7 @@ export function ShareSheet({ ref, title, body, path, image }: ShareSheetProps) {
             {title}
           </h2>
           <form method="dialog">
-            <IconButton type="submit" aria-label={SHARE_TEXTS.close} className="-me-3">
+            <IconButton type="submit" aria-label={messages.share.close} className="-me-3">
               <X className={SHARE_ICON} strokeWidth={SHARE_ICON_STROKE} />
             </IconButton>
           </form>
@@ -178,7 +174,7 @@ export function ShareSheet({ ref, title, body, path, image }: ShareSheetProps) {
                   void shareFile(card.file);
                 }}
                 disabled={card.status !== 'ready'}
-                aria-label={SHARE_TEXTS.image}
+                aria-label={messages.share.image}
                 className="flex min-h-12 w-full items-center gap-3 rounded-md px-2 text-text-muted focus-ring transition-colors hover:bg-surface-sunken hover:text-text disabled:opacity-50"
               >
                 <ImageIcon
@@ -188,7 +184,9 @@ export function ShareSheet({ ref, title, body, path, image }: ShareSheetProps) {
                   focusable="false"
                 />
                 <span>
-                  {card.status === 'failed' ? SHARE_TEXTS.imageFailed : SHARE_NETWORK_NAMES.image}
+                  {card.status === 'failed'
+                    ? messages.share.imageFailed
+                    : messages.shareNetworks.image}
                 </span>
               </button>
             </li>
@@ -199,12 +197,12 @@ export function ShareSheet({ ref, title, body, path, image }: ShareSheetProps) {
                 href={shareIntent(link.network, { body, url })}
                 target="_blank"
                 rel="noopener noreferrer"
-                aria-label={link.label}
+                aria-label={messages.share[link.network]}
                 className="flex min-h-12 items-center gap-3 rounded-md px-2 text-text-muted focus-ring transition-colors hover:bg-surface-sunken hover:text-text"
                 onClick={() => captureEvent('shared', { network: link.network })}
               >
                 <ShareIcon iconPath={link.iconPath} />
-                <span>{link.name}</span>
+                <span>{messages.shareNetworks[link.network]}</span>
               </a>
             </li>
           ))}

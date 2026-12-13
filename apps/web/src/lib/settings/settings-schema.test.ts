@@ -20,8 +20,8 @@ describe('parseSettings', () => {
   });
 
   it('round-trips stored values', () => {
-    const raw = JSON.stringify({ v: SETTINGS_VERSION, theme: 'dark', fontFamily: 'scheherazade' });
-    expect(parseSettings(raw, null)).toEqual({ theme: 'dark', fontFamily: 'scheherazade' });
+    const raw = JSON.stringify({ v: SETTINGS_VERSION, theme: 'dark' });
+    expect(parseSettings(raw, null)).toEqual({ theme: 'dark' });
   });
 
   it('falls back to the default for an unknown theme', () => {
@@ -29,8 +29,8 @@ describe('parseSettings', () => {
     expect(parseSettings(raw, null)).toEqual(DEFAULT_SETTINGS);
   });
 
-  it('falls back to the default font family for an unknown font, keeping the theme', () => {
-    const raw = JSON.stringify({ v: SETTINGS_VERSION, theme: 'dark', fontFamily: 'comic-sans' });
+  it('ignores the font family that older builds saved', () => {
+    const raw = JSON.stringify({ v: SETTINGS_VERSION, theme: 'dark', fontFamily: 'thmanyah' });
     expect(parseSettings(raw, null)).toEqual({ ...DEFAULT_SETTINGS, theme: 'dark' });
   });
 
