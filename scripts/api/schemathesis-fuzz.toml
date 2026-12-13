@@ -59,9 +59,3 @@ include-path = "/words/{slug}/words"
 
 [operations.checks.positive_data_acceptance]
 expected-statuses = ["2xx", "400", "404"]
-
-[[operations]]
-include-tag = "translations"
-
-[operations.checks.positive_data_acceptance]
-expected-statuses = ["2xx", "400", "404"]

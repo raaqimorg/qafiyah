@@ -1,5 +1,7 @@
 # Plan: multi-language foundation for Qafiyah (all public entities)
 
+Superseded for the API shape: the `/v1/translations` routes are gone, and every read route takes an optional `locale` instead (`docs/i18n.md`).
+
 This is the plan that the `feat/i18n-foundation` branch was built from, written against `v33` at `ea18d8f`. It is a design from reading the code and read-only queries on the dev DB (dump 0050). Where the built code differs, `docs/i18n.md` and the code are the reference. Paths are relative to the repo root.
 
 ## 1. Outcome in brief

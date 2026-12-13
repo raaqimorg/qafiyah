@@ -616,14 +616,6 @@ The API is not only a thin database connector. The crate has no doc comments bey
 - **Normal approach:** search the query as typed, or remove stopwords with the analyzer.
 - **Date:** 2026-12-05
 
-### Translated resources are served under one `/v1/translations` tag, with the kind as a path parameter
-
-- **What:** `/v1/translations/{locale}/...` mirrors the Arabic resources, and `alternates/{kind}/{slug}` and `terms/{kind}` take the resource kind as a path value. The conformance runs accept a 404 for the tag.
-- **Where:** `apps/api/src/routes/translations.rs`, `scripts/api/schemathesis.toml`, `scripts/api/schemathesis-fuzz.toml`
-- **Why:** the Arabic operations must not change, and a translated page is a 404 until its rows exist, so generated requests meet 404s that are correct.
-- **Normal approach:** a `locale` query parameter or `Accept-Language` on each existing operation.
-- **Date:** 2026-12-12
-
 ## Web (`apps/web`)
 
 Paths are relative to `apps/web/src/` unless they start at the repo root.
@@ -870,7 +862,7 @@ Paths are relative to `apps/web/src/` unless they start at the repo root.
 
 ### Arabic pages ask the API for their translations and ignore a failure
 
-- **What:** the Arabic poem, poet, term, feeling, and word ending pages call `/v1/translations/alternates/{kind}/{slug}`, and the index pages call `/v1/translations`. A failure reports to Sentry and renders the page without alternates.
+- **What:** the Arabic pages call `GET /v1/locales` for the published locales. A failure reports to Sentry and renders the page without alternates.
 - **Where:** `apps/web/src/lib/server/translations/alternates.ts`
 - **Why:** hreflang links must appear on the Arabic page as soon as a translation exists, and a translation problem must never break an Arabic page.
 - **Normal approach:** one fetch that fails the page, or alternates that ship in the page's own API response.

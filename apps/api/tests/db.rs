@@ -10,7 +10,6 @@ mod db {
     pub(crate) mod contract;
     pub(crate) mod locales;
     pub(crate) mod search;
-    pub(crate) mod translations;
 }
 
 use std::path::{Path, PathBuf};
