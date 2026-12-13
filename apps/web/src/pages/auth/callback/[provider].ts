@@ -6,6 +6,7 @@ import { SESSION_STATE_SECRET } from '@/lib/server/env';
 import { exchangeCode } from '@/lib/server/oauth/exchange';
 import { resolveProvider } from '@/lib/server/oauth/providers';
 import {
+  EXPIRED_COOKIE_ATTRIBUTES,
   LOCALE_COOKIE,
   readLocaleCookie,
   readStateCookie,
@@ -21,11 +22,10 @@ import type { APIRoute } from 'astro';
 
 export const prerender = false;
 
-const EXPIRED = 'Path=/auth; HttpOnly; Secure; SameSite=Lax; Max-Age=0';
-
 function clearAuthCookies(headers: Headers, locale: Locale): void {
-  headers.append('Set-Cookie', `${STATE_COOKIE}=; ${EXPIRED}`);
-  if (locale !== DEFAULT_LOCALE) headers.append('Set-Cookie', `${LOCALE_COOKIE}=; ${EXPIRED}`);
+  headers.append('Set-Cookie', `${STATE_COOKIE}=; ${EXPIRED_COOKIE_ATTRIBUTES}`);
+  if (locale !== DEFAULT_LOCALE)
+    headers.append('Set-Cookie', `${LOCALE_COOKIE}=; ${EXPIRED_COOKIE_ATTRIBUTES}`);
 }
 
 function fail(locale: Locale): Response {

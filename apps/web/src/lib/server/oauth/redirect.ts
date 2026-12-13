@@ -16,6 +16,8 @@ export function redirectUriFor(provider: ProviderName, requestUrl: URL): string 
   return `${siteOrigin(requestUrl)}/auth/callback/${provider}`;
 }
 
+export const EXPIRED_COOKIE_ATTRIBUTES = 'Path=/auth; HttpOnly; Secure; SameSite=Lax; Max-Age=0';
+
 export function stateCookieAttributes(): string {
   return `Path=/auth; HttpOnly; Secure; SameSite=Lax; Max-Age=${STATE_MAX_AGE_SECONDS}`;
 }

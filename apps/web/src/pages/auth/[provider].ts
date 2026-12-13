@@ -3,6 +3,7 @@ import { CACHE_NONE } from '@/lib/server/cache';
 import { clientIdFor, providerConfigured, SESSION_STATE_SECRET } from '@/lib/server/env';
 import { authorizeUrl, resolveProvider } from '@/lib/server/oauth/providers';
 import {
+  EXPIRED_COOKIE_ATTRIBUTES,
   LOCALE_COOKIE,
   redirectUriFor,
   STATE_COOKIE,
@@ -32,8 +33,11 @@ export const GET: APIRoute = async ({ params, url }) => {
   const headers = new Headers({ Location: target, 'Cache-Control': CACHE_NONE });
   headers.append('Set-Cookie', `${STATE_COOKIE}=${state}; ${stateCookieAttributes()}`);
   const locale = resolveLocale(url.searchParams.get('locale') ?? undefined);
-  if (locale !== null) {
-    headers.append('Set-Cookie', `${LOCALE_COOKIE}=${locale}; ${stateCookieAttributes()}`);
-  }
+  headers.append(
+    'Set-Cookie',
+    locale === null
+      ? `${LOCALE_COOKIE}=; ${EXPIRED_COOKIE_ATTRIBUTES}`
+      : `${LOCALE_COOKIE}=${locale}; ${stateCookieAttributes()}`
+  );
   return new Response(null, { status: 302, headers });
 };

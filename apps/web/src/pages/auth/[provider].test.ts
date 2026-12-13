@@ -70,6 +70,23 @@ describe('GET /auth/[provider]', () => {
         params: { provider: 'google' },
       })
     );
-    expect(unknown.headers.get('set-cookie')).not.toContain('qaf_oauth_locale');
+    expect(unknown.headers.get('set-cookie')).toContain('qaf_oauth_locale=; Path=/auth');
+    expect(unknown.headers.get('set-cookie')).toContain('Max-Age=0');
+  });
+
+  it('clears the language of an abandoned English sign-in when an Arabic one starts', async () => {
+    process.env['SESSION_STATE_SECRET'] = 'test-secret';
+    process.env['OAUTH_GOOGLE_CLIENT_ID'] = 'gid';
+    process.env['OAUTH_GOOGLE_CLIENT_SECRET'] = 'gsecret';
+    const { GET } = await load();
+    const arabic = await GET(
+      fakeContext({
+        url: 'https://qafiyah.com/auth/google',
+        params: { provider: 'google' },
+      })
+    );
+    expect(arabic.headers.get('set-cookie')).toContain(
+      'qaf_oauth_locale=; Path=/auth; HttpOnly; Secure; SameSite=Lax; Max-Age=0'
+    );
   });
 });
