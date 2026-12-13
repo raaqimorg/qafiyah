@@ -1,7 +1,7 @@
 import * as v from 'valibot';
 
 import { SITE_URL } from '@/lib/constants/config';
-import { SITE_NAME_AR, SITE_NAME_EN } from '@/lib/constants/site-meta';
+import { SITE_NAME_AR, SITE_NAME_EN, SITE_TAGLINE_AR } from '@/lib/constants/site-meta';
 import { localized, messagesFor } from '@/lib/i18n/page';
 import { DEFAULT_LOCALE, LOCALES, type Locale } from '@qafiyah/config';
 
@@ -26,7 +26,7 @@ export const websiteRefSchema = v.object({
 const websiteNodeSchema = v.intersect([
   websiteRefSchema,
   v.object({
-    alternateName: v.pipe(v.string(), v.minLength(1)),
+    alternateName: v.array(v.pipe(v.string(), v.minLength(1))),
     description: v.pipe(v.string(), v.minLength(1)),
     inLanguage: v.pipe(v.string(), v.minLength(1)),
     publisher: organizationSchema,
@@ -55,7 +55,7 @@ export function websiteNode(locale: Locale = DEFAULT_LOCALE): WebSiteDoc {
   const messages = messagesFor(locale);
   const fields: WebSiteNode = {
     ...buildWebsiteRefFields(),
-    alternateName: SITE_NAME_EN,
+    alternateName: [SITE_TAGLINE_AR, SITE_NAME_EN],
     description: messages.homeDescription,
     inLanguage: LOCALES[locale].htmlLang,
     publisher: organizationRef(),
