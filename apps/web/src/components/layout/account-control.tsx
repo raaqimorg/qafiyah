@@ -2,6 +2,7 @@ import * as React from 'react';
 
 import { browserStorage } from '@/lib/browser-storage';
 import { VIEWER_STORAGE_KEY } from '@/lib/constants/config';
+import { localized, messagesFor } from '@/lib/i18n/page';
 import { cn } from '@/lib/utils';
 import { initialOf, stateFromSnapshot, type ViewerState } from '@/lib/viewer-cache';
 import { hasViewerHint, loadViewer } from '@/lib/viewer-session';
@@ -15,9 +16,14 @@ const NAV_ITEM =
 const COMPACT_SLOT =
   'hidden size-5 items-center justify-center xxs:size-6 in-data-viewer:inline-flex';
 
+import type { Locale } from '@qafiyah/config';
+
 type Props = {
   readonly compact?: boolean;
+  readonly locale?: Locale | undefined;
 };
+
+type AccountLink = { readonly href: string; readonly label: string };
 
 function readSnapshot(): string {
   if (!hasViewerHint()) return 'anonymous';
@@ -30,7 +36,11 @@ function readSnapshot(): string {
 
 const subscribeToNothing = () => () => {};
 
-export function AccountControl({ compact = false }: Props) {
+export function AccountControl({ compact = false, locale = 'ar' }: Props) {
+  const link: AccountLink = {
+    href: localized(locale, '/account'),
+    label: messagesFor(locale).chrome.account,
+  };
   const snapshot = React.useSyncExternalStore(subscribeToNothing, readSnapshot, () => null);
   const [fetched, setFetched] = React.useState<ViewerState | undefined>(undefined);
 
@@ -54,26 +64,26 @@ export function AccountControl({ compact = false }: Props) {
   const state = fetched ?? stateFromSnapshot(browserStorage, snapshot);
   if (state.kind === 'anonymous') return null;
 
-  return <span className={compact ? COMPACT_SLOT : SLOT}>{renderState(state, compact)}</span>;
+  return <span className={compact ? COMPACT_SLOT : SLOT}>{renderState(state, compact, link)}</span>;
 }
 
-function renderKnownViewer(compact: boolean): React.ReactNode {
+function renderKnownViewer(compact: boolean, link: AccountLink): React.ReactNode {
   const shown = 'hidden in-data-[viewer=signed-in]:inline-flex';
   const avatar = cn(AVATAR, 'bg-(image:--viewer-avatar) before:content-(--viewer-initial)');
   if (compact) {
     return (
       <a
-        href="/account"
+        href={link.href}
         rel="nofollow"
-        aria-label="حسابي"
+        aria-label={link.label}
         className={cn(shown, avatar, 'size-full text-xs focus-ring')}
       />
     );
   }
   return (
-    <a href="/account" rel="nofollow" className={cn(NAV_ITEM, shown)}>
+    <a href={link.href} rel="nofollow" className={cn(NAV_ITEM, shown)}>
       <span aria-hidden="true" className={cn(avatar, 'size-5 text-xxs')} />
-      حسابي
+      {link.label}
     </a>
   );
 }
@@ -98,12 +108,13 @@ function renderSkeleton(compact: boolean, onlyWhileLoading: boolean): React.Reac
 
 function renderState(
   state: Exclude<ViewerState, { readonly kind: 'anonymous' }>,
-  compact: boolean
+  compact: boolean,
+  link: AccountLink
 ): React.ReactNode {
   if (state.kind === 'pending') {
     return (
       <>
-        {renderKnownViewer(compact)}
+        {renderKnownViewer(compact, link)}
         {renderSkeleton(compact, true)}
       </>
     );
@@ -117,9 +128,9 @@ function renderState(
   if (compact) {
     return (
       <a
-        href="/account"
+        href={link.href}
         rel="nofollow"
-        aria-label="حسابي"
+        aria-label={link.label}
         className={cn(AVATAR, 'size-full text-xs focus-ring')}
         style={avatarStyle}
       >
@@ -129,11 +140,11 @@ function renderState(
   }
 
   return (
-    <a href="/account" rel="nofollow" className={NAV_ITEM}>
+    <a href={link.href} rel="nofollow" className={NAV_ITEM}>
       <span aria-hidden="true" className={cn(AVATAR, 'size-5 text-xxs')} style={avatarStyle}>
         {initial}
       </span>
-      حسابي
+      {link.label}
     </a>
   );
 }

@@ -48,6 +48,7 @@ pub struct PoemSearchParams {
     pub poem_type_slugs: Vec<String>,
     pub collection_slugs: Vec<String>,
     pub exact: bool,
+    pub english: bool,
 }
 
 impl Default for PoemSearchParams {
@@ -64,6 +65,7 @@ impl Default for PoemSearchParams {
             poem_type_slugs: Vec::new(),
             collection_slugs: Vec::new(),
             exact: false,
+            english: false,
         }
     }
 }
@@ -75,6 +77,7 @@ pub struct PoetSearchParams {
     pub era_slugs: Vec<String>,
     pub page_size: u32,
     pub exact: bool,
+    pub english: bool,
 }
 
 impl Default for PoetSearchParams {
@@ -85,6 +88,7 @@ impl Default for PoetSearchParams {
             era_slugs: Vec::new(),
             page_size: SEARCH_POETS_PER_PAGE,
             exact: false,
+            english: false,
         }
     }
 }
@@ -103,6 +107,7 @@ pub struct PoetListParams {
     pub era_slugs: Vec<String>,
     pub cursor: Option<Cursor<PoetPosition>>,
     pub page_size: u32,
+    pub english: bool,
 }
 
 impl Default for PoetListParams {
@@ -112,6 +117,7 @@ impl Default for PoetListParams {
             era_slugs: Vec::new(),
             cursor: None,
             page_size: POEMS_PER_PAGE,
+            english: false,
         }
     }
 }

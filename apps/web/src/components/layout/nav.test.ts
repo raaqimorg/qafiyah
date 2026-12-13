@@ -3,13 +3,22 @@ import { experimental_AstroContainer as AstroContainer } from 'astro/container';
 import { loadRenderers } from 'astro:container';
 import { describe, expect, it } from 'vitest';
 
+import { buildAlternates, type Alternate } from '@/lib/i18n/alternates';
+
 import Nav from './nav.astro';
 
-async function renderNav(path: string): Promise<string> {
+async function renderNav(
+  path: string,
+  props: { readonly alternates?: readonly Alternate[]; readonly locals?: App.Locals } = {}
+): Promise<string> {
   const container = await AstroContainer.create({
     renderers: await loadRenderers([getContainerRenderer()]),
   });
-  return await container.renderToString(Nav, { request: new Request(`http://localhost${path}`) });
+  return await container.renderToString(Nav, {
+    request: new Request(`http://localhost${path}`),
+    props: { alternates: props.alternates },
+    locals: props.locals ?? {},
+  });
 }
 
 describe('Nav', () => {
@@ -33,5 +42,28 @@ describe('Nav', () => {
       /<nav[^>]*aria-label="القائمة الرئيسية"[\s\S]*id="qaf-mobile-menu" hidden/
     );
     expect(html.match(/<nav/g)).toHaveLength(1);
+  });
+
+  it('links the same page in English from both menus when a translation exists', async () => {
+    const html = await renderNav('/poems/rHUD', {
+      alternates: buildAlternates('/poems/rHUD', ['en']),
+    });
+    expect(html.match(/href="\/en\/poems\/rHUD" hreflang="en"/g)).toHaveLength(2);
+    expect(html).toContain('>الإنجليزية</a>');
+  });
+
+  it('links the Arabic page from an English page', async () => {
+    const html = await renderNav('/poems/rHUD', {
+      alternates: buildAlternates('/poems/rHUD', ['en']),
+      locals: { locale: 'en' },
+    });
+    expect(html.match(/href="\/poems\/rHUD" hreflang="ar"/g)).toHaveLength(2);
+    expect(html).toContain('>Arabic</a>');
+    expect(html).not.toMatch(/[\u0600-\u06FF]<\/a>/);
+  });
+
+  it('links no other language when the page has no translation', async () => {
+    const html = await renderNav('/poems/rHUD');
+    expect(html).not.toContain('hreflang=');
   });
 });

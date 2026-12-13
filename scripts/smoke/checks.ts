@@ -14,13 +14,13 @@ export type SearchParams = {
   readonly exact?: string;
   readonly poemsCursor?: string;
   readonly poetsCursor?: string;
-  readonly eraSlugs?: readonly string[];
-  readonly meterSlugs?: readonly string[];
-  readonly rhymeSlugs?: readonly string[];
-  readonly themeSlugs?: readonly string[];
-  readonly poemTypeSlugs?: readonly string[];
-  readonly collectionSlugs?: readonly string[];
-  readonly poetSlugs?: readonly string[];
+  readonly era?: readonly string[];
+  readonly meter?: readonly string[];
+  readonly rhyme?: readonly string[];
+  readonly theme?: readonly string[];
+  readonly poemType?: readonly string[];
+  readonly collection?: readonly string[];
+  readonly poet?: readonly string[];
   readonly extra?: Readonly<Record<string, string>>;
 };
 
@@ -38,13 +38,13 @@ export function searchUrl(params: SearchParams): string {
   scalar('exact', params.exact);
   scalar('poemsCursor', params.poemsCursor);
   scalar('poetsCursor', params.poetsCursor);
-  list('eraSlugs', params.eraSlugs);
-  list('meterSlugs', params.meterSlugs);
-  list('rhymeSlugs', params.rhymeSlugs);
-  list('themeSlugs', params.themeSlugs);
-  list('poemTypeSlugs', params.poemTypeSlugs);
-  list('collectionSlugs', params.collectionSlugs);
-  list('poetSlugs', params.poetSlugs);
+  list('era', params.era);
+  list('meter', params.meter);
+  list('rhyme', params.rhyme);
+  list('theme', params.theme);
+  list('poemType', params.poemType);
+  list('collection', params.collection);
+  list('poet', params.poet);
   for (const [key, value] of Object.entries(params.extra ?? {})) {
     parts.push(`${encodeURIComponent(key)}=${encodeURIComponent(value)}`);
   }

@@ -1,6 +1,5 @@
 import { err, errAsync, ok, okAsync, type Result, ResultAsync } from 'neverthrow';
 
-import { SHARE_TEXTS } from '@/lib/constants/copy';
 import { SITE_WORDMARK_PATH } from '@/lib/constants/site-meta';
 import { PROD_DOMAIN } from '@qafiyah/config';
 
@@ -128,7 +127,8 @@ function drawLogo(
 function drawCard(
   canvas: HTMLCanvasElement,
   logo: HTMLImageElement,
-  { text, poet, font }: VerseCardText
+  { text, poet, font }: VerseCardText,
+  direction: CanvasDirection
 ): ResultAsync<Blob | null, Error> {
   const ctx = canvas.getContext('2d');
   if (ctx === null) return errAsync(new Error('the canvas has no 2d context'));
@@ -144,7 +144,7 @@ function drawCard(
   ctx.scale(pixelRatio, pixelRatio);
   ctx.fillStyle = themeColor('--surface');
   ctx.fillRect(0, 0, WIDTH, height);
-  ctx.direction = 'rtl';
+  ctx.direction = direction;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'alphabetic';
   const center = WIDTH / 2;
@@ -170,11 +170,15 @@ function drawCard(
   return canvasBlob(canvas);
 }
 
-export function drawVerseCard(card: VerseCardText): ResultAsync<File | null, Error> {
+export function drawVerseCard(
+  card: VerseCardText,
+  fileName: string,
+  direction: CanvasDirection
+): ResultAsync<File | null, Error> {
   return ResultAsync.fromSafePromise(document.fonts.ready)
     .andThen(loadLogo)
-    .andThen((logo) => drawCard(document.createElement('canvas'), logo, card))
+    .andThen((logo) => drawCard(document.createElement('canvas'), logo, card, direction))
     .map((blob) =>
-      blob === null ? null : new File([blob], `${SHARE_TEXTS.imageFile}.png`, { type: 'image/png' })
+      blob === null ? null : new File([blob], `${fileName}.png`, { type: 'image/png' })
     );
 }

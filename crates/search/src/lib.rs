@@ -16,6 +16,6 @@ pub use document::{
 };
 pub use fuzzy::{Similar, auto_distance, most_similar, similar_terms};
 pub use schema::{
-    Analyzed, PoemFields, PoetFields, TextField, poems_schema, poets_schema, schema_hash,
+    Analyzed, ENGLISH, PoemFields, PoetFields, TextField, poems_schema, poets_schema, schema_hash,
 };
 pub use spans::{decode as decode_spans, encode as encode_spans};

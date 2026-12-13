@@ -22,10 +22,13 @@ pub enum Analyzer {
     NameNormalized,
     NameStemmed,
     NameAutocomplete,
+    English,
+    EnglishPlain,
+    EnglishAutocomplete,
 }
 
 impl Analyzer {
-    pub const ALL: [Self; 9] = [
+    pub const ALL: [Self; 12] = [
         Self::Normalized,
         Self::ParticlesSplit,
         Self::ParticlesJoined,
@@ -35,6 +38,9 @@ impl Analyzer {
         Self::NameNormalized,
         Self::NameStemmed,
         Self::NameAutocomplete,
+        Self::English,
+        Self::EnglishPlain,
+        Self::EnglishAutocomplete,
     ];
 
     fn name(self) -> &'static str {
@@ -48,6 +54,9 @@ impl Analyzer {
             Self::NameNormalized => "arabic_name_normalized",
             Self::NameStemmed => "arabic_name_stemmed",
             Self::NameAutocomplete => "autocomplete_name",
+            Self::English => "english_stemmed",
+            Self::EnglishPlain => "english_plain",
+            Self::EnglishAutocomplete => "english_autocomplete",
         }
     }
 }
@@ -84,6 +93,7 @@ enum TokenFilter {
     Override(HashMap<String, String>),
     Stop(HashSet<String>),
     ArabicStem,
+    EnglishStem(frostem::Stemmer),
     RemoveDuplicates,
     Synonyms(HashMap<String, Vec<String>>),
     EdgeNgram { min: usize, max: usize },
@@ -189,7 +199,13 @@ fn token_filter(name: &str, definitions: &Value) -> Result<TokenFilter, String> 
     match at(definition, "type").as_str() {
         Some("hunspell") => Ok(TokenFilter::Dictionary),
         Some("stop") => Ok(TokenFilter::Stop(arabic::stopwords())),
-        Some("stemmer") => Ok(TokenFilter::ArabicStem),
+        Some("stemmer") => match at(definition, "language").as_str() {
+            Some("arabic") => Ok(TokenFilter::ArabicStem),
+            Some("english") => Ok(TokenFilter::EnglishStem(frostem::Stemmer::new(
+                frostem::Algorithm::English,
+            ))),
+            other => Err(format!("{name} has the unknown language {other:?}")),
+        },
         Some("pattern_replace") => Ok(TokenFilter::Pattern {
             regex: pattern(text_of(definition, "pattern", name)?, name)?,
             replacement: text_of(definition, "replacement", name)?.to_owned(),
@@ -390,6 +406,11 @@ impl Analysis {
                 TokenFilter::ArabicStem => {
                     if !token.is_keyword {
                         token.text = arabic::light_stem(&token.text);
+                    }
+                }
+                TokenFilter::EnglishStem(stemmer) => {
+                    if !token.is_keyword {
+                        token.text = stemmer.stem(&token.text).into_owned();
                     }
                 }
                 TokenFilter::RemoveDuplicates => {
@@ -720,6 +741,30 @@ mod tests {
             analysis
                 .analyze(Analyzer::Normalized, "... ؟ ،", &NoDictionary)
                 .is_empty()
+        );
+    }
+
+    #[test]
+    fn the_english_analyzer_lowercases_and_stems_english_words() {
+        let analysis = Analysis::load().expect("analysis");
+        let texts = |analyzer: Analyzer, text: &str| -> Vec<String> {
+            analysis
+                .analyze(analyzer, text, &NoDictionary)
+                .into_iter()
+                .map(|token| token.text)
+                .collect()
+        };
+        assert_eq!(
+            texts(Analyzer::English, "Weeping for the Ruins of her Homes"),
+            vec!["weep", "for", "the", "ruin", "of", "her", "home"]
+        );
+        assert_eq!(
+            texts(Analyzer::EnglishAutocomplete, "Imru' al-Qais"),
+            vec!["im", "imr", "imru", "al", "qa", "qai", "qais"]
+        );
+        assert_eq!(
+            texts(Analyzer::EnglishPlain, "Imru' al-Qais"),
+            vec!["imru", "al", "qais"]
         );
     }
 }

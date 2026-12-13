@@ -1,8 +1,10 @@
+import { localeQuery } from '@/lib/i18n/page';
 import { poetUrl, type PoetUrlOptions } from '@/lib/urls';
+import { DEFAULT_LOCALE, type Locale } from '@qafiyah/config';
 
 import { isNotFoundStatus } from './api-error';
 import { apiServer } from './client';
-import { apiFailure, getOrNull, safeCall } from './unwrap';
+import { apiFailure, getInLanguageOrNull, safeCall } from './unwrap';
 
 import type { Ok } from './types';
 import type { EraSlug, PoetSlug } from '@/lib/api/brands';
@@ -13,7 +15,8 @@ export type Poet = Ok<'/poets/{slug}'>['data'];
 
 export async function getPoetsPage(
   cursor: string | undefined,
-  opts?: { readonly era?: EraSlug | undefined; readonly q?: string | undefined }
+  opts?: { readonly era?: EraSlug | undefined; readonly q?: string | undefined },
+  locale: Locale = DEFAULT_LOCALE
 ): Promise<PoetsList | null> {
   const result = await safeCall(() =>
     apiServer.GET('/poets', {
@@ -22,6 +25,7 @@ export async function getPoetsPage(
           ...(cursor === undefined ? {} : { cursor }),
           ...(opts?.era !== undefined && opts.era !== '' ? { era: opts.era } : {}),
           ...(opts?.q !== undefined && opts.q !== '' ? { q: opts.q } : {}),
+          ...localeQuery(locale),
         },
       },
     })
@@ -49,16 +53,19 @@ export async function getPoetSlugsPage(
   return { slugs: result.data.data, next: result.data.next };
 }
 
-export const getPoet = (slug: PoetSlug): Promise<Poet | null> =>
-  getOrNull(() => apiServer.GET('/poets/{slug}', { params: { path: { slug } } }));
+export const getPoet = (slug: PoetSlug, locale: Locale = DEFAULT_LOCALE): Promise<Poet | null> =>
+  getInLanguageOrNull(locale, () =>
+    apiServer.GET('/poets/{slug}', { params: { path: { slug }, query: localeQuery(locale) } })
+  );
 
 export type PoetFacets = Ok<'/poems/facets'>['data'];
 
 export const getPoetFacets = (
   slug: PoetSlug,
-  selection: PoetFilterSelection
+  selection: PoetFilterSelection,
+  locale: Locale = DEFAULT_LOCALE
 ): Promise<PoetFacets | null> =>
-  getOrNull(() =>
+  getInLanguageOrNull(locale, () =>
     apiServer.GET('/poems/facets', {
       params: {
         query: {
@@ -66,6 +73,7 @@ export const getPoetFacets = (
           meter: [...selection.meter],
           rhyme: [...selection.rhyme],
           theme: [...selection.theme],
+          ...localeQuery(locale),
         },
       },
     })

@@ -11,6 +11,7 @@ const base = {
   poemTypes: [],
   collections: [],
   exact: false,
+  locale: 'ar',
 } as const;
 
 describe('searchQueryParams', () => {
@@ -21,20 +22,20 @@ describe('searchQueryParams', () => {
       q: 'حب',
       types: ['poems'],
       poemsCursor: 'c',
-      eraSlugs: ['jahili'],
-      meterSlugs: [],
-      rhymeSlugs: [],
-      themeSlugs: [],
-      poemTypeSlugs: [],
-      collectionSlugs: [],
-      poetSlugs: [],
+      era: ['jahili'],
+      meter: [],
+      rhyme: [],
+      theme: [],
+      poemType: [],
+      collection: [],
+      poet: [],
       exact: 'false',
     });
   });
 
   it('sends the verse form filter for poems', () => {
     expect(
-      searchQueryParams({ ...base, type: 'poems', poemTypes: ['hurr'] }).poemTypeSlugs
+      searchQueryParams({ ...base, type: 'poems', poemTypes: ['hurr'] }).poemType
     ).toStrictEqual(['hurr']);
   });
 
@@ -62,12 +63,20 @@ describe('searchQueryParams', () => {
       collections: ['almuallaqat'],
       eras: ['jahili'],
     });
-    expect(params.meterSlugs).toStrictEqual([]);
-    expect(params.rhymeSlugs).toStrictEqual([]);
-    expect(params.themeSlugs).toStrictEqual([]);
-    expect(params.poemTypeSlugs).toStrictEqual([]);
-    expect(params.collectionSlugs).toStrictEqual([]);
-    expect(params.eraSlugs).toStrictEqual(['jahili']);
+    expect(params.meter).toStrictEqual([]);
+    expect(params.rhyme).toStrictEqual([]);
+    expect(params.theme).toStrictEqual([]);
+    expect(params.poemType).toStrictEqual([]);
+    expect(params.collection).toStrictEqual([]);
+    expect(params.era).toStrictEqual(['jahili']);
+  });
+
+  it('sends no locale for Arabic, so the root search stays Arabic only', () => {
+    expect(searchQueryParams({ ...base, type: 'poems' })).not.toHaveProperty('locale');
+  });
+
+  it('sends the locale of a translated page, so search also covers its language', () => {
+    expect(searchQueryParams({ ...base, type: 'poems', locale: 'en' }).locale).toBe('en');
   });
 
   it('passes exact through as the literal the API declares', () => {
@@ -79,6 +88,12 @@ describe('searchQueryKey', () => {
   it('keys poems and poets separately', () => {
     expect(searchQueryKey({ ...base, type: 'poems' })).not.toStrictEqual(
       searchQueryKey({ ...base, type: 'poets' })
+    );
+  });
+
+  it('keys each language separately', () => {
+    expect(searchQueryKey({ ...base, type: 'poems' })).not.toStrictEqual(
+      searchQueryKey({ ...base, type: 'poems', locale: 'en' })
     );
   });
 

@@ -2,9 +2,9 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { SSR_NETWORK_RETRY_COUNT } from '@/lib/constants/config';
 import { isTransientNetworkError } from '@/lib/observability/is-transient-network-error';
-import { failure, ok } from '@/test/api-results';
+import { failure, ok, okIn } from '@/test/api-results';
 
-import { getOrNull, unwrap } from './unwrap';
+import { getInLanguageOrNull, getOrNull, getPageInLanguageOrNull, unwrap } from './unwrap';
 
 describe('unwrap', () => {
   it('returns the inner data on success', async () => {
@@ -37,6 +37,48 @@ describe('getOrNull', () => {
 
   it('rethrows when the request never got an answer', async () => {
     await expect(getOrNull(() => Promise.reject(new Error('boom')))).rejects.toThrow('boom');
+  });
+});
+
+describe('getInLanguageOrNull', () => {
+  it('returns the inner data when the answer is in the language', async () => {
+    expect(
+      await getInLanguageOrNull('en', () => Promise.resolve(okIn({ data: { name: 'x' } }, 'en')))
+    ).toEqual({ name: 'x' });
+  });
+
+  it('returns null when the answer falls back to Arabic', async () => {
+    expect(
+      await getInLanguageOrNull('en', () => Promise.resolve(okIn({ data: { name: 'x' } }, 'ar')))
+    ).toBeNull();
+  });
+
+  it('trusts an Arabic answer whatever language header it carries, as Arabic pages did before translations', async () => {
+    expect(
+      await getInLanguageOrNull('ar', () => Promise.resolve(ok({ data: { name: 'x' } })))
+    ).toEqual({ name: 'x' });
+  });
+
+  it('returns null on a 404', async () => {
+    expect(await getInLanguageOrNull('en', () => Promise.resolve(failure(404)))).toBeNull();
+  });
+});
+
+describe('getPageInLanguageOrNull', () => {
+  const page = (language: string) =>
+    Promise.resolve(okIn({ data: [1], next: null, prev: null, total: 1 }, language));
+
+  it('returns the page when the answer is in the language', async () => {
+    expect((await getPageInLanguageOrNull('en', () => page('en'), undefined))?.data).toEqual([1]);
+  });
+
+  it('returns null when the answer falls back to Arabic', async () => {
+    expect(await getPageInLanguageOrNull('en', () => page('ar'), undefined)).toBeNull();
+  });
+
+  it('trusts an Arabic page whatever language header it carries', async () => {
+    const unlabeled = Promise.resolve(ok({ data: [1], next: null, prev: null, total: 1 }));
+    expect((await getPageInLanguageOrNull('ar', () => unlabeled, undefined))?.data).toEqual([1]);
   });
 });
 

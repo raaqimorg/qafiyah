@@ -22,4 +22,12 @@ describe('isFeelingNavigation', () => {
   it('does not treat a path that only starts with the same letters as a feeling page', () => {
     expect(isFeelingNavigation(at('/feelings'), at('/feelingsx'))).toBe(false);
   });
+
+  it('morphs between two English feeling pages', () => {
+    expect(isFeelingNavigation(at('/en/feelings'), at('/en/feelings/alhuzn'))).toBe(true);
+  });
+
+  it('leaves a switch between languages to the default swap', () => {
+    expect(isFeelingNavigation(at('/feelings/alhuzn'), at('/en/feelings/alhuzn'))).toBe(false);
+  });
 });

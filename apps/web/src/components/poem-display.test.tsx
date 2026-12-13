@@ -16,10 +16,10 @@ const facets = {
 
 type Line = { readonly attributes: string; readonly text: string };
 
-function render(verses: Props['verses'], poemTypeSlug = 'amudi') {
+function render(verses: Props['verses'], poemTypeSlug = 'amudi', locale?: Props['locale']) {
   const poemType = { name: 'نوع', slug: poemTypeSlug };
   const html = renderToStaticMarkup(
-    <PoemDisplay {...facets} poemType={poemType} verses={verses} />
+    <PoemDisplay {...facets} poemType={poemType} verses={verses} locale={locale} />
   );
   const article = html.slice(
     html.indexOf('<article'),
@@ -38,6 +38,13 @@ function render(verses: Props['verses'], poemTypeSlug = 'amudi') {
 }
 
 describe('PoemDisplay', () => {
+  it('marks each verse line in the language and direction of the page', () => {
+    expect(render([['صدر', 'عجز']]).entries[0]?.[0]?.attributes).toContain('lang="ar" dir="rtl"');
+    const english = render([['first half', 'second half']], 'amudi', 'en').entries[0];
+    expect(english?.[0]?.attributes).toContain('lang="en" dir="ltr"');
+    expect(english?.[0]?.attributes).toContain('text-start');
+  });
+
   it('renders a two-part entry as a classical verse, first half right and second half left', () => {
     const { entries } = render([['صدر', 'عجز']]);
     expect(entries).toHaveLength(1);

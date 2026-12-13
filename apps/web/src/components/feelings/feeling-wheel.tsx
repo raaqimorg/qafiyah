@@ -6,8 +6,10 @@ import {
   layoutUpright,
   type UprightLayout,
 } from '@/lib/feelings/upright-layout';
+import { localized, messagesFor } from '@/lib/i18n/page';
 import { feelingUrl } from '@/lib/urls';
 import { cn } from '@/lib/utils';
+import { LOCALES, type Locale } from '@qafiyah/config';
 
 import type { Feeling } from '@/lib/feelings/feeling-tree';
 
@@ -31,7 +33,6 @@ const EDGE_CLASS = {
   resting: 'stroke-text-subtle opacity-50',
 } as const satisfies Record<Status, string>;
 
-const TRUNK_LABEL = 'شجرة المشاعر';
 const TRUNK_FONT_SIZE = 26;
 const LINK_CLASS = cn(
   'outline-hidden transition-opacity focus-visible:[&>text]:underline',
@@ -56,9 +57,11 @@ type FeelingTreeProps = {
   readonly layout: UprightLayout;
   readonly path: readonly number[];
   readonly className: string;
+  readonly locale: Locale;
 };
 
-function FeelingTree({ variant, layout, path, className }: FeelingTreeProps) {
+function FeelingTree({ variant, layout, path, className, locale }: FeelingTreeProps) {
+  const trunkLabel = messagesFor(locale).feelings.tree;
   const { viewBox } = layout;
   const nodeId = (part: string, key: string): string => `feeling-${variant}-${part}-${key}`;
   return (
@@ -73,9 +76,9 @@ function FeelingTree({ variant, layout, path, className }: FeelingTreeProps) {
       <svg
         id={`feeling-tree-${variant}`}
         viewBox={`${viewBox.x} ${viewBox.y} ${viewBox.w} ${viewBox.h}`}
-        direction="rtl"
+        direction={LOCALES[locale].dir}
         role="group"
-        aria-label="شجرة المشاعر"
+        aria-label={trunkLabel}
         className="block h-auto w-full select-none"
       >
         <g
@@ -111,7 +114,7 @@ function FeelingTree({ variant, layout, path, className }: FeelingTreeProps) {
               )}
             />
           ))}
-          <a href={feelingUrl()} className={LINK_CLASS}>
+          <a href={localized(locale, feelingUrl())} className={LINK_CLASS}>
             <text
               x={0}
               y={TRUNK_LABEL_Y}
@@ -120,7 +123,7 @@ function FeelingTree({ variant, layout, path, className }: FeelingTreeProps) {
               fontSize={TRUNK_FONT_SIZE}
               className="cursor-pointer fill-text-muted hover:fill-text"
             >
-              {TRUNK_LABEL}
+              {trunkLabel}
             </text>
           </a>
           {layout.items.map((item) => (
@@ -128,7 +131,7 @@ function FeelingTree({ variant, layout, path, className }: FeelingTreeProps) {
               key={item.key}
               id={nodeId('label', item.key)}
               data-feeling-node=""
-              href={feelingUrl(item.slug)}
+              href={localized(locale, feelingUrl(item.slug))}
               aria-current={
                 item.path.length === path.length && startsWith(path, item.path) ? 'page' : undefined
               }
@@ -165,9 +168,11 @@ function FeelingTree({ variant, layout, path, className }: FeelingTreeProps) {
 export function FeelingWheel({
   tree,
   path,
+  locale,
 }: {
   readonly tree: readonly Feeling[];
   readonly path: readonly number[];
+  readonly locale: Locale;
 }) {
   return (
     <div className="@container">
@@ -176,12 +181,14 @@ export function FeelingWheel({
         layout={layoutUpright(tree, path, false)}
         path={path}
         className="hidden @min-[560px]:block"
+        locale={locale}
       />
       <FeelingTree
         variant="narrow"
         layout={layoutUpright(tree, path, true)}
         path={path}
         className="@min-[560px]:hidden"
+        locale={locale}
       />
     </div>
   );

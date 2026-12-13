@@ -7,9 +7,11 @@ import { match } from 'ts-pattern';
 import { captureEvent } from '@/lib/analytics/capture-event';
 import { fetchRandomPoemSlugWithRetry } from '@/lib/api/random-poem';
 import { WEB_API_PROXY_PREFIX } from '@/lib/constants/config';
+import { localized, messagesFor } from '@/lib/i18n/page';
 import { reportError } from '@/lib/observability/report-error';
 import { poemUrl } from '@/lib/urls';
 
+import type { Locale } from '@qafiyah/config';
 import type { MouseEvent } from 'react';
 
 const RANDOM_POEM_HREF = '/poems/random';
@@ -19,7 +21,8 @@ type RandomPoemStatus =
   | { readonly kind: 'loading' }
   | { readonly kind: 'error' };
 
-export function RandomPoemButton() {
+export function RandomPoemButton({ locale = 'ar' }: { readonly locale?: Locale | undefined }) {
+  const chrome = messagesFor(locale).chrome;
   const [status, setStatus] = useState<RandomPoemStatus>({ kind: 'idle' });
 
   useEffect(() => {
@@ -48,29 +51,29 @@ export function RandomPoemButton() {
       setStatus({ kind: 'error' });
       return;
     }
-    window.location.href = poemUrl(result.value);
+    window.location.href = localized(locale, poemUrl(result.value));
   };
 
   const isLoading = status.kind === 'loading';
 
   return (
     <a
-      href={RANDOM_POEM_HREF}
+      href={localized(locale, RANDOM_POEM_HREF)}
       onClick={(event) => {
         void handleClick(event);
       }}
       aria-busy={isLoading}
-      aria-label="قصيدة عشوائية"
+      aria-label={chrome.randomPoem}
       className="ms-auto -me-1 inline-flex min-h-11 items-center justify-center rounded-md px-1 whitespace-nowrap focus-ring transition-colors hover:text-text"
     >
       {match(status)
         .with({ kind: 'error' }, () => (
-          <span className="text-danger">تعذّر التحميل، اضغط لإعادة المحاولة</span>
+          <span className="text-danger">{chrome.randomPoemFailed}</span>
         ))
         .with({ kind: 'loading' }, () => (
           <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
         ))
-        .with({ kind: 'idle' }, () => <span>قصيدة عشوائية</span>)
+        .with({ kind: 'idle' }, () => <span>{chrome.randomPoem}</span>)
         .exhaustive()}
     </a>
   );

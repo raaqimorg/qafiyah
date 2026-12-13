@@ -42,8 +42,6 @@ CREATE INDEX IF NOT EXISTS idx_poems_primary_rhyme_id ON public.poems (rhyme_id,
 CREATE INDEX IF NOT EXISTS idx_poems_primary_collection_id ON public.poems (collection_id, id)
   WHERE recension_of_id IS NULL AND NOT is_hidden AND collection_id IS NOT NULL;
 
-CREATE INDEX IF NOT EXISTS idx_poems_primary_slug ON public.poems (slug)
-  WHERE recension_of_id IS NULL AND NOT is_hidden;
 CREATE INDEX IF NOT EXISTS idx_poems_primary_theme_plain ON public.poems (theme_id)
   WHERE recension_of_id IS NULL AND NOT is_hidden;
 CREATE INDEX IF NOT EXISTS idx_poems_primary_meter_plain ON public.poems (meter_id)
@@ -60,3 +58,4 @@ DROP INDEX IF EXISTS public.idx_poems_meter_id_ordered;
 DROP INDEX IF EXISTS public.idx_poems_theme_id_ordered;
 DROP INDEX IF EXISTS public.idx_poems_rhyme_id_ordered;
 DROP INDEX IF EXISTS public.idx_poems_collection_id_ordered;
+DROP INDEX IF EXISTS public.idx_poems_primary_slug;

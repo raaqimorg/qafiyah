@@ -1,13 +1,8 @@
 import { useRef, useState } from 'react';
 
 import { Select } from '@/components/ui-extended/select';
-import { SEARCH_TEXTS } from '@/lib/constants/copy';
-import {
-  METERS_NOUN_FORMS,
-  RHYMES_NOUN_FORMS,
-  THEMES_NOUN_FORMS,
-  toSelectOptions,
-} from '@/lib/constants/taxonomy-data';
+import { toSelectOptions } from '@/lib/constants/taxonomy-data';
+import { useMessages } from '@/lib/i18n/messages-context';
 import {
   hasPoetFilters,
   POET_FACET_LIST,
@@ -17,22 +12,20 @@ import {
 } from '@/lib/poet-filters';
 
 import type { PoetFacets } from '@/lib/api/result-types';
-import type { ArabicNounForms } from '@/lib/arabic';
+import type { CountKind, Messages } from '@/lib/i18n/messages/types';
 import type React from 'react';
 
 type FilterField = {
   readonly key: PoetFilterKey;
-  readonly label: string;
-  readonly nounForms: ArabicNounForms;
+  readonly label: keyof Messages['search'];
+  readonly count: CountKind;
 };
 
 const FILTERS: readonly FilterField[] = [
-  { key: 'meter', label: SEARCH_TEXTS.metersLabel, nounForms: METERS_NOUN_FORMS },
-  { key: 'theme', label: SEARCH_TEXTS.themesLabel, nounForms: THEMES_NOUN_FORMS },
-  { key: 'rhyme', label: SEARCH_TEXTS.rhymesLabel, nounForms: RHYMES_NOUN_FORMS },
+  { key: 'meter', label: 'metersLabel', count: 'meters' },
+  { key: 'theme', label: 'themesLabel', count: 'themes' },
+  { key: 'rhyme', label: 'rhymesLabel', count: 'rhymes' },
 ];
-
-const CLEAR_ALL_LABEL = 'مسح الكل';
 
 type Props = {
   readonly facets: PoetFacets;
@@ -43,6 +36,7 @@ type Props = {
 };
 
 export function PoetPoemFilters({ facets, selected, clearHref, onApply, onClearClick }: Props) {
+  const messages = useMessages();
   const [draft, setDraft] = useState<PoetFilterSelection | null>(null);
   const openRef = useRef<PoetFilterKey | null>(null);
   const isCancelledRef = useRef(false);
@@ -89,18 +83,18 @@ export function PoetPoemFilters({ facets, selected, clearHref, onApply, onClearC
   return (
     <div ref={rootRef} className="flex w-full flex-col items-start gap-4">
       <div className="grid w-full grid-cols-2 gap-4 md:grid-cols-3 md:gap-6">
-        {FILTERS.map(({ key, label, nounForms }) => (
+        {FILTERS.map(({ key, label, count }) => (
           <Select
             key={key}
-            label={label}
+            label={messages.search[label]}
             options={toSelectOptions(facets[POET_FACET_LIST[key]])}
             value={shown[key]}
-            placeholderNounForms={nounForms}
+            placeholderCount={count}
             onChange={(value) => handleChange(key, value)}
             onOpenChange={(isOpen) => handleOpenChange(key, isOpen)}
             onEscape={handleEscape}
-            placeholder={SEARCH_TEXTS.allPlaceholder}
-            allOptionLabel={SEARCH_TEXTS.allPlaceholder}
+            placeholder={messages.search.allPlaceholder}
+            allOptionLabel={messages.search.allPlaceholder}
             multiple={true}
             sortOptions={false}
             showCounts={true}
@@ -113,7 +107,7 @@ export function PoetPoemFilters({ facets, selected, clearHref, onApply, onClearC
           onClick={handleClearClick}
           className="rounded-sm text-base text-text-subtle underline underline-offset-4 focus-ring transition-colors hover:text-text"
         >
-          {CLEAR_ALL_LABEL}
+          {messages.chrome.clearAll}
         </a>
       )}
     </div>

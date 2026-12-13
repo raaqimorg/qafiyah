@@ -1,9 +1,11 @@
 pub mod feelings;
+pub mod localize;
 pub mod paging;
 pub mod poems;
 pub mod poets;
 pub mod search;
 pub mod taxonomy;
+pub mod translations;
 pub mod word_endings;
 
 pub struct Term {

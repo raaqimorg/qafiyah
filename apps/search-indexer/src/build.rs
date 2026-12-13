@@ -58,6 +58,8 @@ fn poem(doc: PoemDoc) -> Poem {
         primary_id: i64::from(doc.primary_id),
         is_primary: doc.is_primary,
         viewers: doc.viewers.map(i64::from),
+        title_en: doc.title_en,
+        poet_name_en: doc.poet_name_en,
         source: SearchPoemSource {
             slug: doc.slug,
             title_display: doc.title_display,
@@ -70,6 +72,7 @@ fn poem(doc: PoemDoc) -> Poem {
             meter_slug: doc.meter_slug,
             era_name: doc.era_name,
             era_slug: doc.era_slug,
+            content_en: doc.content_en,
         },
     }
 }
@@ -78,6 +81,8 @@ fn poet(doc: PoetDoc) -> Poet {
     Poet {
         name: doc.name,
         nickname: doc.nickname,
+        name_en: doc.name_en,
+        nickname_en: doc.nickname_en,
         source: SearchPoetSource {
             id: i64::from(doc.id),
             slug: doc.slug,
@@ -282,6 +287,9 @@ mod tests {
             primary_id: id,
             is_primary: true,
             viewers: None,
+            title_en: String::new(),
+            content_en: String::new(),
+            poet_name_en: String::new(),
         }
     }
 
@@ -329,6 +337,8 @@ mod tests {
                     era_name: "Era".into(),
                     era_slug: "jahili".into(),
                     poems_count: 1,
+                    name_en: String::new(),
+                    nickname_en: String::new(),
                 })
                 .collect())
         }

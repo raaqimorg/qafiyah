@@ -31,13 +31,10 @@ async fn a_cursor_no_page_gave_out_is_refused_before_any_backend_call() {
 async fn search_refuses_a_poem_only_facet_when_poets_are_requested() {
     let es = FakeSearch::empty();
     for (path, name) in [
-        ("/v1/search?types=poets&meterSlugs=altawil", "meterSlugs"),
-        ("/v1/search?rhymeSlugs=meem", "rhymeSlugs"),
-        (
-            "/v1/search?types=poems&types=poets&themeSlugs=alnasib",
-            "themeSlugs",
-        ),
-        ("/v1/search?types=poets&poemTypeSlugs=hurr", "poemTypeSlugs"),
+        ("/v1/search?types=poets&meter=altawil", "meter"),
+        ("/v1/search?rhyme=meem", "rhyme"),
+        ("/v1/search?types=poems&types=poets&theme=alnasib", "theme"),
+        ("/v1/search?types=poets&poemType=hurr", "poemType"),
     ] {
         let sent = send(app_with(&es), request("GET", path)).await;
         assert_eq!(sent.status, StatusCode::BAD_REQUEST, "{path}");
@@ -49,7 +46,7 @@ async fn search_refuses_a_poem_only_facet_when_poets_are_requested() {
     }
     let ok = send(
         app_with(&es),
-        request("GET", "/v1/search?types=poems&meterSlugs=altawil"),
+        request("GET", "/v1/search?types=poems&meter=altawil"),
     )
     .await;
     assert_eq!(ok.status, StatusCode::OK);
@@ -60,7 +57,7 @@ async fn a_verse_form_filter_reaches_the_search_as_its_slugs() {
     let es = FakeSearch::empty();
     let sent = send(
         app_with(&es),
-        request("GET", "/v1/search?types=poems&poemTypeSlugs=hurr"),
+        request("GET", "/v1/search?types=poems&poemType=hurr"),
     )
     .await;
     assert_eq!(sent.status, StatusCode::OK);
@@ -69,6 +66,31 @@ async fn a_verse_form_filter_reaches_the_search_as_its_slugs() {
         panic!("one poems search: {asked:?}");
     };
     assert_eq!(params.poem_type_slugs, vec!["hurr".to_string()]);
+}
+
+#[tokio::test]
+async fn the_old_filter_names_still_reach_the_search() {
+    let es = FakeSearch::empty();
+    let sent = send(
+        app_with(&es),
+        request(
+            "GET",
+            "/v1/search?types=poems&poetSlugs=PAKT&eraSlugs=jahili&meterSlugs=altawil&rhymeSlugs=meem&themeSlugs=alhikma&poemTypeSlugs=amudi&collectionSlugs=almuallaqat",
+        ),
+    )
+    .await;
+    assert_eq!(sent.status, StatusCode::OK, "{}", sent.body);
+    let asked = es.asked();
+    let [Asked::Poems(params)] = asked.as_slice() else {
+        panic!("one poems search: {asked:?}");
+    };
+    assert_eq!(params.poet_slugs, vec!["PAKT".to_string()]);
+    assert_eq!(params.era_slugs, vec!["jahili".to_string()]);
+    assert_eq!(params.meter_slugs, vec!["altawil".to_string()]);
+    assert_eq!(params.rhyme_slugs, vec!["meem".to_string()]);
+    assert_eq!(params.theme_slugs, vec!["alhikma".to_string()]);
+    assert_eq!(params.poem_type_slugs, vec!["amudi".to_string()]);
+    assert_eq!(params.collection_slugs, vec!["almuallaqat".to_string()]);
 }
 
 #[tokio::test]
@@ -97,7 +119,7 @@ async fn unknown_parameters_and_bracket_forms_are_refused_by_name() {
     for (path, name) in [
         ("/v1/search?foo=bar&types=poems", "foo"),
         ("/v1/search?types[]=poems", "types[]"),
-        ("/v1/search?eraSlugs[0]=jahili", "eraSlugs[0]"),
+        ("/v1/search?era[0]=jahili", "era[0]"),
     ] {
         let sent = send(app_with(&es), request("GET", path)).await;
         assert_eq!(sent.status, StatusCode::BAD_REQUEST, "{path}");
@@ -135,7 +157,7 @@ async fn injection_shaped_text_and_broken_escapes_are_searched_as_text() {
 async fn the_poets_section_ignores_poet_slugs_and_repeated_types_are_harmless() {
     let es = FakeSearch::empty();
     for path in [
-        "/v1/search?types=poets&poetSlugs=PAKT",
+        "/v1/search?types=poets&poet=PAKT",
         "/v1/search?types=poems&types=poems&types=poems",
     ] {
         let sent = send(app_with(&es), request("GET", path)).await;
@@ -146,7 +168,7 @@ async fn the_poets_section_ignores_poet_slugs_and_repeated_types_are_harmless() 
 #[tokio::test]
 async fn the_poems_list_refuses_what_it_does_not_read_and_names_it() {
     let es = FakeSearch::empty();
-    let poems = "expected one of `cursor`, `poet`, `era`, `theme`, `meter`, `rhyme`, `collection`";
+    let poems = "expected one of `cursor`, `poet`, `era`, `theme`, `meter`, `rhyme`, `collection`, `locale`";
     let cursor = "must be the `next` or `prev` value of a page of this list";
     for (path, detail) in [
         (
@@ -213,7 +235,21 @@ async fn empty_pairs_in_a_query_string_are_nothing_but_an_empty_value_is_still_a
 }
 
 #[tokio::test]
-async fn an_operation_that_takes_no_parameters_refuses_any() {
+async fn operations_without_text_refuse_a_locale() {
+    let es = FakeSearch::empty();
+    for path in [
+        "/v1/poems/count?locale=en",
+        "/v1/poems/slugs?locale=en",
+        "/v1/poets/slugs?locale=en",
+        "/v1/words/slugs?locale=en",
+    ] {
+        let sent = send(app_with(&es), request("GET", path)).await;
+        assert_eq!(sent.status, StatusCode::BAD_REQUEST, "{path}");
+    }
+}
+
+#[tokio::test]
+async fn an_operation_that_takes_only_a_locale_refuses_anything_else() {
     let es = FakeSearch::empty();
     for path in [
         "/v1/eras?cursor=x",
@@ -228,7 +264,6 @@ async fn an_operation_that_takes_no_parameters_refuses_any() {
         "/v1/themes/alhikma?x=1",
         "/v1/collections/almuallaqat?x=1",
         "/v1/poem-types/amudi?x=1",
-        "/v1/poems/count?x=1",
         "/v1/poems/gnNg?x=1",
         "/v1/poets/PAKT?x=1",
     ] {
@@ -243,9 +278,7 @@ async fn an_operation_that_takes_no_parameters_refuses_any() {
             .expect("a name");
         assert_eq!(
             sent.json()["detail"],
-            format!(
-                "Invalid query parameter `{name}`: unknown field `{name}`, there are no fields"
-            ),
+            format!("Invalid query parameter `{name}`: unknown field `{name}`, expected `locale`"),
             "{path}"
         );
     }

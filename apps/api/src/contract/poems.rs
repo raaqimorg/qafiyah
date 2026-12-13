@@ -4,6 +4,7 @@ use utoipa::openapi::Schema;
 
 use crate::contract::taxonomy::PoemCountStats;
 use crate::contract::{EraRef, MeterRef, PoemTypeRef, PoetRef, RhymeRef, ThemeRef};
+use crate::domain::localize::PoemTranslation;
 use crate::domain::poems::{FacetCounts, Poem, PoemLink, PoemSummary, RecensionLink};
 
 fn verse_list() -> utoipa::openapi::schema::Array {
@@ -127,6 +128,50 @@ pub struct PoemDetail {
     pub recensions: Vec<PoemRecensionRef>,
     /// Up to 10 related poems, precomputed. Only primary amudi poems of a known meter, by a named poet of the jahili through mamluki eras, are suggested.
     pub related_poems: Vec<PoemListItem>,
+    /// Present only when the text is a translation: the language, the translator, and the Arabic original.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub translation: Option<PoemTranslationInfo>,
+}
+
+#[derive(Serialize, ToSchema)]
+#[serde(rename_all = "camelCase")]
+pub struct PoemTranslationInfo {
+    /// The language of the text, as passed in `locale`.
+    #[schema(example = "en")]
+    pub locale: String,
+    /// Who or what made the translation.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub translator: Option<String>,
+    /// Where the translation comes from.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub source: Option<String>,
+    /// The Arabic original.
+    pub original: PoemOriginal,
+}
+
+#[derive(Serialize, ToSchema)]
+#[serde(rename_all = "camelCase")]
+pub struct PoemOriginal {
+    /// The poem's title in Arabic.
+    #[schema(example = "قفا نبك")]
+    pub title: String,
+    /// The poet's name in Arabic.
+    #[schema(example = "امرؤ القيس")]
+    pub poet_name: String,
+}
+
+impl From<PoemTranslation> for PoemTranslationInfo {
+    fn from(translation: PoemTranslation) -> Self {
+        PoemTranslationInfo {
+            locale: translation.locale,
+            translator: translation.translator,
+            source: translation.source,
+            original: PoemOriginal {
+                title: translation.original_title,
+                poet_name: translation.original_poet_name,
+            },
+        }
+    }
 }
 
 #[derive(Serialize, ToSchema)]
@@ -199,6 +244,7 @@ impl From<Poem> for PoemDetail {
             recension_of: poem.recension_of.map(Into::into),
             recensions: poem.recensions.into_iter().map(Into::into).collect(),
             related_poems: poem.related.into_iter().map(Into::into).collect(),
+            translation: None,
         }
     }
 }

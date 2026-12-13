@@ -27,6 +27,8 @@ pub struct PoemSource {
     pub meter_slug: String,
     pub era_name: String,
     pub era_slug: String,
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub content_en: String,
 }
 
 #[derive(Clone, Debug, Default)]
@@ -43,6 +45,8 @@ pub struct Poem {
     pub primary_id: i64,
     pub is_primary: bool,
     pub viewers: Option<i64>,
+    pub title_en: String,
+    pub poet_name_en: String,
     pub source: PoemSource,
 }
 
@@ -62,6 +66,8 @@ pub struct PoetSource {
 pub struct Poet {
     pub name: String,
     pub nickname: String,
+    pub name_en: String,
+    pub nickname_en: String,
     pub source: PoetSource,
 }
 
@@ -167,6 +173,13 @@ pub fn poem_document(
     for field in [fields.collection_name, fields.collection_name_stemmed] {
         add_text(&mut document, field, &poem.collection_name, analysis, stems);
     }
+    for (field, text) in [
+        (fields.title_en, &poem.title_en),
+        (fields.content_en, &poem.source.content_en),
+        (fields.poet_name_en, &poem.poet_name_en),
+    ] {
+        add_text(&mut document, field, text, analysis, stems);
+    }
     for (field, length) in fields.lengths {
         document.add_u64(length, positions(field, &poem.poet_name, analysis, stems));
     }
@@ -184,6 +197,10 @@ pub fn poem_document(
         document.add_bytes(field, &stored);
     }
     document.add_bytes(fields.content_spans, &encode_spans(&normalized));
+    document.add_bytes(
+        fields.content_en_spans,
+        &encode_spans(&analysis.positions(Analyzer::English, &poem.source.content_en)),
+    );
     document.add_text(
         fields.source,
         serde_json::to_string(&poem.source).unwrap_or_default(),
@@ -217,6 +234,13 @@ pub fn poet_document(
         fields.nickname_autocomplete,
     ] {
         add_text(&mut document, field, &poet.nickname, analysis, stems);
+    }
+    for (field, text) in [
+        (fields.name_en, &poet.name_en),
+        (fields.name_en_autocomplete, &poet.name_en),
+        (fields.nickname_en, &poet.nickname_en),
+    ] {
+        add_text(&mut document, field, text, analysis, stems);
     }
     for (field, length) in fields.lengths {
         let text = if field.field == fields.nickname.field
@@ -273,13 +297,64 @@ mod tests {
         let analysis = Analysis::load().expect("analysis");
         let poet = Poet {
             name: "ابن زيدون".into(),
-            nickname: String::new(),
             source: PoetSource::default(),
+            ..Poet::default()
         };
         let document = poet_document(&fields, &poet, &analysis, &crate::dictionary::NoDictionary);
         let length = |field| document.get_first(field).and_then(|value| value.as_u64());
         assert_eq!(length(fields.lengths[2].1), Some(2));
         assert_eq!(length(fields.lengths[0].1), Some(2));
         assert_eq!(fields.lengths[2].0.field, fields.name_autocomplete.field);
+    }
+
+    #[test]
+    fn a_poem_carries_its_english_text_in_the_english_fields_and_its_verses_in_the_source() {
+        use tantivy::schema::document::Value as _;
+
+        let (_, fields) = crate::schema::poems_schema();
+        let analysis = Analysis::load().expect("analysis");
+        let poem = Poem {
+            title_en: "Weeping Ruins".into(),
+            poet_name_en: "Imru al-Qais".into(),
+            source: PoemSource {
+                content_en: "Halt, friends*let us weep".into(),
+                ..PoemSource::default()
+            },
+            ..Poem::default()
+        };
+        let document = poem_document(&fields, &poem, &analysis, &crate::dictionary::NoDictionary);
+        let tokens = |field: TextField| -> Vec<String> {
+            document
+                .get_first(field.field)
+                .and_then(|value| {
+                    value
+                        .as_pre_tokenized_text()
+                        .map(|text| text.tokens.clone())
+                })
+                .map(|tokens| tokens.into_iter().map(|token| token.text).collect())
+                .unwrap_or_default()
+        };
+        assert_eq!(tokens(fields.title_en), vec!["weep", "ruin"]);
+        assert_eq!(
+            tokens(fields.content_en),
+            vec!["halt", "friend", "let", "us", "weep"]
+        );
+        assert_eq!(tokens(fields.poet_name_en), vec!["imru", "al", "qai"]);
+        let source = document
+            .get_first(fields.source)
+            .and_then(|value| value.as_str().map(str::to_owned))
+            .unwrap_or_default();
+        assert!(source.contains("\"contentEn\":\"Halt, friends*let us weep\""));
+        let arabic_only = poem_document(
+            &fields,
+            &Poem::default(),
+            &analysis,
+            &crate::dictionary::NoDictionary,
+        );
+        let arabic_source = arabic_only
+            .get_first(fields.source)
+            .and_then(|value| value.as_str().map(str::to_owned))
+            .unwrap_or_default();
+        assert!(!arabic_source.contains("contentEn"));
     }
 }

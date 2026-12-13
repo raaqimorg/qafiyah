@@ -1,23 +1,20 @@
 ---
 import ListPageBody from '@/components/list-page-body.astro';
 import Layout from '@/layouts/layout.astro';
+import { pageLocale } from '@/lib/i18n/page';
 import { CACHE_HTML } from '@/lib/server/cache';
-import { TYPE } from '@/lib/constants/design-tokens';
 import { buildTaxonomyIndexView, loadTaxonomyIndex } from '@/lib/seo/taxonomy-pages';
-import { wordEndingUrl } from '@/lib/urls';
+import { publishedLocales } from '@/lib/server/published-locales';
 
-const terms = await loadTaxonomyIndex('rhymes');
+const locale = pageLocale(Astro.locals);
+const [terms, locales] = await Promise.all([
+  loadTaxonomyIndex('rhymes', locale),
+  publishedLocales(),
+]);
 Astro.response.headers.set('Cache-Control', CACHE_HTML);
-const { layout, body } = buildTaxonomyIndexView('rhymes', terms);
+const { layout, body } = buildTaxonomyIndexView('rhymes', terms, locales, locale);
 ---
 
 <Layout {...layout}>
-  <ListPageBody {...body}>
-    <a
-      href={wordEndingUrl()}
-      class={`${TYPE.caption} rounded-sm text-text-muted underline underline-offset-4 focus-ring hover:text-text`}
-    >
-      كلمات تنتهي بكل حرف
-    </a>
-  </ListPageBody>
+  <ListPageBody {...body} />
 </Layout>

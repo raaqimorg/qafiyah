@@ -1,15 +1,14 @@
 ---
 import {
-  SITE_DESCRIPTION,
-  SITE_LANGUAGE,
-  SITE_NAME_AR,
   SITE_THEME_COLOR_HEX,
-  SITE_TITLE,
   TWITTER_HANDLE,
   TWITTER_ID,
   type SocialImage,
 } from '@/lib/constants/site-meta';
 import { SITE_URL } from '@/lib/constants/config';
+import type { Alternate } from '@/lib/i18n/alternates';
+import { messagesFor, pageLocale } from '@/lib/i18n/page';
+import { LOCALES } from '@qafiyah/config';
 import { serializeJsonLd, type AnyJsonLdDoc } from '@/lib/seo/serialize-json-ld';
 import { resolveSocialImages } from '@/lib/seo/social-images';
 
@@ -32,11 +31,17 @@ export interface Props {
   nextUrl?: string | undefined;
   jsonLd?: AnyJsonLdDoc | readonly AnyJsonLdDoc[] | undefined;
   preconnect?: readonly string[] | undefined;
+  alternates?: readonly Alternate[] | undefined;
 }
 
+const locale = pageLocale(Astro.locals);
+const messages = messagesFor(locale);
+const { siteName } = messages;
+const siteTitle = `${siteName} | ${messages.tagline}`;
+
 const {
-  title = SITE_TITLE,
-  description = SITE_DESCRIPTION,
+  title = siteTitle,
+  description = messages.homeDescription,
   canonical = '/',
   ogType = 'website',
   ogTitle,
@@ -51,13 +56,18 @@ const {
   nextUrl,
   jsonLd,
   preconnect = [],
+  alternates = [],
 } = Astro.props;
 
 const absolutize = (value: string): string =>
   value.startsWith('http') ? value : `${SITE_URL}${value}`;
 
 const canonicalUrl = absolutize(canonical);
-const { openGraph: ogImage, twitter: twitterImage } = resolveSocialImages(socialImage);
+const images = resolveSocialImages(socialImage);
+const ogImage =
+  socialImage === undefined ? { ...images.openGraph, alt: siteTitle } : images.openGraph;
+const twitterImage =
+  socialImage === undefined ? { ...images.twitter, alt: siteTitle } : images.twitter;
 const resolvedOgImageUrl = absolutize(ogImage.url);
 const resolvedTwitterImageUrl = absolutize(twitterImage.url);
 const resolvedOgTitle = ogTitle ?? title;
@@ -71,6 +81,11 @@ const jsonLdRaw = jsonLd ?? [];
 const jsonLdEntries = Array.isArray(jsonLdRaw) ? jsonLdRaw : [jsonLdRaw];
 
 const allPreconnect = [...new Set(preconnect)];
+const { htmlLang, ogLocale } = LOCALES[locale];
+const ogLocaleAlternates = alternates.flatMap((alternate) => {
+  const meta = Object.values(LOCALES).find((entry) => entry.htmlLang === alternate.hreflang);
+  return meta === undefined || meta.ogLocale === ogLocale ? [] : [meta.ogLocale];
+});
 const isArticle = ogType === 'article';
 ---
 
@@ -82,18 +97,27 @@ const isArticle = ogType === 'article';
 
 <title>{title}</title>
 <meta name="description" content={description} />
-<meta name="author" content={SITE_NAME_AR} />
+<meta name="author" content={siteName} />
 <meta name="robots" content={robotsContent} />
 <meta name="googlebot" content={robotsContent} />
 
 {robotsIndex && <link rel="canonical" href={canonicalUrl} />}
-{robotsIndex && <link rel="alternate" hreflang={SITE_LANGUAGE} href={canonicalUrl} />}
+{robotsIndex && alternates.length === 0 && (
+  <link rel="alternate" hreflang={htmlLang} href={canonicalUrl} />
+)}
+{robotsIndex &&
+  alternates.map((alternate) => (
+    <link rel="alternate" hreflang={alternate.hreflang} href={absolutize(alternate.href)} />
+  ))}
 {prevUrl && <link rel="prev" href={absolutize(prevUrl)} />}
 {nextUrl && <link rel="next" href={absolutize(nextUrl)} />}
 
 <meta property="og:type" content={ogType} />
-<meta property="og:site_name" content={SITE_NAME_AR} />
-<meta property="og:locale" content="ar_AR" />
+<meta property="og:site_name" content={siteName} />
+<meta property="og:locale" content={ogLocale} />
+{ogLocaleAlternates.map((alternate) => (
+  <meta property="og:locale:alternate" content={alternate} />
+))}
 <meta property="og:url" content={canonicalUrl} />
 <meta property="og:title" content={resolvedOgTitle} />
 <meta property="og:description" content={resolvedOgDescription} />
