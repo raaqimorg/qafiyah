@@ -370,11 +370,6 @@ export const en = {
     noRelated: 'No similar poems yet.',
     recensionOf: 'This is another version of the poem',
     listSeparator: ', ',
-    readOriginal: 'Read the original Arabic poem',
-    translatedBy: (name) => `Translated by ${name}`,
-    machineTranslated:
-      'This is a machine translation and may miss some of the meaning. The Arabic original is the reference.',
-    source: (source) => `Source: ${source}`,
     metaDescription: ({ title, poet, opening }) =>
       opening === ''
         ? `"${title}" by ${poet}, translated from the Arabic.`

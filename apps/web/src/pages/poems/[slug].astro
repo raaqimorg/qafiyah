@@ -4,7 +4,6 @@ import AdjacentPoems from '@/components/adjacent-poems.astro';
 import { PoemDisplay } from '@/components/poem-display';
 import Recensions from '@/components/recensions.astro';
 import RelatedPoems from '@/components/related-poems.astro';
-import TranslationNote from '@/components/translation-note.astro';
 import Layout from '@/layouts/layout.astro';
 import { islandLocale, localized, messagesFor, pageLocale } from '@/lib/i18n/page';
 import { buildPoemLayout } from '@/lib/seo/poem-page';
@@ -90,9 +89,6 @@ const messages = messagesFor(locale);
         nextTitle={layout.adjacentPoems.nextTitle}
         hidden={layout.adjacentPoems.hidden}
       />
-      {poem.translation && (
-        <TranslationNote translation={poem.translation} originalPath={poemUrl(poem.slug)} />
-      )}
       <Recensions recensions={poem.recensions} />
       <RelatedPoems relatedPoems={poem.relatedPoems} />
     </div>

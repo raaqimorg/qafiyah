@@ -130,7 +130,7 @@ function answer(poem: ReturnType<typeof ok> | ReturnType<typeof failure>) {
 }
 
 describe('GET /en/poems/[slug] through the shared page', () => {
-  it('renders the translation in its own language and direction with links to the original', async () => {
+  it('renders the translation in its own language and direction, linked to the original only in the head', async () => {
     answer(okIn({ data: TRANSLATED }, 'en'));
     const response = await render(`${SITE_URL}/poems/rHUD`, ENGLISH);
     const html = await response.text();
@@ -142,7 +142,7 @@ describe('GET /en/poems/[slug] through the shared page', () => {
     expect(html).toContain('<meta property="og:locale" content="en_US">');
     expect(html).toContain('<meta property="og:locale:alternate" content="ar_AR">');
     expect(html).toContain(`"translationOfWork":{"@id":"${SITE_URL}/poems/rHUD#creativework"}`);
-    expect(html).toContain('href="/poems/rHUD"');
+    expect(html).not.toContain('href="/poems/rHUD"');
   });
 
   it('rewrites to the 404 page when the poem has no translation', async () => {

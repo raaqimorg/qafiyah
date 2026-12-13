@@ -221,10 +221,6 @@ export type Messages = {
     readonly noRelated: string;
     readonly recensionOf: string;
     readonly listSeparator: string;
-    readonly readOriginal: string;
-    readonly translatedBy: (name: string) => string;
-    readonly machineTranslated: string;
-    readonly source: (source: string) => string;
     readonly metaDescription: (meta: PoemMeta) => string;
   };
 };
