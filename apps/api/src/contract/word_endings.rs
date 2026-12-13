@@ -1,6 +1,8 @@
 use serde::Serialize;
 use utoipa::ToSchema;
 
+use crate::contract::locales::EndingTranslation;
+
 use crate::domain::word_endings::{WordEnding, WordEndingWord};
 
 #[derive(Serialize, ToSchema)]
@@ -15,6 +17,9 @@ pub struct WordEndingItem {
     /// Number of words in the catalog's poems that end with these letters. At least 10, since an ending with fewer words has no page.
     #[schema(example = 72501)]
     pub words_count: u32,
+    /// Present only when the text is a translation: the language, a label, and a description.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub translation: Option<EndingTranslation>,
 }
 
 #[derive(Serialize, ToSchema)]
@@ -40,6 +45,9 @@ pub struct WordEndingDetail {
     pub shorter: Vec<WordEndingItem>,
     /// The endings one letter longer that have a page, most words first.
     pub longer: Vec<WordEndingItem>,
+    /// Present only when the text is a translation: the language, a label, and a description.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub translation: Option<EndingTranslation>,
 }
 
 #[derive(Serialize, ToSchema)]
@@ -54,6 +62,9 @@ pub struct WordEndingWordItem {
     /// Number of times the word is the last word of a verse.
     #[schema(example = 3534)]
     pub final_uses: u32,
+    /// The word's meaning in the language passed in `locale`, when one is known.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub gloss: Option<String>,
 }
 
 impl From<WordEnding> for WordEndingItem {
@@ -62,6 +73,7 @@ impl From<WordEnding> for WordEndingItem {
             ending: ending.ending,
             slug: ending.slug,
             words_count: ending.words_count.cast_unsigned(),
+            translation: None,
         }
     }
 }
@@ -72,6 +84,7 @@ impl From<WordEndingWord> for WordEndingWordItem {
             word: word.word,
             uses: word.uses.cast_unsigned(),
             final_uses: word.final_uses.cast_unsigned(),
+            gloss: None,
         }
     }
 }

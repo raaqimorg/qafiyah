@@ -7,9 +7,10 @@ use axum::http::StatusCode;
 use crate::domain::StoreError;
 use crate::domain::paging::{Cursor, Slice};
 use crate::domain::translations::{
-    GlossedWord, Label, LocaleCounts, PageKind, PoemFilter, PoemText, PoetText, SlugLocales,
-    TermKind, TermText, TranslatedEnding, TranslatedFeeling, TranslatedPoem, TranslatedPoemItem,
-    TranslatedPoet, TranslatedPoetItem, TranslatedTerm, TranslatedVerse, TranslationRepository,
+    EndingText, GlossedWord, Label, LocaleCounts, PageKind, PoemFilter, PoemText, PoetText,
+    SlugLocales, TermKind, TermText, TranslatedEnding, TranslatedFeeling, TranslatedPoem,
+    TranslatedPoemItem, TranslatedPoet, TranslatedPoetItem, TranslatedTerm, TranslatedVerse,
+    TranslationRepository,
 };
 use crate::http_tests::empty_hits;
 use crate::state::AppState;
@@ -73,6 +74,26 @@ impl TranslationRepository for Translations {
         _: &str,
         _: TermKind,
     ) -> Result<HashMap<String, TermText>, StoreError> {
+        Ok(HashMap::new())
+    }
+
+    async fn feeling_texts(&self, _: &str) -> Result<HashMap<String, TermText>, StoreError> {
+        Ok(HashMap::new())
+    }
+
+    async fn ending_texts(&self, _: &str) -> Result<HashMap<String, EndingText>, StoreError> {
+        Ok(HashMap::new())
+    }
+
+    async fn glosses(&self, _: &str, _: &[String]) -> Result<HashMap<String, String>, StoreError> {
+        Ok(HashMap::new())
+    }
+
+    async fn verse_texts(
+        &self,
+        _: &str,
+        _: &[(String, i32)],
+    ) -> Result<HashMap<(String, i32), String>, StoreError> {
         Ok(HashMap::new())
     }
 
@@ -443,13 +464,6 @@ async fn an_unknown_query_parameter_is_a_bad_request() {
         request("GET", "/v1/translations/en/poems/abcd?lang=en"),
     )
     .await;
-    assert_eq!(sent.status, StatusCode::BAD_REQUEST);
-}
-
-#[tokio::test]
-async fn arabic_operations_still_refuse_a_language_parameter() {
-    let (_es, state) = with_translations(true).await;
-    let sent = send(crate::app(state), request("GET", "/v1/words?locale=en")).await;
     assert_eq!(sent.status, StatusCode::BAD_REQUEST);
 }
 

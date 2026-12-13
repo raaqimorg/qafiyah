@@ -80,6 +80,11 @@ struct Fixture {
     poet: String,
     primary: String,
     recension: String,
+    feeling: String,
+    feeling_poem: String,
+    ending: String,
+    longer: String,
+    word: String,
 }
 
 async fn fixture(h: &Harness) -> Fixture {
@@ -109,11 +114,42 @@ async fn fixture(h: &Harness) -> Fixture {
         )
         .await
         .expect("a recension and its primary");
+    let (feeling, feeling_poem) = h
+        .pair(
+            "SELECT e.slug AS first, p.slug AS second FROM public.feeling_branch_verses f \
+             JOIN public.feelings e ON e.id = f.feeling_id JOIN public.poems p ON p.id = f.poem_id \
+             ORDER BY f.feeling_id, f.rank LIMIT 1",
+            &[],
+        )
+        .await
+        .expect("a feeling and the poem of its first verse");
+    let (ending, longer) = h
+        .pair(
+            "SELECT p.slug AS first, c.slug AS second FROM public.word_endings p \
+             JOIN public.word_endings c ON c.parent = p.ending \
+             WHERE p.parent IS NULL ORDER BY p.words_count DESC, c.words_count DESC LIMIT 1",
+            &[],
+        )
+        .await
+        .expect("a one-letter ending and a longer one");
+    let word = h
+        .text(
+            "SELECT w.word AS value FROM public.word_ending_words w JOIN public.word_endings e ON e.ending = w.ending \
+             WHERE e.slug = $1 ORDER BY w.rank LIMIT 1",
+            &[&ending],
+        )
+        .await
+        .expect("a word of the ending");
     Fixture {
         poem,
         poet,
         primary,
         recension,
+        feeling,
+        feeling_poem,
+        ending,
+        longer,
+        word,
     }
 }
 
@@ -139,10 +175,10 @@ async fn load(owner: &Owner, f: &Fixture) {
         .run(
             "INSERT INTO public.poem_translations (poem_id, locale, title, translator) \
              SELECT p.id, $1, 'zy ' || p.slug, 'zy translator' FROM public.poems p \
-             WHERE p.recension_of_id IS NULL AND (p.slug IN ($2, $3) \
+             WHERE p.recension_of_id IS NULL AND (p.slug IN ($2, $3, $5) \
              OR p.poet_id = (SELECT id FROM public.poets WHERE slug = $4) \
              OR p.id IN (SELECT r.related_id FROM public.poem_relations r JOIN public.poems q ON q.id = r.poem_id WHERE q.slug = $2))",
-            &[LOCALE, &f.poem, &f.primary, &f.poet],
+            &[LOCALE, &f.poem, &f.primary, &f.poet, &f.feeling_poem],
         )
         .await;
     owner
@@ -155,10 +191,29 @@ async fn load(owner: &Owner, f: &Fixture) {
         .await;
     owner
         .run(
-            "INSERT INTO public.poet_translations (poet_id, locale, name) \
-             SELECT a.id, $1, 'zy ' || a.slug FROM public.poets a \
-             WHERE a.id IN (SELECT p.poet_id FROM public.poems p JOIN public.poem_translations t ON t.poem_id = p.id AND t.locale = $1)",
+            "INSERT INTO public.poet_translations (poet_id, locale, name, bio) \
+             SELECT a.id, $1, 'zy ' || a.slug, CASE WHEN a.bio IS NULL THEN NULL ELSE 'zy bio' END FROM public.poets a",
             &[LOCALE],
+        )
+        .await;
+    owner
+        .run(
+            "INSERT INTO public.feeling_translations (feeling_id, locale, name, description) \
+             SELECT id, $1, 'zy ' || slug, 'zy about ' || slug FROM public.feelings",
+            &[LOCALE],
+        )
+        .await;
+    owner
+        .run(
+            "INSERT INTO public.word_ending_translations (ending, locale, label, description) \
+             SELECT ending, $1, 'zy label', 'zy about ' || slug FROM public.word_endings WHERE parent IS NULL",
+            &[LOCALE],
+        )
+        .await;
+    owner
+        .run(
+            "INSERT INTO public.word_glosses (word, locale, gloss) VALUES ($2, $1, 'zy gloss')",
+            &[LOCALE, &f.word],
         )
         .await;
 }
@@ -260,8 +315,133 @@ async fn check_recensions(h: &Harness, f: &Fixture) {
     assert!(recension.json()["data"].get("translation").is_none());
 }
 
+#[expect(clippy::indexing_slicing, reason = "a missing field is a failed test")]
+async fn check_poets_and_terms(h: &Harness, f: &Fixture) {
+    let arabic = h.get(&format!("/v1/poets/{}", f.poet)).await.json();
+    let sent = h
+        .get(&format!("/v1/poets/{}?locale={LOCALE}", f.poet))
+        .await;
+    assert_eq!(sent.header("content-language"), Some(LOCALE));
+    let poet = &sent.json()["data"];
+    assert_eq!(poet["name"], format!("zy {}", f.poet));
+    let era = poet["era"]["slug"].as_str().expect("an era");
+    assert_eq!(poet["era"]["name"], format!("zy {era}"));
+    assert_eq!(
+        poet["translation"]["original"]["name"],
+        arabic["data"]["name"]
+    );
+    let bio = if arabic["data"]["bio"].is_string() {
+        Value::from("zy bio")
+    } else {
+        Value::Null
+    };
+    assert_eq!(poet.get("bio").cloned().unwrap_or(Value::Null), bio);
+    let list = h.get(&format!("/v1/poets?locale={LOCALE}")).await;
+    assert_eq!(list.header("content-language"), Some(LOCALE));
+    for item in list.json()["data"].as_array().expect("poets") {
+        let slug = item["slug"].as_str().expect("a slug");
+        assert_eq!(item["name"], format!("zy {slug}"));
+    }
+    for kind in [
+        "eras",
+        "meters",
+        "rhymes",
+        "themes",
+        "collections",
+        "poem-types",
+    ] {
+        let sent = h.get(&format!("/v1/{kind}?locale={LOCALE}")).await;
+        assert_eq!(sent.header("content-language"), Some(LOCALE), "{kind}");
+        let body = sent.json();
+        let first = &body["data"][0];
+        let slug = first["slug"].as_str().expect("a slug");
+        assert_eq!(first["name"], format!("zy {slug}"), "{kind}");
+        let arabic = h.get(&format!("/v1/{kind}/{slug}")).await.json();
+        let one = h
+            .get(&format!("/v1/{kind}/{slug}?locale={LOCALE}"))
+            .await
+            .json();
+        assert_eq!(one["data"]["name"], format!("zy {slug}"), "{kind}");
+        assert_eq!(
+            one["data"]["translation"]["original"]["name"], arabic["data"]["name"],
+            "{kind}"
+        );
+    }
+}
+
+#[expect(clippy::indexing_slicing, reason = "a missing field is a failed test")]
+async fn check_feelings_and_words(h: &Harness, f: &Fixture) {
+    let list = h.get(&format!("/v1/feelings?locale={LOCALE}")).await.json();
+    for item in list["data"].as_array().expect("feelings") {
+        let slug = item["slug"].as_str().expect("a slug");
+        assert_eq!(item["name"], format!("zy {slug}"));
+    }
+    let one = h
+        .get(&format!("/v1/feelings/{}?locale={LOCALE}", f.feeling))
+        .await
+        .json();
+    assert_eq!(
+        one["data"]["translation"]["description"],
+        format!("zy about {}", f.feeling)
+    );
+    let verses = h
+        .get(&format!(
+            "/v1/feelings/{}/verses?locale={LOCALE}",
+            f.feeling
+        ))
+        .await;
+    assert_eq!(verses.header("content-language"), Some(LOCALE));
+    let first = &verses.json()["data"][0];
+    assert_eq!(first["poem"]["slug"], f.feeling_poem.as_str());
+    assert_eq!(first["poem"]["title"], format!("zy {}", f.feeling_poem));
+    assert_eq!(first["parts"][0], format!("zy first {}", first["position"]));
+    assert_eq!(
+        first["feeling"]["name"]
+            .as_str()
+            .map(|name| name.starts_with("zy ")),
+        Some(true)
+    );
+
+    let words = h.get(&format!("/v1/words?locale={LOCALE}")).await.json();
+    for item in words["data"].as_array().expect("endings") {
+        assert_eq!(item["translation"]["label"], "zy label");
+    }
+    let ending = h
+        .get(&format!("/v1/words/{}?locale={LOCALE}", f.ending))
+        .await;
+    assert_eq!(ending.header("content-language"), Some(LOCALE));
+    assert_eq!(
+        ending.json()["data"]["translation"]["description"],
+        format!("zy about {}", f.ending)
+    );
+    let longer = h
+        .get(&format!("/v1/words/{}?locale={LOCALE}", f.longer))
+        .await;
+    assert_eq!(longer.header("content-language"), Some("ar"));
+    assert!(longer.json()["data"].get("translation").is_none());
+    let glossed = h
+        .get(&format!("/v1/words/{}/words?locale={LOCALE}", f.ending))
+        .await
+        .json();
+    assert_eq!(glossed["data"][0]["word"], f.word.as_str());
+    assert_eq!(glossed["data"][0]["gloss"], "zy gloss");
+}
+
 async fn check_arabic_unchanged(h: &Harness, f: &Fixture) {
     for path in [
+        format!("/v1/poets/{}", f.poet),
+        "/v1/poets".to_string(),
+        "/v1/poets/slugs".to_string(),
+        "/v1/meters".to_string(),
+        "/v1/themes/alhikma".to_string(),
+        "/v1/poem-types".to_string(),
+        "/v1/feelings".to_string(),
+        format!("/v1/feelings/{}", f.feeling),
+        format!("/v1/feelings/{}/verses", f.feeling),
+        "/v1/words".to_string(),
+        "/v1/words/slugs".to_string(),
+        format!("/v1/words/{}", f.ending),
+        format!("/v1/words/{}/words", f.ending),
         format!("/v1/poems/{}", f.poem),
         format!("/v1/poems?poet={}", f.poet),
         "/v1/poems/slugs".to_string(),
@@ -287,7 +467,7 @@ async fn check_arabic_unchanged(h: &Harness, f: &Fixture) {
 }
 
 #[tokio::test]
-async fn the_locale_parameter_translates_poem_responses() {
+async fn the_locale_parameter_translates_every_read_route() {
     let (Some(h), Some(owner)) = (harness().await, Owner::connect()) else {
         return;
     };
@@ -298,6 +478,8 @@ async fn the_locale_parameter_translates_poem_responses() {
     check_detail(&h, &f).await;
     check_list(&h, &f).await;
     check_recensions(&h, &f).await;
+    check_poets_and_terms(&h, &f).await;
+    check_feelings_and_words(&h, &f).await;
     check_arabic_unchanged(&h, &f).await;
     owner.clear().await;
 }

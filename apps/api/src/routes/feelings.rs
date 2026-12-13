@@ -1,15 +1,21 @@
+use std::collections::HashMap;
+
 use axum::Json;
 use axum::extract::State;
+use axum::response::Response;
 use serde::Deserialize;
 
 use crate::constants::FEELING_VERSES_PER_PAGE;
 use crate::contract::feelings::{FeelingItem, FeelingVerseItem};
+use crate::contract::locales::{OriginalName, TermTranslation};
 use crate::domain::feelings::{self, FeelingNode};
+use crate::domain::localize;
 use crate::envelope::{ItemEnvelope, ListEnvelope, PageEnvelope};
 use crate::error::{AppError, Resource};
 use crate::extract::{SafePath, SafeQuery, invalid_path_slug};
+use crate::i18n::{LocaleParam, Served, served, with_language};
 use crate::openapi::{ListErrors, LookupErrors};
-use crate::params::{IdCursor, NoParams, PageCursor, TransliteratedSlug};
+use crate::params::{IdCursor, LocaleParams, PageCursor, TransliteratedSlug};
 use crate::state::AppState;
 
 #[derive(Deserialize, utoipa::IntoParams)]
@@ -19,6 +25,36 @@ pub(crate) struct VersesParams {
     /// The `next` or `prev` value of a page of this list. Leave it out for the first page.
     #[param(inline, example = "eyJhZnRlciI6MX0")]
     cursor: Option<IdCursor>,
+    /// A language from GET /locales, for the verses and names in that language. Arabic when left out, `ar`, or a language that GET /locales does not list. The `Content-Language` header names the language returned.
+    #[param(inline, example = "en")]
+    locale: Option<LocaleParam>,
+}
+
+async fn items(
+    state: &AppState,
+    served: &Served,
+    nodes: Vec<FeelingNode>,
+) -> Result<Vec<FeelingItem>, AppError> {
+    let texts = match served.locale() {
+        Some(locale) => state.translations.feeling_texts(locale).await?,
+        None => HashMap::new(),
+    };
+    Ok(nodes
+        .into_iter()
+        .map(|node| {
+            let text = texts.get(&node.slug);
+            let mut item = FeelingItem::from(node);
+            if let (Some(text), Some(locale)) = (text, served.locale()) {
+                let original = std::mem::replace(&mut item.name, text.name.clone());
+                item.translation = Some(TermTranslation {
+                    locale: locale.to_string(),
+                    description: text.description.clone(),
+                    original: OriginalName { name: original },
+                });
+            }
+            item
+        })
+        .collect())
 }
 
 async fn tree(state: &AppState) -> Result<Vec<FeelingNode>, AppError> {
@@ -42,6 +78,7 @@ fn find(nodes: Vec<FeelingNode>, raw: &str) -> Result<FeelingNode, AppError> {
     tag = "feelings",
     operation_id = "feelings.list",
     description = "The feelings of the Feelings Wheel in Arabic that have verses, as a flat list in tree order: each core feeling, then its children, each followed by its own children. Each item counts the verses of its whole branch.",
+    params(LocaleParams),
     responses(
         (status = 200, description = "Every feeling with verses.", body = ListEnvelope<FeelingItem>),
         ListErrors,
@@ -49,13 +86,13 @@ fn find(nodes: Vec<FeelingNode>, raw: &str) -> Result<FeelingNode, AppError> {
 )]
 pub(crate) async fn list(
     State(state): State<AppState>,
-    _: SafeQuery<NoParams>,
-) -> Result<Json<ListEnvelope<FeelingItem>>, AppError> {
-    let nodes = tree(&state).await?;
-    let rows: Vec<FeelingItem> = nodes.into_iter().map(FeelingItem::from).collect();
+    SafeQuery(params): SafeQuery<LocaleParams>,
+) -> Result<Response, AppError> {
+    let served = served(&state, params.locale.as_ref()).await?;
+    let rows = items(&state, &served, tree(&state).await?).await?;
     let count = u32::try_from(rows.len()).unwrap_or(u32::MAX);
     crate::log::record_results(u64::from(count));
-    Ok(Json(ListEnvelope { data: rows }))
+    Ok(with_language(&served, Json(ListEnvelope { data: rows })))
 }
 
 #[utoipa::path(
@@ -66,6 +103,7 @@ pub(crate) async fn list(
     description = "A feeling by slug, with the count of verses in its whole branch. A feeling with no verses is not found.",
     params(
         ("slug" = String, Path, description = "The feeling's `slug`, from its list.", pattern = "^[a-z][a-z-]*$", example = "alhuzn"),
+        LocaleParams,
     ),
     responses(
         (status = 200, description = "The requested feeling.", body = ItemEnvelope<FeelingItem>),
@@ -75,12 +113,18 @@ pub(crate) async fn list(
 pub(crate) async fn get(
     State(state): State<AppState>,
     SafePath(raw): SafePath<String>,
-    _: SafeQuery<NoParams>,
-) -> Result<Json<ItemEnvelope<FeelingItem>>, AppError> {
-    let nodes = tree(&state).await?;
-    Ok(Json(ItemEnvelope {
-        data: FeelingItem::from(find(nodes, &raw)?),
-    }))
+    SafeQuery(params): SafeQuery<LocaleParams>,
+) -> Result<Response, AppError> {
+    let mut served = served(&state, params.locale.as_ref()).await?;
+    let node = find(tree(&state).await?, &raw)?;
+    let data = items(&state, &served, vec![node])
+        .await?
+        .pop()
+        .ok_or(AppError::NotFound(Resource::Feeling))?;
+    if data.translation.is_none() {
+        served = Served::Arabic;
+    }
+    Ok(with_language(&served, Json(ItemEnvelope { data })))
 }
 
 #[utoipa::path(
@@ -102,18 +146,22 @@ pub(crate) async fn verses(
     State(state): State<AppState>,
     SafePath(raw): SafePath<String>,
     SafeQuery(params): SafeQuery<VersesParams>,
-) -> Result<Json<PageEnvelope<FeelingVerseItem>>, AppError> {
+) -> Result<Response, AppError> {
+    let served = served(&state, params.locale.as_ref()).await?;
     let node = find(tree(&state).await?, &raw)?;
     let cursor = params.cursor.map(PageCursor::into_inner);
-    let found = state
+    let mut found = state
         .feelings
         .verses(node.id, cursor.as_ref(), FEELING_VERSES_PER_PAGE)
         .await?;
     let total = node.verse_count.cast_unsigned();
+    if let Some(locale) = served.locale() {
+        found.items =
+            localize::feeling_verses(state.translations.as_ref(), locale, found.items).await?;
+    }
     crate::log::record_results(u64::from(total));
-    Ok(Json(PageEnvelope::new(
-        found,
-        total,
-        FeelingVerseItem::from,
-    )))
+    Ok(with_language(
+        &served,
+        Json(PageEnvelope::new(found, total, FeelingVerseItem::from)),
+    ))
 }

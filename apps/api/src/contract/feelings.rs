@@ -1,6 +1,8 @@
 use serde::Serialize;
 use utoipa::ToSchema;
 
+use crate::contract::locales::TermTranslation;
+
 use crate::contract::poems::PoemNavRef;
 use crate::contract::{EraRef, PoetRef};
 use crate::domain::Term;
@@ -26,6 +28,9 @@ pub struct FeelingItem {
     /// Number of verses that express this feeling or a feeling below it, each verse counted once. At least 1, since a feeling with no verses is left out.
     #[schema(example = 1200)]
     pub verse_count: i32,
+    /// Present only when the text is a translation: the language and the Arabic original.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub translation: Option<TermTranslation>,
 }
 
 #[derive(Serialize, ToSchema)]
@@ -63,6 +68,7 @@ impl From<FeelingNode> for FeelingItem {
             wheel_term: node.wheel_term,
             parent_slug: node.parent_slug,
             verse_count: node.verse_count,
+            translation: None,
         }
     }
 }

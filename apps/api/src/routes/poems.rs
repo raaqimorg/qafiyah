@@ -142,6 +142,7 @@ pub(crate) async fn list_slugs(
     tag = "poems",
     operation_id = "poems.count",
     description = "The number of poems in the catalog, counting primary readings only: the same poems `GET /poems` pages through with no filter.",
+    params(LocaleParams),
     responses(
         (status = 200, description = "The total poem count.", body = ItemEnvelope<Total>),
         ListErrors,
@@ -232,6 +233,7 @@ pub(crate) async fn facet_counts(
     description = "A poem by slug: its full verse text, its classification, its neighbors in the poet's list, its alternate readings, and up to 10 related poems. An alternate reading has its own slug and names its primary in `recensionOf`. A slug that was merged into another poem answers 301 to the surviving poem.",
     params(
         ("slug" = String, Path, description = "The poem's `slug`, from a list or search response.", pattern = "^[a-zA-Z]{4}$", example = "gnNg"),
+        LocaleParams,
     ),
     responses(
         (status = 200, description = "The requested poem.", body = ItemEnvelope<PoemDetail>),

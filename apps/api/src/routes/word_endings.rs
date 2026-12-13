@@ -1,17 +1,23 @@
+use std::collections::HashMap;
+
 use axum::Json;
 use axum::extract::State;
+use axum::response::Response;
 use serde::Deserialize;
 
 use crate::constants::WORD_ENDING_WORDS_PER_PAGE;
+use crate::contract::locales::EndingTranslation;
 use crate::contract::word_endings::{
     WordEndingDetail, WordEndingItem, WordEndingSlugEntry, WordEndingWordItem,
 };
+use crate::domain::translations::EndingText;
 use crate::domain::word_endings::{WordEnding, shorter_endings};
 use crate::envelope::{ItemEnvelope, ListEnvelope, PageEnvelope};
 use crate::error::{AppError, Resource};
 use crate::extract::{SafePath, SafeQuery, invalid_path_slug};
+use crate::i18n::{LocaleParam, Served, served, with_language};
 use crate::openapi::{ListErrors, LookupErrors};
-use crate::params::{FourLetterSlug, IdCursor, NoParams, PageCursor};
+use crate::params::{FourLetterSlug, IdCursor, LocaleParams, PageCursor};
 use crate::state::AppState;
 
 #[derive(Deserialize, utoipa::IntoParams)]
@@ -21,10 +27,41 @@ pub(crate) struct WordsParams {
     /// The `next` or `prev` value of a page of this list. Leave it out for the first page.
     #[param(inline, example = "eyJhZnRlciI6MX0")]
     cursor: Option<IdCursor>,
+    /// A language from GET /locales, for each word's meaning in that language. The words stay Arabic. The `Content-Language` header names the language returned.
+    #[param(inline, example = "en")]
+    locale: Option<LocaleParam>,
 }
 
 fn items(endings: Vec<WordEnding>) -> Vec<WordEndingItem> {
     endings.into_iter().map(WordEndingItem::from).collect()
+}
+
+fn translation(
+    texts: &HashMap<String, EndingText>,
+    locale: &str,
+    ending: &str,
+) -> Option<EndingTranslation> {
+    texts.get(ending).map(|text| EndingTranslation {
+        locale: locale.to_string(),
+        label: text.label.clone(),
+        description: text.description.clone(),
+    })
+}
+
+fn translate(texts: &HashMap<String, EndingText>, locale: &str, rows: &mut [WordEndingItem]) {
+    for row in rows {
+        row.translation = translation(texts, locale, &row.ending);
+    }
+}
+
+async fn ending_texts(
+    state: &AppState,
+    served: &Served,
+) -> Result<HashMap<String, EndingText>, AppError> {
+    Ok(match served.locale() {
+        Some(locale) => state.translations.ending_texts(locale).await?,
+        None => HashMap::new(),
+    })
 }
 
 async fn find(state: &AppState, raw: &str) -> Result<WordEnding, AppError> {
@@ -43,6 +80,7 @@ async fn find(state: &AppState, raw: &str) -> Result<WordEnding, AppError> {
     tag = "words",
     operation_id = "words.list",
     description = "The one-letter endings of the words in the catalog's poems, most words first. Each ending leads to the longer endings inside it.",
+    params(LocaleParams),
     responses(
         (status = 200, description = "Every one-letter ending.", body = ListEnvelope<WordEndingItem>),
         ListErrors,
@@ -50,11 +88,15 @@ async fn find(state: &AppState, raw: &str) -> Result<WordEnding, AppError> {
 )]
 pub(crate) async fn list(
     State(state): State<AppState>,
-    _: SafeQuery<NoParams>,
-) -> Result<Json<ListEnvelope<WordEndingItem>>, AppError> {
-    let rows = items(state.word_endings.children(None).await?);
+    SafeQuery(params): SafeQuery<LocaleParams>,
+) -> Result<Response, AppError> {
+    let served = served(&state, params.locale.as_ref()).await?;
+    let mut rows = items(state.word_endings.children(None).await?);
+    if let Some(locale) = served.locale() {
+        translate(&ending_texts(&state, &served).await?, locale, &mut rows);
+    }
     crate::log::record_results(u64::try_from(rows.len()).unwrap_or(u64::MAX));
-    Ok(Json(ListEnvelope { data: rows }))
+    Ok(with_language(&served, Json(ListEnvelope { data: rows })))
 }
 
 #[utoipa::path(
@@ -63,6 +105,7 @@ pub(crate) async fn list(
     tag = "words",
     operation_id = "words.listSlugs",
     description = "The slug of every ending of one to four letters that has a page, in the order of the endings.",
+    params(LocaleParams),
     responses(
         (status = 200, description = "Every ending slug.", body = ListEnvelope<WordEndingSlugEntry>),
         ListErrors,
@@ -70,8 +113,9 @@ pub(crate) async fn list(
 )]
 pub(crate) async fn list_slugs(
     State(state): State<AppState>,
-    _: SafeQuery<NoParams>,
-) -> Result<Json<ListEnvelope<WordEndingSlugEntry>>, AppError> {
+    SafeQuery(params): SafeQuery<LocaleParams>,
+) -> Result<Response, AppError> {
+    let served = served(&state, params.locale.as_ref()).await?;
     let rows: Vec<WordEndingSlugEntry> = state
         .word_endings
         .slugs()
@@ -80,7 +124,7 @@ pub(crate) async fn list_slugs(
         .map(|slug| WordEndingSlugEntry { slug })
         .collect();
     crate::log::record_results(u64::try_from(rows.len()).unwrap_or(u64::MAX));
-    Ok(Json(ListEnvelope { data: rows }))
+    Ok(with_language(&served, Json(ListEnvelope { data: rows })))
 }
 
 #[utoipa::path(
@@ -91,6 +135,7 @@ pub(crate) async fn list_slugs(
     description = "An ending by slug, with its word count, the shorter endings inside it, and the longer endings that have a page. An ending with fewer than 10 words is not found.",
     params(
         ("slug" = String, Path, description = "The ending's `slug`, from a list or another ending.", pattern = "^[a-zA-Z]{4}$", example = "zHmY"),
+        LocaleParams,
     ),
     responses(
         (status = 200, description = "The requested ending.", body = ItemEnvelope<WordEndingDetail>),
@@ -100,24 +145,41 @@ pub(crate) async fn list_slugs(
 pub(crate) async fn get(
     State(state): State<AppState>,
     SafePath(raw): SafePath<String>,
-    _: SafeQuery<NoParams>,
-) -> Result<Json<ItemEnvelope<WordEndingDetail>>, AppError> {
+    SafeQuery(params): SafeQuery<LocaleParams>,
+) -> Result<Response, AppError> {
     let ending = find(&state, &raw).await?;
+    let mut served = served(&state, params.locale.as_ref()).await?;
     let wanted = shorter_endings(&ending.ending);
     let (mut shorter, longer) = tokio::try_join!(
         state.word_endings.among(&wanted),
         state.word_endings.children(Some(&ending.ending)),
     )?;
     shorter.sort_by_key(|item| item.ending.chars().count());
-    Ok(Json(ItemEnvelope {
-        data: WordEndingDetail {
-            ending: ending.ending,
-            slug: ending.slug,
-            words_count: ending.words_count.cast_unsigned(),
-            shorter: items(shorter),
-            longer: items(longer),
-        },
-    }))
+    let texts = ending_texts(&state, &served).await?;
+    let (mut shorter, mut longer) = (items(shorter), items(longer));
+    let own = served
+        .locale()
+        .and_then(|locale| translation(&texts, locale, &ending.ending));
+    match served.locale() {
+        Some(locale) if own.is_some() => {
+            translate(&texts, locale, &mut shorter);
+            translate(&texts, locale, &mut longer);
+        }
+        _ => served = Served::Arabic,
+    }
+    Ok(with_language(
+        &served,
+        Json(ItemEnvelope {
+            data: WordEndingDetail {
+                ending: ending.ending,
+                slug: ending.slug,
+                words_count: ending.words_count.cast_unsigned(),
+                shorter,
+                longer,
+                translation: own,
+            },
+        }),
+    ))
 }
 
 #[utoipa::path(
@@ -139,8 +201,9 @@ pub(crate) async fn words(
     State(state): State<AppState>,
     SafePath(raw): SafePath<String>,
     SafeQuery(params): SafeQuery<WordsParams>,
-) -> Result<Json<PageEnvelope<WordEndingWordItem>>, AppError> {
+) -> Result<Response, AppError> {
     let ending = find(&state, &raw).await?;
+    let served = served(&state, params.locale.as_ref()).await?;
     let cursor = params.cursor.map(PageCursor::into_inner);
     let found = state
         .word_endings
@@ -148,9 +211,21 @@ pub(crate) async fn words(
         .await?;
     let total = ending.words_count.cast_unsigned();
     crate::log::record_results(u64::from(total));
-    Ok(Json(PageEnvelope::new(
-        found,
-        total,
-        WordEndingWordItem::from,
-    )))
+    let glosses = match served.locale() {
+        Some(locale) => {
+            let words: Vec<String> = found.items.iter().map(|word| word.word.clone()).collect();
+            state.translations.glosses(locale, &words).await?
+        }
+        None => HashMap::new(),
+    };
+    Ok(with_language(
+        &served,
+        Json(PageEnvelope::new(found, total, |word| {
+            let gloss = glosses.get(&word.word).cloned();
+            WordEndingWordItem {
+                gloss,
+                ..WordEndingWordItem::from(word)
+            }
+        })),
+    ))
 }

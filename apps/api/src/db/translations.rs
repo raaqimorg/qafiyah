@@ -19,9 +19,10 @@ use crate::db::{PgPool, int};
 use crate::domain::StoreError;
 use crate::domain::paging::{self, Cursor, Slice};
 use crate::domain::translations::{
-    GlossedWord, Label, LocaleCounts, PageKind, PoemFilter, PoemText, PoetText, SlugLocales,
-    TermKind, TermText, TranslatedEnding, TranslatedFeeling, TranslatedPoem, TranslatedPoemItem,
-    TranslatedPoet, TranslatedPoetItem, TranslatedTerm, TranslatedVerse, TranslationRepository,
+    EndingText, GlossedWord, Label, LocaleCounts, PageKind, PoemFilter, PoemText, PoetText,
+    SlugLocales, TermKind, TermText, TranslatedEnding, TranslatedFeeling, TranslatedPoem,
+    TranslatedPoemItem, TranslatedPoet, TranslatedPoetItem, TranslatedTerm, TranslatedVerse,
+    TranslationRepository,
 };
 
 pub struct PgTranslations {
@@ -793,6 +794,34 @@ impl TranslationRepository for PgTranslations {
                 )
             })
             .collect())
+    }
+
+    async fn feeling_texts(&self, locale: &str) -> Result<HashMap<String, TermText>, StoreError> {
+        let mut conn = self.pool.get().await?;
+        Ok(crate::db::localize::feeling_texts(&mut conn, locale).await?)
+    }
+
+    async fn ending_texts(&self, locale: &str) -> Result<HashMap<String, EndingText>, StoreError> {
+        let mut conn = self.pool.get().await?;
+        Ok(crate::db::localize::ending_texts(&mut conn, locale).await?)
+    }
+
+    async fn glosses(
+        &self,
+        locale: &str,
+        words: &[String],
+    ) -> Result<HashMap<String, String>, StoreError> {
+        let mut conn = self.pool.get().await?;
+        Ok(crate::db::localize::glosses(&mut conn, locale, words).await?)
+    }
+
+    async fn verse_texts(
+        &self,
+        locale: &str,
+        verses: &[(String, i32)],
+    ) -> Result<HashMap<(String, i32), String>, StoreError> {
+        let mut conn = self.pool.get().await?;
+        Ok(crate::db::localize::verse_texts(&mut conn, locale, verses).await?)
     }
 
     async fn published_locales(&self) -> Result<Vec<String>, StoreError> {

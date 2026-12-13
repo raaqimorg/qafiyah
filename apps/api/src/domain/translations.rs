@@ -100,6 +100,11 @@ pub struct TermText {
     pub description: Option<String>,
 }
 
+pub struct EndingText {
+    pub label: Option<String>,
+    pub description: String,
+}
+
 #[derive(Default)]
 pub struct PoemFilter {
     pub poet: Option<String>,
@@ -227,6 +232,18 @@ pub trait TranslationRepository: Send + Sync {
         locale: &str,
         kind: TermKind,
     ) -> Result<HashMap<String, TermText>, StoreError>;
+    async fn feeling_texts(&self, locale: &str) -> Result<HashMap<String, TermText>, StoreError>;
+    async fn ending_texts(&self, locale: &str) -> Result<HashMap<String, EndingText>, StoreError>;
+    async fn glosses(
+        &self,
+        locale: &str,
+        words: &[String],
+    ) -> Result<HashMap<String, String>, StoreError>;
+    async fn verse_texts(
+        &self,
+        locale: &str,
+        verses: &[(String, i32)],
+    ) -> Result<HashMap<(String, i32), String>, StoreError>;
     async fn counts(&self) -> Result<Vec<LocaleCounts>, StoreError>;
     async fn alternates(
         &self,

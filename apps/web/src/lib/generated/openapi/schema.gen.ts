@@ -828,6 +828,18 @@ export interface components {
              * @example altawil
              */
             slug: string;
+            translation?: components["schemas"]["TermTranslation"] | null;
+        };
+        EndingTranslation: {
+            /** @description A short explanation in that language. */
+            description: string;
+            /** @description A short name for the ending in that language. */
+            label?: string | null;
+            /**
+             * @description The language of the text, as passed in `locale`.
+             * @example en
+             */
+            locale: string;
         };
         EraRef: {
             /**
@@ -859,6 +871,7 @@ export interface components {
              * @example alhuzn
              */
             slug: string;
+            translation?: components["schemas"]["TermTranslation"] | null;
             /**
              * Format: int32
              * @description Number of verses that express this feeling or a feeling below it, each verse counted once. At least 1, since a feeling with no verses is left out.
@@ -951,6 +964,7 @@ export interface components {
                  * @example altawil
                  */
                 slug: string;
+                translation?: components["schemas"]["TermTranslation"] | null;
             };
         };
         /** @description The requested item under `data`. */
@@ -971,6 +985,7 @@ export interface components {
                  * @example alhuzn
                  */
                 slug: string;
+                translation?: components["schemas"]["TermTranslation"] | null;
                 /**
                  * Format: int32
                  * @description Number of verses that express this feeling or a feeling below it, each verse counted once. At least 1, since a feeling with no verses is left out.
@@ -1003,6 +1018,7 @@ export interface components {
                  * @example alhikma
                  */
                 slug: string;
+                translation?: components["schemas"]["TermTranslation"] | null;
             };
         };
         /** @description The requested item under `data`. */
@@ -1101,6 +1117,7 @@ export interface components {
                  * @example PAKT
                  */
                 slug: string;
+                translation?: components["schemas"]["NameTranslation"] | null;
             };
         };
         /** @description The requested item under `data`. */
@@ -1318,6 +1335,7 @@ export interface components {
                  * @example zHmY
                  */
                 slug: string;
+                translation?: components["schemas"]["EndingTranslation"] | null;
                 /**
                  * Format: int32
                  * @description Number of words that end with these letters.
@@ -1352,6 +1370,7 @@ export interface components {
                  * @example altawil
                  */
                 slug: string;
+                translation?: components["schemas"]["TermTranslation"] | null;
             }[];
         };
         /** @description Every item of a short list under `data`. */
@@ -1373,6 +1392,7 @@ export interface components {
                  * @example alhuzn
                  */
                 slug: string;
+                translation?: components["schemas"]["TermTranslation"] | null;
                 /**
                  * Format: int32
                  * @description Number of verses that express this feeling or a feeling below it, each verse counted once. At least 1, since a feeling with no verses is left out.
@@ -1417,6 +1437,7 @@ export interface components {
                  * @example alhikma
                  */
                 slug: string;
+                translation?: components["schemas"]["TermTranslation"] | null;
             }[];
         };
         /** @description Every item of a short list under `data`. */
@@ -1568,6 +1589,7 @@ export interface components {
                  * @example zHmY
                  */
                 slug: string;
+                translation?: components["schemas"]["EndingTranslation"] | null;
                 /**
                  * Format: int32
                  * @description Number of words in the catalog's poems that end with these letters. At least 10, since an ending with fewer words has no page.
@@ -1606,9 +1628,18 @@ export interface components {
              */
             slug: string;
         };
+        NameTranslation: {
+            /**
+             * @description The language of the text, as passed in `locale`.
+             * @example en
+             */
+            locale: string;
+            /** @description The Arabic original. */
+            original: components["schemas"]["OriginalName"];
+        };
         OriginalName: {
             /**
-             * @description The Arabic name.
+             * @description The name in Arabic.
              * @example الطويل
              */
             name: string;
@@ -2075,6 +2106,8 @@ export interface components {
                  * @example 3534
                  */
                 finalUses: number;
+                /** @description The word's meaning in the language passed in `locale`, when one is known. */
+                gloss?: string | null;
                 /**
                  * Format: int32
                  * @description Number of times the word appears in the verses of the catalog's poems.
@@ -2121,6 +2154,7 @@ export interface components {
              * @example alhikma
              */
             slug: string;
+            translation?: components["schemas"]["TermTranslation"] | null;
         };
         PoemDetail: {
             /** @description The poem's era, which is its poet's. */
@@ -2356,6 +2390,7 @@ export interface components {
              * @example PAKT
              */
             slug: string;
+            translation?: components["schemas"]["NameTranslation"] | null;
         };
         ProblemDetail: {
             /**
@@ -2417,6 +2452,17 @@ export interface components {
         };
         /** @enum {string} */
         SearchTypeParam: "poems" | "poets";
+        TermTranslation: {
+            /** @description A short explanation in that language. */
+            description?: string | null;
+            /**
+             * @description The language of the text, as passed in `locale`.
+             * @example en
+             */
+            locale: string;
+            /** @description The Arabic original. */
+            original: components["schemas"]["OriginalName"];
+        };
         ThemeRef: {
             /**
              * @description The theme's name in Arabic.
@@ -2793,6 +2839,7 @@ export interface components {
              * @example zHmY
              */
             slug: string;
+            translation?: components["schemas"]["EndingTranslation"] | null;
             /**
              * Format: int32
              * @description Number of words that end with these letters.
@@ -2811,6 +2858,7 @@ export interface components {
              * @example zHmY
              */
             slug: string;
+            translation?: components["schemas"]["EndingTranslation"] | null;
             /**
              * Format: int32
              * @description Number of words in the catalog's poems that end with these letters. At least 10, since an ending with fewer words has no page.
@@ -2832,6 +2880,8 @@ export interface components {
              * @example 3534
              */
             finalUses: number;
+            /** @description The word's meaning in the language passed in `locale`, when one is known. */
+            gloss?: string | null;
             /**
              * Format: int32
              * @description Number of times the word appears in the verses of the catalog's poems.
@@ -2855,7 +2905,13 @@ export type $defs = Record<string, never>;
 export interface operations {
     "collections.list": {
         parameters: {
-            query?: never;
+            query?: {
+                /**
+                 * @description A language from GET /locales, for the text in that language. Arabic when left out, `ar`, or a language that GET /locales does not list. The `Content-Language` header names the language returned.
+                 * @example en
+                 */
+                locale?: string;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -2960,7 +3016,13 @@ export interface operations {
     };
     "collections.get": {
         parameters: {
-            query?: never;
+            query?: {
+                /**
+                 * @description A language from GET /locales, for the text in that language. Arabic when left out, `ar`, or a language that GET /locales does not list. The `Content-Language` header names the language returned.
+                 * @example en
+                 */
+                locale?: string;
+            };
             header?: never;
             path: {
                 /**
@@ -3086,7 +3148,13 @@ export interface operations {
     };
     "eras.list": {
         parameters: {
-            query?: never;
+            query?: {
+                /**
+                 * @description A language from GET /locales, for the text in that language. Arabic when left out, `ar`, or a language that GET /locales does not list. The `Content-Language` header names the language returned.
+                 * @example en
+                 */
+                locale?: string;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -3191,7 +3259,13 @@ export interface operations {
     };
     "eras.get": {
         parameters: {
-            query?: never;
+            query?: {
+                /**
+                 * @description A language from GET /locales, for the text in that language. Arabic when left out, `ar`, or a language that GET /locales does not list. The `Content-Language` header names the language returned.
+                 * @example en
+                 */
+                locale?: string;
+            };
             header?: never;
             path: {
                 /**
@@ -3317,7 +3391,13 @@ export interface operations {
     };
     "feelings.list": {
         parameters: {
-            query?: never;
+            query?: {
+                /**
+                 * @description A language from GET /locales, for the text in that language. Arabic when left out, `ar`, or a language that GET /locales does not list. The `Content-Language` header names the language returned.
+                 * @example en
+                 */
+                locale?: string;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -3422,7 +3502,13 @@ export interface operations {
     };
     "feelings.get": {
         parameters: {
-            query?: never;
+            query?: {
+                /**
+                 * @description A language from GET /locales, for the text in that language. Arabic when left out, `ar`, or a language that GET /locales does not list. The `Content-Language` header names the language returned.
+                 * @example en
+                 */
+                locale?: string;
+            };
             header?: never;
             path: {
                 /**
@@ -3554,6 +3640,11 @@ export interface operations {
                  * @example eyJhZnRlciI6MX0
                  */
                 cursor?: string;
+                /**
+                 * @description A language from GET /locales, for the verses and names in that language. Arabic when left out, `ar`, or a language that GET /locales does not list. The `Content-Language` header names the language returned.
+                 * @example en
+                 */
+                locale?: string;
             };
             header?: never;
             path: {
@@ -3785,7 +3876,13 @@ export interface operations {
     };
     "meters.list": {
         parameters: {
-            query?: never;
+            query?: {
+                /**
+                 * @description A language from GET /locales, for the text in that language. Arabic when left out, `ar`, or a language that GET /locales does not list. The `Content-Language` header names the language returned.
+                 * @example en
+                 */
+                locale?: string;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -3890,7 +3987,13 @@ export interface operations {
     };
     "meters.get": {
         parameters: {
-            query?: never;
+            query?: {
+                /**
+                 * @description A language from GET /locales, for the text in that language. Arabic when left out, `ar`, or a language that GET /locales does not list. The `Content-Language` header names the language returned.
+                 * @example en
+                 */
+                locale?: string;
+            };
             header?: never;
             path: {
                 /**
@@ -4016,7 +4119,13 @@ export interface operations {
     };
     "poemTypes.list": {
         parameters: {
-            query?: never;
+            query?: {
+                /**
+                 * @description A language from GET /locales, for the text in that language. Arabic when left out, `ar`, or a language that GET /locales does not list. The `Content-Language` header names the language returned.
+                 * @example en
+                 */
+                locale?: string;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -4121,7 +4230,13 @@ export interface operations {
     };
     "poemTypes.get": {
         parameters: {
-            query?: never;
+            query?: {
+                /**
+                 * @description A language from GET /locales, for the text in that language. Arabic when left out, `ar`, or a language that GET /locales does not list. The `Content-Language` header names the language returned.
+                 * @example en
+                 */
+                locale?: string;
+            };
             header?: never;
             path: {
                 /**
@@ -4405,7 +4520,13 @@ export interface operations {
     };
     "poems.count": {
         parameters: {
-            query?: never;
+            query?: {
+                /**
+                 * @description A language from GET /locales, for the text in that language. Arabic when left out, `ar`, or a language that GET /locales does not list. The `Content-Language` header names the language returned.
+                 * @example en
+                 */
+                locale?: string;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -4875,7 +4996,13 @@ export interface operations {
     };
     "poems.get": {
         parameters: {
-            query?: never;
+            query?: {
+                /**
+                 * @description A language from GET /locales, for the text in that language. Arabic when left out, `ar`, or a language that GET /locales does not list. The `Content-Language` header names the language returned.
+                 * @example en
+                 */
+                locale?: string;
+            };
             header?: never;
             path: {
                 /**
@@ -5032,6 +5159,11 @@ export interface operations {
                  * @example زهير بن أبي سلمى
                  */
                 q?: string;
+                /**
+                 * @description A language from GET /locales, for the names in that language. `q` still searches the Arabic names. Arabic when left out, `ar`, or a language that GET /locales does not list. The `Content-Language` header names the language returned.
+                 * @example en
+                 */
+                locale?: string;
             };
             header?: never;
             path?: never;
@@ -5253,7 +5385,13 @@ export interface operations {
     };
     "poets.get": {
         parameters: {
-            query?: never;
+            query?: {
+                /**
+                 * @description A language from GET /locales, for the text in that language. Arabic when left out, `ar`, or a language that GET /locales does not list. The `Content-Language` header names the language returned.
+                 * @example en
+                 */
+                locale?: string;
+            };
             header?: never;
             path: {
                 /**
@@ -5394,7 +5532,13 @@ export interface operations {
     };
     "rhymes.list": {
         parameters: {
-            query?: never;
+            query?: {
+                /**
+                 * @description A language from GET /locales, for the text in that language. Arabic when left out, `ar`, or a language that GET /locales does not list. The `Content-Language` header names the language returned.
+                 * @example en
+                 */
+                locale?: string;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -5499,7 +5643,13 @@ export interface operations {
     };
     "rhymes.get": {
         parameters: {
-            query?: never;
+            query?: {
+                /**
+                 * @description A language from GET /locales, for the text in that language. Arabic when left out, `ar`, or a language that GET /locales does not list. The `Content-Language` header names the language returned.
+                 * @example en
+                 */
+                locale?: string;
+            };
             header?: never;
             path: {
                 /**
@@ -5807,7 +5957,13 @@ export interface operations {
     };
     "themes.list": {
         parameters: {
-            query?: never;
+            query?: {
+                /**
+                 * @description A language from GET /locales, for the text in that language. Arabic when left out, `ar`, or a language that GET /locales does not list. The `Content-Language` header names the language returned.
+                 * @example en
+                 */
+                locale?: string;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -5912,7 +6068,13 @@ export interface operations {
     };
     "themes.get": {
         parameters: {
-            query?: never;
+            query?: {
+                /**
+                 * @description A language from GET /locales, for the text in that language. Arabic when left out, `ar`, or a language that GET /locales does not list. The `Content-Language` header names the language returned.
+                 * @example en
+                 */
+                locale?: string;
+            };
             header?: never;
             path: {
                 /**
@@ -8140,7 +8302,13 @@ export interface operations {
     };
     "words.list": {
         parameters: {
-            query?: never;
+            query?: {
+                /**
+                 * @description A language from GET /locales, for the text in that language. Arabic when left out, `ar`, or a language that GET /locales does not list. The `Content-Language` header names the language returned.
+                 * @example en
+                 */
+                locale?: string;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -8245,7 +8413,13 @@ export interface operations {
     };
     "words.listSlugs": {
         parameters: {
-            query?: never;
+            query?: {
+                /**
+                 * @description A language from GET /locales, for the text in that language. Arabic when left out, `ar`, or a language that GET /locales does not list. The `Content-Language` header names the language returned.
+                 * @example en
+                 */
+                locale?: string;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -8350,7 +8524,13 @@ export interface operations {
     };
     "words.get": {
         parameters: {
-            query?: never;
+            query?: {
+                /**
+                 * @description A language from GET /locales, for the text in that language. Arabic when left out, `ar`, or a language that GET /locales does not list. The `Content-Language` header names the language returned.
+                 * @example en
+                 */
+                locale?: string;
+            };
             header?: never;
             path: {
                 /**
@@ -8482,6 +8662,11 @@ export interface operations {
                  * @example eyJhZnRlciI6MX0
                  */
                 cursor?: string;
+                /**
+                 * @description A language from GET /locales, for each word's meaning in that language. The words stay Arabic. The `Content-Language` header names the language returned.
+                 * @example en
+                 */
+                locale?: string;
             };
             header?: never;
             path: {

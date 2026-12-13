@@ -1,6 +1,9 @@
 use std::collections::HashMap;
 
+use crate::domain::feelings::FeelingVerse;
 use crate::domain::poems::{FacetCounts, Poem, PoemSummary, parse_poem_rows};
+use crate::domain::poets::PoetProfile;
+use crate::domain::search::PoetListing;
 use crate::domain::taxonomy::TermCount;
 use crate::domain::translations::{PoemText, PoetText, TermKind, TermText, TranslationRepository};
 use crate::domain::{PoetBrief, StoreError, Term};
@@ -186,4 +189,73 @@ pub async fn facets(
     rename_counts(terms.get(&TermKind::Rhymes), &mut counts.rhymes);
     rename_counts(terms.get(&TermKind::Themes), &mut counts.themes);
     Ok(counts)
+}
+
+pub async fn poet(
+    repo: &dyn TranslationRepository,
+    locale: &str,
+    mut poet: PoetProfile,
+) -> Result<(PoetProfile, Option<String>), StoreError> {
+    let Some(text) = repo
+        .poet_texts(locale, std::slice::from_ref(&poet.slug))
+        .await?
+        .remove(&poet.slug)
+    else {
+        return Ok((poet, None));
+    };
+    let eras = repo.term_texts(locale, TermKind::Eras).await?;
+    let original = std::mem::replace(&mut poet.name, text.name);
+    poet.nickname = text.nickname;
+    poet.bio = text.bio;
+    if let Some(era) = eras.get(&poet.era.slug) {
+        poet.era.name.clone_from(&era.name);
+    }
+    Ok((poet, Some(original)))
+}
+
+pub async fn poet_listings(
+    repo: &dyn TranslationRepository,
+    locale: &str,
+    mut items: Vec<PoetListing>,
+) -> Result<Vec<PoetListing>, StoreError> {
+    let slugs: Vec<String> = items.iter().map(|item| item.slug.clone()).collect();
+    let texts = repo.poet_texts(locale, &slugs).await?;
+    for item in &mut items {
+        if let Some(text) = texts.get(&item.slug) {
+            item.name.clone_from(&text.name);
+        }
+    }
+    Ok(items)
+}
+
+pub async fn feeling_verses(
+    repo: &dyn TranslationRepository,
+    locale: &str,
+    mut items: Vec<FeelingVerse>,
+) -> Result<Vec<FeelingVerse>, StoreError> {
+    let keys: Vec<(String, i32)> = items
+        .iter()
+        .map(|item| (item.poem.slug.clone(), item.position))
+        .collect();
+    let poem_slugs: Vec<String> = items.iter().map(|item| item.poem.slug.clone()).collect();
+    let poet_slugs: Vec<String> = items.iter().map(|item| item.poet.slug.clone()).collect();
+    let verses = repo.verse_texts(locale, &keys).await?;
+    let feelings = repo.feeling_texts(locale).await?;
+    let texts = Texts {
+        poems: repo.poem_titles(locale, &poem_slugs).await?,
+        poets: repo.poet_texts(locale, &poet_slugs).await?,
+        terms: terms(repo, locale, &[TermKind::Eras]).await?,
+    };
+    for item in &mut items {
+        if let Some(content) = verses.get(&(item.poem.slug.clone(), item.position)) {
+            item.parts = content.split('*').map(str::to_string).collect();
+        }
+        if let Some(feeling) = feelings.get(&item.feeling.slug) {
+            item.feeling.name.clone_from(&feeling.name);
+        }
+        texts.poem_title(&item.poem.slug, &mut item.poem.title);
+        texts.poet(&mut item.poet);
+        texts.term(TermKind::Eras, &mut item.era);
+    }
+    Ok(items)
 }

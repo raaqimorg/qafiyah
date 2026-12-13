@@ -213,10 +213,8 @@ async fn empty_pairs_in_a_query_string_are_nothing_but_an_empty_value_is_still_a
     );
 }
 
-const TAKES_A_LOCALE: [&str; 2] = ["/v1/poems/count", "/v1/poems/gnNg"];
-
 #[tokio::test]
-async fn an_operation_that_takes_no_parameters_refuses_any() {
+async fn an_operation_that_takes_only_a_locale_refuses_anything_else() {
     let es = FakeSearch::empty();
     for path in [
         "/v1/eras?cursor=x",
@@ -244,14 +242,9 @@ async fn an_operation_that_takes_no_parameters_refuses_any() {
             .split('=')
             .next()
             .expect("a name");
-        let expected = if TAKES_A_LOCALE.iter().any(|prefix| path.starts_with(prefix)) {
-            "expected `locale`"
-        } else {
-            "there are no fields"
-        };
         assert_eq!(
             sent.json()["detail"],
-            format!("Invalid query parameter `{name}`: unknown field `{name}`, {expected}"),
+            format!("Invalid query parameter `{name}`: unknown field `{name}`, expected `locale`"),
             "{path}"
         );
     }
