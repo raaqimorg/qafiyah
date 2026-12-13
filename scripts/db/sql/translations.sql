@@ -7,8 +7,6 @@ CREATE TABLE IF NOT EXISTS public.poet_translations (
   PRIMARY KEY (poet_id, locale)
 );
 
-CREATE INDEX IF NOT EXISTS idx_poet_translations_locale ON public.poet_translations (locale, poet_id);
-
 CREATE TABLE IF NOT EXISTS public.poem_translations (
   poem_id integer NOT NULL REFERENCES public.poems (id) ON DELETE RESTRICT,
   locale text NOT NULL CHECK (locale ~ '^[a-z]{2,3}(-[a-z0-9]{2,8})?$' AND locale <> 'ar'),
@@ -17,8 +15,6 @@ CREATE TABLE IF NOT EXISTS public.poem_translations (
   source text,
   PRIMARY KEY (poem_id, locale)
 );
-
-CREATE INDEX IF NOT EXISTS idx_poem_translations_locale ON public.poem_translations (locale, poem_id);
 
 CREATE TABLE IF NOT EXISTS public.poem_translation_verses (
   poem_id integer NOT NULL,

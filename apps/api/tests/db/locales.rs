@@ -431,7 +431,6 @@ async fn check_arabic_unchanged(h: &Harness, f: &Fixture) {
     for path in [
         format!("/v1/poets/{}", f.poet),
         "/v1/poets".to_string(),
-        "/v1/poets/slugs".to_string(),
         "/v1/meters".to_string(),
         "/v1/themes/alhikma".to_string(),
         "/v1/poem-types".to_string(),
@@ -439,13 +438,10 @@ async fn check_arabic_unchanged(h: &Harness, f: &Fixture) {
         format!("/v1/feelings/{}", f.feeling),
         format!("/v1/feelings/{}/verses", f.feeling),
         "/v1/words".to_string(),
-        "/v1/words/slugs".to_string(),
         format!("/v1/words/{}", f.ending),
         format!("/v1/words/{}/words", f.ending),
         format!("/v1/poems/{}", f.poem),
         format!("/v1/poems?poet={}", f.poet),
-        "/v1/poems/slugs".to_string(),
-        "/v1/poems/count".to_string(),
         format!("/v1/poems/facets?poet={}", f.poet),
     ] {
         let plain = h.get(&path).await;
@@ -462,7 +458,7 @@ async fn check_arabic_unchanged(h: &Harness, f: &Fixture) {
         }
         assert!(!plain.body.contains("\"translation\""), "{path}");
     }
-    let bad = h.get("/v1/poems/count?locale=EN").await;
+    let bad = h.get("/v1/meters?locale=EN").await;
     assert_eq!(bad.status, StatusCode::BAD_REQUEST);
 }
 

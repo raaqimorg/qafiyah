@@ -17,7 +17,7 @@ use crate::error::{AppError, Resource};
 use crate::extract::{SafePath, SafeQuery, invalid_path_slug};
 use crate::i18n::{LocaleParam, Served, served, with_language};
 use crate::openapi::{ListErrors, LookupErrors};
-use crate::params::{FourLetterSlug, IdCursor, LocaleParams, PageCursor};
+use crate::params::{FourLetterSlug, IdCursor, LocaleParams, NoParams, PageCursor};
 use crate::state::AppState;
 
 #[derive(Deserialize, utoipa::IntoParams)]
@@ -105,7 +105,6 @@ pub(crate) async fn list(
     tag = "words",
     operation_id = "words.listSlugs",
     description = "The slug of every ending of one to four letters that has a page, in the order of the endings.",
-    params(LocaleParams),
     responses(
         (status = 200, description = "Every ending slug.", body = ListEnvelope<WordEndingSlugEntry>),
         ListErrors,
@@ -113,9 +112,8 @@ pub(crate) async fn list(
 )]
 pub(crate) async fn list_slugs(
     State(state): State<AppState>,
-    SafeQuery(params): SafeQuery<LocaleParams>,
-) -> Result<Response, AppError> {
-    let served = served(&state, params.locale.as_ref()).await?;
+    _: SafeQuery<NoParams>,
+) -> Result<Json<ListEnvelope<WordEndingSlugEntry>>, AppError> {
     let rows: Vec<WordEndingSlugEntry> = state
         .word_endings
         .slugs()
@@ -124,7 +122,7 @@ pub(crate) async fn list_slugs(
         .map(|slug| WordEndingSlugEntry { slug })
         .collect();
     crate::log::record_results(u64::try_from(rows.len()).unwrap_or(u64::MAX));
-    Ok(with_language(&served, Json(ListEnvelope { data: rows })))
+    Ok(Json(ListEnvelope { data: rows }))
 }
 
 #[utoipa::path(

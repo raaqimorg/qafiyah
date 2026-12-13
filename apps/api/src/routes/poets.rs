@@ -111,8 +111,7 @@ pub(crate) async fn list(
 pub(crate) async fn list_slugs(
     State(state): State<AppState>,
     SafeQuery(params): SafeQuery<SlugsParams>,
-) -> Result<Response, AppError> {
-    let served = served(&state, params.locale.as_ref()).await?;
+) -> Result<Json<PageEnvelope<PoetSlugEntry>>, AppError> {
     let cursor = params.cursor.map(PageCursor::into_inner);
     let (slugs, total) = tokio::try_join!(
         state
@@ -121,14 +120,11 @@ pub(crate) async fn list_slugs(
         state.poets.count_with_poems()
     )?;
     crate::log::record_results(u64::try_from(slugs.items.len()).unwrap_or(u64::MAX));
-    Ok(with_language(
-        &served,
-        Json(PageEnvelope::new(
-            slugs,
-            total.cast_unsigned(),
-            PoetSlugEntry::from,
-        )),
-    ))
+    Ok(Json(PageEnvelope::new(
+        slugs,
+        total.cast_unsigned(),
+        PoetSlugEntry::from,
+    )))
 }
 
 #[utoipa::path(

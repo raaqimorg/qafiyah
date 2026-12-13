@@ -3353,13 +3353,7 @@ export interface operations {
     };
     "poems.count": {
         parameters: {
-            query?: {
-                /**
-                 * @description A language from GET /locales, for the text in that language. Arabic when left out, `ar`, or a language that GET /locales does not list. The `Content-Language` header names the language returned.
-                 * @example en
-                 */
-                locale?: string;
-            };
+            query?: never;
             header?: never;
             path?: never;
             cookie?: never;
@@ -3719,11 +3713,6 @@ export interface operations {
                  * @example eyJhZnRlciI6MX0
                  */
                 cursor?: string;
-                /**
-                 * @description A language from GET /locales. Slugs are the same in every language, so only the `Content-Language` header changes.
-                 * @example en
-                 */
-                locale?: string;
             };
             header?: never;
             path?: never;
@@ -4108,11 +4097,6 @@ export interface operations {
                  * @example eyJhZnRlciI6MX0
                  */
                 cursor?: string;
-                /**
-                 * @description A language from GET /locales. Slugs are the same in every language, so only the `Content-Language` header changes.
-                 * @example en
-                 */
-                locale?: string;
             };
             header?: never;
             path?: never;
@@ -5144,13 +5128,7 @@ export interface operations {
     };
     "words.listSlugs": {
         parameters: {
-            query?: {
-                /**
-                 * @description A language from GET /locales, for the text in that language. Arabic when left out, `ar`, or a language that GET /locales does not list. The `Content-Language` header names the language returned.
-                 * @example en
-                 */
-                locale?: string;
-            };
+            query?: never;
             header?: never;
             path?: never;
             cookie?: never;

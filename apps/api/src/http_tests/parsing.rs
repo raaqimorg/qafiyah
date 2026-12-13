@@ -187,8 +187,7 @@ async fn the_poems_list_refuses_what_it_does_not_read_and_names_it() {
         ),
         (
             "/v1/poems/slugs?pages=2",
-            "Invalid query parameter `pages`: unknown field `pages`, expected `cursor` or `locale`"
-                .to_string(),
+            "Invalid query parameter `pages`: unknown field `pages`, expected `cursor`".to_string(),
         ),
     ] {
         let sent = send(app_with(&es), request("GET", path)).await;
@@ -214,6 +213,20 @@ async fn empty_pairs_in_a_query_string_are_nothing_but_an_empty_value_is_still_a
 }
 
 #[tokio::test]
+async fn operations_without_text_refuse_a_locale() {
+    let es = FakeEs::serving(StatusCode::OK, empty_hits()).await;
+    for path in [
+        "/v1/poems/count?locale=en",
+        "/v1/poems/slugs?locale=en",
+        "/v1/poets/slugs?locale=en",
+        "/v1/words/slugs?locale=en",
+    ] {
+        let sent = send(app_with(&es), request("GET", path)).await;
+        assert_eq!(sent.status, StatusCode::BAD_REQUEST, "{path}");
+    }
+}
+
+#[tokio::test]
 async fn an_operation_that_takes_only_a_locale_refuses_anything_else() {
     let es = FakeSearch::empty();
     for path in [
@@ -229,7 +242,6 @@ async fn an_operation_that_takes_only_a_locale_refuses_anything_else() {
         "/v1/themes/alhikma?x=1",
         "/v1/collections/almuallaqat?x=1",
         "/v1/poem-types/amudi?x=1",
-        "/v1/poems/count?x=1",
         "/v1/poems/gnNg?x=1",
         "/v1/poets/PAKT?x=1",
     ] {

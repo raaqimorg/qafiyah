@@ -19,7 +19,7 @@ use crate::extract::{SafePath, SafeQuery, invalid_path_slug};
 use crate::i18n::{LocaleParam, Served, served, with_language};
 use crate::openapi::{ListErrors, LookupErrors};
 use crate::params::{
-    FourLetterSlug, IdCursor, LocaleParams, PageCursor, PoetSlugs, RandomPoemOptionParam,
+    FourLetterSlug, IdCursor, LocaleParams, NoParams, PageCursor, PoetSlugs, RandomPoemOptionParam,
     SlugsParams, TermSlugs,
 };
 use crate::routes::permanent_redirect;
@@ -120,8 +120,7 @@ pub(crate) async fn list(
 pub(crate) async fn list_slugs(
     State(state): State<AppState>,
     SafeQuery(params): SafeQuery<SlugsParams>,
-) -> Result<Response, AppError> {
-    let served = served(&state, params.locale.as_ref()).await?;
+) -> Result<Json<PageEnvelope<String>>, AppError> {
     let cursor = params.cursor.map(PageCursor::into_inner);
     let (slugs, total) = tokio::try_join!(
         state
@@ -130,10 +129,11 @@ pub(crate) async fn list_slugs(
         state.poems.count()
     )?;
     crate::log::record_results(u64::try_from(slugs.items.len()).unwrap_or(u64::MAX));
-    Ok(with_language(
-        &served,
-        Json(PageEnvelope::new(slugs, total.cast_unsigned(), |slug| slug)),
-    ))
+    Ok(Json(PageEnvelope::new(
+        slugs,
+        total.cast_unsigned(),
+        |slug| slug,
+    )))
 }
 
 #[utoipa::path(
@@ -142,7 +142,6 @@ pub(crate) async fn list_slugs(
     tag = "poems",
     operation_id = "poems.count",
     description = "The number of poems in the catalog, counting primary readings only: the same poems `GET /poems` pages through with no filter.",
-    params(LocaleParams),
     responses(
         (status = 200, description = "The total poem count.", body = ItemEnvelope<Total>),
         ListErrors,
@@ -150,17 +149,13 @@ pub(crate) async fn list_slugs(
 )]
 pub(crate) async fn count(
     State(state): State<AppState>,
-    SafeQuery(params): SafeQuery<LocaleParams>,
-) -> Result<Response, AppError> {
-    let served = served(&state, params.locale.as_ref()).await?;
+    _: SafeQuery<NoParams>,
+) -> Result<Json<ItemEnvelope<Total>>, AppError> {
     let total = state.poems.count().await?;
     crate::log::record_results(u64::try_from(total).unwrap_or(0));
-    Ok(with_language(
-        &served,
-        Json(ItemEnvelope {
-            data: Total { total },
-        }),
-    ))
+    Ok(Json(ItemEnvelope {
+        data: Total { total },
+    }))
 }
 
 #[derive(Deserialize, utoipa::IntoParams)]

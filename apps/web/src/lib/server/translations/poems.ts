@@ -105,16 +105,3 @@ export async function translatedPoems(
   );
   return page === null ? null : { ...page, data: page.data.map(toListItem) };
 }
-
-export const translatedPoemSlugs = (
-  locale: TranslatedLocale,
-  cursor: string | undefined
-): Promise<Ok<'/poems/slugs'> | null> =>
-  getPageInLanguageOrNull(
-    locale,
-    () =>
-      apiServer.GET('/poems/slugs', {
-        params: { query: cursor === undefined ? { locale } : { cursor, locale } },
-      }),
-    cursor
-  );
