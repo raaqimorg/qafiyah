@@ -88,7 +88,7 @@ function FeelingTree({ layout, path, locale }: FeelingTreeProps) {
     <div
       id="feeling-frame-wide"
       style={{ aspectRatio: `${viewBox.w} / ${layout.height}` }}
-      className="hidden overflow-hidden motion-safe:transition-[aspect-ratio] motion-safe:duration-slow motion-safe:ease-in-out @min-feeling-wide:block"
+      className="hidden overflow-hidden motion-safe:transition-[aspect-ratio] motion-safe:duration-slow motion-safe:ease-in-out @min-feeling-wide:pointer-fine:block"
     >
       <svg
         id="feeling-tree-wide"
@@ -286,7 +286,7 @@ function ColumnTree({ tree, path, locale }: FeelingWheelProps) {
       id="feeling-frame-narrow"
       aria-label={trunkLabel}
       style={{ height: rowTop(layout.rows) }}
-      className="relative motion-safe:transition-[height] motion-safe:duration-slow @min-feeling-wide:hidden"
+      className="relative motion-safe:transition-[height] motion-safe:duration-slow @min-feeling-wide:pointer-fine:hidden"
     >
       <svg
         aria-hidden="true"

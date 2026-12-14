@@ -50,6 +50,18 @@ describe('FeelingWheel', () => {
     expect(html).not.toContain('focus-visible:[&amp;&gt;text]:underline');
   });
 
+  it('shows touch screens the column tree with its 44 px rows, and keeps the wide tree for a mouse on a wide screen', () => {
+    const html = renderToStaticMarkup(<FeelingWheel tree={TREE} path={[]} locale="ar" />);
+    const frame = (id: string) =>
+      new RegExp(`id="${id}"[^>]*class="([^"]*)"`).exec(html)?.[1] ?? '';
+    expect(frame('feeling-frame-wide').split(' ')).toEqual(
+      expect.arrayContaining(['hidden', '@min-feeling-wide:pointer-fine:block'])
+    );
+    expect(frame('feeling-frame-narrow').split(' ')).toContain(
+      '@min-feeling-wide:pointer-fine:hidden'
+    );
+  });
+
   describe('on a narrow screen', () => {
     const narrowOf = (path: readonly number[]): string => {
       const html = renderToStaticMarkup(<FeelingWheel tree={TREE} path={path} locale="ar" />);
