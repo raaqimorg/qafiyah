@@ -82,6 +82,13 @@ describe('FeelingWheel', () => {
       expect(html).toMatch(/<path[^>]*id="feeling-narrow-edge-0-0"/);
     });
 
+    it('writes the chosen feeling in body text on its tint, so it reaches 4.5:1', () => {
+      const link = linkTo(narrowOf([0, 0]), 'alwahsha');
+      expect(link).toContain('bg-highlight/10');
+      expect(link).toContain('text-text');
+      expect(link).not.toContain('text-highlight');
+    });
+
     it('places each column with logical insets, so Arabic mirrors without its own layout', () => {
       const link = linkTo(narrowOf([0]), 'alwahsha');
       expect(link).toContain('inset-inline-start:38%');

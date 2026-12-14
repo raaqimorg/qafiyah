@@ -28,7 +28,7 @@ const LABEL_CLASS = {
 } as const satisfies Record<Status, string>;
 
 const EDGE_CLASS = {
-  chosen: 'stroke-highlight [stroke-width:2]',
+  chosen: 'stroke-highlight stroke-2',
   next: 'stroke-text-subtle opacity-85',
   sibling: 'stroke-text-subtle opacity-45',
   near: 'stroke-text-subtle opacity-25',
@@ -43,9 +43,9 @@ const LINK_CLASS = cn(
   'data-leaving:pointer-events-none data-leaving:opacity-0 data-leaving:duration-(--leave-ms) data-leaving:ease-out'
 );
 
-const HIT_AREA_PAD = 5;
+const HIT_AREA_PAD = 8;
 const HIT_AREA_CLASS =
-  'fill-transparent stroke-transparent [stroke-width:2] group-focus-visible:stroke-text';
+  'fill-transparent stroke-transparent stroke-2 group-focus-visible:stroke-text';
 
 function HitArea({ box }: { readonly box: readonly [Point, Point] }) {
   const [start, end] = box;
@@ -111,7 +111,7 @@ function FeelingTree({ layout, path, locale }: FeelingTreeProps) {
             d={`M0 ${STEM_TOP_Y} L0 0`}
             fill="none"
             strokeLinecap="round"
-            className="stroke-highlight [stroke-width:2]"
+            className="stroke-highlight stroke-2"
           />
           {layout.items.map((item) => (
             <path
@@ -196,7 +196,7 @@ const LABEL_INSET = 4;
 const TRUNK_BOTTOM = 0.85;
 
 const COLUMN_LABEL_CLASS = {
-  chosen: 'bg-highlight/10 text-highlight',
+  chosen: 'bg-highlight/10 text-text',
   next: 'text-text hover:text-highlight',
   sibling: 'text-text-subtle hover:text-highlight',
   near: 'text-text-subtle hover:text-highlight',
@@ -217,7 +217,7 @@ const LINE_CLASS = cn(
   'motion-safe:transition-opacity motion-safe:duration-500 motion-safe:data-entering:animate-feeling-fade',
   LEAVING_CLASS
 );
-const ROUTE_CLASS = 'stroke-highlight [stroke-width:2]';
+const ROUTE_CLASS = 'stroke-highlight stroke-2';
 const BRANCH_CLASS = 'stroke-text-subtle opacity-50';
 
 const rowTop = (row: number): string => `calc(var(--spacing-control-md) * ${row + 1})`;
