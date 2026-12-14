@@ -214,13 +214,20 @@ function PoemBody({
           </p>
         </div>
 
-        <div className="flex w-full items-center justify-between px-2.5 text-poem-meta text-text-subtle md:w-8/12 md:px-8 lg:px-16">
-          <p className="flex-1 border-e py-0.5 md:py-1 lg:py-1.5">{meter.name}</p>
-          <p className="flex-1 border-e py-0.5 md:py-1 lg:py-1.5">
-            {messages.count('verses', verseCount)}
-          </p>
-          <p className="flex-1 py-0.5 md:py-1 lg:py-1.5">{theme.name}</p>
-        </div>
+        <dl className="flex w-full items-center justify-between px-2.5 text-poem-meta text-text-subtle md:w-8/12 md:px-8 lg:px-16">
+          <div className="flex-1 border-e py-0.5 md:py-1 lg:py-1.5">
+            <dt className="sr-only">{messages.poem.meterLabel}</dt>
+            <dd>{meter.name}</dd>
+          </div>
+          <div className="flex-1 border-e py-0.5 md:py-1 lg:py-1.5">
+            <dt className="sr-only">{messages.poem.lengthLabel}</dt>
+            <dd>{messages.count('verses', verseCount)}</dd>
+          </div>
+          <div className="flex-1 py-0.5 md:py-1 lg:py-1.5">
+            <dt className="sr-only">{messages.poem.themeLabel}</dt>
+            <dd>{theme.name}</dd>
+          </div>
+        </dl>
 
         <PoemToolbar
           fontScale={fontScale}

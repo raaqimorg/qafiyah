@@ -38,6 +38,19 @@ function render(verses: Props['verses'], poemTypeSlug = 'amudi', locale?: Props[
 }
 
 describe('PoemDisplay', () => {
+  it('names the meter, length, and theme for screen readers in a description list', () => {
+    const { html } = render([['أ', 'ب']]);
+    const list = /<dl[^>]*>([\s\S]*?)<\/dl>/.exec(html)?.[1] ?? '';
+    const pairs = [
+      ...list.matchAll(/<dt class="sr-only">([^<]*)<\/dt><dd[^>]*>([^<]*)<\/dd>/g),
+    ].map((match) => [match[1], match[2]]);
+    expect(pairs).toEqual([
+      ['البحر', 'الطويل'],
+      ['الطول', expect.any(String)],
+      ['الغرض', 'المديح'],
+    ]);
+  });
+
   it('marks each verse line in the language and direction of the page', () => {
     expect(render([['صدر', 'عجز']]).entries[0]?.[0]?.attributes).toContain('lang="ar" dir="rtl"');
     const english = render([['first half', 'second half']], 'amudi', 'en').entries[0];

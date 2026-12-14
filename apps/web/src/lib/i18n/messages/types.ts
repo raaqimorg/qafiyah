@@ -224,6 +224,9 @@ export type Messages = {
     readonly related: string;
     readonly noRelated: string;
     readonly recensionOf: string;
+    readonly meterLabel: string;
+    readonly lengthLabel: string;
+    readonly themeLabel: string;
     readonly muallaqaTitle: (poet: string) => string;
     readonly listSeparator: string;
     readonly translatedBy: (name: string) => string;
