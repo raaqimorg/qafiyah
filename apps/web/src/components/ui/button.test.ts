@@ -59,4 +59,16 @@ describe('buttonVariants', () => {
   it('uses the shared focus-ring utility', () => {
     expect(buttonVariants({ variant: 'default' })).toContain('focus-ring');
   });
+
+  it('sizes each button from the control height tokens', () => {
+    expect(buttonVariants({ size: 'sm' })).toContain('h-control-sm');
+    expect(buttonVariants({ size: 'md' })).toContain('h-control-md');
+    expect(buttonVariants({ size: 'lg' })).toContain('h-control-lg');
+  });
+
+  it('defaults to the 44 px control with a medium icon', () => {
+    const classes = buttonVariants();
+    expect(classes).toContain('h-control-md');
+    expect(classes).toContain('[&_svg]:size-(--icon-md)');
+  });
 });

@@ -25,11 +25,7 @@ const CLAUDE_CODE_COMMAND = `claude mcp add --transport http qafiyah ${PROD_MCP_
     rhymes, themes, eras, and collections, and search that works the same way as the site.
   </p>
   <div class="flex flex-wrap items-center gap-4">
-    <a
-      href={localized('en', '/login')}
-      rel="nofollow"
-      class={cn(buttonVariants(), 'h-10 px-5 text-base')}
-    >
+    <a href={localized('en', '/login')} rel="nofollow" class={buttonVariants({ size: 'lg' })}>
       Get a key
     </a>
     <a href={API_DOCS_URL} target="_blank" rel="noopener noreferrer" class={INLINE_LINK}>

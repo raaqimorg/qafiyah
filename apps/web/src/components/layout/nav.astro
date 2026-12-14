@@ -11,8 +11,6 @@ interface Props {
   alternates?: readonly Alternate[] | undefined;
 }
 
-const MENU_ICON_SIZE = 'size-6';
-
 const { alternates = [] } = Astro.props;
 
 const path = Astro.url.pathname;
@@ -59,16 +57,8 @@ const isActiveLink = (href: string): boolean => {
           aria-controls="qaf-mobile-menu"
           aria-expanded="false"
         >
-          <Icon
-            name="menu"
-            class={cn(MENU_ICON_SIZE, 'group-aria-expanded:hidden')}
-            strokeWidth={1.5}
-          />
-          <Icon
-            name="menu-close"
-            class={cn(MENU_ICON_SIZE, 'hidden group-aria-expanded:block')}
-            strokeWidth={1.5}
-          />
+          <Icon name="menu" size="lg" class="group-aria-expanded:hidden" />
+          <Icon name="menu-close" size="lg" class="hidden group-aria-expanded:block" />
         </button>
       </div>
       <ul class="hidden text-sm leading-[1.5] sm:-me-2 sm:flex sm:min-h-8 sm:flex-row md:-me-1.5 md:gap-0.5 md:text-base xl:-me-1 xl:gap-2 xl:text-lg">
