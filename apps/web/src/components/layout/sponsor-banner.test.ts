@@ -41,6 +41,17 @@ describe('SponsorBanner', () => {
     expect(link).not.toContain('aria-label');
   });
 
+  it('gives an image sponsor link the 44 px touch height', async () => {
+    const container = await AstroContainer.create();
+    const html = await container.renderToString(SponsorBanner, {
+      request: new Request('http://localhost/'),
+      props: { sponsor: { name: 'Example', image: '/x.png', url: 'https://example.com' } },
+      locals: {},
+    });
+    const link = /<a [^>]*rel="sponsored[^>]*>/.exec(html)?.[0] ?? '';
+    expect(link).toContain('min-h-control-md');
+  });
+
   it('keeps the action words of a text sponsor on one line', async () => {
     const html = await renderBanner(TEXT_SPONSOR);
     expect(html).toMatch(/<span class="[^"]*whitespace-nowrap[^"]*">Visit the site<\/span>/);
