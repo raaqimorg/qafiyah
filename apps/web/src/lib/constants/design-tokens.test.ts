@@ -3,7 +3,7 @@ import { join } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
 
-import { HOME_SPACER, PROSE, TYPE } from './design-tokens';
+import { HOME_SPACER, PROSE, SEARCH_TOOLS, TYPE } from './design-tokens';
 
 describe('TYPE', () => {
   it('maps each named step to its Figma-scale utility class', () => {
@@ -59,5 +59,12 @@ describe('PROSE', () => {
     const raw = /(?:^|[\s"'`:])text-(?:xs|sm|base|lg|xl|[2-9]xl)(?=[\s"'`]|$)/m;
     const offenders = files.filter((file) => raw.test(readFileSync(join(root, file), 'utf8')));
     expect(offenders).toEqual([]);
+  });
+});
+
+describe('SEARCH_TOOLS', () => {
+  it('lets the search tool row and its button group wrap, so no button leaves a 320 px screen', () => {
+    expect(SEARCH_TOOLS.row).toContain('flex-wrap');
+    expect(SEARCH_TOOLS.group).toContain('flex-wrap');
   });
 });

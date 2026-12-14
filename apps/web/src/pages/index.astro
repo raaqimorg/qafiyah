@@ -5,7 +5,7 @@ import { Icon } from '@/components/ui/icon';
 import { iconButtonVariants } from '@/components/ui/icon-button';
 import { inputVariants } from '@/components/ui/input';
 import { ChevronDown, Filter, Search, Sparkles } from 'lucide-react';
-import { HOME_SPACER, TYPE } from '@/lib/constants/design-tokens';
+import { HOME_SPACER, SEARCH_TOOLS, TYPE } from '@/lib/constants/design-tokens';
 import Layout from '@/layouts/layout.astro';
 import { buildAlternates } from '@/lib/i18n/alternates';
 import { searchTextDir } from '@/lib/i18n/locales';
@@ -92,8 +92,8 @@ const alternates = buildAlternates('/', await localesPromise);
                   </div>
                 </div>
               </div>
-              <div class="flex items-center justify-between">
-                <div class="flex items-center gap-4">
+              <div class={SEARCH_TOOLS.row}>
+                <div class={SEARCH_TOOLS.group}>
                   <div
                     aria-hidden="true"
                     class={cn(

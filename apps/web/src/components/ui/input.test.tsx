@@ -45,6 +45,15 @@ describe('inputVariants', () => {
     expect(classes).not.toMatch(/focus[^ ]*:(shadow|bg-)/);
   });
 
+  it('thickens the underline to 2 px on focus, so the focus mark reads like the 2 px ring elsewhere', () => {
+    expect(inputVariants({ variant: 'underline' })).toContain('focus-visible:border-b-2');
+  });
+
+  it('ends a placeholder that does not fit with an ellipsis, in both fields', () => {
+    expect(inputVariants()).toContain('text-ellipsis');
+    expect(inputVariants({ variant: 'underline' })).toContain('text-ellipsis');
+  });
+
   it('draws both fields with the strong border, so the boundary reaches 3:1', () => {
     expect(inputVariants()).toContain('border-border-strong');
     expect(inputVariants({ variant: 'underline' })).toContain('border-border-strong');

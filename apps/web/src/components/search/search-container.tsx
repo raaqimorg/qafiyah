@@ -14,7 +14,7 @@ import { SearchInput } from '@/components/ui-extended/search-input';
 import { StateMessage } from '@/components/ui-extended/state-message';
 import { buttonVariants } from '@/components/ui/button';
 import { Icon } from '@/components/ui/icon';
-import { HOME_SPACER, TYPE } from '@/lib/constants/design-tokens';
+import { HOME_SPACER, SEARCH_TOOLS, TYPE } from '@/lib/constants/design-tokens';
 import { type SearchFilterOptions } from '@/lib/constants/taxonomy-data';
 import { useMessages } from '@/lib/i18n/messages-context';
 import { localized } from '@/lib/i18n/page';
@@ -121,8 +121,8 @@ export function SearchContainer({
               onSearch={handlers.onSearch}
               hasQueryToShow={flags.hasQueryToShow}
             />
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-4">
+            <div className={SEARCH_TOOLS.row}>
+              <div className={SEARCH_TOOLS.group}>
                 <FiltersButton
                   onToggle={handlers.onToggleFilters}
                   filtersVisible={flags.filtersVisible}
