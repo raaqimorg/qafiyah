@@ -1,4 +1,6 @@
 ---
+import { PROSE } from '@/lib/constants/design-tokens';
+import { cn } from '@/lib/utils';
 import AboutAr from '@/components/prose/about/ar.astro';
 import AboutEn from '@/components/prose/about/en.astro';
 import Layout from '@/layouts/layout.astro';
@@ -29,10 +31,7 @@ const jsonLd = organizationNode();
   alternates={buildAlternates('/about', locales)}
   jsonLd={jsonLd}
 >
-  <div
-    class="mx-auto flex w-full max-w-(--container-reading) flex-col gap-4 py-16 md:h-full md:justify-center md:py-0"
-    dir={LOCALES[locale].dir}
-  >
+  <div class={cn(PROSE.page, 'gap-4')} dir={LOCALES[locale].dir}>
     <Body />
   </div>
 </Layout>

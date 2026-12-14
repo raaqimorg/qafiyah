@@ -14,6 +14,7 @@ export const TYPE = {
 const PROSE_BODY = 'text-body leading-prose text-text-muted';
 
 export const PROSE = {
+  page: 'mx-auto flex w-full max-w-(--container-reading) flex-col py-16',
   title: 'text-title text-text',
   heading: 'text-subheading text-text',
   body: PROSE_BODY,

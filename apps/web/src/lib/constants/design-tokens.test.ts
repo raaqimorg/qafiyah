@@ -76,3 +76,25 @@ describe('LOGO_LINK', () => {
     );
   });
 });
+
+describe('PROSE.page', () => {
+  const page = (name: string) =>
+    readFileSync(join(import.meta.dirname, '../../pages', `${name}.astro`), 'utf8');
+
+  it('frames every prose page the same way, so each title starts at the same height', () => {
+    for (const name of ['about', 'privacy', 'developers', 'sponsorship']) {
+      expect(page(name)).toContain('PROSE.page');
+    }
+    expect(page('about')).not.toContain('justify-center');
+  });
+
+  it('titles the sponsorship page at the prose title size, like its sibling pages', () => {
+    for (const lang of ['ar', 'en']) {
+      const body = readFileSync(
+        join(import.meta.dirname, '../../components/prose/sponsorship', `${lang}.astro`),
+        'utf8'
+      );
+      expect(body).toMatch(/<h1 class=\{PROSE\.title\}>/);
+    }
+  });
+});

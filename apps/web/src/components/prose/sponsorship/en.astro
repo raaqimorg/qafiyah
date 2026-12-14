@@ -1,5 +1,5 @@
 ---
-import { INLINE_LINK, TYPE } from '@/lib/constants/design-tokens';
+import { INLINE_LINK, PROSE } from '@/lib/constants/design-tokens';
 import { GITHUB_SPONSORS_URL } from '@/lib/constants/site-meta';
 import { BANNER_IMAGE_SIZE } from '@/lib/constants/sponsorship';
 import {
@@ -61,7 +61,7 @@ const SOURCES = [
 ---
 
 <header class="flex flex-col gap-3">
-  <h1 class={`${TYPE.heading} text-text`}>Sponsoring Qafiyah</h1>
+  <h1 class={PROSE.title}>Sponsoring Qafiyah</h1>
   <p class={PARAGRAPH}>
     Qafiyah is a free, open source reference for Arabic poetry, with more than
     {compact.format(roundedDown(poems.value))} poems by more than

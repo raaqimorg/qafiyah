@@ -5,7 +5,7 @@ import {
   formatArabicCount,
   formatArabicNumber,
 } from '@/lib/arabic';
-import { INLINE_LINK, TYPE } from '@/lib/constants/design-tokens';
+import { INLINE_LINK, PROSE } from '@/lib/constants/design-tokens';
 import { GITHUB_SPONSORS_URL } from '@/lib/constants/site-meta';
 import { BANNER_IMAGE_SIZE } from '@/lib/constants/sponsorship';
 import {
@@ -96,7 +96,7 @@ const SOURCES = [
 ---
 
 <header class="flex flex-col gap-3">
-  <h1 class={`${TYPE.heading} text-text`}>رعاية قافية</h1>
+  <h1 class={PROSE.title}>رعاية قافية</h1>
   <p class={PARAGRAPH}>
     قافية مرجع مجاني مفتوح المصدر للشعر العربي، فيها أكثر من {roundDown(poems.value)} قصيدة لأكثر من{' '}
     {roundDown(poets.value)} شاعر، ولا إعلان فيها غير شريط راعٍ واحد يظهر أعلى صفحاتها كلها، وعددها{' '}
