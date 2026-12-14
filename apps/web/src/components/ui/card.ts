@@ -1,4 +1,4 @@
-import { cva, type VariantProps } from 'class-variance-authority';
+import { cva } from 'class-variance-authority';
 
 export const cardVariants = cva('', {
   variants: {
@@ -18,5 +18,3 @@ export const cardVariants = cva('', {
     interactive: false,
   },
 });
-
-export type CardVariants = VariantProps<typeof cardVariants>;
