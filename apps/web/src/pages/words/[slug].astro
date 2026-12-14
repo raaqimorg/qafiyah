@@ -1,6 +1,11 @@
 ---
 import ListPageBody from '@/components/list-page-body.astro';
-import { CardList } from '@/components/card-list';
+import { CARD_LIST_CLASS, CardList } from '@/components/card-list';
+import {
+  LIST_CARD_CLASS,
+  LIST_CARD_SUBTITLE_CLASS,
+  LIST_CARD_TITLE_CLASS,
+} from '@/components/ui-extended/list-card';
 import { Pagination } from '@/components/pagination';
 import Layout from '@/layouts/layout.astro';
 import { TYPE } from '@/lib/constants/design-tokens';
@@ -63,22 +68,18 @@ Astro.response.headers.set('Cache-Control', CACHE_HTML);
 >
   <ListPageBody heading={wordEndingHeading(ending, locale)}>
     <p class={cn(TYPE.micro, 'text-text-subtle')}>{messages.count('words', ending.wordsCount)}</p>
-    <ol class="grid w-full grid-cols-2 border-t border-border xs:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
+    <ol class={CARD_LIST_CLASS}>
       {found.data.map((item) => (
-        <li class="border-b border-border">
+        <li class="break-inside-avoid">
           <a
             href={localized(locale, searchUrl(item.word))}
             rel="nofollow"
             lang={locale === DEFAULT_LOCALE ? undefined : DEFAULT_LOCALE}
-            class={cn(
-              TYPE.body,
-              'flex min-h-14 items-center justify-center px-3 text-text focus-ring transition-colors hover:bg-surface-hover',
-              item.gloss && 'flex-col gap-0.5 py-2'
-            )}
+            class={LIST_CARD_CLASS}
           >
-            {item.word}
+            <span class={LIST_CARD_TITLE_CLASS}>{item.word}</span>
             {item.gloss && (
-              <span lang={locale} class={cn(TYPE.micro, 'text-text-muted')}>
+              <span lang={locale} class={LIST_CARD_SUBTITLE_CLASS}>
                 {item.gloss}
               </span>
             )}

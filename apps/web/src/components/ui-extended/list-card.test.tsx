@@ -1,7 +1,12 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 
-import { ListCard } from './list-card';
+import {
+  LIST_CARD_CLASS,
+  LIST_CARD_SUBTITLE_CLASS,
+  LIST_CARD_TITLE_CLASS,
+  ListCard,
+} from './list-card';
 
 describe('ListCard', () => {
   it('wraps a long title to two lines instead of cutting it to one', () => {
@@ -19,5 +24,12 @@ describe('ListCard', () => {
     );
     const subtitle = /<p[^>]*>Abd al-Samad/.exec(html)?.[0] ?? '';
     expect(subtitle).toContain('line-clamp-2');
+  });
+
+  it('exports the card, title, and subtitle classes it renders, for lists built in .astro files', () => {
+    const html = renderToStaticMarkup(<ListCard title="T" subtitle="S" href="/x" />);
+    expect(html).toContain(`class="${LIST_CARD_CLASS}"`);
+    expect(html).toContain(`class="${LIST_CARD_TITLE_CLASS}"`);
+    expect(html).toContain(`class="${LIST_CARD_SUBTITLE_CLASS}"`);
   });
 });
