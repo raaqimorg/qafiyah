@@ -52,6 +52,11 @@ describe('SponsorBanner', () => {
     expect(link).toContain('min-h-control-md');
   });
 
+  it('sets the action words of a text sponsor in the regular weight of the type scale', async () => {
+    const html = await renderBanner(TEXT_SPONSOR);
+    expect(html).not.toContain('font-bold');
+  });
+
   it('keeps the action words of a text sponsor on one line', async () => {
     const html = await renderBanner(TEXT_SPONSOR);
     expect(html).toMatch(/<span class="[^"]*whitespace-nowrap[^"]*">Visit the site<\/span>/);

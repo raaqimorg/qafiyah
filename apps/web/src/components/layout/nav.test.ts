@@ -22,6 +22,13 @@ async function renderNav(
 }
 
 describe('Nav', () => {
+  it('slides the mobile menu in from the side of its toggle in either direction', async () => {
+    const html = await renderNav('/');
+    const menu = /<div[^>]*id="qaf-mobile-menu"[^>]*>/.exec(html)?.[0] ?? '';
+    expect(menu).toContain('motion-safe:starting:translate-x-full');
+    expect(menu).toContain('motion-safe:rtl:starting:-translate-x-full');
+  });
+
   it('marks the current section as the current page in both menus', async () => {
     const html = await renderNav('/poets/oNbs');
     expect(html.match(/href="\/poets"[^>]*aria-current="page"/g)).toHaveLength(2);

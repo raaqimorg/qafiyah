@@ -825,12 +825,12 @@ Paths are relative to `apps/web/src/` unless they start at the repo root.
 - **Normal approach:** links that load each page in full, or Astro's `<ClientRouter />` with its default swap.
 - **Date:** 2026-10-15
 
-### The sponsor banner's border beam runs nonstop and ignores reduce motion
+### The sponsor banner's border beam runs nonstop with no pause control
 
-- **What:** a light circles the sponsor banner's border in a loop on every page. It is a chain of 16 soft dots that follow the border with `offset-path`, one lap every 14 seconds, each dot fainter than the one ahead. Browsers without `offset-path: rect()` get a short SVG dash that traces the border instead. It runs when the reader's system asks for reduced motion, and it has no pause control.
+- **What:** a light circles the sponsor banner's border in a loop on every page. It is a chain of 16 soft dots that follow the border with `offset-path`, one lap every 14 seconds, each dot fainter than the one ahead. Browsers without `offset-path: rect()` get a short SVG dash that traces the border instead. It has no pause control. When the reader's system asks for reduced motion, the beam stops and the dot chain is hidden.
 - **Where:** the `sponsor-beam` utility and its keyframes in `styles/globals.css`, `components/layout/sponsor-banner.astro`
 - **Why:** the maintainer wants the sponsor spot to stand out for every visitor, so the sponsor gets the attention that the slot promises.
-- **Normal approach:** emphasis by color and contrast, or motion that stops within 5 seconds (WCAG 2.2.2) and is off under `prefers-reduced-motion` (WCAG 2.3.3).
+- **Normal approach:** emphasis by color and contrast, or motion that stops within 5 seconds (WCAG 2.2.2).
 - **Date:** 2026-12-05
 
 ### A middleware serves translated pages with the Arabic page files, not Astro's i18n routing
