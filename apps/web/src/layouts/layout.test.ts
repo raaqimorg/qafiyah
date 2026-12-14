@@ -30,4 +30,9 @@ describe('Layout', { timeout: 15_000 }, () => {
   it('leaves PostHog out of a build without a release', async () => {
     expect(await renderLayout(false)).not.toMatch(POSTHOG_SCRIPT);
   });
+
+  it('declares the charset as the first element of the head', async () => {
+    const html = await renderLayout(false);
+    expect(html.indexOf('<meta charset="UTF-8">')).toBe(html.indexOf('<head>') + '<head>'.length);
+  });
 });
