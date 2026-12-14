@@ -15,16 +15,8 @@ export function xProfileUrl(): string {
   return `${API_URL}${API_V1_PREFIX}/go/x`;
 }
 
-export function telegramUrl(): string {
-  return `${API_URL}${API_V1_PREFIX}/go/telegram`;
-}
-
 export function githubUrl(): string {
   return `${API_URL}${API_V1_PREFIX}/go/github`;
-}
-
-export function raaqimUrl(): string {
-  return `${API_URL}${API_V1_PREFIX}/go/raaqim`;
 }
 
 const SHARE_NETWORK_VALUES = ['x', 'whatsapp', 'facebook', 'telegram'] as const;
