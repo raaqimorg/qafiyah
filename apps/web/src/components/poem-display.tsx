@@ -36,9 +36,8 @@ import { LOCALES, type Locale } from '@qafiyah/config';
 import type { Poem } from '@/lib/api/result-types';
 import type { ClipboardEvent } from 'react';
 
-const VERSE_GAP = 'gap-[calc(2.5rem*var(--poem-spacing))] sm:gap-[calc(3rem*var(--poem-spacing))]';
-const HEMISTICH_GAP =
-  'gap-[calc(1rem*var(--poem-halves-spacing))] sm:gap-[calc(1.25rem*var(--poem-halves-spacing))]';
+const VERSE_GAP = 'gap-verse-gap sm:gap-verse-gap-wide';
+const HEMISTICH_GAP = 'gap-halves-gap sm:gap-halves-gap-wide';
 
 function useHighlightTerms(): readonly string[] {
   const [terms, setTerms] = useState<readonly string[]>([]);
@@ -250,9 +249,7 @@ function PoemBody({
             className={cn(
               'flex w-full flex-col font-poem text-verse font-normal',
               lineByLine ? HEMISTICH_GAP : VERSE_GAP,
-              isClassical
-                ? 'w-fit max-w-full min-w-[min(calc(16em*var(--poem-scale)),100%)]'
-                : 'px-(--poem-gutter)'
+              isClassical ? 'w-fit max-w-full min-w-verse' : 'px-(--poem-gutter)'
             )}
             style={columnStyle}
           >

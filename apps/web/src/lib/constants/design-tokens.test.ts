@@ -24,8 +24,8 @@ describe('TYPE', () => {
 
 describe('HOME_SPACER', () => {
   it('keeps the home search a quarter of the screen down until results show', () => {
-    expect(HOME_SPACER.idle).toBe('h-[25svh]');
-    expect(HOME_SPACER.results).toBe('h-[8svh]');
+    expect(HOME_SPACER.idle).toBe('h-home-idle');
+    expect(HOME_SPACER.results).toBe('h-home-results');
   });
 });
 

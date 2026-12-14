@@ -93,19 +93,19 @@ describe('PoemDisplay', () => {
 
   it('spaces a free-verse poem line by line rather than verse by verse', () => {
     const { column } = render([['سطر أول'], ['سطر ثان', 'سطر ثالث'], ['سطر رابع']], 'hurr');
-    expect(column).toContain('gap-[calc(1rem*var(--poem-halves-spacing))]');
+    expect(column).toContain('gap-halves-gap');
     expect(column).not.toContain('2.5rem');
   });
 
   it('spaces a poem made only of single lines line by line, whatever its type', () => {
     const { column } = render([['شطر أول'], ['شطر ثان'], ['شطر ثالث']], 'amudi');
-    expect(column).toContain('gap-[calc(1rem*var(--poem-halves-spacing))]');
+    expect(column).toContain('gap-halves-gap');
     expect(column).not.toContain('2.5rem');
   });
 
   it('keeps verse spacing for a poem that holds verses and is not free verse', () => {
     const { column } = render([['صدر', 'عجز'], ['قفل']], 'nabati');
-    expect(column).toContain('gap-[calc(2.5rem*var(--poem-spacing))]');
+    expect(column).toContain('gap-verse-gap');
   });
 
   it('starts every poem at the default font size and spacing', () => {

@@ -30,7 +30,7 @@ export const SEARCH_TOOLS = {
 export const LOGO_LINK =
   'rounded-md focus-ring transition-opacity hover:opacity-80 active:opacity-70';
 
-export const HOME_SPACER = { idle: 'h-[25svh]', results: 'h-[8svh]' } as const;
+export const HOME_SPACER = { idle: 'h-home-idle', results: 'h-home-results' } as const;
 
 export const INLINE_LINK = textLinkVariants();
 

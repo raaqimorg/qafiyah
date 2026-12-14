@@ -13,23 +13,19 @@ type Props = {
   readonly isBusy?: boolean | undefined;
 };
 
-export const CARD_LIST_CLASS = 'grid w-full grid-cols-1 gap-x-12 sm:grid-cols-2';
+export const CARD_LIST_CLASS =
+  'grid w-full grid-cols-1 gap-x-12 aria-busy:opacity-60 sm:grid-cols-2';
 
 export function CardList({ items, emptyText, isBusy = false }: Props) {
   if (items.length === 0) {
     return (
-      <StateMessage
-        variant="empty"
-        text={emptyText}
-        className={isBusy ? 'opacity-60' : undefined}
-      />
+      <div aria-busy={isBusy ? true : undefined} className="aria-busy:opacity-60">
+        <StateMessage variant="empty" text={emptyText} />
+      </div>
     );
   }
   return (
-    <div
-      className={isBusy ? `${CARD_LIST_CLASS} opacity-60` : CARD_LIST_CLASS}
-      aria-busy={isBusy ? true : undefined}
-    >
+    <div className={CARD_LIST_CLASS} aria-busy={isBusy ? true : undefined}>
       {items.map((item) => (
         <ListCard key={item.href} title={item.title} subtitle={item.subtitle} href={item.href} />
       ))}

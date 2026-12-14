@@ -1,7 +1,44 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 
-import { ExactToggle, FiltersButton } from './filters';
+import { messagesFor } from '@/lib/i18n/page';
+
+import { ExactToggle, Filters, FiltersButton } from './filters';
+
+const EMPTY = { selected: [], options: [], onChange: () => {} };
+const ALL = {
+  eras: EMPTY,
+  meters: EMPTY,
+  poemTypes: EMPTY,
+  themes: EMPTY,
+  rhymes: EMPTY,
+  collections: EMPTY,
+};
+
+describe('Filters', () => {
+  const text = messagesFor('ar').search;
+  const labels = (html: string) =>
+    [
+      ...html.matchAll(/<p id="[^"]*" class="block text-caption text-text-muted">([^<]*)<\/p>/g),
+    ].map((match) => match[1]);
+
+  it('offers only the era filter when the search is not for poems', () => {
+    expect(labels(renderToStaticMarkup(<Filters filters={ALL} wantPoems={false} />))).toEqual([
+      text.erasLabel,
+    ]);
+  });
+
+  it('offers era, meter, poem type, theme, rhyme, and collection filters for poems, in that order', () => {
+    expect(labels(renderToStaticMarkup(<Filters filters={ALL} wantPoems />))).toEqual([
+      text.erasLabel,
+      text.metersLabel,
+      text.poemTypesLabel,
+      text.themesLabel,
+      text.rhymesLabel,
+      text.collectionsLabel,
+    ]);
+  });
+});
 
 describe('FiltersButton', () => {
   it('tells screen readers whether the filters are open', () => {

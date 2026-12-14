@@ -18,6 +18,14 @@
   }
 }
 
+@utility stretched-link {
+  @apply outline-hidden after:absolute after:inset-0 focus-visible:after:ring-2 focus-visible:after:ring-text;
+}
+
+@utility pb-safe {
+  padding-bottom: env(safe-area-inset-bottom);
+}
+
 @utility sponsor-beam {
   --lap: 14s;
   position: absolute;
@@ -100,9 +108,18 @@
   --container-wide: 75rem;
   --leading-prose: 1.8;
   --container-prose: 34rem;
+  --container-feeling-wide: 35rem;
+  --spacing-home-idle: 25svh;
+  --spacing-home-results: 8svh;
+  --grid-template-rows-page: auto auto 1fr auto auto;
 }
 
 @theme inline {
+  --spacing-verse-gap: calc(2.5rem * var(--poem-spacing));
+  --spacing-verse-gap-wide: calc(3rem * var(--poem-spacing));
+  --spacing-halves-gap: calc(1rem * var(--poem-halves-spacing));
+  --spacing-halves-gap-wide: calc(1.25rem * var(--poem-halves-spacing));
+  --min-width-verse: min(calc(16em * var(--poem-scale, 1)), 100%);
   --breakpoint-*: initial;
   --breakpoint-xxs: 20rem;
   --breakpoint-xs: 30rem;

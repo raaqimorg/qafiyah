@@ -24,4 +24,18 @@ describe('CardList', () => {
     expect(CARD_LIST_CLASS).toContain('sm:grid-cols-2');
     expect(CARD_LIST_CLASS).not.toMatch(/columns-|grid-cols-3/);
   });
+
+  it('dims a busy list through its aria-busy state, the one place busy is set', () => {
+    const html = renderToStaticMarkup(
+      <CardList items={[{ title: 'a', subtitle: 'b', href: '/a' }]} emptyText="x" isBusy />
+    );
+    expect(html).toMatch(/aria-busy="true"/);
+    expect(html).toContain('aria-busy:opacity-60');
+    expect(CARD_LIST_CLASS).toContain('aria-busy:opacity-60');
+  });
+
+  it('marks a busy empty state as busy too', () => {
+    const html = renderToStaticMarkup(<CardList items={[]} emptyText="x" isBusy />);
+    expect(html).toMatch(/aria-busy="true"/);
+  });
 });

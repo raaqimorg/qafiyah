@@ -8,21 +8,29 @@ import { Icon } from '@/components/ui/icon';
 import { type SelectOption } from '@/lib/constants/taxonomy-data';
 import { useMessages } from '@/lib/i18n/messages-context';
 
+import type { Messages } from '@/lib/i18n/messages/types';
+
 type MultiFilter = {
   readonly selected: readonly string[];
   readonly options: readonly SelectOption[];
   readonly onChange: (v: string | string[]) => void;
 };
 
+const FILTER_KEYS = ['eras', 'meters', 'poemTypes', 'themes', 'rhymes', 'collections'] as const;
+
+type FilterKey = (typeof FILTER_KEYS)[number];
+
+const FILTER_LABELS = {
+  eras: 'erasLabel',
+  meters: 'metersLabel',
+  poemTypes: 'poemTypesLabel',
+  themes: 'themesLabel',
+  rhymes: 'rhymesLabel',
+  collections: 'collectionsLabel',
+} as const satisfies Record<FilterKey, keyof Messages['search']>;
+
 type Props = {
-  readonly filters: {
-    readonly eras: MultiFilter;
-    readonly meters: MultiFilter;
-    readonly poemTypes: MultiFilter;
-    readonly themes: MultiFilter;
-    readonly rhymes: MultiFilter;
-    readonly collections: MultiFilter;
-  };
+  readonly filters: Readonly<Record<FilterKey, MultiFilter>>;
   readonly wantPoems: boolean;
 };
 
@@ -39,87 +47,21 @@ export function Filters({ filters, wantPoems }: Props) {
         {text.filtersTitle}
       </h2>
       <div className="grid grid-cols-2 gap-4 md:grid-cols-3 md:gap-6">
-        <Select
-          label={text.erasLabel}
-          options={filters.eras.options}
-          value={filters.eras.selected}
-          placeholderCount="eras"
-          onChange={filters.eras.onChange}
-          placeholder={text.allPlaceholder}
-          allOptionLabel={text.allPlaceholder}
-          multiple={true}
-          sortOptions={false}
-          showCounts={true}
-        />
-
-        {wantPoems && (
-          <>
-            <Select
-              label={text.metersLabel}
-              options={filters.meters.options}
-              value={filters.meters.selected}
-              placeholderCount="meters"
-              onChange={filters.meters.onChange}
-              placeholder={text.allPlaceholder}
-              allOptionLabel={text.allPlaceholder}
-              multiple={true}
-              sortOptions={false}
-              showCounts={true}
-            />
-
-            <Select
-              label={text.poemTypesLabel}
-              options={filters.poemTypes.options}
-              value={filters.poemTypes.selected}
-              placeholderCount="poemTypes"
-              onChange={filters.poemTypes.onChange}
-              placeholder={text.allPlaceholder}
-              allOptionLabel={text.allPlaceholder}
-              multiple={true}
-              sortOptions={false}
-              showCounts={true}
-            />
-
-            <Select
-              label={text.themesLabel}
-              options={filters.themes.options}
-              value={filters.themes.selected}
-              placeholderCount="themes"
-              onChange={filters.themes.onChange}
-              placeholder={text.allPlaceholder}
-              allOptionLabel={text.allPlaceholder}
-              multiple={true}
-              sortOptions={false}
-              showCounts={true}
-            />
-
-            <Select
-              label={text.rhymesLabel}
-              options={filters.rhymes.options}
-              value={filters.rhymes.selected}
-              placeholderCount="rhymes"
-              onChange={filters.rhymes.onChange}
-              placeholder={text.allPlaceholder}
-              allOptionLabel={text.allPlaceholder}
-              multiple={true}
-              sortOptions={false}
-              showCounts={true}
-            />
-
-            <Select
-              label={text.collectionsLabel}
-              options={filters.collections.options}
-              value={filters.collections.selected}
-              placeholderCount="collections"
-              onChange={filters.collections.onChange}
-              placeholder={text.allPlaceholder}
-              allOptionLabel={text.allPlaceholder}
-              multiple={true}
-              sortOptions={false}
-              showCounts={true}
-            />
-          </>
-        )}
+        {(wantPoems ? FILTER_KEYS : FILTER_KEYS.slice(0, 1)).map((key) => (
+          <Select
+            key={key}
+            label={text[FILTER_LABELS[key]]}
+            options={filters[key].options}
+            value={filters[key].selected}
+            placeholderCount={key}
+            onChange={filters[key].onChange}
+            placeholder={text.allPlaceholder}
+            allOptionLabel={text.allPlaceholder}
+            multiple={true}
+            sortOptions={false}
+            showCounts={true}
+          />
+        ))}
       </div>
     </section>
   );
