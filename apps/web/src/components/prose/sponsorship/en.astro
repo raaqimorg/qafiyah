@@ -1,33 +1,22 @@
 ---
-import Logo from '@/components/layout/logo.astro';
-import SponsorBanner from '@/components/layout/sponsor-banner.astro';
 import { INLINE_LINK, TYPE } from '@/lib/constants/design-tokens';
 import { GITHUB_SPONSORS_URL } from '@/lib/constants/site-meta';
+import { BANNER_IMAGE_SIZE } from '@/lib/constants/sponsorship';
 import {
-  BANNER_IMAGE_SIZE,
-  EXAMPLE_POEM,
-  EXAMPLE_SPONSORS,
-  SPONSORSHIP_PLANS,
-} from '@/lib/constants/sponsorship';
-import {
-  bestPricePerDay,
-  countryShares,
-  fullPricePerDay,
   googleGrowth,
   lastWeek,
   pageViewsGrowth,
-  peakWeek,
   roundedDown,
   updatedAt,
 } from '@/lib/constants/sponsorship-figures';
 import SPONSORSHIP_STATS from '@/lib/constants/sponsorship-stats.json';
-import { cn } from '@/lib/utils';
 import { SPONSORS_EMAIL } from '@qafiyah/config';
 
-const PARAGRAPH = `${TYPE.body} text-text-muted`;
-const NOTE = 'text-micro text-text-subtle';
-const SECTION_HEADING = `${TYPE.subheading} text-text`;
-const PANEL = 'rounded-lg border border-border bg-surface-raised';
+import BannerPreview from './banner-preview.astro';
+import { NOTE, PARAGRAPH, SECTION_HEADING } from './classes';
+import PlanList from './plan-list.astro';
+import StatsPanel from './stats-panel.astro';
+
 const BOOKING_URL = `mailto:${SPONSORS_EMAIL}?subject=${encodeURIComponent('Sponsoring Qafiyah')}`;
 
 const number = new Intl.NumberFormat('en');
@@ -64,12 +53,6 @@ const STATS = [
   { value: atLeast(posthog.visitors.value), label: 'visitors' },
 ];
 
-const topCountries = countryShares().map((country) => ({
-  name: regionNames.of(country.code) ?? country.code,
-  share: country.share,
-}));
-const topShare = topCountries[0]?.share ?? 1;
-
 const SOURCES = [
   { name: 'Cloudflare', url: 'https://www.cloudflare.com' },
   { name: 'PostHog', url: 'https://posthog.com' },
@@ -104,75 +87,20 @@ const SOURCES = [
       Visit figures for Qafiyah from three independent sources.
     </p>
   </div>
-  <div class={cn(PANEL, 'flex flex-col divide-y divide-border overflow-hidden')}>
-    <dl class="grid grid-cols-2 gap-px bg-border sm:grid-cols-4">
-      {STATS.map((stat) => (
-        <div class="flex flex-col gap-1 bg-surface-raised p-4">
-          <dt class="order-2 text-micro text-text-subtle">{stat.label}</dt>
-          <dd class="order-1 text-interface-heading text-text">{stat.value}</dd>
-          {stat.trend && <dd class="order-3 text-micro text-highlight">{stat.trend}</dd>}
-        </div>
-      ))}
-    </dl>
-    <div class="grid gap-8 p-4 sm:p-5 md:grid-cols-2">
-      <div class="flex flex-col gap-3">
-        <h3 class="text-caption text-text">
-          Visits from Google are {decimal.format(googleGrowth)}× what they were three months ago
-        </h3>
-        <div
-          role="img"
-          aria-label={`Visits from Google search over the last ${counted(google.weeklyClicks.value.length, 'week', 'weeks')}, the latest ${compact.format(lastWeek)}`}
-          class="flex h-24 items-end gap-0.5 border-b border-border sm:gap-1"
-        >
-          {google.weeklyClicks.value.map((clicks, index) => (
-            <div
-              class={cn(
-                'flex-1 rounded-t-sm',
-                index === google.weeklyClicks.value.length - 1 ? 'bg-highlight' : 'bg-highlight/45'
-              )}
-              style={`height: ${(clicks / peakWeek) * 100}%`}
-              title={counted(clicks, 'visit', 'visits')}
-            />
-          ))}
-        </div>
-        <div class="flex justify-between text-xxs text-text-subtle" aria-hidden="true">
-          <span>Three months ago</span>
-          <span>This week</span>
-        </div>
-      </div>
-      <div class="flex flex-col gap-3">
-        <h3 class="text-caption text-text">Top Arab countries by visits</h3>
-        <ol class="flex flex-col gap-3">
-          {topCountries.map((country) => (
-            <li class="flex flex-col gap-1.5">
-              <div class="flex justify-between gap-4 text-micro">
-                <span class="text-text-muted">{country.name}</span>
-                <span class="text-text">{percent.format(country.share)}</span>
-              </div>
-              <div class="h-2 rounded-full bg-border">
-                <div
-                  class="h-full rounded-full bg-highlight"
-                  style={`width: ${(country.share / topShare) * 100}%`}
-                />
-              </div>
-            </li>
-          ))}
-        </ol>
-      </div>
-    </div>
-  </div>
-  <p class={NOTE}>
-    Sources:{' '}
-    {SOURCES.map((source, index) => (
-      <>
-        {index > 0 && ', '}
-        <a href={source.url} target="_blank" rel="noopener noreferrer" class={INLINE_LINK}>
-          {source.name}
-        </a>
-      </>
-    ))}
-    .
-  </p>
+  <StatsPanel
+    stats={STATS}
+    growthTitle={`Visits from Google are ${decimal.format(googleGrowth)}× what they were three months ago`}
+    chartLabel={`Visits from Google search over the last ${counted(google.weeklyClicks.value.length, 'week', 'weeks')}, the latest ${compact.format(lastWeek)}`}
+    visits={(count) => counted(count, 'visit', 'visits')}
+    chartStart="Three months ago"
+    chartEnd="This week"
+    countriesTitle="Top Arab countries by visits"
+    countryName={(code) => regionNames.of(code) ?? code}
+    share={(share) => percent.format(share)}
+    sourcesLabel="Sources:"
+    separator=", "
+    sources={SOURCES}
+  />
 </section>
 
 <section class="flex flex-col gap-4" aria-labelledby="sponsorship-placement">
@@ -184,47 +112,7 @@ const SOURCES = [
       At the top of every Qafiyah page, {pageCount} in all.
     </p>
   </div>
-  <div class={cn(PANEL, 'overflow-hidden bg-surface shadow-raised')} inert dir="rtl" lang="ar">
-    <div class="flex items-center gap-1.5 border-b border-border bg-surface-sunken px-3 py-2.5">
-      <span class="size-2.5 rounded-full bg-border"></span>
-      <span class="size-2.5 rounded-full bg-border"></span>
-      <span class="size-2.5 rounded-full bg-border"></span>
-    </div>
-    <div class="flex flex-col gap-4 px-3 pt-2 pb-8 sm:px-5">
-      <div class="grid" data-sponsor-examples>
-        {EXAMPLE_SPONSORS.map((sponsor, index) => (
-          <SponsorBanner
-            sponsor={sponsor}
-            class={cn(
-              'col-start-1 row-start-1 transition-[opacity,filter] duration-1000 ease-in-out',
-              index > 0 && 'opacity-0 blur-sm'
-            )}
-          />
-        ))}
-      </div>
-      <div class="flex items-center justify-between" aria-hidden="true">
-        <Logo class="size-9" />
-        <span class="hidden gap-3 sm:flex">
-          <span class="h-2 w-10 rounded-full bg-surface-sunken"></span>
-          <span class="h-2 w-12 rounded-full bg-surface-sunken"></span>
-          <span class="h-2 w-10 rounded-full bg-surface-sunken"></span>
-          <span class="h-2 w-14 rounded-full bg-surface-sunken"></span>
-        </span>
-      </div>
-      <div class="flex flex-col items-center gap-1 pt-2 text-center">
-        <p class="font-poem text-subheading text-text">{EXAMPLE_POEM.title}</p>
-        <p class="text-micro text-text-subtle">{EXAMPLE_POEM.poet}</p>
-      </div>
-      <div class="mx-auto flex w-full max-w-md flex-col gap-4 font-poem text-caption text-text-muted">
-        {EXAMPLE_POEM.verses.map(([first, second]) => (
-          <p class="flex flex-col items-center gap-1 sm:flex-row sm:justify-between sm:gap-6">
-            <span>{first}</span>
-            <span>{second}</span>
-          </p>
-        ))}
-      </div>
-    </div>
-  </div>
+  <BannerPreview />
 </section>
 
 <section class="flex flex-col gap-4" aria-labelledby="sponsorship-plans">
@@ -236,45 +124,13 @@ const SOURCES = [
       One sponsor at a time, so the banner is yours alone for the whole period.
     </p>
   </div>
-  <ul class="grid gap-3 md:grid-cols-3">
-    {SPONSORSHIP_PLANS.map((plan) => {
-      const pricePerDay = plan.priceUsd / plan.days;
-      const bestValue = pricePerDay === bestPricePerDay;
-      const saving = 1 - pricePerDay / fullPricePerDay;
-      return (
-        <li
-          class={cn(
-            PANEL,
-            'flex flex-col gap-3 p-5',
-            bestValue && 'border-highlight ring-1 ring-highlight'
-          )}
-        >
-          <div class="flex items-center justify-between gap-2">
-            <h3 class="text-caption text-text">{counted(plan.days, 'day', 'days')}</h3>
-            {bestValue && (
-              <span class="rounded-full bg-highlight px-2.5 py-0.5 text-xxs text-surface">
-                Best value
-              </span>
-            )}
-          </div>
-          <div class="flex flex-col gap-1">
-            <p class="flex items-baseline gap-1.5">
-              <span class="text-title text-text">{wholeDollars.format(plan.priceUsd)}</span>
-            </p>
-            <p class="text-micro text-text-subtle">
-              {dollars.format(pricePerDay)} a day
-              {bestValue && (
-                <>
-                  {' · '}
-                  <span class="text-highlight">Save {percent.format(saving)}</span>
-                </>
-              )}
-            </p>
-          </div>
-        </li>
-      );
-    })}
-  </ul>
+  <PlanList
+    period={(days) => counted(days, 'day', 'days')}
+    price={(priceUsd) => ({ amount: wholeDollars.format(priceUsd) })}
+    perDay={(pricePerDay) => `${dollars.format(pricePerDay)} a day`}
+    bestValue="Best value"
+    save={(saving) => `Save ${percent.format(saving)}`}
+  />
   <p class={NOTE}>
     Paid once through{' '}
     <a href={GITHUB_SPONSORS_URL} target="_blank" rel="noopener noreferrer" class={INLINE_LINK}>

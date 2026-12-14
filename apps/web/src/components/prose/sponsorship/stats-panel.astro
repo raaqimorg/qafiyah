@@ -1,0 +1,113 @@
+---
+import { INLINE_LINK } from '@/lib/constants/design-tokens';
+import { countryShares, peakWeek } from '@/lib/constants/sponsorship-figures';
+import SPONSORSHIP_STATS from '@/lib/constants/sponsorship-stats.json';
+import { cn } from '@/lib/utils';
+
+import { NOTE, PANEL } from './classes';
+
+type Stat = { readonly value: string; readonly label: string; readonly trend?: string };
+type Source = { readonly name: string; readonly url: string };
+
+interface Props {
+  stats: readonly Stat[];
+  growthTitle: string;
+  chartLabel: string;
+  visits: (count: number) => string;
+  chartStart: string;
+  chartEnd: string;
+  countriesTitle: string;
+  countryName: (code: string) => string;
+  share: (share: number) => string;
+  sourcesLabel: string;
+  separator: string;
+  sources: readonly Source[];
+}
+
+const {
+  stats,
+  growthTitle,
+  chartLabel,
+  visits,
+  chartStart,
+  chartEnd,
+  countriesTitle,
+  countryName,
+  share,
+  sourcesLabel,
+  separator,
+  sources,
+} = Astro.props;
+
+const weeks = SPONSORSHIP_STATS.google.weeklyClicks.value;
+const countries = countryShares();
+const topShare = countries[0]?.share ?? 1;
+---
+
+<div class={cn(PANEL, 'flex flex-col divide-y divide-border overflow-hidden')}>
+  <dl class="grid grid-cols-2 gap-px bg-border sm:grid-cols-4">
+    {stats.map((stat) => (
+      <div class="flex flex-col gap-1 bg-surface-raised p-4">
+        <dt class="order-2 text-micro text-text-subtle">{stat.label}</dt>
+        <dd class="order-1 text-interface-heading text-text">{stat.value}</dd>
+        {stat.trend && <dd class="order-3 text-micro text-highlight">{stat.trend}</dd>}
+      </div>
+    ))}
+  </dl>
+  <div class="grid gap-8 p-4 sm:p-5 md:grid-cols-2">
+    <div class="flex flex-col gap-3">
+      <h3 class="text-caption text-text">{growthTitle}</h3>
+      <div
+        role="img"
+        aria-label={chartLabel}
+        class="flex h-24 items-end gap-0.5 border-b border-border sm:gap-1"
+      >
+        {weeks.map((clicks, index) => (
+          <div
+            class={cn(
+              'flex-1 rounded-t-sm',
+              index === weeks.length - 1 ? 'bg-highlight' : 'bg-highlight/45'
+            )}
+            style={`height: ${(clicks / peakWeek) * 100}%`}
+            title={visits(clicks)}
+          />
+        ))}
+      </div>
+      <div class="flex justify-between text-xxs text-text-subtle" aria-hidden="true">
+        <span>{chartStart}</span>
+        <span>{chartEnd}</span>
+      </div>
+    </div>
+    <div class="flex flex-col gap-3">
+      <h3 class="text-caption text-text">{countriesTitle}</h3>
+      <ol class="flex flex-col gap-3">
+        {countries.map((country) => (
+          <li class="flex flex-col gap-1.5">
+            <div class="flex justify-between gap-4 text-micro">
+              <span class="text-text-muted">{countryName(country.code)}</span>
+              <span class="text-text">{share(country.share)}</span>
+            </div>
+            <div class="h-2 rounded-full bg-border">
+              <div
+                class="h-full rounded-full bg-highlight"
+                style={`width: ${(country.share / topShare) * 100}%`}
+              />
+            </div>
+          </li>
+        ))}
+      </ol>
+    </div>
+  </div>
+</div>
+<p class={NOTE}>
+  {sourcesLabel}{' '}
+  {sources.map((source, index) => (
+    <>
+      {index > 0 && separator}
+      <a href={source.url} target="_blank" rel="noopener noreferrer" class={INLINE_LINK}>
+        {source.name}
+      </a>
+    </>
+  ))}
+  .
+</p>

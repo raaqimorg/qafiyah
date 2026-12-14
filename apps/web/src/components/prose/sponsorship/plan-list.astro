@@ -1,0 +1,61 @@
+---
+import { SPONSORSHIP_PLANS } from '@/lib/constants/sponsorship';
+import { bestPricePerDay, fullPricePerDay } from '@/lib/constants/sponsorship-figures';
+import { cn } from '@/lib/utils';
+
+import { NOTE, PANEL } from './classes';
+
+type Price = { readonly amount: string; readonly unit?: string };
+
+interface Props {
+  period: (days: number) => string;
+  price: (priceUsd: number) => Price;
+  perDay: (pricePerDay: number) => string;
+  bestValue: string;
+  save: (saving: number) => string;
+}
+
+const { period, price, perDay, bestValue: bestValueLabel, save } = Astro.props;
+---
+
+<ul class="grid gap-3 md:grid-cols-3">
+  {SPONSORSHIP_PLANS.map((plan) => {
+    const pricePerDay = plan.priceUsd / plan.days;
+    const bestValue = pricePerDay === bestPricePerDay;
+    const saving = 1 - pricePerDay / fullPricePerDay;
+    const { amount, unit } = price(plan.priceUsd);
+    return (
+      <li
+        class={cn(
+          PANEL,
+          'flex flex-col gap-3 p-5',
+          bestValue && 'border-highlight ring-1 ring-highlight'
+        )}
+      >
+        <div class="flex items-center justify-between gap-2">
+          <h3 class="text-caption text-text">{period(plan.days)}</h3>
+          {bestValue && (
+            <span class="rounded-full bg-highlight px-2.5 py-0.5 text-xxs text-surface">
+              {bestValueLabel}
+            </span>
+          )}
+        </div>
+        <div class="flex flex-col gap-1">
+          <p class="flex items-baseline gap-1.5">
+            <span class="text-title text-text">{amount}</span>
+            {unit && <span class={NOTE}>{unit}</span>}
+          </p>
+          <p class="text-micro text-text-subtle">
+            {perDay(pricePerDay)}
+            {bestValue && (
+              <>
+                {' · '}
+                <span class="text-highlight">{save(saving)}</span>
+              </>
+            )}
+          </p>
+        </div>
+      </li>
+    );
+  })}
+</ul>
