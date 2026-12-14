@@ -152,8 +152,12 @@
   --shadow-raised: 0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1);
   --shadow-overlay: 0 20px 25px -5px rgb(0 0 0 / 0.1), 0 8px 10px -6px rgb(0 0 0 / 0.1);
 
-  --animate-feeling-draw: feeling-draw 600ms ease-out backwards;
-  --animate-feeling-fade: feeling-fade 500ms ease-out backwards;
+  --transition-duration-fast: 150ms;
+  --transition-duration-base: 250ms;
+  --transition-duration-slow: 500ms;
+
+  --animate-feeling-draw: feeling-draw var(--transition-duration-slow) ease-out backwards;
+  --animate-feeling-fade: feeling-fade var(--transition-duration-slow) ease-out backwards;
   --animate-copy-check: copy-check var(--copy-hold) ease-out forwards;
 
   @keyframes copy-check {

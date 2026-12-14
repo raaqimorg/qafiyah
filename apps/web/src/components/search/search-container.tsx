@@ -90,7 +90,7 @@ export function SearchContainer({
     <section className="mx-auto flex w-full max-w-(--container-reading) flex-col justify-start pb-24">
       <div
         className={cn(
-          'w-full transition-[height] duration-300',
+          'w-full transition-[height] duration-base',
           status.kind === 'idle' ? HOME_SPACER.idle : HOME_SPACER.results
         )}
       ></div>

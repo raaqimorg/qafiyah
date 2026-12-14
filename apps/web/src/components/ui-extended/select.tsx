@@ -241,7 +241,7 @@ export function Select({
             <Icon
               icon={ChevronDown}
               size="sm"
-              className={cn('shrink-0 transition-transform duration-200', isOpen && 'rotate-180')}
+              className={cn('shrink-0 transition-transform duration-fast', isOpen && 'rotate-180')}
             />
           </div>
         </div>

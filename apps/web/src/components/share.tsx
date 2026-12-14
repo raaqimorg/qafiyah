@@ -112,7 +112,7 @@ export function ShareSheet({ ref, title, body, path, image }: ShareSheetProps) {
         if (event.target === event.currentTarget) event.currentTarget.close();
       }}
       aria-labelledby={titleId}
-      className="mx-0 mt-auto mb-0 w-full max-w-none rounded-t-sheet bg-surface-raised p-0 text-text shadow-overlay backdrop:bg-overlay motion-safe:transition-[translate,opacity] motion-safe:duration-200 motion-safe:ease-out sm:m-auto sm:w-80 sm:rounded-lg sm:border sm:border-border motion-safe:starting:open:translate-y-full sm:motion-safe:starting:open:translate-y-4 sm:motion-safe:starting:open:opacity-0"
+      className="mx-0 mt-auto mb-0 w-full max-w-none rounded-t-sheet bg-surface-raised p-0 text-text shadow-overlay backdrop:bg-overlay motion-safe:transition-[translate,opacity] motion-safe:duration-fast motion-safe:ease-out sm:m-auto sm:w-80 sm:rounded-lg sm:border sm:border-border motion-safe:starting:open:translate-y-full sm:motion-safe:starting:open:translate-y-4 sm:motion-safe:starting:open:opacity-0"
     >
       <div className="pt-2 pb-[env(safe-area-inset-bottom)] sm:pt-0">
         <div aria-hidden="true" className="mx-auto h-1.5 w-9 rounded-full bg-border sm:hidden" />

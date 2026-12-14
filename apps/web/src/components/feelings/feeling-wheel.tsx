@@ -88,7 +88,7 @@ function FeelingTree({ layout, path, locale }: FeelingTreeProps) {
     <div
       id="feeling-frame-wide"
       style={{ aspectRatio: `${viewBox.w} / ${layout.height}` }}
-      className="hidden overflow-hidden motion-safe:transition-[aspect-ratio] motion-safe:duration-700 motion-safe:ease-in-out @min-[560px]:block"
+      className="hidden overflow-hidden motion-safe:transition-[aspect-ratio] motion-safe:duration-slow motion-safe:ease-in-out @min-[560px]:block"
     >
       <svg
         id="feeling-tree-wide"
@@ -100,7 +100,7 @@ function FeelingTree({ layout, path, locale }: FeelingTreeProps) {
       >
         <g
           id="feeling-zoom-wide"
-          className="motion-safe:transition-transform motion-safe:duration-700 motion-safe:ease-in-out"
+          className="motion-safe:transition-transform motion-safe:duration-slow motion-safe:ease-in-out"
           style={{
             transform: layout.transform,
             transformOrigin: '0 0',
@@ -125,7 +125,7 @@ function FeelingTree({ layout, path, locale }: FeelingTreeProps) {
               strokeLinecap="round"
               style={{ animationDelay: `${item.depth === 1 ? 0 : 120}ms` }}
               className={cn(
-                'transition-opacity duration-500 motion-safe:data-entering:animate-feeling-draw',
+                'transition-opacity duration-slow motion-safe:data-entering:animate-feeling-draw',
                 'data-leaving:pointer-events-none data-leaving:opacity-0 data-leaving:duration-(--leave-ms) data-leaving:ease-out',
                 EDGE_CLASS[statusOf(item.path, path)]
               )}
@@ -174,7 +174,7 @@ function FeelingTree({ layout, path, locale }: FeelingTreeProps) {
                   animationDelay: `${item.depth === 1 ? 250 : 380}ms`,
                 }}
                 className={cn(
-                  'cursor-pointer stroke-surface transition-[opacity,fill] duration-500',
+                  'cursor-pointer stroke-surface transition-[opacity,fill] duration-slow',
                   'motion-safe:in-data-entering:animate-feeling-fade',
                   LABEL_CLASS[statusOf(item.path, path)]
                 )}
@@ -209,12 +209,12 @@ const LEAVING_CLASS =
 
 const COLUMN_LINK_CLASS = cn(
   'absolute flex h-control-md items-center rounded-md px-1.5 text-caption leading-tight hyphens-auto focus-ring',
-  'motion-safe:transition-[top,opacity,color,background-color] motion-safe:duration-500 motion-safe:data-entering:animate-feeling-fade',
+  'motion-safe:transition-[top,opacity,color,background-color] motion-safe:duration-slow motion-safe:data-entering:animate-feeling-fade',
   LEAVING_CLASS
 );
 
 const LINE_CLASS = cn(
-  'motion-safe:transition-opacity motion-safe:duration-500 motion-safe:data-entering:animate-feeling-fade',
+  'motion-safe:transition-opacity motion-safe:duration-slow motion-safe:data-entering:animate-feeling-fade',
   LEAVING_CLASS
 );
 const ROUTE_CLASS = 'stroke-highlight stroke-2';
@@ -286,7 +286,7 @@ function ColumnTree({ tree, path, locale }: FeelingWheelProps) {
       id="feeling-frame-narrow"
       aria-label={trunkLabel}
       style={{ height: rowTop(layout.rows) }}
-      className="relative motion-safe:transition-[height] motion-safe:duration-500 @min-[560px]:hidden"
+      className="relative motion-safe:transition-[height] motion-safe:duration-slow @min-[560px]:hidden"
     >
       <svg
         aria-hidden="true"

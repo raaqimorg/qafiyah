@@ -12,7 +12,7 @@ const AVATAR =
 
 const SLOT = 'hidden h-8 w-28 items-center justify-end in-data-viewer:inline-flex';
 const NAV_ITEM =
-  'text-text-muted hover:bg-surface-hover hover:text-text -my-1 -me-2 inline-flex items-center gap-2 rounded-md px-2 py-1 whitespace-nowrap transition-colors duration-200 focus-ring';
+  'text-text-muted hover:bg-surface-hover hover:text-text -my-1 -me-2 inline-flex items-center gap-2 rounded-md px-2 py-1 whitespace-nowrap transition-colors duration-fast focus-ring';
 const COMPACT_SLOT =
   'hidden size-5 items-center justify-center xxs:size-6 in-data-viewer:inline-flex';
 

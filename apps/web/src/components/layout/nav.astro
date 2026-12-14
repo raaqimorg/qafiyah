@@ -100,7 +100,7 @@ const MENU_LINK = cn(textLinkVariants({ variant: 'menu' }), 'short:py-1.5');
   <div
     id="qaf-mobile-menu"
     hidden
-    class="fixed inset-0 -z-10 flex flex-col bg-surface px-(--gutter) pt-30 pb-16 short:pt-20 short:pb-8 sm:hidden motion-safe:transition-transform motion-safe:duration-300 motion-safe:ease-in-out motion-safe:starting:translate-x-full motion-safe:rtl:starting:-translate-x-full"
+    class="fixed inset-0 -z-10 flex flex-col bg-surface px-(--gutter) pt-30 pb-16 short:pt-20 short:pb-8 sm:hidden motion-safe:transition-transform motion-safe:duration-base motion-safe:ease-in-out motion-safe:starting:translate-x-full motion-safe:rtl:starting:-translate-x-full"
   >
     <ul class="mt-auto flex min-h-0 flex-col items-end overflow-auto overscroll-contain px-2 text-interface-heading leading-[1.45]">
       {[...links].reverse().map((link) => (

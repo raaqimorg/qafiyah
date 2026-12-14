@@ -77,7 +77,7 @@ export function FeelingVerseItem({
           <Icon
             icon={Copy}
             size="sm"
-            className="transition-opacity duration-300 group-data-copied:opacity-0 group-data-copied:duration-0"
+            className="transition-opacity duration-base group-data-copied:opacity-0 group-data-copied:duration-0"
           />
           <Icon
             icon={Check}

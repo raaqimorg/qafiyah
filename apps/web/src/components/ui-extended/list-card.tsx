@@ -10,12 +10,12 @@ export const LIST_CARD_CLASS = cn(
 
 export const LIST_CARD_TITLE_CLASS = cn(
   TYPE.heading,
-  'truncate-ink block text-text duration-300 group-hover:text-text-muted group-hover:underline group-hover:underline-offset-4'
+  'truncate-ink block text-text duration-base group-hover:text-text-muted group-hover:underline group-hover:underline-offset-4'
 );
 
 export const LIST_CARD_SUBTITLE_CLASS = cn(
   TYPE.body,
-  'truncate-ink min-w-0 shrink text-text-subtle duration-300'
+  'truncate-ink min-w-0 shrink text-text-subtle duration-base'
 );
 
 type ListCardProps = {

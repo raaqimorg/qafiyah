@@ -21,7 +21,7 @@ export function QuoteShareButton({ top, onShare }: QuoteShareButtonProps) {
       onMouseDown={(event) => event.preventDefault()}
       onClick={onShare}
       style={{ top }}
-      className="absolute inset-x-0 z-10 mx-auto mt-2 w-fit shadow-overlay select-none motion-safe:transition-opacity motion-safe:duration-200 motion-safe:starting:opacity-0"
+      className="absolute inset-x-0 z-10 mx-auto mt-2 w-fit shadow-overlay select-none motion-safe:transition-opacity motion-safe:duration-fast motion-safe:starting:opacity-0"
     >
       <Icon icon={Share2} />
       {messages.share.quote}

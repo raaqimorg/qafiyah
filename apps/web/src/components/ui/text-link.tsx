@@ -23,7 +23,7 @@ const textLinkVariants = cva('relative rounded-sm focus-ring', {
       ),
       nav: cn(
         CURRENT_PAGE,
-        'inline-flex min-h-control-md min-w-control-md items-center justify-center text-text-muted transition-colors duration-200 hover:text-text active:opacity-70'
+        'inline-flex min-h-control-md min-w-control-md items-center justify-center text-text-muted transition-colors duration-fast hover:text-text active:opacity-70'
       ),
       menu: cn(CURRENT_PAGE, 'block py-3 text-text-muted hover:text-text active:opacity-70'),
     },
