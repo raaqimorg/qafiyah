@@ -81,6 +81,18 @@ describe('GET /poets/[slug]', () => {
     expect(response.headers.get('location')).toBe('/poets/oNbs');
   });
 
+  it('draws the avatar placeholder as a still background with no running animation', async () => {
+    vi.mocked(publishedLocales).mockResolvedValue([]);
+    get.mockImplementation((path: string) => {
+      if (path === '/poets/{slug}') return okIn({ data: { ...POET, hasAvatar: true } }, 'ar');
+      if (path === '/poems') return ok(POEMS);
+      return okIn(FACETS, 'ar');
+    });
+    const html = await (await render('https://qafiyah.com/poets/oNbs')).text();
+    expect(html).toMatch(/<img [^>]*class="[^"]*bg-surface-sunken/);
+    expect(html).not.toMatch(/["\s]animate-pulse/);
+  });
+
   it('shows the filters and caches the page when the facets load', async () => {
     answer(okIn(FACETS, 'ar'));
     const response = await render('https://qafiyah.com/poets/oNbs');
