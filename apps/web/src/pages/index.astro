@@ -26,7 +26,7 @@ import { LOCALES } from '@qafiyah/config';
 const locale = pageLocale(Astro.locals);
 const messages = messagesFor(locale);
 const text = messages.search;
-const localesPromise = Astro.url.search === '' ? publishedLocales() : Promise.resolve([]);
+const localesPromise = publishedLocales();
 const filterOptions = await loadSearchFilterOptions(locale).match(
   (options) => {
     Astro.response.headers.set('Cache-Control', CACHE_HTML);

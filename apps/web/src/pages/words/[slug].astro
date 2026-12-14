@@ -37,7 +37,7 @@ if (!isCanonical(Astro.url, canonical)) return Astro.redirect(localized(locale, 
 const [ending, found, translationLocales] = await Promise.all([
   wordEnding(slug, locale),
   wordEndingWords(slug, cursor, locale),
-  cursor === undefined ? publishedLocales() : Promise.resolve([]),
+  publishedLocales(),
 ]);
 if (!ending || !found) return Astro.rewrite('/404');
 if (reachedFirstPage(cursor, found)) {
@@ -57,10 +57,7 @@ Astro.response.headers.set('Cache-Control', CACHE_HTML);
   title={seo.title}
   description={seo.description}
   canonical={localized(locale, canonical)}
-  alternates={buildAlternates(
-    wordEndingUrl(slug),
-    ending.shorter.length === 0 ? translationLocales : []
-  )}
+  alternates={buildAlternates(canonical, ending.shorter.length === 0 ? translationLocales : [])}
   jsonLd={seo.jsonLd}
   prevUrl={pagination.prevUrl}
   nextUrl={pagination.nextUrl}

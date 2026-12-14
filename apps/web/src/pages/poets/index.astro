@@ -41,7 +41,7 @@ const isFirstPlainPage =
 const [eras, data, locales] = await Promise.all([
   allEras(locale),
   getPoetsPage(cursor, { era: eraParam as EraSlug | undefined, q: queryFilter }, locale),
-  isFirstPlainPage ? publishedLocales() : Promise.resolve([]),
+  publishedLocales(),
 ]);
 const activeEra = rawEra ? eras.find((era) => era.slug === rawEra) : undefined;
 if (rawEra && !activeEra) return Astro.rewrite('/404');
@@ -82,7 +82,7 @@ const chips = [
   title={title}
   description={description}
   canonical={localized(locale, canonical)}
-  alternates={buildAlternates(poetsUrl(), locales)}
+  alternates={buildAlternates(canonical, locales)}
   robotsIndex={!isFiltered}
   prevUrl={pag.prevUrl}
   nextUrl={pag.nextUrl}

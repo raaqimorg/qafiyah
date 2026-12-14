@@ -51,7 +51,7 @@ const [poet, list, facetsResult, poetLocales] = poetSlug
         locale
       ),
       ResultAsync.fromPromise(getPoetFacets(poetSlug, filters, locale), (error) => error),
-      isFirstPlainPage ? publishedLocales() : Promise.resolve([]),
+      publishedLocales(),
     ])
   : [null, null, null, []];
 if (!poet) return Astro.rewrite('/404');
@@ -108,7 +108,7 @@ const {
   title={title}
   description={description}
   canonical={localized(locale, poetUrl(slug, { ...filters, cursor }))}
-  alternates={isFirstPlainPage ? buildAlternates(poetUrl(slug), poetLocales) : []}
+  alternates={buildAlternates(poetUrl(slug, { ...filters, cursor }), poetLocales)}
   robotsIndex={!isFiltered}
   prevUrl={pag.prevUrl}
   nextUrl={pag.nextUrl}

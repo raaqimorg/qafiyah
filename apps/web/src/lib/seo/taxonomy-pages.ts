@@ -76,7 +76,7 @@ export async function loadTaxonomyTerm(
   const [term, page, locales] = await Promise.all([
     cfg.get(slug, locale),
     listPoems(cfg.makeFilters(slug), cursor, locale),
-    cursor === undefined ? publishedLocales() : Promise.resolve([]),
+    publishedLocales(),
   ]);
   if (!(term && page)) return null;
   return { term, cursor, page, locales };
@@ -137,8 +137,7 @@ export function buildTaxonomyTermView(
     canonical: at(taxonomyUrl(section, slug, cursor)),
     prevUrl: pag.prevUrl,
     nextUrl: pag.nextUrl,
-    alternates:
-      cursor === undefined ? buildAlternates(taxonomyUrl(section, slug), load.locales ?? []) : [],
+    alternates: buildAlternates(taxonomyUrl(section, slug, cursor), load.locales ?? []),
     jsonLd: [collectionJsonLd, buildBreadcrumbList(crumbItems)],
   };
 

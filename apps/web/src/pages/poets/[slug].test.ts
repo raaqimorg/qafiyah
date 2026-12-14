@@ -129,4 +129,12 @@ describe('GET /poets/[slug]', () => {
     expect(response.headers.get('location')).toBe('/poets/oNbs?meter=altawil&meter=alwafir');
     expect(get).not.toHaveBeenCalled();
   });
+
+  it('links the same filtered view in English from the nav, and prints no hreflang on the noindex page', async () => {
+    answer(okIn(FACETS, 'ar'));
+    vi.mocked(publishedLocales).mockResolvedValue(['en']);
+    const html = await (await render('https://qafiyah.com/poets/oNbs?meter=altawil')).text();
+    expect(html).toMatch(/<a href="\/en\/poets\/oNbs\?meter=altawil" hreflang="en"/);
+    expect(html).not.toContain('<link rel="alternate"');
+  });
 });
