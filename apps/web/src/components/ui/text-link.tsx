@@ -4,7 +4,7 @@ import * as React from 'react';
 import { cn } from '@/lib/utils';
 
 const textLinkVariants = cva(
-  "relative rounded-sm focus-ring pointer-coarse:before:absolute pointer-coarse:before:inset-x-0 pointer-coarse:before:-inset-y-3.5 pointer-coarse:before:content-['']",
+  "relative rounded-sm focus-ring pointer-coarse:before:absolute pointer-coarse:before:left-1/2 pointer-coarse:before:w-full pointer-coarse:before:min-w-control-md pointer-coarse:before:-translate-x-1/2 pointer-coarse:before:-inset-y-3.5 pointer-coarse:before:content-['']",
   {
     variants: {
       variant: {

@@ -41,8 +41,8 @@ const SHARE_LINKS: readonly ShareLink[] = [
   },
 ];
 
-export const SHARE_ICON = iconVariants();
-export const SHARE_ICON_STROKE = ICON_STROKE_WIDTH;
+const SHARE_ICON = iconVariants();
+const SHARE_ICON_STROKE = ICON_STROKE_WIDTH;
 
 function ShareIcon({ iconPath }: { readonly iconPath: string }) {
   return (

@@ -22,6 +22,15 @@ describe('textLinkVariants', () => {
     }
   });
 
+  it('widens the touch hit area of a short link to 44 px, centered on the word', () => {
+    const classes = textLinkVariants({ variant: 'quiet' });
+    expect(classes).toContain('pointer-coarse:before:min-w-control-md');
+    expect(classes).toContain('pointer-coarse:before:w-full');
+    expect(classes).toContain('pointer-coarse:before:left-1/2');
+    expect(classes).toContain('pointer-coarse:before:-translate-x-1/2');
+    expect(classes).not.toContain('pointer-coarse:before:inset-x-0');
+  });
+
   it('keeps the quiet link in the surrounding color until hover', () => {
     const classes = textLinkVariants({ variant: 'quiet' });
     expect(classes).toContain('hover:underline');

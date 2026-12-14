@@ -7,7 +7,7 @@ type ListCardProps = {
   readonly subtitle: string;
   readonly href: string;
   readonly era?: string | undefined;
-  readonly headingTag?: 'h2' | 'h4';
+  readonly headingTag?: 'h2' | 'h3';
   readonly className?: string;
 };
 

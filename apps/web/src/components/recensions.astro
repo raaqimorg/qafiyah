@@ -18,7 +18,7 @@ const messages = messagesFor(locale);
 
 {locale === DEFAULT_LOCALE && recensions.length > 0 && (
   <div class="flex w-full flex-col gap-6 xl:gap-8">
-    <h3 class={`${TYPE.heading} text-text`}>{messages.poem.recensions}</h3>
+    <h2 class={`${TYPE.heading} text-text`}>{messages.poem.recensions}</h2>
     <div class="w-full columns-1 gap-x-10 sm:columns-2">
       {recensions.map((item) => (
         <ListCard
@@ -27,7 +27,7 @@ const messages = messagesFor(locale);
             .filter(Boolean)
             .join(messages.poem.listSeparator)}
           href={poemUrl(item.slug)}
-          headingTag="h4"
+          headingTag="h3"
         />
       ))}
     </div>

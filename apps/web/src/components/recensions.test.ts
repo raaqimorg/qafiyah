@@ -38,4 +38,11 @@ describe('Recensions', () => {
     expect(html).toContain('href="/poems/pxyk"');
     expect(html).not.toContain('lang=');
   });
+
+  it('heads the section with an h2 and each reading with an h3, under the poem h1', async () => {
+    const html = await render([{ title: 'قفا نبك', slug: 'pxyk', verseCount: 94 }]);
+    expect(html).toMatch(/<h2[^>]*>/);
+    expect(html).toMatch(/<h3[^>]*>/);
+    expect(html).not.toMatch(/<h4[^>]*>/);
+  });
 });
