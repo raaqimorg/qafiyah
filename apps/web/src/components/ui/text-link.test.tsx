@@ -68,4 +68,11 @@ describe('TextLink', () => {
       }
     });
   });
+
+  it('draws the subtle variant underlined in the subtle color, with the touch hit area', () => {
+    const classes = textLinkVariants({ variant: 'subtle' });
+    expect(classes).toContain('text-text-subtle');
+    expect(classes).toContain('underline');
+    expect(classes).toContain('pointer-coarse:before:-inset-y-3.5');
+  });
 });

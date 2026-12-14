@@ -102,7 +102,7 @@ const TITLE = withBrand(messages.pages.account.title, messages.siteName);
           type="submit"
           class={cn(
             textLinkVariants({ variant: 'quiet' }),
-            'text-base text-text-muted hover:text-text'
+            'text-caption text-text-muted hover:text-text'
           )}
         >
           {text.signOut}
@@ -176,7 +176,7 @@ const TITLE = withBrand(messages.pages.account.title, messages.siteName);
                 {locale !== DEFAULT_LOCALE && <input type="hidden" name="locale" value={locale} />}
                 <button
                   type="submit"
-                  class={cn(textLinkVariants({ variant: 'quiet' }), 'text-base text-danger')}
+                  class={cn(textLinkVariants({ variant: 'quiet' }), 'text-caption text-danger')}
                 >
                   {text.revoke}
                 </button>

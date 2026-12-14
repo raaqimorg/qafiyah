@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react';
 
 import { Select } from '@/components/ui-extended/select';
+import { textLinkVariants } from '@/components/ui/text-link';
 import { toSelectOptions } from '@/lib/constants/taxonomy-data';
 import { useMessages } from '@/lib/i18n/messages-context';
 import {
@@ -10,6 +11,7 @@ import {
   type PoetFilterSelection,
   samePoetFilters,
 } from '@/lib/poet-filters';
+import { cn } from '@/lib/utils';
 
 import type { PoetFacets } from '@/lib/api/result-types';
 import type { CountKind, Messages } from '@/lib/i18n/messages/types';
@@ -105,7 +107,7 @@ export function PoetPoemFilters({ facets, selected, clearHref, onApply, onClearC
         <a
           href={clearHref}
           onClick={handleClearClick}
-          className="rounded-sm text-base text-text-subtle underline underline-offset-4 focus-ring transition-colors hover:text-text"
+          className={cn(textLinkVariants({ variant: 'subtle' }), 'text-caption')}
         >
           {messages.chrome.clearAll}
         </a>

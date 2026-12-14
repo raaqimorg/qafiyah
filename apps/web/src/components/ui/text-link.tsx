@@ -17,6 +17,10 @@ const textLinkVariants = cva('relative rounded-sm focus-ring', {
         'text-highlight underline underline-offset-4 transition-opacity hover:opacity-80 active:opacity-70'
       ),
       quiet: cn(TOUCH_HIT_AREA, 'hover:underline active:opacity-70'),
+      subtle: cn(
+        TOUCH_HIT_AREA,
+        'text-text-subtle underline underline-offset-4 transition-colors hover:text-text active:opacity-70'
+      ),
       nav: cn(
         CURRENT_PAGE,
         'inline-flex min-h-control-md min-w-control-md items-center justify-center text-text-muted transition-colors duration-200 hover:text-text active:opacity-70'

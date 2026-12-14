@@ -207,10 +207,7 @@ export function Select({
           <button
             type="button"
             onClick={clearSelection}
-            className={cn(
-              textLinkVariants({ variant: 'quiet' }),
-              'text-micro text-text-subtle underline underline-offset-4 hover:text-text'
-            )}
+            className={cn(textLinkVariants({ variant: 'subtle' }), 'text-micro')}
             aria-label={`${messages.chrome.clear} ${label}`}
           >
             {messages.chrome.clear}
