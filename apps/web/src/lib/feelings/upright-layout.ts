@@ -50,6 +50,8 @@ const FIT_MARGIN = 0.94;
 export const FRAME_PAD = 14;
 const GLYPH_WIDTH_RATIO = 0.55;
 const LEAF_DROP = 140;
+const LABEL_GAP = 12;
+const LINE_HEIGHT_RATIO = 1.5;
 
 const round = (value: number): number => Math.round(value * 10) / 10;
 
@@ -67,6 +69,43 @@ function rowPositionsRightToLeft(
     Math.min(center - (step * (count - 1)) / 2, xMax - step * (count - 1))
   );
   return Array.from({ length: count }, (_, index) => round(start + step * (count - 1 - index)));
+}
+
+const textWidth = (name: string, depth: Depth): number =>
+  name.length * FONT_SIZE_BY_DEPTH[depth] * GLYPH_WIDTH_RATIO;
+
+function spacedStep(
+  feelings: readonly Feeling[],
+  depth: Depth,
+  base: number,
+  stagger: boolean
+): number {
+  const widths = feelings.map((feeling) => textWidth(feeling.name, depth));
+  const reach = stagger ? 2 : 1;
+  const needs = widths.flatMap((width, index) => {
+    const next = widths[index + reach];
+    return next === undefined ? [] : [((width + next) / 2 + LABEL_GAP) / reach];
+  });
+  return round(Math.max(base, ...needs));
+}
+
+function clearLift(
+  feelings: readonly Feeling[],
+  depth: Depth,
+  xs: readonly number[],
+  domeAt: (x: number) => number,
+  base: number
+): number {
+  const clearance = FONT_SIZE_BY_DEPTH[depth] * LINE_HEIGHT_RATIO + LABEL_GAP / 2;
+  const needs = xs.flatMap((x, index) => {
+    const nextX = xs[index + 1];
+    const [name, nextName] = [feelings[index]?.name, feelings[index + 1]?.name];
+    if (nextX === undefined || name === undefined || nextName === undefined) return [];
+    const reach = (textWidth(name, depth) + textWidth(nextName, depth)) / 2 + LABEL_GAP;
+    if (Math.abs(x - nextX) >= reach) return [];
+    return [clearance + Math.abs(domeAt(x) - domeAt(nextX))];
+  });
+  return round(Math.max(base, ...needs));
 }
 
 function fit(
@@ -132,42 +171,58 @@ export function layoutUpright(
     });
   };
 
-  rowPositionsRightToLeft(tree.length, 0, step[1], xMax).forEach((x, i) => {
-    const core = tree[i];
-    if (core === undefined) return;
-    const corePoint = {
-      x,
-      y: dome(x, -120, narrow ? 30 : 90, 470) - (narrow && i % 2 === 1 ? 54 : 0),
-    };
-    place(core, [i], 1, corePoint, ORIGIN);
-    if (path[0] !== i) return;
+  rowPositionsRightToLeft(tree.length, 0, spacedStep(tree, 1, step[1], narrow), xMax).forEach(
+    (x, i) => {
+      const core = tree[i];
+      if (core === undefined) return;
+      const corePoint = {
+        x,
+        y: dome(x, -120, narrow ? 30 : 90, 470) - (narrow && i % 2 === 1 ? 54 : 0),
+      };
+      place(core, [i], 1, corePoint, ORIGIN);
+      if (path[0] !== i) return;
 
-    const subs = core.children;
-    const stagger = narrow ? subs.length > 2 : subs.length > 6;
-    const subStep = !narrow && stagger ? 98 : step[2] * (narrow && !stagger ? 2 : 1);
-    rowPositionsRightToLeft(subs.length, x, subStep, xMax).forEach((subX, j) => {
-      const sub = subs[j];
-      if (sub === undefined) return;
-      const staggerLift = narrow ? 48 : 34;
-      const lift = stagger && j % 2 === 1 ? staggerLift : 0;
-      const subPoint = { x: subX, y: dome(subX, narrow ? -310 : -300, 40, 520) - lift };
-      place(sub, [i, j], 2, subPoint, corePoint);
-      if (path[1] !== j) return;
+      const subs = core.children;
+      const stagger = narrow ? subs.length > 2 : subs.length > 6;
+      const subStep = spacedStep(
+        subs,
+        2,
+        !narrow && stagger ? 98 : step[2] * (narrow && !stagger ? 2 : 1),
+        stagger
+      );
+      const subDome = (at: number) => dome(at, narrow ? -310 : -300, 40, 520);
+      const subXs = rowPositionsRightToLeft(subs.length, x, subStep, xMax);
+      const staggerLift = clearLift(subs, 2, subXs, subDome, narrow ? 48 : 34);
+      subXs.forEach((subX, j) => {
+        const sub = subs[j];
+        if (sub === undefined) return;
+        const lift = stagger && j % 2 === 1 ? staggerLift : 0;
+        const subPoint = { x: subX, y: subDome(subX) - lift };
+        place(sub, [i, j], 2, subPoint, corePoint);
+        if (path[1] !== j) return;
 
-      const leaves = sub.children;
-      const leafStagger = narrow && leaves.length > 2;
-      const leafStep = leafStagger ? step[3] : step[3] * (narrow ? 1.6 : 1);
-      rowPositionsRightToLeft(leaves.length, subX, leafStep, xMax).forEach((leafX, k) => {
-        const leaf = leaves[k];
-        if (leaf === undefined) return;
-        const leafPoint = {
-          x: leafX,
-          y: subPoint.y - LEAF_DROP - (leafStagger && k % 2 === 1 ? 44 : 0),
-        };
-        place(leaf, [i, j, k], 3, leafPoint, subPoint);
+        const leaves = sub.children;
+        const leafStagger = narrow && leaves.length > 2;
+        const leafStep = spacedStep(
+          leaves,
+          3,
+          leafStagger ? step[3] : step[3] * (narrow ? 1.6 : 1),
+          leafStagger
+        );
+        const leafXs = rowPositionsRightToLeft(leaves.length, subX, leafStep, xMax);
+        const leafLift = clearLift(leaves, 3, leafXs, () => 0, 44);
+        leafXs.forEach((leafX, k) => {
+          const leaf = leaves[k];
+          if (leaf === undefined) return;
+          const leafPoint = {
+            x: leafX,
+            y: subPoint.y - LEAF_DROP - (leafStagger && k % 2 === 1 ? leafLift : 0),
+          };
+          place(leaf, [i, j, k], 3, leafPoint, subPoint);
+        });
       });
-    });
-  });
+    }
+  );
 
   const bounds = items.flatMap((item) => labelBox(item));
   return { viewBox, items, ...fit(viewBox, [...TRUNK_BOUNDS, ...bounds]) };
