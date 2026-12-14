@@ -41,6 +41,14 @@ describe('routeLocale', () => {
     expect(next).not.toHaveBeenCalled();
   });
 
+  it('answers an English error page path with the 404 in English', async () => {
+    load.mockResolvedValue(['en']);
+    const { context, next, response } = run('/en/500');
+    await response;
+    expect(next).toHaveBeenCalledWith();
+    expect(context.locals.locale).toBe('en');
+  });
+
   it('serves an unpublished locale as the page it names, which is a 404', async () => {
     load.mockResolvedValue([]);
     const { next, response } = run('/en/poets');

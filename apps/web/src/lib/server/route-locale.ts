@@ -1,4 +1,4 @@
-import { isPage, localeRoute } from '@/lib/i18n/locales';
+import { isPage, localeRoute, resolveLocale } from '@/lib/i18n/locales';
 
 import { CACHE_NONE } from './cache';
 import { loadPublishedLocales } from './published-locales';
@@ -11,6 +11,8 @@ export const routeLocale: MiddlewareHandler = async (context, next) => {
   if (route === null && !isPage(pathname)) return await next();
   const locales = await loadPublishedLocales();
   if (route === null) {
+    const prefix = resolveLocale(pathname.split('/')[1]);
+    if (prefix !== null && locales?.includes(prefix) === true) context.locals.locale = prefix;
     const response = await next();
     if (locales !== null) return response;
     const uncached = new Response(response.body, response);
