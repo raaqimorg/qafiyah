@@ -110,7 +110,7 @@ These departures are not approved yet. A full scan found them on 2026-09-24. The
 
 - **What:** `Select` is a 302-line homemade ARIA combobox.
 - **Where:** `apps/web/src/components/ui-extended/select.tsx`, `apps/web/src/components/search/filters.tsx`, `apps/web/src/components/poet-poem-filters.tsx`
-- **Why it's unusual:** Option ids (`option-${index}`) repeat across instances. The single-select, `clearValue`, and `disabled` modes are never used.
+- **Why it's unusual:** The single-select, `clearValue`, and `disabled` modes are never used.
 - **Normal approach:** a maintained primitive (shadcn Popover with cmdk, Headless UI `Listbox multiple`, or React Aria), or a checkbox group in a `<fieldset>` with a `<legend>`.
 - **Status:** Needs review
 

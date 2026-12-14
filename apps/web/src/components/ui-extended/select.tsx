@@ -14,6 +14,9 @@ import type React from 'react';
 
 const ALL_OPTION_VALUE = '__all__';
 
+export const optionId = (listboxId: string, index: number): string =>
+  `${listboxId}-option-${index}`;
+
 type Props = {
   readonly label: string;
   readonly options: readonly SelectOption[];
@@ -54,6 +57,7 @@ export function Select({
   const [highlightedIndex, setHighlightedIndex] = useState(0);
   const containerRef = useRef<HTMLDivElement>(null);
   const comboboxRef = useRef<HTMLDivElement>(null);
+  const listboxRef = useRef<HTMLUListElement>(null);
   const listboxId = useId();
   const labelId = useId();
   const selectedValues = useMemo(() => (typeof value === 'string' ? [value] : value), [value]);
@@ -135,6 +139,10 @@ export function Select({
   };
 
   useEffect(() => {
+    if (isOpen) listboxRef.current?.scrollIntoView({ block: 'nearest' });
+  }, [isOpen]);
+
+  useEffect(() => {
     if (!isOpen) return;
 
     const handleClickOutside = (e: MouseEvent) => {
@@ -192,7 +200,7 @@ export function Select({
   return (
     <div ref={containerRef} className={cn('flex w-full min-w-0 flex-col gap-2', className)}>
       <div className="flex w-full items-center justify-between gap-2">
-        <p id={labelId} className="leading-base block text-base text-text-muted">
+        <p id={labelId} className="block text-caption text-text-muted">
           {label}
         </p>
         {canClear && (
@@ -201,7 +209,7 @@ export function Select({
             onClick={clearSelection}
             className={cn(
               textLinkVariants({ variant: 'quiet' }),
-              'text-sm text-text-subtle underline underline-offset-4 hover:text-text'
+              'text-micro text-text-subtle underline underline-offset-4 hover:text-text'
             )}
             aria-label={`${messages.chrome.clear} ${label}`}
           >
@@ -217,7 +225,7 @@ export function Select({
           aria-haspopup="listbox"
           aria-controls={listboxId}
           className={cn(
-            'flex h-12 w-full items-center justify-between rounded-md border border-border px-3 py-2 text-base text-text-muted shadow-none focus-ring transition-colors hover:bg-surface-hover',
+            'flex h-control-lg w-full items-center justify-between rounded-md border border-border px-3 py-2 text-caption text-text-muted focus-ring transition-colors hover:bg-surface-hover',
             disabled ? 'cursor-not-allowed opacity-50' : 'cursor-pointer',
             { 'border-text': isOpen }
           )}
@@ -225,7 +233,7 @@ export function Select({
           onKeyDown={handleKeyDown}
           tabIndex={disabled ? -1 : 0}
           aria-labelledby={labelId}
-          aria-activedescendant={isOpen ? `option-${highlightedIndex}` : undefined}
+          aria-activedescendant={isOpen ? optionId(listboxId, highlightedIndex) : undefined}
         >
           <div className="flex w-full min-w-0 items-center justify-between">
             <span className={cn('truncate-ink', selectedValues.length === 0 && 'text-text-subtle')}>
@@ -242,6 +250,7 @@ export function Select({
 
         {isOpen && (
           <ul
+            ref={listboxRef}
             id={listboxId}
             className={cn(
               'absolute z-50 w-full overflow-auto rounded-md border border-border bg-surface-raised p-2',
@@ -262,11 +271,11 @@ export function Select({
               return (
                 <li
                   key={option.value}
-                  id={`option-${index}`}
+                  id={optionId(listboxId, index)}
                   role="option"
                   aria-selected={isSelected}
                   className={cn(
-                    'cursor-pointer rounded-md px-2 py-2 text-base',
+                    'flex min-h-control-md cursor-pointer items-center rounded-md px-2 text-caption',
                     index === highlightedIndex && 'bg-surface-hover',
                     isSelected && 'text-text'
                   )}
@@ -277,21 +286,21 @@ export function Select({
                   <div className="flex items-center gap-2">
                     <div
                       className={cn(
-                        'flex h-4 w-4 shrink-0 items-center justify-center rounded border bg-surface-raised',
-                        multiple ? 'rounded' : 'rounded-full',
+                        'flex size-(--icon-sm) shrink-0 items-center justify-center border bg-surface-raised',
+                        multiple ? 'rounded-sm' : 'rounded-full',
                         isSelected ? 'border-text bg-text' : 'border-border'
                       )}
                     >
                       {isSelected &&
                         (multiple ? (
-                          <Check className="h-3 w-3 text-surface" />
+                          <Check className="size-3 text-surface" />
                         ) : (
-                          <div className="h-2 w-2 rounded-full bg-surface forced-colors:bg-[CanvasText] forced-colors:forced-color-adjust-none" />
+                          <div className="size-2 rounded-full bg-surface forced-colors:bg-[CanvasText] forced-colors:forced-color-adjust-none" />
                         ))}
                     </div>
                     <span>{option.label}</span>
                     {showCounts && option.poemsCount !== undefined && (
-                      <Badge variant="outline" className="shrink-0 text-xs text-text-subtle">
+                      <Badge variant="outline" className="shrink-0 text-xxs text-text-subtle">
                         {messages.number(option.poemsCount)}
                       </Badge>
                     )}
