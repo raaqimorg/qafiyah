@@ -79,4 +79,12 @@ describe('Nav', () => {
     expect(menu).not.toContain('xxs:text-3xl');
     expect(menu).not.toContain('py-5');
   });
+
+  it('styles the current page link through aria-current, not a second class list', async () => {
+    const html = await renderNav('/poets');
+    const current = [...html.matchAll(/<a [^>]*aria-current="page"[^>]*>/g)].map((m) => m[0]);
+    expect(current).toHaveLength(2);
+    for (const tag of current) expect(tag).toContain('aria-[current=page]:decoration-highlight');
+    expect(html).not.toMatch(/class="[^"]*(?<!:)decoration-highlight/);
+  });
 });

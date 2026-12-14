@@ -53,4 +53,19 @@ describe('TextLink', () => {
     expect(textLinkVariants({ variant: 'inline' })).toContain('active:opacity-70');
     expect(textLinkVariants({ variant: 'quiet' })).toContain('active:opacity-70');
   });
+
+  describe('textLinkVariants nav and menu', () => {
+    it('gives nav links a 44 px box and no extra touch overlay', () => {
+      const classes = textLinkVariants({ variant: 'nav' });
+      expect(classes).toContain('min-h-control-md');
+      expect(classes).toContain('min-w-control-md');
+      expect(classes).not.toContain('pointer-coarse:before');
+    });
+
+    it('marks the current page the same way in the nav and the menu', () => {
+      for (const variant of ['nav', 'menu'] as const) {
+        expect(textLinkVariants({ variant })).toContain('aria-[current=page]:decoration-highlight');
+      }
+    });
+  });
 });

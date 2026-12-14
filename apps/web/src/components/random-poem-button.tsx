@@ -5,12 +5,14 @@ import { useEffect, useState } from 'react';
 import { match } from 'ts-pattern';
 
 import { Icon } from '@/components/ui/icon';
+import { textLinkVariants } from '@/components/ui/text-link';
 import { captureEvent } from '@/lib/analytics/capture-event';
 import { fetchRandomPoemSlugWithRetry } from '@/lib/api/random-poem';
 import { WEB_API_PROXY_PREFIX } from '@/lib/constants/config';
 import { localized, messagesFor } from '@/lib/i18n/page';
 import { reportError } from '@/lib/observability/report-error';
 import { poemUrl } from '@/lib/urls';
+import { cn } from '@/lib/utils';
 
 import type { Locale } from '@qafiyah/config';
 import type { MouseEvent } from 'react';
@@ -65,7 +67,7 @@ export function RandomPoemButton({ locale = 'ar' }: { readonly locale?: Locale |
       }}
       aria-busy={isLoading}
       aria-label={chrome.randomPoem}
-      className="ms-auto -me-1 inline-flex min-h-control-md items-center justify-center rounded-md px-1 whitespace-nowrap focus-ring transition-colors hover:text-text"
+      className={cn(textLinkVariants({ variant: 'nav' }), 'ms-auto -me-1 px-1 whitespace-nowrap')}
     >
       {match(status)
         .with({ kind: 'error' }, () => (

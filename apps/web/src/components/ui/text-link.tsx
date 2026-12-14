@@ -3,21 +3,31 @@ import * as React from 'react';
 
 import { cn } from '@/lib/utils';
 
-const textLinkVariants = cva(
-  "relative rounded-sm focus-ring pointer-coarse:before:absolute pointer-coarse:before:left-1/2 pointer-coarse:before:w-full pointer-coarse:before:min-w-control-md pointer-coarse:before:-translate-x-1/2 pointer-coarse:before:-inset-y-3.5 pointer-coarse:before:content-['']",
-  {
-    variants: {
-      variant: {
-        inline:
-          'text-highlight underline underline-offset-4 transition-opacity hover:opacity-80 active:opacity-70',
-        quiet: 'hover:underline active:opacity-70',
-      },
+const TOUCH_HIT_AREA =
+  "pointer-coarse:before:absolute pointer-coarse:before:left-1/2 pointer-coarse:before:w-full pointer-coarse:before:min-w-control-md pointer-coarse:before:-translate-x-1/2 pointer-coarse:before:-inset-y-3.5 pointer-coarse:before:content-['']";
+
+const CURRENT_PAGE =
+  'aria-[current=page]:text-text aria-[current=page]:underline aria-[current=page]:decoration-highlight aria-[current=page]:decoration-2 aria-[current=page]:underline-offset-4';
+
+const textLinkVariants = cva('relative rounded-sm focus-ring', {
+  variants: {
+    variant: {
+      inline: cn(
+        TOUCH_HIT_AREA,
+        'text-highlight underline underline-offset-4 transition-opacity hover:opacity-80 active:opacity-70'
+      ),
+      quiet: cn(TOUCH_HIT_AREA, 'hover:underline active:opacity-70'),
+      nav: cn(
+        CURRENT_PAGE,
+        'inline-flex min-h-control-md min-w-control-md items-center justify-center text-text-muted transition-colors duration-200 hover:text-text active:opacity-70'
+      ),
+      menu: cn(CURRENT_PAGE, 'block py-3 text-text-muted hover:text-text active:opacity-70'),
     },
-    defaultVariants: {
-      variant: 'inline',
-    },
-  }
-);
+  },
+  defaultVariants: {
+    variant: 'inline',
+  },
+});
 
 type TextLinkProps = React.AnchorHTMLAttributes<HTMLAnchorElement> &
   VariantProps<typeof textLinkVariants>;

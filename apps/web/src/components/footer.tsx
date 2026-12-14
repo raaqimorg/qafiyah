@@ -1,3 +1,4 @@
+import { textLinkVariants } from '@/components/ui/text-link';
 import { localized, messagesFor } from '@/lib/i18n/page';
 import { githubUrl, xProfileUrl } from '@/lib/urls';
 import { cn } from '@/lib/utils';
@@ -6,6 +7,8 @@ import { IslandErrorBoundary } from './island-error-boundary';
 import { RandomPoemButton } from './random-poem-button';
 
 import type { Locale } from '@qafiyah/config';
+
+const FOOTER_LINK = cn(textLinkVariants({ variant: 'nav' }), 'px-2 sm:px-3');
 
 function Separator({ className }: { readonly className?: string }) {
   return (
@@ -36,38 +39,24 @@ export function Footer({
             href={xProfileUrl()}
             target="_blank"
             rel="noopener noreferrer"
-            className="-ms-2 inline-flex min-h-control-md min-w-control-md items-center justify-center rounded-md px-2 focus-ring transition-colors hover:text-text sm:-ms-3 sm:px-3"
+            className={cn(FOOTER_LINK, '-ms-2 sm:-ms-3')}
           >
             {footer.x}
           </a>
           <Separator />
-          <a
-            href={githubUrl()}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex min-h-control-md min-w-control-md items-center justify-center rounded-md px-2 focus-ring transition-colors hover:text-text sm:px-3"
-          >
+          <a href={githubUrl()} target="_blank" rel="noopener noreferrer" className={FOOTER_LINK}>
             {footer.github}
           </a>
           <Separator />
-          <a
-            href={localized(locale, '/about')}
-            className="inline-flex min-h-control-md min-w-control-md items-center justify-center rounded-md px-2 focus-ring transition-colors hover:text-text sm:px-3"
-          >
+          <a href={localized(locale, '/about')} className={FOOTER_LINK}>
             {footer.about}
           </a>
           <Separator />
-          <a
-            href={localized(locale, '/sponsorship')}
-            className="inline-flex min-h-control-md min-w-control-md items-center justify-center rounded-md px-2 focus-ring transition-colors hover:text-text sm:px-3"
-          >
+          <a href={localized(locale, '/sponsorship')} className={FOOTER_LINK}>
             {footer.sponsorship}
           </a>
           <Separator />
-          <a
-            href={localized(locale, '/developers')}
-            className="inline-flex min-h-control-md min-w-control-md items-center justify-center rounded-md px-2 focus-ring transition-colors hover:text-text sm:px-3"
-          >
+          <a href={localized(locale, '/developers')} className={FOOTER_LINK}>
             {footer.developers}
           </a>
         </nav>
