@@ -3,25 +3,22 @@ import { describe, expect, it } from 'vitest';
 import { badgeVariants } from './badge';
 
 describe('badgeVariants', () => {
-  it('renders the filled default variant with accent background and layer-opacity hover', () => {
-    const classes = badgeVariants({ variant: 'default' });
-    expect(classes).toContain('bg-accent');
-    expect(classes).toContain('text-surface');
-    expect(classes).toContain('hover:opacity-90');
+  it('is a label, not a control: no hover, press, or focus styles in any variant', () => {
+    for (const variant of [
+      'default',
+      'secondary',
+      'destructive',
+      'outline',
+      'highlight',
+    ] as const) {
+      expect(badgeVariants({ variant })).not.toMatch(/hover:|active:|focus-ring/);
+    }
   });
 
-  it('renders the filled destructive variant with danger background and layer-opacity hover', () => {
-    const classes = badgeVariants({ variant: 'destructive' });
-    expect(classes).toContain('bg-danger');
+  it('fills the highlight variant for a callout such as best value', () => {
+    const classes = badgeVariants({ variant: 'highlight' });
+    expect(classes).toContain('bg-highlight');
     expect(classes).toContain('text-surface');
-    expect(classes).toContain('hover:opacity-90');
-  });
-
-  it('renders the quiet secondary variant hovering to surface-hover', () => {
-    const classes = badgeVariants({ variant: 'secondary' });
-    expect(classes).toContain('bg-surface-sunken');
-    expect(classes).toContain('text-text');
-    expect(classes).toContain('hover:bg-surface-hover');
   });
 
   it('renders the outline variant in the canonical text token', () => {
@@ -40,12 +37,5 @@ describe('badgeVariants', () => {
     expect(outline).toContain('rounded-sm');
     expect(outline).not.toContain('rounded-md');
     expect(outline).not.toMatch(/\bbg-/);
-  });
-
-  it('uses the single documented focus effect: 1px ring, no offset', () => {
-    const base = badgeVariants({ variant: 'outline' });
-    expect(base).toContain('focus-ring');
-    expect(base).not.toContain('ring-2');
-    expect(base).not.toContain('ring-offset');
   });
 });

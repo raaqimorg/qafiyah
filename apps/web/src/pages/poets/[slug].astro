@@ -5,6 +5,7 @@ import ListPageBody from '@/components/list-page-body.astro';
 import { PoetPoems } from '@/components/poet-poems';
 import { ShareButton } from '@/components/share';
 import { textLinkVariants } from '@/components/ui/text-link';
+import { cn } from '@/lib/utils';
 import Layout from '@/layouts/layout.astro';
 import { PROSE, TYPE } from '@/lib/constants/design-tokens';
 import { buildPoetLayout } from '@/lib/seo/poets-page';
@@ -85,7 +86,7 @@ const BIO_CLASS = PROSE.paragraph;
 const BIO_ID = 'poet-bio';
 const BIO_TOGGLE_ID = 'poet-bio-toggle';
 const BIO_CLAMP_CLASS = 'line-clamp-5 xs:line-clamp-3 data-expanded:line-clamp-none';
-const TOGGLE_CLASS = `group self-start text-text underline underline-offset-4 transition-colors hover:text-text-muted ${textLinkVariants({ variant: 'quiet' })}`;
+const TOGGLE_CLASS = cn(textLinkVariants({ variant: 'inline' }), 'group self-start');
 
 const {
   title,

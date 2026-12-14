@@ -5,14 +5,15 @@ import { cn } from '@/lib/utils';
 import type * as React from 'react';
 
 const badgeVariants = cva(
-  'inline-flex items-center rounded-sm border px-2.5 py-0.5 text-xxs font-normal transition-colors focus-ring',
+  'inline-flex items-center rounded-sm border px-2.5 py-0.5 text-xxs font-normal',
   {
     variants: {
       variant: {
-        default: 'border-transparent bg-accent text-surface hover:opacity-90',
-        secondary: 'border-transparent bg-surface-sunken text-text hover:bg-surface-hover',
-        destructive: 'border-transparent bg-danger text-surface hover:opacity-90',
+        default: 'border-transparent bg-accent text-surface',
+        secondary: 'border-transparent bg-surface-sunken text-text',
+        destructive: 'border-transparent bg-danger text-surface',
         outline: 'text-text',
+        highlight: 'border-transparent bg-highlight text-surface',
       },
     },
     defaultVariants: {

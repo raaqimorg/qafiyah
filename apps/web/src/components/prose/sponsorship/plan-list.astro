@@ -1,4 +1,5 @@
 ---
+import { badgeVariants } from '@/components/ui/badge';
 import { SPONSORSHIP_PLANS } from '@/lib/constants/sponsorship';
 import { bestPricePerDay, fullPricePerDay } from '@/lib/constants/sponsorship-figures';
 import { cn } from '@/lib/utils';
@@ -35,9 +36,7 @@ const { period, price, perDay, bestValue: bestValueLabel, save } = Astro.props;
         <div class="flex items-center justify-between gap-2">
           <h3 class="text-caption text-text">{period(plan.days)}</h3>
           {bestValue && (
-            <span class="rounded-full bg-highlight px-2.5 py-0.5 text-xxs text-surface">
-              {bestValueLabel}
-            </span>
+            <span class={badgeVariants({ variant: 'highlight' })}>{bestValueLabel}</span>
           )}
         </div>
         <div class="flex flex-col gap-1">

@@ -137,4 +137,18 @@ describe('GET /poets/[slug]', () => {
     expect(html).toMatch(/<a href="\/en\/poets\/oNbs\?meter=altawil" hreflang="en"/);
     expect(html).not.toContain('<link rel="alternate"');
   });
+
+  it('draws the bio toggle as an inline text link, like other links in running text', async () => {
+    answer(okIn(FACETS, 'ar'));
+    get.mockImplementation((path: string) => {
+      if (path === '/poets/{slug}')
+        return okIn({ data: { ...POET, bio: 'سيرة '.repeat(200) } }, 'ar');
+      if (path === '/poems') return ok(POEMS);
+      return okIn(FACETS, 'ar');
+    });
+    const html = await (await render('https://qafiyah.com/poets/oNbs')).text();
+    const toggle = /<button[^>]*id="poet-bio-toggle"[^>]*>/.exec(html)?.[0] ?? '';
+    expect(toggle).not.toBe('');
+    expect(toggle).toContain('text-highlight');
+  });
 });
