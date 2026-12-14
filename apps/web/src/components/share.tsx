@@ -175,7 +175,7 @@ export function ShareSheet({ ref, title, body, path, image }: ShareSheetProps) {
 
 type ShareTriggerProps = {
   readonly onOpen: () => void;
-  readonly className?: string;
+  readonly className?: string | undefined;
 };
 
 export function ShareTrigger({ onOpen, className }: ShareTriggerProps) {
