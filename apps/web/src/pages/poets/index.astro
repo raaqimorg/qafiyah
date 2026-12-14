@@ -5,6 +5,7 @@ import { MAX_QUERY_LENGTH } from '@qafiyah/config';
 import type { EraSlug } from '@/lib/api/brands';
 import ListPageBody from '@/components/list-page-body.astro';
 import Icon from '@/components/ui/icon.astro';
+import { chipVariants } from '@/components/ui/chip';
 import { inputVariants } from '@/components/ui/input';
 import Layout from '@/layouts/layout.astro';
 import { buildPoetsIndexView } from '@/lib/seo/poets-page';
@@ -60,12 +61,6 @@ const {
   emptyText,
   items,
 } = buildPoetsIndexView({ page: data, cursor, activeEra, queryFilter, eraParam, locale });
-
-const chipBase =
-  'focus-ring shrink-0 whitespace-nowrap rounded-md border px-4 py-2.5 text-base md:px-6 md:text-lg transition-colors duration-200 hover:cursor-pointer';
-const chipActive =
-  'border-transparent bg-accent text-surface forced-colors:bg-[Highlight] forced-colors:text-[HighlightText] forced-colors:forced-color-adjust-none';
-const chipIdle = 'border-border bg-transparent text-text-muted hover:bg-surface-hover';
 
 const chips = [
   {
@@ -148,7 +143,7 @@ const chips = [
           <a
             href={chip.href}
             aria-current={chip.isActive ? 'page' : undefined}
-            class:list={[chipBase, chip.isActive ? chipActive : chipIdle]}
+            class={chipVariants({ selected: chip.isActive })}
           >
             {chip.label}
           </a>
