@@ -126,9 +126,9 @@
   --text-interface-heading--line-height: 2.5rem;
   --text-subheading: 1.25rem;
   --text-subheading--line-height: 2rem;
-  --text-verse: calc(var(--verse-size) * var(--poem-font-scale));
+  --text-verse: var(--verse-size);
   --text-verse--line-height: 1.8;
-  --text-poem-title: calc(var(--poem-title-size) * var(--poem-font-scale));
+  --text-poem-title: var(--poem-title-size);
   --text-poem-title--line-height: 1.4;
   --text-poem-byline: var(--poem-byline-size);
   --text-poem-byline--line-height: 1.6;
@@ -254,13 +254,13 @@
 
     --ui-font: var(--font-plex);
     --poem-font: "KFGQPC Uthman Taha Naskh", serif;
-    --poem-font-scale: 1;
     --title-clamp: 2;
   }
 
   :root:lang(en) {
     --poem-font: var(--font-source-serif);
-    --poem-font-scale: 0.8;
+    --verse-size: 1rem;
+    --poem-title-size: 1.25rem;
     --title-clamp: 3;
   }
 
@@ -288,6 +288,11 @@
       --poem-byline-size: 1.25rem;
       --poem-meta-size: 0.9375rem;
     }
+
+    :root:lang(en) {
+      --verse-size: 1.125rem;
+      --poem-title-size: 1.5rem;
+    }
   }
 
   @media (width >= theme(--breakpoint-sm)) {
@@ -299,6 +304,11 @@
       --poem-byline-size: 1.3125rem;
       --poem-meta-size: 1rem;
     }
+
+    :root:lang(en) {
+      --verse-size: 1.25rem;
+      --poem-title-size: 1.625rem;
+    }
   }
 
   @media (width >= theme(--breakpoint-md)) {
@@ -307,6 +317,11 @@
       --verse-size: 1.75rem;
       --poem-title-size: 2.375rem;
       --poem-byline-size: 1.375rem;
+    }
+
+    :root:lang(en) {
+      --verse-size: 1.375rem;
+      --poem-title-size: 1.875rem;
     }
   }
 
@@ -318,6 +333,11 @@
       --poem-title-size: 2.625rem;
       --poem-byline-size: 1.5rem;
       --poem-meta-size: 1.0625rem;
+    }
+
+    :root:lang(en) {
+      --verse-size: 1.5rem;
+      --poem-title-size: 2.125rem;
     }
   }
 
