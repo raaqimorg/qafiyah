@@ -1,19 +1,19 @@
 'use client';
 
-import { Image as ImageIcon, X } from 'lucide-react';
-import { type Ref, useEffect, useId, useState } from 'react';
+import { Image as ImageIcon, Share2, X } from 'lucide-react';
+import { type Ref, useEffect, useId, useRef, useState } from 'react';
 
 import { buttonVariants } from '@/components/ui/button';
-import { ICON_STROKE_WIDTH, iconVariants } from '@/components/ui/icon';
+import { Icon, ICON_STROKE_WIDTH, iconVariants } from '@/components/ui/icon';
 import { IconButton } from '@/components/ui/icon-button';
 import { captureEvent } from '@/lib/analytics/capture-event';
 import { SITE_URL } from '@/lib/constants/config';
-import { useMessages } from '@/lib/i18n/messages-context';
+import { MessagesProvider, useMessages } from '@/lib/i18n/messages-context';
 import { reportError } from '@/lib/observability/report-error';
 import { shareIntent, type ShareNetwork } from '@/lib/urls';
 import { cn } from '@/lib/utils';
 import { drawVerseCard, type VerseCardText } from '@/lib/verse-image';
-import { LOCALES } from '@qafiyah/config';
+import { LOCALES, type Locale } from '@qafiyah/config';
 
 type ShareLink = {
   readonly network: ShareNetwork;
@@ -215,5 +215,54 @@ export function ShareSheet({ ref, title, body, path, image }: ShareSheetProps) {
         </ul>
       </div>
     </dialog>
+  );
+}
+
+type ShareTriggerProps = {
+  readonly onOpen: () => void;
+  readonly className?: string;
+};
+
+export function ShareTrigger({ onOpen, className }: ShareTriggerProps) {
+  const messages = useMessages();
+  return (
+    <IconButton
+      onClick={onOpen}
+      aria-haspopup="dialog"
+      aria-label={messages.share.open}
+      className={className}
+    >
+      <Icon icon={Share2} />
+    </IconButton>
+  );
+}
+
+type ShareButtonProps = {
+  readonly title: string;
+  readonly body: string;
+  readonly path: string;
+  readonly className?: string;
+};
+
+export function ShareButton({
+  locale,
+  ...props
+}: ShareButtonProps & { readonly locale?: Locale | undefined }) {
+  return locale === undefined ? (
+    <ShareButtonBody {...props} />
+  ) : (
+    <MessagesProvider locale={locale}>
+      <ShareButtonBody {...props} />
+    </MessagesProvider>
+  );
+}
+
+function ShareButtonBody({ title, body, path, className }: ShareButtonProps) {
+  const dialogRef = useRef<HTMLDialogElement>(null);
+  return (
+    <>
+      <ShareTrigger onOpen={() => dialogRef.current?.showModal()} className={className} />
+      <ShareSheet ref={dialogRef} title={title} body={body} path={path} />
+    </>
   );
 }

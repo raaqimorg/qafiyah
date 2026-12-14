@@ -18,8 +18,7 @@ import {
 } from '@/components/poem-copy';
 import { PoemToolbar } from '@/components/poem-toolbar';
 import { QuoteShareButton } from '@/components/quote-share-button';
-import { ShareButton } from '@/components/share-button';
-import { ShareSheet } from '@/components/share-sheet';
+import { ShareSheet, ShareTrigger } from '@/components/share';
 import { textLinkVariants } from '@/components/ui/text-link';
 import { stripTashkeel } from '@/lib/arabic';
 import { SHARE_BUTTON_DELAY_MS, SHARE_QUOTE_MAX_LENGTH, SITE_URL } from '@/lib/constants/config';
@@ -120,6 +119,7 @@ function PoemBody({
   const messages = useMessages();
   const columnRef = useRef<HTMLDivElement>(null);
   const quoteSheetRef = useRef<HTMLDialogElement>(null);
+  const poemSheetRef = useRef<HTMLDialogElement>(null);
   const wrapperRef = useRef<HTMLDivElement>(null);
   const [quote, setQuote] = useState<string | null>(null);
   const [quoteFont, setQuoteFont] = useState('');
@@ -236,13 +236,15 @@ function PoemBody({
           onSpacingScaleChange={setSpacingScale}
           onToggleTashkeel={() => setShowTashkeel((shown) => !shown)}
         >
-          <ShareButton
-            title={messages.share.poemTitle}
-            body={formatPoemText(shownVerses.slice(0, 1), poet.name)}
-            path={sharePath}
-          />
+          <ShareTrigger onOpen={() => poemSheetRef.current?.showModal()} />
         </PoemToolbar>
       </header>
+      <ShareSheet
+        ref={poemSheetRef}
+        title={messages.share.poemTitle}
+        body={formatPoemText(shownVerses.slice(0, 1), poet.name)}
+        path={sharePath}
+      />
 
       <div ref={wrapperRef} className="relative flex w-full flex-col items-center justify-between">
         <article className="flex w-full flex-col items-center p-6 md:p-8" onCopy={handleCopy}>

@@ -166,6 +166,12 @@ describe('PoemDisplay', () => {
     expect(html).not.toContain('مشاركة الأبيات');
   });
 
+  it('renders the share dialog outside the reading toolbar so arrow keys reach every tool', () => {
+    const { html } = render([['صدر', 'عجز']]);
+    expect(html.indexOf('<dialog')).toBeGreaterThan(html.indexOf('</header>'));
+    expect(html).toMatch(/<button[^>]*aria-haspopup="dialog"[^>]*aria-label="فتح نافذة المشاركة"/);
+  });
+
   it('offers a button that copies the whole poem', () => {
     const { html } = render([['صدر', 'عجز']]);
     expect(html).toContain('aria-label="نسخ القصيدة"');
