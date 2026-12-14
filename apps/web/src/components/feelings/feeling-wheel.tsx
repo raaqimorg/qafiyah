@@ -3,7 +3,9 @@ import {
   STEM_TOP_Y,
   TRUNK_LABEL_Y,
   edgePath,
+  labelBox,
   layoutUpright,
+  type Point,
   type UprightLayout,
 } from '@/lib/feelings/upright-layout';
 import { localized, messagesFor } from '@/lib/i18n/page';
@@ -18,9 +20,9 @@ type Status = 'chosen' | 'next' | 'sibling' | 'near' | 'far' | 'resting';
 const LABEL_CLASS = {
   chosen: 'fill-highlight',
   next: 'fill-text hover:fill-highlight',
-  sibling: 'fill-text opacity-55 hover:fill-highlight hover:opacity-100',
-  near: 'fill-text opacity-30 hover:fill-highlight hover:opacity-100',
-  far: 'fill-text opacity-10 hover:opacity-60',
+  sibling: 'fill-text-subtle hover:fill-highlight',
+  near: 'fill-text-subtle hover:fill-highlight',
+  far: 'fill-text-subtle hover:fill-highlight',
   resting: 'fill-text hover:fill-highlight',
 } as const satisfies Record<Status, string>;
 
@@ -34,10 +36,30 @@ const EDGE_CLASS = {
 } as const satisfies Record<Status, string>;
 
 const TRUNK_FONT_SIZE = 26;
+const TRUNK_HIT_HALF_WIDTH = 90;
 const LINK_CLASS = cn(
-  'outline-hidden transition-opacity focus-visible:[&>text]:underline',
+  'group outline-hidden transition-opacity',
   'data-leaving:pointer-events-none data-leaving:opacity-0 data-leaving:duration-(--leave-ms) data-leaving:ease-out'
 );
+
+const HIT_AREA_PAD = 5;
+const HIT_AREA_CLASS =
+  'fill-transparent stroke-transparent [stroke-width:2] group-focus-visible:stroke-text';
+
+function HitArea({ box }: { readonly box: readonly [Point, Point] }) {
+  const [start, end] = box;
+  return (
+    <rect
+      x={start.x}
+      y={start.y - HIT_AREA_PAD}
+      width={end.x - start.x}
+      height={end.y - start.y + 2 * HIT_AREA_PAD}
+      rx={6}
+      vectorEffect="non-scaling-stroke"
+      className={HIT_AREA_CLASS}
+    />
+  );
+}
 
 const startsWith = (path: readonly number[], prefix: readonly number[]): boolean =>
   prefix.length <= path.length && prefix.every((value, index) => path[index] === value);
@@ -115,6 +137,12 @@ function FeelingTree({ variant, layout, path, className, locale }: FeelingTreePr
             />
           ))}
           <a href={localized(locale, feelingUrl())} className={LINK_CLASS}>
+            <HitArea
+              box={[
+                { x: -TRUNK_HIT_HALF_WIDTH, y: TRUNK_LABEL_Y - TRUNK_FONT_SIZE },
+                { x: TRUNK_HIT_HALF_WIDTH, y: TRUNK_LABEL_Y + TRUNK_FONT_SIZE },
+              ]}
+            />
             <text
               x={0}
               y={TRUNK_LABEL_Y}
@@ -137,6 +165,7 @@ function FeelingTree({ variant, layout, path, className, locale }: FeelingTreePr
               }
               className={LINK_CLASS}
             >
+              <HitArea box={labelBox(item)} />
               <text
                 x={item.point.x}
                 y={item.point.y}

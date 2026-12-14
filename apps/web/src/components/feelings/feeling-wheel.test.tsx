@@ -32,4 +32,20 @@ describe('FeelingWheel', () => {
     expect(html).toContain('href="/feelings/alwahsha" aria-current="page"');
     expect(html).not.toContain('href="/feelings/alhuzn" aria-current="page"');
   });
+
+  it('draws sibling feelings in the subtle text color, not a faded opacity', () => {
+    const html = renderToStaticMarkup(<FeelingWheel tree={TREE} path={[1]} locale="ar" />);
+    const sibling =
+      /<a[^>]*href="\/feelings\/alhuzn"[^>]*>[\s\S]*?(<text[^>]*>)/.exec(html)?.[1] ?? '';
+    expect(sibling).toContain('fill-text-subtle');
+    expect(sibling).not.toMatch(/opacity-\d/);
+  });
+
+  it('gives every feeling link a hit area that also draws its focus ring', () => {
+    const html = renderToStaticMarkup(<FeelingWheel tree={TREE} path={[]} locale="ar" />);
+    const links = [...html.matchAll(/<a[^>]*href="\/feelings\/[^"]+"[^>]*>([\s\S]*?)<\/a>/g)];
+    expect(links.length).toBeGreaterThan(0);
+    for (const link of links) expect(link[1]).toMatch(/<rect[^>]*height="\d/);
+    expect(html).not.toContain('focus-visible:[&amp;&gt;text]:underline');
+  });
 });
