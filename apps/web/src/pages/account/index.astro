@@ -59,7 +59,7 @@ const created = readNewKeyCookie(Astro.request.headers.get('cookie'));
 if (created !== undefined) Astro.response.headers.append('Set-Cookie', clearNewKeyCookie());
 const failed = Astro.url.searchParams.has('error');
 const API_DOCS_URL = `${API_URL}${API_V1_PREFIX}/docs`;
-const PARAGRAPH = 'text-base text-text-muted leading-[1.8]';
+const PARAGRAPH = 'text-caption leading-prose text-text-muted';
 const TITLE = withBrand(messages.pages.account.title, messages.siteName);
 ---
 

@@ -1,21 +1,19 @@
 ---
 import { localized } from '@/lib/i18n/page';
-import { INLINE_LINK, TYPE } from '@/lib/constants/design-tokens';
+import { INLINE_LINK, PROSE } from '@/lib/constants/design-tokens';
 import { githubUrl, raaqimUrl, telegramUrl, xProfileUrl } from '@/lib/urls';
 import { CONTACT_EMAIL } from '@qafiyah/config';
-
-const PARAGRAPH = `${TYPE.body} text-text-muted leading-[1.8]`;
 ---
 
-<h1 class={`${TYPE.heading} text-text`}>About us</h1>
+<h1 class={PROSE.title}>About us</h1>
 
-<p class={PARAGRAPH}>
+<p class={PROSE.paragraph}>
   Qafiyah is an open source Arabic project. It serves the Arabic language and opens its poetic
   heritage to everyone, for researchers and for lovers of Arabic poetry. We care about quality:
   precise search, a simple interface, and reliable texts that we keep checking and improving.
 </p>
 
-<p class={PARAGRAPH}>
+<p class={PROSE.paragraph}>
   Qafiyah is owned and run by{' '}
   <a href={raaqimUrl()} target="_blank" rel="noopener noreferrer" class={INLINE_LINK}>
     Raaqim
@@ -23,7 +21,7 @@ const PARAGRAPH = `${TYPE.body} text-text-muted leading-[1.8]`;
   , an Arabic open source organization that hosts several projects, Qafiyah among them.
 </p>
 
-<p class={PARAGRAPH}>
+<p class={PROSE.paragraph}>
   The code of Qafiyah is open, organized, and documented on{' '}
   <a href={githubUrl()} target="_blank" rel="noopener noreferrer" class={INLINE_LINK}>
     GitHub
@@ -37,7 +35,7 @@ const PARAGRAPH = `${TYPE.body} text-text-muted leading-[1.8]`;
   contribution is welcome.
 </p>
 
-<p class={PARAGRAPH}>
+<p class={PROSE.paragraph}>
   We post a poem every day on our{' '}
   <a href={xProfileUrl()} target="_blank" rel="noopener noreferrer" class={INLINE_LINK}>
     X account
@@ -45,7 +43,7 @@ const PARAGRAPH = `${TYPE.body} text-text-muted leading-[1.8]`;
   .
 </p>
 
-<p class={PARAGRAPH}>
+<p class={PROSE.paragraph}>
   Your ideas and support are welcome. If you hold the rights to content on the site and want it
   removed, write to us by{' '}
   <a href={`mailto:${CONTACT_EMAIL}`} class={INLINE_LINK}>
@@ -58,7 +56,7 @@ const PARAGRAPH = `${TYPE.body} text-text-muted leading-[1.8]`;
   , and we will settle it as soon as we can.
 </p>
 
-<p class={PARAGRAPH}>
+<p class={PROSE.paragraph}>
   To learn what data we collect and why, read the{' '}
   <a href={localized('en', '/privacy')} class={INLINE_LINK}>
     privacy policy

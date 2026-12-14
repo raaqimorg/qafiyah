@@ -11,6 +11,16 @@ export const TYPE = {
   micro: 'text-micro',
 } as const;
 
+const PROSE_BODY = 'text-body leading-prose text-text-muted';
+
+export const PROSE = {
+  title: 'text-title text-text',
+  heading: 'text-subheading text-text',
+  body: PROSE_BODY,
+  paragraph: `${PROSE_BODY} max-w-(--container-prose)`,
+  code: 'overflow-x-auto rounded-md bg-surface-sunken px-4 py-3 text-start font-mono text-micro text-text',
+} as const;
+
 export const INLINE_LINK = textLinkVariants();
 
 export const HIGHLIGHT_MARK =

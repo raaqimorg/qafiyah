@@ -1,6 +1,9 @@
+import { readdirSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
+
 import { describe, expect, it } from 'vitest';
 
-import { TYPE } from './design-tokens';
+import { PROSE, TYPE } from './design-tokens';
 
 describe('TYPE', () => {
   it('maps each named step to its Figma-scale utility class', () => {
@@ -16,5 +19,28 @@ describe('TYPE', () => {
 
   it('does not export the removed bodyLg step', () => {
     expect('bodyLg' in TYPE).toBe(false);
+  });
+});
+
+describe('PROSE', () => {
+  it('gives prose titles the list page title size and section headings one step down', () => {
+    expect(PROSE.title).toContain('text-title');
+    expect(PROSE.heading).toContain('text-subheading');
+  });
+
+  it('caps paragraphs at a readable line length with the prose line height', () => {
+    expect(PROSE.paragraph).toContain('max-w-(--container-prose)');
+    expect(PROSE.paragraph).toContain('leading-prose');
+  });
+
+  it('leaves no hand-set prose line height in the components and pages', () => {
+    const root = new URL('../..', import.meta.url).pathname;
+    const files = (readdirSync(root, { recursive: true }) as string[]).filter(
+      (file) => /\.(astro|tsx)$/.test(file) && !file.includes('.test.')
+    );
+    const offenders = files.filter((file) =>
+      readFileSync(join(root, file), 'utf8').includes('leading-[1.8]')
+    );
+    expect(offenders).toEqual([]);
   });
 });

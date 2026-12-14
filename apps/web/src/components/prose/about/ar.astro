@@ -1,18 +1,18 @@
 ---
-import { INLINE_LINK, TYPE } from '@/lib/constants/design-tokens';
+import { INLINE_LINK, PROSE } from '@/lib/constants/design-tokens';
 import { githubUrl, raaqimUrl, telegramUrl, xProfileUrl } from '@/lib/urls';
 import { CONTACT_EMAIL } from '@qafiyah/config';
 ---
 
-<h1 class={`${TYPE.heading} text-text`}>من نحن</h1>
+<h1 class={PROSE.title}>من نحن</h1>
 
-<p class={`${TYPE.body} text-text-muted leading-[1.8]`}>
+<p class={PROSE.paragraph}>
   قافية مشروع عربي مفتوح المصدر، يهدف إلى خدمة اللغة العربية وإتاحة تراثها الشعري للجميع، خدمةً
   للباحثين ومحبّي الشعر العربي. ونحرص على أن تكون التجربة بجودة عالية: بحثٌ دقيق، وواجهةٌ سهلة، ونصوصٌ
   موثوقة نعمل باستمرار على تدقيقها وتحسينها.
 </p>
 
-<p class={`${TYPE.body} text-text-muted leading-[1.8]`}>
+<p class={PROSE.paragraph}>
   تملك قافيةَ وتُشرف عليها مؤسسة{' '}
   <a href={raaqimUrl()} target="_blank" rel="noopener noreferrer" class={INLINE_LINK}>
     {' '}
@@ -21,7 +21,7 @@ import { CONTACT_EMAIL } from '@qafiyah/config';
   ، وهي مؤسسة عربية مفتوحة المصدر تحتضن عدة مشاريع، قافية أحدها.
 </p>
 
-<p class={`${TYPE.body} text-text-muted leading-[1.8]`}>
+<p class={PROSE.paragraph}>
   كود قافية مفتوح ومنظّم وموثّق على{' '}
   <a href={githubUrl()} target="_blank" rel="noopener noreferrer" class={INLINE_LINK}>
     {' '}
@@ -36,7 +36,7 @@ import { CONTACT_EMAIL } from '@qafiyah/config';
   منه أو تساهمون فيه، فقافية نقطة انطلاق جيدة، ونرحّب بمساهمة أي شخص.
 </p>
 
-<p class={`${TYPE.body} text-text-muted leading-[1.8]`}>
+<p class={PROSE.paragraph}>
   ننشر على حسابنا في{' '}
   <a href={xProfileUrl()} target="_blank" rel="noopener noreferrer" class={INLINE_LINK}>
     تويتر
@@ -44,7 +44,7 @@ import { CONTACT_EMAIL } from '@qafiyah/config';
   قصيدة كل يوم.
 </p>
 
-<p class={`${TYPE.body} text-text-muted leading-[1.8]`}>
+<p class={PROSE.paragraph}>
   نرحّب بأفكاركم ودعمكم. وإن كان لديكم محتوى تعتقدون أنّ حقوقه محفوظة لكم وتودّون إزالته، فراسلونا على{' '}
   <a href={`mailto:${CONTACT_EMAIL}`} class={INLINE_LINK}>
     {' '}
@@ -57,7 +57,7 @@ import { CONTACT_EMAIL } from '@qafiyah/config';
   ، وسنحلّ الأمر في أقرب وقت ممكن.
 </p>
 
-<p class={`${TYPE.body} text-text-muted leading-[1.8]`}>
+<p class={PROSE.paragraph}>
   ولمعرفة ما نجمعه من بيانات ولماذا، اقرؤوا{' '}
   <a href="/privacy" class={INLINE_LINK}>
     سياسة الخصوصية

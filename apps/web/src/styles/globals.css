@@ -97,6 +97,8 @@
   --spacing-control-lg: 3rem;
   --container-reading: 48rem;
   --container-wide: 75rem;
+  --leading-prose: 1.8;
+  --container-prose: 34rem;
 }
 
 @theme inline {

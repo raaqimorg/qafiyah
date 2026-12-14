@@ -6,7 +6,7 @@ import { PoetPoems } from '@/components/poet-poems';
 import { ShareButton } from '@/components/share';
 import { textLinkVariants } from '@/components/ui/text-link';
 import Layout from '@/layouts/layout.astro';
-import { TYPE } from '@/lib/constants/design-tokens';
+import { PROSE, TYPE } from '@/lib/constants/design-tokens';
 import { buildPoetLayout } from '@/lib/seo/poets-page';
 import { reachedFirstPage, readCursor } from '@/lib/pagination';
 import {
@@ -82,7 +82,7 @@ Astro.response.headers.set('Cache-Control', facets === undefined ? CACHE_NONE : 
 const slug = poet.slug;
 const isFiltered = hasPoetFilters(filters);
 
-const BIO_CLASS = `${TYPE.body} text-text-muted leading-[1.8]`;
+const BIO_CLASS = PROSE.paragraph;
 const BIO_ID = 'poet-bio';
 const BIO_TOGGLE_ID = 'poet-bio-toggle';
 const BIO_CLAMP_CLASS = 'line-clamp-5 xs:line-clamp-3 data-expanded:line-clamp-none';

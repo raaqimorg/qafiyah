@@ -42,4 +42,9 @@ describe('globals.css design tokens', () => {
     expect(css).toMatch(/--border-strong: #8f8b88/);
     expect(css).toMatch(/--border-strong: #66625f/);
   });
+
+  it('caps prose at 34rem, about 75 Arabic characters a line', () => {
+    expect(css).toContain('--container-prose: 34rem');
+    expect(css).toContain('--leading-prose: 1.8');
+  });
 });

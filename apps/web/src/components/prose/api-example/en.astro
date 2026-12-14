@@ -1,5 +1,6 @@
 ---
 import { API_URL } from '@/lib/constants/config';
+import { PROSE } from '@/lib/constants/design-tokens';
 import { API_V1_PREFIX } from '@qafiyah/config';
 
 type Props = {
@@ -10,10 +11,7 @@ const { class: textClass } = Astro.props;
 const EXAMPLE = `curl -H "x-api-key: YOUR_KEY" ${API_URL}${API_V1_PREFIX}/meters`;
 ---
 
-<pre
-  class="overflow-x-auto rounded-md bg-surface-sunken px-4 py-3 text-start font-mono text-sm text-text"
-  dir="ltr"
-><code>{EXAMPLE}</code></pre>
+<pre class={PROSE.code} dir="ltr"><code>{EXAMPLE}</code></pre>
 <p class={textClass}>
   Send the key in the <code>x-api-key</code> header. You can try the API without a key at lower
   limits, and an unknown key counts as no key.
