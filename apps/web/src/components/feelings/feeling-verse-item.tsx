@@ -1,8 +1,8 @@
 import { Check, Copy } from 'lucide-react';
 
+import { Button } from '@/components/ui/button';
 import { cardVariants } from '@/components/ui/card';
 import { Icon } from '@/components/ui/icon';
-import { IconButton } from '@/components/ui/icon-button';
 import { SITE_URL } from '@/lib/constants/config';
 import { formatPoemText } from '@/lib/constants/copy';
 import { TYPE } from '@/lib/constants/design-tokens';
@@ -65,7 +65,9 @@ export function FeelingVerseItem({
       </a>
       <div className="flex items-center justify-between gap-4">
         <p className={cn(TYPE.micro, 'min-w-0 truncate text-text-muted')}>{verse.poet.name}</p>
-        <IconButton
+        <Button
+          size="icon"
+          variant="subtle"
           data-copy-verse={verseCopyText(verse, locale)}
           data-copied-label={text.verseCopied}
           aria-label={text.copyVerse}
@@ -82,7 +84,7 @@ export function FeelingVerseItem({
             size="sm"
             className="absolute text-highlight opacity-0 group-data-copied:animate-copy-check motion-reduce:group-data-copied:animate-none motion-reduce:group-data-copied:opacity-100"
           />
-        </IconButton>
+        </Button>
       </div>
     </li>
   );

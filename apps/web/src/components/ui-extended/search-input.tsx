@@ -8,8 +8,8 @@ import {
   useRef,
 } from 'react';
 
+import { Button } from '@/components/ui/button';
 import { Icon } from '@/components/ui/icon';
-import { IconButton } from '@/components/ui/icon-button';
 import { Input } from '@/components/ui/input';
 import { searchTextDir } from '@/lib/i18n/locales';
 import { useMessages } from '@/lib/i18n/messages-context';
@@ -101,26 +101,30 @@ export function SearchInput({
           })}
           dir={searchTextDir(messages.locale)}
         />
-        <IconButton
+        <Button
+          size="icon"
+          variant="subtle"
           onClick={onSearch}
           aria-label={searchLabel}
           className="absolute inset-s-2 top-1/2 -translate-y-1/2"
         >
           <Icon icon={Search} />
-        </IconButton>
+        </Button>
         {hasQueryToShow && (
           <div
             tabIndex={-1}
             className="absolute inset-e-2 top-1/2 flex -translate-y-1/2 items-center"
           >
-            <IconButton
+            <Button
+              size="icon"
+              variant="subtle"
               tabIndex={0}
               onMouseDown={preventInputBlur}
               onClick={onClearInput}
               aria-label={clearLabel}
             >
               <Icon icon={X} size="sm" />
-            </IconButton>
+            </Button>
           </div>
         )}
       </div>

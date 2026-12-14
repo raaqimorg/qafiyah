@@ -12,8 +12,8 @@ import {
 } from 'lucide-react';
 import { useEffect, useState, type ReactNode } from 'react';
 
+import { Button } from '@/components/ui/button';
 import { Icon } from '@/components/ui/icon';
-import { IconButton } from '@/components/ui/icon-button';
 import { Toolbar, ToolbarGroup } from '@/components/ui/toolbar';
 import { captureEvent } from '@/lib/analytics/capture-event';
 import { useMessages } from '@/lib/i18n/messages-context';
@@ -49,14 +49,16 @@ function CopyPoemButton({ text }: { readonly text: string }) {
   };
   return (
     <div className="relative">
-      <IconButton
+      <Button
+        size="icon"
+        variant="subtle"
         onClick={() => {
           void handleCopy();
         }}
         aria-label={status === 'copied' ? messages.toolbar.poemCopied : messages.toolbar.copyPoem}
       >
         {status === 'copied' ? <Icon icon={Check} /> : <Icon icon={Copy} />}
-      </IconButton>
+      </Button>
       <span
         role="status"
         className={
@@ -115,50 +117,65 @@ export function PoemToolbar({
         {children}
       </ToolbarGroup>
       <ToolbarGroup>
-        <IconButton
+        <Button
+          size="icon"
+          variant="subtle"
           onClick={() => stepFontScale(1)}
           aria-disabled={fontScale >= POEM_SCALE.font.max}
           aria-label={messages.toolbar.fontSizeIncrease}
           className={STEP_BUTTON}
         >
           <Icon icon={Plus} />
-        </IconButton>
-        <IconButton
+        </Button>
+        <Button
+          size="icon"
+          variant="subtle"
           onClick={() => stepFontScale(-1)}
           aria-disabled={fontScale <= POEM_SCALE.font.min}
           aria-label={messages.toolbar.fontSizeDecrease}
           className={STEP_BUTTON}
         >
           <Icon icon={Minus} />
-        </IconButton>
-        <IconButton
+        </Button>
+        <Button
+          size="icon"
+          variant="subtle"
           onClick={() => stepSpacingScale(-1)}
           aria-disabled={spacingScale <= spacingMin}
           aria-label={messages.toolbar.spacingDecrease}
           className={STEP_BUTTON}
         >
           <Icon icon={ListChevronsDownUp} />
-        </IconButton>
-        <IconButton
+        </Button>
+        <Button
+          size="icon"
+          variant="subtle"
           onClick={() => stepSpacingScale(1)}
           aria-disabled={spacingScale >= POEM_SCALE.spacing.max}
           aria-label={messages.toolbar.spacingIncrease}
           className={STEP_BUTTON}
         >
           <Icon icon={ListChevronsUpDown} />
-        </IconButton>
+        </Button>
       </ToolbarGroup>
       <ToolbarGroup>
-        <IconButton
+        <Button
+          size="icon"
+          variant="subtle"
           pressed={!showTashkeel}
           aria-label={messages.toolbar.hideTashkeel}
           onClick={onToggleTashkeel}
         >
           <Icon icon={Eraser} />
-        </IconButton>
-        <IconButton onClick={toggleTheme} aria-label={messages.toolbar.toggleTheme}>
+        </Button>
+        <Button
+          size="icon"
+          variant="subtle"
+          onClick={toggleTheme}
+          aria-label={messages.toolbar.toggleTheme}
+        >
           <Icon icon={SunMoon} />
-        </IconButton>
+        </Button>
       </ToolbarGroup>
     </Toolbar>
   );

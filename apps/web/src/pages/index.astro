@@ -2,7 +2,6 @@
 import { SearchWithProviders } from '@/components/search/search-with-providers';
 import { buttonVariants } from '@/components/ui/button';
 import { Icon } from '@/components/ui/icon';
-import { iconButtonVariants } from '@/components/ui/icon-button';
 import { inputVariants } from '@/components/ui/input';
 import { ChevronDown, Filter, Search, Sparkles } from 'lucide-react';
 import { HOME_SPACER, SEARCH_TOOLS, TYPE } from '@/lib/constants/design-tokens';
@@ -85,7 +84,10 @@ const alternates = buildAlternates('/', await localesPromise);
                     class={cn(inputVariants({ variant: 'underline' }), 'px-14 text-start')}
                   />
                   <div
-                    class={cn(iconButtonVariants(), 'absolute top-1/2 inset-s-2 -translate-y-1/2')}
+                    class={cn(
+                      buttonVariants({ variant: 'subtle', size: 'icon' }),
+                      'absolute top-1/2 inset-s-2 -translate-y-1/2'
+                    )}
                     aria-hidden="true"
                   >
                     <Icon icon={Search} />

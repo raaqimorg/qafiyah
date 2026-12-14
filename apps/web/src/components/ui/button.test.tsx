@@ -1,6 +1,7 @@
+import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 
-import { buttonVariants } from './button';
+import { Button, buttonVariants } from './button';
 
 describe('buttonVariants', () => {
   it('renders the filled default variant with accent background and layer-opacity hover', () => {
@@ -118,5 +119,44 @@ describe('buttonVariants', () => {
   it('sets its text with the type tokens', () => {
     expect(buttonVariants({ size: 'sm' })).toContain('text-micro');
     expect(buttonVariants({ size: 'md' })).toContain('text-caption');
+  });
+});
+
+describe('buttonVariants icon size', () => {
+  it('keeps an icon button a 44 px square with a hover fill and the focus ring', () => {
+    const classes = buttonVariants({ variant: 'subtle', size: 'icon' }).split(' ');
+    expect(classes).toContain('size-control-md');
+    expect(classes).toContain('hover:bg-surface-hover');
+    expect(classes).toContain('active:bg-surface-pressed');
+    expect(classes).toContain('focus-ring');
+    expect(classes).not.toContain('px-4');
+  });
+
+  it('leaves the icon its own size in an icon button', () => {
+    expect(buttonVariants({ size: 'icon' })).not.toContain('[&_svg]:size-(--icon-md)');
+    expect(buttonVariants({ size: 'md' })).toContain('[&_svg]:size-(--icon-md)');
+  });
+});
+
+describe('Button', () => {
+  it('marks a pressed toggle for assistive technology and fills it', () => {
+    const html = renderToStaticMarkup(<Button size="icon" aria-label="x" pressed />);
+    expect(html).toContain('aria-pressed="true"');
+    expect(html).toContain('bg-surface-sunken');
+  });
+
+  it('marks a released toggle as not pressed', () => {
+    const html = renderToStaticMarkup(<Button size="icon" aria-label="x" pressed={false} />);
+    expect(html).toContain('aria-pressed="false"');
+  });
+
+  it('is a plain action button unless told otherwise', () => {
+    const html = renderToStaticMarkup(<Button size="icon" aria-label="x" />);
+    expect(html).not.toContain('aria-pressed');
+    expect(html).toContain('type="button"');
+  });
+
+  it('keeps a submit type when given one', () => {
+    expect(renderToStaticMarkup(<Button type="submit">Go</Button>)).toContain('type="submit"');
   });
 });

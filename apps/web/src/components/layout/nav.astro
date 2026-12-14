@@ -1,5 +1,5 @@
 ---
-import { iconButtonVariants } from '@/components/ui/icon-button';
+import { buttonVariants } from '@/components/ui/button';
 import { AccountControl } from '@/components/layout/account-control';
 import Logo from '@/components/layout/logo.astro';
 import { Icon } from '@/components/ui/icon';
@@ -61,7 +61,7 @@ const MENU_LINK = cn(textLinkVariants({ variant: 'menu' }), 'short:py-1.5');
         <button
           id="qaf-menu-toggle"
           type="button"
-          class={cn(iconButtonVariants(), 'group -me-2.5')}
+          class={cn(buttonVariants({ variant: 'subtle', size: 'icon' }), 'group -me-2.5')}
           aria-label={chrome.menu}
           aria-controls="qaf-mobile-menu"
           aria-expanded="false"

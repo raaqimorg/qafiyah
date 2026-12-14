@@ -6,7 +6,6 @@ import { type Ref, useEffect, useId, useRef, useState } from 'react';
 import { BRAND_MARKS } from '@/components/ui/brand-marks';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { Icon } from '@/components/ui/icon';
-import { IconButton } from '@/components/ui/icon-button';
 import { captureEvent } from '@/lib/analytics/capture-event';
 import { SITE_URL } from '@/lib/constants/config';
 import { MessagesProvider, useMessages } from '@/lib/i18n/messages-context';
@@ -122,9 +121,15 @@ export function ShareSheet({ ref, title, body, path, image }: ShareSheetProps) {
             {title}
           </h2>
           <form method="dialog">
-            <IconButton type="submit" aria-label={messages.share.close} className="-me-3">
+            <Button
+              size="icon"
+              variant="subtle"
+              type="submit"
+              aria-label={messages.share.close}
+              className="-me-3"
+            >
               <Icon icon={X} />
-            </IconButton>
+            </Button>
           </form>
         </div>
         <ul className="flex flex-col px-3 py-2">
@@ -181,14 +186,16 @@ type ShareTriggerProps = {
 export function ShareTrigger({ onOpen, className }: ShareTriggerProps) {
   const messages = useMessages();
   return (
-    <IconButton
+    <Button
+      size="icon"
+      variant="subtle"
       onClick={onOpen}
       aria-haspopup="dialog"
       aria-label={messages.share.open}
       className={className}
     >
       <Icon icon={Share2} />
-    </IconButton>
+    </Button>
   );
 }
 
