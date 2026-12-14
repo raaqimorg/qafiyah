@@ -20,7 +20,7 @@
 @utility sponsor-beam {
   --lap: 14s;
   position: absolute;
-  inset: -1px;
+  inset: 0;
   border: 1px solid transparent;
   border-radius: inherit;
   pointer-events: none;

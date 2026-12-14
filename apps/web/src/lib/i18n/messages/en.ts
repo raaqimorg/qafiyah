@@ -353,6 +353,7 @@ export const en = {
     clear: 'Clear',
     randomPoemFailed: 'Could not load. Tap to try again.',
     footer: {
+      label: 'Site links',
       x: 'X',
       github: 'GitHub',
       about: 'About',

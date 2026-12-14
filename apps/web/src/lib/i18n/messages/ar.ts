@@ -89,6 +89,7 @@ const chrome = {
   clear: 'مسح',
   randomPoemFailed: 'تعذّر التحميل، اضغط لإعادة المحاولة',
   footer: {
+    label: 'روابط الموقع',
     x: 'تويتر',
     github: 'قتهب',
     about: 'من نحن',

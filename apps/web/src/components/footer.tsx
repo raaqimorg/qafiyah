@@ -31,12 +31,12 @@ export function Footer({
           className
         )}
       >
-        <nav className="flex items-center md:gap-1">
+        <nav aria-label={footer.label} className="flex flex-wrap items-center md:gap-1">
           <a
             href={xProfileUrl()}
             target="_blank"
             rel="noopener noreferrer"
-            className="-ms-3 inline-flex min-h-control-md min-w-control-md items-center justify-center rounded-md px-3 focus-ring transition-colors hover:text-text"
+            className="-ms-2 inline-flex min-h-control-md min-w-control-md items-center justify-center rounded-md px-2 focus-ring transition-colors hover:text-text sm:-ms-3 sm:px-3"
           >
             {footer.x}
           </a>
@@ -45,28 +45,28 @@ export function Footer({
             href={githubUrl()}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex min-h-control-md min-w-control-md items-center justify-center rounded-md px-3 focus-ring transition-colors hover:text-text"
+            className="inline-flex min-h-control-md min-w-control-md items-center justify-center rounded-md px-2 focus-ring transition-colors hover:text-text sm:px-3"
           >
             {footer.github}
           </a>
           <Separator />
           <a
             href={localized(locale, '/about')}
-            className="inline-flex min-h-control-md min-w-control-md items-center justify-center rounded-md px-3 focus-ring transition-colors hover:text-text"
+            className="inline-flex min-h-control-md min-w-control-md items-center justify-center rounded-md px-2 focus-ring transition-colors hover:text-text sm:px-3"
           >
             {footer.about}
           </a>
           <Separator />
           <a
             href={localized(locale, '/sponsorship')}
-            className="inline-flex min-h-control-md min-w-control-md items-center justify-center rounded-md px-3 focus-ring transition-colors hover:text-text"
+            className="inline-flex min-h-control-md min-w-control-md items-center justify-center rounded-md px-2 focus-ring transition-colors hover:text-text sm:px-3"
           >
             {footer.sponsorship}
           </a>
-          <Separator className="hidden lg:inline" />
+          <Separator />
           <a
             href={localized(locale, '/developers')}
-            className="hidden min-h-control-md min-w-control-md items-center justify-center rounded-md px-3 focus-ring transition-colors hover:text-text lg:inline-flex"
+            className="inline-flex min-h-control-md min-w-control-md items-center justify-center rounded-md px-2 focus-ring transition-colors hover:text-text sm:px-3"
           >
             {footer.developers}
           </a>

@@ -65,6 +65,7 @@ export type Chrome = {
   readonly clear: string;
   readonly randomPoemFailed: string;
   readonly footer: {
+    readonly label: string;
     readonly x: string;
     readonly github: string;
     readonly about: string;
