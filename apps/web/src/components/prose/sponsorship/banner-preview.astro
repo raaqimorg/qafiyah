@@ -1,13 +1,17 @@
 ---
+import { cardVariants } from '@/components/ui/card';
 import Logo from '@/components/layout/logo.astro';
 import SponsorBanner from '@/components/layout/sponsor-banner.astro';
 import { EXAMPLE_POEM, EXAMPLE_SPONSORS } from '@/lib/constants/sponsorship';
 import { cn } from '@/lib/utils';
-
-import { PANEL } from './classes';
 ---
 
-<div class={cn(PANEL, 'overflow-hidden bg-surface shadow-raised')} inert dir="rtl" lang="ar">
+<div
+  class={cn(cardVariants({ variant: 'panel' }), 'overflow-hidden bg-surface shadow-raised')}
+  inert
+  dir="rtl"
+  lang="ar"
+>
   <div class="flex items-center gap-1.5 border-b border-border bg-surface-sunken px-3 py-2.5">
     <span class="size-2.5 rounded-full bg-border"></span>
     <span class="size-2.5 rounded-full bg-border"></span>

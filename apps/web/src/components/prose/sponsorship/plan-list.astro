@@ -1,10 +1,10 @@
 ---
+import { PROSE } from '@/lib/constants/design-tokens';
+import { cardVariants } from '@/components/ui/card';
 import { badgeVariants } from '@/components/ui/badge';
 import { SPONSORSHIP_PLANS } from '@/lib/constants/sponsorship';
 import { bestPricePerDay, fullPricePerDay } from '@/lib/constants/sponsorship-figures';
 import { cn } from '@/lib/utils';
-
-import { NOTE, PANEL } from './classes';
 
 type Price = { readonly amount: string; readonly unit?: string };
 
@@ -28,7 +28,7 @@ const { period, price, perDay, bestValue: bestValueLabel, save } = Astro.props;
     return (
       <li
         class={cn(
-          PANEL,
+          cardVariants({ variant: 'panel' }),
           'flex flex-col gap-3 p-5',
           bestValue && 'border-highlight ring-1 ring-highlight'
         )}
@@ -42,7 +42,7 @@ const { period, price, perDay, bestValue: bestValueLabel, save } = Astro.props;
         <div class="flex flex-col gap-1">
           <p class="flex items-baseline gap-1.5">
             <span class="text-title text-text">{amount}</span>
-            {unit && <span class={NOTE}>{unit}</span>}
+            {unit && <span class={PROSE.note}>{unit}</span>}
           </p>
           <p class="text-micro text-text-subtle">
             {perDay(pricePerDay)}

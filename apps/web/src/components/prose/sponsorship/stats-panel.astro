@@ -1,10 +1,9 @@
 ---
-import { INLINE_LINK } from '@/lib/constants/design-tokens';
+import { INLINE_LINK, PROSE } from '@/lib/constants/design-tokens';
+import { cardVariants } from '@/components/ui/card';
 import { countryShares, peakWeek } from '@/lib/constants/sponsorship-figures';
 import SPONSORSHIP_STATS from '@/lib/constants/sponsorship-stats.json';
 import { cn } from '@/lib/utils';
-
-import { NOTE, PANEL } from './classes';
 
 type Stat = { readonly value: string; readonly label: string; readonly trend?: string };
 type Source = { readonly name: string; readonly url: string };
@@ -44,7 +43,12 @@ const countries = countryShares();
 const topShare = countries[0]?.share ?? 1;
 ---
 
-<div class={cn(PANEL, 'flex flex-col divide-y divide-border overflow-hidden')}>
+<div
+  class={cn(
+    cardVariants({ variant: 'panel' }),
+    'flex flex-col divide-y divide-border overflow-hidden'
+  )}
+>
   <dl class="grid grid-cols-2 gap-px bg-border sm:grid-cols-4">
     {stats.map((stat) => (
       <div class="flex flex-col gap-1 bg-surface-raised p-4">
@@ -99,7 +103,7 @@ const topShare = countries[0]?.share ?? 1;
     </div>
   </div>
 </div>
-<p class={NOTE}>
+<p class={PROSE.note}>
   {sourcesLabel}{' '}
   {sources.map((source, index) => (
     <>

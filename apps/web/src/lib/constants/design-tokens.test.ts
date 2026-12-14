@@ -1,4 +1,4 @@
-import { readdirSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
@@ -33,6 +33,14 @@ describe('PROSE', () => {
   it('gives prose titles the list page title size and section headings one step down', () => {
     expect(PROSE.title).toContain('text-title');
     expect(PROSE.heading).toContain('text-subheading');
+  });
+
+  it('keeps the sponsorship copy and notes in the prose tokens, so the page has no class file of its own', () => {
+    expect(PROSE.compact).toBe('text-body text-text-muted');
+    expect(PROSE.note).toBe('text-micro text-text-subtle');
+    expect(
+      existsSync(new URL('../../components/prose/sponsorship/classes.ts', import.meta.url))
+    ).toBe(false);
   });
 
   it('caps paragraphs at a readable line length with the prose line height', () => {

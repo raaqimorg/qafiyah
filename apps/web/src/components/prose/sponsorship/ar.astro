@@ -19,7 +19,6 @@ import SPONSORSHIP_STATS from '@/lib/constants/sponsorship-stats.json';
 import { SPONSORS_EMAIL } from '@qafiyah/config';
 
 import BannerPreview from './banner-preview.astro';
-import { NOTE, PARAGRAPH, SECTION_HEADING } from './classes';
 import PlanList from './plan-list.astro';
 import StatsPanel from './stats-panel.astro';
 
@@ -97,12 +96,12 @@ const SOURCES = [
 
 <header class="flex flex-col gap-3">
   <h1 class={PROSE.title}>رعاية قافية</h1>
-  <p class={PARAGRAPH}>
+  <p class={PROSE.compact}>
     قافية مرجع مجاني مفتوح المصدر للشعر العربي، فيها أكثر من {roundDown(poems.value)} قصيدة لأكثر من{' '}
     {roundDown(poets.value)} شاعر، ولا إعلان فيها غير شريط راعٍ واحد يظهر أعلى صفحاتها كلها، وعددها{' '}
     <span class="text-text">{pageCount}</span>.
   </p>
-  <p class={PARAGRAPH}>
+  <p class={PROSE.compact}>
     قرّاؤها جمهور منتقى: محبّو العربية وطلابها وباحثوها وكتّابها، يقصدونها بحثًا عن الشعر، فيرى شريطكم
     قارئ حاضر الذهن لا متصفّح عابر. وتذهب عوائد الرعاية إلى تشغيل الموقع وتطويره.
   </p>
@@ -111,10 +110,10 @@ const SOURCES = [
 <section class="flex flex-col gap-4" aria-labelledby="sponsorship-stats">
   <div class="flex flex-col gap-1">
     <div class="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-      <h2 id="sponsorship-stats" class={SECTION_HEADING}>
+      <h2 id="sponsorship-stats" class={PROSE.heading}>
         قافية في {statsPeriod}
       </h2>
-      <p class={NOTE}>
+      <p class={PROSE.note}>
         {dayAndMonth.format(updatedAt)} {year.format(updatedAt)}
       </p>
     </div>
@@ -138,7 +137,7 @@ const SOURCES = [
 
 <section class="flex flex-col gap-4" aria-labelledby="sponsorship-placement">
   <div class="flex flex-col gap-1">
-    <h2 id="sponsorship-placement" class={SECTION_HEADING}>
+    <h2 id="sponsorship-placement" class={PROSE.heading}>
       شريطكم على قافية
     </h2>
     <p class="text-caption text-text-muted">في أعلى كل صفحة من صفحات قافية، وعددها {pageCount}.</p>
@@ -148,7 +147,7 @@ const SOURCES = [
 
 <section class="flex flex-col gap-4" aria-labelledby="sponsorship-plans">
   <div class="flex flex-col gap-1">
-    <h2 id="sponsorship-plans" class={SECTION_HEADING}>
+    <h2 id="sponsorship-plans" class={PROSE.heading}>
       الفرص المتاحة
     </h2>
     <p class="text-caption text-text-muted">
@@ -167,7 +166,7 @@ const SOURCES = [
     bestValue="أفضل قيمة"
     save={(saving) => `توفير ${percent.format(saving)}`}
   />
-  <p class={NOTE}>
+  <p class={PROSE.note}>
     تُدفع مرة واحدة عبر{' '}
     <a href={GITHUB_SPONSORS_URL} target="_blank" rel="noopener noreferrer" class={INLINE_LINK}>
       قتهب
@@ -177,7 +176,7 @@ const SOURCES = [
 </section>
 
 <section class="flex flex-col gap-4" aria-labelledby="sponsorship-steps">
-  <h2 id="sponsorship-steps" class={SECTION_HEADING}>
+  <h2 id="sponsorship-steps" class={PROSE.heading}>
     التقدّم للرعاية
   </h2>
   <ol class="flex list-[arabic-indic] flex-col gap-2 ps-6 text-caption text-text-muted">

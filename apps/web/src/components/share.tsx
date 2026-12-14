@@ -199,6 +199,28 @@ export function ShareTrigger({ onOpen, className }: ShareTriggerProps) {
   );
 }
 
+type QuoteShareButtonProps = {
+  readonly top: number;
+  readonly onShare: () => void;
+};
+
+export function QuoteShareButton({ top, onShare }: QuoteShareButtonProps) {
+  const messages = useMessages();
+  return (
+    <Button
+      size="sm"
+      aria-haspopup="dialog"
+      onMouseDown={(event) => event.preventDefault()}
+      onClick={onShare}
+      style={{ top }}
+      className="absolute inset-x-0 z-10 mx-auto mt-2 w-fit shadow-overlay select-none motion-safe:transition-opacity motion-safe:duration-fast motion-safe:starting:opacity-0"
+    >
+      <Icon icon={Share2} />
+      {messages.share.quote}
+    </Button>
+  );
+}
+
 type ShareButtonProps = {
   readonly title: string;
   readonly body: string;

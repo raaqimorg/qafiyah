@@ -1,7 +1,7 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 
-import { CARD_LIST_CLASS, CardList } from './card-list';
+import { CARD_LIST_CLASS, CardList, CardListSection } from './card-list';
 
 describe('CardList', () => {
   it('shows the empty text as a state message outside the columns', () => {
@@ -37,5 +37,41 @@ describe('CardList', () => {
   it('marks a busy empty state as busy too', () => {
     const html = renderToStaticMarkup(<CardList items={[]} emptyText="x" isBusy />);
     expect(html).toMatch(/aria-busy="true"/);
+  });
+});
+
+const ITEM = { title: 'قفا نبك', subtitle: '٩٤ بيتا', href: '/poems/pxyk' };
+
+describe('CardListSection', () => {
+  it('heads the section with an h2 and each poem with an h3', () => {
+    const html = renderToStaticMarkup(<CardListSection heading="روايات أخرى" items={[ITEM]} />);
+    expect(html).toMatch(/<h2[^>]*>روايات أخرى<\/h2>/);
+    expect(html).toMatch(/<h3[^>]*>/);
+    expect(html).not.toMatch(/<h4[^>]*>/);
+    expect(html).toContain('href="/poems/pxyk"');
+  });
+
+  it('lays the poems out in the shared two-column grid', () => {
+    const html = renderToStaticMarkup(<CardListSection heading="قصائد" items={[ITEM]} />);
+    expect(html).toMatch(/class="[^"]*grid-cols-1[^"]*sm:grid-cols-2/);
+  });
+
+  it('shows the era badge of a poem', () => {
+    const html = renderToStaticMarkup(
+      <CardListSection heading="قصائد" items={[{ ...ITEM, era: 'جاهلي' }]} />
+    );
+    expect(html).toContain('جاهلي');
+  });
+
+  it('renders nothing for an empty list with no empty text', () => {
+    expect(renderToStaticMarkup(<CardListSection heading="روايات أخرى" items={[]} />)).toBe('');
+  });
+
+  it('shows the shared empty state when an empty list has empty text', () => {
+    const html = renderToStaticMarkup(
+      <CardListSection heading="قصائد" items={[]} emptyText="لا قصائد مشابهة" />
+    );
+    expect(html).toContain('لا قصائد مشابهة');
+    expect(html).toContain('<h2');
   });
 });

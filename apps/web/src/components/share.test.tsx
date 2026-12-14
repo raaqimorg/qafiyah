@@ -1,7 +1,9 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 
-import { ShareButton } from './share';
+import { MessagesProvider } from '@/lib/i18n/messages-context';
+
+import { QuoteShareButton, ShareButton } from './share';
 
 const html = renderToStaticMarkup(<ShareButton title="Share" body="Body" path="/poems/Abcd" />);
 
@@ -22,5 +24,18 @@ describe('ShareSheet', () => {
     const rows = [...html.matchAll(/<li><a [^>]*class="([^"]*)"/g)].map((match) => match[1] ?? '');
     expect(rows).toHaveLength(4);
     for (const classes of rows) expect(classes).toContain('h-control-lg');
+  });
+});
+
+describe('QuoteShareButton', () => {
+  it('floats a labelled share button at the given height that opens the sheet', () => {
+    const quote = renderToStaticMarkup(
+      <MessagesProvider locale="en">
+        <QuoteShareButton top={120} onShare={() => {}} />
+      </MessagesProvider>
+    );
+    expect(quote).toMatch(/<button[^>]*aria-haspopup="dialog"/);
+    expect(quote).toContain('top:120px');
+    expect(quote).toContain('absolute');
   });
 });

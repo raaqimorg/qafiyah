@@ -1,8 +1,8 @@
 ---
+import { CardListSection } from '@/components/card-list';
 import type { PoemSlug } from '@/lib/api/brands';
 import { PrevNext } from '@/components/prev-next';
 import { PoemDisplay } from '@/components/poem-display';
-import PoemListSection from '@/components/poem-list-section.astro';
 import { textLinkVariants } from '@/components/ui/text-link';
 import Layout from '@/layouts/layout.astro';
 import { islandLocale, localized, messagesFor, pageLocale } from '@/lib/i18n/page';
@@ -121,8 +121,8 @@ const relatedItems = (poem.relatedPoems ?? []).map((item) => ({
           }}
         />
       )}
-      <PoemListSection heading={messages.poem.recensions} items={recensionItems} />
-      <PoemListSection
+      <CardListSection heading={messages.poem.recensions} items={recensionItems} />
+      <CardListSection
         heading={messages.poem.related}
         items={relatedItems}
         emptyText={messages.poem.noRelated}

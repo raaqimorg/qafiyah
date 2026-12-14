@@ -19,6 +19,8 @@ export const PROSE = {
   heading: 'text-subheading text-text',
   body: PROSE_BODY,
   paragraph: `${PROSE_BODY} max-w-(--container-prose)`,
+  compact: 'text-body text-text-muted',
+  note: 'text-micro text-text-subtle',
   code: 'overflow-x-auto rounded-md bg-surface-sunken px-4 py-3 text-start font-mono text-micro text-text focus-ring',
 } as const;
 
