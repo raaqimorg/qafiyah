@@ -21,6 +21,13 @@ describe('cardVariants', () => {
     expect(boxed).toEqual(expect.arrayContaining(['rounded-md', 'border', 'border-border-strong']));
   });
 
+  it('floats a popover on the raised surface with the raised shadow', () => {
+    const popover = cardVariants({ variant: 'popover' }).split(' ');
+    expect(popover).toEqual(
+      expect.arrayContaining(['rounded-md', 'border', 'bg-surface-raised', 'shadow-raised'])
+    );
+  });
+
   it('draws a panel on the raised surface with the large radius', () => {
     const panel = cardVariants({ variant: 'panel' }).split(' ');
     expect(panel).toEqual(expect.arrayContaining(['rounded-lg', 'bg-surface-raised']));

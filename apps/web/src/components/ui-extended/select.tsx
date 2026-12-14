@@ -4,6 +4,8 @@ import { Check, ChevronDown } from 'lucide-react';
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 
 import { Badge } from '@/components/ui/badge';
+import { cardVariants } from '@/components/ui/card';
+import { Icon } from '@/components/ui/icon';
 import { textLinkVariants } from '@/components/ui/text-link';
 import { useMessages } from '@/lib/i18n/messages-context';
 import { cn } from '@/lib/utils';
@@ -236,11 +238,10 @@ export function Select({
             <span className={cn('truncate-ink', selectedValues.length === 0 && 'text-text-subtle')}>
               {getDisplayValue()}
             </span>
-            <ChevronDown
-              className={cn(
-                'size-(--icon-sm) shrink-0 transition-transform duration-200',
-                isOpen && 'rotate-180'
-              )}
+            <Icon
+              icon={ChevronDown}
+              size="sm"
+              className={cn('shrink-0 transition-transform duration-200', isOpen && 'rotate-180')}
             />
           </div>
         </div>
@@ -250,18 +251,11 @@ export function Select({
             ref={listboxRef}
             id={listboxId}
             className={cn(
-              'absolute z-50 w-full overflow-auto rounded-md border border-border bg-surface-raised p-2',
-              'max-h-60 focus:outline-none'
+              cardVariants({ variant: 'popover' }),
+              'absolute inset-x-0 z-50 mt-1 max-h-60 overflow-y-auto p-2 focus:outline-none'
             )}
             role="listbox"
             aria-multiselectable={multiple}
-            style={{
-              position: 'absolute',
-              left: 0,
-              right: 0,
-              marginTop: '0.25rem',
-              overflowY: 'auto',
-            }}
           >
             {displayedOptions.map((option, index) => {
               const isSelected = isOptionSelected(option);
@@ -290,7 +284,7 @@ export function Select({
                     >
                       {isSelected &&
                         (multiple ? (
-                          <Check className="size-3 text-surface" />
+                          <Icon icon={Check} className="size-3 text-surface" />
                         ) : (
                           <div className="size-2 rounded-full bg-surface forced-colors:bg-[CanvasText] forced-colors:forced-color-adjust-none" />
                         ))}

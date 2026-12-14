@@ -3,6 +3,7 @@
 import { Share2 } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
+import { Icon } from '@/components/ui/icon';
 import { useMessages } from '@/lib/i18n/messages-context';
 
 type QuoteShareButtonProps = {
@@ -22,7 +23,7 @@ export function QuoteShareButton({ top, onShare }: QuoteShareButtonProps) {
       style={{ top }}
       className="absolute inset-x-0 z-10 mx-auto mt-2 w-fit shadow-overlay select-none motion-safe:transition-opacity motion-safe:duration-200 motion-safe:starting:opacity-0"
     >
-      <Share2 aria-hidden="true" />
+      <Icon icon={Share2} />
       {messages.share.quote}
     </Button>
   );

@@ -50,10 +50,9 @@ export function HighlightedText({ text, className = '' }: Props) {
 
   return (
     <div
-      className={cn(className)}
+      className={cn('select-text', className)}
       lang={isArabicOnTranslatedPage ? DEFAULT_LOCALE : undefined}
       dir={isArabicOnTranslatedPage ? 'rtl' : searchTextDir(messages.locale)}
-      style={{ userSelect: 'text' }}
     >
       {renderedParts}
     </div>

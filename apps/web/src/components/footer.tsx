@@ -1,6 +1,7 @@
 import { ChevronUp } from 'lucide-react';
 import { useEffect, useId, useRef, useState } from 'react';
 
+import { cardVariants } from '@/components/ui/card';
 import { Icon } from '@/components/ui/icon';
 import { textLinkVariants } from '@/components/ui/text-link';
 import { localized, messagesFor } from '@/lib/i18n/page';
@@ -100,7 +101,10 @@ function LinksMenu({
       <ul
         id={panelId}
         hidden={!isOpen}
-        className="absolute start-0 bottom-full z-20 mb-1 min-w-44 rounded-md border border-border bg-surface-raised p-1 shadow-raised"
+        className={cn(
+          cardVariants({ variant: 'popover' }),
+          'absolute start-0 bottom-full z-20 mb-1 min-w-44 p-1'
+        )}
       >
         {links.map((link) => (
           <li key={link.href}>
