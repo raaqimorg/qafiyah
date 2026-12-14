@@ -3,11 +3,13 @@ https://qafiyah.com
 
 The code is under the MIT license (see LICENSE).
 
-The fonts in apps/web/src/assets/fonts/ (kfgqpc-naskh-regular.ttf and
-kfgqpc-naskh-bold.ttf) are KFGQPC Uthman Taha Naskh 2.0, from the King Fahd
+The fonts in apps/web/src/assets/fonts/ (kfgqpc-naskh-regular.woff2 and
+kfgqpc-naskh-bold.woff2) are KFGQPC Uthman Taha Naskh 2.0, from the King Fahd
 Glorious Quran Printing Complex (https://qurancomplex.gov.sa/fonts). They are
-not under the MIT license. They ship as the Complex gives them, unmodified,
-under the license each file carries, which reads:
+not under the MIT license. Their glyphs and tables are as the Complex gives
+them, with no glyph added or removed. The files were converted from TTF to
+WOFF2 without loss. They ship under the license each file carries, which
+reads:
 
   Copyright (c) 2008 by King Fahd Glorious Quran
   Printing Complex (KFGQPC), AlMadinah AlMunawarrah, Kingdom of Saudi
