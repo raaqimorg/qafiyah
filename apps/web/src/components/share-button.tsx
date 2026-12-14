@@ -3,10 +3,10 @@
 import { Share2 } from 'lucide-react';
 import { useRef } from 'react';
 
-import { SHARE_ICON, SHARE_ICON_STROKE, ShareSheet } from '@/components/share-sheet';
+import { ShareSheet } from '@/components/share-sheet';
+import { Icon } from '@/components/ui/icon';
 import { IconButton } from '@/components/ui/icon-button';
 import { MessagesProvider, useMessages } from '@/lib/i18n/messages-context';
-import { cn } from '@/lib/utils';
 
 import type { Locale } from '@qafiyah/config';
 
@@ -40,9 +40,9 @@ function ShareButtonBody({ title, body, path, className }: ShareButtonProps) {
         onClick={() => dialogRef.current?.showModal()}
         aria-haspopup="dialog"
         aria-label={messages.share.open}
-        className={cn('min-w-9 opacity-75 transition hover:opacity-100 sm:min-w-11', className)}
+        className={className}
       >
-        <Share2 className={SHARE_ICON} strokeWidth={SHARE_ICON_STROKE} />
+        <Icon icon={Share2} />
       </IconButton>
       <ShareSheet ref={dialogRef} title={title} body={body} path={path} />
     </>

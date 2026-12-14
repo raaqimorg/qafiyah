@@ -52,4 +52,28 @@ describe('PoemToolbar', () => {
     const html = render({ spacingScale: POEM_SCALE.spacing.halvesMin });
     expect(button(html, 'تضييق المسافة بين الأبيات')).toContain('aria-disabled="false"');
   });
+
+  it('renders one toolbar with three groups', () => {
+    const html = render({});
+    expect(html).toContain('role="toolbar"');
+    expect(html.match(/data-toolbar-divider/g)?.length).toBe(2);
+  });
+
+  it('marks the diacritics button pressed while diacritics are hidden', () => {
+    expect(button(render({ showTashkeel: false }), 'إخفاء التشكيل')).toContain(
+      'aria-pressed="true"'
+    );
+    expect(button(render({ showTashkeel: true }), 'إخفاء التشكيل')).toContain(
+      'aria-pressed="false"'
+    );
+  });
+
+  it('keeps every toolbar button a full 44 px square', () => {
+    const buttons = render({}).match(/<button[^>]*>/g) ?? [];
+    expect(buttons.length).toBeGreaterThan(0);
+    for (const tag of buttons) {
+      expect(tag).toContain('size-control-md');
+      expect(tag).not.toContain('min-w-9');
+    }
+  });
 });

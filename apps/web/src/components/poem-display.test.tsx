@@ -129,7 +129,9 @@ describe('PoemDisplay', () => {
     expect(html).toContain('aria-label="تضييق المسافة بين الأبيات"');
     expect(html).toContain('aria-label="توسيع المسافة بين الأبيات"');
     expect(html).toContain('aria-label="تبديل المظهر"');
-    expect(html).toMatch(/aria-pressed="false" aria-label="إخفاء التشكيل"[^>]*><svg/);
+    expect(html).toMatch(
+      /<button[^>]*aria-pressed="false"[^>]*aria-label="إخفاء التشكيل"[^>]*><svg/
+    );
   });
 
   it('offers only the four networks in the share dialog', () => {
