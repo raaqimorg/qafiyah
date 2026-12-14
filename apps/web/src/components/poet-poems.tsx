@@ -7,7 +7,7 @@ import { CardList } from '@/components/card-list';
 import { IslandErrorBoundary } from '@/components/island-error-boundary';
 import { Pagination } from '@/components/pagination';
 import { PoetPoemFilters } from '@/components/poet-poem-filters';
-import { ErrorState } from '@/components/ui-extended/error-state';
+import { StateMessage } from '@/components/ui-extended/state-message';
 import { isPlainClick, moveToPageTop, usePageviews } from '@/components/use-list-navigation';
 import { apiBrowser } from '@/lib/api/browser-client';
 import { TYPE } from '@/lib/constants/design-tokens';
@@ -223,11 +223,19 @@ function seededClient({ poetSlug, serverSearch, poems, facets }: Props): QueryCl
 
 export function PoetPoems(props: Props) {
   const [queryClient] = useState(() => seededClient(props));
+  const { errors } = useMessages(props.locale);
   return (
     <MessagesProvider locale={props.locale}>
       <IslandErrorBoundary
         feature="poet-poems"
-        fallback={<ErrorState onRetry={() => window.location.reload()} />}
+        fallback={
+          <StateMessage
+            variant="error"
+            text={errors.unexpected}
+            locale={props.locale}
+            action={{ label: errors.retry, onAction: () => window.location.reload() }}
+          />
+        }
       >
         <QueryClientProvider client={queryClient}>
           <NuqsAdapter

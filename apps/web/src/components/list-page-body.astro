@@ -1,8 +1,8 @@
 ---
-import { CARD_LIST_CLASS, CardList } from '@/components/card-list';
+import { CardList } from '@/components/card-list';
+import { StateMessage } from '@/components/ui-extended/state-message';
 import { Pagination } from '@/components/pagination';
 import { messagesFor, pageLocale } from '@/lib/i18n/page';
-import { SUPPORT_EMAIL } from '@/lib/constants/config';
 import { TYPE } from '@/lib/constants/design-tokens';
 import type { CardListItem } from '@/components/card-list';
 import type { PaginationView } from '@/lib/pagination';
@@ -39,27 +39,12 @@ const errors = messagesFor(locale).errors;
     )}
     <slot />
     {items !== undefined && items.length === 0 && emptyVariant === 'error' ? (
-      <div class={CARD_LIST_CLASS}>
-        <div class="col-span-full flex flex-col items-center gap-3 rounded-lg border border-danger bg-surface-raised px-4 py-8 text-center">
-          <p class="text-danger">{emptyText}</p>
-          <p class="text-sm text-danger">
-            {errors.supportPrefix}{' '}
-            <a
-              href={`mailto:${SUPPORT_EMAIL}`}
-              dir="ltr"
-              class="rounded-sm text-danger underline underline-offset-2 focus-ring"
-            >
-              {SUPPORT_EMAIL}
-            </a>
-          </p>
-          <a
-            href={retryHref}
-            class="mt-1 rounded-md border border-danger px-4 py-1.5 text-sm text-danger focus-ring transition-colors hover:bg-surface-hover"
-          >
-            {errors.retry}
-          </a>
-        </div>
-      </div>
+      <StateMessage
+        variant="error"
+        text={emptyText}
+        locale={locale}
+        action={{ label: errors.retry, href: retryHref }}
+      />
     ) : (
       items !== undefined && <CardList items={items} emptyText={emptyText} />
     )}

@@ -6,16 +6,15 @@ import { useEffect, useState } from 'react';
 
 import { apiBrowser } from '@/lib/api/browser-client';
 import { searchQueryKey, searchQueryParams } from '@/lib/api/search-query';
-import { sanitizeArabicInput, sanitizeArabicOrLatinInput, stripInputNoise } from '@/lib/arabic';
 import { useMessages } from '@/lib/i18n/messages-context';
 import { localeQuery } from '@/lib/i18n/page';
 import {
   createCsvFilterSetter,
+  queryInputError,
+  sanitizeQueryInput,
   splitCsvIds,
   submitSearchText,
-  validateText,
 } from '@/lib/search/csv-filters';
-import { DEFAULT_LOCALE } from '@qafiyah/config';
 
 import { broadeningFor } from './broader-search';
 import { useSearchCompletedEvent } from './search-completed-event';
@@ -105,12 +104,15 @@ export function useSearch() {
   const [exact, setExact] = useQueryState('exact', parseAsBoolean.withDefault(false));
   const [inputValue, setInputValue] = useState(query);
   const [syncedQuery, setSyncedQuery] = useState(query);
-  const [validationError, setValidationError] = useState<string | null>(null);
+  const [validationError, setValidationError] = useState<string | null>(() =>
+    query === '' ? null : queryInputError(query, messages)
+  );
   const [filtersVisible, setFiltersVisible] = useState(false);
 
   if (query !== syncedQuery) {
     setSyncedQuery(query);
     setInputValue(query);
+    setValidationError(query === '' ? null : queryInputError(query, messages));
   }
 
   const wantPoems = true;
@@ -242,16 +244,8 @@ export function useSearch() {
 
   const handleInputChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     const raw = event.target.value;
-    const sanitized =
-      messages.locale === DEFAULT_LOCALE
-        ? sanitizeArabicInput(raw)
-        : sanitizeArabicOrLatinInput(raw);
-    setInputValue(sanitized);
-    if (stripInputNoise(raw) !== sanitized) {
-      setValidationError(messages.search.arabicOnlyError);
-      return;
-    }
-    setValidationError(validateText(sanitized, messages));
+    setInputValue(sanitizeQueryInput(raw, messages));
+    setValidationError(queryInputError(raw, messages));
   };
 
   const handleSearch = () => {

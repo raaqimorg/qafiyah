@@ -1,0 +1,95 @@
+import { Frown, Loader2, SearchIcon } from 'lucide-react';
+
+import { Button, buttonVariants } from '@/components/ui/button';
+import { Icon } from '@/components/ui/icon';
+import { textLinkVariants } from '@/components/ui/text-link';
+import { SUPPORT_EMAIL } from '@/lib/constants/config';
+import { useMessages } from '@/lib/i18n/messages-context';
+import { cn } from '@/lib/utils';
+
+import type { Locale } from '@qafiyah/config';
+
+type StateAction =
+  | { readonly label: string; readonly onAction: () => void }
+  | { readonly label: string; readonly href: string };
+
+type StateMessageProps = {
+  readonly variant: 'loading' | 'empty' | 'error';
+  readonly text: string;
+  readonly detail?: string | undefined;
+  readonly action?: StateAction | undefined;
+  readonly locale?: Locale | undefined;
+  readonly className?: string | undefined;
+};
+
+const FRAME_CLASS = {
+  empty: 'border-border bg-surface-sunken text-text-subtle',
+  error: 'border-danger bg-surface-raised text-danger',
+} as const;
+
+const BUTTON_VARIANT = { empty: 'outline', error: 'destructive-outline' } as const;
+
+function ActionControl({
+  action,
+  variant,
+}: {
+  readonly action: StateAction;
+  readonly variant: 'empty' | 'error';
+}) {
+  const look = { variant: BUTTON_VARIANT[variant], size: 'sm', className: 'mt-2' } as const;
+  return 'href' in action ? (
+    <a href={action.href} className={buttonVariants(look)}>
+      {action.label}
+    </a>
+  ) : (
+    <Button type="button" onClick={action.onAction} {...look}>
+      {action.label}
+    </Button>
+  );
+}
+
+export function StateMessage({
+  variant,
+  text,
+  detail,
+  action,
+  locale,
+  className,
+}: StateMessageProps) {
+  const messages = useMessages(locale);
+  if (variant === 'loading') {
+    return (
+      <div className={cn('flex justify-center p-6', className)}>
+        <Icon icon={Loader2} size="lg" className="animate-spin text-text-subtle" />
+        <span className="sr-only">{text}</span>
+      </div>
+    );
+  }
+  return (
+    <div
+      role={variant === 'error' ? 'alert' : undefined}
+      className={cn(
+        'flex w-full flex-col items-center justify-center gap-3 rounded-lg border px-4 py-8 text-center',
+        FRAME_CLASS[variant],
+        className
+      )}
+    >
+      <Icon icon={variant === 'error' ? Frown : SearchIcon} size="xl" />
+      <p className="text-caption">{text}</p>
+      {detail !== undefined && <p className="text-micro">{detail}</p>}
+      {variant === 'error' && (
+        <p className="text-micro">
+          {messages.errors.supportPrefix}{' '}
+          <a
+            href={`mailto:${SUPPORT_EMAIL}`}
+            dir="ltr"
+            className={cn(textLinkVariants(), 'text-danger')}
+          >
+            {SUPPORT_EMAIL}
+          </a>
+        </p>
+      )}
+      {action !== undefined && <ActionControl action={action} variant={variant} />}
+    </div>
+  );
+}

@@ -12,6 +12,7 @@ const iconVariants = cva('shrink-0', {
       sm: 'size-(--icon-sm)',
       md: 'size-(--icon-md)',
       lg: 'size-(--icon-lg)',
+      xl: 'size-(--icon-xl)',
     },
   },
   defaultVariants: {

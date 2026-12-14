@@ -10,7 +10,7 @@ import { NuqsAdapter } from 'nuqs/adapters/react';
 import { useEffect, useState } from 'react';
 
 import { IslandErrorBoundary } from '@/components/island-error-boundary';
-import { ErrorState } from '@/components/ui-extended/error-state';
+import { StateMessage } from '@/components/ui-extended/state-message';
 import {
   REACT_QUERY_GC_TIME_MS,
   REACT_QUERY_RETRY_COUNT,
@@ -19,7 +19,7 @@ import {
   SEARCH_RETRY_BASE_DELAY_MS,
   SEARCH_RETRY_MAX_DELAY_MS,
 } from '@/lib/constants/config';
-import { MessagesProvider } from '@/lib/i18n/messages-context';
+import { MessagesProvider, useMessages } from '@/lib/i18n/messages-context';
 import { isTransientNetworkError } from '@/lib/observability/is-transient-network-error';
 import { reportError } from '@/lib/observability/report-error';
 
@@ -35,6 +35,7 @@ export function SearchWithProviders({
   readonly filterOptions: SearchFilterOptions;
   readonly locale?: Locale;
 }) {
+  const { errors } = useMessages(locale);
   const [queryClient] = useState(
     () =>
       new QueryClient({
@@ -77,7 +78,14 @@ export function SearchWithProviders({
       <QueryClientProvider client={queryClient}>
         <IslandErrorBoundary
           feature="search"
-          fallback={<ErrorState onRetry={() => window.location.reload()} />}
+          fallback={
+            <StateMessage
+              variant="error"
+              text={errors.unexpected}
+              locale={locale}
+              action={{ label: errors.retry, onAction: () => window.location.reload() }}
+            />
+          }
         >
           <NuqsAdapter>
             <SearchContainer filterOptions={filterOptions} />

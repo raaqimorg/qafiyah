@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { MESSAGES } from '@/lib/i18n/messages';
 import { SEARCH_RESULT_WINDOW } from '@qafiyah/config';
 
-import { getNoResultsText, getSectionResultText } from './search-format';
+import { getNoResultsText, getSearchAnnouncement, getSectionResultText } from './search-format';
 
 const messages = MESSAGES.ar;
 
@@ -16,6 +16,12 @@ describe('getNoResultsText', () => {
 
   it('quotes the query and strips non-Arabic characters', () => {
     expect(getNoResultsText({ hasCommittedQuery: true, query: 'حب123', messages })).toContain('حب');
+  });
+
+  it('echoes the raw query when nothing Arabic is left after cleaning', () => {
+    expect(
+      getNoResultsText({ hasCommittedQuery: true, query: 'zzqqxx', messages: MESSAGES.en })
+    ).toBe('No results for "zzqqxx"');
   });
 
   it('truncates a long query to the display length', () => {
@@ -37,5 +43,28 @@ describe('getSectionResultText', () => {
     expect(getSectionResultText({ count: SEARCH_RESULT_WINDOW, messages })).toBe(
       'عثر على أكثر من ١٠٬٠٠٠ نتيجة'
     );
+  });
+});
+
+describe('getSearchAnnouncement', () => {
+  const counts = { poets: 2, poems: 5, noResultsText: 'لا نتائج', messages };
+
+  it('announces that the search is running while it loads', () => {
+    expect(getSearchAnnouncement({ ...counts, kind: 'loading' })).toBe(messages.search.searching);
+  });
+
+  it('announces the poet and poem counts once results arrive', () => {
+    const text = getSearchAnnouncement({ ...counts, kind: 'results' });
+    expect(text).toContain(messages.search.poetsSectionTitle);
+    expect(text).toContain('٥');
+  });
+
+  it('announces the empty result text', () => {
+    expect(getSearchAnnouncement({ ...counts, kind: 'empty' })).toBe('لا نتائج');
+  });
+
+  it('stays silent while idle and on error, where the error card alerts', () => {
+    expect(getSearchAnnouncement({ ...counts, kind: 'idle' })).toBe('');
+    expect(getSearchAnnouncement({ ...counts, kind: 'error' })).toBe('');
   });
 });

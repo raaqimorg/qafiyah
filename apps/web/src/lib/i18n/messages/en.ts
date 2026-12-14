@@ -246,6 +246,7 @@ export const en = {
     exactToggleEnableAria: 'Turn on exact matching in the search results',
     exactToggleDisableAria: 'Turn off exact matching in the search results',
     feelingsLabel: 'Search by feeling',
+    searching: 'Searching',
   },
   feelingVerse: {
     copyVerse: 'Copy the verse',

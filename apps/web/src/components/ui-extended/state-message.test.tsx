@@ -1,0 +1,41 @@
+import { renderToStaticMarkup } from 'react-dom/server';
+import { describe, expect, it } from 'vitest';
+
+import { StateMessage } from './state-message';
+
+describe('StateMessage', () => {
+  it('names the loading spinner for screen readers and hides the icon', () => {
+    const html = renderToStaticMarkup(<StateMessage variant="loading" text="Searching" />);
+    expect(html).toMatch(/<span class="sr-only">Searching<\/span>/);
+    expect(html).toMatch(/<svg[^>]*aria-hidden="true"/);
+  });
+
+  it('renders the empty text and detail with no live role, so the page owns announcements', () => {
+    const html = renderToStaticMarkup(
+      <StateMessage variant="empty" text="No poets" detail="Try another name" />
+    );
+    expect(html).toContain('No poets');
+    expect(html).toContain('Try another name');
+    expect(html).not.toContain('role=');
+  });
+
+  it('announces an error as an alert with the support address', () => {
+    const html = renderToStaticMarkup(<StateMessage variant="error" text="Failed" locale="en" />);
+    expect(html).toMatch(/role="alert"[\s\S]*Failed/);
+    expect(html).toContain('href="mailto:');
+  });
+
+  it('renders an action as a button when it has a handler', () => {
+    const html = renderToStaticMarkup(
+      <StateMessage variant="empty" text="None" action={{ label: 'Retry', onAction: () => {} }} />
+    );
+    expect(html).toMatch(/<button[^>]*type="button"[^>]*>Retry<\/button>/);
+  });
+
+  it('renders an action as a link when it has an address', () => {
+    const html = renderToStaticMarkup(
+      <StateMessage variant="error" text="Failed" action={{ label: 'Retry', href: '/poets' }} />
+    );
+    expect(html).toMatch(/<a[^>]*href="\/poets"[^>]*>Retry<\/a>/);
+  });
+});

@@ -3,12 +3,14 @@
 import { useEffect, useRef } from 'react';
 import { match } from 'ts-pattern';
 
-import { getNoResultsText, getSectionResultText } from '@/components/search/search-format';
+import {
+  getNoResultsText,
+  getSearchAnnouncement,
+  getSectionResultText,
+} from '@/components/search/search-format';
 import { useSearch } from '@/components/search/use-search';
-import { ErrorState } from '@/components/ui-extended/error-state';
 import { SearchInput } from '@/components/ui-extended/search-input';
-import { LoadingState, NoResultsState } from '@/components/ui-extended/search-states';
-import { Card } from '@/components/ui/card';
+import { StateMessage } from '@/components/ui-extended/state-message';
 import { TYPE } from '@/lib/constants/design-tokens';
 import { type SearchFilterOptions } from '@/lib/constants/taxonomy-data';
 import { useMessages } from '@/lib/i18n/messages-context';
@@ -69,6 +71,14 @@ export function SearchContainer({
   const poemsResultText = getSectionResultText({ count: sections.poems.total, messages });
   const poetsResultText = getSectionResultText({ count: sections.poets.total, messages });
 
+  const announcement = getSearchAnnouncement({
+    kind: status.kind,
+    poets: sections.poets.total,
+    poems: sections.poems.total,
+    noResultsText,
+    messages,
+  });
+
   const placeholder = flags.wantPoems ? text.poemsSearchPlaceholder : text.poetsSearchPlaceholder;
 
   return (
@@ -92,100 +102,116 @@ export function SearchContainer({
           >
             {text.currentHeaderTitle}
           </p>
-          <Card className="border-0 bg-transparent shadow-none">
-            <div className="bg p-0">
-              <div className="flex flex-col gap-4">
-                <SearchInput
-                  placeholder={placeholder}
-                  searchLabel={text.search}
-                  clearLabel={messages.poets.clearSearch}
-                  inputValue={input.inputValue}
-                  validationError={input.validationError}
-                  onKeyDown={handlers.onKeyDown}
-                  onInputChange={handlers.onInputChange}
-                  onInputBlur={handlers.onInputBlur}
-                  onClearInput={handlers.onClearInput}
-                  onSearch={handlers.onSearch}
-                  hasQueryToShow={flags.hasQueryToShow}
+          <div className="flex flex-col gap-4">
+            <SearchInput
+              placeholder={placeholder}
+              searchLabel={text.search}
+              clearLabel={messages.poets.clearSearch}
+              inputValue={input.inputValue}
+              validationError={input.validationError}
+              onKeyDown={handlers.onKeyDown}
+              onInputChange={handlers.onInputChange}
+              onInputBlur={handlers.onInputBlur}
+              onClearInput={handlers.onClearInput}
+              onSearch={handlers.onSearch}
+              hasQueryToShow={flags.hasQueryToShow}
+            />
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-4">
+                <FiltersButton
+                  onToggle={handlers.onToggleFilters}
+                  filtersVisible={flags.filtersVisible}
                 />
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-4">
-                    <FiltersButton
-                      onToggle={handlers.onToggleFilters}
-                      filtersVisible={flags.filtersVisible}
-                    />
-                    {flags.filtersVisible || flags.exactEnabled ? (
-                      <ExactToggle enabled={flags.exactEnabled} onToggle={handlers.onToggleExact} />
-                    ) : (
-                      <FeelingsLink />
-                    )}
-                  </div>
-
-                  <FilterBadges
-                    erasCount={messages.count('eras', selection.eras.length)}
-                    metersCount={messages.count('meters', selection.meters.length)}
-                    poemTypesCount={messages.count('poemTypes', selection.poemTypes.length)}
-                    themesCount={messages.count('themes', selection.themes.length)}
-                    rhymesCount={messages.count('rhymes', selection.rhymes.length)}
-                    collectionsCount={messages.count('collections', selection.collections.length)}
-                    selectedErasLength={selection.eras.length}
-                    selectedMetersLength={selection.meters.length}
-                    selectedPoemTypesLength={selection.poemTypes.length}
-                    selectedRhymesLength={selection.rhymes.length}
-                    selectedThemesLength={selection.themes.length}
-                    selectedCollectionsLength={selection.collections.length}
-                  />
-                </div>
-
-                {flags.filtersVisible && (
-                  <Filters
-                    filters={{
-                      eras: {
-                        selected: selection.eras,
-                        options: filterOptions.eras,
-                        onChange: handlers.onErasChange,
-                      },
-                      meters: {
-                        selected: selection.meters,
-                        options: filterOptions.meters,
-                        onChange: handlers.onMetersChange,
-                      },
-                      poemTypes: {
-                        selected: selection.poemTypes,
-                        options: filterOptions.poemTypes,
-                        onChange: handlers.onPoemTypesChange,
-                      },
-                      themes: {
-                        selected: selection.themes,
-                        options: filterOptions.themes,
-                        onChange: handlers.onThemesChange,
-                      },
-                      rhymes: {
-                        selected: selection.rhymes,
-                        options: filterOptions.rhymes,
-                        onChange: handlers.onRhymesChange,
-                      },
-                      collections: {
-                        selected: selection.collections,
-                        options: filterOptions.collections,
-                        onChange: handlers.onCollectionsChange,
-                      },
-                    }}
-                    wantPoems={flags.wantPoems}
-                  />
+                {flags.filtersVisible || flags.exactEnabled ? (
+                  <ExactToggle enabled={flags.exactEnabled} onToggle={handlers.onToggleExact} />
+                ) : (
+                  <FeelingsLink />
                 )}
               </div>
+
+              <FilterBadges
+                erasCount={messages.count('eras', selection.eras.length)}
+                metersCount={messages.count('meters', selection.meters.length)}
+                poemTypesCount={messages.count('poemTypes', selection.poemTypes.length)}
+                themesCount={messages.count('themes', selection.themes.length)}
+                rhymesCount={messages.count('rhymes', selection.rhymes.length)}
+                collectionsCount={messages.count('collections', selection.collections.length)}
+                selectedErasLength={selection.eras.length}
+                selectedMetersLength={selection.meters.length}
+                selectedPoemTypesLength={selection.poemTypes.length}
+                selectedRhymesLength={selection.rhymes.length}
+                selectedThemesLength={selection.themes.length}
+                selectedCollectionsLength={selection.collections.length}
+              />
             </div>
-          </Card>
+
+            {flags.filtersVisible && (
+              <Filters
+                filters={{
+                  eras: {
+                    selected: selection.eras,
+                    options: filterOptions.eras,
+                    onChange: handlers.onErasChange,
+                  },
+                  meters: {
+                    selected: selection.meters,
+                    options: filterOptions.meters,
+                    onChange: handlers.onMetersChange,
+                  },
+                  poemTypes: {
+                    selected: selection.poemTypes,
+                    options: filterOptions.poemTypes,
+                    onChange: handlers.onPoemTypesChange,
+                  },
+                  themes: {
+                    selected: selection.themes,
+                    options: filterOptions.themes,
+                    onChange: handlers.onThemesChange,
+                  },
+                  rhymes: {
+                    selected: selection.rhymes,
+                    options: filterOptions.rhymes,
+                    onChange: handlers.onRhymesChange,
+                  },
+                  collections: {
+                    selected: selection.collections,
+                    options: filterOptions.collections,
+                    onChange: handlers.onCollectionsChange,
+                  },
+                }}
+                wantPoems={flags.wantPoems}
+              />
+            )}
+          </div>
         </div>
 
+        <p role="status" className="sr-only">
+          {announcement}
+        </p>
         <div className="flex flex-col gap-10">
           {match(status)
             .with({ kind: 'idle' }, () => null)
-            .with({ kind: 'loading' }, () => <LoadingState />)
-            .with({ kind: 'error' }, () => <ErrorState onRetry={handlers.onRetry} />)
+            .with({ kind: 'loading' }, () => (
+              <StateMessage variant="loading" text={text.searching} />
+            ))
+            .with({ kind: 'error' }, () => (
+              <StateMessage
+                variant="error"
+                text={messages.errors.unexpected}
+                action={{ label: messages.errors.retry, onAction: handlers.onRetry }}
+              />
+            ))
             .with({ kind: 'empty' }, () => (
-              <NoResultsState noResultsText={noResultsText} suggestion={suggestion} />
+              <StateMessage
+                variant="empty"
+                text={noResultsText}
+                detail={suggestion?.text}
+                action={
+                  suggestion === undefined
+                    ? undefined
+                    : { label: suggestion.actionLabel, onAction: suggestion.onAction }
+                }
+              />
             ))
             .with({ kind: 'results' }, () => (
               <div className="flex flex-col gap-3 px-0.5 py-1">

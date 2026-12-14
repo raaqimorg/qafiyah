@@ -15,9 +15,8 @@ export function getNoResultsText({
   readonly messages: Messages;
 }): string {
   if (!hasCommittedQuery) return messages.search.noFilterResultsText;
-  const cleaned = query
-    .replace(NOT_BASIC_ARABIC_DIGIT_OR_SPACE_REGEX, '')
-    .slice(0, QUERY_DISPLAY_TRUNCATE_LENGTH);
+  const arabic = query.replace(NOT_BASIC_ARABIC_DIGIT_OR_SPACE_REGEX, '').trim();
+  const cleaned = (arabic === '' ? query.trim() : arabic).slice(0, QUERY_DISPLAY_TRUNCATE_LENGTH);
   return messages.searchResults.noResultsFor(
     `${cleaned}${query.length > QUERY_DISPLAY_TRUNCATE_LENGTH ? '...' : ''}`
   );
@@ -34,4 +33,31 @@ export function getSectionResultText({
     messages.count('results', count),
     count >= SEARCH_RESULT_WINDOW
   );
+}
+
+export function getSearchAnnouncement({
+  kind,
+  poets,
+  poems,
+  noResultsText,
+  messages,
+}: {
+  readonly kind: 'idle' | 'loading' | 'error' | 'empty' | 'results';
+  readonly poets: number;
+  readonly poems: number;
+  readonly noResultsText: string;
+  readonly messages: Messages;
+}): string {
+  const { search } = messages;
+  const announcements = {
+    idle: '',
+    error: '',
+    loading: search.searching,
+    empty: noResultsText,
+    results: [
+      `${search.poetsSectionTitle}: ${getSectionResultText({ count: poets, messages })}`,
+      `${search.poemsSectionTitle}: ${getSectionResultText({ count: poems, messages })}`,
+    ].join('. '),
+  } as const satisfies Record<typeof kind, string>;
+  return announcements[kind];
 }
