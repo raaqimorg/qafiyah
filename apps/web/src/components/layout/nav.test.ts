@@ -66,4 +66,9 @@ describe('Nav', () => {
     const html = await renderNav('/poems/rHUD');
     expect(html).not.toContain('hreflang=');
   });
+
+  it('wraps the desktop links onto a second row rather than clipping them', async () => {
+    const html = await renderNav('/en');
+    expect(html).toMatch(/<ul class="[^"]*sm:flex-wrap[^"]*sm:justify-end/);
+  });
 });

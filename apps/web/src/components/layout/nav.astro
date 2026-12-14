@@ -40,7 +40,7 @@ const isActiveLink = (href: string): boolean => {
   aria-label={chrome.mainMenu}
 >
   <div class="w-full">
-    <div class="flex items-center justify-between gap-8">
+    <div class="flex items-center justify-between gap-4">
       <a
         href={localized(locale, '/')}
         class="-ms-0.5 flex min-h-control-md min-w-control-md items-center justify-center rounded-md transition-opacity hover:opacity-80 focus-ring md:ms-0"
@@ -62,7 +62,7 @@ const isActiveLink = (href: string): boolean => {
           <Icon name="menu-close" size="lg" class="hidden group-aria-expanded:block" />
         </button>
       </div>
-      <ul class="hidden text-sm leading-[1.5] sm:-me-2 sm:flex sm:min-h-8 sm:flex-row md:-me-1.5 md:gap-0.5 md:text-base xl:-me-1 xl:gap-2 xl:text-lg">
+      <ul class="hidden text-sm leading-[1.5] sm:-me-2 sm:flex sm:min-h-8 sm:flex-row sm:flex-wrap sm:justify-end md:-me-1.5 md:gap-0.5 md:text-base xl:-me-1 xl:gap-2 xl:text-lg">
         {links.map((link) => (
           <li>
             <a
@@ -71,7 +71,7 @@ const isActiveLink = (href: string): boolean => {
               rel={link.isExternal ? 'noopener noreferrer' : undefined}
               aria-current={isActiveLink(link.href) ? 'page' : undefined}
               class:list={[
-                'inline-flex min-h-control-md min-w-control-md items-center justify-center rounded-sm px-2 text-text-muted focus-ring transition-colors duration-200 hover:text-text hover:underline md:px-1.5 xl:px-1',
+                'inline-flex min-h-control-md min-w-control-md items-center justify-center rounded-sm px-1.5 text-text-muted focus-ring transition-colors duration-200 hover:text-text hover:underline xl:px-1',
                 isActiveLink(link.href) &&
                   'text-text underline decoration-highlight decoration-2 underline-offset-4',
               ]}
@@ -85,7 +85,7 @@ const isActiveLink = (href: string): boolean => {
             <a
               href={language.href}
               hreflang={language.locale}
-              class="inline-flex min-h-control-md min-w-control-md items-center justify-center rounded-sm px-2 text-text-muted focus-ring transition-colors duration-200 hover:text-text hover:underline md:px-1.5 xl:px-1"
+              class="inline-flex min-h-control-md min-w-control-md items-center justify-center rounded-sm px-1.5 text-text-muted focus-ring transition-colors duration-200 hover:text-text hover:underline xl:px-1"
             >
               {language.name}
             </a>
