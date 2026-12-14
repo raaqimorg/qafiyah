@@ -12,7 +12,7 @@ type Props = {
   readonly isBusy?: boolean | undefined;
 };
 
-export const CARD_LIST_CLASS = 'w-full columns-1 gap-x-12 sm:columns-2';
+export const CARD_LIST_CLASS = 'w-full columns-1 gap-x-12 sm:columns-2 xl:columns-3';
 
 export function CardList({ items, emptyText, isBusy = false }: Props) {
   return (

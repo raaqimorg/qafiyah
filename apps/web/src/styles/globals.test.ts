@@ -1,0 +1,35 @@
+import { readFileSync } from 'node:fs';
+
+import { describe, expect, it } from 'vitest';
+
+const css = readFileSync(new URL('./globals.css', import.meta.url), 'utf8');
+
+describe('globals.css design tokens', () => {
+  it('defines the control heights, containers, and icon sizes', () => {
+    expect(css).toContain('--spacing-control-sm: 2.25rem');
+    expect(css).toContain('--spacing-control-md: 2.75rem');
+    expect(css).toContain('--spacing-control-lg: 3rem');
+    expect(css).toContain('--container-reading: 48rem');
+    expect(css).toContain('--container-wide: 75rem');
+    expect(css).toMatch(/--icon-sm:\s*1rem/);
+    expect(css).toMatch(/--icon-md:\s*1\.125rem/);
+    expect(css).toMatch(/--icon-md:\s*1\.25rem/);
+    expect(css).toMatch(/--icon-lg:\s*1\.5rem/);
+  });
+
+  it('grows the small control to 44 px on a coarse pointer', () => {
+    expect(css).toMatch(/@media \(pointer: coarse\)\s*\{[^}]*--spacing-control-sm: 2\.75rem/);
+  });
+
+  it('keeps the page gutter at 3rem or less on every screen', () => {
+    const gutters = [...css.matchAll(/--gutter:\s*([\d.]+)rem/g)].map((m) => Number(m[1]));
+    expect(gutters.length).toBeGreaterThan(0);
+    expect(Math.max(...gutters)).toBeLessThanOrEqual(3);
+  });
+
+  it('stops the sponsor beam under reduced motion', () => {
+    expect(css).toMatch(
+      /@media \(prefers-reduced-motion: reduce\)\s*\{[^@]*sponsor-beam[^@]*animation: none/
+    );
+  });
+});
