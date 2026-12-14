@@ -97,14 +97,9 @@ const alternates = buildAlternates('/', await localesPromise);
               </div>
               <div class={SEARCH_TOOLS.row}>
                 <div class={SEARCH_TOOLS.group}>
-                  <div
-                    aria-hidden="true"
-                    class={cn(
-                      buttonVariants({ variant: 'toggle', size: 'lg' }),
-                      'justify-between gap-6'
-                    )}
-                  >
+                  <div aria-hidden="true" class={buttonVariants({ variant: 'toggle', size: 'lg' })}>
                     <Icon icon={Filter} />
+                    <span>{text.filtersTitle}</span>
                     <Icon icon={ChevronDown} />
                   </div>
                   <a

@@ -81,12 +81,11 @@ export function FiltersButton({ onToggle, filtersVisible }: FiltersButtonProps) 
       variant="toggle"
       size="lg"
       onClick={onToggle}
-      className="justify-between gap-6"
-      aria-label={text.filtersTitle}
       aria-expanded={filtersVisible}
       aria-controls="search-filters"
     >
       <Icon icon={Filter} />
+      <span>{text.filtersTitle}</span>
       {filtersVisible ? <Icon icon={ChevronUp} /> : <Icon icon={ChevronDown} />}
     </Button>
   );

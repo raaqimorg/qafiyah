@@ -24,7 +24,7 @@ export const PROSE = {
 
 export const SEARCH_TOOLS = {
   row: 'flex flex-wrap items-center justify-between gap-y-3',
-  group: 'flex flex-wrap items-center gap-x-4 gap-y-3',
+  group: 'flex flex-wrap items-center gap-x-3 gap-y-3',
 } as const;
 
 export const LOGO_LINK =

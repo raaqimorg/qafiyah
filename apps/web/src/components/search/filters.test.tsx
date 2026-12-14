@@ -51,6 +51,12 @@ describe('FiltersButton', () => {
     expect(open).toContain('aria-controls="search-filters"');
   });
 
+  it('shows its name as text next to the funnel, so it is not an icon-only button', () => {
+    const html = renderToStaticMarkup(<FiltersButton filtersVisible={false} onToggle={() => {}} />);
+    expect(html).toMatch(/<\/svg><span>الفلاتر<\/span><svg/);
+    expect(html).not.toContain('aria-label');
+  });
+
   it('matches the 48 px height of the search row as a toggle button', () => {
     const html = renderToStaticMarkup(<FiltersButton filtersVisible={false} onToggle={() => {}} />);
     expect(html).toContain('h-control-lg');
