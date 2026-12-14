@@ -5,11 +5,16 @@ type IconName =
 interface Props {
   name: IconName;
   class?: string;
-  size?: number;
-  strokeWidth?: number;
+  size?: 'sm' | 'md' | 'lg';
 }
 
-const { name, class: className, size = 24, strokeWidth = 2 } = Astro.props;
+const SIZE_CLASS = {
+  sm: 'size-(--icon-sm)',
+  md: 'size-(--icon-md)',
+  lg: 'size-(--icon-lg)',
+} as const;
+
+const { name, class: className, size = 'md' } = Astro.props;
 
 const PATHS: Record<IconName, string> = {
   menu: '<path d="M4 6h16"/><path d="M4 12h16"/><path d="M4 18h16"/>',
@@ -25,15 +30,13 @@ const PATHS: Record<IconName, string> = {
 
 <svg
   xmlns="http://www.w3.org/2000/svg"
-  width={size}
-  height={size}
   viewBox="0 0 24 24"
   fill="none"
   stroke="currentColor"
-  stroke-width={strokeWidth}
+  stroke-width="1.75"
   stroke-linecap="round"
   stroke-linejoin="round"
   aria-hidden="true"
-  class={className}
+  class:list={['shrink-0', SIZE_CLASS[size], className]}
   set:html={PATHS[name]}
 />
