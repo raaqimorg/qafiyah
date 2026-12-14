@@ -2,6 +2,8 @@ import { readFileSync } from 'node:fs';
 
 import { describe, expect, it } from 'vitest';
 
+import { SITE_THEME_COLOR_DARK_HEX, SITE_THEME_COLOR_HEX } from '@/lib/constants/site-meta';
+
 const css = readFileSync(new URL('./globals.css', import.meta.url), 'utf8');
 
 describe('globals.css design tokens', () => {
@@ -51,5 +53,10 @@ describe('globals.css design tokens', () => {
   it('clamps list titles at 2 lines in Arabic and 3 in English', () => {
     expect(css).toMatch(/:root \{[^}]*--title-clamp: 2;/);
     expect(css).toMatch(/:root:lang\(en\) \{[^}]*--title-clamp: 3;/);
+  });
+
+  it('paints the browser chrome in the page surface colors', () => {
+    expect(css).toContain(`--surface: ${SITE_THEME_COLOR_HEX};`);
+    expect(css).toContain(`--surface: ${SITE_THEME_COLOR_DARK_HEX};`);
   });
 });

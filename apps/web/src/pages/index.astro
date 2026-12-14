@@ -5,7 +5,7 @@ import { Icon } from '@/components/ui/icon';
 import { iconButtonVariants } from '@/components/ui/icon-button';
 import { inputVariants } from '@/components/ui/input';
 import { ChevronDown, Filter, Search, Sparkles } from 'lucide-react';
-import { TYPE } from '@/lib/constants/design-tokens';
+import { HOME_SPACER, TYPE } from '@/lib/constants/design-tokens';
 import Layout from '@/layouts/layout.astro';
 import { buildAlternates } from '@/lib/i18n/alternates';
 import { searchTextDir } from '@/lib/i18n/locales';
@@ -60,7 +60,7 @@ const alternates = buildAlternates('/', await localesPromise);
   <div class="relative flex min-h-svh w-full flex-1 flex-col">
     <div id="search-shell" class="pointer-events-none absolute inset-0 z-10 bg-surface select-none">
       <section class="mx-auto flex w-full max-w-(--container-reading) flex-col justify-start pb-24">
-        <div class="h-[25svh] w-full"></div>
+        <div class={cn(HOME_SPACER.idle, 'w-full')}></div>
         <div class="flex w-full flex-col gap-10 md:gap-16" dir={LOCALES[locale].dir}>
           <h1 class="sr-only">{messages.siteName}</h1>
           <p

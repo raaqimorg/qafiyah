@@ -21,6 +21,8 @@ export const PROSE = {
   code: 'overflow-x-auto rounded-md bg-surface-sunken px-4 py-3 text-start font-mono text-micro text-text',
 } as const;
 
+export const HOME_SPACER = { idle: 'h-[25svh]', results: 'h-[8svh]' } as const;
+
 export const INLINE_LINK = textLinkVariants();
 
 export const HIGHLIGHT_MARK =

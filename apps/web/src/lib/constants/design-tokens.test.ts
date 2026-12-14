@@ -3,7 +3,7 @@ import { join } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
 
-import { PROSE, TYPE } from './design-tokens';
+import { HOME_SPACER, PROSE, TYPE } from './design-tokens';
 
 describe('TYPE', () => {
   it('maps each named step to its Figma-scale utility class', () => {
@@ -19,6 +19,13 @@ describe('TYPE', () => {
 
   it('does not export the removed bodyLg step', () => {
     expect('bodyLg' in TYPE).toBe(false);
+  });
+});
+
+describe('HOME_SPACER', () => {
+  it('keeps the home search a quarter of the screen down until results show', () => {
+    expect(HOME_SPACER.idle).toBe('h-[25svh]');
+    expect(HOME_SPACER.results).toBe('h-[8svh]');
   });
 });
 

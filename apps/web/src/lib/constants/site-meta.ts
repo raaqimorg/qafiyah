@@ -38,8 +38,8 @@ export const POET_AVATAR_MIME_TYPE = 'image/webp';
 
 export const SITE_DESCRIPTION =
   'نعنى بجمع شعر العرب، فحفظه من حفظ كتاب الله، كما قال ابن عباس: الشعر ديوان العرب، فإذا خفي علينا الحرف من القرآن، رجعنا إلى ديوانهم فالتمسناه فيه';
-export const SITE_THEME_COLOR_HEX = '#fbfaf9';
-export const SITE_THEME_COLOR_DARK_HEX = '#0e0c0c';
+export const SITE_THEME_COLOR_HEX = '#f8f6f3';
+export const SITE_THEME_COLOR_DARK_HEX = '#0c0b09';
 export const SCHEMA_ORG_CONTEXT = 'https://schema.org';
 
 type NavLink = {

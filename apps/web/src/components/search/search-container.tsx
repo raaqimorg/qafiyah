@@ -14,7 +14,7 @@ import { SearchInput } from '@/components/ui-extended/search-input';
 import { StateMessage } from '@/components/ui-extended/state-message';
 import { buttonVariants } from '@/components/ui/button';
 import { Icon } from '@/components/ui/icon';
-import { TYPE } from '@/lib/constants/design-tokens';
+import { HOME_SPACER, TYPE } from '@/lib/constants/design-tokens';
 import { type SearchFilterOptions } from '@/lib/constants/taxonomy-data';
 import { useMessages } from '@/lib/i18n/messages-context';
 import { localized } from '@/lib/i18n/page';
@@ -91,7 +91,7 @@ export function SearchContainer({
       <div
         className={cn(
           'w-full transition-[height] duration-300',
-          status.kind === 'idle' ? 'h-[25svh]' : 'h-[8svh]'
+          status.kind === 'idle' ? HOME_SPACER.idle : HOME_SPACER.results
         )}
       ></div>
 
