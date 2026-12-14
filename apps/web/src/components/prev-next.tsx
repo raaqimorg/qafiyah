@@ -24,7 +24,7 @@ const BOX =
   'flex min-h-control-md min-w-0 flex-col justify-center rounded-md border border-border px-3 py-2';
 const LINK_CLASS = cn(
   BOX,
-  'text-text-muted focus-ring transition-colors hover:bg-surface-hover active:bg-surface-pressed'
+  'border-border-strong text-text-muted focus-ring transition-colors hover:bg-surface-hover active:bg-surface-pressed'
 );
 const DISABLED_CLASS = cn(BOX, 'cursor-not-allowed text-text-subtle');
 

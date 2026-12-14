@@ -30,6 +30,12 @@ describe('PrevNext', () => {
     expect(html).toContain('<nav aria-label="التنقل"');
   });
 
+  it('outlines a live link with the strong border, like an outline button', () => {
+    const link = tag(render(PAGE_PREV, PAGE_NEXT), 'next');
+    expect(link).toContain('border-border-strong');
+    expect(link).not.toMatch(/border-border(?!-)/);
+  });
+
   it('disables a side with no link', () => {
     const html = render({ ...PAGE_PREV, href: undefined }, PAGE_NEXT);
     expect(html).toContain('aria-disabled="true">السابق</span>');

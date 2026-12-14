@@ -80,6 +80,13 @@ describe('buttonVariants', () => {
     expect(classes).toContain('aria-expanded:border-text');
   });
 
+  it('outlines the outline and chip variants with the strong border, so the button edge reaches 3:1', () => {
+    for (const variant of ['outline', 'chip'] as const) {
+      expect(buttonVariants({ variant }).split(' ')).toContain('border-border-strong');
+      expect(buttonVariants({ variant }).split(' ')).not.toContain('border-border');
+    }
+  });
+
   it('fills the chip variant with the accent when it marks the current page', () => {
     const classes = buttonVariants({ variant: 'chip' });
     expect(classes).toContain('aria-[current=page]:bg-accent');

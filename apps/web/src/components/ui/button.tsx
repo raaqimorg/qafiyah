@@ -12,13 +12,14 @@ const buttonVariants = cva(
         destructive: 'bg-danger text-surface hover:opacity-90 active:opacity-80',
         'destructive-outline':
           'border border-danger text-danger hover:bg-surface-hover active:bg-surface-pressed',
-        outline: 'border border-border bg-surface hover:bg-surface-hover active:bg-surface-pressed',
+        outline:
+          'border border-border-strong bg-surface hover:bg-surface-hover active:bg-surface-pressed',
         secondary: 'bg-surface-sunken text-text hover:bg-surface-hover active:bg-surface-pressed',
         ghost: 'hover:bg-surface-hover active:bg-surface-pressed',
         link: 'text-highlight underline-offset-4 hover:underline active:opacity-70',
         toggle:
           'border border-border-strong text-text-subtle hover:bg-surface-hover hover:text-text-muted active:bg-surface-pressed aria-expanded:border-text aria-expanded:text-text aria-pressed:border-text aria-pressed:text-text',
-        chip: 'border border-border text-text-muted hover:bg-surface-hover active:bg-surface-pressed md:px-6 md:text-body aria-[current=page]:border-transparent aria-[current=page]:bg-accent aria-[current=page]:text-surface aria-[current=page]:hover:bg-accent forced-colors:aria-[current=page]:bg-[Highlight] forced-colors:aria-[current=page]:text-[HighlightText] forced-colors:aria-[current=page]:forced-color-adjust-none',
+        chip: 'border border-border-strong text-text-muted hover:bg-surface-hover active:bg-surface-pressed md:px-6 md:text-body aria-[current=page]:border-transparent aria-[current=page]:bg-accent aria-[current=page]:text-surface aria-[current=page]:hover:bg-accent forced-colors:aria-[current=page]:bg-[Highlight] forced-colors:aria-[current=page]:text-[HighlightText] forced-colors:aria-[current=page]:forced-color-adjust-none',
       },
       size: {
         sm: 'h-control-sm px-3 text-micro',
