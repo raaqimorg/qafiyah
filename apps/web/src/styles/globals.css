@@ -3,6 +3,7 @@
 @plugin 'tailwindcss-debug-screens';
 
 @custom-variant dark (&:where(.dark, .dark *));
+@custom-variant short (@media (max-height: 740px));
 
 @utility truncate-ink {
   overflow-x: clip;
