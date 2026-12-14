@@ -78,6 +78,7 @@ const chrome = {
   },
   breadcrumbs: 'مسار التصفح',
   sponsorAside: 'رعاية الموقع',
+  codeExample: 'مثال برمجي',
   sponsorSpace: 'مساحة لراعٍ واحد',
   sponsorLearnMore: 'اعرف المزيد',
   account: 'حسابي',

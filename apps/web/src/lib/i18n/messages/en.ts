@@ -343,6 +343,7 @@ export const en = {
     },
     breadcrumbs: 'Breadcrumb',
     sponsorAside: 'Site sponsor',
+    codeExample: 'Code example',
     sponsorSpace: 'Open to one sponsor',
     sponsorLearnMore: 'Learn more',
     account: 'My account',

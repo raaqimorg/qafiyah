@@ -1,4 +1,5 @@
 ---
+import CodeBlock from '@/components/prose/code-block.astro';
 import ApiExample from '@/components/prose/api-example/ar.astro';
 import RateLimits from '@/components/prose/rate-limits/ar.astro';
 import { buttonVariants } from '@/components/ui/button';
@@ -59,7 +60,7 @@ const CLAUDE_CODE_COMMAND = `claude mcp add --transport http qafiyah ${PROD_MCP_
     <bdi>Cursor</bdi>، أن تبحث في قافية وتقتبس الأبيات كما وردت، مع رابط كل قصيدة. الخادم للقراءة
     فقط، ولا يحتاج إلى مفتاح.
   </p>
-  <pre class={PROSE.code} dir="ltr"><code>{PROD_MCP_URL}</code></pre>
+  <CodeBlock code={PROD_MCP_URL} />
   <ul class={cn(PROSE.paragraph, 'flex list-disc flex-col gap-2 ps-6')}>
     <li>
       في <bdi>Claude</bdi>: أضف موصلًا مخصصًا (<bdi>Custom connector</bdi>) بهذا العنوان.
@@ -75,5 +76,5 @@ const CLAUDE_CODE_COMMAND = `claude mcp add --transport http qafiyah ${PROD_MCP_
       في <bdi>Claude Code</bdi>: شغّل هذا الأمر.
     </li>
   </ul>
-  <pre class={PROSE.code} dir="ltr"><code>{CLAUDE_CODE_COMMAND}</code></pre>
+  <CodeBlock code={CLAUDE_CODE_COMMAND} />
 </section>

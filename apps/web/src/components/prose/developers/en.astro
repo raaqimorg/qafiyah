@@ -1,4 +1,5 @@
 ---
+import CodeBlock from '@/components/prose/code-block.astro';
 import ApiExample from '@/components/prose/api-example/en.astro';
 import RateLimits from '@/components/prose/rate-limits/en.astro';
 import { buttonVariants } from '@/components/ui/button';
@@ -60,7 +61,7 @@ const CLAUDE_CODE_COMMAND = `claude mcp add --transport http qafiyah ${PROD_MCP_
     verses exactly as they appear, with a link to each poem. The server is read only and needs no
     key.
   </p>
-  <pre class={PROSE.code} dir="ltr"><code>{PROD_MCP_URL}</code></pre>
+  <CodeBlock code={PROD_MCP_URL} />
   <ul class={cn(PROSE.paragraph, 'flex list-disc flex-col gap-2 ps-6')}>
     <li>In Claude: add a custom connector with this address.</li>
     <li>In ChatGPT: add a connector with this address.</li>
@@ -70,5 +71,5 @@ const CLAUDE_CODE_COMMAND = `claude mcp add --transport http qafiyah ${PROD_MCP_
     </li>
     <li>In Claude Code: run this command.</li>
   </ul>
-  <pre class={PROSE.code} dir="ltr"><code>{CLAUDE_CODE_COMMAND}</code></pre>
+  <CodeBlock code={CLAUDE_CODE_COMMAND} />
 </section>

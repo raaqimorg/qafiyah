@@ -54,6 +54,7 @@ export type Chrome = {
   readonly nav: Readonly<Record<NavSection, string>>;
   readonly breadcrumbs: string;
   readonly sponsorAside: string;
+  readonly codeExample: string;
   readonly sponsorSpace: string;
   readonly sponsorLearnMore: string;
   readonly account: string;

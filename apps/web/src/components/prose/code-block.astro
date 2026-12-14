@@ -1,0 +1,19 @@
+---
+import { PROSE } from '@/lib/constants/design-tokens';
+import { messagesFor, pageLocale } from '@/lib/i18n/page';
+
+interface Props {
+  code: string;
+}
+
+const { code } = Astro.props;
+const label = messagesFor(pageLocale(Astro.locals)).chrome.codeExample;
+---
+
+<pre
+  class={PROSE.code}
+  dir="ltr"
+  tabindex="0"
+  role="region"
+  aria-label={label}
+><code>{code}</code></pre>
