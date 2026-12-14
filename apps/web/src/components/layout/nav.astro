@@ -66,7 +66,7 @@ const MENU_LINK = textLinkVariants({ variant: 'menu' });
           <Icon icon={X} size="lg" className="hidden group-aria-expanded:block" />
         </button>
       </div>
-      <ul class="hidden text-sm leading-[1.5] sm:-me-2 sm:flex sm:min-h-8 sm:flex-row sm:flex-wrap sm:justify-end md:-me-1.5 md:gap-0.5 md:text-base xl:-me-1 xl:gap-2 xl:text-lg">
+      <ul class="hidden text-micro leading-[1.5] sm:-me-2 sm:flex sm:min-h-8 sm:flex-row sm:flex-wrap sm:justify-end md:-me-1.5 md:gap-0.5 md:text-caption xl:-me-1 xl:gap-2 xl:text-body">
         {links.map((link) => (
           <li>
             <a
@@ -98,7 +98,7 @@ const MENU_LINK = textLinkVariants({ variant: 'menu' });
     hidden
     class="fixed inset-0 -z-10 flex flex-col bg-surface px-(--gutter) pt-30 pb-16 sm:hidden motion-safe:transition-transform motion-safe:duration-300 motion-safe:ease-in-out motion-safe:starting:translate-x-full"
   >
-    <ul class="mt-auto flex min-h-0 flex-col items-end overflow-auto overscroll-contain px-2 text-2xl leading-[1.45]">
+    <ul class="mt-auto flex min-h-0 flex-col items-end overflow-auto overscroll-contain px-2 text-interface-heading leading-[1.45]">
       {[...links].reverse().map((link) => (
         <li class="w-full border-b border-border text-start">
           <a

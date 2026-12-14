@@ -95,7 +95,7 @@ const relatedItems = (poem.relatedPoems ?? []).map((item) => ({
         />
       </div>
       {poem.translation && (
-        <p class="w-full text-sm text-text-subtle">
+        <p class="w-full text-micro text-text-subtle">
           {poem.translation.translator
             ? messages.poem.translatedBy(poem.translation.translator)
             : messages.poem.machineTranslated}{' '}

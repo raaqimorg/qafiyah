@@ -50,4 +50,14 @@ describe('PROSE', () => {
     );
     expect(offenders).toEqual([]);
   });
+
+  it('leaves no Tailwind default text size in the components and pages', () => {
+    const root = new URL('../..', import.meta.url).pathname;
+    const files = (readdirSync(root, { recursive: true }) as string[]).filter(
+      (file) => /\.(astro|tsx)$/.test(file) && !file.includes('.test.')
+    );
+    const raw = /(?:^|[\s"'`:])text-(?:xs|sm|base|lg|xl|[2-9]xl)(?=[\s"'`]|$)/m;
+    const offenders = files.filter((file) => raw.test(readFileSync(join(root, file), 'utf8')));
+    expect(offenders).toEqual([]);
+  });
 });

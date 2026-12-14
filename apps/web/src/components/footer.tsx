@@ -30,7 +30,7 @@ export function Footer({
     <IslandErrorBoundary feature="footer" fallback={null}>
       <footer
         className={cn(
-          'relative flex w-full flex-wrap items-center justify-between gap-x-4 py-4 text-xs text-text-muted in-data-[in-app-browser=x]:pb-14 xxs:text-sm md:text-base xl:text-lg',
+          'relative flex w-full flex-wrap items-center justify-between gap-x-4 py-4 text-xxs text-text-muted in-data-[in-app-browser=x]:pb-14 xxs:text-micro md:text-caption xl:text-body',
           className
         )}
       >

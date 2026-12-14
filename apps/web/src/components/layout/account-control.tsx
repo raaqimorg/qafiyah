@@ -76,7 +76,7 @@ function renderKnownViewer(compact: boolean, link: AccountLink): React.ReactNode
         href={link.href}
         rel="nofollow"
         aria-label={link.label}
-        className={cn(shown, avatar, 'size-full text-xs focus-ring')}
+        className={cn(shown, avatar, 'size-full text-xxs focus-ring')}
       />
     );
   }
@@ -131,7 +131,7 @@ function renderState(
         href={link.href}
         rel="nofollow"
         aria-label={link.label}
-        className={cn(AVATAR, 'size-full text-xs focus-ring')}
+        className={cn(AVATAR, 'size-full text-xxs focus-ring')}
         style={avatarStyle}
       >
         {initial}

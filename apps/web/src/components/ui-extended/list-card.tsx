@@ -40,7 +40,7 @@ export function ListCard({
       <div className="flex w-full min-w-0 items-baseline justify-between gap-2">
         <p className={LIST_CARD_SUBTITLE_CLASS}>{subtitle}</p>
         {era !== undefined && (
-          <Badge variant="outline" className="shrink-0 text-xs text-text-subtle">
+          <Badge variant="outline" className="shrink-0 text-xxs text-text-subtle">
             {era}
           </Badge>
         )}

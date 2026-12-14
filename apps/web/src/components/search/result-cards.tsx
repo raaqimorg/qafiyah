@@ -18,7 +18,7 @@ const cardClassname =
 const poetCardClassname =
   'group flex flex-row items-center justify-between gap-2 overflow-hidden rounded-sm border border-border p-3 transition-colors duration-300 hover:bg-surface-hover focus-ring';
 
-const badgeClassname = 'text-xs py-1 text-text-subtle';
+const badgeClassname = 'text-xxs py-1 text-text-subtle';
 
 export function PoemCard({ item, number }: { item: PoemSearchResult; number: number }) {
   const { title, slug, snippet, poet, meter, era } = item;
@@ -65,7 +65,7 @@ export function PoemCard({ item, number }: { item: PoemSearchResult; number: num
 
         <div className="flex flex-col gap-2">
           <HighlightedText
-            className="font-poem text-base leading-relaxed text-text-muted md:text-lg"
+            className="font-poem text-caption leading-relaxed text-text-muted md:text-body"
             text={snippet}
           />
           <div className="flex items-center justify-end gap-1">
@@ -91,11 +91,11 @@ export function PoetCard({ item }: { item: PoetSearchResult }) {
   const { locale } = useMessages();
   return (
     <a href={localized(locale, poetUrl(slug))} className={poetCardClassname}>
-      <span className="flex-1 text-base text-text transition-colors hover:underline hover:underline-offset-4 md:text-lg">
+      <span className="flex-1 text-caption text-text transition-colors hover:underline hover:underline-offset-4 md:text-body">
         {name}
       </span>
 
-      {era.name && <span className="shrink-0 text-xs text-text-subtle">{era.name}</span>}
+      {era.name && <span className="shrink-0 text-xxs text-text-subtle">{era.name}</span>}
     </a>
   );
 }

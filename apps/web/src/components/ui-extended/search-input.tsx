@@ -70,7 +70,7 @@ export function SearchInput({
           <p
             role="alert"
             tabIndex={-1}
-            className={cn('text-start text-xs text-danger md:text-base')}
+            className={cn('text-start text-xxs text-danger md:text-caption')}
           >
             {validationError}
           </p>

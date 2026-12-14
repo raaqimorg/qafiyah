@@ -75,7 +75,7 @@ describe('Nav', () => {
   it('sizes the mobile menu rows so every link fits on a phone screen', async () => {
     const html = await renderNav('/');
     const menu = html.slice(html.indexOf('id="qaf-mobile-menu"'));
-    expect(menu).toMatch(/<ul class="[^"]*text-2xl/);
+    expect(menu).toMatch(/<ul class="[^"]*text-interface-heading/);
     expect(menu).not.toContain('xxs:text-3xl');
     expect(menu).not.toContain('py-5');
   });
