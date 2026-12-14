@@ -1,0 +1,41 @@
+---
+import { ListCard } from '@/components/ui-extended/list-card';
+import { StateMessage } from '@/components/ui-extended/state-message';
+import { TYPE } from '@/lib/constants/design-tokens';
+
+export type PoemListItem = {
+  readonly title: string;
+  readonly subtitle: string;
+  readonly era?: string | undefined;
+  readonly href: string;
+};
+
+interface Props {
+  heading: string;
+  items: readonly PoemListItem[];
+  emptyText?: string | undefined;
+}
+
+const { heading, items, emptyText } = Astro.props;
+---
+
+{(items.length > 0 || emptyText !== undefined) && (
+  <section class="flex w-full flex-col gap-6 xl:gap-8">
+    <h2 class={`${TYPE.heading} text-text`}>{heading}</h2>
+    {items.length > 0 ? (
+      <div class="w-full columns-1 gap-x-10 sm:columns-2">
+        {items.map((item) => (
+          <ListCard
+            title={item.title}
+            subtitle={item.subtitle}
+            era={item.era}
+            href={item.href}
+            headingTag="h3"
+          />
+        ))}
+      </div>
+    ) : (
+      <StateMessage variant="empty" text={emptyText ?? ''} />
+    )}
+  </section>
+)}

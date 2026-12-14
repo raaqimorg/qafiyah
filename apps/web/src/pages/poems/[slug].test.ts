@@ -56,6 +56,21 @@ beforeEach(() => {
 });
 
 describe('GET /poems/[slug]', () => {
+  it('lists other readings with their verse count and source on an Arabic page', async () => {
+    const recensions = [{ title: 'قفا نبك', slug: 'pxyk', verseCount: 94, source: SOURCE }];
+    get.mockResolvedValue(okIn({ data: { ...POEM, recensions } }, 'ar'));
+    const html = await (await render('https://qafiyah.com/poems/rHUD')).text();
+    expect(html).toContain('href="/poems/pxyk"');
+    expect(html).toContain(SOURCE);
+  });
+
+  it('lists no readings on an English page, since readings stay Arabic', async () => {
+    const recensions = [{ title: 'قفا نبك', slug: 'pxyk', verseCount: 94 }];
+    get.mockResolvedValue(okIn({ data: { ...POEM, recensions } }, 'en'));
+    const html = await (await render('https://qafiyah.com/en/poems/rHUD', { locale: 'en' })).text();
+    expect(html).not.toContain('pxyk');
+  });
+
   it('shows the source of a reading under the breadcrumbs', async () => {
     get.mockResolvedValue(okIn({ data: { ...POEM, source: SOURCE } }, 'ar'));
     const html = await (await render('https://qafiyah.com/poems/rHUD')).text();
