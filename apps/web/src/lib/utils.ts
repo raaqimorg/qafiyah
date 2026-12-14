@@ -11,6 +11,11 @@ const FONT_SIZES = [
   'caption',
   'micro',
   'xxs',
+  'verse',
+  'poem-title',
+  'poem-byline',
+  'poem-meta',
+  'error-code',
 ];
 
 const TEXT_COLORS = [

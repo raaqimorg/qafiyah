@@ -1,3 +1,6 @@
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+
 import { describe, expect, it } from 'vitest';
 
 import { cn } from './utils';
@@ -40,6 +43,19 @@ describe('cn', () => {
     expect(cn('text-heading', 'text-text-muted')).toBe('text-heading text-text-muted');
     expect(cn('text-caption', 'text-text-subtle')).toBe('text-caption text-text-subtle');
     expect(cn('text-xxs', 'text-text')).toBe('text-xxs text-text');
+  });
+
+  it('keeps every size token of the theme alongside a text color', () => {
+    const css = readFileSync(
+      fileURLToPath(new URL('../styles/globals.css', import.meta.url)),
+      'utf8'
+    );
+    const sizes = [...css.matchAll(/--text-([a-z-]+)--line-height:/g)].map((match) => match[1]);
+    expect(sizes).toContain('verse');
+    const dropped = sizes.filter(
+      (size) => cn(`text-${size}`, 'text-text') !== `text-${size} text-text`
+    );
+    expect(dropped).toEqual([]);
   });
 
   it('still collapses conflicting sizes and conflicting colors', () => {
