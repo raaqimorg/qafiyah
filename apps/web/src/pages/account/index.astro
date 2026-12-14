@@ -3,6 +3,7 @@ import ApiExampleAr from '@/components/prose/api-example/ar.astro';
 import ApiExampleEn from '@/components/prose/api-example/en.astro';
 import RateLimitsAr from '@/components/prose/rate-limits/ar.astro';
 import RateLimitsEn from '@/components/prose/rate-limits/en.astro';
+import { avatarVariants } from '@/components/ui/avatar';
 import { buttonVariants } from '@/components/ui/button';
 import { textLinkVariants } from '@/components/ui/text-link';
 import Layout from '@/layouts/layout.astro';
@@ -71,10 +72,7 @@ const TITLE = withBrand(messages.pages.account.title, messages.siteName);
 >
   <div class="flex w-full flex-col gap-12 py-10 sm:py-14">
     <header class="ph-no-capture flex items-center gap-4">
-      <span
-        aria-hidden="true"
-        class="relative inline-flex size-12 shrink-0 items-center justify-center overflow-hidden rounded-full bg-surface-sunken text-body text-text-muted"
-      >
+      <span aria-hidden="true" class={cn(avatarVariants({ size: 'lg' }), 'relative')}>
         {(viewer.displayName ?? viewer.email).trim().charAt(0).toUpperCase()}
         {viewer.avatarUrl && (
           <img

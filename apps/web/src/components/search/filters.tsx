@@ -43,7 +43,7 @@ export function Filters({ filters, wantPoems }: Props) {
       aria-labelledby={titleId}
       className="px-1 pt-4 pb-2 md:pt-6 md:pb-4"
     >
-      <h2 id={titleId} className="mb-4 text-body leading-tight text-text md:mb-6">
+      <h2 id={titleId} className="mb-4 text-body text-text md:mb-6">
         {text.filtersTitle}
       </h2>
       <div className="grid grid-cols-2 gap-4 md:grid-cols-3 md:gap-6">

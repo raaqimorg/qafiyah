@@ -68,7 +68,7 @@ export function PoemCard({ item, number }: { item: PoemSearchResult; number: num
 
         <div className="flex flex-col gap-2">
           <HighlightedText
-            className="font-poem text-caption leading-relaxed text-text-muted md:text-body"
+            className="font-poem text-caption text-text-muted md:text-body"
             text={snippet}
           />
           <div className="flex items-center justify-end gap-1">

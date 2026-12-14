@@ -158,6 +158,8 @@
   --text-caption--line-height: 1.625rem;
   --text-micro: 0.875rem;
   --text-micro--line-height: 1.375rem;
+  --text-label: 1rem;
+  --text-label--line-height: 1.25rem;
 
   --font-sans: var(--ui-font);
   --font-poem: var(--poem-font);

@@ -58,11 +58,11 @@ describe('FeelingWheel', () => {
     const linkTo = (html: string, slug: string): string =>
       new RegExp(`<a[^>]*href="/feelings/${slug}"[^>]*>`).exec(html)?.[0] ?? '';
 
-    it('draws each feeling as a text link at the caption size, not a scaled SVG label', () => {
+    it('draws each feeling as a text link at the 16 px label size, not a scaled SVG label', () => {
       const html = narrowOf([0]);
       expect(html).not.toContain('<text');
-      expect(linkTo(html, 'alhuzn')).toContain('text-caption');
-      expect(linkTo(html, 'alwahsha')).toContain('text-caption');
+      expect(linkTo(html, 'alhuzn')).toContain('text-label');
+      expect(linkTo(html, 'alwahsha')).toContain('text-label');
     });
 
     it('gives each feeling link a full 44 px row to tap', () => {

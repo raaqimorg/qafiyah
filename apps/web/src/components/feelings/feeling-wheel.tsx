@@ -208,7 +208,7 @@ const LEAVING_CLASS =
   'data-leaving:pointer-events-none data-leaving:opacity-0 data-leaving:duration-(--leave-ms) data-leaving:ease-out';
 
 const COLUMN_LINK_CLASS = cn(
-  'absolute flex h-control-md items-center rounded-md px-1.5 text-caption leading-tight hyphens-auto focus-ring',
+  'absolute flex h-control-md items-center rounded-md px-1.5 text-label hyphens-auto focus-ring',
   'motion-safe:transition-[top,opacity,color,background-color] motion-safe:duration-slow motion-safe:data-entering:animate-feeling-fade',
   LEAVING_CLASS
 );

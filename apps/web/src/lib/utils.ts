@@ -6,6 +6,7 @@ const FONT_SIZES = [
   'title',
   'heading',
   'interface-heading',
+  'label',
   'subheading',
   'body',
   'caption',

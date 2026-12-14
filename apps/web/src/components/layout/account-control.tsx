@@ -1,5 +1,7 @@
 import * as React from 'react';
 
+import { avatarVariants } from '@/components/ui/avatar';
+import { textLinkVariants } from '@/components/ui/text-link';
 import { browserStorage } from '@/lib/browser-storage';
 import { VIEWER_STORAGE_KEY } from '@/lib/constants/config';
 import { localized, messagesFor } from '@/lib/i18n/page';
@@ -7,12 +9,12 @@ import { cn } from '@/lib/utils';
 import { initialOf, stateFromSnapshot, type ViewerState } from '@/lib/viewer-cache';
 import { hasViewerHint, loadViewer } from '@/lib/viewer-session';
 
-const AVATAR =
-  'bg-surface-sunken text-text-muted inline-flex shrink-0 items-center justify-center overflow-hidden rounded-full bg-cover bg-center leading-none';
-
-const SLOT = 'hidden h-8 w-28 items-center justify-end in-data-viewer:inline-flex';
-const NAV_ITEM =
-  'text-text-muted hover:bg-surface-hover hover:text-text -my-1 -me-2 inline-flex items-center gap-2 rounded-md px-2 py-1 whitespace-nowrap transition-colors duration-fast focus-ring';
+const SLOT = 'hidden min-w-28 items-center justify-end in-data-viewer:inline-flex';
+const NAV_ITEM = cn(textLinkVariants({ variant: 'nav' }), 'gap-2 px-2 whitespace-nowrap sm:px-3');
+const COMPACT_LINK = cn(
+  avatarVariants({ size: 'fill' }),
+  "relative focus-ring after:absolute after:-inset-2.5 after:content-['']"
+);
 const COMPACT_SLOT =
   'hidden size-5 items-center justify-center xxs:size-6 in-data-viewer:inline-flex';
 
@@ -69,20 +71,20 @@ export function AccountControl({ compact = false, locale = 'ar' }: Props) {
 
 function renderKnownViewer(compact: boolean, link: AccountLink): React.ReactNode {
   const shown = 'hidden in-data-[viewer=signed-in]:inline-flex';
-  const avatar = cn(AVATAR, 'bg-(image:--viewer-avatar) before:content-(--viewer-initial)');
+  const avatar = 'bg-(image:--viewer-avatar) before:content-(--viewer-initial)';
   if (compact) {
     return (
       <a
         href={link.href}
         rel="nofollow"
         aria-label={link.label}
-        className={cn(shown, avatar, 'size-full text-xxs focus-ring')}
+        className={cn(shown, COMPACT_LINK, avatar)}
       />
     );
   }
   return (
     <a href={link.href} rel="nofollow" className={cn(NAV_ITEM, shown)}>
-      <span aria-hidden="true" className={cn(avatar, 'size-5 text-xxs')} />
+      <span aria-hidden="true" className={cn(avatarVariants({ size: 'sm' }), avatar)} />
       {link.label}
     </a>
   );
@@ -131,7 +133,7 @@ function renderState(
         href={link.href}
         rel="nofollow"
         aria-label={link.label}
-        className={cn(AVATAR, 'size-full text-xxs focus-ring')}
+        className={COMPACT_LINK}
         style={avatarStyle}
       >
         {initial}
@@ -141,7 +143,7 @@ function renderState(
 
   return (
     <a href={link.href} rel="nofollow" className={NAV_ITEM}>
-      <span aria-hidden="true" className={cn(AVATAR, 'size-5 text-xxs')} style={avatarStyle}>
+      <span aria-hidden="true" className={avatarVariants({ size: 'sm' })} style={avatarStyle}>
         {initial}
       </span>
       {link.label}

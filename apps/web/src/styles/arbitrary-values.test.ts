@@ -14,6 +14,8 @@ const BANNED = [
   /grid-cols-\[minmax\(0,1fr\)\]/g,
   /h-\[\d+svh\]/g,
   /after:absolute after:inset-0 focus-visible:after:ring/g,
+  /\bleading-\[/g,
+  /\bleading-(?:none|tight|snug|normal|relaxed|loose)\b/g,
 ];
 
 describe('arbitrary values', () => {

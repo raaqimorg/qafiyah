@@ -90,8 +90,8 @@ describe('Nav', () => {
   it('tightens the mobile menu on short screens, so all nine links fit at 320 by 568', async () => {
     const html = await renderNav('/');
     const menu = html.slice(html.indexOf('id="qaf-mobile-menu"'));
-    expect(menu).toMatch(/id="qaf-mobile-menu"[^>]*class="[^"]*short:pt-20[^"]*short:pb-8/);
-    expect(menu).toMatch(/<a [^>]*class="[^"]*short:py-1\.5/);
+    expect(menu).toMatch(/id="qaf-mobile-menu"[^>]*class="[^"]*short:pt-20[^"]*short:pb-6/);
+    expect(menu).toMatch(/<a [^>]*class="[^"]*short:py-1(?!\.)/);
   });
 
   it('styles the current page link through aria-current, not a second class list', async () => {
