@@ -22,14 +22,14 @@ const text = messagesFor(pageLocale(Astro.locals)).poem;
       <a
         href={nextHref}
         rel="next"
-        class="flex w-40 min-w-0 flex-col items-end rounded-md border border-border px-3 py-2 text-text-muted focus-ring transition-colors hover:bg-surface-hover"
+        class="flex min-w-0 flex-1 basis-0 flex-col items-end text-end rounded-md border border-border px-3 py-2 text-text-muted focus-ring transition-colors hover:bg-surface-hover"
       >
         <span class="text-sm text-text-subtle">{text.next}</span>
-        <span class="line-clamp-2 self-stretch">{nextTitle}</span>
+        <span class="truncate-ink self-stretch">{nextTitle}</span>
       </a>
     ) : (
       <span
-        class="flex w-40 min-w-0 cursor-not-allowed flex-col items-end rounded-md border border-border px-3 py-2 text-text-subtle opacity-40"
+        class="flex min-w-0 flex-1 basis-0 cursor-not-allowed flex-col items-end text-end rounded-md border border-border px-3 py-2 text-text-subtle opacity-40"
         aria-disabled="true"
       >
         <span class="text-sm">{text.next}</span>
@@ -40,14 +40,14 @@ const text = messagesFor(pageLocale(Astro.locals)).poem;
       <a
         href={prevHref}
         rel="prev"
-        class="flex w-40 min-w-0 flex-col items-start rounded-md border border-border px-3 py-2 text-text-muted focus-ring transition-colors hover:bg-surface-hover"
+        class="flex min-w-0 flex-1 basis-0 flex-col items-start rounded-md border border-border px-3 py-2 text-text-muted focus-ring transition-colors hover:bg-surface-hover"
       >
         <span class="text-sm text-text-subtle">{text.previous}</span>
-        <span class="line-clamp-2 self-stretch">{prevTitle}</span>
+        <span class="truncate-ink self-stretch">{prevTitle}</span>
       </a>
     ) : (
       <span
-        class="flex w-40 min-w-0 cursor-not-allowed flex-col items-start rounded-md border border-border px-3 py-2 text-text-subtle opacity-40"
+        class="flex min-w-0 flex-1 basis-0 cursor-not-allowed flex-col items-start rounded-md border border-border px-3 py-2 text-text-subtle opacity-40"
         aria-disabled="true"
       >
         <span class="text-sm">{text.previous}</span>
