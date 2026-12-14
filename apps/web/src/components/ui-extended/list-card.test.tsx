@@ -36,5 +36,6 @@ describe('ListCard', () => {
 
   it('fills the card with the pressed surface while pressed', () => {
     expect(LIST_CARD_CLASS).toContain('active:bg-surface-pressed');
+    expect(LIST_CARD_CLASS.split(' ')).toContain('-mx-2');
   });
 });

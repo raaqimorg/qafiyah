@@ -1,5 +1,6 @@
 import { Check, Copy } from 'lucide-react';
 
+import { cardVariants } from '@/components/ui/card';
 import { Icon } from '@/components/ui/icon';
 import { IconButton } from '@/components/ui/icon-button';
 import { SITE_URL } from '@/lib/constants/config';
@@ -32,7 +33,12 @@ export function FeelingVerseItem({
   const halves = verse.parts.length === 2;
   const staggered = halves && LOCALES[locale].dir === 'rtl';
   return (
-    <li className="group/card relative -mx-2 flex flex-col gap-3 border-b border-border px-2 py-5 transition-colors duration-300 hover:bg-surface-hover">
+    <li
+      className={cn(
+        cardVariants({ variant: 'row', interactive: true }),
+        'group/card relative gap-3 py-5'
+      )}
+    >
       <p className={cn(TYPE.micro, 'text-highlight')}>{verse.feeling.name}</p>
       <a
         href={localized(locale, poemUrl(verse.poem.slug, [jumpTerm(verse.parts)]))}

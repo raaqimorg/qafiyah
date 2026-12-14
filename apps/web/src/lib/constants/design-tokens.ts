@@ -26,6 +26,9 @@ export const SEARCH_TOOLS = {
   group: 'flex flex-wrap items-center gap-x-4 gap-y-3',
 } as const;
 
+export const LOGO_LINK =
+  'rounded-md focus-ring transition-opacity hover:opacity-80 active:opacity-70';
+
 export const HOME_SPACER = { idle: 'h-[25svh]', results: 'h-[8svh]' } as const;
 
 export const INLINE_LINK = textLinkVariants();

@@ -9,6 +9,7 @@ import { localized, messagesFor, pageLocale } from '@/lib/i18n/page';
 import { providerConfigured } from '@/lib/server/env';
 import { resolveViewer } from '@/lib/server/session';
 import { withBrand } from '@/lib/seo/meta-text';
+import { LOGO_LINK } from '@/lib/constants/design-tokens';
 import { cn } from '@/lib/utils';
 import { DEFAULT_LOCALE } from '@qafiyah/config';
 
@@ -40,7 +41,7 @@ const PROVIDER_CLASS = cn(buttonVariants({ variant: 'outline', size: 'lg' }), 'w
     <header class="flex flex-col items-center gap-2 text-center">
       <a
         href={localized(locale, '/')}
-        class="mb-2 rounded-md opacity-80 focus-ring transition-opacity hover:opacity-100"
+        class={cn(LOGO_LINK, 'mb-2')}
         aria-label={messages.chrome.homeLabel}
       >
         <Logo class="size-12" />

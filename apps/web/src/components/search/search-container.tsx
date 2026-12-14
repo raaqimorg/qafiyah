@@ -229,7 +229,7 @@ export function SearchContainer({
               />
             ))
             .with({ kind: 'results' }, () => (
-              <div className="flex flex-col gap-3 px-0.5 py-1">
+              <div className="flex flex-col gap-3 py-1">
                 {flags.wantPoets && (
                   <SearchSection
                     title={text.poetsSectionTitle}

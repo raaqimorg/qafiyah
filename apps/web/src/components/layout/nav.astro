@@ -8,6 +8,7 @@ import { Menu, X } from 'lucide-react';
 import { NAV_LINKS } from '@/lib/constants/site-meta';
 import { otherLanguages, type Alternate } from '@/lib/i18n/alternates';
 import { islandLocale, localized, messagesFor, pageLocale } from '@/lib/i18n/page';
+import { LOGO_LINK } from '@/lib/constants/design-tokens';
 import { cn } from '@/lib/utils';
 
 interface Props {
@@ -47,7 +48,10 @@ const MENU_LINK = cn(textLinkVariants({ variant: 'menu' }), 'short:py-1.5');
     <div class="flex items-center justify-between gap-4">
       <a
         href={localized(locale, '/')}
-        class="-ms-0.5 flex min-h-control-md min-w-control-md items-center justify-center rounded-md transition-opacity hover:opacity-80 focus-ring md:ms-0"
+        class={cn(
+          LOGO_LINK,
+          '-ms-0.5 flex min-h-control-md min-w-control-md items-center justify-center md:ms-0'
+        )}
         aria-label={chrome.homeLabel}
       >
         <Logo class={cn('size-10', 'md:size-12', 'xl:size-14')} />

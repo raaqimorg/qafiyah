@@ -1,6 +1,8 @@
 'use client';
 
+import { LIST_CARD_TITLE_CLASS } from '@/components/ui-extended/list-card';
 import { Badge } from '@/components/ui/badge';
+import { cardVariants } from '@/components/ui/card';
 import { textLinkVariants } from '@/components/ui/text-link';
 import { useMessages } from '@/lib/i18n/messages-context';
 import { localized } from '@/lib/i18n/page';
@@ -12,11 +14,15 @@ import { HighlightedText } from './highlighted-text';
 
 import type { PoemSearchResult, PoetSearchResult } from '@/lib/api/result-types';
 
-const cardClassname =
-  'group -mx-2 flex cursor-pointer items-center justify-center overflow-hidden border-b border-border px-2 py-4 transition-colors duration-300 hover:bg-surface-hover';
+const cardClassname = cn(
+  cardVariants({ variant: 'row', interactive: true }),
+  'group overflow-hidden'
+);
 
-const poetCardClassname =
-  'group flex flex-row items-center justify-between gap-2 overflow-hidden rounded-sm border border-border p-3 transition-colors duration-300 hover:bg-surface-hover focus-ring';
+const poetCardClassname = cn(
+  cardVariants({ variant: 'boxed', interactive: true }),
+  'group flex flex-row items-center justify-between gap-2 overflow-hidden p-3'
+);
 
 const badgeClassname = 'text-xxs py-1 text-text-subtle';
 
@@ -40,10 +46,7 @@ export function PoemCard({ item, number }: { item: PoemSearchResult; number: num
           <div className="flex min-w-0 flex-1 flex-col gap-1.5">
             <a
               href={href}
-              className={cn(
-                textLinkVariants({ variant: 'quiet' }),
-                'text-body leading-snug font-bold text-text underline-offset-4 md:text-subheading md:leading-snug'
-              )}
+              className={cn(textLinkVariants({ variant: 'quiet' }), LIST_CARD_TITLE_CLASS)}
             >
               {title}
             </a>

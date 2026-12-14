@@ -1,9 +1,12 @@
 import { Badge } from '@/components/ui/badge';
+import { cardVariants } from '@/components/ui/card';
 import { TYPE } from '@/lib/constants/design-tokens';
 import { cn } from '@/lib/utils';
 
-export const LIST_CARD_CLASS =
-  'group flex w-full min-w-0 flex-col gap-1 border-b border-border px-2 py-4 focus-ring transition-colors hover:cursor-pointer hover:bg-surface-hover active:bg-surface-pressed sm:py-5';
+export const LIST_CARD_CLASS = cn(
+  cardVariants({ variant: 'row', interactive: true }),
+  'group gap-1'
+);
 
 export const LIST_CARD_TITLE_CLASS = cn(
   TYPE.heading,

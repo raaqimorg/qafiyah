@@ -21,6 +21,13 @@ const render = (row: FeelingVerseRow) =>
   renderToStaticMarkup(<FeelingVerseItem verse={row} locale="ar" />);
 
 describe('FeelingVerseItem', () => {
+  it('draws the verse as the shared row card, with a press fill', () => {
+    const card = /<li class="([^"]*)"/.exec(render(verse({})))?.[1] ?? '';
+    expect(card.split(' ')).toEqual(
+      expect.arrayContaining(['-mx-2', 'px-2', 'active:bg-surface-pressed'])
+    );
+  });
+
   it('names the poet under the verse, and not the era or the poem title', () => {
     const html = render(verse({}));
     expect(html).toContain('البحتري');

@@ -48,6 +48,20 @@ describe('PoemCard', () => {
     expect(html).not.toContain('lang="ar"');
   });
 
+  it('draws the poem card as the shared row card, with a press fill', () => {
+    const card = /<div class="([^"]*)"/.exec(render('ar'))?.[1] ?? '';
+    expect(card.split(' ')).toEqual(
+      expect.arrayContaining(['-mx-2', 'px-2', 'active:bg-surface-pressed'])
+    );
+  });
+
+  it('titles a poem like every other poem list: heading size, regular weight, one line', () => {
+    const title = /<a [^>]*class="([^"]*)"[^>]*>عنوان<\/a>/.exec(render('ar'))?.[1] ?? '';
+    expect(title).toContain('text-heading');
+    expect(title).toContain('truncate-ink');
+    expect(title).not.toContain('font-bold');
+  });
+
   it('writes the rank in the digits of the page language', () => {
     expect(render('ar')).toContain('#١٢');
     expect(render('en')).toContain('#12');

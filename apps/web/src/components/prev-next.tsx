@@ -1,3 +1,4 @@
+import { cardVariants } from '@/components/ui/card';
 import { useMessages } from '@/lib/i18n/messages-context';
 import { cn } from '@/lib/utils';
 
@@ -24,7 +25,8 @@ const BOX =
   'flex min-h-control-md min-w-0 flex-col justify-center rounded-md border border-border px-3 py-2';
 const LINK_CLASS = cn(
   BOX,
-  'border-border-strong text-text-muted focus-ring transition-colors hover:bg-surface-hover active:bg-surface-pressed'
+  cardVariants({ variant: 'boxed', interactive: true }),
+  'text-text-muted'
 );
 const DISABLED_CLASS = cn(BOX, 'cursor-not-allowed text-text-subtle');
 

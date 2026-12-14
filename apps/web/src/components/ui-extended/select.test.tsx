@@ -20,4 +20,13 @@ describe('Select', () => {
     );
     expect(html).toMatch(/role="combobox"[^>]*class="[^"]*border-border-strong/);
   });
+
+  it('darkens the trigger while pressed, like every other control', () => {
+    const html = renderToStaticMarkup(
+      <MessagesProvider locale="ar">
+        <Select label="البحر" options={[]} value="" onChange={() => {}} placeholder="الكل" />
+      </MessagesProvider>
+    );
+    expect(html).toMatch(/role="combobox"[^>]*class="[^"]*active:bg-surface-pressed/);
+  });
 });
