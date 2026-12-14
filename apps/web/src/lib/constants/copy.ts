@@ -35,6 +35,7 @@ export const SEARCH_TEXTS = {
   exactToggleDisableAria: 'إلغاء التطابق الحرفي في نتائج البحث',
   feelingsLabel: 'البحث بالمشاعر',
   searching: 'جارٍ البحث',
+  stillTrying: 'ما زلنا نحاول الوصول إلى النتائج',
 } as const;
 
 export const FEELING_TEXTS = {

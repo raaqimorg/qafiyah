@@ -338,6 +338,7 @@ export function useSearch() {
       wantPoems,
       wantPoets,
       exactEnabled: exact,
+      isRetrying: poemsInfiniteQuery.failureCount > 0 || poetsInfiniteQuery.failureCount > 0,
     },
     selection: {
       eras: selectedEras,

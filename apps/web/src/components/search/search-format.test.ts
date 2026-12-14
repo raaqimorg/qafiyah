@@ -53,6 +53,12 @@ describe('getSearchAnnouncement', () => {
     expect(getSearchAnnouncement({ ...counts, kind: 'loading' })).toBe(messages.search.searching);
   });
 
+  it('says it is still trying after a failed attempt', () => {
+    expect(getSearchAnnouncement({ ...counts, kind: 'loading', isRetrying: true })).toBe(
+      messages.search.stillTrying
+    );
+  });
+
   it('announces the poet and poem counts once results arrive', () => {
     const text = getSearchAnnouncement({ ...counts, kind: 'results' });
     expect(text).toContain(messages.search.poetsSectionTitle);

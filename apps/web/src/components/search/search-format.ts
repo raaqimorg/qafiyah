@@ -41,8 +41,10 @@ export function getSearchAnnouncement({
   poems,
   noResultsText,
   messages,
+  isRetrying = false,
 }: {
   readonly kind: 'idle' | 'loading' | 'error' | 'empty' | 'results';
+  readonly isRetrying?: boolean;
   readonly poets: number;
   readonly poems: number;
   readonly noResultsText: string;
@@ -52,7 +54,7 @@ export function getSearchAnnouncement({
   const announcements = {
     idle: '',
     error: '',
-    loading: search.searching,
+    loading: isRetrying ? search.stillTrying : search.searching,
     empty: noResultsText,
     results: [
       `${search.poetsSectionTitle}: ${getSectionResultText({ count: poets, messages })}`,

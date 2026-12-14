@@ -59,9 +59,10 @@ export function StateMessage({
   const messages = useMessages(locale);
   if (variant === 'loading') {
     return (
-      <div className={cn('flex justify-center p-6', className)}>
-        <Icon icon={Loader2} size="lg" className="animate-spin text-text-subtle" />
+      <div className={cn('flex flex-col items-center gap-3 p-6 text-text-subtle', className)}>
+        <Icon icon={Loader2} size="lg" className="motion-safe:animate-spin" />
         <span className="sr-only">{text}</span>
+        {detail !== undefined && <p className="text-micro">{detail}</p>}
       </div>
     );
   }

@@ -77,6 +77,7 @@ export function SearchContainer({
     poems: sections.poems.total,
     noResultsText,
     messages,
+    isRetrying: flags.isRetrying,
   });
 
   const placeholder = flags.wantPoems ? text.poemsSearchPlaceholder : text.poetsSearchPlaceholder;
@@ -192,7 +193,11 @@ export function SearchContainer({
           {match(status)
             .with({ kind: 'idle' }, () => null)
             .with({ kind: 'loading' }, () => (
-              <StateMessage variant="loading" text={text.searching} />
+              <StateMessage
+                variant="loading"
+                text={text.searching}
+                detail={flags.isRetrying ? text.stillTrying : undefined}
+              />
             ))
             .with({ kind: 'error' }, () => (
               <StateMessage

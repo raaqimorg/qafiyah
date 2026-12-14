@@ -10,6 +10,13 @@ describe('StateMessage', () => {
     expect(html).toMatch(/<svg[^>]*aria-hidden="true"/);
   });
 
+  it('shows a visible detail line under the spinner', () => {
+    const html = renderToStaticMarkup(
+      <StateMessage variant="loading" text="Searching" detail="Still trying" />
+    );
+    expect(html).toMatch(/<p[^>]*>Still trying<\/p>/);
+  });
+
   it('renders the empty text and detail with no live role, so the page owns announcements', () => {
     const html = renderToStaticMarkup(
       <StateMessage variant="empty" text="No poets" detail="Try another name" />
