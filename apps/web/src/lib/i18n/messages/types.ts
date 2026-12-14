@@ -73,6 +73,8 @@ export type Chrome = {
     readonly about: string;
     readonly sponsorship: string;
     readonly developers: string;
+    readonly privacy: string;
+    readonly terms: string;
   };
 };
 
@@ -164,7 +166,10 @@ export type SearchResultsText = {
 type PageText = { readonly title: string; readonly description: string };
 
 export type PagesText = Readonly<
-  Record<'about' | 'privacy' | 'developers' | 'sponsorship' | 'login' | 'account', PageText>
+  Record<
+    'about' | 'privacy' | 'terms' | 'developers' | 'sponsorship' | 'login' | 'account',
+    PageText
+  >
 >;
 
 export type AccountText = {

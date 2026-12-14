@@ -1,34 +1,8 @@
 ---
-import { PROSE } from '@/lib/constants/design-tokens';
-import { cn } from '@/lib/utils';
-import PrivacyAr from '@/components/prose/privacy/ar.astro';
-import PrivacyEn from '@/components/prose/privacy/en.astro';
-import Layout from '@/layouts/layout.astro';
-import { buildAlternates } from '@/lib/i18n/alternates';
-import { localized, messagesFor, pageLocale } from '@/lib/i18n/page';
+import ProsePage from '@/components/prose/prose-page.astro';
 import { CACHE_HTML } from '@/lib/server/cache';
-import { publishedLocales } from '@/lib/server/published-locales';
-import { withBrand } from '@/lib/seo/meta-text';
-import { LOCALES } from '@qafiyah/config';
-
-const BODY = { ar: PrivacyAr, en: PrivacyEn } as const;
-
-const locale = pageLocale(Astro.locals);
-const messages = messagesFor(locale);
-const page = messages.pages.privacy;
-const Body = BODY[locale];
-const locales = await publishedLocales();
 
 Astro.response.headers.set('Cache-Control', CACHE_HTML);
 ---
 
-<Layout
-  title={withBrand(page.title, messages.siteName)}
-  description={page.description}
-  canonical={localized(locale, '/privacy')}
-  alternates={buildAlternates('/privacy', locales)}
->
-  <div class={cn(PROSE.page, 'gap-4')} dir={LOCALES[locale].dir}>
-    <Body />
-  </div>
-</Layout>
+<ProsePage page="privacy" />

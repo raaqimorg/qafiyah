@@ -11,6 +11,11 @@ describe('Footer', () => {
     expect(link).not.toMatch(/class="[^"]*\bhidden\b/);
   });
 
+  it.each(['privacy', 'terms'])('links the %s page in the menu and the row', (page) => {
+    const html = renderToStaticMarkup(<Footer locale="en" />);
+    expect(html.match(new RegExp(`href="/en/${page}"`, 'g'))).toHaveLength(2);
+  });
+
   it('names its navigation landmark', () => {
     const html = renderToStaticMarkup(<Footer locale="en" />);
     expect(html).toMatch(/<nav[^>]*aria-label="[^"]+"/);
@@ -21,9 +26,9 @@ describe('Footer', () => {
     const start = html.lastIndexOf('<nav');
     const nav = html.slice(start, html.indexOf('</nav>', start));
     const classes = [...nav.matchAll(/<a [^>]*class="([^"]*)"/g)].map((m) => m[1]);
-    expect(classes).toHaveLength(5);
+    expect(classes).toHaveLength(7);
     for (const c of classes) expect(c).toContain('min-h-control-md');
-    expect(new Set(classes.map((c) => c?.replaceAll(/-ms-2|sm:-ms-3/g, '').trim())).size).toBe(1);
+    expect(new Set(classes.map((c) => c?.replaceAll(/-ms-2|lg:-ms-3/g, '').trim())).size).toBe(1);
   });
 
   it('puts the links behind a Links menu button on phones', () => {
@@ -51,10 +56,11 @@ describe('Footer', () => {
     expect(panel).toMatch(/\babsolute\b/);
   });
 
-  it('shows the inline links row only from sm', () => {
+  it('shows the inline links row only from lg, where all seven links fit on one line', () => {
     const html = renderToStaticMarkup(<Footer locale="en" />);
-    const start = html.lastIndexOf('<nav');
-    expect(html.slice(start, html.indexOf('>', start))).toMatch(/\bhidden\b[^"]*\bsm:flex\b/);
+    const navs = [...html.matchAll(/<nav[^>]*>/g)].map((match) => match[0]);
+    expect(navs[0]).toMatch(/\blg:hidden\b/);
+    expect(navs[1]).toMatch(/\bhidden\b[^"]*\blg:flex\b/);
   });
 
   it('keeps the random poem link outside the menu', () => {

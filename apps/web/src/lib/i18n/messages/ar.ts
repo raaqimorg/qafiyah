@@ -97,6 +97,8 @@ const chrome = {
     about: 'من نحن',
     sponsorship: 'الرعاية',
     developers: 'للمطورين',
+    privacy: 'الخصوصية',
+    terms: 'الشروط',
   },
 } as const satisfies Chrome;
 
@@ -243,6 +245,10 @@ const pages = {
   privacy: {
     title: 'سياسة الخصوصية',
     description: 'ما تجمعه قافية عند زيارة الموقع واستخدام واجهة البرمجة وخادم MCP، ولماذا.',
+  },
+  terms: {
+    title: 'شروط الاستخدام',
+    description: 'شروط استخدام موقع قافية وواجهة البرمجة وخادم MCP.',
   },
   developers: {
     title: 'للمطورين',

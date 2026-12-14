@@ -82,10 +82,18 @@ describe('PROSE.page', () => {
     readFileSync(join(import.meta.dirname, '../../pages', `${name}.astro`), 'utf8');
 
   it('frames every prose page the same way, so each title starts at the same height', () => {
-    for (const name of ['about', 'privacy', 'developers', 'sponsorship']) {
+    for (const name of ['developers', 'sponsorship']) {
       expect(page(name)).toContain('PROSE.page');
     }
-    expect(page('about')).not.toContain('justify-center');
+    const template = readFileSync(
+      join(import.meta.dirname, '../../components/prose/prose-page.astro'),
+      'utf8'
+    );
+    expect(template).toContain('PROSE.page');
+    expect(template).not.toContain('justify-center');
+    for (const name of ['about', 'privacy', 'terms']) {
+      expect(page(name)).toContain(`<ProsePage page="${name}"`);
+    }
   });
 
   it('titles the sponsorship page at the prose title size, like its sibling pages', () => {

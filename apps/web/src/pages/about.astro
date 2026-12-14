@@ -1,37 +1,9 @@
 ---
-import { PROSE } from '@/lib/constants/design-tokens';
-import { cn } from '@/lib/utils';
-import AboutAr from '@/components/prose/about/ar.astro';
-import AboutEn from '@/components/prose/about/en.astro';
-import Layout from '@/layouts/layout.astro';
-import { buildAlternates } from '@/lib/i18n/alternates';
-import { localized, messagesFor, pageLocale } from '@/lib/i18n/page';
+import ProsePage from '@/components/prose/prose-page.astro';
 import { CACHE_HTML } from '@/lib/server/cache';
-import { publishedLocales } from '@/lib/server/published-locales';
 import { organizationNode } from '@/lib/seo/json-ld/organization';
-import { withBrand } from '@/lib/seo/meta-text';
-import { LOCALES } from '@qafiyah/config';
-
-const BODY = { ar: AboutAr, en: AboutEn } as const;
-
-const locale = pageLocale(Astro.locals);
-const messages = messagesFor(locale);
-const page = messages.pages.about;
-const Body = BODY[locale];
-const locales = await publishedLocales();
 
 Astro.response.headers.set('Cache-Control', CACHE_HTML);
-const jsonLd = organizationNode();
 ---
 
-<Layout
-  title={withBrand(page.title, messages.siteName)}
-  description={page.description}
-  canonical={localized(locale, '/about')}
-  alternates={buildAlternates('/about', locales)}
-  jsonLd={jsonLd}
->
-  <div class={cn(PROSE.page, 'gap-4')} dir={LOCALES[locale].dir}>
-    <Body />
-  </div>
-</Layout>
+<ProsePage page="about" jsonLd={organizationNode()} />

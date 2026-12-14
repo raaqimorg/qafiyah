@@ -25,6 +25,8 @@ function footerLinks(locale: Locale): readonly FooterLink[] {
     { href: localized(locale, '/about'), name: footer.about, external: false },
     { href: localized(locale, '/sponsorship'), name: footer.sponsorship, external: false },
     { href: localized(locale, '/developers'), name: footer.developers, external: false },
+    { href: localized(locale, '/privacy'), name: footer.privacy, external: false },
+    { href: localized(locale, '/terms'), name: footer.terms, external: false },
   ];
 }
 
@@ -147,14 +149,14 @@ export function Footer({
           className
         )}
       >
-        <nav aria-label={footer.label} className="sm:hidden">
+        <nav aria-label={footer.label} className="lg:hidden">
           <LinksMenu label={footer.links} links={links} />
         </nav>
-        <nav aria-label={footer.label} className="hidden flex-wrap items-center sm:flex md:gap-1">
+        <nav aria-label={footer.label} className="hidden flex-wrap items-center gap-1 lg:flex">
           {links.map((link, index) => (
             <span key={link.href} className="contents">
               {index > 0 && <Separator />}
-              <LinkAnchor link={link} className={cn(FOOTER_LINK, index === 0 && 'sm:-ms-3')} />
+              <LinkAnchor link={link} className={cn(FOOTER_LINK, index === 0 && 'lg:-ms-3')} />
             </span>
           ))}
         </nav>

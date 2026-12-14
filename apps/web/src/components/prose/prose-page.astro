@@ -1,0 +1,40 @@
+---
+import { getEntry, render } from 'astro:content';
+
+import { PROSE } from '@/lib/constants/design-tokens';
+import Layout from '@/layouts/layout.astro';
+import { buildAlternates } from '@/lib/i18n/alternates';
+import { localized, messagesFor, pageLocale } from '@/lib/i18n/page';
+import { publishedLocales } from '@/lib/server/published-locales';
+import { withBrand } from '@/lib/seo/meta-text';
+import type { AnyJsonLdDoc } from '@/lib/seo/serialize-json-ld';
+import { cn } from '@/lib/utils';
+import { LOCALES } from '@qafiyah/config';
+
+type Props = {
+  readonly page: 'about' | 'privacy' | 'terms';
+  readonly jsonLd?: AnyJsonLdDoc;
+};
+
+const { page, jsonLd } = Astro.props;
+const locale = pageLocale(Astro.locals);
+const messages = messagesFor(locale);
+const text = messages.pages[page];
+const path = `/${page}`;
+const locales = await publishedLocales();
+const entry = await getEntry('pages', `${page}/${locale}`);
+if (entry === undefined) throw new Error(`Missing content: ${page}/${locale}`);
+const { Content } = await render(entry);
+---
+
+<Layout
+  title={withBrand(text.title, messages.siteName)}
+  description={text.description}
+  canonical={localized(locale, path)}
+  alternates={buildAlternates(path, locales)}
+  jsonLd={jsonLd}
+>
+  <div class={cn(PROSE.page, 'gap-4 prose-body')} dir={LOCALES[locale].dir}>
+    <Content />
+  </div>
+</Layout>

@@ -33,6 +33,7 @@ export const GET: APIRoute = async ({ params }) => {
     entry('/about'),
     entry('/developers'),
     entry('/privacy'),
+    entry('/terms'),
     entry(poetsUrl()),
     entry(feelingUrl()),
     entry(wordEndingUrl()),

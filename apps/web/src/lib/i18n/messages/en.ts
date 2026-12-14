@@ -170,6 +170,10 @@ const pages = {
     description:
       'What Qafiyah collects when you visit the site or use the API and the MCP server, and why.',
   },
+  terms: {
+    title: 'Terms of use',
+    description: 'The terms for using the Qafiyah site, the API, and the MCP server.',
+  },
   developers: {
     title: 'For developers',
     description:
@@ -362,6 +366,8 @@ export const en = {
       about: 'About',
       sponsorship: 'Sponsorship',
       developers: 'Developers',
+      privacy: 'Privacy',
+      terms: 'Terms',
     },
   },
   siteName: SITE_NAME_EN,
