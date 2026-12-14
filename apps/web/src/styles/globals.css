@@ -258,7 +258,6 @@
 
     --ui-font: var(--font-plex);
     --poem-font: "KFGQPC Uthman Taha Naskh", serif;
-    --title-clamp: 2;
   }
 
   :root:lang(en) {
@@ -267,7 +266,6 @@
     --poem-title-size: 1.25rem;
     --feeling-verse-size: 1rem;
     --feeling-verse-leading: 1.625rem;
-    --title-clamp: 3;
   }
 
   .dark {

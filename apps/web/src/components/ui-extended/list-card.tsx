@@ -3,16 +3,16 @@ import { TYPE } from '@/lib/constants/design-tokens';
 import { cn } from '@/lib/utils';
 
 export const LIST_CARD_CLASS =
-  'group flex w-full break-inside-avoid flex-col gap-1 border-b border-border px-2 py-4 focus-ring transition-colors hover:cursor-pointer hover:bg-surface-hover active:bg-surface-pressed sm:py-5';
+  'group flex w-full min-w-0 flex-col gap-1 border-b border-border px-2 py-4 focus-ring transition-colors hover:cursor-pointer hover:bg-surface-hover active:bg-surface-pressed sm:py-5';
 
 export const LIST_CARD_TITLE_CLASS = cn(
   TYPE.heading,
-  'line-clamp-(--title-clamp) text-text duration-300 group-hover:text-text-muted group-hover:underline group-hover:underline-offset-4'
+  'text-text duration-300 group-hover:text-text-muted group-hover:underline group-hover:underline-offset-4 max-sm:line-clamp-2 sm:truncate-ink sm:block'
 );
 
 export const LIST_CARD_SUBTITLE_CLASS = cn(
   TYPE.body,
-  'line-clamp-2 min-w-0 shrink text-text-subtle duration-300'
+  'truncate-ink min-w-0 shrink text-text-subtle duration-300'
 );
 
 type ListCardProps = {

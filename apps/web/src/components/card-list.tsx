@@ -13,7 +13,7 @@ type Props = {
   readonly isBusy?: boolean | undefined;
 };
 
-export const CARD_LIST_CLASS = 'w-full columns-1 gap-x-12 sm:columns-2 xl:columns-3';
+export const CARD_LIST_CLASS = 'grid w-full grid-cols-1 gap-x-12 sm:grid-cols-2';
 
 export function CardList({ items, emptyText, isBusy = false }: Props) {
   if (items.length === 0) {

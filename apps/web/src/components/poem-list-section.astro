@@ -1,4 +1,5 @@
 ---
+import { CARD_LIST_CLASS } from '@/components/card-list';
 import { ListCard } from '@/components/ui-extended/list-card';
 import { StateMessage } from '@/components/ui-extended/state-message';
 import { TYPE } from '@/lib/constants/design-tokens';
@@ -23,7 +24,7 @@ const { heading, items, emptyText } = Astro.props;
   <section class="flex w-full flex-col gap-6 xl:gap-8">
     <h2 class={`${TYPE.heading} text-text`}>{heading}</h2>
     {items.length > 0 ? (
-      <div class="w-full columns-1 gap-x-10 sm:columns-2">
+      <div class={CARD_LIST_CLASS}>
         {items.map((item) => (
           <ListCard
             title={item.title}

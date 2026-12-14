@@ -23,9 +23,9 @@ describe('PoemListSection', () => {
     expect(html).toContain('href="/poems/pxyk"');
   });
 
-  it('lays the poems out in two columns from sm up', async () => {
+  it('lays the poems out in the shared two-column grid', async () => {
     const html = await render({ heading: 'قصائد', items: [ITEM] });
-    expect(html).toMatch(/class="[^"]*columns-1[^"]*sm:columns-2/);
+    expect(html).toMatch(/class="[^"]*grid-cols-1[^"]*sm:grid-cols-2/);
   });
 
   it('renders nothing for an empty list with no empty text', async () => {

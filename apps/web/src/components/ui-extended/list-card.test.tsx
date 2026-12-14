@@ -9,21 +9,22 @@ import {
 } from './list-card';
 
 describe('ListCard', () => {
-  it('wraps a long title over several lines instead of cutting it to one', () => {
+  it('keeps a long title on one line in the two-column grid and lets it wrap to two lines in the one column on phones', () => {
     const html = renderToStaticMarkup(
       <ListCard title="Had Qass of Ukaz lent me his eloquence" subtitle="Ibn Matruh" href="/x" />
     );
     const title = /<span[^>]*>Had Qass/.exec(html)?.[0] ?? '';
-    expect(title).toContain('line-clamp-(--title-clamp)');
-    expect(title).not.toContain('truncate-ink');
+    expect(title).toContain('sm:truncate-ink');
+    expect(title).toContain('max-sm:line-clamp-2');
   });
 
-  it('wraps a long poet name to two lines', () => {
+  it('keeps a long poet name on one line', () => {
     const html = renderToStaticMarkup(
       <ListCard title="t" subtitle="Abd al-Samad ibn al-Muaddhal" href="/x" />
     );
     const subtitle = /<p[^>]*>Abd al-Samad/.exec(html)?.[0] ?? '';
-    expect(subtitle).toContain('line-clamp-2');
+    expect(subtitle).toContain('truncate-ink');
+    expect(subtitle).not.toContain('line-clamp');
   });
 
   it('exports the card, title, and subtitle classes it renders, for lists built in .astro files', () => {
@@ -35,11 +36,5 @@ describe('ListCard', () => {
 
   it('fills the card with the pressed surface while pressed', () => {
     expect(LIST_CARD_CLASS).toContain('active:bg-surface-pressed');
-  });
-});
-
-describe('LIST_CARD_TITLE_CLASS', () => {
-  it('clamps the title at the per-language line count', () => {
-    expect(LIST_CARD_TITLE_CLASS).toContain('line-clamp-(--title-clamp)');
   });
 });
