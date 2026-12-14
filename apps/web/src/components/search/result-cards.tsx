@@ -1,10 +1,12 @@
 'use client';
 
 import { Badge } from '@/components/ui/badge';
+import { textLinkVariants } from '@/components/ui/text-link';
 import { useMessages } from '@/lib/i18n/messages-context';
 import { localized } from '@/lib/i18n/page';
 import { highlightedTerms } from '@/lib/search/highlighted-terms';
 import { poemUrl, poetUrl } from '@/lib/urls';
+import { cn } from '@/lib/utils';
 
 import { HighlightedText } from './highlighted-text';
 
@@ -20,7 +22,7 @@ const badgeClassname = 'text-xs py-1 text-text-subtle';
 
 export function PoemCard({ item, number }: { item: PoemSearchResult; number: number }) {
   const { title, slug, snippet, poet, meter, era } = item;
-  const { locale } = useMessages();
+  const { locale, number: formatNumber } = useMessages();
   const href = localized(locale, poemUrl(slug, highlightedTerms(snippet)));
   return (
     // oxlint-disable-next-line jsx-a11y/no-static-element-interactions -- the title anchor is the accessible link; the card click is a pointer convenience
@@ -38,20 +40,26 @@ export function PoemCard({ item, number }: { item: PoemSearchResult; number: num
           <div className="flex min-w-0 flex-1 flex-col gap-1.5">
             <a
               href={href}
-              className="rounded-sm text-lg leading-snug font-bold text-text focus-ring transition-colors hover:underline hover:underline-offset-4 md:text-xl"
+              className={cn(
+                textLinkVariants({ variant: 'quiet' }),
+                'text-body leading-snug font-bold text-text underline-offset-4 md:text-subheading md:leading-snug'
+              )}
             >
               {title}
             </a>
 
             <a
               href={localized(locale, poetUrl(poet.slug))}
-              className="w-fit rounded-sm text-sm text-text-muted focus-ring transition-colors hover:text-text hover:underline hover:underline-offset-4 md:text-base"
+              className={cn(
+                textLinkVariants({ variant: 'quiet' }),
+                'w-fit text-micro text-text-muted underline-offset-4 transition-colors hover:text-text md:text-caption'
+              )}
             >
               {poet.name}
             </a>
           </div>
-          <span dir="ltr" className="shrink-0 text-xs text-text-subtle tabular-nums">
-            #{number}
+          <span className="shrink-0 text-xxs text-text-subtle tabular-nums">
+            #{formatNumber(number)}
           </span>
         </div>
 

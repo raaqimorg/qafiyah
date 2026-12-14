@@ -2,6 +2,7 @@
 
 import { Fragment } from 'react';
 
+import { HIGHLIGHT_MARK } from '@/lib/constants/design-tokens';
 import { searchTextDir } from '@/lib/i18n/locales';
 import { useMessages } from '@/lib/i18n/messages-context';
 import { splitHighlightedParts } from '@/lib/search/highlighted-terms';
@@ -33,9 +34,7 @@ export function HighlightedText({ text, className = '' }: Props) {
               <span className="mx-1 inline-block py-1 text-text-subtle">{'-'}</span>
             )}
             {isHighlighted ? (
-              <span className="rounded-sm bg-highlight box-decoration-clone px-1 py-0.5 text-surface">
-                {segment}
-              </span>
+              <mark className={HIGHLIGHT_MARK}>{segment}</mark>
             ) : (
               <span className="py-0.5">{segment}</span>
             )}

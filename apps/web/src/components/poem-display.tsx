@@ -23,6 +23,7 @@ import { textLinkVariants } from '@/components/ui/text-link';
 import { stripTashkeel } from '@/lib/arabic';
 import { SHARE_BUTTON_DELAY_MS, SHARE_QUOTE_MAX_LENGTH, SITE_URL } from '@/lib/constants/config';
 import { formatPoemQuote, formatPoemText } from '@/lib/constants/copy';
+import { HIGHLIGHT_MARK } from '@/lib/constants/design-tokens';
 import { CLASSICAL_LAYOUT_POEM_TYPES, FREE_VERSE_POEM_TYPE } from '@/lib/constants/taxonomy-data';
 import { buildHighlightRegex, highlightSegments, parseHighlightTerms } from '@/lib/highlight';
 import { MessagesProvider, useMessages } from '@/lib/i18n/messages-context';
@@ -67,13 +68,9 @@ function highlightVerse(text: string, regex: RegExp): ReactNode {
       {segments.map((segment, index) => {
         const key = `${segment.text}-${index}`;
         return segment.highlighted ? (
-          <span
-            key={key}
-            data-highlight=""
-            className="rounded-sm bg-highlight box-decoration-clone px-1 py-0.5 text-surface"
-          >
+          <mark key={key} data-highlight="" className={HIGHLIGHT_MARK}>
             {segment.text}
-          </span>
+          </mark>
         ) : (
           <Fragment key={key}>{segment.text}</Fragment>
         );
