@@ -66,6 +66,12 @@ const NOT_ARABIC_DIGIT_OR_SPACE_REGEX = /[^؀-ۿݐ-ݿࢠ-ࣿ0-9\s]/g;
 
 const NOT_ARABIC_LATIN_DIGIT_OR_SPACE_REGEX = /[^؀-ۿݐ-ݿࢠ-ࣿ\p{Script=Latin}0-9\s'’-]/gu;
 
+const ARABIC_LETTER_REGEX = /[\u0621-\u064A]/;
+
+export function hasArabicLetters(text: string): boolean {
+  return ARABIC_LETTER_REGEX.test(text);
+}
+
 export const NOT_BASIC_ARABIC_DIGIT_OR_SPACE_REGEX = /[^؀-ۿ0-9\s]/g;
 
 const WHITESPACE_RUN_REGEX = /\s+/g;

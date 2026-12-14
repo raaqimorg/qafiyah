@@ -2,11 +2,13 @@
 
 import { Fragment } from 'react';
 
+import { hasArabicLetters } from '@/lib/arabic';
 import { HIGHLIGHT_MARK } from '@/lib/constants/design-tokens';
 import { searchTextDir } from '@/lib/i18n/locales';
 import { useMessages } from '@/lib/i18n/messages-context';
 import { splitHighlightedParts } from '@/lib/search/highlighted-terms';
 import { cn } from '@/lib/utils';
+import { DEFAULT_LOCALE } from '@qafiyah/config';
 
 export { mergeAdjacentMarks } from '@/lib/search/highlighted-terms';
 
@@ -44,10 +46,13 @@ export function HighlightedText({ text, className = '' }: Props) {
     );
   });
 
+  const isArabicOnTranslatedPage = messages.locale !== DEFAULT_LOCALE && hasArabicLetters(text);
+
   return (
     <div
       className={cn(className)}
-      dir={searchTextDir(messages.locale)}
+      lang={isArabicOnTranslatedPage ? DEFAULT_LOCALE : undefined}
+      dir={isArabicOnTranslatedPage ? 'rtl' : searchTextDir(messages.locale)}
       style={{ userSelect: 'text' }}
     >
       {renderedParts}

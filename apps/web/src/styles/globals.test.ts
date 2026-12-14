@@ -19,6 +19,10 @@ describe('globals.css design tokens', () => {
     expect(css).toMatch(/--icon-lg:\s*1\.5rem/);
   });
 
+  it('sets Arabic text inside an English page in the Arabic verse font', () => {
+    expect(css).toMatch(/:lang\(ar\)\s*\{[^}]*--poem-font:\s*"KFGQPC Uthman Taha Naskh", serif/);
+  });
+
   it('grows the small control to 44 px on a coarse pointer', () => {
     expect(css).toMatch(/@media \(pointer: coarse\)\s*\{[^}]*--spacing-control-sm: 2\.75rem/);
   });

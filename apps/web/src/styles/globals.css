@@ -262,6 +262,10 @@
     --poem-title-size: 1.25rem;
   }
 
+  :lang(ar) {
+    --poem-font: "KFGQPC Uthman Taha Naskh", serif;
+  }
+
   .dark {
     --surface: #0c0b09;
     --surface-raised: #12100f;

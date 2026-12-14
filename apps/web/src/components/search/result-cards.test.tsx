@@ -31,6 +31,23 @@ describe('PoemCard', () => {
     for (const classes of links) expect(classes).toContain('pointer-coarse:before:absolute');
   });
 
+  it('labels an Arabic snippet as Arabic on the English page, so it gets the Arabic verse font', () => {
+    expect(render('en')).toMatch(/<div[^>]*lang="ar"[^>]*>[\s\S]*قلب/);
+  });
+
+  it('labels no snippet with a language on the Arabic page, where the page language already fits', () => {
+    expect(render('ar')).not.toMatch(/<div[^>]*lang="ar"/);
+  });
+
+  it('leaves an English snippet unlabelled on the English page', () => {
+    const html = renderToStaticMarkup(
+      <MessagesProvider locale="en">
+        <PoemCard item={{ ...ITEM, snippet: 'a <mark>heart</mark> b' }} number={1} />
+      </MessagesProvider>
+    );
+    expect(html).not.toContain('lang="ar"');
+  });
+
   it('writes the rank in the digits of the page language', () => {
     expect(render('ar')).toContain('#١٢');
     expect(render('en')).toContain('#12');
