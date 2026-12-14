@@ -1,5 +1,5 @@
 ---
-import { countedNoun } from '@/lib/arabic';
+import { countedNoun, formatArabicNumber } from '@/lib/arabic';
 import { INLINE_LINK } from '@/lib/constants/design-tokens';
 import { REQUESTS_NOUN_FORMS } from '@/lib/constants/taxonomy-data';
 import { cn } from '@/lib/utils';
@@ -34,16 +34,17 @@ const FREE_CEILING_PER_ADDRESS = 1500;
         )}
       </span>
       <span class="text-text-muted">
-        {limit.requests} {countedNoun(limit.requests, REQUESTS_NOUN_FORMS)} في الساعة
+        {formatArabicNumber(limit.requests)} {countedNoun(limit.requests, REQUESTS_NOUN_FORMS)} في
+        الساعة
       </span>
     </li>
   ))}
 </ul>
 <p class={textClass}>
-  ولا يتجاوز المفتاح المجاني {FREE_BURST_PER_SECOND}{' '}
+  ولا يتجاوز المفتاح المجاني {formatArabicNumber(FREE_BURST_PER_SECOND)}{' '}
   {countedNoun(FREE_BURST_PER_SECOND, REQUESTS_NOUN_FORMS)} في الثانية، ولا{' '}
-  {FREE_CEILING_PER_ADDRESS} {countedNoun(FREE_CEILING_PER_ADDRESS, REQUESTS_NOUN_FORMS)} في الساعة
-  من العنوان الواحد.
+  {formatArabicNumber(FREE_CEILING_PER_ADDRESS)}{' '}
+  {countedNoun(FREE_CEILING_PER_ADDRESS, REQUESTS_NOUN_FORMS)} في الساعة من العنوان الواحد.
 </p>
 <p class={textClass}>
   تحمل الاستجابات الخاضعة لحدود الاستخدام ترويسة <code dir="ltr">x-ratelimit-remaining</code> لتعرف
