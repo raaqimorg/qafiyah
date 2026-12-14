@@ -44,4 +44,9 @@ describe('inputVariants', () => {
     expect(classes).toContain('focus-visible:border-text');
     expect(classes).not.toMatch(/focus[^ ]*:(shadow|bg-)/);
   });
+
+  it('draws both fields with the strong border, so the boundary reaches 3:1', () => {
+    expect(inputVariants()).toContain('border-border-strong');
+    expect(inputVariants({ variant: 'underline' })).toContain('border-border-strong');
+  });
 });

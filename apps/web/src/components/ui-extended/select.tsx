@@ -225,7 +225,7 @@ export function Select({
           aria-haspopup="listbox"
           aria-controls={listboxId}
           className={cn(
-            'flex h-control-lg w-full items-center justify-between rounded-md border border-border px-3 py-2 text-caption text-text-muted focus-ring transition-colors hover:bg-surface-hover',
+            'flex h-control-lg w-full items-center justify-between rounded-md border border-border-strong px-3 py-2 text-caption text-text-muted focus-ring transition-colors hover:bg-surface-hover',
             disabled ? 'cursor-not-allowed opacity-50' : 'cursor-pointer',
             { 'border-text': isOpen }
           )}
@@ -288,7 +288,7 @@ export function Select({
                       className={cn(
                         'flex size-(--icon-sm) shrink-0 items-center justify-center border bg-surface-raised',
                         multiple ? 'rounded-sm' : 'rounded-full',
-                        isSelected ? 'border-text bg-text' : 'border-border'
+                        isSelected ? 'border-text bg-text' : 'border-border-strong'
                       )}
                     >
                       {isSelected &&

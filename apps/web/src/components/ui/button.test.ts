@@ -74,6 +74,7 @@ describe('buttonVariants', () => {
 
   it('draws the toggle variant outlined, with a strong border while pressed or expanded', () => {
     const classes = buttonVariants({ variant: 'toggle' });
+    expect(classes).toContain('border-border-strong');
     expect(classes).toContain('border-border');
     expect(classes).toContain('aria-pressed:border-text');
     expect(classes).toContain('aria-expanded:border-text');

@@ -17,7 +17,7 @@ const buttonVariants = cva(
         ghost: 'hover:bg-surface-hover active:bg-surface-pressed',
         link: 'text-highlight underline-offset-4 hover:underline active:opacity-70',
         toggle:
-          'border border-border text-text-subtle hover:bg-surface-hover hover:text-text-muted active:bg-surface-pressed aria-expanded:border-text aria-expanded:text-text aria-pressed:border-text aria-pressed:text-text',
+          'border border-border-strong text-text-subtle hover:bg-surface-hover hover:text-text-muted active:bg-surface-pressed aria-expanded:border-text aria-expanded:text-text aria-pressed:border-text aria-pressed:text-text',
         chip: 'border border-border text-text-muted hover:bg-surface-hover active:bg-surface-pressed md:px-6 md:text-body aria-[current=page]:border-transparent aria-[current=page]:bg-accent aria-[current=page]:text-surface aria-[current=page]:hover:bg-accent forced-colors:aria-[current=page]:bg-[Highlight] forced-colors:aria-[current=page]:text-[HighlightText] forced-colors:aria-[current=page]:forced-color-adjust-none',
       },
       size: {

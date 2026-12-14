@@ -4,13 +4,13 @@ import * as React from 'react';
 import { cn } from '@/lib/utils';
 
 const inputVariants = cva(
-  'flex w-full bg-transparent text-base text-text transition-colors placeholder:text-text-subtle disabled:cursor-not-allowed disabled:opacity-50',
+  'flex w-full bg-transparent text-caption text-text transition-colors placeholder:text-text-subtle disabled:cursor-not-allowed disabled:opacity-50',
   {
     variants: {
       variant: {
-        box: 'rounded-md border border-border px-3 focus-ring',
+        box: 'rounded-md border border-border-strong px-3 focus-ring',
         underline:
-          'rounded-none border-0 border-b border-border outline-hidden hover:border-text-subtle focus-visible:border-text md:text-lg',
+          'rounded-none border-0 border-b border-border-strong outline-hidden hover:border-text-subtle focus-visible:border-text md:text-body',
       },
       size: {
         md: 'h-control-md',

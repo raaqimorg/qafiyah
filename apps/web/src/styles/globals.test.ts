@@ -36,4 +36,10 @@ describe('globals.css design tokens', () => {
   it('draws the focus ring 2 px wide', () => {
     expect(css).toMatch(/@utility focus-ring \{[^}]*ring-2 ring-text/);
   });
+
+  it('defines a strong border for input boundaries in both modes', () => {
+    expect(css).toContain('--color-border-strong: var(--border-strong)');
+    expect(css).toMatch(/--border-strong: #8f8b88/);
+    expect(css).toMatch(/--border-strong: #66625f/);
+  });
 });

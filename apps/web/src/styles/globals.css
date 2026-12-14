@@ -188,6 +188,7 @@
   --color-surface-hover: var(--surface-hover);
   --color-surface-pressed: var(--surface-pressed);
   --color-border: color-mix(in oklab, var(--border) 50%, transparent);
+  --color-border-strong: var(--border-strong);
   --color-text: var(--text);
   --color-text-muted: var(--text-muted);
   --color-text-subtle: var(--text-subtle);
@@ -234,6 +235,7 @@
     --surface-hover: #ebe9e6;
     --surface-pressed: #dcd8d4;
     --border: #cecbc9;
+    --border-strong: #8f8b88;
     --text: #252422;
     --text-muted: #4b4846;
     --text-subtle: #676562;
@@ -265,6 +267,7 @@
     --surface-hover: #171513;
     --surface-pressed: #26221f;
     --border: #2a2827;
+    --border-strong: #66625f;
     --text: #dedbd9;
     --text-muted: #aba8a6;
     --text-subtle: #888583;
