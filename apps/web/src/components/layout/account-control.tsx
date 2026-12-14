@@ -101,7 +101,7 @@ function renderSkeleton(compact: boolean, onlyWhileLoading: boolean): React.Reac
   return (
     <span aria-hidden="true" className={cn(shown, '-me-2 items-center gap-2 px-2 py-1')}>
       <span className="size-5 rounded-full bg-surface-sunken motion-safe:animate-pulse" />
-      <span className="h-4 w-10 rounded bg-surface-sunken motion-safe:animate-pulse" />
+      <span className="h-4 w-10 rounded-sm bg-surface-sunken motion-safe:animate-pulse" />
     </span>
   );
 }
