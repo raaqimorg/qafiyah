@@ -8,6 +8,7 @@ import {
   useRef,
 } from 'react';
 
+import { Icon } from '@/components/ui/icon';
 import { IconButton } from '@/components/ui/icon-button';
 import { Input } from '@/components/ui/input';
 import { searchTextDir } from '@/lib/i18n/locales';
@@ -92,11 +93,12 @@ export function SearchInput({
           onMouseDown={handleInputMouseDown}
           onClick={handleInputClick}
           enterKeyHint="search"
-          aria-label={searchLabel}
-          className={cn(
-            'h-12 rounded-none border-0 border-b border-border bg-transparent px-14 text-start shadow-none ring-0 transition-colors placeholder:text-text-subtle hover:border-text-subtle focus-visible:border-text focus-visible:ring-0 focus-visible:outline-hidden md:text-lg',
-            { 'border-danger focus-visible:border-danger': validationError }
-          )}
+          label={searchLabel}
+          labelHidden
+          variant="underline"
+          className={cn('px-14 text-start', {
+            'border-danger focus-visible:border-danger': validationError,
+          })}
           dir={searchTextDir(messages.locale)}
         />
         <IconButton
@@ -104,7 +106,7 @@ export function SearchInput({
           aria-label={searchLabel}
           className="absolute inset-s-2 top-1/2 -translate-y-1/2"
         >
-          <Search className="h-5 w-5" aria-hidden="true" />
+          <Icon icon={Search} />
         </IconButton>
         {hasQueryToShow && (
           <div

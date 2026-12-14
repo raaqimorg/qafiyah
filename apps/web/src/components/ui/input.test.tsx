@@ -1,0 +1,47 @@
+import { renderToStaticMarkup } from 'react-dom/server';
+import { describe, expect, it } from 'vitest';
+
+import { Input, inputVariants } from './input';
+
+function idOf(html: string, attribute: 'for' | 'id'): string | undefined {
+  return new RegExp(`${attribute}="([^"]+)"`).exec(html)?.[1];
+}
+
+describe('Input', () => {
+  it('ties a visible label to the field', () => {
+    const html = renderToStaticMarkup(<Input label="Poet name" />);
+    expect(html).toContain('>Poet name</label>');
+    expect(idOf(html, 'for')).toBeDefined();
+    expect(idOf(html, 'for')).toBe(idOf(html.slice(html.indexOf('<input')), 'id'));
+  });
+
+  it('keeps a hidden label for screen readers', () => {
+    const html = renderToStaticMarkup(<Input label="Search" labelHidden />);
+    expect(html).toMatch(/<label[^>]*class="[^"]*sr-only/);
+  });
+
+  it('uses the id it is given', () => {
+    const html = renderToStaticMarkup(<Input label="Search" id="q" />);
+    expect(html).toContain('for="q"');
+    expect(html).toContain('id="q"');
+  });
+});
+
+describe('inputVariants', () => {
+  it('defaults to the 48 px boxed field with the focus ring', () => {
+    const classes = inputVariants();
+    expect(classes).toContain('h-control-lg');
+    expect(classes).toContain('focus-ring');
+  });
+
+  it('offers the 44 px size', () => {
+    expect(inputVariants({ size: 'md' })).toContain('h-control-md');
+  });
+
+  it('draws the underline field with a border focus and no fill or shadow', () => {
+    const classes = inputVariants({ variant: 'underline' });
+    expect(classes).toContain('border-b');
+    expect(classes).toContain('focus-visible:border-text');
+    expect(classes).not.toMatch(/focus[^ ]*:(shadow|bg-)/);
+  });
+});

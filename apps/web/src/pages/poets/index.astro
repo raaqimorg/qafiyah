@@ -5,6 +5,7 @@ import { MAX_QUERY_LENGTH } from '@qafiyah/config';
 import type { EraSlug } from '@/lib/api/brands';
 import ListPageBody from '@/components/list-page-body.astro';
 import Icon from '@/components/ui/icon.astro';
+import { inputVariants } from '@/components/ui/input';
 import Layout from '@/layouts/layout.astro';
 import { buildPoetsIndexView } from '@/lib/seo/poets-page';
 import { CACHE_HTML } from '@/lib/server/cache';
@@ -16,6 +17,7 @@ import { getPoetsPage } from '@/lib/server/poets';
 import { allEras } from '@/lib/server/taxonomies';
 import { reachedFirstPage, readCursor } from '@/lib/pagination';
 import { isCanonical, poetsUrl } from '@/lib/urls';
+import { cn } from '@/lib/utils';
 
 const locale = pageLocale(Astro.locals);
 const messages = messagesFor(locale);
@@ -117,14 +119,18 @@ const chips = [
           </p>
         </div>
         <div class="relative w-full">
+          <label for="poets-search" class="sr-only">
+            {messages.poets.searchByName}
+          </label>
           <input
+            id="poets-search"
             type="search"
             name="q"
             value={queryFilter ?? ''}
             maxlength={MAX_QUERY_LENGTH}
             placeholder={messages.poets.searchByName}
             dir={LOCALES[locale].dir}
-            class="h-12 w-full rounded-none border-0 border-b border-border bg-transparent ps-3 pe-12 text-start text-base text-text shadow-none transition-colors outline-hidden placeholder:text-text-subtle hover:border-text-subtle focus-visible:border-text md:text-lg"
+            class={cn(inputVariants({ variant: 'underline' }), 'ps-3 pe-12 text-start')}
           />
           {queryFilter && (
             <a
