@@ -7,6 +7,7 @@ import ListPageBody from '@/components/list-page-body.astro';
 import { Icon } from '@/components/ui/icon';
 import { Search, X } from 'lucide-react';
 import { Button, buttonVariants } from '@/components/ui/button';
+import { SEARCH_FIELD } from '@/components/ui-extended/search-input';
 import { inputVariants } from '@/components/ui/input';
 import Layout from '@/layouts/layout.astro';
 import { buildPoetsIndexView } from '@/lib/seo/poets-page';
@@ -102,13 +103,8 @@ const chips = [
     >
       {activeEra && <input type="hidden" name="era" value={activeEra.slug} />}
       <div class="w-full">
-        <div class="mb-1 flex h-4 items-center">
-          <p
-            id="poets-search-error"
-            role="alert"
-            hidden
-            class="text-start text-xxs text-danger md:text-caption"
-          >
+        <div class={SEARCH_FIELD.errorRow}>
+          <p id="poets-search-error" role="alert" hidden class={SEARCH_FIELD.error}>
             {messages.search.arabicOnlyError}
           </p>
         </div>
@@ -124,14 +120,14 @@ const chips = [
             maxlength={MAX_QUERY_LENGTH}
             placeholder={messages.poets.searchByName}
             dir={LOCALES[locale].dir}
-            class={cn(inputVariants({ variant: 'underline' }), 'px-14 text-start')}
+            class={cn(inputVariants({ variant: 'underline' }), SEARCH_FIELD.input)}
           />
           <Button
             size="icon"
             variant="subtle"
             type="submit"
             aria-label={messages.search.search}
-            className="absolute top-1/2 inset-s-2 -translate-y-1/2"
+            className={SEARCH_FIELD.start}
           >
             <Icon icon={Search} />
           </Button>
@@ -139,10 +135,7 @@ const chips = [
             <a
               href={localized(locale, poetsUrl({ era: eraParam }))}
               aria-label={messages.poets.clearSearch}
-              class={cn(
-                buttonVariants({ variant: 'subtle', size: 'icon' }),
-                'absolute top-1/2 inset-e-2 -translate-y-1/2'
-              )}
+              class={cn(buttonVariants({ variant: 'subtle', size: 'icon' }), SEARCH_FIELD.end)}
             >
               <Icon icon={X} size="sm" />
             </a>

@@ -1,6 +1,7 @@
 ---
 import { SearchWithProviders } from '@/components/search/search-with-providers';
 import { buttonVariants } from '@/components/ui/button';
+import { SEARCH_FIELD } from '@/components/ui-extended/search-input';
 import { Icon } from '@/components/ui/icon';
 import { inputVariants } from '@/components/ui/input';
 import { ChevronDown, Filter, Search, Sparkles } from 'lucide-react';
@@ -70,7 +71,7 @@ const alternates = buildAlternates('/', await localesPromise);
           <div class="bg-transparent p-0">
             <div class="flex flex-col gap-4">
               <div class="w-full">
-                <div class="mb-2 h-4"></div>
+                <div class={SEARCH_FIELD.errorRow}></div>
                 <div class="relative">
                   <input
                     type="text"
@@ -81,12 +82,12 @@ const alternates = buildAlternates('/', await localesPromise);
                     readonly
                     tabindex="-1"
                     aria-hidden="true"
-                    class={cn(inputVariants({ variant: 'underline' }), 'px-14 text-start')}
+                    class={cn(inputVariants({ variant: 'underline' }), SEARCH_FIELD.input)}
                   />
                   <div
                     class={cn(
                       buttonVariants({ variant: 'subtle', size: 'icon' }),
-                      'absolute top-1/2 inset-s-2 -translate-y-1/2'
+                      SEARCH_FIELD.start
                     )}
                     aria-hidden="true"
                   >

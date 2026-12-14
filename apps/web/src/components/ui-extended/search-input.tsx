@@ -30,6 +30,14 @@ type Props = {
   readonly placeholder: string;
 };
 
+export const SEARCH_FIELD = {
+  errorRow: 'mb-2 flex h-4 items-center',
+  error: 'text-start text-xxs text-danger md:text-caption',
+  input: 'px-14 text-start',
+  start: 'absolute top-1/2 inset-s-2 -translate-y-1/2',
+  end: 'absolute top-1/2 inset-e-2 -translate-y-1/2',
+} as const;
+
 const preventInputBlur: MouseEventHandler = (event) => {
   event.preventDefault();
 };
@@ -65,13 +73,9 @@ export function SearchInput({
 
   return (
     <div tabIndex={-1} className="w-full">
-      <div tabIndex={-1} className={cn('mb-2 flex h-4 items-center justify-between')}>
+      <div tabIndex={-1} className={SEARCH_FIELD.errorRow}>
         {validationError !== null && (
-          <p
-            role="alert"
-            tabIndex={-1}
-            className={cn('text-start text-xxs text-danger md:text-caption')}
-          >
+          <p role="alert" tabIndex={-1} className={SEARCH_FIELD.error}>
             {validationError}
           </p>
         )}
@@ -96,7 +100,7 @@ export function SearchInput({
           label={searchLabel}
           labelHidden
           variant="underline"
-          className={cn('px-14 text-start', {
+          className={cn(SEARCH_FIELD.input, {
             'border-danger focus-visible:border-danger': validationError,
           })}
           dir={searchTextDir(messages.locale)}
@@ -106,26 +110,21 @@ export function SearchInput({
           variant="subtle"
           onClick={onSearch}
           aria-label={searchLabel}
-          className="absolute inset-s-2 top-1/2 -translate-y-1/2"
+          className={SEARCH_FIELD.start}
         >
           <Icon icon={Search} />
         </Button>
         {hasQueryToShow && (
-          <div
-            tabIndex={-1}
-            className="absolute inset-e-2 top-1/2 flex -translate-y-1/2 items-center"
+          <Button
+            size="icon"
+            variant="subtle"
+            onMouseDown={preventInputBlur}
+            onClick={onClearInput}
+            aria-label={clearLabel}
+            className={SEARCH_FIELD.end}
           >
-            <Button
-              size="icon"
-              variant="subtle"
-              tabIndex={0}
-              onMouseDown={preventInputBlur}
-              onClick={onClearInput}
-              aria-label={clearLabel}
-            >
-              <Icon icon={X} size="sm" />
-            </Button>
-          </div>
+            <Icon icon={X} size="sm" />
+          </Button>
         )}
       </div>
     </div>

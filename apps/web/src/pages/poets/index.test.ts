@@ -9,6 +9,7 @@ vi.mock('@/lib/server/client', () => ({ apiServer: { GET: vi.fn() } }));
 vi.mock('@/lib/server/cache', () => ({ CACHE_HTML: 'cache-html', CACHE_NONE: 'cache-none' }));
 vi.mock('@/lib/observability/report-error', () => ({ reportError: vi.fn() }));
 
+import { SEARCH_FIELD } from '@/components/ui-extended/search-input';
 import { apiServer } from '@/lib/server/client';
 import { failure, ok } from '@/test/api-results';
 
@@ -40,6 +41,21 @@ describe('GET /poets', () => {
     expect(response.status).toBe(301);
     expect(response.headers.get('location')).toBe(canonical);
     expect(get).not.toHaveBeenCalled();
+  });
+
+  it('builds its search field from the same recipe as the poem search', async () => {
+    get.mockImplementation((path: string) =>
+      path === '/eras' ? ok({ data: [] }) : ok({ data: [], total: 0, next: null, prev: null })
+    );
+    const html = await (await render('https://qafiyah.com/poets?q=%D8%AD%D8%A8')).text();
+    for (const part of [
+      SEARCH_FIELD.errorRow,
+      SEARCH_FIELD.input,
+      SEARCH_FIELD.start,
+      SEARCH_FIELD.end,
+    ]) {
+      expect(html).toContain(part);
+    }
   });
 
   it('sends the canonical URL itself on to the API', async () => {
