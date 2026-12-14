@@ -7,7 +7,6 @@ import { match } from 'ts-pattern';
 import { Button } from '@/components/ui/button';
 import { Icon } from '@/components/ui/icon';
 import { useMessages } from '@/lib/i18n/messages-context';
-import { cn } from '@/lib/utils';
 
 import { PoemCard, PoetCard } from './result-cards';
 
@@ -38,11 +37,11 @@ export function SearchSection(props: SectionProps) {
         <h2
           ref={headingRef}
           tabIndex={-1}
-          className={cn('text-sm text-text-muted focus:outline-none md:text-base')}
+          className="text-micro text-text-muted focus:outline-none md:text-caption"
         >
           {title}
         </h2>
-        <p className={cn('text-end text-xs text-pretty text-text-subtle tabular-nums md:text-sm')}>
+        <p className="text-end text-xxs text-pretty text-text-subtle tabular-nums md:text-micro">
           {resultText}
         </p>
       </div>
@@ -89,15 +88,11 @@ export function SearchSection(props: SectionProps) {
                 <Icon icon={Loader2} className="animate-spin text-text-subtle" />
               </div>
             ) : (
-              <Button
-                variant="ghost"
-                onClick={props.onLoadMore}
-                className="group h-auto w-full px-0 py-4 hover:bg-transparent focus-visible:ring-0"
-              >
-                <span className="inline-flex items-center justify-center rounded-md border border-border bg-surface px-4 py-2 text-sm transition-colors group-hover:bg-surface-hover group-focus-visible:ring-1 group-focus-visible:ring-text">
+              <div className="flex justify-center py-2">
+                <Button variant="outline" onClick={props.onLoadMore}>
                   {messages.search.loadMorePoems}
-                </span>
-              </Button>
+                </Button>
+              </div>
             ))}
         </div>
       )}

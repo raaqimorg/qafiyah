@@ -13,7 +13,7 @@
 
 @utility focus-ring {
   &:focus-visible {
-    @apply ring-1 ring-text outline-hidden;
+    @apply ring-2 ring-text outline-hidden;
   }
 }
 

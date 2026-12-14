@@ -32,4 +32,8 @@ describe('globals.css design tokens', () => {
       /@media \(prefers-reduced-motion: reduce\)\s*\{[^@]*sponsor-beam[^@]*animation: none/
     );
   });
+
+  it('draws the focus ring 2 px wide', () => {
+    expect(css).toMatch(/@utility focus-ring \{[^}]*ring-2 ring-text/);
+  });
 });
