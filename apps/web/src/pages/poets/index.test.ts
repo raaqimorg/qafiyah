@@ -1,4 +1,6 @@
+import { getContainerRenderer } from '@astrojs/react/container-renderer';
 import { experimental_AstroContainer as AstroContainer } from 'astro/container';
+import { loadRenderers } from 'astro:container';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { SSRManifest } from 'astro';
@@ -8,7 +10,7 @@ vi.mock('@/lib/server/cache', () => ({ CACHE_HTML: 'cache-html', CACHE_NONE: 'ca
 vi.mock('@/lib/observability/report-error', () => ({ reportError: vi.fn() }));
 
 import { apiServer } from '@/lib/server/client';
-import { failure } from '@/test/api-results';
+import { failure, ok } from '@/test/api-results';
 
 import PoetsPage from './index.astro';
 
@@ -17,6 +19,7 @@ const get = apiServer.GET as unknown as ReturnType<typeof vi.fn>;
 async function render(url: string) {
   const container = await AstroContainer.create({
     manifest: { trailingSlash: 'never' } as SSRManifest,
+    renderers: await loadRenderers([getContainerRenderer()]),
   });
   return await container.renderToResponse(PoetsPage, { request: new Request(url) });
 }
@@ -44,5 +47,16 @@ describe('GET /poets', () => {
     expect(get).toHaveBeenCalledWith('/poets', {
       params: { query: { cursor: 'c', era: 'abbasi' } },
     });
+  });
+
+  it('marks the era chip row for the script that scrolls the selected chip into view', async () => {
+    get.mockImplementation((path: string) =>
+      path === '/eras'
+        ? ok({ data: [{ name: 'عباسي', slug: 'abbasi', poetsCount: 1, poemsCount: 1 }] })
+        : ok({ data: [], total: 0, next: null, prev: null })
+    );
+    const html = await (await render('https://qafiyah.com/poets?era=abbasi')).text();
+    expect(html).toMatch(/<div [^>]*data-era-chips[^>]*>/);
+    expect(html).not.toContain('w-[calc(100%+0.5rem)]');
   });
 });

@@ -147,7 +147,10 @@ const chips = [
           )}
         </div>
       </div>
-      <div class="-mx-1 flex w-[calc(100%+0.5rem)] scrollbar-none gap-2 overflow-x-auto px-1 py-1 sm:mx-0 sm:w-full sm:flex-wrap sm:overflow-x-visible sm:px-0">
+      <div
+        data-era-chips
+        class="-mx-1 flex scrollbar-none gap-2 overflow-x-auto px-1 py-1 sm:mx-0 sm:flex-wrap sm:overflow-x-visible sm:px-0"
+      >
         {chips.map((chip) => (
           <a
             href={chip.href}
@@ -184,5 +187,10 @@ const chips = [
       if (cleaned !== raw) input.value = cleaned;
       error.hidden = stripInputNoise(raw) === cleaned;
     });
+  }
+
+  const selectedChip = document.querySelector('[data-era-chips] [aria-current="page"]');
+  if (selectedChip instanceof HTMLElement) {
+    selectedChip.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   }
 </script>
