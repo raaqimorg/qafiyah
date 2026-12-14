@@ -2,7 +2,7 @@
 
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import { parseAsBoolean, useQueryState } from 'nuqs';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 import { apiBrowser } from '@/lib/api/browser-client';
 import { searchQueryKey, searchQueryParams } from '@/lib/api/search-query';
@@ -18,6 +18,7 @@ import {
 
 import { broadeningFor } from './broader-search';
 import { useSearchCompletedEvent } from './search-completed-event';
+import { getSearchPageTitle } from './search-format';
 import { deriveSearchStatus, deriveSectionStatus } from './search-status';
 
 import type { PoemSearchResult, PoetSearchResult, SearchResponse } from '@/lib/api/result-types';
@@ -134,6 +135,12 @@ export function useSearch() {
     selectedCollections.length > 0;
   const hasPoetFilters = selectedEras.length > 0;
   const hasCommittedQuery = query.trim().length > 0;
+
+  const homeTitle = useRef<string | null>(null);
+  useEffect(() => {
+    homeTitle.current ??= document.title;
+    document.title = hasCommittedQuery ? getSearchPageTitle(query, messages) : homeTitle.current;
+  }, [hasCommittedQuery, query, messages]);
   const hasInputText = inputValue.trim().length > 0;
   const canSearchPoems = hasCommittedQuery || hasFilters;
   const canSearchPoets = hasCommittedQuery || hasPoetFilters;

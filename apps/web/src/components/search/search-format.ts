@@ -1,4 +1,5 @@
 import { NOT_BASIC_ARABIC_DIGIT_OR_SPACE_REGEX } from '@/lib/arabic';
+import { withBrand } from '@/lib/seo/meta-text';
 import { SEARCH_RESULT_WINDOW } from '@qafiyah/config';
 
 import type { Messages } from '@/lib/i18n/messages/types';
@@ -62,4 +63,8 @@ export function getSearchAnnouncement({
     ].join('. '),
   } as const satisfies Record<typeof kind, string>;
   return announcements[kind];
+}
+
+export function getSearchPageTitle(query: string, messages: Messages): string {
+  return withBrand(messages.searchResults.pageTitle(query.trim()), messages.siteName);
 }

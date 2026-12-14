@@ -3,7 +3,12 @@ import { describe, expect, it } from 'vitest';
 import { MESSAGES } from '@/lib/i18n/messages';
 import { SEARCH_RESULT_WINDOW } from '@qafiyah/config';
 
-import { getNoResultsText, getSearchAnnouncement, getSectionResultText } from './search-format';
+import {
+  getNoResultsText,
+  getSearchAnnouncement,
+  getSearchPageTitle,
+  getSectionResultText,
+} from './search-format';
 
 const messages = MESSAGES.ar;
 
@@ -72,5 +77,14 @@ describe('getSearchAnnouncement', () => {
   it('stays silent while idle and on error, where the error card alerts', () => {
     expect(getSearchAnnouncement({ ...counts, kind: 'idle' })).toBe('');
     expect(getSearchAnnouncement({ ...counts, kind: 'error' })).toBe('');
+  });
+});
+
+describe('getSearchPageTitle', () => {
+  it('names the committed query and the site', () => {
+    expect(getSearchPageTitle(' love ', MESSAGES.en)).toBe(
+      `Search for "love" | ${MESSAGES.en.siteName}`
+    );
+    expect(getSearchPageTitle('قلب', MESSAGES.ar)).toBe(`البحث عن "قلب" | ${MESSAGES.ar.siteName}`);
   });
 });

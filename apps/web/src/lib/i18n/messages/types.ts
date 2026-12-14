@@ -151,6 +151,7 @@ export type WordEndingsText = {
 
 export type SearchResultsText = {
   readonly noResultsFor: (query: string) => string;
+  readonly pageTitle: (query: string) => string;
   readonly found: (resultsLabel: string, capped: boolean) => string;
   readonly without: Readonly<Record<Broadening, string>>;
   readonly broaden: Readonly<Record<Broadening, string>>;

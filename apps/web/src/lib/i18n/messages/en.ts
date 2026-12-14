@@ -143,6 +143,7 @@ const wordEndings = {
 
 const searchResults = {
   noResultsFor: (query) => `No results for "${query}"`,
+  pageTitle: (query) => `Search for "${query}"`,
   found: (resultsLabel, capped) => (capped ? `More than ${resultsLabel}` : resultsLabel),
   without: {
     filters: 'without the filters',

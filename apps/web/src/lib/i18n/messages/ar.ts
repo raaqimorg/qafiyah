@@ -215,6 +215,7 @@ const wordEndings = {
 
 const searchResults = {
   noResultsFor: (query) => `لم يُعثر على نتيجة لـ "${query}"`,
+  pageTitle: (query) => `البحث عن "${query}"`,
   found: (resultsLabel, capped) =>
     capped ? `عثر على أكثر من ${resultsLabel}` : `عثر على ${resultsLabel}`,
   without: {
