@@ -1,4 +1,5 @@
-import { ChevronDown } from 'lucide-react';
+import { ChevronUp } from 'lucide-react';
+import { useEffect, useId, useRef, useState } from 'react';
 
 import { Icon } from '@/components/ui/icon';
 import { textLinkVariants } from '@/components/ui/text-link';
@@ -45,6 +46,78 @@ function LinkAnchor({
   );
 }
 
+function LinksMenu({
+  label,
+  links,
+}: {
+  readonly label: string;
+  readonly links: readonly FooterLink[];
+}) {
+  const [isOpen, setOpen] = useState(false);
+  const panelId = useId();
+  const containerRef = useRef<HTMLDivElement>(null);
+  const buttonRef = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const handlePointerDown = (event: PointerEvent) => {
+      if (!(
+        event.target instanceof Node && containerRef.current?.contains(event.target) === true
+      )) {
+        setOpen(false);
+      }
+    };
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape') return;
+      setOpen(false);
+      buttonRef.current?.focus();
+    };
+    document.addEventListener('pointerdown', handlePointerDown);
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('pointerdown', handlePointerDown);
+      document.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [isOpen]);
+
+  return (
+    <div ref={containerRef} className="relative">
+      <button
+        ref={buttonRef}
+        type="button"
+        aria-expanded={isOpen}
+        aria-controls={panelId}
+        onClick={() => setOpen((open) => !open)}
+        className={cn(FOOTER_LINK, 'group -ms-2 gap-1')}
+      >
+        {label}
+        <Icon
+          icon={ChevronUp}
+          size="sm"
+          className="group-aria-expanded:rotate-180 motion-safe:transition-transform"
+        />
+      </button>
+      <ul
+        id={panelId}
+        hidden={!isOpen}
+        className="absolute start-0 bottom-full z-20 mb-1 min-w-44 rounded-md border border-border bg-surface-raised p-1 shadow-md"
+      >
+        {links.map((link) => (
+          <li key={link.href}>
+            <LinkAnchor
+              link={link}
+              className={cn(
+                FOOTER_LINK,
+                'flex w-full justify-start rounded-sm px-3 hover:bg-surface-hover active:bg-surface-hover'
+              )}
+            />
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
 function Separator() {
   return (
     <span className="text-text-subtle" aria-hidden="true">
@@ -66,33 +139,12 @@ export function Footer({
     <IslandErrorBoundary feature="footer" fallback={null}>
       <footer
         className={cn(
-          'relative flex w-full flex-wrap items-start justify-between gap-x-4 py-4 text-caption text-text-muted in-data-[in-app-browser=x]:pb-14 sm:items-center sm:text-micro md:text-caption xl:text-body',
+          'relative flex w-full flex-wrap items-center justify-between gap-x-4 py-4 text-caption text-text-muted in-data-[in-app-browser=x]:pb-14 sm:text-micro md:text-caption xl:text-body',
           className
         )}
       >
         <nav aria-label={footer.label} className="sm:hidden">
-          <details className="group">
-            <summary
-              className={cn(
-                FOOTER_LINK,
-                '-ms-2 cursor-pointer list-none gap-1 [&::-webkit-details-marker]:hidden'
-              )}
-            >
-              {footer.links}
-              <Icon
-                icon={ChevronDown}
-                size="sm"
-                className="group-open:rotate-180 motion-safe:transition-transform"
-              />
-            </summary>
-            <ul className="flex flex-col pb-2">
-              {links.map((link) => (
-                <li key={link.href}>
-                  <LinkAnchor link={link} className={cn(FOOTER_LINK, '-ms-2 justify-start')} />
-                </li>
-              ))}
-            </ul>
-          </details>
+          <LinksMenu label={footer.links} links={links} />
         </nav>
         <nav aria-label={footer.label} className="hidden flex-wrap items-center sm:flex md:gap-1">
           {links.map((link, index) => (
