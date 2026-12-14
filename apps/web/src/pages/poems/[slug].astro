@@ -1,6 +1,6 @@
 ---
 import type { PoemSlug } from '@/lib/api/brands';
-import AdjacentPoems from '@/components/adjacent-poems.astro';
+import { PrevNext } from '@/components/prev-next';
 import { PoemDisplay } from '@/components/poem-display';
 import Recensions from '@/components/recensions.astro';
 import RelatedPoems from '@/components/related-poems.astro';
@@ -89,13 +89,23 @@ const messages = messagesFor(locale);
           </a>
         </p>
       )}
-      <AdjacentPoems
-        prevHref={layout.adjacentPoems.prevHref}
-        prevTitle={layout.adjacentPoems.prevTitle}
-        nextHref={layout.adjacentPoems.nextHref}
-        nextTitle={layout.adjacentPoems.nextTitle}
-        hidden={layout.adjacentPoems.hidden}
-      />
+      {!layout.adjacentPoems.hidden && (
+        <PrevNext
+          label={messages.poem.adjacentNav}
+          previous={{
+            href: layout.adjacentPoems.prevHref,
+            label: messages.poem.previous,
+            title: layout.adjacentPoems.prevTitle,
+            emptyTitle: messages.poem.noPrevious,
+          }}
+          next={{
+            href: layout.adjacentPoems.nextHref,
+            label: messages.poem.next,
+            title: layout.adjacentPoems.nextTitle,
+            emptyTitle: messages.poem.noNext,
+          }}
+        />
+      )}
       <Recensions recensions={poem.recensions} />
       <RelatedPoems relatedPoems={poem.relatedPoems} />
     </div>

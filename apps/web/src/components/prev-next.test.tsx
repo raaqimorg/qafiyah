@@ -1,0 +1,90 @@
+import { renderToStaticMarkup } from 'react-dom/server';
+import { describe, expect, it } from 'vitest';
+
+import { derivePagination } from '@/lib/pagination';
+
+import { Pagination, PrevNext } from './prev-next';
+
+type Side = Parameters<typeof PrevNext>[0]['previous'];
+
+function render(previous: Side, next: Side): string {
+  return renderToStaticMarkup(<PrevNext label="التنقل" previous={previous} next={next} />);
+}
+
+const PAGE_PREV = { href: '/meters/altawil?cursor=p', label: 'السابق' };
+const PAGE_NEXT = { href: '/meters/altawil?cursor=n', label: 'التالي' };
+
+function tag(html: string, rel: string): string {
+  return html.match(new RegExp(`<a[^>]*rel="${rel}"[^>]*>`))?.[0] ?? '';
+}
+
+describe('PrevNext', () => {
+  it('renders nothing when neither side links anywhere', () => {
+    expect(render({ ...PAGE_PREV, href: undefined }, { ...PAGE_NEXT, href: undefined })).toBe('');
+  });
+
+  it('puts the previous link first in the DOM, with no reversed row', () => {
+    const html = render(PAGE_PREV, PAGE_NEXT);
+    expect(html.indexOf('rel="prev"')).toBeLessThan(html.indexOf('rel="next"'));
+    expect(html).not.toContain('flex-row-reverse');
+    expect(html).toContain('<nav aria-label="التنقل"');
+  });
+
+  it('disables a side with no link', () => {
+    const html = render({ ...PAGE_PREV, href: undefined }, PAGE_NEXT);
+    expect(html).toContain('aria-disabled="true">السابق</span>');
+    expect(html).not.toContain('rel="prev"');
+  });
+
+  it('lets titled links fill half the row and keeps each title on one line', () => {
+    const html = render(
+      { href: '/poems/aaaa', label: 'السابقة', title: 'أقول للائمي سفها على ما' },
+      { href: '/poems/bbbb', label: 'التالية', title: 'بدأت بالفضل في شعر ضرائبه' }
+    );
+    for (const rel of ['next', 'prev']) expect(tag(html, rel)).toContain('flex-1');
+    expect(html.match(/class="[^"]*\btruncate-ink\b[^"]*"/g)?.length).toBe(2);
+  });
+
+  it('keeps untitled page links at their own width', () => {
+    expect(tag(render(PAGE_PREV, PAGE_NEXT), 'next')).not.toContain('flex-1');
+  });
+
+  it('shows the empty title of a disabled titled side', () => {
+    const html = render(
+      { href: undefined, label: 'السابقة', emptyTitle: 'لا قصيدة قبلها' },
+      { href: '/poems/bbbb', label: 'التالية', title: 'بدأت' }
+    );
+    expect(html).toContain('لا قصيدة قبلها');
+  });
+});
+
+const pageUrl = (cursor: string) => `/meters/altawil?cursor=${cursor}`;
+
+function renderPages(next: string | null, prev: string | null): string {
+  return renderToStaticMarkup(<Pagination {...derivePagination({ next, prev }, pageUrl)} />);
+}
+
+describe('Pagination', () => {
+  it('renders nothing when the list fits on one page', () => {
+    expect(renderPages(null, null)).toBe('');
+  });
+
+  it('links to the next page and disables the previous one on the first page', () => {
+    const html = renderPages('n', null);
+    expect(html).toContain('<a href="/meters/altawil?cursor=n" rel="next"');
+    expect(html).toContain('aria-disabled="true">السابق</span>');
+    expect(html).not.toContain('rel="prev"');
+  });
+
+  it('links both ways from a middle page', () => {
+    const html = renderPages('n', 'p');
+    expect(html).toContain('rel="next"');
+    expect(html).toContain('<a href="/meters/altawil?cursor=p" rel="prev"');
+  });
+
+  it('disables the next link on the last page', () => {
+    const html = renderPages(null, 'p');
+    expect(html).toContain('aria-disabled="true">التالي</span>');
+    expect(html).not.toContain('rel="next"');
+  });
+});
