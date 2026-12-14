@@ -36,7 +36,6 @@ const canonical = poetSlug ? poetUrl(poetSlug, { ...filters, cursor }) : null;
 if (canonical !== null && !isCanonical(Astro.url, canonical)) {
   return Astro.redirect(localized(locale, canonical), 301);
 }
-const isFirstPlainPage = cursor === undefined && !hasPoetFilters(filters);
 const [poet, list, facetsResult, poetLocales] = poetSlug
   ? await Promise.all([
       getPoet(poetSlug, locale),
