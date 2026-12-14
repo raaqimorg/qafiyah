@@ -107,7 +107,7 @@ export function SearchContainer({
           >
             {text.currentHeaderTitle}
           </p>
-          <div className="flex flex-col gap-4">
+          <div role="search" aria-label={text.search} className="flex flex-col gap-4">
             <SearchInput
               placeholder={placeholder}
               searchLabel={text.search}
