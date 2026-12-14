@@ -255,11 +255,13 @@
     --ui-font: var(--font-plex);
     --poem-font: "KFGQPC Uthman Taha Naskh", serif;
     --poem-font-scale: 1;
+    --title-clamp: 2;
   }
 
   :root:lang(en) {
     --poem-font: var(--font-source-serif);
     --poem-font-scale: 0.8;
+    --title-clamp: 3;
   }
 
   .dark {

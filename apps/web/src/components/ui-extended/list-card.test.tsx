@@ -9,12 +9,12 @@ import {
 } from './list-card';
 
 describe('ListCard', () => {
-  it('wraps a long title to two lines instead of cutting it to one', () => {
+  it('wraps a long title over several lines instead of cutting it to one', () => {
     const html = renderToStaticMarkup(
       <ListCard title="Had Qass of Ukaz lent me his eloquence" subtitle="Ibn Matruh" href="/x" />
     );
     const title = /<span[^>]*>Had Qass/.exec(html)?.[0] ?? '';
-    expect(title).toContain('line-clamp-2');
+    expect(title).toContain('line-clamp-(--title-clamp)');
     expect(title).not.toContain('truncate-ink');
   });
 
@@ -35,5 +35,11 @@ describe('ListCard', () => {
 
   it('fills the card with the pressed surface while pressed', () => {
     expect(LIST_CARD_CLASS).toContain('active:bg-surface-pressed');
+  });
+});
+
+describe('LIST_CARD_TITLE_CLASS', () => {
+  it('clamps the title at the per-language line count', () => {
+    expect(LIST_CARD_TITLE_CLASS).toContain('line-clamp-(--title-clamp)');
   });
 });

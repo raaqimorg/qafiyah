@@ -47,4 +47,9 @@ describe('globals.css design tokens', () => {
     expect(css).toContain('--container-prose: 34rem');
     expect(css).toContain('--leading-prose: 1.8');
   });
+
+  it('clamps list titles at 2 lines in Arabic and 3 in English', () => {
+    expect(css).toMatch(/:root \{[^}]*--title-clamp: 2;/);
+    expect(css).toMatch(/:root:lang\(en\) \{[^}]*--title-clamp: 3;/);
+  });
 });
