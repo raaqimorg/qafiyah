@@ -59,7 +59,9 @@ const alternates = buildAlternates('/', await localesPromise);
         <div class="h-[25svh] w-full"></div>
         <div class="flex w-full flex-col gap-10 md:gap-16" dir={LOCALES[locale].dir}>
           <h1 class="sr-only">{messages.siteName}</h1>
-          <p class={`flex items-center justify-center py-2 text-center ${TYPE.display} text-text`}>
+          <p
+            class={`flex items-center justify-center py-2 text-center ${TYPE.display} font-poem text-text`}
+          >
             {text.currentHeaderTitle}
           </p>
           <div class="bg-transparent p-0">

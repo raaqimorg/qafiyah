@@ -87,7 +87,7 @@ export function SearchContainer({
             className={cn(
               'flex items-center justify-center py-2 text-center',
               TYPE.display,
-              'text-text'
+              'font-poem text-text'
             )}
           >
             {text.currentHeaderTitle}
