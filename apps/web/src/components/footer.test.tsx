@@ -37,6 +37,13 @@ describe('Footer', () => {
     expect(panel).toMatch(/^<ul[^>]*\bhidden\b/);
   });
 
+  it('raises the menu with the shared raised shadow', () => {
+    const html = renderToStaticMarkup(<Footer locale="en" />);
+    const panel = /<ul[^>]*id="[^"]+"[^>]*>/.exec(html)?.[0] ?? '';
+    expect(panel).toContain('shadow-raised');
+    expect(panel).not.toContain('shadow-md');
+  });
+
   it('opens the menu upward, above the button', () => {
     const html = renderToStaticMarkup(<Footer locale="en" />);
     const panel = /<ul[^>]*id="[^"]+"[^>]*>/.exec(html)?.[0] ?? '';

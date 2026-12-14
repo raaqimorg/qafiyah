@@ -100,7 +100,7 @@ function LinksMenu({
       <ul
         id={panelId}
         hidden={!isOpen}
-        className="absolute start-0 bottom-full z-20 mb-1 min-w-44 rounded-md border border-border bg-surface-raised p-1 shadow-md"
+        className="absolute start-0 bottom-full z-20 mb-1 min-w-44 rounded-md border border-border bg-surface-raised p-1 shadow-raised"
       >
         {links.map((link) => (
           <li key={link.href}>

@@ -34,6 +34,13 @@ describe('SponsorBanner', () => {
     expect(rx).toBe(radius);
   });
 
+  it('names a text sponsor link by its visible words, so voice control can say what it shows', async () => {
+    const html = await renderBanner(TEXT_SPONSOR);
+    const link = /<a [^>]*rel="sponsored[^>]*>/.exec(html)?.[0] ?? '';
+    expect(link).not.toBe('');
+    expect(link).not.toContain('aria-label');
+  });
+
   it('keeps the action words of a text sponsor on one line', async () => {
     const html = await renderBanner(TEXT_SPONSOR);
     expect(html).toMatch(/<span class="[^"]*whitespace-nowrap[^"]*">Visit the site<\/span>/);
