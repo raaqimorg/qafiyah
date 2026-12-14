@@ -90,6 +90,7 @@ const chrome = {
   randomPoemFailed: 'تعذّر التحميل، اضغط لإعادة المحاولة',
   footer: {
     label: 'روابط الموقع',
+    links: 'روابط',
     x: 'تويتر',
     github: 'قتهب',
     about: 'من نحن',

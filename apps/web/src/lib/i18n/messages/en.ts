@@ -355,6 +355,7 @@ export const en = {
     randomPoemFailed: 'Could not load. Tap to try again.',
     footer: {
       label: 'Site links',
+      links: 'Links',
       x: 'X',
       github: 'GitHub',
       about: 'About',
