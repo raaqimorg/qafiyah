@@ -1,7 +1,7 @@
 import { Check, Copy } from 'lucide-react';
 
-import { ICON_STROKE_WIDTH } from '@/components/ui/icon';
-import { iconButtonVariants } from '@/components/ui/icon-button';
+import { Icon } from '@/components/ui/icon';
+import { IconButton } from '@/components/ui/icon-button';
 import { SITE_URL } from '@/lib/constants/config';
 import { formatPoemText } from '@/lib/constants/copy';
 import { TYPE } from '@/lib/constants/design-tokens';
@@ -59,28 +59,24 @@ export function FeelingVerseItem({
       </a>
       <div className="flex items-center justify-between gap-4">
         <p className={cn(TYPE.micro, 'min-w-0 truncate text-text-muted')}>{verse.poet.name}</p>
-        <button
-          type="button"
+        <IconButton
           data-copy-verse={verseCopyText(verse, locale)}
           data-copied-label={text.verseCopied}
           aria-label={text.copyVerse}
           title={text.copyVerse}
-          className={cn(
-            iconButtonVariants(),
-            'group relative z-10 -me-2.5 group-hover/card:text-text-muted'
-          )}
+          className="group relative z-10 -me-2.5 group-hover/card:text-text-muted"
         >
-          <Copy
-            aria-hidden="true"
-            strokeWidth={ICON_STROKE_WIDTH}
-            className="size-(--icon-sm) transition-opacity duration-300 group-data-copied:opacity-0 group-data-copied:duration-0"
+          <Icon
+            icon={Copy}
+            size="sm"
+            className="transition-opacity duration-300 group-data-copied:opacity-0 group-data-copied:duration-0"
           />
-          <Check
-            aria-hidden="true"
-            strokeWidth={ICON_STROKE_WIDTH}
-            className="absolute size-(--icon-sm) text-highlight opacity-0 group-data-copied:animate-copy-check motion-reduce:group-data-copied:animate-none motion-reduce:group-data-copied:opacity-100"
+          <Icon
+            icon={Check}
+            size="sm"
+            className="absolute text-highlight opacity-0 group-data-copied:animate-copy-check motion-reduce:group-data-copied:animate-none motion-reduce:group-data-copied:opacity-100"
           />
-        </button>
+        </IconButton>
       </div>
     </li>
   );

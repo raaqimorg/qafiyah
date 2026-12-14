@@ -61,7 +61,7 @@ function CopyPoemButton({ text }: { readonly text: string }) {
         role="status"
         className={
           status === 'failed'
-            ? 'absolute start-0 top-full z-10 rounded-md bg-surface-raised px-2 py-1 text-xs whitespace-nowrap text-text shadow'
+            ? 'absolute start-0 top-full z-10 rounded-md bg-surface-raised px-2 py-1 text-xxs whitespace-nowrap text-text shadow-raised'
             : 'sr-only'
         }
       >

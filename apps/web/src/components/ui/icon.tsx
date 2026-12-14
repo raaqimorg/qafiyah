@@ -2,7 +2,13 @@ import { cva, type VariantProps } from 'class-variance-authority';
 
 import { cn } from '@/lib/utils';
 
-import type { LucideIcon } from 'lucide-react';
+import type { ComponentType } from 'react';
+
+export type IconGlyphProps = {
+  readonly className?: string;
+  readonly strokeWidth?: number;
+  readonly 'aria-hidden'?: 'true';
+};
 
 const ICON_STROKE_WIDTH = 1.75;
 
@@ -21,8 +27,8 @@ const iconVariants = cva('shrink-0', {
 });
 
 type IconProps = VariantProps<typeof iconVariants> & {
-  icon: LucideIcon;
-  className?: string;
+  readonly icon: ComponentType<IconGlyphProps>;
+  readonly className?: string;
 };
 
 function Icon({ icon: Glyph, size, className }: IconProps) {
@@ -35,4 +41,4 @@ function Icon({ icon: Glyph, size, className }: IconProps) {
   );
 }
 
-export { ICON_STROKE_WIDTH, Icon, iconVariants };
+export { Icon, iconVariants };

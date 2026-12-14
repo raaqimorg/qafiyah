@@ -4,7 +4,7 @@ import * as React from 'react';
 import { cn } from '@/lib/utils';
 
 const iconButtonVariants = cva(
-  'inline-flex size-control-md shrink-0 items-center justify-center rounded-md text-text-subtle transition-colors focus-ring hover:bg-surface-hover hover:text-text active:bg-surface-sunken disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none',
+  'inline-flex size-control-md shrink-0 items-center justify-center rounded-md text-text-subtle transition-colors focus-ring hover:bg-surface-hover hover:text-text active:bg-surface-pressed disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none',
   {
     variants: {
       variant: {

@@ -112,6 +112,8 @@
   --breakpoint-4xl: 128rem;
   --text-xxs: 0.75rem;
   --text-xxs--line-height: 1.125rem;
+  --text-error-code: 8rem;
+  --text-error-code--line-height: 1;
   --text-display: var(--display-size);
   --text-display--line-height: var(--display-leading);
   --text-title: var(--title-size);
@@ -143,6 +145,9 @@
   --radius-sm: 4px;
   --radius-md: 6px;
   --radius-lg: 12px;
+  --radius-sheet: 24px;
+  --shadow-raised: 0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1);
+  --shadow-overlay: 0 20px 25px -5px rgb(0 0 0 / 0.1), 0 8px 10px -6px rgb(0 0 0 / 0.1);
 
   --animate-feeling-draw: feeling-draw 600ms ease-out backwards;
   --animate-feeling-fade: feeling-fade 500ms ease-out backwards;
@@ -181,6 +186,7 @@
   --color-surface-raised: var(--surface-raised);
   --color-surface-sunken: var(--surface-sunken);
   --color-surface-hover: var(--surface-hover);
+  --color-surface-pressed: var(--surface-pressed);
   --color-border: color-mix(in oklab, var(--border) 50%, transparent);
   --color-text: var(--text);
   --color-text-muted: var(--text-muted);
@@ -188,6 +194,7 @@
   --color-accent: var(--accent);
   --color-highlight: var(--highlight);
   --color-danger: var(--danger);
+  --color-overlay: rgb(0 0 0 / 0.5);
 }
 
 @font-face {
@@ -225,6 +232,7 @@
     --surface-raised: #ffffff;
     --surface-sunken: #f0edeb;
     --surface-hover: #ebe9e6;
+    --surface-pressed: #dcd8d4;
     --border: #cecbc9;
     --text: #252422;
     --text-muted: #4b4846;
@@ -255,6 +263,7 @@
     --surface-raised: #12100f;
     --surface-sunken: #181614;
     --surface-hover: #171513;
+    --surface-pressed: #26221f;
     --border: #2a2827;
     --text: #dedbd9;
     --text-muted: #aba8a6;

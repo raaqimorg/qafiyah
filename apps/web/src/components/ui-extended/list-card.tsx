@@ -3,7 +3,7 @@ import { TYPE } from '@/lib/constants/design-tokens';
 import { cn } from '@/lib/utils';
 
 export const LIST_CARD_CLASS =
-  'group flex w-full break-inside-avoid flex-col gap-1 border-b border-border px-2 py-4 focus-ring transition-colors hover:cursor-pointer hover:bg-surface-hover sm:py-5';
+  'group flex w-full break-inside-avoid flex-col gap-1 border-b border-border px-2 py-4 focus-ring transition-colors hover:cursor-pointer hover:bg-surface-hover active:bg-surface-pressed sm:py-5';
 
 export const LIST_CARD_TITLE_CLASS = cn(
   TYPE.heading,

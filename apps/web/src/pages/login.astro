@@ -1,7 +1,8 @@
 ---
 import { buttonVariants } from '@/components/ui/button';
 import Logo from '@/components/layout/logo.astro';
-import BrandIcon from '@/components/ui/brand-icon.astro';
+import { BRAND_MARKS } from '@/components/ui/brand-marks';
+import { Icon } from '@/components/ui/icon';
 import Layout from '@/layouts/layout.astro';
 import { CACHE_NONE } from '@/lib/server/cache';
 import { localized, messagesFor, pageLocale } from '@/lib/i18n/page';
@@ -31,10 +32,7 @@ const DESCRIPTION = messages.pages.login.description;
 const authQuery = locale === DEFAULT_LOCALE ? '' : `?locale=${locale}`;
 const failed = Astro.url.searchParams.has('error');
 
-const PROVIDER_CLASS = cn(
-  buttonVariants({ variant: 'outline' }),
-  'h-11 w-full gap-3 rounded-lg text-sm font-medium'
-);
+const PROVIDER_CLASS = cn(buttonVariants({ variant: 'outline', size: 'lg' }), 'w-full gap-3');
 ---
 
 <Layout title={TITLE} description={DESCRIPTION} robotsIndex={false} bare>
@@ -48,13 +46,13 @@ const PROVIDER_CLASS = cn(
         <Logo class="size-12" />
       </a>
       <h1 class="sr-only">{messages.pages.login.title}</h1>
-      <p class="text-base text-text-muted">{text.chooseMethod}</p>
+      <p class="text-caption text-text-muted">{text.chooseMethod}</p>
     </header>
 
     {failed && (
       <p
         role="alert"
-        class="rounded-lg border border-danger px-4 py-3 text-center text-sm text-danger"
+        class="rounded-lg border border-danger px-4 py-3 text-center text-micro text-danger"
       >
         {text.signInFailed}
       </p>
@@ -63,13 +61,13 @@ const PROVIDER_CLASS = cn(
     <div class="flex flex-col gap-3">
       {providerConfigured('google') && (
         <a class={PROVIDER_CLASS} href={`/auth/google${authQuery}`} rel="nofollow">
-          <BrandIcon name="google" size={18} />
+          <Icon icon={BRAND_MARKS.google} />
           {text.continueWithGoogle}
         </a>
       )}
       {providerConfigured('github') && (
         <a class={PROVIDER_CLASS} href={`/auth/github${authQuery}`} rel="nofollow">
-          <BrandIcon name="github" size={18} />
+          <Icon icon={BRAND_MARKS.github} />
           {text.continueWithGithub}
         </a>
       )}
@@ -77,8 +75,8 @@ const PROVIDER_CLASS = cn(
 
     <a
       class={cn(
-        buttonVariants({ variant: 'ghost' }),
-        'mx-auto min-h-control-md text-sm text-text-muted hover:text-text'
+        buttonVariants({ variant: 'ghost', size: 'sm' }),
+        'mx-auto text-text-muted hover:text-text'
       )}
       href={localized(locale, '/')}
     >

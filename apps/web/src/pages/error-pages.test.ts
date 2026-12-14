@@ -1,0 +1,42 @@
+import { getContainerRenderer } from '@astrojs/react/container-renderer';
+import { experimental_AstroContainer as AstroContainer } from 'astro/container';
+import { loadRenderers } from 'astro:container';
+import { describe, expect, it } from 'vitest';
+
+import NotFoundPage from './404.astro';
+import ServerErrorPage from './500.astro';
+
+async function render(page: typeof NotFoundPage): Promise<string> {
+  const container = await AstroContainer.create({
+    renderers: await loadRenderers([getContainerRenderer()]),
+  });
+  return await container.renderToString(page, {
+    request: new Request('https://qafiyah.com/missing'),
+    locals: {},
+  });
+}
+
+const actions = (html: string): string[] => {
+  const main = html.slice(html.indexOf('<main'));
+  const body = main.slice(0, main.indexOf('</main>'));
+  return [...body.matchAll(/<a [^>]*class="([^"]*)"/g)]
+    .map((match) => match[1] ?? '')
+    .filter((classes) => classes.includes('justify-center'));
+};
+
+describe.each([
+  ['404', NotFoundPage],
+  ['500', ServerErrorPage],
+] as const)('the %s page', (_, page) => {
+  it('draws both actions as 44 px buttons', async () => {
+    const links = actions(await render(page));
+    expect(links).toHaveLength(2);
+    for (const classes of links) expect(classes).toContain('h-control-md');
+  });
+
+  it('sets the code and message with type tokens', async () => {
+    const html = await render(page);
+    expect(html).not.toContain('text-9xl');
+    expect(html).not.toContain('text-4xl');
+  });
+});

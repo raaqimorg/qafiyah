@@ -8,8 +8,9 @@ const textLinkVariants = cva(
   {
     variants: {
       variant: {
-        inline: 'text-highlight underline underline-offset-4 transition-opacity hover:opacity-80',
-        quiet: 'hover:underline',
+        inline:
+          'text-highlight underline underline-offset-4 transition-opacity hover:opacity-80 active:opacity-70',
+        quiet: 'hover:underline active:opacity-70',
       },
     },
     defaultVariants: {

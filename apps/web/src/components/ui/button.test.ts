@@ -71,4 +71,44 @@ describe('buttonVariants', () => {
     expect(classes).toContain('h-control-md');
     expect(classes).toContain('[&_svg]:size-(--icon-md)');
   });
+
+  it('draws the toggle variant outlined, with a strong border while pressed or expanded', () => {
+    const classes = buttonVariants({ variant: 'toggle' });
+    expect(classes).toContain('border-border');
+    expect(classes).toContain('aria-pressed:border-text');
+    expect(classes).toContain('aria-expanded:border-text');
+  });
+
+  it('fills the chip variant with the accent when it marks the current page', () => {
+    const classes = buttonVariants({ variant: 'chip' });
+    expect(classes).toContain('aria-[current=page]:bg-accent');
+    expect(classes).toContain('forced-colors:aria-[current=page]:bg-[Highlight]');
+  });
+
+  it('outlines the destructive-outline variant in the danger color', () => {
+    const classes = buttonVariants({ variant: 'destructive-outline' });
+    expect(classes).toContain('border-danger');
+    expect(classes).toContain('text-danger');
+  });
+
+  it('shows a pressed state on every variant', () => {
+    for (const variant of [
+      'default',
+      'destructive',
+      'destructive-outline',
+      'outline',
+      'secondary',
+      'ghost',
+      'link',
+      'toggle',
+      'chip',
+    ] as const) {
+      expect(buttonVariants({ variant })).toMatch(/(?:^|\s)active:/);
+    }
+  });
+
+  it('sets its text with the type tokens', () => {
+    expect(buttonVariants({ size: 'sm' })).toContain('text-micro');
+    expect(buttonVariants({ size: 'md' })).toContain('text-caption');
+  });
 });

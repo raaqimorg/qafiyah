@@ -1,5 +1,6 @@
 'use client';
 
+import { Sparkles } from 'lucide-react';
 import { useEffect, useRef } from 'react';
 import { match } from 'ts-pattern';
 
@@ -11,14 +12,17 @@ import {
 import { useSearch } from '@/components/search/use-search';
 import { SearchInput } from '@/components/ui-extended/search-input';
 import { StateMessage } from '@/components/ui-extended/state-message';
+import { buttonVariants } from '@/components/ui/button';
+import { Icon } from '@/components/ui/icon';
 import { TYPE } from '@/lib/constants/design-tokens';
 import { type SearchFilterOptions } from '@/lib/constants/taxonomy-data';
 import { useMessages } from '@/lib/i18n/messages-context';
+import { localized } from '@/lib/i18n/page';
+import { feelingUrl } from '@/lib/urls';
 import { cn } from '@/lib/utils';
 import { LOCALES } from '@qafiyah/config';
 
 import { broaderSearchSuggestion } from './broader-search';
-import { FeelingsLink } from './feelings-link';
 import { ExactToggle, FilterBadges, Filters, FiltersButton } from './filters';
 import { SearchSection } from './sections';
 
@@ -126,7 +130,13 @@ export function SearchContainer({
                 {flags.filtersVisible || flags.exactEnabled ? (
                   <ExactToggle enabled={flags.exactEnabled} onToggle={handlers.onToggleExact} />
                 ) : (
-                  <FeelingsLink />
+                  <a
+                    href={localized(messages.locale, feelingUrl())}
+                    className={buttonVariants({ variant: 'toggle', size: 'lg' })}
+                  >
+                    <Icon icon={Sparkles} className="text-highlight" />
+                    <span>{text.feelingsLabel}</span>
+                  </a>
                 )}
               </div>
 

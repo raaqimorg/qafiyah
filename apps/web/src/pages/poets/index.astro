@@ -4,8 +4,10 @@ import { MAX_QUERY_LENGTH } from '@qafiyah/config';
 
 import type { EraSlug } from '@/lib/api/brands';
 import ListPageBody from '@/components/list-page-body.astro';
-import Icon from '@/components/ui/icon.astro';
-import { chipVariants } from '@/components/ui/chip';
+import { Icon } from '@/components/ui/icon';
+import { Search, X } from 'lucide-react';
+import { buttonVariants } from '@/components/ui/button';
+import { IconButton, iconButtonVariants } from '@/components/ui/icon-button';
 import { inputVariants } from '@/components/ui/input';
 import Layout from '@/layouts/layout.astro';
 import { buildPoetsIndexView } from '@/lib/seo/poets-page';
@@ -108,7 +110,7 @@ const chips = [
             id="poets-search-error"
             role="alert"
             hidden
-            class="text-start text-xs text-danger md:text-base"
+            class="text-start text-xxs text-danger md:text-caption"
           >
             {messages.search.arabicOnlyError}
           </p>
@@ -125,15 +127,22 @@ const chips = [
             maxlength={MAX_QUERY_LENGTH}
             placeholder={messages.poets.searchByName}
             dir={LOCALES[locale].dir}
-            class={cn(inputVariants({ variant: 'underline' }), 'ps-3 pe-12 text-start')}
+            class={cn(inputVariants({ variant: 'underline' }), 'px-14 text-start')}
           />
+          <IconButton
+            type="submit"
+            aria-label={messages.search.search}
+            className="absolute top-1/2 inset-s-2 -translate-y-1/2"
+          >
+            <Icon icon={Search} />
+          </IconButton>
           {queryFilter && (
             <a
               href={localized(locale, poetsUrl({ era: eraParam }))}
               aria-label={messages.poets.clearSearch}
-              class="absolute top-1/2 inset-e-1 flex min-h-control-md min-w-control-md -translate-y-1/2 items-center justify-center rounded-lg text-text-subtle focus-ring transition-colors hover:text-text"
+              class={cn(iconButtonVariants(), 'absolute top-1/2 inset-e-2 -translate-y-1/2')}
             >
-              <Icon name="circle-x" size="md" />
+              <Icon icon={X} size="sm" />
             </a>
           )}
         </div>
@@ -143,7 +152,7 @@ const chips = [
           <a
             href={chip.href}
             aria-current={chip.isActive ? 'page' : undefined}
-            class={chipVariants({ selected: chip.isActive })}
+            class={buttonVariants({ variant: 'chip' })}
           >
             {chip.label}
           </a>

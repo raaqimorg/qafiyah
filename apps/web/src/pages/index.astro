@@ -1,7 +1,10 @@
 ---
-import { FeelingsLink } from '@/components/search/feelings-link';
 import { SearchWithProviders } from '@/components/search/search-with-providers';
-import Icon from '@/components/ui/icon.astro';
+import { buttonVariants } from '@/components/ui/button';
+import { Icon } from '@/components/ui/icon';
+import { iconButtonVariants } from '@/components/ui/icon-button';
+import { inputVariants } from '@/components/ui/input';
+import { ChevronDown, Filter, Search, Sparkles } from 'lucide-react';
 import { TYPE } from '@/lib/constants/design-tokens';
 import Layout from '@/layouts/layout.astro';
 import { buildAlternates } from '@/lib/i18n/alternates';
@@ -16,7 +19,8 @@ import {
   NO_SEARCH_FILTER_OPTIONS,
 } from '@/lib/server/search-filter-options';
 import { publishedLocales } from '@/lib/server/published-locales';
-import { poetsUrl } from '@/lib/urls';
+import { feelingUrl, poetsUrl } from '@/lib/urls';
+import { cn } from '@/lib/utils';
 import { LOCALES } from '@qafiyah/config';
 
 const locale = pageLocale(Astro.locals);
@@ -78,13 +82,13 @@ const alternates = buildAlternates('/', await localesPromise);
                     readonly
                     tabindex="-1"
                     aria-hidden="true"
-                    class="flex h-12 w-full rounded-none border-0 border-b border-border bg-transparent px-14 text-start text-text shadow-none placeholder:text-text-subtle md:text-lg"
+                    class={cn(inputVariants({ variant: 'underline' }), 'px-14 text-start')}
                   />
                   <div
-                    class="absolute top-1/2 inset-s-2 flex min-h-control-md min-w-control-md -translate-y-1/2 items-center justify-center text-text-subtle"
+                    class={cn(iconButtonVariants(), 'absolute top-1/2 inset-s-2 -translate-y-1/2')}
                     aria-hidden="true"
                   >
-                    <Icon name="search" size="md" />
+                    <Icon icon={Search} />
                   </div>
                 </div>
               </div>
@@ -92,12 +96,23 @@ const alternates = buildAlternates('/', await localesPromise);
                 <div class="flex items-center gap-4">
                   <div
                     aria-hidden="true"
-                    class="flex h-12 items-center gap-6 rounded-md border border-border bg-transparent px-4 text-base text-text-subtle shadow-none"
+                    class={cn(
+                      buttonVariants({ variant: 'toggle', size: 'lg' }),
+                      'justify-between gap-6'
+                    )}
                   >
-                    <Icon name="filter" size="sm" />
-                    <Icon name="chevron-down" size="sm" />
+                    <Icon icon={Filter} />
+                    <Icon icon={ChevronDown} />
                   </div>
-                  <FeelingsLink placeholder {...islandLocale(locale)} />
+                  <a
+                    href={localized(locale, feelingUrl())}
+                    tabindex="-1"
+                    aria-hidden="true"
+                    class={buttonVariants({ variant: 'toggle', size: 'lg' })}
+                  >
+                    <Icon icon={Sparkles} className="text-highlight" />
+                    <span>{text.feelingsLabel}</span>
+                  </a>
                 </div>
               </div>
             </div>
@@ -114,10 +129,7 @@ const alternates = buildAlternates('/', await localesPromise);
     <noscript>
       <div class="absolute inset-0 z-20 flex flex-col items-center justify-center gap-4 bg-surface px-4 text-center">
         <p class="text-text-muted">{messages.searchResults.needsJavaScript}</p>
-        <a
-          href={localized(locale, poetsUrl())}
-          class="rounded-md bg-accent px-5 py-2 text-sm text-surface focus-ring transition-colors hover:opacity-90"
-        >
+        <a href={localized(locale, poetsUrl())} class={buttonVariants()}>
           {messages.searchResults.browsePoets}
         </a>
       </div>

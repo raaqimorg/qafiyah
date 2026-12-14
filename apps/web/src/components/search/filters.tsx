@@ -7,7 +7,6 @@ import { Button } from '@/components/ui/button';
 import { Icon } from '@/components/ui/icon';
 import { type SelectOption } from '@/lib/constants/taxonomy-data';
 import { useMessages } from '@/lib/i18n/messages-context';
-import { cn } from '@/lib/utils';
 
 type MultiFilter = {
   readonly selected: readonly string[];
@@ -36,7 +35,7 @@ export function Filters({ filters, wantPoems }: Props) {
       aria-labelledby={titleId}
       className="px-1 pt-4 pb-2 md:pt-6 md:pb-4"
     >
-      <h2 id={titleId} className="mb-4 text-lg leading-tight text-text md:mb-6">
+      <h2 id={titleId} className="mb-4 text-body leading-tight text-text md:mb-6">
         {text.filtersTitle}
       </h2>
       <div className="grid grid-cols-2 gap-4 md:grid-cols-3 md:gap-6">
@@ -136,22 +135,17 @@ export function FiltersButton({ onToggle, filtersVisible }: FiltersButtonProps) 
   return (
     <Button
       type="button"
-      tabIndex={0}
       data-filters-toggle
-      variant="default"
+      variant="toggle"
+      size="lg"
       onClick={onToggle}
-      className={cn(
-        'flex h-12 items-center justify-between gap-6 rounded-md border bg-transparent px-4 text-base shadow-none transition-colors',
-        filtersVisible
-          ? 'border-text text-text hover:bg-surface-hover'
-          : 'border-border text-text-subtle hover:bg-surface-hover hover:text-text-muted'
-      )}
+      className="justify-between gap-6"
       aria-label={text.filtersTitle}
       aria-expanded={filtersVisible}
       aria-controls="search-filters"
     >
-      <Icon icon={Filter} size="sm" />
-      {filtersVisible ? <Icon icon={ChevronUp} size="sm" /> : <Icon icon={ChevronDown} size="sm" />}
+      <Icon icon={Filter} />
+      {filtersVisible ? <Icon icon={ChevronUp} /> : <Icon icon={ChevronDown} />}
     </Button>
   );
 }
@@ -166,19 +160,13 @@ export function ExactToggle({ enabled, onToggle }: ExactToggleProps) {
   return (
     <Button
       type="button"
-      tabIndex={0}
-      variant="default"
+      variant="toggle"
+      size="lg"
       onClick={onToggle}
       aria-pressed={enabled}
-      className={cn(
-        'flex h-12 items-center justify-center gap-2 rounded-md border bg-transparent px-4 text-base shadow-none transition-colors',
-        enabled
-          ? 'border-text text-text hover:bg-surface-hover'
-          : 'border-border text-text-subtle hover:bg-surface-hover hover:text-text-muted'
-      )}
       aria-label={enabled ? text.exactToggleDisableAria : text.exactToggleEnableAria}
     >
-      <Icon icon={WholeWord} size="sm" />
+      <Icon icon={WholeWord} />
       <span>{text.exactLabel}</span>
     </Button>
   );
@@ -213,7 +201,7 @@ export function FilterBadges({
   rhymesCount,
   collectionsCount,
 }: FilterBadgesProps) {
-  const badgeClassname = 'text-xs md:text-sm text-text-subtle border-border';
+  const badgeClassname = 'text-xxs md:text-micro text-text-subtle border-border';
   return (
     <div tabIndex={-1} className="flex flex-wrap justify-end gap-1">
       {selectedErasLength > 0 && (

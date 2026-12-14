@@ -48,4 +48,9 @@ describe('TextLink', () => {
     expect(html).toContain('href="/poets"');
     expect(html).toContain('pointer-coarse:before:-inset-y-3.5');
   });
+
+  it('dims both link variants while pressed', () => {
+    expect(textLinkVariants({ variant: 'inline' })).toContain('active:opacity-70');
+    expect(textLinkVariants({ variant: 'quiet' })).toContain('active:opacity-70');
+  });
 });

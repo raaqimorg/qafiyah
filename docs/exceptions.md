@@ -222,7 +222,7 @@ These departures are not approved yet. A full scan found them on 2026-09-24. The
 
 - **What:** `index.astro` duplicates the search UI as a static, inert `#search-shell` overlay, and the `client:only` island removes it on mount with `document.querySelector('#search-shell')?.remove()`.
 - **Where:** `apps/web/src/pages/index.astro`, `apps/web/src/components/search/search-with-providers.tsx`
-- **Why it's unusual:** the markup, classes, and icons of the shell must be kept the same as `search-container.tsx` and `search-input.tsx` by hand. The icons are drawn again with `icon.astro`, not lucide. It is also unusual for an island to reach outside its own root to delete page DOM.
+- **Why it's unusual:** the markup, classes, and icons of the shell must be kept the same as `search-container.tsx` and `search-input.tsx` by hand. It is also unusual for an island to reach outside its own root to delete page DOM.
 - **Normal approach:** Astro's `<div slot="fallback">` inside the `client:only` component, which Astro swaps out on load, or server-render the island with `client:load`.
 - **Status:** Needs review
 
@@ -424,14 +424,6 @@ These departures are not approved yet. A full scan found them on 2026-09-24. The
 - **Where:** `apps/web/components.json`, `apps/web/vitest.config.ts`, and the `'use client'` files under `apps/web/src/`
 - **Why it's unusual:** the directive means nothing in Astro, and suggests React Server Components to a new maintainer. `shadcn add` would write components to the wrong place, with RSC markers.
 - **Normal approach:** `rsc: false` with aliases that match the tree, no directives, and Astro's `getViteConfig()` for vitest.
-- **Status:** Needs review
-
-### Two icon systems
-
-- **What:** React code uses `lucide-react`, while Astro code uses `icon.astro`, a hand-kept map of raw SVG paths (copies of Lucide icons) injected with `set:html`.
-- **Where:** `apps/web/src/components/ui/icon.astro`
-- **Why it's unusual:** the copies can drift from the library, and the home page placeholder has to redraw the island's icons by hand.
-- **Normal approach:** `@lucide/astro` (or `astro-icon` with the Lucide set) in `.astro` files.
 - **Status:** Needs review
 
 ### Styling does the same things several ways

@@ -34,4 +34,8 @@ describe('IconButton', () => {
     expect(html).not.toContain('aria-pressed');
     expect(html).toContain('type="button"');
   });
+
+  it('fills the button with the pressed surface while pressed', () => {
+    expect(iconButtonVariants()).toContain('active:bg-surface-pressed');
+  });
 });

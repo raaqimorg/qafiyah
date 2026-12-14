@@ -32,4 +32,8 @@ describe('ListCard', () => {
     expect(html).toContain(`class="${LIST_CARD_TITLE_CLASS}"`);
     expect(html).toContain(`class="${LIST_CARD_SUBTITLE_CLASS}"`);
   });
+
+  it('fills the card with the pressed surface while pressed', () => {
+    expect(LIST_CARD_CLASS).toContain('active:bg-surface-pressed');
+  });
 });
