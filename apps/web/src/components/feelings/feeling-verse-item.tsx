@@ -48,7 +48,9 @@ export function FeelingVerseItem({
             lang={locale}
             className={cn(
               staggered && (partIndex === 0 ? 'text-start lg:pe-12' : 'text-end lg:ps-12'),
-              halves && !staggered && partIndex === 1 && 'ps-6'
+              halves &&
+                !staggered &&
+                (partIndex === 0 ? 'text-start lg:pe-12' : 'ps-6 md:ps-0 md:text-end lg:ps-12')
             )}
           >
             {part}

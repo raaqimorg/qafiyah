@@ -62,14 +62,16 @@ describe('FeelingVerseItem', () => {
     expect(html).toMatch(/<span[^>]*class="[^"]*text-end[^"]*"[^>]*>يا بَرحَ/);
   });
 
-  it('keeps both halves of an English verse at the start edge, the second indented', () => {
+  it('indents the second half of an English verse on phones and staggers it like Arabic from tablet up', () => {
     const html = renderToStaticMarkup(
       <FeelingVerseItem
         verse={verse({ parts: ['If only you had stayed,', 'or on a sharp edge.'] })}
         locale="en"
       />
     );
-    expect(html).not.toMatch(/class="[^"]*text-end[^"]*"[^>]*>or on a sharp edge/);
-    expect(html).toMatch(/class="[^"]*ps-6[^"]*"[^>]*>or on a sharp edge/);
+    const second = /<span[^>]*class="([^"]*)"[^>]*>or on a sharp edge/.exec(html)?.[1] ?? '';
+    expect(second.split(' ')).toContain('ps-6');
+    expect(second.split(' ')).toContain('md:text-end');
+    expect(second.split(' ')).not.toContain('text-end');
   });
 });

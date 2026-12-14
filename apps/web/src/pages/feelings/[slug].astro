@@ -79,7 +79,7 @@ Astro.response.headers.set('Cache-Control', CACHE_HTML);
         </h1>
         <p class={cn(TYPE.micro, 'text-text-subtle')}>{count}</p>
       </div>
-      <ul class="grid grid-cols-1 md:grid-cols-2 md:gap-x-10">
+      <ul class="flex flex-col">
         {found.data.map((verse) => (
           <FeelingVerseItem verse={verse} locale={locale} />
         ))}
