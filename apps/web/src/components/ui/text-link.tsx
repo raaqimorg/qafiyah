@@ -1,0 +1,33 @@
+import { cva, type VariantProps } from 'class-variance-authority';
+import * as React from 'react';
+
+import { cn } from '@/lib/utils';
+
+const textLinkVariants = cva(
+  "relative rounded-sm focus-ring pointer-coarse:before:absolute pointer-coarse:before:inset-x-0 pointer-coarse:before:-inset-y-3.5 pointer-coarse:before:content-['']",
+  {
+    variants: {
+      variant: {
+        inline: 'text-highlight underline underline-offset-4 transition-opacity hover:opacity-80',
+        quiet: 'hover:underline',
+      },
+    },
+    defaultVariants: {
+      variant: 'inline',
+    },
+  }
+);
+
+type TextLinkProps = React.AnchorHTMLAttributes<HTMLAnchorElement> &
+  VariantProps<typeof textLinkVariants>;
+
+const TextLink = React.forwardRef<HTMLAnchorElement, TextLinkProps>(
+  ({ className, variant, children, ...props }, ref) => (
+    <a ref={ref} className={cn(textLinkVariants({ variant }), className)} {...props}>
+      {children}
+    </a>
+  )
+);
+TextLink.displayName = 'TextLink';
+
+export { TextLink, textLinkVariants };

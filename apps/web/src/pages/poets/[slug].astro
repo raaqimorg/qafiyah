@@ -4,6 +4,7 @@ import type { MeterSlug, PoetSlug, RhymeSlug, ThemeSlug } from '@/lib/api/brands
 import ListPageBody from '@/components/list-page-body.astro';
 import { PoetPoems } from '@/components/poet-poems';
 import { ShareButton } from '@/components/share-button';
+import { textLinkVariants } from '@/components/ui/text-link';
 import Layout from '@/layouts/layout.astro';
 import { TYPE } from '@/lib/constants/design-tokens';
 import { buildPoetLayout } from '@/lib/seo/poets-page';
@@ -85,8 +86,7 @@ const BIO_CLASS = `${TYPE.body} text-text-muted leading-[1.8]`;
 const BIO_ID = 'poet-bio';
 const BIO_TOGGLE_ID = 'poet-bio-toggle';
 const BIO_CLAMP_CLASS = 'line-clamp-5 xs:line-clamp-3 data-expanded:line-clamp-none';
-const TOGGLE_CLASS =
-  'group self-start rounded-sm text-text underline underline-offset-4 transition-colors hover:text-text-muted focus-ring';
+const TOGGLE_CLASS = `group self-start text-text underline underline-offset-4 transition-colors hover:text-text-muted ${textLinkVariants({ variant: 'quiet' })}`;
 
 const {
   title,

@@ -20,6 +20,7 @@ import { PoemToolbar } from '@/components/poem-toolbar';
 import { QuoteShareButton } from '@/components/quote-share-button';
 import { ShareButton } from '@/components/share-button';
 import { ShareSheet } from '@/components/share-sheet';
+import { textLinkVariants } from '@/components/ui/text-link';
 import { stripTashkeel } from '@/lib/arabic';
 import { SHARE_BUTTON_DELAY_MS, SHARE_QUOTE_MAX_LENGTH, SITE_URL } from '@/lib/constants/config';
 import { formatPoemQuote, formatPoemText } from '@/lib/constants/copy';
@@ -204,13 +205,13 @@ function PoemBody({
           <h2 className="text-poem-byline text-text-muted">
             <a
               href={localized(messages.locale, poetUrl(poet.slug))}
-              className="rounded-sm focus-ring hover:underline"
+              className={textLinkVariants({ variant: 'quiet' })}
             >
               {poet.name}
             </a>{' '}
             <a
               href={localized(messages.locale, poetsUrl({ era: era.slug }))}
-              className="rounded-sm focus-ring hover:underline"
+              className={textLinkVariants({ variant: 'quiet' })}
             >
               {`(${era.name})`}
             </a>

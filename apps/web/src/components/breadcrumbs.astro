@@ -1,4 +1,5 @@
 ---
+import { textLinkVariants } from '@/components/ui/text-link';
 import { messagesFor, pageLocale } from '@/lib/i18n/page';
 import type { BreadcrumbItem } from '@/lib/seo/json-ld/breadcrumb-list';
 import { LOCALES } from '@qafiyah/config';
@@ -12,24 +13,27 @@ const locale = pageLocale(Astro.locals);
 const chrome = messagesFor(locale).chrome;
 ---
 
-<nav aria-label={chrome.breadcrumbs} class="w-full text-xs text-text-subtle xs:text-sm">
+<nav
+  aria-label={chrome.breadcrumbs}
+  class="relative z-10 w-full text-xs text-text-subtle xs:text-sm"
+>
   <ol class="flex flex-row flex-wrap items-center justify-start gap-1.5" dir={LOCALES[locale].dir}>
     {items.map((item, i) => (
-      <li class="flex items-center gap-1.5">
+      <li class:list={['flex items-center gap-1.5', i === items.length - 1 && 'min-w-24 flex-1']}>
         {i > 0 && (
           <span aria-hidden="true" class="text-text-subtle">
             ›
           </span>
         )}
         {i === items.length - 1 ? (
-          <span
-            aria-current="page"
-            class="block max-w-48 truncate-ink text-text-muted sm:max-w-none"
-          >
+          <span aria-current="page" class="block min-w-0 truncate-ink text-text-muted">
             {item.name}
           </span>
         ) : (
-          <a href={item.path} class="rounded-sm focus-ring hover:text-text-muted hover:underline">
+          <a
+            href={item.path}
+            class:list={[textLinkVariants({ variant: 'quiet' }), 'hover:text-text-muted']}
+          >
             {item.name}
           </a>
         )}

@@ -4,6 +4,7 @@ import AdjacentPoems from '@/components/adjacent-poems.astro';
 import { PoemDisplay } from '@/components/poem-display';
 import Recensions from '@/components/recensions.astro';
 import RelatedPoems from '@/components/related-poems.astro';
+import { textLinkVariants } from '@/components/ui/text-link';
 import Layout from '@/layouts/layout.astro';
 import { islandLocale, localized, messagesFor, pageLocale } from '@/lib/i18n/page';
 import { buildPoemLayout } from '@/lib/seo/poem-page';
@@ -83,7 +84,7 @@ const messages = messagesFor(locale);
           {poem.translation.translator
             ? messages.poem.translatedBy(poem.translation.translator)
             : messages.poem.machineTranslated}{' '}
-          <a href={poemUrl(poem.slug)} hreflang="ar" class="underline focus-ring">
+          <a href={poemUrl(poem.slug)} hreflang="ar" class={textLinkVariants()}>
             {messages.poem.readOriginal}
           </a>
         </p>

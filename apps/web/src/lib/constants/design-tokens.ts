@@ -1,3 +1,5 @@
+import { textLinkVariants } from '@/components/ui/text-link';
+
 export const TYPE = {
   display: 'text-display',
   title: 'text-title',
@@ -9,5 +11,4 @@ export const TYPE = {
   micro: 'text-micro',
 } as const;
 
-export const INLINE_LINK =
-  'focus-ring rounded-sm text-highlight underline underline-offset-4 transition-opacity hover:opacity-80';
+export const INLINE_LINK = textLinkVariants();
