@@ -343,7 +343,7 @@ export const en = {
     },
     breadcrumbs: 'Breadcrumb',
     sponsorAside: 'Site sponsor',
-    sponsorSpace: 'This space is open to one sponsor who supports Qafiyah',
+    sponsorSpace: 'Open to one sponsor',
     sponsorLearnMore: 'Learn more',
     account: 'My account',
     randomPoem: 'Random poem',

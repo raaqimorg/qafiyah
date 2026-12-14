@@ -78,7 +78,7 @@ const chrome = {
   },
   breadcrumbs: 'مسار التصفح',
   sponsorAside: 'رعاية الموقع',
-  sponsorSpace: 'هذه المساحة متاحة لراعٍ واحد يدعم قافية',
+  sponsorSpace: 'مساحة لراعٍ واحد',
   sponsorLearnMore: 'اعرف المزيد',
   account: 'حسابي',
   randomPoem: 'قصيدة عشوائية',
