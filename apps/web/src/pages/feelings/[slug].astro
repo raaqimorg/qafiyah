@@ -67,7 +67,10 @@ Astro.response.headers.set('Cache-Control', CACHE_HTML);
 >
   <FeelingNavigation slot="head" />
   <VerseCopy slot="head" />
-  <div class="mx-auto flex w-full max-w-4xl flex-col gap-6 py-12" dir={LOCALES[locale].dir}>
+  <div
+    class="mx-auto flex w-full max-w-(--container-reading) flex-col gap-6 py-12"
+    dir={LOCALES[locale].dir}
+  >
     <FeelingWheel tree={tree} path={path} locale={locale} />
     <section class="flex flex-col gap-4 pt-8">
       <div class="flex items-baseline justify-between gap-3">

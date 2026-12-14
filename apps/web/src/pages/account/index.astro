@@ -4,6 +4,7 @@ import ApiExampleEn from '@/components/prose/api-example/en.astro';
 import RateLimitsAr from '@/components/prose/rate-limits/ar.astro';
 import RateLimitsEn from '@/components/prose/rate-limits/en.astro';
 import { buttonVariants } from '@/components/ui/button';
+import { textLinkVariants } from '@/components/ui/text-link';
 import Layout from '@/layouts/layout.astro';
 import { buildAlternates } from '@/lib/i18n/alternates';
 import { API_URL } from '@/lib/constants/config';
@@ -99,7 +100,10 @@ const TITLE = withBrand(messages.pages.account.title, messages.siteName);
         {locale !== DEFAULT_LOCALE && <input type="hidden" name="locale" value={locale} />}
         <button
           type="submit"
-          class="rounded-sm text-base text-text-muted focus-ring transition-colors hover:text-text"
+          class={cn(
+            textLinkVariants({ variant: 'quiet' }),
+            'text-base text-text-muted hover:text-text'
+          )}
         >
           {text.signOut}
         </button>
@@ -172,7 +176,7 @@ const TITLE = withBrand(messages.pages.account.title, messages.siteName);
                 {locale !== DEFAULT_LOCALE && <input type="hidden" name="locale" value={locale} />}
                 <button
                   type="submit"
-                  class="rounded-sm text-base text-danger focus-ring transition-opacity hover:opacity-80"
+                  class={cn(textLinkVariants({ variant: 'quiet' }), 'text-base text-danger')}
                 >
                   {text.revoke}
                 </button>

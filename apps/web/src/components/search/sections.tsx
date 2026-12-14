@@ -5,6 +5,7 @@ import { Loader2 } from 'lucide-react';
 import { match } from 'ts-pattern';
 
 import { Button } from '@/components/ui/button';
+import { Icon } from '@/components/ui/icon';
 import { useMessages } from '@/lib/i18n/messages-context';
 import { cn } from '@/lib/utils';
 
@@ -66,7 +67,7 @@ export function SearchSection(props: SectionProps) {
             ))}
           </div>
           <div ref={props.loadMoreRef} className="flex w-12 shrink-0 items-center justify-center">
-            {isFetchingMore && <Loader2 className="h-5 w-5 animate-spin text-text-subtle" />}
+            {isFetchingMore && <Icon icon={Loader2} className="animate-spin text-text-subtle" />}
           </div>
         </div>
       ) : (
@@ -85,7 +86,7 @@ export function SearchSection(props: SectionProps) {
           {props.hasNextPage &&
             (isFetchingMore ? (
               <div className="flex items-center justify-center py-4">
-                <Loader2 className="h-5 w-5 animate-spin text-text-subtle" />
+                <Icon icon={Loader2} className="animate-spin text-text-subtle" />
               </div>
             ) : (
               <Button

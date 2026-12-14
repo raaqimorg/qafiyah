@@ -10,9 +10,9 @@ type Props = PaginationView & {
 };
 
 const linkClass =
-  'inline-flex min-h-11 items-center rounded-md border border-border px-3 py-2 text-text-muted focus-ring transition-colors hover:bg-surface-hover';
+  'inline-flex min-h-control-md items-center rounded-md border border-border px-3 py-2 text-text-muted focus-ring transition-colors hover:bg-surface-hover';
 const disabledClass =
-  'inline-flex min-h-11 cursor-not-allowed items-center rounded-md border border-border px-3 py-2 text-text-subtle';
+  'inline-flex min-h-control-md cursor-not-allowed items-center rounded-md border border-border px-3 py-2 text-text-subtle';
 
 export function Pagination({ nextUrl, prevUrl, onLinkClick, locale }: Props) {
   const { chrome } = useMessages(locale);

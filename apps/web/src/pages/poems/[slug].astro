@@ -64,7 +64,7 @@ const messages = messagesFor(locale);
       {poem.source && locale === DEFAULT_LOCALE && <p class="text-text-subtle">{poem.source}</p>}
     </div>
     <div class="my-14 flex w-full flex-col items-center gap-10 xs:my-20 lg:my-28">
-      <div class="flex w-full max-w-5xl flex-col items-center gap-10">
+      <div class="flex w-full max-w-(--container-reading) flex-col items-center gap-10">
         <PoemDisplay
           client:idle
           {...islandLocale(locale)}

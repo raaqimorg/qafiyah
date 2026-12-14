@@ -27,7 +27,10 @@ Astro.response.headers.set('Cache-Control', CACHE_HTML);
   robotsIndex={false}
   alternates={buildAlternates('/sponsorship', locales)}
 >
-  <div class="mx-auto flex w-full max-w-3xl flex-col gap-16 py-16" dir={LOCALES[locale].dir}>
+  <div
+    class="mx-auto flex w-full max-w-(--container-reading) flex-col gap-16 py-16"
+    dir={LOCALES[locale].dir}
+  >
     <Body />
   </div>
 </Layout>

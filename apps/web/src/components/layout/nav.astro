@@ -1,4 +1,5 @@
 ---
+import { iconButtonVariants } from '@/components/ui/icon-button';
 import { AccountControl } from '@/components/layout/account-control';
 import Logo from '@/components/layout/logo.astro';
 import Icon from '@/components/ui/icon.astro';
@@ -42,7 +43,7 @@ const isActiveLink = (href: string): boolean => {
     <div class="flex items-center justify-between gap-8">
       <a
         href={localized(locale, '/')}
-        class="-ms-0.5 flex min-h-11 min-w-11 items-center justify-center rounded-md transition-opacity hover:opacity-80 focus-ring md:ms-0"
+        class="-ms-0.5 flex min-h-control-md min-w-control-md items-center justify-center rounded-md transition-opacity hover:opacity-80 focus-ring md:ms-0"
         aria-label={chrome.homeLabel}
       >
         <Logo class={cn('size-10', 'md:size-12', 'xl:size-14')} />
@@ -52,7 +53,7 @@ const isActiveLink = (href: string): boolean => {
         <button
           id="qaf-menu-toggle"
           type="button"
-          class="group -me-2.5 inline-flex min-h-11 min-w-11 items-center justify-center rounded-md px-1 text-text-subtle opacity-75 focus-ring transition duration-200 hover:text-text hover:opacity-100"
+          class={cn(iconButtonVariants(), 'group -me-2.5')}
           aria-label={chrome.menu}
           aria-controls="qaf-mobile-menu"
           aria-expanded="false"
@@ -70,7 +71,7 @@ const isActiveLink = (href: string): boolean => {
               rel={link.isExternal ? 'noopener noreferrer' : undefined}
               aria-current={isActiveLink(link.href) ? 'page' : undefined}
               class:list={[
-                'inline-flex min-h-11 min-w-11 items-center justify-center rounded-sm px-2 text-text-muted focus-ring transition-colors duration-200 hover:text-text hover:underline md:px-1.5 xl:px-1',
+                'inline-flex min-h-control-md min-w-control-md items-center justify-center rounded-sm px-2 text-text-muted focus-ring transition-colors duration-200 hover:text-text hover:underline md:px-1.5 xl:px-1',
                 isActiveLink(link.href) &&
                   'text-text underline decoration-highlight decoration-2 underline-offset-4',
               ]}
@@ -84,7 +85,7 @@ const isActiveLink = (href: string): boolean => {
             <a
               href={language.href}
               hreflang={language.locale}
-              class="inline-flex min-h-11 min-w-11 items-center justify-center rounded-sm px-2 text-text-muted focus-ring transition-colors duration-200 hover:text-text hover:underline md:px-1.5 xl:px-1"
+              class="inline-flex min-h-control-md min-w-control-md items-center justify-center rounded-sm px-2 text-text-muted focus-ring transition-colors duration-200 hover:text-text hover:underline md:px-1.5 xl:px-1"
             >
               {language.name}
             </a>

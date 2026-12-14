@@ -4,6 +4,7 @@ import { Loader2 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { match } from 'ts-pattern';
 
+import { Icon } from '@/components/ui/icon';
 import { captureEvent } from '@/lib/analytics/capture-event';
 import { fetchRandomPoemSlugWithRetry } from '@/lib/api/random-poem';
 import { WEB_API_PROXY_PREFIX } from '@/lib/constants/config';
@@ -64,15 +65,13 @@ export function RandomPoemButton({ locale = 'ar' }: { readonly locale?: Locale |
       }}
       aria-busy={isLoading}
       aria-label={chrome.randomPoem}
-      className="ms-auto -me-1 inline-flex min-h-11 items-center justify-center rounded-md px-1 whitespace-nowrap focus-ring transition-colors hover:text-text"
+      className="ms-auto -me-1 inline-flex min-h-control-md items-center justify-center rounded-md px-1 whitespace-nowrap focus-ring transition-colors hover:text-text"
     >
       {match(status)
         .with({ kind: 'error' }, () => (
           <span className="text-danger">{chrome.randomPoemFailed}</span>
         ))
-        .with({ kind: 'loading' }, () => (
-          <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-        ))
+        .with({ kind: 'loading' }, () => <Icon icon={Loader2} size="sm" className="animate-spin" />)
         .with({ kind: 'idle' }, () => <span>{chrome.randomPoem}</span>)
         .exhaustive()}
     </a>

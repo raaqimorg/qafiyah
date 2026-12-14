@@ -199,10 +199,10 @@ function PoemBody({
   return (
     <>
       <header className="flex w-full flex-col items-center justify-center gap-4 text-center xxs:gap-6">
-        <div className="flex flex-col gap-2 xxs:gap-4">
+        <div className="flex flex-col gap-2">
           <h1 className="font-poem text-poem-title text-text">{title}</h1>
 
-          <h2 className="text-poem-byline text-text-muted">
+          <p className="text-poem-byline text-text-muted">
             <a
               href={localized(messages.locale, poetUrl(poet.slug))}
               className={textLinkVariants({ variant: 'quiet' })}
@@ -215,7 +215,7 @@ function PoemBody({
             >
               {`(${era.name})`}
             </a>
-          </h2>
+          </p>
         </div>
 
         <div className="flex w-full items-center justify-between px-2.5 text-poem-meta text-text-subtle md:w-8/12 md:px-8 lg:px-16">

@@ -175,4 +175,10 @@ describe('PoemDisplay', () => {
     const { entries } = render([['قِفا نَبْكِ', 'عجز']]);
     expect(entries[0]?.[0]?.text).toBe('قِفا نَبْكِ');
   });
+
+  it('shows the poet byline as a paragraph, not a heading', () => {
+    const { html } = render([['صدر', 'عجز']]);
+    expect(html).not.toMatch(/<h2[^>]*>\s*<a[^>]*href="\/poets\//);
+    expect(html).toMatch(/<p[^>]*text-poem-byline/);
+  });
 });

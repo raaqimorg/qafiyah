@@ -3,12 +3,15 @@
 import { Image as ImageIcon, X } from 'lucide-react';
 import { type Ref, useEffect, useId, useState } from 'react';
 
+import { buttonVariants } from '@/components/ui/button';
+import { ICON_STROKE_WIDTH, iconVariants } from '@/components/ui/icon';
 import { IconButton } from '@/components/ui/icon-button';
 import { captureEvent } from '@/lib/analytics/capture-event';
 import { SITE_URL } from '@/lib/constants/config';
 import { useMessages } from '@/lib/i18n/messages-context';
 import { reportError } from '@/lib/observability/report-error';
 import { shareIntent, type ShareNetwork } from '@/lib/urls';
+import { cn } from '@/lib/utils';
 import { drawVerseCard, type VerseCardText } from '@/lib/verse-image';
 import { LOCALES } from '@qafiyah/config';
 
@@ -38,8 +41,8 @@ const SHARE_LINKS: readonly ShareLink[] = [
   },
 ];
 
-export const SHARE_ICON = 'size-5';
-export const SHARE_ICON_STROKE = 1.5;
+export const SHARE_ICON = iconVariants();
+export const SHARE_ICON_STROKE = ICON_STROKE_WIDTH;
 
 function ShareIcon({ iconPath }: { readonly iconPath: string }) {
   return (
@@ -175,7 +178,10 @@ export function ShareSheet({ ref, title, body, path, image }: ShareSheetProps) {
                 }}
                 disabled={card.status !== 'ready'}
                 aria-label={messages.share.image}
-                className="flex min-h-12 w-full items-center gap-3 rounded-md px-2 text-text-muted focus-ring transition-colors hover:bg-surface-sunken hover:text-text disabled:opacity-50"
+                className={cn(
+                  buttonVariants({ variant: 'ghost', size: 'lg' }),
+                  'w-full justify-start gap-3 px-2 text-text-muted hover:text-text'
+                )}
               >
                 <ImageIcon
                   className={SHARE_ICON}

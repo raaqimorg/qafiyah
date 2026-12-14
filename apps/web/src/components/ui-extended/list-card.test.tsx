@@ -1,0 +1,23 @@
+import { renderToStaticMarkup } from 'react-dom/server';
+import { describe, expect, it } from 'vitest';
+
+import { ListCard } from './list-card';
+
+describe('ListCard', () => {
+  it('wraps a long title to two lines instead of cutting it to one', () => {
+    const html = renderToStaticMarkup(
+      <ListCard title="Had Qass of Ukaz lent me his eloquence" subtitle="Ibn Matruh" href="/x" />
+    );
+    const title = /<span[^>]*>Had Qass/.exec(html)?.[0] ?? '';
+    expect(title).toContain('line-clamp-2');
+    expect(title).not.toContain('truncate-ink');
+  });
+
+  it('wraps a long poet name to two lines', () => {
+    const html = renderToStaticMarkup(
+      <ListCard title="t" subtitle="Abd al-Samad ibn al-Muaddhal" href="/x" />
+    );
+    const subtitle = /<p[^>]*>Abd al-Samad/.exec(html)?.[0] ?? '';
+    expect(subtitle).toContain('line-clamp-2');
+  });
+});

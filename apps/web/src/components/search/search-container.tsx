@@ -72,7 +72,7 @@ export function SearchContainer({
   const placeholder = flags.wantPoems ? text.poemsSearchPlaceholder : text.poetsSearchPlaceholder;
 
   return (
-    <section className="mx-auto flex w-full max-w-3xl flex-col justify-start pb-24">
+    <section className="mx-auto flex w-full max-w-(--container-reading) flex-col justify-start pb-24">
       <div
         className={cn(
           'w-full transition-[height] duration-300',

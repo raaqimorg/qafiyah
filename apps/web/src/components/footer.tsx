@@ -36,7 +36,7 @@ export function Footer({
             href={xProfileUrl()}
             target="_blank"
             rel="noopener noreferrer"
-            className="-ms-3 inline-flex min-h-11 min-w-11 items-center justify-center rounded-md px-3 focus-ring transition-colors hover:text-text"
+            className="-ms-3 inline-flex min-h-control-md min-w-control-md items-center justify-center rounded-md px-3 focus-ring transition-colors hover:text-text"
           >
             {footer.x}
           </a>
@@ -45,28 +45,28 @@ export function Footer({
             href={githubUrl()}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-md px-3 focus-ring transition-colors hover:text-text"
+            className="inline-flex min-h-control-md min-w-control-md items-center justify-center rounded-md px-3 focus-ring transition-colors hover:text-text"
           >
             {footer.github}
           </a>
           <Separator />
           <a
             href={localized(locale, '/about')}
-            className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-md px-3 focus-ring transition-colors hover:text-text"
+            className="inline-flex min-h-control-md min-w-control-md items-center justify-center rounded-md px-3 focus-ring transition-colors hover:text-text"
           >
             {footer.about}
           </a>
           <Separator />
           <a
             href={localized(locale, '/sponsorship')}
-            className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-md px-3 focus-ring transition-colors hover:text-text"
+            className="inline-flex min-h-control-md min-w-control-md items-center justify-center rounded-md px-3 focus-ring transition-colors hover:text-text"
           >
             {footer.sponsorship}
           </a>
           <Separator className="hidden lg:inline" />
           <a
             href={localized(locale, '/developers')}
-            className="hidden min-h-11 min-w-11 items-center justify-center rounded-md px-3 focus-ring transition-colors hover:text-text lg:inline-flex"
+            className="hidden min-h-control-md min-w-control-md items-center justify-center rounded-md px-3 focus-ring transition-colors hover:text-text lg:inline-flex"
           >
             {footer.developers}
           </a>

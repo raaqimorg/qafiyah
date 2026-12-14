@@ -1,5 +1,7 @@
 import { Check, Copy } from 'lucide-react';
 
+import { ICON_STROKE_WIDTH } from '@/components/ui/icon';
+import { iconButtonVariants } from '@/components/ui/icon-button';
 import { SITE_URL } from '@/lib/constants/config';
 import { formatPoemText } from '@/lib/constants/copy';
 import { TYPE } from '@/lib/constants/design-tokens';
@@ -58,17 +60,20 @@ export function FeelingVerseItem({
         data-copied-label={text.verseCopied}
         aria-label={text.copyVerse}
         title={text.copyVerse}
-        className="group relative z-10 flex size-8.5 shrink-0 items-center justify-center justify-self-center rounded-md text-text-subtle focus-ring transition-colors group-hover/card:text-text-muted hover:text-text"
+        className={cn(
+          iconButtonVariants(),
+          'group relative z-10 justify-self-center group-hover/card:text-text-muted'
+        )}
       >
         <Copy
           aria-hidden="true"
-          size={16}
-          className="h-4 w-4 transition-opacity duration-300 group-data-copied:opacity-0 group-data-copied:duration-0"
+          strokeWidth={ICON_STROKE_WIDTH}
+          className="size-(--icon-sm) transition-opacity duration-300 group-data-copied:opacity-0 group-data-copied:duration-0"
         />
         <Check
           aria-hidden="true"
-          size={16}
-          className="absolute h-4 w-4 text-highlight opacity-0 group-data-copied:animate-copy-check motion-reduce:group-data-copied:animate-none motion-reduce:group-data-copied:opacity-100"
+          strokeWidth={ICON_STROKE_WIDTH}
+          className="absolute size-(--icon-sm) text-highlight opacity-0 group-data-copied:animate-copy-check motion-reduce:group-data-copied:animate-none motion-reduce:group-data-copied:opacity-100"
         />
       </button>
       <p

@@ -4,6 +4,7 @@ import { Check, ChevronDown } from 'lucide-react';
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 
 import { Badge } from '@/components/ui/badge';
+import { textLinkVariants } from '@/components/ui/text-link';
 import { useMessages } from '@/lib/i18n/messages-context';
 import { cn } from '@/lib/utils';
 
@@ -198,7 +199,10 @@ export function Select({
           <button
             type="button"
             onClick={clearSelection}
-            className="rounded-sm text-sm text-text-subtle underline underline-offset-4 focus-ring transition-colors hover:text-text"
+            className={cn(
+              textLinkVariants({ variant: 'quiet' }),
+              'text-sm text-text-subtle underline underline-offset-4 hover:text-text'
+            )}
             aria-label={`${messages.chrome.clear} ${label}`}
           >
             {messages.chrome.clear}
@@ -229,7 +233,7 @@ export function Select({
             </span>
             <ChevronDown
               className={cn(
-                'h-4 w-4 shrink-0 transition-transform duration-200',
+                'size-(--icon-sm) shrink-0 transition-transform duration-200',
                 isOpen && 'rotate-180'
               )}
             />

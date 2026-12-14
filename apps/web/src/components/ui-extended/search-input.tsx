@@ -119,7 +119,7 @@ export function SearchInput({
               onClick={onClearInput}
               aria-label={clearLabel}
             >
-              <X className="h-4 w-4" aria-hidden="true" />
+              <Icon icon={X} size="sm" />
             </IconButton>
           </div>
         )}

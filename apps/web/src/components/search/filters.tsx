@@ -4,6 +4,7 @@ import { useId } from 'react';
 import { Select } from '@/components/ui-extended/select';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { Icon } from '@/components/ui/icon';
 import { type SelectOption } from '@/lib/constants/taxonomy-data';
 import { useMessages } from '@/lib/i18n/messages-context';
 import { cn } from '@/lib/utils';
@@ -149,12 +150,8 @@ export function FiltersButton({ onToggle, filtersVisible }: FiltersButtonProps) 
       aria-expanded={filtersVisible}
       aria-controls="search-filters"
     >
-      <Filter tabIndex={-1} size={16} className="h-4 w-4" />
-      {filtersVisible ? (
-        <ChevronUp tabIndex={-1} size={16} className="h-4 w-4" />
-      ) : (
-        <ChevronDown tabIndex={-1} size={16} className="h-4 w-4" />
-      )}
+      <Icon icon={Filter} size="sm" />
+      {filtersVisible ? <Icon icon={ChevronUp} size="sm" /> : <Icon icon={ChevronDown} size="sm" />}
     </Button>
   );
 }
@@ -181,7 +178,7 @@ export function ExactToggle({ enabled, onToggle }: ExactToggleProps) {
       )}
       aria-label={enabled ? text.exactToggleDisableAria : text.exactToggleEnableAria}
     >
-      <WholeWord tabIndex={-1} size={16} className="h-4 w-4" />
+      <Icon icon={WholeWord} size="sm" />
       <span>{text.exactLabel}</span>
     </Button>
   );
