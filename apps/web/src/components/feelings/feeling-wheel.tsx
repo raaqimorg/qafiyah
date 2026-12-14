@@ -1,3 +1,4 @@
+import { layoutColumns, type Column, type ColumnLayout } from '@/lib/feelings/column-layout';
 import {
   FONT_SIZE_BY_DEPTH,
   STEM_TOP_Y,
@@ -72,31 +73,25 @@ function statusOf(nodePath: readonly number[], path: readonly number[]): Status 
   return nodePath[0] === path[0] ? 'near' : 'far';
 }
 
-type Variant = 'wide' | 'narrow';
-
 type FeelingTreeProps = {
-  readonly variant: Variant;
   readonly layout: UprightLayout;
   readonly path: readonly number[];
-  readonly className: string;
   readonly locale: Locale;
 };
 
-function FeelingTree({ variant, layout, path, className, locale }: FeelingTreeProps) {
+const wideId = (part: string, key: string): string => `feeling-wide-${part}-${key}`;
+
+function FeelingTree({ layout, path, locale }: FeelingTreeProps) {
   const trunkLabel = messagesFor(locale).feelings.tree;
   const { viewBox } = layout;
-  const nodeId = (part: string, key: string): string => `feeling-${variant}-${part}-${key}`;
   return (
     <div
-      id={`feeling-frame-${variant}`}
+      id="feeling-frame-wide"
       style={{ aspectRatio: `${viewBox.w} / ${layout.height}` }}
-      className={cn(
-        'overflow-hidden motion-safe:transition-[aspect-ratio] motion-safe:duration-700 motion-safe:ease-in-out',
-        className
-      )}
+      className="hidden overflow-hidden motion-safe:transition-[aspect-ratio] motion-safe:duration-700 motion-safe:ease-in-out @min-[560px]:block"
     >
       <svg
-        id={`feeling-tree-${variant}`}
+        id="feeling-tree-wide"
         viewBox={`${viewBox.x} ${viewBox.y} ${viewBox.w} ${viewBox.h}`}
         direction={LOCALES[locale].dir}
         role="group"
@@ -104,7 +99,7 @@ function FeelingTree({ variant, layout, path, className, locale }: FeelingTreePr
         className="block h-auto w-full select-none"
       >
         <g
-          id={`feeling-zoom-${variant}`}
+          id="feeling-zoom-wide"
           className="motion-safe:transition-transform motion-safe:duration-700 motion-safe:ease-in-out"
           style={{
             transform: layout.transform,
@@ -121,7 +116,7 @@ function FeelingTree({ variant, layout, path, className, locale }: FeelingTreePr
           {layout.items.map((item) => (
             <path
               key={item.key}
-              id={nodeId('edge', item.key)}
+              id={wideId('edge', item.key)}
               data-feeling-node=""
               d={edgePath(item)}
               fill="none"
@@ -157,7 +152,7 @@ function FeelingTree({ variant, layout, path, className, locale }: FeelingTreePr
           {layout.items.map((item) => (
             <a
               key={item.key}
-              id={nodeId('label', item.key)}
+              id={wideId('label', item.key)}
               data-feeling-node=""
               href={localized(locale, feelingUrl(item.slug))}
               aria-current={
@@ -194,31 +189,189 @@ function FeelingTree({ variant, layout, path, className, locale }: FeelingTreePr
   );
 }
 
-export function FeelingWheel({
-  tree,
-  path,
-  locale,
+const COLUMN_START = { 0: 0, 1: 34, 2: 68 } as const satisfies Record<Column, number>;
+const COLUMN_WIDTH = 32;
+const SPINE_X = 1.5;
+const LABEL_INSET = 4;
+const TRUNK_BOTTOM = 0.85;
+
+const COLUMN_LABEL_CLASS = {
+  chosen: 'bg-highlight/10 text-highlight',
+  next: 'text-text hover:text-highlight',
+  sibling: 'text-text-subtle hover:text-highlight',
+  near: 'text-text-subtle hover:text-highlight',
+  far: 'text-text-subtle hover:text-highlight',
+  resting: 'text-text hover:text-highlight',
+} as const satisfies Record<Status, string>;
+
+const LEAVING_CLASS =
+  'data-leaving:pointer-events-none data-leaving:opacity-0 data-leaving:duration-(--leave-ms) data-leaving:ease-out';
+
+const COLUMN_LINK_CLASS = cn(
+  'absolute flex h-control-md items-center rounded-md px-1.5 text-caption leading-tight hyphens-auto focus-ring',
+  'motion-safe:transition-[top,opacity,color,background-color] motion-safe:duration-500 motion-safe:data-entering:animate-feeling-fade',
+  LEAVING_CLASS
+);
+
+const LINE_CLASS = cn(
+  'motion-safe:transition-opacity motion-safe:duration-500 motion-safe:data-entering:animate-feeling-fade',
+  LEAVING_CLASS
+);
+const ROUTE_CLASS = 'stroke-highlight [stroke-width:2]';
+const BRANCH_CLASS = 'stroke-text-subtle opacity-50';
+
+const rowTop = (row: number): string => `calc(var(--spacing-control-md) * ${row + 1})`;
+const rowMiddle = (row: number): number => row + 1.5;
+const spineX = (column: Column): number => COLUMN_START[column] + SPINE_X;
+
+type Spine = {
+  readonly column: Column;
+  readonly top: number;
+  readonly bottom: number;
+  readonly from: number;
+  readonly parentColumn: Column | null;
+  readonly to: number | null;
+};
+
+function spinesOf(layout: ColumnLayout, path: readonly number[]): readonly Spine[] {
+  return ([0, 1, 2] as const).flatMap((column) => {
+    const items = layout.items.filter((item) => item.column === column);
+    const first = items[0];
+    const last = items.at(-1);
+    if (first === undefined || last === undefined) return [];
+    const from = first.parent === null ? TRUNK_BOTTOM : rowMiddle(first.parent.row);
+    const chosen = items.find((item) => startsWith(path, item.path));
+    return [
+      {
+        column,
+        top: column === 0 ? TRUNK_BOTTOM : rowMiddle(first.row),
+        bottom: rowMiddle(last.row),
+        from,
+        parentColumn: first.parent?.column ?? null,
+        to: chosen === undefined ? null : rowMiddle(chosen.row),
+      },
+    ];
+  });
+}
+
+function Line({
+  id,
+  d,
+  className,
 }: {
+  readonly id: string;
+  readonly d: string;
+  readonly className: string;
+}) {
+  return (
+    <path
+      id={id}
+      data-feeling-node=""
+      d={d}
+      fill="none"
+      strokeLinecap="round"
+      vectorEffect="non-scaling-stroke"
+      className={cn(LINE_CLASS, className)}
+    />
+  );
+}
+
+const narrowId = (part: string, key: string | number): string => `feeling-narrow-${part}-${key}`;
+
+function ColumnTree({ tree, path, locale }: FeelingWheelProps) {
+  const trunkLabel = messagesFor(locale).feelings.tree;
+  const layout = layoutColumns(tree, path);
+  return (
+    <nav
+      id="feeling-frame-narrow"
+      aria-label={trunkLabel}
+      style={{ height: rowTop(layout.rows) }}
+      className="relative motion-safe:transition-[height] motion-safe:duration-500 @min-[560px]:hidden"
+    >
+      <svg
+        aria-hidden="true"
+        viewBox={`0 0 100 ${layout.rows + 1}`}
+        preserveAspectRatio="none"
+        style={LOCALES[locale].dir === 'rtl' ? { transform: 'scaleX(-1)' } : undefined}
+        className="pointer-events-none absolute inset-0 size-full"
+      >
+        {spinesOf(layout, path).map((spine) => {
+          const x = spineX(spine.column);
+          const resting = spine.column === 0 && path.length === 0;
+          return (
+            <g key={spine.column}>
+              <Line
+                id={narrowId('spine', spine.column)}
+                d={`M${x} ${spine.top}V${spine.bottom}`}
+                className={resting ? ROUTE_CLASS : BRANCH_CLASS}
+              />
+              {spine.to !== null && (
+                <Line
+                  id={narrowId('route', spine.column)}
+                  d={`M${x} ${spine.from}V${spine.to}`}
+                  className={ROUTE_CLASS}
+                />
+              )}
+              {spine.parentColumn !== null && (
+                <Line
+                  id={narrowId('link', spine.column)}
+                  d={`M${COLUMN_START[spine.parentColumn] + COLUMN_WIDTH} ${spine.from}H${x}`}
+                  className={ROUTE_CLASS}
+                />
+              )}
+            </g>
+          );
+        })}
+        {layout.items.map((item) => (
+          <Line
+            key={item.key}
+            id={narrowId('edge', item.key)}
+            d={`M${spineX(item.column)} ${rowMiddle(item.row)}H${COLUMN_START[item.column] + LABEL_INSET}`}
+            className={startsWith(path, item.path) ? ROUTE_CLASS : BRANCH_CLASS}
+          />
+        ))}
+      </svg>
+      <a
+        href={localized(locale, feelingUrl())}
+        style={{ insetInlineStart: 0, top: 0 }}
+        className="absolute flex h-control-md items-center rounded-md px-1.5 text-caption text-text-muted focus-ring hover:text-text"
+      >
+        {trunkLabel}
+      </a>
+      {layout.items.map((item) => (
+        <a
+          key={item.key}
+          id={narrowId('label', item.key)}
+          data-feeling-node=""
+          href={localized(locale, feelingUrl(item.slug))}
+          aria-current={
+            item.path.length === path.length && startsWith(path, item.path) ? 'page' : undefined
+          }
+          style={{
+            insetInlineStart: `${COLUMN_START[item.column] + LABEL_INSET}%`,
+            width: `${COLUMN_WIDTH - LABEL_INSET}%`,
+            top: rowTop(item.row),
+          }}
+          className={cn(COLUMN_LINK_CLASS, COLUMN_LABEL_CLASS[statusOf(item.path, path)])}
+        >
+          <span className="min-w-0 wrap-break-word">{item.name}</span>
+        </a>
+      ))}
+    </nav>
+  );
+}
+
+type FeelingWheelProps = {
   readonly tree: readonly Feeling[];
   readonly path: readonly number[];
   readonly locale: Locale;
-}) {
+};
+
+export function FeelingWheel({ tree, path, locale }: FeelingWheelProps) {
   return (
     <div className="@container">
-      <FeelingTree
-        variant="wide"
-        layout={layoutUpright(tree, path, false)}
-        path={path}
-        className="hidden @min-[560px]:block"
-        locale={locale}
-      />
-      <FeelingTree
-        variant="narrow"
-        layout={layoutUpright(tree, path, true)}
-        path={path}
-        className="@min-[560px]:hidden"
-        locale={locale}
-      />
+      <FeelingTree layout={layoutUpright(tree, path)} path={path} locale={locale} />
+      <ColumnTree tree={tree} path={path} locale={locale} />
     </div>
   );
 }

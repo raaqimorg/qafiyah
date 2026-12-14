@@ -95,11 +95,6 @@ const collisions = (layout: UprightLayout): readonly string[] =>
     })
   );
 
-const WIDTHS = [
-  { name: 'wide', narrow: false },
-  { name: 'narrow', narrow: true },
-] as const;
-
 const toView = ({ viewBox, scale, anchor }: UprightLayout, point: Point): Point => ({
   x: viewBox.x + viewBox.w / 2 + scale * (point.x - anchor.x),
   y: viewBox.y + FRAME_PAD + scale * (point.y - anchor.y),
@@ -125,53 +120,39 @@ describe('layoutUpright', () => {
     expect(SEED_ROWS).toHaveLength(129);
   });
 
-  it.each(WIDTHS)('keeps every label inside the view box of the $name tree', ({ narrow }) => {
+  it('keeps every label inside the view box', () => {
     const escaped = PATHS.flatMap((path) =>
-      outside(layoutUpright(SEED_TREE, path, narrow)).map((name) => `${path.join('-')}: ${name}`)
+      outside(layoutUpright(SEED_TREE, path)).map((name) => `${path.join('-')}: ${name}`)
     );
     expect(escaped).toEqual([]);
   });
 
-  it.each(WIDTHS)(
-    'ends the $name frame just under its lowest label, with no empty band',
-    ({ narrow }) => {
-      const bands = PATHS.map((path) => {
-        const layout = layoutUpright(SEED_TREE, path, narrow);
-        const lowest = Math.max(
-          ...layout.items.flatMap((item) => labelBox(item).map((point) => toView(layout, point).y))
-        );
-        return layout.viewBox.y + layout.height - lowest;
-      });
-      expect(Math.max(...bands)).toBeLessThanOrEqual(FRAME_PAD + 1);
-    }
-  );
-
-  it('places the same feelings in the wide and the narrow tree, so CSS can show either', () => {
-    const differ = PATHS.filter((path) => {
-      const keys = (narrow: boolean) =>
-        layoutUpright(SEED_TREE, path, narrow).items.map((item) => item.key);
-      return keys(false).join() !== keys(true).join();
+  it('ends the frame just under its lowest label, with no empty band', () => {
+    const bands = PATHS.map((path) => {
+      const layout = layoutUpright(SEED_TREE, path);
+      const lowest = Math.max(
+        ...layout.items.flatMap((item) => labelBox(item).map((point) => toView(layout, point).y))
+      );
+      return layout.viewBox.y + layout.height - lowest;
     });
-    expect(differ).toEqual([]);
+    expect(Math.max(...bands)).toBeLessThanOrEqual(FRAME_PAD + 1);
   });
 
-  it.each(WIDTHS)('places the first core feeling on the right of the $name tree', ({ narrow }) => {
-    const xs = layoutUpright(SEED_TREE, [], narrow).items.map((item) => item.point.x);
+  it('places the first core feeling on the right', () => {
+    const xs = layoutUpright(SEED_TREE, []).items.map((item) => item.point.x);
     expect(xs[0]).toBe(Math.max(...xs));
   });
 
-  it.each(WIDTHS)('keeps long English labels apart in the $name tree', ({ narrow }) => {
+  it('keeps long English labels apart', () => {
     const touching = PATHS.flatMap((path) =>
-      collisions(layoutUpright(ENGLISH_TREE, path, narrow)).map(
-        (pair) => `${path.join('-')}: ${pair}`
-      )
+      collisions(layoutUpright(ENGLISH_TREE, path)).map((pair) => `${path.join('-')}: ${pair}`)
     );
     expect(touching).toEqual([]);
   });
 
-  it.each(WIDTHS)('keeps the Arabic labels apart in the $name tree', ({ narrow }) => {
+  it('keeps the Arabic labels apart', () => {
     const touching = PATHS.flatMap((path) =>
-      collisions(layoutUpright(SEED_TREE, path, narrow)).map((pair) => `${path.join('-')}: ${pair}`)
+      collisions(layoutUpright(SEED_TREE, path)).map((pair) => `${path.join('-')}: ${pair}`)
     );
     expect(touching).toEqual([]);
   });

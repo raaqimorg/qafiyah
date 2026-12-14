@@ -5,6 +5,10 @@ import { feelingUrl } from '@/lib/urls';
 
 const LEAVE_MS = 300;
 
+const isTreeNode = (node: Node): node is HTMLElement | SVGElement =>
+  (node instanceof HTMLElement || node instanceof SVGElement) &&
+  Object.hasOwn(node.dataset, 'feelingNode');
+
 const isFeelingPath = (path: string): boolean =>
   path === feelingUrl() || path.startsWith(`${feelingUrl()}/`);
 
@@ -19,7 +23,7 @@ export const isFeelingNavigation = (from: URL, to: URL): boolean => {
 };
 
 function fadeOutBeforeRemoving(node: Node): boolean {
-  if (!(node instanceof SVGElement) || !Object.hasOwn(node.dataset, 'feelingNode')) return true;
+  if (!isTreeNode(node)) return true;
   node.removeAttribute('id');
   node.setAttribute('aria-hidden', 'true');
   node.style.setProperty('--leave-ms', `${LEAVE_MS}ms`);
@@ -29,7 +33,7 @@ function fadeOutBeforeRemoving(node: Node): boolean {
 }
 
 function markEntering(node: Node): void {
-  if (node instanceof SVGElement) node.dataset['entering'] = '';
+  if (node instanceof HTMLElement || node instanceof SVGElement) node.dataset['entering'] = '';
 }
 
 function mainOf(page: ParentNode): Element {

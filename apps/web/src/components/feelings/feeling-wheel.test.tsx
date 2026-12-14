@@ -41,11 +41,51 @@ describe('FeelingWheel', () => {
     expect(sibling).not.toMatch(/opacity-\d/);
   });
 
-  it('gives every feeling link a hit area that also draws its focus ring', () => {
+  it('gives every feeling link of the wide tree a hit area that also draws its focus ring', () => {
     const html = renderToStaticMarkup(<FeelingWheel tree={TREE} path={[]} locale="ar" />);
-    const links = [...html.matchAll(/<a[^>]*href="\/feelings\/[^"]+"[^>]*>([\s\S]*?)<\/a>/g)];
+    const wide = html.slice(0, html.indexOf('id="feeling-frame-narrow"'));
+    const links = [...wide.matchAll(/<a[^>]*href="\/feelings\/[^"]+"[^>]*>([\s\S]*?)<\/a>/g)];
     expect(links.length).toBeGreaterThan(0);
     for (const link of links) expect(link[1]).toMatch(/<rect[^>]*height="\d/);
     expect(html).not.toContain('focus-visible:[&amp;&gt;text]:underline');
+  });
+
+  describe('on a narrow screen', () => {
+    const narrowOf = (path: readonly number[]): string => {
+      const html = renderToStaticMarkup(<FeelingWheel tree={TREE} path={path} locale="ar" />);
+      return html.slice(html.indexOf('id="feeling-frame-narrow"'));
+    };
+    const linkTo = (html: string, slug: string): string =>
+      new RegExp(`<a[^>]*href="/feelings/${slug}"[^>]*>`).exec(html)?.[0] ?? '';
+
+    it('draws each feeling as a text link at the caption size, not a scaled SVG label', () => {
+      const html = narrowOf([0]);
+      expect(html).not.toContain('<text');
+      expect(linkTo(html, 'alhuzn')).toContain('text-caption');
+      expect(linkTo(html, 'alwahsha')).toContain('text-caption');
+    });
+
+    it('gives each feeling link a full 44 px row to tap', () => {
+      const html = narrowOf([0]);
+      expect(linkTo(html, 'alhuzn')).toContain('h-control-md');
+      expect(linkTo(html, 'alwahsha')).toContain('h-control-md');
+    });
+
+    it('shows a sub-feeling only under the chosen feeling', () => {
+      expect(narrowOf([]).includes('/feelings/alwahsha')).toBe(false);
+      expect(narrowOf([0]).includes('/feelings/alwahsha')).toBe(true);
+    });
+
+    it('marks the chosen feeling as the current page and draws its branch', () => {
+      const html = narrowOf([0, 0]);
+      expect(linkTo(html, 'alwahsha')).toContain('aria-current="page"');
+      expect(html).toMatch(/<path[^>]*id="feeling-narrow-edge-0-0"/);
+    });
+
+    it('places each column with logical insets, so Arabic mirrors without its own layout', () => {
+      const link = linkTo(narrowOf([0]), 'alwahsha');
+      expect(link).toContain('inset-inline-start:38%');
+      expect(link).not.toMatch(/[;"]left:|[;"]right:/);
+    });
   });
 });

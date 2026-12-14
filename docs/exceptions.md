@@ -801,16 +801,18 @@ Paths are relative to `apps/web/src/` unless they start at the repo root.
 
 ### The `/feelings` tree has its own SVG layout
 
-- **What:** `layoutUpright` places each feeling with its own constants, and estimates each label's width from its character count. The server renders the tree, and each label is an SVG `<text>` inside an SVG `<a>` to the feeling's page. The page draws a wide tree and a narrow tree, and a CSS container query shows one of them. Each tree sits at the top of a frame as tall as the tree, so no empty band sits above or below it.
-- **Where:** `lib/feelings/upright-layout.ts`, `components/feelings/feeling-wheel.tsx`
-- **Why:** issue #263 asks for a tree that grows up from one root, and CSS cannot draw its curved branches. The server cannot measure text, so the label widths are estimates. At both widths, the tests check that every label stays inside the frame, and that the frame ends just under the lowest label. Both trees are in the HTML because the server cannot know the screen width.
+- **What:** the page draws two trees, and a CSS container query shows one of them. Both trees are in the HTML because the server cannot know the screen width.
+  - From 560 px wide, the upright tree: `layoutUpright` places each feeling with its own constants, and estimates each label's width from its character count. Each label is an SVG `<text>` inside an SVG `<a>` to the feeling's page. The tree sits at the top of a frame as tall as the tree, so no empty band sits above or below it.
+  - Below 560 px, the column tree: `layoutColumns` puts each level in its own column, like Finder's column view, and centres a feeling's children on its row. Each label is an HTML link in a 44 px row at the caption size (16 px), placed with logical insets so Arabic mirrors. A thin SVG under the links draws a spine in each column, a tick to each feeling, and the route to the chosen one. English labels hyphenate (`hyphens: auto`), and a word with no hyphenation breaks at the edge.
+- **Where:** `lib/feelings/upright-layout.ts`, `lib/feelings/column-layout.ts`, `components/feelings/feeling-wheel.tsx`
+- **Why:** issue #263 asks for a tree that grows up from one root, and CSS cannot draw its curved branches. The server cannot measure text, so the label widths are estimates, and the tests check that every label stays inside the frame and that the frame ends just under the lowest label. On a phone, the upright tree had to shrink to 45%, so its labels drew at 11.7 px. The column tree keeps the labels at their real size, and the page grows taller instead (484 px at most).
 - **Normal approach:** a row of buttons for each level, laid out by CSS.
 - **Date:** 2026-10-11
 
 ### The `/feelings` pages morph in place
 
 - **What:** the feelings pages turn on Astro's `<ClientRouter />`. Between two feelings pages, an `astro:before-swap` listener swaps the head as Astro does, then morphs `#main` with idiomorph.
-  - Each tree node has a stable `id`, so the morph keeps it. Its CSS fade and the zoom `transform` then animate to the new page.
+  - Each tree node has a stable `id`, so the morph keeps it. Its CSS fade and the zoom `transform` (or, in the column tree, its row position) then animate to the new page.
   - Only a node that the morph adds draws or fades in: idiomorph's `afterNodeAdded` marks it `data-entering`. A full load or a reload shows the whole tree at once.
   - A node that leaves fades out for 300 ms, then is removed.
   - `<ClientRouter />` sets `history.scrollRestoration` to `manual` and restores the scroll position with its own script, after the first paint. So a reload of a scrolled feelings page showed the top for a moment. `pagehide` sets it back to `auto`, so the browser restores a reload before it paints, and `pageshow` sets it to `manual` again for the router.
