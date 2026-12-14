@@ -7,7 +7,7 @@ export const LIST_CARD_CLASS =
 
 export const LIST_CARD_TITLE_CLASS = cn(
   TYPE.heading,
-  'text-text duration-300 group-hover:text-text-muted group-hover:underline group-hover:underline-offset-4 max-sm:line-clamp-2 sm:truncate-ink sm:block'
+  'truncate-ink block text-text duration-300 group-hover:text-text-muted group-hover:underline group-hover:underline-offset-4'
 );
 
 export const LIST_CARD_SUBTITLE_CLASS = cn(

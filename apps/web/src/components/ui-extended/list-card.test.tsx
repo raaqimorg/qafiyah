@@ -9,13 +9,13 @@ import {
 } from './list-card';
 
 describe('ListCard', () => {
-  it('keeps a long title on one line in the two-column grid and lets it wrap to two lines in the one column on phones', () => {
+  it('keeps a long title on one line at every width and ends it with an ellipsis', () => {
     const html = renderToStaticMarkup(
       <ListCard title="Had Qass of Ukaz lent me his eloquence" subtitle="Ibn Matruh" href="/x" />
     );
     const title = /<span[^>]*>Had Qass/.exec(html)?.[0] ?? '';
-    expect(title).toContain('sm:truncate-ink');
-    expect(title).toContain('max-sm:line-clamp-2');
+    expect(title).toMatch(/class="[^"]*(?<![:\w-])truncate-ink\b/);
+    expect(title).not.toContain('line-clamp');
   });
 
   it('keeps a long poet name on one line', () => {
