@@ -126,6 +126,8 @@
   --text-interface-heading--line-height: 2.5rem;
   --text-subheading: 1.25rem;
   --text-subheading--line-height: 2rem;
+  --text-feeling-verse: var(--feeling-verse-size);
+  --text-feeling-verse--line-height: var(--feeling-verse-leading);
   --text-verse: var(--verse-size);
   --text-verse--line-height: 1.8;
   --text-poem-title: var(--poem-title-size);
@@ -230,6 +232,8 @@
     --poem-title-size: 1.625rem;
     --poem-byline-size: 1.125rem;
     --poem-meta-size: 0.875rem;
+    --feeling-verse-size: 1.125rem;
+    --feeling-verse-leading: 1.875rem;
 
     --surface: #f8f6f3;
     --surface-raised: #ffffff;
@@ -261,6 +265,8 @@
     --poem-font: var(--font-source-serif);
     --verse-size: 1rem;
     --poem-title-size: 1.25rem;
+    --feeling-verse-size: 1rem;
+    --feeling-verse-leading: 1.625rem;
     --title-clamp: 3;
   }
 
@@ -308,6 +314,8 @@
     :root:lang(en) {
       --verse-size: 1.25rem;
       --poem-title-size: 1.625rem;
+      --feeling-verse-size: 1.125rem;
+      --feeling-verse-leading: 1.875rem;
     }
   }
 
