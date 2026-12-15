@@ -1,18 +1,27 @@
-import { ChevronDown, SunMoon } from 'lucide-react';
+import { ChevronDown, Monitor, Moon, Sun } from 'lucide-react';
+import { useState } from 'react';
 
-import { Button } from '@/components/ui/button';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
 import { Icon } from '@/components/ui/icon';
 import { NEW_TAB_LINK, NewTabIcon } from '@/components/ui/new-tab';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { textLinkVariants } from '@/components/ui/text-link';
 import { localized, messagesFor } from '@/lib/i18n/page';
-import { toggleTheme } from '@/lib/settings/theme-actions';
-import { githubUrl, xProfileUrl } from '@/lib/urls';
+import { getSettings } from '@/lib/settings/settings-store';
+import { setTheme } from '@/lib/settings/theme-actions';
+import { githubUrl, telegramUrl, xProfileUrl } from '@/lib/urls';
 import { cn } from '@/lib/utils';
 
 import { IslandErrorBoundary } from './island-error-boundary';
 import { RandomPoemButton } from './random-poem-button';
 
+import type { Theme } from '@/lib/settings/settings-schema';
 import type { Locale } from '@qafiyah/config';
 
 const FOOTER_LINK = cn(textLinkVariants({ variant: 'nav' }), 'px-2 sm:px-3');
@@ -23,6 +32,7 @@ export function footerLinks(locale: Locale): readonly FooterLink[] {
   const footer = messagesFor(locale).chrome.footer;
   return [
     { href: xProfileUrl(), name: footer.x, external: true },
+    { href: telegramUrl(), name: footer.telegram, external: true },
     { href: githubUrl(), name: footer.github, external: true },
     { href: localized(locale, '/about'), name: footer.about, external: false },
     { href: localized(locale, '/sponsorship'), name: footer.sponsorship, external: false },
@@ -74,7 +84,7 @@ function LinksMenu({
 }) {
   return (
     <Popover>
-      <PopoverTrigger className={cn(FOOTER_LINK, 'group -ms-2 gap-1')}>
+      <PopoverTrigger className={cn(FOOTER_LINK, 'group gap-1')}>
         {label}
         <Icon
           icon={ChevronDown}
@@ -93,11 +103,55 @@ function LinksMenu({
   );
 }
 
-function Separator() {
+const THEMES = [
+  { value: 'system', icon: Monitor },
+  { value: 'light', icon: Sun },
+  { value: 'dark', icon: Moon },
+] as const satisfies readonly { readonly value: Theme; readonly icon: typeof Sun }[];
+
+function ThemeMenu({ locale }: { readonly locale: Locale }) {
+  const footer = messagesFor(locale).chrome.footer;
+  const [theme, setThemeState] = useState<Theme>('system');
+  const names: Record<Theme, string> = {
+    system: footer.themeSystem,
+    light: footer.themeLight,
+    dark: footer.themeDark,
+  };
   return (
-    <span className="text-text-subtle" aria-hidden="true">
-      •
-    </span>
+    <DropdownMenu
+      onOpenChange={(open) => {
+        if (open) setThemeState(getSettings().theme);
+      }}
+    >
+      <DropdownMenuTrigger className={cn(FOOTER_LINK, 'group -ms-2 gap-1.5')}>
+        <Icon icon={Moon} size="sm" className="dark:hidden" />
+        <Icon icon={Sun} size="sm" className="hidden dark:block" />
+        {footer.theme}
+        <Icon
+          icon={ChevronDown}
+          size="sm"
+          className="group-aria-expanded:rotate-180 motion-safe:transition-transform"
+        />
+      </DropdownMenuTrigger>
+      <DropdownMenuContent side="top" className="w-44">
+        <DropdownMenuRadioGroup
+          value={theme}
+          onValueChange={(value) => {
+            const picked = THEMES.find((item) => item.value === value);
+            if (picked === undefined) return;
+            setThemeState(picked.value);
+            setTheme(picked.value);
+          }}
+        >
+          {THEMES.map((item) => (
+            <DropdownMenuRadioItem key={item.value} value={item.value}>
+              <Icon icon={item.icon} size="sm" />
+              {names[item.value]}
+            </DropdownMenuRadioItem>
+          ))}
+        </DropdownMenuRadioGroup>
+      </DropdownMenuContent>
+    </DropdownMenu>
   );
 }
 
@@ -108,8 +162,7 @@ export function Footer({
   className?: string;
   locale?: Locale | undefined;
 }) {
-  const messages = messagesFor(locale);
-  const footer = messages.chrome.footer;
+  const footer = messagesFor(locale).chrome.footer;
   const links = footerLinks(locale);
   return (
     <IslandErrorBoundary feature="footer" fallback={null}>
@@ -119,29 +172,13 @@ export function Footer({
           className
         )}
       >
-        <nav aria-label={footer.label} className="lg:hidden">
-          <LinksMenu label={footer.links} links={links} />
-        </nav>
-        <nav aria-label={footer.label} className="hidden flex-wrap items-center gap-1 lg:flex">
-          {links.map((link, index) => (
-            <span key={link.href} className="contents">
-              {index > 0 && <Separator />}
-              <LinkAnchor link={link} className={cn(FOOTER_LINK, index === 0 && 'lg:-ms-3')} />
-            </span>
-          ))}
-        </nav>
-        <div className="ms-auto flex items-center gap-1">
-          <Button
-            size="icon"
-            variant="subtle"
-            onClick={toggleTheme}
-            aria-label={messages.toolbar.toggleTheme}
-            className="text-text-muted"
-          >
-            <Icon icon={SunMoon} />
-          </Button>
-          <RandomPoemButton locale={locale} />
+        <div className="flex items-center gap-2">
+          <ThemeMenu locale={locale} />
+          <nav aria-label={footer.label}>
+            <LinksMenu label={footer.links} links={links} />
+          </nav>
         </div>
+        <RandomPoemButton locale={locale} />
       </footer>
     </IslandErrorBoundary>
   );

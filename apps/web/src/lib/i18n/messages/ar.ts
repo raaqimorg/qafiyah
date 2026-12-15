@@ -94,7 +94,12 @@ const chrome = {
   footer: {
     label: 'روابط الموقع',
     links: 'روابط',
+    theme: 'المظهر',
+    themeSystem: 'تلقائي',
+    themeLight: 'فاتح',
+    themeDark: 'داكن',
     x: 'تويتر',
+    telegram: 'تلقرام',
     github: 'قتهب',
     about: 'من نحن',
     sponsorship: 'الرعاية',

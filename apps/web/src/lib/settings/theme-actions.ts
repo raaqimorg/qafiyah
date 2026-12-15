@@ -2,8 +2,9 @@ import { captureEvent } from '@/lib/analytics/capture-event';
 
 import { updateSettings } from './settings-store';
 
-export function toggleTheme(): void {
-  const theme = document.documentElement.classList.contains('dark') ? 'light' : 'dark';
+import type { Theme } from './settings-schema';
+
+export function setTheme(theme: Theme): void {
   updateSettings({ theme });
   captureEvent('setting_changed', { setting: 'theme', value: theme });
 }

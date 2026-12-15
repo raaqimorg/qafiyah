@@ -44,7 +44,6 @@ export const POEM_TOOLBAR_TEXTS = {
   fontSizeIncrease: 'تكبير خط القصيدة',
   spacingDecrease: 'تضييق المسافة بين الأبيات',
   spacingIncrease: 'توسيع المسافة بين الأبيات',
-  toggleTheme: 'تبديل المظهر',
   hideTashkeel: 'إخفاء التشكيل',
   copyPoem: 'نسخ القصيدة',
   poemCopied: 'تم نسخ القصيدة',

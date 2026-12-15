@@ -7,31 +7,15 @@ import { describe, expect, it } from 'vitest';
 import { Footer, FooterLinkList, footerLinks } from './footer';
 
 describe('Footer', () => {
-  it('links the developers page at every width', () => {
-    const html = renderToStaticMarkup(<Footer locale="en" />);
-    const link = /<a[^>]*href="\/en\/developers"[^>]*>/.exec(html)?.[0] ?? '';
-    expect(link).not.toBe('');
-    expect(link).not.toMatch(/class="[^"]*\bhidden\b/);
-  });
-
   it('names its navigation landmark', () => {
     const html = renderToStaticMarkup(<Footer locale="en" />);
     expect(html).toMatch(/<nav[^>]*aria-label="[^"]+"/);
   });
 
-  it('builds every footer link from the nav link variant', () => {
-    const html = renderToStaticMarkup(<Footer locale="en" />);
-    const start = html.lastIndexOf('<nav');
-    const nav = html.slice(start, html.indexOf('</nav>', start));
-    const classes = [...nav.matchAll(/<a [^>]*class="([^"]*)"/g)].map((m) => m[1]);
-    expect(classes).toHaveLength(7);
-    for (const c of classes) expect(c).toContain('min-h-control-md');
-    expect(new Set(classes.map((c) => c?.replaceAll(/-ms-2|lg:-ms-3/g, '').trim())).size).toBe(1);
-  });
-
   it('puts the links behind a Links menu button on phones', () => {
     const html = renderToStaticMarkup(<Footer locale="en" />);
-    const button = /<button[^>]*>[\s\S]*?<\/button>/.exec(html)?.[0] ?? '';
+    const button =
+      /<button[^>]*aria-haspopup="dialog"[^>]*>[\s\S]*?<\/button>/.exec(html)?.[0] ?? '';
     expect(button).toContain('Links');
     expect(button).toContain('aria-expanded="false"');
     expect(button).toContain('aria-haspopup="dialog"');
@@ -51,30 +35,37 @@ describe('Footer', () => {
     expect(html).not.toContain('/poems/random');
   });
 
-  it('shows the inline links row only from lg, where all seven links fit on one line', () => {
+  it('opens the theme menu first and the links menu second, at every width', () => {
     const html = renderToStaticMarkup(<Footer locale="en" />);
-    const navs = [...html.matchAll(/<nav[^>]*>/g)].map((match) => match[0]);
-    expect(navs[0]).toMatch(/\blg:hidden\b/);
-    expect(navs[1]).toMatch(/\bhidden\b[^"]*\blg:flex\b/);
+    const triggers = [
+      ...html.matchAll(/<button[^>]*aria-haspopup="(menu|dialog)"[^>]*>([\s\S]*?)<\/button>/g),
+    ];
+    expect(triggers.map((m) => m[1])).toEqual(['menu', 'dialog']);
+    expect(triggers[0]?.[2]).toContain('Theme');
+    expect(triggers[1]?.[2]).toContain('Links');
+    expect(html.match(/<nav[ >]/g)).toHaveLength(1);
+    expect(html).not.toMatch(/\blg:(flex|hidden)\b/);
   });
 
-  it('puts the theme button next to the random poem link', () => {
+  it('shows a sun on a dark page and a moon on a light page', () => {
     const html = renderToStaticMarkup(<Footer locale="en" />);
-    const afterNavs = html.slice(html.lastIndexOf('</nav>'));
-    const theme = afterNavs.indexOf('aria-label="Switch the theme"');
-    const random = afterNavs.indexOf('href="/en/poems/random"');
-    expect(theme).toBeGreaterThan(-1);
-    expect(random).toBeGreaterThan(theme);
+    const svgs = html.match(/<svg[^>]*>/g) ?? [];
+    const sun = svgs.find((tag) => /\blucide-sun\b/.test(tag)) ?? '';
+    const moon = svgs.find((tag) => /\blucide-moon\b/.test(tag)) ?? '';
+    expect(sun).toMatch(/\bhidden\b[^"]*dark:block|dark:block[^"]*\bhidden\b/);
+    expect(moon).toContain('dark:hidden');
+    expect(html).not.toContain('lucide-sun-moon');
   });
 
-  it('shows one of the two footer landmarks at each width, so the shared name is not read twice', () => {
+  it('lists Telegram with the other social links', () => {
+    const html = renderToStaticMarkup(<FooterLinkList links={footerLinks('en')} />);
+    const names = [...html.matchAll(/<a [^>]*>([^<]+)/g)].map((m) => m[1]);
+    expect(names.slice(0, 3)).toEqual(['X', 'Telegram', 'GitHub']);
+    expect(html).toContain('/go/telegram');
+  });
+
+  it('keeps the random poem link at the end, away from the two menus', () => {
     const html = renderToStaticMarkup(<Footer locale="en" />);
-    const navs = [...html.matchAll(/<nav[^>]*>/g)].map((match) => match[0]);
-    const labels = navs.map((nav) => /aria-label="([^"]+)"/.exec(nav)?.[1]);
-    expect(labels[0]).toBeDefined();
-    expect(labels[0]).toBe(labels[1]);
-    expect(navs[0]).toMatch(/class="[^"]*\blg:hidden\b/);
-    expect(navs[0]).not.toMatch(/class="[^"]*(?<![:-])\bhidden\b/);
-    expect(navs[1]).toMatch(/class="hidden [^"]*\blg:flex\b/);
+    expect(html.indexOf('href="/en/poems/random"')).toBeGreaterThan(html.lastIndexOf('</button>'));
   });
 });

@@ -70,7 +70,12 @@ export type Chrome = {
   readonly footer: {
     readonly label: string;
     readonly links: string;
+    readonly theme: string;
+    readonly themeSystem: string;
+    readonly themeLight: string;
+    readonly themeDark: string;
     readonly x: string;
+    readonly telegram: string;
     readonly github: string;
     readonly about: string;
     readonly sponsorship: string;
