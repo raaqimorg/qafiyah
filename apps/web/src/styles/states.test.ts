@@ -140,3 +140,38 @@ describe('text on the surfaces that the code uses', () => {
     }
   }
 });
+
+describe('button text while pressed', () => {
+  const variants = [
+    'default',
+    'destructive-outline',
+    'outline',
+    'ghost',
+    'plain',
+    'subtle',
+    'toggle',
+    'chip',
+  ] as const;
+  const textWhilePressed = (classes: string[]): string => {
+    const active = classes.find((name) =>
+      /^active:text-(text|text-muted|text-subtle|danger)$/.test(name)
+    );
+    const rest = classes.find((name) => /^text-(text|text-muted|text-subtle|danger)$/.test(name));
+    return (active ?? rest ?? 'text-text').replace(/^(active:)?text-/, '');
+  };
+  for (const [mode, token] of [
+    ['light', lightToken],
+    ['dark', darkToken],
+  ] as const) {
+    for (const variant of variants) {
+      const classes = buttonVariants({ variant }).split(' ');
+      const fill = classes
+        .find((name) => name.startsWith('active:bg-surface-'))
+        ?.replace('active:bg-', '');
+      if (fill === undefined) continue;
+      it(`reads ${variant} at 4.5:1 on its pressed fill in ${mode}`, () => {
+        expect(contrast(token(textWhilePressed(classes)), token(fill))).toBeGreaterThanOrEqual(4.5);
+      });
+    }
+  }
+});

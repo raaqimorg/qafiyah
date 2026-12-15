@@ -28,13 +28,13 @@ const buttonStyles = cva(
       variant: {
         default: 'bg-primary text-surface hover:opacity-90 active:opacity-80',
         'destructive-outline':
-          'border border-danger text-danger hover:bg-surface-hover active:bg-surface-pressed',
+          'border border-danger text-danger hover:bg-surface-hover active:bg-surface-hover',
         outline:
           'border border-border-strong bg-surface hover:bg-surface-hover active:bg-surface-pressed',
         ghost: `hover:bg-surface-hover active:bg-surface-pressed ${PRESSED_FILL}`,
         plain: 'text-text-subtle hover:text-text active:text-text-muted',
-        subtle: `text-text-subtle hover:bg-surface-hover hover:text-text active:bg-surface-pressed ${PRESSED_FILL}`,
-        toggle: `border border-border-strong text-text-subtle hover:bg-surface-hover hover:text-text-muted active:bg-surface-pressed aria-expanded:border-text aria-expanded:text-text aria-pressed:border-text aria-pressed:text-text ${FORCED_PRESSED} forced-colors:aria-expanded:bg-system-highlight forced-colors:aria-expanded:text-system-highlight-text forced-colors:aria-expanded:forced-color-adjust-none`,
+        subtle: `text-text-subtle hover:bg-surface-hover hover:text-text active:bg-surface-pressed active:text-text ${PRESSED_FILL}`,
+        toggle: `border border-border-strong text-text-subtle hover:bg-surface-hover hover:text-text-muted active:bg-surface-pressed active:text-text-muted aria-expanded:border-text aria-expanded:text-text aria-pressed:border-text aria-pressed:text-text ${FORCED_PRESSED} forced-colors:aria-expanded:bg-system-highlight forced-colors:aria-expanded:text-system-highlight-text forced-colors:aria-expanded:forced-color-adjust-none`,
         chip: 'border border-border-strong text-text-muted hover:bg-surface-hover active:bg-surface-pressed md:px-6 md:text-body aria-[current=page]:border-transparent aria-[current=page]:bg-primary aria-[current=page]:text-surface aria-[current=page]:hover:bg-primary forced-colors:aria-[current=page]:bg-system-highlight forced-colors:aria-[current=page]:text-system-highlight-text forced-colors:aria-[current=page]:forced-color-adjust-none',
       },
       size: {
