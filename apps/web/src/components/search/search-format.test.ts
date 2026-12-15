@@ -16,7 +16,7 @@ const messages = MESSAGES.ar;
 describe('getNoResultsText', () => {
   it('shows the filter message when no query was committed', () => {
     expect(getNoResultsText({ hasCommittedQuery: false, query: '', messages })).toEqual({
-      before: 'لم يُعثر على نتائج بهذه الفلاتر',
+      before: 'لا توجد نتائج بهذه الفلاتر',
       query: '',
       after: '',
       isArabic: false,
@@ -27,7 +27,7 @@ describe('getNoResultsText', () => {
     const parts = getNoResultsText({ hasCommittedQuery: true, query: 'حبabc', messages });
     expect(parts.query).toBe('حب');
     expect(parts.isArabic).toBe(true);
-    expect(parts.before).toBe('لم يُعثر على نتيجة لـ "');
+    expect(parts.before).toBe('لا توجد نتائج لـ "');
     expect(parts.after).toBe('"');
   });
 

@@ -23,13 +23,13 @@ const BOOKING_URL = `mailto:${SPONSORS_EMAIL}?subject=${encodeURIComponent('رع
 
 const DAY: ArabicNounForms = {
   singular: 'يوم',
-  accusative: 'يومًا',
+  accusative: 'يوما',
   dual: 'يومان',
   plural: 'أيام',
 };
 const WEEK: ArabicNounForms = {
   singular: 'أسبوع',
-  accusative: 'أسبوعًا',
+  accusative: 'أسبوعا',
   dual: 'أسبوعان',
   plural: 'أسابيع',
 };
@@ -41,7 +41,7 @@ const VISIT: ArabicNounForms = {
 };
 const DOLLAR: ArabicNounForms = {
   singular: 'دولار',
-  accusative: 'دولارًا',
+  accusative: 'دولارا',
   dual: 'دولاران',
   plural: 'دولارات',
 };
@@ -88,7 +88,7 @@ const SOURCES = [
 
 <header class="flex flex-col gap-4">
   <h1 class={HEADING.page}>رعاية قافية</h1>
-  <p class={PROSE.body}>توضّح هذه الصفحة رعاية الشريط الذي يظهر أعلى صفحات قافية.</p>
+  <p class={PROSE.body}>توضح هذه الصفحة رعاية الشريط الذي يظهر أعلى صفحات قافية.</p>
 </header>
 
 <section class="flex flex-col gap-4" aria-labelledby="sponsorship-stats">
@@ -102,7 +102,7 @@ const SOURCES = [
       </p>
     </div>
     <p class={PROSE.caption}>
-      أرقام تقريبية من المصادر المذكورة أدناه، ولا تدلّ الأرقام السابقة على النتائج المستقبلية.
+      أرقام تقريبية من المصادر المذكورة أدناه، ولا تدل الأرقام السابقة على النتائج المستقبلية.
     </p>
   </div>
   <StatsPanel
@@ -148,7 +148,7 @@ const SOURCES = [
     save={(saving) => `توفير ${percent.format(saving)}`}
   />
   <p class={PROSE.note}>
-    تُدفع مرة واحدة عبر{' '}
+    تدفع مرة واحدة عبر{' '}
     <a href={GITHUB_SPONSORS_URL} {...NEW_TAB_LINK} class={textLinkVariants()}>
       قتهب
       <NewTabIcon />
@@ -159,7 +159,7 @@ const SOURCES = [
 
 <section class="flex flex-col gap-4" aria-labelledby="sponsorship-steps">
   <h2 id="sponsorship-steps" class={HEADING.section}>
-    التقدّم للرعاية
+    التقدم للرعاية
   </h2>
   <ol class={cn(PROSE.paragraph, PROSE.list, 'list-arabic-indic')}>
     <li>
@@ -167,7 +167,7 @@ const SOURCES = [
       <a href={BOOKING_URL} class={cn(textLinkVariants(), 'wrap-anywhere')}>
         {SPONSORS_EMAIL}
       </a>{' '}
-      بنوع منتجكم، وتصميم الشريط بمقاس {imageSize}، والرابط الذي يوجّه إليه.
+      بنوع منتجكم، وتصميم الشريط بمقاس {imageSize}، والرابط الذي يوجه إليه.
     </li>
     <li>نراجع كل طلب، ولنا قبوله أو رفضه.</li>
     <li>بعد القبول والدفع، يظهر الشريط طوال المدة المدفوعة.</li>

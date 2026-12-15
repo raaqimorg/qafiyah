@@ -1,11 +1,11 @@
 import { toArabicDigits } from '@/lib/arabic';
 
 export const ERROR_TEXTS = {
-  unexpected: 'عذرًا، وقع خلل غير متوقّع.',
-  loadFailed: 'تعذّر تحميل البيانات.',
+  unexpected: 'عذرا، وقع خلل غير متوقع.',
+  loadFailed: 'تعذر تحميل البيانات.',
   retry: 'إعادة المحاولة',
   goHome: 'العودة إلى الرئيسة',
-  supportPrefix: 'إن استمرّت المشكلة، راسلنا على',
+  supportPrefix: 'إن استمرت المشكلة، راسلنا على',
 } as const;
 
 export const SEARCH_TEXTS = {
@@ -19,7 +19,7 @@ export const SEARCH_TEXTS = {
   collectionsLabel: 'الدواوين',
   rhymesLabel: 'القوافي',
   allPlaceholder: 'الكل',
-  noFilterResultsText: 'لم يُعثر على نتائج بهذه الفلاتر',
+  noFilterResultsText: 'لا توجد نتائج بهذه الفلاتر',
   arabicOnlyError: 'البحث بالعربية فقط',
   poemsSearchPlaceholder: 'ابحث في أكثر من ٦ ملايين بيت',
   poetsSearchPlaceholder: 'ابحث عن ديوان شاعر',
@@ -29,7 +29,7 @@ export const SEARCH_TEXTS = {
   loadMorePoems: 'تحميل المزيد',
   exactLabel: 'تطابق حرفي',
   feelingsLabel: 'البحث بالمشاعر',
-  searching: 'جارٍ البحث',
+  searching: 'جار البحث',
   stillTrying: 'ما زلنا نحاول الوصول إلى النتائج',
 } as const;
 
@@ -47,7 +47,7 @@ export const POEM_TOOLBAR_TEXTS = {
   hideTashkeel: 'إخفاء التشكيل',
   copyPoem: 'نسخ القصيدة',
   poemCopied: 'تم نسخ القصيدة',
-  copyFailed: 'تعذر النسخ. حاول مرة أخرى أو انسخ النص يدويًا.',
+  copyFailed: 'تعذر النسخ. حاول مرة أخرى أو انسخ النص يدويا.',
 } as const;
 
 export const SHARE_TEXTS = {

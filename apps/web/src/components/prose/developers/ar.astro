@@ -19,7 +19,7 @@ import { PROD_MCP_URL } from '@qafiyah/config';
 <header class="flex flex-col gap-4">
   <h1 class={HEADING.page}>للمطورين</h1>
   <p class={PROSE.paragraph}>
-    تُرجع واجهة قافية البرمجية بيانات <bdi>JSON</bdi> للقصائد والشعراء والبحور والقوافي والأغراض
+    ترجع واجهة قافية البرمجية بيانات <bdi>JSON</bdi> للقصائد والشعراء والبحور والقوافي والأغراض
     والعصور والدواوين والبحث.
   </p>
   <div class="flex flex-wrap items-center gap-4">
@@ -70,17 +70,17 @@ import { PROD_MCP_URL } from '@qafiyah/config';
   <CodeBlock code={PROD_MCP_URL} label="عنوان الخادم" />
   <ul class={cn(PROSE.paragraph, PROSE.list, 'list-disc')}>
     <li>
-      في <bdi>Claude</bdi>: أضف موصلًا مخصصًا (<bdi>Custom connector</bdi>) بهذا العنوان.
+      في <bdi>Claude</bdi>: أضف موصلا مخصصا (<bdi>Custom connector</bdi>) بهذا العنوان.
     </li>
     <li>
-      في <bdi>ChatGPT</bdi>: أضف موصلًا (<bdi>Connector</bdi>) بهذا العنوان.
+      في <bdi>ChatGPT</bdi>: أضف موصلا (<bdi>Connector</bdi>) بهذا العنوان.
     </li>
     <li>
       في <bdi>Cursor</bdi>: أضف الخادم إلى ملف <code dir="ltr">mcp.json</code>، والعنوان في الحقل
       <code dir="ltr">url</code>.
     </li>
     <li>
-      في <bdi>Claude Code</bdi>: شغّل هذا الأمر.
+      في <bdi>Claude Code</bdi>: شغل هذا الأمر.
     </li>
   </ul>
   <CodeBlock code={CLAUDE_CODE_COMMAND} label="أمر إضافة الخادم" />
