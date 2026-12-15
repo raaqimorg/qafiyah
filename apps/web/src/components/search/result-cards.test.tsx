@@ -115,13 +115,14 @@ describe('long values in a card', () => {
     expect(html).toMatch(/<span class="[^"]*max-w-full[^"]*wrap-anywhere[^"]*">الطويل<\/span>/);
   });
 
-  it('lets a poet name wrap and keeps its era badge whole', () => {
+  it('keeps a poet name on one line, so every poet card is one row tall', () => {
     const poet = { name: long, slug: 'Xgbx', era: { name: 'العباسي', slug: 'abbasi' } };
     const html = renderToStaticMarkup(
       <MessagesProvider locale="ar">
         <PoetCard item={poet as unknown as PoetSearchResult} />
       </MessagesProvider>
     );
-    expect(html).toMatch(/<span class="[^"]*min-w-0[^"]*wrap-anywhere[^"]*">ط+<\/span>/);
+    expect(html).toMatch(/<span class="[^"]*whitespace-nowrap[^"]*">ط+<\/span>/);
+    expect(html).not.toMatch(/wrap-anywhere[^"]*">ط+/);
   });
 });

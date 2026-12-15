@@ -14,6 +14,13 @@ describe('ListCard', () => {
     expect(classes).not.toContain('truncate-ink');
   });
 
+  it('lays its title and subtitle on the rows of the list grid, so cards side by side line up', () => {
+    const html = renderToStaticMarkup(<ListCard title="t" subtitle="s" href="/x" />);
+    const card = /<a[^>]*class="([^"]*)"/.exec(html)?.[1]?.split(' ') ?? [];
+    expect(card).toEqual(expect.arrayContaining(['grid', 'row-span-2', 'grid-rows-subgrid']));
+    expect(LIST_CARD_TITLE_CLASS).not.toContain('min-h-');
+  });
+
   it('keeps a long poet name on one line', () => {
     const html = renderToStaticMarkup(
       <ListCard title="t" subtitle="Abd al-Samad ibn al-Muaddhal" href="/x" />

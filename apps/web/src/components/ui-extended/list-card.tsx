@@ -6,7 +6,10 @@ import { cn } from '@/lib/utils';
 
 import type { ReactNode } from 'react';
 
-const LIST_CARD_CLASS = cn(cardVariants({ variant: 'row', interactive: true }), 'group gap-1');
+const LIST_CARD_CLASS = cn(
+  cardVariants({ variant: 'row', interactive: true }),
+  'group row-span-2 grid grid-rows-subgrid content-start gap-1'
+);
 
 export const LIST_CARD_TITLE_CLASS = cn(
   'text-heading',

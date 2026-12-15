@@ -1,10 +1,18 @@
+import { readFileSync } from 'node:fs';
+
 import { BookOpen } from 'lucide-react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 
-import { CARD_LIST_CLASS, CardList, CardListSection } from './card-list';
+import { CARD_LIST_CLASS, CARD_LIST_ITEM_CLASS, CardList, CardListSection } from './card-list';
 
 describe('CardList', () => {
+  it('shares each item across two grid rows, so a two-line title raises its whole row', () => {
+    expect(CARD_LIST_ITEM_CLASS).toBe('row-span-2 grid grid-rows-subgrid');
+    const words = readFileSync(new URL('../pages/words/[slug].astro', import.meta.url), 'utf8');
+    expect(words).toContain('<li class={CARD_LIST_ITEM_CLASS}>');
+  });
+
   it('shows the empty text as a state message outside the columns', () => {
     const html = renderToStaticMarkup(<CardList items={[]} emptyText="No poets" />);
     expect(html).toContain('No poets');
@@ -31,8 +39,8 @@ describe('CardList', () => {
       />
     );
     expect(html).toMatch(/^<ul /);
-    expect(html.match(/<li>/g)).toHaveLength(2);
-    expect(html).toMatch(/<li><a [^>]*href="\/a"/);
+    expect(html.match(/<li class="row-span-2 grid grid-rows-subgrid">/g)).toHaveLength(2);
+    expect(html).toMatch(/<li [^>]*><a [^>]*href="\/a"/);
   });
 
   it('passes its own icon to the empty state', () => {

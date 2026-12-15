@@ -24,6 +24,8 @@ const BUSY_DIM = 'aria-busy:opacity-60';
 
 export const CARD_LIST_CLASS = cn('grid w-full grid-cols-1 gap-x-12 sm:grid-cols-2', BUSY_DIM);
 
+export const CARD_LIST_ITEM_CLASS = 'row-span-2 grid grid-rows-subgrid';
+
 export function CardList({
   items,
   emptyText,
@@ -41,7 +43,7 @@ export function CardList({
   return (
     <ul className={CARD_LIST_CLASS} aria-busy={isBusy ? true : undefined}>
       {items.map((item) => (
-        <li key={item.href}>
+        <li key={item.href} className={CARD_LIST_ITEM_CLASS}>
           <ListCard
             title={item.title}
             subtitle={item.subtitle}
