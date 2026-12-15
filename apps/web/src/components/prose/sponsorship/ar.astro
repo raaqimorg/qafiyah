@@ -9,13 +9,7 @@ import { HEADING, INLINE_LINK, PROSE } from '@/lib/constants/design-tokens';
 import { cn } from '@/lib/utils';
 import { GITHUB_SPONSORS_URL } from '@/lib/constants/site-meta';
 import { BANNER_IMAGE_SIZE } from '@/lib/constants/sponsorship';
-import {
-  googleGrowth,
-  lastWeek,
-  pageViewsGrowth,
-  roundedDown,
-  updatedAt,
-} from '@/lib/constants/sponsorship-figures';
+import { lastWeek, roundedDown, updatedAt } from '@/lib/constants/sponsorship-figures';
 import SPONSORSHIP_STATS from '@/lib/constants/sponsorship-stats.json';
 import { SPONSORS_EMAIL } from '@qafiyah/config';
 
@@ -51,10 +45,6 @@ const DOLLAR: ArabicNounForms = {
 };
 
 const compact = new Intl.NumberFormat('ar-SA', { notation: 'compact', maximumFractionDigits: 1 });
-const decimal = new Intl.NumberFormat('ar-SA', {
-  minimumFractionDigits: 1,
-  maximumFractionDigits: 1,
-});
 const percent = new Intl.NumberFormat('ar-SA', { style: 'percent' });
 const dollarsAndCents = new Intl.NumberFormat('ar-SA', {
   minimumFractionDigits: 2,
@@ -83,7 +73,6 @@ const STATS = [
   {
     value: atLeast(posthog.pageViews.value),
     label: 'مشاهدة صفحة',
-    trend: `${decimal.format(pageViewsGrowth)} ضعف الشهر السابق`,
   },
   { value: atLeast(posthog.visitors.value), label: 'زائر' },
 ];
@@ -116,7 +105,7 @@ const SOURCES = [
   </div>
   <StatsPanel
     stats={STATS}
-    growthTitle={`زيارات قوقل ${decimal.format(googleGrowth)} ضعف ما كانت قبل ثلاثة أشهر`}
+    growthTitle="الزيارات الأسبوعية من بحث قوقل"
     chartLabel={`الزيارات من بحث قوقل في آخر ${formatArabicCount({ count: google.weeklyClicks.value.length, nounForms: WEEK })}، وآخرها ${compact.format(lastWeek)}`}
     visits={(count) => formatArabicCount({ count, nounForms: VISIT })}
     chartStart="قبل ثلاثة أشهر"

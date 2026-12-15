@@ -4,23 +4,22 @@ These terms apply when you use Qafiyah: the site, the API, and the MCP server. B
 
 ## The content
 
-Qafiyah collects Arabic poetry for reading and study. Texts, attributions, and details may contain errors or be incomplete.
-
-These terms grant no rights in the content.
+Texts, attributions, and details on Qafiyah may contain errors or be incomplete.
 
 If you believe content on the site affects your rights, write to us at [mail@qafiyah.com](mailto:mail@qafiyah.com).
 
 ## Using the site and the API
 
-- Do not copy the site's content in bulk by scraping it. Use the [API](/en/developers) instead, within its usage limits.
-- Do not try to disrupt the site or to get around its limits.
+- Do not copy the site's content in bulk by scraping it.
+- Use the [API](/en/developers) only within its usage limits.
+- Do not try to disrupt Qafiyah or to get around its limits.
 - Keep your API key private.
 
 We may limit or stop any key, account, or access to Qafiyah or any part of it, at any time.
 
 ## The code
 
-The code of Qafiyah is published under the MIT license on <a href="https://api.qafiyah.com/v1/go/github" target="_blank" rel="noopener noreferrer">GitHub</a>. That license covers the code only, not the content.
+The code of Qafiyah is published under the MIT license on <a href="https://api.qafiyah.com/v1/go/github" target="_blank" rel="noopener noreferrer">GitHub</a>. That license covers the code only. Neither it nor these terms grant any rights in the content.
 
 ## No warranty
 

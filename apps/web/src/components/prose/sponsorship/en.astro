@@ -3,13 +3,7 @@ import { HEADING, INLINE_LINK, PROSE } from '@/lib/constants/design-tokens';
 import { cn } from '@/lib/utils';
 import { GITHUB_SPONSORS_URL } from '@/lib/constants/site-meta';
 import { BANNER_IMAGE_SIZE } from '@/lib/constants/sponsorship';
-import {
-  googleGrowth,
-  lastWeek,
-  pageViewsGrowth,
-  roundedDown,
-  updatedAt,
-} from '@/lib/constants/sponsorship-figures';
+import { lastWeek, roundedDown, updatedAt } from '@/lib/constants/sponsorship-figures';
 import SPONSORSHIP_STATS from '@/lib/constants/sponsorship-stats.json';
 import { SPONSORS_EMAIL } from '@qafiyah/config';
 
@@ -21,7 +15,6 @@ const BOOKING_URL = `mailto:${SPONSORS_EMAIL}?subject=${encodeURIComponent('Spon
 
 const number = new Intl.NumberFormat('en');
 const compact = new Intl.NumberFormat('en', { notation: 'compact', maximumFractionDigits: 1 });
-const decimal = new Intl.NumberFormat('en', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 const percent = new Intl.NumberFormat('en', { style: 'percent' });
 const dollars = new Intl.NumberFormat('en', { style: 'currency', currency: 'USD' });
 const wholeDollars = new Intl.NumberFormat('en', {
@@ -48,7 +41,6 @@ const STATS = [
   {
     value: atLeast(posthog.pageViews.value),
     label: 'page views',
-    trend: `${decimal.format(pageViewsGrowth)}× the month before`,
   },
   { value: atLeast(posthog.visitors.value), label: 'visitors' },
 ];
@@ -80,7 +72,7 @@ const SOURCES = [
   </div>
   <StatsPanel
     stats={STATS}
-    growthTitle={`Visits from Google are ${decimal.format(googleGrowth)}× what they were three months ago`}
+    growthTitle="Weekly visits from Google search"
     chartLabel={`Visits from Google search over the last ${counted(google.weeklyClicks.value.length, 'week', 'weeks')}, the latest ${compact.format(lastWeek)}`}
     visits={(count) => counted(count, 'visit', 'visits')}
     chartStart="Three months ago"
