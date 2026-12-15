@@ -204,7 +204,7 @@ These departures are not approved yet. A full scan found them on 2026-09-24. The
 
 ### The whole poem hydrates as a React island for the reading toolbar and a private `#h=` fragment
 
-- **What:** `PoemDisplay` renders the title, byline, and every verse as a `client:idle` island. The client-side needs are the reading toolbar (font size, spacing, and tashkeel, which reset on every load, the theme toggle, the copy poem button, and the share sheet), the link on copied selections, the share button on selected verses, and highlighting from a homemade `#h=term1,term2` fragment.
+- **What:** `PoemDisplay` renders the title, byline, and every verse as a `client:idle` island. The client-side needs are the reading toolbar (font size, spacing, and tashkeel, which reset on every load, the copy poem button, and the share sheet), the link on copied selections, the share button on selected verses, and highlighting from a homemade `#h=term1,term2` fragment.
 - **Where:** `apps/web/src/pages/poems/[slug].astro`, `apps/web/src/components/poem-display.tsx`, `apps/web/src/components/poem-toolbar.tsx`, `apps/web/src/lib/urls.ts`, `apps/web/src/lib/highlight.ts`
 - **Why it's unusual:** the verses ship twice, as HTML and as serialized props. The scale is applied twice: an inline `fontSize` on every hemistich, and a `--poem-scale` variable.
 - **Normal approach:** render the poem statically in Astro, and keep a small island for the toolbar. Highlight with Text Fragments (`#:~:text=`), or with a small script that uses the CSS Custom Highlight API.
@@ -300,7 +300,7 @@ These departures are not approved yet. A full scan found them on 2026-09-24. The
 
 ### The footer is one React island
 
-- **What:** `<Footer client:idle />` hydrates the whole footer, static links included, only to host `RandomPoemButton`.
+- **What:** `<Footer client:idle />` hydrates the whole footer, static links included, only to host `RandomPoemButton`, the theme button, and the links menu.
 - **Where:** `apps/web/src/layouts/layout.astro`, `apps/web/src/components/footer.tsx`
 - **Why it's unusual:** static markup ships as JavaScript on every page. Because the footer wraps itself in `IslandErrorBoundary fallback={null}`, a crash in the button removes the entire footer.
 - **Normal approach:** a `footer.astro` with one small island.

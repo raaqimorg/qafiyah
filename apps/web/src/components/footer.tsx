@@ -1,11 +1,12 @@
-import { ChevronDown } from 'lucide-react';
-import { useEffect, useId, useRef, useState } from 'react';
+import { ChevronDown, SunMoon } from 'lucide-react';
 
-import { cardVariants } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
 import { Icon } from '@/components/ui/icon';
 import { NEW_TAB_LINK, NewTabIcon } from '@/components/ui/new-tab';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { textLinkVariants } from '@/components/ui/text-link';
 import { localized, messagesFor } from '@/lib/i18n/page';
+import { toggleTheme } from '@/lib/settings/theme-actions';
 import { githubUrl, xProfileUrl } from '@/lib/urls';
 import { cn } from '@/lib/utils';
 
@@ -18,7 +19,7 @@ const FOOTER_LINK = cn(textLinkVariants({ variant: 'nav' }), 'px-2 sm:px-3');
 
 type FooterLink = { readonly href: string; readonly name: string; readonly external: boolean };
 
-function footerLinks(locale: Locale): readonly FooterLink[] {
+export function footerLinks(locale: Locale): readonly FooterLink[] {
   const footer = messagesFor(locale).chrome.footer;
   return [
     { href: xProfileUrl(), name: footer.x, external: true },
@@ -46,6 +47,24 @@ function LinkAnchor({
   );
 }
 
+export function FooterLinkList({ links }: { readonly links: readonly FooterLink[] }) {
+  return (
+    <ul>
+      {links.map((link) => (
+        <li key={link.href}>
+          <LinkAnchor
+            link={link}
+            className={cn(
+              FOOTER_LINK,
+              'flex w-full justify-start rounded-sm px-3 hover:bg-surface-hover active:bg-surface-pressed'
+            )}
+          />
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 function LinksMenu({
   label,
   links,
@@ -53,71 +72,24 @@ function LinksMenu({
   readonly label: string;
   readonly links: readonly FooterLink[];
 }) {
-  const [isOpen, setOpen] = useState(false);
-  const panelId = useId();
-  const containerRef = useRef<HTMLDivElement>(null);
-  const buttonRef = useRef<HTMLButtonElement>(null);
-
-  useEffect(() => {
-    if (!isOpen) return;
-    const handlePointerDown = (event: PointerEvent) => {
-      if (!(
-        event.target instanceof Node && containerRef.current?.contains(event.target) === true
-      )) {
-        setOpen(false);
-      }
-    };
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key !== 'Escape') return;
-      setOpen(false);
-      buttonRef.current?.focus();
-    };
-    document.addEventListener('pointerdown', handlePointerDown);
-    document.addEventListener('keydown', handleKeyDown);
-    return () => {
-      document.removeEventListener('pointerdown', handlePointerDown);
-      document.removeEventListener('keydown', handleKeyDown);
-    };
-  }, [isOpen]);
-
   return (
-    <div ref={containerRef}>
-      <button
-        ref={buttonRef}
-        type="button"
-        aria-expanded={isOpen}
-        aria-controls={panelId}
-        onClick={() => setOpen((open) => !open)}
-        className={cn(FOOTER_LINK, 'group -ms-2 gap-1')}
-      >
+    <Popover>
+      <PopoverTrigger className={cn(FOOTER_LINK, 'group -ms-2 gap-1')}>
         {label}
         <Icon
           icon={ChevronDown}
           size="sm"
           className="group-aria-expanded:rotate-180 motion-safe:transition-transform"
         />
-      </button>
-      <ul
-        id={panelId}
-        hidden={!isOpen}
-        className={cn(
-          cardVariants({ variant: 'popover' }),
-          'absolute start-0 bottom-full z-20 mb-1 w-44 max-w-full p-1'
-        )}
+      </PopoverTrigger>
+      <PopoverContent
+        side="top"
+        aria-label={label}
+        className="w-44 max-w-(--radix-popover-content-available-width) p-1"
       >
-        {links.map((link) => (
-          <li key={link.href}>
-            <LinkAnchor
-              link={link}
-              className={cn(
-                FOOTER_LINK,
-                'flex w-full justify-start rounded-sm px-3 hover:bg-surface-hover active:bg-surface-pressed'
-              )}
-            />
-          </li>
-        ))}
-      </ul>
-    </div>
+        <FooterLinkList links={links} />
+      </PopoverContent>
+    </Popover>
   );
 }
 
@@ -136,7 +108,8 @@ export function Footer({
   className?: string;
   locale?: Locale | undefined;
 }) {
-  const footer = messagesFor(locale).chrome.footer;
+  const messages = messagesFor(locale);
+  const footer = messages.chrome.footer;
   const links = footerLinks(locale);
   return (
     <IslandErrorBoundary feature="footer" fallback={null}>
@@ -157,7 +130,18 @@ export function Footer({
             </span>
           ))}
         </nav>
-        <RandomPoemButton locale={locale} />
+        <div className="ms-auto flex items-center gap-1">
+          <Button
+            size="icon"
+            variant="subtle"
+            onClick={toggleTheme}
+            aria-label={messages.toolbar.toggleTheme}
+            className="text-text-muted"
+          >
+            <Icon icon={SunMoon} />
+          </Button>
+          <RandomPoemButton locale={locale} />
+        </div>
       </footer>
     </IslandErrorBoundary>
   );

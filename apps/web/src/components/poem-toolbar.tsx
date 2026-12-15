@@ -8,7 +8,6 @@ import {
   ListChevronsUpDown,
   Minus,
   Plus,
-  SunMoon,
 } from 'lucide-react';
 import { useEffect, useState, type ReactNode } from 'react';
 
@@ -19,7 +18,6 @@ import { Toolbar, ToolbarGroup } from '@/components/ui/toolbar';
 import { captureEvent } from '@/lib/analytics/capture-event';
 import { useMessages } from '@/lib/i18n/messages-context';
 import { POEM_SCALE, stepScale } from '@/lib/poem-scale';
-import { toggleTheme } from '@/lib/settings/theme-actions';
 import { cn } from '@/lib/utils';
 
 const COPY_STATUS_MS = { copied: 2000, failed: 5000 } as const;
@@ -125,7 +123,7 @@ export function PoemToolbar({
     captureEvent('setting_changed', { setting: 'poem_spacing_scale', value: next });
   };
   return (
-    <Toolbar aria-label={messages.toolbar.label} className="max-w-48 sm:max-w-none">
+    <Toolbar aria-label={messages.toolbar.label}>
       <ToolbarGroup>
         <CopyPoemButton text={copyText} />
         {children}
@@ -177,14 +175,6 @@ export function PoemToolbar({
           onClick={onToggleTashkeel}
         >
           <Icon icon={Eraser} />
-        </Button>
-        <Button
-          size="icon"
-          variant="subtle"
-          onClick={toggleTheme}
-          aria-label={messages.toolbar.toggleTheme}
-        >
-          <Icon icon={SunMoon} />
         </Button>
       </ToolbarGroup>
     </Toolbar>

@@ -59,11 +59,14 @@ describe('PoemToolbar', () => {
     expect(html.match(/data-toolbar-divider/g)?.length).toBe(2);
   });
 
-  it('wraps its buttons in rows of at most four, with no fixed grid that the buttons overlap at a large text size', () => {
+  it('keeps its buttons on one row, with no width cap that wraps them on phones', () => {
     const toolbar = /<div role="toolbar"[^>]*>/.exec(render({}))?.[0] ?? '';
     expect(toolbar).not.toContain('grid');
-    expect(toolbar).toContain('max-w-48');
-    expect(toolbar).toContain('sm:max-w-none');
+    expect(toolbar).not.toContain('max-w-48');
+  });
+
+  it('leaves the theme switch to the footer', () => {
+    expect(render({})).not.toContain('تبديل المظهر');
   });
 
   it('marks the diacritics button pressed while diacritics are hidden', () => {

@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 
-import { Footer } from './footer';
+import { Footer, FooterLinkList, footerLinks } from './footer';
 
 describe('Footer', () => {
   it('links the developers page at every width', () => {
@@ -12,11 +12,6 @@ describe('Footer', () => {
     const link = /<a[^>]*href="\/en\/developers"[^>]*>/.exec(html)?.[0] ?? '';
     expect(link).not.toBe('');
     expect(link).not.toMatch(/class="[^"]*\bhidden\b/);
-  });
-
-  it.each(['privacy', 'terms'])('links the %s page in the menu and the row', (page) => {
-    const html = renderToStaticMarkup(<Footer locale="en" />);
-    expect(html.match(new RegExp(`href="/en/${page}"`, 'g'))).toHaveLength(2);
   });
 
   it('names its navigation landmark', () => {
@@ -39,24 +34,21 @@ describe('Footer', () => {
     const button = /<button[^>]*>[\s\S]*?<\/button>/.exec(html)?.[0] ?? '';
     expect(button).toContain('Links');
     expect(button).toContain('aria-expanded="false"');
-    const panelId = /aria-controls="([^"]+)"/.exec(button)?.[1] ?? '';
-    const panel = new RegExp(`<ul[^>]*id="${panelId}"[^>]*>[\\s\\S]*?</ul>`).exec(html)?.[0] ?? '';
-    expect(panel).toContain('href="/en/developers"');
-    expect(panel).toMatch(/^<ul[^>]*\bhidden\b/);
+    expect(button).toContain('aria-haspopup="dialog"');
   });
 
-  it('raises the menu with the shared raised shadow', () => {
-    const html = renderToStaticMarkup(<Footer locale="en" />);
-    const panel = /<ul[^>]*id="[^"]+"[^>]*>/.exec(html)?.[0] ?? '';
-    expect(panel).toContain('shadow-raised');
-    expect(panel).not.toContain('shadow-md');
+  it('opens the links menu as the shared popover, above and next to its button', () => {
+    const source = readFileSync(fileURLToPath(new URL('./footer.tsx', import.meta.url)), 'utf8');
+    expect(source).toMatch(/<PopoverContent[^>]*side="top"/);
+    expect(source).not.toMatch(/bottom-full|addEventListener/);
   });
 
-  it('opens the menu upward, above the button', () => {
-    const html = renderToStaticMarkup(<Footer locale="en" />);
-    const panel = /<ul[^>]*id="[^"]+"[^>]*>/.exec(html)?.[0] ?? '';
-    expect(panel).toMatch(/\bbottom-full\b/);
-    expect(panel).toMatch(/\babsolute\b/);
+  it('lists every footer link in the menu', () => {
+    const html = renderToStaticMarkup(<FooterLinkList links={footerLinks('en')} />);
+    expect(html).toContain('href="/en/developers"');
+    expect(html).toContain('href="/en/privacy"');
+    expect(html).toContain('href="/en/terms"');
+    expect(html).not.toContain('/poems/random');
   });
 
   it('shows the inline links row only from lg, where all seven links fit on one line', () => {
@@ -66,11 +58,13 @@ describe('Footer', () => {
     expect(navs[1]).toMatch(/\bhidden\b[^"]*\blg:flex\b/);
   });
 
-  it('keeps the random poem link outside the menu', () => {
+  it('puts the theme button next to the random poem link', () => {
     const html = renderToStaticMarkup(<Footer locale="en" />);
-    const panel = /<ul[^>]*id="[^"]+"[\s\S]*?<\/ul>/.exec(html)?.[0] ?? '';
-    expect(panel).not.toContain('/poems/random');
-    expect(html).toContain('/en/poems/random');
+    const afterNavs = html.slice(html.lastIndexOf('</nav>'));
+    const theme = afterNavs.indexOf('aria-label="Switch the theme"');
+    const random = afterNavs.indexOf('href="/en/poems/random"');
+    expect(theme).toBeGreaterThan(-1);
+    expect(random).toBeGreaterThan(theme);
   });
 
   it('shows one of the two footer landmarks at each width, so the shared name is not read twice', () => {
@@ -82,23 +76,5 @@ describe('Footer', () => {
     expect(navs[0]).toMatch(/class="[^"]*\blg:hidden\b/);
     expect(navs[0]).not.toMatch(/class="[^"]*(?<![:-])\bhidden\b/);
     expect(navs[1]).toMatch(/class="hidden [^"]*\blg:flex\b/);
-  });
-
-  it('opens the links menu as a plain disclosure that closes on Escape and returns focus', () => {
-    const source = readFileSync(fileURLToPath(new URL('./footer.tsx', import.meta.url)), 'utf8');
-    expect(source).toMatch(
-      /event\.key !== 'Escape'[\s\S]*setOpen\(false\);\s*buttonRef\.current\?\.focus\(\)/
-    );
-    const html = renderToStaticMarkup(<Footer locale="en" />);
-    const panel = /<ul[^>]*id="[^"]+"[^>]*>/.exec(html)?.[0] ?? '';
-    expect(panel).not.toMatch(/\brole=/);
-  });
-
-  it('caps the menu at the footer width so it stays on screen at 200% text', () => {
-    const html = renderToStaticMarkup(<Footer locale="en" />);
-    const menu = /<ul[^>]*id="[^"]*"[^>]*class="([^"]*)"/.exec(html)?.[1] ?? '';
-    const classes = menu.split(' ');
-    expect(classes).toContain('max-w-full');
-    expect(classes).not.toContain('min-w-44');
   });
 });

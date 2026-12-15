@@ -135,13 +135,12 @@ describe('PoemDisplay', () => {
     expect(tools).toBeLessThan(html.indexOf('<article'));
   });
 
-  it('offers the font size, spacing, theme, and tashkeel controls', () => {
+  it('offers the font size, spacing, and tashkeel controls', () => {
     const { html } = render([['صدر', 'عجز']]);
     expect(html).toContain('aria-label="تصغير خط القصيدة"');
     expect(html).toContain('aria-label="تكبير خط القصيدة"');
     expect(html).toContain('aria-label="تضييق المسافة بين الأبيات"');
     expect(html).toContain('aria-label="توسيع المسافة بين الأبيات"');
-    expect(html).toContain('aria-label="تبديل المظهر"');
     expect(html).toMatch(
       /<button[^>]*aria-pressed="false"[^>]*aria-label="إخفاء التشكيل"[^>]*><svg/
     );
