@@ -169,8 +169,7 @@ const TITLE = withBrand(messages.pages.account.title, messages.siteName);
               </code>
               <button
                 type="button"
-                command="show-modal"
-                commandfor={`revoke-${key.id}`}
+                data-opens-dialog={`revoke-${key.id}`}
                 aria-label={text.revokeKey(key.prefix)}
                 class={cn(textLinkVariants({ variant: 'quiet', tone: 'danger' }), 'text-caption')}
               >
@@ -196,9 +195,9 @@ const TITLE = withBrand(messages.pages.account.title, messages.siteName);
                     <input type="hidden" name="locale" value={locale} />
                   )}
                   <button
-                    type="button"
-                    command="close"
-                    commandfor={`revoke-${key.id}`}
+                    type="submit"
+                    formmethod="dialog"
+                    formnovalidate
                     autofocus
                     class={buttonVariants({ variant: 'outline', size: 'md' })}
                   >
@@ -251,3 +250,12 @@ const TITLE = withBrand(messages.pages.account.title, messages.siteName);
     </section>
   </div>
 </Layout>
+
+<script>
+  for (const button of document.querySelectorAll<HTMLButtonElement>('[data-opens-dialog]')) {
+    const dialog = document.getElementById(button.dataset.opensDialog ?? '');
+    if (dialog instanceof HTMLDialogElement) {
+      button.addEventListener('click', () => dialog.showModal());
+    }
+  }
+</script>

@@ -26,12 +26,11 @@ describe('account page', () => {
     expect(source).not.toContain('.trim().charAt(0)');
   });
 
-  it('copies the new key through the shared copy script, with no script of its own', () => {
+  it('copies the new key through the shared copy script, with no copy code of its own', () => {
     expect(source).toContain(
       "import CopyButtonScript from '@/components/copy-button-script.astro'"
     );
     expect(source).toContain('data-copy={created}');
-    expect(source).not.toContain('<script');
     expect(source).not.toContain('navigator.clipboard');
   });
 
@@ -49,10 +48,12 @@ describe('account page', () => {
     expect(source).toContain('aria-label={text.revokeKey(key.prefix)}');
   });
 
-  it('asks in a dialog before it revokes a key, with no script', () => {
-    const opener = /<button\s[^>]*command="show-modal"[^>]*>/.exec(source)?.[0] ?? '';
+  it('asks in a dialog before it revokes a key, opened by a click handler every browser runs', () => {
+    expect(source).not.toMatch(/\bcommand(for)?=/);
+    const opener = /<button\s[^>]*data-opens-dialog=[^>]*>/.exec(source)?.[0] ?? '';
     expect(opener).toContain('type="button"');
-    expect(opener).toContain('commandfor={`revoke-${key.id}`}');
+    expect(opener).toContain('data-opens-dialog={`revoke-${key.id}`}');
+    expect(source).toMatch(/<script>[\s\S]*data-opens-dialog[\s\S]*showModal\(\)[\s\S]*<\/script>/);
     const dialog =
       /<dialog\s[^>]*id=\{`revoke-\$\{key\.id\}`\}[\s\S]*?<\/dialog>/.exec(source)?.[0] ?? '';
     expect(dialog).toContain('aria-labelledby={`revoke-${key.id}-title`}');
@@ -61,10 +62,10 @@ describe('account page', () => {
     expect(dialog).toContain('<input type="hidden" name="action" value="revoke" />');
   });
 
-  it('puts focus on cancel when the revoke dialog opens, so Enter does not revoke', () => {
-    const cancel = /<button\s[^>]*command="close"[^>]*>/.exec(source)?.[0] ?? '';
+  it('puts focus on cancel when the revoke dialog opens, and cancel closes it with no script', () => {
+    const cancel = /<button\s[^>]*formmethod="dialog"[^>]*>/.exec(source)?.[0] ?? '';
     expect(cancel).toContain('autofocus');
-    expect(cancel).toContain('commandfor={`revoke-${key.id}`}');
+    expect(cancel).toContain('formnovalidate');
   });
 
   it('takes the docs address from the shared constant', () => {
