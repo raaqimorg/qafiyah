@@ -100,7 +100,7 @@ describe('PrevNext boxes', () => {
     const html = render({ ...PAGE_PREV, href: undefined, emptyTitle: 'x' }, PAGE_NEXT);
     const disabled = html.match(/<span[^>]*aria-disabled="true"[^>]*>/)?.[0] ?? '';
     for (const box of [tag(html, 'next'), disabled]) {
-      const classes = box.match(/class="([^"]*)"/)?.[1].split(' ') ?? [];
+      const classes = box.match(/class="([^"]*)"/)?.[1]?.split(' ') ?? [];
       expect(classes).toContain('border-border-strong');
       expect(classes).not.toContain('border-border');
     }
