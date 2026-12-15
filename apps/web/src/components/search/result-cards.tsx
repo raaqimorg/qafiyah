@@ -8,6 +8,7 @@ import { useMessages } from '@/lib/i18n/messages-context';
 import { localized } from '@/lib/i18n/page';
 import { cleanPoemTitle } from '@/lib/poem-title';
 import { highlightedTerms } from '@/lib/search/highlighted-terms';
+import { knownTermName } from '@/lib/seo/meta-text';
 import { poemUrl, poetUrl } from '@/lib/urls';
 import { cn } from '@/lib/utils';
 
@@ -71,8 +72,8 @@ export function PoemCard({ item, number }: { item: PoemSearchResult; number: num
             text={snippet}
           />
           <div className="flex flex-wrap items-center justify-end gap-1">
-            {meter.name && <Badge>{meter.name}</Badge>}
-            {era.name && <Badge>{era.name}</Badge>}
+            {knownTermName(meter) !== undefined && <Badge>{meter.name}</Badge>}
+            {knownTermName(era) !== undefined && <Badge>{era.name}</Badge>}
           </div>
         </div>
       </div>
@@ -89,7 +90,7 @@ export function PoetCard({ item }: { item: PoetSearchResult }) {
         {name}
       </span>
 
-      {era.name && <Badge>{era.name}</Badge>}
+      {knownTermName(era) !== undefined && <Badge>{era.name}</Badge>}
     </a>
   );
 }

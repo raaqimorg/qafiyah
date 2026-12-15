@@ -24,6 +24,12 @@ export function excerptAtWordBoundary(value: string, maxLength: number): string 
 
 export const UNKNOWN_TERM_SLUG = 'ghayrmaruf';
 
+export function knownTermName(
+  term: { readonly slug: string; readonly name: string } | null | undefined
+): string | undefined {
+  return term && term.slug !== UNKNOWN_TERM_SLUG ? term.name : undefined;
+}
+
 export function withBrand(lead: string, siteName: string = SITE_NAME_AR): string {
   return `${lead} | ${siteName}`;
 }

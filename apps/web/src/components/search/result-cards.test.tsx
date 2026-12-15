@@ -27,7 +27,19 @@ function render(locale: 'ar' | 'en'): string {
   );
 }
 
+const UNKNOWN = { name: 'غير معروف', slug: 'ghayrmaruf' };
+
 describe('PoemCard', () => {
+  it('shows no badge for an unknown meter or era', () => {
+    const html = renderToStaticMarkup(
+      <MessagesProvider locale="ar">
+        <PoemCard item={{ ...ITEM, meter: UNKNOWN, era: UNKNOWN }} number={1} />
+      </MessagesProvider>
+    );
+    expect(html).not.toContain('غير معروف');
+    expect(html).toContain('عنوان');
+  });
+
   it('gives the title and poet links the touch hit area of a text link', () => {
     const links = [...render('ar').matchAll(/<a [^>]*class="([^"]*)"/g)].map((m) => m[1]);
     expect(links).toHaveLength(2);
@@ -124,5 +136,15 @@ describe('long values in a card', () => {
     );
     expect(html).toMatch(/<span class="[^"]*whitespace-nowrap[^"]*">ط+<\/span>/);
     expect(html).not.toMatch(/wrap-anywhere[^"]*">ط+/);
+  });
+
+  it('shows no era badge for a poet of an unknown era', () => {
+    const poet = { name: 'شاعر', slug: 'Xgbx', era: UNKNOWN };
+    const html = renderToStaticMarkup(
+      <MessagesProvider locale="ar">
+        <PoetCard item={poet as unknown as PoetSearchResult} />
+      </MessagesProvider>
+    );
+    expect(html).not.toContain('غير معروف');
   });
 });

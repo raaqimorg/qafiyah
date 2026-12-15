@@ -29,6 +29,7 @@ import { buildHighlightRegex, highlightSegments, parseHighlightTerms } from '@/l
 import { MessagesProvider, useMessages } from '@/lib/i18n/messages-context';
 import { localized } from '@/lib/i18n/page';
 import { halvesSpacing, POEM_SCALE } from '@/lib/poem-scale';
+import { knownTermName } from '@/lib/seo/meta-text';
 import { poetsUrl, poetUrl, taxonomyUrl } from '@/lib/urls';
 import { cn } from '@/lib/utils';
 import { LOCALES, type Locale } from '@qafiyah/config';
@@ -194,6 +195,35 @@ function PoemBody({
     '--poem-spacing': spacingScale,
     '--poem-halves-spacing': halvesSpacing(spacingScale),
   };
+  const metaItems = [
+    knownTermName(meter) === undefined
+      ? undefined
+      : {
+          label: messages.poem.meterLabel,
+          value: (
+            <a
+              href={localized(messages.locale, taxonomyUrl('meters', meter.slug))}
+              className={textLinkVariants({ variant: 'quiet' })}
+            >
+              {meter.name}
+            </a>
+          ),
+        },
+    { label: messages.poem.lengthLabel, value: messages.count('verses', verseCount) },
+    knownTermName(theme) === undefined
+      ? undefined
+      : {
+          label: messages.poem.themeLabel,
+          value: (
+            <a
+              href={localized(messages.locale, taxonomyUrl('themes', theme.slug))}
+              className={textLinkVariants({ variant: 'quiet' })}
+            >
+              {theme.name}
+            </a>
+          ),
+        },
+  ].filter((item) => item !== undefined);
   return (
     <>
       <header className="flex w-full flex-col items-center justify-center gap-4 text-center xxs:gap-6">
@@ -208,57 +238,47 @@ function PoemBody({
               className={textLinkVariants({ variant: 'quiet' })}
             >
               {poet.name}
-            </a>{' '}
-            <a
-              href={localized(messages.locale, poetsUrl({ era: era.slug }))}
-              className={textLinkVariants({ variant: 'quiet' })}
-            >
-              {`(${era.name})`}
             </a>
+            {knownTermName(era) !== undefined && (
+              <>
+                {' '}
+                <a
+                  href={localized(messages.locale, poetsUrl({ era: era.slug }))}
+                  className={textLinkVariants({ variant: 'quiet' })}
+                >
+                  {`(${era.name})`}
+                </a>
+              </>
+            )}
           </p>
         </div>
 
-        <dl className="flex w-full items-center justify-between px-2.5 text-poem-meta text-text-subtle md:w-8/12 md:px-8 lg:px-16">
-          <div className="min-w-0 flex-1 border-e py-0.5 break-words md:py-1 lg:py-1.5">
-            <dt className="sr-only">{messages.poem.meterLabel}</dt>
-            <dd>
-              <a
-                href={localized(messages.locale, taxonomyUrl('meters', meter.slug))}
-                className={textLinkVariants({ variant: 'quiet' })}
+        <div className="flex flex-col items-center gap-1">
+          <dl className="flex max-w-full items-center justify-center text-poem-meta text-text-subtle">
+            {metaItems.map((item, index) => (
+              <div
+                key={item.label}
+                className={cn('min-w-0 px-4 break-words', index > 0 && 'border-s border-border')}
               >
-                {meter.name}
-              </a>
-            </dd>
-          </div>
-          <div className="min-w-0 flex-1 border-e py-0.5 break-words md:py-1 lg:py-1.5">
-            <dt className="sr-only">{messages.poem.lengthLabel}</dt>
-            <dd>{messages.count('verses', verseCount)}</dd>
-          </div>
-          <div className="min-w-0 flex-1 py-0.5 break-words md:py-1 lg:py-1.5">
-            <dt className="sr-only">{messages.poem.themeLabel}</dt>
-            <dd>
-              <a
-                href={localized(messages.locale, taxonomyUrl('themes', theme.slug))}
-                className={textLinkVariants({ variant: 'quiet' })}
-              >
-                {theme.name}
-              </a>
-            </dd>
-          </div>
-        </dl>
+                <dt className="sr-only">{item.label}</dt>
+                <dd>{item.value}</dd>
+              </div>
+            ))}
+          </dl>
 
-        <PoemToolbar
-          fontScale={fontScale}
-          spacingScale={spacingScale}
-          spacingMin={lineByLine ? POEM_SCALE.spacing.halvesMin : POEM_SCALE.spacing.min}
-          showTashkeel={showTashkeel}
-          copyText={`${formatPoemText(shownVerses, poet.name)}\n${SITE_URL}${sharePath}`}
-          onFontScaleChange={setFontScale}
-          onSpacingScaleChange={setSpacingScale}
-          onToggleTashkeel={() => setShowTashkeel((shown) => !shown)}
-        >
-          <ShareTrigger onOpen={() => poemSheetRef.current?.showModal()} />
-        </PoemToolbar>
+          <PoemToolbar
+            fontScale={fontScale}
+            spacingScale={spacingScale}
+            spacingMin={lineByLine ? POEM_SCALE.spacing.halvesMin : POEM_SCALE.spacing.min}
+            showTashkeel={showTashkeel}
+            copyText={`${formatPoemText(shownVerses, poet.name)}\n${SITE_URL}${sharePath}`}
+            onFontScaleChange={setFontScale}
+            onSpacingScaleChange={setSpacingScale}
+            onToggleTashkeel={() => setShowTashkeel((shown) => !shown)}
+          >
+            <ShareTrigger onOpen={() => poemSheetRef.current?.showModal()} />
+          </PoemToolbar>
+        </div>
       </header>
       <ShareSheet
         ref={poemSheetRef}

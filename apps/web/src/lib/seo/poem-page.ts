@@ -19,7 +19,7 @@ import {
   sanitizeMetaText,
   excerptAtWordBoundary,
   truncateMetaText,
-  UNKNOWN_TERM_SLUG,
+  knownTermName,
   withBrand,
 } from '@/lib/seo/meta-text';
 import { poetAvatarImage } from '@/lib/seo/social-images';
@@ -85,17 +85,19 @@ function buildCrumbItems(poem: Poem, slug: string, messages: Messages): readonly
   ];
 }
 
-function known(term: { readonly slug: string; readonly name: string }): string | undefined {
-  return term.slug === UNKNOWN_TERM_SLUG ? undefined : term.name;
-}
-
 function buildPoemText(poem: Poem): string {
   return poem.verses.map((verse) => verse.join(HEMISTICH_SEPARATOR)).join(VERSE_SEPARATOR);
 }
 
 function buildPoemKeywords(poem: Poem): string {
   const poetName = poem.poet.isAnonymous ? [] : [poem.poet.name];
-  return [known(poem.theme), known(poem.meter), known(poem.rhyme), known(poem.era), ...poetName]
+  return [
+    knownTermName(poem.theme),
+    knownTermName(poem.meter),
+    knownTermName(poem.rhyme),
+    knownTermName(poem.era),
+    ...poetName,
+  ]
     .filter((term): term is string => term !== undefined)
     .map((term) => sanitizeMetaText(term))
     .filter((term) => term.length > 0)
@@ -181,8 +183,8 @@ export function buildPoemLayout(
         title: displayTitle,
         poet: poetName,
         verseCount: poem.verseCount,
-        meter: known(poem.meter),
-        rhyme: known(poem.rhyme),
+        meter: knownTermName(poem.meter),
+        rhyme: knownTermName(poem.rhyme),
         opening,
       })
     )

@@ -38,6 +38,23 @@ function render(verses: Props['verses'], poemTypeSlug = 'amudi', locale?: Props[
 }
 
 describe('PoemDisplay', () => {
+  it('drops an unknown meter, theme, and era and keeps the verse count', () => {
+    const unknown = { name: 'غير معروف', slug: 'ghayrmaruf' };
+    const html = renderToStaticMarkup(
+      <PoemDisplay
+        {...facets}
+        meter={unknown}
+        theme={unknown}
+        era={unknown}
+        poemType={{ name: 'نوع', slug: 'amudi' }}
+        verses={[['أ', 'ب']]}
+      />
+    );
+    expect(html).not.toContain('غير معروف');
+    const list = /<dl[^>]*>([\s\S]*?)<\/dl>/.exec(html)?.[1] ?? '';
+    expect([...list.matchAll(/<dt /g)]).toHaveLength(1);
+  });
+
   it('names the meter, length, and theme for screen readers in a description list', () => {
     const { html } = render([['أ', 'ب']]);
     const list = /<dl[^>]*>([\s\S]*?)<\/dl>/.exec(html)?.[1] ?? '';
@@ -226,5 +243,20 @@ describe('PoemDisplay', () => {
       expect(cell).toContain('min-w-0');
       expect(cell).toContain('break-words');
     }
+  });
+
+  it('draws one divider between each pair of meta cells, none at the ends', () => {
+    const { html } = render([['أ', 'ب']]);
+    const list = /<dl[^>]*>([\s\S]*?)<\/dl>/.exec(html)?.[1] ?? '';
+    const cells = list.match(/<div class="[^"]*">/g) ?? [];
+    expect(cells.map((cell) => cell.includes('border-s'))).toEqual([false, true, true]);
+    expect(list).not.toContain('border-e');
+  });
+
+  it('groups the meta row and the toolbar in one compact block', () => {
+    const { html } = render([['أ', 'ب']]);
+    expect(html).toMatch(
+      /<div class="flex flex-col items-center gap-1"><dl[\s\S]*?<\/dl><div[^>]*role="toolbar"/
+    );
   });
 });

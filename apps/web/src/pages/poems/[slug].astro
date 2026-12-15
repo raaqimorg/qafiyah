@@ -10,6 +10,7 @@ import { textLinkVariants } from '@/components/ui/text-link';
 import Layout from '@/layouts/layout.astro';
 import { islandLocale, localized, messagesFor, pageLocale } from '@/lib/i18n/page';
 import { cleanPoemTitle } from '@/lib/poem-title';
+import { knownTermName } from '@/lib/seo/meta-text';
 import { buildPoemLayout } from '@/lib/seo/poem-page';
 import { CACHE_HTML } from '@/lib/server/cache';
 import { getPoem, movedPoemPath } from '@/lib/server/poems';
@@ -47,7 +48,7 @@ const recensionItems =
 const relatedItems = (poem.relatedPoems ?? []).map((item) => ({
   title: item.title,
   subtitle: item.poet.name,
-  era: item.era?.name,
+  era: knownTermName(item.era),
   href: localized(locale, poemUrl(item.slug)),
 }));
 ---
