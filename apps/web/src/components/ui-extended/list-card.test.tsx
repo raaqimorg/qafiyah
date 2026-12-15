@@ -4,13 +4,14 @@ import { describe, expect, it } from 'vitest';
 import { LIST_CARD_TITLE_CLASS, ListCard } from './list-card';
 
 describe('ListCard', () => {
-  it('keeps a long title on one line at every width and ends it with an ellipsis', () => {
+  it('wraps a long title to two lines at most and ends it with an ellipsis', () => {
     const html = renderToStaticMarkup(
       <ListCard title="Had Qass of Ukaz lent me his eloquence" subtitle="Ibn Matruh" href="/x" />
     );
     const title = /<span[^>]*>Had Qass/.exec(html)?.[0] ?? '';
-    expect(title).toMatch(/class="[^"]*(?<![:\w-])truncate-ink\b/);
-    expect(title).not.toContain('line-clamp');
+    const classes = /class="([^"]*)"/.exec(title)?.[1].split(' ') ?? [];
+    expect(classes).toContain('line-clamp-ink-2');
+    expect(classes).not.toContain('truncate-ink');
   });
 
   it('keeps a long poet name on one line', () => {

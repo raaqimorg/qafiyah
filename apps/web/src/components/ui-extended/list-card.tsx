@@ -10,7 +10,7 @@ const LIST_CARD_CLASS = cn(cardVariants({ variant: 'row', interactive: true }), 
 
 export const LIST_CARD_TITLE_CLASS = cn(
   'text-heading',
-  'truncate-ink block text-text transition-colors duration-base group-hover:text-text-muted group-hover:underline group-hover:underline-offset-4'
+  'line-clamp-ink-2 text-text transition-colors duration-base group-hover:text-text-muted group-hover:underline group-hover:underline-offset-4'
 );
 
 const LIST_CARD_SUBTITLE_CLASS = cn(

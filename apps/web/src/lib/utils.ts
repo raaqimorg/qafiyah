@@ -46,6 +46,7 @@ const twMerge = extendTailwindMerge({
       animate: [{ animate: ['feeling-draw', 'feeling-fade', 'copy-check'] }],
       pb: [{ pb: ['safe'] }],
       truncate: ['truncate-ink'],
+      'line-clamp': ['line-clamp-ink-2'],
     },
   },
 });

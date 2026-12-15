@@ -58,10 +58,10 @@ describe('PoemCard', () => {
     );
   });
 
-  it('titles a poem like every other poem list: heading size, regular weight, one line', () => {
+  it('titles a poem like every other poem list: heading size, regular weight, two lines at most', () => {
     const title = /<a [^>]*class="([^"]*)"[^>]*>عنوان<\/a>/.exec(render('ar'))?.[1] ?? '';
     expect(title).toContain('text-heading');
-    expect(title).toContain('truncate-ink');
+    expect(title.split(' ')).toContain('line-clamp-ink-2');
     expect(title).not.toContain('font-bold');
   });
 
