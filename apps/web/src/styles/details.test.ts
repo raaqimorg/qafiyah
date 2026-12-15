@@ -61,7 +61,8 @@ describe('component details', () => {
 
   it('outlines the empty sponsor slot as a control', () => {
     const banner = read('components/layout/sponsor-banner.astro');
-    expect(banner).toContain('border-dashed border-border-strong');
+    expect(banner).toContain("cardVariants({ variant: 'boxed' })");
+    expect(banner).toContain('border-dashed');
     expect(banner).not.toContain('text-micro text-text-subtle');
   });
 

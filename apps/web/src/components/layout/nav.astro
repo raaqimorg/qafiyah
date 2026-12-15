@@ -19,6 +19,9 @@ const links = NAV_LINKS.map((link) => ({
   localHref: localized(locale, link.href),
 }));
 
+const menuLinks = [...links];
+menuLinks.reverse();
+
 const isActiveLink = (href: string): boolean => {
   if (href === '/') return path === '/';
   const firstSegment = href.split('/')[1];
@@ -84,7 +87,7 @@ const MENU_LINK = cn(textLinkVariants({ variant: 'menu' }), 'py-2.5 wrap-anywher
   >
     <div class="mt-auto flex min-h-0 flex-col items-end overflow-auto overscroll-contain px-2 text-large">
       <ul class="flex w-full flex-col">
-        {links.toReversed().map((link) => (
+        {menuLinks.map((link) => (
           <li class="w-full border-b border-border text-start">
             <a
               href={link.localHref}

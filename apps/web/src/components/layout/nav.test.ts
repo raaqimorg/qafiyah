@@ -124,7 +124,9 @@ describe('Nav', () => {
       (href) => href !== '/account'
     );
     const menu = hrefs(html.slice(html.indexOf('id="qaf-mobile-menu"')));
-    expect(menu).toEqual(desktop.toReversed());
+    const reversed = [...desktop];
+    reversed.reverse();
+    expect(menu).toEqual(reversed);
   });
 
   it('keeps the mobile menu a plain disclosure: a toggle button and an unnamed panel', async () => {

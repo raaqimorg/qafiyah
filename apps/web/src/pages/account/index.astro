@@ -257,7 +257,7 @@ const TITLE = withBrand(messages.pages.account.title, messages.siteName);
 
 <script>
   for (const button of document.querySelectorAll<HTMLButtonElement>('[data-opens-dialog]')) {
-    const dialog = document.getElementById(button.dataset.opensDialog ?? '');
+    const dialog = document.querySelector(`#${CSS.escape(button.dataset['opensDialog'] ?? '')}`);
     if (dialog instanceof HTMLDialogElement) {
       button.addEventListener('click', () => dialog.showModal());
     }
