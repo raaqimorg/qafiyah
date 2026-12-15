@@ -29,7 +29,7 @@ const separator = messagesFor(textLocale).poem.listSeparator;
 const sponsorLanguage = textLocale === locale ? {} : { lang: DEFAULT_LOCALE, dir: 'rtl' };
 ---
 
-<aside aria-label={chrome.sponsorAside} class={className}>
+<aside aria-label={chrome.sponsorAside} data-sponsor-banner class={className}>
   <div class="relative rounded-md">
     {sponsor === undefined ? (
       <a href={localized(locale, '/sponsorship')} class={TEXT_LINK_CLASS}>

@@ -79,7 +79,10 @@ const chrome = messagesFor(locale).chrome;
       >
         {chrome.skipToContent}
       </a>
-      <SponsorBanner sponsor={SPONSOR} class="pt-2 pb-px" />
+      <SponsorBanner
+        sponsor={SPONSOR}
+        class="pt-2 pb-px in-data-menu-open:relative in-data-menu-open:z-20"
+      />
       <Nav alternates={seo.alternates} />
       <main
         id="main"

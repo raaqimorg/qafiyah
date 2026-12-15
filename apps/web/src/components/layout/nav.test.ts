@@ -25,6 +25,12 @@ async function renderNav(
 }
 
 describe('Nav', () => {
+  it('marks the page while the phone menu is open and leaves the sponsor banner usable', () => {
+    const source = readFileSync(fileURLToPath(new URL('./nav.astro', import.meta.url)), 'utf8');
+    expect(source).toContain("document.documentElement.toggleAttribute('data-menu-open', isOpen)");
+    expect(source).toContain("!element.matches('[data-sponsor-banner]')");
+  });
+
   it('slides the mobile menu in from the side of its toggle in either direction', async () => {
     const html = await renderNav('/');
     const menu = /<div[^>]*id="qaf-mobile-menu"[^>]*>/.exec(html)?.[0] ?? '';

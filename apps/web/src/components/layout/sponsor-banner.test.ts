@@ -31,6 +31,17 @@ async function renderBanner(sponsor?: typeof TEXT_SPONSOR): Promise<string> {
 }
 
 describe('SponsorBanner', () => {
+  it('marks itself so the phone menu leaves it usable', async () => {
+    expect(/<aside[^>]*>/.exec(await renderBanner())?.[0] ?? '').toContain('data-sponsor-banner');
+  });
+
+  it('raises only the page banner above the open phone menu, not the preview on the sponsorship page', () => {
+    expect(read('../../layouts/layout.astro')).toMatch(
+      /<SponsorBanner[^>]*class="[^"]*in-data-menu-open:relative in-data-menu-open:z-20/
+    );
+    expect(read('../prose/sponsorship/banner-preview.astro')).not.toContain('in-data-menu-open');
+  });
+
   it('rounds the fallback dash like the banner, since Safari ignores the CSS rx property', () => {
     const radius = read('../../styles/globals.css').match(/--radius-md: (\d+)px;/u)?.[1];
     const rx = read('./sponsor-banner.astro').match(/rx="(\d+)"/u)?.[1];

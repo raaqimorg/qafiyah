@@ -137,8 +137,15 @@ const MENU_LINK = cn(textLinkVariants({ variant: 'menu' }), 'py-2.5 wrap-anywher
     const setOpen = (isOpen: boolean) => {
       menu.hidden = !isOpen;
       toggle.setAttribute('aria-expanded', String(isOpen));
+      document.documentElement.toggleAttribute('data-menu-open', isOpen);
       for (const element of document.body.children) {
-        if (element !== nav && element instanceof HTMLElement) element.inert = isOpen;
+        if (
+          element !== nav &&
+          !element.matches('[data-sponsor-banner]') &&
+          element instanceof HTMLElement
+        ) {
+          element.inert = isOpen;
+        }
       }
     };
     toggle.addEventListener('click', () =>
