@@ -1,6 +1,5 @@
 ---
 import { buttonVariants } from '@/components/ui/button';
-import { cn } from '@/lib/utils';
 import { textLinkVariants } from '@/components/ui/text-link';
 import { SUPPORT_EMAIL } from '@/lib/constants/config';
 import ErrorPage from '@/components/error-page.astro';
@@ -8,7 +7,6 @@ import { localized, messagesFor, pageLocale } from '@/lib/i18n/page';
 import { CACHE_NONE } from '@/lib/server/cache';
 import { retryUrl } from '@/lib/urls';
 
-const ACTION_WRAP = 'h-auto min-h-control-md whitespace-normal py-2 text-center';
 const locale = pageLocale(Astro.locals);
 const messages = messagesFor(locale);
 const { code, message } = messages.serverError;
@@ -21,13 +19,10 @@ const retryHref = retryUrl(Astro.originPathname, Astro.url);
 <ErrorPage code={code} message={message}>
   <div class="flex flex-col items-center gap-6">
     <div class="flex flex-wrap items-center justify-center gap-3">
-      <a href={retryHref} class={cn(buttonVariants(), ACTION_WRAP)}>
+      <a href={retryHref} class={buttonVariants({ wrap: true })}>
         {messages.errors.retry}
       </a>
-      <a
-        href={localized(locale, '/')}
-        class={cn(buttonVariants({ variant: 'outline' }), ACTION_WRAP)}
-      >
+      <a href={localized(locale, '/')} class={buttonVariants({ variant: 'outline', wrap: true })}>
         {messages.errors.goHome}
       </a>
     </div>

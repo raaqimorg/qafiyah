@@ -150,11 +150,8 @@ describe('SEARCH_TOOLS', () => {
     expect(SEARCH_TOOLS.group).not.toContain('gap-x-3');
   });
 
-  it('lets each tool button grow taller and wrap its label, so one button fits a 320 px screen at 200% text', () => {
-    const classes = SEARCH_TOOLS.button.split(' ');
-    expect(classes).toEqual(
-      expect.arrayContaining(['h-auto', 'min-h-control-lg', 'max-w-full', 'whitespace-normal'])
-    );
+  it('keeps each tool button inside the row, so one button fits a 320 px screen at 200% text', () => {
+    expect(SEARCH_TOOLS.button.split(' ')).toContain('max-w-full');
     expect(SEARCH_TOOLS.group.split(' ')).toContain('max-w-full');
   });
 });

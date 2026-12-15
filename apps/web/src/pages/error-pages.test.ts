@@ -87,9 +87,7 @@ describe('error pages', () => {
     const { readFileSync } = await import('node:fs');
     const source = readFileSync(new URL('./login.astro', import.meta.url), 'utf8');
     const line = source.slice(source.indexOf('const PROVIDER_CLASS'), source.indexOf('---', 10));
-    for (const cls of ['h-auto', 'min-h-control-lg', 'whitespace-normal', 'py-2', 'text-center']) {
-      expect(line.split(/[\s']/)).toContain(cls);
-    }
+    expect(line).toContain("buttonVariants({ variant: 'outline', size: 'lg', wrap: true })");
   });
 
   it('keeps the breadcrumb list free of a repeated direction and a repeated icon color', async () => {

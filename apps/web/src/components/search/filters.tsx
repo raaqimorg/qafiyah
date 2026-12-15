@@ -117,6 +117,7 @@ export function FiltersButton({ onToggle, filtersVisible }: FiltersButtonProps) 
       data-filters-toggle
       variant="toggle"
       size="lg"
+      wrap
       className={SEARCH_TOOLS.button}
       onClick={onToggle}
       aria-expanded={filtersVisible}
@@ -151,6 +152,7 @@ export function ExactToggle({ enabled, onToggle }: ExactToggleProps) {
     <Button
       variant="toggle"
       size="lg"
+      wrap
       className={SEARCH_TOOLS.button}
       onClick={onToggle}
       pressed={enabled}

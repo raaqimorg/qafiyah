@@ -1,7 +1,5 @@
 import { cva, type VariantProps } from 'class-variance-authority';
 
-import { cn } from '@/lib/utils';
-
 import type * as React from 'react';
 
 const badgeVariants = cva(
@@ -19,10 +17,11 @@ const badgeVariants = cva(
   }
 );
 
-type BadgeProps = React.HTMLAttributes<HTMLSpanElement> & VariantProps<typeof badgeVariants>;
+type BadgeProps = Omit<React.HTMLAttributes<HTMLSpanElement>, 'className'> &
+  VariantProps<typeof badgeVariants>;
 
-function Badge({ className, variant, ...props }: BadgeProps) {
-  return <span className={cn(badgeVariants({ variant }), className)} {...props} />;
+function Badge({ variant, ...props }: BadgeProps) {
+  return <span className={badgeVariants({ variant })} {...props} />;
 }
 
 export { Badge, badgeVariants };

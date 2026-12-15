@@ -39,7 +39,7 @@ describe('Arabic developers copy', () => {
     (name) => {
       const source = readFileSync(join(import.meta.dirname, name), 'utf8');
       expect(source).not.toContain('INLINE_LINK');
-      expect(source).toMatch(/buttonVariants\(\{ size: 'lg' \}\), '[^']*whitespace-normal/);
+      expect(source).toContain("buttonVariants({ size: 'lg', wrap: true })");
     }
   );
 });

@@ -105,7 +105,7 @@ export function SearchShell({ messages }: { readonly messages: Messages }) {
                 <div
                   aria-hidden="true"
                   className={cn(
-                    buttonVariants({ variant: 'toggle', size: 'lg' }),
+                    buttonVariants({ variant: 'toggle', size: 'lg', wrap: true }),
                     SEARCH_TOOLS.button
                   )}
                 >

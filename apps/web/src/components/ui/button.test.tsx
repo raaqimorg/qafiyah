@@ -1015,4 +1015,33 @@ describe('Button', () => {
   it('keeps a submit type when given one', () => {
     expect(renderToStaticMarkup(<Button type="submit">Go</Button>)).toContain('type="submit"');
   });
+
+  it('lets a long label wrap while keeping the size as the minimum height', () => {
+    for (const [size, min] of [
+      ['md', 'min-h-control-md'],
+      ['lg', 'min-h-control-lg'],
+    ] as const) {
+      const classes = buttonVariants({ size, wrap: true }).split(' ');
+      expect(classes).toEqual(
+        expect.arrayContaining(['h-auto', min, 'whitespace-normal', 'py-2', 'text-center'])
+      );
+      expect(classes).not.toContain(`h-control-${size}`);
+      expect(classes).not.toContain('whitespace-nowrap');
+    }
+  });
+
+  it('writes the wrap override in one place, not at each call site', () => {
+    const read = (path: string) =>
+      readFileSync(fileURLToPath(new URL(path, import.meta.url)), 'utf8');
+    for (const path of [
+      '../../pages/404.astro',
+      '../../pages/500.astro',
+      '../../pages/login.astro',
+      '../prose/developers/ar.astro',
+      '../prose/developers/en.astro',
+      '../../lib/constants/design-tokens.ts',
+    ]) {
+      expect(read(path)).not.toContain('whitespace-normal');
+    }
+  });
 });

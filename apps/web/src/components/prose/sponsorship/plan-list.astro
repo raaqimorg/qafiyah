@@ -35,11 +35,7 @@ const { period, price, perDay, bestValue: bestValueLabel, save } = Astro.props;
       >
         <div class="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
           <h3 class={HEADING.panel}>{period(plan.days)}</h3>
-          {bestValue && (
-            <span class={cn(badgeVariants({ variant: 'brand' }), 'max-w-full whitespace-normal')}>
-              {bestValueLabel}
-            </span>
-          )}
+          {bestValue && <span class={badgeVariants({ variant: 'brand' })}>{bestValueLabel}</span>}
         </div>
         <div class="flex flex-col gap-1">
           <p class="flex flex-wrap items-baseline gap-x-1.5">

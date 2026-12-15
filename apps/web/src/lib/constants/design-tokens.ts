@@ -27,7 +27,7 @@ export const PROSE = {
 export const SEARCH_TOOLS = {
   row: 'flex flex-wrap items-center justify-between gap-y-3',
   group: 'flex max-w-full flex-wrap items-center gap-3',
-  button: 'h-auto min-h-control-lg max-w-full py-2 text-center whitespace-normal',
+  button: 'max-w-full',
 } as const;
 
 export const LOGO_LINK =

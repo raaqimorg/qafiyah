@@ -21,7 +21,7 @@ const PRESSED_FILL = [
   FORCED_PRESSED,
 ].join(' ');
 
-const buttonVariants = cva(
+const buttonStyles = cva(
   'inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md transition-colors focus-ring disabled:pointer-events-none disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0',
   {
     variants: {
@@ -43,16 +43,28 @@ const buttonVariants = cva(
         lg: `h-control-lg px-6 text-caption ${LABEL_ICON}`,
         icon: 'size-control-md shrink-0',
       },
+      wrap: {
+        true: 'h-auto whitespace-normal py-2 text-center',
+        false: '',
+      },
     },
+    compoundVariants: [
+      { wrap: true, size: 'sm', class: 'min-h-control-sm' },
+      { wrap: true, size: 'md', class: 'min-h-control-md' },
+      { wrap: true, size: 'lg', class: 'min-h-control-lg' },
+    ],
     defaultVariants: {
       variant: 'default',
       size: 'md',
+      wrap: false,
     },
   }
 );
 
+const buttonVariants = (props?: VariantProps<typeof buttonStyles>) => cn(buttonStyles(props));
+
 type ButtonBaseProps = Omit<React.ButtonHTMLAttributes<HTMLButtonElement>, 'aria-pressed'> &
-  Omit<VariantProps<typeof buttonVariants>, 'size'> & {
+  Omit<VariantProps<typeof buttonStyles>, 'size'> & {
     pressed?: boolean;
   };
 
@@ -60,13 +72,13 @@ type ButtonProps = ButtonBaseProps &
   ({ size?: 'sm' | 'md' | 'lg' | null } | { size: 'icon'; 'aria-label': string });
 
 const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
-  ({ className, variant, size, pressed, type, ...props }, ref) => {
+  ({ className, variant, size, wrap, pressed, type, ...props }, ref) => {
     return (
       <button
         ref={ref}
         type={type ?? 'button'}
         aria-pressed={pressed}
-        className={cn(buttonVariants({ variant, size }), className)}
+        className={cn(buttonVariants({ variant, size, wrap }), className)}
         {...props}
       />
     );

@@ -78,4 +78,15 @@ describe('Badge', () => {
   it('renders a span, so it is valid inside any parent that takes only phrasing content', () => {
     expect(Badge({ children: 'x' }).type).toBe('span');
   });
+
+  it('takes no class override, so every badge looks the same', async () => {
+    const { readFileSync } = await import('node:fs');
+    const source = readFileSync(new URL('./badge.tsx', import.meta.url), 'utf8');
+    expect(source).toContain("Omit<React.HTMLAttributes<HTMLSpanElement>, 'className'>");
+    const plans = readFileSync(
+      new URL('../prose/sponsorship/plan-list.astro', import.meta.url),
+      'utf8'
+    );
+    expect(plans).not.toMatch(/cn\(badgeVariants/);
+  });
 });
