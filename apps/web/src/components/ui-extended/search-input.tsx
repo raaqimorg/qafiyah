@@ -5,6 +5,7 @@ import {
   type ChangeEventHandler,
   type KeyboardEventHandler,
   type MouseEventHandler,
+  useId,
   useRef,
 } from 'react';
 
@@ -32,9 +33,19 @@ type Props = {
 export const SEARCH_FIELD = {
   errorRow: 'mb-2 flex h-4 items-center',
   error: 'text-start text-micro text-danger md:text-caption',
-  input: 'px-14 text-start',
+  input: 'px-14 text-start [&::-webkit-search-cancel-button]:hidden',
   start: 'absolute top-1/2 inset-s-2 -translate-y-1/2',
   end: 'absolute top-1/2 inset-e-2 -translate-y-1/2',
+} as const;
+
+export const SEARCH_INPUT_ATTRIBUTES = {
+  type: 'search',
+  inputMode: 'search',
+  enterKeyHint: 'search',
+  autoComplete: 'off',
+  autoCorrect: 'off',
+  autoCapitalize: 'off',
+  spellCheck: false,
 } as const;
 
 const preventInputBlur: MouseEventHandler = (event) => {
@@ -56,6 +67,7 @@ export function SearchInput({
 }: Props) {
   const messages = useMessages();
   const wasFocusedRef = useRef(false);
+  const errorId = useId();
 
   const handleInputMouseDown: MouseEventHandler<HTMLInputElement> = (event) => {
     wasFocusedRef.current = event.currentTarget === document.activeElement;
@@ -71,36 +83,31 @@ export function SearchInput({
   };
 
   return (
-    <div tabIndex={-1} className="w-full">
-      <div tabIndex={-1} className={SEARCH_FIELD.errorRow}>
+    <div className="w-full">
+      <div className={SEARCH_FIELD.errorRow}>
         {validationError !== null && (
-          <p role="alert" tabIndex={-1} className={SEARCH_FIELD.error}>
+          <p id={errorId} role="alert" className={SEARCH_FIELD.error}>
             {validationError}
           </p>
         )}
       </div>
-      <div tabIndex={-1} className="relative">
+      <div className="relative">
         <Input
-          tabIndex={0}
+          {...SEARCH_INPUT_ATTRIBUTES}
           placeholder={placeholder}
           maxLength={MAX_QUERY_LENGTH}
           value={inputValue}
-          autoComplete="off"
-          autoCorrect="off"
-          autoCapitalize="off"
-          autoSave="off"
-          spellCheck={false}
           onChange={onInputChange}
           onKeyDown={onKeyDown}
           onBlur={onInputBlur}
           onMouseDown={handleInputMouseDown}
           onClick={handleInputClick}
-          enterKeyHint="search"
           label={searchLabel}
           labelHidden
           variant="underline"
           className={SEARCH_FIELD.input}
           aria-invalid={validationError === null ? undefined : true}
+          aria-describedby={validationError === null ? undefined : errorId}
           dir={searchTextDir(messages.locale)}
         />
         <Button

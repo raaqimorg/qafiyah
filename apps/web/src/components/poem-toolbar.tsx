@@ -26,19 +26,48 @@ const COPY_STATUS_MS = { copied: 2000, failed: 5000 } as const;
 
 type CopyStatus = 'idle' | keyof typeof COPY_STATUS_MS;
 
-function CopyPoemButton({ text }: { readonly text: string }) {
+export function CopyPoemView({
+  status,
+  onCopy,
+}: {
+  readonly status: CopyStatus;
+  readonly onCopy: () => void;
+}) {
   const messages = useMessages();
+  const statusText = {
+    idle: '',
+    copied: messages.toolbar.poemCopied,
+    failed: messages.toolbar.copyFailed,
+  }[status];
+  return (
+    <>
+      <Button size="icon" variant="subtle" onClick={onCopy} aria-label={messages.toolbar.copyPoem}>
+        {status === 'copied' ? <Icon icon={Check} /> : <Icon icon={Copy} />}
+      </Button>
+      <span
+        role="status"
+        className={
+          status === 'failed'
+            ? cn(
+                cardVariants({ variant: 'popover' }),
+                'absolute inset-x-0 top-full z-10 mx-auto w-fit max-w-full px-2 py-1 text-center text-micro text-text'
+              )
+            : 'sr-only'
+        }
+      >
+        {statusText}
+      </span>
+    </>
+  );
+}
+
+function CopyPoemButton({ text }: { readonly text: string }) {
   const [status, setStatus] = useState<CopyStatus>('idle');
   useEffect(() => {
     if (status === 'idle') return;
     const timeout = window.setTimeout(() => setStatus('idle'), COPY_STATUS_MS[status]);
     return () => window.clearTimeout(timeout);
   }, [status]);
-  const statusText = {
-    idle: '',
-    copied: messages.toolbar.poemCopied,
-    failed: messages.toolbar.copyFailed,
-  }[status];
   const handleCopy = async () => {
     setStatus('idle');
     try {
@@ -49,31 +78,12 @@ function CopyPoemButton({ text }: { readonly text: string }) {
     }
   };
   return (
-    <div className="relative">
-      <Button
-        size="icon"
-        variant="subtle"
-        onClick={() => {
-          void handleCopy();
-        }}
-        aria-label={status === 'copied' ? messages.toolbar.poemCopied : messages.toolbar.copyPoem}
-      >
-        {status === 'copied' ? <Icon icon={Check} /> : <Icon icon={Copy} />}
-      </Button>
-      <span
-        role="status"
-        className={
-          status === 'failed'
-            ? cn(
-                cardVariants({ variant: 'popover' }),
-                'absolute start-0 top-full z-10 px-2 py-1 text-micro whitespace-nowrap text-text'
-              )
-            : 'sr-only'
-        }
-      >
-        {statusText}
-      </span>
-    </div>
+    <CopyPoemView
+      status={status}
+      onCopy={() => {
+        void handleCopy();
+      }}
+    />
   );
 }
 

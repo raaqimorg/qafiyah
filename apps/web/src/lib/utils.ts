@@ -40,6 +40,12 @@ const twMerge = extendTailwindMerge({
     classGroups: {
       'font-size': [{ text: FONT_SIZES }],
       duration: [{ duration: ['fast', 'base', 'slow'] }],
+      'min-w': [{ 'min-w': ['verse'] }],
+      'grid-rows': [{ 'grid-rows': ['page'] }],
+      'list-style-type': [{ list: ['arabic-indic'] }],
+      animate: [{ animate: ['feeling-draw', 'feeling-fade', 'copy-check'] }],
+      pb: [{ pb: ['safe'] }],
+      truncate: ['truncate-ink'],
     },
   },
 });

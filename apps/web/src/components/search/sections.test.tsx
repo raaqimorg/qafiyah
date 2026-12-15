@@ -49,4 +49,21 @@ describe('SearchSection', () => {
     expect(html).toMatch(/<h2 [^>]*class="[^"]*text-caption text-text-muted/);
     expect(html).toMatch(/<p [^>]*class="[^"]*text-xxs[^"]*md:text-micro/);
   });
+
+  it('hides the scrollbar of the horizontal row with the scrollbar-none utility only', () => {
+    const html = renderToStaticMarkup(
+      <MessagesProvider locale="ar">
+        <SearchSection
+          title="شعراء"
+          items={[ITEM]}
+          resultText="١ نتيجة"
+          isFetchingMore={false}
+          layout="horizontal"
+          loadMoreRef={() => {}}
+        />
+      </MessagesProvider>
+    );
+    expect(html).toContain('scrollbar-none');
+    expect(html).not.toContain('search-results-scroll');
+  });
 });

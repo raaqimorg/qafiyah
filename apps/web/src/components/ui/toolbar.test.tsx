@@ -19,6 +19,7 @@ describe('Toolbar', () => {
     expect(html).toContain('role="toolbar"');
     expect(html).toContain('aria-label="Poem"');
     expect(html).toContain('border-border');
+    expect(html).toContain('relative');
   });
 
   it('draws a divider between groups and none after the last', () => {

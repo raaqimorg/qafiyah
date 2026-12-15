@@ -58,4 +58,21 @@ describe('globals.css design tokens', () => {
     expect(css).toContain(`--surface: ${SITE_THEME_COLOR_HEX};`);
     expect(css).toContain(`--surface: ${SITE_THEME_COLOR_DARK_HEX};`);
   });
+
+  it('keeps test files out of the class scan', () => {
+    expect(css).toContain("@source not '../**/*.test.{ts,tsx}';");
+  });
+
+  it('declares only the breakpoints that a class or a media query uses', () => {
+    expect(css).not.toMatch(/--breakpoint-(2xl|3xl|4xl):/);
+  });
+
+  it('has one way to hide a scrollbar, the scrollbar-none utility', () => {
+    expect(css).not.toContain('search-results-scroll');
+  });
+
+  it('puts the island wrapper rule in the base layer so a utility can override it', () => {
+    expect(css).not.toMatch(/\n\}\n\nastro-island \{/);
+    expect(css).toMatch(/@layer base \{\s*astro-island \{\s*display: contents;/);
+  });
 });

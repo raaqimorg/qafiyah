@@ -4,7 +4,15 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 import * as tokens from './design-tokens';
-import { HEADING, HOME_SPACER, LIST_ROW, LOGO_LINK, PROSE, SEARCH_TOOLS } from './design-tokens';
+import {
+  HEADING,
+  HOME_SPACER,
+  LIST_ROW,
+  LOGO_LINK,
+  PAGE_SPACE,
+  PROSE,
+  SEARCH_TOOLS,
+} from './design-tokens';
 
 const SOURCE_ROOT = new URL('../..', import.meta.url).pathname;
 const sourceFiles = () =>
@@ -172,5 +180,13 @@ describe('PROSE.page', () => {
       );
       expect(body).toMatch(/<h1 class=\{HEADING\.page\}>/);
     }
+  });
+});
+
+describe('PAGE_SPACE', () => {
+  it('writes the prose page padding once, so PROSE.page builds from PAGE_SPACE.page', () => {
+    expect(PROSE.page.split(' ')).toContain(PAGE_SPACE.page);
+    const source = readFileSync(join(import.meta.dirname, 'design-tokens.ts'), 'utf8');
+    expect(source.split(PAGE_SPACE.page)).toHaveLength(2);
   });
 });

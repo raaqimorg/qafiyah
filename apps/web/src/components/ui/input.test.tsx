@@ -58,4 +58,11 @@ describe('inputVariants', () => {
     expect(inputVariants()).toContain('border-border-strong');
     expect(inputVariants({ variant: 'underline' })).toContain('border-border-strong');
   });
+
+  it('draws the disabled state like buttonVariants: half opacity and no pointer events', () => {
+    const classes = inputVariants();
+    expect(classes).toContain('disabled:pointer-events-none');
+    expect(classes).toContain('disabled:opacity-50');
+    expect(classes).not.toContain('cursor-not-allowed');
+  });
 });

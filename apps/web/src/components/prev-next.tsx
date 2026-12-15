@@ -30,7 +30,7 @@ const LINK_CLASS = cn(
 const DISABLED_CLASS = cn(
   cardVariants({ variant: 'boxed' }),
   BOX,
-  'cursor-not-allowed text-text-subtle opacity-50'
+  'pointer-events-none text-text-subtle opacity-50'
 );
 
 function PrevNextSide({
@@ -59,11 +59,7 @@ function PrevNextSide({
   );
 
   if (side.href === undefined) {
-    return (
-      <span className={cn(DISABLED_CLASS, layout)} aria-disabled="true">
-        {content}
-      </span>
-    );
+    return <span className={cn(DISABLED_CLASS, layout)}>{content}</span>;
   }
   return (
     <a href={side.href} rel={rel} className={cn(LINK_CLASS, layout)} onClick={onLinkClick}>

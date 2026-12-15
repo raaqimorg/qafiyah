@@ -3,7 +3,14 @@ import { describe, expect, it } from 'vitest';
 
 import { MessagesProvider } from '@/lib/i18n/messages-context';
 
-import { optionId, Select } from './select';
+import {
+  activeOptionId,
+  firstSelectedIndex,
+  nextOptionIndex,
+  optionId,
+  Select,
+  SelectListbox,
+} from './select';
 
 describe('optionId', () => {
   it('scopes option ids to their listbox, so two selects never share an id', () => {
@@ -38,5 +45,72 @@ describe('Select design tokens', () => {
     expect(source).toContain("inputVariants({ variant: 'box', size: 'lg' })");
     expect(source).not.toContain('h-control-lg w-full items-center justify-between rounded-md');
     expect(source).toContain('<Icon icon={Check} size="xs"');
+  });
+});
+
+describe('nextOptionIndex', () => {
+  it('moves down and up, wrapping at both ends', () => {
+    expect(nextOptionIndex('ArrowDown', 1, 4)).toBe(2);
+    expect(nextOptionIndex('ArrowDown', 3, 4)).toBe(0);
+    expect(nextOptionIndex('ArrowUp', 0, 4)).toBe(3);
+    expect(nextOptionIndex('ArrowUp', 2, 4)).toBe(1);
+  });
+
+  it('jumps to the first and last option with Home and End', () => {
+    expect(nextOptionIndex('Home', 2, 5)).toBe(0);
+    expect(nextOptionIndex('End', 1, 5)).toBe(4);
+  });
+
+  it('ignores other keys and an empty list', () => {
+    expect(nextOptionIndex('a', 1, 4)).toBeUndefined();
+    expect(nextOptionIndex('ArrowDown', 0, 0)).toBeUndefined();
+    expect(nextOptionIndex('End', 0, 0)).toBeUndefined();
+  });
+});
+
+describe('firstSelectedIndex', () => {
+  it('starts on the first selected option', () => {
+    expect(firstSelectedIndex([false, false, true, true])).toBe(2);
+  });
+
+  it('starts on the first option when nothing is selected', () => {
+    expect(firstSelectedIndex([false, false])).toBe(0);
+    expect(firstSelectedIndex([])).toBe(0);
+  });
+});
+
+describe('activeOptionId', () => {
+  it('names the highlighted option only while it exists', () => {
+    expect(activeOptionId('l', 1, 3)).toBe(optionId('l', 1));
+    expect(activeOptionId('l', 3, 3)).toBeUndefined();
+    expect(activeOptionId('l', 0, 0)).toBeUndefined();
+  });
+});
+
+describe('SelectListbox', () => {
+  const render = (multiple: boolean) =>
+    renderToStaticMarkup(
+      <MessagesProvider locale="ar">
+        <SelectListbox
+          id="lb"
+          labelledBy="lab"
+          multiple={multiple}
+          showCounts={false}
+          highlightedIndex={0}
+          options={[{ value: 'a', label: 'أ' }]}
+          isSelected={() => true}
+          onToggle={() => {}}
+          onHighlight={() => {}}
+        />
+      </MessagesProvider>
+    );
+
+  it('names the listbox from the field label', () => {
+    expect(render(true)).toMatch(/role="listbox"[^>]*aria-labelledby="lab"/);
+  });
+
+  it('hides the check and radio marks from assistive technology', () => {
+    expect(render(true)).toMatch(/<div aria-hidden="true" class="[^"]*rounded-sm/);
+    expect(render(false)).toMatch(/<div aria-hidden="true" class="[^"]*rounded-full/);
   });
 });

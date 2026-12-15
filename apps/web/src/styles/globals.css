@@ -2,6 +2,8 @@
 
 @plugin 'tailwindcss-debug-screens';
 
+@source not '../**/*.test.{ts,tsx}';
+
 @custom-variant dark (&:where(.dark, .dark *));
 @custom-variant short (@media (max-height: 740px));
 
@@ -147,9 +149,6 @@
   --breakpoint-md: 48rem;
   --breakpoint-lg: 64rem;
   --breakpoint-xl: 80rem;
-  --breakpoint-2xl: 96rem;
-  --breakpoint-3xl: 112rem;
-  --breakpoint-4xl: 128rem;
   --text-xxs: 0.75rem;
   --text-xxs--line-height: 1.125rem;
   --text-error-code: 8rem;
@@ -430,14 +429,8 @@
   }
 }
 
-astro-island {
-  display: contents;
-}
-
-.search-results-scroll {
-  scrollbar-width: none;
-  -ms-overflow-style: none;
-}
-.search-results-scroll::-webkit-scrollbar {
-  display: none;
+@layer base {
+  astro-island {
+    display: contents;
+  }
 }

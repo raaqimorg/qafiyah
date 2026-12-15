@@ -4,7 +4,7 @@ import * as React from 'react';
 import { cn } from '@/lib/utils';
 
 const inputVariants = cva(
-  'flex w-full bg-transparent text-caption text-ellipsis text-text transition-colors placeholder:text-text-subtle disabled:cursor-not-allowed disabled:opacity-50',
+  'flex w-full bg-transparent text-caption text-ellipsis text-text transition-colors placeholder:text-text-subtle disabled:pointer-events-none disabled:opacity-50',
   {
     variants: {
       variant: {

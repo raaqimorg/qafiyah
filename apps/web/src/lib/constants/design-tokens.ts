@@ -15,7 +15,7 @@ export const LIST_ROW = 'flex items-center justify-between gap-4 border-b border
 const PROSE_BODY = 'text-body leading-prose text-text-muted';
 
 export const PROSE = {
-  page: 'mx-auto flex w-full max-w-(--container-reading) flex-col py-16',
+  page: `mx-auto flex w-full max-w-(--container-reading) flex-col ${PAGE_SPACE.page}`,
   body: PROSE_BODY,
   paragraph: `${PROSE_BODY} max-w-(--container-prose)`,
   caption: 'text-caption text-text-muted',

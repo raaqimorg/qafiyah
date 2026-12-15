@@ -2,6 +2,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 
 import { INLINE_LINK } from '@/lib/constants/design-tokens';
+import { cn } from '@/lib/utils';
 
 import { TextLink, textLinkVariants } from './text-link';
 
@@ -74,5 +75,61 @@ describe('TextLink', () => {
     expect(classes).toContain('text-text-subtle');
     expect(classes).toContain('underline');
     expect(classes).toContain('pointer-coarse:before:-inset-y-3.5');
+  });
+});
+
+describe('textLinkVariants tone', () => {
+  const VARIANTS = ['inline', 'quiet', 'subtle', 'nav', 'menu'] as const;
+
+  it('replaces the color of the variant with the muted color and keeps the hover', () => {
+    const classes = cn(textLinkVariants({ variant: 'inline', tone: 'muted' }));
+    expect(classes).toContain('text-text-muted');
+    expect(classes).toContain('hover:text-text');
+    expect(classes).not.toContain('text-highlight');
+  });
+
+  it('replaces the subtle color with the danger color and leaves the hover of the subtle variant', () => {
+    const classes = cn(textLinkVariants({ variant: 'subtle', tone: 'danger' }));
+    expect(classes).toContain('text-danger');
+    expect(classes).not.toContain('text-text-subtle');
+    expect(classes).toContain('hover:text-text');
+  });
+
+  it('inherits the surrounding color for the current tone', () => {
+    const classes = cn(textLinkVariants({ variant: 'inline', tone: 'current' }));
+    expect(classes).toContain('text-inherit');
+    expect(classes).not.toContain('text-highlight');
+  });
+
+  it('lets a tone win over the color of every variant', () => {
+    for (const variant of VARIANTS) {
+      const classes = cn(textLinkVariants({ variant, tone: 'danger' })).split(' ');
+      const colors = classes.filter((name) =>
+        /^text-(highlight|text|text-muted|text-subtle|danger|inherit)$/.test(name)
+      );
+      expect(colors).toEqual(['text-danger']);
+    }
+  });
+
+  it('keeps the hover color of the variant under every tone', () => {
+    for (const tone of ['muted', 'danger', 'current'] as const) {
+      expect(cn(textLinkVariants({ variant: 'nav', tone }))).toContain('hover:text-text');
+    }
+  });
+
+  it('leaves the output of each variant unchanged without a tone', () => {
+    for (const variant of VARIANTS) {
+      expect(textLinkVariants({ variant })).toBe(cn(textLinkVariants({ variant })));
+    }
+  });
+
+  it('applies the tone through the component', () => {
+    const html = renderToStaticMarkup(
+      <TextLink href="/x" tone="danger">
+        x
+      </TextLink>
+    );
+    expect(html).toContain('text-danger');
+    expect(html).not.toContain('text-highlight');
   });
 });

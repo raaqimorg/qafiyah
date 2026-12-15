@@ -9,7 +9,7 @@ const TOUCH_HIT_AREA =
 const CURRENT_PAGE =
   'aria-[current=page]:text-text aria-[current=page]:underline aria-[current=page]:decoration-highlight aria-[current=page]:decoration-2 aria-[current=page]:underline-offset-4';
 
-const textLinkVariants = cva('relative rounded-sm focus-ring', {
+const linkStyles = cva('relative rounded-sm focus-ring', {
   variants: {
     variant: {
       inline: cn(
@@ -27,18 +27,26 @@ const textLinkVariants = cva('relative rounded-sm focus-ring', {
       ),
       menu: cn(CURRENT_PAGE, 'block py-3 text-text-muted hover:text-text active:opacity-70'),
     },
+    tone: {
+      muted: 'text-text-muted hover:text-text',
+      danger: 'text-danger',
+      current: 'text-inherit',
+    },
   },
   defaultVariants: {
     variant: 'inline',
   },
 });
 
-type TextLinkProps = React.AnchorHTMLAttributes<HTMLAnchorElement> &
-  VariantProps<typeof textLinkVariants>;
+type TextLinkStyleProps = VariantProps<typeof linkStyles>;
+
+const textLinkVariants = (props?: TextLinkStyleProps) => cn(linkStyles(props));
+
+type TextLinkProps = React.AnchorHTMLAttributes<HTMLAnchorElement> & TextLinkStyleProps;
 
 const TextLink = React.forwardRef<HTMLAnchorElement, TextLinkProps>(
-  ({ className, variant, children, ...props }, ref) => (
-    <a ref={ref} className={cn(textLinkVariants({ variant }), className)} {...props}>
+  ({ className, variant, tone, children, ...props }, ref) => (
+    <a ref={ref} className={cn(textLinkVariants({ variant, tone }), className)} {...props}>
       {children}
     </a>
   )

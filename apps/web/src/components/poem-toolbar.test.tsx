@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 
 import { POEM_SCALE } from '@/lib/poem-scale';
 
-import { PoemToolbar } from './poem-toolbar';
+import { CopyPoemView, PoemToolbar } from './poem-toolbar';
 
 type Props = Parameters<typeof PoemToolbar>[0];
 
@@ -84,5 +84,24 @@ describe('PoemToolbar copy status', () => {
     const source = readFileSync(new URL('./poem-toolbar.tsx', import.meta.url), 'utf8');
     expect(source).toContain("cardVariants({ variant: 'popover' })");
     expect(source).not.toContain('rounded-md bg-surface-raised px-2 py-1');
+  });
+});
+
+describe('CopyPoemView', () => {
+  const view = (status: 'idle' | 'copied' | 'failed') =>
+    renderToStaticMarkup(<CopyPoemView status={status} onCopy={() => {}} />);
+
+  it('keeps the button name fixed after a copy and announces through the status region only', () => {
+    const html = view('copied');
+    expect(button(html, 'نسخ القصيدة')).not.toBe('');
+    expect(html).not.toMatch(/<button[^>]*aria-label="تم نسخ القصيدة"/);
+    expect(html).toMatch(/<span role="status"[^>]*>[^<]*تم نسخ القصيدة[^<]*<\/span>/);
+  });
+
+  it('keeps the failure message inside the toolbar width', () => {
+    const popover = /<span role="status"[^>]*>/.exec(view('failed'))?.[0] ?? '';
+    expect(popover).not.toContain('whitespace-nowrap');
+    expect(popover).not.toContain('start-0');
+    expect(popover).toContain('max-w-full');
   });
 });

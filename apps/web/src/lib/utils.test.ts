@@ -87,3 +87,23 @@ describe('cn', () => {
     expect(source).not.toContain('TEXT_COLORS');
   });
 });
+
+describe('cn with the custom utilities of the stylesheet', () => {
+  it.each([
+    ['min-w-0', 'min-w-verse'],
+    ['grid-rows-3', 'grid-rows-page'],
+    ['list-disc', 'list-arabic-indic'],
+    ['animate-spin', 'animate-feeling-draw'],
+    ['animate-spin', 'animate-feeling-fade'],
+    ['animate-spin', 'animate-copy-check'],
+    ['pb-4', 'pb-safe'],
+    ['truncate', 'truncate-ink'],
+  ])('lets %s and %s replace each other in either order', (plain, custom) => {
+    expect(cn(plain, custom)).toBe(custom);
+    expect(cn(custom, plain)).toBe(plain);
+  });
+
+  it('lets one custom animation replace another', () => {
+    expect(cn('animate-feeling-draw', 'animate-feeling-fade')).toBe('animate-feeling-fade');
+  });
+});

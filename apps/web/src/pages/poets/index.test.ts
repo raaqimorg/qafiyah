@@ -47,7 +47,9 @@ describe('GET /poets', () => {
     get.mockImplementation((path: string) =>
       path === '/eras' ? ok({ data: [] }) : ok({ data: [], total: 0, next: null, prev: null })
     );
-    const html = await (await render('https://qafiyah.com/poets?q=%D8%AD%D8%A8')).text();
+    const html = (
+      await (await render('https://qafiyah.com/poets?q=%D8%AD%D8%A8')).text()
+    ).replaceAll('&amp;', '&');
     for (const part of [
       SEARCH_FIELD.errorRow,
       SEARCH_FIELD.input,

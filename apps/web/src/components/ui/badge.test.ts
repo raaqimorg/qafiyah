@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { badgeVariants } from './badge';
+import { Badge, badgeVariants } from './badge';
 
 describe('badgeVariants', () => {
   it('is a label, not a control: no hover, press, or focus styles in any variant', () => {
@@ -63,5 +63,11 @@ describe('Badge call sites', () => {
     );
     const poetCard = source.slice(source.indexOf('export function PoetCard'));
     expect(poetCard).toMatch(/<Badge[^>]*>\s*\{era\.name\}/);
+  });
+});
+
+describe('Badge', () => {
+  it('renders a span, so it is valid inside any parent that takes only phrasing content', () => {
+    expect(Badge({ children: 'x' }).type).toBe('span');
   });
 });

@@ -1,7 +1,7 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 
-import { SEARCH_FIELD, SearchInput } from './search-input';
+import { SEARCH_FIELD, SEARCH_INPUT_ATTRIBUTES, SearchInput } from './search-input';
 
 describe('SearchInput', () => {
   it('announces the validation message to screen readers', () => {
@@ -45,7 +45,55 @@ describe('SearchInput', () => {
       SEARCH_FIELD.start,
       SEARCH_FIELD.end,
     ]) {
-      expect(html).toContain(part);
+      expect(html).toContain(part.replaceAll('&', '&amp;'));
     }
+  });
+
+  const render = (validationError: string | null) =>
+    renderToStaticMarkup(
+      <SearchInput
+        inputValue=""
+        validationError={validationError}
+        searchLabel="ابحث"
+        clearLabel="مسح"
+        placeholder="ابحث"
+        hasQueryToShow={false}
+        onInputChange={() => {}}
+        onInputBlur={() => {}}
+        onClearInput={() => {}}
+        onSearch={() => {}}
+        onKeyDown={() => {}}
+      />
+    );
+
+  it('ties the error text to the input with aria-describedby', () => {
+    const html = render('البحث بالعربية فقط');
+    const errorId =
+      /<p[^>]*id="([^"]+)"[^>]*role="alert"|<p[^>]*role="alert"[^>]*id="([^"]+)"/.exec(html);
+    const id = errorId?.[1] ?? errorId?.[2];
+    expect(id).toBeDefined();
+    expect(html).toMatch(new RegExp(`<input[^>]*aria-describedby="${id}"`));
+  });
+
+  it('leaves aria-describedby off while there is no error', () => {
+    expect(render(null)).not.toContain('aria-describedby');
+  });
+
+  it('keeps no tabindex on wrappers or the alert, and lets the input take its natural tab stop', () => {
+    expect(render('خطأ')).not.toContain('tabindex');
+  });
+
+  it('describes the field as a search field once, without the non-standard autosave attribute', () => {
+    expect(SEARCH_INPUT_ATTRIBUTES).toMatchObject({ type: 'search', inputMode: 'search' });
+    expect(Object.keys(SEARCH_INPUT_ATTRIBUTES)).not.toContain('autoSave');
+    const html = render(null);
+    expect(html).toContain('type="search"');
+    expect(html).toContain('inputMode="search"');
+    expect(html).not.toContain('autoSave');
+    expect(html).not.toContain('autosave');
+  });
+
+  it('hides the WebKit clear button, since the field draws its own', () => {
+    expect(SEARCH_FIELD.input).toContain('[&::-webkit-search-cancel-button]:hidden');
   });
 });

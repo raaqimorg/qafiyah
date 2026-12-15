@@ -45,7 +45,7 @@ export function SearchSection(props: SectionProps) {
       </div>
 
       {props.layout === 'horizontal' ? (
-        <div className="search-results-scroll -mx-1 flex flex-row gap-3 overflow-x-auto overscroll-x-contain px-1 py-1">
+        <div className="-mx-1 flex scrollbar-none flex-row gap-3 overflow-x-auto overscroll-x-contain px-1 py-1">
           <div className="flex shrink-0 flex-col gap-3">
             {[0, 1].map((row) => (
               <div key={row} className="flex flex-row gap-3">
