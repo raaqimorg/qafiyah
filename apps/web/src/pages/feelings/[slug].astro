@@ -5,7 +5,7 @@ import { FeelingVerseItem } from '@/components/feelings/feeling-verse-item';
 import { FeelingWheel } from '@/components/feelings/feeling-wheel';
 import { Pagination } from '@/components/prev-next';
 import Layout from '@/layouts/layout.astro';
-import { TYPE } from '@/lib/constants/design-tokens';
+import { HEADING } from '@/lib/constants/design-tokens';
 import { buildFeelingTree, pathOf, type Feeling } from '@/lib/feelings/feeling-tree';
 import { derivePagination, reachedFirstPage, readCursor } from '@/lib/pagination';
 import { CACHE_HTML } from '@/lib/server/cache';
@@ -15,7 +15,6 @@ import { localized, messagesFor, pageLocale } from '@/lib/i18n/page';
 import { allFeelings, feelingVerses } from '@/lib/server/feelings';
 import { buildFeelingSeo } from '@/lib/seo/feelings-page';
 import { feelingUrl, isCanonical } from '@/lib/urls';
-import { cn } from '@/lib/utils';
 import { LOCALES } from '@qafiyah/config';
 
 const locale = pageLocale(Astro.locals);
@@ -74,10 +73,8 @@ Astro.response.headers.set('Cache-Control', CACHE_HTML);
     <FeelingWheel tree={tree} path={path} locale={locale} />
     <section class="flex flex-col gap-4 pt-8">
       <div class="flex items-baseline justify-between gap-3">
-        <h1 class={cn(TYPE.caption, 'text-text-muted')}>
-          {messages.feelings.heading(feeling.name)}
-        </h1>
-        <p class={cn(TYPE.micro, 'text-text-subtle')}>{count}</p>
+        <h1 class={HEADING.label}>{messages.feelings.heading(feeling.name)}</h1>
+        <p class="text-micro text-text-subtle">{count}</p>
       </div>
       <ul class="flex flex-col">
         {found.data.map((verse) => (

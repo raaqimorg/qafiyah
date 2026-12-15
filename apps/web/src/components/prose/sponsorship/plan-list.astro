@@ -1,5 +1,5 @@
 ---
-import { PROSE } from '@/lib/constants/design-tokens';
+import { HEADING, PROSE } from '@/lib/constants/design-tokens';
 import { cardVariants } from '@/components/ui/card';
 import { badgeVariants } from '@/components/ui/badge';
 import { SPONSORSHIP_PLANS } from '@/lib/constants/sponsorship';
@@ -34,7 +34,7 @@ const { period, price, perDay, bestValue: bestValueLabel, save } = Astro.props;
         )}
       >
         <div class="flex items-center justify-between gap-2">
-          <h3 class="text-caption text-text">{period(plan.days)}</h3>
+          <h3 class={HEADING.panel}>{period(plan.days)}</h3>
           {bestValue && (
             <span class={badgeVariants({ variant: 'highlight' })}>{bestValueLabel}</span>
           )}

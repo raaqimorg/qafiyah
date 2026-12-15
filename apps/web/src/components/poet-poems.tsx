@@ -10,7 +10,6 @@ import { Pagination } from '@/components/prev-next';
 import { StateMessage } from '@/components/ui-extended/state-message';
 import { isPlainClick, moveToPageTop, usePageviews } from '@/components/use-list-navigation';
 import { apiBrowser } from '@/lib/api/browser-client';
-import { TYPE } from '@/lib/constants/design-tokens';
 import { MessagesProvider, useMessages } from '@/lib/i18n/messages-context';
 import { localeQuery, localized } from '@/lib/i18n/page';
 import { createListQueryClient } from '@/lib/list-query-client';
@@ -200,7 +199,7 @@ function PoetPoemsList({ poetSlug, facets: serverFacets }: Props) {
             onClearClick={handleLinkClick}
           />
           {isFiltered && poems.total > 0 && (
-            <p className={`${TYPE.caption} text-text-subtle`}>{countText}</p>
+            <p className="text-caption text-text-subtle">{countText}</p>
           )}
         </div>
       )}

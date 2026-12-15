@@ -7,7 +7,7 @@ import { ShareButton } from '@/components/share';
 import { textLinkVariants } from '@/components/ui/text-link';
 import { cn } from '@/lib/utils';
 import Layout from '@/layouts/layout.astro';
-import { PROSE, TYPE } from '@/lib/constants/design-tokens';
+import { HEADING, PROSE } from '@/lib/constants/design-tokens';
 import { buildPoetLayout } from '@/lib/seo/poets-page';
 import { reachedFirstPage, readCursor } from '@/lib/pagination';
 import {
@@ -137,7 +137,7 @@ const {
       )}
       <div class="flex min-w-0 flex-col gap-2">
         <div class="flex items-start">
-          <h1 class={`${TYPE.title} min-w-0 text-text`}>{heading}</h1>
+          <h1 class={cn(HEADING.page, 'min-w-0')}>{heading}</h1>
           <div class="flex h-(--title-leading) shrink-0 items-center">
             <ShareButton
               client:idle
@@ -149,7 +149,7 @@ const {
             />
           </div>
         </div>
-        <p class={`${TYPE.caption} text-text-subtle`}>{subtitle}</p>
+        <p class="text-caption text-text-subtle">{subtitle}</p>
       </div>
     </div>
     <div class="flex w-full max-w-3xl flex-col gap-3">

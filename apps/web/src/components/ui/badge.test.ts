@@ -4,13 +4,7 @@ import { badgeVariants } from './badge';
 
 describe('badgeVariants', () => {
   it('is a label, not a control: no hover, press, or focus styles in any variant', () => {
-    for (const variant of [
-      'default',
-      'secondary',
-      'destructive',
-      'outline',
-      'highlight',
-    ] as const) {
+    for (const variant of ['outline', 'highlight'] as const) {
       expect(badgeVariants({ variant })).not.toMatch(/hover:|active:|focus-ring/);
     }
   });
@@ -21,12 +15,19 @@ describe('badgeVariants', () => {
     expect(classes).toContain('text-surface');
   });
 
-  it('renders the outline variant in the canonical text token', () => {
-    expect(badgeVariants({ variant: 'outline' })).toContain('text-text');
+  it('renders the outline variant as a quiet metadata tag, so callers add no color', () => {
+    const classes = badgeVariants({ variant: 'outline' }).split(' ');
+    expect(classes).toContain('text-text-subtle');
+    expect(classes).toContain('border-border');
+    expect(classes).toContain('shrink-0');
+  });
+
+  it('defaults to the outline tag', () => {
+    expect(badgeVariants()).toBe(badgeVariants({ variant: 'outline' }));
   });
 
   it('never renders a shadow, since elevation is none', () => {
-    for (const variant of ['default', 'secondary', 'destructive', 'outline'] as const) {
+    for (const variant of ['outline', 'highlight'] as const) {
       const classes = badgeVariants({ variant });
       expect(classes).not.toMatch(/(?:^|\s)shadow(?:-\w+)?(?:\s|$)/);
     }
@@ -37,5 +38,30 @@ describe('badgeVariants', () => {
     expect(outline).toContain('rounded-sm');
     expect(outline).not.toContain('rounded-md');
     expect(outline).not.toMatch(/\bbg-/);
+  });
+});
+
+describe('Badge call sites', () => {
+  it('take the tag look from the variant, never from a className override', async () => {
+    const { readdirSync, readFileSync } = await import('node:fs');
+    const { join } = await import('node:path');
+    const root = new URL('../..', import.meta.url).pathname;
+    const files = readdirSync(root, { recursive: true, encoding: 'utf8' }).filter(
+      (file) => /\.(tsx|astro)$/.test(file) && !file.includes('.test.')
+    );
+    const overrides = files.filter((file) =>
+      /<Badge\b[^>]*className=/.test(readFileSync(join(root, file), 'utf8'))
+    );
+    expect(overrides).toEqual([]);
+  });
+
+  it('tag the poet era in search results the same way as on list cards', async () => {
+    const { readFileSync } = await import('node:fs');
+    const source = readFileSync(
+      new URL('../search/result-cards.tsx', import.meta.url).pathname,
+      'utf8'
+    );
+    const poetCard = source.slice(source.indexOf('export function PoetCard'));
+    expect(poetCard).toMatch(/<Badge[^>]*>\s*\{era\.name\}/);
   });
 });

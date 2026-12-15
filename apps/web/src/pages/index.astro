@@ -5,7 +5,7 @@ import { SEARCH_FIELD } from '@/components/ui-extended/search-input';
 import { Icon } from '@/components/ui/icon';
 import { inputVariants } from '@/components/ui/input';
 import { ChevronDown, Filter, Search, Sparkles } from 'lucide-react';
-import { HOME_SPACER, SEARCH_TOOLS, TYPE } from '@/lib/constants/design-tokens';
+import { HOME_SPACER, SEARCH_TOOLS } from '@/lib/constants/design-tokens';
 import Layout from '@/layouts/layout.astro';
 import { buildAlternates } from '@/lib/i18n/alternates';
 import { searchTextDir } from '@/lib/i18n/locales';
@@ -63,9 +63,7 @@ const alternates = buildAlternates('/', await localesPromise);
         <div class={cn(HOME_SPACER.idle, 'w-full')}></div>
         <div class="flex w-full flex-col gap-10 md:gap-16" dir={LOCALES[locale].dir}>
           <h1 class="sr-only">{messages.siteName}</h1>
-          <p
-            class={`flex items-center justify-center py-2 text-center ${TYPE.display} font-poem text-text`}
-          >
+          <p class="flex items-center justify-center py-2 text-center text-display font-poem text-text">
             {text.currentHeaderTitle}
           </p>
           <div class="bg-transparent p-0">

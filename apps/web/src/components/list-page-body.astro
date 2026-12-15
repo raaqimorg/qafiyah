@@ -3,7 +3,7 @@ import { CardList } from '@/components/card-list';
 import { StateMessage } from '@/components/ui-extended/state-message';
 import { Pagination } from '@/components/prev-next';
 import { messagesFor, pageLocale } from '@/lib/i18n/page';
-import { TYPE } from '@/lib/constants/design-tokens';
+import { HEADING } from '@/lib/constants/design-tokens';
 import type { CardListItem } from '@/components/card-list';
 import type { PaginationView } from '@/lib/pagination';
 
@@ -32,11 +32,7 @@ const errors = messagesFor(locale).errors;
 
 <section class="relative my-14 flex w-full flex-col items-center justify-center xs:my-20 lg:my-28">
   <div class:list={['flex w-full flex-col items-start justify-start', contentGap]}>
-    {Astro.slots.has('header') ? (
-      <slot name="header" />
-    ) : (
-      <h1 class={`${TYPE.title} text-text`}>{heading}</h1>
-    )}
+    {Astro.slots.has('header') ? <slot name="header" /> : <h1 class={HEADING.page}>{heading}</h1>}
     <slot />
     {items !== undefined && items.length === 0 && emptyVariant === 'error' ? (
       <StateMessage

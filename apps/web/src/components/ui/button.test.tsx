@@ -1,3 +1,6 @@
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 
@@ -10,12 +13,6 @@ describe('buttonVariants', () => {
     expect(buttonVariants({ variant: 'default' })).toContain('hover:opacity-90');
   });
 
-  it('renders the filled destructive variant with danger background and layer-opacity hover', () => {
-    expect(buttonVariants({ variant: 'destructive' })).toContain('bg-danger');
-    expect(buttonVariants({ variant: 'destructive' })).toContain('text-surface');
-    expect(buttonVariants({ variant: 'destructive' })).toContain('hover:opacity-90');
-  });
-
   it('renders the quiet outline variant hovering to surface-hover, not accent', () => {
     const classes = buttonVariants({ variant: 'outline' });
     expect(classes).toContain('border-border');
@@ -24,34 +21,22 @@ describe('buttonVariants', () => {
     expect(classes).not.toContain('hover:bg-accent');
   });
 
-  it('renders the quiet secondary variant hovering to surface-hover, not opacity', () => {
-    const classes = buttonVariants({ variant: 'secondary' });
-    expect(classes).toContain('bg-surface-sunken');
-    expect(classes).toContain('text-text');
-    expect(classes).toContain('hover:bg-surface-hover');
-  });
-
   it('renders the quiet ghost variant hovering to surface-hover, not accent', () => {
     const classes = buttonVariants({ variant: 'ghost' });
     expect(classes).toContain('hover:bg-surface-hover');
     expect(classes).not.toContain('hover:bg-accent');
   });
 
-  it('renders the link variant in the highlight color, not the neutral accent', () => {
-    const classes = buttonVariants({ variant: 'link' });
-    expect(classes).toContain('text-highlight');
-    expect(classes).not.toContain('text-accent');
+  it('fills a pressed ghost or subtle button from its aria-pressed state, so the prop and the look never disagree', () => {
+    for (const variant of ['ghost', 'subtle'] as const) {
+      const classes = buttonVariants({ variant });
+      expect(classes).toContain('aria-pressed:bg-surface-sunken');
+      expect(classes).toContain('aria-pressed:text-text');
+    }
   });
 
   it('never renders a shadow, since elevation is none', () => {
-    for (const variant of [
-      'default',
-      'destructive',
-      'outline',
-      'secondary',
-      'ghost',
-      'link',
-    ] as const) {
+    for (const variant of ['default', 'outline', 'ghost', 'subtle'] as const) {
       const classes = buttonVariants({ variant });
       expect(classes).not.toMatch(/(?:^|\s)shadow(?:-\w+)?(?:\s|$)/);
     }
@@ -103,12 +88,10 @@ describe('buttonVariants', () => {
   it('shows a pressed state on every variant', () => {
     for (const variant of [
       'default',
-      'destructive',
       'destructive-outline',
       'outline',
-      'secondary',
       'ghost',
-      'link',
+      'subtle',
       'toggle',
       'chip',
     ] as const) {
@@ -138,11 +121,22 @@ describe('buttonVariants icon size', () => {
   });
 });
 
+describe('Button variants', () => {
+  it('offers only the variants the site uses', () => {
+    const source = readFileSync(fileURLToPath(new URL('./button.tsx', import.meta.url)), 'utf8');
+    for (const unused of ['destructive:', 'secondary:', 'link:', 'pressed: {']) {
+      expect(source).not.toContain(unused);
+    }
+  });
+});
+
 describe('Button', () => {
   it('marks a pressed toggle for assistive technology and fills it', () => {
-    const html = renderToStaticMarkup(<Button size="icon" aria-label="x" pressed />);
+    const html = renderToStaticMarkup(
+      <Button variant="subtle" size="icon" aria-label="x" pressed />
+    );
     expect(html).toContain('aria-pressed="true"');
-    expect(html).toContain('bg-surface-sunken');
+    expect(html).toContain('aria-pressed:bg-surface-sunken');
   });
 
   it('marks a released toggle as not pressed', () => {

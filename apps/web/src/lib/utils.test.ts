@@ -62,4 +62,28 @@ describe('cn', () => {
     expect(cn('text-display', 'text-title')).toBe('text-title');
     expect(cn('text-text', 'text-text-muted')).toBe('text-text-muted');
   });
+
+  it('lets a later design-system token replace an earlier one in the same group', () => {
+    expect(cn('h-control-md', 'h-control-lg')).toBe('h-control-lg');
+    expect(cn('h-control-md', 'h-10')).toBe('h-10');
+    expect(cn('size-control-md', 'size-5')).toBe('size-5');
+    expect(cn('min-h-control-md', 'min-h-11')).toBe('min-h-11');
+    expect(cn('min-w-control-md', 'min-w-0')).toBe('min-w-0');
+    expect(cn('h-home-idle', 'h-home-results')).toBe('h-home-results');
+    expect(cn('gap-verse-gap', 'gap-2')).toBe('gap-2');
+    expect(cn('duration-fast', 'duration-base')).toBe('duration-base');
+    expect(cn('shadow-raised', 'shadow-none')).toBe('shadow-none');
+    expect(cn('rounded-md', 'rounded-sheet')).toBe('rounded-sheet');
+    expect(cn('leading-6', 'leading-prose')).toBe('leading-prose');
+  });
+
+  it('keeps the prose line height alongside a type-scale size', () => {
+    expect(cn('text-caption', 'leading-prose')).toBe('text-caption leading-prose');
+  });
+
+  it('merges text colors through the default color group, with no list of its own', () => {
+    expect(cn('text-text', 'text-border-strong')).toBe('text-border-strong');
+    const source = readFileSync(fileURLToPath(new URL('./utils.ts', import.meta.url)), 'utf8');
+    expect(source).not.toContain('TEXT_COLORS');
+  });
 });

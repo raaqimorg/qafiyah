@@ -291,9 +291,7 @@ export function Select({
                     </div>
                     <span>{option.label}</span>
                     {showCounts && option.poemsCount !== undefined && (
-                      <Badge variant="outline" className="shrink-0 text-xxs text-text-subtle">
-                        {messages.number(option.poemsCount)}
-                      </Badge>
+                      <Badge>{messages.number(option.poemsCount)}</Badge>
                     )}
                   </div>
                 </li>

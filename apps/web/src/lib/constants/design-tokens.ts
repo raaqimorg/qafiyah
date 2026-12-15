@@ -1,22 +1,19 @@
 import { textLinkVariants } from '@/components/ui/text-link';
 
-export const TYPE = {
-  display: 'text-display',
-  title: 'text-title',
-  heading: 'text-heading',
-  interfaceHeading: 'text-interface-heading',
-  subheading: 'text-subheading',
-  body: 'text-body',
-  caption: 'text-caption',
-  micro: 'text-micro',
+export const HEADING = {
+  page: 'text-title text-text',
+  section: 'text-subheading text-text',
+  group: 'text-heading text-text',
+  panel: 'text-caption text-text',
+  label: 'text-caption text-text-muted',
 } as const;
+
+export const LIST_ROW = 'flex items-center justify-between gap-4 border-b border-border py-3';
 
 const PROSE_BODY = 'text-body leading-prose text-text-muted';
 
 export const PROSE = {
   page: 'mx-auto flex w-full max-w-(--container-reading) flex-col py-16',
-  title: 'text-title text-text',
-  heading: 'text-subheading text-text',
   body: PROSE_BODY,
   paragraph: `${PROSE_BODY} max-w-(--container-prose)`,
   note: 'text-micro text-text-subtle',
@@ -25,7 +22,7 @@ export const PROSE = {
 
 export const SEARCH_TOOLS = {
   row: 'flex flex-wrap items-center justify-between gap-y-3',
-  group: 'flex flex-wrap items-center gap-x-3 gap-y-3',
+  group: 'flex flex-wrap items-center gap-3',
 } as const;
 
 export const LOGO_LINK =

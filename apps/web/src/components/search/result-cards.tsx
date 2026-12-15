@@ -24,8 +24,6 @@ const poetCardClassname = cn(
   'group flex flex-row items-center justify-between gap-2 overflow-hidden p-3'
 );
 
-const badgeClassname = 'text-xxs py-1 text-text-subtle';
-
 export function PoemCard({ item, number }: { item: PoemSearchResult; number: number }) {
   const { title, slug, snippet, poet, meter, era } = item;
   const { locale, number: formatNumber } = useMessages();
@@ -72,16 +70,8 @@ export function PoemCard({ item, number }: { item: PoemSearchResult; number: num
             text={snippet}
           />
           <div className="flex items-center justify-end gap-1">
-            {meter.name && (
-              <Badge variant="outline" className={badgeClassname}>
-                {meter.name}
-              </Badge>
-            )}
-            {era.name && (
-              <Badge variant="outline" className={badgeClassname}>
-                {era.name}
-              </Badge>
-            )}
+            {meter.name && <Badge>{meter.name}</Badge>}
+            {era.name && <Badge>{era.name}</Badge>}
           </div>
         </div>
       </div>
@@ -98,7 +88,7 @@ export function PoetCard({ item }: { item: PoetSearchResult }) {
         {name}
       </span>
 
-      {era.name && <span className="shrink-0 text-xxs text-text-subtle">{era.name}</span>}
+      {era.name && <Badge>{era.name}</Badge>}
     </a>
   );
 }

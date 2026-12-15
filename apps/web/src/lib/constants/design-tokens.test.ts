@@ -3,22 +3,59 @@ import { join } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
 
-import { HOME_SPACER, LOGO_LINK, PROSE, SEARCH_TOOLS, TYPE } from './design-tokens';
+import * as tokens from './design-tokens';
+import { HEADING, HOME_SPACER, LIST_ROW, LOGO_LINK, PROSE, SEARCH_TOOLS } from './design-tokens';
 
-describe('TYPE', () => {
-  it('maps each named step to its Figma-scale utility class', () => {
-    expect(TYPE.display).toBe('text-display');
-    expect(TYPE.title).toBe('text-title');
-    expect(TYPE.heading).toBe('text-heading');
-    expect(TYPE.interfaceHeading).toBe('text-interface-heading');
-    expect(TYPE.subheading).toBe('text-subheading');
-    expect(TYPE.body).toBe('text-body');
-    expect(TYPE.caption).toBe('text-caption');
-    expect(TYPE.micro).toBe('text-micro');
+const SOURCE_ROOT = new URL('../..', import.meta.url).pathname;
+const sourceFiles = () =>
+  (readdirSync(SOURCE_ROOT, { recursive: true }) as string[]).filter(
+    (file) => /\.(astro|tsx|ts)$/.test(file) && !file.includes('.test.')
+  );
+
+describe('HEADING', () => {
+  it('names one recipe for each heading role', () => {
+    expect(HEADING).toEqual({
+      page: 'text-title text-text',
+      section: 'text-subheading text-text',
+      group: 'text-heading text-text',
+      panel: 'text-caption text-text',
+      label: 'text-caption text-text-muted',
+    });
   });
 
-  it('does not export the removed bodyLg step', () => {
-    expect('bodyLg' in TYPE).toBe(false);
+  it('styles every visible heading from a HEADING recipe, except the poem title and the error code', () => {
+    const hand =
+      /<h[1-6]\b[^>]*class(?:Name)?=["'`][^"'`]*\btext-(?:display|title|subheading|heading|interface-heading|body|caption|micro)\b/;
+    const offenders = sourceFiles().filter((file) =>
+      readFileSync(join(SOURCE_ROOT, file), 'utf8')
+        .split('\n')
+        .some((line) => hand.test(line) && !line.includes('sr-only'))
+    );
+    expect(offenders).toEqual([]);
+  });
+
+  it('replaces TYPE, which only renamed the utilities', () => {
+    expect(tokens).not.toHaveProperty('TYPE');
+    const offenders = sourceFiles().filter((file) =>
+      /\bTYPE\.[a-z]/.test(readFileSync(join(SOURCE_ROOT, file), 'utf8'))
+    );
+    expect(offenders).toEqual([]);
+  });
+});
+
+describe('LIST_ROW', () => {
+  it('draws a plain divided row for key and limit lists', () => {
+    expect(LIST_ROW).toBe('flex items-center justify-between gap-4 border-b border-border py-3');
+  });
+
+  it('is the only way those lists build a row', () => {
+    const offenders = sourceFiles().filter(
+      (file) =>
+        readFileSync(join(SOURCE_ROOT, file), 'utf8').includes(
+          'justify-between gap-4 border-b border-border py-3'
+        ) && !file.endsWith('design-tokens.ts')
+    );
+    expect(offenders).toEqual([]);
   });
 });
 
@@ -30,9 +67,9 @@ describe('HOME_SPACER', () => {
 });
 
 describe('PROSE', () => {
-  it('gives prose titles the list page title size and section headings one step down', () => {
-    expect(PROSE.title).toContain('text-title');
-    expect(PROSE.heading).toContain('text-subheading');
+  it('leaves headings to HEADING', () => {
+    expect(PROSE).not.toHaveProperty('title');
+    expect(PROSE).not.toHaveProperty('heading');
   });
 
   it('keeps the sponsorship copy and notes in the prose tokens, so the page has no class file of its own', () => {
@@ -81,6 +118,8 @@ describe('SEARCH_TOOLS', () => {
   it('lets the search tool row and its button group wrap, so no button leaves a 320 px screen', () => {
     expect(SEARCH_TOOLS.row).toContain('flex-wrap');
     expect(SEARCH_TOOLS.group).toContain('flex-wrap');
+    expect(SEARCH_TOOLS.group.split(' ')).toContain('gap-3');
+    expect(SEARCH_TOOLS.group).not.toContain('gap-x-3');
   });
 });
 
@@ -117,7 +156,7 @@ describe('PROSE.page', () => {
         join(import.meta.dirname, '../../components/prose/sponsorship', `${lang}.astro`),
         'utf8'
       );
-      expect(body).toMatch(/<h1 class=\{PROSE\.title\}>/);
+      expect(body).toMatch(/<h1 class=\{HEADING\.page\}>/);
     }
   });
 });

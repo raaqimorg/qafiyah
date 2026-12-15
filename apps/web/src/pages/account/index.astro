@@ -4,7 +4,9 @@ import ApiExampleEn from '@/components/prose/api-example/en.astro';
 import RateLimitsAr from '@/components/prose/rate-limits/ar.astro';
 import RateLimitsEn from '@/components/prose/rate-limits/en.astro';
 import { avatarVariants } from '@/components/ui/avatar';
+import { badgeVariants } from '@/components/ui/badge';
 import { buttonVariants } from '@/components/ui/button';
+import { noticeVariants } from '@/components/ui/notice';
 import { textLinkVariants } from '@/components/ui/text-link';
 import Layout from '@/layouts/layout.astro';
 import { buildAlternates } from '@/lib/i18n/alternates';
@@ -16,7 +18,7 @@ import { clearNewKeyCookie, readNewKeyCookie } from '@/lib/server/new-key-cookie
 import { resolveViewer } from '@/lib/server/session';
 import { withBrand } from '@/lib/seo/meta-text';
 import { publishedLocales } from '@/lib/server/published-locales';
-import { INLINE_LINK } from '@/lib/constants/design-tokens';
+import { HEADING, INLINE_LINK, LIST_ROW, PROSE } from '@/lib/constants/design-tokens';
 import { cn } from '@/lib/utils';
 import { API_V1_PREFIX, DEFAULT_LOCALE, MAX_ACTIVE_KEYS_PER_USER } from '@qafiyah/config';
 
@@ -60,7 +62,6 @@ const created = readNewKeyCookie(Astro.request.headers.get('cookie'));
 if (created !== undefined) Astro.response.headers.append('Set-Cookie', clearNewKeyCookie());
 const failed = Astro.url.searchParams.has('error');
 const API_DOCS_URL = `${API_URL}${API_V1_PREFIX}/docs`;
-const PARAGRAPH = 'text-caption leading-prose text-text-muted';
 const TITLE = withBrand(messages.pages.account.title, messages.siteName);
 ---
 
@@ -87,7 +88,7 @@ const TITLE = withBrand(messages.pages.account.title, messages.siteName);
         )}
       </span>
       <div class="flex min-w-0 flex-1 flex-col">
-        <h1 class="truncate-ink text-body text-text">{viewer.displayName ?? viewer.email}</h1>
+        <h1 class={cn(HEADING.group, 'truncate-ink')}>{viewer.displayName ?? viewer.email}</h1>
         {viewer.displayName && (
           <p class="truncate-ink text-caption text-text-muted rtl:text-end" dir="ltr">
             {viewer.email}
@@ -109,7 +110,7 @@ const TITLE = withBrand(messages.pages.account.title, messages.siteName);
     </header>
 
     {failed && (
-      <p role="alert" class="rounded-md border border-danger px-4 py-3 text-caption text-danger">
+      <p role="alert" class={noticeVariants({ tone: 'danger' })}>
         {text.actionFailed}
       </p>
     )}
@@ -117,13 +118,11 @@ const TITLE = withBrand(messages.pages.account.title, messages.siteName);
     <section class="flex flex-col gap-6" aria-labelledby="api-keys-title">
       <div class="flex flex-col gap-1">
         <div class="flex items-center justify-between gap-4">
-          <h2 id="api-keys-title" class="text-caption text-text">
+          <h2 id="api-keys-title" class={HEADING.section}>
             {text.keysTitle}
           </h2>
           {account !== undefined && (
-            <span class="rounded-md border border-border px-2 py-0.5 text-micro text-text-muted">
-              {text.planName(account.plan)}
-            </span>
+            <span class={badgeVariants()}>{text.planName(account.plan)}</span>
           )}
         </div>
         {account !== undefined && (
@@ -134,14 +133,10 @@ const TITLE = withBrand(messages.pages.account.title, messages.siteName);
       </div>
 
       {created && (
-        <div class="ph-no-capture flex flex-col gap-3 rounded-md border border-highlight p-4">
-          <p class="text-caption text-text">{text.copyKeyNow}</p>
+        <div class={cn(noticeVariants({ tone: 'highlight' }), 'ph-no-capture flex flex-col gap-3')}>
+          <p>{text.copyKeyNow}</p>
           <div class="flex items-center gap-2">
-            <code
-              id="qaf-new-key"
-              class="min-w-0 flex-1 overflow-x-auto rounded-md bg-surface-sunken px-3 py-2 text-start font-mono text-micro text-text"
-              dir="ltr"
-            >
+            <code id="qaf-new-key" class={cn(PROSE.code, 'min-w-0 flex-1')} tabindex="0" dir="ltr">
               {created}
             </code>
             <button
@@ -161,7 +156,7 @@ const TITLE = withBrand(messages.pages.account.title, messages.siteName);
       ) : (
         <ul class="flex flex-col">
           {keys.map((key) => (
-            <li class="flex items-center justify-between gap-4 border-b border-border py-3 first:pt-0">
+            <li class={cn(LIST_ROW, 'first:pt-0')}>
               <code class="font-mono text-micro text-text" dir="ltr">
                 {key.prefix}…
               </code>
@@ -195,24 +190,24 @@ const TITLE = withBrand(messages.pages.account.title, messages.siteName);
     </section>
 
     <section class="flex flex-col gap-4" aria-labelledby="api-usage-title">
-      <h2 id="api-usage-title" class="text-caption text-text">
+      <h2 id="api-usage-title" class={HEADING.section}>
         {text.howToUse}
       </h2>
-      <p class={PARAGRAPH}>
+      <p class={PROSE.paragraph}>
         {text.howToUseLead}{' '}
         <a href={API_DOCS_URL} target="_blank" rel="noopener noreferrer" class={INLINE_LINK}>
           {text.fullDocs}
         </a>
         .
       </p>
-      <ApiExample class={PARAGRAPH} />
+      <ApiExample class={PROSE.paragraph} />
     </section>
 
     <section class="flex flex-col gap-4" aria-labelledby="api-limits-title">
-      <h2 id="api-limits-title" class="text-caption text-text">
+      <h2 id="api-limits-title" class={HEADING.section}>
         {text.usageLimits}
       </h2>
-      <RateLimits class={PARAGRAPH} plan={account?.plan} />
+      <RateLimits class={PROSE.paragraph} plan={account?.plan} />
     </section>
   </div>
 </Layout>

@@ -3,7 +3,7 @@ import { join } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
 
-import { INLINE_LINK, PROSE } from '@/lib/constants/design-tokens';
+import { HEADING, INLINE_LINK, PROSE } from '@/lib/constants/design-tokens';
 
 const css = readFileSync(join(import.meta.dirname, 'globals.css'), 'utf8');
 const block = css.slice(css.indexOf('@utility prose-body {'));
@@ -17,9 +17,9 @@ function applied(selector: string): string[] {
 const classes = (value: string): string[] => value.split(/\s+/).sort();
 
 describe('prose-body', () => {
-  it('styles markdown headings like the prose title and section heading', () => {
-    expect(applied('& h1')).toEqual(classes(PROSE.title));
-    expect(applied('& h2')).toEqual(classes(`${PROSE.heading} mt-4`));
+  it('styles markdown headings like the page title and section heading', () => {
+    expect(applied('& h1')).toEqual(classes(HEADING.page));
+    expect(applied('& h2')).toEqual(classes(`${HEADING.section} mt-4`));
   });
 
   it('styles markdown paragraphs and list items like prose paragraphs', () => {

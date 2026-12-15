@@ -1,6 +1,6 @@
 import { ListCard } from '@/components/ui-extended/list-card';
 import { StateMessage } from '@/components/ui-extended/state-message';
-import { TYPE } from '@/lib/constants/design-tokens';
+import { HEADING } from '@/lib/constants/design-tokens';
 
 export type CardListItem = {
   readonly title: string;
@@ -53,7 +53,7 @@ export function CardListSection({ heading, items, emptyText }: SectionProps) {
   if (items.length === 0 && emptyText === undefined) return null;
   return (
     <section className="flex w-full flex-col gap-6 xl:gap-8">
-      <h2 className={`${TYPE.heading} text-text`}>{heading}</h2>
+      <h2 className={HEADING.group}>{heading}</h2>
       <CardList items={items} emptyText={emptyText ?? ''} headingTag="h3" />
     </section>
   );

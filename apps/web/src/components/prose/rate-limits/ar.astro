@@ -1,6 +1,7 @@
 ---
 import { countedNoun, formatArabicNumber } from '@/lib/arabic';
-import { INLINE_LINK } from '@/lib/constants/design-tokens';
+import { badgeVariants } from '@/components/ui/badge';
+import { INLINE_LINK, LIST_ROW } from '@/lib/constants/design-tokens';
 import { REQUESTS_NOUN_FORMS } from '@/lib/constants/taxonomy-data';
 import { cn } from '@/lib/utils';
 import { API_EMAIL } from '@qafiyah/config';
@@ -22,16 +23,10 @@ const FREE_CEILING_PER_ADDRESS = 1500;
 
 <ul class="flex flex-col">
   {LIMITS.map((limit) => (
-    <li
-      class={cn(textClass, 'flex items-center justify-between gap-4 border-b border-border py-3')}
-    >
+    <li class={cn(textClass, LIST_ROW)}>
       <span class="flex items-center gap-2 text-text">
         {limit.tier}
-        {limit.plan === plan && (
-          <span class="rounded-md border border-border px-2 py-0.5 text-micro text-text-muted">
-            خطتك
-          </span>
-        )}
+        {limit.plan === plan && <span class={badgeVariants()}>خطتك</span>}
       </span>
       <span class="text-text-muted">
         {formatArabicNumber(limit.requests)} {countedNoun(limit.requests, REQUESTS_NOUN_FORMS)} في

@@ -5,8 +5,10 @@ import { Select } from '@/components/ui-extended/select';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Icon } from '@/components/ui/icon';
+import { HEADING } from '@/lib/constants/design-tokens';
 import { type SelectOption } from '@/lib/constants/taxonomy-data';
 import { useMessages } from '@/lib/i18n/messages-context';
+import { cn } from '@/lib/utils';
 
 import type { Messages } from '@/lib/i18n/messages/types';
 
@@ -43,7 +45,7 @@ export function Filters({ filters, wantPoems }: Props) {
       aria-labelledby={titleId}
       className="px-1 pt-4 pb-2 md:pt-6 md:pb-4"
     >
-      <h2 id={titleId} className="mb-4 text-body text-text md:mb-6">
+      <h2 id={titleId} className={cn(HEADING.panel, 'mb-4 md:mb-6')}>
         {text.filtersTitle}
       </h2>
       <div className="grid grid-cols-2 gap-4 md:grid-cols-3 md:gap-6">
@@ -142,39 +144,14 @@ export function FilterBadges({
   rhymesCount,
   collectionsCount,
 }: FilterBadgesProps) {
-  const badgeClassname = 'text-xxs md:text-micro text-text-subtle border-border';
   return (
     <div tabIndex={-1} className="flex flex-wrap justify-end gap-1">
-      {selectedErasLength > 0 && (
-        <Badge variant="outline" className={badgeClassname}>
-          {erasCount}
-        </Badge>
-      )}
-      {selectedMetersLength > 0 && (
-        <Badge variant="outline" className={badgeClassname}>
-          {metersCount}
-        </Badge>
-      )}
-      {selectedPoemTypesLength > 0 && (
-        <Badge variant="outline" className={badgeClassname}>
-          {poemTypesCount}
-        </Badge>
-      )}
-      {selectedThemesLength > 0 && (
-        <Badge variant="outline" className={badgeClassname}>
-          {themesCount}
-        </Badge>
-      )}
-      {selectedRhymesLength > 0 && (
-        <Badge variant="outline" className={badgeClassname}>
-          {rhymesCount}
-        </Badge>
-      )}
-      {selectedCollectionsLength > 0 && (
-        <Badge variant="outline" className={badgeClassname}>
-          {collectionsCount}
-        </Badge>
-      )}
+      {selectedErasLength > 0 && <Badge>{erasCount}</Badge>}
+      {selectedMetersLength > 0 && <Badge>{metersCount}</Badge>}
+      {selectedPoemTypesLength > 0 && <Badge>{poemTypesCount}</Badge>}
+      {selectedThemesLength > 0 && <Badge>{themesCount}</Badge>}
+      {selectedRhymesLength > 0 && <Badge>{rhymesCount}</Badge>}
+      {selectedCollectionsLength > 0 && <Badge>{collectionsCount}</Badge>}
     </div>
   );
 }

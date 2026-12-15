@@ -9,15 +9,12 @@ const badgeVariants = cva(
   {
     variants: {
       variant: {
-        default: 'border-transparent bg-accent text-surface',
-        secondary: 'border-transparent bg-surface-sunken text-text',
-        destructive: 'border-transparent bg-danger text-surface',
-        outline: 'text-text',
+        outline: 'shrink-0 border-border text-text-subtle',
         highlight: 'border-transparent bg-highlight text-surface',
       },
     },
     defaultVariants: {
-      variant: 'default',
+      variant: 'outline',
     },
   }
 );

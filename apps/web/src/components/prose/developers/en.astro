@@ -4,7 +4,7 @@ import ApiExample from '@/components/prose/api-example/en.astro';
 import RateLimits from '@/components/prose/rate-limits/en.astro';
 import { buttonVariants } from '@/components/ui/button';
 import { API_URL } from '@/lib/constants/config';
-import { INLINE_LINK, PROSE } from '@/lib/constants/design-tokens';
+import { HEADING, INLINE_LINK, PROSE } from '@/lib/constants/design-tokens';
 import { localized } from '@/lib/i18n/page';
 import { cn } from '@/lib/utils';
 import { API_V1_PREFIX, PROD_MCP_URL } from '@qafiyah/config';
@@ -17,7 +17,7 @@ const CLAUDE_CODE_COMMAND = `claude mcp add --transport http qafiyah ${PROD_MCP_
 ---
 
 <header class="flex flex-col gap-4">
-  <h1 class={PROSE.title}>For developers</h1>
+  <h1 class={HEADING.page}>For developers</h1>
   <p class={PROSE.paragraph}>
     Everything on Qafiyah is available through an open API that returns JSON: poems, poets, meters,
     rhymes, themes, eras, and collections, and search that works the same way as the site.
@@ -39,21 +39,21 @@ const CLAUDE_CODE_COMMAND = `claude mcp add --transport http qafiyah ${PROD_MCP_
 </header>
 
 <section class="flex flex-col gap-4" aria-labelledby="dev-example">
-  <h2 id="dev-example" class={PROSE.heading}>
+  <h2 id="dev-example" class={HEADING.section}>
     Example
   </h2>
   <ApiExample class={PROSE.paragraph} />
 </section>
 
 <section class="flex flex-col gap-4" aria-labelledby="dev-limits">
-  <h2 id="dev-limits" class={PROSE.heading}>
+  <h2 id="dev-limits" class={HEADING.section}>
     Usage limits
   </h2>
   <RateLimits class={PROSE.body} />
 </section>
 
 <section class="flex flex-col gap-4" aria-labelledby="dev-mcp">
-  <h2 id="dev-mcp" class={PROSE.heading}>
+  <h2 id="dev-mcp" class={HEADING.section}>
     For AI assistants (MCP)
   </h2>
   <p class={PROSE.paragraph}>

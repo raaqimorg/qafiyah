@@ -1,5 +1,5 @@
 ---
-import { INLINE_LINK, PROSE } from '@/lib/constants/design-tokens';
+import { HEADING, INLINE_LINK, PROSE } from '@/lib/constants/design-tokens';
 import { GITHUB_SPONSORS_URL } from '@/lib/constants/site-meta';
 import { BANNER_IMAGE_SIZE } from '@/lib/constants/sponsorship';
 import {
@@ -60,7 +60,7 @@ const SOURCES = [
 ---
 
 <header class="flex flex-col gap-3">
-  <h1 class={PROSE.title}>Sponsoring Qafiyah</h1>
+  <h1 class={HEADING.page}>Sponsoring Qafiyah</h1>
   <p class={PROSE.body}>
     Qafiyah is a free, open source reference for Arabic poetry, with more than{' '}
     {compact.format(roundedDown(poems.value))} poems by more than{' '}
@@ -77,7 +77,7 @@ const SOURCES = [
 <section class="flex flex-col gap-4" aria-labelledby="sponsorship-stats">
   <div class="flex flex-col gap-1">
     <div class="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-      <h2 id="sponsorship-stats" class={PROSE.heading}>
+      <h2 id="sponsorship-stats" class={HEADING.section}>
         Qafiyah in {statsPeriod}
       </h2>
       <p class={PROSE.note}>{date.format(updatedAt)}</p>
@@ -104,7 +104,7 @@ const SOURCES = [
 
 <section class="flex flex-col gap-4" aria-labelledby="sponsorship-placement">
   <div class="flex flex-col gap-1">
-    <h2 id="sponsorship-placement" class={PROSE.heading}>
+    <h2 id="sponsorship-placement" class={HEADING.section}>
       Your banner on Qafiyah
     </h2>
     <p class="text-caption text-text-muted">
@@ -116,7 +116,7 @@ const SOURCES = [
 
 <section class="flex flex-col gap-4" aria-labelledby="sponsorship-plans">
   <div class="flex flex-col gap-1">
-    <h2 id="sponsorship-plans" class={PROSE.heading}>
+    <h2 id="sponsorship-plans" class={HEADING.section}>
       Open slots
     </h2>
     <p class="text-caption text-text-muted">
@@ -140,7 +140,7 @@ const SOURCES = [
 </section>
 
 <section class="flex flex-col gap-4" aria-labelledby="sponsorship-steps">
-  <h2 id="sponsorship-steps" class={PROSE.heading}>
+  <h2 id="sponsorship-steps" class={HEADING.section}>
     How to apply
   </h2>
   <ol class="flex list-decimal flex-col gap-2 ps-6 text-caption text-text-muted">

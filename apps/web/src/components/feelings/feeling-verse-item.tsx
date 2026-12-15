@@ -5,7 +5,6 @@ import { cardVariants } from '@/components/ui/card';
 import { Icon } from '@/components/ui/icon';
 import { SITE_URL } from '@/lib/constants/config';
 import { formatPoemText } from '@/lib/constants/copy';
-import { TYPE } from '@/lib/constants/design-tokens';
 import { jumpTerm } from '@/lib/feelings/jump-term';
 import { localized, messagesFor } from '@/lib/i18n/page';
 import { poemUrl } from '@/lib/urls';
@@ -39,11 +38,10 @@ export function FeelingVerseItem({
         'group/card relative gap-3 py-5'
       )}
     >
-      <p className={cn(TYPE.micro, 'text-highlight')}>{verse.feeling.name}</p>
+      <p className="text-micro text-highlight">{verse.feeling.name}</p>
       <a
         href={localized(locale, poemUrl(verse.poem.slug, [jumpTerm(verse.parts)]))}
         className={cn(
-          TYPE.caption,
           'stretched-link flex w-fit max-w-full min-w-verse flex-col gap-0.5 font-poem text-verse text-text'
         )}
       >
@@ -64,7 +62,7 @@ export function FeelingVerseItem({
         ))}
       </a>
       <div className="flex items-center justify-between gap-4">
-        <p className={cn(TYPE.micro, 'min-w-0 truncate text-text-muted')}>{verse.poet.name}</p>
+        <p className="min-w-0 truncate text-micro text-text-muted">{verse.poet.name}</p>
         <Button
           size="icon"
           variant="subtle"

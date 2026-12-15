@@ -9,15 +9,14 @@ const buttonVariants = cva(
     variants: {
       variant: {
         default: 'bg-accent text-surface hover:opacity-90 active:opacity-80',
-        destructive: 'bg-danger text-surface hover:opacity-90 active:opacity-80',
         'destructive-outline':
           'border border-danger text-danger hover:bg-surface-hover active:bg-surface-pressed',
         outline:
           'border border-border-strong bg-surface hover:bg-surface-hover active:bg-surface-pressed',
-        secondary: 'bg-surface-sunken text-text hover:bg-surface-hover active:bg-surface-pressed',
-        ghost: 'hover:bg-surface-hover active:bg-surface-pressed',
-        subtle: 'text-text-subtle hover:bg-surface-hover hover:text-text active:bg-surface-pressed',
-        link: 'text-highlight underline-offset-4 hover:underline active:opacity-70',
+        ghost:
+          'hover:bg-surface-hover active:bg-surface-pressed aria-pressed:bg-surface-sunken aria-pressed:text-text',
+        subtle:
+          'text-text-subtle hover:bg-surface-hover hover:text-text active:bg-surface-pressed aria-pressed:bg-surface-sunken aria-pressed:text-text',
         toggle:
           'border border-border-strong text-text-subtle hover:bg-surface-hover hover:text-text-muted active:bg-surface-pressed aria-expanded:border-text aria-expanded:text-text aria-pressed:border-text aria-pressed:text-text',
         chip: 'border border-border-strong text-text-muted hover:bg-surface-hover active:bg-surface-pressed md:px-6 md:text-body aria-[current=page]:border-transparent aria-[current=page]:bg-accent aria-[current=page]:text-surface aria-[current=page]:hover:bg-accent forced-colors:aria-[current=page]:bg-[Highlight] forced-colors:aria-[current=page]:text-[HighlightText] forced-colors:aria-[current=page]:forced-color-adjust-none',
@@ -28,21 +27,16 @@ const buttonVariants = cva(
         lg: 'h-control-lg px-6 text-caption [&_svg]:size-(--icon-md)',
         icon: 'size-control-md shrink-0',
       },
-      pressed: {
-        true: 'bg-surface-sunken text-text',
-        false: '',
-      },
     },
     defaultVariants: {
       variant: 'default',
       size: 'md',
-      pressed: false,
     },
   }
 );
 
 type ButtonBaseProps = Omit<React.ButtonHTMLAttributes<HTMLButtonElement>, 'aria-pressed'> &
-  Omit<VariantProps<typeof buttonVariants>, 'size' | 'pressed'> & {
+  Omit<VariantProps<typeof buttonVariants>, 'size'> & {
     pressed?: boolean;
   };
 
@@ -56,7 +50,7 @@ const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
         ref={ref}
         type={type ?? 'button'}
         aria-pressed={pressed}
-        className={cn(buttonVariants({ variant, size, pressed: pressed ?? false }), className)}
+        className={cn(buttonVariants({ variant, size }), className)}
         {...props}
       />
     );

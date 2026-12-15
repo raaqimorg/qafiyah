@@ -4,7 +4,7 @@ import ApiExample from '@/components/prose/api-example/ar.astro';
 import RateLimits from '@/components/prose/rate-limits/ar.astro';
 import { buttonVariants } from '@/components/ui/button';
 import { API_URL } from '@/lib/constants/config';
-import { INLINE_LINK, PROSE } from '@/lib/constants/design-tokens';
+import { HEADING, INLINE_LINK, PROSE } from '@/lib/constants/design-tokens';
 import { cn } from '@/lib/utils';
 import { API_V1_PREFIX, PROD_MCP_URL } from '@qafiyah/config';
 
@@ -16,7 +16,7 @@ const CLAUDE_CODE_COMMAND = `claude mcp add --transport http qafiyah ${PROD_MCP_
 ---
 
 <header class="flex flex-col gap-4">
-  <h1 class={PROSE.title}>للمطورين</h1>
+  <h1 class={HEADING.page}>للمطورين</h1>
   <p class={PROSE.paragraph}>
     كل ما في قافية متاح عبر واجهة برمجية مفتوحة تُرجع <bdi>JSON</bdi>: القصائد والشعراء والبحور
     والقوافي والأغراض والعصور والدواوين، والبحث بالطريقة نفسها التي يعمل بها الموقع.
@@ -38,21 +38,21 @@ const CLAUDE_CODE_COMMAND = `claude mcp add --transport http qafiyah ${PROD_MCP_
 </header>
 
 <section class="flex flex-col gap-4" aria-labelledby="dev-example">
-  <h2 id="dev-example" class={PROSE.heading}>
+  <h2 id="dev-example" class={HEADING.section}>
     مثال
   </h2>
   <ApiExample class={PROSE.paragraph} />
 </section>
 
 <section class="flex flex-col gap-4" aria-labelledby="dev-limits">
-  <h2 id="dev-limits" class={PROSE.heading}>
+  <h2 id="dev-limits" class={HEADING.section}>
     حدود الاستخدام
   </h2>
   <RateLimits class={PROSE.body} />
 </section>
 
 <section class="flex flex-col gap-4" aria-labelledby="dev-mcp">
-  <h2 id="dev-mcp" class={PROSE.heading}>
+  <h2 id="dev-mcp" class={HEADING.section}>
     لمساعدات الذكاء الاصطناعي (<bdi>MCP</bdi>)
   </h2>
   <p class={PROSE.paragraph}>

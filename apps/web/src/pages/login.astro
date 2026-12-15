@@ -1,5 +1,6 @@
 ---
 import { buttonVariants } from '@/components/ui/button';
+import { noticeVariants } from '@/components/ui/notice';
 import Logo from '@/components/layout/logo.astro';
 import { BRAND_MARKS } from '@/components/ui/brand-marks';
 import { Icon } from '@/components/ui/icon';
@@ -37,7 +38,7 @@ const PROVIDER_CLASS = cn(buttonVariants({ variant: 'outline', size: 'lg' }), 'w
 ---
 
 <Layout title={TITLE} description={DESCRIPTION} robotsIndex={false} bare>
-  <div class="mx-auto flex w-full max-w-sm flex-col gap-8">
+  <div class="mx-auto flex w-full max-w-(--container-form) flex-col gap-8">
     <header class="flex flex-col items-center gap-2 text-center">
       <a
         href={localized(locale, '/')}
@@ -51,10 +52,7 @@ const PROVIDER_CLASS = cn(buttonVariants({ variant: 'outline', size: 'lg' }), 'w
     </header>
 
     {failed && (
-      <p
-        role="alert"
-        class="rounded-lg border border-danger px-4 py-3 text-center text-micro text-danger"
-      >
+      <p role="alert" class={noticeVariants({ tone: 'danger' })}>
         {text.signInFailed}
       </p>
     )}

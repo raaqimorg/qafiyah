@@ -1,6 +1,5 @@
 import { Badge } from '@/components/ui/badge';
 import { cardVariants } from '@/components/ui/card';
-import { TYPE } from '@/lib/constants/design-tokens';
 import { cn } from '@/lib/utils';
 
 export const LIST_CARD_CLASS = cn(
@@ -9,12 +8,12 @@ export const LIST_CARD_CLASS = cn(
 );
 
 export const LIST_CARD_TITLE_CLASS = cn(
-  TYPE.heading,
+  'text-heading',
   'truncate-ink block text-text duration-base group-hover:text-text-muted group-hover:underline group-hover:underline-offset-4'
 );
 
 export const LIST_CARD_SUBTITLE_CLASS = cn(
-  TYPE.body,
+  'text-body',
   'truncate-ink min-w-0 shrink text-text-subtle duration-base'
 );
 
@@ -42,11 +41,7 @@ export function ListCard({
       </Heading>
       <div className="flex w-full min-w-0 items-baseline justify-between gap-2">
         <p className={LIST_CARD_SUBTITLE_CLASS}>{subtitle}</p>
-        {era !== undefined && (
-          <Badge variant="outline" className="shrink-0 text-xxs text-text-subtle">
-            {era}
-          </Badge>
-        )}
+        {era !== undefined && <Badge>{era}</Badge>}
       </div>
     </a>
   );

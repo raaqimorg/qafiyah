@@ -8,6 +8,7 @@ import { Button, buttonVariants } from '@/components/ui/button';
 import { Icon } from '@/components/ui/icon';
 import { captureEvent } from '@/lib/analytics/capture-event';
 import { SITE_URL } from '@/lib/constants/config';
+import { HEADING } from '@/lib/constants/design-tokens';
 import { MessagesProvider, useMessages } from '@/lib/i18n/messages-context';
 import { reportError } from '@/lib/observability/report-error';
 import { shareIntent, type ShareNetwork } from '@/lib/urls';
@@ -117,7 +118,7 @@ export function ShareSheet({ ref, title, body, path, image }: ShareSheetProps) {
       <div className="pt-2 pb-safe sm:pt-0">
         <div aria-hidden="true" className="mx-auto h-1.5 w-9 rounded-full bg-border sm:hidden" />
         <div className="flex items-center justify-between px-5 py-1 sm:py-2">
-          <h2 id={titleId} className="text-subheading text-text">
+          <h2 id={titleId} className={HEADING.section}>
             {title}
           </h2>
           <form method="dialog">

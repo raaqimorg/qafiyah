@@ -19,25 +19,27 @@ const FONT_SIZES = [
   'error-code',
 ];
 
-const TEXT_COLORS = [
-  'text',
-  'text-muted',
-  'text-subtle',
-  'surface',
-  'surface-raised',
-  'surface-sunken',
-  'surface-hover',
-  'accent',
-  'highlight',
-  'danger',
-  'border',
-];
-
 const twMerge = extendTailwindMerge({
   extend: {
+    theme: {
+      spacing: [
+        'control-sm',
+        'control-md',
+        'control-lg',
+        'home-idle',
+        'home-results',
+        'verse-gap',
+        'verse-gap-wide',
+        'halves-gap',
+        'halves-gap-wide',
+      ],
+      radius: ['sheet'],
+      shadow: ['raised', 'overlay'],
+      leading: ['prose'],
+    },
     classGroups: {
       'font-size': [{ text: FONT_SIZES }],
-      'text-color': [{ text: TEXT_COLORS }],
+      duration: [{ duration: ['fast', 'base', 'slow'] }],
     },
   },
 });
