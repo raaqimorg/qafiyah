@@ -68,6 +68,7 @@ export function SearchInput({
 }: Props) {
   const messages = useMessages();
   const wasFocusedRef = useRef(false);
+  const inputRef = useRef<HTMLInputElement>(null);
   const errorId = useId();
 
   const handleInputMouseDown: MouseEventHandler<HTMLInputElement> = (event) => {
@@ -94,6 +95,7 @@ export function SearchInput({
       </div>
       <div className="relative">
         <Input
+          ref={inputRef}
           {...SEARCH_INPUT_ATTRIBUTES}
           placeholder={placeholder}
           maxLength={MAX_QUERY_LENGTH}
@@ -125,7 +127,10 @@ export function SearchInput({
             size="icon"
             variant="plain"
             onMouseDown={preventInputBlur}
-            onClick={onClearInput}
+            onClick={() => {
+              onClearInput();
+              inputRef.current?.focus();
+            }}
             aria-label={clearLabel}
             className={SEARCH_FIELD.end}
           >

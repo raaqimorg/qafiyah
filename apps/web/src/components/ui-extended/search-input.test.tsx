@@ -1,9 +1,19 @@
+import { readFileSync } from 'node:fs';
+
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 
 import { SEARCH_FIELD, SEARCH_INPUT_ATTRIBUTES, SearchInput } from './search-input';
 
 describe('SearchInput', () => {
+  it('puts focus back in the field when the clear button removes itself', () => {
+    const source = readFileSync(new URL('./search-input.tsx', import.meta.url), 'utf8');
+    expect(source).toMatch(
+      /onClick=\{\(\) => \{\s*onClearInput\(\);\s*inputRef\.current\?\.focus\(\);/
+    );
+    expect(source).toContain('ref={inputRef}');
+  });
+
   it('draws no hover fill on the field buttons, so nothing covers the underline', () => {
     const html = renderToStaticMarkup(
       <SearchInput
