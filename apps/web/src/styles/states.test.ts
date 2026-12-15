@@ -44,6 +44,8 @@ describe('pressed and expanded states', () => {
       const classes = buttonVariants({ variant }).split(' ');
       expect(classes).toContain('aria-pressed:hover:bg-surface-hover');
       expect(classes).toContain('aria-pressed:active:bg-surface-pressed');
+      expect(classes).toContain('forced-colors:aria-pressed:hover:bg-system-highlight');
+      expect(classes).toContain('forced-colors:aria-pressed:active:bg-system-highlight');
     }
   });
 
