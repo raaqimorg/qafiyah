@@ -50,7 +50,7 @@ describe('SearchSection', () => {
     expect(html).toMatch(/<p [^>]*class="[^"]*text-xxs[^"]*md:text-micro/);
   });
 
-  it('hides the scrollbar of the horizontal row with the scrollbar-none utility only', () => {
+  it('shows a thin scrollbar on the horizontal row, so people see that it scrolls', () => {
     const html = renderToStaticMarkup(
       <MessagesProvider locale="ar">
         <SearchSection
@@ -63,8 +63,9 @@ describe('SearchSection', () => {
         />
       </MessagesProvider>
     );
-    expect(html).toContain('scrollbar-none');
-    expect(html).not.toContain('search-results-scroll');
+    const row = /<div class="([^"]*overflow-x-auto[^"]*)"/.exec(html)?.[1].split(' ') ?? [];
+    expect(row).toContain('scrollbar-thin');
+    expect(row).not.toContain('scrollbar-none');
   });
 
   it('caps a poet card at the width of a narrow screen', () => {

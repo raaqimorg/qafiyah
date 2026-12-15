@@ -45,10 +45,6 @@ const alternates = buildAlternates('/', await localesPromise);
   alternates={alternates}
   jsonLd={jsonLd}
 >
-  <p class="sr-only" aria-hidden="true" tabindex="-1">
-    {messages.homeDescription}
-  </p>
-
   <div class="relative flex min-h-svh w-full flex-1 flex-col">
     <div id="search-shell" class="pointer-events-none absolute inset-0 z-10 bg-surface select-none">
       <SearchShell messages={messages} />
