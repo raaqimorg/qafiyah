@@ -90,7 +90,11 @@ function renderKnownViewer(compact: boolean, link: AccountLink): React.ReactNode
   );
 }
 
-function renderSkeleton(compact: boolean, onlyWhileLoading: boolean): React.ReactNode {
+function renderSkeleton(
+  compact: boolean,
+  onlyWhileLoading: boolean,
+  label: string
+): React.ReactNode {
   const shown = onlyWhileLoading ? 'hidden in-data-[viewer=loading]:inline-flex' : 'inline-flex';
   if (compact) {
     return (
@@ -101,9 +105,16 @@ function renderSkeleton(compact: boolean, onlyWhileLoading: boolean): React.Reac
     );
   }
   return (
-    <span aria-hidden="true" className={cn(shown, '-me-2 items-center gap-2 px-2 py-1')}>
-      <span className="size-5 rounded-full bg-surface-sunken motion-safe:animate-pulse" />
-      <span className="h-4 w-10 rounded-sm bg-surface-sunken motion-safe:animate-pulse" />
+    <span aria-hidden="true" className={cn(NAV_ITEM, shown, 'pointer-events-none no-underline')}>
+      <span
+        className={cn(
+          avatarVariants({ size: 'sm' }),
+          'bg-surface-sunken motion-safe:animate-pulse'
+        )}
+      />
+      <span className="rounded-sm bg-surface-sunken text-transparent motion-safe:animate-pulse">
+        {label}
+      </span>
     </span>
   );
 }
@@ -117,11 +128,11 @@ function renderState(
     return (
       <>
         {renderKnownViewer(compact, link)}
-        {renderSkeleton(compact, true)}
+        {renderSkeleton(compact, true, link.label)}
       </>
     );
   }
-  if (state.kind === 'loading') return renderSkeleton(compact, false);
+  if (state.kind === 'loading') return renderSkeleton(compact, false, link.label);
 
   const { avatarData } = state.viewer;
   const avatarStyle = avatarData === null ? undefined : { backgroundImage: `url("${avatarData}")` };

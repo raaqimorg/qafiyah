@@ -33,4 +33,14 @@ describe('AccountControl', () => {
     }
     expect(own).not.toContain('sm:px-3');
   });
+
+  it('sizes the loading placeholder by the real label, so the nav does not move when the link replaces it', () => {
+    const skeleton = source.slice(
+      source.indexOf('function renderSkeleton'),
+      source.indexOf('function renderState')
+    );
+    expect(skeleton).toContain('NAV_ITEM');
+    expect(skeleton).toMatch(/text-transparent[^\n]*>\s*\{label\}/);
+    expect(skeleton).toContain("avatarVariants({ size: 'sm' })");
+  });
 });
