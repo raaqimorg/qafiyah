@@ -5,21 +5,21 @@ import { localized, pageLocale } from '@/lib/i18n/page';
 import { reachedFirstPage, readCursor } from '@/lib/pagination';
 import { CACHE_HTML } from '@/lib/server/cache';
 import { buildTaxonomyTermView, loadTaxonomyTerm } from '@/lib/seo/taxonomy-pages';
-import { isCanonical, taxonomyUrl } from '@/lib/urls';
+import { isCanonical, isTaxonomySection, taxonomyUrl } from '@/lib/urls';
 
 const locale = pageLocale(Astro.locals);
 const cursor = readCursor(Astro.url);
-const { slug } = Astro.params;
-if (!slug) return Astro.rewrite('/404');
-const canonical = taxonomyUrl('rhymes', slug, cursor);
+const { taxonomy, slug } = Astro.params;
+if (!isTaxonomySection(taxonomy) || !slug) return Astro.rewrite('/404');
+const canonical = taxonomyUrl(taxonomy, slug, cursor);
 if (!isCanonical(Astro.url, canonical)) return Astro.redirect(localized(locale, canonical), 301);
-const load = await loadTaxonomyTerm('rhymes', slug, cursor, locale);
+const load = await loadTaxonomyTerm(taxonomy, slug, cursor, locale);
 if (!load) return Astro.rewrite('/404');
 if (reachedFirstPage(cursor, load.page)) {
-  return Astro.redirect(localized(locale, taxonomyUrl('rhymes', slug)), 301);
+  return Astro.redirect(localized(locale, taxonomyUrl(taxonomy, slug)), 301);
 }
 Astro.response.headers.set('Cache-Control', CACHE_HTML);
-const { layout, body } = buildTaxonomyTermView('rhymes', load, locale);
+const { layout, body } = buildTaxonomyTermView(taxonomy, load, locale);
 ---
 
 <Layout {...layout}>

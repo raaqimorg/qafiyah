@@ -9,7 +9,13 @@ import {
   X_INTENT_TWEET_URL,
 } from '@qafiyah/config';
 
-export type TaxonomySection = 'meters' | 'rhymes' | 'themes' | 'collections';
+export const TAXONOMY_SECTIONS = ['meters', 'rhymes', 'themes', 'collections'] as const;
+
+export type TaxonomySection = (typeof TAXONOMY_SECTIONS)[number];
+
+export function isTaxonomySection(value: string | undefined): value is TaxonomySection {
+  return TAXONOMY_SECTIONS.some((section) => section === value);
+}
 
 export function xProfileUrl(): string {
   return `${API_URL}${API_V1_PREFIX}/go/x`;

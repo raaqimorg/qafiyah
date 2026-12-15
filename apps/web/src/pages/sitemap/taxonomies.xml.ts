@@ -3,12 +3,10 @@ import { loadTaxonomyIndex } from '@/lib/seo/taxonomy-pages';
 import { CACHE_SITEMAP } from '@/lib/server/cache';
 import { allFeelings } from '@/lib/server/feelings';
 import { urlsetXml } from '@/lib/server/sitemap';
-import { feelingUrl, taxonomyIndexUrl, taxonomyUrl, type TaxonomySection } from '@/lib/urls';
+import { feelingUrl, TAXONOMY_SECTIONS, taxonomyIndexUrl, taxonomyUrl } from '@/lib/urls';
 import { DEFAULT_LOCALE } from '@qafiyah/config';
 
 import type { APIRoute } from 'astro';
-
-const TAXONOMY_SECTIONS: readonly TaxonomySection[] = ['meters', 'rhymes', 'themes', 'collections'];
 
 export const GET: APIRoute = async () => {
   const [bySection, feelings] = await Promise.all([

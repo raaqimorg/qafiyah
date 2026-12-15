@@ -5,14 +5,17 @@ import { pageLocale } from '@/lib/i18n/page';
 import { CACHE_HTML } from '@/lib/server/cache';
 import { buildTaxonomyIndexView, loadTaxonomyIndex } from '@/lib/seo/taxonomy-pages';
 import { publishedLocales } from '@/lib/server/published-locales';
+import { isTaxonomySection } from '@/lib/urls';
 
+const { taxonomy } = Astro.params;
+if (!isTaxonomySection(taxonomy)) return Astro.rewrite('/404');
 const locale = pageLocale(Astro.locals);
 const [terms, locales] = await Promise.all([
-  loadTaxonomyIndex('meters', locale),
+  loadTaxonomyIndex(taxonomy, locale),
   publishedLocales(),
 ]);
 Astro.response.headers.set('Cache-Control', CACHE_HTML);
-const { layout, body } = buildTaxonomyIndexView('meters', terms, locales, locale);
+const { layout, body } = buildTaxonomyIndexView(taxonomy, terms, locales, locale);
 ---
 
 <Layout {...layout}>
