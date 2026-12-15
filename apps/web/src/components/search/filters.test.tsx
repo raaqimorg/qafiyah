@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 
 import { messagesFor } from '@/lib/i18n/page';
 
-import { ExactToggle, Filters, FiltersButton } from './filters';
+import { ExactToggle, FilterBadges, Filters, FiltersButton } from './filters';
 
 const EMPTY = { selected: [], options: [], onChange: () => {} };
 const ALL = {
@@ -72,5 +72,47 @@ describe('ExactToggle', () => {
     expect(html).toContain('aria-pressed="true"');
     expect(html).toContain('h-control-lg');
     expect(html).not.toContain('h-12');
+  });
+});
+
+describe('FilterBadges', () => {
+  const selection = {
+    eras: ['a'],
+    meters: [],
+    poemTypes: ['x', 'y'],
+    themes: [],
+    rhymes: [],
+    collections: [],
+  };
+
+  it('shows one badge for each filter with a selection, in filter order', () => {
+    const html = renderToStaticMarkup(<FilterBadges selection={selection} />);
+    expect(html.match(/<span/g)).toHaveLength(2);
+  });
+
+  it('shows nothing when no filter has a selection', () => {
+    const html = renderToStaticMarkup(
+      <FilterBadges selection={{ ...selection, eras: [], poemTypes: [] }} />
+    );
+    expect(html).not.toContain('<span');
+  });
+});
+
+describe('filter sources', () => {
+  const read = async (name: string) => {
+    const { readFileSync } = await import('node:fs');
+    return readFileSync(new URL(name, import.meta.url), 'utf8');
+  };
+
+  it('defines the filter grid and the filter select once, for the search and poet filters', async () => {
+    const poet = await read('../poet-poem-filters.tsx');
+    const search = await read('./filters.tsx');
+    expect(search.match(/grid-cols-2/g)).toHaveLength(1);
+    expect(poet).not.toContain('grid-cols-2');
+    expect(poet).not.toContain('showCounts');
+  });
+
+  it('leaves type="button" to the Button default', async () => {
+    expect(await read('./filters.tsx')).not.toContain('type="button"');
   });
 });

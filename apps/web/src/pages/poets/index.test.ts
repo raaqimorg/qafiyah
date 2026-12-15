@@ -77,4 +77,24 @@ describe('GET /poets', () => {
     expect(html).toMatch(/<div [^>]*data-era-chips[^>]*>/);
     expect(html).not.toContain('w-[calc(100%+0.5rem)]');
   });
+
+  it('gives its search field the attributes of the poem search and hides the cancel button with a utility', async () => {
+    get.mockImplementation((path: string) =>
+      path === '/eras' ? ok({ data: [] }) : ok({ data: [], total: 0, next: null, prev: null })
+    );
+    const html = await (await render('https://qafiyah.com/poets')).text();
+    const field = /<input [^>]*id="poets-search"[^>]*>/.exec(html)?.[0] ?? '';
+    for (const attribute of [
+      'type="search"',
+      'inputmode="search"',
+      'enterkeyhint="search"',
+      'autocomplete="off"',
+      'autocorrect="off"',
+      'autocapitalize="off"',
+      'spellcheck="false"',
+    ]) {
+      expect(field).toContain(attribute);
+    }
+    expect(html).not.toMatch(/<style[^>]*>[^<]*::-webkit-search-cancel-button/);
+  });
 });

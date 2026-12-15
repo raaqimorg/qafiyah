@@ -1,14 +1,9 @@
 ---
+import { SearchShell } from '@/components/search/search-container';
 import { SearchWithProviders } from '@/components/search/search-with-providers';
 import { buttonVariants } from '@/components/ui/button';
-import { SEARCH_FIELD } from '@/components/ui-extended/search-input';
-import { Icon } from '@/components/ui/icon';
-import { inputVariants } from '@/components/ui/input';
-import { ChevronDown, Filter, Search, Sparkles } from 'lucide-react';
-import { HOME_SPACER, SEARCH_TOOLS } from '@/lib/constants/design-tokens';
 import Layout from '@/layouts/layout.astro';
 import { buildAlternates } from '@/lib/i18n/alternates';
-import { searchTextDir } from '@/lib/i18n/locales';
 import { islandLocale, localized, messagesFor, pageLocale } from '@/lib/i18n/page';
 import { organizationNode } from '@/lib/seo/json-ld/organization';
 import { websiteNode } from '@/lib/seo/json-ld/website';
@@ -19,13 +14,10 @@ import {
   NO_SEARCH_FILTER_OPTIONS,
 } from '@/lib/server/search-filter-options';
 import { publishedLocales } from '@/lib/server/published-locales';
-import { feelingUrl, poetsUrl } from '@/lib/urls';
-import { cn } from '@/lib/utils';
-import { LOCALES } from '@qafiyah/config';
+import { poetsUrl } from '@/lib/urls';
 
 const locale = pageLocale(Astro.locals);
 const messages = messagesFor(locale);
-const text = messages.search;
 const localesPromise = publishedLocales();
 const filterOptions = await loadSearchFilterOptions(locale).match(
   (options) => {
@@ -59,62 +51,7 @@ const alternates = buildAlternates('/', await localesPromise);
 
   <div class="relative flex min-h-svh w-full flex-1 flex-col">
     <div id="search-shell" class="pointer-events-none absolute inset-0 z-10 bg-surface select-none">
-      <section class="mx-auto flex w-full max-w-(--container-reading) flex-col justify-start pb-24">
-        <div class={cn(HOME_SPACER.idle, 'w-full')}></div>
-        <div class="flex w-full flex-col gap-10 md:gap-16" dir={LOCALES[locale].dir}>
-          <h1 class="sr-only">{messages.siteName}</h1>
-          <p class="flex items-center justify-center py-2 text-center text-display font-poem text-text">
-            {text.currentHeaderTitle}
-          </p>
-          <div>
-            <div class="flex flex-col gap-4">
-              <div class="w-full">
-                <div class={SEARCH_FIELD.errorRow}></div>
-                <div class="relative">
-                  <input
-                    type="text"
-                    placeholder={text.poemsSearchPlaceholder}
-                    aria-label={text.poemsSearchPlaceholder}
-                    autocomplete="off"
-                    dir={searchTextDir(locale)}
-                    readonly
-                    tabindex="-1"
-                    aria-hidden="true"
-                    class={cn(inputVariants({ variant: 'underline' }), SEARCH_FIELD.input)}
-                  />
-                  <div
-                    class={cn(
-                      buttonVariants({ variant: 'subtle', size: 'icon' }),
-                      SEARCH_FIELD.start
-                    )}
-                    aria-hidden="true"
-                  >
-                    <Icon icon={Search} />
-                  </div>
-                </div>
-              </div>
-              <div class={SEARCH_TOOLS.row}>
-                <div class={SEARCH_TOOLS.group}>
-                  <div aria-hidden="true" class={buttonVariants({ variant: 'toggle', size: 'lg' })}>
-                    <Icon icon={Filter} />
-                    <span>{text.filtersTitle}</span>
-                    <Icon icon={ChevronDown} />
-                  </div>
-                  <a
-                    href={localized(locale, feelingUrl())}
-                    tabindex="-1"
-                    aria-hidden="true"
-                    class={buttonVariants({ variant: 'toggle', size: 'lg' })}
-                  >
-                    <Icon icon={Sparkles} className="text-highlight" />
-                    <span>{text.feelingsLabel}</span>
-                  </a>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
+      <SearchShell messages={messages} />
     </div>
 
     <SearchWithProviders
@@ -123,8 +60,8 @@ const alternates = buildAlternates('/', await localesPromise);
       {...islandLocale(locale)}
     />
     <noscript>
-      <div class="absolute inset-0 z-20 flex flex-col items-center justify-center gap-4 bg-surface px-4 text-center">
-        <p class="text-text-muted">{messages.searchResults.needsJavaScript}</p>
+      <div class="absolute inset-0 z-20 flex flex-col items-center justify-center gap-4 bg-surface px-(--gutter) text-center">
+        <p class="text-body text-text-muted">{messages.searchResults.needsJavaScript}</p>
         <a href={localized(locale, poetsUrl())} class={buttonVariants()}>
           {messages.searchResults.browsePoets}
         </a>

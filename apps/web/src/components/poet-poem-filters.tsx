@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
 
-import { Select } from '@/components/ui-extended/select';
+import { FilterGrid, FilterSelect } from '@/components/search/filters';
 import { textLinkVariants } from '@/components/ui/text-link';
 import { toSelectOptions } from '@/lib/constants/taxonomy-data';
 import { useMessages } from '@/lib/i18n/messages-context';
@@ -49,10 +49,10 @@ export function PoetPoemFilters({ facets, selected, clearHref, onApply, onClearC
     if (!samePoetFilters(next, selected)) onApply(next);
   };
 
-  const handleChange = (key: PoetFilterKey, value: string | string[]) => {
+  const handleChange = (key: PoetFilterKey, value: string[]) => {
     const next: PoetFilterSelection = {
       ...shown,
-      [key]: typeof value === 'string' ? [value] : value,
+      [key]: value,
     };
     if (openRef.current === key) {
       setDraft(next);
@@ -84,25 +84,20 @@ export function PoetPoemFilters({ facets, selected, clearHref, onApply, onClearC
 
   return (
     <div ref={rootRef} className="flex w-full flex-col items-start gap-4">
-      <div className="grid w-full grid-cols-2 gap-4 md:grid-cols-3 md:gap-6">
+      <FilterGrid>
         {FILTERS.map(({ key, label, count }) => (
-          <Select
+          <FilterSelect
             key={key}
             label={messages.search[label]}
+            kind={count}
             options={toSelectOptions(facets[POET_FACET_LIST[key]])}
             value={shown[key]}
-            placeholderCount={count}
             onChange={(value) => handleChange(key, value)}
             onOpenChange={(isOpen) => handleOpenChange(key, isOpen)}
             onEscape={handleEscape}
-            placeholder={messages.search.allPlaceholder}
-            allOptionLabel={messages.search.allPlaceholder}
-            multiple={true}
-            sortOptions={false}
-            showCounts={true}
           />
         ))}
-      </div>
+      </FilterGrid>
       {hasPoetFilters(selected) && (
         <a
           href={clearHref}

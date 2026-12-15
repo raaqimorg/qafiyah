@@ -28,7 +28,8 @@ export function FeelingVerseItem({
   readonly verse: FeelingVerseRow;
   readonly locale: Locale;
 }) {
-  const text = messagesFor(locale).feelingVerse;
+  const messages = messagesFor(locale);
+  const text = messages.feelingVerse;
   const halves = verse.parts.length === 2;
   const staggered = halves && LOCALES[locale].dir === 'rtl';
   return (
@@ -66,15 +67,16 @@ export function FeelingVerseItem({
         <Button
           size="icon"
           variant="subtle"
-          data-copy-verse={verseCopyText(verse, locale)}
+          data-copy={verseCopyText(verse, locale)}
           data-copied-label={text.verseCopied}
+          data-failed-label={messages.toolbar.copyFailed}
           aria-label={text.copyVerse}
           title={text.copyVerse}
           className="group relative z-10 -me-2.5 group-hover/card:text-text-muted"
         >
           <Icon
             icon={Copy}
-            className="transition-opacity duration-base group-data-copied:opacity-0 group-data-copied:duration-0"
+            className="transition-opacity duration-base group-data-copied:opacity-0 group-data-copied:duration-0 group-data-failed:text-danger"
           />
           <Icon
             icon={Check}

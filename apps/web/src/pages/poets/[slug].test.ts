@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+
 import { getContainerRenderer } from '@astrojs/react/container-renderer';
 import { experimental_AstroContainer as AstroContainer } from 'astro/container';
 import { loadRenderers } from 'astro:container';
@@ -150,5 +152,11 @@ describe('GET /poets/[slug]', () => {
     const toggle = /<button[^>]*id="poet-bio-toggle"[^>]*>/.exec(html)?.[0] ?? '';
     expect(toggle).not.toBe('');
     expect(toggle).toContain('text-highlight');
+  });
+
+  it('centers the share button on the title line with the wrapper alone, without a nudge', () => {
+    const source = readFileSync(new URL('./[slug].astro', import.meta.url), 'utf8');
+    expect(source).toContain('h-(--title-leading)');
+    expect(source).not.toContain('translate-y-0.5');
   });
 });

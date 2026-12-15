@@ -1,12 +1,7 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 
-import {
-  LIST_CARD_CLASS,
-  LIST_CARD_SUBTITLE_CLASS,
-  LIST_CARD_TITLE_CLASS,
-  ListCard,
-} from './list-card';
+import { LIST_CARD_TITLE_CLASS, ListCard } from './list-card';
 
 describe('ListCard', () => {
   it('keeps a long title on one line at every width and ends it with an ellipsis', () => {
@@ -27,15 +22,34 @@ describe('ListCard', () => {
     expect(subtitle).not.toContain('line-clamp');
   });
 
-  it('exports the card, title, and subtitle classes it renders, for lists built in .astro files', () => {
+  it('renders the exported title class on the title', () => {
     const html = renderToStaticMarkup(<ListCard title="T" subtitle="S" href="/x" />);
-    expect(html).toContain(`class="${LIST_CARD_CLASS}"`);
     expect(html).toContain(`class="${LIST_CARD_TITLE_CLASS}"`);
-    expect(html).toContain(`class="${LIST_CARD_SUBTITLE_CLASS}"`);
+  });
+
+  it('marks the language of the title and the subtitle when they differ from the page', () => {
+    const html = renderToStaticMarkup(
+      <ListCard title="كلمة" subtitle="word" href="/x" titleLang="ar" subtitleLang="en" />
+    );
+    expect(html).toMatch(/<span lang="ar"[^>]*>كلمة<\/span>/);
+    expect(html).toMatch(/<p lang="en"[^>]*>word<\/p>/);
+  });
+
+  it('passes rel to the link', () => {
+    const html = renderToStaticMarkup(<ListCard title="T" subtitle="S" href="/x" rel="nofollow" />);
+    expect(html).toContain('rel="nofollow"');
+  });
+
+  it('renders no heading for headingTag none and no subtitle row when it has no subtitle', () => {
+    const html = renderToStaticMarkup(<ListCard title="T" href="/x" headingTag="none" />);
+    expect(html).not.toMatch(/<h[1-6]/);
+    expect(html).not.toContain('<p');
+    expect(html).toContain('>T</span>');
   });
 
   it('fills the card with the pressed surface while pressed', () => {
-    expect(LIST_CARD_CLASS).toContain('active:bg-surface-pressed');
-    expect(LIST_CARD_CLASS.split(' ')).toContain('-mx-2');
+    const html = renderToStaticMarkup(<ListCard title="T" subtitle="S" href="/x" />);
+    expect(html).toContain('active:bg-surface-pressed');
+    expect(html).toMatch(/class="[^"]*(?<![:\w-])-mx-2\b/);
   });
 });

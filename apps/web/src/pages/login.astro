@@ -1,5 +1,6 @@
 ---
 import { buttonVariants } from '@/components/ui/button';
+import { textLinkVariants } from '@/components/ui/text-link';
 import { noticeVariants } from '@/components/ui/notice';
 import Logo from '@/components/layout/logo.astro';
 import { BRAND_MARKS } from '@/components/ui/brand-marks';
@@ -68,13 +69,7 @@ const PROVIDER_CLASS = cn(buttonVariants({ variant: 'outline', size: 'lg' }), 'w
       )}
     </div>
 
-    <a
-      class={cn(
-        buttonVariants({ variant: 'ghost', size: 'sm' }),
-        'mx-auto text-text-muted hover:text-text'
-      )}
-      href={localized(locale, '/')}
-    >
+    <a class={cn(textLinkVariants({ variant: 'nav' }), 'mx-auto')} href={localized(locale, '/')}>
       {text.backHome}
     </a>
   </div>

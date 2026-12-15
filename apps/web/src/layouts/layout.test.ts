@@ -10,7 +10,7 @@ beforeEach(() => {
 
 const POSTHOG_SCRIPT = /<script[^>]+src="[^"]*posthog[^"]*"/;
 
-async function renderLayout(isRelease: boolean): Promise<string> {
+async function renderLayout(isRelease: boolean, bare = false): Promise<string> {
   vi.doMock('@/lib/constants/config', async (importOriginal) => ({
     ...(await importOriginal<typeof import('@/lib/constants/config')>()),
     isRelease,
@@ -19,7 +19,7 @@ async function renderLayout(isRelease: boolean): Promise<string> {
   const container = await AstroContainer.create({
     renderers: await loadRenderers([getContainerRenderer()]),
   });
-  return await container.renderToString(Layout);
+  return await container.renderToString(Layout, { props: { bare } });
 }
 
 describe('Layout', { timeout: 15_000 }, () => {
@@ -34,5 +34,23 @@ describe('Layout', { timeout: 15_000 }, () => {
   it('declares the charset as the first element of the head', async () => {
     const html = await renderLayout(false);
     expect(html.indexOf('<meta charset="UTF-8">')).toBe(html.indexOf('<head>') + '<head>'.length);
+  });
+
+  it('sets the surface, font, and text color once, on the html element', async () => {
+    for (const bare of [false, true]) {
+      const html = await renderLayout(false, bare);
+      const root = /<html[^>]*class="([^"]*)"/.exec(html)?.[1] ?? '';
+      expect(root).toContain('bg-surface font-sans text-text');
+      const body = /<body[^>]*class="([^"]*)"/.exec(html)?.[1] ?? '';
+      expect(body).not.toMatch(/\b(bg-surface|font-sans|text-text)\b/);
+    }
+  });
+
+  it('pads the bare and the framed body with the same gutter', async () => {
+    for (const bare of [false, true]) {
+      const body = /<body[^>]*class="([^"]*)"/.exec(await renderLayout(false, bare))?.[1] ?? '';
+      expect(body).toContain('px-(--gutter)');
+      expect(body).not.toContain('px-4');
+    }
   });
 });

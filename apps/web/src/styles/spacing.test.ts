@@ -20,8 +20,7 @@ describe('page spacing', () => {
     expect(files.filter((file) => read(file).includes('my-14 xs:my-20 lg:my-28'))).toEqual([]);
     for (const file of [
       'pages/account/index.astro',
-      'pages/feelings/[slug].astro',
-      'pages/feelings/index.astro',
+      'components/feelings/feeling-page-frame.astro',
     ]) {
       expect(read(file)).toContain('PAGE_SPACE.page');
     }

@@ -1,3 +1,6 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 
@@ -50,7 +53,7 @@ describe('FeelingVerseItem', () => {
   it('gives the card a copy button that sits outside the poem link', () => {
     const html = render(verse({}));
     expect(html).toContain('aria-label="نسخ البيت"');
-    expect(html.indexOf('data-copy-verse')).toBeGreaterThan(html.indexOf('</a>'));
+    expect(html.indexOf('data-copy=')).toBeGreaterThan(html.indexOf('</a>'));
   });
 
   it('labels every verse with its own feeling', () => {
@@ -80,5 +83,26 @@ describe('FeelingVerseItem', () => {
     expect(second.split(' ')).toContain('ps-6');
     expect(second.split(' ')).toContain('md:text-end');
     expect(second.split(' ')).not.toContain('text-end');
+  });
+
+  it('hands the text, and both result labels, to the shared copy script', () => {
+    const html = render(verse({}));
+    expect(html).toContain('data-copied-label="');
+    expect(html).toContain('data-failed-label="');
+    expect(html).not.toContain('data-copy-verse');
+  });
+});
+
+describe('copy script', () => {
+  const script = readFileSync(join(import.meta.dirname, 'verse-copy.astro'), 'utf8');
+
+  it('listens for one attribute and keeps one timing for each result', () => {
+    expect(script).toContain('[data-copy]');
+    expect(script.match(/_MS = /g)).toHaveLength(2);
+  });
+
+  it('reports a failed copy instead of ignoring it', () => {
+    expect(script).toContain('failedLabel');
+    expect(script).not.toContain('() => undefined');
   });
 });

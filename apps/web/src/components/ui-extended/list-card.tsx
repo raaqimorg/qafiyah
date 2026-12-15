@@ -2,27 +2,29 @@ import { Badge } from '@/components/ui/badge';
 import { cardVariants } from '@/components/ui/card';
 import { cn } from '@/lib/utils';
 
-export const LIST_CARD_CLASS = cn(
-  cardVariants({ variant: 'row', interactive: true }),
-  'group gap-1'
-);
+import type { ReactNode } from 'react';
+
+const LIST_CARD_CLASS = cn(cardVariants({ variant: 'row', interactive: true }), 'group gap-1');
 
 export const LIST_CARD_TITLE_CLASS = cn(
   'text-heading',
   'truncate-ink block text-text transition-colors duration-base group-hover:text-text-muted group-hover:underline group-hover:underline-offset-4'
 );
 
-export const LIST_CARD_SUBTITLE_CLASS = cn(
+const LIST_CARD_SUBTITLE_CLASS = cn(
   'text-body',
   'truncate-ink min-w-0 shrink text-text-subtle transition-colors duration-base'
 );
 
 type ListCardProps = {
   readonly title: string;
-  readonly subtitle: string;
+  readonly subtitle?: string | undefined;
   readonly href: string;
   readonly era?: string | undefined;
-  readonly headingTag?: 'h2' | 'h3';
+  readonly headingTag?: 'h2' | 'h3' | 'none';
+  readonly titleLang?: string | undefined;
+  readonly subtitleLang?: string | undefined;
+  readonly rel?: string | undefined;
   readonly className?: string;
 };
 
@@ -31,18 +33,41 @@ export function ListCard({
   subtitle,
   href,
   era,
-  headingTag: Heading = 'h2',
+  headingTag = 'h2',
+  titleLang,
+  subtitleLang,
+  rel,
   className = '',
 }: ListCardProps) {
+  const titleText = (
+    <span lang={titleLang} className={LIST_CARD_TITLE_CLASS}>
+      {title.replaceAll('"', '')}
+    </span>
+  );
+  const hasSubtitleRow = subtitle !== undefined || era !== undefined;
   return (
-    <a href={href} className={cn(LIST_CARD_CLASS, className)}>
-      <Heading className="w-full min-w-0">
-        <span className={LIST_CARD_TITLE_CLASS}>{title.replaceAll('"', '')}</span>
-      </Heading>
-      <div className="flex w-full min-w-0 items-baseline justify-between gap-2">
-        <p className={LIST_CARD_SUBTITLE_CLASS}>{subtitle}</p>
-        {era !== undefined && <Badge>{era}</Badge>}
-      </div>
+    <a href={href} rel={rel} className={cn(LIST_CARD_CLASS, className)}>
+      {headingTag === 'none' ? titleText : <Heading tag={headingTag}>{titleText}</Heading>}
+      {hasSubtitleRow && (
+        <div className="flex w-full min-w-0 items-baseline justify-between gap-2">
+          {subtitle !== undefined && (
+            <p lang={subtitleLang} className={LIST_CARD_SUBTITLE_CLASS}>
+              {subtitle}
+            </p>
+          )}
+          {era !== undefined && <Badge>{era}</Badge>}
+        </div>
+      )}
     </a>
   );
+}
+
+function Heading({
+  tag: Tag,
+  children,
+}: {
+  readonly tag: 'h2' | 'h3';
+  readonly children: ReactNode;
+}) {
+  return <Tag className="w-full min-w-0">{children}</Tag>;
 }

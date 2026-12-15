@@ -22,7 +22,7 @@ describe('Select', () => {
   it('draws the combobox boundary with the strong border', () => {
     const html = renderToStaticMarkup(
       <MessagesProvider locale="ar">
-        <Select label="البحر" options={[]} value="" onChange={() => {}} placeholder="الكل" />
+        <Select label="البحر" options={[]} value={[]} onChange={() => {}} placeholder="الكل" />
       </MessagesProvider>
     );
     expect(html).toMatch(/role="combobox"[^>]*class="[^"]*border-border-strong/);
@@ -31,7 +31,7 @@ describe('Select', () => {
   it('darkens the trigger while pressed, like every other control', () => {
     const html = renderToStaticMarkup(
       <MessagesProvider locale="ar">
-        <Select label="البحر" options={[]} value="" onChange={() => {}} placeholder="الكل" />
+        <Select label="البحر" options={[]} value={[]} onChange={() => {}} placeholder="الكل" />
       </MessagesProvider>
     );
     expect(html).toMatch(/role="combobox"[^>]*class="[^"]*active:bg-surface-pressed/);
@@ -45,6 +45,16 @@ describe('Select design tokens', () => {
     expect(source).toContain("inputVariants({ variant: 'box', size: 'lg' })");
     expect(source).not.toContain('h-control-lg w-full items-center justify-between rounded-md');
     expect(source).toContain('<Icon icon={Check} size="xs"');
+  });
+});
+
+describe('Select modes', () => {
+  it('has no single select, clear value, disabled, or sort mode', async () => {
+    const { readFileSync } = await import('node:fs');
+    const source = readFileSync(new URL('./select.tsx', import.meta.url), 'utf8');
+    for (const unused of ['clearValue', 'sortOptions', 'disabled', 'multiple', 'localeCompare']) {
+      expect(source).not.toContain(unused);
+    }
   });
 });
 
@@ -88,13 +98,12 @@ describe('activeOptionId', () => {
 });
 
 describe('SelectListbox', () => {
-  const render = (multiple: boolean) =>
+  const render = () =>
     renderToStaticMarkup(
       <MessagesProvider locale="ar">
         <SelectListbox
           id="lb"
           labelledBy="lab"
-          multiple={multiple}
           showCounts={false}
           highlightedIndex={0}
           options={[{ value: 'a', label: 'أ' }]}
@@ -106,11 +115,10 @@ describe('SelectListbox', () => {
     );
 
   it('names the listbox from the field label', () => {
-    expect(render(true)).toMatch(/role="listbox"[^>]*aria-labelledby="lab"/);
+    expect(render()).toMatch(/role="listbox"[^>]*aria-labelledby="lab"/);
   });
 
-  it('hides the check and radio marks from assistive technology', () => {
-    expect(render(true)).toMatch(/<div aria-hidden="true" class="[^"]*rounded-sm/);
-    expect(render(false)).toMatch(/<div aria-hidden="true" class="[^"]*rounded-full/);
+  it('hides the check mark from assistive technology', () => {
+    expect(render()).toMatch(/<div aria-hidden="true" class="[^"]*rounded-sm/);
   });
 });

@@ -1,6 +1,6 @@
 'use client';
 
-import { Sparkles } from 'lucide-react';
+import { ChevronDown, Filter, Search, Sparkles } from 'lucide-react';
 import { useEffect, useRef } from 'react';
 import { match } from 'ts-pattern';
 
@@ -10,21 +10,95 @@ import {
   getSectionResultText,
 } from '@/components/search/search-format';
 import { useSearch } from '@/components/search/use-search';
-import { SearchInput } from '@/components/ui-extended/search-input';
+import {
+  SEARCH_FIELD,
+  SEARCH_INPUT_ATTRIBUTES,
+  SearchInput,
+} from '@/components/ui-extended/search-input';
 import { StateMessage } from '@/components/ui-extended/state-message';
 import { buttonVariants } from '@/components/ui/button';
 import { Icon } from '@/components/ui/icon';
+import { inputVariants } from '@/components/ui/input';
 import { HOME_SPACER, SEARCH_TOOLS } from '@/lib/constants/design-tokens';
 import { type SearchFilterOptions } from '@/lib/constants/taxonomy-data';
+import { searchTextDir } from '@/lib/i18n/locales';
 import { useMessages } from '@/lib/i18n/messages-context';
 import { localized } from '@/lib/i18n/page';
 import { feelingUrl } from '@/lib/urls';
 import { cn } from '@/lib/utils';
-import { LOCALES } from '@qafiyah/config';
+import { LOCALES, MAX_QUERY_LENGTH } from '@qafiyah/config';
 
 import { broaderSearchSuggestion } from './broader-search';
 import { ExactToggle, FilterBadges, Filters, FiltersButton } from './filters';
 import { SearchSection } from './sections';
+
+import type { Messages } from '@/lib/i18n/messages/types';
+
+const HOME_TITLE =
+  'flex items-center justify-center py-2 text-center text-display font-poem text-text';
+
+export function SearchShell({ messages }: { readonly messages: Messages }) {
+  const text = messages.search;
+  return (
+    <section className="mx-auto flex w-full max-w-(--container-reading) flex-col justify-start pb-24">
+      <div className={HOME_SPACER.idle}></div>
+      <div className="flex w-full flex-col gap-4 md:gap-6" dir={LOCALES[messages.locale].dir}>
+        <div className="flex flex-col gap-10 md:gap-16">
+          <h1 className="sr-only">{messages.siteName}</h1>
+          <p className={HOME_TITLE}>{text.currentHeaderTitle}</p>
+          <div className="flex flex-col gap-4">
+            <div className="w-full">
+              <div className={SEARCH_FIELD.errorRow}></div>
+              <div className="relative">
+                <input
+                  {...SEARCH_INPUT_ATTRIBUTES}
+                  placeholder={text.poemsSearchPlaceholder}
+                  aria-label={text.poemsSearchPlaceholder}
+                  maxLength={MAX_QUERY_LENGTH}
+                  dir={searchTextDir(messages.locale)}
+                  readOnly
+                  tabIndex={-1}
+                  aria-hidden="true"
+                  className={cn(inputVariants({ variant: 'underline' }), SEARCH_FIELD.input)}
+                />
+                <div
+                  className={cn(
+                    buttonVariants({ variant: 'subtle', size: 'icon' }),
+                    SEARCH_FIELD.start
+                  )}
+                  aria-hidden="true"
+                >
+                  <Icon icon={Search} />
+                </div>
+              </div>
+            </div>
+            <div className={SEARCH_TOOLS.row}>
+              <div className={SEARCH_TOOLS.group}>
+                <div
+                  aria-hidden="true"
+                  className={buttonVariants({ variant: 'toggle', size: 'lg' })}
+                >
+                  <Icon icon={Filter} />
+                  <span>{text.filtersTitle}</span>
+                  <Icon icon={ChevronDown} className="motion-safe:transition-transform" />
+                </div>
+                <a
+                  href={localized(messages.locale, feelingUrl())}
+                  tabIndex={-1}
+                  aria-hidden="true"
+                  className={buttonVariants({ variant: 'toggle', size: 'lg' })}
+                >
+                  <Icon icon={Sparkles} className="text-highlight" />
+                  <span>{text.feelingsLabel}</span>
+                </a>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}
 
 export function SearchContainer({
   filterOptions,
@@ -98,15 +172,7 @@ export function SearchContainer({
       <div className="flex w-full flex-col gap-4 md:gap-6" dir={LOCALES[messages.locale].dir}>
         <div className="flex flex-col gap-10 md:gap-16">
           <h1 className="sr-only">{messages.siteName}</h1>
-          <p
-            className={cn(
-              'flex items-center justify-center py-2 text-center',
-              'text-display',
-              'font-poem text-text'
-            )}
-          >
-            {text.currentHeaderTitle}
-          </p>
+          <p className={HOME_TITLE}>{text.currentHeaderTitle}</p>
           <div role="search" aria-label={text.search} className="flex flex-col gap-4">
             <SearchInput
               placeholder={placeholder}
@@ -140,20 +206,7 @@ export function SearchContainer({
                 )}
               </div>
 
-              <FilterBadges
-                erasCount={messages.count('eras', selection.eras.length)}
-                metersCount={messages.count('meters', selection.meters.length)}
-                poemTypesCount={messages.count('poemTypes', selection.poemTypes.length)}
-                themesCount={messages.count('themes', selection.themes.length)}
-                rhymesCount={messages.count('rhymes', selection.rhymes.length)}
-                collectionsCount={messages.count('collections', selection.collections.length)}
-                selectedErasLength={selection.eras.length}
-                selectedMetersLength={selection.meters.length}
-                selectedPoemTypesLength={selection.poemTypes.length}
-                selectedRhymesLength={selection.rhymes.length}
-                selectedThemesLength={selection.themes.length}
-                selectedCollectionsLength={selection.collections.length}
-              />
+              <FilterBadges selection={selection} />
             </div>
 
             {flags.filtersVisible && (

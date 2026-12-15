@@ -46,14 +46,14 @@ export function PoemCard({ item, number }: { item: PoemSearchResult; number: num
               href={href}
               className={cn(textLinkVariants({ variant: 'quiet' }), LIST_CARD_TITLE_CLASS)}
             >
-              {title}
+              {title.replaceAll('"', '')}
             </a>
 
             <a
               href={localized(locale, poetUrl(poet.slug))}
               className={cn(
-                textLinkVariants({ variant: 'quiet' }),
-                'w-fit text-micro text-text-muted underline-offset-4 transition-colors hover:text-text md:text-caption'
+                textLinkVariants({ variant: 'quiet', tone: 'muted' }),
+                'w-fit text-micro underline-offset-4 transition-colors md:text-caption'
               )}
             >
               {poet.name}

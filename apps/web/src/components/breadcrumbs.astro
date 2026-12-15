@@ -5,7 +5,6 @@ import { Icon } from '@/components/ui/icon';
 import { textLinkVariants } from '@/components/ui/text-link';
 import { messagesFor, pageLocale } from '@/lib/i18n/page';
 import type { BreadcrumbItem } from '@/lib/seo/json-ld/breadcrumb-list';
-import { LOCALES } from '@qafiyah/config';
 
 interface Props {
   items: readonly BreadcrumbItem[];
@@ -17,23 +16,18 @@ const chrome = messagesFor(locale).chrome;
 ---
 
 <nav aria-label={chrome.breadcrumbs} class="relative z-10 w-full text-micro text-text-subtle">
-  <ol class="flex flex-row flex-wrap items-center justify-start gap-1.5" dir={LOCALES[locale].dir}>
+  <ol class="flex flex-row flex-wrap items-center justify-start gap-1.5">
     {items.map((item, i) => (
       <li
         class:list={['flex items-center gap-1.5', i === items.length - 1 && 'min-w-24 flex-auto']}
       >
-        {i > 0 && (
-          <Icon icon={ChevronRight} size="xs" className="text-text-subtle rtl:rotate-180" />
-        )}
+        {i > 0 && <Icon icon={ChevronRight} size="xs" className="rtl:rotate-180" />}
         {i === items.length - 1 ? (
           <span aria-current="page" class="line-clamp-2 min-w-0 text-text-muted">
             {item.name}
           </span>
         ) : (
-          <a
-            href={item.path}
-            class:list={[textLinkVariants({ variant: 'quiet' }), 'hover:text-text-muted']}
-          >
+          <a href={item.path} class={textLinkVariants({ variant: 'quiet', tone: 'current' })}>
             {item.name}
           </a>
         )}

@@ -40,8 +40,9 @@ export function isReady(viewer: Viewer): boolean {
   return viewer.avatarUrl === null || viewer.avatarData !== null || viewer.avatarFailedAt !== null;
 }
 
-export function initialOf(viewer: Viewer): string {
-  return viewer.displayName?.trim().charAt(0).toUpperCase() ?? '';
+export function initialOf(viewer: Pick<Viewer, 'displayName'>, fallback = ''): string {
+  const name = viewer.displayName?.trim() ?? '';
+  return (name === '' ? fallback.trim() : name).charAt(0).toUpperCase();
 }
 
 export function stateFromSnapshot(

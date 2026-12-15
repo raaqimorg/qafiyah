@@ -101,4 +101,15 @@ describe('Nav', () => {
     for (const tag of current) expect(tag).toContain('aria-[current=page]:decoration-highlight');
     expect(html).not.toMatch(/class="[^"]*(?<!:)decoration-highlight/);
   });
+
+  it('opens every link in the same tab, since no menu link leaves the site', async () => {
+    const html = await renderNav('/');
+    expect(html).not.toContain('target=');
+    expect(html).not.toContain('noopener');
+  });
+
+  it('draws the logo size as one class list', async () => {
+    const html = await renderNav('/');
+    expect(html).toContain('size-10 md:size-12 xl:size-14');
+  });
 });

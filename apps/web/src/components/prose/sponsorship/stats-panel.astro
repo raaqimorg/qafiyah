@@ -1,5 +1,6 @@
 ---
-import { HEADING, INLINE_LINK, PROSE } from '@/lib/constants/design-tokens';
+import { HEADING, PROSE } from '@/lib/constants/design-tokens';
+import { textLinkVariants } from '@/components/ui/text-link';
 import { cardVariants } from '@/components/ui/card';
 import { countryShares, peakWeek } from '@/lib/constants/sponsorship-figures';
 import SPONSORSHIP_STATS from '@/lib/constants/sponsorship-stats.json';
@@ -108,7 +109,7 @@ const topShare = countries[0]?.share ?? 1;
   {sources.map((source, index) => (
     <>
       {index > 0 && separator}
-      <a href={source.url} target="_blank" rel="noopener noreferrer" class={INLINE_LINK}>
+      <a href={source.url} target="_blank" rel="noopener noreferrer" class={textLinkVariants()}>
         {source.name}
       </a>
     </>

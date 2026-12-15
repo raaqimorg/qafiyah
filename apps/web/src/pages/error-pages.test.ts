@@ -50,4 +50,24 @@ describe('error pages', () => {
       expect(source).not.toContain('text-error-code');
     }
   });
+
+  it('leaves link colors to the link variants, with no color class beside them', async () => {
+    const { readFileSync } = await import('node:fs');
+    for (const file of ['./500.astro', './login.astro', '../components/breadcrumbs.astro']) {
+      const source = readFileSync(new URL(file, import.meta.url), 'utf8');
+      expect(source).not.toMatch(/'text-text-muted'\s*\)/);
+      expect(source).not.toContain('hover:text-text-muted');
+      expect(source).not.toContain("'mx-auto text-text-muted hover:text-text'");
+    }
+  });
+
+  it('keeps the breadcrumb list free of a repeated direction and a repeated icon color', async () => {
+    const { readFileSync } = await import('node:fs');
+    const source = readFileSync(
+      new URL('../components/breadcrumbs.astro', import.meta.url),
+      'utf8'
+    );
+    expect(source).not.toContain('dir={');
+    expect(source).not.toContain('className="text-text-subtle');
+  });
 });

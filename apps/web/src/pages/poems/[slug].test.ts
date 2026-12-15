@@ -38,14 +38,14 @@ const POEM = {
   relatedPoems: [],
 };
 
-async function render(url: string, locals: App.Locals = {}) {
+async function render(url: string, locals: App.Locals = {}, slug = 'rHUD') {
   const container = await AstroContainer.create({
     manifest: { trailingSlash: 'never' } as SSRManifest,
     renderers: await loadRenderers([getContainerRenderer()]),
   });
   return await container.renderToResponse(PoemPage, {
     request: new Request(url),
-    params: { slug: 'rHUD' },
+    params: { slug },
     locals,
   });
 }
@@ -56,6 +56,11 @@ beforeEach(() => {
 });
 
 describe('GET /poems/[slug]', () => {
+  it('rewrites to the 404 page without asking the API when the slug is not four letters', async () => {
+    await expect(render('https://qafiyah.com/poems/abc', {}, 'abc')).rejects.toThrow('/404');
+    expect(get).not.toHaveBeenCalled();
+  });
+
   it('lists other readings with their verse count and source on an Arabic page', async () => {
     const recensions = [{ title: 'قفا نبك', slug: 'pxyk', verseCount: 94, source: SOURCE }];
     get.mockResolvedValue(okIn({ data: { ...POEM, recensions } }, 'ar'));

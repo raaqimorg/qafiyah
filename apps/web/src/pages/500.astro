@@ -1,7 +1,6 @@
 ---
 import { buttonVariants } from '@/components/ui/button';
 import { textLinkVariants } from '@/components/ui/text-link';
-import { cn } from '@/lib/utils';
 import { SUPPORT_EMAIL } from '@/lib/constants/config';
 import ErrorPage from '@/components/error-page.astro';
 import { localized, messagesFor, pageLocale } from '@/lib/i18n/page';
@@ -30,11 +29,7 @@ const retryHref = retryUrl(Astro.originPathname, Astro.url);
 
     <p class="text-micro text-text-subtle">
       {messages.errors.supportPrefix}{' '}
-      <a
-        href={`mailto:${SUPPORT_EMAIL}`}
-        dir="ltr"
-        class={cn(textLinkVariants(), 'text-text-muted')}
-      >
+      <a href={`mailto:${SUPPORT_EMAIL}`} dir="ltr" class={textLinkVariants({ tone: 'muted' })}>
         {SUPPORT_EMAIL}
       </a>
     </p>

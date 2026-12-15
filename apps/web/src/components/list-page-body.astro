@@ -12,19 +12,11 @@ interface Props {
   heading: string;
   items?: readonly CardListItem[] | undefined;
   emptyText?: string | undefined;
-  emptyVariant?: 'muted' | 'error' | undefined;
+  emptyVariant?: 'empty' | 'error' | undefined;
   pagination?: PaginationView | undefined;
-  contentGap?: string | undefined;
 }
 
-const {
-  heading,
-  items,
-  emptyText = '',
-  emptyVariant = 'muted',
-  pagination,
-  contentGap = 'gap-6 xs:gap-8 sm:gap-14',
-} = Astro.props;
+const { heading, items, emptyText = '', emptyVariant = 'empty', pagination } = Astro.props;
 
 const retryHref = Astro.url.pathname;
 const locale = pageLocale(Astro.locals);
@@ -32,7 +24,7 @@ const errors = messagesFor(locale).errors;
 ---
 
 <section class={cn(PAGE_SPACE.browse, 'w-full')}>
-  <div class:list={['flex w-full flex-col', contentGap]}>
+  <div class="flex w-full flex-col gap-6 xs:gap-8 sm:gap-14">
     {Astro.slots.has('header') ? <slot name="header" /> : <h1 class={HEADING.page}>{heading}</h1>}
     <slot />
     {items !== undefined && items.length === 0 && emptyVariant === 'error' ? (

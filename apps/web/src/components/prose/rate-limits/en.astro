@@ -1,5 +1,10 @@
 ---
 import { badgeVariants } from '@/components/ui/badge';
+import {
+  FREE_BURST_PER_SECOND,
+  FREE_CEILING_PER_ADDRESS,
+  RATE_LIMIT_PLANS,
+} from '@/lib/constants/developer-docs';
 import { INLINE_LINK, LIST_ROW } from '@/lib/constants/design-tokens';
 import { cn } from '@/lib/utils';
 import { API_EMAIL } from '@qafiyah/config';
@@ -11,20 +16,15 @@ type Props = {
 
 const { class: textClass, plan } = Astro.props;
 
-const LIMITS = [
-  { plan: 'anonymous', tier: 'No key', requests: 60 },
-  { plan: 'free', tier: 'Free key', requests: 500 },
-] as const;
-const FREE_BURST_PER_SECOND = 10;
-const FREE_CEILING_PER_ADDRESS = 1500;
+const TIERS = { anonymous: 'No key', free: 'Free key' } as const;
 const number = new Intl.NumberFormat('en');
 ---
 
 <ul class="flex flex-col">
-  {LIMITS.map((limit) => (
+  {RATE_LIMIT_PLANS.map((limit) => (
     <li class={cn(textClass, LIST_ROW)}>
       <span class="flex items-center gap-2 text-text">
-        {limit.tier}
+        {TIERS[limit.plan]}
         {limit.plan === plan && <span class={badgeVariants()}>Your plan</span>}
       </span>
       <span class="text-text-muted">{number.format(limit.requests)} requests an hour</span>

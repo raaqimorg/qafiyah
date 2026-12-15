@@ -1,6 +1,9 @@
+import { readFileSync } from 'node:fs';
+
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 
+import { textLinkVariants } from '@/components/ui/text-link';
 import { MessagesProvider } from '@/lib/i18n/messages-context';
 
 import { PoemCard } from './result-cards';
@@ -69,5 +72,28 @@ describe('PoemCard', () => {
 
   it('marks the matched term with a mark element, so forced colors keep it', () => {
     expect(render('ar')).toMatch(/<mark[^>]*>قلب<\/mark>/);
+  });
+
+  it('styles the poet link with the muted tone of the text link', () => {
+    const poet = /<a [^>]*class="([^"]*)"[^>]*>شاعر<\/a>/.exec(render('ar'))?.[1] ?? '';
+    expect(poet.split(' ')).toEqual(
+      expect.arrayContaining(
+        textLinkVariants({ variant: 'quiet', tone: 'muted' })
+          .split(' ')
+          .filter((name) => !name.includes("'"))
+      )
+    );
+    expect(readFileSync(new URL('./result-cards.tsx', import.meta.url), 'utf8')).not.toMatch(
+      /'[^']*text-text-muted[^']*hover:text-text/
+    );
+  });
+
+  it('drops quote marks from the title like the list cards do', () => {
+    const html = renderToStaticMarkup(
+      <MessagesProvider locale="ar">
+        <PoemCard item={{ ...ITEM, title: 'قصيدة "الحب"' }} number={1} />
+      </MessagesProvider>
+    );
+    expect(html).toContain('>قصيدة الحب</a>');
   });
 });

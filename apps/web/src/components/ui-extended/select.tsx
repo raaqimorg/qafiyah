@@ -52,7 +52,6 @@ export const nextOptionIndex = (
 type ListboxProps = {
   readonly id: string;
   readonly labelledBy: string;
-  readonly multiple: boolean;
   readonly showCounts: boolean;
   readonly highlightedIndex: number;
   readonly options: readonly SelectOption[];
@@ -64,7 +63,6 @@ type ListboxProps = {
 export function SelectListbox({
   id,
   labelledBy,
-  multiple,
   showCounts,
   highlightedIndex,
   options,
@@ -82,7 +80,7 @@ export function SelectListbox({
       )}
       role="listbox"
       aria-labelledby={labelledBy}
-      aria-multiselectable={multiple}
+      aria-multiselectable="true"
     >
       {options.map((option, index) => {
         const isSelected = isOptionSelected(option);
@@ -106,16 +104,11 @@ export function SelectListbox({
                 aria-hidden="true"
                 className={cn(
                   'flex size-(--icon-sm) shrink-0 items-center justify-center border bg-surface-raised',
-                  multiple ? 'rounded-sm' : 'rounded-full',
+                  'rounded-sm',
                   isSelected ? 'border-text bg-text' : 'border-border-strong'
                 )}
               >
-                {isSelected &&
-                  (multiple ? (
-                    <Icon icon={Check} size="xs" className="text-surface" />
-                  ) : (
-                    <div className="size-2 rounded-full bg-surface forced-colors:bg-system-text forced-colors:forced-color-adjust-none" />
-                  ))}
+                {isSelected && <Icon icon={Check} size="xs" className="text-surface" />}
               </div>
               <span>{option.label}</span>
               {showCounts && option.poemsCount !== undefined && (
@@ -132,19 +125,15 @@ export function SelectListbox({
 type Props = {
   readonly label: string;
   readonly options: readonly SelectOption[];
-  readonly value: string | readonly string[];
-  readonly onChange: (value: string | string[]) => void;
+  readonly value: readonly string[];
+  readonly onChange: (value: string[]) => void;
   readonly placeholder: string;
   readonly placeholderCount?: CountKind;
-  readonly disabled?: boolean;
   readonly className?: string;
-  readonly multiple?: boolean;
-  readonly sortOptions?: boolean;
-  readonly clearValue?: string;
   readonly allOptionLabel?: string;
   readonly showCounts?: boolean;
   readonly onOpenChange?: ((isOpen: boolean) => void) | undefined;
-  readonly onEscape?: () => void;
+  readonly onEscape?: (() => void) | undefined;
 };
 
 export function Select({
@@ -154,11 +143,7 @@ export function Select({
   onChange,
   placeholder,
   placeholderCount,
-  disabled = false,
   className,
-  multiple = false,
-  sortOptions = true,
-  clearValue,
   allOptionLabel,
   showCounts = false,
   onOpenChange,
@@ -171,25 +156,17 @@ export function Select({
   const comboboxRef = useRef<HTMLDivElement>(null);
   const listboxId = useId();
   const labelId = useId();
-  const selectedValues = useMemo(() => (typeof value === 'string' ? [value] : value), [value]);
-
-  const visibleOptions = useMemo(
-    () =>
-      sortOptions
-        ? [...options].sort((a, b) => a.label.localeCompare(b.label, 'ar'))
-        : [...options],
-    [options, sortOptions]
-  );
+  const selectedValues = value;
 
   const displayedOptions = useMemo(
     () =>
-      multiple && allOptionLabel !== undefined
-        ? [{ value: ALL_OPTION_VALUE, label: allOptionLabel }, ...visibleOptions]
-        : visibleOptions,
-    [visibleOptions, multiple, allOptionLabel]
+      allOptionLabel === undefined
+        ? options
+        : [{ value: ALL_OPTION_VALUE, label: allOptionLabel }, ...options],
+    [options, allOptionLabel]
   );
 
-  const isAllSelected = useMemo(() => selectedValues.length === 0, [selectedValues.length]);
+  const isAllSelected = selectedValues.length === 0;
 
   const isOptionSelected = useCallback(
     (option: SelectOption) =>
@@ -214,34 +191,28 @@ export function Select({
 
   const toggleOpen = (e?: React.SyntheticEvent) => {
     e?.stopPropagation();
-    if (disabled) return;
     if (isOpen) setOpen(false);
     else openList();
   };
 
   const toggleOption = useCallback(
     (option: SelectOption) => {
-      if (multiple) {
-        if (option.value === ALL_OPTION_VALUE) {
-          onChange([]);
-        } else if (selectedValues.includes(option.value)) {
-          onChange(selectedValues.filter((v) => v !== option.value));
-        } else {
-          onChange([...selectedValues, option.value]);
-        }
+      if (option.value === ALL_OPTION_VALUE) {
+        onChange([]);
+      } else if (selectedValues.includes(option.value)) {
+        onChange(selectedValues.filter((v) => v !== option.value));
       } else {
-        onChange(option.value);
-        setOpen(false);
+        onChange([...selectedValues, option.value]);
       }
     },
-    [multiple, onChange, selectedValues, setOpen]
+    [onChange, selectedValues]
   );
 
-  const canClear = multiple ? selectedValues.length > 0 : value !== (clearValue ?? '');
+  const canClear = selectedValues.length > 0;
 
   const clearSelection = (e?: React.SyntheticEvent) => {
     e?.stopPropagation();
-    onChange(multiple ? [] : (clearValue ?? ''));
+    onChange([]);
     comboboxRef.current?.focus();
   };
 
@@ -341,12 +312,12 @@ export function Select({
           className={cn(
             inputVariants({ variant: 'box', size: 'lg' }),
             'items-center justify-between py-2 text-text-muted hover:bg-surface-hover active:bg-surface-pressed',
-            disabled ? 'cursor-not-allowed opacity-50' : 'cursor-pointer',
+            'cursor-pointer',
             { 'border-text': isOpen }
           )}
           onClick={toggleOpen}
           onKeyDown={handleKeyDown}
-          tabIndex={disabled ? -1 : 0}
+          tabIndex={0}
           aria-labelledby={labelId}
           aria-activedescendant={
             isOpen
@@ -373,7 +344,6 @@ export function Select({
           <SelectListbox
             id={listboxId}
             labelledBy={labelId}
-            multiple={multiple}
             showCounts={showCounts}
             highlightedIndex={highlightedIndex}
             options={displayedOptions}

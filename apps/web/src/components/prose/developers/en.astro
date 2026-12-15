@@ -3,17 +3,16 @@ import CodeBlock from '@/components/prose/code-block.astro';
 import ApiExample from '@/components/prose/api-example/en.astro';
 import RateLimits from '@/components/prose/rate-limits/en.astro';
 import { buttonVariants } from '@/components/ui/button';
-import { API_URL } from '@/lib/constants/config';
+import {
+  API_DOCS_URL,
+  CLAUDE_CODE_COMMAND,
+  LLMS_URL,
+  OPENAPI_URL,
+} from '@/lib/constants/developer-docs';
 import { HEADING, INLINE_LINK, PROSE } from '@/lib/constants/design-tokens';
 import { localized } from '@/lib/i18n/page';
 import { cn } from '@/lib/utils';
-import { API_V1_PREFIX, PROD_MCP_URL } from '@qafiyah/config';
-
-const API_DOCS_URL = `${API_URL}${API_V1_PREFIX}/docs`;
-const OPENAPI_URL = `${API_URL}${API_V1_PREFIX}/openapi.json`;
-const LLMS_URL = `${API_URL}/llms.txt`;
-
-const CLAUDE_CODE_COMMAND = `claude mcp add --transport http qafiyah ${PROD_MCP_URL}`;
+import { PROD_MCP_URL } from '@qafiyah/config';
 ---
 
 <header class="flex flex-col gap-4">

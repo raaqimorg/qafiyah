@@ -10,12 +10,13 @@ import { type SelectOption } from '@/lib/constants/taxonomy-data';
 import { useMessages } from '@/lib/i18n/messages-context';
 import { cn } from '@/lib/utils';
 
-import type { Messages } from '@/lib/i18n/messages/types';
+import type { CountKind, Messages } from '@/lib/i18n/messages/types';
+import type React from 'react';
 
 type MultiFilter = {
   readonly selected: readonly string[];
   readonly options: readonly SelectOption[];
-  readonly onChange: (v: string | string[]) => void;
+  readonly onChange: (v: string[]) => void;
 };
 
 const FILTER_KEYS = ['eras', 'meters', 'poemTypes', 'themes', 'rhymes', 'collections'] as const;
@@ -30,6 +31,46 @@ const FILTER_LABELS = {
   rhymes: 'rhymesLabel',
   collections: 'collectionsLabel',
 } as const satisfies Record<FilterKey, keyof Messages['search']>;
+
+export function FilterGrid({ children }: { readonly children: React.ReactNode }) {
+  return <div className="grid w-full grid-cols-2 gap-4 md:grid-cols-3 md:gap-6">{children}</div>;
+}
+
+type FilterSelectProps = {
+  readonly label: string;
+  readonly kind: CountKind;
+  readonly options: readonly SelectOption[];
+  readonly value: readonly string[];
+  readonly onChange: (value: string[]) => void;
+  readonly onOpenChange?: ((isOpen: boolean) => void) | undefined;
+  readonly onEscape?: (() => void) | undefined;
+};
+
+export function FilterSelect({
+  label,
+  kind,
+  options,
+  value,
+  onChange,
+  onOpenChange,
+  onEscape,
+}: FilterSelectProps) {
+  const text = useMessages().search;
+  return (
+    <Select
+      label={label}
+      options={options}
+      value={value}
+      placeholderCount={kind}
+      onChange={onChange}
+      onOpenChange={onOpenChange}
+      onEscape={onEscape}
+      placeholder={text.allPlaceholder}
+      allOptionLabel={text.allPlaceholder}
+      showCounts={true}
+    />
+  );
+}
 
 type Props = {
   readonly filters: Readonly<Record<FilterKey, MultiFilter>>;
@@ -48,23 +89,18 @@ export function Filters({ filters, wantPoems }: Props) {
       <h2 id={titleId} className={HEADING.panel}>
         {text.filtersTitle}
       </h2>
-      <div className="grid grid-cols-2 gap-4 md:grid-cols-3 md:gap-6">
+      <FilterGrid>
         {(wantPoems ? FILTER_KEYS : FILTER_KEYS.slice(0, 1)).map((key) => (
-          <Select
+          <FilterSelect
             key={key}
             label={text[FILTER_LABELS[key]]}
+            kind={key}
             options={filters[key].options}
             value={filters[key].selected}
-            placeholderCount={key}
             onChange={filters[key].onChange}
-            placeholder={text.allPlaceholder}
-            allOptionLabel={text.allPlaceholder}
-            multiple={true}
-            sortOptions={false}
-            showCounts={true}
           />
         ))}
-      </div>
+      </FilterGrid>
     </section>
   );
 }
@@ -78,7 +114,6 @@ export function FiltersButton({ onToggle, filtersVisible }: FiltersButtonProps) 
   const text = useMessages().search;
   return (
     <Button
-      type="button"
       data-filters-toggle
       variant="toggle"
       size="lg"
@@ -105,7 +140,6 @@ export function ExactToggle({ enabled, onToggle }: ExactToggleProps) {
   const text = useMessages().search;
   return (
     <Button
-      type="button"
       variant="toggle"
       size="lg"
       onClick={onToggle}
@@ -119,42 +153,16 @@ export function ExactToggle({ enabled, onToggle }: ExactToggleProps) {
 }
 
 type FilterBadgesProps = {
-  readonly selectedErasLength: number;
-  readonly selectedMetersLength: number;
-  readonly selectedPoemTypesLength: number;
-  readonly selectedRhymesLength: number;
-  readonly selectedThemesLength: number;
-  readonly selectedCollectionsLength: number;
-  readonly erasCount: string;
-  readonly metersCount: string;
-  readonly poemTypesCount: string;
-  readonly themesCount: string;
-  readonly rhymesCount: string;
-  readonly collectionsCount: string;
+  readonly selection: Readonly<Record<FilterKey, readonly string[]>>;
 };
 
-export function FilterBadges({
-  selectedErasLength,
-  selectedMetersLength,
-  selectedPoemTypesLength,
-  selectedRhymesLength,
-  selectedThemesLength,
-  selectedCollectionsLength,
-  erasCount,
-  metersCount,
-  poemTypesCount,
-  themesCount,
-  rhymesCount,
-  collectionsCount,
-}: FilterBadgesProps) {
+export function FilterBadges({ selection }: FilterBadgesProps) {
+  const messages = useMessages();
   return (
     <div tabIndex={-1} className="flex flex-wrap justify-end gap-1">
-      {selectedErasLength > 0 && <Badge>{erasCount}</Badge>}
-      {selectedMetersLength > 0 && <Badge>{metersCount}</Badge>}
-      {selectedPoemTypesLength > 0 && <Badge>{poemTypesCount}</Badge>}
-      {selectedThemesLength > 0 && <Badge>{themesCount}</Badge>}
-      {selectedRhymesLength > 0 && <Badge>{rhymesCount}</Badge>}
-      {selectedCollectionsLength > 0 && <Badge>{collectionsCount}</Badge>}
+      {FILTER_KEYS.filter((key) => selection[key].length > 0).map((key) => (
+        <Badge key={key}>{messages.count(key, selection[key].length)}</Badge>
+      ))}
     </div>
   );
 }

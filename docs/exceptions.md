@@ -108,9 +108,9 @@ These departures are not approved yet. A full scan found them on 2026-09-24. The
 
 ### The search filters use a hand-built multi-select combobox
 
-- **What:** `Select` is a 302-line homemade ARIA combobox.
+- **What:** `Select` is a homemade multi-select ARIA combobox.
 - **Where:** `apps/web/src/components/ui-extended/select.tsx`, `apps/web/src/components/search/filters.tsx`, `apps/web/src/components/poet-poem-filters.tsx`
-- **Why it's unusual:** The single-select, `clearValue`, and `disabled` modes are never used.
+- **Why it's unusual:** It is a custom primitive where a maintained one exists. It has one mode only (multiple selection with an "all" option), in the order the caller passes.
 - **Normal approach:** a maintained primitive (shadcn Popover with cmdk, Headless UI `Listbox multiple`, or React Aria), or a checkbox group in a `<fieldset>` with a `<legend>`.
 - **Status:** Needs review
 

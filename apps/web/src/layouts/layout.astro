@@ -62,13 +62,13 @@ const chrome = messagesFor(locale).chrome;
     <slot name="head" />
   </head>
   {bare ? (
-    <body class="grid min-h-svh place-items-center bg-surface px-4 py-10 font-sans text-text">
+    <body class="grid min-h-svh place-items-center px-(--gutter) py-10">
       <main id="main" tabindex="-1" class="w-full focus:outline-none">
         <slot />
       </main>
     </body>
   ) : (
-    <body class="relative mx-auto grid min-h-svh w-full max-w-(--container-wide) grid-cols-1 grid-rows-page overflow-x-clip bg-surface px-(--gutter) font-sans text-text">
+    <body class="relative mx-auto grid min-h-svh w-full max-w-(--container-wide) grid-cols-1 grid-rows-page overflow-x-clip px-(--gutter)">
       <a
         href="#main"
         class="sr-only focus-ring focus:not-sr-only focus:absolute focus:top-2 focus:inset-s-2 focus:z-50 focus:rounded-md focus:bg-accent focus:px-4 focus:py-2 focus:text-surface"

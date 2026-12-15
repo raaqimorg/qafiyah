@@ -1,5 +1,6 @@
 ---
-import { HEADING, INLINE_LINK, PROSE } from '@/lib/constants/design-tokens';
+import { HEADING, PROSE } from '@/lib/constants/design-tokens';
+import { textLinkVariants } from '@/components/ui/text-link';
 import { cn } from '@/lib/utils';
 import { GITHUB_SPONSORS_URL } from '@/lib/constants/site-meta';
 import { BANNER_IMAGE_SIZE } from '@/lib/constants/sponsorship';
@@ -109,7 +110,12 @@ const SOURCES = [
   />
   <p class={PROSE.note}>
     Paid once through{' '}
-    <a href={GITHUB_SPONSORS_URL} target="_blank" rel="noopener noreferrer" class={INLINE_LINK}>
+    <a
+      href={GITHUB_SPONSORS_URL}
+      target="_blank"
+      rel="noopener noreferrer"
+      class={textLinkVariants()}
+    >
       GitHub
     </a>
     .
@@ -123,7 +129,7 @@ const SOURCES = [
   <ol class={cn(PROSE.paragraph, PROSE.list, 'list-decimal')}>
     <li>
       Write to us at{' '}
-      <a href={BOOKING_URL} class={INLINE_LINK}>
+      <a href={BOOKING_URL} class={textLinkVariants()}>
         {SPONSORS_EMAIL}
       </a>{' '}
       with the kind of product you offer, the banner design at {imageSize}, and the link it points

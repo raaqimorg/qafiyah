@@ -42,7 +42,7 @@ function ActionControl({
       {action.label}
     </a>
   ) : (
-    <Button type="button" onClick={action.onAction} {...look}>
+    <Button onClick={action.onAction} {...look}>
       {action.label}
     </Button>
   );
@@ -84,7 +84,7 @@ export function StateMessage({
           <a
             href={`mailto:${SUPPORT_EMAIL}`}
             dir="ltr"
-            className={cn(textLinkVariants(), 'text-danger')}
+            className={textLinkVariants({ tone: 'danger' })}
           >
             {SUPPORT_EMAIL}
           </a>

@@ -1,12 +1,12 @@
 ---
+import FeelingPageFrame from '@/components/feelings/feeling-page-frame.astro';
 import FeelingNavigation from '@/components/feelings/feeling-navigation.astro';
 import VerseCopy from '@/components/feelings/verse-copy.astro';
 import { FeelingVerseItem } from '@/components/feelings/feeling-verse-item';
 import { FeelingWheel } from '@/components/feelings/feeling-wheel';
 import { Pagination } from '@/components/prev-next';
 import Layout from '@/layouts/layout.astro';
-import { HEADING, PAGE_SPACE } from '@/lib/constants/design-tokens';
-import { cn } from '@/lib/utils';
+import { HEADING } from '@/lib/constants/design-tokens';
 import { buildFeelingTree, pathOf, type Feeling } from '@/lib/feelings/feeling-tree';
 import { derivePagination, reachedFirstPage, readCursor } from '@/lib/pagination';
 import { CACHE_HTML } from '@/lib/server/cache';
@@ -16,7 +16,6 @@ import { localized, messagesFor, pageLocale } from '@/lib/i18n/page';
 import { allFeelings, feelingVerses } from '@/lib/server/feelings';
 import { buildFeelingSeo } from '@/lib/seo/feelings-page';
 import { feelingUrl, isCanonical } from '@/lib/urls';
-import { LOCALES } from '@qafiyah/config';
 
 const locale = pageLocale(Astro.locals);
 const messages = messagesFor(locale);
@@ -67,10 +66,7 @@ Astro.response.headers.set('Cache-Control', CACHE_HTML);
 >
   <FeelingNavigation slot="head" />
   <VerseCopy slot="head" />
-  <div
-    class={cn(PAGE_SPACE.page, 'mx-auto flex w-full max-w-(--container-reading) flex-col gap-6')}
-    dir={LOCALES[locale].dir}
-  >
+  <FeelingPageFrame locale={locale}>
     <FeelingWheel tree={tree} path={path} locale={locale} />
     <section class="flex flex-col gap-4">
       <div class="flex items-baseline justify-between gap-3">
@@ -84,5 +80,5 @@ Astro.response.headers.set('Cache-Control', CACHE_HTML);
       </ul>
       <Pagination {...pagination} locale={locale} />
     </section>
-  </div>
+  </FeelingPageFrame>
 </Layout>

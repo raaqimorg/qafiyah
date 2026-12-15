@@ -10,7 +10,7 @@ import { initialOf, stateFromSnapshot, type ViewerState } from '@/lib/viewer-cac
 import { hasViewerHint, loadViewer } from '@/lib/viewer-session';
 
 const SLOT = 'hidden min-w-28 items-center justify-end in-data-viewer:inline-flex';
-const NAV_ITEM = cn(textLinkVariants({ variant: 'nav' }), 'gap-2 px-2 whitespace-nowrap sm:px-3');
+const NAV_ITEM = cn(textLinkVariants({ variant: 'nav' }), 'gap-2 px-1.5 whitespace-nowrap xl:px-1');
 const COMPACT_LINK = cn(
   avatarVariants({ size: 'fill' }),
   "relative focus-ring after:absolute after:-inset-2.5 after:content-['']"

@@ -54,7 +54,7 @@ const MENU_LINK = cn(textLinkVariants({ variant: 'menu' }), 'py-2.5 short:py-1')
         )}
         aria-label={chrome.homeLabel}
       >
-        <Logo class={cn('size-10', 'md:size-12', 'xl:size-14')} />
+        <Logo class="size-10 md:size-12 xl:size-14" />
       </a>
       <div class="flex items-center gap-3 sm:hidden">
         <AccountControl client:load compact {...islandLocale(locale)} />
@@ -75,8 +75,6 @@ const MENU_LINK = cn(textLinkVariants({ variant: 'menu' }), 'py-2.5 short:py-1')
           <li>
             <a
               href={link.localHref}
-              target={link.isExternal ? '_blank' : undefined}
-              rel={link.isExternal ? 'noopener noreferrer' : undefined}
               aria-current={isActiveLink(link.href) ? 'page' : undefined}
               class={DESKTOP_LINK}
             >
@@ -107,8 +105,6 @@ const MENU_LINK = cn(textLinkVariants({ variant: 'menu' }), 'py-2.5 short:py-1')
         <li class="w-full border-b border-border text-start">
           <a
             href={link.localHref}
-            target={link.isExternal ? '_blank' : undefined}
-            rel={link.isExternal ? 'noopener noreferrer' : undefined}
             aria-current={isActiveLink(link.href) ? 'page' : undefined}
             class={MENU_LINK}
           >

@@ -5,7 +5,8 @@ import {
   formatArabicCount,
   formatArabicNumber,
 } from '@/lib/arabic';
-import { HEADING, INLINE_LINK, PROSE } from '@/lib/constants/design-tokens';
+import { HEADING, PROSE } from '@/lib/constants/design-tokens';
+import { textLinkVariants } from '@/components/ui/text-link';
 import { cn } from '@/lib/utils';
 import { GITHUB_SPONSORS_URL } from '@/lib/constants/site-meta';
 import { BANNER_IMAGE_SIZE } from '@/lib/constants/sponsorship';
@@ -147,7 +148,12 @@ const SOURCES = [
   />
   <p class={PROSE.note}>
     تُدفع مرة واحدة عبر{' '}
-    <a href={GITHUB_SPONSORS_URL} target="_blank" rel="noopener noreferrer" class={INLINE_LINK}>
+    <a
+      href={GITHUB_SPONSORS_URL}
+      target="_blank"
+      rel="noopener noreferrer"
+      class={textLinkVariants()}
+    >
       قتهب
     </a>
     .
@@ -161,7 +167,7 @@ const SOURCES = [
   <ol class={cn(PROSE.paragraph, PROSE.list, 'list-arabic-indic')}>
     <li>
       راسلونا على{' '}
-      <a href={BOOKING_URL} class={INLINE_LINK}>
+      <a href={BOOKING_URL} class={textLinkVariants()}>
         {SPONSORS_EMAIL}
       </a>{' '}
       بنوع منتجكم، وتصميم الشريط بمقاس {imageSize}، والرابط الذي يوجّه إليه.

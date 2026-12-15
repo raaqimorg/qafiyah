@@ -67,14 +67,16 @@ describe('isReady', () => {
 
 describe('initialOf', () => {
   it('returns the uppercase first letter of the display name', () => {
-    expect(
-      initialOf({ displayName: 'ahmed', avatarUrl: null, avatarData: null, avatarFailedAt: null })
-    ).toBe('A');
+    expect(initialOf({ displayName: 'ahmed' })).toBe('A');
+  });
+  it('falls back to the given text when the display name is missing or blank', () => {
+    const viewer = { displayName: null, avatarUrl: null, avatarData: null, avatarFailedAt: null };
+    expect(initialOf(viewer, 'zed@example.com')).toBe('Z');
+    expect(initialOf({ ...viewer, displayName: '   ' }, 'zed@example.com')).toBe('Z');
+    expect(initialOf({ ...viewer, displayName: 'ahmed' }, 'zed@example.com')).toBe('A');
   });
   it('returns an empty string with no display name', () => {
-    expect(
-      initialOf({ displayName: null, avatarUrl: null, avatarData: null, avatarFailedAt: null })
-    ).toBe('');
+    expect(initialOf({ displayName: null })).toBe('');
   });
 });
 

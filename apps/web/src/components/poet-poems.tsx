@@ -199,7 +199,7 @@ function PoetPoemsList({ poetSlug, facets: serverFacets }: Props) {
             onClearClick={handleLinkClick}
           />
           {isFiltered && poems.total > 0 && (
-            <p className="text-caption text-text-subtle">{countText}</p>
+            <p className="text-micro text-text-subtle">{countText}</p>
           )}
         </div>
       )}
@@ -220,21 +220,25 @@ function seededClient({ poetSlug, serverSearch, poems, facets }: Props): QueryCl
   return client;
 }
 
+function PoetPoemsFailure({ locale }: { readonly locale: Props['locale'] }) {
+  const { errors } = useMessages();
+  return (
+    <StateMessage
+      variant="error"
+      text={errors.unexpected}
+      locale={locale}
+      action={{ label: errors.retry, onAction: () => window.location.reload() }}
+    />
+  );
+}
+
 export function PoetPoems(props: Props) {
   const [queryClient] = useState(() => seededClient(props));
-  const { errors } = useMessages(props.locale);
   return (
     <MessagesProvider locale={props.locale}>
       <IslandErrorBoundary
         feature="poet-poems"
-        fallback={
-          <StateMessage
-            variant="error"
-            text={errors.unexpected}
-            locale={props.locale}
-            action={{ label: errors.retry, onAction: () => window.location.reload() }}
-          />
-        }
+        fallback={<PoetPoemsFailure locale={props.locale} />}
       >
         <QueryClientProvider client={queryClient}>
           <NuqsAdapter

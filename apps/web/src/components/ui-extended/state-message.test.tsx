@@ -45,4 +45,10 @@ describe('StateMessage', () => {
     );
     expect(html).toMatch(/<a[^>]*href="\/poets"[^>]*>Retry<\/a>/);
   });
+
+  it('gives the support link one danger color class', () => {
+    const html = renderToStaticMarkup(<StateMessage variant="error" text="Failed" locale="en" />);
+    const link = /<a[^>]*href="mailto:[^"]*"[^>]*class="([^"]*)"/.exec(html)?.[1] ?? '';
+    expect(link.split(' ').filter((name) => name === 'text-danger')).toHaveLength(1);
+  });
 });

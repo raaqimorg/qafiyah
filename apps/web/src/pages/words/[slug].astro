@@ -1,11 +1,7 @@
 ---
 import ListPageBody from '@/components/list-page-body.astro';
 import { CARD_LIST_CLASS, CardList } from '@/components/card-list';
-import {
-  LIST_CARD_CLASS,
-  LIST_CARD_SUBTITLE_CLASS,
-  LIST_CARD_TITLE_CLASS,
-} from '@/components/ui-extended/list-card';
+import { ListCard } from '@/components/ui-extended/list-card';
 import { Pagination } from '@/components/prev-next';
 import Layout from '@/layouts/layout.astro';
 import { HEADING } from '@/lib/constants/design-tokens';
@@ -66,26 +62,22 @@ Astro.response.headers.set('Cache-Control', CACHE_HTML);
     <p class="text-micro text-text-subtle">{messages.count('words', ending.wordsCount)}</p>
     <ol class={CARD_LIST_CLASS}>
       {found.data.map((item) => (
-        <li class="break-inside-avoid">
-          <a
+        <li>
+          <ListCard
             href={localized(locale, searchUrl(item.word))}
             rel="nofollow"
-            lang={locale === DEFAULT_LOCALE ? undefined : DEFAULT_LOCALE}
-            class={LIST_CARD_CLASS}
-          >
-            <span class={LIST_CARD_TITLE_CLASS}>{item.word}</span>
-            {item.gloss && (
-              <span lang={locale} class={LIST_CARD_SUBTITLE_CLASS}>
-                {item.gloss}
-              </span>
-            )}
-          </a>
+            title={item.word}
+            titleLang={locale === DEFAULT_LOCALE ? undefined : DEFAULT_LOCALE}
+            subtitle={item.gloss || undefined}
+            subtitleLang={locale}
+            headingTag="none"
+          />
         </li>
       ))}
     </ol>
     <Pagination {...pagination} locale={locale} />
     {longer.length > 0 && (
-      <section class="flex w-full flex-col gap-4 pt-8">
+      <section class="flex w-full flex-col gap-4">
         <h2 class={HEADING.label}>{messages.wordEndings.longer}</h2>
         <CardList items={longer} emptyText="" />
       </section>

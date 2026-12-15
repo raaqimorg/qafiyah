@@ -1,6 +1,11 @@
 ---
 import { countedNoun, formatArabicNumber } from '@/lib/arabic';
 import { badgeVariants } from '@/components/ui/badge';
+import {
+  FREE_BURST_PER_SECOND,
+  FREE_CEILING_PER_ADDRESS,
+  RATE_LIMIT_PLANS,
+} from '@/lib/constants/developer-docs';
 import { INLINE_LINK, LIST_ROW } from '@/lib/constants/design-tokens';
 import { REQUESTS_NOUN_FORMS } from '@/lib/constants/taxonomy-data';
 import { cn } from '@/lib/utils';
@@ -13,19 +18,14 @@ type Props = {
 
 const { class: textClass, plan } = Astro.props;
 
-const LIMITS = [
-  { plan: 'anonymous', tier: 'بلا مفتاح', requests: 60 },
-  { plan: 'free', tier: 'مفتاح مجاني', requests: 500 },
-] as const;
-const FREE_BURST_PER_SECOND = 10;
-const FREE_CEILING_PER_ADDRESS = 1500;
+const TIERS = { anonymous: 'بلا مفتاح', free: 'مفتاح مجاني' } as const;
 ---
 
 <ul class="flex flex-col">
-  {LIMITS.map((limit) => (
+  {RATE_LIMIT_PLANS.map((limit) => (
     <li class={cn(textClass, LIST_ROW)}>
       <span class="flex items-center gap-2 text-text">
-        {limit.tier}
+        {TIERS[limit.plan]}
         {limit.plan === plan && <span class={badgeVariants()}>خطتك</span>}
       </span>
       <span class="text-text-muted">

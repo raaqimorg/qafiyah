@@ -2,7 +2,8 @@
 import { CardListSection } from '@/components/card-list';
 import { PAGE_SPACE } from '@/lib/constants/design-tokens';
 import { cn } from '@/lib/utils';
-import type { PoemSlug } from '@/lib/api/brands';
+import { poemSlugSchema } from '@/lib/api/brands';
+import * as v from 'valibot';
 import { PrevNext } from '@/components/prev-next';
 import { PoemDisplay } from '@/components/poem-display';
 import { textLinkVariants } from '@/components/ui/text-link';
@@ -15,13 +16,13 @@ import { publishedLocales } from '@/lib/server/published-locales';
 import { poemUrl } from '@/lib/urls';
 import { DEFAULT_LOCALE } from '@qafiyah/config';
 
-const { slug } = Astro.params;
+const parsedSlug = v.safeParse(poemSlugSchema, Astro.params['slug']);
+if (!parsedSlug.success) return Astro.rewrite('/404');
+const slug = parsedSlug.output;
 const locale = pageLocale(Astro.locals);
-const [detail, translationLocales] = slug
-  ? await Promise.all([getPoem(slug as PoemSlug, locale), publishedLocales()])
-  : [null, []];
+const [detail, translationLocales] = await Promise.all([getPoem(slug, locale), publishedLocales()]);
 if (!detail) return Astro.rewrite('/404');
-const moved = movedPoemPath(slug as string, detail);
+const moved = movedPoemPath(slug, detail);
 if (moved) {
   const redirect = Astro.redirect(localized(locale, moved), 301);
   redirect.headers.set('Cache-Control', CACHE_HTML);
@@ -30,7 +31,7 @@ if (moved) {
 
 Astro.response.headers.set('Cache-Control', CACHE_HTML);
 const poem = detail;
-const layout = buildPoemLayout(detail, slug as PoemSlug, translationLocales, locale);
+const layout = buildPoemLayout(detail, slug, translationLocales, locale);
 const messages = messagesFor(locale);
 const recensionItems =
   locale === DEFAULT_LOCALE
@@ -97,7 +98,7 @@ const relatedItems = (poem.relatedPoems ?? []).map((item) => ({
           verses={poem.verses}
           verseCount={poem.verseCount}
           poemType={poem.poemType}
-          sharePath={localized(locale, poemUrl(slug as string))}
+          sharePath={localized(locale, poemUrl(slug))}
         />
       </div>
       {poem.translation && (

@@ -1,7 +1,6 @@
 ---
+import FeelingPageFrame from '@/components/feelings/feeling-page-frame.astro';
 import FeelingNavigation from '@/components/feelings/feeling-navigation.astro';
-import { PAGE_SPACE } from '@/lib/constants/design-tokens';
-import { cn } from '@/lib/utils';
 import VerseCopy from '@/components/feelings/verse-copy.astro';
 import { FeelingWheel } from '@/components/feelings/feeling-wheel';
 import Layout from '@/layouts/layout.astro';
@@ -13,7 +12,6 @@ import { localized, messagesFor, pageLocale } from '@/lib/i18n/page';
 import { allFeelings } from '@/lib/server/feelings';
 import { buildFeelingsIndexSeo } from '@/lib/seo/feelings-page';
 import { feelingUrl } from '@/lib/urls';
-import { LOCALES } from '@qafiyah/config';
 
 const locale = pageLocale(Astro.locals);
 const [feelings, locales] = await Promise.all([allFeelings(locale), publishedLocales()]);
@@ -31,11 +29,8 @@ Astro.response.headers.set('Cache-Control', CACHE_HTML);
 >
   <FeelingNavigation slot="head" />
   <VerseCopy slot="head" />
-  <div
-    class={cn(PAGE_SPACE.page, 'mx-auto flex w-full max-w-(--container-reading) flex-col gap-6')}
-    dir={LOCALES[locale].dir}
-  >
+  <FeelingPageFrame locale={locale}>
     <h1 class="sr-only">{messagesFor(locale).feelings.tree}</h1>
     <FeelingWheel tree={tree} path={[]} locale={locale} />
-  </div>
+  </FeelingPageFrame>
 </Layout>

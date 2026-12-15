@@ -21,4 +21,15 @@ describe('AccountControl', () => {
   it('gives the phone avatar link a 44 px hit area around its 24 px circle', () => {
     expect(source).toContain("after:-inset-2.5 after:content-['']");
   });
+
+  it('pads the account link like the other header links', () => {
+    const nav = readFileSync(fileURLToPath(new URL('./nav.astro', import.meta.url)), 'utf8');
+    const pad = /DESKTOP_LINK = cn\([^\n]*/.exec(nav)?.[0] ?? '';
+    const own = /NAV_ITEM = cn\([^\n]*/.exec(source)?.[0] ?? '';
+    for (const classes of [pad, own]) {
+      expect(classes).toContain('px-1.5');
+      expect(classes).toContain('xl:px-1');
+    }
+    expect(own).not.toContain('sm:px-3');
+  });
 });

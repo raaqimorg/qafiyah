@@ -109,6 +109,12 @@ const chips = [
           <input
             id="poets-search"
             type="search"
+            inputmode="search"
+            enterkeyhint="search"
+            autocomplete="off"
+            autocorrect="off"
+            autocapitalize="off"
+            spellcheck="false"
             name="q"
             value={queryFilter ?? ''}
             maxlength={MAX_QUERY_LENGTH}
@@ -153,14 +159,6 @@ const chips = [
     </form>
   </ListPageBody>
 </Layout>
-
-<style>
-  input[type='search']::-webkit-search-cancel-button {
-    -webkit-appearance: none;
-    appearance: none;
-    display: none;
-  }
-</style>
 
 <script>
   import { sanitizeArabicInput, stripInputNoise } from '@/lib/arabic';
