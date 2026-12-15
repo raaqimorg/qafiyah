@@ -40,3 +40,14 @@ describe.each([
     expect(html).not.toContain('text-4xl');
   });
 });
+
+describe('error pages', () => {
+  it('share one error page shell, so the code and message never drift apart', async () => {
+    const { readFileSync } = await import('node:fs');
+    for (const name of ['404', '500']) {
+      const source = readFileSync(new URL(`./${name}.astro`, import.meta.url), 'utf8');
+      expect(source).toContain('<ErrorPage');
+      expect(source).not.toContain('text-error-code');
+    }
+  });
+});

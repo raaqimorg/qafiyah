@@ -3,7 +3,7 @@ import { buttonVariants } from '@/components/ui/button';
 import { textLinkVariants } from '@/components/ui/text-link';
 import { cn } from '@/lib/utils';
 import { SUPPORT_EMAIL } from '@/lib/constants/config';
-import Layout from '@/layouts/layout.astro';
+import ErrorPage from '@/components/error-page.astro';
 import { localized, messagesFor, pageLocale } from '@/lib/i18n/page';
 import { CACHE_NONE } from '@/lib/server/cache';
 import { retryUrl } from '@/lib/urls';
@@ -17,33 +17,26 @@ Astro.response.headers.set('Cache-Control', CACHE_NONE);
 const retryHref = retryUrl(Astro.originPathname, Astro.url);
 ---
 
-<Layout title={`${code} | ${message}`} description={message} robotsIndex={false}>
-  <div class="mx-auto flex h-full flex-col items-center justify-center gap-12 text-center">
-    <div class="flex flex-col items-center justify-center gap-2">
-      <h1 class="text-error-code text-text-subtle">{code}</h1>
-      <p class="text-display text-text-muted">{message}</p>
+<ErrorPage code={code} message={message}>
+  <div class="flex flex-col items-center gap-5">
+    <div class="flex flex-wrap items-center justify-center gap-3">
+      <a href={retryHref} class={buttonVariants()}>
+        {messages.errors.retry}
+      </a>
+      <a href={localized(locale, '/')} class={buttonVariants({ variant: 'outline' })}>
+        {messages.errors.goHome}
+      </a>
     </div>
 
-    <div class="flex flex-col items-center gap-5">
-      <div class="flex flex-wrap items-center justify-center gap-3">
-        <a href={retryHref} class={buttonVariants()}>
-          {messages.errors.retry}
-        </a>
-        <a href={localized(locale, '/')} class={buttonVariants({ variant: 'outline' })}>
-          {messages.errors.goHome}
-        </a>
-      </div>
-
-      <p class="text-micro text-text-subtle">
-        {messages.errors.supportPrefix}{' '}
-        <a
-          href={`mailto:${SUPPORT_EMAIL}`}
-          dir="ltr"
-          class={cn(textLinkVariants(), 'text-text-muted')}
-        >
-          {SUPPORT_EMAIL}
-        </a>
-      </p>
-    </div>
+    <p class="text-micro text-text-subtle">
+      {messages.errors.supportPrefix}{' '}
+      <a
+        href={`mailto:${SUPPORT_EMAIL}`}
+        dir="ltr"
+        class={cn(textLinkVariants(), 'text-text-muted')}
+      >
+        {SUPPORT_EMAIL}
+      </a>
+    </p>
   </div>
-</Layout>
+</ErrorPage>

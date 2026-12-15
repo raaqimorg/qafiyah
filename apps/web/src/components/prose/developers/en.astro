@@ -62,7 +62,7 @@ const CLAUDE_CODE_COMMAND = `claude mcp add --transport http qafiyah ${PROD_MCP_
     key.
   </p>
   <CodeBlock code={PROD_MCP_URL} />
-  <ul class={cn(PROSE.paragraph, 'flex list-disc flex-col gap-2 ps-6')}>
+  <ul class={cn(PROSE.paragraph, PROSE.list, 'list-disc')}>
     <li>In Claude: add a custom connector with this address.</li>
     <li>In ChatGPT: add a connector with this address.</li>
     <li>

@@ -67,6 +67,20 @@ describe('HOME_SPACER', () => {
 });
 
 describe('PROSE', () => {
+  it('names one caption under a section heading and one list recipe for prose', () => {
+    expect(PROSE.caption).toBe('text-caption text-text-muted');
+    expect(PROSE.list).toBe('flex flex-col gap-2 ps-6');
+    const prose = sourceFiles().filter((file) => file.startsWith('components/prose/'));
+    const offenders = prose.filter((file) => {
+      const body = readFileSync(join(SOURCE_ROOT, file), 'utf8');
+      return (
+        /class="[^"]*\btext-caption text-text-muted\b/.test(body) ||
+        /\bflex-col gap-2 ps-6\b/.test(body)
+      );
+    });
+    expect(offenders).toEqual([]);
+  });
+
   it('leaves headings to HEADING', () => {
     expect(PROSE).not.toHaveProperty('title');
     expect(PROSE).not.toHaveProperty('heading');

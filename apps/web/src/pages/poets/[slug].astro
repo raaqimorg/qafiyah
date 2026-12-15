@@ -156,7 +156,7 @@ const {
       {bio?.kind === 'full' && <p class={BIO_CLASS}>{bio.text}</p>}
       {bio?.kind === 'collapsed' && (
         <>
-          <p id={BIO_ID} class={`${BIO_CLASS} ${BIO_CLAMP_CLASS}`}>
+          <p id={BIO_ID} class={cn(BIO_CLASS, BIO_CLAMP_CLASS)}>
             {bio.text}
           </p>
           <button

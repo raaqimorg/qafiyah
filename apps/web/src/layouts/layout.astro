@@ -15,6 +15,7 @@ import { isDev, isRelease, POSTHOG_HOST } from '@/lib/constants/config';
 import { islandLocale, messagesFor, pageLocale } from '@/lib/i18n/page';
 import { DEFAULT_LOCALE, LOCALES } from '@qafiyah/config';
 import { SPONSOR } from '@/lib/constants/sponsorship';
+import { cn } from '@/lib/utils';
 import type { BreadcrumbItem } from '@/lib/seo/json-ld/breadcrumb-list';
 import naskhUrl from '@/assets/fonts/kfgqpc-naskh-regular.woff2?url';
 import '@/styles/globals.css';
@@ -35,7 +36,10 @@ const chrome = messagesFor(locale).chrome;
 <html
   lang={htmlLang}
   dir={dir}
-  class={`bg-surface text-text font-sans antialiased overflow-x-hidden overflow-y-scroll has-[dialog:modal,#qaf-mobile-menu:not([hidden])]:overflow-y-hidden has-[dialog:modal,#qaf-mobile-menu:not([hidden])]:[scrollbar-gutter:stable] ${htmlClass}`}
+  class={cn(
+    'overflow-x-hidden overflow-y-scroll bg-surface font-sans text-text antialiased has-[dialog:modal,#qaf-mobile-menu:not([hidden])]:overflow-y-hidden has-[dialog:modal,#qaf-mobile-menu:not([hidden])]:[scrollbar-gutter:stable]',
+    htmlClass
+  )}
 >
   <head>
     <meta charset="UTF-8" />

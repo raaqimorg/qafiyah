@@ -16,6 +16,8 @@ export const PROSE = {
   page: 'mx-auto flex w-full max-w-(--container-reading) flex-col py-16',
   body: PROSE_BODY,
   paragraph: `${PROSE_BODY} max-w-(--container-prose)`,
+  caption: 'text-caption text-text-muted',
+  list: 'flex flex-col gap-2 ps-6',
   note: 'text-micro text-text-subtle',
   code: 'overflow-x-auto rounded-md bg-surface-sunken px-4 py-3 text-start font-mono text-micro text-text focus-ring',
 } as const;

@@ -2,6 +2,7 @@
 import { cardVariants } from '@/components/ui/card';
 import Logo from '@/components/layout/logo.astro';
 import SponsorBanner from '@/components/layout/sponsor-banner.astro';
+import { PROSE } from '@/lib/constants/design-tokens';
 import { EXAMPLE_POEM, EXAMPLE_SPONSORS } from '@/lib/constants/sponsorship';
 import { cn } from '@/lib/utils';
 ---
@@ -42,7 +43,12 @@ import { cn } from '@/lib/utils';
       <p class="font-poem text-subheading text-text">{EXAMPLE_POEM.title}</p>
       <p class="text-micro text-text-subtle">{EXAMPLE_POEM.poet}</p>
     </div>
-    <div class="mx-auto flex w-full max-w-(--container-prose) flex-col gap-4 font-poem text-caption text-text-muted">
+    <div
+      class={cn(
+        PROSE.caption,
+        'mx-auto flex w-full max-w-(--container-prose) flex-col gap-4 font-poem'
+      )}
+    >
       {EXAMPLE_POEM.verses.map(([first, second]) => (
         <p class="flex flex-col items-center gap-1 sm:flex-row sm:justify-between sm:gap-6">
           <span>{first}</span>

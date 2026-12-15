@@ -29,7 +29,7 @@ const { period, price, perDay, bestValue: bestValueLabel, save } = Astro.props;
       <li
         class={cn(
           cardVariants({ variant: 'panel' }),
-          'flex flex-col gap-3 p-5',
+          'flex flex-col gap-3 p-4 sm:p-5',
           bestValue && 'border-highlight ring-1 ring-highlight'
         )}
       >
