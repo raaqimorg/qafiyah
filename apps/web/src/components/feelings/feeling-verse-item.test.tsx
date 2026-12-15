@@ -95,7 +95,7 @@ describe('FeelingVerseItem', () => {
 });
 
 describe('copy script', () => {
-  const script = readFileSync(join(import.meta.dirname, 'verse-copy.astro'), 'utf8');
+  const script = readFileSync(join(import.meta.dirname, '..', 'copy-button-script.astro'), 'utf8');
 
   it('listens for one attribute and keeps one timing for each result', () => {
     expect(script).toContain('[data-copy]');

@@ -1,7 +1,7 @@
 ---
 import FeelingPageFrame from '@/components/feelings/feeling-page-frame.astro';
 import FeelingNavigation from '@/components/feelings/feeling-navigation.astro';
-import VerseCopy from '@/components/feelings/verse-copy.astro';
+import CopyButtonScript from '@/components/copy-button-script.astro';
 import { FeelingWheel } from '@/components/feelings/feeling-wheel';
 import Layout from '@/layouts/layout.astro';
 import { buildFeelingTree } from '@/lib/feelings/feeling-tree';
@@ -28,7 +28,7 @@ Astro.response.headers.set('Cache-Control', CACHE_HTML);
   jsonLd={seo.jsonLd}
 >
   <FeelingNavigation slot="head" />
-  <VerseCopy slot="head" />
+  <CopyButtonScript slot="head" />
   <FeelingPageFrame locale={locale}>
     <h1 class="sr-only">{messagesFor(locale).feelings.tree}</h1>
     <FeelingWheel tree={tree} path={[]} locale={locale} />

@@ -27,7 +27,9 @@ describe('account page', () => {
   });
 
   it('copies the new key through the shared copy script, with no script of its own', () => {
-    expect(source).toContain("import VerseCopy from '@/components/feelings/verse-copy.astro'");
+    expect(source).toContain(
+      "import CopyButtonScript from '@/components/copy-button-script.astro'"
+    );
     expect(source).toContain('data-copy={created}');
     expect(source).not.toContain('<script');
     expect(source).not.toContain('navigator.clipboard');

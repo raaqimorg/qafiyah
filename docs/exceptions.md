@@ -428,10 +428,10 @@ These departures are not approved yet. A full scan found them on 2026-09-24. The
 
 ### Styling does the same things several ways
 
-- **What:** inline `style` objects repeat Tailwind classes on the same element, and two scrollbar-hiding mechanisms coexist. `design-tokens.ts` maps names to identical class strings, with a test asserting the mapping. `dir="rtl"` is set on inner elements under an `<html dir="rtl">`.
-- **Where:** `apps/web/src/components/ui-extended/select.tsx`, `apps/web/src/components/search/highlighted-text.tsx`, `apps/web/src/styles/globals.css` (`.search-results-scroll`), `apps/web/src/pages/poets/index.astro` (`scrollbar-none`), `apps/web/src/lib/constants/design-tokens.ts`, `apps/web/src/layouts/layout.astro`
+- **What:** inline `style` objects repeat Tailwind classes on the same element. `design-tokens.ts` maps names to identical class strings, with a test asserting the mapping. `dir="rtl"` is set on inner elements under an `<html dir="rtl">`.
+- **Where:** `apps/web/src/components/ui-extended/select.tsx`, `apps/web/src/components/search/highlighted-text.tsx`, `apps/web/src/lib/constants/design-tokens.ts`, `apps/web/src/layouts/layout.astro`
 - **Why it's unusual:** with several ways to do each of these things, a reader cannot tell which is the convention.
-- **Normal approach:** Tailwind utilities and `@theme` tokens used directly, one scrollbar utility, and `dir` only on the root.
+- **Normal approach:** Tailwind utilities and `@theme` tokens used directly, and `dir` only on the root.
 - **Status:** Needs review
 
 ### Not every island has the approved error boundary
@@ -768,7 +768,7 @@ Paths are relative to `apps/web/src/` unless they start at the repo root.
 ### Truncated text uses `truncate-ink`, not `truncate`
 
 - **What:** text that ends in an ellipsis uses the `truncate-ink` utility in `styles/globals.css`, not Tailwind's `truncate`. It clips only sideways, and its inline padding, cancelled by an equal negative margin, moves the clip edge 4 px out on each side.
-- **Where:** `styles/globals.css`, `components/ui-extended/list-card.tsx`, `components/ui-extended/select.tsx`, `components/prev-next.tsx`, `pages/account/index.astro`
+- **Where:** `styles/globals.css`, `components/ui-extended/list-card.tsx`, `components/ui-extended/select.tsx`, `components/prev-next.tsx`, `components/feelings/feeling-verse-item.tsx`, `pages/account/index.astro`
 - **Why:** Arabic glyphs draw past their own box, and `truncate` clips at the box edge.
   - The tails of a final `ر`, `ز`, and `و` reach past the end of the word, up to 0.125 em in Thmanyah. Text that fits its box lost the tip of its last letter.
   - The hamza in Amiri, and the dots under `ي` and the tails of `و` and `م` in Thmanyah and Scheherazade New, reach above and below the line box. Chrome cut up to 3 px, so a final `ي` lost its dots and read as `ى`.
@@ -818,8 +818,8 @@ Paths are relative to `apps/web/src/` unless they start at the repo root.
   - `<ClientRouter />` sets `history.scrollRestoration` to `manual` and restores the scroll position with its own script, after the first paint. So a reload of a scrolled feelings page showed the top for a moment. `pagehide` sets it back to `auto`, so the browser restores a reload before it paints, and `pageshow` sets it to `manual` again for the router.
   - The server still renders every page. A link to any other page loads it in full. An `astro:before-preparation` listener stops the router before it fetches that page. Without it, the server renders that page twice: once for the router's fetch, and once for the full load.
   - `prefetch: false` in `astro.config.mjs` stops `<ClientRouter />` from prefetching every link on hover. Each prefetch renders a page and calls the API.
-  - The morph does not run the new page's scripts. So a script that a feelings page needs goes on both pages, like the verse copy button's (`components/feelings/verse-copy.astro`).
-- **Where:** `components/feelings/feeling-navigation.astro`, `components/feelings/verse-copy.astro`, `lib/feelings/morph-feeling-page.ts`, `components/feelings/feeling-wheel.tsx`, the `head` slot in `layouts/layout.astro`
+  - The morph does not run the new page's scripts. So a script that a feelings page needs goes on both pages, like the copy button script's (`components/copy-button-script.astro`).
+- **Where:** `components/feelings/feeling-navigation.astro`, `components/copy-button-script.astro`, `lib/feelings/morph-feeling-page.ts`, `components/feelings/feeling-wheel.tsx`, the `head` slot in `layouts/layout.astro`
 - **Why:** a full page load shows the tree already at the new feeling, so the move between feelings is a jump. The morph keeps the tree on screen and animates its zoom and fades. So the reader sees where they moved. Astro's own swap replaces the whole body, and a view transition cannot animate elements inside an SVG.
   - PostHog's `capture_pageview: 'history_change'` compares only the path, so a change of only `?cursor=` is not a pageview.
 - **Normal approach:** links that load each page in full, or Astro's `<ClientRouter />` with its default swap.
