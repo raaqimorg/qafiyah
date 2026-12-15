@@ -11,7 +11,6 @@ describe('avatarVariants', () => {
       'bg-cover',
       'items-center',
       'justify-center',
-      'overflow-hidden',
     ]) {
       expect(classes).toContain(part);
     }
@@ -25,5 +24,11 @@ describe('avatarVariants', () => {
 
   it('sets no line height of its own, so the type token decides it', () => {
     expect(avatarVariants({ size: 'sm' })).not.toMatch(/leading-/);
+  });
+
+  it('does not clip its box, so a link drawn as an avatar can reach past it to a 44 px hit area', () => {
+    for (const size of ['sm', 'fill', 'lg'] as const) {
+      expect(avatarVariants({ size })).not.toContain('overflow-hidden');
+    }
   });
 });
