@@ -29,4 +29,10 @@ describe('prose-body', () => {
   it('styles markdown links like inline links', () => {
     expect(applied('& a')).toEqual(classes(INLINE_LINK));
   });
+
+  it('keeps the touch area of a link in running text inside its own line, so a tap never opens the link on the next line', () => {
+    expect(block).toMatch(
+      /& :is\(p, li\) a::before \{\s*@media \(pointer: coarse\) \{\s*inset-block: calc\(\(100% - 1lh\) \/ 2\);/
+    );
+  });
 });
