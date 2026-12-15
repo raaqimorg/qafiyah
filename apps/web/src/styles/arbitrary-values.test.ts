@@ -23,7 +23,7 @@ const BANNED = [
   /\b(?:text|bg|border|ring|fill|stroke)-(?:red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose|slate|gray|zinc|neutral|stone)-\d{2,3}\b/g,
   /\btext-opacity-/g,
   /\blist-\[/g,
-  /\bbg-highlight\/\d+/g,
+  /\bbg-brand\/\d+/g,
 ];
 
 describe('arbitrary values', () => {

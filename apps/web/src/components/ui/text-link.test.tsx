@@ -16,7 +16,7 @@ describe('textLinkVariants', () => {
   it('draws the inline link underlined in the highlight color with the focus ring', () => {
     const classes = textLinkVariants();
     expect(classes).toContain('underline');
-    expect(classes).toContain('text-highlight');
+    expect(classes).toContain('text-brand');
     expect(classes).toContain('focus-ring');
   });
 
@@ -41,7 +41,7 @@ describe('textLinkVariants', () => {
   it('keeps the quiet link in the surrounding color until hover', () => {
     const classes = textLinkVariants({ variant: 'quiet' });
     expect(classes).toContain('hover:underline');
-    expect(classes).not.toContain('text-highlight');
+    expect(classes).not.toContain('text-brand');
   });
 
   it('is the class the shared INLINE_LINK constant uses', () => {
@@ -71,7 +71,7 @@ describe('TextLink', () => {
 
     it('marks the current page the same way in the nav and the menu', () => {
       for (const variant of ['nav', 'menu'] as const) {
-        expect(textLinkVariants({ variant })).toContain('aria-[current=page]:decoration-highlight');
+        expect(textLinkVariants({ variant })).toContain('aria-[current=page]:decoration-brand');
       }
     });
   });
@@ -91,7 +91,7 @@ describe('textLinkVariants tone', () => {
     const classes = cn(textLinkVariants({ variant: 'inline', tone: 'muted' }));
     expect(classes).toContain('text-text-muted');
     expect(classes).toContain('hover:text-text');
-    expect(classes).not.toContain('text-highlight');
+    expect(classes).not.toContain('text-brand');
   });
 
   it('replaces the subtle color with the danger color and leaves the hover of the subtle variant', () => {
@@ -104,7 +104,7 @@ describe('textLinkVariants tone', () => {
   it('inherits the surrounding color for the current tone', () => {
     const classes = cn(textLinkVariants({ variant: 'inline', tone: 'current' }));
     expect(classes).toContain('text-inherit');
-    expect(classes).not.toContain('text-highlight');
+    expect(classes).not.toContain('text-brand');
   });
 
   it('lets a tone win over the color of every variant', () => {
@@ -136,6 +136,6 @@ describe('textLinkVariants tone', () => {
       </TextLink>
     );
     expect(html).toContain('text-danger');
-    expect(html).not.toContain('text-highlight');
+    expect(html).not.toContain('text-brand');
   });
 });

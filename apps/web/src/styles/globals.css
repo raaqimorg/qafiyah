@@ -46,7 +46,7 @@
     @apply list-disc space-y-2 ps-6;
   }
   & a {
-    @apply relative rounded-sm wrap-anywhere text-highlight underline underline-offset-4 focus-ring transition-opacity hover:opacity-80 active:opacity-70 pointer-coarse:before:absolute pointer-coarse:before:-inset-y-3.5 pointer-coarse:before:left-1/2 pointer-coarse:before:w-full pointer-coarse:before:min-w-control-md pointer-coarse:before:-translate-x-1/2 pointer-coarse:before:content-[''];
+    @apply relative rounded-sm wrap-anywhere text-brand underline underline-offset-4 focus-ring transition-opacity hover:opacity-80 active:opacity-70 pointer-coarse:before:absolute pointer-coarse:before:-inset-y-3.5 pointer-coarse:before:left-1/2 pointer-coarse:before:w-full pointer-coarse:before:min-w-control-md pointer-coarse:before:-translate-x-1/2 pointer-coarse:before:content-[''];
   }
 }
 
@@ -67,7 +67,7 @@
     width: 0.75rem;
     aspect-ratio: 1;
     border-radius: 50%;
-    background: radial-gradient(var(--color-highlight), transparent 70%);
+    background: radial-gradient(var(--color-brand), transparent 70%);
     offset-path: rect(0 auto auto 0 round var(--radius-md));
     offset-rotate: 0deg;
     opacity: calc(1 - var(--dot) / var(--dots));
@@ -92,7 +92,7 @@
       width: 100%;
       height: 100%;
       fill: none;
-      stroke: var(--color-highlight);
+      stroke: var(--color-brand);
       stroke-width: 2px;
       stroke-linecap: round;
       stroke-dasharray: 4 96;
@@ -164,8 +164,8 @@
   --text-title--line-height: var(--title-leading);
   --text-heading: var(--heading-size);
   --text-heading--line-height: var(--heading-leading);
-  --text-interface-heading: 1.5rem;
-  --text-interface-heading--line-height: 2.5rem;
+  --text-large: 1.5rem;
+  --text-large--line-height: 2.5rem;
   --text-subheading: 1.25rem;
   --text-subheading--line-height: 2rem;
   --text-verse: var(--verse-size);
@@ -242,10 +242,10 @@
   --color-text: var(--text);
   --color-text-muted: var(--text-muted);
   --color-text-subtle: var(--text-subtle);
-  --color-accent: var(--accent);
-  --color-highlight: var(--highlight);
-  --color-highlight-soft: color-mix(in oklab, var(--highlight) 10%, transparent);
-  --color-highlight-muted: color-mix(in oklab, var(--highlight) 65%, transparent);
+  --color-primary: var(--primary);
+  --color-brand: var(--brand);
+  --color-brand-soft: color-mix(in oklab, var(--brand) 10%, transparent);
+  --color-brand-muted: color-mix(in oklab, var(--brand) 65%, transparent);
   --color-system-highlight: Highlight;
   --color-system-highlight-text: HighlightText;
   --color-system-text: CanvasText;
@@ -297,8 +297,8 @@
     --text: #252422;
     --text-muted: #4b4846;
     --text-subtle: #676562;
-    --accent: #42403d;
-    --highlight: #1f7468;
+    --primary: #42403d;
+    --brand: #1f7468;
     --danger: #c51f1f;
 
     --display-size: 2.125rem;
@@ -333,8 +333,8 @@
     --text: #dedbd9;
     --text-muted: #aba8a6;
     --text-subtle: #8c8987;
-    --accent: #b7b5b2;
-    --highlight: #64c4b7;
+    --primary: #b7b5b2;
+    --brand: #64c4b7;
     --danger: #f0544a;
   }
 

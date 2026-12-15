@@ -33,7 +33,7 @@ describe('HEADING', () => {
 
   it('styles every visible heading from a HEADING recipe, except the poem title and the error page message', () => {
     const hand =
-      /<h[1-6]\b[^>]*class(?:Name)?=["'`][^"'`]*\btext-(?:display|title|subheading|heading|interface-heading|body|caption|micro)\b/;
+      /<h[1-6]\b[^>]*class(?:Name)?=["'`][^"'`]*\btext-(?:display|title|subheading|heading|large|body|caption|micro)\b/;
     const offenders = sourceFiles().filter(
       (file) =>
         file !== 'components/error-page.astro' &&

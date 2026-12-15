@@ -8,7 +8,7 @@ import { Button, buttonVariants } from './button';
 
 describe('buttonVariants', () => {
   it('renders the filled default variant with accent background and layer-opacity hover', () => {
-    expect(buttonVariants({ variant: 'default' })).toContain('bg-accent');
+    expect(buttonVariants({ variant: 'default' })).toContain('bg-primary');
     expect(buttonVariants({ variant: 'default' })).toContain('text-surface');
     expect(buttonVariants({ variant: 'default' })).toContain('hover:opacity-90');
   });
@@ -18,13 +18,13 @@ describe('buttonVariants', () => {
     expect(classes).toContain('border-border');
     expect(classes).toContain('bg-surface');
     expect(classes).toContain('hover:bg-surface-hover');
-    expect(classes).not.toContain('hover:bg-accent');
+    expect(classes).not.toContain('hover:bg-primary');
   });
 
   it('renders the quiet ghost variant hovering to surface-hover, not accent', () => {
     const classes = buttonVariants({ variant: 'ghost' });
     expect(classes).toContain('hover:bg-surface-hover');
-    expect(classes).not.toContain('hover:bg-accent');
+    expect(classes).not.toContain('hover:bg-primary');
   });
 
   it('fills a pressed ghost or subtle button from its aria-pressed state, so the prop and the look never disagree', () => {
@@ -75,7 +75,7 @@ describe('buttonVariants', () => {
 
   it('fills the chip variant with the accent when it marks the current page', () => {
     const classes = buttonVariants({ variant: 'chip' });
-    expect(classes).toContain('aria-[current=page]:bg-accent');
+    expect(classes).toContain('aria-[current=page]:bg-primary');
     expect(classes).toContain('forced-colors:aria-[current=page]:bg-system-highlight');
   });
 
@@ -132,9 +132,9 @@ describe('buttonVariants class lists', () => {
           "[&_svg]:pointer-events-none",
           "[&_svg]:shrink-0",
           "active:bg-surface-pressed",
-          "aria-[current=page]:bg-accent",
+          "aria-[current=page]:bg-primary",
           "aria-[current=page]:border-transparent",
-          "aria-[current=page]:hover:bg-accent",
+          "aria-[current=page]:hover:bg-primary",
           "aria-[current=page]:text-surface",
           "aria-disabled:opacity-50",
           "aria-disabled:pointer-events-none",
@@ -165,9 +165,9 @@ describe('buttonVariants class lists', () => {
           "[&_svg]:shrink-0",
           "[&_svg]:size-(--icon-md)",
           "active:bg-surface-pressed",
-          "aria-[current=page]:bg-accent",
+          "aria-[current=page]:bg-primary",
           "aria-[current=page]:border-transparent",
-          "aria-[current=page]:hover:bg-accent",
+          "aria-[current=page]:hover:bg-primary",
           "aria-[current=page]:text-surface",
           "aria-disabled:opacity-50",
           "aria-disabled:pointer-events-none",
@@ -199,9 +199,9 @@ describe('buttonVariants class lists', () => {
           "[&_svg]:shrink-0",
           "[&_svg]:size-(--icon-md)",
           "active:bg-surface-pressed",
-          "aria-[current=page]:bg-accent",
+          "aria-[current=page]:bg-primary",
           "aria-[current=page]:border-transparent",
-          "aria-[current=page]:hover:bg-accent",
+          "aria-[current=page]:hover:bg-primary",
           "aria-[current=page]:text-surface",
           "aria-disabled:opacity-50",
           "aria-disabled:pointer-events-none",
@@ -233,9 +233,9 @@ describe('buttonVariants class lists', () => {
           "[&_svg]:shrink-0",
           "[&_svg]:size-(--icon-md)",
           "active:bg-surface-pressed",
-          "aria-[current=page]:bg-accent",
+          "aria-[current=page]:bg-primary",
           "aria-[current=page]:border-transparent",
-          "aria-[current=page]:hover:bg-accent",
+          "aria-[current=page]:hover:bg-primary",
           "aria-[current=page]:text-surface",
           "aria-disabled:opacity-50",
           "aria-disabled:pointer-events-none",
@@ -268,7 +268,7 @@ describe('buttonVariants class lists', () => {
           "active:opacity-80",
           "aria-disabled:opacity-50",
           "aria-disabled:pointer-events-none",
-          "bg-accent",
+          "bg-primary",
           "disabled:opacity-50",
           "disabled:pointer-events-none",
           "focus-ring",
@@ -291,7 +291,7 @@ describe('buttonVariants class lists', () => {
           "active:opacity-80",
           "aria-disabled:opacity-50",
           "aria-disabled:pointer-events-none",
-          "bg-accent",
+          "bg-primary",
           "disabled:opacity-50",
           "disabled:pointer-events-none",
           "focus-ring",
@@ -315,7 +315,7 @@ describe('buttonVariants class lists', () => {
           "active:opacity-80",
           "aria-disabled:opacity-50",
           "aria-disabled:pointer-events-none",
-          "bg-accent",
+          "bg-primary",
           "disabled:opacity-50",
           "disabled:pointer-events-none",
           "focus-ring",
@@ -339,7 +339,7 @@ describe('buttonVariants class lists', () => {
           "active:opacity-80",
           "aria-disabled:opacity-50",
           "aria-disabled:pointer-events-none",
-          "bg-accent",
+          "bg-primary",
           "disabled:opacity-50",
           "disabled:pointer-events-none",
           "focus-ring",

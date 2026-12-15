@@ -165,7 +165,7 @@ describe('GET /poets/[slug]', () => {
     const html = await (await render('https://qafiyah.com/poets/oNbs')).text();
     const toggle = /<button[^>]*id="poet-bio-toggle"[^>]*>/.exec(html)?.[0] ?? '';
     expect(toggle).not.toBe('');
-    expect(toggle).toContain('text-highlight');
+    expect(toggle).toContain('text-brand');
   });
 
   it('centers the share button on the title line with the wrapper alone, without a nudge', () => {

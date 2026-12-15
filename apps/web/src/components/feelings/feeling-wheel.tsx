@@ -19,16 +19,16 @@ import type { Feeling } from '@/lib/feelings/feeling-tree';
 type Status = 'chosen' | 'next' | 'sibling' | 'near' | 'far' | 'resting';
 
 const LABEL_CLASS = {
-  chosen: 'fill-highlight',
-  next: 'fill-text hover:fill-highlight',
-  sibling: 'fill-text-subtle hover:fill-highlight',
-  near: 'fill-text-subtle hover:fill-highlight',
-  far: 'fill-text-subtle hover:fill-highlight',
-  resting: 'fill-text hover:fill-highlight',
+  chosen: 'fill-brand',
+  next: 'fill-text hover:fill-brand',
+  sibling: 'fill-text-subtle hover:fill-brand',
+  near: 'fill-text-subtle hover:fill-brand',
+  far: 'fill-text-subtle hover:fill-brand',
+  resting: 'fill-text hover:fill-brand',
 } as const satisfies Record<Status, string>;
 
 const EDGE_CLASS = {
-  chosen: 'stroke-highlight stroke-2',
+  chosen: 'stroke-brand stroke-2',
   next: 'stroke-text-subtle opacity-85',
   sibling: 'stroke-text-subtle opacity-45',
   near: 'stroke-text-subtle opacity-25',
@@ -111,7 +111,7 @@ function FeelingTree({ layout, path, locale }: FeelingTreeProps) {
             d={`M0 ${STEM_TOP_Y} L0 0`}
             fill="none"
             strokeLinecap="round"
-            className="stroke-highlight stroke-2"
+            className="stroke-brand stroke-2"
           />
           {layout.items.map((item) => (
             <path
@@ -196,12 +196,12 @@ const LABEL_INSET = 4;
 const TRUNK_BOTTOM = 0.85;
 
 const COLUMN_LABEL_CLASS = {
-  chosen: 'bg-highlight-soft text-text',
-  next: 'text-text hover:text-highlight',
-  sibling: 'text-text-subtle hover:text-highlight',
-  near: 'text-text-subtle hover:text-highlight',
-  far: 'text-text-subtle hover:text-highlight',
-  resting: 'text-text hover:text-highlight',
+  chosen: 'bg-brand-soft text-text',
+  next: 'text-text hover:text-brand',
+  sibling: 'text-text-subtle hover:text-brand',
+  near: 'text-text-subtle hover:text-brand',
+  far: 'text-text-subtle hover:text-brand',
+  resting: 'text-text hover:text-brand',
 } as const satisfies Record<Status, string>;
 
 const COLUMN_LINK_CLASS = cn(

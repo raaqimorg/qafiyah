@@ -49,7 +49,7 @@ describe('sponsorship prose files', () => {
 
   it('keeps the best value badge inside its card', () => {
     expect(read(join(HERE, 'plan-list.astro'))).toMatch(
-      /badgeVariants\(\{ variant: 'highlight' \}\), '[^']*max-w-full[^']*whitespace-normal/
+      /badgeVariants\(\{ variant: 'brand' \}\), '[^']*max-w-full[^']*whitespace-normal/
     );
   });
 });

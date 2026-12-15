@@ -85,7 +85,7 @@ describe('Nav', () => {
   it('sizes the mobile menu rows so every link fits on a phone screen', async () => {
     const html = await renderNav('/');
     const menu = html.slice(html.indexOf('id="qaf-mobile-menu"'));
-    expect(menu).toMatch(/<div class="[^"]*text-interface-heading/);
+    expect(menu).toMatch(/<div class="[^"]*text-large/);
     expect(menu).not.toContain('xxs:text-3xl');
     expect(menu).not.toContain('py-5');
   });
@@ -101,8 +101,8 @@ describe('Nav', () => {
     const html = await renderNav('/poets');
     const current = [...html.matchAll(/<a [^>]*aria-current="page"[^>]*>/g)].map((m) => m[0]);
     expect(current).toHaveLength(2);
-    for (const tag of current) expect(tag).toContain('aria-[current=page]:decoration-highlight');
-    expect(html).not.toMatch(/class="[^"]*(?<!:)decoration-highlight/);
+    for (const tag of current) expect(tag).toContain('aria-[current=page]:decoration-brand');
+    expect(html).not.toMatch(/class="[^"]*(?<!:)decoration-brand/);
   });
 
   it('opens every link in the same tab, since no menu link leaves the site', async () => {

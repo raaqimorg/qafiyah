@@ -19,8 +19,8 @@ describe('noticeVariants', () => {
   });
 
   it('outlines a one-time message, such as a new key, in the highlight token', () => {
-    const classes = noticeVariants({ tone: 'highlight' }).split(' ');
-    expect(classes).toEqual(expect.arrayContaining(['border-highlight', 'text-text']));
+    const classes = noticeVariants({ tone: 'brand' }).split(' ');
+    expect(classes).toEqual(expect.arrayContaining(['border-brand', 'text-text']));
   });
 
   it('is the only framed message outside the state message', () => {

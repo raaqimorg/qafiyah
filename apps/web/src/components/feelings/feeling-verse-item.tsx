@@ -39,7 +39,7 @@ export function FeelingVerseItem({
         'group/card relative gap-3'
       )}
     >
-      <p className="text-micro text-highlight">{verse.feeling.name}</p>
+      <p className="text-micro text-brand">{verse.feeling.name}</p>
       <a
         href={localized(locale, poemUrl(verse.poem.slug, [jumpTerm(verse.parts)]))}
         className={cn(
@@ -79,7 +79,7 @@ export function FeelingVerseItem({
           />
           <Icon
             icon={Check}
-            className="absolute text-highlight opacity-0 group-data-copied:animate-copy-check motion-reduce:group-data-copied:animate-none motion-reduce:group-data-copied:opacity-100"
+            className="absolute text-brand opacity-0 group-data-copied:animate-copy-check motion-reduce:group-data-copied:animate-none motion-reduce:group-data-copied:opacity-100"
           />
         </Button>
       </div>

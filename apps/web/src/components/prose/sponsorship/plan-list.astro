@@ -30,15 +30,13 @@ const { period, price, perDay, bestValue: bestValueLabel, save } = Astro.props;
         class={cn(
           cardVariants({ variant: 'panel' }),
           'flex flex-col gap-3 p-4 sm:p-5',
-          bestValue && 'border-highlight ring-1 ring-highlight forced-colors:border-2'
+          bestValue && 'border-brand ring-1 ring-brand forced-colors:border-2'
         )}
       >
         <div class="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
           <h3 class={HEADING.panel}>{period(plan.days)}</h3>
           {bestValue && (
-            <span
-              class={cn(badgeVariants({ variant: 'highlight' }), 'max-w-full whitespace-normal')}
-            >
+            <span class={cn(badgeVariants({ variant: 'brand' }), 'max-w-full whitespace-normal')}>
               {bestValueLabel}
             </span>
           )}
@@ -53,7 +51,7 @@ const { period, price, perDay, bestValue: bestValueLabel, save } = Astro.props;
             {bestValue && (
               <>
                 {' · '}
-                <span class="text-highlight">{save(saving)}</span>
+                <span class="text-brand">{save(saving)}</span>
               </>
             )}
           </p>

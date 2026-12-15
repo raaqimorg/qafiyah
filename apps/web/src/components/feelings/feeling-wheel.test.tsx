@@ -104,9 +104,9 @@ describe('FeelingWheel', () => {
 
     it('writes the chosen feeling in body text on its tint, so it reaches 4.5:1', () => {
       const link = linkTo(narrowOf([0, 0]), 'alwahsha');
-      expect(link).toContain('bg-highlight-soft');
+      expect(link).toContain('bg-brand-soft');
       expect(link).toContain('text-text');
-      expect(link).not.toContain('text-highlight');
+      expect(link).not.toContain('text-brand');
     });
 
     it('places each column with logical insets, so Arabic mirrors without its own layout', () => {
@@ -144,7 +144,7 @@ describe('FeelingWheel', () => {
     it('marks the chosen feeling as the current page on its tint', () => {
       const link = /<a[^>]*href="\/feelings\/alwahsha"[^>]*>/.exec(stackedOf([0, 0]))?.[0] ?? '';
       expect(link).toContain('aria-current="page"');
-      expect(link).toContain('bg-highlight-soft');
+      expect(link).toContain('bg-brand-soft');
     });
 
     it('gives each feeling a 44 px row that can grow when a name wraps', () => {

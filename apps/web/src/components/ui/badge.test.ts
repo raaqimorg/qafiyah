@@ -4,14 +4,14 @@ import { Badge, badgeVariants } from './badge';
 
 describe('badgeVariants', () => {
   it('is a label, not a control: no hover, press, or focus styles in any variant', () => {
-    for (const variant of ['outline', 'highlight'] as const) {
+    for (const variant of ['outline', 'brand'] as const) {
       expect(badgeVariants({ variant })).not.toMatch(/hover:|active:|focus-ring/);
     }
   });
 
   it('fills the highlight variant for a callout such as best value', () => {
-    const classes = badgeVariants({ variant: 'highlight' });
-    expect(classes).toContain('bg-highlight');
+    const classes = badgeVariants({ variant: 'brand' });
+    expect(classes).toContain('bg-brand');
     expect(classes).toContain('text-surface');
   });
 
@@ -23,7 +23,7 @@ describe('badgeVariants', () => {
   });
 
   it('stays inside its row: a long name wraps instead of running past the card', () => {
-    for (const variant of ['outline', 'highlight'] as const) {
+    for (const variant of ['outline', 'brand'] as const) {
       const classes = badgeVariants({ variant }).split(' ');
       expect(classes).toContain('max-w-full');
       expect(classes).toContain('wrap-anywhere');
@@ -35,7 +35,7 @@ describe('badgeVariants', () => {
   });
 
   it('never renders a shadow, since elevation is none', () => {
-    for (const variant of ['outline', 'highlight'] as const) {
+    for (const variant of ['outline', 'brand'] as const) {
       const classes = badgeVariants({ variant });
       expect(classes).not.toMatch(/(?:^|\s)shadow(?:-\w+)?(?:\s|$)/);
     }

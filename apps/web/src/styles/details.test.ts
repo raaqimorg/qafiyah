@@ -20,7 +20,7 @@ describe('sponsorship charts and plans in forced colors', () => {
 
   it('draws the muted bars at 3:1 against the panel', () => {
     expect(css).toContain(
-      '--color-highlight-muted: color-mix(in oklab, var(--highlight) 65%, transparent);'
+      '--color-brand-muted: color-mix(in oklab, var(--brand) 65%, transparent);'
     );
   });
 });

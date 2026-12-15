@@ -124,7 +124,7 @@ export function SearchShell({ messages }: { readonly messages: Messages }) {
                     SEARCH_TOOLS.button
                   )}
                 >
-                  <Icon icon={Sparkles} className="text-highlight" />
+                  <Icon icon={Sparkles} className="text-brand" />
                   <span>{text.feelingsLabel}</span>
                 </a>
               </div>
@@ -246,7 +246,7 @@ export function SearchContainer({
                       SEARCH_TOOLS.button
                     )}
                   >
-                    <Icon icon={Sparkles} className="text-highlight" />
+                    <Icon icon={Sparkles} className="text-brand" />
                     <span>{text.feelingsLabel}</span>
                   </a>
                 )}

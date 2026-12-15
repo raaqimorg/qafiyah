@@ -123,7 +123,7 @@ const lightToken = (name: string): string => {
   const block = css.slice(0, css.indexOf('.dark {'));
   return new RegExp(`--${name}: (#[0-9a-f]{6});`).exec(block)?.[1] ?? '';
 };
-const TEXT_TOKENS = ['text', 'text-muted', 'text-subtle', 'highlight', 'danger'];
+const TEXT_TOKENS = ['text', 'text-muted', 'text-subtle', 'brand', 'danger'];
 const SURFACE_TOKENS = ['surface', 'surface-raised', 'surface-sunken', 'surface-hover'];
 
 describe('text on the surfaces that the code uses', () => {

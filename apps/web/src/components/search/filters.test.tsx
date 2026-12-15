@@ -60,7 +60,7 @@ describe('FiltersButton', () => {
     expect(html).toContain('min-h-control-lg');
     expect(html).toContain('aria-expanded:border-text');
     expect(html).not.toContain('h-12');
-    expect(html).not.toContain('bg-accent');
+    expect(html).not.toContain('bg-primary');
   });
 });
 

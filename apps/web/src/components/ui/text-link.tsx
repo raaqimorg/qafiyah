@@ -7,14 +7,14 @@ const TOUCH_HIT_AREA =
   "wrap-anywhere pointer-coarse:before:absolute pointer-coarse:before:left-1/2 pointer-coarse:before:w-full pointer-coarse:before:min-w-control-md pointer-coarse:before:-translate-x-1/2 pointer-coarse:before:-inset-y-3.5 pointer-coarse:before:content-['']";
 
 const CURRENT_PAGE =
-  'aria-[current=page]:text-text aria-[current=page]:underline aria-[current=page]:decoration-highlight aria-[current=page]:decoration-2 aria-[current=page]:underline-offset-4';
+  'aria-[current=page]:text-text aria-[current=page]:underline aria-[current=page]:decoration-brand aria-[current=page]:decoration-2 aria-[current=page]:underline-offset-4';
 
 const linkStyles = cva('relative rounded-sm focus-ring', {
   variants: {
     variant: {
       inline: cn(
         TOUCH_HIT_AREA,
-        'text-highlight underline underline-offset-4 transition-opacity hover:opacity-80 active:opacity-70'
+        'text-brand underline underline-offset-4 transition-opacity hover:opacity-80 active:opacity-70'
       ),
       quiet: cn(TOUCH_HIT_AREA, 'hover:underline active:opacity-70'),
       subtle: cn(
