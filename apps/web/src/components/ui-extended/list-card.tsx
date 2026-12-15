@@ -8,12 +8,12 @@ import type { ReactNode } from 'react';
 
 const LIST_CARD_CLASS = cn(
   cardVariants({ variant: 'row', interactive: true }),
-  'group row-span-2 grid grid-rows-subgrid content-start gap-1'
+  'group flex flex-col gap-1'
 );
 
 export const LIST_CARD_TITLE_CLASS = cn(
   'text-heading',
-  'line-clamp-ink-2 text-text transition-colors duration-base group-hover:text-text-muted group-hover:underline group-hover:underline-offset-4'
+  'line-clamp-ink-2 min-h-[2lh] text-text transition-colors duration-base group-hover:text-text-muted group-hover:underline group-hover:underline-offset-4'
 );
 
 const LIST_CARD_SUBTITLE_CLASS = cn(
@@ -50,24 +50,21 @@ export function ListCard({
       {titleLang === undefined ? <ArabicRuns text={cleanTitle} /> : cleanTitle}
     </span>
   );
-  const hasSubtitleRow = subtitle !== undefined || era !== undefined;
   return (
     <a href={href} rel={rel} className={cn(LIST_CARD_CLASS, className)}>
       {headingTag === 'none' ? titleText : <Heading tag={headingTag}>{titleText}</Heading>}
-      {hasSubtitleRow && (
-        <div className="flex w-full min-w-0 items-baseline justify-between gap-2">
-          {subtitle !== undefined && (
-            <p lang={subtitleLang} className={LIST_CARD_SUBTITLE_CLASS}>
-              {subtitle}
-            </p>
-          )}
-          {era !== undefined && (
-            <span className="flex max-w-1/2 shrink-0">
-              <Badge>{era}</Badge>
-            </span>
-          )}
-        </div>
-      )}
+      <div className="flex min-h-lh w-full min-w-0 items-baseline justify-between gap-2 text-body">
+        {subtitle !== undefined && (
+          <p lang={subtitleLang} className={LIST_CARD_SUBTITLE_CLASS}>
+            {subtitle}
+          </p>
+        )}
+        {era !== undefined && (
+          <span className="flex max-w-1/2 shrink-0">
+            <Badge>{era}</Badge>
+          </span>
+        )}
+      </div>
     </a>
   );
 }

@@ -14,11 +14,11 @@ describe('ListCard', () => {
     expect(classes).not.toContain('truncate-ink');
   });
 
-  it('lays its title and subtitle on the rows of the list grid, so cards side by side line up', () => {
-    const html = renderToStaticMarkup(<ListCard title="t" subtitle="s" href="/x" />);
-    const card = /<a[^>]*class="([^"]*)"/.exec(html)?.[1]?.split(' ') ?? [];
-    expect(card).toEqual(expect.arrayContaining(['grid', 'row-span-2', 'grid-rows-subgrid']));
-    expect(LIST_CARD_TITLE_CLASS).not.toContain('min-h-');
+  it('reserves two title lines and one subtitle line, so every card has the same height', () => {
+    expect(LIST_CARD_TITLE_CLASS.split(' ')).toContain('min-h-[2lh]');
+    const html = renderToStaticMarkup(<ListCard title="t" href="/x" headingTag="none" />);
+    expect(html).toMatch(/<div class="[^"]*\bmin-h-lh\b[^"]*"><\/div><\/a>$/);
+    expect(html).not.toContain('subgrid');
   });
 
   it('keeps a long poet name on one line', () => {
