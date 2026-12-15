@@ -872,7 +872,7 @@ Paths are relative to `apps/web/src/` unless they start at the repo root.
 
 ### Dynamic shape regexes exclude sibling static routes
 
-- **What:** a dynamic shape's regex excludes any sibling static route at the same path depth (e.g. `poems/[slug]` excludes `poems/random`, which is really `poems/random.ts`, a redirect endpoint, not a poem).
+- **What:** each dynamic segment in a shape's regex excludes the static files and folders beside it in the same folder (e.g. `poems/[slug]` excludes `poems/random`, which is really `poems/random.ts`, a redirect endpoint, not a poem, and `[taxonomy]` excludes `about` and `poets`).
 - **Where:** `apps/inspector/src/`
 - **Why:** without it the crawler can mistake a same-depth static route for an instance of the dynamic one.
 - **Normal approach:** match a dynamic segment with a plain wildcard.

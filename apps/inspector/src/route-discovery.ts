@@ -19,15 +19,17 @@ const escapeRegExp = (value: string): string => value.replaceAll(/[.*+?^${}()|[\
 function reservedSiblingsByDir(relativeFiles: readonly string[]): Map<string, Set<string>> {
   const reserved = new Map<string, Set<string>>();
   for (const file of relativeFiles) {
-    const lastDot = file.lastIndexOf('.');
-    if (lastDot < 0) continue;
-    const segments = file.slice(0, lastDot).split('/');
-    const last = segments.at(-1) ?? '';
-    if (last === '' || last === 'index' || isDynamicSegment(last)) continue;
-    const dir = segments.slice(0, -1).join('/');
-    const names = reserved.get(dir) ?? new Set<string>();
-    names.add(last);
-    reserved.set(dir, names);
+    const segments = file.split('/');
+    for (const [depth, segment] of segments.entries()) {
+      const isFile = depth === segments.length - 1;
+      const lastDot = segment.indexOf('.');
+      const name = isFile && lastDot > 0 ? segment.slice(0, lastDot) : segment;
+      if (name === '' || name === 'index' || isDynamicSegment(name)) continue;
+      const dir = segments.slice(0, depth).join('/');
+      const names = reserved.get(dir) ?? new Set<string>();
+      names.add(name);
+      reserved.set(dir, names);
+    }
   }
   return reserved;
 }
@@ -46,15 +48,15 @@ export function shapesFromPageFiles(relativeFiles: readonly string[]): RouteShap
     const isDynamic = segments.some((segment) => isDynamicSegment(segment));
 
     if (isDynamic) {
-      const dir = withoutExt.split('/').slice(0, -1).join('/');
-      const names = reserved.get(dir);
-      const exclusion =
-        names && names.size > 0
-          ? `(?!${[...names].map((name) => escapeRegExp(name)).join('|')}$)`
-          : '';
-      const patternSegments = segments.map((segment) =>
-        isDynamicSegment(segment) ? `${exclusion}[^/]+` : segment
-      );
+      const patternSegments = segments.map((segment, depth) => {
+        if (!isDynamicSegment(segment)) return segment;
+        const names = reserved.get(segments.slice(0, depth).join('/'));
+        const exclusion =
+          names && names.size > 0
+            ? `(?!(?:${[...names].map((name) => escapeRegExp(name)).join('|')})(?:/|$))`
+            : '';
+        return `${exclusion}[^/]+`;
+      });
       shapes.push({
         shape,
         isDynamic: true,

@@ -12,25 +12,20 @@ const REPO_ROOT = join(import.meta.dir, '../../..');
 
 const INSPECTORS: readonly Inspector[] = [pageMetadataInspector];
 
-const PREFERRED_SAMPLES: Readonly<Record<string, string>> = {
+export const PREFERRED_SAMPLES: Readonly<Record<string, string>> = {
   'poets/[slug]': '/poets/GuRy',
+  '[taxonomy]': '/meters',
 };
 
-const SHAPE_ORDER = [
+export const SHAPE_ORDER = [
   '/',
   'about',
   'developers',
   'poets',
   'poets/[slug]',
   'poems/[slug]',
-  'meters',
-  'meters/[slug]',
-  'rhymes',
-  'rhymes/[slug]',
-  'themes',
-  'themes/[slug]',
-  'collections',
-  'collections/[slug]',
+  '[taxonomy]',
+  '[taxonomy]/[slug]',
   'login',
   'account',
   '404',
