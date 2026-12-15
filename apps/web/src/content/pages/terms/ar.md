@@ -16,7 +16,7 @@
 
 ## الكود
 
-كود قافية مفتوح المصدر برخصة MIT على [قتهب](https://api.qafiyah.com/v1/go/github). وتشمل هذه الرخصة الكود، لا المحتوى.
+كود قافية مفتوح المصدر برخصة MIT على <a href="https://api.qafiyah.com/v1/go/github" target="_blank" rel="noopener noreferrer">قتهب</a>. وتشمل هذه الرخصة الكود، لا المحتوى.
 
 ## إخلاء المسؤولية
 

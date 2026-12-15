@@ -16,7 +16,7 @@ If you hold the rights to content on the site and want it removed, write to us a
 
 ## The code
 
-The code of Qafiyah is open source under the MIT license, on [GitHub](https://api.qafiyah.com/v1/go/github). That license covers the code, not the content.
+The code of Qafiyah is open source under the MIT license, on <a href="https://api.qafiyah.com/v1/go/github" target="_blank" rel="noopener noreferrer">GitHub</a>. That license covers the code, not the content.
 
 ## No warranty
 

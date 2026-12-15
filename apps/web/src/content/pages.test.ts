@@ -15,7 +15,9 @@ const ROUTES = ['/about', '/privacy', '/terms', '/developers'];
 
 function links(page: string, locale: string): string[] {
   const text = readFileSync(join(ROOT, page, `${locale}.md`), 'utf8');
-  return [...text.matchAll(/\]\(([^)]+)\)/g)].map((match) => match[1] ?? '');
+  const markdown = [...text.matchAll(/\]\(([^)]+)\)/g)].map((match) => match[1] ?? '');
+  const html = [...text.matchAll(/<a href="([^"]+)"/g)].map((match) => match[1] ?? '');
+  return [...markdown, ...html];
 }
 
 describe('prose pages', () => {
@@ -43,6 +45,16 @@ describe('prose pages', () => {
       const text = readFileSync(join(ROOT, page, `${locale}.md`), 'utf8');
       expect(text.startsWith('# ')).toBe(true);
       expect(text.match(/^# /gm)).toHaveLength(1);
+    }
+  });
+
+  it.each(PAGES)('%s opens other sites in a new tab, like the footer', (page) => {
+    for (const locale of ['ar', 'en']) {
+      const text = readFileSync(join(ROOT, page, `${locale}.md`), 'utf8');
+      expect(text).not.toMatch(/\]\(https?:/);
+      for (const anchor of text.match(/<a [^>]*>/g) ?? []) {
+        expect(anchor).toContain('target="_blank" rel="noopener noreferrer"');
+      }
     }
   });
 });
