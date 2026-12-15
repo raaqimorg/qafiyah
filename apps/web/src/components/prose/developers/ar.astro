@@ -18,8 +18,8 @@ const CLAUDE_CODE_COMMAND = `claude mcp add --transport http qafiyah ${PROD_MCP_
 <header class="flex flex-col gap-4">
   <h1 class={HEADING.page}>للمطورين</h1>
   <p class={PROSE.paragraph}>
-    كل ما في قافية متاح عبر واجهة برمجية مفتوحة تُرجع <bdi>JSON</bdi>: القصائد والشعراء والبحور
-    والقوافي والأغراض والعصور والدواوين، والبحث بالطريقة نفسها التي يعمل بها الموقع.
+    تُرجع واجهة قافية البرمجية بيانات <bdi>JSON</bdi> للقصائد والشعراء والبحور والقوافي والأغراض
+    والعصور والدواوين والبحث.
   </p>
   <div class="flex flex-wrap items-center gap-4">
     <a href="/login" rel="nofollow" class={buttonVariants({ size: 'lg' })}>
@@ -57,8 +57,7 @@ const CLAUDE_CODE_COMMAND = `claude mcp add --transport http qafiyah ${PROD_MCP_
   </h2>
   <p class={PROSE.paragraph}>
     يتيح خادم <bdi>MCP</bdi> لمساعدات الذكاء الاصطناعي، مثل <bdi>Claude</bdi> و<bdi>ChatGPT</bdi> و
-    <bdi>Cursor</bdi>، أن تبحث في قافية وتقتبس الأبيات كما وردت، مع رابط كل قصيدة. الخادم للقراءة
-    فقط، ولا يحتاج إلى مفتاح.
+    <bdi>Cursor</bdi>، البحث في قافية. والخادم للقراءة فقط، ولا يحتاج إلى مفتاح.
   </p>
   <CodeBlock code={PROD_MCP_URL} />
   <ul class={cn(PROSE.paragraph, PROSE.list, 'list-disc')}>

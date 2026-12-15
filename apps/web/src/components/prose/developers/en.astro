@@ -19,8 +19,8 @@ const CLAUDE_CODE_COMMAND = `claude mcp add --transport http qafiyah ${PROD_MCP_
 <header class="flex flex-col gap-4">
   <h1 class={HEADING.page}>For developers</h1>
   <p class={PROSE.paragraph}>
-    Everything on Qafiyah is available through an open API that returns JSON: poems, poets, meters,
-    rhymes, themes, eras, and collections, and search that works the same way as the site.
+    The Qafiyah API returns JSON for poems, poets, meters, rhymes, themes, eras, collections, and
+    search.
   </p>
   <div class="flex flex-wrap items-center gap-4">
     <a href={localized('en', '/login')} rel="nofollow" class={buttonVariants({ size: 'lg' })}>
@@ -57,9 +57,8 @@ const CLAUDE_CODE_COMMAND = `claude mcp add --transport http qafiyah ${PROD_MCP_
     For AI assistants (MCP)
   </h2>
   <p class={PROSE.paragraph}>
-    The MCP server lets AI assistants such as Claude, ChatGPT, and Cursor search Qafiyah and quote
-    verses exactly as they appear, with a link to each poem. The server is read only and needs no
-    key.
+    The MCP server lets AI assistants such as Claude, ChatGPT, and Cursor search Qafiyah. The server
+    is read only and needs no key.
   </p>
   <CodeBlock code={PROD_MCP_URL} />
   <ul class={cn(PROSE.paragraph, PROSE.list, 'list-disc')}>

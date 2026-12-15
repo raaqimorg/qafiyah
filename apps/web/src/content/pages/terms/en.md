@@ -1,22 +1,26 @@
 # Terms of use
 
-These terms apply when you use Qafiyah: the site, the API, and the MCP server. By using them, you accept these terms. If you do not accept them, please do not use Qafiyah.
+These terms apply when you use Qafiyah: the site, the API, and the MCP server. By using them, you accept these terms. If you do not accept them, do not use Qafiyah.
 
 ## The content
 
-Qafiyah collects Arabic poetry for reading and study. We work to keep the texts accurate, but we do not promise that every text, attribution, or detail is complete or free of errors.
+Qafiyah collects Arabic poetry for reading and study. Texts, attributions, and details may contain errors or be incomplete.
 
-If you hold the rights to content on the site and want it removed, write to us at [mail@qafiyah.com](mailto:mail@qafiyah.com), and we will settle it as soon as we can.
+These terms grant no rights in the content.
+
+If you believe content on the site affects your rights, write to us at [mail@qafiyah.com](mailto:mail@qafiyah.com).
 
 ## Using the site and the API
 
 - Do not copy the site's content in bulk by scraping it. Use the [API](/en/developers) instead, within its usage limits.
 - Do not try to disrupt the site or to get around its limits.
-- Keep your API key private. We may stop a key or an account that breaks these terms.
+- Keep your API key private.
+
+We may limit or stop any key, account, or access to Qafiyah or any part of it, at any time.
 
 ## The code
 
-The code of Qafiyah is open source under the MIT license, on <a href="https://api.qafiyah.com/v1/go/github" target="_blank" rel="noopener noreferrer">GitHub</a>. That license covers the code, not the content.
+The code of Qafiyah is published under the MIT license on <a href="https://api.qafiyah.com/v1/go/github" target="_blank" rel="noopener noreferrer">GitHub</a>. That license covers the code only, not the content.
 
 ## No warranty
 
@@ -24,10 +28,10 @@ Qafiyah is provided as is, without warranties of any kind. As far as the law all
 
 ## Changes
 
-We may change these terms. The date below shows the last change.
+We may change these terms, and we may change or stop Qafiyah. The date below shows the last change to these terms.
 
 Last updated: December 15, 2026.
 
 ## Contact
 
-For any question about these terms, write to [mail@qafiyah.com](mailto:mail@qafiyah.com). To learn what data we collect, read the [privacy policy](/en/privacy).
+For any question about these terms, write to [mail@qafiyah.com](mailto:mail@qafiyah.com). The [privacy policy](/en/privacy) describes the information we may collect.

@@ -1,13 +1,11 @@
 # About us
 
-Qafiyah is an open source Arabic project. It serves the Arabic language and opens its poetic heritage to everyone, for researchers and for lovers of Arabic poetry. We care about quality: precise search, a simple interface, and reliable texts that we keep checking and improving.
+Qafiyah is a website for reading and searching Arabic poetry. It is a project of <a href="https://api.qafiyah.com/v1/go/raaqim" target="_blank" rel="noopener noreferrer">Raaqim</a>.
 
-Qafiyah is owned and run by <a href="https://api.qafiyah.com/v1/go/raaqim" target="_blank" rel="noopener noreferrer">Raaqim</a>, an Arabic open source organization that hosts several projects, Qafiyah among them.
+The source code of Qafiyah is published on <a href="https://api.qafiyah.com/v1/go/github" target="_blank" rel="noopener noreferrer">GitHub</a> under the MIT license. Developers can use the [API](/en/developers).
 
-The code of Qafiyah is open, organized, and documented on <a href="https://api.qafiyah.com/v1/go/github" target="_blank" rel="noopener noreferrer">GitHub</a>. The [API](/en/developers) is free for everyone, so there is no need to scrape the site. If you are a developer looking for an open source project to learn from or contribute to, Qafiyah is a good place to start, and every contribution is welcome.
+Qafiyah posts poems on its <a href="https://api.qafiyah.com/v1/go/x" target="_blank" rel="noopener noreferrer">X account</a>.
 
-We post a poem every day on our <a href="https://api.qafiyah.com/v1/go/x" target="_blank" rel="noopener noreferrer">X account</a>.
+To contact us, write by [email](mailto:mail@qafiyah.com) or on <a href="https://api.qafiyah.com/v1/go/telegram" target="_blank" rel="noopener noreferrer">Telegram</a>. If you believe content on the site affects your rights, write to us by email.
 
-Your ideas and support are welcome. If you hold the rights to content on the site and want it removed, write to us by [email](mailto:mail@qafiyah.com) or on <a href="https://api.qafiyah.com/v1/go/telegram" target="_blank" rel="noopener noreferrer">Telegram</a>, and we will settle it as soon as we can.
-
-To learn what data we collect and why, read the [privacy policy](/en/privacy). The [terms of use](/en/terms) say how the site and the API may be used.
+The [privacy policy](/en/privacy) describes the information we may collect. The [terms of use](/en/terms) set the terms for using the site and the API.

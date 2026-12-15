@@ -1,13 +1,11 @@
 # من نحن
 
-قافية مشروع عربي مفتوح المصدر، يهدف إلى خدمة اللغة العربية وإتاحة تراثها الشعري للجميع، خدمةً للباحثين ومحبّي الشعر العربي. ونحرص على أن تكون التجربة بجودة عالية: بحثٌ دقيق، وواجهةٌ سهلة، ونصوصٌ موثوقة نعمل باستمرار على تدقيقها وتحسينها.
+قافية موقع لقراءة الشعر العربي والبحث فيه، وهي أحد مشاريع <a href="https://api.qafiyah.com/v1/go/raaqim" target="_blank" rel="noopener noreferrer">راقم</a>.
 
-تملك قافيةَ وتُشرف عليها مؤسسة <a href="https://api.qafiyah.com/v1/go/raaqim" target="_blank" rel="noopener noreferrer">راقم</a>، وهي مؤسسة عربية مفتوحة المصدر تحتضن عدة مشاريع، قافية أحدها.
+الكود المصدري لقافية منشور على <a href="https://api.qafiyah.com/v1/go/github" target="_blank" rel="noopener noreferrer">قتهب</a> برخصة MIT. ويمكن للمطورين استخدام [واجهة البرمجة](/developers).
 
-كود قافية مفتوح ومنظّم وموثّق على <a href="https://api.qafiyah.com/v1/go/github" target="_blank" rel="noopener noreferrer">قتهب</a>. و[واجهة البرمجة](/developers) متاحة مجانًا للجميع، فلا حاجة إلى كشط الموقع. وإن كنتم مطوّرين تبحثون عن مشروع مفتوح المصدر تتعلّمون منه أو تساهمون فيه، فقافية نقطة انطلاق جيدة، ونرحّب بمساهمة أي شخص.
+تنشر قافية قصائد على حسابها في <a href="https://api.qafiyah.com/v1/go/x" target="_blank" rel="noopener noreferrer">تويتر</a>.
 
-ننشر على حسابنا في <a href="https://api.qafiyah.com/v1/go/x" target="_blank" rel="noopener noreferrer">تويتر</a> قصيدة كل يوم.
+للتواصل معنا، راسلونا على [البريد](mailto:mail@qafiyah.com) أو عبر <a href="https://api.qafiyah.com/v1/go/telegram" target="_blank" rel="noopener noreferrer">تلقرام</a>. وإن كان في الموقع محتوى ترون أنه يمسّ حقوقكم، فراسلونا على البريد.
 
-نرحّب بأفكاركم ودعمكم. وإن كان لديكم محتوى تعتقدون أنّ حقوقه محفوظة لكم وتودّون إزالته، فراسلونا على [البريد](mailto:mail@qafiyah.com) أو عبر <a href="https://api.qafiyah.com/v1/go/telegram" target="_blank" rel="noopener noreferrer">تلقرام</a>، وسنحلّ الأمر في أقرب وقت ممكن.
-
-ولمعرفة ما نجمعه من بيانات ولماذا، اقرؤوا [سياسة الخصوصية](/privacy). وتبيّن [شروط الاستخدام](/terms) طريقة استخدام الموقع وواجهة البرمجة.
+توضّح [سياسة الخصوصية](/privacy) المعلومات التي قد نجمعها. وتبيّن [شروط الاستخدام](/terms) شروط استخدام الموقع وواجهة البرمجة.

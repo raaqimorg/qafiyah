@@ -71,7 +71,7 @@ const regionNames = new Intl.DisplayNames('ar', { type: 'region' });
 const roundDown = (count: number) => compact.format(roundedDown(count));
 const atLeast = (count: number) => `+${roundDown(count)}`;
 
-const { catalogPages, poems, poets, cloudflare, google, posthog } = SPONSORSHIP_STATS;
+const { catalogPages, cloudflare, google, posthog } = SPONSORSHIP_STATS;
 const statsPeriod = formatArabicCount({ count: SPONSORSHIP_STATS.days.value, nounForms: DAY });
 const pageCount = `${formatArabicNumber(catalogPages.value)} صفحة`;
 
@@ -97,15 +97,7 @@ const SOURCES = [
 
 <header class="flex flex-col gap-4">
   <h1 class={HEADING.page}>رعاية قافية</h1>
-  <p class={PROSE.body}>
-    قافية مرجع مجاني مفتوح المصدر للشعر العربي، فيها أكثر من {roundDown(poems.value)} قصيدة لأكثر من{' '}
-    {roundDown(poets.value)} شاعر، ولا إعلان فيها غير شريط راعٍ واحد يظهر أعلى صفحاتها كلها، وعددها{' '}
-    <span class="text-text">{pageCount}</span>.
-  </p>
-  <p class={PROSE.body}>
-    قرّاؤها جمهور منتقى: محبّو العربية وطلابها وباحثوها وكتّابها، يقصدونها بحثًا عن الشعر، فيرى شريطكم
-    قارئ حاضر الذهن لا متصفّح عابر. وتذهب عوائد الرعاية إلى تشغيل الموقع وتطويره.
-  </p>
+  <p class={PROSE.body}>توضّح هذه الصفحة رعاية الشريط الذي يظهر أعلى صفحات قافية.</p>
 </header>
 
 <section class="flex flex-col gap-4" aria-labelledby="sponsorship-stats">
@@ -118,7 +110,9 @@ const SOURCES = [
         {dayAndMonth.format(updatedAt)} {year.format(updatedAt)}
       </p>
     </div>
-    <p class={PROSE.caption}>إحصاءات زيارات قافية من ثلاثة مصادر مستقلة.</p>
+    <p class={PROSE.caption}>
+      أرقام تقريبية من المصادر المذكورة أدناه، ولا تدلّ الأرقام السابقة على النتائج المستقبلية.
+    </p>
   </div>
   <StatsPanel
     stats={STATS}
@@ -141,18 +135,15 @@ const SOURCES = [
     <h2 id="sponsorship-placement" class={HEADING.section}>
       شريطكم على قافية
     </h2>
-    <p class={PROSE.caption}>في أعلى كل صفحة من صفحات قافية، وعددها {pageCount}.</p>
+    <p class={PROSE.caption}>في أعلى صفحات الموقع. وفي الفهرس {pageCount}.</p>
   </div>
   <BannerPreview />
 </section>
 
 <section class="flex flex-col gap-4" aria-labelledby="sponsorship-plans">
-  <div class="flex flex-col gap-1">
-    <h2 id="sponsorship-plans" class={HEADING.section}>
-      الفرص المتاحة
-    </h2>
-    <p class={PROSE.caption}>راعٍ واحد في كل مرة، فيبقى الشريط لكم وحدكم طوال المدة.</p>
-  </div>
+  <h2 id="sponsorship-plans" class={HEADING.section}>
+    الخطط
+  </h2>
   <PlanList
     period={(days) => formatArabicCount({ count: days, nounForms: DAY })}
     price={(priceUsd) => ({
@@ -186,7 +177,7 @@ const SOURCES = [
       </a>{' '}
       بنوع منتجكم، وتصميم الشريط بمقاس {imageSize}، والرابط الذي يوجّه إليه.
     </li>
-    <li>نراجع طلبكم، فإن ناسب قافية وافقنا عليه.</li>
-    <li>بعد الموافقة تدفعون، فيظهر شريطكم فورًا على {pageCount} دفعة واحدة، دون أي تأخير.</li>
+    <li>نراجع كل طلب، ولنا قبوله أو رفضه.</li>
+    <li>بعد القبول والدفع، يظهر الشريط طوال المدة المدفوعة.</li>
   </ol>
 </section>

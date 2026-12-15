@@ -163,12 +163,12 @@ const pages = {
   about: {
     title: 'About us',
     description:
-      'Qafiyah is an open source reference for Arabic poetry, collected and archived for readers and researchers. A project of the Raaqim organization.',
+      'Qafiyah is a website for reading and searching Arabic poetry, a project of Raaqim.',
   },
   privacy: {
     title: 'Privacy policy',
     description:
-      'What Qafiyah collects when you visit the site or use the API and the MCP server, and why.',
+      'The information Qafiyah may collect when you use the site, the API, and the MCP server.',
   },
   terms: {
     title: 'Terms of use',
@@ -177,7 +177,7 @@ const pages = {
   developers: {
     title: 'For developers',
     description:
-      'The Qafiyah API: open access to poems, poets, meters, rhymes, themes, collections, and search, with a free key for higher usage limits.',
+      'The Qafiyah API for poems, poets, meters, rhymes, themes, collections, and search, with usage limits.',
   },
   sponsorship: {
     title: 'Sponsorship',

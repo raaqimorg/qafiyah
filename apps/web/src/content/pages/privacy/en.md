@@ -1,25 +1,35 @@
 # Privacy policy
 
-Qafiyah sells nobody's data and shows no tracking ads. You can browse the site without an account.
+This policy describes the information Qafiyah may collect when you use the site, the API, and the MCP server. An account is not needed to browse the site.
 
 ## The site
 
-We measure how the site is used with PostHog: the pages people visit, searches and their result counts, changes to the reading settings, and shares. We keep the text of a search only when it finds nothing. We may record some visits to understand how people use the site, with everything typed into fields hidden. We send technical errors to Sentry so we can fix them.
+We use PostHog to measure how the site is used, including the pages visited, searches, reading settings, and shares. Some visits may be recorded. We use Sentry to collect technical errors.
 
-Your theme and font choices stay in your browser and never reach us.
+Display settings, such as the theme and the font, are stored in your browser.
 
 ## Accounts and API keys
 
-An account is optional and only needed for an API key. When you sign in with Google or GitHub, we keep your email, your name, and the link to your picture. We do not keep the keys themselves, only a fingerprint of each key and the time it was last used.
+An account is needed only for an API key. When you sign in with Google or GitHub, we store your email address, your name, and the link to your profile picture. For each API key, we store a fingerprint of the key and the time it was last used.
 
 ## The API and the MCP server
 
-The MCP server keeps nothing from your requests. It passes your IP address to the API only to apply the usage limits.
+The API may process your IP address and your API key to apply usage limits. The MCP server may pass your IP address to the API for the same purpose.
 
 ## Hosting
 
-The site and the API run behind Cloudflare, which sees the IP address of every visit to protect the site from attacks.
+The site and the API run behind Cloudflare, which processes the IP address of each visit to protect the service.
+
+## Disclosure
+
+We may disclose information when the law requires it.
+
+## Changes
+
+We may change this policy. The date below shows the last change.
+
+Last updated: December 15, 2026.
 
 ## Contact
 
-To delete your account and its data, or for any question about privacy, write to [privacy@qafiyah.com](mailto:privacy@qafiyah.com).
+For any question about privacy, or to request the deletion of your account and its data, write to [privacy@qafiyah.com](mailto:privacy@qafiyah.com).
