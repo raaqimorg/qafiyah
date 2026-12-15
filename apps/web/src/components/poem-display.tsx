@@ -29,7 +29,7 @@ import { buildHighlightRegex, highlightSegments, parseHighlightTerms } from '@/l
 import { MessagesProvider, useMessages } from '@/lib/i18n/messages-context';
 import { localized } from '@/lib/i18n/page';
 import { halvesSpacing, POEM_SCALE } from '@/lib/poem-scale';
-import { poetsUrl, poetUrl } from '@/lib/urls';
+import { poetsUrl, poetUrl, taxonomyUrl } from '@/lib/urls';
 import { cn } from '@/lib/utils';
 import { LOCALES, type Locale } from '@qafiyah/config';
 
@@ -221,7 +221,14 @@ function PoemBody({
         <dl className="flex w-full items-center justify-between px-2.5 text-poem-meta text-text-subtle md:w-8/12 md:px-8 lg:px-16">
           <div className="min-w-0 flex-1 border-e py-0.5 break-words md:py-1 lg:py-1.5">
             <dt className="sr-only">{messages.poem.meterLabel}</dt>
-            <dd>{meter.name}</dd>
+            <dd>
+              <a
+                href={localized(messages.locale, taxonomyUrl('meters', meter.slug))}
+                className={textLinkVariants({ variant: 'quiet' })}
+              >
+                {meter.name}
+              </a>
+            </dd>
           </div>
           <div className="min-w-0 flex-1 border-e py-0.5 break-words md:py-1 lg:py-1.5">
             <dt className="sr-only">{messages.poem.lengthLabel}</dt>
@@ -229,7 +236,14 @@ function PoemBody({
           </div>
           <div className="min-w-0 flex-1 py-0.5 break-words md:py-1 lg:py-1.5">
             <dt className="sr-only">{messages.poem.themeLabel}</dt>
-            <dd>{theme.name}</dd>
+            <dd>
+              <a
+                href={localized(messages.locale, taxonomyUrl('themes', theme.slug))}
+                className={textLinkVariants({ variant: 'quiet' })}
+              >
+                {theme.name}
+              </a>
+            </dd>
           </div>
         </dl>
 

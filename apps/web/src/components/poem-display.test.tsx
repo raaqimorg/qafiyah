@@ -42,8 +42,8 @@ describe('PoemDisplay', () => {
     const { html } = render([['أ', 'ب']]);
     const list = /<dl[^>]*>([\s\S]*?)<\/dl>/.exec(html)?.[1] ?? '';
     const pairs = [
-      ...list.matchAll(/<dt class="sr-only">([^<]*)<\/dt><dd[^>]*>([^<]*)<\/dd>/g),
-    ].map((match) => [match[1], match[2]]);
+      ...list.matchAll(/<dt class="sr-only">([^<]*)<\/dt><dd[^>]*>([\s\S]*?)<\/dd>/g),
+    ].map((match) => [match[1], match[2]?.replaceAll(/<[^>]+>/g, '')]);
     expect(pairs).toEqual([
       ['البحر', 'الطويل'],
       ['الطول', expect.any(String)],
@@ -133,6 +133,12 @@ describe('PoemDisplay', () => {
     const tools = html.indexOf('aria-label="أدوات القراءة"');
     expect(tools).toBeGreaterThan(html.indexOf('المديح'));
     expect(tools).toBeLessThan(html.indexOf('<article'));
+  });
+
+  it('links the meter and the theme to their pages, as it links the era', () => {
+    const { html } = render([['صدر', 'عجز']], 'amudi', 'en');
+    expect(html).toMatch(/<a href="\/en\/meters\/altawil"[^>]*>الطويل<\/a>/);
+    expect(html).toMatch(/<a href="\/en\/themes\/almadih"[^>]*>المديح<\/a>/);
   });
 
   it('offers the font size, spacing, and tashkeel controls', () => {
