@@ -81,6 +81,15 @@ describe('Nav', () => {
     expect(menu).not.toContain('py-5');
   });
 
+  it('lists the mobile menu links in markup in the order they are drawn, home last', async () => {
+    const html = await renderNav('/');
+    const menu = html.slice(html.indexOf('id="qaf-mobile-menu"'));
+    expect(menu).not.toContain('flex-col-reverse');
+    const hrefs = [...menu.matchAll(/<a href="([^"]+)"/g)].map((m) => m[1]);
+    expect(hrefs.at(-1)).toBe('/');
+    expect(hrefs[0]).not.toBe('/');
+  });
+
   it('tightens the mobile menu on short screens, so all nine links fit at 320 by 568', async () => {
     const html = await renderNav('/');
     const menu = html.slice(html.indexOf('id="qaf-mobile-menu"'));
@@ -107,20 +116,15 @@ describe('Nav', () => {
     expect(html).toContain('size-10 md:size-12 xl:size-14');
   });
 
-  it('lists the mobile menu links in the desktop order, so a screen reader reads the same order', async () => {
+  it('keeps the mobile menu links in the desktop links in reverse, so home sits at the bottom', async () => {
     const html = await renderNav('/');
-    const names = (markup: string) =>
-      [...markup.matchAll(/<a [^>]*>\s*([^<]+?)\s*<\/a>/g)].map((m) => m[1]);
-    const desktop = html.slice(html.indexOf('<ul'), html.indexOf('id="qaf-mobile-menu"'));
-    const menu = html.slice(html.indexOf('id="qaf-mobile-menu"'));
-    const home = names(desktop).filter((name) => name !== 'القائمة الرئيسية');
-    expect(names(menu).slice(0, 8)).toEqual(home.slice(0, 8));
-  });
-
-  it('draws the mobile menu links bottom to top with CSS, not with the markup order', async () => {
-    const html = await renderNav('/');
-    const menu = html.slice(html.indexOf('id="qaf-mobile-menu"'));
-    expect(menu).toMatch(/<ul class="[^"]*flex-col-reverse/);
+    const hrefs = (markup: string) => [...markup.matchAll(/<a href="([^"]+)"/g)].map((m) => m[1]);
+    const desktopStart = html.indexOf('<ul');
+    const desktop = hrefs(html.slice(desktopStart, html.indexOf('id="qaf-mobile-menu"'))).filter(
+      (href) => href !== '/account'
+    );
+    const menu = hrefs(html.slice(html.indexOf('id="qaf-mobile-menu"')));
+    expect(menu).toEqual(desktop.toReversed());
   });
 
   it('keeps the mobile menu a plain disclosure: a toggle button and an unnamed panel', async () => {
