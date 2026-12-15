@@ -377,12 +377,14 @@ function StackedList({
       {feelings.map((feeling, index) => {
         const itemPath = [...parentPath, index];
         const isOnPath = startsWith(path, itemPath);
+        const isCurrent = isOnPath && itemPath.length === path.length;
+        const status = isOnPath && !isCurrent ? 'resting' : statusOf(itemPath, path);
         return (
           <li key={feeling.slug}>
             <a
               href={localized(locale, feelingUrl(feeling.slug))}
-              aria-current={isOnPath && itemPath.length === path.length ? 'page' : undefined}
-              className={cn(STACKED_LINK_CLASS, COLUMN_LABEL_CLASS[statusOf(itemPath, path)])}
+              aria-current={isCurrent ? 'page' : undefined}
+              className={cn(STACKED_LINK_CLASS, COLUMN_LABEL_CLASS[status])}
             >
               {feeling.name}
             </a>

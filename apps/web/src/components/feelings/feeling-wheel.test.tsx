@@ -147,6 +147,12 @@ describe('FeelingWheel', () => {
       expect(link).toContain('bg-brand-soft');
     });
 
+    it('fills only the current feeling, and writes its parent in full text with no fill', () => {
+      const parent = /<a[^>]*href="\/feelings\/alhuzn"[^>]*>/.exec(stackedOf([0, 0]))?.[0] ?? '';
+      expect(parent).not.toContain('bg-brand-soft');
+      expect(parent.split(/[ "]/)).toContain('text-text');
+    });
+
     it('gives each feeling a 44 px row that can grow when a name wraps', () => {
       const link = /<a[^>]*href="\/feelings\/alhuzn"[^>]*>/.exec(stackedOf([]))?.[0] ?? '';
       const classes = /class="([^"]*)"/.exec(link)?.[1]?.split(' ') ?? [];
