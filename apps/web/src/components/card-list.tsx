@@ -66,8 +66,8 @@ type SectionProps = {
 export function CardListSection({ heading, items, emptyText }: SectionProps) {
   if (items.length === 0 && emptyText === undefined) return null;
   return (
-    <section className="flex w-full flex-col gap-6 xl:gap-8">
-      <h2 className={HEADING.group}>{heading}</h2>
+    <section className="flex w-full flex-col gap-2">
+      <h2 className={HEADING.label}>{heading}</h2>
       <CardList items={items} emptyText={emptyText ?? ''} headingTag="h3" />
     </section>
   );

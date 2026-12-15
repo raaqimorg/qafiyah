@@ -73,6 +73,13 @@ describe('CardList', () => {
 const ITEM = { title: 'قفا نبك', subtitle: '٩٤ بيتا', href: '/poems/pxyk' };
 
 describe('CardListSection', () => {
+  it('heads the section with a small muted label, so it never reads as a poem title', () => {
+    const html = renderToStaticMarkup(
+      <CardListSection heading="روايات أخرى" items={[{ title: 't', subtitle: 's', href: '/t' }]} />
+    );
+    expect(html).toMatch(/<h2 class="text-caption text-text-muted">روايات أخرى<\/h2>/);
+  });
+
   it('heads the section with an h2 and each poem with an h3', () => {
     const html = renderToStaticMarkup(<CardListSection heading="روايات أخرى" items={[ITEM]} />);
     expect(html).toMatch(/<h2[^>]*>روايات أخرى<\/h2>/);

@@ -319,7 +319,7 @@ export const ar = {
     previous: 'القصيدة السابقة',
     noPrevious: 'لا توجد قصيدة سابقة',
     recensions: 'روايات أخرى للقصيدة',
-    related: 'قد يعجبك أيضا',
+    related: 'قصائد مشابهة',
     noRelated: 'لا توجد قصائد مشابهة حاليا.',
     recensionOf: 'هذه رواية أخرى لقصيدة',
     meterLabel: 'البحر',

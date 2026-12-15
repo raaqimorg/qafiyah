@@ -391,7 +391,7 @@ export const en = {
     previous: 'Previous poem',
     noPrevious: 'No previous poem',
     recensions: 'Other versions of the poem',
-    related: 'You may also like',
+    related: 'Similar poems',
     noRelated: 'No similar poems yet.',
     recensionOf: 'This is another version of the poem',
     meterLabel: 'Meter',
