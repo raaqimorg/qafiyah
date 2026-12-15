@@ -234,22 +234,23 @@ describe('PoemDisplay', () => {
     expect(html).toContain(`<article aria-labelledby="${id}"`);
   });
 
-  it('lets each cell of the meta strip shrink and break a long word instead of overflowing', () => {
+  it('wraps whole meta cells onto a new line at large text, instead of breaking a word', () => {
     const { html } = render([['أ', 'ب']]);
+    const dl = /<dl class="([^"]*)"/.exec(html)?.[1]?.split(' ') ?? [];
+    expect(dl).toEqual(expect.arrayContaining(['flex-wrap', 'gap-x-8']));
     const list = /<dl[^>]*>([\s\S]*?)<\/dl>/.exec(html)?.[1] ?? '';
     const cells = list.match(/<div class="[^"]*">/g) ?? [];
     expect(cells).toHaveLength(3);
     for (const cell of cells) {
-      expect(cell).toContain('min-w-0');
-      expect(cell).toContain('break-words');
+      expect(cell).not.toContain('min-w-0');
+      expect(cell).toContain('wrap-break-word');
     }
   });
 
-  it('draws one divider between each pair of meta cells, none at the ends', () => {
+  it('separates the meta cells by space alone, with no divider lines', () => {
     const { html } = render([['أ', 'ب']]);
     const list = /<dl[^>]*>([\s\S]*?)<\/dl>/.exec(html)?.[1] ?? '';
-    const cells = list.match(/<div class="[^"]*">/g) ?? [];
-    expect(cells.map((cell) => cell.includes('border-s'))).toEqual([false, true, true]);
+    expect(list).not.toContain('border-s');
     expect(list).not.toContain('border-e');
   });
 

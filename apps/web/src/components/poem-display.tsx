@@ -254,12 +254,9 @@ function PoemBody({
         </div>
 
         <div className="flex flex-col items-center gap-1">
-          <dl className="flex max-w-full items-center justify-center text-poem-meta text-text-subtle">
-            {metaItems.map((item, index) => (
-              <div
-                key={item.label}
-                className={cn('min-w-0 px-4 break-words', index > 0 && 'border-s border-border')}
-              >
+          <dl className="flex max-w-full flex-wrap items-center justify-center gap-x-8 gap-y-1 text-poem-meta text-text-subtle">
+            {metaItems.map((item) => (
+              <div key={item.label} className="wrap-break-word">
                 <dt className="sr-only">{item.label}</dt>
                 <dd>{item.value}</dd>
               </div>
