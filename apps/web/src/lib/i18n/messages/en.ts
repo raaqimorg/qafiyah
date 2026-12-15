@@ -198,6 +198,10 @@ const account = {
   keysTitle: 'API keys',
   usageThisHour: (used, requests) =>
     `${number.format(used)} of ${number.format(requests)} requests this hour`,
+  planName: (slug) =>
+    ({ free: 'Free', premium: 'Premium', enterprise: 'Enterprise' } as Record<string, string>)[
+      slug
+    ] ?? slug,
   copyKeyNow: 'Copy your key now. It will not be shown again.',
   copy: 'Copy',
   copied: 'Copied',

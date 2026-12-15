@@ -270,7 +270,10 @@ const account = {
   actionFailed: 'تعذّر إتمام العملية. حاول مرة أخرى.',
   keysTitle: 'مفاتيح الواجهة البرمجية',
   usageThisHour: (used, requests) =>
-    `${used} من ${requests} ${countedNoun(requests, REQUESTS_NOUN_FORMS)} هذه الساعة`,
+    `${formatArabicNumber(used)} من ${formatArabicNumber(requests)} ${countedNoun(requests, REQUESTS_NOUN_FORMS)} هذه الساعة`,
+  planName: (slug) =>
+    ({ free: 'مجاني', premium: 'مميز', enterprise: 'مؤسسات' } as Record<string, string>)[slug] ??
+    slug,
   copyKeyNow: 'انسخ مفتاحك الآن، لن يُعرض مرة أخرى.',
   copy: 'نسخ',
   copied: 'تم النسخ',

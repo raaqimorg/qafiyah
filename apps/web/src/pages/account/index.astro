@@ -82,14 +82,14 @@ const TITLE = withBrand(messages.pages.account.title, messages.siteName);
             height={48}
             referrerpolicy="no-referrer"
             onerror="this.remove()"
-            class="absolute inset-0 size-full bg-surface-sunken object-cover"
+            class="absolute inset-0 size-full rounded-full bg-surface-pressed object-cover"
           />
         )}
       </span>
       <div class="flex min-w-0 flex-1 flex-col">
         <h1 class="truncate-ink text-body text-text">{viewer.displayName ?? viewer.email}</h1>
         {viewer.displayName && (
-          <p class="truncate-ink text-end text-caption text-text-muted" dir="ltr">
+          <p class="truncate-ink text-caption text-text-muted rtl:text-end" dir="ltr">
             {viewer.email}
           </p>
         )}
@@ -121,11 +121,8 @@ const TITLE = withBrand(messages.pages.account.title, messages.siteName);
             {text.keysTitle}
           </h2>
           {account !== undefined && (
-            <span
-              class="rounded-md border border-border px-2 py-0.5 text-micro text-text-muted"
-              dir="ltr"
-            >
-              {account.plan}
+            <span class="rounded-md border border-border px-2 py-0.5 text-micro text-text-muted">
+              {text.planName(account.plan)}
             </span>
           )}
         </div>

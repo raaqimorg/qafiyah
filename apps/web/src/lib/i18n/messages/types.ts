@@ -182,6 +182,7 @@ export type AccountText = {
   readonly actionFailed: string;
   readonly keysTitle: string;
   readonly usageThisHour: (used: number, requests: number) => string;
+  readonly planName: (slug: string) => string;
   readonly copyKeyNow: string;
   readonly copy: string;
   readonly copied: string;

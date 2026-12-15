@@ -7,7 +7,7 @@ describe('avatarVariants', () => {
     const classes = avatarVariants({ size: 'sm' }).split(' ');
     for (const part of [
       'rounded-full',
-      'bg-surface-sunken',
+      'bg-surface-pressed',
       'bg-cover',
       'items-center',
       'justify-center',

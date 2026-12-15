@@ -1,7 +1,7 @@
 import { cva } from 'class-variance-authority';
 
 export const avatarVariants = cva(
-  'inline-flex shrink-0 items-center justify-center rounded-full bg-surface-sunken bg-cover bg-center text-text-muted',
+  'inline-flex shrink-0 items-center justify-center rounded-full bg-surface-pressed bg-cover bg-center text-text-muted',
   {
     variants: {
       size: {
