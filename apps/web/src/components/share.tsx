@@ -3,7 +3,7 @@
 import { Image as ImageIcon, Share2, X } from 'lucide-react';
 import {
   forwardRef,
-  type ComponentPropsWithoutRef,
+  type ButtonHTMLAttributes,
   type Ref,
   useEffect,
   useId,
@@ -203,7 +203,10 @@ export function ShareSheet({ ref, title, body, path, image }: ShareSheetProps) {
   );
 }
 
-type ShareTriggerProps = ComponentPropsWithoutRef<typeof Button> & {
+type ShareTriggerProps = Omit<
+  ButtonHTMLAttributes<HTMLButtonElement>,
+  'aria-pressed' | 'onClick'
+> & {
   readonly onOpen: () => void;
 };
 
@@ -212,13 +215,13 @@ export const ShareTrigger = forwardRef<HTMLButtonElement, ShareTriggerProps>(
     const messages = useMessages();
     return (
       <Button
+        {...props}
         ref={ref}
         size="icon"
         variant="subtle"
         onClick={onOpen}
         aria-haspopup="dialog"
         aria-label={messages.share.open}
-        {...props}
       >
         <Icon icon={Share2} />
       </Button>
