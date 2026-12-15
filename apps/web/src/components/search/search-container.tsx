@@ -44,14 +44,6 @@ export function shouldFocusResults(
   return active.tagName === 'INPUT' && active.type === 'search';
 }
 
-export function fetchingMoreAnnouncement(
-  announcement: string,
-  isFetchingMore: boolean,
-  messages: Messages
-): string {
-  return isFetchingMore ? messages.search.searching : announcement;
-}
-
 function NoResultsMessage({ parts }: { readonly parts: NoResultsParts }) {
   if (!parts.isArabic) return noResultsString(parts);
   return (
@@ -174,18 +166,14 @@ export function SearchContainer({
   const poemsResultText = getSectionResultText({ count: sections.poems.total, messages });
   const poetsResultText = getSectionResultText({ count: sections.poets.total, messages });
 
-  const announcement = fetchingMoreAnnouncement(
-    getSearchAnnouncement({
-      kind: status.kind,
-      poets: sections.poets.total,
-      poems: sections.poems.total,
-      noResultsText,
-      messages,
-      isRetrying: flags.isRetrying,
-    }),
-    sections.poets.isFetchingMore || sections.poems.isFetchingMore,
-    messages
-  );
+  const announcement = getSearchAnnouncement({
+    kind: status.kind,
+    poets: sections.poets.total,
+    poems: sections.poems.total,
+    noResultsText,
+    messages,
+    isRetrying: flags.isRetrying,
+  });
 
   const placeholder = flags.wantPoems ? text.poemsSearchPlaceholder : text.poetsSearchPlaceholder;
 

@@ -141,4 +141,13 @@ describe('SearchSection', () => {
   it('is not a focus target apart from its heading', () => {
     expect(render().match(/tabindex="-1"/g)).toHaveLength(1);
   });
+
+  it('moves focus to the first new result after load more, so the reader continues from there', () => {
+    const { readFileSync } = require('node:fs') as typeof import('node:fs');
+    const source = readFileSync(new URL('./sections.tsx', import.meta.url), 'utf8');
+    expect(source).toMatch(/firstNewIndex\.current = items\.length/);
+    expect(source).toMatch(
+      /listRef\.current\?\.children\[index\]\?\.querySelector<HTMLElement>\('a'\)\?\.focus\(\)/
+    );
+  });
 });

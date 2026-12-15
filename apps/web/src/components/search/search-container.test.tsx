@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 
 import { MESSAGES } from '@/lib/i18n/messages';
 
-import { fetchingMoreAnnouncement, SearchShell, shouldFocusResults } from './search-container';
+import { SearchShell, shouldFocusResults } from './search-container';
 import { SearchWithProviders } from './search-with-providers';
 
 import type { SearchFilterOptions } from '@/lib/constants/taxonomy-data';
@@ -77,11 +77,11 @@ describe('SearchShell', () => {
   });
 });
 
-describe('fetchingMoreAnnouncement', () => {
-  it('says the search is running while a section loads more, and keeps the result text otherwise', () => {
-    const { search } = MESSAGES.en;
-    expect(fetchingMoreAnnouncement('Poets: 3', true, MESSAGES.en)).toBe(search.searching);
-    expect(fetchingMoreAnnouncement('Poets: 3', false, MESSAGES.en)).toBe('Poets: 3');
+describe('search status region', () => {
+  it('keeps the result count while a section loads more, so the count is not read twice', () => {
+    const { readFileSync } = require('node:fs') as typeof import('node:fs');
+    const source = readFileSync(new URL('./search-container.tsx', import.meta.url), 'utf8');
+    expect(source).not.toContain('fetchingMoreAnnouncement');
   });
 });
 

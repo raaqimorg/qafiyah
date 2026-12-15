@@ -2,6 +2,7 @@
 'use client';
 
 import { Loader2 } from 'lucide-react';
+import { useEffect, useRef } from 'react';
 import { match } from 'ts-pattern';
 
 import { Button } from '@/components/ui/button';
@@ -30,6 +31,15 @@ type SectionProps = {
 export function SearchSection(props: SectionProps) {
   const { title, items, resultText, isFetchingMore, headingRef } = props;
   const messages = useMessages();
+  const listRef = useRef<HTMLOListElement>(null);
+  const firstNewIndex = useRef<number | null>(null);
+
+  useEffect(() => {
+    const index = firstNewIndex.current;
+    if (index === null || items.length <= index) return;
+    firstNewIndex.current = null;
+    listRef.current?.children[index]?.querySelector<HTMLElement>('a')?.focus();
+  }, [items.length]);
 
   if (items.length === 0) return null;
   const poetItems = items.filter((item): item is PoetSearchResult => item.type === 'poet');
@@ -72,7 +82,7 @@ export function SearchSection(props: SectionProps) {
         </div>
       ) : (
         <div className="flex flex-col gap-3">
-          <ol className="flex flex-col gap-3">
+          <ol ref={listRef} className="flex flex-col gap-3">
             {items.map((item, index) =>
               match(item)
                 .with({ type: 'poem' }, (poem) => (
@@ -94,7 +104,14 @@ export function SearchSection(props: SectionProps) {
               <Button
                 variant="outline"
                 aria-disabled={isFetchingMore || undefined}
-                onClick={isFetchingMore ? undefined : props.onLoadMore}
+                onClick={
+                  isFetchingMore
+                    ? undefined
+                    : () => {
+                        firstNewIndex.current = items.length;
+                        props.onLoadMore();
+                      }
+                }
               >
                 {isFetchingMore && <Icon icon={Loader2} className="motion-safe:animate-spin" />}
                 {messages.search.loadMorePoems}
