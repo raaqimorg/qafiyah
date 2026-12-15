@@ -3,14 +3,22 @@ import { join } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
 
-import { CONTACT_EMAIL, PRIVACY_EMAIL, PROD_API_URL } from '@qafiyah/config';
+import {
+  CONTACT_EMAIL,
+  COPYRIGHT_EMAIL,
+  LEGAL_EMAIL,
+  PRIVACY_EMAIL,
+  PROD_API_URL,
+} from '@qafiyah/config';
 
 const ROOT = join(import.meta.dirname, 'pages');
 const PAGES = readdirSync(ROOT);
 const GO_LINKS = ['raaqim', 'github', 'x', 'telegram'].map(
   (target) => `${PROD_API_URL}/v1/go/${target}`
 );
-const EMAILS = [CONTACT_EMAIL, PRIVACY_EMAIL].map((email) => `mailto:${email}`);
+const EMAILS = [CONTACT_EMAIL, PRIVACY_EMAIL, COPYRIGHT_EMAIL, LEGAL_EMAIL].map(
+  (email) => `mailto:${email}`
+);
 const ROUTES = ['/about', '/privacy', '/terms', '/developers'];
 
 function links(page: string, locale: string): string[] {

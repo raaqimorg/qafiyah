@@ -6,7 +6,7 @@ These terms apply when you use Qafiyah: the site, the API, and the MCP server. B
 
 Texts, attributions, and details on Qafiyah may contain errors or be incomplete.
 
-If you believe content on the site affects your rights, write to us at [mail@qafiyah.com](mailto:mail@qafiyah.com).
+If you believe content on the site affects your rights, write to us at [copyright@qafiyah.com](mailto:copyright@qafiyah.com).
 
 ## Using the site and the API
 
@@ -33,4 +33,4 @@ Last updated: December 15, 2026.
 
 ## Contact
 
-For any question about these terms, write to [mail@qafiyah.com](mailto:mail@qafiyah.com). The [privacy policy](/en/privacy) describes the information we may collect.
+For any question about these terms, write to [legal@qafiyah.com](mailto:legal@qafiyah.com). The [privacy policy](/en/privacy) describes the information we may collect.
