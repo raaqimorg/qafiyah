@@ -94,6 +94,11 @@ describe('PrevNext', () => {
     expect(nav).not.toContain('flex-col');
   });
 
+  it('lets untitled page links wrap to a second row when the row is too narrow at large text', () => {
+    const nav = render(PAGE_PREV, PAGE_NEXT).match(/<nav[^>]*class="([^"]*)"/)?.[1] ?? '';
+    expect(nav.split(' ')).toContain('flex-wrap');
+  });
+
   it('keeps untitled page links at their own width', () => {
     expect(tag(render(PAGE_PREV, PAGE_NEXT), 'next')).not.toContain('flex-1');
   });

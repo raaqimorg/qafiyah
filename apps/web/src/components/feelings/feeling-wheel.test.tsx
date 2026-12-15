@@ -87,8 +87,8 @@ describe('FeelingWheel', () => {
       const classes = (/class="([^"]*)"/.exec(linkTo(narrowOf([0]), 'alhuzn'))?.[1] ?? '').split(
         ' '
       );
-      expect(classes).toContain('px-1');
-      expect(classes).not.toContain('px-1.5');
+      expect(classes).toContain('px-0.5');
+      expect(classes).not.toContain('px-1');
     });
 
     it('shows a sub-feeling only under the chosen feeling', () => {

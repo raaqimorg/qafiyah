@@ -35,7 +35,10 @@ const DESCRIPTION = messages.pages.login.description;
 const authQuery = locale === DEFAULT_LOCALE ? '' : `?locale=${locale}`;
 const failed = Astro.url.searchParams.has('error');
 
-const PROVIDER_CLASS = cn(buttonVariants({ variant: 'outline', size: 'lg' }), 'w-full gap-3');
+const PROVIDER_CLASS = cn(
+  buttonVariants({ variant: 'outline', size: 'lg' }),
+  'h-auto min-h-control-lg w-full gap-3 py-2 text-center whitespace-normal'
+);
 ---
 
 <Layout title={TITLE} description={DESCRIPTION} robotsIndex={false} bare>

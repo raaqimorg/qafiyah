@@ -48,6 +48,16 @@ describe('Select design tokens', () => {
   });
 });
 
+describe('Select option rows at large text', () => {
+  it('wraps the checkbox, label, and count inside the row instead of squeezing the label to nothing', async () => {
+    const { readFileSync } = await import('node:fs');
+    const source = readFileSync(new URL('./select.tsx', import.meta.url), 'utf8');
+    const row =
+      source.split('\n').find((l) => l.includes('<div className="flex min-w-0 flex-1')) ?? '';
+    expect(row.split(/[\s"]/)).toContain('flex-wrap');
+  });
+});
+
 describe('Select at large text', () => {
   it('lets the label wrap beside the clear link and the value shrink beside the chevron', async () => {
     const { readFileSync } = await import('node:fs');
@@ -143,7 +153,10 @@ describe('SelectListbox', () => {
         />
       </MessagesProvider>
     );
-    expect(html).toContain('<div class="flex min-w-0 flex-1 items-center gap-2">');
+    const row = /<div class="([^"]*min-w-0 flex-1[^"]*)">/.exec(html)?.[1] ?? '';
+    expect(row.split(' ')).toEqual(
+      expect.arrayContaining(['flex', 'min-w-0', 'flex-1', 'flex-wrap', 'items-center', 'gap-x-2'])
+    );
     expect(html).toContain('<span class="min-w-0 wrap-anywhere">');
     expect(html).toMatch(/<span class="[^"]*shrink-0[^"]*">٥٬٠٢٠<\/span>/);
   });
