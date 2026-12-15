@@ -283,7 +283,7 @@ function ColumnTree({ tree, path, locale }: FeelingWheelProps) {
       id="feeling-frame-narrow"
       aria-label={trunkLabel}
       style={{ height: rowTop(layout.rows) }}
-      className="relative motion-safe:transition-[height] motion-safe:duration-slow @min-feeling-wide:pointer-fine:hidden"
+      className="relative hidden motion-safe:transition-[height] motion-safe:duration-slow @min-feeling-columns:block @min-feeling-wide:pointer-fine:hidden"
     >
       <svg
         aria-hidden="true"
@@ -358,6 +358,64 @@ function ColumnTree({ tree, path, locale }: FeelingWheelProps) {
   );
 }
 
+const STACKED_LINK_CLASS =
+  'flex min-h-control-md items-center rounded-md px-1.5 py-1 text-label wrap-break-word focus-ring';
+
+function StackedList({
+  feelings,
+  parentPath,
+  path,
+  locale,
+}: {
+  readonly feelings: readonly Feeling[];
+  readonly parentPath: readonly number[];
+  readonly path: readonly number[];
+  readonly locale: Locale;
+}) {
+  return (
+    <ul className={cn(parentPath.length > 0 && 'ms-2.5 border-s border-border-strong ps-2.5')}>
+      {feelings.map((feeling, index) => {
+        const itemPath = [...parentPath, index];
+        const isOnPath = startsWith(path, itemPath);
+        return (
+          <li key={feeling.slug}>
+            <a
+              href={localized(locale, feelingUrl(feeling.slug))}
+              aria-current={isOnPath && itemPath.length === path.length ? 'page' : undefined}
+              className={cn(STACKED_LINK_CLASS, COLUMN_LABEL_CLASS[statusOf(itemPath, path)])}
+            >
+              {feeling.name}
+            </a>
+            {isOnPath && feeling.children.length > 0 && (
+              <StackedList
+                feelings={feeling.children}
+                parentPath={itemPath}
+                path={path}
+                locale={locale}
+              />
+            )}
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
+function StackedTree({ tree, path, locale }: FeelingWheelProps) {
+  const trunkLabel = messagesFor(locale).feelings.tree;
+  return (
+    <nav id="feeling-frame-stacked" aria-label={trunkLabel} className="@min-feeling-columns:hidden">
+      <a
+        href={localized(locale, feelingUrl())}
+        className="flex min-h-control-md items-center rounded-md px-1.5 text-caption text-text-muted focus-ring hover:text-text"
+      >
+        {trunkLabel}
+      </a>
+      <StackedList feelings={tree} parentPath={[]} path={path} locale={locale} />
+    </nav>
+  );
+}
+
 type FeelingWheelProps = {
   readonly tree: readonly Feeling[];
   readonly path: readonly number[];
@@ -369,6 +427,7 @@ export function FeelingWheel({ tree, path, locale }: FeelingWheelProps) {
     <div className="@container">
       <FeelingTree layout={layoutUpright(tree, path)} path={path} locale={locale} />
       <ColumnTree tree={tree} path={path} locale={locale} />
+      <StackedTree tree={tree} path={path} locale={locale} />
     </div>
   );
 }

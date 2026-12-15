@@ -115,4 +115,43 @@ describe('FeelingWheel', () => {
       expect(link).not.toMatch(/[;"]left:|[;"]right:/);
     });
   });
+
+  describe('on a very small screen', () => {
+    const stackedOf = (path: readonly number[]): string => {
+      const html = renderToStaticMarkup(<FeelingWheel tree={TREE} path={path} locale="ar" />);
+      const start = html.indexOf('id="feeling-frame-stacked"');
+      return html.slice(start, html.indexOf('</nav>', start));
+    };
+    const frameClasses = (id: string): string[] => {
+      const html = renderToStaticMarkup(<FeelingWheel tree={TREE} path={[]} locale="ar" />);
+      return (new RegExp(`id="${id}"[^>]*class="([^"]*)"`).exec(html)?.[1] ?? '').split(' ');
+    };
+
+    it('stacks the feelings in one list and hands over to the column tree when there is room', () => {
+      expect(frameClasses('feeling-frame-stacked')).toContain('@min-feeling-columns:hidden');
+      expect(frameClasses('feeling-frame-narrow')).toEqual(
+        expect.arrayContaining(['hidden', '@min-feeling-columns:block'])
+      );
+    });
+
+    it('nests a sub-feeling inside the item of the chosen feeling only', () => {
+      expect(stackedOf([])).not.toContain('/feelings/alwahsha');
+      expect(stackedOf([0])).toMatch(
+        /<li>[^]*?href="\/feelings\/alhuzn"[^]*?<ul[^>]*>[^]*?href="\/feelings\/alwahsha"[^]*?<\/ul><\/li>/
+      );
+    });
+
+    it('marks the chosen feeling as the current page on its tint', () => {
+      const link = /<a[^>]*href="\/feelings\/alwahsha"[^>]*>/.exec(stackedOf([0, 0]))?.[0] ?? '';
+      expect(link).toContain('aria-current="page"');
+      expect(link).toContain('bg-highlight-soft');
+    });
+
+    it('gives each feeling a 44 px row that can grow when a name wraps', () => {
+      const link = /<a[^>]*href="\/feelings\/alhuzn"[^>]*>/.exec(stackedOf([]))?.[0] ?? '';
+      const classes = /class="([^"]*)"/.exec(link)?.[1]?.split(' ') ?? [];
+      expect(classes).toContain('min-h-control-md');
+      expect(classes).not.toContain('absolute');
+    });
+  });
 });
