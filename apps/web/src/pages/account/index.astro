@@ -62,7 +62,7 @@ const accountResult = await accountFetch<AccountView>(`/users/${viewer.id}/keys`
 const account = accountResult.ok ? accountResult.value : undefined;
 const keys = account?.keys ?? [];
 const created = readNewKeyCookie(Astro.request.headers.get('cookie'));
-if (created !== undefined) Astro.response.headers.append('Set-Cookie', clearNewKeyCookie());
+if (created !== undefined) Astro.response.headers.append('Set-Cookie', clearNewKeyCookie(locale));
 const failed = Astro.url.searchParams.has('error');
 const TITLE = withBrand(messages.pages.account.title, messages.siteName);
 ---
