@@ -63,6 +63,8 @@ export type Chrome = {
   readonly nextPage: string;
   readonly previousPage: string;
   readonly clearAll: string;
+  readonly searchIn: (label: string) => string;
+  readonly noMatches: string;
   readonly clear: string;
   readonly randomPoemFailed: string;
   readonly footer: {

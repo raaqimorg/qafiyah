@@ -360,6 +360,8 @@ export const en = {
     nextPage: 'Next',
     previousPage: 'Previous',
     clearAll: 'Clear all',
+    searchIn: (label) => `Search ${label.toLowerCase()}`,
+    noMatches: 'No matches',
     clear: 'Clear',
     randomPoemFailed: 'Could not load. Tap to try again.',
     footer: {

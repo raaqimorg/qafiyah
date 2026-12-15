@@ -87,6 +87,8 @@ const chrome = {
   nextPage: 'التالي',
   previousPage: 'السابق',
   clearAll: 'مسح الكل',
+  searchIn: (label) => `ابحث في ${label}`,
+  noMatches: 'لا نتائج مطابقة',
   clear: 'مسح',
   randomPoemFailed: 'تعذّر التحميل، اضغط لإعادة المحاولة',
   footer: {

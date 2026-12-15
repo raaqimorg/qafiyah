@@ -106,14 +106,6 @@ These departures are not approved yet. A full scan found them on 2026-09-24. The
 - **Normal approach:** declare every variable in `env.schema` in `astro.config.mjs` and import from `astro:env/server` or `astro:env/client`.
 - **Status:** Needs review
 
-### The search filters use a hand-built multi-select combobox
-
-- **What:** `Select` is a homemade multi-select ARIA combobox.
-- **Where:** `apps/web/src/components/ui-extended/select.tsx`, `apps/web/src/components/search/filters.tsx`, `apps/web/src/components/poet-poem-filters.tsx`
-- **Why it's unusual:** It is a custom primitive where a maintained one exists. It has one mode only (multiple selection with an "all" option), in the order the caller passes.
-- **Normal approach:** a maintained primitive (shadcn Popover with cmdk, Headless UI `Listbox multiple`, or React Aria), or a checkbox group in a `<fieldset>` with a `<legend>`.
-- **Status:** Needs review
-
 ### The API reports errors to Sentry by hand
 
 - **What:** the error layer calls `sentry::capture_error` with tags for the contract code, method, and path. Logging and request ids are `tracing` and `tower-http` (#195), but nothing ties a Sentry event to the request's `x-request-id` or its log lines.
@@ -357,7 +349,7 @@ These departures are not approved yet. A full scan found them on 2026-09-24. The
 ### `lib/seo` fetches data and holds page copy
 
 - **What:** the SEO layer loads taxonomy data. It holds page headings and empty-state text in config tables whose values are functions. The sitemap imports its data loading from there.
-- **Where:** `apps/web/src/lib/seo/taxonomy-pages.ts`, `apps/web/src/lib/seo/taxonomy-copy.ts`, `apps/web/src/pages/sitemap/taxonomies.xml.ts`, and the taxonomy `[slug].astro` pages
+- **Where:** `apps/web/src/lib/seo/taxonomy-pages.ts`, `apps/web/src/lib/seo/taxonomy-copy.ts`, `apps/web/src/pages/sitemap/taxonomies.xml.ts`, and `apps/web/src/pages/[taxonomy]/[slug].astro`
 - **Why it's unusual:** metadata builders that reach into `lib/server` couple SEO to data access, and what a taxonomy page renders is spread over three files.
 - **Normal approach:** pages (or `lib/server`) fetch the data, and `lib/seo` only turns the data it is given into a title, description, and JSON-LD.
 - **Status:** Needs review
@@ -420,10 +412,10 @@ These departures are not approved yet. A full scan found them on 2026-09-24. The
 
 ### Next.js scaffolding is left in an Astro app
 
-- **What:** 15 files start with `'use client'`. `components.json` declares `"rsc": true`, with `ui` and `hooks` aliases that point at directories that do not exist. `vitest.config.ts` declares the tsconfig aliases again by hand.
-- **Where:** `apps/web/components.json`, `apps/web/vitest.config.ts`, and the `'use client'` files under `apps/web/src/`
-- **Why it's unusual:** the directive means nothing in Astro, and suggests React Server Components to a new maintainer. `shadcn add` would write components to the wrong place, with RSC markers.
-- **Normal approach:** `rsc: false` with aliases that match the tree, no directives, and Astro's `getViteConfig()` for vitest.
+- **What:** 14 files start with `'use client'`. `vitest.config.ts` declares the tsconfig aliases again by hand.
+- **Where:** `apps/web/vitest.config.ts`, and the `'use client'` files under `apps/web/src/`
+- **Why it's unusual:** the directive means nothing in Astro, and suggests React Server Components to a new maintainer.
+- **Normal approach:** no directives, and Astro's `getViteConfig()` for vitest.
 - **Status:** Needs review
 
 ### Styling does the same things several ways
@@ -751,7 +743,7 @@ Paths are relative to `apps/web/src/` unless they start at the repo root.
 
 ### Taxonomy selects keep the API's order
 
-- **What:** `Select` is given `sortOptions={false}` everywhere taxonomy options render.
+- **What:** `Select` lists the options in the order the caller passes, and the order stays until someone types in its search box, when cmdk ranks the matches.
 - **Where:** `components/ui-extended/select.tsx`
 - **Why:** each list's order (e.g. eras' chronological order) comes from the API's own `ORDER BY`, not alphabetical.
 - **Normal approach:** the component's default sort.

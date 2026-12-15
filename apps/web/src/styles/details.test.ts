@@ -47,10 +47,9 @@ describe('component details', () => {
     expect(read('components/search/result-cards.tsx')).toContain('group-hover:underline');
   });
 
-  it('presses a select option with the shared pressed fill', () => {
-    expect(
-      read('components/ui-extended/select.tsx').match(/active:bg-surface-pressed/g)?.length ?? 0
-    ).toBeGreaterThanOrEqual(2);
+  it('presses the select trigger and each option with the shared pressed fill', () => {
+    expect(read('components/ui-extended/select.tsx')).toContain('active:bg-surface-pressed');
+    expect(read('components/ui/command.tsx')).toContain('active:bg-surface-pressed');
   });
 
   it('marks an invalid input from aria-invalid in the input variants', () => {

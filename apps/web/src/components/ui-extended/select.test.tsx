@@ -1,167 +1,123 @@
+import { readFileSync } from 'node:fs';
+
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 
 import { MessagesProvider } from '@/lib/i18n/messages-context';
 
-import {
-  activeOptionId,
-  firstSelectedIndex,
-  nextOptionIndex,
-  optionId,
-  Select,
-  SelectListbox,
-} from './select';
+import { ALL_OPTION_VALUE, Select, SelectOptionContent, toggleOption } from './select';
 
-describe('optionId', () => {
-  it('scopes option ids to their listbox, so two selects never share an id', () => {
-    expect(optionId('a', 0)).not.toBe(optionId('b', 0));
+const source = readFileSync(new URL('./select.tsx', import.meta.url), 'utf8');
+
+const OPTIONS = [
+  { value: 'altawil', label: 'الطويل' },
+  { value: 'albasit', label: 'البسيط' },
+];
+
+function renderSelect(value: readonly string[]): string {
+  return renderToStaticMarkup(
+    <MessagesProvider locale="ar">
+      <Select
+        label="البحر"
+        options={OPTIONS}
+        value={value}
+        onChange={() => {}}
+        placeholder="الكل"
+        placeholderCount="meters"
+      />
+    </MessagesProvider>
+  );
+}
+
+const triggerOf = (html: string): string =>
+  /<button[^>]*role="combobox"[^>]*>/.exec(html)?.[0] ?? '';
+
+describe('toggleOption', () => {
+  it('adds an option that is not chosen and removes one that is', () => {
+    expect(toggleOption(['altawil'], 'albasit')).toEqual(['altawil', 'albasit']);
+    expect(toggleOption(['altawil', 'albasit'], 'altawil')).toEqual(['albasit']);
+  });
+
+  it('clears the choice when the "all" option is picked', () => {
+    expect(toggleOption(['altawil'], ALL_OPTION_VALUE)).toEqual([]);
   });
 });
 
 describe('Select', () => {
-  it('draws the combobox boundary with the strong border', () => {
-    const html = renderToStaticMarkup(
-      <MessagesProvider locale="ar">
-        <Select label="البحر" options={[]} value={[]} onChange={() => {}} placeholder="الكل" />
-      </MessagesProvider>
-    );
-    expect(html).toMatch(/role="combobox"[^>]*class="[^"]*border-border-strong/);
+  it('builds the list from the shadcn Popover and Command, with no keyboard code of its own', () => {
+    expect(source).toContain("from '@/components/ui/popover'");
+    expect(source).toContain("from '@/components/ui/command'");
+    expect(source).not.toContain('onKeyDown');
+    expect(source).not.toContain('aria-activedescendant');
   });
 
-  it('darkens the trigger while pressed, like every other control', () => {
-    const html = renderToStaticMarkup(
-      <MessagesProvider locale="ar">
-        <Select label="البحر" options={[]} value={[]} onChange={() => {}} placeholder="الكل" />
-      </MessagesProvider>
-    );
-    expect(html).toMatch(/role="combobox"[^>]*class="[^"]*active:bg-surface-pressed/);
+  it('opens from a closed button that names its field and its value', () => {
+    const trigger = triggerOf(renderSelect([]));
+    expect(trigger).toContain('type="button"');
+    expect(trigger).toContain('aria-expanded="false"');
+    const ids = /aria-labelledby="([^"]*)"/.exec(trigger)?.[1]?.split(' ') ?? [];
+    expect(ids).toHaveLength(2);
   });
-});
 
-describe('Select design tokens', () => {
-  it('builds the trigger from the boxed input and the check mark from the icon scale', async () => {
-    const { readFileSync } = await import('node:fs');
-    const source = readFileSync(new URL('./select.tsx', import.meta.url), 'utf8');
+  it('draws the trigger as the boxed input with the strong border, pressed like every control', () => {
+    const classes = /class="([^"]*)"/.exec(triggerOf(renderSelect([])))?.[1]?.split(' ') ?? [];
+    expect(classes).toEqual(
+      expect.arrayContaining(['border-border-strong', 'active:bg-surface-pressed'])
+    );
     expect(source).toContain("inputVariants({ variant: 'box', size: 'lg' })");
-    expect(source).not.toContain('h-control-lg w-full items-center justify-between rounded-md');
-    expect(source).toContain('<Icon icon={Check} size="xs"');
   });
-});
 
-describe('Select option rows at large text', () => {
-  it('wraps the checkbox, label, and count inside the row instead of squeezing the label to nothing', async () => {
-    const { readFileSync } = await import('node:fs');
-    const source = readFileSync(new URL('./select.tsx', import.meta.url), 'utf8');
-    const row =
-      source.split('\n').find((l) => l.includes('<div className="flex min-w-0 flex-1')) ?? '';
-    expect(row.split(/[\s"]/)).toContain('flex-wrap');
+  it('shows the placeholder, the one chosen label, or the count of chosen options', () => {
+    expect(renderSelect([])).toContain('الكل');
+    expect(renderSelect(['albasit'])).toContain('البسيط');
+    expect(renderSelect(['altawil', 'albasit'])).not.toContain('البسيط');
   });
-});
 
-describe('Select at large text', () => {
-  it('lets the label wrap beside the clear link and the value shrink beside the chevron', async () => {
-    const { readFileSync } = await import('node:fs');
-    const source = readFileSync(new URL('./select.tsx', import.meta.url), 'utf8');
+  it('offers a clear button only when something is chosen', () => {
+    expect(renderSelect([])).not.toMatch(/<button[^>]*aria-label="[^"]*البحر"/);
+    expect(renderSelect(['altawil'])).toMatch(/<button[^>]*aria-label="[^"]*البحر"/);
+  });
+
+  it('lets the label wrap beside the clear link and the value shrink beside the chevron', () => {
     expect(source).toContain('flex w-full flex-wrap items-center justify-between gap-x-2');
     expect(source).toContain('block min-w-0 text-caption wrap-anywhere text-text-muted');
     expect(source).toContain("'truncate-ink min-w-0'");
   });
-});
 
-describe('Select modes', () => {
-  it('has no single select, clear value, disabled, or sort mode', async () => {
-    const { readFileSync } = await import('node:fs');
-    const source = readFileSync(new URL('./select.tsx', import.meta.url), 'utf8');
-    for (const unused of ['clearValue', 'sortOptions', 'disabled', 'multiple', 'localeCompare']) {
+  it('has no single select, disabled, or sort mode', () => {
+    for (const unused of ['sortOptions', 'disabled', 'multiple', 'localeCompare']) {
       expect(source).not.toContain(unused);
     }
   });
-});
 
-describe('nextOptionIndex', () => {
-  it('moves down and up, wrapping at both ends', () => {
-    expect(nextOptionIndex('ArrowDown', 1, 4)).toBe(2);
-    expect(nextOptionIndex('ArrowDown', 3, 4)).toBe(0);
-    expect(nextOptionIndex('ArrowUp', 0, 4)).toBe(3);
-    expect(nextOptionIndex('ArrowUp', 2, 4)).toBe(1);
-  });
-
-  it('jumps to the first and last option with Home and End', () => {
-    expect(nextOptionIndex('Home', 2, 5)).toBe(0);
-    expect(nextOptionIndex('End', 1, 5)).toBe(4);
-  });
-
-  it('ignores other keys and an empty list', () => {
-    expect(nextOptionIndex('a', 1, 4)).toBeUndefined();
-    expect(nextOptionIndex('ArrowDown', 0, 0)).toBeUndefined();
-    expect(nextOptionIndex('End', 0, 0)).toBeUndefined();
+  it('marks each option checked or not, since the list highlight is not the choice', () => {
+    expect(source).toContain('aria-checked={isChosen}');
   });
 });
 
-describe('firstSelectedIndex', () => {
-  it('starts on the first selected option', () => {
-    expect(firstSelectedIndex([false, false, true, true])).toBe(2);
-  });
-
-  it('starts on the first option when nothing is selected', () => {
-    expect(firstSelectedIndex([false, false])).toBe(0);
-    expect(firstSelectedIndex([])).toBe(0);
-  });
-});
-
-describe('activeOptionId', () => {
-  it('names the highlighted option only while it exists', () => {
-    expect(activeOptionId('l', 1, 3)).toBe(optionId('l', 1));
-    expect(activeOptionId('l', 3, 3)).toBeUndefined();
-    expect(activeOptionId('l', 0, 0)).toBeUndefined();
-  });
-});
-
-describe('SelectListbox', () => {
-  const render = () =>
+describe('SelectOptionContent', () => {
+  const render = (isChosen: boolean, count?: number) =>
     renderToStaticMarkup(
       <MessagesProvider locale="ar">
-        <SelectListbox
-          id="lb"
-          labelledBy="lab"
-          showCounts={false}
-          highlightedIndex={0}
-          options={[{ value: 'a', label: 'أ' }]}
-          isSelected={() => true}
-          onToggle={() => {}}
-          onHighlight={() => {}}
+        <SelectOptionContent
+          label="عنوان طويل جدا"
+          isChosen={isChosen}
+          showCounts={count !== undefined}
+          poemsCount={count}
         />
       </MessagesProvider>
     );
-
-  it('names the listbox from the field label', () => {
-    expect(render()).toMatch(/role="listbox"[^>]*aria-labelledby="lab"/);
-  });
-
-  it('lets a long option label wrap inside the row, with the count kept whole', () => {
-    const html = renderToStaticMarkup(
-      <MessagesProvider locale="ar">
-        <SelectListbox
-          id="lb"
-          labelledBy="lab"
-          showCounts
-          highlightedIndex={0}
-          options={[{ value: 'a', label: 'ط'.repeat(60), poemsCount: 5020 }]}
-          isSelected={() => false}
-          onToggle={() => {}}
-          onHighlight={() => {}}
-        />
-      </MessagesProvider>
-    );
-    const row = /<div class="([^"]*min-w-0 flex-1[^"]*)">/.exec(html)?.[1] ?? '';
-    expect(row.split(' ')).toEqual(
-      expect.arrayContaining(['flex', 'min-w-0', 'flex-1', 'flex-wrap', 'items-center', 'gap-x-2'])
-    );
-    expect(html).toContain('<span class="min-w-0 wrap-anywhere">');
-    expect(html).toMatch(/<span class="[^"]*shrink-0[^"]*">٥٬٠٢٠<\/span>/);
-  });
 
   it('hides the check mark from assistive technology', () => {
-    expect(render()).toMatch(/<div aria-hidden="true" class="[^"]*rounded-sm/);
+    expect(render(true)).toMatch(/<div aria-hidden="true"[^>]*><svg/);
+    expect(render(false)).not.toContain('<svg');
+  });
+
+  it('lets a long label wrap inside the row, with the count kept whole', () => {
+    const html = render(false, 1200);
+    const row = /^<div class="([^"]*)"/.exec(html)?.[1]?.split(' ') ?? [];
+    expect(row).toEqual(expect.arrayContaining(['flex-wrap', 'min-w-0']));
+    expect(html).toMatch(/<span class="[^"]*wrap-anywhere[^"]*">عنوان طويل جدا<\/span>/);
+    expect(html).toContain('١٬٢٠٠');
   });
 });
