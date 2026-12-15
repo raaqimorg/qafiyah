@@ -47,14 +47,21 @@ describe('Footer', () => {
     expect(html).not.toMatch(/\blg:(flex|hidden)\b/);
   });
 
-  it('shows a sun on a dark page and a moon on a light page', () => {
+  it('labels the theme menu with text alone, like the links menu', () => {
     const html = renderToStaticMarkup(<Footer locale="en" />);
-    const svgs = html.match(/<svg[^>]*>/g) ?? [];
-    const sun = svgs.find((tag) => /\blucide-sun\b/.test(tag)) ?? '';
-    const moon = svgs.find((tag) => /\blucide-moon\b/.test(tag)) ?? '';
-    expect(sun).toMatch(/\bhidden\b[^"]*dark:block|dark:block[^"]*\bhidden\b/);
-    expect(moon).toContain('dark:hidden');
-    expect(html).not.toContain('lucide-sun-moon');
+    expect(html).not.toMatch(/lucide-(sun|moon)/);
+  });
+
+  it('lists the other language first in the links menu, named in the page language', () => {
+    const html = renderToStaticMarkup(
+      <FooterLinkList links={footerLinks('en', [{ locale: 'ar', href: '/poems/rHUD' }])} />
+    );
+    expect(html).toMatch(/^<ul><li><a href="\/poems\/rHUD" hreflang="ar"[^>]*>Arabic<\/a>/i);
+  });
+
+  it('lists no language when the page has no translation', () => {
+    const html = renderToStaticMarkup(<FooterLinkList links={footerLinks('en')} />);
+    expect(html).not.toMatch(/hreflang/i);
   });
 
   it('lists Telegram with the other social links', () => {

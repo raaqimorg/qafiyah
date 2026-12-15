@@ -13,6 +13,7 @@ import ViewerInit from '@/components/layout/viewer-init.astro';
 import LayoutDebug from '@/components/layout/layout-debug.astro';
 import { NEW_TAB_NOTE_ID } from '@/components/ui/new-tab';
 import { isDev, isRelease, POSTHOG_HOST } from '@/lib/constants/config';
+import { otherLanguages } from '@/lib/i18n/alternates';
 import { islandLocale, messagesFor, pageLocale } from '@/lib/i18n/page';
 import { DEFAULT_LOCALE, LOCALES } from '@qafiyah/config';
 import { SPONSOR } from '@/lib/constants/sponsorship';
@@ -83,7 +84,7 @@ const chrome = messagesFor(locale).chrome;
         sponsor={SPONSOR}
         class="pt-2 pb-px in-data-menu-open:relative in-data-menu-open:z-20"
       />
-      <Nav alternates={seo.alternates} />
+      <Nav />
       <main
         id="main"
         tabindex="-1"
@@ -96,7 +97,11 @@ const chrome = messagesFor(locale).chrome;
           <Breadcrumbs items={crumbItems} />
         </div>
       )}
-      <Footer client:idle {...islandLocale(locale)} />
+      <Footer
+        client:idle
+        languages={otherLanguages(seo.alternates ?? [], locale)}
+        {...islandLocale(locale)}
+      />
       <span id={NEW_TAB_NOTE_ID} hidden>
         {chrome.opensInNewTab}
       </span>

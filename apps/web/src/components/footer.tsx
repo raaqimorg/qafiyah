@@ -1,4 +1,4 @@
-import { ChevronDown, Moon, Sun } from 'lucide-react';
+import { ChevronDown } from 'lucide-react';
 import { useState } from 'react';
 
 import {
@@ -22,15 +22,30 @@ import { LOCALES, type Locale } from '@qafiyah/config';
 import { IslandErrorBoundary } from './island-error-boundary';
 import { RandomPoemButton } from './random-poem-button';
 
+import type { OtherLanguage } from '@/lib/i18n/alternates';
 import type { Theme } from '@/lib/settings/settings-schema';
 
 const FOOTER_LINK = cn(textLinkVariants({ variant: 'nav' }), 'px-2 sm:px-3');
 
-type FooterLink = { readonly href: string; readonly name: string; readonly external: boolean };
+type FooterLink = {
+  readonly href: string;
+  readonly name: string;
+  readonly external: boolean;
+  readonly language?: Locale;
+};
 
-export function footerLinks(locale: Locale): readonly FooterLink[] {
-  const footer = messagesFor(locale).chrome.footer;
+export function footerLinks(
+  locale: Locale,
+  languages: readonly OtherLanguage[] = []
+): readonly FooterLink[] {
+  const { footer, languages: languageNames } = messagesFor(locale).chrome;
   return [
+    ...languages.map((language) => ({
+      href: language.href,
+      name: languageNames[language.locale],
+      external: false,
+      language: language.locale,
+    })),
     { href: xProfileUrl(), name: footer.x, external: true },
     { href: telegramUrl(), name: footer.telegram, external: true },
     { href: githubUrl(), name: footer.github, external: true },
@@ -50,7 +65,12 @@ function LinkAnchor({
   readonly className: string;
 }) {
   return (
-    <a href={link.href} {...(link.external ? NEW_TAB_LINK : {})} className={className}>
+    <a
+      href={link.href}
+      hrefLang={link.language}
+      {...(link.external ? NEW_TAB_LINK : {})}
+      className={className}
+    >
       {link.name}
       {link.external && <NewTabIcon />}
     </a>
@@ -104,6 +124,8 @@ function LinksMenu({
   );
 }
 
+const NO_LANGUAGES: readonly OtherLanguage[] = [];
+
 const THEMES = ['system', 'light', 'dark'] as const satisfies readonly Theme[];
 
 function ThemeMenu({ locale }: { readonly locale: Locale }) {
@@ -123,8 +145,6 @@ function ThemeMenu({ locale }: { readonly locale: Locale }) {
       }}
     >
       <DropdownMenuTrigger className={cn(FOOTER_LINK, 'group gap-1.5')}>
-        <Icon icon={Moon} size="sm" className="dark:hidden" />
-        <Icon icon={Sun} size="sm" className="hidden dark:block" />
         {footer.theme}
         <Icon
           icon={ChevronDown}
@@ -156,12 +176,14 @@ function ThemeMenu({ locale }: { readonly locale: Locale }) {
 export function Footer({
   className,
   locale = 'ar',
+  languages = NO_LANGUAGES,
 }: {
   className?: string;
   locale?: Locale | undefined;
+  languages?: readonly OtherLanguage[];
 }) {
   const footer = messagesFor(locale).chrome.footer;
-  const links = footerLinks(locale);
+  const links = footerLinks(locale, languages);
   return (
     <IslandErrorBoundary feature="footer" fallback={null}>
       <footer

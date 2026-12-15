@@ -6,16 +6,9 @@ import { Icon } from '@/components/ui/icon';
 import { textLinkVariants } from '@/components/ui/text-link';
 import { Menu, X } from 'lucide-react';
 import { NAV_LINKS } from '@/lib/constants/site-meta';
-import { otherLanguages, type Alternate } from '@/lib/i18n/alternates';
 import { islandLocale, localized, messagesFor, pageLocale } from '@/lib/i18n/page';
 import { LOGO_LINK } from '@/lib/constants/design-tokens';
 import { cn } from '@/lib/utils';
-
-interface Props {
-  alternates?: readonly Alternate[] | undefined;
-}
-
-const { alternates = [] } = Astro.props;
 
 const path = Astro.url.pathname;
 const locale = pageLocale(Astro.locals);
@@ -24,10 +17,6 @@ const links = NAV_LINKS.map((link) => ({
   ...link,
   name: chrome.nav[link.section],
   localHref: localized(locale, link.href),
-}));
-const languages = otherLanguages(alternates, locale).map((language) => ({
-  ...language,
-  name: chrome.languages[language.locale],
 }));
 
 const isActiveLink = (href: string): boolean => {
@@ -82,13 +71,6 @@ const MENU_LINK = cn(textLinkVariants({ variant: 'menu' }), 'py-2.5 wrap-anywher
             </a>
           </li>
         ))}
-        {languages.map((language) => (
-          <li>
-            <a href={language.href} hreflang={language.locale} class={DESKTOP_LINK}>
-              {language.name}
-            </a>
-          </li>
-        ))}
         <li class="hidden items-center in-data-viewer:flex">
           <AccountControl client:load {...islandLocale(locale)} />
         </li>
@@ -114,17 +96,6 @@ const MENU_LINK = cn(textLinkVariants({ variant: 'menu' }), 'py-2.5 wrap-anywher
           </li>
         ))}
       </ul>
-      {languages.length > 0 && (
-        <ul class="flex w-full flex-col">
-          {languages.map((language) => (
-            <li class="w-full border-b border-border text-start">
-              <a href={language.href} hreflang={language.locale} class={MENU_LINK}>
-                {language.name}
-              </a>
-            </li>
-          ))}
-        </ul>
-      )}
     </div>
   </div>
 </nav>

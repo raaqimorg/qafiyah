@@ -60,27 +60,12 @@ describe('Nav', () => {
     expect(html.match(/<nav/g)).toHaveLength(1);
   });
 
-  it('links the same page in English from both menus when a translation exists', async () => {
+  it('links no other language, which lives in the footer', async () => {
     const html = await renderNav('/poems/rHUD', {
       alternates: buildAlternates('/poems/rHUD', ['en']),
     });
-    expect(html.match(/href="\/en\/poems\/rHUD" hreflang="en"/g)).toHaveLength(2);
-    expect(html).toContain('>الإنجليزية</a>');
-  });
-
-  it('links the Arabic page from an English page', async () => {
-    const html = await renderNav('/poems/rHUD', {
-      alternates: buildAlternates('/poems/rHUD', ['en']),
-      locals: { locale: 'en' },
-    });
-    expect(html.match(/href="\/poems\/rHUD" hreflang="ar"/g)).toHaveLength(2);
-    expect(html).toContain('>Arabic</a>');
-    expect(html).not.toMatch(/[\u0600-\u06FF]<\/a>/);
-  });
-
-  it('links no other language when the page has no translation', async () => {
-    const html = await renderNav('/poems/rHUD');
     expect(html).not.toContain('hreflang=');
+    expect(html).not.toContain('الإنجليزية');
   });
 
   it('wraps the desktop links onto a second row rather than clipping them', async () => {
