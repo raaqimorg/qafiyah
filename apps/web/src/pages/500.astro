@@ -18,7 +18,7 @@ const retryHref = retryUrl(Astro.originPathname, Astro.url);
 ---
 
 <ErrorPage code={code} message={message}>
-  <div class="flex flex-col items-center gap-5">
+  <div class="flex flex-col items-center gap-6">
     <div class="flex flex-wrap items-center justify-center gap-3">
       <a href={retryHref} class={buttonVariants()}>
         {messages.errors.retry}

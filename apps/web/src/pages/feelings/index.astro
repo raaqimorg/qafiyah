@@ -1,5 +1,7 @@
 ---
 import FeelingNavigation from '@/components/feelings/feeling-navigation.astro';
+import { PAGE_SPACE } from '@/lib/constants/design-tokens';
+import { cn } from '@/lib/utils';
 import VerseCopy from '@/components/feelings/verse-copy.astro';
 import { FeelingWheel } from '@/components/feelings/feeling-wheel';
 import Layout from '@/layouts/layout.astro';
@@ -30,7 +32,7 @@ Astro.response.headers.set('Cache-Control', CACHE_HTML);
   <FeelingNavigation slot="head" />
   <VerseCopy slot="head" />
   <div
-    class="mx-auto flex w-full max-w-(--container-reading) flex-col gap-6 py-12"
+    class={cn(PAGE_SPACE.page, 'mx-auto flex w-full max-w-(--container-reading) flex-col gap-6')}
     dir={LOCALES[locale].dir}
   >
     <h1 class="sr-only">{messagesFor(locale).feelings.tree}</h1>

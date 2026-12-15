@@ -1,5 +1,7 @@
 ---
 import { CardListSection } from '@/components/card-list';
+import { PAGE_SPACE } from '@/lib/constants/design-tokens';
+import { cn } from '@/lib/utils';
 import type { PoemSlug } from '@/lib/api/brands';
 import { PrevNext } from '@/components/prev-next';
 import { PoemDisplay } from '@/components/poem-display';
@@ -67,20 +69,22 @@ const relatedItems = (poem.relatedPoems ?? []).map((item) => ({
   crumbItems={layout.crumbItems}
 >
   <div class="w-full">
-    <div class="pt-8 xs:pt-10">
-      {poem.recensionOf && (
-        <p class="text-caption text-text-subtle">
-          {messages.poem.recensionOf}{' '}
-          <a class={textLinkVariants()} href={localized(locale, poemUrl(poem.recensionOf.slug))}>
-            {poem.recensionOf.title}
-          </a>
-        </p>
-      )}
-      {poem.source && locale === DEFAULT_LOCALE && (
-        <p class="text-caption text-text-subtle">{poem.source}</p>
-      )}
-    </div>
-    <div class="my-14 flex w-full flex-col items-center gap-10 xs:my-20 lg:my-28">
+    {(poem.recensionOf || poem.source) && (
+      <div class="pt-8 xs:pt-10">
+        {poem.recensionOf && (
+          <p class="text-caption text-text-subtle">
+            {messages.poem.recensionOf}{' '}
+            <a class={textLinkVariants()} href={localized(locale, poemUrl(poem.recensionOf.slug))}>
+              {poem.recensionOf.title}
+            </a>
+          </p>
+        )}
+        {poem.source && locale === DEFAULT_LOCALE && (
+          <p class="text-caption text-text-subtle">{poem.source}</p>
+        )}
+      </div>
+    )}
+    <div class={cn(PAGE_SPACE.browse, 'flex w-full flex-col items-center gap-10')}>
       <div class="flex w-full max-w-(--container-reading) flex-col items-center gap-10">
         <PoemDisplay
           client:idle

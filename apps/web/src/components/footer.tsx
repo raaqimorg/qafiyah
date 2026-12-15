@@ -1,4 +1,4 @@
-import { ChevronUp } from 'lucide-react';
+import { ChevronDown } from 'lucide-react';
 import { useEffect, useId, useRef, useState } from 'react';
 
 import { cardVariants } from '@/components/ui/card';
@@ -95,7 +95,7 @@ function LinksMenu({
       >
         {label}
         <Icon
-          icon={ChevronUp}
+          icon={ChevronDown}
           size="sm"
           className="group-aria-expanded:rotate-180 motion-safe:transition-transform"
         />
@@ -114,7 +114,7 @@ function LinksMenu({
               link={link}
               className={cn(
                 FOOTER_LINK,
-                'flex w-full justify-start rounded-sm px-3 hover:bg-surface-hover active:bg-surface-hover'
+                'flex w-full justify-start rounded-sm px-3 hover:bg-surface-hover active:bg-surface-pressed'
               )}
             />
           </li>
@@ -145,7 +145,7 @@ export function Footer({
     <IslandErrorBoundary feature="footer" fallback={null}>
       <footer
         className={cn(
-          'relative flex w-full flex-wrap items-center justify-between gap-x-4 py-4 text-caption text-text-muted in-data-[in-app-browser=x]:pb-14 sm:text-micro md:text-caption xl:text-body',
+          'relative flex w-full flex-wrap items-center justify-between gap-x-4 py-4 text-caption text-text-muted in-data-[in-app-browser=x]:pb-14 xl:text-body',
           className
         )}
       >

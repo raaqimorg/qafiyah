@@ -87,13 +87,7 @@ const chips = [
   jsonLd={cursor === undefined ? [collectionJsonLd] : [collectionJsonLd, crumbsJsonLd]}
   crumbItems={cursor === undefined ? undefined : crumbItems}
 >
-  <ListPageBody
-    heading={heading}
-    items={items}
-    emptyText={emptyText}
-    pagination={pag}
-    contentGap="gap-6 xs:gap-8 sm:gap-10"
-  >
+  <ListPageBody heading={heading} items={items} emptyText={emptyText} pagination={pag}>
     <form
       method="GET"
       action={localized(locale, '/poets')}

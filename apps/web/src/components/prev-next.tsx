@@ -30,7 +30,7 @@ const LINK_CLASS = cn(
 const DISABLED_CLASS = cn(
   cardVariants({ variant: 'boxed' }),
   BOX,
-  'cursor-not-allowed text-text-subtle'
+  'cursor-not-allowed text-text-subtle opacity-50'
 );
 
 function PrevNextSide({
@@ -108,7 +108,6 @@ export function Pagination({
       previous={{ href: prevUrl, label: chrome.previousPage }}
       next={{ href: nextUrl, label: chrome.nextPage }}
       onLinkClick={onLinkClick}
-      className="mt-8"
     />
   );
 }

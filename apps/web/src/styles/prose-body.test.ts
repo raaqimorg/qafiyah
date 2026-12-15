@@ -19,7 +19,7 @@ const classes = (value: string): string[] => value.split(/\s+/).sort();
 describe('prose-body', () => {
   it('styles markdown headings like the page title and section heading', () => {
     expect(applied('& h1')).toEqual(classes(HEADING.page));
-    expect(applied('& h2')).toEqual(classes(`${HEADING.section} mt-4`));
+    expect(applied('& h2')).toEqual(classes(`${HEADING.section} mt-8`));
   });
 
   it('styles markdown paragraphs and list items like prose paragraphs', () => {

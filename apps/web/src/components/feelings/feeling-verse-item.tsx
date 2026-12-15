@@ -35,7 +35,7 @@ export function FeelingVerseItem({
     <li
       className={cn(
         cardVariants({ variant: 'row', interactive: true }),
-        'group/card relative gap-3 py-5'
+        'group/card relative gap-3'
       )}
     >
       <p className="text-micro text-highlight">{verse.feeling.name}</p>
@@ -74,12 +74,10 @@ export function FeelingVerseItem({
         >
           <Icon
             icon={Copy}
-            size="sm"
             className="transition-opacity duration-base group-data-copied:opacity-0 group-data-copied:duration-0"
           />
           <Icon
             icon={Check}
-            size="sm"
             className="absolute text-highlight opacity-0 group-data-copied:animate-copy-check motion-reduce:group-data-copied:animate-none motion-reduce:group-data-copied:opacity-100"
           />
         </Button>

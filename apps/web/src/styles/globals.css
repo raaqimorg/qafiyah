@@ -31,7 +31,7 @@
     @apply text-title text-text;
   }
   & h2 {
-    @apply mt-4 text-subheading text-text;
+    @apply mt-8 text-subheading text-text;
   }
   & :is(p, li) {
     @apply max-w-(--container-prose) text-body leading-prose text-text-muted;
@@ -241,7 +241,12 @@
   --color-accent: var(--accent);
   --color-highlight: var(--highlight);
   --color-highlight-soft: color-mix(in oklab, var(--highlight) 10%, transparent);
-  --color-highlight-muted: color-mix(in oklab, var(--highlight) 45%, transparent);
+  --color-highlight-muted: color-mix(in oklab, var(--highlight) 65%, transparent);
+  --color-system-highlight: Highlight;
+  --color-system-highlight-text: HighlightText;
+  --color-system-text: CanvasText;
+  --color-system-mark: Mark;
+  --color-system-mark-text: MarkText;
   --color-danger: var(--danger);
   --color-overlay: rgb(0 0 0 / 0.5);
 }
@@ -316,10 +321,10 @@
   .dark {
     --surface: #0c0b09;
     --surface-raised: #12100f;
-    --surface-sunken: #181614;
-    --surface-hover: #171513;
-    --surface-pressed: #26221f;
-    --border: #2a2827;
+    --surface-sunken: #1e1b19;
+    --surface-hover: #24211e;
+    --surface-pressed: #302c28;
+    --border: #403c39;
     --border-strong: #66625f;
     --text: #dedbd9;
     --text-muted: #aba8a6;
@@ -331,6 +336,7 @@
 
   @media (width >= theme(--breakpoint-xs)) {
     :root {
+      --gutter: 2rem;
       --poem-gutter: 2rem;
       --verse-size: 1.5rem;
       --poem-title-size: 1.875rem;

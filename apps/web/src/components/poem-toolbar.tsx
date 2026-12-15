@@ -22,7 +22,6 @@ import { POEM_SCALE, stepScale } from '@/lib/poem-scale';
 import { toggleTheme } from '@/lib/settings/theme-actions';
 import { cn } from '@/lib/utils';
 
-const STEP_BUTTON = 'aria-disabled:pointer-events-none aria-disabled:opacity-50';
 const COPY_STATUS_MS = { copied: 2000, failed: 5000 } as const;
 
 type CopyStatus = 'idle' | keyof typeof COPY_STATUS_MS;
@@ -67,7 +66,7 @@ function CopyPoemButton({ text }: { readonly text: string }) {
           status === 'failed'
             ? cn(
                 cardVariants({ variant: 'popover' }),
-                'absolute start-0 top-full z-10 px-2 py-1 text-xxs whitespace-nowrap text-text'
+                'absolute start-0 top-full z-10 px-2 py-1 text-micro whitespace-nowrap text-text'
               )
             : 'sr-only'
         }
@@ -128,7 +127,6 @@ export function PoemToolbar({
           onClick={() => stepFontScale(1)}
           aria-disabled={fontScale >= POEM_SCALE.font.max}
           aria-label={messages.toolbar.fontSizeIncrease}
-          className={STEP_BUTTON}
         >
           <Icon icon={Plus} />
         </Button>
@@ -138,7 +136,6 @@ export function PoemToolbar({
           onClick={() => stepFontScale(-1)}
           aria-disabled={fontScale <= POEM_SCALE.font.min}
           aria-label={messages.toolbar.fontSizeDecrease}
-          className={STEP_BUTTON}
         >
           <Icon icon={Minus} />
         </Button>
@@ -148,7 +145,6 @@ export function PoemToolbar({
           onClick={() => stepSpacingScale(-1)}
           aria-disabled={spacingScale <= spacingMin}
           aria-label={messages.toolbar.spacingDecrease}
-          className={STEP_BUTTON}
         >
           <Icon icon={ListChevronsDownUp} />
         </Button>
@@ -158,7 +154,6 @@ export function PoemToolbar({
           onClick={() => stepSpacingScale(1)}
           aria-disabled={spacingScale >= POEM_SCALE.spacing.max}
           aria-label={messages.toolbar.spacingIncrease}
-          className={STEP_BUTTON}
         >
           <Icon icon={ListChevronsUpDown} />
         </Button>

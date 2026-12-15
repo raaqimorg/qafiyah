@@ -5,7 +5,8 @@ import { FeelingVerseItem } from '@/components/feelings/feeling-verse-item';
 import { FeelingWheel } from '@/components/feelings/feeling-wheel';
 import { Pagination } from '@/components/prev-next';
 import Layout from '@/layouts/layout.astro';
-import { HEADING } from '@/lib/constants/design-tokens';
+import { HEADING, PAGE_SPACE } from '@/lib/constants/design-tokens';
+import { cn } from '@/lib/utils';
 import { buildFeelingTree, pathOf, type Feeling } from '@/lib/feelings/feeling-tree';
 import { derivePagination, reachedFirstPage, readCursor } from '@/lib/pagination';
 import { CACHE_HTML } from '@/lib/server/cache';
@@ -67,11 +68,11 @@ Astro.response.headers.set('Cache-Control', CACHE_HTML);
   <FeelingNavigation slot="head" />
   <VerseCopy slot="head" />
   <div
-    class="mx-auto flex w-full max-w-(--container-reading) flex-col gap-6 py-12"
+    class={cn(PAGE_SPACE.page, 'mx-auto flex w-full max-w-(--container-reading) flex-col gap-6')}
     dir={LOCALES[locale].dir}
   >
     <FeelingWheel tree={tree} path={path} locale={locale} />
-    <section class="flex flex-col gap-4 pt-8">
+    <section class="flex flex-col gap-4">
       <div class="flex items-baseline justify-between gap-3">
         <h1 class={HEADING.label}>{messages.feelings.heading(feeling.name)}</h1>
         <p class="text-micro text-text-subtle">{count}</p>

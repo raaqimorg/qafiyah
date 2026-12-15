@@ -243,7 +243,10 @@ export function Select({
             <Icon
               icon={ChevronDown}
               size="sm"
-              className={cn('shrink-0 transition-transform duration-fast', isOpen && 'rotate-180')}
+              className={cn(
+                'shrink-0 motion-safe:transition-transform motion-safe:duration-fast',
+                isOpen && 'rotate-180'
+              )}
             />
           </div>
         </div>
@@ -268,7 +271,7 @@ export function Select({
                   role="option"
                   aria-selected={isSelected}
                   className={cn(
-                    'flex min-h-control-md cursor-pointer items-center rounded-md px-2 text-caption',
+                    'flex min-h-control-md cursor-pointer items-center rounded-md px-2 text-caption active:bg-surface-pressed',
                     index === highlightedIndex && 'bg-surface-hover',
                     isSelected && 'text-text'
                   )}
@@ -288,7 +291,7 @@ export function Select({
                         (multiple ? (
                           <Icon icon={Check} size="xs" className="text-surface" />
                         ) : (
-                          <div className="size-2 rounded-full bg-surface forced-colors:bg-[CanvasText] forced-colors:forced-color-adjust-none" />
+                          <div className="size-2 rounded-full bg-surface forced-colors:bg-system-text forced-colors:forced-color-adjust-none" />
                         ))}
                     </div>
                     <span>{option.label}</span>

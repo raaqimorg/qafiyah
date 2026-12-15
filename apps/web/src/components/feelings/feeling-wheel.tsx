@@ -125,7 +125,7 @@ function FeelingTree({ layout, path, locale }: FeelingTreeProps) {
               strokeLinecap="round"
               style={{ animationDelay: `${item.depth === 1 ? 0 : 120}ms` }}
               className={cn(
-                'transition-opacity duration-slow motion-safe:data-entering:animate-feeling-draw',
+                'motion-safe:transition-opacity motion-safe:duration-slow motion-safe:data-entering:animate-feeling-draw',
                 LEAVING_CLASS,
                 EDGE_CLASS[statusOf(item.path, path)]
               )}
@@ -174,7 +174,7 @@ function FeelingTree({ layout, path, locale }: FeelingTreeProps) {
                   animationDelay: `${item.depth === 1 ? 250 : 380}ms`,
                 }}
                 className={cn(
-                  'cursor-pointer stroke-surface transition-[opacity,fill] duration-slow',
+                  'cursor-pointer stroke-surface motion-safe:transition-[opacity,fill] motion-safe:duration-slow',
                   'motion-safe:in-data-entering:animate-feeling-fade',
                   LABEL_CLASS[statusOf(item.path, path)]
                 )}

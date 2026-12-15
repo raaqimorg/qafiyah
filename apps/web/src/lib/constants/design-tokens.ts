@@ -8,6 +8,8 @@ export const HEADING = {
   label: 'text-caption text-text-muted',
 } as const;
 
+export const PAGE_SPACE = { browse: 'my-14 xs:my-20 lg:my-28', page: 'py-16' } as const;
+
 export const LIST_ROW = 'flex items-center justify-between gap-4 border-b border-border py-3';
 
 const PROSE_BODY = 'text-body leading-prose text-text-muted';
@@ -35,4 +37,4 @@ export const HOME_SPACER = { idle: 'h-home-idle', results: 'h-home-results' } as
 export const INLINE_LINK = textLinkVariants();
 
 export const HIGHLIGHT_MARK =
-  'rounded-sm bg-highlight box-decoration-clone px-1 py-0.5 text-surface forced-colors:bg-[Mark] forced-colors:text-[MarkText]';
+  'rounded-sm bg-highlight box-decoration-clone px-1 py-0.5 text-surface forced-colors:bg-system-mark forced-colors:text-system-mark-text';

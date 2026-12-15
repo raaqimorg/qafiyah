@@ -24,7 +24,7 @@ import { cn } from '@/lib/utils';
         <SponsorBanner
           sponsor={sponsor}
           class={cn(
-            'col-start-1 row-start-1 transition-[opacity,filter] duration-slow ease-in-out',
+            'col-start-1 row-start-1 motion-safe:transition-[opacity,filter] motion-safe:duration-slow motion-safe:ease-in-out',
             index > 0 && 'opacity-0 blur-sm'
           )}
         />

@@ -1,0 +1,66 @@
+import { readdirSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
+
+import { describe, expect, it } from 'vitest';
+
+import { PAGE_SPACE } from '@/lib/constants/design-tokens';
+
+const SRC = join(import.meta.dirname, '..');
+const read = (file: string): string => readFileSync(join(SRC, file), 'utf8');
+
+describe('page spacing', () => {
+  it('names the space above and below a page once for browsing pages and once for interface pages', () => {
+    expect(PAGE_SPACE).toEqual({ browse: 'my-14 xs:my-20 lg:my-28', page: 'py-16' });
+    const files = (readdirSync(SRC, { recursive: true }) as string[]).filter(
+      (file) =>
+        /\.(tsx?|astro)$/.test(file) &&
+        !file.includes('.test.') &&
+        !file.endsWith('design-tokens.ts')
+    );
+    expect(files.filter((file) => read(file).includes('my-14 xs:my-20 lg:my-28'))).toEqual([]);
+    for (const file of [
+      'pages/account/index.astro',
+      'pages/feelings/[slug].astro',
+      'pages/feelings/index.astro',
+    ]) {
+      expect(read(file)).toContain('PAGE_SPACE.page');
+    }
+  });
+
+  it('lets the parent gap own the space between siblings', () => {
+    const banned: [string, string[]][] = [
+      ['components/prev-next.tsx', ['className="mt-8"']],
+      ['pages/poets/index.astro', ['contentGap=']],
+      ['pages/feelings/[slug].astro', ['gap-4 pt-8']],
+      ['pages/login.astro', ["'mb-2'"]],
+      ['components/ui-extended/state-message.tsx', ["className: 'mt-2'"]],
+      ['components/search/search-container.tsx', ['"flex flex-col gap-10"', 'gap-3 py-1']],
+      ['components/search/filters.tsx', ["'mb-4 md:mb-6'"]],
+      [
+        'components/search/sections.tsx',
+        ['space-y-3', 'text-micro text-text-muted focus:outline-none'],
+      ],
+      ['components/feelings/feeling-verse-item.tsx', ['py-5']],
+      ['pages/500.astro', ['gap-5']],
+      ['pages/poets/[slug].astro', ['flex-col gap-3']],
+      [
+        'components/list-page-body.astro',
+        ['items-center justify-center', 'items-start justify-start'],
+      ],
+    ];
+    const offenders = banned.flatMap(([file, needles]) =>
+      needles.filter((needle) => read(file).includes(needle)).map((needle) => `${file}: ${needle}`)
+    );
+    expect(offenders).toEqual([]);
+  });
+
+  it('renders the poem source block only when the poem has a source or a recension', () => {
+    expect(read('pages/poems/[slug].astro')).toMatch(
+      /\{\(poem\.recensionOf \|\| poem\.source\) && \(/
+    );
+  });
+
+  it('spaces markdown sections like the other prose pages', () => {
+    expect(read('styles/globals.css')).toMatch(/& h2 \{\s*@apply [^;]*\bmt-8\b/);
+  });
+});

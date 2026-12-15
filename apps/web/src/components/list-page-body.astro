@@ -3,7 +3,8 @@ import { CardList } from '@/components/card-list';
 import { StateMessage } from '@/components/ui-extended/state-message';
 import { Pagination } from '@/components/prev-next';
 import { messagesFor, pageLocale } from '@/lib/i18n/page';
-import { HEADING } from '@/lib/constants/design-tokens';
+import { HEADING, PAGE_SPACE } from '@/lib/constants/design-tokens';
+import { cn } from '@/lib/utils';
 import type { CardListItem } from '@/components/card-list';
 import type { PaginationView } from '@/lib/pagination';
 
@@ -30,8 +31,8 @@ const locale = pageLocale(Astro.locals);
 const errors = messagesFor(locale).errors;
 ---
 
-<section class="relative my-14 flex w-full flex-col items-center justify-center xs:my-20 lg:my-28">
-  <div class:list={['flex w-full flex-col items-start justify-start', contentGap]}>
+<section class={cn(PAGE_SPACE.browse, 'w-full')}>
+  <div class:list={['flex w-full flex-col', contentGap]}>
     {Astro.slots.has('header') ? <slot name="header" /> : <h1 class={HEADING.page}>{heading}</h1>}
     <slot />
     {items !== undefined && items.length === 0 && emptyVariant === 'error' ? (

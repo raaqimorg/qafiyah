@@ -46,7 +46,7 @@ describe('SearchSection', () => {
 
   it('sets the heading and the count in type tokens', () => {
     const html = render();
-    expect(html).toMatch(/<h2 [^>]*class="[^"]*text-micro[^"]*md:text-caption/);
+    expect(html).toMatch(/<h2 [^>]*class="[^"]*text-caption text-text-muted/);
     expect(html).toMatch(/<p [^>]*class="[^"]*text-xxs[^"]*md:text-micro/);
   });
 });

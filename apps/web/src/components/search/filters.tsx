@@ -1,4 +1,4 @@
-import { ChevronDown, ChevronUp, Filter, WholeWord } from 'lucide-react';
+import { ChevronDown, Filter, WholeWord } from 'lucide-react';
 import { useId } from 'react';
 
 import { Select } from '@/components/ui-extended/select';
@@ -43,9 +43,9 @@ export function Filters({ filters, wantPoems }: Props) {
     <section
       id="search-filters"
       aria-labelledby={titleId}
-      className="px-1 pt-4 pb-2 md:pt-6 md:pb-4"
+      className="flex flex-col gap-4 px-1 pt-4 pb-2 md:gap-6 md:pt-6 md:pb-4"
     >
-      <h2 id={titleId} className={cn(HEADING.panel, 'mb-4 md:mb-6')}>
+      <h2 id={titleId} className={HEADING.panel}>
         {text.filtersTitle}
       </h2>
       <div className="grid grid-cols-2 gap-4 md:grid-cols-3 md:gap-6">
@@ -88,7 +88,10 @@ export function FiltersButton({ onToggle, filtersVisible }: FiltersButtonProps) 
     >
       <Icon icon={Filter} />
       <span>{text.filtersTitle}</span>
-      {filtersVisible ? <Icon icon={ChevronUp} /> : <Icon icon={ChevronDown} />}
+      <Icon
+        icon={ChevronDown}
+        className={cn('motion-safe:transition-transform', filtersVisible && 'rotate-180')}
+      />
     </Button>
   );
 }

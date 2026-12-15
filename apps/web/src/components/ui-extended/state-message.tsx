@@ -36,7 +36,7 @@ function ActionControl({
   readonly action: StateAction;
   readonly variant: 'empty' | 'error';
 }) {
-  const look = { variant: BUTTON_VARIANT[variant], size: 'sm', className: 'mt-2' } as const;
+  const look = { variant: BUTTON_VARIANT[variant], size: 'sm' } as const;
   return 'href' in action ? (
     <a href={action.href} className={buttonVariants(look)}>
       {action.label}

@@ -13,7 +13,6 @@ import { Icon } from '@/components/ui/icon';
 import { Input } from '@/components/ui/input';
 import { searchTextDir } from '@/lib/i18n/locales';
 import { useMessages } from '@/lib/i18n/messages-context';
-import { cn } from '@/lib/utils';
 import { MAX_QUERY_LENGTH } from '@qafiyah/config';
 
 type Props = {
@@ -32,7 +31,7 @@ type Props = {
 
 export const SEARCH_FIELD = {
   errorRow: 'mb-2 flex h-4 items-center',
-  error: 'text-start text-xxs text-danger md:text-caption',
+  error: 'text-start text-micro text-danger md:text-caption',
   input: 'px-14 text-start',
   start: 'absolute top-1/2 inset-s-2 -translate-y-1/2',
   end: 'absolute top-1/2 inset-e-2 -translate-y-1/2',
@@ -100,9 +99,8 @@ export function SearchInput({
           label={searchLabel}
           labelHidden
           variant="underline"
-          className={cn(SEARCH_FIELD.input, {
-            'border-danger focus-visible:border-danger': validationError,
-          })}
+          className={SEARCH_FIELD.input}
+          aria-invalid={validationError === null ? undefined : true}
           dir={searchTextDir(messages.locale)}
         />
         <Button

@@ -6,7 +6,9 @@ import { match } from 'ts-pattern';
 
 import { Button } from '@/components/ui/button';
 import { Icon } from '@/components/ui/icon';
+import { HEADING } from '@/lib/constants/design-tokens';
 import { useMessages } from '@/lib/i18n/messages-context';
+import { cn } from '@/lib/utils';
 
 import { PoemCard, PoetCard } from './result-cards';
 
@@ -32,13 +34,9 @@ export function SearchSection(props: SectionProps) {
   if (items.length === 0) return null;
 
   return (
-    <div className="space-y-3">
+    <div className="flex flex-col gap-3">
       <div className="flex w-full flex-row items-center justify-between gap-3">
-        <h2
-          ref={headingRef}
-          tabIndex={-1}
-          className="text-micro text-text-muted focus:outline-none md:text-caption"
-        >
+        <h2 ref={headingRef} tabIndex={-1} className={cn(HEADING.label, 'focus:outline-none')}>
           {title}
         </h2>
         <p className="text-end text-xxs text-pretty text-text-subtle tabular-nums md:text-micro">
@@ -72,7 +70,7 @@ export function SearchSection(props: SectionProps) {
           </div>
         </div>
       ) : (
-        <div className="space-y-3">
+        <div className="flex flex-col gap-3">
           {items.map((item, index) =>
             match(item)
               .with({ type: 'poem' }, (poem) => (

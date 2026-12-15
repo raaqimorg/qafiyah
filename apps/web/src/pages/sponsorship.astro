@@ -29,7 +29,7 @@ Astro.response.headers.set('Cache-Control', CACHE_HTML);
   robotsIndex={false}
   alternates={buildAlternates('/sponsorship', locales)}
 >
-  <div class={cn(PROSE.page, 'gap-16')} dir={LOCALES[locale].dir}>
+  <div class={cn(PROSE.page, 'gap-12')} dir={LOCALES[locale].dir}>
     <Body />
   </div>
 </Layout>
@@ -37,7 +37,7 @@ Astro.response.headers.set('Cache-Control', CACHE_HTML);
 <script>
   const SLIDE_MS = 4000;
   const slides = document.querySelectorAll('[data-sponsor-examples] > aside');
-  if (slides.length > 1) {
+  if (slides.length > 1 && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
     let current = 0;
     window.setInterval(() => {
       slides[current]?.classList.add('opacity-0', 'blur-sm');

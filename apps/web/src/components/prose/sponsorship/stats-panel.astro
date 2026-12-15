@@ -69,7 +69,7 @@ const topShare = countries[0]?.share ?? 1;
         {weeks.map((clicks, index) => (
           <div
             class={cn(
-              'flex-1 rounded-t-sm',
+              'flex-1 rounded-t-sm forced-colors:bg-system-text forced-colors:forced-color-adjust-none',
               index === weeks.length - 1 ? 'bg-highlight' : 'bg-highlight-muted'
             )}
             style={`height: ${(clicks / peakWeek) * 100}%`}
@@ -93,7 +93,7 @@ const topShare = countries[0]?.share ?? 1;
             </div>
             <div class="h-2 rounded-full bg-border">
               <div
-                class="h-full rounded-full bg-highlight"
+                class="h-full rounded-full bg-highlight forced-colors:bg-system-text forced-colors:forced-color-adjust-none"
                 style={`width: ${(country.share / topShare) * 100}%`}
               />
             </div>

@@ -10,7 +10,7 @@ const inputVariants = cva(
       variant: {
         box: 'rounded-md border border-border-strong px-3 focus-ring',
         underline:
-          'rounded-none border-0 border-b border-border-strong outline-hidden hover:border-text-subtle focus-visible:border-b-2 focus-visible:border-text md:text-body',
+          'rounded-none border-0 border-b border-border-strong outline-hidden hover:border-text-subtle focus-visible:border-b-2 focus-visible:border-text aria-invalid:border-danger md:text-body',
       },
       size: {
         md: 'h-control-md',

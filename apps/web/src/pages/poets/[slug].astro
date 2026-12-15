@@ -145,14 +145,14 @@ const {
               title={messages.share.poetTitle}
               body={heading}
               path={localized(locale, poetUrl(slug))}
-              className="translate-y-0.5 md:[&_svg]:size-6"
+              className="translate-y-0.5"
             />
           </div>
         </div>
         <p class="text-caption text-text-subtle">{subtitle}</p>
       </div>
     </div>
-    <div class="flex w-full max-w-(--container-reading) flex-col gap-3">
+    <div class="flex w-full max-w-(--container-reading) flex-col gap-4">
       {bio?.kind === 'full' && <p class={BIO_CLASS}>{bio.text}</p>}
       {bio?.kind === 'collapsed' && (
         <>

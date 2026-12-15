@@ -90,7 +90,7 @@ export function SearchContainer({
     <section className="mx-auto flex w-full max-w-(--container-reading) flex-col justify-start pb-24">
       <div
         className={cn(
-          'w-full transition-[height] duration-base',
+          'w-full motion-safe:transition-[height] motion-safe:duration-base',
           status.kind === 'idle' ? HOME_SPACER.idle : HOME_SPACER.results
         )}
       ></div>
@@ -199,7 +199,7 @@ export function SearchContainer({
         <p role="status" className="sr-only">
           {announcement}
         </p>
-        <div className="flex flex-col gap-10">
+        <div>
           {match(status)
             .with({ kind: 'idle' }, () => null)
             .with({ kind: 'loading' }, () => (
@@ -229,7 +229,7 @@ export function SearchContainer({
               />
             ))
             .with({ kind: 'results' }, () => (
-              <div className="flex flex-col gap-3 py-1">
+              <div className="flex flex-col gap-3">
                 {flags.wantPoets && (
                   <SearchSection
                     title={text.poetsSectionTitle}

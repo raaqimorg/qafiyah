@@ -51,7 +51,8 @@ function useHighlightTerms(): readonly string[] {
     if (terms.length === 0) return;
     requestAnimationFrame(() => {
       const el = document.querySelector('[data-highlight]');
-      el?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+      el?.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'center' });
     });
   }, [terms]);
 

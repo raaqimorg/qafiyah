@@ -18,7 +18,7 @@ import { clearNewKeyCookie, readNewKeyCookie } from '@/lib/server/new-key-cookie
 import { resolveViewer } from '@/lib/server/session';
 import { withBrand } from '@/lib/seo/meta-text';
 import { publishedLocales } from '@/lib/server/published-locales';
-import { HEADING, INLINE_LINK, LIST_ROW, PROSE } from '@/lib/constants/design-tokens';
+import { HEADING, INLINE_LINK, LIST_ROW, PAGE_SPACE, PROSE } from '@/lib/constants/design-tokens';
 import { cn } from '@/lib/utils';
 import { API_V1_PREFIX, DEFAULT_LOCALE, MAX_ACTIVE_KEYS_PER_USER } from '@qafiyah/config';
 
@@ -71,7 +71,7 @@ const TITLE = withBrand(messages.pages.account.title, messages.siteName);
   robotsIndex={false}
   alternates={buildAlternates('/account', locales)}
 >
-  <div class="flex w-full flex-col gap-12 py-10 sm:py-14">
+  <div class={cn(PAGE_SPACE.page, 'flex w-full flex-col gap-12')}>
     <header class="ph-no-capture flex items-center gap-4">
       <span aria-hidden="true" class={cn(avatarVariants({ size: 'lg' }), 'relative')}>
         {(viewer.displayName ?? viewer.email).trim().charAt(0).toUpperCase()}

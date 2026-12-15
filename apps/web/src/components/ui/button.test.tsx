@@ -76,7 +76,7 @@ describe('buttonVariants', () => {
   it('fills the chip variant with the accent when it marks the current page', () => {
     const classes = buttonVariants({ variant: 'chip' });
     expect(classes).toContain('aria-[current=page]:bg-accent');
-    expect(classes).toContain('forced-colors:aria-[current=page]:bg-[Highlight]');
+    expect(classes).toContain('forced-colors:aria-[current=page]:bg-system-highlight');
   });
 
   it('outlines the destructive-outline variant in the danger color', () => {
