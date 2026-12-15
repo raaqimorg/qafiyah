@@ -7,6 +7,12 @@ import { describe, expect, it } from 'vitest';
 import { Button, buttonVariants } from './button';
 
 describe('buttonVariants', () => {
+  it('shows hover and press on the plain variant by icon color alone, with no fill', () => {
+    const plain = buttonVariants({ variant: 'plain' }).split(' ');
+    expect(plain).toEqual(expect.arrayContaining(['text-text-subtle', 'hover:text-text']));
+    expect(plain.filter((name) => name.includes('bg-'))).toEqual([]);
+  });
+
   it('renders the filled default variant with accent background and layer-opacity hover', () => {
     expect(buttonVariants({ variant: 'default' })).toContain('bg-primary');
     expect(buttonVariants({ variant: 'default' })).toContain('text-surface');

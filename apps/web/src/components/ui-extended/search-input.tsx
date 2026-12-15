@@ -113,7 +113,7 @@ export function SearchInput({
         />
         <Button
           size="icon"
-          variant="subtle"
+          variant="plain"
           onClick={onSearch}
           aria-label={searchLabel}
           className={SEARCH_FIELD.start}
@@ -123,7 +123,7 @@ export function SearchInput({
         {hasQueryToShow && (
           <Button
             size="icon"
-            variant="subtle"
+            variant="plain"
             onMouseDown={preventInputBlur}
             onClick={onClearInput}
             aria-label={clearLabel}

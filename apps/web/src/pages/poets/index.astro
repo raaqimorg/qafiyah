@@ -125,7 +125,7 @@ const chips = [
           />
           <Button
             size="icon"
-            variant="subtle"
+            variant="plain"
             type="submit"
             aria-label={messages.search.search}
             className={SEARCH_FIELD.start}
@@ -136,7 +136,7 @@ const chips = [
             <a
               href={localized(locale, poetsUrl({ era: eraParam }))}
               aria-label={messages.poets.clearSearch}
-              class={cn(buttonVariants({ variant: 'subtle', size: 'icon' }), SEARCH_FIELD.end)}
+              class={cn(buttonVariants({ variant: 'plain', size: 'icon' }), SEARCH_FIELD.end)}
             >
               <Icon icon={X} size="sm" />
             </a>

@@ -4,6 +4,27 @@ import { describe, expect, it } from 'vitest';
 import { SEARCH_FIELD, SEARCH_INPUT_ATTRIBUTES, SearchInput } from './search-input';
 
 describe('SearchInput', () => {
+  it('draws no hover fill on the field buttons, so nothing covers the underline', () => {
+    const html = renderToStaticMarkup(
+      <SearchInput
+        inputValue="x"
+        validationError={null}
+        searchLabel="Search"
+        clearLabel="Clear"
+        placeholder="Search"
+        hasQueryToShow
+        onInputChange={() => {}}
+        onInputBlur={() => {}}
+        onClearInput={() => {}}
+        onSearch={() => {}}
+        onKeyDown={() => {}}
+      />
+    );
+    const buttons = html.match(/<button[^>]*>/g) ?? [];
+    expect(buttons).toHaveLength(2);
+    for (const button of buttons) expect(button).not.toContain('hover:bg-');
+  });
+
   it('draws the focus ring inside the field buttons, so it clears the underline', () => {
     for (const button of [SEARCH_FIELD.start, SEARCH_FIELD.end]) {
       expect(button.split(' ')).toEqual(

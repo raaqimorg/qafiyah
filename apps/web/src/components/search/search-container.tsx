@@ -93,7 +93,7 @@ export function SearchShell({ messages }: { readonly messages: Messages }) {
                 />
                 <div
                   className={cn(
-                    buttonVariants({ variant: 'subtle', size: 'icon' }),
+                    buttonVariants({ variant: 'plain', size: 'icon' }),
                     SEARCH_FIELD.start
                   )}
                   aria-hidden="true"
