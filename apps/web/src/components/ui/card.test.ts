@@ -21,11 +21,18 @@ describe('cardVariants', () => {
     expect(boxed).toEqual(expect.arrayContaining(['rounded-md', 'border', 'border-border-strong']));
   });
 
-  it('floats a popover on the raised surface with the raised shadow', () => {
+  it('floats a popover on its shadow alone, with a hairline only in dark mode where a shadow does not show', () => {
     const popover = cardVariants({ variant: 'popover' }).split(' ');
     expect(popover).toEqual(
-      expect.arrayContaining(['rounded-md', 'border', 'bg-surface-raised', 'shadow-raised'])
+      expect.arrayContaining([
+        'rounded-md',
+        'bg-surface-raised',
+        'shadow-overlay',
+        'dark:border',
+        'dark:border-border',
+      ])
     );
+    expect(popover).not.toContain('border');
   });
 
   it('draws a panel on the raised surface with the large radius', () => {
