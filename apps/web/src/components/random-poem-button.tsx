@@ -81,7 +81,7 @@ export function RandomPoemLink({ locale, status, onClick }: RandomPoemLinkProps)
         onClick={onClick}
         className={cn(
           textLinkVariants({ variant: 'nav' }),
-          'ms-auto -me-2 px-2 whitespace-nowrap sm:-me-3 sm:px-3'
+          '-ms-2 px-2 whitespace-nowrap sm:-ms-3 sm:px-3'
         )}
       >
         {match(status)

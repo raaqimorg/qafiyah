@@ -1,4 +1,4 @@
-import { ChevronDown, Monitor, Moon, Sun } from 'lucide-react';
+import { ChevronDown, Moon, Sun } from 'lucide-react';
 import { useState } from 'react';
 
 import {
@@ -17,12 +17,12 @@ import { getSettings } from '@/lib/settings/settings-store';
 import { setTheme } from '@/lib/settings/theme-actions';
 import { githubUrl, telegramUrl, xProfileUrl } from '@/lib/urls';
 import { cn } from '@/lib/utils';
+import { LOCALES, type Locale } from '@qafiyah/config';
 
 import { IslandErrorBoundary } from './island-error-boundary';
 import { RandomPoemButton } from './random-poem-button';
 
 import type { Theme } from '@/lib/settings/settings-schema';
-import type { Locale } from '@qafiyah/config';
 
 const FOOTER_LINK = cn(textLinkVariants({ variant: 'nav' }), 'px-2 sm:px-3');
 
@@ -84,7 +84,7 @@ function LinksMenu({
 }) {
   return (
     <Popover>
-      <PopoverTrigger className={cn(FOOTER_LINK, 'group gap-1')}>
+      <PopoverTrigger className={cn(FOOTER_LINK, 'group -me-2 gap-1 sm:-me-3')}>
         {label}
         <Icon
           icon={ChevronDown}
@@ -94,6 +94,7 @@ function LinksMenu({
       </PopoverTrigger>
       <PopoverContent
         side="top"
+        align="end"
         aria-label={label}
         className="w-44 max-w-(--radix-popover-content-available-width) p-1"
       >
@@ -103,11 +104,7 @@ function LinksMenu({
   );
 }
 
-const THEMES = [
-  { value: 'system', icon: Monitor },
-  { value: 'light', icon: Sun },
-  { value: 'dark', icon: Moon },
-] as const satisfies readonly { readonly value: Theme; readonly icon: typeof Sun }[];
+const THEMES = ['system', 'light', 'dark'] as const satisfies readonly Theme[];
 
 function ThemeMenu({ locale }: { readonly locale: Locale }) {
   const footer = messagesFor(locale).chrome.footer;
@@ -119,11 +116,13 @@ function ThemeMenu({ locale }: { readonly locale: Locale }) {
   };
   return (
     <DropdownMenu
+      modal={false}
+      dir={LOCALES[locale].dir}
       onOpenChange={(open) => {
         if (open) setThemeState(getSettings().theme);
       }}
     >
-      <DropdownMenuTrigger className={cn(FOOTER_LINK, 'group -ms-2 gap-1.5')}>
+      <DropdownMenuTrigger className={cn(FOOTER_LINK, 'group gap-1.5')}>
         <Icon icon={Moon} size="sm" className="dark:hidden" />
         <Icon icon={Sun} size="sm" className="hidden dark:block" />
         {footer.theme}
@@ -133,20 +132,19 @@ function ThemeMenu({ locale }: { readonly locale: Locale }) {
           className="group-aria-expanded:rotate-180 motion-safe:transition-transform"
         />
       </DropdownMenuTrigger>
-      <DropdownMenuContent side="top" className="w-44">
+      <DropdownMenuContent side="top" align="end" className="w-44">
         <DropdownMenuRadioGroup
           value={theme}
           onValueChange={(value) => {
-            const picked = THEMES.find((item) => item.value === value);
+            const picked = THEMES.find((item) => item === value);
             if (picked === undefined) return;
-            setThemeState(picked.value);
-            setTheme(picked.value);
+            setThemeState(picked);
+            setTheme(picked);
           }}
         >
           {THEMES.map((item) => (
-            <DropdownMenuRadioItem key={item.value} value={item.value}>
-              <Icon icon={item.icon} size="sm" />
-              {names[item.value]}
+            <DropdownMenuRadioItem key={item} value={item}>
+              {names[item]}
             </DropdownMenuRadioItem>
           ))}
         </DropdownMenuRadioGroup>
@@ -172,13 +170,13 @@ export function Footer({
           className
         )}
       >
-        <div className="flex items-center gap-2">
+        <RandomPoemButton locale={locale} />
+        <div className="ms-auto flex items-center gap-2">
           <ThemeMenu locale={locale} />
           <nav aria-label={footer.label}>
             <LinksMenu label={footer.links} links={links} />
           </nav>
         </div>
-        <RandomPoemButton locale={locale} />
       </footer>
     </IslandErrorBoundary>
   );

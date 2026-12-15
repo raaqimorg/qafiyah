@@ -64,8 +64,17 @@ describe('Footer', () => {
     expect(html).toContain('/go/telegram');
   });
 
-  it('keeps the random poem link at the end, away from the two menus', () => {
+  it('puts the random poem link at the start and the two menus at the end', () => {
     const html = renderToStaticMarkup(<Footer locale="en" />);
-    expect(html.indexOf('href="/en/poems/random"')).toBeGreaterThan(html.lastIndexOf('</button>'));
+    expect(html.indexOf('href="/en/poems/random"')).toBeLessThan(html.indexOf('<button'));
+  });
+
+  it('opens the theme menu without locking the page scroll, in the page direction, with no item icons', () => {
+    const source = readFileSync(fileURLToPath(new URL('./footer.tsx', import.meta.url)), 'utf8');
+    expect(source).toMatch(/<DropdownMenu\s[^>]*modal=\{false\}/);
+    expect(source).toMatch(/<DropdownMenu\s[^>]*dir=\{LOCALES\[locale\]\.dir\}/);
+    expect(source).not.toMatch(/<DropdownMenuRadioItem[^>]*>\s*<Icon/);
+    expect(source).toMatch(/<DropdownMenuContent side="top" align="end"/);
+    expect(source).toMatch(/<PopoverContent\s+side="top"\s+align="end"/);
   });
 });
