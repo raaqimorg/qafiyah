@@ -18,8 +18,10 @@ describe('Toolbar', () => {
     );
     expect(html).toContain('role="toolbar"');
     expect(html).toContain('aria-label="Poem"');
-    expect(html).toContain('border-border');
     expect(html).toContain('relative');
+    const toolbar = /<div role="toolbar"[^>]*class="([^"]*)"/.exec(html)?.[1]?.split(' ') ?? [];
+    expect(toolbar).not.toContain('bg-surface-raised');
+    expect(toolbar).not.toContain('border');
   });
 
   it('draws a divider between groups and none after the last', () => {

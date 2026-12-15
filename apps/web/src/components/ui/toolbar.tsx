@@ -71,7 +71,7 @@ function Toolbar({ 'aria-label': label, className, children }: ToolbarProps) {
       onKeyDown={handleKeyDown}
       onFocus={handleFocus}
       className={cn(
-        'relative inline-flex flex-wrap items-center justify-center gap-y-1 rounded-lg border border-border bg-surface-raised p-1 select-none',
+        'relative inline-flex flex-wrap items-center justify-center gap-y-1 select-none',
         className
       )}
     >
