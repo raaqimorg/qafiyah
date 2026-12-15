@@ -1,3 +1,6 @@
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+
 import { describe, expect, it } from 'vitest';
 
 import { cardVariants } from './card';
@@ -38,5 +41,23 @@ describe('cardVariants', () => {
   it('draws a panel on the raised surface with the large radius', () => {
     const panel = cardVariants({ variant: 'panel' }).split(' ');
     expect(panel).toEqual(expect.arrayContaining(['rounded-lg', 'bg-surface-raised']));
+  });
+
+  it('gives every modal dialog one raised surface over the dimmed page', () => {
+    const dialog = cardVariants({ variant: 'dialog' }).split(' ');
+    expect(dialog).toEqual(
+      expect.arrayContaining([
+        'bg-surface-raised',
+        'text-text',
+        'shadow-overlay',
+        'backdrop:bg-overlay',
+      ])
+    );
+    const read = (path: string) =>
+      readFileSync(fileURLToPath(new URL(path, import.meta.url)), 'utf8');
+    expect(read('../share.tsx')).toContain("cardVariants({ variant: 'dialog' })");
+    expect(read('../../pages/account/index.astro')).toContain(
+      "cardVariants({ variant: 'dialog' })"
+    );
   });
 });

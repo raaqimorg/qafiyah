@@ -7,6 +7,7 @@ export const cardVariants = cva('', {
       boxed: 'rounded-md border border-border-strong',
       panel: 'rounded-lg border border-border bg-surface-raised',
       popover: 'rounded-md bg-surface-raised shadow-overlay dark:border dark:border-border',
+      dialog: 'bg-surface-raised text-text shadow-overlay backdrop:bg-overlay',
     },
     interactive: {
       true: 'cursor-pointer focus-ring transition-colors hover:bg-surface-hover active:bg-surface-pressed',

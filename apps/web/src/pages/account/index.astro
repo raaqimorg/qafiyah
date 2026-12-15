@@ -23,6 +23,7 @@ import { withBrand } from '@/lib/seo/meta-text';
 import { publishedLocales } from '@/lib/server/published-locales';
 import { HEADING, INLINE_LINK, LIST_ROW, PAGE_SPACE, PROSE } from '@/lib/constants/design-tokens';
 import { cn } from '@/lib/utils';
+import { cardVariants } from '@/components/ui/card';
 import { DEFAULT_LOCALE, MAX_ACTIVE_KEYS_PER_USER } from '@qafiyah/config';
 
 export const prerender = false;
@@ -178,7 +179,10 @@ const TITLE = withBrand(messages.pages.account.title, messages.siteName);
               <dialog
                 id={`revoke-${key.id}`}
                 aria-labelledby={`revoke-${key.id}-title`}
-                class="m-auto w-(--container-form) max-w-[calc(100%-2*var(--gutter))] rounded-lg border border-border bg-surface-raised p-5 text-text shadow-overlay backdrop:bg-overlay"
+                class={cn(
+                  cardVariants({ variant: 'dialog' }),
+                  'm-auto w-(--container-form) max-w-[calc(100%-2*var(--gutter))] rounded-lg border border-border p-5'
+                )}
               >
                 <h2 id={`revoke-${key.id}-title`} class={HEADING.section}>
                   {text.revokeTitle(key.prefix)}
