@@ -81,7 +81,7 @@ describe('tool buttons at large text', () => {
 });
 
 describe('showsExactToggle', () => {
-  it('offers exact match once there is a search, filters are open, or it is on, and feelings otherwise', () => {
+  it('offers exact match once there is a search, filters are open, or it is on, and nothing otherwise', () => {
     const none = { filtersVisible: false, exactEnabled: false, hasCommittedQuery: false };
     expect(showsExactToggle(none)).toBe(false);
     expect(showsExactToggle({ ...none, hasCommittedQuery: true })).toBe(true);

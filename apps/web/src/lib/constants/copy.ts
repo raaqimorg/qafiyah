@@ -28,7 +28,6 @@ export const SEARCH_TEXTS = {
   poetsSectionTitle: 'الشعراء',
   loadMorePoems: 'تحميل المزيد',
   exactLabel: 'تطابق حرفي',
-  feelingsLabel: 'البحث بالمشاعر',
   searching: 'جار البحث',
   stillTrying: 'ما زلنا نحاول الوصول إلى النتائج',
 } as const;

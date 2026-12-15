@@ -24,6 +24,14 @@ describe('SearchContainer', () => {
     );
     expect(html).toMatch(/<div[^>]*role="search"[^>]*aria-label="Search"/);
   });
+
+  it('offers no search-by-feeling link, in the island or its placeholder', () => {
+    const island = renderToStaticMarkup(
+      <SearchWithProviders locale="en" filterOptions={NO_OPTIONS} />
+    );
+    const shell = renderToStaticMarkup(<SearchShell messages={MESSAGES.en} />);
+    for (const html of [island, shell]) expect(html).not.toContain('/feelings');
+  });
 });
 
 function skeleton(html: string): string {
@@ -88,10 +96,10 @@ describe('shouldFocusResults', () => {
 });
 
 describe('SearchShell tools row', () => {
-  it('lets both tool buttons wrap their label, as the live row does', () => {
+  it('lets the filters button wrap its label, as the live row does', () => {
     const html = renderToStaticMarkup(<SearchShell messages={MESSAGES.en} />);
-    expect(html.match(/min-h-control-lg/g)).toHaveLength(2);
-    expect(html.match(/whitespace-normal/g)).toHaveLength(2);
+    expect(html.match(/min-h-control-lg/g)).toHaveLength(1);
+    expect(html.match(/whitespace-normal/g)).toHaveLength(1);
   });
 
   it('breaks the home title inside a narrow screen', () => {

@@ -1,6 +1,6 @@
 'use client';
 
-import { ChevronDown, Filter, Search, Sparkles } from 'lucide-react';
+import { ChevronDown, Filter, Search } from 'lucide-react';
 import { useEffect, useRef } from 'react';
 import { match } from 'ts-pattern';
 
@@ -24,8 +24,6 @@ import { HOME_SPACER, SEARCH_TOOLS } from '@/lib/constants/design-tokens';
 import { type SearchFilterOptions } from '@/lib/constants/taxonomy-data';
 import { searchTextDir } from '@/lib/i18n/locales';
 import { useMessages } from '@/lib/i18n/messages-context';
-import { localized } from '@/lib/i18n/page';
-import { feelingUrl } from '@/lib/urls';
 import { cn } from '@/lib/utils';
 import { LOCALES, MAX_QUERY_LENGTH } from '@qafiyah/config';
 
@@ -115,18 +113,6 @@ export function SearchShell({ messages }: { readonly messages: Messages }) {
                   <span>{text.filtersTitle}</span>
                   <Icon icon={ChevronDown} className="motion-safe:transition-transform" />
                 </div>
-                <a
-                  href={localized(messages.locale, feelingUrl())}
-                  tabIndex={-1}
-                  aria-hidden="true"
-                  className={cn(
-                    buttonVariants({ variant: 'toggle', size: 'lg' }),
-                    SEARCH_TOOLS.button
-                  )}
-                >
-                  <Icon icon={Sparkles} className="text-brand" />
-                  <span>{text.feelingsLabel}</span>
-                </a>
               </div>
             </div>
           </div>
@@ -236,19 +222,8 @@ export function SearchContainer({
                   onToggle={handlers.onToggleFilters}
                   filtersVisible={flags.filtersVisible}
                 />
-                {showsExactToggle(flags) ? (
+                {showsExactToggle(flags) && (
                   <ExactToggle enabled={flags.exactEnabled} onToggle={handlers.onToggleExact} />
-                ) : (
-                  <a
-                    href={localized(messages.locale, feelingUrl())}
-                    className={cn(
-                      buttonVariants({ variant: 'toggle', size: 'lg' }),
-                      SEARCH_TOOLS.button
-                    )}
-                  >
-                    <Icon icon={Sparkles} className="text-brand" />
-                    <span>{text.feelingsLabel}</span>
-                  </a>
                 )}
               </div>
 

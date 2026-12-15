@@ -254,7 +254,6 @@ export const en = {
     poetsSectionTitle: 'Poets',
     loadMorePoems: 'Load more',
     exactLabel: 'Exact match',
-    feelingsLabel: 'Search by feeling',
     searching: 'Searching',
     stillTrying: 'Still trying to reach the results',
   },
