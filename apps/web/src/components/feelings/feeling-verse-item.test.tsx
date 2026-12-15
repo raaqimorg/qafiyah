@@ -109,6 +109,16 @@ describe('copy script', () => {
     expect(script).not.toContain("setAttribute('aria-label'");
   });
 
+  it('adds the status region when the page loads, so the first result is heard', () => {
+    expect(script).toMatch(/^\s*const status = document\.createElement\('div'\);/m);
+    expect(script).not.toContain('status === undefined');
+  });
+
+  it('empties the status region when a result ends, so the same result is heard again', () => {
+    const reset = script.slice(script.indexOf('timers.set('));
+    expect(reset).toContain("status.textContent = '';");
+  });
+
   it('names the poet with the shared clipped-text utility', () => {
     const html = render(verse({}));
     expect(html).toMatch(/<p class="[^"]*truncate-ink[^"]*">البحتري/);

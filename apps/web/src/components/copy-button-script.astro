@@ -3,19 +3,16 @@
   const FAILED_MS = 5000;
   const timers = new Map<HTMLButtonElement, number>();
 
-  let status: HTMLElement | undefined;
+  const status = document.createElement('div');
+  status.setAttribute('role', 'status');
+  status.setAttribute('aria-live', 'polite');
+  status.className = 'sr-only';
+  document.body.append(status);
 
   function announce(message: string): void {
-    if (status === undefined) {
-      status = document.createElement('div');
-      status.setAttribute('role', 'status');
-      status.setAttribute('aria-live', 'polite');
-      status.className = 'sr-only';
-      document.body.append(status);
-    }
     status.textContent = '';
     window.setTimeout(() => {
-      if (status !== undefined) status.textContent = message;
+      status.textContent = message;
     }, 50);
   }
 
@@ -40,6 +37,7 @@
         delete button.dataset['copied'];
         delete button.dataset['failed'];
         setLabel(button, idleLabel);
+        status.textContent = '';
         timers.delete(button);
       }, holdMs)
     );
