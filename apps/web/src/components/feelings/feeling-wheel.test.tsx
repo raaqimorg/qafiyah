@@ -27,6 +27,18 @@ describe('FeelingWheel', () => {
     expect(trunk).toBeLessThan(html.indexOf('href="/feelings/alsurur"'));
   });
 
+  it('draws both trunk links from the nav link recipe', () => {
+    const html = renderToStaticMarkup(<FeelingWheel tree={TREE} path={[]} locale="ar" />);
+    const trunks = [...html.matchAll(/<a href="\/feelings"[^>]*class="([^"]*)"/g)]
+      .map((m) => m[1] ?? '')
+      .filter((classes) => classes.includes('text-caption'));
+    expect(trunks).toHaveLength(2);
+    for (const classes of trunks) {
+      expect(classes).toContain('min-w-control-md');
+      expect(classes).toContain('duration-fast');
+    }
+  });
+
   it('marks the chosen feeling as the current page', () => {
     const html = renderToStaticMarkup(<FeelingWheel tree={TREE} path={[0, 0]} locale="ar" />);
     expect(html).toContain('href="/feelings/alwahsha" aria-current="page"');

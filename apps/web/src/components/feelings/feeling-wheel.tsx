@@ -1,3 +1,4 @@
+import { textLinkVariants } from '@/components/ui/text-link';
 import { layoutColumns, type Column, type ColumnLayout } from '@/lib/feelings/column-layout';
 import {
   FONT_SIZE_BY_DEPTH,
@@ -331,7 +332,7 @@ function ColumnTree({ tree, path, locale }: FeelingWheelProps) {
       <a
         href={localized(locale, feelingUrl())}
         style={{ insetInlineStart: 0, top: 0 }}
-        className="absolute flex h-control-md items-center rounded-md px-1.5 text-caption text-text-muted focus-ring hover:text-text"
+        className={cn(TRUNK_LINK_CLASS, 'absolute')}
       >
         {trunkLabel}
       </a>
@@ -357,6 +358,8 @@ function ColumnTree({ tree, path, locale }: FeelingWheelProps) {
     </nav>
   );
 }
+
+const TRUNK_LINK_CLASS = cn(textLinkVariants({ variant: 'nav' }), 'px-1.5 text-caption');
 
 const STACKED_LINK_CLASS =
   'flex min-h-control-md items-center rounded-md px-1.5 py-1 text-label wrap-break-word focus-ring';
@@ -407,10 +410,7 @@ function StackedTree({ tree, path, locale }: FeelingWheelProps) {
   const trunkLabel = messagesFor(locale).feelings.tree;
   return (
     <nav id="feeling-frame-stacked" aria-label={trunkLabel} className="@min-feeling-columns:hidden">
-      <a
-        href={localized(locale, feelingUrl())}
-        className="flex min-h-control-md items-center rounded-md px-1.5 text-caption text-text-muted focus-ring hover:text-text"
-      >
+      <a href={localized(locale, feelingUrl())} className={TRUNK_LINK_CLASS}>
         {trunkLabel}
       </a>
       <StackedList feelings={tree} parentPath={[]} path={path} locale={locale} />
