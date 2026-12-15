@@ -167,6 +167,15 @@ describe('GET /en/poems/[slug] through the shared page', () => {
     expect(html).toContain('Read the original Arabic poem');
   });
 
+  it('styles the link to the original like the note it sits in, not in the brand color', async () => {
+    answer(okIn({ data: TRANSLATED }, 'en'));
+    const html = await (await render(`${SITE_URL}/poems/rHUD`, ENGLISH)).text();
+    const link =
+      /<a href="\/poems\/rHUD" hreflang="ar"[^>]*>\s*Read the original/.exec(html)?.[0] ?? '';
+    expect(link).toContain('text-text-subtle');
+    expect(link).not.toContain('text-brand');
+  });
+
   it('says a translation with no translator is a machine translation', async () => {
     const machine = { ...TRANSLATED, translation: { ...TRANSLATED.translation, translator: null } };
     answer(okIn({ data: machine }, 'en'));

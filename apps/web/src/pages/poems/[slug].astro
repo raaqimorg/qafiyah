@@ -107,7 +107,11 @@ const relatedItems = (poem.relatedPoems ?? []).map((item) => ({
           {poem.translation.translator
             ? messages.poem.translatedBy(poem.translation.translator)
             : messages.poem.machineTranslated}{' '}
-          <a href={poemUrl(poem.slug)} hreflang="ar" class={textLinkVariants()}>
+          <a
+            href={poemUrl(poem.slug)}
+            hreflang="ar"
+            class={textLinkVariants({ variant: 'subtle' })}
+          >
             {messages.poem.readOriginal}
           </a>
         </p>
