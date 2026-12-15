@@ -73,7 +73,9 @@ export function RandomPoemButton({ locale = 'ar' }: { readonly locale?: Locale |
         .with({ kind: 'error' }, () => (
           <span className="text-danger">{chrome.randomPoemFailed}</span>
         ))
-        .with({ kind: 'loading' }, () => <Icon icon={Loader2} size="sm" className="animate-spin" />)
+        .with({ kind: 'loading' }, () => (
+          <Icon icon={Loader2} size="sm" className="motion-safe:animate-spin" />
+        ))
         .with({ kind: 'idle' }, () => <span>{chrome.randomPoem}</span>)
         .exhaustive()}
     </a>

@@ -77,3 +77,12 @@ describe('PoemToolbar', () => {
     }
   });
 });
+
+describe('PoemToolbar copy status', () => {
+  it('floats the failed-copy message on the popover card', async () => {
+    const { readFileSync } = await import('node:fs');
+    const source = readFileSync(new URL('./poem-toolbar.tsx', import.meta.url), 'utf8');
+    expect(source).toContain("cardVariants({ variant: 'popover' })");
+    expect(source).not.toContain('rounded-md bg-surface-raised px-2 py-1');
+  });
+});

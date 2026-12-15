@@ -13,12 +13,14 @@ import {
 import { useEffect, useState, type ReactNode } from 'react';
 
 import { Button } from '@/components/ui/button';
+import { cardVariants } from '@/components/ui/card';
 import { Icon } from '@/components/ui/icon';
 import { Toolbar, ToolbarGroup } from '@/components/ui/toolbar';
 import { captureEvent } from '@/lib/analytics/capture-event';
 import { useMessages } from '@/lib/i18n/messages-context';
 import { POEM_SCALE, stepScale } from '@/lib/poem-scale';
 import { toggleTheme } from '@/lib/settings/theme-actions';
+import { cn } from '@/lib/utils';
 
 const STEP_BUTTON = 'aria-disabled:pointer-events-none aria-disabled:opacity-50';
 const COPY_STATUS_MS = { copied: 2000, failed: 5000 } as const;
@@ -63,7 +65,10 @@ function CopyPoemButton({ text }: { readonly text: string }) {
         role="status"
         className={
           status === 'failed'
-            ? 'absolute start-0 top-full z-10 rounded-md bg-surface-raised px-2 py-1 text-xxs whitespace-nowrap text-text shadow-raised'
+            ? cn(
+                cardVariants({ variant: 'popover' }),
+                'absolute start-0 top-full z-10 px-2 py-1 text-xxs whitespace-nowrap text-text'
+              )
             : 'sr-only'
         }
       >

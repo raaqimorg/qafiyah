@@ -96,7 +96,7 @@ describe('FeelingWheel', () => {
 
     it('writes the chosen feeling in body text on its tint, so it reaches 4.5:1', () => {
       const link = linkTo(narrowOf([0, 0]), 'alwahsha');
-      expect(link).toContain('bg-highlight/10');
+      expect(link).toContain('bg-highlight-soft');
       expect(link).toContain('text-text');
       expect(link).not.toContain('text-highlight');
     });

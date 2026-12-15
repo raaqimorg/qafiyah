@@ -6,6 +6,7 @@ import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
 import { Badge } from '@/components/ui/badge';
 import { cardVariants } from '@/components/ui/card';
 import { Icon } from '@/components/ui/icon';
+import { inputVariants } from '@/components/ui/input';
 import { textLinkVariants } from '@/components/ui/text-link';
 import { useMessages } from '@/lib/i18n/messages-context';
 import { cn } from '@/lib/utils';
@@ -224,7 +225,8 @@ export function Select({
           aria-haspopup="listbox"
           aria-controls={listboxId}
           className={cn(
-            'flex h-control-lg w-full items-center justify-between rounded-md border border-border-strong px-3 py-2 text-caption text-text-muted focus-ring transition-colors hover:bg-surface-hover active:bg-surface-pressed',
+            inputVariants({ variant: 'box', size: 'lg' }),
+            'items-center justify-between py-2 text-text-muted hover:bg-surface-hover active:bg-surface-pressed',
             disabled ? 'cursor-not-allowed opacity-50' : 'cursor-pointer',
             { 'border-text': isOpen }
           )}
@@ -284,7 +286,7 @@ export function Select({
                     >
                       {isSelected &&
                         (multiple ? (
-                          <Icon icon={Check} className="size-3 text-surface" />
+                          <Icon icon={Check} size="xs" className="text-surface" />
                         ) : (
                           <div className="size-2 rounded-full bg-surface forced-colors:bg-[CanvasText] forced-colors:forced-color-adjust-none" />
                         ))}

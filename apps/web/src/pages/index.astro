@@ -53,7 +53,7 @@ const alternates = buildAlternates('/', await localesPromise);
   alternates={alternates}
   jsonLd={jsonLd}
 >
-  <p class="text-opacity-0 pointer-events-none sr-only opacity-0" aria-hidden="true" tabindex="-1">
+  <p class="sr-only" aria-hidden="true" tabindex="-1">
     {messages.homeDescription}
   </p>
 
@@ -66,7 +66,7 @@ const alternates = buildAlternates('/', await localesPromise);
           <p class="flex items-center justify-center py-2 text-center text-display font-poem text-text">
             {text.currentHeaderTitle}
           </p>
-          <div class="bg-transparent p-0">
+          <div>
             <div class="flex flex-col gap-4">
               <div class="w-full">
                 <div class={SEARCH_FIELD.errorRow}></div>

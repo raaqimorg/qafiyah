@@ -32,13 +32,11 @@ export function HighlightedText({ text, className = '' }: Props) {
         {segments.map((segment, segmentIndex) => (
           // oxlint-disable-next-line react/no-array-index-key -- segment order within a part is fixed by the source string
           <Fragment key={`seg-${index}-${segmentIndex}-${segment.slice(0, 5)}`}>
-            {segmentIndex > 0 && (
-              <span className="mx-1 inline-block py-1 text-text-subtle">{'-'}</span>
-            )}
+            {segmentIndex > 0 && <span className="mx-1 text-text-subtle">{'-'}</span>}
             {isHighlighted ? (
               <mark className={HIGHLIGHT_MARK}>{segment}</mark>
             ) : (
-              <span className="py-0.5">{segment}</span>
+              <span>{segment}</span>
             )}
           </Fragment>
         ))}

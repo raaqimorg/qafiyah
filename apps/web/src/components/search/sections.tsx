@@ -66,7 +66,9 @@ export function SearchSection(props: SectionProps) {
             ))}
           </div>
           <div ref={props.loadMoreRef} className="flex w-12 shrink-0 items-center justify-center">
-            {isFetchingMore && <Icon icon={Loader2} className="animate-spin text-text-subtle" />}
+            {isFetchingMore && (
+              <Icon icon={Loader2} className="text-text-subtle motion-safe:animate-spin" />
+            )}
           </div>
         </div>
       ) : (
@@ -85,7 +87,7 @@ export function SearchSection(props: SectionProps) {
           {props.hasNextPage &&
             (isFetchingMore ? (
               <div className="flex items-center justify-center py-4">
-                <Icon icon={Loader2} className="animate-spin text-text-subtle" />
+                <Icon icon={Loader2} className="text-text-subtle motion-safe:animate-spin" />
               </div>
             ) : (
               <div className="flex justify-center py-2">

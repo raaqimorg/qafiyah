@@ -70,7 +70,7 @@ const topShare = countries[0]?.share ?? 1;
           <div
             class={cn(
               'flex-1 rounded-t-sm',
-              index === weeks.length - 1 ? 'bg-highlight' : 'bg-highlight/45'
+              index === weeks.length - 1 ? 'bg-highlight' : 'bg-highlight-muted'
             )}
             style={`height: ${(clicks / peakWeek) * 100}%`}
             title={visits(clicks)}

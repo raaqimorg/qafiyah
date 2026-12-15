@@ -21,14 +21,17 @@ type Props = {
   readonly className?: string | undefined;
 };
 
-const BOX =
-  'flex min-h-control-md min-w-0 flex-col justify-center rounded-md border border-border px-3 py-2';
+const BOX = 'flex min-h-control-md min-w-0 flex-col justify-center px-3 py-2';
 const LINK_CLASS = cn(
-  BOX,
   cardVariants({ variant: 'boxed', interactive: true }),
+  BOX,
   'text-text-muted'
 );
-const DISABLED_CLASS = cn(BOX, 'cursor-not-allowed text-text-subtle');
+const DISABLED_CLASS = cn(
+  cardVariants({ variant: 'boxed' }),
+  BOX,
+  'cursor-not-allowed text-text-subtle'
+);
 
 function PrevNextSide({
   side,

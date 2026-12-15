@@ -15,6 +15,7 @@ const ICON_STROKE_WIDTH = 1.75;
 const iconVariants = cva('shrink-0', {
   variants: {
     size: {
+      xs: 'size-(--icon-xs)',
       sm: 'size-(--icon-sm)',
       md: 'size-(--icon-md)',
       lg: 'size-(--icon-lg)',

@@ -7,6 +7,7 @@ import { Icon, iconVariants } from './icon';
 
 describe('iconVariants', () => {
   it('maps each size to its icon token', () => {
+    expect(iconVariants({ size: 'xs' })).toContain('size-(--icon-xs)');
     expect(iconVariants({ size: 'sm' })).toContain('size-(--icon-sm)');
     expect(iconVariants({ size: 'md' })).toContain('size-(--icon-md)');
     expect(iconVariants({ size: 'lg' })).toContain('size-(--icon-lg)');
@@ -14,6 +15,14 @@ describe('iconVariants', () => {
 
   it('defaults to the medium size', () => {
     expect(iconVariants()).toContain('size-(--icon-md)');
+  });
+});
+
+describe('icon sizes', () => {
+  it('defines the extra small icon token for marks inside a checkbox', async () => {
+    const { readFileSync } = await import('node:fs');
+    const css = readFileSync(new URL('../../styles/globals.css', import.meta.url), 'utf8');
+    expect(css).toContain('--icon-xs: 0.75rem;');
   });
 });
 

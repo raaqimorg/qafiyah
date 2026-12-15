@@ -94,3 +94,15 @@ describe('Pagination', () => {
     expect(html).not.toContain('rel="next"');
   });
 });
+
+describe('PrevNext boxes', () => {
+  it('draws the link and the disabled side with the same boxed card border', () => {
+    const html = render({ ...PAGE_PREV, href: undefined, emptyTitle: 'x' }, PAGE_NEXT);
+    const disabled = html.match(/<span[^>]*aria-disabled="true"[^>]*>/)?.[0] ?? '';
+    for (const box of [tag(html, 'next'), disabled]) {
+      const classes = box.match(/class="([^"]*)"/)?.[1].split(' ') ?? [];
+      expect(classes).toContain('border-border-strong');
+      expect(classes).not.toContain('border-border');
+    }
+  });
+});

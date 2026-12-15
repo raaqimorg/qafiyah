@@ -42,7 +42,7 @@ import { cn } from '@/lib/utils';
       <p class="font-poem text-subheading text-text">{EXAMPLE_POEM.title}</p>
       <p class="text-micro text-text-subtle">{EXAMPLE_POEM.poet}</p>
     </div>
-    <div class="mx-auto flex w-full max-w-md flex-col gap-4 font-poem text-caption text-text-muted">
+    <div class="mx-auto flex w-full max-w-(--container-prose) flex-col gap-4 font-poem text-caption text-text-muted">
       {EXAMPLE_POEM.verses.map(([first, second]) => (
         <p class="flex flex-col items-center gap-1 sm:flex-row sm:justify-between sm:gap-6">
           <span>{first}</span>

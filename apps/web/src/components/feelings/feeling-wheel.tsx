@@ -36,12 +36,12 @@ const EDGE_CLASS = {
   resting: 'stroke-text-subtle opacity-50',
 } as const satisfies Record<Status, string>;
 
+const LEAVING_CLASS =
+  'data-leaving:pointer-events-none data-leaving:opacity-0 data-leaving:duration-(--leave-ms) data-leaving:ease-out';
+
 const TRUNK_FONT_SIZE = 26;
 const TRUNK_HIT_HALF_WIDTH = 90;
-const LINK_CLASS = cn(
-  'group outline-hidden transition-opacity',
-  'data-leaving:pointer-events-none data-leaving:opacity-0 data-leaving:duration-(--leave-ms) data-leaving:ease-out'
-);
+const LINK_CLASS = cn('group outline-hidden transition-opacity', LEAVING_CLASS);
 
 const HIT_AREA_PAD = 8;
 const HIT_AREA_CLASS =
@@ -126,7 +126,7 @@ function FeelingTree({ layout, path, locale }: FeelingTreeProps) {
               style={{ animationDelay: `${item.depth === 1 ? 0 : 120}ms` }}
               className={cn(
                 'transition-opacity duration-slow motion-safe:data-entering:animate-feeling-draw',
-                'data-leaving:pointer-events-none data-leaving:opacity-0 data-leaving:duration-(--leave-ms) data-leaving:ease-out',
+                LEAVING_CLASS,
                 EDGE_CLASS[statusOf(item.path, path)]
               )}
             />
@@ -196,16 +196,13 @@ const LABEL_INSET = 4;
 const TRUNK_BOTTOM = 0.85;
 
 const COLUMN_LABEL_CLASS = {
-  chosen: 'bg-highlight/10 text-text',
+  chosen: 'bg-highlight-soft text-text',
   next: 'text-text hover:text-highlight',
   sibling: 'text-text-subtle hover:text-highlight',
   near: 'text-text-subtle hover:text-highlight',
   far: 'text-text-subtle hover:text-highlight',
   resting: 'text-text hover:text-highlight',
 } as const satisfies Record<Status, string>;
-
-const LEAVING_CLASS =
-  'data-leaving:pointer-events-none data-leaving:opacity-0 data-leaving:duration-(--leave-ms) data-leaving:ease-out';
 
 const COLUMN_LINK_CLASS = cn(
   'absolute flex h-control-md items-center rounded-md px-1.5 text-label hyphens-auto focus-ring',
@@ -217,8 +214,8 @@ const LINE_CLASS = cn(
   'motion-safe:transition-opacity motion-safe:duration-slow motion-safe:data-entering:animate-feeling-fade',
   LEAVING_CLASS
 );
-const ROUTE_CLASS = 'stroke-highlight stroke-2';
-const BRANCH_CLASS = 'stroke-text-subtle opacity-50';
+const ROUTE_CLASS = EDGE_CLASS.chosen;
+const BRANCH_CLASS = EDGE_CLASS.resting;
 
 const rowTop = (row: number): string => `calc(var(--spacing-control-md) * ${row + 1})`;
 const rowMiddle = (row: number): number => row + 1.5;

@@ -1,6 +1,7 @@
 import { ListCard } from '@/components/ui-extended/list-card';
 import { StateMessage } from '@/components/ui-extended/state-message';
 import { HEADING } from '@/lib/constants/design-tokens';
+import { cn } from '@/lib/utils';
 
 export type CardListItem = {
   readonly title: string;
@@ -16,13 +17,14 @@ type Props = {
   readonly headingTag?: 'h2' | 'h3';
 };
 
-export const CARD_LIST_CLASS =
-  'grid w-full grid-cols-1 gap-x-12 aria-busy:opacity-60 sm:grid-cols-2';
+const BUSY_DIM = 'aria-busy:opacity-60';
+
+export const CARD_LIST_CLASS = cn('grid w-full grid-cols-1 gap-x-12 sm:grid-cols-2', BUSY_DIM);
 
 export function CardList({ items, emptyText, isBusy = false, headingTag = 'h2' }: Props) {
   if (items.length === 0) {
     return (
-      <div aria-busy={isBusy ? true : undefined} className="aria-busy:opacity-60">
+      <div aria-busy={isBusy ? true : undefined} className={BUSY_DIM}>
         <StateMessage variant="empty" text={emptyText} />
       </div>
     );

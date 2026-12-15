@@ -30,3 +30,13 @@ describe('Select', () => {
     expect(html).toMatch(/role="combobox"[^>]*class="[^"]*active:bg-surface-pressed/);
   });
 });
+
+describe('Select design tokens', () => {
+  it('builds the trigger from the boxed input and the check mark from the icon scale', async () => {
+    const { readFileSync } = await import('node:fs');
+    const source = readFileSync(new URL('./select.tsx', import.meta.url), 'utf8');
+    expect(source).toContain("inputVariants({ variant: 'box', size: 'lg' })");
+    expect(source).not.toContain('h-control-lg w-full items-center justify-between rounded-md');
+    expect(source).toContain('<Icon icon={Check} size="xs"');
+  });
+});

@@ -123,6 +123,7 @@
   --spacing-control-md: 2.75rem;
   --spacing-control-lg: 3rem;
   --container-form: 24rem;
+  --list-style-type-arabic-indic: arabic-indic;
   --container-reading: 48rem;
   --container-wide: 75rem;
   --leading-prose: 1.8;
@@ -239,6 +240,8 @@
   --color-text-subtle: var(--text-subtle);
   --color-accent: var(--accent);
   --color-highlight: var(--highlight);
+  --color-highlight-soft: color-mix(in oklab, var(--highlight) 10%, transparent);
+  --color-highlight-muted: color-mix(in oklab, var(--highlight) 45%, transparent);
   --color-danger: var(--danger);
   --color-overlay: rgb(0 0 0 / 0.5);
 }
@@ -263,6 +266,7 @@
 
 @layer base {
   :root {
+    --icon-xs: 0.75rem;
     --icon-sm: 1rem;
     --icon-md: 1.125rem;
     --icon-lg: 1.5rem;

@@ -26,4 +26,15 @@ describe('motion', () => {
     );
     expect(offenders).toEqual([]);
   });
+
+  it('stops every spinner and pulse for people who ask for reduced motion', () => {
+    const offenders = sourceFiles().flatMap((file) =>
+      [
+        ...readFileSync(join(SRC, file), 'utf8').matchAll(
+          /(?<!motion-safe:)\banimate-(?:spin|pulse)\b/g
+        ),
+      ].map((match) => `${file}: ${match[0]}`)
+    );
+    expect(offenders).toEqual([]);
+  });
 });
