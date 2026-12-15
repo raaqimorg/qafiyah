@@ -142,8 +142,9 @@ export function useSearch() {
     document.title = hasCommittedQuery ? getSearchPageTitle(query, messages) : homeTitle.current;
   }, [hasCommittedQuery, query, messages]);
   const hasInputText = inputValue.trim().length > 0;
-  const canSearchPoems = hasCommittedQuery || hasFilters;
-  const canSearchPoets = hasCommittedQuery || hasPoetFilters;
+  const committedQueryIsValid = query === '' || queryInputError(query, messages) === null;
+  const canSearchPoems = committedQueryIsValid && (hasCommittedQuery || hasFilters);
+  const canSearchPoets = committedQueryIsValid && (hasCommittedQuery || hasPoetFilters);
 
   const searchInput = (
     type: SearchQueryInput['type'],
