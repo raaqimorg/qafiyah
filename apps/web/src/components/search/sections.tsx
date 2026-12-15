@@ -32,6 +32,7 @@ export function SearchSection(props: SectionProps) {
   const messages = useMessages();
 
   if (items.length === 0) return null;
+  const poetItems = items.filter((item): item is PoetSearchResult => item.type === 'poet');
 
   return (
     <div className="flex flex-col gap-3">
@@ -46,20 +47,23 @@ export function SearchSection(props: SectionProps) {
 
       {props.layout === 'horizontal' ? (
         <div className="-mx-1 flex scrollbar-thin scrollbar-thumb-border-strong scrollbar-track-transparent flex-row gap-3 overflow-x-auto overscroll-x-contain px-1 pt-1 pb-3">
-          <ul className="grid shrink-0 grid-flow-col grid-rows-2 gap-3">
-            {items.map((item) =>
-              match(item)
-                .with({ type: 'poet' }, (poet) => (
-                  <li
-                    key={`${poet.slug}-${poet.relevance}`}
-                    className="shrink-0 justify-self-start"
-                  >
-                    <PoetCard item={poet} />
-                  </li>
-                ))
-                .otherwise(() => null)
-            )}
-          </ul>
+          <div role="list" className="flex shrink-0 flex-col gap-3">
+            {[0, 1].map((row) => (
+              <div key={row} className="flex gap-3">
+                {poetItems
+                  .filter((_, index) => index % 2 === row)
+                  .map((poet) => (
+                    <div
+                      key={`${poet.slug}-${poet.relevance}`}
+                      role="listitem"
+                      className="shrink-0"
+                    >
+                      <PoetCard item={poet} />
+                    </div>
+                  ))}
+              </div>
+            ))}
+          </div>
           <div ref={props.loadMoreRef} className="flex w-12 shrink-0 items-center justify-center">
             {isFetchingMore && (
               <Icon icon={Loader2} className="text-text-subtle motion-safe:animate-spin" />

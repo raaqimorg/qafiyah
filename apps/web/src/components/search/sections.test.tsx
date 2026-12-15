@@ -82,8 +82,8 @@ describe('SearchSection', () => {
         />
       </MessagesProvider>
     );
-    expect(html).toMatch(/<li[ >]/);
-    expect(html).not.toMatch(/<li class="[^"]*max-w-/);
+    expect(html).toContain('role="listitem"');
+    expect(html).not.toMatch(/role="listitem"[^>]*max-w-|max-w-[^"]*"[^>]*role="listitem"/);
   });
 
   it('lists the poem results as one ordered list with one item for each card', () => {
@@ -93,7 +93,7 @@ describe('SearchSection', () => {
     expect(html.indexOf('<button')).toBeGreaterThan(html.indexOf('</ol>'));
   });
 
-  it('lists the poet results as one list with one item for each card', () => {
+  it('lists the poet results as one list laid out in two rows, so each row keeps one gap between cards', () => {
     const poet = { ...ITEM, type: 'poet', name: 'شاعر' } as unknown as PoemSearchResult;
     const html = renderToStaticMarkup(
       <MessagesProvider locale="ar">
@@ -107,8 +107,11 @@ describe('SearchSection', () => {
         />
       </MessagesProvider>
     );
-    expect(html.match(/<ul[ >]/g)).toHaveLength(1);
-    expect(html.match(/<li[ >]/g)).toHaveLength(3);
+    expect(html.match(/role="list"/g)).toHaveLength(1);
+    expect(html.match(/role="listitem"/g)).toHaveLength(3);
+    const rows = [...html.matchAll(/<div class="flex gap-3">/g)];
+    expect(rows).toHaveLength(2);
+    expect(html).not.toContain('grid-flow-col');
   });
 
   it('keeps the load more button mounted and aria-disabled while it fetches, so focus stays on it', () => {
