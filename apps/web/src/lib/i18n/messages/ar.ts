@@ -80,6 +80,7 @@ const chrome = {
   sponsorAside: 'رعاية الموقع',
   sponsorSpace: 'مساحة لراعٍ واحد',
   sponsorLearnMore: 'اعرف المزيد',
+  opensInNewTab: 'يفتح في تبويب جديد',
   account: 'حسابي',
   randomPoem: 'قصيدة عشوائية',
   pagination: 'ترقيم الصفحات',

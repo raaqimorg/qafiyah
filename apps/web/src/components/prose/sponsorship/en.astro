@@ -1,5 +1,6 @@
 ---
 import { HEADING, PROSE } from '@/lib/constants/design-tokens';
+import { NEW_TAB_LINK, NewTabIcon } from '@/components/ui/new-tab';
 import { textLinkVariants } from '@/components/ui/text-link';
 import { cn } from '@/lib/utils';
 import { GITHUB_SPONSORS_URL } from '@/lib/constants/site-meta';
@@ -110,13 +111,9 @@ const SOURCES = [
   />
   <p class={PROSE.note}>
     Paid once through{' '}
-    <a
-      href={GITHUB_SPONSORS_URL}
-      target="_blank"
-      rel="noopener noreferrer"
-      class={textLinkVariants()}
-    >
+    <a href={GITHUB_SPONSORS_URL} {...NEW_TAB_LINK} class={textLinkVariants()}>
       GitHub
+      <NewTabIcon />
     </a>
     .
   </p>

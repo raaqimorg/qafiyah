@@ -56,6 +56,7 @@ export type Chrome = {
   readonly sponsorAside: string;
   readonly sponsorSpace: string;
   readonly sponsorLearnMore: string;
+  readonly opensInNewTab: string;
   readonly account: string;
   readonly randomPoem: string;
   readonly pagination: string;

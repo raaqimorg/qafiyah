@@ -3,6 +3,7 @@ import { useEffect, useId, useRef, useState } from 'react';
 
 import { cardVariants } from '@/components/ui/card';
 import { Icon } from '@/components/ui/icon';
+import { NEW_TAB_LINK, NewTabIcon } from '@/components/ui/new-tab';
 import { textLinkVariants } from '@/components/ui/text-link';
 import { localized, messagesFor } from '@/lib/i18n/page';
 import { githubUrl, xProfileUrl } from '@/lib/urls';
@@ -38,13 +39,9 @@ function LinkAnchor({
   readonly className: string;
 }) {
   return (
-    <a
-      href={link.href}
-      target={link.external ? '_blank' : undefined}
-      rel={link.external ? 'noopener noreferrer' : undefined}
-      className={className}
-    >
+    <a href={link.href} {...(link.external ? NEW_TAB_LINK : {})} className={className}>
       {link.name}
+      {link.external && <NewTabIcon />}
     </a>
   );
 }

@@ -1,7 +1,9 @@
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
+import { getContainerRenderer } from '@astrojs/react/container-renderer';
 import { experimental_AstroContainer as AstroContainer } from 'astro/container';
+import { loadRenderers } from 'astro:container';
 import { describe, expect, it } from 'vitest';
 
 import SponsorBanner from './sponsor-banner.astro';
@@ -18,7 +20,9 @@ const TEXT_SPONSOR = {
 };
 
 async function renderBanner(sponsor?: typeof TEXT_SPONSOR): Promise<string> {
-  const container = await AstroContainer.create();
+  const container = await AstroContainer.create({
+    renderers: await loadRenderers([getContainerRenderer()]),
+  });
   return await container.renderToString(SponsorBanner, {
     request: new Request('http://localhost/'),
     props: { sponsor },
@@ -59,7 +63,9 @@ describe('SponsorBanner', () => {
 
   it('keeps the action words of a text sponsor on one line', async () => {
     const html = await renderBanner(TEXT_SPONSOR);
-    expect(html).toMatch(/<span class="[^"]*whitespace-nowrap[^"]*">Visit the site<\/span>/);
+    expect(html).toMatch(
+      /<span class="[^"]*whitespace-nowrap[^"]*">Visit the site<span class="whitespace-nowrap">\u2060<svg/
+    );
   });
 
   it('draws one border beam around the link', async () => {
@@ -68,7 +74,9 @@ describe('SponsorBanner', () => {
   });
 
   it('marks Arabic sponsor text on an English page as Arabic, and leaves an Arabic page unmarked', async () => {
-    const container = await AstroContainer.create();
+    const container = await AstroContainer.create({
+      renderers: await loadRenderers([getContainerRenderer()]),
+    });
     const render = async (locale: 'ar' | 'en') =>
       await container.renderToString(SponsorBanner, {
         request: new Request('http://localhost/'),

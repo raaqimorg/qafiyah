@@ -3,6 +3,7 @@ import CodeBlock from '@/components/prose/code-block.astro';
 import ApiExample from '@/components/prose/api-example/en.astro';
 import RateLimits from '@/components/prose/rate-limits/en.astro';
 import { buttonVariants } from '@/components/ui/button';
+import { NEW_TAB_LINK, NewTabIcon } from '@/components/ui/new-tab';
 import { textLinkVariants } from '@/components/ui/text-link';
 import {
   API_DOCS_URL,
@@ -30,14 +31,17 @@ import { PROD_MCP_URL } from '@qafiyah/config';
     >
       Get a key
     </a>
-    <a href={API_DOCS_URL} target="_blank" rel="noopener noreferrer" class={textLinkVariants()}>
+    <a href={API_DOCS_URL} {...NEW_TAB_LINK} class={textLinkVariants()}>
       Full documentation
+      <NewTabIcon />
     </a>
-    <a href={OPENAPI_URL} target="_blank" rel="noopener noreferrer" class={textLinkVariants()}>
+    <a href={OPENAPI_URL} {...NEW_TAB_LINK} class={textLinkVariants()}>
       OpenAPI specification
+      <NewTabIcon />
     </a>
-    <a href={LLMS_URL} target="_blank" rel="noopener noreferrer" class={textLinkVariants()}>
+    <a href={LLMS_URL} {...NEW_TAB_LINK} class={textLinkVariants()}>
       llms.txt
+      <NewTabIcon />
     </a>
   </div>
 </header>

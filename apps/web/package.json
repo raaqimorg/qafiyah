@@ -12,6 +12,7 @@
     "test:coverage": "vitest run --coverage"
   },
   "dependencies": {
+    "@astrojs/markdown-remark": "^7.4.0",
     "@astrojs/node": "^11.1.15",
     "@astrojs/react": "^7.1.9",
     "@fontsource/ibm-plex-sans-arabic": "^5.3.1",
@@ -35,6 +36,7 @@
     "posthog-js": "^1.457.10",
     "react": "19.3.1",
     "react-dom": "19.3.1",
+    "rehype-external-links": "^3.0.0",
     "tailwind-merge": "^3.7.3",
     "ts-pattern": "^5.9.2",
     "valibot": "^1.6.0"

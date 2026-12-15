@@ -8,6 +8,7 @@ import { avatarVariants } from '@/components/ui/avatar';
 import { badgeVariants } from '@/components/ui/badge';
 import { buttonVariants } from '@/components/ui/button';
 import { noticeVariants } from '@/components/ui/notice';
+import { NEW_TAB_LINK, NewTabIcon } from '@/components/ui/new-tab';
 import { textLinkVariants } from '@/components/ui/text-link';
 import Layout from '@/layouts/layout.astro';
 import { buildAlternates } from '@/lib/i18n/alternates';
@@ -200,8 +201,9 @@ const TITLE = withBrand(messages.pages.account.title, messages.siteName);
       </h2>
       <p class={PROSE.paragraph}>
         {text.howToUseLead}{' '}
-        <a href={API_DOCS_URL} target="_blank" rel="noopener noreferrer" class={INLINE_LINK}>
+        <a href={API_DOCS_URL} {...NEW_TAB_LINK} class={INLINE_LINK}>
           {text.fullDocs}
+          <NewTabIcon />
         </a>
         .
       </p>

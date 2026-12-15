@@ -350,6 +350,7 @@ export const en = {
     sponsorAside: 'Site sponsor',
     sponsorSpace: 'Open to one sponsor',
     sponsorLearnMore: 'Learn more',
+    opensInNewTab: 'Opens in a new tab',
     account: 'My account',
     randomPoem: 'Random poem',
     pagination: 'Pagination',

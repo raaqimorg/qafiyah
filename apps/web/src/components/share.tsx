@@ -6,6 +6,7 @@ import { type Ref, useEffect, useId, useRef, useState } from 'react';
 import { BRAND_MARKS } from '@/components/ui/brand-marks';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { Icon } from '@/components/ui/icon';
+import { NEW_TAB_LINK, NewTabIcon } from '@/components/ui/new-tab';
 import { captureEvent } from '@/lib/analytics/capture-event';
 import { SITE_URL } from '@/lib/constants/config';
 import { HEADING } from '@/lib/constants/design-tokens';
@@ -173,14 +174,14 @@ export function ShareSheet({ ref, title, body, path, image }: ShareSheetProps) {
             <li key={network}>
               <a
                 href={shareIntent(network, { body, url })}
-                target="_blank"
-                rel="noopener noreferrer"
+                {...NEW_TAB_LINK}
                 aria-label={messages.share[network]}
                 className={SHARE_ROW}
                 onClick={() => captureEvent('shared', { network })}
               >
                 <Icon icon={BRAND_MARKS[network]} />
                 <span>{messages.shareNetworks[network]}</span>
+                <NewTabIcon />
               </a>
             </li>
           ))}

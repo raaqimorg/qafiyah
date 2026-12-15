@@ -48,13 +48,13 @@ describe('prose pages', () => {
     }
   });
 
-  it.each(PAGES)('%s opens other sites in a new tab, like the footer', (page) => {
-    for (const locale of ['ar', 'en']) {
-      const text = readFileSync(join(ROOT, page, `${locale}.md`), 'utf8');
-      expect(text).not.toMatch(/\]\(https?:/);
-      for (const anchor of text.match(/<a [^>]*>/g) ?? []) {
-        expect(anchor).toContain('target="_blank" rel="noopener noreferrer"');
+  it.each(PAGES)(
+    '%s links other sites in plain markdown, which the markdown plugin opens in a new tab',
+    (page) => {
+      for (const locale of ['ar', 'en']) {
+        const text = readFileSync(join(ROOT, page, `${locale}.md`), 'utf8');
+        expect(text).not.toMatch(/<a /);
       }
     }
-  });
+  );
 });

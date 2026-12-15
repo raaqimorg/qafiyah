@@ -3,6 +3,7 @@ import CodeBlock from '@/components/prose/code-block.astro';
 import ApiExample from '@/components/prose/api-example/ar.astro';
 import RateLimits from '@/components/prose/rate-limits/ar.astro';
 import { buttonVariants } from '@/components/ui/button';
+import { NEW_TAB_LINK, NewTabIcon } from '@/components/ui/new-tab';
 import { textLinkVariants } from '@/components/ui/text-link';
 import {
   API_DOCS_URL,
@@ -29,20 +30,17 @@ import { PROD_MCP_URL } from '@qafiyah/config';
     >
       احصل على مفتاح
     </a>
-    <a href={API_DOCS_URL} target="_blank" rel="noopener noreferrer" class={textLinkVariants()}>
+    <a href={API_DOCS_URL} {...NEW_TAB_LINK} class={textLinkVariants()}>
       التوثيق الكامل
+      <NewTabIcon />
     </a>
-    <a href={OPENAPI_URL} target="_blank" rel="noopener noreferrer" class={textLinkVariants()}>
+    <a href={OPENAPI_URL} {...NEW_TAB_LINK} class={textLinkVariants()}>
       مواصفات <bdi>OpenAPI</bdi>
+      <NewTabIcon />
     </a>
-    <a
-      href={LLMS_URL}
-      target="_blank"
-      rel="noopener noreferrer"
-      class={textLinkVariants()}
-      dir="ltr"
-    >
-      llms.txt
+    <a href={LLMS_URL} {...NEW_TAB_LINK} class={textLinkVariants()}>
+      <bdi dir="ltr">llms.txt</bdi>
+      <NewTabIcon />
     </a>
   </div>
 </header>

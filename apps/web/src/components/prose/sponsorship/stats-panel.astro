@@ -1,5 +1,6 @@
 ---
 import { HEADING, PROSE } from '@/lib/constants/design-tokens';
+import { NEW_TAB_LINK, NewTabIcon } from '@/components/ui/new-tab';
 import { textLinkVariants } from '@/components/ui/text-link';
 import { cardVariants } from '@/components/ui/card';
 import { countryShares, peakWeek } from '@/lib/constants/sponsorship-figures';
@@ -111,8 +112,9 @@ const topShare = countries[0]?.share ?? 1;
   {sources.map((source, index) => (
     <>
       {index > 0 && separator}
-      <a href={source.url} target="_blank" rel="noopener noreferrer" class={textLinkVariants()}>
+      <a href={source.url} {...NEW_TAB_LINK} class={textLinkVariants()}>
         {source.name}
+        <NewTabIcon />
       </a>
     </>
   ))}

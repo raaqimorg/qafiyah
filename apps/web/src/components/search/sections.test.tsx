@@ -63,7 +63,7 @@ describe('SearchSection', () => {
         />
       </MessagesProvider>
     );
-    const row = /<div class="([^"]*overflow-x-auto[^"]*)"/.exec(html)?.[1].split(' ') ?? [];
+    const row = /<div class="([^"]*overflow-x-auto[^"]*)"/.exec(html)?.[1]?.split(' ') ?? [];
     expect(row).toContain('scrollbar-thin');
     expect(row).not.toContain('scrollbar-none');
   });

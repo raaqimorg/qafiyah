@@ -2,6 +2,7 @@
 import { localized, messagesFor, pageLocale } from '@/lib/i18n/page';
 import { BANNER_IMAGE_SIZE, type Sponsor, type TextSponsor } from '@/lib/constants/sponsorship';
 import { DEFAULT_LOCALE } from '@qafiyah/config';
+import { NEW_TAB_LINK, NewTabIcon } from '@/components/ui/new-tab';
 
 interface Props {
   sponsor?: Sponsor | TextSponsor | undefined;
@@ -11,6 +12,7 @@ interface Props {
 const BEAM_DOT_COUNT = 16;
 const TEXT_LINK_CLASS =
   'relative flex min-h-control-md w-full flex-wrap items-center justify-center gap-x-2 rounded-md border border-dashed border-border-strong px-3 py-1.5 text-center text-micro text-text-muted transition-colors hover:border-text-subtle hover:text-text active:opacity-70 focus-ring';
+const SPONSOR_LINK = { ...NEW_TAB_LINK, rel: 'sponsored noopener noreferrer' };
 const ACTION_CLASS = 'whitespace-nowrap text-text underline underline-offset-4';
 
 const { sponsor, class: className } = Astro.props;
@@ -35,13 +37,7 @@ const sponsorLanguage = textLocale === locale ? {} : { lang: DEFAULT_LOCALE, dir
         <span class={ACTION_CLASS}>{chrome.sponsorLearnMore}</span>
       </a>
     ) : textSponsor !== undefined && text !== undefined ? (
-      <a
-        href={textSponsor.url}
-        target="_blank"
-        rel="sponsored noopener noreferrer"
-        {...sponsorLanguage}
-        class={TEXT_LINK_CLASS}
-      >
+      <a href={textSponsor.url} {...SPONSOR_LINK} {...sponsorLanguage} class={TEXT_LINK_CLASS}>
         <svg
           xmlns="http://www.w3.org/2000/svg"
           viewBox="0 0 64 64"
@@ -54,14 +50,16 @@ const sponsorLanguage = textLocale === locale ? {} : { lang: DEFAULT_LOCALE, dir
           {separator}
           {text.line}
         </span>
-        <span class={ACTION_CLASS}>{text.action}</span>
+        <span class={ACTION_CLASS}>
+          {text.action}
+          <NewTabIcon />
+        </span>
       </a>
     ) : (
       'image' in sponsor && (
         <a
           href={sponsor.url}
-          target="_blank"
-          rel="sponsored noopener noreferrer"
+          {...SPONSOR_LINK}
           class="relative flex min-h-control-md w-full items-center rounded-md border border-transparent focus-ring"
         >
           <img

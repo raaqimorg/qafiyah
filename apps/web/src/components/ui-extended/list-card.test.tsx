@@ -9,7 +9,7 @@ describe('ListCard', () => {
       <ListCard title="Had Qass of Ukaz lent me his eloquence" subtitle="Ibn Matruh" href="/x" />
     );
     const title = /<span[^>]*>Had Qass/.exec(html)?.[0] ?? '';
-    const classes = /class="([^"]*)"/.exec(title)?.[1].split(' ') ?? [];
+    const classes = /class="([^"]*)"/.exec(title)?.[1]?.split(' ') ?? [];
     expect(classes).toContain('line-clamp-ink-2');
     expect(classes).not.toContain('truncate-ink');
   });

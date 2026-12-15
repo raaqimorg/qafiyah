@@ -162,7 +162,11 @@ describe('PoemDisplay', () => {
   it('lists each network as a row with its name in the share dialog', () => {
     const { html } = render([['صدر', 'عجز']]);
     const dialog = /<dialog[\s\S]*<\/dialog>/.exec(html)?.[0] ?? '';
-    const rows = [...dialog.matchAll(/<li><a [^>]*>[\s\S]*?<span>([^<]+)<\/span><\/a><\/li>/g)];
+    const rows = [
+      ...dialog.matchAll(
+        /<li><a [^>]*>[\s\S]*?<span>([^<]+)<\/span>(?:<span class="whitespace-nowrap">[\s\S]*?<\/svg><\/span>)?<\/a><\/li>/g
+      ),
+    ];
     expect(rows.map((row) => row[1])).toEqual(['تلقرام', 'واتس', 'فيسبوك', 'تويتر']);
   });
 
