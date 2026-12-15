@@ -3,6 +3,8 @@ import { localized, messagesFor, pageLocale } from '@/lib/i18n/page';
 import { BANNER_IMAGE_SIZE, type Sponsor, type TextSponsor } from '@/lib/constants/sponsorship';
 import { DEFAULT_LOCALE } from '@qafiyah/config';
 import { NEW_TAB_LINK, NewTabIcon } from '@/components/ui/new-tab';
+import { cardVariants } from '@/components/ui/card';
+import { cn } from '@/lib/utils';
 
 interface Props {
   sponsor?: Sponsor | TextSponsor | undefined;
@@ -10,8 +12,10 @@ interface Props {
 }
 
 const BEAM_DOT_COUNT = 16;
-const TEXT_LINK_CLASS =
-  'relative flex min-h-control-md w-full flex-wrap items-center justify-center gap-x-2 rounded-md border border-dashed border-border-strong px-3 py-1.5 text-center text-micro text-text-muted transition-colors hover:border-text-subtle hover:text-text active:opacity-70 focus-ring';
+const TEXT_LINK_CLASS = cn(
+  cardVariants({ variant: 'boxed' }),
+  'relative flex min-h-control-md w-full flex-wrap items-center justify-center gap-x-2 border-dashed px-3 py-1.5 text-center text-micro text-text-muted focus-ring transition-colors hover:border-text-subtle hover:text-text active:opacity-70'
+);
 const SPONSOR_LINK = { ...NEW_TAB_LINK, rel: 'sponsored noopener noreferrer' };
 const ACTION_CLASS = 'whitespace-nowrap text-text underline underline-offset-4';
 

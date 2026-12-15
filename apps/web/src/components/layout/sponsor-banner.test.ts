@@ -31,6 +31,12 @@ async function renderBanner(sponsor?: typeof TEXT_SPONSOR): Promise<string> {
 }
 
 describe('SponsorBanner', () => {
+  it('draws its dashed box from the boxed card recipe', () => {
+    const banner = read('./sponsor-banner.astro');
+    expect(banner).toContain("cardVariants({ variant: 'boxed' })");
+    expect(banner).not.toContain('rounded-md border border-dashed border-border-strong');
+  });
+
   it('marks itself so the phone menu leaves it usable', async () => {
     expect(/<aside[^>]*>/.exec(await renderBanner())?.[0] ?? '').toContain('data-sponsor-banner');
   });
