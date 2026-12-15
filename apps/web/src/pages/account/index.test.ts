@@ -42,4 +42,17 @@ describe('account page', () => {
   it('keeps no wrapper around the create form', () => {
     expect(source).not.toContain('flex flex-col items-start gap-3');
   });
+
+  it('gives each revoke button a name with its key prefix', () => {
+    expect(source).toContain('aria-label={text.revokeKey(key.prefix)}');
+  });
+
+  it('takes the docs address from the shared constant', () => {
+    expect(source).toContain("from '@/lib/constants/developer-docs'");
+    expect(source).not.toContain('API_V1_PREFIX}/docs');
+  });
+
+  it('names the focusable new key as a region', () => {
+    expect(source).toMatch(/<code[^>]*role="region"[^>]*aria-label=\{text\.newKeyLabel\}/s);
+  });
 });

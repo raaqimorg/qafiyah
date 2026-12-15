@@ -8,11 +8,20 @@ import { describe, expect, it } from 'vitest';
 
 import type { Locale } from '@qafiyah/config';
 
-const ALLOWED_DIFFERENCES = [/\sdir="ltr"/g, /<\/?bdi>/g];
+const ALLOWED_DIFFERENCES: readonly (readonly [RegExp, string])[] = [
+  [/\sdir="ltr"/g, ''],
+  [/<\/?bdi>/g, ''],
+  [/list-arabic-indic/g, 'list-decimal'],
+  [
+    /(<span class="text-title text-text">[^<]*<\/span>)<span class="text-micro text-text-subtle">[^<]*<\/span>/g,
+    '$1',
+  ],
+];
 
 function skeleton(html: string): string[] {
   let stripped = html;
-  for (const pattern of ALLOWED_DIFFERENCES) stripped = stripped.replaceAll(pattern, '');
+  for (const [pattern, replacement] of ALLOWED_DIFFERENCES)
+    stripped = stripped.replaceAll(pattern, replacement);
   return [...stripped.matchAll(/<(\/?[a-z][a-z0-9-]*)([^>]*)>/g)].map(([, tag, attributes]) => {
     const classes = /\sclass="([^"]*)"/.exec(attributes ?? '')?.[1] ?? '';
     return `${tag} ${classes}`.trim();
@@ -31,10 +40,7 @@ async function render(modules: Record<string, unknown>, path: string, locale: Lo
 }
 
 const ar = import.meta.glob('./**/ar.astro', { eager: true });
-const EXCLUDED_PAIRS = new Set(['./sponsorship']);
-const pairs = Object.keys(ar)
-  .map((path) => path.replace('/ar.astro', ''))
-  .filter((pair) => !EXCLUDED_PAIRS.has(pair));
+const pairs = Object.keys(ar).map((path) => path.replace('/ar.astro', ''));
 
 describe('prose pairs', () => {
   it('finds the pairs', () => {

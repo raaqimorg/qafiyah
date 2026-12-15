@@ -293,7 +293,7 @@
     --text-muted: #4b4846;
     --text-subtle: #676562;
     --accent: #42403d;
-    --highlight: #22776b;
+    --highlight: #1f7468;
     --danger: #c51f1f;
 
     --display-size: 2.125rem;
@@ -327,10 +327,10 @@
     --border-strong: #66625f;
     --text: #dedbd9;
     --text-muted: #aba8a6;
-    --text-subtle: #888583;
+    --text-subtle: #8c8987;
     --accent: #b7b5b2;
     --highlight: #64c4b7;
-    --danger: #ed4c42;
+    --danger: #f0544a;
   }
 
   @media (width >= theme(--breakpoint-xs)) {

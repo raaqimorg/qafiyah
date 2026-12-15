@@ -78,7 +78,6 @@ const chrome = {
   },
   breadcrumbs: 'مسار التصفح',
   sponsorAside: 'رعاية الموقع',
-  codeExample: 'مثال برمجي',
   sponsorSpace: 'مساحة لراعٍ واحد',
   sponsorLearnMore: 'اعرف المزيد',
   account: 'حسابي',
@@ -278,6 +277,8 @@ const account = {
   copied: 'تم النسخ',
   noKeys: 'لا توجد مفاتيح بعد.',
   revoke: 'إلغاء',
+  revokeKey: (prefix) => `إلغاء المفتاح ${prefix}`,
+  newKeyLabel: 'مفتاحك الجديد',
   createKey: 'إنشاء مفتاح',
   howToUse: 'طريقة الاستعمال',
   howToUseLead:

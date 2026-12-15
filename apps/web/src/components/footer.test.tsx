@@ -1,3 +1,6 @@
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 
@@ -68,5 +71,26 @@ describe('Footer', () => {
     const panel = /<ul[^>]*id="[^"]+"[\s\S]*?<\/ul>/.exec(html)?.[0] ?? '';
     expect(panel).not.toContain('/poems/random');
     expect(html).toContain('/en/poems/random');
+  });
+
+  it('shows one of the two footer landmarks at each width, so the shared name is not read twice', () => {
+    const html = renderToStaticMarkup(<Footer locale="en" />);
+    const navs = [...html.matchAll(/<nav[^>]*>/g)].map((match) => match[0]);
+    const labels = navs.map((nav) => /aria-label="([^"]+)"/.exec(nav)?.[1]);
+    expect(labels[0]).toBeDefined();
+    expect(labels[0]).toBe(labels[1]);
+    expect(navs[0]).toMatch(/class="[^"]*\blg:hidden\b/);
+    expect(navs[0]).not.toMatch(/class="[^"]*(?<![:-])\bhidden\b/);
+    expect(navs[1]).toMatch(/class="hidden [^"]*\blg:flex\b/);
+  });
+
+  it('opens the links menu as a plain disclosure that closes on Escape and returns focus', () => {
+    const source = readFileSync(fileURLToPath(new URL('./footer.tsx', import.meta.url)), 'utf8');
+    expect(source).toMatch(
+      /event\.key !== 'Escape'[\s\S]*setOpen\(false\);\s*buttonRef\.current\?\.focus\(\)/
+    );
+    const html = renderToStaticMarkup(<Footer locale="en" />);
+    const panel = /<ul[^>]*id="[^"]+"[^>]*>/.exec(html)?.[0] ?? '';
+    expect(panel).not.toMatch(/\brole=/);
   });
 });

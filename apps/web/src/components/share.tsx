@@ -26,7 +26,7 @@ const SHARE_NETWORKS = [
 const SHARE_ROW_LAYOUT = 'w-full justify-start gap-3 px-2 text-text-muted hover:text-text';
 const SHARE_ROW = cn(buttonVariants({ variant: 'ghost', size: 'lg' }), SHARE_ROW_LAYOUT);
 
-type VerseCard =
+export type ImageCard =
   | { readonly status: 'drawing' }
   | { readonly status: 'ready'; readonly file: File }
   | { readonly status: 'too-long' }
@@ -38,8 +38,8 @@ function useVerseCard(
   image: VerseCardText | undefined,
   fileName: string,
   direction: CanvasDirection
-): VerseCard {
-  const [drawn, setDrawn] = useState<{ readonly key: string; readonly card: VerseCard } | null>(
+): ImageCard {
+  const [drawn, setDrawn] = useState<{ readonly key: string; readonly card: ImageCard } | null>(
     null
   );
   const text = image?.text;
@@ -91,6 +91,36 @@ async function shareFile(file: File) {
   }
 }
 
+export function ShareImageRow({ card }: { readonly card: ImageCard }) {
+  const messages = useMessages();
+  const isFailed = card.status === 'failed';
+  const failure = isFailed ? messages.share.imageFailed : '';
+  return (
+    <>
+      <Button
+        type="button"
+        variant="ghost"
+        size="lg"
+        onClick={() => {
+          if (card.status !== 'ready') return;
+          captureEvent('shared', { network: 'image' });
+          void shareFile(card.file);
+        }}
+        aria-disabled={card.status !== 'ready'}
+        aria-busy={card.status === 'drawing'}
+        aria-label={isFailed ? undefined : messages.share.image}
+        className={SHARE_ROW_LAYOUT}
+      >
+        <Icon icon={ImageIcon} />
+        <span>{isFailed ? messages.share.imageFailed : messages.shareNetworks.image}</span>
+      </Button>
+      <p role="status" className="sr-only">
+        {failure}
+      </p>
+    </>
+  );
+}
+
 type ShareSheetProps = {
   readonly ref: Ref<HTMLDialogElement>;
   readonly title: string;
@@ -136,26 +166,7 @@ export function ShareSheet({ ref, title, body, path, image }: ShareSheetProps) {
         <ul className="flex flex-col px-3 py-2">
           {image !== undefined && card.status !== 'too-long' && (
             <li>
-              <Button
-                type="button"
-                variant="ghost"
-                size="lg"
-                onClick={() => {
-                  if (card.status !== 'ready') return;
-                  captureEvent('shared', { network: 'image' });
-                  void shareFile(card.file);
-                }}
-                disabled={card.status !== 'ready'}
-                aria-label={messages.share.image}
-                className={SHARE_ROW_LAYOUT}
-              >
-                <Icon icon={ImageIcon} />
-                <span>
-                  {card.status === 'failed'
-                    ? messages.share.imageFailed
-                    : messages.shareNetworks.image}
-                </span>
-              </Button>
+              <ShareImageRow card={card} />
             </li>
           )}
           {SHARE_NETWORKS.map((network) => (

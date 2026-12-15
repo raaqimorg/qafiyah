@@ -1,4 +1,4 @@
-import { Frown, Loader2, SearchIcon } from 'lucide-react';
+import { Frown, Loader2, SearchIcon, type LucideIcon } from 'lucide-react';
 
 import { Button, buttonVariants } from '@/components/ui/button';
 import { Icon } from '@/components/ui/icon';
@@ -18,6 +18,7 @@ type StateMessageProps = {
   readonly text: string;
   readonly detail?: string | undefined;
   readonly action?: StateAction | undefined;
+  readonly icon?: LucideIcon | undefined;
   readonly locale?: Locale | undefined;
   readonly className?: string | undefined;
 };
@@ -53,6 +54,7 @@ export function StateMessage({
   text,
   detail,
   action,
+  icon,
   locale,
   className,
 }: StateMessageProps) {
@@ -75,7 +77,7 @@ export function StateMessage({
         className
       )}
     >
-      <Icon icon={variant === 'error' ? Frown : SearchIcon} size="xl" />
+      <Icon icon={icon ?? (variant === 'error' ? Frown : SearchIcon)} size="xl" />
       <p className="text-caption">{text}</p>
       {detail !== undefined && <p className="text-micro">{detail}</p>}
       {variant === 'error' && (

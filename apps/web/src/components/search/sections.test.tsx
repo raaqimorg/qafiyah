@@ -66,4 +66,33 @@ describe('SearchSection', () => {
     expect(html).toContain('scrollbar-none');
     expect(html).not.toContain('search-results-scroll');
   });
+
+  it('lists the poem results as one ordered list with one item for each card', () => {
+    const html = render();
+    expect(html).toMatch(/<ol[ >][\s\S]*<li>[\s\S]*<\/li><\/ol>/);
+    expect(html.match(/<li[ >]/g)).toHaveLength(1);
+    expect(html.indexOf('<button')).toBeGreaterThan(html.indexOf('</ol>'));
+  });
+
+  it('lists the poet results as one list with one item for each card', () => {
+    const poet = { ...ITEM, type: 'poet', name: 'شاعر' } as unknown as PoemSearchResult;
+    const html = renderToStaticMarkup(
+      <MessagesProvider locale="ar">
+        <SearchSection
+          title="شعراء"
+          items={[poet, poet, poet]}
+          resultText="٣ نتائج"
+          isFetchingMore={false}
+          layout="horizontal"
+          loadMoreRef={() => {}}
+        />
+      </MessagesProvider>
+    );
+    expect(html.match(/<ul[ >]/g)).toHaveLength(1);
+    expect(html.match(/<li[ >]/g)).toHaveLength(3);
+  });
+
+  it('is not a focus target apart from its heading', () => {
+    expect(render().match(/tabindex="-1"/g)).toHaveLength(1);
+  });
 });

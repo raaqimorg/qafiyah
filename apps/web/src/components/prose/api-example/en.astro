@@ -9,7 +9,7 @@ type Props = {
 const { class: textClass } = Astro.props;
 ---
 
-<CodeBlock code={API_EXAMPLE_COMMAND} />
+<CodeBlock code={API_EXAMPLE_COMMAND} label="Request command example" />
 <p class={textClass}>
   Send the key in the <code>x-api-key</code> header. You can try the API without a key at lower
   limits, and an unknown key counts as no key.

@@ -59,7 +59,11 @@ function PrevNextSide({
   );
 
   if (side.href === undefined) {
-    return <span className={cn(DISABLED_CLASS, layout)}>{content}</span>;
+    return (
+      <span aria-hidden="true" className={cn(DISABLED_CLASS, layout)}>
+        {content}
+      </span>
+    );
   }
   return (
     <a href={side.href} rel={rel} className={cn(LINK_CLASS, layout)} onClick={onLinkClick}>

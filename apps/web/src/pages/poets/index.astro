@@ -92,6 +92,7 @@ const chips = [
       method="GET"
       action={localized(locale, '/poets')}
       role="search"
+      aria-label={messages.search.search}
       data-any-script={arabicOnly ? undefined : ''}
       class="flex w-full flex-col gap-6 xs:gap-8 sm:gap-10"
     >
@@ -142,20 +143,24 @@ const chips = [
           )}
         </div>
       </div>
-      <div
-        data-era-chips
-        class="-mx-1 flex scrollbar-none gap-2 overflow-x-auto px-1 py-1 sm:mx-0 sm:flex-wrap sm:overflow-x-visible sm:px-0"
-      >
-        {chips.map((chip) => (
-          <a
-            href={chip.href}
-            aria-current={chip.isActive ? 'page' : undefined}
-            class={buttonVariants({ variant: 'chip' })}
-          >
-            {chip.label}
-          </a>
-        ))}
-      </div>
+      <nav aria-label={messages.search.erasLabel}>
+        <ul
+          data-era-chips
+          class="-mx-1 flex scrollbar-none gap-2 overflow-x-auto px-1 py-1 sm:mx-0 sm:flex-wrap sm:overflow-x-visible sm:px-0"
+        >
+          {chips.map((chip) => (
+            <li>
+              <a
+                href={chip.href}
+                aria-current={chip.isActive ? 'page' : undefined}
+                class={buttonVariants({ variant: 'chip' })}
+              >
+                {chip.label}
+              </a>
+            </li>
+          ))}
+        </ul>
+      </nav>
     </form>
   </ListPageBody>
 </Layout>

@@ -53,6 +53,7 @@ describe('FeelingVerseItem', () => {
   it('gives the card a copy button that sits outside the poem link', () => {
     const html = render(verse({}));
     expect(html).toContain('aria-label="نسخ البيت"');
+    expect(html).not.toContain('title="');
     expect(html.indexOf('data-copy=')).toBeGreaterThan(html.indexOf('</a>'));
   });
 
@@ -99,6 +100,19 @@ describe('copy script', () => {
   it('listens for one attribute and keeps one timing for each result', () => {
     expect(script).toContain('[data-copy]');
     expect(script.match(/_MS = /g)).toHaveLength(2);
+  });
+
+  it('announces each result once through one status region and keeps the button name fixed', () => {
+    expect(script).toContain("'status'");
+    expect(script).toContain('aria-live');
+    expect(script.match(/createElement\(/g)).toHaveLength(1);
+    expect(script).not.toContain("setAttribute('aria-label'");
+  });
+
+  it('names the poet with the shared clipped-text utility', () => {
+    const html = render(verse({}));
+    expect(html).toMatch(/<p class="[^"]*truncate-ink[^"]*">البحتري/);
+    expect(html).not.toMatch(/class="(?:[^" ]+ )*truncate(?: [^"]*)?"/);
   });
 
   it('reports a failed copy instead of ignoring it', () => {

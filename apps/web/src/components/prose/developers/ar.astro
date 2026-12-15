@@ -58,7 +58,7 @@ import { PROD_MCP_URL } from '@qafiyah/config';
     يتيح خادم <bdi>MCP</bdi> لمساعدات الذكاء الاصطناعي البحث في قافية. والخادم للقراءة فقط، ولا
     يحتاج إلى مفتاح.
   </p>
-  <CodeBlock code={PROD_MCP_URL} />
+  <CodeBlock code={PROD_MCP_URL} label="عنوان الخادم" />
   <ul class={cn(PROSE.paragraph, PROSE.list, 'list-disc')}>
     <li>
       في <bdi>Claude</bdi>: أضف موصلًا مخصصًا (<bdi>Custom connector</bdi>) بهذا العنوان.
@@ -74,5 +74,5 @@ import { PROD_MCP_URL } from '@qafiyah/config';
       في <bdi>Claude Code</bdi>: شغّل هذا الأمر.
     </li>
   </ul>
-  <CodeBlock code={CLAUDE_CODE_COMMAND} />
+  <CodeBlock code={CLAUDE_CODE_COMMAND} label="أمر إضافة الخادم" />
 </section>

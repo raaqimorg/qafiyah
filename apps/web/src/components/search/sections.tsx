@@ -46,23 +46,20 @@ export function SearchSection(props: SectionProps) {
 
       {props.layout === 'horizontal' ? (
         <div className="-mx-1 flex scrollbar-none flex-row gap-3 overflow-x-auto overscroll-x-contain px-1 py-1">
-          <div className="flex shrink-0 flex-col gap-3">
-            {[0, 1].map((row) => (
-              <div key={row} className="flex flex-row gap-3">
-                {items
-                  .filter((_, index) => index % 2 === row)
-                  .map((item) =>
-                    match(item)
-                      .with({ type: 'poet' }, (poet) => (
-                        <div key={`${poet.slug}-${poet.relevance}`} className="shrink-0">
-                          <PoetCard item={poet} />
-                        </div>
-                      ))
-                      .otherwise(() => null)
-                  )}
-              </div>
-            ))}
-          </div>
+          <ul className="grid shrink-0 grid-flow-col grid-rows-2 gap-3">
+            {items.map((item) =>
+              match(item)
+                .with({ type: 'poet' }, (poet) => (
+                  <li
+                    key={`${poet.slug}-${poet.relevance}`}
+                    className="shrink-0 justify-self-start"
+                  >
+                    <PoetCard item={poet} />
+                  </li>
+                ))
+                .otherwise(() => null)
+            )}
+          </ul>
           <div ref={props.loadMoreRef} className="flex w-12 shrink-0 items-center justify-center">
             {isFetchingMore && (
               <Icon icon={Loader2} className="text-text-subtle motion-safe:animate-spin" />
@@ -71,16 +68,22 @@ export function SearchSection(props: SectionProps) {
         </div>
       ) : (
         <div className="flex flex-col gap-3">
-          {items.map((item, index) =>
-            match(item)
-              .with({ type: 'poem' }, (poem) => (
-                <PoemCard key={`${poem.slug}-${poem.relevance}`} item={poem} number={index + 1} />
-              ))
-              .with({ type: 'poet' }, (poet) => (
-                <PoetCard key={`${poet.slug}-${poet.relevance}`} item={poet} />
-              ))
-              .exhaustive()
-          )}
+          <ol className="flex flex-col gap-3">
+            {items.map((item, index) =>
+              match(item)
+                .with({ type: 'poem' }, (poem) => (
+                  <li key={`${poem.slug}-${poem.relevance}`}>
+                    <PoemCard item={poem} number={index + 1} />
+                  </li>
+                ))
+                .with({ type: 'poet' }, (poet) => (
+                  <li key={`${poet.slug}-${poet.relevance}`}>
+                    <PoetCard item={poet} />
+                  </li>
+                ))
+                .exhaustive()
+            )}
+          </ol>
 
           {props.hasNextPage &&
             (isFetchingMore ? (

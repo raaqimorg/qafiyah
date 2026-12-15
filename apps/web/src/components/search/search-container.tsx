@@ -37,6 +37,21 @@ import type { Messages } from '@/lib/i18n/messages/types';
 const HOME_TITLE =
   'flex items-center justify-center py-2 text-center text-display font-poem text-text';
 
+export function shouldFocusResults(
+  active: { readonly tagName: string; readonly type?: string } | null
+): boolean {
+  if (active === null || active.tagName === 'BODY') return true;
+  return active.tagName === 'INPUT' && active.type === 'search';
+}
+
+export function fetchingMoreAnnouncement(
+  announcement: string,
+  isFetchingMore: boolean,
+  messages: Messages
+): string {
+  return isFetchingMore ? messages.search.searching : announcement;
+}
+
 export function SearchShell({ messages }: { readonly messages: Messages }) {
   const text = messages.search;
   return (
@@ -124,6 +139,7 @@ export function SearchContainer({
   useEffect(() => {
     if (status.kind === 'results' && pendingFocusRef.current) {
       pendingFocusRef.current = false;
+      if (!shouldFocusResults(document.activeElement)) return;
       if (sections.poets.items.length > 0) {
         poetsHeaderRef.current?.focus();
       } else {
@@ -149,14 +165,18 @@ export function SearchContainer({
   const poemsResultText = getSectionResultText({ count: sections.poems.total, messages });
   const poetsResultText = getSectionResultText({ count: sections.poets.total, messages });
 
-  const announcement = getSearchAnnouncement({
-    kind: status.kind,
-    poets: sections.poets.total,
-    poems: sections.poems.total,
-    noResultsText,
-    messages,
-    isRetrying: flags.isRetrying,
-  });
+  const announcement = fetchingMoreAnnouncement(
+    getSearchAnnouncement({
+      kind: status.kind,
+      poets: sections.poets.total,
+      poems: sections.poems.total,
+      noResultsText,
+      messages,
+      isRetrying: flags.isRetrying,
+    }),
+    sections.poets.isFetchingMore || sections.poems.isFetchingMore,
+    messages
+  );
 
   const placeholder = flags.wantPoems ? text.poemsSearchPlaceholder : text.poetsSearchPlaceholder;
 

@@ -100,26 +100,32 @@ const MENU_LINK = cn(textLinkVariants({ variant: 'menu' }), 'py-2.5 short:py-1')
     hidden
     class="fixed inset-0 -z-10 flex flex-col bg-surface px-(--gutter) pt-30 pb-16 short:pt-20 short:pb-6 sm:hidden motion-safe:transition-transform motion-safe:duration-base motion-safe:ease-in-out motion-safe:starting:translate-x-full motion-safe:rtl:starting:-translate-x-full"
   >
-    <ul class="mt-auto flex min-h-0 flex-col items-end overflow-auto overscroll-contain px-2 text-interface-heading">
-      {[...links].reverse().map((link) => (
-        <li class="w-full border-b border-border text-start">
-          <a
-            href={link.localHref}
-            aria-current={isActiveLink(link.href) ? 'page' : undefined}
-            class={MENU_LINK}
-          >
-            {link.name}
-          </a>
-        </li>
-      ))}
-      {languages.map((language) => (
-        <li class="w-full border-b border-border text-start">
-          <a href={language.href} hreflang={language.locale} class={MENU_LINK}>
-            {language.name}
-          </a>
-        </li>
-      ))}
-    </ul>
+    <div class="mt-auto flex min-h-0 flex-col items-end overflow-auto overscroll-contain px-2 text-interface-heading">
+      <ul class="flex w-full flex-col-reverse">
+        {links.map((link) => (
+          <li class="w-full border-b border-border text-start">
+            <a
+              href={link.localHref}
+              aria-current={isActiveLink(link.href) ? 'page' : undefined}
+              class={MENU_LINK}
+            >
+              {link.name}
+            </a>
+          </li>
+        ))}
+      </ul>
+      {languages.length > 0 && (
+        <ul class="flex w-full flex-col">
+          {languages.map((language) => (
+            <li class="w-full border-b border-border text-start">
+              <a href={language.href} hreflang={language.locale} class={MENU_LINK}>
+                {language.name}
+              </a>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
   </div>
 </nav>
 

@@ -54,7 +54,6 @@ export type Chrome = {
   readonly nav: Readonly<Record<NavSection, string>>;
   readonly breadcrumbs: string;
   readonly sponsorAside: string;
-  readonly codeExample: string;
   readonly sponsorSpace: string;
   readonly sponsorLearnMore: string;
   readonly account: string;
@@ -188,6 +187,8 @@ export type AccountText = {
   readonly copied: string;
   readonly noKeys: string;
   readonly revoke: string;
+  readonly revokeKey: (prefix: string) => string;
+  readonly newKeyLabel: string;
   readonly createKey: string;
   readonly howToUse: string;
   readonly howToUseLead: string;

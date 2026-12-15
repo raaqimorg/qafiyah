@@ -3,9 +3,24 @@
   const FAILED_MS = 5000;
   const timers = new Map<HTMLButtonElement, number>();
 
+  let status: HTMLElement | undefined;
+
+  function announce(message: string): void {
+    if (status === undefined) {
+      status = document.createElement('div');
+      status.setAttribute('role', 'status');
+      status.setAttribute('aria-live', 'polite');
+      status.className = 'sr-only';
+      document.body.append(status);
+    }
+    status.textContent = '';
+    window.setTimeout(() => {
+      if (status !== undefined) status.textContent = message;
+    }, 50);
+  }
+
   function setLabel(button: HTMLButtonElement, label: string): void {
-    if (button.hasAttribute('aria-label')) button.setAttribute('aria-label', label);
-    else button.textContent = label;
+    if (!button.hasAttribute('aria-label')) button.textContent = label;
   }
 
   function show(button: HTMLButtonElement, idleLabel: string, ok: boolean): void {
@@ -16,10 +31,9 @@
     const holdMs = ok ? COPIED_MS : FAILED_MS;
     button.style.setProperty('--copy-hold', `${holdMs}ms`);
     button.dataset[ok ? 'copied' : 'failed'] = '';
-    setLabel(
-      button,
-      (ok ? button.dataset['copiedLabel'] : button.dataset['failedLabel']) ?? idleLabel
-    );
+    const label = (ok ? button.dataset['copiedLabel'] : button.dataset['failedLabel']) ?? idleLabel;
+    setLabel(button, label);
+    announce(label);
     timers.set(
       button,
       window.setTimeout(() => {

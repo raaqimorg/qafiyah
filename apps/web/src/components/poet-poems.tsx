@@ -1,4 +1,5 @@
 import { QueryClientProvider, useQuery, useQueryClient } from '@tanstack/react-query';
+import { BookOpen } from 'lucide-react';
 import { useQueryStates } from 'nuqs';
 import { NuqsAdapter } from 'nuqs/adapters/react';
 import { useEffect, useState } from 'react';
@@ -206,7 +207,12 @@ function PoetPoemsList({ poetSlug, facets: serverFacets }: Props) {
       <p role="status" className="sr-only">
         {poems.total > 0 ? countText : emptyText}
       </p>
-      <CardList items={poetPoemItems(poems.data, locale)} emptyText={emptyText} isBusy={isBusy} />
+      <CardList
+        items={poetPoemItems(poems.data, locale)}
+        emptyText={emptyText}
+        emptyIcon={isFiltered ? undefined : BookOpen}
+        isBusy={isBusy}
+      />
       <Pagination {...pag} onLinkClick={handlePageLinkClick} />
     </>
   );

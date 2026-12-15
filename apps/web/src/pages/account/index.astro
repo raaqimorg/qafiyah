@@ -11,7 +11,7 @@ import { noticeVariants } from '@/components/ui/notice';
 import { textLinkVariants } from '@/components/ui/text-link';
 import Layout from '@/layouts/layout.astro';
 import { buildAlternates } from '@/lib/i18n/alternates';
-import { API_URL } from '@/lib/constants/config';
+import { API_DOCS_URL } from '@/lib/constants/developer-docs';
 import { localized, messagesFor, pageLocale } from '@/lib/i18n/page';
 import { accountFetch } from '@/lib/server/account-client';
 import { CACHE_NONE } from '@/lib/server/cache';
@@ -22,7 +22,7 @@ import { withBrand } from '@/lib/seo/meta-text';
 import { publishedLocales } from '@/lib/server/published-locales';
 import { HEADING, INLINE_LINK, LIST_ROW, PAGE_SPACE, PROSE } from '@/lib/constants/design-tokens';
 import { cn } from '@/lib/utils';
-import { API_V1_PREFIX, DEFAULT_LOCALE, MAX_ACTIVE_KEYS_PER_USER } from '@qafiyah/config';
+import { DEFAULT_LOCALE, MAX_ACTIVE_KEYS_PER_USER } from '@qafiyah/config';
 
 export const prerender = false;
 
@@ -63,7 +63,6 @@ const keys = account?.keys ?? [];
 const created = readNewKeyCookie(Astro.request.headers.get('cookie'));
 if (created !== undefined) Astro.response.headers.append('Set-Cookie', clearNewKeyCookie());
 const failed = Astro.url.searchParams.has('error');
-const API_DOCS_URL = `${API_URL}${API_V1_PREFIX}/docs`;
 const TITLE = withBrand(messages.pages.account.title, messages.siteName);
 ---
 
@@ -136,7 +135,13 @@ const TITLE = withBrand(messages.pages.account.title, messages.siteName);
         <div class={cn(noticeVariants({ tone: 'highlight' }), 'ph-no-capture flex flex-col gap-3')}>
           <p>{text.copyKeyNow}</p>
           <div class="flex items-center gap-2">
-            <code class={cn(PROSE.code, 'min-w-0 flex-1')} tabindex="0" dir="ltr">
+            <code
+              class={cn(PROSE.code, 'min-w-0 flex-1')}
+              tabindex="0"
+              role="region"
+              aria-label={text.newKeyLabel}
+              dir="ltr"
+            >
               {created}
             </code>
             <button
@@ -167,6 +172,7 @@ const TITLE = withBrand(messages.pages.account.title, messages.siteName);
                 {locale !== DEFAULT_LOCALE && <input type="hidden" name="locale" value={locale} />}
                 <button
                   type="submit"
+                  aria-label={text.revokeKey(key.prefix)}
                   class={cn(textLinkVariants({ variant: 'quiet', tone: 'danger' }), 'text-caption')}
                 >
                   {text.revoke}

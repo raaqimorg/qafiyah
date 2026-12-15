@@ -5,6 +5,7 @@ import {
   type CSSProperties,
   type ReactNode,
   useEffect,
+  useId,
   useMemo,
   useRef,
   useState,
@@ -113,6 +114,7 @@ function PoemBody({
   sharePath,
 }: PoemDisplayProps) {
   const messages = useMessages();
+  const titleId = useId();
   const columnRef = useRef<HTMLDivElement>(null);
   const quoteSheetRef = useRef<HTMLDialogElement>(null);
   const poemSheetRef = useRef<HTMLDialogElement>(null);
@@ -196,7 +198,9 @@ function PoemBody({
     <>
       <header className="flex w-full flex-col items-center justify-center gap-4 text-center xxs:gap-6">
         <div className="flex flex-col gap-2">
-          <h1 className="font-poem text-poem-title text-text">{title}</h1>
+          <h1 id={titleId} className="font-poem text-poem-title text-text">
+            {title}
+          </h1>
 
           <p className="text-poem-byline text-text-muted">
             <a
@@ -250,7 +254,11 @@ function PoemBody({
       />
 
       <div ref={wrapperRef} className="relative flex w-full flex-col items-center justify-between">
-        <article className="flex w-full flex-col items-center p-6 md:p-8" onCopy={handleCopy}>
+        <article
+          aria-labelledby={titleId}
+          className="flex w-full flex-col items-center p-6 md:p-8"
+          onCopy={handleCopy}
+        >
           <div
             ref={columnRef}
             className={cn(

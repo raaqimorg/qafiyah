@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 
 import { MESSAGES } from '@/lib/i18n/messages';
 
-import { SearchShell } from './search-container';
+import { fetchingMoreAnnouncement, SearchShell, shouldFocusResults } from './search-container';
 import { SearchWithProviders } from './search-with-providers';
 
 import type { SearchFilterOptions } from '@/lib/constants/taxonomy-data';
@@ -66,5 +66,23 @@ describe('SearchShell', () => {
     expect(shell).toContain('type="search"');
     expect(shell).toContain('inputMode="search"');
     expect(shell).toContain('enterKeyHint="search"');
+  });
+});
+
+describe('fetchingMoreAnnouncement', () => {
+  it('says the search is running while a section loads more, and keeps the result text otherwise', () => {
+    const { search } = MESSAGES.en;
+    expect(fetchingMoreAnnouncement('Poets: 3', true, MESSAGES.en)).toBe(search.searching);
+    expect(fetchingMoreAnnouncement('Poets: 3', false, MESSAGES.en)).toBe('Poets: 3');
+  });
+});
+
+describe('shouldFocusResults', () => {
+  it('moves focus to the results only when focus is on the search field or on nothing', () => {
+    expect(shouldFocusResults({ tagName: 'BODY' })).toBe(true);
+    expect(shouldFocusResults(null)).toBe(true);
+    expect(shouldFocusResults({ tagName: 'INPUT', type: 'search' })).toBe(true);
+    expect(shouldFocusResults({ tagName: 'BUTTON', type: 'button' })).toBe(false);
+    expect(shouldFocusResults({ tagName: 'A' })).toBe(false);
   });
 });

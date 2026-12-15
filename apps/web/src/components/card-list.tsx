@@ -3,6 +3,8 @@ import { StateMessage } from '@/components/ui-extended/state-message';
 import { HEADING } from '@/lib/constants/design-tokens';
 import { cn } from '@/lib/utils';
 
+import type { LucideIcon } from 'lucide-react';
+
 export type CardListItem = {
   readonly title: string;
   readonly subtitle: string;
@@ -13,6 +15,7 @@ export type CardListItem = {
 type Props = {
   readonly items: readonly CardListItem[];
   readonly emptyText: string;
+  readonly emptyIcon?: LucideIcon | undefined;
   readonly isBusy?: boolean | undefined;
   readonly headingTag?: 'h2' | 'h3';
 };
@@ -21,27 +24,34 @@ const BUSY_DIM = 'aria-busy:opacity-60';
 
 export const CARD_LIST_CLASS = cn('grid w-full grid-cols-1 gap-x-12 sm:grid-cols-2', BUSY_DIM);
 
-export function CardList({ items, emptyText, isBusy = false, headingTag = 'h2' }: Props) {
+export function CardList({
+  items,
+  emptyText,
+  emptyIcon,
+  isBusy = false,
+  headingTag = 'h2',
+}: Props) {
   if (items.length === 0) {
     return (
       <div aria-busy={isBusy ? true : undefined} className={BUSY_DIM}>
-        <StateMessage variant="empty" text={emptyText} />
+        <StateMessage variant="empty" text={emptyText} icon={emptyIcon} />
       </div>
     );
   }
   return (
-    <div className={CARD_LIST_CLASS} aria-busy={isBusy ? true : undefined}>
+    <ul className={CARD_LIST_CLASS} aria-busy={isBusy ? true : undefined}>
       {items.map((item) => (
-        <ListCard
-          key={item.href}
-          title={item.title}
-          subtitle={item.subtitle}
-          era={item.era}
-          href={item.href}
-          headingTag={headingTag}
-        />
+        <li key={item.href}>
+          <ListCard
+            title={item.title}
+            subtitle={item.subtitle}
+            era={item.era}
+            href={item.href}
+            headingTag={headingTag}
+          />
+        </li>
       ))}
-    </div>
+    </ul>
   );
 }
 

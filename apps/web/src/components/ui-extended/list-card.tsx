@@ -1,3 +1,4 @@
+import { ArabicRuns } from '@/components/ui-extended/arabic-runs';
 import { Badge } from '@/components/ui/badge';
 import { cardVariants } from '@/components/ui/card';
 import { cn } from '@/lib/utils';
@@ -39,9 +40,10 @@ export function ListCard({
   rel,
   className = '',
 }: ListCardProps) {
+  const cleanTitle = title.replaceAll('"', '');
   const titleText = (
     <span lang={titleLang} className={LIST_CARD_TITLE_CLASS}>
-      {title.replaceAll('"', '')}
+      {titleLang === undefined ? <ArabicRuns text={cleanTitle} /> : cleanTitle}
     </span>
   );
   const hasSubtitleRow = subtitle !== undefined || era !== undefined;

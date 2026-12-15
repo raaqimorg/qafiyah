@@ -92,6 +92,7 @@ describe('GET /poets/[slug]', () => {
     });
     const html = await (await render('https://qafiyah.com/poets/oNbs')).text();
     expect(html).toMatch(/<img [^>]*class="[^"]*bg-surface-sunken/);
+    expect(html).toMatch(/<img [^>]*alt=""/);
     expect(html).not.toMatch(/["\s]animate-pulse/);
   });
 

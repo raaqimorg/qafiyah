@@ -85,7 +85,7 @@ const topShare = countries[0]?.share ?? 1;
     </div>
     <div class="flex flex-col gap-3">
       <h3 class={HEADING.panel}>{countriesTitle}</h3>
-      <ol class="flex flex-col gap-3">
+      <ol role="list" class="flex flex-col gap-3">
         {countries.map((country) => (
           <li class="flex flex-col gap-1.5">
             <div class="flex justify-between gap-4 text-micro">

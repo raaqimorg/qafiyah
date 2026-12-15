@@ -1,3 +1,4 @@
+import { BookOpen } from 'lucide-react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 
@@ -17,6 +18,27 @@ describe('CardList', () => {
     );
     expect(html).toContain('sm:grid-cols-2');
     expect(html).not.toContain('No poets');
+  });
+
+  it('is a list of cards, one item for each link', () => {
+    const html = renderToStaticMarkup(
+      <CardList
+        items={[
+          { title: 'a', subtitle: 'b', href: '/a' },
+          { title: 'c', subtitle: 'd', href: '/c' },
+        ]}
+        emptyText="x"
+      />
+    );
+    expect(html).toMatch(/^<ul /);
+    expect(html.match(/<li>/g)).toHaveLength(2);
+    expect(html).toMatch(/<li><a [^>]*href="\/a"/);
+  });
+
+  it('passes its own icon to the empty state', () => {
+    const html = renderToStaticMarkup(<CardList items={[]} emptyText="x" emptyIcon={BookOpen} />);
+    expect(html).toContain('lucide-book-open');
+    expect(html).not.toContain('lucide-search');
   });
 
   it('lays the cards in a grid of at most two columns, so each row lines up', () => {

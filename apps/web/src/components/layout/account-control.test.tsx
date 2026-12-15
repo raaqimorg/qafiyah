@@ -18,8 +18,9 @@ describe('AccountControl', () => {
     expect(source).not.toContain('rounded-full bg-cover');
   });
 
-  it('gives the phone avatar link a 44 px hit area around its 24 px circle', () => {
-    expect(source).toContain("after:-inset-2.5 after:content-['']");
+  it('gives the phone avatar link a 44 px hit area around its 20 px and 24 px circles', () => {
+    expect(source).toContain("after:-inset-3 after:content-[''] xxs:after:-inset-2.5");
+    expect(source).toContain('size-5 items-center justify-center xxs:size-6');
   });
 
   it('pads the account link like the other header links', () => {

@@ -35,6 +35,18 @@ describe('ListCard', () => {
     expect(html).toMatch(/<p lang="en"[^>]*>word<\/p>/);
   });
 
+  it('marks the Arabic letters inside an English title as Arabic', () => {
+    const html = renderToStaticMarkup(<ListCard title="Alif (ا)" subtitle="S" href="/x" />);
+    expect(html).toContain('Alif (<span lang="ar">ا</span>)');
+  });
+
+  it('leaves the title alone when the caller names its language', () => {
+    const html = renderToStaticMarkup(
+      <ListCard title="Alif (ا)" subtitle="S" href="/x" titleLang="en" />
+    );
+    expect(html).not.toContain('<span lang="ar">');
+  });
+
   it('passes rel to the link', () => {
     const html = renderToStaticMarkup(<ListCard title="T" subtitle="S" href="/x" rel="nofollow" />);
     expect(html).toContain('rel="nofollow"');

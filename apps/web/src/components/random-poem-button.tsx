@@ -26,7 +26,6 @@ type RandomPoemStatus =
   | { readonly kind: 'error' };
 
 export function RandomPoemButton({ locale = 'ar' }: { readonly locale?: Locale | undefined }) {
-  const chrome = messagesFor(locale).chrome;
   const [status, setStatus] = useState<RandomPoemStatus>({ kind: 'idle' });
 
   useEffect(() => {
@@ -56,27 +55,51 @@ export function RandomPoemButton({ locale = 'ar' }: { readonly locale?: Locale |
     window.location.href = localized(locale, poemUrl(result.value));
   };
 
-  const isLoading = status.kind === 'loading';
-
   return (
-    <a
-      href={localized(locale, RANDOM_POEM_HREF)}
+    <RandomPoemLink
+      locale={locale}
+      status={status}
       onClick={(event) => {
         void handleClick(event);
       }}
-      aria-busy={isLoading}
-      aria-label={chrome.randomPoem}
-      className={cn(textLinkVariants({ variant: 'nav' }), 'ms-auto -me-1 px-1 whitespace-nowrap')}
-    >
-      {match(status)
-        .with({ kind: 'error' }, () => (
-          <span className="text-danger">{chrome.randomPoemFailed}</span>
-        ))
-        .with({ kind: 'loading' }, () => (
-          <Icon icon={Loader2} size="sm" className="motion-safe:animate-spin" />
-        ))
-        .with({ kind: 'idle' }, () => <span>{chrome.randomPoem}</span>)
-        .exhaustive()}
-    </a>
+    />
+  );
+}
+
+type RandomPoemLinkProps = {
+  readonly locale: Locale;
+  readonly status: RandomPoemStatus;
+  readonly onClick: (event: MouseEvent<HTMLAnchorElement>) => void;
+};
+
+export function RandomPoemLink({ locale, status, onClick }: RandomPoemLinkProps) {
+  const chrome = messagesFor(locale).chrome;
+  return (
+    <>
+      <a
+        href={localized(locale, RANDOM_POEM_HREF)}
+        onClick={onClick}
+        className={cn(
+          textLinkVariants({ variant: 'nav' }),
+          'ms-auto -me-2 px-2 whitespace-nowrap sm:-me-3 sm:px-3'
+        )}
+      >
+        {match(status)
+          .with({ kind: 'error' }, () => (
+            <span className="text-danger">{chrome.randomPoemFailed}</span>
+          ))
+          .with({ kind: 'loading' }, () => (
+            <>
+              <Icon icon={Loader2} size="sm" className="motion-safe:animate-spin" />
+              <span className="sr-only">{chrome.randomPoem}</span>
+            </>
+          ))
+          .with({ kind: 'idle' }, () => <span>{chrome.randomPoem}</span>)
+          .exhaustive()}
+      </a>
+      <span role="status" className="sr-only">
+        {status.kind === 'error' ? chrome.randomPoemFailed : ''}
+      </span>
+    </>
   );
 }

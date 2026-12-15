@@ -58,7 +58,7 @@ import { PROD_MCP_URL } from '@qafiyah/config';
   <p class={PROSE.paragraph}>
     The MCP server lets AI assistants search Qafiyah. The server is read only and needs no key.
   </p>
-  <CodeBlock code={PROD_MCP_URL} />
+  <CodeBlock code={PROD_MCP_URL} label="Server address" />
   <ul class={cn(PROSE.paragraph, PROSE.list, 'list-disc')}>
     <li>In Claude: add a custom connector with this address.</li>
     <li>In ChatGPT: add a connector with this address.</li>
@@ -68,5 +68,5 @@ import { PROD_MCP_URL } from '@qafiyah/config';
     </li>
     <li>In Claude Code: run this command.</li>
   </ul>
-  <CodeBlock code={CLAUDE_CODE_COMMAND} />
+  <CodeBlock code={CLAUDE_CODE_COMMAND} label="Command to add the server" />
 </section>

@@ -34,6 +34,14 @@ describe.each([
     for (const classes of links) expect(classes).toContain('h-control-md');
   });
 
+  it('puts the message in the heading and the code in a paragraph', async () => {
+    const html = await render(page);
+    const heading = html.match(/<h1[^>]*>([^<]*)<\/h1>/)?.[1] ?? '';
+    expect(heading).not.toMatch(/^[0-9٠-٩]+$/);
+    expect(heading.length).toBeGreaterThan(3);
+    expect(html).toMatch(/<p[^>]*text-error-code[^>]*>[0-9٠-٩]+<\/p>/);
+  });
+
   it('sets the code and message with type tokens', async () => {
     const html = await render(page);
     expect(html).not.toContain('text-9xl');

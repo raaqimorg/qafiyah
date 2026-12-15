@@ -70,6 +70,10 @@ describe('PoemCard', () => {
     expect(render('en')).toContain('#12');
   });
 
+  it('hides the printed rank from screen readers, since the list item already gives the position', () => {
+    expect(render('en')).toMatch(/<span aria-hidden="true"[^>]*>#12<\/span>/);
+  });
+
   it('marks the matched term with a mark element, so forced colors keep it', () => {
     expect(render('ar')).toMatch(/<mark[^>]*>قلب<\/mark>/);
   });

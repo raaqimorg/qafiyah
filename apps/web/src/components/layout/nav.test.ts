@@ -1,3 +1,6 @@
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+
 import { getContainerRenderer } from '@astrojs/react/container-renderer';
 import { experimental_AstroContainer as AstroContainer } from 'astro/container';
 import { loadRenderers } from 'astro:container';
@@ -82,7 +85,7 @@ describe('Nav', () => {
   it('sizes the mobile menu rows so every link fits on a phone screen', async () => {
     const html = await renderNav('/');
     const menu = html.slice(html.indexOf('id="qaf-mobile-menu"'));
-    expect(menu).toMatch(/<ul class="[^"]*text-interface-heading/);
+    expect(menu).toMatch(/<div class="[^"]*text-interface-heading/);
     expect(menu).not.toContain('xxs:text-3xl');
     expect(menu).not.toContain('py-5');
   });
@@ -111,5 +114,34 @@ describe('Nav', () => {
   it('draws the logo size as one class list', async () => {
     const html = await renderNav('/');
     expect(html).toContain('size-10 md:size-12 xl:size-14');
+  });
+
+  it('lists the mobile menu links in the desktop order, so a screen reader reads the same order', async () => {
+    const html = await renderNav('/');
+    const names = (markup: string) =>
+      [...markup.matchAll(/<a [^>]*>\s*([^<]+?)\s*<\/a>/g)].map((m) => m[1]);
+    const desktop = html.slice(html.indexOf('<ul'), html.indexOf('id="qaf-mobile-menu"'));
+    const menu = html.slice(html.indexOf('id="qaf-mobile-menu"'));
+    const home = names(desktop).filter((name) => name !== 'القائمة الرئيسية');
+    expect(names(menu).slice(0, 8)).toEqual(home.slice(0, 8));
+  });
+
+  it('draws the mobile menu links bottom to top with CSS, not with the markup order', async () => {
+    const html = await renderNav('/');
+    const menu = html.slice(html.indexOf('id="qaf-mobile-menu"'));
+    expect(menu).toMatch(/<ul class="[^"]*flex-col-reverse/);
+  });
+
+  it('keeps the mobile menu a plain disclosure: a toggle button and an unnamed panel', async () => {
+    const html = await renderNav('/');
+    const panel = /<div[^>]*id="qaf-mobile-menu"[^>]*>/.exec(html)?.[0] ?? '';
+    expect(panel).not.toMatch(/\b(role|aria-label|aria-labelledby|aria-modal)=/);
+    expect(html).toMatch(/<button[^>]*id="qaf-menu-toggle"[^>]*aria-label="[^"]+"/);
+  });
+
+  it('closes the mobile menu on Escape and returns focus to the toggle', () => {
+    const source = readFileSync(fileURLToPath(new URL('./nav.astro', import.meta.url)), 'utf8');
+    expect(source).toMatch(/event\.key !== 'Escape'[\s\S]*setOpen\(false\);\s*toggle\.focus\(\)/);
+    expect(source).toContain('element.inert = isOpen');
   });
 });

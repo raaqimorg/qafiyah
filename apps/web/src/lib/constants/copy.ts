@@ -31,8 +31,6 @@ export const SEARCH_TEXTS = {
   poetsSectionTitle: 'الشعراء',
   loadMorePoems: 'تحميل المزيد',
   exactLabel: 'تطابق حرفي',
-  exactToggleEnableAria: 'تفعيل التطابق الحرفي في نتائج البحث',
-  exactToggleDisableAria: 'إلغاء التطابق الحرفي في نتائج البحث',
   feelingsLabel: 'البحث بالمشاعر',
   searching: 'جارٍ البحث',
   stillTrying: 'ما زلنا نحاول الوصول إلى النتائج',

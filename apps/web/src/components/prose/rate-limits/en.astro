@@ -20,7 +20,7 @@ const TIERS = { anonymous: 'No key', free: 'Free key' } as const;
 const number = new Intl.NumberFormat('en');
 ---
 
-<ul class="flex flex-col">
+<ul role="list" class="flex flex-col">
   {RATE_LIMIT_PLANS.map((limit) => (
     <li class={cn(textClass, LIST_ROW)}>
       <span class="flex items-center gap-2 text-text">

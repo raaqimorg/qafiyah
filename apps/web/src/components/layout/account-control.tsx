@@ -13,7 +13,7 @@ const SLOT = 'hidden min-w-28 items-center justify-end in-data-viewer:inline-fle
 const NAV_ITEM = cn(textLinkVariants({ variant: 'nav' }), 'gap-2 px-1.5 whitespace-nowrap xl:px-1');
 const COMPACT_LINK = cn(
   avatarVariants({ size: 'fill' }),
-  "relative focus-ring after:absolute after:-inset-2.5 after:content-['']"
+  "relative focus-ring after:absolute after:-inset-3 after:content-[''] xxs:after:-inset-2.5"
 );
 const COMPACT_SLOT =
   'hidden size-5 items-center justify-center xxs:size-6 in-data-viewer:inline-flex';

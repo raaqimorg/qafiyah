@@ -118,3 +118,25 @@ describe('page chrome', () => {
     expect(crumbs).not.toContain('text-xxs');
   });
 });
+
+const lightToken = (name: string): string => {
+  const block = css.slice(0, css.indexOf('.dark {'));
+  return new RegExp(`--${name}: (#[0-9a-f]{6});`).exec(block)?.[1] ?? '';
+};
+const TEXT_TOKENS = ['text', 'text-muted', 'text-subtle', 'highlight', 'danger'];
+const SURFACE_TOKENS = ['surface', 'surface-raised', 'surface-sunken', 'surface-hover'];
+
+describe('text on the surfaces that the code uses', () => {
+  for (const [mode, token] of [
+    ['light', lightToken],
+    ['dark', darkToken],
+  ] as const) {
+    for (const text of TEXT_TOKENS) {
+      for (const surface of SURFACE_TOKENS) {
+        it(`reads ${text} on ${surface} in ${mode} at 4.5:1`, () => {
+          expect(contrast(token(text), token(surface))).toBeGreaterThanOrEqual(4.5);
+        });
+      }
+    }
+  }
+});

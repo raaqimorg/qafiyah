@@ -73,9 +73,34 @@ describe('ExactToggle', () => {
     expect(html).toContain('h-control-lg');
     expect(html).not.toContain('h-12');
   });
+
+  it('keeps one name, the visible label, in both states and shows the state with aria-pressed', () => {
+    const on = renderToStaticMarkup(<ExactToggle enabled onToggle={() => {}} />);
+    const off = renderToStaticMarkup(<ExactToggle enabled={false} onToggle={() => {}} />);
+    expect(on).not.toContain('aria-label');
+    expect(off).not.toContain('aria-label');
+    expect(off).toContain('aria-pressed="false"');
+    expect(on).toContain('تطابق حرفي');
+  });
 });
 
 describe('FilterBadges', () => {
+  it('is not a focus target', () => {
+    const html = renderToStaticMarkup(
+      <FilterBadges
+        selection={{
+          eras: ['a'],
+          meters: [],
+          poemTypes: [],
+          themes: [],
+          rhymes: [],
+          collections: [],
+        }}
+      />
+    );
+    expect(html).not.toContain('tabindex');
+  });
+
   const selection = {
     eras: ['a'],
     meters: [],

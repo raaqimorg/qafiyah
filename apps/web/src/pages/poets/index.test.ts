@@ -74,8 +74,20 @@ describe('GET /poets', () => {
         : ok({ data: [], total: 0, next: null, prev: null })
     );
     const html = await (await render('https://qafiyah.com/poets?era=abbasi')).text();
-    expect(html).toMatch(/<div [^>]*data-era-chips[^>]*>/);
+    expect(html).toMatch(/<ul [^>]*data-era-chips[^>]*>/);
+    expect(html).toMatch(/<nav aria-label="[^"]+"><ul /);
+    expect(html).toMatch(/<li><a [^>]*aria-current="page"/);
     expect(html).not.toContain('w-[calc(100%+0.5rem)]');
+  });
+
+  it('names the search landmark', async () => {
+    get.mockImplementation((path: string) =>
+      path === '/eras' ? ok({ data: [] }) : ok({ data: [], total: 0, next: null, prev: null })
+    );
+    const html = await (await render('https://qafiyah.com/poets')).text();
+    expect(html).toMatch(
+      /<form [^>]*role="search"[^>]*aria-label="[^"]+"|<form [^>]*aria-label="[^"]+"[^>]*role="search"/
+    );
   });
 
   it('gives its search field the attributes of the poem search and hides the cancel button with a utility', async () => {

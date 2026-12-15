@@ -1,13 +1,12 @@
 ---
 import { PROSE } from '@/lib/constants/design-tokens';
-import { messagesFor, pageLocale } from '@/lib/i18n/page';
 
 interface Props {
   code: string;
+  label: string;
 }
 
-const { code } = Astro.props;
-const label = messagesFor(pageLocale(Astro.locals)).chrome.codeExample;
+const { code, label } = Astro.props;
 ---
 
 <pre

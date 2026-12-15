@@ -139,13 +139,7 @@ type ExactToggleProps = {
 export function ExactToggle({ enabled, onToggle }: ExactToggleProps) {
   const text = useMessages().search;
   return (
-    <Button
-      variant="toggle"
-      size="lg"
-      onClick={onToggle}
-      aria-pressed={enabled}
-      aria-label={enabled ? text.exactToggleDisableAria : text.exactToggleEnableAria}
-    >
+    <Button variant="toggle" size="lg" onClick={onToggle} pressed={enabled}>
       <Icon icon={WholeWord} />
       <span>{text.exactLabel}</span>
     </Button>
@@ -159,7 +153,7 @@ type FilterBadgesProps = {
 export function FilterBadges({ selection }: FilterBadgesProps) {
   const messages = useMessages();
   return (
-    <div tabIndex={-1} className="flex flex-wrap justify-end gap-1">
+    <div className="flex flex-wrap justify-end gap-1">
       {FILTER_KEYS.filter((key) => selection[key].length > 0).map((key) => (
         <Badge key={key}>{messages.count(key, selection[key].length)}</Badge>
       ))}

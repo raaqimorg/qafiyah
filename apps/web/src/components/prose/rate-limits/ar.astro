@@ -21,7 +21,7 @@ const { class: textClass, plan } = Astro.props;
 const TIERS = { anonymous: 'بلا مفتاح', free: 'مفتاح مجاني' } as const;
 ---
 
-<ul class="flex flex-col">
+<ul role="list" class="flex flex-col">
   {RATE_LIMIT_PLANS.map((limit) => (
     <li class={cn(textClass, LIST_ROW)}>
       <span class="flex items-center gap-2 text-text">

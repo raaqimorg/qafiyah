@@ -200,4 +200,11 @@ describe('PoemDisplay', () => {
     expect(html).not.toMatch(/<h2[^>]*>\s*<a[^>]*href="\/poets\//);
     expect(html).toMatch(/<p[^>]*text-poem-byline/);
   });
+
+  it('names the article by the poem title', () => {
+    const { html } = render([['صدر', 'عجز']]);
+    const id = /<h1 id="([^"]+)"/.exec(html)?.[1];
+    expect(id).toBeTruthy();
+    expect(html).toContain(`<article aria-labelledby="${id}"`);
+  });
 });

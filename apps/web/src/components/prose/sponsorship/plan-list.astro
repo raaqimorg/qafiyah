@@ -19,7 +19,7 @@ interface Props {
 const { period, price, perDay, bestValue: bestValueLabel, save } = Astro.props;
 ---
 
-<ul class="grid gap-3 md:grid-cols-3">
+<ul role="list" class="grid gap-3 md:grid-cols-3">
   {SPONSORSHIP_PLANS.map((plan) => {
     const pricePerDay = plan.priceUsd / plan.days;
     const bestValue = pricePerDay === bestPricePerDay;

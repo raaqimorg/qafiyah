@@ -63,7 +63,7 @@ export function FeelingVerseItem({
         ))}
       </a>
       <div className="flex items-center justify-between gap-4">
-        <p className="min-w-0 truncate text-micro text-text-muted">{verse.poet.name}</p>
+        <p className="truncate-ink min-w-0 text-micro text-text-muted">{verse.poet.name}</p>
         <Button
           size="icon"
           variant="subtle"
@@ -71,7 +71,6 @@ export function FeelingVerseItem({
           data-copied-label={text.verseCopied}
           data-failed-label={messages.toolbar.copyFailed}
           aria-label={text.copyVerse}
-          title={text.copyVerse}
           className="group relative z-10 -me-2.5 group-hover/card:text-text-muted"
         >
           <Icon

@@ -66,4 +66,42 @@ describe('SponsorBanner', () => {
     const html = await renderBanner(TEXT_SPONSOR);
     expect(html.match(/class="sponsor-beam"/g)).toHaveLength(1);
   });
+
+  it('marks Arabic sponsor text on an English page as Arabic, and leaves an Arabic page unmarked', async () => {
+    const container = await AstroContainer.create();
+    const render = async (locale: 'ar' | 'en') =>
+      await container.renderToString(SponsorBanner, {
+        request: new Request('http://localhost/'),
+        props: { sponsor: TEXT_SPONSOR },
+        locals: { locale },
+      });
+    const english = /<a [^>]*rel="sponsored[^>]*>/.exec(await render('en'))?.[0] ?? '';
+    expect(english).toContain('lang="ar"');
+    expect(english).toContain('dir="rtl"');
+    const arabic = /<a [^>]*rel="sponsored[^>]*>/.exec(await render('ar'))?.[0] ?? '';
+    expect(arabic).not.toContain('lang=');
+  });
+
+  it('names an image sponsor link by the image alternative text', async () => {
+    const container = await AstroContainer.create();
+    const html = await container.renderToString(SponsorBanner, {
+      request: new Request('http://localhost/'),
+      props: { sponsor: { name: 'Example', image: '/x.png', url: 'https://example.com' } },
+      locals: {},
+    });
+    expect(html).toMatch(/<img[^>]*alt="Example"/);
+    expect(/<a [^>]*rel="sponsored[^>]*>/.exec(html)?.[0]).not.toContain('aria-label');
+  });
+
+  it('links the empty slot to the sponsorship page with its visible words', async () => {
+    const html = await renderBanner();
+    const link = /<a href="\/sponsorship"[^>]*>[\s\S]*?<\/a>/.exec(html)?.[0] ?? '';
+    expect(link).not.toBe('');
+    expect(link).not.toContain('aria-label');
+    expect(link.match(/<span[ >]/g)?.length).toBe(2);
+  });
+
+  it('names the sponsor landmark', async () => {
+    expect(await renderBanner(TEXT_SPONSOR)).toMatch(/<aside[^>]*aria-label="[^"]+"/);
+  });
 });

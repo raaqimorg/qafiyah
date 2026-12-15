@@ -31,13 +31,15 @@ describe('HEADING', () => {
     });
   });
 
-  it('styles every visible heading from a HEADING recipe, except the poem title and the error code', () => {
+  it('styles every visible heading from a HEADING recipe, except the poem title and the error page message', () => {
     const hand =
       /<h[1-6]\b[^>]*class(?:Name)?=["'`][^"'`]*\btext-(?:display|title|subheading|heading|interface-heading|body|caption|micro)\b/;
-    const offenders = sourceFiles().filter((file) =>
-      readFileSync(join(SOURCE_ROOT, file), 'utf8')
-        .split('\n')
-        .some((line) => hand.test(line) && !line.includes('sr-only'))
+    const offenders = sourceFiles().filter(
+      (file) =>
+        file !== 'components/error-page.astro' &&
+        readFileSync(join(SOURCE_ROOT, file), 'utf8')
+          .split('\n')
+          .some((line) => hand.test(line) && !line.includes('sr-only'))
     );
     expect(offenders).toEqual([]);
   });

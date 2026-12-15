@@ -21,4 +21,10 @@ describe('account messages', () => {
   it('shows an unknown plan slug as it is', () => {
     expect(en.account.planName('custom')).toBe('custom');
   });
+
+  it('names each revoke button with the key prefix in both languages', () => {
+    expect(en.account.revokeKey('qf_ab12')).toBe('Revoke key qf_ab12');
+    expect(ar.account.revokeKey('qf_ab12')).toContain('qf_ab12');
+    expect(ar.account.revokeKey('qf_ab12')).toContain(ar.account.revoke);
+  });
 });

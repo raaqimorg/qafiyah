@@ -1,3 +1,4 @@
+import { BookOpen } from 'lucide-react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 
@@ -24,6 +25,16 @@ describe('StateMessage', () => {
     expect(html).toContain('No poets');
     expect(html).toContain('Try another name');
     expect(html).not.toContain('role=');
+  });
+
+  it('draws the search icon in the empty state unless the caller names another', () => {
+    const plain = renderToStaticMarkup(<StateMessage variant="empty" text="None" />);
+    const named = renderToStaticMarkup(
+      <StateMessage variant="empty" text="None" icon={BookOpen} />
+    );
+    expect(plain).toContain('lucide-search');
+    expect(named).toContain('lucide-book-open');
+    expect(named).not.toContain('lucide-search');
   });
 
   it('announces an error as an alert with the support address', () => {
