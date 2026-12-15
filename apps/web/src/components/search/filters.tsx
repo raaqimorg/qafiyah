@@ -132,6 +132,14 @@ export function FiltersButton({ onToggle, filtersVisible }: FiltersButtonProps) 
   );
 }
 
+export function showsExactToggle(flags: {
+  readonly filtersVisible: boolean;
+  readonly exactEnabled: boolean;
+  readonly hasCommittedQuery: boolean;
+}): boolean {
+  return flags.filtersVisible || flags.exactEnabled || flags.hasCommittedQuery;
+}
+
 type ExactToggleProps = {
   readonly enabled: boolean;
   readonly onToggle: () => void;

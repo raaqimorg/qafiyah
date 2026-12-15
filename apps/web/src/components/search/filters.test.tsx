@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 
 import { messagesFor } from '@/lib/i18n/page';
 
-import { ExactToggle, FilterBadges, Filters, FiltersButton } from './filters';
+import { ExactToggle, FilterBadges, Filters, FiltersButton, showsExactToggle } from './filters';
 
 const EMPTY = { selected: [], options: [], onChange: () => {} };
 const ALL = {
@@ -77,6 +77,16 @@ describe('tool buttons at large text', () => {
       expect(classes).not.toContain('whitespace-nowrap');
       expect(classes).not.toContain('h-control-lg');
     }
+  });
+});
+
+describe('showsExactToggle', () => {
+  it('offers exact match once there is a search, filters are open, or it is on, and feelings otherwise', () => {
+    const none = { filtersVisible: false, exactEnabled: false, hasCommittedQuery: false };
+    expect(showsExactToggle(none)).toBe(false);
+    expect(showsExactToggle({ ...none, hasCommittedQuery: true })).toBe(true);
+    expect(showsExactToggle({ ...none, filtersVisible: true })).toBe(true);
+    expect(showsExactToggle({ ...none, exactEnabled: true })).toBe(true);
   });
 });
 

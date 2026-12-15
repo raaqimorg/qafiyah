@@ -30,7 +30,7 @@ import { cn } from '@/lib/utils';
 import { LOCALES, MAX_QUERY_LENGTH } from '@qafiyah/config';
 
 import { broaderSearchSuggestion } from './broader-search';
-import { ExactToggle, FilterBadges, Filters, FiltersButton } from './filters';
+import { ExactToggle, FilterBadges, Filters, FiltersButton, showsExactToggle } from './filters';
 import { SearchSection } from './sections';
 
 import type { NoResultsParts } from './search-format';
@@ -236,7 +236,7 @@ export function SearchContainer({
                   onToggle={handlers.onToggleFilters}
                   filtersVisible={flags.filtersVisible}
                 />
-                {flags.filtersVisible || flags.exactEnabled ? (
+                {showsExactToggle(flags) ? (
                   <ExactToggle enabled={flags.exactEnabled} onToggle={handlers.onToggleExact} />
                 ) : (
                   <a
