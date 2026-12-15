@@ -22,6 +22,14 @@ describe('account messages', () => {
     expect(en.account.planName('custom')).toBe('custom');
   });
 
+  it('names the key in the revoke dialog title in both languages', () => {
+    expect(en.account.revokeTitle('qf_ab12')).toBe('Revoke key qf_ab12?');
+    expect(ar.account.revokeTitle('qf_ab12')).toContain('qf_ab12');
+    expect(en.account.revokeWarning).not.toBe('');
+    expect(ar.account.revokeWarning).not.toBe('');
+    expect(ar.account.cancel).not.toBe(en.account.cancel);
+  });
+
   it('names each revoke button with the key prefix in both languages', () => {
     expect(en.account.revokeKey('qf_ab12')).toBe('Revoke key qf_ab12');
     expect(ar.account.revokeKey('qf_ab12')).toContain('qf_ab12');

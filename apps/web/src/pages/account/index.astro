@@ -167,18 +167,51 @@ const TITLE = withBrand(messages.pages.account.title, messages.siteName);
               <code class="min-w-0 wrap-anywhere font-mono text-micro text-text" dir="ltr">
                 {key.prefix}…
               </code>
-              <form method="POST" action="/account/keys">
-                <input type="hidden" name="action" value="revoke" />
-                <input type="hidden" name="key_id" value={key.id} />
-                {locale !== DEFAULT_LOCALE && <input type="hidden" name="locale" value={locale} />}
-                <button
-                  type="submit"
-                  aria-label={text.revokeKey(key.prefix)}
-                  class={cn(textLinkVariants({ variant: 'quiet', tone: 'danger' }), 'text-caption')}
+              <button
+                type="button"
+                command="show-modal"
+                commandfor={`revoke-${key.id}`}
+                aria-label={text.revokeKey(key.prefix)}
+                class={cn(textLinkVariants({ variant: 'quiet', tone: 'danger' }), 'text-caption')}
+              >
+                {text.revoke}
+              </button>
+              <dialog
+                id={`revoke-${key.id}`}
+                aria-labelledby={`revoke-${key.id}-title`}
+                class="m-auto w-(--container-form) max-w-[calc(100%-2*var(--gutter))] rounded-lg border border-border bg-surface-raised p-5 text-text shadow-overlay backdrop:bg-overlay"
+              >
+                <h2 id={`revoke-${key.id}-title`} class={HEADING.section}>
+                  {text.revokeTitle(key.prefix)}
+                </h2>
+                <p class="mt-2 text-caption text-text-muted">{text.revokeWarning}</p>
+                <form
+                  method="POST"
+                  action="/account/keys"
+                  class="mt-5 flex flex-wrap justify-end gap-3"
                 >
-                  {text.revoke}
-                </button>
-              </form>
+                  <input type="hidden" name="action" value="revoke" />
+                  <input type="hidden" name="key_id" value={key.id} />
+                  {locale !== DEFAULT_LOCALE && (
+                    <input type="hidden" name="locale" value={locale} />
+                  )}
+                  <button
+                    type="button"
+                    command="close"
+                    commandfor={`revoke-${key.id}`}
+                    autofocus
+                    class={buttonVariants({ variant: 'outline', size: 'md' })}
+                  >
+                    {text.cancel}
+                  </button>
+                  <button
+                    type="submit"
+                    class={buttonVariants({ variant: 'destructive-outline', size: 'md' })}
+                  >
+                    {text.revoke}
+                  </button>
+                </form>
+              </dialog>
             </li>
           ))}
         </ul>

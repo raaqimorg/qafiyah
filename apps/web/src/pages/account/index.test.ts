@@ -49,6 +49,24 @@ describe('account page', () => {
     expect(source).toContain('aria-label={text.revokeKey(key.prefix)}');
   });
 
+  it('asks in a dialog before it revokes a key, with no script', () => {
+    const opener = /<button\s[^>]*command="show-modal"[^>]*>/.exec(source)?.[0] ?? '';
+    expect(opener).toContain('type="button"');
+    expect(opener).toContain('commandfor={`revoke-${key.id}`}');
+    const dialog =
+      /<dialog\s[^>]*id=\{`revoke-\$\{key\.id\}`\}[\s\S]*?<\/dialog>/.exec(source)?.[0] ?? '';
+    expect(dialog).toContain('aria-labelledby={`revoke-${key.id}-title`}');
+    expect(dialog).toContain('{text.revokeTitle(key.prefix)}');
+    expect(dialog).toContain('{text.revokeWarning}');
+    expect(dialog).toContain('<input type="hidden" name="action" value="revoke" />');
+  });
+
+  it('puts focus on cancel when the revoke dialog opens, so Enter does not revoke', () => {
+    const cancel = /<button\s[^>]*command="close"[^>]*>/.exec(source)?.[0] ?? '';
+    expect(cancel).toContain('autofocus');
+    expect(cancel).toContain('commandfor={`revoke-${key.id}`}');
+  });
+
   it('takes the docs address from the shared constant', () => {
     expect(source).toContain("from '@/lib/constants/developer-docs'");
     expect(source).not.toContain('API_V1_PREFIX}/docs');

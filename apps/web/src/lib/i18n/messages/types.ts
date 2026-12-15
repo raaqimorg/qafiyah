@@ -189,6 +189,9 @@ export type AccountText = {
   readonly noKeys: string;
   readonly revoke: string;
   readonly revokeKey: (prefix: string) => string;
+  readonly revokeTitle: (prefix: string) => string;
+  readonly revokeWarning: string;
+  readonly cancel: string;
   readonly newKeyLabel: string;
   readonly createKey: string;
   readonly howToUse: string;
