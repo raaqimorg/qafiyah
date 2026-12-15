@@ -52,7 +52,7 @@ export function SearchSection(props: SectionProps) {
                 .with({ type: 'poet' }, (poet) => (
                   <li
                     key={`${poet.slug}-${poet.relevance}`}
-                    className="max-w-64 shrink-0 justify-self-start"
+                    className="shrink-0 justify-self-start"
                   >
                     <PoetCard item={poet} />
                   </li>

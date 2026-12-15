@@ -85,7 +85,7 @@ export function PoetCard({ item }: { item: PoetSearchResult }) {
   const { locale } = useMessages();
   return (
     <a href={localized(locale, poetUrl(slug))} className={poetCardClassname}>
-      <span className="min-w-0 flex-1 text-caption wrap-anywhere text-text transition-colors group-hover:underline group-hover:underline-offset-4 md:text-body">
+      <span className="flex-1 text-caption whitespace-nowrap text-text transition-colors group-hover:underline group-hover:underline-offset-4 md:text-body">
         {name}
       </span>
 

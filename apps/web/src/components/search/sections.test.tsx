@@ -68,7 +68,7 @@ describe('SearchSection', () => {
     expect(row).not.toContain('scrollbar-none');
   });
 
-  it('caps a poet card at the width of a narrow screen', () => {
+  it('gives a poet card the width its full name needs, since the row scrolls', () => {
     const poet = { ...ITEM, type: 'poet', name: 'شاعر' } as unknown as PoemSearchResult;
     const html = renderToStaticMarkup(
       <MessagesProvider locale="ar">
@@ -82,7 +82,8 @@ describe('SearchSection', () => {
         />
       </MessagesProvider>
     );
-    expect(html).toMatch(/<li class="[^"]*max-w-64/);
+    expect(html).toMatch(/<li[ >]/);
+    expect(html).not.toMatch(/<li class="[^"]*max-w-/);
   });
 
   it('lists the poem results as one ordered list with one item for each card', () => {
