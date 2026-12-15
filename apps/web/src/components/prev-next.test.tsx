@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 
 import { derivePagination } from '@/lib/pagination';
 
+import { CARD_LIST_CLASS } from './card-list';
 import { Pagination, PrevNext } from './prev-next';
 
 type Side = Parameters<typeof PrevNext>[0]['previous'];
@@ -19,6 +20,19 @@ function tag(html: string, rel: string): string {
 }
 
 describe('PrevNext', () => {
+  it('spaces the two sides with the column gap of the two-column card list', () => {
+    const html = renderToStaticMarkup(
+      <PrevNext
+        label="l"
+        previous={{ href: '/a', label: 'p', title: 'a' }}
+        next={{ href: '/b', label: 'n', title: 'b' }}
+      />
+    );
+    const nav = /<nav[^>]*class="([^"]*)"/.exec(html)?.[1]?.split(' ') ?? [];
+    expect(nav).toContain('gap-x-columns');
+    expect(CARD_LIST_CLASS.split(' ')).toContain('gap-x-columns');
+  });
+
   it('renders nothing when neither side links anywhere', () => {
     expect(render({ ...PAGE_PREV, href: undefined }, { ...PAGE_NEXT, href: undefined })).toBe('');
   });

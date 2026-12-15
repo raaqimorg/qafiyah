@@ -22,7 +22,7 @@ type Props = {
 
 const BUSY_DIM = 'aria-busy:opacity-60';
 
-export const CARD_LIST_CLASS = cn('grid w-full grid-cols-1 gap-x-12 sm:grid-cols-2', BUSY_DIM);
+export const CARD_LIST_CLASS = cn('grid w-full grid-cols-1 gap-x-columns sm:grid-cols-2', BUSY_DIM);
 
 export const CARD_LIST_ITEM_CLASS = 'row-span-2 grid grid-rows-subgrid';
 
