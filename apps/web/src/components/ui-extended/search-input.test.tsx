@@ -4,6 +4,14 @@ import { describe, expect, it } from 'vitest';
 import { SEARCH_FIELD, SEARCH_INPUT_ATTRIBUTES, SearchInput } from './search-input';
 
 describe('SearchInput', () => {
+  it('draws the focus ring inside the field buttons, so it clears the underline', () => {
+    for (const button of [SEARCH_FIELD.start, SEARCH_FIELD.end]) {
+      expect(button.split(' ')).toEqual(
+        expect.arrayContaining(['focus-visible:ring-0', 'focus-visible:-outline-offset-4'])
+      );
+    }
+  });
+
   it('announces the validation message to screen readers', () => {
     const html = renderToStaticMarkup(
       <SearchInput
