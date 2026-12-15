@@ -41,7 +41,7 @@ export function SelectOptionContent({
 }: OptionContentProps) {
   const messages = useMessages();
   return (
-    <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2">
+    <div className="flex min-w-0 flex-1 items-center gap-x-2">
       <div
         aria-hidden="true"
         className={cn(
@@ -51,8 +51,12 @@ export function SelectOptionContent({
       >
         {isChosen && <Icon icon={Check} size="xs" className="text-surface" />}
       </div>
-      <span className="min-w-0 wrap-anywhere">{label}</span>
-      {showCounts && poemsCount !== undefined && <Badge>{messages.number(poemsCount)}</Badge>}
+      <span className="min-w-0 flex-1 wrap-anywhere">{label}</span>
+      {showCounts && poemsCount !== undefined && (
+        <span className="shrink-0">
+          <Badge>{messages.number(poemsCount)}</Badge>
+        </span>
+      )}
     </div>
   );
 }
@@ -88,7 +92,6 @@ export function Select({
   const [isOpen, setIsOpen] = useState(false);
   const labelId = useId();
   const valueId = useId();
-  const listId = useId();
 
   const shownOptions =
     allOptionLabel === undefined
@@ -130,10 +133,13 @@ export function Select({
         <PopoverTrigger asChild>
           <button
             type="button"
-            role="combobox"
-            aria-expanded={isOpen}
-            aria-controls={listId}
             aria-labelledby={`${labelId} ${valueId}`}
+            onKeyDown={(event) => {
+              if (!isOpen && (event.key === 'ArrowDown' || event.key === 'ArrowUp')) {
+                event.preventDefault();
+                setOpen(true);
+              }
+            }}
             className={cn(
               inputVariants({ variant: 'box', size: 'lg' }),
               'cursor-pointer items-center justify-between gap-2 py-2 text-text-muted hover:bg-surface-hover active:bg-surface-pressed',
@@ -157,16 +163,30 @@ export function Select({
           </button>
         </PopoverTrigger>
         <PopoverContent
-          id={listId}
-          className="w-(--radix-popover-trigger-width) p-0"
+          aria-label={label}
+          className="flex w-(--radix-popover-trigger-width) min-w-48 flex-col overflow-hidden p-0"
           onEscapeKeyDown={() => onEscape?.()}
+          onOpenAutoFocus={(event) => {
+            if (window.matchMedia('(pointer: coarse)').matches) {
+              event.preventDefault();
+              if (event.currentTarget instanceof HTMLElement) event.currentTarget.focus();
+            }
+          }}
         >
-          <Command>
+          <Command
+            className="min-h-0"
+            onKeyDown={(event) => {
+              if (event.key === 'Tab') {
+                event.preventDefault();
+                setOpen(false);
+              }
+            }}
+          >
             <CommandInput
               placeholder={messages.chrome.searchIn(label)}
               aria-label={messages.chrome.searchIn(label)}
             />
-            <CommandList aria-label={label}>
+            <CommandList label={label} className="min-h-0">
               <CommandEmpty>{messages.chrome.noMatches}</CommandEmpty>
               {shownOptions.map((option) => {
                 const isChosen = isOptionChosen(option);

@@ -19,6 +19,7 @@ function DropdownMenuContent({
   className,
   align = 'start',
   sideOffset = 4,
+  collisionPadding = 8,
   ...props
 }: React.ComponentProps<typeof DropdownMenuPrimitive.Content>) {
   return (
@@ -27,7 +28,12 @@ function DropdownMenuContent({
         data-slot="dropdown-menu-content"
         align={align}
         sideOffset={sideOffset}
-        className={cn(cardVariants({ variant: 'popover' }), 'z-50 p-1 outline-hidden', className)}
+        collisionPadding={collisionPadding}
+        className={cn(
+          cardVariants({ variant: 'popover' }),
+          'z-50 max-h-(--radix-dropdown-menu-content-available-height) overflow-y-auto p-1 outline-hidden',
+          className
+        )}
         {...props}
       />
     </DropdownMenuPrimitive.Portal>

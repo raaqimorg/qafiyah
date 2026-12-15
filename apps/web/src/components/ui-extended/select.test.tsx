@@ -30,7 +30,7 @@ function renderSelect(value: readonly string[]): string {
 }
 
 const triggerOf = (html: string): string =>
-  /<button[^>]*role="combobox"[^>]*>/.exec(html)?.[0] ?? '';
+  /<button[^>]*aria-haspopup="dialog"[^>]*>/.exec(html)?.[0] ?? '';
 
 describe('toggleOption', () => {
   it('adds an option that is not chosen and removes one that is', () => {
@@ -44,11 +44,37 @@ describe('toggleOption', () => {
 });
 
 describe('Select', () => {
-  it('builds the list from the shadcn Popover and Command, with no keyboard code of its own', () => {
+  it('builds the list from the shadcn Popover and Command', () => {
     expect(source).toContain("from '@/components/ui/popover'");
     expect(source).toContain("from '@/components/ui/command'");
-    expect(source).not.toContain('onKeyDown');
     expect(source).not.toContain('aria-activedescendant');
+  });
+
+  it('closes on Tab, which applies the choice, as the select before this branch did', () => {
+    expect(source).toMatch(/event\.key === 'Tab'[\s\S]{0,80}setOpen\(false\)/);
+  });
+
+  it('opens from the closed button on ArrowDown and ArrowUp', () => {
+    expect(source).toMatch(/'ArrowDown'[\s\S]{0,60}'ArrowUp'[\s\S]{0,120}setOpen\(true\)/);
+  });
+
+  it('leaves the button to Radix, with one combobox inside the popup, and names the popup and the list', () => {
+    const trigger = triggerOf(renderSelect([]));
+    expect(trigger).not.toContain('role="combobox"');
+    expect(source).not.toContain('aria-controls');
+    expect(source).toMatch(/<PopoverContent[^>]*aria-label=\{label\}/s);
+    expect(source).toMatch(/<CommandList[^>]*label=\{label\}/s);
+    expect(source).not.toMatch(/<CommandList[^>]*aria-label=/s);
+  });
+
+  it('does not raise the keyboard when it opens on a touch screen', () => {
+    expect(source).toMatch(
+      /onOpenAutoFocus=[\s\S]{0,200}pointer: coarse[\s\S]{0,120}preventDefault\(\)/
+    );
+  });
+
+  it('is at least 12rem wide and fits the space above or below the button', () => {
+    expect(source).toContain('w-(--radix-popover-trigger-width) min-w-48');
   });
 
   it('opens from a closed button that names its field and its value', () => {
@@ -113,11 +139,13 @@ describe('SelectOptionContent', () => {
     expect(render(false)).not.toContain('<svg');
   });
 
-  it('lets a long label wrap inside the row, with the count kept whole', () => {
+  it('lets a long label wrap inside its own box, with the count kept whole at the row end', () => {
     const html = render(false, 1200);
     const row = /^<div class="([^"]*)"/.exec(html)?.[1]?.split(' ') ?? [];
-    expect(row).toEqual(expect.arrayContaining(['flex-wrap', 'min-w-0']));
-    expect(html).toMatch(/<span class="[^"]*wrap-anywhere[^"]*">عنوان طويل جدا<\/span>/);
+    expect(row).toEqual(expect.arrayContaining(['min-w-0']));
+    expect(row).not.toContain('flex-wrap');
+    expect(html).toMatch(/<span class="[^"]*flex-1[^"]*wrap-anywhere[^"]*">عنوان طويل جدا<\/span>/);
+    expect(html).toMatch(/<span class="[^"]*shrink-0[^"]*">/);
     expect(html).toContain('١٬٢٠٠');
   });
 });

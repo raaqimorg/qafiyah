@@ -17,6 +17,7 @@ function PopoverContent({
   className,
   align = 'start',
   sideOffset = 4,
+  collisionPadding = 8,
   inline = false,
   ...props
 }: React.ComponentProps<typeof PopoverPrimitive.Content> & { readonly inline?: boolean }) {
@@ -25,7 +26,12 @@ function PopoverContent({
       data-slot="popover-content"
       align={align}
       sideOffset={sideOffset}
-      className={cn(cardVariants({ variant: 'popover' }), 'z-50 outline-hidden', className)}
+      collisionPadding={collisionPadding}
+      className={cn(
+        cardVariants({ variant: 'popover' }),
+        'z-50 max-h-(--radix-popover-content-available-height) overflow-y-auto outline-hidden',
+        className
+      )}
       {...(inline ? { forceMount: true } : {})}
       {...props}
     />

@@ -113,7 +113,9 @@ describe('GET /poets/[slug]', () => {
     answer(okIn(FACETS, 'ar'));
     const response = await render('https://qafiyah.com/poets/oNbs');
     expect(response.headers.get('cache-control')).toBe('cache-html');
-    expect(await response.text()).toContain('role="combobox"');
+    expect(await response.text()).toMatch(
+      /<button(?=[^>]*aria-haspopup="dialog")(?=[^>]*aria-labelledby=)/
+    );
   });
 
   it('renders the poems without the filters, reports, and skips caching when the facets fail', async () => {
