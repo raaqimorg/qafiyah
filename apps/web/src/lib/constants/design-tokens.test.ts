@@ -36,7 +36,14 @@ describe('PROSE', () => {
   });
 
   it('keeps the sponsorship copy and notes in the prose tokens, so the page has no class file of its own', () => {
-    expect(PROSE.compact).toBe('text-body text-text-muted');
+    expect(PROSE).not.toHaveProperty('compact');
+    for (const lang of ['ar', 'en']) {
+      const body = readFileSync(
+        join(import.meta.dirname, '../../components/prose/sponsorship', `${lang}.astro`),
+        'utf8'
+      );
+      expect(body).toContain('<p class={PROSE.body}>');
+    }
     expect(PROSE.note).toBe('text-micro text-text-subtle');
     expect(
       existsSync(new URL('../../components/prose/sponsorship/classes.ts', import.meta.url))
