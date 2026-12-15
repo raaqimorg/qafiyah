@@ -48,6 +48,16 @@ describe('Select design tokens', () => {
   });
 });
 
+describe('Select at large text', () => {
+  it('lets the label wrap beside the clear link and the value shrink beside the chevron', async () => {
+    const { readFileSync } = await import('node:fs');
+    const source = readFileSync(new URL('./select.tsx', import.meta.url), 'utf8');
+    expect(source).toContain('flex w-full flex-wrap items-center justify-between gap-x-2');
+    expect(source).toContain('block min-w-0 text-caption wrap-anywhere text-text-muted');
+    expect(source).toContain("'truncate-ink min-w-0'");
+  });
+});
+
 describe('Select modes', () => {
   it('has no single select, clear value, disabled, or sort mode', async () => {
     const { readFileSync } = await import('node:fs');
@@ -116,6 +126,26 @@ describe('SelectListbox', () => {
 
   it('names the listbox from the field label', () => {
     expect(render()).toMatch(/role="listbox"[^>]*aria-labelledby="lab"/);
+  });
+
+  it('lets a long option label wrap inside the row, with the count kept whole', () => {
+    const html = renderToStaticMarkup(
+      <MessagesProvider locale="ar">
+        <SelectListbox
+          id="lb"
+          labelledBy="lab"
+          showCounts
+          highlightedIndex={0}
+          options={[{ value: 'a', label: 'ط'.repeat(60), poemsCount: 5020 }]}
+          isSelected={() => false}
+          onToggle={() => {}}
+          onHighlight={() => {}}
+        />
+      </MessagesProvider>
+    );
+    expect(html).toContain('<div class="flex min-w-0 flex-1 items-center gap-2">');
+    expect(html).toContain('<span class="min-w-0 wrap-anywhere">');
+    expect(html).toMatch(/<span class="[^"]*shrink-0[^"]*">٥٬٠٢٠<\/span>/);
   });
 
   it('hides the check mark from assistive technology', () => {

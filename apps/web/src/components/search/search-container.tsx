@@ -7,6 +7,7 @@ import { match } from 'ts-pattern';
 import {
   getNoResultsText,
   getSearchAnnouncement,
+  noResultsString,
   getSectionResultText,
 } from '@/components/search/search-format';
 import { useSearch } from '@/components/search/use-search';
@@ -32,10 +33,11 @@ import { broaderSearchSuggestion } from './broader-search';
 import { ExactToggle, FilterBadges, Filters, FiltersButton } from './filters';
 import { SearchSection } from './sections';
 
+import type { NoResultsParts } from './search-format';
 import type { Messages } from '@/lib/i18n/messages/types';
 
 const HOME_TITLE =
-  'flex items-center justify-center py-2 text-center text-display font-poem text-text';
+  'flex items-center justify-center py-2 text-center text-display font-poem wrap-anywhere text-text';
 
 export function shouldFocusResults(
   active: { readonly tagName: string; readonly type?: string } | null
@@ -50,6 +52,19 @@ export function fetchingMoreAnnouncement(
   messages: Messages
 ): string {
   return isFetchingMore ? messages.search.searching : announcement;
+}
+
+function NoResultsMessage({ parts }: { readonly parts: NoResultsParts }) {
+  if (!parts.isArabic) return noResultsString(parts);
+  return (
+    <>
+      {parts.before}
+      <bdi lang="ar" dir="rtl">
+        {parts.query}
+      </bdi>
+      {parts.after}
+    </>
+  );
 }
 
 export function SearchShell({ messages }: { readonly messages: Messages }) {
@@ -91,7 +106,10 @@ export function SearchShell({ messages }: { readonly messages: Messages }) {
               <div className={SEARCH_TOOLS.group}>
                 <div
                   aria-hidden="true"
-                  className={buttonVariants({ variant: 'toggle', size: 'lg' })}
+                  className={cn(
+                    buttonVariants({ variant: 'toggle', size: 'lg' }),
+                    SEARCH_TOOLS.button
+                  )}
                 >
                   <Icon icon={Filter} />
                   <span>{text.filtersTitle}</span>
@@ -101,7 +119,10 @@ export function SearchShell({ messages }: { readonly messages: Messages }) {
                   href={localized(messages.locale, feelingUrl())}
                   tabIndex={-1}
                   aria-hidden="true"
-                  className={buttonVariants({ variant: 'toggle', size: 'lg' })}
+                  className={cn(
+                    buttonVariants({ variant: 'toggle', size: 'lg' }),
+                    SEARCH_TOOLS.button
+                  )}
                 >
                   <Icon icon={Sparkles} className="text-highlight" />
                   <span>{text.feelingsLabel}</span>
@@ -148,11 +169,13 @@ export function SearchContainer({
     }
   }, [status.kind, sections.poets.items.length]);
 
-  const noResultsText = getNoResultsText({
+  const noResults = getNoResultsText({
     hasCommittedQuery: flags.hasCommittedQuery,
     query: input.query,
     messages,
   });
+
+  const noResultsText = noResultsString(noResults);
 
   const suggestion =
     broader === null
@@ -218,7 +241,10 @@ export function SearchContainer({
                 ) : (
                   <a
                     href={localized(messages.locale, feelingUrl())}
-                    className={buttonVariants({ variant: 'toggle', size: 'lg' })}
+                    className={cn(
+                      buttonVariants({ variant: 'toggle', size: 'lg' }),
+                      SEARCH_TOOLS.button
+                    )}
                   >
                     <Icon icon={Sparkles} className="text-highlight" />
                     <span>{text.feelingsLabel}</span>
@@ -270,7 +296,7 @@ export function SearchContainer({
         </div>
 
         <p role="status" className="sr-only">
-          {announcement}
+          {status.kind === 'empty' ? <NoResultsMessage parts={noResults} /> : announcement}
         </p>
         <div>
           {match(status)
@@ -292,7 +318,7 @@ export function SearchContainer({
             .with({ kind: 'empty' }, () => (
               <StateMessage
                 variant="empty"
-                text={noResultsText}
+                text={<NoResultsMessage parts={noResults} />}
                 detail={suggestion?.text}
                 action={
                   suggestion === undefined

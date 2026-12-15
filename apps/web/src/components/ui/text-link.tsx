@@ -4,7 +4,7 @@ import * as React from 'react';
 import { cn } from '@/lib/utils';
 
 const TOUCH_HIT_AREA =
-  "pointer-coarse:before:absolute pointer-coarse:before:left-1/2 pointer-coarse:before:w-full pointer-coarse:before:min-w-control-md pointer-coarse:before:-translate-x-1/2 pointer-coarse:before:-inset-y-3.5 pointer-coarse:before:content-['']";
+  "wrap-anywhere pointer-coarse:before:absolute pointer-coarse:before:left-1/2 pointer-coarse:before:w-full pointer-coarse:before:min-w-control-md pointer-coarse:before:-translate-x-1/2 pointer-coarse:before:-inset-y-3.5 pointer-coarse:before:content-['']";
 
 const CURRENT_PAGE =
   'aria-[current=page]:text-text aria-[current=page]:underline aria-[current=page]:decoration-highlight aria-[current=page]:decoration-2 aria-[current=page]:underline-offset-4';

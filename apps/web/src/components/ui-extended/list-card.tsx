@@ -1,6 +1,7 @@
 import { ArabicRuns } from '@/components/ui-extended/arabic-runs';
 import { Badge } from '@/components/ui/badge';
 import { cardVariants } from '@/components/ui/card';
+import { cleanPoemTitle } from '@/lib/poem-title';
 import { cn } from '@/lib/utils';
 
 import type { ReactNode } from 'react';
@@ -40,7 +41,7 @@ export function ListCard({
   rel,
   className = '',
 }: ListCardProps) {
-  const cleanTitle = title.replaceAll('"', '');
+  const cleanTitle = cleanPoemTitle(title);
   const titleText = (
     <span lang={titleLang} className={LIST_CARD_TITLE_CLASS}>
       {titleLang === undefined ? <ArabicRuns text={cleanTitle} /> : cleanTitle}
@@ -57,7 +58,11 @@ export function ListCard({
               {subtitle}
             </p>
           )}
-          {era !== undefined && <Badge>{era}</Badge>}
+          {era !== undefined && (
+            <span className="flex max-w-1/2 shrink-0">
+              <Badge>{era}</Badge>
+            </span>
+          )}
         </div>
       )}
     </a>

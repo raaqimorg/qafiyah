@@ -5,6 +5,7 @@ import { SEARCH_RESULT_WINDOW } from '@qafiyah/config';
 
 import {
   getNoResultsText,
+  noResultsString,
   getSearchAnnouncement,
   getSearchPageTitle,
   getSectionResultText,
@@ -14,25 +15,45 @@ const messages = MESSAGES.ar;
 
 describe('getNoResultsText', () => {
   it('shows the filter message when no query was committed', () => {
-    expect(getNoResultsText({ hasCommittedQuery: false, query: '', messages })).toBe(
-      'لم يُعثر على نتائج بهذه الفلاتر'
-    );
+    expect(getNoResultsText({ hasCommittedQuery: false, query: '', messages })).toEqual({
+      before: 'لم يُعثر على نتائج بهذه الفلاتر',
+      query: '',
+      after: '',
+      isArabic: false,
+    });
   });
 
   it('quotes the query and strips non-Arabic characters', () => {
-    expect(getNoResultsText({ hasCommittedQuery: true, query: 'حب123', messages })).toContain('حب');
+    const parts = getNoResultsText({ hasCommittedQuery: true, query: 'حبabc', messages });
+    expect(parts.query).toBe('حب');
+    expect(parts.isArabic).toBe(true);
+    expect(parts.before).toBe('لم يُعثر على نتيجة لـ "');
+    expect(parts.after).toBe('"');
   });
 
-  it('echoes the raw query when nothing Arabic is left after cleaning', () => {
-    expect(
-      getNoResultsText({ hasCommittedQuery: true, query: 'zzqqxx', messages: MESSAGES.en })
-    ).toBe('No results for "zzqqxx"');
+  it('echoes the raw query and marks it not Arabic when nothing Arabic is left', () => {
+    const parts = getNoResultsText({
+      hasCommittedQuery: true,
+      query: 'zzqqxx',
+      messages: MESSAGES.en,
+    });
+    expect(parts).toEqual({
+      before: 'No results for "',
+      query: 'zzqqxx',
+      after: '"',
+      isArabic: false,
+    });
+    expect(noResultsString(parts)).toBe('No results for "zzqqxx"');
+  });
+
+  it('keeps an Arabic query as its own part inside the English sentence', () => {
+    const parts = getNoResultsText({ hasCommittedQuery: true, query: 'حب', messages: MESSAGES.en });
+    expect(parts).toEqual({ before: 'No results for "', query: 'حب', after: '"', isArabic: true });
   });
 
   it('truncates a long query to the display length', () => {
-    const text = getNoResultsText({ hasCommittedQuery: true, query: 'ا'.repeat(50), messages });
-    expect(text).toContain('...');
-    expect(text).toContain('"');
+    const parts = getNoResultsText({ hasCommittedQuery: true, query: 'ا'.repeat(50), messages });
+    expect(parts.query).toBe(`${'ا'.repeat(20)}...`);
   });
 });
 

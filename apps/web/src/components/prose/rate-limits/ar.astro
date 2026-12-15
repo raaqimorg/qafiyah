@@ -23,8 +23,8 @@ const TIERS = { anonymous: 'بلا مفتاح', free: 'مفتاح مجاني' } 
 
 <ul role="list" class="flex flex-col">
   {RATE_LIMIT_PLANS.map((limit) => (
-    <li class={cn(textClass, LIST_ROW)}>
-      <span class="flex items-center gap-2 text-text">
+    <li class={cn(textClass, LIST_ROW, 'flex-wrap')}>
+      <span class="flex flex-wrap items-center gap-2 text-text">
         {TIERS[limit.plan]}
         {limit.plan === plan && <span class={badgeVariants()}>خطتك</span>}
       </span>

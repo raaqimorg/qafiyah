@@ -75,4 +75,17 @@ describe('globals.css design tokens', () => {
     expect(css).not.toMatch(/\n\}\n\nastro-island \{/);
     expect(css).toMatch(/@layer base \{\s*astro-island \{\s*display: contents;/);
   });
+
+  it('sizes the error code fluidly so three digits fit a 280 px screen', () => {
+    expect(css).toMatch(/--text-error-code:\s*clamp\(/);
+  });
+
+  it('wraps long words and addresses in prose', () => {
+    const block = css.slice(
+      css.indexOf('@utility prose-body'),
+      css.indexOf('@utility sponsor-beam')
+    );
+    expect(block).toMatch(/:is\(p, li\)\s*\{[^}]*wrap-anywhere/);
+    expect(block).toMatch(/& a\s*\{[^}]*wrap-anywhere/);
+  });
 });

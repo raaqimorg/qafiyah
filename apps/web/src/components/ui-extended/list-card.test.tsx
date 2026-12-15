@@ -64,4 +64,11 @@ describe('ListCard', () => {
     expect(html).toContain('active:bg-surface-pressed');
     expect(html).toMatch(/class="[^"]*(?<![:\w-])-mx-2\b/);
   });
+
+  it('bounds the era badge to half the row, so a long era wraps and keeps room for the subtitle', () => {
+    const html = renderToStaticMarkup(<ListCard title="T" subtitle="S" era="E" href="/x" />);
+    expect(html).toMatch(
+      /<span class="[^"]*\bmax-w-1\/2\b[^"]*"><span class="[^"]*">E<\/span><\/span>/
+    );
+  });
 });

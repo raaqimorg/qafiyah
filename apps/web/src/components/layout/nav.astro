@@ -37,7 +37,7 @@ const isActiveLink = (href: string): boolean => {
   return path === `/${firstSegment}` || path.startsWith(`/${firstSegment}/`);
 };
 const DESKTOP_LINK = cn(textLinkVariants({ variant: 'nav' }), 'px-1.5 hover:underline xl:px-1');
-const MENU_LINK = cn(textLinkVariants({ variant: 'menu' }), 'py-2.5 short:py-1');
+const MENU_LINK = cn(textLinkVariants({ variant: 'menu' }), 'py-2.5 wrap-anywhere short:py-1');
 ---
 
 <nav

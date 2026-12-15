@@ -5,6 +5,7 @@ import { POEM_LANGUAGE, type SocialImage } from '@/lib/constants/site-meta';
 import { buildAlternates, type Alternate } from '@/lib/i18n/alternates';
 import { knownTranslatedLocales, localePath } from '@/lib/i18n/locales';
 import { localized, messagesFor } from '@/lib/i18n/page';
+import { cleanPoemTitle } from '@/lib/poem-title';
 import {
   type BreadcrumbItem,
   buildBreadcrumbList,
@@ -80,7 +81,7 @@ function buildCrumbItems(poem: Poem, slug: string, messages: Messages): readonly
     { name: messages.siteName, path: at('/') },
     { name: messages.chrome.nav.poets, path: at(poetsUrl()) },
     { name: poem.poet.name, path: at(poetUrl(poem.poet.slug)) },
-    { name: poem.title, path: at(poemUrl(slug)) },
+    { name: cleanPoemTitle(poem.title), path: at(poemUrl(slug)) },
   ];
 }
 
@@ -110,8 +111,8 @@ function buildTranslatedJsonLd(
   locale: Locale
 ): readonly [TranslatedPoemDoc, BreadcrumbListDoc] {
   const article = buildTranslatedPoem({
-    name: sanitizeMetaText(poem.title),
-    headline: sanitizeMetaText(`${poem.title} - ${poem.poet.name}`),
+    name: sanitizeMetaText(cleanPoemTitle(poem.title)),
+    headline: sanitizeMetaText(`${cleanPoemTitle(poem.title)} - ${poem.poet.name}`),
     author: buildThingRef({
       '@type': 'Person',
       name: poem.poet.name,
@@ -136,7 +137,7 @@ function buildJsonLd(
 ): readonly [PoemArticleDoc, BreadcrumbListDoc] {
   const poetHref = `${SITE_URL}${poetUrl(poem.poet.slug)}`;
   const eraHref = `${SITE_URL}${poetsUrl({ era: poem.era.slug })}`;
-  const displayTitle = poem.title;
+  const displayTitle = cleanPoemTitle(poem.title);
   const poetName = poem.poet.name;
   const article = buildPoemArticle({
     name: sanitizeMetaText(displayTitle),
@@ -171,7 +172,7 @@ export function buildPoemLayout(
   locale: Locale = DEFAULT_LOCALE
 ): PoemLayoutProps {
   const messages = messagesFor(locale);
-  const displayTitle = poem.title;
+  const displayTitle = cleanPoemTitle(poem.title);
   const poetName = poem.poet.name;
   const opening = stripTashkeel(poem.verses[0]?.[0] ?? '').replace(TRAILING_PUNCTUATION, '');
   const description = truncateMetaText(
@@ -196,7 +197,12 @@ export function buildPoemLayout(
   const canonical = localized(locale, poemUrl(canonicalSlug));
   const pageUrl = `${SITE_URL}${canonical}`;
   const crumbItems = buildCrumbItems(poem, canonicalSlug, messages);
-  const adjacentPoems = deriveAdjacentPoems(poem, locale);
+  const adjacent = deriveAdjacentPoems(poem, locale);
+  const adjacentPoems = {
+    ...adjacent,
+    prevTitle: adjacent.prevTitle === undefined ? undefined : cleanPoemTitle(adjacent.prevTitle),
+    nextTitle: adjacent.nextTitle === undefined ? undefined : cleanPoemTitle(adjacent.nextTitle),
+  };
   const locales = canonicalSlug === slug ? translationLocales : [];
   const translationUrls = knownTranslatedLocales(locales).map(
     (translated) => `${SITE_URL}${localePath(translated, poemUrl(canonicalSlug))}`

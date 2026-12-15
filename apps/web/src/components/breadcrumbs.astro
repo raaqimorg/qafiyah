@@ -3,8 +3,10 @@ import { ChevronRight } from 'lucide-react';
 
 import { Icon } from '@/components/ui/icon';
 import { textLinkVariants } from '@/components/ui/text-link';
+import { hasArabicLetters } from '@/lib/arabic';
 import { messagesFor, pageLocale } from '@/lib/i18n/page';
 import type { BreadcrumbItem } from '@/lib/seo/json-ld/breadcrumb-list';
+import { DEFAULT_LOCALE } from '@qafiyah/config';
 
 interface Props {
   items: readonly BreadcrumbItem[];
@@ -13,6 +15,8 @@ interface Props {
 const { items } = Astro.props;
 const locale = pageLocale(Astro.locals);
 const chrome = messagesFor(locale).chrome;
+const nameLang = (name: string): string | undefined =>
+  locale !== DEFAULT_LOCALE && hasArabicLetters(name) ? DEFAULT_LOCALE : undefined;
 ---
 
 <nav aria-label={chrome.breadcrumbs} class="relative z-10 w-full text-micro text-text-subtle">
@@ -23,11 +27,19 @@ const chrome = messagesFor(locale).chrome;
       >
         {i > 0 && <Icon icon={ChevronRight} size="xs" className="rtl:rotate-180" />}
         {i === items.length - 1 ? (
-          <span aria-current="page" class="line-clamp-2 min-w-0 text-text-muted">
+          <span
+            aria-current="page"
+            lang={nameLang(item.name)}
+            class="line-clamp-2 min-w-0 wrap-anywhere text-text-muted"
+          >
             {item.name}
           </span>
         ) : (
-          <a href={item.path} class={textLinkVariants({ variant: 'quiet', tone: 'current' })}>
+          <a
+            href={item.path}
+            lang={nameLang(item.name)}
+            class={textLinkVariants({ variant: 'quiet', tone: 'current' })}
+          >
             {item.name}
           </a>
         )}

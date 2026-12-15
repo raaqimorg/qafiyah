@@ -167,7 +167,7 @@ const SOURCES = [
   <ol class={cn(PROSE.paragraph, PROSE.list, 'list-arabic-indic')}>
     <li>
       راسلونا على{' '}
-      <a href={BOOKING_URL} class={textLinkVariants()}>
+      <a href={BOOKING_URL} class={cn(textLinkVariants(), 'wrap-anywhere')}>
         {SPONSORS_EMAIL}
       </a>{' '}
       بنوع منتجكم، وتصميم الشريط بمقاس {imageSize}، والرابط الذي يوجّه إليه.

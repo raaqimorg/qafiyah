@@ -129,7 +129,7 @@ const SOURCES = [
   <ol class={cn(PROSE.paragraph, PROSE.list, 'list-decimal')}>
     <li>
       Write to us at{' '}
-      <a href={BOOKING_URL} class={textLinkVariants()}>
+      <a href={BOOKING_URL} class={cn(textLinkVariants(), 'wrap-anywhere')}>
         {SPONSORS_EMAIL}
       </a>{' '}
       with the kind of product you offer, the banner design at {imageSize}, and the link it points

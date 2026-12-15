@@ -7,6 +7,12 @@ import { cn } from '@/lib/utils';
 import { TextLink, textLinkVariants } from './text-link';
 
 describe('textLinkVariants', () => {
+  it('breaks a long address inside running text instead of leaving the screen', () => {
+    for (const variant of ['inline', 'quiet', 'subtle'] as const) {
+      expect(textLinkVariants({ variant }).split(' ')).toContain('wrap-anywhere');
+    }
+  });
+
   it('draws the inline link underlined in the highlight color with the focus ring', () => {
     const classes = textLinkVariants();
     expect(classes).toContain('underline');

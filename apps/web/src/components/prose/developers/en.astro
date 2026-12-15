@@ -3,13 +3,14 @@ import CodeBlock from '@/components/prose/code-block.astro';
 import ApiExample from '@/components/prose/api-example/en.astro';
 import RateLimits from '@/components/prose/rate-limits/en.astro';
 import { buttonVariants } from '@/components/ui/button';
+import { textLinkVariants } from '@/components/ui/text-link';
 import {
   API_DOCS_URL,
   CLAUDE_CODE_COMMAND,
   LLMS_URL,
   OPENAPI_URL,
 } from '@/lib/constants/developer-docs';
-import { HEADING, INLINE_LINK, PROSE } from '@/lib/constants/design-tokens';
+import { HEADING, PROSE } from '@/lib/constants/design-tokens';
 import { localized } from '@/lib/i18n/page';
 import { cn } from '@/lib/utils';
 import { PROD_MCP_URL } from '@qafiyah/config';
@@ -22,16 +23,20 @@ import { PROD_MCP_URL } from '@qafiyah/config';
     search.
   </p>
   <div class="flex flex-wrap items-center gap-4">
-    <a href={localized('en', '/login')} rel="nofollow" class={buttonVariants({ size: 'lg' })}>
+    <a
+      href={localized('en', '/login')}
+      rel="nofollow"
+      class={cn(buttonVariants({ size: 'lg' }), 'h-auto min-h-control-lg py-2 whitespace-normal')}
+    >
       Get a key
     </a>
-    <a href={API_DOCS_URL} target="_blank" rel="noopener noreferrer" class={INLINE_LINK}>
+    <a href={API_DOCS_URL} target="_blank" rel="noopener noreferrer" class={textLinkVariants()}>
       Full documentation
     </a>
-    <a href={OPENAPI_URL} target="_blank" rel="noopener noreferrer" class={INLINE_LINK}>
+    <a href={OPENAPI_URL} target="_blank" rel="noopener noreferrer" class={textLinkVariants()}>
       OpenAPI specification
     </a>
-    <a href={LLMS_URL} target="_blank" rel="noopener noreferrer" class={INLINE_LINK}>
+    <a href={LLMS_URL} target="_blank" rel="noopener noreferrer" class={textLinkVariants()}>
       llms.txt
     </a>
   </div>

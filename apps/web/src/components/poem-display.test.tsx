@@ -207,4 +207,15 @@ describe('PoemDisplay', () => {
     expect(id).toBeTruthy();
     expect(html).toContain(`<article aria-labelledby="${id}"`);
   });
+
+  it('lets each cell of the meta strip shrink and break a long word instead of overflowing', () => {
+    const { html } = render([['أ', 'ب']]);
+    const list = /<dl[^>]*>([\s\S]*?)<\/dl>/.exec(html)?.[1] ?? '';
+    const cells = list.match(/<div class="[^"]*">/g) ?? [];
+    expect(cells).toHaveLength(3);
+    for (const cell of cells) {
+      expect(cell).toContain('min-w-0');
+      expect(cell).toContain('break-words');
+    }
+  });
 });

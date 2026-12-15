@@ -1,10 +1,12 @@
 ---
 import { buttonVariants } from '@/components/ui/button';
+import { cn } from '@/lib/utils';
 import ErrorPage from '@/components/error-page.astro';
 import { localized, messagesFor, pageLocale } from '@/lib/i18n/page';
 import { CACHE_NONE } from '@/lib/server/cache';
 import { poetsUrl } from '@/lib/urls';
 
+const ACTION_WRAP = 'h-auto min-h-control-md whitespace-normal py-2 text-center';
 const locale = pageLocale(Astro.locals);
 const messages = messagesFor(locale);
 const { code, message } = messages.notFound;
@@ -14,10 +16,13 @@ Astro.response.headers.set('Cache-Control', CACHE_NONE);
 
 <ErrorPage code={code} message={message}>
   <div class="flex flex-wrap items-center justify-center gap-3">
-    <a href={localized(locale, '/')} class={buttonVariants()}>
+    <a href={localized(locale, '/')} class={cn(buttonVariants(), ACTION_WRAP)}>
       {messages.errors.goHome}
     </a>
-    <a href={localized(locale, poetsUrl())} class={buttonVariants({ variant: 'outline' })}>
+    <a
+      href={localized(locale, poetsUrl())}
+      class={cn(buttonVariants({ variant: 'outline' }), ACTION_WRAP)}
+    >
       {messages.searchResults.browsePoets}
     </a>
   </div>

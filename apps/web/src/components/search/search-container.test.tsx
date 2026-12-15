@@ -86,3 +86,16 @@ describe('shouldFocusResults', () => {
     expect(shouldFocusResults({ tagName: 'A' })).toBe(false);
   });
 });
+
+describe('SearchShell tools row', () => {
+  it('lets both tool buttons wrap their label, as the live row does', () => {
+    const html = renderToStaticMarkup(<SearchShell messages={MESSAGES.en} />);
+    expect(html.match(/min-h-control-lg/g)).toHaveLength(2);
+    expect(html.match(/whitespace-normal/g)).toHaveLength(2);
+  });
+
+  it('breaks the home title inside a narrow screen', () => {
+    const html = renderToStaticMarkup(<SearchShell messages={MESSAGES.en} />);
+    expect(html).toMatch(/<p class="[^"]*text-display[^"]*wrap-anywhere/);
+  });
+});

@@ -144,4 +144,12 @@ describe('Nav', () => {
     expect(source).toMatch(/event\.key !== 'Escape'[\s\S]*setOpen\(false\);\s*toggle\.focus\(\)/);
     expect(source).toContain('element.inert = isOpen');
   });
+
+  it('lets a phone menu link break inside a long word', async () => {
+    const html = await renderNav('/');
+    const link = /<a[^>]*class="([^"]*)"[^>]*>[^<]*<\/a>\s*<\/li>\s*<\/ul>/.exec(
+      html.slice(html.indexOf('id="qaf-mobile-menu"'))
+    )?.[1];
+    expect(link).toContain('wrap-anywhere');
+  });
 });

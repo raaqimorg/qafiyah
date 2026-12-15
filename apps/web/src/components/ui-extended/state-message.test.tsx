@@ -62,4 +62,24 @@ describe('StateMessage', () => {
     const link = /<a[^>]*href="mailto:[^"]*"[^>]*class="([^"]*)"/.exec(html)?.[1] ?? '';
     expect(link.split(' ').filter((name) => name === 'text-danger')).toHaveLength(1);
   });
+
+  it('breaks a long word in the text and the detail instead of leaving the box', () => {
+    const html = renderToStaticMarkup(
+      <StateMessage variant="empty" text="Long text" detail="Long detail" />
+    );
+    expect(html).toMatch(/<p class="[^"]*\bwrap-anywhere\b[^"]*">Long text<\/p>/);
+    expect(html).toMatch(/<p class="[^"]*\bwrap-anywhere\b[^"]*">Long detail<\/p>/);
+  });
+
+  it('accepts a node as the text', () => {
+    const html = renderToStaticMarkup(
+      <StateMessage variant="empty" text={<bdi lang="ar">حب</bdi>} />
+    );
+    expect(html).toContain('<bdi lang="ar">حب</bdi>');
+  });
+
+  it('breaks the support line so the address stays inside the box', () => {
+    const html = renderToStaticMarkup(<StateMessage variant="error" text="Failed" />);
+    expect(html).toMatch(/<p class="[^"]*\bwrap-anywhere\b[^"]*">[^<]*<a href="mailto:/);
+  });
 });

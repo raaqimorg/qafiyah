@@ -59,6 +59,13 @@ describe('PoemToolbar', () => {
     expect(html.match(/data-toolbar-divider/g)?.length).toBe(2);
   });
 
+  it('wraps its buttons in rows of at most four, with no fixed grid that the buttons overlap at a large text size', () => {
+    const toolbar = /<div role="toolbar"[^>]*>/.exec(render({}))?.[0] ?? '';
+    expect(toolbar).not.toContain('grid');
+    expect(toolbar).toContain('max-w-48');
+    expect(toolbar).toContain('sm:max-w-none');
+  });
+
   it('marks the diacritics button pressed while diacritics are hidden', () => {
     expect(button(render({ showTashkeel: false }), 'إخفاء التشكيل')).toContain(
       'aria-pressed="true"'

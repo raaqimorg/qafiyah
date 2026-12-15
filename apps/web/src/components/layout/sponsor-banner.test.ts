@@ -104,4 +104,11 @@ describe('SponsorBanner', () => {
   it('names the sponsor landmark', async () => {
     expect(await renderBanner(TEXT_SPONSOR)).toMatch(/<aside[^>]*aria-label="[^"]+"/);
   });
+
+  it('lets the text of a sponsor wrap and shrink inside the link', async () => {
+    const html = await renderBanner(TEXT_SPONSOR);
+    const link = /<a [^>]*rel="sponsored[^>]*>/.exec(html)?.[0] ?? '';
+    expect(link).toContain('flex-wrap');
+    expect(html).toMatch(/<span class="[^"]*wrap-anywhere[^"]*">\s*Name/);
+  });
 });

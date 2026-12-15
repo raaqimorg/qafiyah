@@ -6,9 +6,9 @@ import { describe, expect, it } from 'vitest';
 import { textLinkVariants } from '@/components/ui/text-link';
 import { MessagesProvider } from '@/lib/i18n/messages-context';
 
-import { PoemCard } from './result-cards';
+import { PoemCard, PoetCard } from './result-cards';
 
-import type { PoemSearchResult } from '@/lib/api/result-types';
+import type { PoemSearchResult, PoetSearchResult } from '@/lib/api/result-types';
 
 const ITEM = {
   title: 'عنوان',
@@ -99,5 +99,29 @@ describe('PoemCard', () => {
       </MessagesProvider>
     );
     expect(html).toContain('>قصيدة الحب</a>');
+  });
+});
+
+describe('long values in a card', () => {
+  const long = 'ط'.repeat(60);
+
+  it('lets the snippet break a word longer than the card', () => {
+    expect(render('ar')).toMatch(/class="[^"]*font-poem[^"]*wrap-anywhere/);
+  });
+
+  it('wraps the badge row and lets one badge break inside the card', () => {
+    const html = render('ar');
+    expect(html).toContain('flex flex-wrap items-center justify-end gap-1');
+    expect(html).toMatch(/<span class="[^"]*max-w-full[^"]*wrap-anywhere[^"]*">الطويل<\/span>/);
+  });
+
+  it('lets a poet name wrap and keeps its era badge whole', () => {
+    const poet = { name: long, slug: 'Xgbx', era: { name: 'العباسي', slug: 'abbasi' } };
+    const html = renderToStaticMarkup(
+      <MessagesProvider locale="ar">
+        <PoetCard item={poet as unknown as PoetSearchResult} />
+      </MessagesProvider>
+    );
+    expect(html).toMatch(/<span class="[^"]*min-w-0[^"]*wrap-anywhere[^"]*">ط+<\/span>/);
   });
 });

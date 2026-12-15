@@ -6,6 +6,13 @@ import type { Messages } from '@/lib/i18n/messages/types';
 
 const QUERY_DISPLAY_TRUNCATE_LENGTH = 20;
 
+export type NoResultsParts = {
+  readonly before: string;
+  readonly query: string;
+  readonly after: string;
+  readonly isArabic: boolean;
+};
+
 export function getNoResultsText({
   hasCommittedQuery,
   query,
@@ -14,13 +21,25 @@ export function getNoResultsText({
   readonly hasCommittedQuery: boolean;
   readonly query: string;
   readonly messages: Messages;
-}): string {
-  if (!hasCommittedQuery) return messages.search.noFilterResultsText;
+}): NoResultsParts {
+  if (!hasCommittedQuery) {
+    return { before: messages.search.noFilterResultsText, query: '', after: '', isArabic: false };
+  }
   const arabic = query.replace(NOT_BASIC_ARABIC_DIGIT_OR_SPACE_REGEX, '').trim();
   const cleaned = (arabic === '' ? query.trim() : arabic).slice(0, QUERY_DISPLAY_TRUNCATE_LENGTH);
-  return messages.searchResults.noResultsFor(
-    `${cleaned}${query.length > QUERY_DISPLAY_TRUNCATE_LENGTH ? '...' : ''}`
-  );
+  const shown = `${cleaned}${query.length > QUERY_DISPLAY_TRUNCATE_LENGTH ? '...' : ''}`;
+  const sentence = messages.searchResults.noResultsFor(shown);
+  const start = sentence.indexOf(shown);
+  return {
+    before: sentence.slice(0, start),
+    query: shown,
+    after: sentence.slice(start + shown.length),
+    isArabic: arabic !== '',
+  };
+}
+
+export function noResultsString({ before, query, after }: NoResultsParts): string {
+  return `${before}${query}${after}`;
 }
 
 export function getSectionResultText({

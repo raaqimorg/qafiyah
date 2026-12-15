@@ -123,7 +123,7 @@ const {
   crumbItems={crumbItems}
 >
   <ListPageBody heading={heading}>
-    <div slot="header" class="flex w-full items-center gap-4 xs:gap-5">
+    <div slot="header" class="flex w-full flex-wrap items-center gap-4 xs:gap-5">
       {avatarUrl && (
         <img
           src={avatarUrl}
@@ -135,9 +135,9 @@ const {
           class="size-24 shrink-0 rounded-lg bg-surface-sunken object-cover object-top"
         />
       )}
-      <div class="flex min-w-0 flex-col gap-2">
+      <div class="flex min-w-0 flex-1 basis-56 flex-col gap-2">
         <div class="flex items-start">
-          <h1 class={cn(HEADING.page, 'min-w-0')}>{heading}</h1>
+          <h1 class={cn(HEADING.page, 'min-w-0 wrap-anywhere')}>{heading}</h1>
           <div class="flex h-(--title-leading) shrink-0 items-center">
             <ShareButton
               client:idle

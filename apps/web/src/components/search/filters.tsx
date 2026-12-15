@@ -5,7 +5,7 @@ import { Select } from '@/components/ui-extended/select';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Icon } from '@/components/ui/icon';
-import { HEADING } from '@/lib/constants/design-tokens';
+import { HEADING, SEARCH_TOOLS } from '@/lib/constants/design-tokens';
 import { type SelectOption } from '@/lib/constants/taxonomy-data';
 import { useMessages } from '@/lib/i18n/messages-context';
 import { cn } from '@/lib/utils';
@@ -117,6 +117,7 @@ export function FiltersButton({ onToggle, filtersVisible }: FiltersButtonProps) 
       data-filters-toggle
       variant="toggle"
       size="lg"
+      className={SEARCH_TOOLS.button}
       onClick={onToggle}
       aria-expanded={filtersVisible}
       aria-controls="search-filters"
@@ -139,7 +140,13 @@ type ExactToggleProps = {
 export function ExactToggle({ enabled, onToggle }: ExactToggleProps) {
   const text = useMessages().search;
   return (
-    <Button variant="toggle" size="lg" onClick={onToggle} pressed={enabled}>
+    <Button
+      variant="toggle"
+      size="lg"
+      className={SEARCH_TOOLS.button}
+      onClick={onToggle}
+      pressed={enabled}
+    >
       <Icon icon={WholeWord} />
       <span>{text.exactLabel}</span>
     </Button>

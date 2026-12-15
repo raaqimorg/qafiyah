@@ -125,7 +125,7 @@ export function PoemToolbar({
     captureEvent('setting_changed', { setting: 'poem_spacing_scale', value: next });
   };
   return (
-    <Toolbar aria-label={messages.toolbar.label} className="grid grid-cols-4 sm:inline-flex">
+    <Toolbar aria-label={messages.toolbar.label} className="max-w-48 sm:max-w-none">
       <ToolbarGroup>
         <CopyPoemButton text={copyText} />
         {children}

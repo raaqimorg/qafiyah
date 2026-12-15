@@ -83,6 +83,14 @@ describe('FeelingWheel', () => {
       expect(linkTo(html, 'alwahsha')).toContain('h-control-md');
     });
 
+    it('keeps the label padding small, so a long word has room in a narrow column at large text sizes', () => {
+      const classes = (/class="([^"]*)"/.exec(linkTo(narrowOf([0]), 'alhuzn'))?.[1] ?? '').split(
+        ' '
+      );
+      expect(classes).toContain('px-1');
+      expect(classes).not.toContain('px-1.5');
+    });
+
     it('shows a sub-feeling only under the chosen feeling', () => {
       expect(narrowOf([]).includes('/feelings/alwahsha')).toBe(false);
       expect(narrowOf([0]).includes('/feelings/alwahsha')).toBe(true);

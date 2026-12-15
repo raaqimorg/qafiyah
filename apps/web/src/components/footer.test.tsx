@@ -93,4 +93,12 @@ describe('Footer', () => {
     const panel = /<ul[^>]*id="[^"]+"[^>]*>/.exec(html)?.[0] ?? '';
     expect(panel).not.toMatch(/\brole=/);
   });
+
+  it('caps the menu at the footer width so it stays on screen at 200% text', () => {
+    const html = renderToStaticMarkup(<Footer locale="en" />);
+    const menu = /<ul[^>]*id="[^"]*"[^>]*class="([^"]*)"/.exec(html)?.[1] ?? '';
+    const classes = menu.split(' ');
+    expect(classes).toContain('max-w-full');
+    expect(classes).not.toContain('min-w-44');
+  });
 });

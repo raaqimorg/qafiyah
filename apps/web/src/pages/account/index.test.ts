@@ -55,4 +55,26 @@ describe('account page', () => {
   it('names the focusable new key as a region', () => {
     expect(source).toMatch(/<code[^>]*role="region"[^>]*aria-label=\{text\.newKeyLabel\}/s);
   });
+  it('lets the header wrap and shows the whole name and email instead of cutting them', () => {
+    expect(source).toMatch(/<header class="[^"]*\bflex-wrap\b/);
+    const heading = source.match(/<h1 class=\{cn\(HEADING\.group, '([^']*)'\)\}/)?.[1] ?? '';
+    expect(heading).toContain('wrap-anywhere');
+    expect(source).not.toContain('truncate-ink');
+  });
+
+  it('wraps the new key box so a long failure label drops below the key', () => {
+    expect(source).toMatch(/<div class="flex flex-wrap items-center gap-2">\s*<code/);
+    expect(source).toMatch(/PROSE\.code, 'min-w-0 flex-1 basis-48'/);
+  });
+
+  it('wraps a key row and breaks a long prefix', () => {
+    expect(source).toMatch(/cn\(LIST_ROW, 'flex-wrap first:pt-0'\)/);
+    expect(source).toMatch(/<code class="min-w-0 wrap-anywhere font-mono/);
+  });
+
+  it('lets the keys heading and the plan badge wrap', () => {
+    expect(source).toMatch(
+      /<div class="flex flex-wrap items-center justify-between[^"]*">\s*<h2 id="api-keys-title"/
+    );
+  });
 });

@@ -67,6 +67,23 @@ describe('SearchSection', () => {
     expect(html).not.toContain('search-results-scroll');
   });
 
+  it('caps a poet card at the width of a narrow screen', () => {
+    const poet = { ...ITEM, type: 'poet', name: 'شاعر' } as unknown as PoemSearchResult;
+    const html = renderToStaticMarkup(
+      <MessagesProvider locale="ar">
+        <SearchSection
+          title="شعراء"
+          items={[poet]}
+          resultText="١ نتيجة"
+          isFetchingMore={false}
+          layout="horizontal"
+          loadMoreRef={() => {}}
+        />
+      </MessagesProvider>
+    );
+    expect(html).toMatch(/<li class="[^"]*max-w-64/);
+  });
+
   it('lists the poem results as one ordered list with one item for each card', () => {
     const html = render();
     expect(html).toMatch(/<ol[ >][\s\S]*<li>[\s\S]*<\/li><\/ol>/);
@@ -90,6 +107,30 @@ describe('SearchSection', () => {
     );
     expect(html.match(/<ul[ >]/g)).toHaveLength(1);
     expect(html.match(/<li[ >]/g)).toHaveLength(3);
+  });
+
+  it('keeps the load more button mounted and aria-disabled while it fetches, so focus stays on it', () => {
+    const html = renderToStaticMarkup(
+      <MessagesProvider locale="ar">
+        <SearchSection
+          title="قصائد"
+          items={[ITEM]}
+          resultText="١ نتيجة"
+          isFetchingMore
+          layout="vertical"
+          hasNextPage
+          onLoadMore={() => {}}
+        />
+      </MessagesProvider>
+    );
+    const button = /<button [^>]*>/.exec(html)?.[0] ?? '';
+    expect(button).toContain('aria-disabled="true"');
+    expect(button).not.toMatch(/ disabled[=> ]/);
+    expect(html).toContain('animate-spin');
+  });
+
+  it('does not mark the idle load more button aria-disabled', () => {
+    expect(/<button [^>]*>/.exec(render())?.[0]).not.toContain('aria-disabled="true"');
   });
 
   it('is not a focus target apart from its heading', () => {

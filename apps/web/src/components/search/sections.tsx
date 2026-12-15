@@ -52,7 +52,7 @@ export function SearchSection(props: SectionProps) {
                 .with({ type: 'poet' }, (poet) => (
                   <li
                     key={`${poet.slug}-${poet.relevance}`}
-                    className="shrink-0 justify-self-start"
+                    className="max-w-64 shrink-0 justify-self-start"
                   >
                     <PoetCard item={poet} />
                   </li>
@@ -85,18 +85,18 @@ export function SearchSection(props: SectionProps) {
             )}
           </ol>
 
-          {props.hasNextPage &&
-            (isFetchingMore ? (
-              <div className="flex items-center justify-center py-4">
-                <Icon icon={Loader2} className="text-text-subtle motion-safe:animate-spin" />
-              </div>
-            ) : (
-              <div className="flex justify-center py-2">
-                <Button variant="outline" onClick={props.onLoadMore}>
-                  {messages.search.loadMorePoems}
-                </Button>
-              </div>
-            ))}
+          {props.hasNextPage && (
+            <div className="flex justify-center py-2">
+              <Button
+                variant="outline"
+                aria-disabled={isFetchingMore || undefined}
+                onClick={isFetchingMore ? undefined : props.onLoadMore}
+              >
+                {isFetchingMore && <Icon icon={Loader2} className="motion-safe:animate-spin" />}
+                {messages.search.loadMorePoems}
+              </Button>
+            </div>
+          )}
         </div>
       )}
     </div>

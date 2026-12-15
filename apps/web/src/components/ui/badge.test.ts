@@ -22,6 +22,14 @@ describe('badgeVariants', () => {
     expect(classes).toContain('shrink-0');
   });
 
+  it('stays inside its row: a long name wraps instead of running past the card', () => {
+    for (const variant of ['outline', 'highlight'] as const) {
+      const classes = badgeVariants({ variant }).split(' ');
+      expect(classes).toContain('max-w-full');
+      expect(classes).toContain('wrap-anywhere');
+    }
+  });
+
   it('defaults to the outline tag', () => {
     expect(badgeVariants()).toBe(badgeVariants({ variant: 'outline' }));
   });

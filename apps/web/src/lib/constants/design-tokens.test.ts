@@ -116,6 +116,10 @@ describe('PROSE', () => {
     expect(PROSE.paragraph).toContain('leading-prose');
   });
 
+  it('breaks a long address inside a paragraph instead of leaving the screen', () => {
+    expect(PROSE.paragraph.split(' ')).toContain('wrap-anywhere');
+  });
+
   it('leaves no hand-set prose line height in the components and pages', () => {
     const root = new URL('../..', import.meta.url).pathname;
     const files = (readdirSync(root, { recursive: true }) as string[]).filter(
@@ -144,6 +148,14 @@ describe('SEARCH_TOOLS', () => {
     expect(SEARCH_TOOLS.group).toContain('flex-wrap');
     expect(SEARCH_TOOLS.group.split(' ')).toContain('gap-3');
     expect(SEARCH_TOOLS.group).not.toContain('gap-x-3');
+  });
+
+  it('lets each tool button grow taller and wrap its label, so one button fits a 320 px screen at 200% text', () => {
+    const classes = SEARCH_TOOLS.button.split(' ');
+    expect(classes).toEqual(
+      expect.arrayContaining(['h-auto', 'min-h-control-lg', 'max-w-full', 'whitespace-normal'])
+    );
+    expect(SEARCH_TOOLS.group.split(' ')).toContain('max-w-full');
   });
 });
 

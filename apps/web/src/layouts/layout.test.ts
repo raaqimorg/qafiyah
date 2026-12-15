@@ -53,4 +53,9 @@ describe('Layout', { timeout: 15_000 }, () => {
       expect(body).not.toContain('px-4');
     }
   });
+
+  it('gives the bare layout one shrinkable column so a wide child never widens the page', async () => {
+    const body = /<body[^>]*class="([^"]*)"/.exec(await renderLayout(false, true))?.[1] ?? '';
+    expect(body.split(' ')).toContain('grid-cols-1');
+  });
 });

@@ -33,18 +33,22 @@ const { period, price, perDay, bestValue: bestValueLabel, save } = Astro.props;
           bestValue && 'border-highlight ring-1 ring-highlight forced-colors:border-2'
         )}
       >
-        <div class="flex items-center justify-between gap-2">
+        <div class="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
           <h3 class={HEADING.panel}>{period(plan.days)}</h3>
           {bestValue && (
-            <span class={badgeVariants({ variant: 'highlight' })}>{bestValueLabel}</span>
+            <span
+              class={cn(badgeVariants({ variant: 'highlight' }), 'max-w-full whitespace-normal')}
+            >
+              {bestValueLabel}
+            </span>
           )}
         </div>
         <div class="flex flex-col gap-1">
-          <p class="flex items-baseline gap-1.5">
-            <span class="text-title text-text">{amount}</span>
+          <p class="flex flex-wrap items-baseline gap-x-1.5">
+            <span class="text-title text-text wrap-anywhere">{amount}</span>
             {unit && <span class={PROSE.note}>{unit}</span>}
           </p>
-          <p class="text-micro text-text-subtle">
+          <p class="text-micro text-text-subtle wrap-anywhere">
             {perDay(pricePerDay)}
             {bestValue && (
               <>

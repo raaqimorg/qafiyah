@@ -42,6 +42,20 @@ describe.each([
     expect(html).toMatch(/<p[^>]*text-error-code[^>]*>[0-9٠-٩]+<\/p>/);
   });
 
+  it('lets an action wrap to two lines instead of widening the page', async () => {
+    const links = actions(await render(page));
+    for (const classes of links) {
+      expect(classes).toContain('whitespace-normal');
+      expect(classes).toContain('min-h-control-md');
+    }
+  });
+
+  it('lets the code and message break inside a word, so they never leave a 320 px screen at 200% text', async () => {
+    const html = await render(page);
+    expect(html).toMatch(/<p[^>]*text-error-code[^>]*wrap-anywhere/);
+    expect(html).toMatch(/<h1[^>]*wrap-anywhere/);
+  });
+
   it('sets the code and message with type tokens', async () => {
     const html = await render(page);
     expect(html).not.toContain('text-9xl');

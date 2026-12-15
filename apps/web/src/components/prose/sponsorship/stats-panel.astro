@@ -52,10 +52,12 @@ const topShare = countries[0]?.share ?? 1;
 >
   <dl class="grid grid-cols-2 gap-px bg-border sm:grid-cols-4">
     {stats.map((stat) => (
-      <div class="flex flex-col gap-1 bg-surface-raised p-4">
-        <dt class="order-2 text-micro text-text-subtle">{stat.label}</dt>
-        <dd class="order-1 text-interface-heading text-text">{stat.value}</dd>
-        {stat.trend && <dd class="order-3 text-micro text-highlight">{stat.trend}</dd>}
+      <div class="flex min-w-0 flex-col gap-1 bg-surface-raised p-4">
+        <dt class="order-2 text-micro text-text-subtle wrap-anywhere">{stat.label}</dt>
+        <dd class="order-1 text-interface-heading text-text wrap-anywhere">{stat.value}</dd>
+        {stat.trend && (
+          <dd class="order-3 text-micro text-highlight wrap-anywhere">{stat.trend}</dd>
+        )}
       </div>
     ))}
   </dl>
@@ -89,7 +91,7 @@ const topShare = countries[0]?.share ?? 1;
         {countries.map((country) => (
           <li class="flex flex-col gap-1.5">
             <div class="flex justify-between gap-4 text-micro">
-              <span class="text-text-muted">{countryName(country.code)}</span>
+              <span class="min-w-0 text-text-muted wrap-anywhere">{countryName(country.code)}</span>
               <span class="text-text">{share(country.share)}</span>
             </div>
             <div class="h-2 rounded-full bg-border">

@@ -205,7 +205,7 @@ const COLUMN_LABEL_CLASS = {
 } as const satisfies Record<Status, string>;
 
 const COLUMN_LINK_CLASS = cn(
-  'absolute flex h-control-md items-center rounded-md px-1.5 text-label hyphens-auto focus-ring',
+  'absolute flex h-control-md items-center rounded-md px-1 text-label hyphens-auto focus-ring',
   'motion-safe:transition-[top,opacity,color,background-color] motion-safe:duration-slow motion-safe:data-entering:animate-feeling-fade',
   LEAVING_CLASS
 );

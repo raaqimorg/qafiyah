@@ -22,4 +22,34 @@ describe('sponsorship prose files', () => {
     expect(script).toContain(hidden.map((name) => `'${name}'`).join(', '));
     expect(preview).toContain(`'${hidden.join(' ')}'`);
   });
+
+  it('lets a stat cell shrink and break a long value, so the panel does not clip it', () => {
+    const panel = read(join(HERE, 'stats-panel.astro'));
+    expect(panel).toMatch(/<div class="[^"]*\bmin-w-0\b[^"]*">\s*<dt class="[^"]*wrap-anywhere/);
+    expect(panel).toMatch(/<dd class="[^"]*wrap-anywhere[^"]*">\{stat\.value\}/);
+  });
+
+  it('lets a country name wrap beside its share', () => {
+    const panel = read(join(HERE, 'stats-panel.astro'));
+    expect(panel).toMatch(/<span class="[^"]*min-w-0[^"]*wrap-anywhere[^"]*">\{countryName/);
+  });
+
+  it('wraps the plan heading row, the price line, and the daily rate', () => {
+    const plans = read(join(HERE, 'plan-list.astro'));
+    expect(plans).toMatch(/<div class="flex flex-wrap items-center justify-between/);
+    expect(plans).toMatch(/<p class="flex flex-wrap items-baseline/);
+    expect(plans).toMatch(/<p class="[^"]*wrap-anywhere[^"]*">\s*\{perDay/);
+  });
+
+  it.each(['ar.astro', 'en.astro'])('%s breaks the booking address in the steps list', (name) => {
+    expect(read(join(HERE, name))).toMatch(
+      /href=\{BOOKING_URL\} class=\{cn\(textLinkVariants\(\), 'wrap-anywhere'\)\}/
+    );
+  });
+
+  it('keeps the best value badge inside its card', () => {
+    expect(read(join(HERE, 'plan-list.astro'))).toMatch(
+      /badgeVariants\(\{ variant: 'highlight' \}\), '[^']*max-w-full[^']*whitespace-normal/
+    );
+  });
 });

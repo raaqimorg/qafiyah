@@ -18,9 +18,7 @@ const ALL = {
 describe('Filters', () => {
   const text = messagesFor('ar').search;
   const labels = (html: string) =>
-    [
-      ...html.matchAll(/<p id="[^"]*" class="block text-caption text-text-muted">([^<]*)<\/p>/g),
-    ].map((match) => match[1]);
+    [...html.matchAll(/<p id="[^"]*" class="[^"]*">([^<]*)<\/p>/g)].map((match) => match[1]);
 
   it('offers only the era filter when the search is not for poems', () => {
     expect(labels(renderToStaticMarkup(<Filters filters={ALL} wantPoems={false} />))).toEqual([
@@ -59,10 +57,26 @@ describe('FiltersButton', () => {
 
   it('matches the 48 px height of the search row as a toggle button', () => {
     const html = renderToStaticMarkup(<FiltersButton filtersVisible={false} onToggle={() => {}} />);
-    expect(html).toContain('h-control-lg');
+    expect(html).toContain('min-h-control-lg');
     expect(html).toContain('aria-expanded:border-text');
     expect(html).not.toContain('h-12');
     expect(html).not.toContain('bg-accent');
+  });
+});
+
+describe('tool buttons at large text', () => {
+  it('lets the filters and exact buttons wrap their label inside the row', () => {
+    for (const html of [
+      renderToStaticMarkup(<FiltersButton filtersVisible={false} onToggle={() => {}} />),
+      renderToStaticMarkup(<ExactToggle enabled onToggle={() => {}} />),
+    ]) {
+      const classes = (/class="([^"]*)"/.exec(html)?.[1] ?? '').split(' ');
+      expect(classes).toEqual(
+        expect.arrayContaining(['max-w-full', 'whitespace-normal', 'h-auto', 'min-h-control-lg'])
+      );
+      expect(classes).not.toContain('whitespace-nowrap');
+      expect(classes).not.toContain('h-control-lg');
+    }
   });
 });
 
@@ -70,7 +84,7 @@ describe('ExactToggle', () => {
   it('renders as a pressed toggle button at the search row height', () => {
     const html = renderToStaticMarkup(<ExactToggle enabled onToggle={() => {}} />);
     expect(html).toContain('aria-pressed="true"');
-    expect(html).toContain('h-control-lg');
+    expect(html).toContain('min-h-control-lg');
     expect(html).not.toContain('h-12');
   });
 

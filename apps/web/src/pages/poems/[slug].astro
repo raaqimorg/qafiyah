@@ -9,6 +9,7 @@ import { PoemDisplay } from '@/components/poem-display';
 import { textLinkVariants } from '@/components/ui/text-link';
 import Layout from '@/layouts/layout.astro';
 import { islandLocale, localized, messagesFor, pageLocale } from '@/lib/i18n/page';
+import { cleanPoemTitle } from '@/lib/poem-title';
 import { buildPoemLayout } from '@/lib/seo/poem-page';
 import { CACHE_HTML } from '@/lib/server/cache';
 import { getPoem, movedPoemPath } from '@/lib/server/poems';
@@ -90,7 +91,7 @@ const relatedItems = (poem.relatedPoems ?? []).map((item) => ({
         <PoemDisplay
           client:idle
           {...islandLocale(locale)}
-          title={poem.title}
+          title={cleanPoemTitle(poem.title)}
           poet={poem.poet}
           era={poem.era}
           meter={poem.meter}

@@ -45,7 +45,7 @@ function PrevNextSide({
   readonly onLinkClick: Props['onLinkClick'];
 }) {
   const layout = cn(
-    titled && 'flex-1 basis-0',
+    titled && 'w-full sm:w-auto sm:flex-1 sm:basis-0',
     rel === 'next' ? 'items-end text-end' : 'items-start text-start'
   );
   const secondLine = side.href === undefined ? side.emptyTitle : side.title;
@@ -82,6 +82,7 @@ export function PrevNext({ label, previous, next, onLinkClick, className }: Prop
       aria-label={label}
       className={cn(
         'flex w-full items-center justify-between gap-4 text-caption',
+        titled && 'flex-col items-stretch sm:flex-row sm:items-center',
         !titled && 'md:text-body',
         className
       )}

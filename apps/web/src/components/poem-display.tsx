@@ -219,15 +219,15 @@ function PoemBody({
         </div>
 
         <dl className="flex w-full items-center justify-between px-2.5 text-poem-meta text-text-subtle md:w-8/12 md:px-8 lg:px-16">
-          <div className="flex-1 border-e py-0.5 md:py-1 lg:py-1.5">
+          <div className="min-w-0 flex-1 border-e py-0.5 break-words md:py-1 lg:py-1.5">
             <dt className="sr-only">{messages.poem.meterLabel}</dt>
             <dd>{meter.name}</dd>
           </div>
-          <div className="flex-1 border-e py-0.5 md:py-1 lg:py-1.5">
+          <div className="min-w-0 flex-1 border-e py-0.5 break-words md:py-1 lg:py-1.5">
             <dt className="sr-only">{messages.poem.lengthLabel}</dt>
             <dd>{messages.count('verses', verseCount)}</dd>
           </div>
-          <div className="flex-1 py-0.5 md:py-1 lg:py-1.5">
+          <div className="min-w-0 flex-1 py-0.5 break-words md:py-1 lg:py-1.5">
             <dt className="sr-only">{messages.poem.themeLabel}</dt>
             <dd>{theme.name}</dd>
           </div>

@@ -10,7 +10,7 @@ interface Props {
 
 const BEAM_DOT_COUNT = 16;
 const TEXT_LINK_CLASS =
-  'relative flex min-h-control-md w-full items-center justify-center gap-2 rounded-md border border-dashed border-border-strong px-3 py-1.5 text-center text-micro text-text-muted transition-colors hover:border-text-subtle hover:text-text active:opacity-70 focus-ring';
+  'relative flex min-h-control-md w-full flex-wrap items-center justify-center gap-x-2 rounded-md border border-dashed border-border-strong px-3 py-1.5 text-center text-micro text-text-muted transition-colors hover:border-text-subtle hover:text-text active:opacity-70 focus-ring';
 const ACTION_CLASS = 'whitespace-nowrap text-text underline underline-offset-4';
 
 const { sponsor, class: className } = Astro.props;
@@ -31,7 +31,7 @@ const sponsorLanguage = textLocale === locale ? {} : { lang: DEFAULT_LOCALE, dir
   <div class="relative rounded-md">
     {sponsor === undefined ? (
       <a href={localized(locale, '/sponsorship')} class={TEXT_LINK_CLASS}>
-        <span>{chrome.sponsorSpace}</span>
+        <span class="min-w-0 wrap-anywhere">{chrome.sponsorSpace}</span>
         <span class={ACTION_CLASS}>{chrome.sponsorLearnMore}</span>
       </a>
     ) : textSponsor !== undefined && text !== undefined ? (
@@ -49,7 +49,7 @@ const sponsorLanguage = textLocale === locale ? {} : { lang: DEFAULT_LOCALE, dir
           class="size-(--icon-sm) shrink-0"
           set:html={textSponsor.logo}
         />
-        <span>
+        <span class="min-w-0 wrap-anywhere">
           {text.name}
           {separator}
           {text.line}

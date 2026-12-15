@@ -99,7 +99,7 @@ export function SelectListbox({
             onMouseDown={(e) => e.preventDefault()}
             onMouseEnter={() => onHighlight(index)}
           >
-            <div className="flex items-center gap-2">
+            <div className="flex min-w-0 flex-1 items-center gap-2">
               <div
                 aria-hidden="true"
                 className={cn(
@@ -110,7 +110,7 @@ export function SelectListbox({
               >
                 {isSelected && <Icon icon={Check} size="xs" className="text-surface" />}
               </div>
-              <span>{option.label}</span>
+              <span className="min-w-0 wrap-anywhere">{option.label}</span>
               {showCounts && option.poemsCount !== undefined && (
                 <Badge>{messages.number(option.poemsCount)}</Badge>
               )}
@@ -287,8 +287,8 @@ export function Select({
 
   return (
     <div ref={containerRef} className={cn('flex w-full min-w-0 flex-col gap-2', className)}>
-      <div className="flex w-full items-center justify-between gap-2">
-        <p id={labelId} className="block text-caption text-text-muted">
+      <div className="flex w-full flex-wrap items-center justify-between gap-x-2">
+        <p id={labelId} className="block min-w-0 text-caption wrap-anywhere text-text-muted">
           {label}
         </p>
         {canClear && (
@@ -326,7 +326,12 @@ export function Select({
           }
         >
           <div className="flex w-full min-w-0 items-center justify-between">
-            <span className={cn('truncate-ink', selectedValues.length === 0 && 'text-text-subtle')}>
+            <span
+              className={cn(
+                'truncate-ink min-w-0',
+                selectedValues.length === 0 && 'text-text-subtle'
+              )}
+            >
               {getDisplayValue()}
             </span>
             <Icon

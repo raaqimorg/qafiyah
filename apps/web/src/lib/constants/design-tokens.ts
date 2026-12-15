@@ -17,7 +17,7 @@ const PROSE_BODY = 'text-body leading-prose text-text-muted';
 export const PROSE = {
   page: `mx-auto flex w-full max-w-(--container-reading) flex-col ${PAGE_SPACE.page}`,
   body: PROSE_BODY,
-  paragraph: `${PROSE_BODY} max-w-(--container-prose)`,
+  paragraph: `${PROSE_BODY} max-w-(--container-prose) wrap-anywhere`,
   caption: 'text-caption text-text-muted',
   list: 'flex flex-col gap-2 ps-6',
   note: 'text-micro text-text-subtle',
@@ -26,7 +26,8 @@ export const PROSE = {
 
 export const SEARCH_TOOLS = {
   row: 'flex flex-wrap items-center justify-between gap-y-3',
-  group: 'flex flex-wrap items-center gap-3',
+  group: 'flex max-w-full flex-wrap items-center gap-3',
+  button: 'h-auto min-h-control-lg max-w-full py-2 text-center whitespace-normal',
 } as const;
 
 export const LOGO_LINK =

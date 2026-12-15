@@ -36,13 +36,13 @@
     @apply mt-8 text-subheading text-text;
   }
   & :is(p, li) {
-    @apply max-w-(--container-prose) text-body leading-prose text-text-muted;
+    @apply max-w-(--container-prose) text-body leading-prose wrap-anywhere text-text-muted;
   }
   & ul {
     @apply list-disc space-y-2 ps-6;
   }
   & a {
-    @apply relative rounded-sm text-highlight underline underline-offset-4 focus-ring transition-opacity hover:opacity-80 active:opacity-70 pointer-coarse:before:absolute pointer-coarse:before:-inset-y-3.5 pointer-coarse:before:left-1/2 pointer-coarse:before:w-full pointer-coarse:before:min-w-control-md pointer-coarse:before:-translate-x-1/2 pointer-coarse:before:content-[''];
+    @apply relative rounded-sm wrap-anywhere text-highlight underline underline-offset-4 focus-ring transition-opacity hover:opacity-80 active:opacity-70 pointer-coarse:before:absolute pointer-coarse:before:-inset-y-3.5 pointer-coarse:before:left-1/2 pointer-coarse:before:w-full pointer-coarse:before:min-w-control-md pointer-coarse:before:-translate-x-1/2 pointer-coarse:before:content-[''];
   }
 }
 
@@ -151,7 +151,7 @@
   --breakpoint-xl: 80rem;
   --text-xxs: 0.75rem;
   --text-xxs--line-height: 1.125rem;
-  --text-error-code: 8rem;
+  --text-error-code: clamp(3.5rem, 24vw, 8rem);
   --text-error-code--line-height: 1;
   --text-display: var(--display-size);
   --text-display--line-height: var(--display-leading);

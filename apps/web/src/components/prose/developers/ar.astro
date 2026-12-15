@@ -3,13 +3,14 @@ import CodeBlock from '@/components/prose/code-block.astro';
 import ApiExample from '@/components/prose/api-example/ar.astro';
 import RateLimits from '@/components/prose/rate-limits/ar.astro';
 import { buttonVariants } from '@/components/ui/button';
+import { textLinkVariants } from '@/components/ui/text-link';
 import {
   API_DOCS_URL,
   CLAUDE_CODE_COMMAND,
   LLMS_URL,
   OPENAPI_URL,
 } from '@/lib/constants/developer-docs';
-import { HEADING, INLINE_LINK, PROSE } from '@/lib/constants/design-tokens';
+import { HEADING, PROSE } from '@/lib/constants/design-tokens';
 import { cn } from '@/lib/utils';
 import { PROD_MCP_URL } from '@qafiyah/config';
 ---
@@ -21,16 +22,26 @@ import { PROD_MCP_URL } from '@qafiyah/config';
     والعصور والدواوين والبحث.
   </p>
   <div class="flex flex-wrap items-center gap-4">
-    <a href="/login" rel="nofollow" class={buttonVariants({ size: 'lg' })}>
+    <a
+      href="/login"
+      rel="nofollow"
+      class={cn(buttonVariants({ size: 'lg' }), 'h-auto min-h-control-lg py-2 whitespace-normal')}
+    >
       احصل على مفتاح
     </a>
-    <a href={API_DOCS_URL} target="_blank" rel="noopener noreferrer" class={INLINE_LINK}>
+    <a href={API_DOCS_URL} target="_blank" rel="noopener noreferrer" class={textLinkVariants()}>
       التوثيق الكامل
     </a>
-    <a href={OPENAPI_URL} target="_blank" rel="noopener noreferrer" class={INLINE_LINK}>
+    <a href={OPENAPI_URL} target="_blank" rel="noopener noreferrer" class={textLinkVariants()}>
       مواصفات <bdi>OpenAPI</bdi>
     </a>
-    <a href={LLMS_URL} target="_blank" rel="noopener noreferrer" class={INLINE_LINK} dir="ltr">
+    <a
+      href={LLMS_URL}
+      target="_blank"
+      rel="noopener noreferrer"
+      class={textLinkVariants()}
+      dir="ltr"
+    >
       llms.txt
     </a>
   </div>

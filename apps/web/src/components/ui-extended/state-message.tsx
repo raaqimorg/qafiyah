@@ -8,6 +8,7 @@ import { useMessages } from '@/lib/i18n/messages-context';
 import { cn } from '@/lib/utils';
 
 import type { Locale } from '@qafiyah/config';
+import type { ReactNode } from 'react';
 
 type StateAction =
   | { readonly label: string; readonly onAction: () => void }
@@ -15,7 +16,7 @@ type StateAction =
 
 type StateMessageProps = {
   readonly variant: 'loading' | 'empty' | 'error';
-  readonly text: string;
+  readonly text: ReactNode;
   readonly detail?: string | undefined;
   readonly action?: StateAction | undefined;
   readonly icon?: LucideIcon | undefined;
@@ -78,10 +79,10 @@ export function StateMessage({
       )}
     >
       <Icon icon={icon ?? (variant === 'error' ? Frown : SearchIcon)} size="xl" />
-      <p className="text-caption">{text}</p>
-      {detail !== undefined && <p className="text-micro">{detail}</p>}
+      <p className="text-caption wrap-anywhere">{text}</p>
+      {detail !== undefined && <p className="text-micro wrap-anywhere">{detail}</p>}
       {variant === 'error' && (
-        <p className="text-micro">
+        <p className="text-micro wrap-anywhere">
           {messages.errors.supportPrefix}{' '}
           <a
             href={`mailto:${SUPPORT_EMAIL}`}

@@ -13,7 +13,7 @@ const ALLOWED_DIFFERENCES: readonly (readonly [RegExp, string])[] = [
   [/<\/?bdi>/g, ''],
   [/list-arabic-indic/g, 'list-decimal'],
   [
-    /(<span class="text-title text-text">[^<]*<\/span>)<span class="text-micro text-text-subtle">[^<]*<\/span>/g,
+    /(<span class="text-title text-text wrap-anywhere">[^<]*<\/span>)<span class="text-micro text-text-subtle">[^<]*<\/span>/g,
     '$1',
   ],
 ];

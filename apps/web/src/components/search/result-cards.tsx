@@ -6,6 +6,7 @@ import { cardVariants } from '@/components/ui/card';
 import { textLinkVariants } from '@/components/ui/text-link';
 import { useMessages } from '@/lib/i18n/messages-context';
 import { localized } from '@/lib/i18n/page';
+import { cleanPoemTitle } from '@/lib/poem-title';
 import { highlightedTerms } from '@/lib/search/highlighted-terms';
 import { poemUrl, poetUrl } from '@/lib/urls';
 import { cn } from '@/lib/utils';
@@ -46,7 +47,7 @@ export function PoemCard({ item, number }: { item: PoemSearchResult; number: num
               href={href}
               className={cn(textLinkVariants({ variant: 'quiet' }), LIST_CARD_TITLE_CLASS)}
             >
-              {title.replaceAll('"', '')}
+              {cleanPoemTitle(title)}
             </a>
 
             <a
@@ -66,10 +67,10 @@ export function PoemCard({ item, number }: { item: PoemSearchResult; number: num
 
         <div className="flex flex-col gap-2">
           <HighlightedText
-            className="font-poem text-caption text-text-muted md:text-body"
+            className="font-poem text-caption wrap-anywhere text-text-muted md:text-body"
             text={snippet}
           />
-          <div className="flex items-center justify-end gap-1">
+          <div className="flex flex-wrap items-center justify-end gap-1">
             {meter.name && <Badge>{meter.name}</Badge>}
             {era.name && <Badge>{era.name}</Badge>}
           </div>
@@ -84,7 +85,7 @@ export function PoetCard({ item }: { item: PoetSearchResult }) {
   const { locale } = useMessages();
   return (
     <a href={localized(locale, poetUrl(slug))} className={poetCardClassname}>
-      <span className="flex-1 text-caption text-text transition-colors group-hover:underline group-hover:underline-offset-4 md:text-body">
+      <span className="min-w-0 flex-1 text-caption wrap-anywhere text-text transition-colors group-hover:underline group-hover:underline-offset-4 md:text-body">
         {name}
       </span>
 

@@ -96,6 +96,19 @@ describe('GET /poets/[slug]', () => {
     expect(html).not.toMatch(/["\s]animate-pulse/);
   });
 
+  it('lets the poet header wrap and the name break, so a narrow screen keeps the name readable', async () => {
+    vi.mocked(publishedLocales).mockResolvedValue([]);
+    get.mockImplementation((path: string) => {
+      if (path === '/poets/{slug}') return okIn({ data: { ...POET, hasAvatar: true } }, 'ar');
+      if (path === '/poems') return ok(POEMS);
+      return okIn(FACETS, 'ar');
+    });
+    const html = await (await render('https://qafiyah.com/poets/oNbs')).text();
+    expect(html).toMatch(/<div class="[^"]*\bflex-wrap\b[^"]*">\s*<img /);
+    expect(html).toMatch(/<h1 class="[^"]*\bwrap-anywhere\b/);
+    expect(html).toMatch(/<div class="[^"]*\bbasis-56\b[^"]*">\s*<div class="flex items-start/);
+  });
+
   it('shows the filters and caches the page when the facets load', async () => {
     answer(okIn(FACETS, 'ar'));
     const response = await render('https://qafiyah.com/poets/oNbs');

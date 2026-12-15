@@ -84,7 +84,7 @@ function LinksMenu({
   }, [isOpen]);
 
   return (
-    <div ref={containerRef} className="relative">
+    <div ref={containerRef}>
       <button
         ref={buttonRef}
         type="button"
@@ -105,7 +105,7 @@ function LinksMenu({
         hidden={!isOpen}
         className={cn(
           cardVariants({ variant: 'popover' }),
-          'absolute start-0 bottom-full z-20 mb-1 min-w-44 p-1'
+          'absolute start-0 bottom-full z-20 mb-1 w-44 max-w-full p-1'
         )}
       >
         {links.map((link) => (

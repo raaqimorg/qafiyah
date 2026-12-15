@@ -97,3 +97,11 @@ describe('SearchInput', () => {
     expect(SEARCH_FIELD.input).toContain('[&::-webkit-search-cancel-button]:hidden');
   });
 });
+
+describe('SEARCH_FIELD error row', () => {
+  it('grows with a two-line error instead of holding a fixed height', () => {
+    const classes = SEARCH_FIELD.errorRow.split(' ');
+    expect(classes).toContain('min-h-4');
+    expect(classes).not.toContain('h-4');
+  });
+});
