@@ -6,10 +6,11 @@ The code is under the MIT license (see LICENSE).
 The fonts in apps/web/src/assets/fonts/ (kfgqpc-naskh-regular.woff2 and
 kfgqpc-naskh-bold.woff2) are KFGQPC Uthman Taha Naskh 2.0, from the King Fahd
 Glorious Quran Printing Complex (https://qurancomplex.gov.sa/fonts). They are
-not under the MIT license. Their glyphs and tables are as the Complex gives
-them, with no glyph added or removed. The files were converted from TTF to
-WOFF2 without loss. They ship under the license each file carries, which
-reads:
+not under the MIT license. Their glyphs are as the Complex gives them, with
+no glyph added or removed. The files were converted from TTF to WOFF2. The
+conversion drops the DSIG signature, which it voids, and rewrites the head
+table's checksum and flags, as the WOFF2 format requires. Every other table
+is kept. They ship under the license each file carries, which reads:
 
   Copyright (c) 2008 by King Fahd Glorious Quran
   Printing Complex (KFGQPC), AlMadinah AlMunawarrah, Kingdom of Saudi
