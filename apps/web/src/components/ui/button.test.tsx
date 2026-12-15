@@ -27,14 +27,16 @@ describe('buttonVariants', () => {
     expect(classes).not.toContain('hover:bg-primary');
   });
 
-  it('renders the quiet ghost variant hovering to surface-hover, not accent', () => {
-    const classes = buttonVariants({ variant: 'ghost' });
+  it('keeps one quiet variant, subtle, with no look-alike ghost', () => {
+    const classes = buttonVariants({ variant: 'subtle' });
     expect(classes).toContain('hover:bg-surface-hover');
     expect(classes).not.toContain('hover:bg-primary');
+    const source = readFileSync(fileURLToPath(new URL('./button.tsx', import.meta.url)), 'utf8');
+    expect(source).not.toContain('ghost:');
   });
 
-  it('fills a pressed ghost or subtle button from its aria-pressed state, so the prop and the look never disagree', () => {
-    for (const variant of ['ghost', 'subtle'] as const) {
+  it('fills a pressed subtle button from its aria-pressed state, so the prop and the look never disagree', () => {
+    for (const variant of ['subtle'] as const) {
       const classes = buttonVariants({ variant });
       expect(classes).toContain('aria-pressed:bg-surface-sunken');
       expect(classes).toContain('aria-pressed:text-text');
@@ -42,7 +44,7 @@ describe('buttonVariants', () => {
   });
 
   it('never renders a shadow, since elevation is none', () => {
-    for (const variant of ['default', 'outline', 'ghost', 'subtle'] as const) {
+    for (const variant of ['default', 'outline', 'subtle'] as const) {
       const classes = buttonVariants({ variant });
       expect(classes).not.toMatch(/(?:^|\s)shadow(?:-\w+)?(?:\s|$)/);
     }
@@ -96,7 +98,6 @@ describe('buttonVariants', () => {
       'default',
       'destructive-outline',
       'outline',
-      'ghost',
       'subtle',
       'toggle',
       'chip',
@@ -116,7 +117,6 @@ describe('buttonVariants class lists', () => {
     'default',
     'destructive-outline',
     'outline',
-    'ghost',
     'subtle',
     'toggle',
     'chip',
@@ -456,128 +456,6 @@ describe('buttonVariants class lists', () => {
           "px-3",
           "rounded-md",
           "text-danger",
-          "text-micro",
-          "transition-colors",
-          "whitespace-nowrap",
-        ],
-        "ghost/icon": [
-          "[&_svg]:pointer-events-none",
-          "[&_svg]:shrink-0",
-          "active:bg-surface-pressed",
-          "aria-disabled:opacity-50",
-          "aria-disabled:pointer-events-none",
-          "aria-pressed:active:bg-surface-pressed",
-          "aria-pressed:bg-surface-sunken",
-          "aria-pressed:hover:bg-surface-hover",
-          "aria-pressed:text-text",
-          "disabled:opacity-50",
-          "disabled:pointer-events-none",
-          "focus-ring",
-          "forced-colors:aria-pressed:active:bg-system-highlight",
-          "forced-colors:aria-pressed:bg-system-highlight",
-          "forced-colors:aria-pressed:forced-color-adjust-none",
-          "forced-colors:aria-pressed:hover:bg-system-highlight",
-          "forced-colors:aria-pressed:text-system-highlight-text",
-          "gap-2",
-          "hover:bg-surface-hover",
-          "inline-flex",
-          "items-center",
-          "justify-center",
-          "rounded-md",
-          "shrink-0",
-          "size-control-md",
-          "transition-colors",
-          "whitespace-nowrap",
-        ],
-        "ghost/lg": [
-          "[&_svg]:pointer-events-none",
-          "[&_svg]:shrink-0",
-          "[&_svg]:size-(--icon-md)",
-          "active:bg-surface-pressed",
-          "aria-disabled:opacity-50",
-          "aria-disabled:pointer-events-none",
-          "aria-pressed:active:bg-surface-pressed",
-          "aria-pressed:bg-surface-sunken",
-          "aria-pressed:hover:bg-surface-hover",
-          "aria-pressed:text-text",
-          "disabled:opacity-50",
-          "disabled:pointer-events-none",
-          "focus-ring",
-          "forced-colors:aria-pressed:active:bg-system-highlight",
-          "forced-colors:aria-pressed:bg-system-highlight",
-          "forced-colors:aria-pressed:forced-color-adjust-none",
-          "forced-colors:aria-pressed:hover:bg-system-highlight",
-          "forced-colors:aria-pressed:text-system-highlight-text",
-          "gap-2",
-          "h-control-lg",
-          "hover:bg-surface-hover",
-          "inline-flex",
-          "items-center",
-          "justify-center",
-          "px-6",
-          "rounded-md",
-          "text-caption",
-          "transition-colors",
-          "whitespace-nowrap",
-        ],
-        "ghost/md": [
-          "[&_svg]:pointer-events-none",
-          "[&_svg]:shrink-0",
-          "[&_svg]:size-(--icon-md)",
-          "active:bg-surface-pressed",
-          "aria-disabled:opacity-50",
-          "aria-disabled:pointer-events-none",
-          "aria-pressed:active:bg-surface-pressed",
-          "aria-pressed:bg-surface-sunken",
-          "aria-pressed:hover:bg-surface-hover",
-          "aria-pressed:text-text",
-          "disabled:opacity-50",
-          "disabled:pointer-events-none",
-          "focus-ring",
-          "forced-colors:aria-pressed:active:bg-system-highlight",
-          "forced-colors:aria-pressed:bg-system-highlight",
-          "forced-colors:aria-pressed:forced-color-adjust-none",
-          "forced-colors:aria-pressed:hover:bg-system-highlight",
-          "forced-colors:aria-pressed:text-system-highlight-text",
-          "gap-2",
-          "h-control-md",
-          "hover:bg-surface-hover",
-          "inline-flex",
-          "items-center",
-          "justify-center",
-          "px-4",
-          "rounded-md",
-          "text-caption",
-          "transition-colors",
-          "whitespace-nowrap",
-        ],
-        "ghost/sm": [
-          "[&_svg]:pointer-events-none",
-          "[&_svg]:shrink-0",
-          "[&_svg]:size-(--icon-md)",
-          "active:bg-surface-pressed",
-          "aria-disabled:opacity-50",
-          "aria-disabled:pointer-events-none",
-          "aria-pressed:active:bg-surface-pressed",
-          "aria-pressed:bg-surface-sunken",
-          "aria-pressed:hover:bg-surface-hover",
-          "aria-pressed:text-text",
-          "disabled:opacity-50",
-          "disabled:pointer-events-none",
-          "focus-ring",
-          "forced-colors:aria-pressed:active:bg-system-highlight",
-          "forced-colors:aria-pressed:bg-system-highlight",
-          "forced-colors:aria-pressed:forced-color-adjust-none",
-          "forced-colors:aria-pressed:hover:bg-system-highlight",
-          "forced-colors:aria-pressed:text-system-highlight-text",
-          "gap-2",
-          "h-control-sm",
-          "hover:bg-surface-hover",
-          "inline-flex",
-          "items-center",
-          "justify-center",
-          "px-3",
-          "rounded-md",
           "text-micro",
           "transition-colors",
           "whitespace-nowrap",

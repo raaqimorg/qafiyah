@@ -39,8 +39,8 @@ describe('state colors in dark mode', () => {
 });
 
 describe('pressed and expanded states', () => {
-  it('keeps hover and press visible on a pressed ghost or subtle button', () => {
-    for (const variant of ['ghost', 'subtle'] as const) {
+  it('keeps hover and press visible on a pressed subtle button', () => {
+    for (const variant of ['subtle'] as const) {
       const classes = buttonVariants({ variant }).split(' ');
       expect(classes).toContain('aria-pressed:hover:bg-surface-hover');
       expect(classes).toContain('aria-pressed:active:bg-surface-pressed');
@@ -50,7 +50,7 @@ describe('pressed and expanded states', () => {
   });
 
   it('marks a pressed or expanded control in forced colors with the system highlight', () => {
-    for (const variant of ['ghost', 'subtle', 'toggle'] as const) {
+    for (const variant of ['subtle', 'toggle'] as const) {
       expect(buttonVariants({ variant })).toContain(
         'forced-colors:aria-pressed:bg-system-highlight'
       );
@@ -146,7 +146,6 @@ describe('button text while pressed', () => {
     'default',
     'destructive-outline',
     'outline',
-    'ghost',
     'plain',
     'subtle',
     'toggle',

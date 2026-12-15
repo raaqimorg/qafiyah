@@ -31,7 +31,6 @@ const buttonStyles = cva(
           'border border-danger text-danger hover:bg-surface-hover active:bg-surface-hover',
         outline:
           'border border-border-strong bg-surface hover:bg-surface-hover active:bg-surface-pressed',
-        ghost: `hover:bg-surface-hover active:bg-surface-pressed ${PRESSED_FILL}`,
         plain: 'text-text-subtle hover:text-text active:text-text-muted',
         subtle: `text-text-subtle hover:bg-surface-hover hover:text-text active:bg-surface-pressed active:text-text ${PRESSED_FILL}`,
         toggle: `border border-border-strong text-text-subtle hover:bg-surface-hover hover:text-text-muted active:bg-surface-pressed active:text-text-muted aria-expanded:border-text aria-expanded:text-text aria-pressed:border-text aria-pressed:text-text ${FORCED_PRESSED} forced-colors:aria-expanded:bg-system-highlight forced-colors:aria-expanded:text-system-highlight-text forced-colors:aria-expanded:forced-color-adjust-none`,

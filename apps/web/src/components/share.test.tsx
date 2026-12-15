@@ -20,7 +20,7 @@ describe('ShareSheet', () => {
     expect(dialog).not.toContain('rounded-t-3xl');
   });
 
-  it('draws every network row as a 48 px ghost button', () => {
+  it('draws every network row as a 48 px subtle button', () => {
     const rows = [...html.matchAll(/<li><a [^>]*class="([^"]*)"/g)].map((match) => match[1] ?? '');
     expect(rows).toHaveLength(4);
     for (const classes of rows) expect(classes).toContain('h-control-lg');

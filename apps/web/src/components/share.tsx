@@ -34,7 +34,7 @@ const SHARE_NETWORKS = [
 ] as const satisfies readonly ShareNetwork[];
 
 const SHARE_ROW_LAYOUT = 'w-full justify-start gap-3 px-2 text-text-muted hover:text-text';
-const SHARE_ROW = cn(buttonVariants({ variant: 'ghost', size: 'lg' }), SHARE_ROW_LAYOUT);
+const SHARE_ROW = cn(buttonVariants({ variant: 'subtle', size: 'lg' }), SHARE_ROW_LAYOUT);
 
 export type ImageCard =
   | { readonly status: 'drawing' }
@@ -109,7 +109,7 @@ export function ShareImageRow({ card }: { readonly card: ImageCard }) {
     <>
       <Button
         type="button"
-        variant="ghost"
+        variant="subtle"
         size="lg"
         onClick={() => {
           if (card.status !== 'ready') return;
