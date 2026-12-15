@@ -1,7 +1,15 @@
 'use client';
 
 import { Image as ImageIcon, Share2, X } from 'lucide-react';
-import { type Ref, useEffect, useId, useRef, useState } from 'react';
+import {
+  forwardRef,
+  type ComponentPropsWithoutRef,
+  type Ref,
+  useEffect,
+  useId,
+  useRef,
+  useState,
+} from 'react';
 
 import { BRAND_MARKS } from '@/components/ui/brand-marks';
 import { Button, buttonVariants } from '@/components/ui/button';
@@ -195,26 +203,29 @@ export function ShareSheet({ ref, title, body, path, image }: ShareSheetProps) {
   );
 }
 
-type ShareTriggerProps = {
+type ShareTriggerProps = ComponentPropsWithoutRef<typeof Button> & {
   readonly onOpen: () => void;
-  readonly className?: string | undefined;
 };
 
-export function ShareTrigger({ onOpen, className }: ShareTriggerProps) {
-  const messages = useMessages();
-  return (
-    <Button
-      size="icon"
-      variant="subtle"
-      onClick={onOpen}
-      aria-haspopup="dialog"
-      aria-label={messages.share.open}
-      className={className}
-    >
-      <Icon icon={Share2} />
-    </Button>
-  );
-}
+export const ShareTrigger = forwardRef<HTMLButtonElement, ShareTriggerProps>(
+  ({ onOpen, ...props }, ref) => {
+    const messages = useMessages();
+    return (
+      <Button
+        ref={ref}
+        size="icon"
+        variant="subtle"
+        onClick={onOpen}
+        aria-haspopup="dialog"
+        aria-label={messages.share.open}
+        {...props}
+      >
+        <Icon icon={Share2} />
+      </Button>
+    );
+  }
+);
+ShareTrigger.displayName = 'ShareTrigger';
 
 type QuoteShareButtonProps = {
   readonly top: number;

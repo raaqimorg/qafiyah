@@ -1,6 +1,7 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 
+import { Toolbar } from '@/components/ui/toolbar';
 import { POEM_SCALE } from '@/lib/poem-scale';
 
 import { CopyPoemView, PoemToolbar } from './poem-toolbar';
@@ -53,6 +54,13 @@ describe('PoemToolbar', () => {
     expect(button(html, 'تضييق المسافة بين الأبيات')).toContain('aria-disabled="false"');
   });
 
+  it('makes every control a toolbar item, so the arrow keys reach each one', () => {
+    const html = render({});
+    const buttons = html.match(/<button[^>]*>/g) ?? [];
+    expect(buttons.length).toBeGreaterThan(0);
+    for (const tag of buttons) expect(tag).toContain('data-radix-collection-item');
+  });
+
   it('renders one toolbar with three groups', () => {
     const html = render({});
     expect(html).toContain('role="toolbar"');
@@ -99,7 +107,11 @@ describe('PoemToolbar copy status', () => {
 
 describe('CopyPoemView', () => {
   const view = (status: 'idle' | 'copied' | 'failed') =>
-    renderToStaticMarkup(<CopyPoemView status={status} onCopy={() => {}} />);
+    renderToStaticMarkup(
+      <Toolbar aria-label="t" dir="rtl">
+        <CopyPoemView status={status} onCopy={() => {}} />
+      </Toolbar>
+    );
 
   it('keeps the button name fixed after a copy and announces through the status region only', () => {
     const html = view('copied');

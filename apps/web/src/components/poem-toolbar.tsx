@@ -14,11 +14,12 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { Button } from '@/components/ui/button';
 import { cardVariants } from '@/components/ui/card';
 import { Icon } from '@/components/ui/icon';
-import { Toolbar, ToolbarGroup } from '@/components/ui/toolbar';
+import { Toolbar, ToolbarButton, ToolbarGroup } from '@/components/ui/toolbar';
 import { captureEvent } from '@/lib/analytics/capture-event';
 import { useMessages } from '@/lib/i18n/messages-context';
 import { POEM_SCALE, stepScale } from '@/lib/poem-scale';
 import { cn } from '@/lib/utils';
+import { LOCALES } from '@qafiyah/config';
 
 const COPY_STATUS_MS = { copied: 2000, failed: 5000 } as const;
 
@@ -39,9 +40,16 @@ export function CopyPoemView({
   }[status];
   return (
     <>
-      <Button size="icon" variant="subtle" onClick={onCopy} aria-label={messages.toolbar.copyPoem}>
-        {status === 'copied' ? <Icon icon={Check} /> : <Icon icon={Copy} />}
-      </Button>
+      <ToolbarButton asChild>
+        <Button
+          size="icon"
+          variant="subtle"
+          onClick={onCopy}
+          aria-label={messages.toolbar.copyPoem}
+        >
+          {status === 'copied' ? <Icon icon={Check} /> : <Icon icon={Copy} />}
+        </Button>
+      </ToolbarButton>
       <span
         role="status"
         className={
@@ -123,59 +131,69 @@ export function PoemToolbar({
     captureEvent('setting_changed', { setting: 'poem_spacing_scale', value: next });
   };
   return (
-    <Toolbar aria-label={messages.toolbar.label}>
+    <Toolbar aria-label={messages.toolbar.label} dir={LOCALES[messages.locale].dir}>
       <ToolbarGroup>
         <CopyPoemButton text={copyText} />
-        {children}
+        {children === undefined ? null : <ToolbarButton asChild>{children}</ToolbarButton>}
       </ToolbarGroup>
       <ToolbarGroup>
-        <Button
-          size="icon"
-          variant="subtle"
-          onClick={() => stepFontScale(1)}
-          aria-disabled={fontScale >= POEM_SCALE.font.max}
-          aria-label={messages.toolbar.fontSizeIncrease}
-        >
-          <Icon icon={Plus} />
-        </Button>
-        <Button
-          size="icon"
-          variant="subtle"
-          onClick={() => stepFontScale(-1)}
-          aria-disabled={fontScale <= POEM_SCALE.font.min}
-          aria-label={messages.toolbar.fontSizeDecrease}
-        >
-          <Icon icon={Minus} />
-        </Button>
-        <Button
-          size="icon"
-          variant="subtle"
-          onClick={() => stepSpacingScale(-1)}
-          aria-disabled={spacingScale <= spacingMin}
-          aria-label={messages.toolbar.spacingDecrease}
-        >
-          <Icon icon={ListChevronsDownUp} />
-        </Button>
-        <Button
-          size="icon"
-          variant="subtle"
-          onClick={() => stepSpacingScale(1)}
-          aria-disabled={spacingScale >= POEM_SCALE.spacing.max}
-          aria-label={messages.toolbar.spacingIncrease}
-        >
-          <Icon icon={ListChevronsUpDown} />
-        </Button>
+        <ToolbarButton asChild>
+          <Button
+            size="icon"
+            variant="subtle"
+            onClick={() => stepFontScale(1)}
+            aria-disabled={fontScale >= POEM_SCALE.font.max}
+            aria-label={messages.toolbar.fontSizeIncrease}
+          >
+            <Icon icon={Plus} />
+          </Button>
+        </ToolbarButton>
+        <ToolbarButton asChild>
+          <Button
+            size="icon"
+            variant="subtle"
+            onClick={() => stepFontScale(-1)}
+            aria-disabled={fontScale <= POEM_SCALE.font.min}
+            aria-label={messages.toolbar.fontSizeDecrease}
+          >
+            <Icon icon={Minus} />
+          </Button>
+        </ToolbarButton>
+        <ToolbarButton asChild>
+          <Button
+            size="icon"
+            variant="subtle"
+            onClick={() => stepSpacingScale(-1)}
+            aria-disabled={spacingScale <= spacingMin}
+            aria-label={messages.toolbar.spacingDecrease}
+          >
+            <Icon icon={ListChevronsDownUp} />
+          </Button>
+        </ToolbarButton>
+        <ToolbarButton asChild>
+          <Button
+            size="icon"
+            variant="subtle"
+            onClick={() => stepSpacingScale(1)}
+            aria-disabled={spacingScale >= POEM_SCALE.spacing.max}
+            aria-label={messages.toolbar.spacingIncrease}
+          >
+            <Icon icon={ListChevronsUpDown} />
+          </Button>
+        </ToolbarButton>
       </ToolbarGroup>
       <ToolbarGroup>
-        <Button
-          size="icon"
-          variant="subtle"
-          pressed={!showTashkeel}
-          aria-label={messages.toolbar.hideTashkeel}
-          onClick={onToggleTashkeel}
-        >
-          <Icon icon={Eraser} />
-        </Button>
+        <ToolbarButton asChild>
+          <Button
+            size="icon"
+            variant="subtle"
+            pressed={!showTashkeel}
+            aria-label={messages.toolbar.hideTashkeel}
+            onClick={onToggleTashkeel}
+          >
+            <Icon icon={Eraser} />
+          </Button>
+        </ToolbarButton>
       </ToolbarGroup>
     </Toolbar>
   );
