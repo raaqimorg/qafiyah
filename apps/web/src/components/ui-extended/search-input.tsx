@@ -31,7 +31,7 @@ type Props = {
 };
 
 export const SEARCH_FIELD = {
-  errorRow: 'mb-2 flex min-h-4 items-center',
+  errorRow: 'mb-2 flex min-h-lh items-center text-micro md:text-caption',
   error: 'text-start text-micro text-danger md:text-caption',
   input: 'px-14 text-start [&::-webkit-search-cancel-button]:hidden',
   start: 'absolute top-1/2 inset-s-2 -translate-y-1/2',

@@ -99,9 +99,10 @@ describe('SearchInput', () => {
 });
 
 describe('SEARCH_FIELD error row', () => {
-  it('grows with a two-line error instead of holding a fixed height', () => {
-    const classes = SEARCH_FIELD.errorRow.split(' ');
-    expect(classes).toContain('min-h-4');
-    expect(classes).not.toContain('h-4');
+  it('keeps one line of the error text free while there is no error, so the field never moves', () => {
+    const row = SEARCH_FIELD.errorRow.split(' ');
+    expect(row).toEqual(expect.arrayContaining(['min-h-lh', 'text-micro', 'md:text-caption']));
+    expect(row).not.toContain('h-4');
+    expect(row).not.toContain('min-h-4');
   });
 });
