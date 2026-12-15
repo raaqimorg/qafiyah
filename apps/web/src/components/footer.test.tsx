@@ -35,6 +35,23 @@ describe('Footer', () => {
     expect(html).not.toContain('/poems/random');
   });
 
+  it('prints every link, the other language included, in the server HTML while the menu is closed', () => {
+    const html = renderToStaticMarkup(
+      <Footer locale="en" languages={[{ locale: 'ar', href: '/poems/rHUD' }]} />
+    );
+    for (const path of [
+      '/en/about',
+      '/en/sponsorship',
+      '/en/developers',
+      '/en/privacy',
+      '/en/terms',
+    ]) {
+      expect(html).toContain(`href="${path}"`);
+    }
+    expect(html).toMatch(/<a href="\/poems\/rHUD" hreflang="ar"/i);
+    expect(html).toMatch(/data-state="closed"[^>]*class="[^"]*data-\[state=closed\]:hidden/);
+  });
+
   it('opens the theme menu first and the links menu second, at every width', () => {
     const html = renderToStaticMarkup(<Footer locale="en" />);
     const triggers = [
@@ -82,6 +99,6 @@ describe('Footer', () => {
     expect(source).toMatch(/<DropdownMenu\s[^>]*dir=\{LOCALES\[locale\]\.dir\}/);
     expect(source).not.toMatch(/<DropdownMenuRadioItem[^>]*>\s*<Icon/);
     expect(source).toMatch(/<DropdownMenuContent side="top" align="end"/);
-    expect(source).toMatch(/<PopoverContent\s+side="top"\s+align="end"/);
+    expect(source).toMatch(/<PopoverContent\s+(inline\s+)?side="top"\s+align="end"/);
   });
 });

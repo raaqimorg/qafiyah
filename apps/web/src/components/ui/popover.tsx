@@ -17,19 +17,20 @@ function PopoverContent({
   className,
   align = 'start',
   sideOffset = 4,
+  inline = false,
   ...props
-}: React.ComponentProps<typeof PopoverPrimitive.Content>) {
-  return (
-    <PopoverPrimitive.Portal>
-      <PopoverPrimitive.Content
-        data-slot="popover-content"
-        align={align}
-        sideOffset={sideOffset}
-        className={cn(cardVariants({ variant: 'popover' }), 'z-50 outline-hidden', className)}
-        {...props}
-      />
-    </PopoverPrimitive.Portal>
+}: React.ComponentProps<typeof PopoverPrimitive.Content> & { readonly inline?: boolean }) {
+  const content = (
+    <PopoverPrimitive.Content
+      data-slot="popover-content"
+      align={align}
+      sideOffset={sideOffset}
+      className={cn(cardVariants({ variant: 'popover' }), 'z-50 outline-hidden', className)}
+      {...(inline ? { forceMount: true } : {})}
+      {...props}
+    />
   );
+  return inline ? content : <PopoverPrimitive.Portal>{content}</PopoverPrimitive.Portal>;
 }
 
 export { Popover, PopoverContent, PopoverTrigger };

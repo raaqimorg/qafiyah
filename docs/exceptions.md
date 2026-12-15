@@ -300,7 +300,7 @@ These departures are not approved yet. A full scan found them on 2026-09-24. The
 
 ### The footer is one React island
 
-- **What:** `<Footer client:idle />` hydrates the whole footer, static links included, only to host `RandomPoemButton`, the theme menu, and the links menu.
+- **What:** `<Footer client:idle />` hydrates the whole footer, static links included, only to host `RandomPoemButton`, the theme menu, and the links menu. The links menu renders its content in place and always mounted (Radix `forceMount`), hidden by CSS while closed, so every link stays in the server HTML.
 - **Where:** `apps/web/src/layouts/layout.astro`, `apps/web/src/components/footer.tsx`
 - **Why it's unusual:** static markup ships as JavaScript on every page. Because the footer wraps itself in `IslandErrorBoundary fallback={null}`, a crash in the button removes the entire footer.
 - **Normal approach:** a `footer.astro` with one small island.

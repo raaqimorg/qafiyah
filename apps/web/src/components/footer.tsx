@@ -113,10 +113,11 @@ function LinksMenu({
         />
       </PopoverTrigger>
       <PopoverContent
+        inline
         side="top"
         align="end"
         aria-label={label}
-        className="w-44 max-w-(--radix-popover-content-available-width) p-1"
+        className="w-44 max-w-(--radix-popover-content-available-width) p-1 data-[state=closed]:hidden"
       >
         <FooterLinkList links={links} />
       </PopoverContent>
