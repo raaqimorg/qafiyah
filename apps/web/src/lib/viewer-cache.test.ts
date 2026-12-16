@@ -11,6 +11,18 @@ function storage(entries: Readonly<Record<string, string>> = {}) {
 }
 
 describe('readCachedViewer', () => {
+  it('drops a cached avatar that is not a plain base64 image, since it goes into a CSS url()', () => {
+    const s = storage({
+      [VIEWER_STORAGE_KEY]: JSON.stringify({
+        displayName: 'x',
+        avatarUrl: 'https://x.test/a.png',
+        avatarData: 'data:image/png;base64,AA") , url("https://evil.test/x',
+        avatarFailedAt: null,
+      }),
+    });
+    expect(readCachedViewer(s)?.avatarData).toBeNull();
+  });
+
   it('reads and normalizes a valid cached viewer', () => {
     const s = storage({
       [VIEWER_STORAGE_KEY]: JSON.stringify({
