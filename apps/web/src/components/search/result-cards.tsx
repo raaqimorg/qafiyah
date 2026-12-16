@@ -17,7 +17,7 @@ import { HighlightedText } from './highlighted-text';
 import type { PoemSearchResult, PoetSearchResult } from '@/lib/api/result-types';
 
 const cardClassname = cn(
-  cardVariants({ variant: 'row', interactive: true }),
+  cardVariants({ variant: 'row', interactive: 'pointer' }),
   'group overflow-hidden'
 );
 

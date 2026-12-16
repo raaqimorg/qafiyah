@@ -19,6 +19,18 @@ describe('cardVariants', () => {
     expect(cardVariants({ variant: 'row' })).not.toContain('active:');
   });
 
+  it('gives a pointer-only card the hover and press fills but no focus ring, since the card itself takes no focus', () => {
+    const pointer = cardVariants({ variant: 'row', interactive: 'pointer' }).split(' ');
+    expect(pointer).toEqual(
+      expect.arrayContaining([
+        'cursor-pointer',
+        'hover:bg-surface-hover',
+        'active:bg-surface-pressed',
+      ])
+    );
+    expect(pointer).not.toContain('focus-ring');
+  });
+
   it('outlines a boxed card with the strong border and one radius', () => {
     const boxed = cardVariants({ variant: 'boxed' }).split(' ');
     expect(boxed).toEqual(expect.arrayContaining(['rounded-md', 'border', 'border-border-strong']));

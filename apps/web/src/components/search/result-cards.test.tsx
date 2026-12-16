@@ -68,6 +68,7 @@ describe('PoemCard', () => {
     expect(card.split(' ')).toEqual(
       expect.arrayContaining(['-mx-2', 'px-2', 'active:bg-surface-pressed'])
     );
+    expect(card.split(' ')).not.toContain('focus-ring');
   });
 
   it('titles a poem like every other poem list: heading size, regular weight, two lines at most', () => {

@@ -93,6 +93,12 @@ describe('FeelingVerseItem', () => {
     expect(html).not.toContain('data-copy-verse');
   });
 
+  it('draws no focus ring on the verse row, which takes no focus itself', () => {
+    const row = /<li class="([^"]*)"/.exec(render(verse({})))?.[1] ?? '';
+    expect(row.split(' ')).toContain('hover:bg-surface-hover');
+    expect(row.split(' ')).not.toContain('focus-ring');
+  });
+
   it('swaps the copy icon for a cross when the copy fails, so color is not the only signal', () => {
     const html = render(verse({}));
     expect(html).toContain('lucide-x');

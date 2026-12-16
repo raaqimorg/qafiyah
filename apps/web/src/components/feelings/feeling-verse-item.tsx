@@ -35,7 +35,7 @@ export function FeelingVerseItem({
   return (
     <li
       className={cn(
-        cardVariants({ variant: 'row', interactive: true }),
+        cardVariants({ variant: 'row', interactive: 'pointer' }),
         'group/card relative gap-3'
       )}
     >

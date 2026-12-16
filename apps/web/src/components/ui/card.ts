@@ -11,6 +11,7 @@ export const cardVariants = cva('', {
     },
     interactive: {
       true: 'cursor-pointer focus-ring transition-colors hover:bg-surface-hover active:bg-surface-pressed',
+      pointer: 'cursor-pointer transition-colors hover:bg-surface-hover active:bg-surface-pressed',
       false: '',
     },
   },
