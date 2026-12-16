@@ -44,6 +44,15 @@ export function shouldFocusResults(
   return active.tagName === 'INPUT' && active.type === 'search';
 }
 
+export function resultsFocusTarget(
+  kind: string,
+  poetsCount: number
+): 'poets' | 'poems' | 'empty' | null {
+  if (kind === 'empty') return 'empty';
+  if (kind !== 'results') return null;
+  return poetsCount > 0 ? 'poets' : 'poems';
+}
+
 function NoResultsMessage({ parts }: { readonly parts: NoResultsParts }) {
   if (!parts.isArabic) return noResultsString(parts);
   return (
@@ -125,6 +134,7 @@ export function SearchContainer({
 
   const poetsHeaderRef = useRef<HTMLHeadingElement>(null);
   const poemsHeaderRef = useRef<HTMLHeadingElement>(null);
+  const emptyRef = useRef<HTMLDivElement>(null);
   const pendingFocusRef = useRef(false);
   const prevQueryRef = useRef(input.query);
 
@@ -136,15 +146,12 @@ export function SearchContainer({
   }, [input.query]);
 
   useEffect(() => {
-    if (status.kind === 'results' && pendingFocusRef.current) {
-      pendingFocusRef.current = false;
-      if (!shouldFocusResults(document.activeElement)) return;
-      if (sections.poets.items.length > 0) {
-        poetsHeaderRef.current?.focus();
-      } else {
-        poemsHeaderRef.current?.focus();
-      }
-    }
+    const target = resultsFocusTarget(status.kind, sections.poets.items.length);
+    if (target === null || !pendingFocusRef.current) return;
+    pendingFocusRef.current = false;
+    if (!shouldFocusResults(document.activeElement)) return;
+    const refs = { poets: poetsHeaderRef, poems: poemsHeaderRef, empty: emptyRef };
+    refs[target].current?.focus();
   }, [status.kind, sections.poets.items.length]);
 
   const noResults = getNoResultsText({
@@ -279,16 +286,18 @@ export function SearchContainer({
               />
             ))
             .with({ kind: 'empty' }, () => (
-              <StateMessage
-                variant="empty"
-                text={<NoResultsMessage parts={noResults} />}
-                detail={suggestion?.text}
-                action={
-                  suggestion === undefined
-                    ? undefined
-                    : { label: suggestion.actionLabel, onAction: suggestion.onAction }
-                }
-              />
+              <div ref={emptyRef} tabIndex={-1} className="focus:outline-none">
+                <StateMessage
+                  variant="empty"
+                  text={<NoResultsMessage parts={noResults} />}
+                  detail={suggestion?.text}
+                  action={
+                    suggestion === undefined
+                      ? undefined
+                      : { label: suggestion.actionLabel, onAction: suggestion.onAction }
+                  }
+                />
+              </div>
             ))
             .with({ kind: 'results' }, () => (
               <div className="flex flex-col gap-3">

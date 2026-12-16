@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 
 import { MESSAGES } from '@/lib/i18n/messages';
 
-import { SearchShell, shouldFocusResults } from './search-container';
+import { resultsFocusTarget, SearchShell, shouldFocusResults } from './search-container';
 import { SearchWithProviders } from './search-with-providers';
 
 import type { SearchFilterOptions } from '@/lib/constants/taxonomy-data';
@@ -105,5 +105,15 @@ describe('SearchShell tools row', () => {
   it('breaks the home title inside a narrow screen', () => {
     const html = renderToStaticMarkup(<SearchShell messages={MESSAGES.en} />);
     expect(html).toMatch(/<p class="[^"]*text-display[^"]*wrap-anywhere/);
+  });
+});
+
+describe('resultsFocusTarget', () => {
+  it('sends focus to the poets heading, then the poems heading, then the no-results message', () => {
+    expect(resultsFocusTarget('results', 3)).toBe('poets');
+    expect(resultsFocusTarget('results', 0)).toBe('poems');
+    expect(resultsFocusTarget('empty', 0)).toBe('empty');
+    expect(resultsFocusTarget('loading', 0)).toBeNull();
+    expect(resultsFocusTarget('error', 0)).toBeNull();
   });
 });
