@@ -5,44 +5,59 @@ use diesel::prelude::*;
 use diesel::upsert::excluded;
 use diesel_async::RunQueryDsl;
 
-use crate::accounts::usage::service::UsageRepository;
 use crate::database::accounts_schema::{api_keys, usage_hourly};
 use crate::database::{PgPool, StoreError};
-use crate::rate_limit::layer::SECONDS_PER_HOUR;
+use crate::rate_limit::buckets::SECONDS_PER_HOUR;
 
-pub const USAGE_FLUSH_BATCH_ROWS: usize = 1_000;
+pub const USAGE_FLUSH_BATCH_ROW_COUNT: usize = 1_000;
 
-pub struct PgUsage {
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct UsageCount {
+    pub api_key_id: i64,
+    pub hour_index: i64,
+    pub request_count: u32,
+}
+
+#[async_trait]
+pub trait UsageRepository: Send + Sync {
+    async fn upsert(&self, counts: &[UsageCount]) -> Result<(), StoreError>;
+}
+
+pub struct PgUsageRepository {
     pool: PgPool,
 }
 
-impl PgUsage {
+impl PgUsageRepository {
     pub fn new(pool: PgPool) -> Self {
         Self { pool }
     }
 }
 
 #[async_trait]
-impl UsageRepository for PgUsage {
-    async fn add(&self, counts: &[(i64, i64, u32)]) -> Result<(), StoreError> {
+impl UsageRepository for PgUsageRepository {
+    async fn upsert(&self, counts: &[UsageCount]) -> Result<(), StoreError> {
         let mut conn = self.pool.get().await?;
-        for chunk in counts.chunks(USAGE_FLUSH_BATCH_ROWS) {
+        for chunk in counts.chunks(USAGE_FLUSH_BATCH_ROW_COUNT) {
             let rows = chunk
                 .iter()
-                .map(|&(key_id, hour, count)| {
-                    let at = hour
+                .map(|count| {
+                    let hour_index = count.hour_index;
+                    let hour_start = hour_index
                         .checked_mul(SECONDS_PER_HOUR)
                         .and_then(|seconds| DateTime::from_timestamp(seconds, 0))
                         .ok_or_else(|| {
-                            StoreError::Database(format!("usage hour {hour} is out of range"))
+                            StoreError::Database(format!("usage hour {hour_index} is out of range"))
                         })?;
-                    let requests = i32::try_from(count).map_err(|_| {
-                        StoreError::Database(format!("usage count {count} is out of range"))
+                    let request_count = i32::try_from(count.request_count).map_err(|_| {
+                        StoreError::Database(format!(
+                            "usage count {} is out of range",
+                            count.request_count
+                        ))
                     })?;
                     Ok((
-                        usage_hourly::api_key_id.eq(key_id),
-                        usage_hourly::hour.eq(at),
-                        usage_hourly::requests.eq(requests),
+                        usage_hourly::api_key_id.eq(count.api_key_id),
+                        usage_hourly::hour.eq(hour_start),
+                        usage_hourly::requests.eq(request_count),
                     ))
                 })
                 .collect::<Result<Vec<_>, StoreError>>()?;
@@ -59,8 +74,8 @@ impl UsageRepository for PgUsage {
                 .execute(&mut conn)
                 .await?;
 
-            let key_ids: Vec<i64> = chunk.iter().map(|&(key_id, _, _)| key_id).collect();
-            diesel::update(api_keys::table.filter(api_keys::id.eq_any(key_ids)))
+            let api_key_ids: Vec<i64> = chunk.iter().map(|count| count.api_key_id).collect();
+            diesel::update(api_keys::table.filter(api_keys::id.eq_any(api_key_ids)))
                 .set(api_keys::last_used_at.eq(now))
                 .execute(&mut conn)
                 .await?;

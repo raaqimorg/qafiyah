@@ -283,30 +283,32 @@ async function accountFlow(base: string, tag: string): Promise<Captured[]> {
     });
   const user = await json('POST', '/account/users', {
     provider: 'github',
-    provider_uid: email,
+    providerUid: email,
     email,
-    display_name: 'Compare',
-    avatar_url: null,
+    displayName: 'Compare',
+    avatarUrl: null,
   });
   const userId = (JSON.parse(user.body) as { id: number }).id;
-  const noKeys = await send(base, `/account/users/${userId}/keys`);
-  const created = await json('POST', '/account/keys', { user_id: userId, label: 'compare' });
-  const listed = await send(base, `/account/users/${userId}/keys`);
-  const keyId = (JSON.parse(listed.body) as { keys: { id: number }[] }).keys[0]?.id ?? 0;
-  const revoked = await json('POST', '/account/keys/revoke', { user_id: userId, key_id: keyId });
-  const afterRevoke = await send(base, `/account/users/${userId}/keys`);
-  const session = await json('POST', '/account/sessions', { user_id: userId });
+  const noKeys = await send(base, `/account/users/${userId}/api-keys`);
+  const created = await json('POST', '/account/api-keys', { userId, label: 'compare' });
+  const listed = await send(base, `/account/users/${userId}/api-keys`);
+  const keyId = (JSON.parse(listed.body) as { apiKeys: { id: number }[] }).apiKeys[0]?.id ?? 0;
+  const revoked = await send(base, `/account/api-keys/${keyId}?userId=${userId}`, {
+    method: 'DELETE',
+  });
+  const afterRevoke = await send(base, `/account/users/${userId}/api-keys`);
+  const session = await json('POST', '/account/sessions', { userId });
   const sessionId = (JSON.parse(session.body) as { id: string }).id;
   const resolved = await json('POST', '/account/sessions/resolve', { id: sessionId });
   const deleted = await json('POST', '/account/sessions/revoke', { id: sessionId });
   const gone = await json('POST', '/account/sessions/resolve', { id: sessionId });
-  const deletedAll = await json('DELETE', '/account/sessions', { user_id: userId });
+  const deletedAll = await json('DELETE', '/account/sessions', { userId });
   const recased = await json('POST', '/account/users', {
     provider: 'github',
-    provider_uid: email,
+    providerUid: email,
     email: email.toUpperCase(),
-    display_name: null,
-    avatar_url: null,
+    displayName: null,
+    avatarUrl: null,
   });
   const steps = [
     user,

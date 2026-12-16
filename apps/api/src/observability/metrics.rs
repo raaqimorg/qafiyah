@@ -17,7 +17,7 @@ use prometheus_client::registry::Registry;
 
 use crate::observability::UNMATCHED_ROUTE;
 
-pub const PROMETHEUS_PROTOBUF: &str =
+pub const PROMETHEUS_PROTOBUF_CONTENT_TYPE: &str =
     "application/vnd.google.protobuf;proto=io.prometheus.client.MetricFamily;encoding=delimited";
 
 const OTHER_METHOD: &str = "_OTHER";
@@ -47,7 +47,7 @@ pub struct Metrics {
     searches: Family<SearchLabels, Histogram>,
     mcp_admitted: Counter,
     mcp_refusals: Family<McpRefusalLabels, Counter>,
-    mcp_hourly_limit: Gauge,
+    mcp_hourly_request_limit: Gauge,
 }
 
 fn native() -> Histogram {
@@ -85,7 +85,7 @@ impl Default for Metrics {
         );
         let mcp_admitted = Counter::default();
         let mcp_refusals = Family::<McpRefusalLabels, Counter>::default();
-        let mcp_hourly_limit = Gauge::default();
+        let mcp_hourly_request_limit = Gauge::default();
         registry.register(
             "mcp_rate_limit_admitted",
             "MCP calls that the rate limiter let through",
@@ -99,7 +99,7 @@ impl Default for Metrics {
         registry.register(
             "mcp_rate_limit_hourly_limit",
             "The hourly ceiling on all MCP calls together",
-            mcp_hourly_limit.clone(),
+            mcp_hourly_request_limit.clone(),
         );
         Self {
             registry: Arc::new(registry),
@@ -107,7 +107,7 @@ impl Default for Metrics {
             searches,
             mcp_admitted,
             mcp_refusals,
-            mcp_hourly_limit,
+            mcp_hourly_request_limit,
         }
     }
 }
@@ -138,18 +138,18 @@ impl Metrics {
             .observe(seconds);
     }
 
-    pub fn record_mcp_admitted(&self) {
+    pub fn record_mcp_request_admitted(&self) {
         self.mcp_admitted.inc();
     }
 
-    pub fn record_mcp_refusal(&self, limit: &'static str) {
+    pub fn record_mcp_request_refused(&self, limit: &'static str) {
         self.mcp_refusals
             .get_or_create(&McpRefusalLabels { limit })
             .inc();
     }
 
-    pub fn set_mcp_hourly_limit(&self, limit: u32) {
-        self.mcp_hourly_limit.set(i64::from(limit));
+    pub fn set_mcp_hourly_request_limit(&self, limit: u32) {
+        self.mcp_hourly_request_limit.set(i64::from(limit));
     }
 
     pub fn encode(&self) -> Result<Vec<u8>, EncodeError> {
@@ -176,7 +176,11 @@ pub async fn layer(State(metrics): State<Metrics>, request: Request, next: Next)
 
 async fn scrape(State(metrics): State<Metrics>) -> Response {
     match metrics.encode() {
-        Ok(body) => ([(header::CONTENT_TYPE, PROMETHEUS_PROTOBUF)], body).into_response(),
+        Ok(body) => (
+            [(header::CONTENT_TYPE, PROMETHEUS_PROTOBUF_CONTENT_TYPE)],
+            body,
+        )
+            .into_response(),
         Err(_) => StatusCode::INTERNAL_SERVER_ERROR.into_response(),
     }
 }

@@ -24,11 +24,11 @@ use diesel::query_builder::{BoxedSqlQuery, SqlQuery};
 use diesel::sql_types::{BigInt, Bool, Text};
 use diesel::{ExpressionMethods, OptionalExtension, QueryDsl, QueryableByName};
 use diesel_async::RunQueryDsl;
-use qafiyah_api::accounts::api_keys::static_keys::Keys;
+use qafiyah_api::accounts::api_keys::static_api_keys::StaticApiKeys;
 use qafiyah_api::database::accounts_schema::users;
 use qafiyah_api::database::lower;
 use qafiyah_api::observability::metrics::Metrics;
-use qafiyah_api::rate_limit::buckets::McpLimits;
+use qafiyah_api::rate_limit::buckets::McpRequestLimits;
 use qafiyah_api::search::index::TantivyIndex;
 use qafiyah_api::state::AppState;
 use qafiyah_search::{
@@ -39,26 +39,26 @@ use serde_json::Value;
 use tokio::sync::OnceCell;
 use tower::ServiceExt;
 
-pub const INTERNAL: &str = "internal-test-key";
+pub const INTERNAL_STATIC_API_KEY: &str = "internal-test-key";
 const CHECK_STATEMENT_TIMEOUT: &str = "SET statement_timeout = '60s'";
-pub const FULL: &str = "full-test-key";
+pub const FULL_STATIC_API_KEY: &str = "full-test-key";
 
 #[derive(Clone)]
 pub struct Harness {
     pub app: Router,
-    pub pg: qafiyah_api::database::PgPool,
+    pub corpus: qafiyah_api::database::PgPool,
     pub checks: qafiyah_api::database::PgPool,
     pub accounts: qafiyah_api::database::PgPool,
     pub state: AppState,
 }
 
-pub struct Sent {
+pub struct TestResponse {
     pub status: StatusCode,
     pub headers: HeaderMap,
     pub body: String,
 }
 
-impl Sent {
+impl TestResponse {
     pub fn json(&self) -> Value {
         serde_json::from_str(&self.body).unwrap_or_else(|_| panic!("not JSON: {}", self.body))
     }
@@ -77,7 +77,7 @@ pub async fn harness() -> Option<Harness> {
         eprintln!("skipping: QAFIYAH_TEST_* variables are not set");
         return None;
     };
-    let pg = qafiyah_api::database::pool(
+    let corpus = qafiyah_api::database::pool(
         &pg_url,
         4,
         Duration::from_secs(10),
@@ -118,21 +118,24 @@ pub async fn harness() -> Option<Harness> {
     });
     let metrics = Metrics::default();
     let state = AppState::new(
-        pg.clone(),
+        corpus.clone(),
         accounts.clone(),
         search.clone(),
-        Keys::new(Some(INTERNAL.into()), Some(FULL.into())),
+        StaticApiKeys::new(
+            Some(INTERNAL_STATIC_API_KEY.into()),
+            Some(FULL_STATIC_API_KEY.into()),
+        ),
         1_000_000,
-        McpLimits {
-            requests: 1_000_000,
-            burst: 1_000_000,
-            address_requests: 1_000_000,
+        McpRequestLimits {
+            hourly_request_limit: 1_000_000,
+            per_second_request_limit: 1_000_000,
+            hourly_ip_request_limit: 1_000_000,
         },
         metrics,
     );
     Some(Harness {
         app: qafiyah_api::app(state.clone()),
-        pg,
+        corpus,
         checks,
         accounts,
         state,
@@ -229,7 +232,7 @@ impl Harness {
         path: &str,
         key: Option<&str>,
         json: Option<Value>,
-    ) -> Sent {
+    ) -> TestResponse {
         let mut builder = Request::builder().method(method).uri(path);
         if let Some(key) = key {
             builder = builder.header("x-api-key", key);
@@ -252,15 +255,16 @@ impl Harness {
         let bytes = to_bytes(response.into_body(), 64 * 1024 * 1024)
             .await
             .expect("a body");
-        Sent {
+        TestResponse {
             status,
             headers,
             body: String::from_utf8_lossy(&bytes).into_owned(),
         }
     }
 
-    pub async fn get(&self, path: &str) -> Sent {
-        self.call("GET", path, Some(FULL), None).await
+    pub async fn get(&self, path: &str) -> TestResponse {
+        self.call("GET", path, Some(FULL_STATIC_API_KEY), None)
+            .await
     }
 
     pub async fn delete_user(&self, email: &str) {

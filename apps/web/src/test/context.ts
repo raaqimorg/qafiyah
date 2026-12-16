@@ -1,4 +1,4 @@
-import { PROD_SITE_URL } from '@qafiyah/config';
+import { PRODUCTION_SITE_URL } from '@qafiyah/config';
 
 import type { APIContext } from 'astro';
 
@@ -17,7 +17,7 @@ const redirect = (path: string, status = 302) =>
 const rewrite = (payload: unknown) => Promise.resolve(new Response(JSON.stringify(payload)));
 
 export function fakeContext(options: FakeContextOptions = {}): APIContext {
-  const url = new URL(options.url ?? `${PROD_SITE_URL}/`);
+  const url = new URL(options.url ?? `${PRODUCTION_SITE_URL}/`);
   const headers = new Headers(options.headers);
   const cookieHeader = Object.entries(options.cookies ?? {})
     .map(([name, value]) => `${name}=${value}`)

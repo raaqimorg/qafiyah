@@ -2,12 +2,12 @@ use axum::http::StatusCode;
 
 use crate::http::pagination::Cursor;
 use crate::poets::types::PoetCursorKey;
-use crate::test_support::{Asked, FakeSearchIndex, app_with, request, send};
+use crate::test_support::{Asked, FakeSearchIndex, app_with, request, send_request};
 
 #[tokio::test]
 async fn a_search_asks_both_sections_concurrently_and_returns_two_responses() {
     let search_index = FakeSearchIndex::one_poem_and_one_poet();
-    let sent = send(
+    let sent = send_request(
         app_with(&search_index),
         request(
             "GET",
@@ -40,7 +40,7 @@ async fn a_search_asks_both_sections_concurrently_and_returns_two_responses() {
 #[tokio::test]
 async fn a_sections_filter_skips_the_other_section_entirely() {
     let search_index = FakeSearchIndex::one_poem_and_one_poet();
-    let sent = send(
+    let sent = send_request(
         app_with(&search_index),
         request("GET", "/v1/search?query=x&sections=poets"),
     )
@@ -55,7 +55,7 @@ async fn a_sections_filter_skips_the_other_section_entirely() {
 #[tokio::test]
 async fn the_poets_list_asks_for_one_era_and_a_page_and_counts_them_all() {
     let search_index = FakeSearchIndex::one_poem_and_one_poet();
-    let sent = send(
+    let sent = send_request(
         app_with(&search_index),
         request("GET", "/v1/poets?era=abbasi"),
     )
@@ -77,7 +77,7 @@ async fn the_poets_list_asks_for_one_era_and_a_page_and_counts_them_all() {
 #[tokio::test]
 async fn a_poets_list_cursor_continues_after_its_poet() {
     let search_index = FakeSearchIndex::one_poem_and_one_poet();
-    let sent = send(
+    let sent = send_request(
         app_with(&search_index),
         request(
             "GET",
@@ -110,7 +110,7 @@ async fn a_poets_list_cursor_continues_after_its_poet() {
 #[tokio::test]
 async fn a_search_response_is_cacheable_json_with_an_etag() {
     let search_index = FakeSearchIndex::one_poem_and_one_poet();
-    let sent = send(
+    let sent = send_request(
         app_with(&search_index),
         request("GET", "/v1/search?query=x"),
     )
@@ -128,7 +128,7 @@ fn pdf_query() -> String {
 async fn a_search_query_reaches_the_search_normalized_and_is_echoed_that_way() {
     let search_index = FakeSearchIndex::one_poem_and_one_poet();
     let path = format!("/v1/search?sections=poets&query={}", pdf_query());
-    let sent = send(app_with(&search_index), request("GET", &path)).await;
+    let sent = send_request(app_with(&search_index), request("GET", &path)).await;
     assert_eq!(sent.status, StatusCode::OK, "{}", sent.body);
     assert_eq!(sent.json()["query"], "عنترة بن شداد");
     let asked = search_index.asked();
@@ -142,7 +142,7 @@ async fn a_search_query_reaches_the_search_normalized_and_is_echoed_that_way() {
 async fn the_poets_list_normalizes_its_query_the_same_way() {
     let search_index = FakeSearchIndex::one_poem_and_one_poet();
     let path = format!("/v1/poets?query={}", pdf_query());
-    let sent = send(app_with(&search_index), request("GET", &path)).await;
+    let sent = send_request(app_with(&search_index), request("GET", &path)).await;
     assert_eq!(sent.status, StatusCode::OK, "{}", sent.body);
     let asked = search_index.asked();
     let [Asked::PoetList(params)] = asked.as_slice() else {
@@ -156,7 +156,7 @@ async fn the_length_limit_counts_the_query_as_sent() {
     let search_index = FakeSearchIndex::one_poem_and_one_poet();
     let ligatures: String =
         form_urlencoded::byte_serialize("\u{FDFA}\u{FDFA}\u{FDFA}".as_bytes()).collect();
-    let sent = send(
+    let sent = send_request(
         app_with(&search_index),
         request("GET", &format!("/v1/search?query={ligatures}")),
     )
@@ -167,7 +167,7 @@ async fn the_length_limit_counts_the_query_as_sent() {
 #[tokio::test]
 async fn the_poets_section_keeps_its_cursor_era_and_exact_flag() {
     let search_index = FakeSearchIndex::one_poem_and_one_poet();
-    let sent = send(
+    let sent = send_request(
         app_with(&search_index),
         request(
             "GET",

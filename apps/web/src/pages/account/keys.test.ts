@@ -19,11 +19,11 @@ function signedInFetch() {
     const path = new URL(request.url).pathname;
     if (path === '/account/sessions/resolve') {
       return new Response(
-        JSON.stringify({ id: 1, email: 'a@b.test', display_name: null, avatar_url: null }),
+        JSON.stringify({ id: 1, email: 'a@b.test', displayName: null, avatarUrl: null }),
         { status: 200, headers: { 'content-type': 'application/json' } }
       );
     }
-    if (path === '/account/keys') {
+    if (path === '/account/api-keys') {
       return new Response(JSON.stringify({ value: 'qaf_NEWKEY123' }), {
         status: 200,
         headers: { 'content-type': 'application/json' },
@@ -39,11 +39,11 @@ function signedInFetchWithRevokeStatus(status: number) {
     const path = new URL(request.url).pathname;
     if (path === '/account/sessions/resolve') {
       return new Response(
-        JSON.stringify({ id: 1, email: 'a@b.test', display_name: null, avatar_url: null }),
+        JSON.stringify({ id: 1, email: 'a@b.test', displayName: null, avatarUrl: null }),
         { status: 200, headers: { 'content-type': 'application/json' } }
       );
     }
-    if (path === '/account/keys/revoke') {
+    if (path === '/account/api-keys/5') {
       return new Response(null, { status });
     }
     return new Response(JSON.stringify({ value: 'qaf_NEWKEY123' }), {
@@ -112,7 +112,9 @@ describe('POST /account/keys', () => {
     );
     expect(response.status).toBe(302);
     expect(response.headers.get('location')).toBe('/account');
-    const revoke = mock.mock.calls.find((c) => (c[0] as string).endsWith('/keys/revoke'));
+    const revoke = mock.mock.calls.find((c) =>
+      (c[0] as string).endsWith('/account/api-keys/5?userId=1')
+    );
     expect(revoke).toBeTruthy();
   });
 

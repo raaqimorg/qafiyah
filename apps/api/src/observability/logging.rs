@@ -12,15 +12,15 @@ use tracing_subscriber::fmt::MakeWriter;
 use tracing_subscriber::layer::SubscriberExt;
 use tracing_subscriber::{EnvFilter, Layer};
 
+use crate::config::PRODUCTION_ENVIRONMENT;
 use crate::observability::UNMATCHED_ROUTE;
 use crate::observability::tracing::{continue_trace, mark_failed};
 
 const SLOW_REQUEST: Duration = Duration::from_secs(2);
 
 const LOGGED_PATH_BYTES: usize = 512;
-const PRODUCTION: &str = "production";
 
-fn skipped(path: &str) -> bool {
+fn is_unlogged_path(path: &str) -> bool {
     path == "/healthz"
         || path == "/v1/openapi.json"
         || path == "/v1/docs"
@@ -28,7 +28,7 @@ fn skipped(path: &str) -> bool {
 }
 
 pub fn default_directives(environment: &str) -> &'static str {
-    if environment == PRODUCTION {
+    if environment == PRODUCTION_ENVIRONMENT {
         "warn,qafiyah_api=info"
     } else {
         "warn,qafiyah_api=debug"
@@ -78,7 +78,7 @@ fn logged_path(path: &str) -> &str {
 impl<B> MakeSpan<B> for RequestSpan {
     fn make_span(&mut self, request: &Request<B>) -> Span {
         let path = request.uri().path();
-        if skipped(path) {
+        if is_unlogged_path(path) {
             return Span::none();
         }
         let path = logged_path(path);
@@ -100,7 +100,7 @@ impl<B> MakeSpan<B> for RequestSpan {
             path,
             request_id,
             trace_id = Empty,
-            keyed = Empty,
+            has_api_key = Empty,
             api_key_id = Empty,
             rate_limit_remaining = Empty,
             result_count = Empty,
@@ -134,14 +134,14 @@ impl<B> OnResponse<B> for RequestLine {
             return;
         }
         let status = response.status().as_u16();
-        let duration_ms = u64::try_from(latency.as_millis()).unwrap_or(u64::MAX);
+        let duration_milliseconds = u64::try_from(latency.as_millis()).unwrap_or(u64::MAX);
         if response.status().is_server_error() {
             mark_failed(span);
-            tracing::error!(status, duration_ms, "request");
+            tracing::error!(status, duration_milliseconds, "request");
         } else if latency > SLOW_REQUEST {
-            tracing::warn!(status, duration_ms, "request");
+            tracing::warn!(status, duration_milliseconds, "request");
         } else {
-            tracing::debug!(status, duration_ms, "request");
+            tracing::debug!(status, duration_milliseconds, "request");
         }
     }
 }
@@ -181,21 +181,21 @@ mod tests {
 
     #[test]
     fn skips_the_document_the_reference_page_and_the_health_check() {
-        assert!(skipped("/v1/openapi.json"));
-        assert!(skipped("/v1/docs"));
-        assert!(skipped("/v1/docs/anything"));
-        assert!(skipped("/healthz"));
-        assert!(!skipped("/v1/poems"));
-        assert!(!skipped("/v1/search"));
-        assert!(!skipped("/v1/poems/random"));
-        assert!(!skipped("/v1/docsXYZ"));
-        assert!(!skipped("/healthz/x"));
-        assert!(!skipped("/v1/healthz"));
+        assert!(is_unlogged_path("/v1/openapi.json"));
+        assert!(is_unlogged_path("/v1/docs"));
+        assert!(is_unlogged_path("/v1/docs/anything"));
+        assert!(is_unlogged_path("/healthz"));
+        assert!(!is_unlogged_path("/v1/poems"));
+        assert!(!is_unlogged_path("/v1/search"));
+        assert!(!is_unlogged_path("/v1/poems/random"));
+        assert!(!is_unlogged_path("/v1/docsXYZ"));
+        assert!(!is_unlogged_path("/healthz/x"));
+        assert!(!is_unlogged_path("/v1/healthz"));
     }
 
     #[test]
     fn production_drops_debug_lines_and_keeps_info_and_above() {
-        let production = EnvFilter::new(default_directives("production"));
+        let production = EnvFilter::new(default_directives(PRODUCTION_ENVIRONMENT));
         assert_eq!(
             production.max_level_hint(),
             Some(tracing_subscriber::filter::LevelFilter::INFO)

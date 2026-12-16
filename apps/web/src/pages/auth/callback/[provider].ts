@@ -55,10 +55,10 @@ export const GET: APIRoute = async ({ params, request, url }) => {
     method: 'POST',
     body: JSON.stringify({
       provider: identity.provider,
-      provider_uid: identity.providerUid,
+      providerUid: identity.providerUid,
       email: identity.email,
-      display_name: identity.displayName,
-      avatar_url: identity.avatarUrl,
+      displayName: identity.displayName,
+      avatarUrl: identity.avatarUrl,
     }),
   });
   if (!profile.ok && profile.status === 409) return fail(locale, 'taken');
@@ -66,7 +66,7 @@ export const GET: APIRoute = async ({ params, request, url }) => {
 
   const session = await accountFetch<{ readonly id: string }>('/sessions', {
     method: 'POST',
-    body: JSON.stringify({ user_id: profile.value.id }),
+    body: JSON.stringify({ userId: profile.value.id }),
   });
   if (!session.ok || session.value === undefined) return fail(locale);
 

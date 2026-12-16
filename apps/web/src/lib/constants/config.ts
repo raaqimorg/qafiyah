@@ -2,8 +2,8 @@ import { env } from '@/env';
 import {
   DEV_WEB_PORT,
   POSTHOG_PROXY_URL,
-  PROD_API_URL,
-  PROD_DOMAIN,
+  PRODUCTION_API_URL,
+  PRODUCTION_DOMAIN,
   SUPPORT_EMAIL,
 } from '@qafiyah/config';
 
@@ -32,10 +32,10 @@ const DEV_WEB_URL = `http://localhost:${DEV_WEB_PORT}`;
 
 export const isDev = env.DEV;
 export const isRelease = (env.PUBLIC_SENTRY_RELEASE ?? '') !== '';
-export const API_URL = env.PUBLIC_API_URL ?? PROD_API_URL;
+export const API_URL = env.PUBLIC_API_URL ?? PRODUCTION_API_URL;
 
 export const WEB_API_PROXY_PREFIX = '/api';
-export const SITE_URL = isDev ? DEV_WEB_URL : `https://${PROD_DOMAIN}`;
+export const SITE_URL = isDev ? DEV_WEB_URL : `https://${PRODUCTION_DOMAIN}`;
 
 export const THEME_STORAGE_KEY = 'qafiyah-theme';
 export const MODULE_RELOAD_STORAGE_KEY = 'qafiyah-module-reload-at';

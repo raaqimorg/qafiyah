@@ -1,6 +1,5 @@
-use async_trait::async_trait;
-
-use crate::accounts::users::types::{Identity, Profile, UpsertError};
+use crate::accounts::users::repository::UserRepository;
+use crate::accounts::users::types::{Identity, User, UserError};
 use crate::database::StoreError;
 
 pub fn normalize_email(raw: &str) -> String {
@@ -17,20 +16,17 @@ pub fn normalize_email(raw: &str) -> String {
         .collect()
 }
 
-#[async_trait]
-pub trait UserRepository: Send + Sync {
-    async fn upsert(&self, identity: &Identity, email: &str) -> Result<Profile, UpsertError>;
-    async fn find_or_create(&self, email: &str) -> Result<Profile, StoreError>;
+pub async fn upsert_user_by_email(
+    users: &dyn UserRepository,
+    raw: &str,
+) -> Result<User, StoreError> {
+    users.upsert_by_email(&normalize_email(raw)).await
 }
 
-pub async fn for_email(users: &dyn UserRepository, raw: &str) -> Result<Profile, StoreError> {
-    users.find_or_create(&normalize_email(raw)).await
-}
-
-pub async fn upsert(
+pub async fn upsert_user(
     users: &dyn UserRepository,
     identity: &Identity,
-) -> Result<Profile, UpsertError> {
+) -> Result<User, UserError> {
     users
         .upsert(identity, &normalize_email(&identity.email))
         .await

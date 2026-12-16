@@ -2,7 +2,6 @@ use serde::{Deserialize, Serialize};
 use utoipa::ToSchema;
 
 use crate::http::pagination::{Cursor, CursorKey, PageCursor};
-use crate::js;
 use crate::poets::service::POETS_PER_PAGE;
 use crate::search::types::PoetResultType;
 use crate::taxonomies::types::Term;
@@ -94,7 +93,6 @@ pub struct PoetSearchResult {
     /// The poet's era.
     pub era: Term,
     /// The raw search score, higher first, comparable only within the poets section of one response. 0 when browsing (no `query`).
-    #[serde(serialize_with = "js::serialize_number")]
     #[schema(example = 341.06555)]
     pub relevance: f64,
 }

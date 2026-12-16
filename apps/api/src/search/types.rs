@@ -3,7 +3,6 @@ use utoipa::ToSchema;
 
 use crate::http::pagination;
 use crate::http::response::PageResponse;
-use crate::js;
 use crate::poems::types::PoemFilters;
 use crate::poets::types::PoetRef;
 use crate::search::service::{SEARCH_POEMS_PER_PAGE, SEARCH_POETS_PER_PAGE};
@@ -51,7 +50,6 @@ pub struct PoemSearchResult {
     /// The poem's era, which is its poet's.
     pub era: Term,
     /// The raw search score, higher first, comparable only within the poems section of one response. When browsing (no `query`) it only puts the classical eras first: 1.1 for a poem of the jahili through mamluki eras and 1 for any other, or 0 under an era filter.
-    #[serde(serialize_with = "js::serialize_number")]
     #[schema(example = 119903610)]
     pub relevance: f64,
 }

@@ -74,6 +74,7 @@ Forms at each boundary:
 | visitor                  | A person on the website, for rate limits.                                                         | none                                               |
 | anonymous client         | An API caller with no key.                                                                        | anon                                               |
 | API key                  | A key that a user creates. The keys that a deployment sets are static API keys.                   | keys (alone)                                       |
+| plan                     | The set of request limits that a user's API keys share, from the `plans` table.                   | tier, `PlanView`                                   |
 | request limit            | A rate limit with its unit: hourly, per second, or hourly for one IP address.                     | requests, burst, ceiling (alone)                   |
 | short link               | An outbound redirect such as `/go/x`.                                                             | go (as a module)                                   |
 | gateway                  | The nginx service in front of the web and the API.                                                | edge (for anything but Cloudflare)                 |

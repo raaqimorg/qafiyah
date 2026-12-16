@@ -27,7 +27,7 @@ describe('GET /api/me', () => {
       vi.fn(
         async () =>
           new Response(
-            JSON.stringify({ id: 1, email: 'a@b.test', display_name: 'أ', avatar_url: null }),
+            JSON.stringify({ id: 1, email: 'a@b.test', displayName: 'أ', avatarUrl: null }),
             {
               status: 200,
               headers: { 'content-type': 'application/json' },

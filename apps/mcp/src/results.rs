@@ -1,7 +1,7 @@
 use serde_json::Value;
 
 use crate::api::Failure;
-use crate::constants::PROD_SITE_URL;
+use crate::constants::PRODUCTION_SITE_URL;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Kind {
@@ -42,8 +42,8 @@ impl Subject {
 
 pub fn link(kind: Kind, slug: &str) -> String {
     match kind {
-        Kind::Poem => format!("{PROD_SITE_URL}/poems/{slug}"),
-        Kind::Poet => format!("{PROD_SITE_URL}/poets/{slug}"),
+        Kind::Poem => format!("{PRODUCTION_SITE_URL}/poems/{slug}"),
+        Kind::Poet => format!("{PRODUCTION_SITE_URL}/poets/{slug}"),
     }
 }
 

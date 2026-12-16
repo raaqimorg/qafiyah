@@ -3,31 +3,26 @@ use axum::extract::{OriginalUri, Request, State};
 use axum::http::{HeaderValue, header};
 use axum::middleware::{Next, from_fn_with_state};
 use axum::response::Response;
-use axum::routing::{get, post};
+use axum::routing::{delete, get, post};
 
-use crate::accounts::api_keys::handlers::{create_key, list_keys, revoke_key};
 use crate::accounts::api_keys::service::API_KEY_HEADER;
-use crate::accounts::api_keys::static_keys::Keys;
-use crate::accounts::sessions::handlers::{
-    create_session, delete_all_sessions, delete_session, resolve_session,
-};
-use crate::accounts::users::handlers::upsert_user;
+use crate::accounts::{api_keys, sessions, users};
 use crate::http::cache::NO_STORE_CACHE_CONTROL;
 use crate::http::error::AppError;
 use crate::state::AppState;
 
 pub const ACCOUNT_PREFIX: &str = "/account";
 
-fn is_internal(keys: &Keys, presented: Option<&str>) -> bool {
-    keys.is_internal(presented)
-}
-
-async fn guard(State(state): State<AppState>, request: Request, next: Next) -> Response {
+async fn require_internal_api_key(
+    State(state): State<AppState>,
+    request: Request,
+    next: Next,
+) -> Response {
     let presented = request
         .headers()
         .get(API_KEY_HEADER)
         .and_then(|value| value.to_str().ok());
-    if !is_internal(&state.keys, presented) {
+    if !state.static_api_keys.is_internal(presented) {
         let path = request.extensions().get::<OriginalUri>().map_or_else(
             || request.uri().path().to_string(),
             |uri| uri.path().to_string(),
@@ -44,44 +39,18 @@ async fn guard(State(state): State<AppState>, request: Request, next: Next) -> R
 
 pub fn router() -> Router<AppState> {
     Router::new()
-        .route("/users", post(upsert_user))
-        .route("/users/{id}/keys", get(list_keys))
-        .route("/keys", post(create_key))
-        .route("/keys/revoke", post(revoke_key))
+        .route("/users", post(users::handlers::upsert))
+        .route("/users/{id}/api-keys", get(api_keys::handlers::get))
+        .route("/api-keys", post(api_keys::handlers::create))
+        .route("/api-keys/{id}", delete(api_keys::handlers::delete))
         .route(
             "/sessions",
-            post(create_session).delete(delete_all_sessions),
+            post(sessions::handlers::create).delete(sessions::handlers::delete_all),
         )
-        .route("/sessions/resolve", post(resolve_session))
-        .route("/sessions/revoke", post(delete_session))
+        .route("/sessions/resolve", post(sessions::handlers::get))
+        .route("/sessions/revoke", post(sessions::handlers::delete))
 }
 
-pub fn wrap(router: Router<AppState>, state: AppState) -> Router<AppState> {
-    router.layer(from_fn_with_state(state, guard))
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    fn keys() -> Keys {
-        Keys::new(Some("internal".into()), Some("full".into()))
-    }
-
-    #[test]
-    fn the_internal_key_is_accepted() {
-        assert!(is_internal(&keys(), Some("internal")));
-    }
-
-    #[test]
-    fn the_full_key_is_refused() {
-        assert!(!is_internal(&keys(), Some("full")));
-    }
-
-    #[test]
-    fn everything_else_is_refused() {
-        assert!(!is_internal(&keys(), Some("qaf_some_users_key")));
-        assert!(!is_internal(&keys(), Some("")));
-        assert!(!is_internal(&keys(), None));
-    }
+pub fn with_internal_api_key_guard(router: Router<AppState>, state: AppState) -> Router<AppState> {
+    router.layer(from_fn_with_state(state, require_internal_api_key))
 }

@@ -11,7 +11,7 @@ use crate::poems::types::PoemRef;
 use crate::poets::types::PoetRef;
 use crate::state::AppState;
 use crate::taxonomies::types::Term;
-use crate::test_support::{FakeSearchIndex, request, send, state};
+use crate::test_support::{FakeSearchIndex, request, send_request, state};
 
 struct FakeFeelingRepository {
     with_verses: bool,
@@ -101,7 +101,7 @@ async fn with_feelings(with_verses: bool) -> (Arc<FakeSearchIndex>, AppState) {
 #[tokio::test]
 async fn the_list_is_in_tree_order_with_branch_counts() {
     let (_es, state) = with_feelings(true).await;
-    let body = send(crate::app(state), request("GET", "/v1/feelings"))
+    let body = send_request(crate::app(state), request("GET", "/v1/feelings"))
         .await
         .json();
     let rows = body["data"].as_array().expect("data");
@@ -116,7 +116,7 @@ async fn the_list_is_in_tree_order_with_branch_counts() {
 #[tokio::test]
 async fn a_core_lists_the_verses_of_its_whole_branch() {
     let (_es, state) = with_feelings(true).await;
-    let body = send(crate::app(state), request("GET", "/v1/feelings/sad/verses"))
+    let body = send_request(crate::app(state), request("GET", "/v1/feelings/sad/verses"))
         .await
         .json();
     assert_eq!(body["totalCount"], 3);
@@ -129,20 +129,20 @@ async fn a_core_lists_the_verses_of_its_whole_branch() {
 #[tokio::test]
 async fn a_feeling_without_verses_is_left_out_and_not_found() {
     let (_es, state) = with_feelings(true).await;
-    let one = send(
+    let one = send_request(
         crate::app(state.clone()),
         request("GET", "/v1/feelings/free"),
     )
     .await;
     assert_eq!(one.status, StatusCode::NOT_FOUND);
-    let page = send(
+    let page = send_request(
         crate::app(state),
         request("GET", "/v1/feelings/free/verses"),
     )
     .await;
     assert_eq!(page.status, StatusCode::NOT_FOUND);
     let (_es, empty) = with_feelings(false).await;
-    let list = send(crate::app(empty), request("GET", "/v1/feelings")).await;
+    let list = send_request(crate::app(empty), request("GET", "/v1/feelings")).await;
     assert_eq!(list.status, StatusCode::OK);
     assert_eq!(list.json()["data"], serde_json::json!([]));
 }
@@ -150,19 +150,19 @@ async fn a_feeling_without_verses_is_left_out_and_not_found() {
 #[tokio::test]
 async fn an_unknown_feeling_is_a_404_and_a_malformed_slug_is_a_400() {
     let (_es, state) = with_feelings(true).await;
-    let unknown = send(
+    let unknown = send_request(
         crate::app(state.clone()),
         request("GET", "/v1/feelings/nothing"),
     )
     .await;
     assert_eq!(unknown.status, StatusCode::NOT_FOUND);
     assert_eq!(unknown.json()["detail"], "Feeling not found");
-    let verses = send(
+    let verses = send_request(
         crate::app(state.clone()),
         request("GET", "/v1/feelings/nothing/verses"),
     )
     .await;
     assert_eq!(verses.status, StatusCode::NOT_FOUND);
-    let malformed = send(crate::app(state), request("GET", "/v1/feelings/ZZ")).await;
+    let malformed = send_request(crate::app(state), request("GET", "/v1/feelings/ZZ")).await;
     assert_eq!(malformed.status, StatusCode::BAD_REQUEST);
 }

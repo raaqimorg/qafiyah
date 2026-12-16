@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { API_URL } from '@/lib/constants/config';
-import { API_V1_PREFIX, PROD_MCP_URL } from '@qafiyah/config';
+import { API_V1_PREFIX, PRODUCTION_MCP_URL } from '@qafiyah/config';
 
 import {
   API_DOCS_URL,
@@ -25,7 +25,9 @@ describe('developer docs constants', () => {
     expect(API_EXAMPLE_COMMAND).toBe(
       `curl -H "x-api-key: YOUR_KEY" ${API_URL}${API_V1_PREFIX}/meters`
     );
-    expect(CLAUDE_CODE_COMMAND).toBe(`claude mcp add --transport http qafiyah ${PROD_MCP_URL}`);
+    expect(CLAUDE_CODE_COMMAND).toBe(
+      `claude mcp add --transport http qafiyah ${PRODUCTION_MCP_URL}`
+    );
   });
 
   it('holds the rate limits', () => {

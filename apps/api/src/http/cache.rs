@@ -3,6 +3,7 @@ use axum::extract::Request;
 use axum::http::{HeaderMap, HeaderValue, StatusCode, header};
 use axum::middleware::Next;
 use axum::response::{IntoResponse, Response};
+use sha2::{Digest, Sha256};
 
 pub const NO_STORE_CACHE_CONTROL: &str = "no-store";
 pub const READ_CACHE_CONTROL: &str = "private, max-age=300, stale-while-revalidate=86400";
@@ -11,19 +12,12 @@ const MAX_BODY_BYTES: usize = 64 * 1024 * 1024;
 
 const JSON_CONTENT_TYPE: &str = "application/json";
 
-fn fnv1a64(input: &[u8]) -> String {
-    const OFFSET: u64 = 14_695_981_039_346_656_037;
-    const PRIME: u64 = 1_099_511_628_211;
-    let mut hash = OFFSET;
-    for byte in input {
-        hash ^= u64::from(*byte);
-        hash = hash.wrapping_mul(PRIME);
-    }
-    format!("{hash:016x}")
-}
-
 fn weak_etag(body: &[u8]) -> String {
-    format!("W/\"{}\"", fnv1a64(body))
+    let hash: String = Sha256::digest(body)
+        .iter()
+        .map(|byte| format!("{byte:02x}"))
+        .collect();
+    format!("W/\"{hash}\"")
 }
 
 fn if_none_match_satisfied(header_value: Option<&str>, etag: &str) -> bool {
@@ -94,15 +88,12 @@ mod tests {
     use super::*;
 
     #[test]
-    fn hashes_utf8_bytes() {
-        assert_eq!(fnv1a64(b""), "cbf29ce484222325");
-        assert_eq!(fnv1a64(b"a"), "af63dc4c8601ec8c");
-        assert_ne!(fnv1a64("عربي".as_bytes()), fnv1a64("عربى".as_bytes()));
-    }
-
-    #[test]
-    fn a_weak_etag_wraps_the_hash() {
-        assert_eq!(weak_etag(b""), "W/\"cbf29ce484222325\"");
+    fn a_weak_etag_wraps_the_sha256_of_the_body() {
+        assert_eq!(
+            weak_etag(b""),
+            "W/\"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\""
+        );
+        assert_ne!(weak_etag("عربي".as_bytes()), weak_etag("عربى".as_bytes()));
     }
 
     #[test]

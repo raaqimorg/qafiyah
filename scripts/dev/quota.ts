@@ -5,7 +5,7 @@ import {
   API_V1_PREFIX,
   DEV_API_PORT,
   DEV_EDGE_PORT,
-  PROD_API_URL,
+  PRODUCTION_API_URL,
 } from '@qafiyah/config';
 
 const DEFAULT_REQUESTS = 10;
@@ -20,7 +20,7 @@ const LIMIT_HEADER = 'x-ratelimit-limit';
 const REMAINING_HEADER = 'x-ratelimit-remaining';
 const RESET_HEADER = 'x-ratelimit-reset';
 
-const API_HOST = new URL(PROD_API_URL).host;
+const API_HOST = new URL(PRODUCTION_API_URL).host;
 
 type Args = {
   readonly key: string | undefined;

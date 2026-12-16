@@ -5,7 +5,7 @@ use axum::http::StatusCode;
 
 use crate::database::StoreError;
 use crate::state::AppState;
-use crate::test_support::{FakeSearchIndex, request, send, state};
+use crate::test_support::{FakeSearchIndex, request, send_request, state};
 use crate::translations::repository::TranslationRepository;
 use crate::translations::types::{TranslationRequest, TranslationRows};
 
@@ -45,7 +45,7 @@ fn with_translations(full: bool) -> AppState {
 #[tokio::test]
 async fn locales_lists_the_published_locales() {
     let state = with_translations(true);
-    let sent = send(crate::app(state), request("GET", "/v1/locales")).await;
+    let sent = send_request(crate::app(state), request("GET", "/v1/locales")).await;
     assert_eq!(sent.status, StatusCode::OK);
     assert_eq!(sent.json()["data"], serde_json::json!([{ "locale": "en" }]));
 }
@@ -53,6 +53,6 @@ async fn locales_lists_the_published_locales() {
 #[tokio::test]
 async fn locales_is_empty_before_the_first_translation() {
     let state = with_translations(false);
-    let sent = send(crate::app(state), request("GET", "/v1/locales")).await;
+    let sent = send_request(crate::app(state), request("GET", "/v1/locales")).await;
     assert_eq!(sent.json()["data"], serde_json::json!([]));
 }

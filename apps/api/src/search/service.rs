@@ -3,7 +3,6 @@ use unicode_normalization::UnicodeNormalization;
 
 use crate::database::StoreError;
 use crate::http::pagination::Page;
-use crate::js;
 use crate::poets::types::{PoetCursorKey, PoetListParams, PoetSearchResult, PoetSummary};
 use crate::search::index::highlight::{MARK_CLOSE, MARK_OPEN};
 use crate::search::types::{PoemSearchParams, PoemSearchResult, PoetSearchParams, SearchResults};
@@ -107,7 +106,11 @@ pub fn poem_snippet(highlight: Option<&str>, content: &str) -> String {
 }
 
 pub fn normalize_query(raw: &str) -> String {
-    js::collapse_whitespace(&raw.nfkc().collect::<String>())
+    raw.nfkc()
+        .collect::<String>()
+        .split_whitespace()
+        .collect::<Vec<&str>>()
+        .join(" ")
 }
 
 #[cfg(test)]

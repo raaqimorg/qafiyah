@@ -5,26 +5,28 @@ use axum::http::{HeaderValue, header};
 use axum::response::{IntoResponse, Response};
 use axum::routing::get;
 
+use crate::site::handlers::API_DOCS_PATH;
 use crate::state::AppState;
 
 #[expect(
     clippy::expect_used,
     reason = "a built document is always serializable"
 )]
-fn serialized() -> &'static str {
+fn serialized_document() -> &'static str {
     static DOCUMENT: OnceLock<String> = OnceLock::new();
     DOCUMENT.get_or_init(|| {
-        serde_json::to_string(&crate::document()).expect("a built document is always serializable")
+        serde_json::to_string(&crate::build_openapi_document())
+            .expect("a built document is always serializable")
     })
 }
 
-async fn document() -> Response {
+async fn get_openapi_document() -> Response {
     (
         [(
             header::CONTENT_TYPE,
             HeaderValue::from_static("application/json"),
         )],
-        serialized(),
+        serialized_document(),
     )
         .into_response()
 }
@@ -48,7 +50,7 @@ const REFERENCE_HTML: &str = r#"<!doctype html>
 </html>
 "#;
 
-async fn reference() -> Response {
+async fn get_reference_page() -> Response {
     (
         [(
             header::CONTENT_TYPE,
@@ -61,8 +63,8 @@ async fn reference() -> Response {
 
 pub fn router() -> Router<AppState> {
     Router::new()
-        .route("/openapi.json", get(document))
-        .route("/docs", get(reference))
+        .route("/openapi.json", get(get_openapi_document))
+        .route(API_DOCS_PATH, get(get_reference_page))
 }
 
 #[cfg(test)]
@@ -74,14 +76,15 @@ mod tests {
 
     #[test]
     fn serves_the_document_the_handlers_declare() {
-        let served: Value = serde_json::from_str(serialized()).expect("valid json");
-        let generated = serde_json::to_value(crate::document()).expect("serializable");
+        let served: Value = serde_json::from_str(serialized_document()).expect("valid json");
+        let generated =
+            serde_json::to_value(crate::build_openapi_document()).expect("serializable");
         assert_eq!(served, generated);
     }
 
     #[test]
     fn the_server_url_is_relative_to_wherever_the_document_is_served() {
-        let spec: Value = serde_json::from_str(serialized()).expect("valid json");
+        let spec: Value = serde_json::from_str(serialized_document()).expect("valid json");
         assert_eq!(spec["servers"][0]["url"], API_V1_PREFIX);
         assert!(spec["paths"]["/meters"].is_object());
     }

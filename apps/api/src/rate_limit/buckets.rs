@@ -1,59 +1,63 @@
 use std::net::{IpAddr, Ipv6Addr};
 
-use crate::accounts::api_keys::types::Caller;
+use crate::accounts::api_keys::types::ApiKeyClient;
 
-pub const WINDOW_SECONDS: i64 = 3600;
-pub const BURST_WINDOW_SECONDS: i64 = 1;
+pub const SECONDS_PER_HOUR: i64 = 3600;
+pub const PER_SECOND_WINDOW_SECONDS: i64 = 1;
 pub const IPV6_BLOCK_MULTIPLIER: u32 = 10;
-pub const KEY_LOOKUP_REQUESTS: u32 = 300;
-pub const VISITOR_REQUESTS: u32 = 3_600;
+pub const API_KEY_LOOKUP_HOURLY_REQUEST_LIMIT: u32 = 300;
+pub const VISITOR_HOURLY_REQUEST_LIMIT: u32 = 3_600;
 
 #[derive(Clone, Copy, PartialEq, Eq, Hash, Debug)]
 pub enum Bucket {
-    User(i64),
-    UserBurst(i64),
-    KeyedIp(IpAddr),
-    KeyedBlock(Ipv6Addr),
-    KeyLookup(IpAddr),
-    KeyLookupBlock(Ipv6Addr),
-    KeyLookupUnknown,
-    Ip(IpAddr),
-    Ipv6Block(Ipv6Addr),
-    Visitor(IpAddr),
-    VisitorBlock(Ipv6Addr),
-    Unknown,
-    McpTotal,
-    McpBurst,
+    UserHourly(i64),
+    UserPerSecond(i64),
+    UserIp(IpAddr),
+    UserIpv6Block(Ipv6Addr),
+    ApiKeyLookupIp(IpAddr),
+    ApiKeyLookupIpv6Block(Ipv6Addr),
+    ApiKeyLookupUnknownIp,
+    AnonymousIp(IpAddr),
+    AnonymousIpv6Block(Ipv6Addr),
+    VisitorIp(IpAddr),
+    VisitorIpv6Block(Ipv6Addr),
+    AnonymousUnknownIp,
+    McpHourly,
+    McpPerSecond,
     McpIp(IpAddr),
-    McpBlock(Ipv6Addr),
-    McpUnknown,
+    McpIpv6Block(Ipv6Addr),
+    McpUnknownIp,
 }
 
 impl Bucket {
-    pub(super) fn is_per_address(self) -> bool {
+    pub(super) fn is_per_ip(self) -> bool {
         matches!(
             self,
-            Self::Ip(_) | Self::KeyedIp(_) | Self::KeyLookup(_) | Self::Visitor(_) | Self::McpIp(_)
+            Self::AnonymousIp(_)
+                | Self::UserIp(_)
+                | Self::ApiKeyLookupIp(_)
+                | Self::VisitorIp(_)
+                | Self::McpIp(_)
         )
     }
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub struct McpLimits {
-    pub requests: u32,
-    pub burst: u32,
-    pub address_requests: u32,
+pub struct McpRequestLimits {
+    pub hourly_request_limit: u32,
+    pub per_second_request_limit: u32,
+    pub hourly_ip_request_limit: u32,
 }
 
 #[derive(Clone, Copy, Debug)]
-pub struct Limit {
+pub struct RequestLimit {
     pub bucket: Bucket,
-    pub ceiling: u32,
-    pub window: i64,
+    pub limit: u32,
+    pub window_seconds: i64,
 }
 
-pub(super) fn bucket_address(address: IpAddr) -> IpAddr {
-    match address.to_canonical() {
+pub(super) fn bucket_ip(ip: IpAddr) -> IpAddr {
+    match ip.to_canonical() {
         IpAddr::V4(v4) => IpAddr::V4(v4),
         IpAddr::V6(v6) => {
             let [a, b, c, d, ..] = v6.segments();
@@ -62,126 +66,137 @@ pub(super) fn bucket_address(address: IpAddr) -> IpAddr {
     }
 }
 
-pub(super) fn slash_48(address: Ipv6Addr) -> Ipv6Addr {
-    let [a, b, c, ..] = address.segments();
+pub(super) fn ipv6_slash_48(ip: Ipv6Addr) -> Ipv6Addr {
+    let [a, b, c, ..] = ip.segments();
     Ipv6Addr::new(a, b, c, 0, 0, 0, 0, 0)
 }
 
-pub(super) fn visitor_limits(address: IpAddr) -> Vec<Limit> {
-    let address = bucket_address(address);
-    let mut limits = vec![Limit {
-        bucket: Bucket::Visitor(address),
-        ceiling: VISITOR_REQUESTS,
-        window: WINDOW_SECONDS,
+pub(super) fn visitor_request_limits(address: IpAddr) -> Vec<RequestLimit> {
+    let address = bucket_ip(address);
+    let mut limits = vec![RequestLimit {
+        bucket: Bucket::VisitorIp(address),
+        limit: VISITOR_HOURLY_REQUEST_LIMIT,
+        window_seconds: SECONDS_PER_HOUR,
     }];
     if let IpAddr::V6(v6) = address {
-        limits.push(Limit {
-            bucket: Bucket::VisitorBlock(slash_48(v6)),
-            ceiling: VISITOR_REQUESTS.saturating_mul(IPV6_BLOCK_MULTIPLIER),
-            window: WINDOW_SECONDS,
+        limits.push(RequestLimit {
+            bucket: Bucket::VisitorIpv6Block(ipv6_slash_48(v6)),
+            limit: VISITOR_HOURLY_REQUEST_LIMIT.saturating_mul(IPV6_BLOCK_MULTIPLIER),
+            window_seconds: SECONDS_PER_HOUR,
         });
     }
     limits
 }
 
-pub(super) fn mcp_limits(address: Option<IpAddr>, mcp: McpLimits) -> Vec<Limit> {
-    let address = address.map(bucket_address);
+pub(super) fn mcp_request_limits_for(
+    address: Option<IpAddr>,
+    mcp: McpRequestLimits,
+) -> Vec<RequestLimit> {
+    let address = address.map(bucket_ip);
     let mut limits = vec![
-        Limit {
-            bucket: Bucket::McpTotal,
-            ceiling: mcp.requests,
-            window: WINDOW_SECONDS,
+        RequestLimit {
+            bucket: Bucket::McpHourly,
+            limit: mcp.hourly_request_limit,
+            window_seconds: SECONDS_PER_HOUR,
         },
-        Limit {
-            bucket: Bucket::McpBurst,
-            ceiling: mcp.burst,
-            window: BURST_WINDOW_SECONDS,
+        RequestLimit {
+            bucket: Bucket::McpPerSecond,
+            limit: mcp.per_second_request_limit,
+            window_seconds: PER_SECOND_WINDOW_SECONDS,
         },
-        Limit {
-            bucket: address.map_or(Bucket::McpUnknown, Bucket::McpIp),
-            ceiling: mcp.address_requests,
-            window: WINDOW_SECONDS,
+        RequestLimit {
+            bucket: address.map_or(Bucket::McpUnknownIp, Bucket::McpIp),
+            limit: mcp.hourly_ip_request_limit,
+            window_seconds: SECONDS_PER_HOUR,
         },
     ];
     if let Some(IpAddr::V6(v6)) = address {
-        limits.push(Limit {
-            bucket: Bucket::McpBlock(slash_48(v6)),
-            ceiling: mcp.address_requests.saturating_mul(IPV6_BLOCK_MULTIPLIER),
-            window: WINDOW_SECONDS,
+        limits.push(RequestLimit {
+            bucket: Bucket::McpIpv6Block(ipv6_slash_48(v6)),
+            limit: mcp
+                .hourly_ip_request_limit
+                .saturating_mul(IPV6_BLOCK_MULTIPLIER),
+            window_seconds: SECONDS_PER_HOUR,
         });
     }
     limits
 }
 
-pub(super) fn mcp_limit_label(bucket: Bucket) -> &'static str {
-    if bucket == Bucket::McpTotal {
+pub(super) fn mcp_request_limit_name(bucket: Bucket) -> &'static str {
+    if bucket == Bucket::McpHourly {
         "hourly"
-    } else if bucket == Bucket::McpBurst {
+    } else if bucket == Bucket::McpPerSecond {
         "per_second"
     } else {
         "address"
     }
 }
 
-pub(super) fn limits_for(caller: Option<Caller>, address: Option<IpAddr>, anon: u32) -> Vec<Limit> {
-    let address = address.map(bucket_address);
-    let Some(caller) = caller else {
-        let mut limits = vec![Limit {
-            bucket: address.map_or(Bucket::Unknown, Bucket::Ip),
-            ceiling: anon,
-            window: WINDOW_SECONDS,
+pub(super) fn request_limits_for_client(
+    client: Option<ApiKeyClient>,
+    address: Option<IpAddr>,
+    anonymous_hourly_request_limit: u32,
+) -> Vec<RequestLimit> {
+    let address = address.map(bucket_ip);
+    let Some(client) = client else {
+        let mut limits = vec![RequestLimit {
+            bucket: address.map_or(Bucket::AnonymousUnknownIp, Bucket::AnonymousIp),
+            limit: anonymous_hourly_request_limit,
+            window_seconds: SECONDS_PER_HOUR,
         }];
         if let Some(IpAddr::V6(v6)) = address {
-            limits.push(Limit {
-                bucket: Bucket::Ipv6Block(slash_48(v6)),
-                ceiling: anon.saturating_mul(IPV6_BLOCK_MULTIPLIER),
-                window: WINDOW_SECONDS,
+            limits.push(RequestLimit {
+                bucket: Bucket::AnonymousIpv6Block(ipv6_slash_48(v6)),
+                limit: anonymous_hourly_request_limit.saturating_mul(IPV6_BLOCK_MULTIPLIER),
+                window_seconds: SECONDS_PER_HOUR,
             });
         }
         return limits;
     };
 
     let mut limits = vec![
-        Limit {
-            bucket: Bucket::User(caller.user_id),
-            ceiling: caller.requests,
-            window: WINDOW_SECONDS,
+        RequestLimit {
+            bucket: Bucket::UserHourly(client.user_id),
+            limit: client.hourly_request_limit,
+            window_seconds: SECONDS_PER_HOUR,
         },
-        Limit {
-            bucket: Bucket::UserBurst(caller.user_id),
-            ceiling: caller.burst,
-            window: BURST_WINDOW_SECONDS,
+        RequestLimit {
+            bucket: Bucket::UserPerSecond(client.user_id),
+            limit: client.per_second_request_limit,
+            window_seconds: PER_SECOND_WINDOW_SECONDS,
         },
     ];
-    if let (Some(address), Some(ceiling)) = (address, caller.ip_ceiling) {
-        limits.push(Limit {
-            bucket: Bucket::KeyedIp(address),
-            ceiling,
-            window: WINDOW_SECONDS,
+    if let (Some(address), Some(hourly_ip_request_limit)) =
+        (address, client.hourly_ip_request_limit)
+    {
+        limits.push(RequestLimit {
+            bucket: Bucket::UserIp(address),
+            limit: hourly_ip_request_limit,
+            window_seconds: SECONDS_PER_HOUR,
         });
         if let IpAddr::V6(v6) = address {
-            limits.push(Limit {
-                bucket: Bucket::KeyedBlock(slash_48(v6)),
-                ceiling: ceiling.saturating_mul(IPV6_BLOCK_MULTIPLIER),
-                window: WINDOW_SECONDS,
+            limits.push(RequestLimit {
+                bucket: Bucket::UserIpv6Block(ipv6_slash_48(v6)),
+                limit: hourly_ip_request_limit.saturating_mul(IPV6_BLOCK_MULTIPLIER),
+                window_seconds: SECONDS_PER_HOUR,
             });
         }
     }
     limits
 }
 
-pub(super) fn key_lookup_limits(address: Option<IpAddr>) -> Vec<Limit> {
-    let address = address.map(bucket_address);
-    let mut limits = vec![Limit {
-        bucket: address.map_or(Bucket::KeyLookupUnknown, Bucket::KeyLookup),
-        ceiling: KEY_LOOKUP_REQUESTS,
-        window: WINDOW_SECONDS,
+pub(super) fn api_key_lookup_request_limits(address: Option<IpAddr>) -> Vec<RequestLimit> {
+    let address = address.map(bucket_ip);
+    let mut limits = vec![RequestLimit {
+        bucket: address.map_or(Bucket::ApiKeyLookupUnknownIp, Bucket::ApiKeyLookupIp),
+        limit: API_KEY_LOOKUP_HOURLY_REQUEST_LIMIT,
+        window_seconds: SECONDS_PER_HOUR,
     }];
     if let Some(IpAddr::V6(v6)) = address {
-        limits.push(Limit {
-            bucket: Bucket::KeyLookupBlock(slash_48(v6)),
-            ceiling: KEY_LOOKUP_REQUESTS.saturating_mul(IPV6_BLOCK_MULTIPLIER),
-            window: WINDOW_SECONDS,
+        limits.push(RequestLimit {
+            bucket: Bucket::ApiKeyLookupIpv6Block(ipv6_slash_48(v6)),
+            limit: API_KEY_LOOKUP_HOURLY_REQUEST_LIMIT.saturating_mul(IPV6_BLOCK_MULTIPLIER),
+            window_seconds: SECONDS_PER_HOUR,
         });
     }
     limits
@@ -191,84 +206,87 @@ pub(super) fn key_lookup_limits(address: Option<IpAddr>) -> Vec<Limit> {
 mod tests {
     use super::*;
 
-    fn caller(ip_ceiling: Option<u32>) -> Caller {
-        Caller {
-            key_id: 7,
+    fn client(hourly_ip_request_limit: Option<u32>) -> ApiKeyClient {
+        ApiKeyClient {
+            api_key_id: 7,
             user_id: 1,
-            requests: 500,
-            burst: 10,
-            ip_ceiling,
+            hourly_request_limit: 500,
+            per_second_request_limit: 10,
+            hourly_ip_request_limit,
         }
     }
 
-    fn anonymous_bucket(address: &str) -> Bucket {
-        limits_for(None, address.parse().ok(), 60)[0].bucket
+    fn anonymous_bucket(ip: &str) -> Bucket {
+        request_limits_for_client(None, ip.parse().ok(), 60)[0].bucket
     }
 
     #[test]
-    fn an_unresolvable_address_omits_the_address_limit() {
-        assert_eq!(limits_for(Some(caller(Some(1_500))), None, 60).len(), 2);
+    fn an_unresolvable_ip_omits_the_ip_limit() {
+        assert_eq!(
+            request_limits_for_client(Some(client(Some(1_500))), None, 60).len(),
+            2
+        );
         let address = IpAddr::from([192, 0, 2, 1]);
         assert_eq!(
-            limits_for(Some(caller(Some(1_500))), Some(address), 60).len(),
+            request_limits_for_client(Some(client(Some(1_500))), Some(address), 60).len(),
             3
         );
     }
 
     #[test]
-    fn a_plan_without_an_address_ceiling_is_never_address_bucketed() {
+    fn a_plan_without_an_ip_request_limit_is_never_ip_bucketed() {
         let address = IpAddr::from([192, 0, 2, 1]);
-        let limits = limits_for(Some(caller(None)), Some(address), 60);
+        let limits = request_limits_for_client(Some(client(None)), Some(address), 60);
         assert_eq!(limits.len(), 2);
-        assert_eq!(limits[0].bucket, Bucket::User(1));
-        assert_eq!(limits[1].bucket, Bucket::UserBurst(1));
+        assert_eq!(limits[0].bucket, Bucket::UserHourly(1));
+        assert_eq!(limits[1].bucket, Bucket::UserPerSecond(1));
     }
 
     #[test]
-    fn a_plans_address_ceiling_is_used_verbatim() {
+    fn a_plans_ip_request_limit_is_used_verbatim() {
         let address = IpAddr::from([192, 0, 2, 1]);
-        let limits = limits_for(Some(caller(Some(1_500))), Some(address), 60);
-        assert_eq!(limits[0].ceiling, 500);
-        assert_eq!(limits[1].ceiling, 10);
-        assert_eq!(limits[2].ceiling, 1_500);
-        assert_eq!(limits[2].bucket, Bucket::KeyedIp(address));
+        let limits = request_limits_for_client(Some(client(Some(1_500))), Some(address), 60);
+        assert_eq!(limits[0].limit, 500);
+        assert_eq!(limits[1].limit, 10);
+        assert_eq!(limits[2].limit, 1_500);
+        assert_eq!(limits[2].bucket, Bucket::UserIp(address));
     }
 
     #[test]
-    fn a_keyed_ipv6_caller_also_gets_a_slash_48_ceiling() {
+    fn an_api_key_ipv6_client_also_gets_a_slash_48_request_limit() {
         let address: IpAddr = "2001:db8:1:2::9".parse().expect("an address");
-        let limits = limits_for(Some(caller(Some(1_500))), Some(address), 60);
+        let limits = request_limits_for_client(Some(client(Some(1_500))), Some(address), 60);
         assert_eq!(limits.len(), 4);
         assert_eq!(
             limits[3].bucket,
-            Bucket::KeyedBlock("2001:db8:1::".parse().expect("an address"))
+            Bucket::UserIpv6Block("2001:db8:1::".parse().expect("an address"))
         );
-        assert_eq!(limits[3].ceiling, 1_500 * IPV6_BLOCK_MULTIPLIER);
+        assert_eq!(limits[3].limit, 1_500 * IPV6_BLOCK_MULTIPLIER);
     }
 
     #[test]
-    fn an_anonymous_caller_gets_one_address_limit() {
+    fn an_anonymous_client_gets_one_ip_limit() {
         let address = IpAddr::from([192, 0, 2, 1]);
-        let limits = limits_for(None, Some(address), 60);
+        let limits = request_limits_for_client(None, Some(address), 60);
         assert_eq!(limits.len(), 1);
-        assert_eq!(limits[0].ceiling, 60);
-        assert_eq!(limits[0].bucket, Bucket::Ip(address));
+        assert_eq!(limits[0].limit, 60);
+        assert_eq!(limits[0].bucket, Bucket::AnonymousIp(address));
     }
 
     #[test]
-    fn ipv6_callers_in_one_slash_64_share_a_bucket() {
+    fn ipv6_clients_in_one_slash_64_share_a_bucket() {
         assert_eq!(
             anonymous_bucket("2001:db8:1:2::1"),
             anonymous_bucket("2001:db8:1:2:ffff:ffff:ffff:ffff")
         );
         assert_eq!(
             anonymous_bucket("2001:db8:1:2::1"),
-            Bucket::Ip("2001:db8:1:2::".parse().expect("an address"))
+            Bucket::AnonymousIp("2001:db8:1:2::".parse().expect("an address"))
         );
     }
 
     #[test]
-    fn ipv6_callers_in_different_slash_64s_do_not_share_a_bucket() {
+    fn ipv6_clients_in_different_slash_64s_do_not_share_a_bucket() {
         assert_ne!(
             anonymous_bucket("2001:db8:1:2::1"),
             anonymous_bucket("2001:db8:1:3::1")
@@ -276,7 +294,7 @@ mod tests {
     }
 
     #[test]
-    fn an_ipv4_mapped_address_shares_the_ipv4_bucket() {
+    fn an_ipv4_mapped_ip_shares_the_ipv4_bucket() {
         assert_eq!(
             anonymous_bucket("::ffff:192.0.2.7"),
             anonymous_bucket("192.0.2.7")
@@ -284,76 +302,86 @@ mod tests {
     }
 
     #[test]
-    fn a_keyed_callers_address_limit_is_also_bucketed_by_slash_64() {
-        let limits = limits_for(
-            Some(caller(Some(1_500))),
+    fn an_api_key_clients_ip_limit_is_also_bucketed_by_slash_64() {
+        let limits = request_limits_for_client(
+            Some(client(Some(1_500))),
             "2001:db8:1:2::1".parse().ok(),
             60,
         );
         assert_eq!(
             limits[2].bucket,
-            Bucket::KeyedIp("2001:db8:1:2::".parse().expect("an address"))
+            Bucket::UserIp("2001:db8:1:2::".parse().expect("an address"))
         );
     }
 
     #[test]
-    fn an_anonymous_ipv6_caller_also_shares_ten_times_the_allowance_with_its_slash_48() {
-        let limits = limits_for(None, "2001:db8:1:2::1".parse().ok(), 60);
+    fn an_anonymous_ipv6_client_also_shares_ten_times_the_allowance_with_its_slash_48() {
+        let limits = request_limits_for_client(None, "2001:db8:1:2::1".parse().ok(), 60);
         assert_eq!(limits.len(), 2);
         assert_eq!(
             limits[1].bucket,
-            Bucket::Ipv6Block("2001:db8:1::".parse().expect("an address"))
+            Bucket::AnonymousIpv6Block("2001:db8:1::".parse().expect("an address"))
         );
-        assert_eq!(limits[1].ceiling, 600);
+        assert_eq!(limits[1].limit, 600);
     }
 
     #[test]
-    fn ipv4_and_keyed_callers_get_no_slash_48_limit() {
-        assert_eq!(limits_for(None, "192.0.2.7".parse().ok(), 60).len(), 1);
-        let keyed = limits_for(
-            Some(caller(Some(1_500))),
+    fn ipv4_and_api_key_clients_get_no_slash_48_limit() {
+        assert_eq!(
+            request_limits_for_client(None, "192.0.2.7".parse().ok(), 60).len(),
+            1
+        );
+        let keyed = request_limits_for_client(
+            Some(client(Some(1_500))),
             "2001:db8:1:2::1".parse().ok(),
             60,
         );
         assert!(
             keyed
                 .iter()
-                .all(|limit| !matches!(limit.bucket, Bucket::Ipv6Block(_)))
+                .all(|limit| !matches!(limit.bucket, Bucket::AnonymousIpv6Block(_)))
         );
     }
 
     #[test]
     fn a_website_visitor_is_bucketed_by_slash_64_and_shares_its_slash_48() {
-        let limits = visitor_limits("2001:db8:1:2::1".parse().expect("an address"));
+        let limits = visitor_request_limits("2001:db8:1:2::1".parse().expect("an address"));
         assert_eq!(limits.len(), 2);
         assert_eq!(
             limits[0].bucket,
-            Bucket::Visitor("2001:db8:1:2::".parse().expect("an address"))
+            Bucket::VisitorIp("2001:db8:1:2::".parse().expect("an address"))
         );
-        assert_eq!(limits[0].ceiling, VISITOR_REQUESTS);
+        assert_eq!(limits[0].limit, VISITOR_HOURLY_REQUEST_LIMIT);
         assert_eq!(
             limits[1].bucket,
-            Bucket::VisitorBlock("2001:db8:1::".parse().expect("an address"))
+            Bucket::VisitorIpv6Block("2001:db8:1::".parse().expect("an address"))
         );
-        assert_eq!(limits[1].ceiling, VISITOR_REQUESTS * IPV6_BLOCK_MULTIPLIER);
-        assert!(limits.iter().all(|limit| limit.window == WINDOW_SECONDS));
+        assert_eq!(
+            limits[1].limit,
+            VISITOR_HOURLY_REQUEST_LIMIT * IPV6_BLOCK_MULTIPLIER
+        );
+        assert!(
+            limits
+                .iter()
+                .all(|limit| limit.window_seconds == SECONDS_PER_HOUR)
+        );
     }
 
     #[test]
     fn an_ipv4_website_visitor_gets_one_bucket_even_when_mapped_into_ipv6() {
-        let limits = visitor_limits("::ffff:192.0.2.7".parse().expect("an address"));
+        let limits = visitor_request_limits("::ffff:192.0.2.7".parse().expect("an address"));
         assert_eq!(limits.len(), 1);
         assert_eq!(
             limits[0].bucket,
-            Bucket::Visitor("192.0.2.7".parse().expect("an address"))
+            Bucket::VisitorIp("192.0.2.7".parse().expect("an address"))
         );
     }
 
     #[test]
     fn a_website_visitor_never_shares_a_bucket_with_an_anonymous_caller() {
         let address = "2001:db8:1:2::1".parse().ok();
-        let visitor = visitor_limits(address.expect("an address"));
-        let anonymous = limits_for(None, address, 60);
+        let visitor = visitor_request_limits(address.expect("an address"));
+        let anonymous = request_limits_for_client(None, address, 60);
         assert!(
             visitor
                 .iter()
@@ -362,43 +390,43 @@ mod tests {
     }
 
     #[test]
-    fn an_mcp_call_carries_both_totals_then_its_address_limits() {
-        let mcp = McpLimits {
-            requests: 50,
-            burst: 5,
-            address_requests: 7,
+    fn an_mcp_call_carries_both_totals_then_its_ip_limits() {
+        let mcp = McpRequestLimits {
+            hourly_request_limit: 50,
+            per_second_request_limit: 5,
+            hourly_ip_request_limit: 7,
         };
-        let shape = |limits: Vec<Limit>| -> Vec<(Bucket, u32, i64)> {
+        let shape = |limits: Vec<RequestLimit>| -> Vec<(Bucket, u32, i64)> {
             limits
                 .iter()
-                .map(|limit| (limit.bucket, limit.ceiling, limit.window))
+                .map(|limit| (limit.bucket, limit.limit, limit.window_seconds))
                 .collect()
         };
         let v6 = "2001:db8:1:2::9".parse().expect("an address");
         assert_eq!(
-            shape(mcp_limits(Some(v6), mcp)),
+            shape(mcp_request_limits_for(Some(v6), mcp)),
             vec![
-                (Bucket::McpTotal, 50, WINDOW_SECONDS),
-                (Bucket::McpBurst, 5, BURST_WINDOW_SECONDS),
+                (Bucket::McpHourly, 50, SECONDS_PER_HOUR),
+                (Bucket::McpPerSecond, 5, PER_SECOND_WINDOW_SECONDS),
                 (
                     Bucket::McpIp("2001:db8:1:2::".parse().expect("an address")),
                     7,
-                    WINDOW_SECONDS
+                    SECONDS_PER_HOUR
                 ),
                 (
-                    Bucket::McpBlock("2001:db8:1::".parse().expect("an address")),
+                    Bucket::McpIpv6Block("2001:db8:1::".parse().expect("an address")),
                     70,
-                    WINDOW_SECONDS
+                    SECONDS_PER_HOUR
                 ),
             ]
         );
-        let v4 = mcp_limits(Some("203.0.113.9".parse().expect("an address")), mcp);
+        let v4 = mcp_request_limits_for(Some("203.0.113.9".parse().expect("an address")), mcp);
         assert_eq!(v4.len(), 3);
         assert_eq!(
             v4[2].bucket,
             Bucket::McpIp("203.0.113.9".parse().expect("an address"))
         );
-        let none = mcp_limits(None, mcp);
-        assert_eq!((none[2].bucket, none[2].ceiling), (Bucket::McpUnknown, 7));
+        let none = mcp_request_limits_for(None, mcp);
+        assert_eq!((none[2].bucket, none[2].limit), (Bucket::McpUnknownIp, 7));
     }
 }

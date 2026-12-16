@@ -3,7 +3,7 @@ use axum::http::StatusCode;
 use crate::http::pagination;
 use crate::http::pagination::Cursor;
 use crate::search::types::MAX_SEARCH_RESULT_COUNT;
-use crate::test_support::{Asked, FakeSearchIndex, app_with, request, send};
+use crate::test_support::{Asked, FakeSearchIndex, app_with, request, send_request};
 
 #[tokio::test]
 async fn a_cursor_no_page_gave_out_is_refused_before_any_backend_call() {
@@ -20,7 +20,7 @@ async fn a_cursor_no_page_gave_out_is_refused_before_any_backend_call() {
         format!("/v1/search?poemsCursor={past_window}"),
         format!("/v1/search?poetsCursor={poems}"),
     ] {
-        let sent = send(app_with(&search_index), request("GET", &path)).await;
+        let sent = send_request(app_with(&search_index), request("GET", &path)).await;
         assert_eq!(sent.status, StatusCode::BAD_REQUEST, "{path}");
     }
     assert!(search_index.asked().is_empty());
@@ -38,7 +38,7 @@ async fn search_refuses_a_poem_only_filter_when_poets_are_requested() {
         ),
         ("/v1/search?sections=poets&poemType=hurr", "poemType"),
     ] {
-        let sent = send(app_with(&search_index), request("GET", path)).await;
+        let sent = send_request(app_with(&search_index), request("GET", path)).await;
         assert_eq!(sent.status, StatusCode::BAD_REQUEST, "{path}");
         assert_eq!(
             sent.json()["detail"],
@@ -46,7 +46,7 @@ async fn search_refuses_a_poem_only_filter_when_poets_are_requested() {
             "{path}"
         );
     }
-    let ok = send(
+    let ok = send_request(
         app_with(&search_index),
         request("GET", "/v1/search?sections=poems&meter=altawil"),
     )
@@ -57,7 +57,7 @@ async fn search_refuses_a_poem_only_filter_when_poets_are_requested() {
 #[tokio::test]
 async fn a_poem_type_filter_reaches_the_search_as_its_slugs() {
     let search_index = FakeSearchIndex::empty();
-    let sent = send(
+    let sent = send_request(
         app_with(&search_index),
         request("GET", "/v1/search?sections=poems&poemType=hurr"),
     )
@@ -73,7 +73,7 @@ async fn a_poem_type_filter_reaches_the_search_as_its_slugs() {
 #[tokio::test]
 async fn an_old_slugs_filter_name_is_refused_as_an_unknown_parameter() {
     let search_index = FakeSearchIndex::empty();
-    let sent = send(
+    let sent = send_request(
         app_with(&search_index),
         request("GET", "/v1/search?sections=poems&poetSlugs=PAKT"),
     )
@@ -93,14 +93,14 @@ async fn an_old_slugs_filter_name_is_refused_as_an_unknown_parameter() {
 #[tokio::test]
 async fn a_whitespace_only_query_is_empty_on_search_and_the_poets_list_alike() {
     let search_index = FakeSearchIndex::empty();
-    let search = send(
+    let search = send_request(
         app_with(&search_index),
         request("GET", "/v1/search?query=%20%20&sections=poems"),
     )
     .await;
     assert_eq!(search.status, StatusCode::OK);
     assert_eq!(search.json()["query"], "");
-    let poets = send(
+    let poets = send_request(
         app_with(&search_index),
         request("GET", "/v1/poets?query=%20%20"),
     )
@@ -122,7 +122,7 @@ async fn unknown_parameters_and_bracket_forms_are_refused_by_name() {
         ("/v1/search?sections[]=poems", "sections[]"),
         ("/v1/search?era[0]=jahili", "era[0]"),
     ] {
-        let sent = send(app_with(&search_index), request("GET", path)).await;
+        let sent = send_request(app_with(&search_index), request("GET", path)).await;
         assert_eq!(sent.status, StatusCode::BAD_REQUEST, "{path}");
         let detail = sent.json()["detail"]
             .as_str()
@@ -143,10 +143,10 @@ async fn injection_shaped_text_and_broken_escapes_are_searched_as_text() {
         "/v1/search?query=%27%20OR%201%3D1%20--&sections=poems",
         "/v1/search?query=%ZZ&sections=poems",
     ] {
-        let sent = send(app_with(&search_index), request("GET", path)).await;
+        let sent = send_request(app_with(&search_index), request("GET", path)).await;
         assert_eq!(sent.status, StatusCode::OK, "{path}: {}", sent.body);
     }
-    let echoed = send(
+    let echoed = send_request(
         app_with(&search_index),
         request("GET", "/v1/search?query=%ZZ&sections=poems"),
     )
@@ -161,7 +161,7 @@ async fn the_poets_section_ignores_the_poet_filter_and_repeated_sections_are_har
         "/v1/search?sections=poets&poet=PAKT",
         "/v1/search?sections=poems&sections=poems&sections=poems",
     ] {
-        let sent = send(app_with(&search_index), request("GET", path)).await;
+        let sent = send_request(app_with(&search_index), request("GET", path)).await;
         assert_eq!(sent.status, StatusCode::OK, "{path}: {}", sent.body);
     }
 }
@@ -213,7 +213,7 @@ async fn the_poems_list_refuses_what_it_does_not_read_and_names_it() {
             "Invalid query parameter `pages`: unknown field `pages`, expected `cursor`".to_string(),
         ),
     ] {
-        let sent = send(app_with(&search_index), request("GET", path)).await;
+        let sent = send_request(app_with(&search_index), request("GET", path)).await;
         assert_eq!(sent.status, StatusCode::BAD_REQUEST, "{path}");
         assert_eq!(sent.json()["detail"], detail, "{path}");
     }
@@ -224,10 +224,10 @@ async fn the_poems_list_refuses_what_it_does_not_read_and_names_it() {
 async fn empty_pairs_in_a_query_string_are_nothing_but_an_empty_value_is_still_a_value() {
     let search_index = FakeSearchIndex::empty();
     for path in ["/v1/poets?", "/v1/poets?&era=abbasi&"] {
-        let sent = send(app_with(&search_index), request("GET", path)).await;
+        let sent = send_request(app_with(&search_index), request("GET", path)).await;
         assert_eq!(sent.status, StatusCode::OK, "{path}: {}", sent.body);
     }
-    let empty = send(app_with(&search_index), request("GET", "/v1/poets?cursor=")).await;
+    let empty = send_request(app_with(&search_index), request("GET", "/v1/poets?cursor=")).await;
     assert_eq!(empty.status, StatusCode::BAD_REQUEST);
     assert_eq!(
         empty.json()["detail"],
@@ -244,7 +244,7 @@ async fn operations_without_text_refuse_a_locale() {
         "/v1/poets/slugs?locale=en",
         "/v1/word-endings/slugs?locale=en",
     ] {
-        let sent = send(app_with(&search_index), request("GET", path)).await;
+        let sent = send_request(app_with(&search_index), request("GET", path)).await;
         assert_eq!(sent.status, StatusCode::BAD_REQUEST, "{path}");
     }
 }
@@ -268,7 +268,7 @@ async fn an_operation_that_takes_only_a_locale_refuses_anything_else() {
         "/v1/poems/gnNg?x=1",
         "/v1/poets/PAKT?x=1",
     ] {
-        let sent = send(app_with(&search_index), request("GET", path)).await;
+        let sent = send_request(app_with(&search_index), request("GET", path)).await;
         assert_eq!(sent.status, StatusCode::BAD_REQUEST, "{path}");
         let name = path
             .split_once('?')

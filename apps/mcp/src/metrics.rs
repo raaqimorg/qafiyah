@@ -11,7 +11,7 @@ use prometheus_client::metrics::family::Family;
 use prometheus_client::metrics::histogram::{Histogram, NativeHistogramConfig};
 use prometheus_client::registry::Registry;
 
-const PROMETHEUS_PROTOBUF: &str =
+const PROMETHEUS_PROTOBUF_CONTENT_TYPE: &str =
     "application/vnd.google.protobuf;proto=io.prometheus.client.MetricFamily;encoding=delimited";
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -114,7 +114,11 @@ impl Metrics {
 
 async fn scrape(State(metrics): State<Metrics>) -> Response {
     match metrics.encode() {
-        Ok(body) => ([(header::CONTENT_TYPE, PROMETHEUS_PROTOBUF)], body).into_response(),
+        Ok(body) => (
+            [(header::CONTENT_TYPE, PROMETHEUS_PROTOBUF_CONTENT_TYPE)],
+            body,
+        )
+            .into_response(),
         Err(_) => StatusCode::INTERNAL_SERVER_ERROR.into_response(),
     }
 }

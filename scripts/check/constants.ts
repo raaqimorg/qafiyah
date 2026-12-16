@@ -15,15 +15,15 @@ import {
   DEV_WEB_PORT,
   MAX_SEARCH_RESULT_COUNT,
   GITHUB_URL,
-  MAX_ACTIVE_KEYS_PER_USER,
+  MAX_ACTIVE_API_KEYS_PER_USER,
   MAX_FILTER_VALUE_COUNT,
   MAX_SEARCH_QUERY_LENGTH,
   MAX_SHARE_TEXT_LENGTH,
   POEMS_PER_PAGE,
   POETS_PER_PAGE,
-  PROD_API_URL,
-  PROD_DOMAIN,
-  PROD_SITE_URL,
+  PRODUCTION_API_URL,
+  PRODUCTION_DOMAIN,
+  PRODUCTION_SITE_URL,
   RAAQIM_URL,
   SECONDS_PER_HOUR,
   SECURITY_EMAIL,
@@ -34,7 +34,7 @@ import {
   POET_SLUGS_PER_PAGE,
   TELEGRAM_URL,
   VISITOR_ADDRESS_HEADER,
-  X_INTENT_TWEET_URL,
+  X_SHARE_INTENT_URL,
   X_PROFILE_URL,
 } from '@qafiyah/config';
 
@@ -56,7 +56,7 @@ const RULES: readonly { re: RegExp; name: string; constant: string }[] = [
   {
     re: /qafiyah\.com/g,
     name: 'production domain',
-    constant: 'PROD_DOMAIN / PROD_SITE_URL / PROD_API_URL',
+    constant: 'PRODUCTION_DOMAIN / PRODUCTION_SITE_URL / PRODUCTION_API_URL',
   },
   { re: /localhost:4321\b/g, name: 'dev web URL', constant: 'DEV_WEB_PORT' },
   { re: /localhost:8787\b/g, name: 'dev API URL', constant: 'DEV_API_PORT' },
@@ -127,13 +127,13 @@ const PINNED: readonly { constant: string; value: string; files: readonly string
     files: ['apps/web/src/lib/api/proxy-allowlist.ts'],
   },
   {
-    constant: 'PROD_DOMAIN',
-    value: PROD_DOMAIN,
+    constant: 'PRODUCTION_DOMAIN',
+    value: PRODUCTION_DOMAIN,
     files: ['docker-compose.yml', 'scripts/deploy/vps.sh'],
   },
   {
-    constant: 'PROD_SITE_URL',
-    value: PROD_SITE_URL,
+    constant: 'PRODUCTION_SITE_URL',
+    value: PRODUCTION_SITE_URL,
     files: ['apps/web/astro.config.mjs'],
   },
   {
@@ -166,14 +166,6 @@ const RUST_CONSTANTS: readonly {
     file: 'apps/api/src/lib.rs',
     values: {
       API_V1_PREFIX,
-    },
-  },
-  {
-    file: 'apps/api/src/config.rs',
-    values: {
-      PROD_DOMAIN,
-      PROD_SITE_URL,
-      PROD_API_URL,
     },
   },
   {
@@ -232,7 +224,7 @@ const RUST_CONSTANTS: readonly {
     file: 'apps/api/src/accounts/api_keys/service.rs',
     values: {
       API_KEY_HEADER,
-      MAX_ACTIVE_KEYS_PER_USER,
+      MAX_ACTIVE_API_KEYS_PER_USER,
     },
   },
   {
@@ -242,17 +234,19 @@ const RUST_CONSTANTS: readonly {
       TELEGRAM_URL,
       GITHUB_URL,
       RAAQIM_URL,
-      X_INTENT_TWEET_URL,
+      X_SHARE_INTENT_URL,
     },
   },
   {
     file: 'apps/api/src/site/handlers.rs',
     values: {
+      PRODUCTION_SITE_URL,
+      PRODUCTION_API_URL,
       SECURITY_EMAIL,
     },
   },
   {
-    file: 'apps/api/src/rate_limit/layer.rs',
+    file: 'apps/api/src/rate_limit/buckets.rs',
     values: {
       SECONDS_PER_HOUR,
     },
@@ -261,7 +255,7 @@ const RUST_CONSTANTS: readonly {
     file: 'apps/mcp/src/constants.rs',
     values: {
       DEV_MCP_PORT,
-      PROD_SITE_URL,
+      PRODUCTION_SITE_URL,
       API_V1_PREFIX,
       API_KEY_HEADER,
       CLOUDFLARE_CONNECTING_IP_HEADER,

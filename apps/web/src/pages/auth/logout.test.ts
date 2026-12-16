@@ -59,7 +59,7 @@ describe('POST /auth/logout', () => {
         });
         if (new URL(url).pathname === '/account/sessions/resolve') {
           return new Response(
-            JSON.stringify({ id: 7, email: 'a@b.test', display_name: null, avatar_url: null }),
+            JSON.stringify({ id: 7, email: 'a@b.test', displayName: null, avatarUrl: null }),
             { status: 200, headers: { 'content-type': 'application/json' } }
           );
         }
@@ -78,7 +78,7 @@ describe('POST /auth/logout', () => {
     expect(calls).toContainEqual({
       path: '/account/sessions',
       method: 'DELETE',
-      body: JSON.stringify({ user_id: 7 }),
+      body: JSON.stringify({ userId: 7 }),
     });
     expect(calls.some((call) => call.path === '/account/sessions/revoke')).toBe(false);
   });

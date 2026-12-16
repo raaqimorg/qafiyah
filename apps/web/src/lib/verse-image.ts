@@ -1,7 +1,7 @@
 import { err, errAsync, ok, okAsync, type Result, ResultAsync } from 'neverthrow';
 
 import { SITE_WORDMARK_PATH } from '@/lib/constants/site-meta';
-import { PROD_DOMAIN } from '@qafiyah/config';
+import { PRODUCTION_DOMAIN } from '@qafiyah/config';
 
 export type VerseCardText = {
   readonly text: string;
@@ -166,7 +166,7 @@ function drawCard(
   ctx.font = `${FOOTER_FONT}px ${font}`;
   const footerTop = height - PADDING - FOOTER_FONT;
   ctx.fillText(poet, center, footerTop);
-  ctx.fillText(PROD_DOMAIN, center, footerTop + FOOTER_FONT * LINE_RATIO);
+  ctx.fillText(PRODUCTION_DOMAIN, center, footerTop + FOOTER_FONT * LINE_RATIO);
   return canvasBlob(canvas);
 }
 

@@ -1,6 +1,6 @@
 import { isDev } from '@/lib/constants/config';
 import { resolveLocale } from '@/lib/i18n/locales';
-import { DEFAULT_LOCALE, type Locale, PROD_SITE_URL } from '@qafiyah/config';
+import { DEFAULT_LOCALE, type Locale, PRODUCTION_SITE_URL } from '@qafiyah/config';
 
 import type { ProviderName } from '@/lib/server/oauth/providers';
 
@@ -9,7 +9,7 @@ export const LOCALE_COOKIE = 'qaf_oauth_locale';
 const STATE_MAX_AGE_SECONDS = 600;
 
 function siteOrigin(requestUrl: URL): string {
-  return isDev ? requestUrl.origin : PROD_SITE_URL;
+  return isDev ? requestUrl.origin : PRODUCTION_SITE_URL;
 }
 
 export function redirectUriFor(provider: ProviderName, requestUrl: URL): string {

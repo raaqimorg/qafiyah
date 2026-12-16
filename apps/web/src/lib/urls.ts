@@ -5,7 +5,7 @@ import {
   FACEBOOK_SHARE_URL,
   TELEGRAM_SHARE_URL,
   WHATSAPP_SHARE_URL,
-  X_INTENT_TWEET_URL,
+  X_SHARE_INTENT_URL,
 } from '@qafiyah/config';
 
 export const TAXONOMY_SECTIONS = ['meters', 'rhymes', 'themes', 'collections'] as const;
@@ -30,7 +30,7 @@ export function shareIntent(network: ShareNetwork, payload: SharePayload): strin
   const text = `${body}\n${url}`;
   switch (network) {
     case 'x':
-      return `${X_INTENT_TWEET_URL}?text=${encodeURIComponent(text)}`;
+      return `${X_SHARE_INTENT_URL}?text=${encodeURIComponent(text)}`;
     case 'whatsapp':
       return `${WHATSAPP_SHARE_URL}?text=${encodeURIComponent(text)}`;
     case 'telegram':

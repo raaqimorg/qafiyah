@@ -2,21 +2,21 @@ use std::sync::Arc;
 
 use ipnet::IpNet;
 
-use crate::accounts::api_keys::cache::KeyCache;
-use crate::accounts::api_keys::repository::PgKeys;
-use crate::accounts::api_keys::service::KeyRepository;
-use crate::accounts::api_keys::static_keys::Keys;
-use crate::accounts::sessions::repository::PgSessions;
-use crate::accounts::sessions::service::SessionRepository;
+use crate::accounts::api_keys::cache::ApiKeyCache;
+use crate::accounts::api_keys::repository::ApiKeyRepository;
+use crate::accounts::api_keys::repository::PgApiKeyRepository;
+use crate::accounts::api_keys::static_api_keys::StaticApiKeys;
+use crate::accounts::sessions::repository::PgSessionRepository;
+use crate::accounts::sessions::repository::SessionRepository;
 use crate::accounts::usage::service::UsageRecorder;
-use crate::accounts::users::repository::PgUsers;
-use crate::accounts::users::service::UserRepository;
+use crate::accounts::users::repository::PgUserRepository;
+use crate::accounts::users::repository::UserRepository;
 use crate::database::PgPool;
 use crate::feelings::repository::{FeelingRepository, PgFeelingRepository};
 use crate::observability::metrics::Metrics;
 use crate::poems::repository::{PgPoemRepository, PoemRepository};
 use crate::poets::repository::{PgPoetRepository, PoetRepository};
-use crate::rate_limit::buckets::McpLimits;
+use crate::rate_limit::buckets::McpRequestLimits;
 use crate::rate_limit::limiter::Limiter;
 use crate::search::service::SearchIndex;
 use crate::taxonomies::repository::{PgTaxonomyRepository, TaxonomyRepository};
@@ -34,13 +34,13 @@ pub struct AppState {
     pub search: Arc<dyn SearchIndex>,
     pub users: Arc<dyn UserRepository>,
     pub sessions: Arc<dyn SessionRepository>,
-    pub api_keys: Arc<dyn KeyRepository>,
-    pub keys: Arc<Keys>,
+    pub api_keys: Arc<dyn ApiKeyRepository>,
+    pub static_api_keys: Arc<StaticApiKeys>,
     pub limiter: Arc<Limiter>,
-    pub key_cache: Arc<KeyCache>,
+    pub api_key_cache: Arc<ApiKeyCache>,
     pub usage: Arc<UsageRecorder>,
-    pub anon_requests: u32,
-    pub mcp: McpLimits,
+    pub anonymous_hourly_request_limit: u32,
+    pub mcp_request_limits: McpRequestLimits,
     pub trusted_proxies: Arc<[IpNet]>,
     pub metrics: Metrics,
 }
@@ -50,9 +50,9 @@ impl AppState {
         corpus: PgPool,
         accounts: PgPool,
         search: Arc<dyn SearchIndex>,
-        keys: Keys,
-        anon_requests: u32,
-        mcp: McpLimits,
+        static_api_keys: StaticApiKeys,
+        anonymous_hourly_request_limit: u32,
+        mcp_request_limits: McpRequestLimits,
         metrics: Metrics,
     ) -> Self {
         Self {
@@ -63,15 +63,15 @@ impl AppState {
             word_endings: Arc::new(PgWordEndingRepository::new(corpus.clone())),
             translations: Arc::new(PgTranslationRepository::new(corpus)),
             search,
-            users: Arc::new(PgUsers::new(accounts.clone())),
-            sessions: Arc::new(PgSessions::new(accounts.clone())),
-            api_keys: Arc::new(PgKeys::new(accounts)),
-            keys: Arc::new(keys),
+            users: Arc::new(PgUserRepository::new(accounts.clone())),
+            sessions: Arc::new(PgSessionRepository::new(accounts.clone())),
+            api_keys: Arc::new(PgApiKeyRepository::new(accounts)),
+            static_api_keys: Arc::new(static_api_keys),
             limiter: Arc::new(Limiter::default()),
-            key_cache: Arc::new(KeyCache::default()),
+            api_key_cache: Arc::new(ApiKeyCache::default()),
             usage: Arc::new(UsageRecorder::default()),
-            anon_requests,
-            mcp,
+            anonymous_hourly_request_limit,
+            mcp_request_limits,
             trusted_proxies: Arc::default(),
             metrics,
         }

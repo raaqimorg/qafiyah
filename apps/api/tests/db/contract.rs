@@ -699,7 +699,7 @@ async fn every_json_success_carries_the_read_cache_policy_and_a_matching_conditi
     );
     let request = axum::http::Request::builder()
         .uri("/v1/meters")
-        .header("x-api-key", crate::FULL)
+        .header("x-api-key", crate::FULL_STATIC_API_KEY)
         .header("if-none-match", etag)
         .body(axum::body::Body::empty())
         .expect("a request");
@@ -1015,7 +1015,7 @@ async fn a_pooled_connection_carries_the_statement_timeout() {
         #[diesel(sql_type = diesel::sql_types::Text)]
         statement_timeout: String,
     }
-    let mut conn = h.pg.get().await.expect("a connection");
+    let mut conn = h.corpus.get().await.expect("a connection");
     let setting = diesel_async::RunQueryDsl::get_result::<Setting>(
         diesel::sql_query("SHOW statement_timeout"),
         &mut conn,
@@ -1042,7 +1042,7 @@ async fn the_database_plans_no_parallel_workers_on_its_one_cpu() {
         #[diesel(sql_type = diesel::sql_types::Text)]
         max_parallel_workers_per_gather: String,
     }
-    let mut conn = h.pg.get().await.expect("a connection");
+    let mut conn = h.corpus.get().await.expect("a connection");
     let setting = diesel_async::RunQueryDsl::get_result::<Setting>(
         diesel::sql_query("SHOW max_parallel_workers_per_gather"),
         &mut conn,

@@ -8,7 +8,6 @@ use utoipa::{Modify, OpenApi};
 
 use crate::API_V1_PREFIX;
 use crate::accounts::api_keys::service::API_KEY_HEADER;
-use crate::config::PROD_SITE_URL;
 use crate::http::error::ProblemDetails;
 use crate::http::extract::{FourLetterSlug, TransliteratedSlug};
 use crate::poems::types::RandomPoemOption;
@@ -16,6 +15,7 @@ use crate::rate_limit::layer::{
     RATE_LIMIT_LIMIT_HEADER, RATE_LIMIT_REMAINING_HEADER, RATE_LIMIT_RESET_HEADER,
 };
 use crate::search::types::SearchSection;
+use crate::site::handlers::PRODUCTION_SITE_URL;
 use crate::site::handlers::SITE_NAME_EN;
 
 #[derive(utoipa::IntoResponses)]
@@ -80,17 +80,17 @@ pub enum LookupErrors {
     Unavailable(ProblemDetails),
 }
 
-pub fn finish(doc: &mut Document) {
+pub fn finish_document(doc: &mut Document) {
     doc.info.contact = Some(
         ContactBuilder::new()
             .name(Some(SITE_NAME_EN))
-            .url(Some(PROD_SITE_URL))
+            .url(Some(PRODUCTION_SITE_URL))
             .build(),
     );
     doc.servers = Some(vec![ServerBuilder::new().url(API_V1_PREFIX).build()]);
     ProblemContentType.modify(doc);
-    declare_api_key(doc);
-    declare_response_headers(doc);
+    add_api_key_scheme(doc);
+    add_response_headers(doc);
 }
 
 const RATE_LIMIT_HEADERS: [(&str, &str); 3] = [
@@ -105,7 +105,7 @@ const RATE_LIMIT_HEADERS: [(&str, &str); 3] = [
     ),
 ];
 
-fn header(schema_type: Type, description: &str) -> RefOr<Header> {
+fn build_header(schema_type: Type, description: &str) -> RefOr<Header> {
     RefOr::T(
         HeaderBuilder::new()
             .schema(Some(ObjectBuilder::new().schema_type(schema_type)))
@@ -114,12 +114,12 @@ fn header(schema_type: Type, description: &str) -> RefOr<Header> {
     )
 }
 
-fn declare_api_key(doc: &mut Document) {
+fn add_api_key_scheme(doc: &mut Document) {
     doc.components.get_or_insert_with(Components::new).add_security_scheme(
         "apiKey",
         SecurityScheme::ApiKey(ApiKey::Header(ApiKeyValue::with_description(
             API_KEY_HEADER,
-            "Optional. A free key from https://qafiyah.com/developers raises the rate limit. A key the API does not recognize counts as no key.",
+            "Optional. A free API key from https://qafiyah.com/developers raises the request limits. An unknown API key counts as no API key.",
         ))),
     );
     doc.security = Some(vec![
@@ -128,7 +128,7 @@ fn declare_api_key(doc: &mut Document) {
     ]);
 }
 
-fn declare_response_headers(doc: &mut Document) {
+fn add_response_headers(doc: &mut Document) {
     for item in doc.paths.paths.values_mut() {
         let Some(operation) = item.get.as_mut() else {
             continue;
@@ -139,7 +139,7 @@ fn declare_response_headers(doc: &mut Document) {
         {
             ok.headers.insert(
                 "ETag".to_string(),
-                header(
+                build_header(
                     Type::String,
                     "Send back in If-None-Match to get 304 while the data is unchanged",
                 ),
@@ -161,7 +161,7 @@ fn declare_response_headers(doc: &mut Document) {
                 response
                     .headers
                     .entry(name.to_string())
-                    .or_insert_with(|| header(Type::Integer, description));
+                    .or_insert_with(|| build_header(Type::Integer, description));
             }
         }
     }
@@ -206,13 +206,13 @@ impl Modify for ProblemContentType {
     info(
         title = "Qafiyah API",
         version = "1.0.0",
-        description = "Public, read-only REST API for Qafiyah, an open catalog of Arabic poetry from the pre-Islamic era to the present: poems with their full verse text, poets, and the eras, meters, rhymes, themes, verse forms, and collections that classify them, with full-text search over poems and poets.
+        description = "Public, read-only REST API for Qafiyah, an open catalog of Arabic poetry from the pre-Islamic era to the present: poems with their full verse text, poets, and the eras, meters, rhymes, themes, poem types, and collections that classify them, with full-text search over poems and poets.
 
 Conventions:
 - Every endpoint is GET. Responses are JSON, except `GET /poems/random`, which answers in plain text.
-- No key is needed. Without one, a caller gets 60 requests an hour per address (an IPv6 /64 counts as one address, and its /48 shares ten times that). A free key from https://qafiyah.com/developers, sent in the `x-api-key` header, gives 500 an hour and 10 a second, and at most 1,500 an hour from any one address. A key the API does not recognize counts as no key, so check `x-ratelimit-limit` after adding one.
+- No API key is needed. An anonymous client gets 60 requests an hour per IP address (an IPv6 /64 counts as one address, and its /48 shares ten times that). A free API key from https://qafiyah.com/developers, sent in the `x-api-key` header, gives 500 requests an hour and 10 a second, and at most 1,500 an hour from any one IP address. An unknown API key counts as no API key, so check `x-ratelimit-limit` after adding one.
 - Every rate-limited response, errors included, carries `x-ratelimit-limit`, `x-ratelimit-remaining`, and `x-ratelimit-reset` (Unix seconds). Past the limit the answer is 429 with `Retry-After`. When the API is briefly overloaded or a backing store does not answer in time, it is 503 with `Retry-After`.
-- Poems and poets are addressed by four-letter, case-sensitive slugs (`gnNg`, `PAKT`), and eras, meters, rhymes, themes, verse forms, and collections by lowercase transliterated slugs (`jahili`, `altawil`). Take them from list responses.
+- Poems and poets are addressed by four-letter, case-sensitive slugs (`gnNg`, `PAKT`), and eras, meters, rhymes, themes, poem types, and collections by lowercase transliterated slugs (`jahili`, `altawil`). Take them from list responses.
 - Paged lists (`GET /poems`, `GET /poems/slugs`, `GET /poets`, `GET /poets/slugs`, `GET /feelings/{slug}/verses`, and `GET /word-endings/{slug}/words`) return `totalCount`, `nextCursor`, and `previousCursor`. For the next page, send `nextCursor` back as `cursor`. `nextCursor` is null on the last page and `previousCursor` on the first. A cursor works only on the list that gave it out. `GET /search` pages its two sections with `poemsCursor` and `poetsCursor`. The taxonomy lists return every term at once.
 - To select several values of one filter, repeat the parameter once per value. `GET /poets` takes a single `era`.
 - Unknown query parameters are refused with 400, and every 400's `detail` names the parameter at fault, so a misspelled filter fails instead of returning unfiltered results.
@@ -234,7 +234,7 @@ The API's code is MIT licensed: https://github.com/raaqimorg/qafiyah",
         (name = "feelings", description = "The Feelings Wheel in Arabic, and the classical verses that express each feeling."),
         (name = "word-endings", description = "The words of the catalog's poems by their last one to four letters."),
         (name = "collections", description = "Curated collections (al-dawawin) of poems."),
-        (name = "poem-types", description = "Poem types (anwa' al-qasida): classical amudi verse, free verse, and the rest."),
+        (name = "poem-types", description = "Poem types (anwa' al-qasida): `amudi`, `hurr`, and `nabati`."),
         (name = "locales", description = "The locales, other than Arabic, that the catalog is translated into. Pass one as `locale` to a read route."),
     ),
     components(schemas(
@@ -249,11 +249,11 @@ pub struct ApiDoc;
 
 #[cfg(test)]
 mod tests {
-    use crate::document;
+    use crate::build_openapi_document;
 
     #[test]
-    fn declares_every_contract_path() {
-        let doc = document();
+    fn declares_every_route_path() {
+        let doc = build_openapi_document();
         let paths: Vec<&str> = doc.paths.paths.keys().map(String::as_str).collect();
         assert_eq!(paths.len(), 30, "expected 30 paths, got {paths:?}");
         for expected in [
@@ -297,7 +297,7 @@ mod tests {
         const COMMITTED: &str = include_str!("../../generated/openapi/openapi.json");
         let committed: serde_json::Value =
             serde_json::from_str(COMMITTED).expect("the committed document is malformed");
-        let generated = serde_json::to_value(document()).expect("serializable");
+        let generated = serde_json::to_value(build_openapi_document()).expect("serializable");
         assert_eq!(
             committed, generated,
             "apps/api/generated/openapi/openapi.json is stale; run: bun run openapi:snapshot"
@@ -306,7 +306,7 @@ mod tests {
 
     #[test]
     fn caps_every_filter_array_and_nothing_else() {
-        let json = serde_json::to_value(document()).expect("serializable");
+        let json = serde_json::to_value(build_openapi_document()).expect("serializable");
         let mut filters = 0;
         for (path, item) in json["paths"].as_object().expect("paths") {
             for parameter in item["get"]["parameters"].as_array().into_iter().flatten() {
@@ -333,7 +333,7 @@ mod tests {
 
     #[test]
     fn labels_error_responses_as_problem_json() {
-        let doc = document();
+        let doc = build_openapi_document();
         let json = serde_json::to_value(&doc).expect("serializable");
         let responses = &json["paths"]["/meters/{slug}"]["get"]["responses"];
         assert!(responses["404"]["content"]["application/problem+json"].is_object());

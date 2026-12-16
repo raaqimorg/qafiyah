@@ -32,14 +32,14 @@ export const LOCALES = {
 
 export type Locale = keyof typeof LOCALES;
 
-export const PROD_DOMAIN = 'qafiyah.com';
-export const PROD_SITE_URL = `https://${PROD_DOMAIN}`;
-export const PROD_API_URL = 'https://api.qafiyah.com';
-export const PROD_MCP_URL = `https://mcp.${PROD_DOMAIN}/mcp`;
-export const POSTHOG_PROXY_URL = `https://ix.${PROD_DOMAIN}`;
-export const CDN_URL = `https://cdn.${PROD_DOMAIN}`;
+export const PRODUCTION_DOMAIN = 'qafiyah.com';
+export const PRODUCTION_SITE_URL = `https://${PRODUCTION_DOMAIN}`;
+export const PRODUCTION_API_URL = 'https://api.qafiyah.com';
+export const PRODUCTION_MCP_URL = `https://mcp.${PRODUCTION_DOMAIN}/mcp`;
+export const POSTHOG_PROXY_URL = `https://ix.${PRODUCTION_DOMAIN}`;
+export const CDN_URL = `https://cdn.${PRODUCTION_DOMAIN}`;
 
-export const X_INTENT_TWEET_URL = 'https://x.com/intent/tweet';
+export const X_SHARE_INTENT_URL = 'https://x.com/intent/tweet';
 export const FACEBOOK_SHARE_URL = 'https://www.facebook.com/sharer/sharer.php';
 export const WHATSAPP_SHARE_URL = 'https://wa.me/';
 export const TELEGRAM_SHARE_URL = 'https://t.me/share/url';
@@ -55,21 +55,21 @@ export const GITHUB_URL = `https://github.com/${GITHUB_REPO}`;
 
 export const RAAQIM_URL = 'https://raaqim.org';
 
-export const SUPPORT_EMAIL = `issues@${PROD_DOMAIN}`;
-export const CONTACT_EMAIL = `mail@${PROD_DOMAIN}`;
-export const SECURITY_EMAIL = `security@${PROD_DOMAIN}`;
-export const API_EMAIL = `api@${PROD_DOMAIN}`;
-export const SPONSORS_EMAIL = `sponsors@${PROD_DOMAIN}`;
-export const PRIVACY_EMAIL = `privacy@${PROD_DOMAIN}`;
-export const COPYRIGHT_EMAIL = `copyright@${PROD_DOMAIN}`;
-export const LEGAL_EMAIL = `legal@${PROD_DOMAIN}`;
+export const SUPPORT_EMAIL = `issues@${PRODUCTION_DOMAIN}`;
+export const CONTACT_EMAIL = `mail@${PRODUCTION_DOMAIN}`;
+export const SECURITY_EMAIL = `security@${PRODUCTION_DOMAIN}`;
+export const API_EMAIL = `api@${PRODUCTION_DOMAIN}`;
+export const SPONSORS_EMAIL = `sponsors@${PRODUCTION_DOMAIN}`;
+export const PRIVACY_EMAIL = `privacy@${PRODUCTION_DOMAIN}`;
+export const COPYRIGHT_EMAIL = `copyright@${PRODUCTION_DOMAIN}`;
+export const LEGAL_EMAIL = `legal@${PRODUCTION_DOMAIN}`;
 
 export const API_V1_PREFIX = '/v1';
 export const API_RANDOM_POEM_PATH = `${API_V1_PREFIX}/poems/random`;
 export const API_KEY_HEADER = 'x-api-key';
 export const CLOUDFLARE_CONNECTING_IP_HEADER = 'cf-connecting-ip';
 export const VISITOR_ADDRESS_HEADER = 'x-real-ip';
-export const MAX_ACTIVE_KEYS_PER_USER = 2;
+export const MAX_ACTIVE_API_KEYS_PER_USER = 2;
 
 export const DEV_WEB_PORT = 4321;
 export const DEV_API_PORT = 8787;

@@ -13,7 +13,7 @@ import {
 } from '@/lib/constants/developer-docs';
 import { HEADING, PROSE } from '@/lib/constants/design-tokens';
 import { cn } from '@/lib/utils';
-import { PROD_MCP_URL } from '@qafiyah/config';
+import { PRODUCTION_MCP_URL } from '@qafiyah/config';
 ---
 
 <header class="flex flex-col gap-4">
@@ -63,7 +63,7 @@ import { PROD_MCP_URL } from '@qafiyah/config';
     يتيح خادم <bdi>MCP</bdi> لمساعدات الذكاء الاصطناعي البحث في قافية. والخادم للقراءة فقط، ولا
     يحتاج إلى مفتاح.
   </p>
-  <CodeBlock code={PROD_MCP_URL} label="عنوان الخادم" />
+  <CodeBlock code={PRODUCTION_MCP_URL} label="عنوان الخادم" />
   <ul class={cn(PROSE.paragraph, PROSE.list, 'list-disc')}>
     <li>
       في <bdi>Claude</bdi>: أضف موصلا مخصصا (<bdi>Custom connector</bdi>) بهذا العنوان.

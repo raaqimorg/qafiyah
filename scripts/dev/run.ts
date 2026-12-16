@@ -307,8 +307,7 @@ type Watched = { proc: Subprocess; ready: Promise<void>; streaming: Promise<void
 const SERVICE_FAILURE_STAGES = new Set([
   'env',
   'runtime',
-  'boot_db',
-  'boot_es',
+  'boot_database',
   'boot_api',
   'bind',
   'bind_metrics',
@@ -365,7 +364,7 @@ function startService(
       const status = readNumber(parsed, 'status_code');
       const method = readString(parsed, 'method');
       const path = readString(parsed, 'path');
-      const duration = readNumber(parsed, 'duration_ms');
+      const duration = readNumber(parsed, 'duration_milliseconds');
       say(`${prefix} │ ${red(String(status))} ${method} ${path} (${duration}ms)`);
       return;
     }

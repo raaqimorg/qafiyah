@@ -20,7 +20,7 @@ async fn a_fast_success_logs_one_debug_line_with_the_request_span() {
     assert_eq!(line["level"], "DEBUG");
     assert_eq!(line["message"], "request");
     assert_eq!(line["status"], 200);
-    assert!(line["duration_ms"].is_u64(), "{line}");
+    assert!(line["duration_milliseconds"].is_u64(), "{line}");
     assert_eq!(line["span"]["method"], "GET");
     assert_eq!(line["span"]["route"], "/robots.txt");
     assert_eq!(line["span"]["path"], "/robots.txt");

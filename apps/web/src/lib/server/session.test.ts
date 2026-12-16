@@ -38,7 +38,7 @@ describe('resolveViewer', () => {
     expect(await resolveViewer(null)).toBeUndefined();
   });
 
-  it('fetches the profile and maps snake_case to camelCase', async () => {
+  it('fetches the profile and reads it as camelCase', async () => {
     vi.stubGlobal(
       'fetch',
       vi.fn(
@@ -47,8 +47,8 @@ describe('resolveViewer', () => {
             JSON.stringify({
               id: 1,
               email: 'a@b.test',
-              display_name: 'أ',
-              avatar_url: 'https://x.test/a.png',
+              displayName: 'أ',
+              avatarUrl: 'https://x.test/a.png',
             }),
             { status: 200, headers: { 'content-type': 'application/json' } }
           )

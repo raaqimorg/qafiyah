@@ -39,7 +39,7 @@ fn main() {
         }
     };
 
-    let reporting = sentry::Config::from_env(config.environment.clone());
+    let reporting = sentry::SentryConfig::from_env(config.environment.clone());
     let _guard = sentry::init(&reporting);
 
     let runtime = match tokio::runtime::Builder::new_multi_thread()
@@ -61,7 +61,7 @@ fn main() {
 }
 
 async fn serve(config: Config) {
-    let pg = match qafiyah_api::database::pool(
+    let corpus = match qafiyah_api::database::pool(
         &config.database_url,
         PG_POOL_MAX_CONNECTIONS,
         Duration::from_secs(PG_ACQUIRE_TIMEOUT_SECONDS),
@@ -70,18 +70,18 @@ async fn serve(config: Config) {
     ) {
         Ok(pool) => pool,
         Err(e) => {
-            tracing::error!(stage = "boot_db", error = %e);
+            tracing::error!(stage = "boot_database", error = %e);
             std::process::exit(1);
         }
     };
 
-    if let Err(e) = qafiyah_api::database::migrate(&config.database_url_accounts).await {
+    if let Err(e) = qafiyah_api::database::migrate(&config.accounts_database_url).await {
         tracing::error!(stage = "migrate", error = %e);
         std::process::exit(1);
     }
 
     let accounts = match qafiyah_api::database::pool(
-        &config.database_url_accounts,
+        &config.accounts_database_url,
         PG_ACCOUNTS_POOL_MAX_CONNECTIONS,
         Duration::from_secs(PG_ACQUIRE_TIMEOUT_SECONDS),
         qafiyah_api::database::accounts_setup(),
@@ -95,10 +95,10 @@ async fn serve(config: Config) {
     };
 
     let metrics = qafiyah_api::observability::metrics::Metrics::default();
-    metrics.set_mcp_hourly_limit(config.mcp.requests);
+    metrics.set_mcp_hourly_request_limit(config.mcp_request_limits.hourly_request_limit);
     let search = match qafiyah_api::search::index::TantivyIndex::open(
-        std::path::Path::new(&config.search_index_dir),
-        std::path::Path::new(&config.search_dictionary_dir),
+        std::path::Path::new(&config.search_index_directory),
+        std::path::Path::new(&config.search_dictionary_directory),
         metrics.clone(),
     ) {
         Ok(search) => Arc::new(search),
@@ -136,21 +136,19 @@ async fn serve(config: Config) {
     tracing::info!(stage = "ready", port = config.port);
 
     let state = AppState::new(
-        pg,
+        corpus,
         accounts.clone(),
         search,
-        config.keys,
-        config.anon_requests,
-        config.mcp,
+        config.static_api_keys,
+        config.anonymous_hourly_request_limit,
+        config.mcp_request_limits,
         metrics,
     )
     .with_trusted_proxies(config.trusted_proxies);
-    qafiyah_api::rate_limit::layer::sweeper(state.limiter.clone());
-    qafiyah_api::accounts::usage::service::flusher(
+    qafiyah_api::rate_limit::layer::spawn_window_sweeper(state.limiter.clone());
+    qafiyah_api::accounts::usage::service::spawn_usage_flusher(
         state.usage.clone(),
-        Arc::new(qafiyah_api::accounts::usage::repository::PgUsage::new(
-            accounts,
-        )),
+        Arc::new(qafiyah_api::accounts::usage::repository::PgUsageRepository::new(accounts)),
     );
 
     let app = qafiyah_api::app(state);

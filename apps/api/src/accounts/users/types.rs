@@ -1,3 +1,5 @@
+use serde::Serialize;
+
 use crate::database::StoreError;
 
 #[derive(Debug)]
@@ -9,8 +11,9 @@ pub struct Identity {
     pub avatar_url: Option<String>,
 }
 
-#[derive(Debug)]
-pub struct Profile {
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct User {
     pub id: i64,
     pub email: String,
     pub display_name: Option<String>,
@@ -18,8 +21,8 @@ pub struct Profile {
 }
 
 #[derive(Debug, thiserror::Error)]
-pub enum UpsertError {
-    #[error("this email already belongs to a different account")]
+pub enum UserError {
+    #[error("this email already belongs to a different user")]
     EmailTaken,
     #[error(transparent)]
     Store(#[from] StoreError),

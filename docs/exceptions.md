@@ -100,7 +100,7 @@ These departures are not approved yet. A full scan found them on 2026-09-24. The
 
 ### Web environment config is split four ways instead of `astro:env`
 
-- **What:** `envin` validates one optional public variable. Server variables are raw `process.env` reads that fall back to `''`. The checks for required variables are in the shell entrypoint. `astro.config.mjs` declares `PROD_SITE_URL` and `DEV_WEB_PORT` again.
+- **What:** `envin` validates one optional public variable. Server variables are raw `process.env` reads that fall back to `''`. The checks for required variables are in the shell entrypoint. `astro.config.mjs` declares `PRODUCTION_SITE_URL` and `DEV_WEB_PORT` again.
 - **Where:** `apps/web/src/env.ts`, `apps/web/src/lib/server/env.ts`, `apps/web/docker-entrypoint.sh`, `apps/web/astro.config.mjs`, `apps/web/src/lib/constants/config.ts`
 - **Why it's unusual:** Astro has a typed env schema (`envField`, `context: 'server'`, `access: 'secret'`) that fails at startup. The `''` fallbacks are why the approved `turbo.json` entry says that a missing variable "silently behaves as if unconfigured". In production, a missing `INTERNAL_API_URL` falls back to localhost, with no message. Reading env at import time forces route tests to change `process.env`, reset modules, and import routes dynamically.
 - **Normal approach:** declare every variable in `env.schema` in `astro.config.mjs` and import from `astro:env/server` or `astro:env/client`.
@@ -134,7 +134,7 @@ These departures are not approved yet. A full scan found them on 2026-09-24. The
 
 - **What:** 29 `config.ts` values are copied into the API modules that use them (`scripts/check/constants.ts` lists each file), and more are pinned as literals in nginx, Astro, Compose, and `vps.sh`. `scripts/check/constants.ts` parses them all with regexes to catch drift.
 - **Where:** `config.ts`, the API modules that `scripts/check/constants.ts` lists, `scripts/check/constants.ts`, root `AGENTS.md`
-- **Why it's unusual:** there are two sources of truth, plus a third file that encodes the mapping between them, down to Rust syntax. At least six `config.ts` values have no TypeScript consumer except the checker: `X_PROFILE_URL`, `TELEGRAM_URL`, `GITHUB_URL`, `RAAQIM_URL`, `X_INTENT_TWEET_URL`, and `MAX_SHARE_TEXT_LENGTH`. The checker also hides them from knip.
+- **Why it's unusual:** there are two sources of truth, plus a third file that encodes the mapping between them, down to Rust syntax. At least six `config.ts` values have no TypeScript consumer except the checker: `X_PROFILE_URL`, `TELEGRAM_URL`, `GITHUB_URL`, `RAAQIM_URL`, `X_SHARE_INTENT_URL`, and `MAX_SHARE_TEXT_LENGTH`. The checker also hides them from knip.
 - **Normal approach:** the API publishes its contract limits through the OpenAPI document, which already generates the TypeScript types. Anything else shared lives in one JSON or TOML file that Rust reads with `include_str!` and TypeScript imports.
 - **Status:** Needs review
 
@@ -178,12 +178,12 @@ These departures are not approved yet. A full scan found them on 2026-09-24. The
 - **Normal approach:** format every number with one `Intl.NumberFormat`.
 - **Status:** Needs review
 
-### JavaScript runtime semantics spread beyond `js.rs`
+### Some lengths are counted in UTF-16 code units
 
-- **What:** lengths are counted with `encode_utf16().count()`, and `go.rs` hand-writes `encodeURIComponent`.
-- **Where:** `apps/api/src/poems/service.rs`, `apps/api/src/search/service.rs`, `apps/api/src/short_links/handlers.rs`
-- **Why it's unusual:** the approved `js.rs` entry says not to reach for JavaScript semantics outside that module.
-- **Normal approach:** `chars().count()`, and `percent_encoding` or `url::Url::query_pairs_mut`.
+- **What:** the share text and the longest search snippet are counted with `encode_utf16().count()`.
+- **Where:** `apps/api/src/poems/service.rs`, `apps/api/src/search/service.rs`
+- **Why it's unusual:** Rust counts text in `char`s. These two lengths follow JavaScript's `String.length` so that they match the web client.
+- **Normal approach:** `chars().count()`.
 - **Status:** Needs review
 
 ### `.env` is read by five different parsers
@@ -445,27 +445,27 @@ The API is not only a thin database connector. The crate has no doc comments bey
 
 ### API key lookups are cached, misses included
 
-- **What:** `accounts/` resolves an `x-api-key` to a `Caller`. It joins `api_keys` to `users` to `plans` in the separate `qafiyah_accounts` database, behind a 60-second in-memory cache that also caches misses.
+- **What:** `accounts/` resolves an `x-api-key` to an `ApiKeyClient`. It joins `api_keys` to `users` to `plans` in the separate `qafiyah_accounts` database, behind a 60-second in-memory cache that also caches misses.
 - **Where:** `apps/api/src/accounts/api_keys/cache.rs`, `apps/api/src/accounts/api_keys/service.rs`
 - **Why:** caching misses stops key spraying from becoming a database amplifier.
   - Known keys and misses sit in two separate maps. At its ceiling, a map first drops its expired entries, then flushes completely instead of evicting. So a flood of unknown keys can flush only the misses, never a known key. Entries rebuild cheaply, and the ceiling only limits memory under spraying.
-  - A key that is not in the cache costs a lookup, and lookups have their own budget: `KEY_LOOKUP_REQUESTS` (300) an hour for each /64 or IPv4 address, and ten times that for each /48. Past it, the request is anonymous and the database is not queried.
-  - Only a key with the exact shape that `keys::generate` emits (`qaf_` and 32 ASCII alphanumerics) reaches the cache or the database. Anything else is anonymous.
-  - A 500 ms timeout limits a lookup that hangs or fails, and the cache keeps it as a 5-second miss. So an accounts outage costs one probe for each key in each TTL, not one stall for each request.
+  - A key that is not in the cache costs a lookup, and lookups have their own budget: `API_KEY_LOOKUP_HOURLY_REQUEST_LIMIT` (300) an hour for each /64 or IPv4 address, and ten times that for each /48. Past it, the request is anonymous and the database is not queried.
+  - Only a key with the exact shape that `api_keys::service::generate_api_key` emits (`qaf_` and 32 ASCII alphanumerics) reaches the cache or the database. Anything else is anonymous.
+  - A 500 ms timeout limits a lookup that hangs or fails, and the cache keeps it as a 5-second miss. So an accounts outage costs one probe for each key in each cache lifetime, not one stall for each request.
 - **Normal approach:** query the database per request, or use an LRU cache crate with per-entry eviction.
 - **Date:** 2026-09-21
 
 ### Every rate limit is checked in one pass
 
-- **What:** `Limiter::check_all` evaluates every applicable limit together, and increments every bucket or none.
+- **What:** `Limiter::check_limits` evaluates every applicable limit together, and increments every bucket or none.
   - A refused request adds no bucket. So a caller who rotates addresses past a ceiling cannot grow the map toward its flush.
-  - When the map still fills with live windows, the per-address buckets (`Ip`, `KeyedIp`, `KeyLookup`, `Visitor`) are dropped first. So users' quotas and the /48 caps survive. Only a map that is still full after that is cleared.
+  - When the map still fills with live windows, the per-address buckets (`AnonymousIp`, `UserIp`, `ApiKeyLookupIp`, `VisitorIp`, `McpIp`) are dropped first. So users' quotas and the /48 caps survive. Only a map that is still full after that is cleared.
   - IPv4 has no aggregate bucket, so its per-address counts do reset on such a drop. To force one takes the allowed requests of about 14 new /48s, and uses up those /48s for the rest of the hour.
 - **Where:** `apps/api/src/rate_limit/`
 - **Why:** a keyed caller has three limits:
-  - the plan's `requests` for each `WINDOW_SECONDS`, counted on `users.id`
-  - the plan's `burst` for each `BURST_WINDOW_SECONDS`, counted on the same user
-  - the plan's `ip_ceiling`, counted on the client address, and ten times that on the /48 of an IPv6 address. It is left out when the plan has no ceiling (only `free` has one). It is also left out when the address cannot be resolved, so that such callers do not all fall into one bucket.
+  - the plan's `hourly_request_limit` for each `SECONDS_PER_HOUR`, counted on `users.id`
+  - the plan's `per_second_request_limit` for each `PER_SECOND_WINDOW_SECONDS`, counted on the same user
+  - the plan's `hourly_ip_request_limit`, counted on the client address, and ten times that on the /48 of an IPv6 address. It is left out when the plan has no ceiling (only `free` has one). It is also left out when the address cannot be resolved, so that such callers do not all fall into one bucket.
 
   The clock is read again after the key lookup. A request that still carries an older time counts against the newer window, and never replaces it.
 
@@ -477,7 +477,7 @@ The API is not only a thin database connector. The crate has no doc comments bey
 ### The anonymous limit depends on the environment
 
 - **What:** callers without a key share a bucket for each address: a /64 for an IPv6 caller, and its /48 shares ten times that. `ANONYMOUS_HOURLY_REQUEST_LIMIT` sets the size. It defaults to 60 under `ENVIRONMENT=production`, and to an unlimited value elsewhere.
-- **Where:** `apps/api/src/config.rs::anon_requests`
+- **Where:** `apps/api/src/config.rs::anonymous_hourly_request_limit`
 - **Why:** outside production there is no Cloudflare in front, so every caller would share one bucket.
 - **Normal approach:** one fixed default in every environment.
 - **Date:** 2026-09-21
@@ -486,33 +486,33 @@ The API is not only a thin database connector. The crate has no doc comments bey
 
 - **What:** `STATIC_API_KEY_INTERNAL` and `STATIC_API_KEY_FULL` skip every limit, and never touch the accounts database. Every caller gets the same response body (no scope, no capping, no `Vary: x-api-key`).
   - One exception: an internal-key request that carries a visitor address, forwarded by a trusted peer, counts against that visitor. The website's search proxy sets that address.
-  - The visitor limit is `VISITOR_REQUESTS` an hour for each /64 or IPv4 address, and ten times that for each /48, in buckets separate from those of anonymous callers.
+  - The visitor limit is `VISITOR_HOURLY_REQUEST_LIMIT` an hour for each /64 or IPv4 address, and ten times that for each /48, in buckets separate from those of anonymous callers.
   - The MCP key (`STATIC_API_KEY_MCP`) is neither internal nor unlimited. It never touches the accounts database either, and the account routes refuse it. Its calls count against the caller's address that the MCP server forwards, and against an hourly and a per-second total for all MCP calls (`MCP_HOURLY_REQUEST_LIMIT` and `MCP_PER_SECOND_REQUEST_LIMIT`). The address limit is `MCP_HOURLY_IP_REQUEST_LIMIT` (600) an hour for each /64 or IPv4 address, and ten times that for each /48, in buckets of their own, with one shared bucket when there is no address.
   - With the default limits, one address can spend at most 3% of the hourly total. But 34 IPv4 addresses, or 4 IPv6 /48s, can spend all of it. MCP then refuses every caller until the next hour starts. The `MCP budget` alert reports this, and the response is a Cloudflare block of the top addresses (`apps/observability/AGENTS.md`).
-- **Where:** `apps/api/src/accounts/api_keys/static_keys.rs`, `apps/api/src/rate_limit/`, `apps/api/src/http/client_ip.rs`, `apps/api/src/config.rs`
+- **Where:** `apps/api/src/accounts/api_keys/static_api_keys.rs`, `apps/api/src/rate_limit/`, `apps/api/src/http/client_ip.rs`, `apps/api/src/config.rs`
 - **Why:** an accounts outage harms the portal, not the website. During such an outage, a keyed caller falls back to the anonymous bucket, and is not refused. This matches the crawler policy that the API serves from `well-known/robots.api.txt`. The visitor limit exists because the proxy's only other limit for each visitor, nginx's `limit_req`, counts the exact address. So an IPv6 visitor could rotate inside a /64 without a limit. Only a forwarded address counts, never the connection's own. So the site's server-side renders stay unlimited, and crawlers are never limited.
 - **Normal approach:** resolve every key, internal ones included, through the same accounts lookup and plan limits.
 - **Date:** 2026-06-30, visitor limit 2026-09-28
 
 ### Key revocation, plan changes, and usage are eventually consistent
 
-- **What:** resolved keys are kept for `API_KEY_CACHE_TTL_SECONDS` (up to 60 seconds), with no invalidation across processes. The `usage_hourly` counters are in memory. They flush once a minute, and drop that minute when a flush fails.
+- **What:** resolved keys are kept for `API_KEY_CACHE_LIFETIME_SECONDS` (up to 60 seconds), with no invalidation across processes. The `usage_hourly` counters are in memory. They flush once a minute, and drop that minute when a flush fails.
 - **Where:** `apps/api/src/accounts/api_keys/cache.rs`, `apps/api/src/accounts/usage/service.rs`
-- **Why:** a revoked key keeps working until its entry expires in each replica; shortening the TTL trades a larger database load for a smaller window. Usage is a reporting number, not billing, so a failed flush is not retried.
+- **Why:** a revoked key keeps working until its entry expires in each replica; shortening the lifetime trades a larger database load for a smaller window. Usage is a reporting number, not billing, so a failed flush is not retried.
 - **Normal approach:** invalidate across processes through a shared cache, and write usage per request or retry failed writes.
 - **Date:** 2026-09-21
 
 ### `/account/*` is protected three ways
 
 - **What:** denied at the edge, guarded by `STATIC_API_KEY_INTERNAL` alone, and merged outside both the `cached` and `limited` routers, with `no-store` on every response.
-- **Where:** `apps/web/nginx.conf` (404 for `^~ /account` on `api.qafiyah.com`), `apps/api/src/accounts/handlers.rs::guard`, `apps/api/src/accounts/api_keys/static_keys.rs::Keys::is_internal`
-- **Why:** `guard` accepts only what `Keys::is_internal` matches. So neither a user's own API key nor `STATIC_API_KEY_FULL` opens it. This is true although `STATIC_API_KEY_FULL` skips the limiter on `/v1`, and a user's key raises its quota there. Staying outside `cached` means that `cache::layer` never puts `private, max-age=300` on a session payload. Any one of the three would usually be enough. The point is that a mistake in one is survivable, because a shared-cache hit is served without ever reaching the origin.
+- **Where:** `apps/web/nginx.conf` (404 for `^~ /account` on `api.qafiyah.com`), `apps/api/src/accounts/handlers.rs::require_internal_api_key`, `apps/api/src/accounts/api_keys/static_api_keys.rs::StaticApiKeys::is_internal`
+- **Why:** `require_internal_api_key` accepts only what `StaticApiKeys::is_internal` matches. So neither a user's own API key nor `STATIC_API_KEY_FULL` opens it. This is true although `STATIC_API_KEY_FULL` skips the limiter on `/v1`, and a user's key raises its quota there. Staying outside `cached` means that `http::cache::add_etag` never puts `private, max-age=300` on a session payload. Any one of the three would usually be enough. The point is that a mistake in one is survivable, because a shared-cache hit is served without ever reaching the origin.
 - **Normal approach:** a single auth middleware on the routes.
 - **Date:** 2026-09-21
 
-### `users::upsert` trusts its caller about email verification
+### `users::service::upsert_user` trusts its caller about email verification
 
-- **What:** `accounts/users.rs::upsert` does not check verification; `exchange.ts` in web requires Google's `email_verified` to be true and GitHub's email to be both primary and verified.
+- **What:** `accounts/users/service.rs::upsert_user` does not check verification; `exchange.ts` in web requires Google's `email_verified` to be true and GitHub's email to be both primary and verified.
 - **Where:** `apps/api/src/accounts/users/service.rs`, `apps/web/src/lib/server/oauth/exchange.ts`
 - **Why:** web owns OAuth, so it is the side that sees the provider's claims. Linking accounts by email without the check is an account-takeover vector.
   - The upsert resolves by `(provider, provider_uid)` first, and updates the email of that account. So a change of email at the provider keeps the same account and its keys.
@@ -527,14 +527,6 @@ The API is not only a thin database connector. The crate has no doc comments bey
 - **Why:** a shipped migration has already run on prod, so an edit changes only fresh databases and the two drift apart. `bun run check:sql` runs squawk over new migrations (lock and timeout hazards, a `NOT NULL` column without a default, a blocking index build); `0001_accounts/up.sql` predates that and is excluded, and a squawk upgrade that flags a shipped migration gets the same exclusion. The one edit so far made `0001_accounts/up.sql` idempotent when the runner moved from sqlx to Diesel: Diesel keeps its own `__diesel_schema_migrations` table, so it applies `0001` once more on a database sqlx already migrated. `_sqlx_migrations` stays so an older build can still boot.
 - **Normal approach:** fix lint and format findings in place.
 - **Date:** 2026-09-23
-
-### `js.rs` mirrors JavaScript runtime semantics
-
-- **What:** ECMAScript's whitespace set and integer-safe number serialization, reimplemented in Rust.
-- **Where:** `apps/api/src/js.rs`
-- **Why:** the TS client must see exactly what JavaScript would produce. These are not general text utilities; don't reach for them outside that purpose.
-- **Normal approach:** Rust's own `char::is_whitespace` and `serde_json` number output.
-- **Date:** 2026-09-14
 
 ### The poem list picks its SQL shape for the planner
 

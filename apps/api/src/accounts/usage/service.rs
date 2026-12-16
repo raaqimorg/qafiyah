@@ -1,16 +1,10 @@
 use std::collections::HashMap;
 use std::sync::{Arc, Mutex, MutexGuard};
 
-use async_trait::async_trait;
-
+use crate::accounts::usage::repository::{UsageCount, UsageRepository};
 use crate::database::StoreError;
 
-pub const USAGE_FLUSH_SECONDS: u64 = 60;
-
-#[async_trait]
-pub trait UsageRepository: Send + Sync {
-    async fn add(&self, counts: &[(i64, i64, u32)]) -> Result<(), StoreError>;
-}
+pub const USAGE_FLUSH_INTERVAL_SECONDS: u64 = 60;
 
 #[derive(Default)]
 pub struct UsageRecorder {
@@ -24,36 +18,41 @@ impl UsageRecorder {
             .unwrap_or_else(|poisoned| poisoned.into_inner())
     }
 
-    pub fn record(&self, key_id: i64, hour: i64) {
+    pub fn record_request(&self, api_key_id: i64, hour_index: i64) {
         let mut pending = self.pending();
-        let count = pending.entry((key_id, hour)).or_insert(0);
+        let count = pending.entry((api_key_id, hour_index)).or_insert(0);
         *count = count.saturating_add(1);
     }
 
-    pub fn drain(&self) -> Vec<(i64, i64, u32)> {
+    pub fn drain_pending(&self) -> Vec<UsageCount> {
         let mut pending = self.pending();
         pending
             .drain()
-            .map(|((key_id, hour), count)| (key_id, hour, count))
+            .map(|((api_key_id, hour_index), request_count)| UsageCount {
+                api_key_id,
+                hour_index,
+                request_count,
+            })
             .collect()
     }
 
-    pub async fn flush(&self, usage: &dyn UsageRepository) -> Result<u64, StoreError> {
-        let batch = self.drain();
+    pub async fn flush_to(&self, usage: &dyn UsageRepository) -> Result<u64, StoreError> {
+        let batch = self.drain_pending();
         if batch.is_empty() {
             return Ok(0);
         }
-        usage.add(&batch).await?;
+        usage.upsert(&batch).await?;
         Ok(u64::try_from(batch.len()).unwrap_or(u64::MAX))
     }
 }
 
-pub fn flusher(recorder: Arc<UsageRecorder>, usage: Arc<dyn UsageRepository>) {
+pub fn spawn_usage_flusher(recorder: Arc<UsageRecorder>, usage: Arc<dyn UsageRepository>) {
     tokio::spawn(async move {
-        let mut ticker = tokio::time::interval(std::time::Duration::from_secs(USAGE_FLUSH_SECONDS));
+        let mut ticker =
+            tokio::time::interval(std::time::Duration::from_secs(USAGE_FLUSH_INTERVAL_SECONDS));
         loop {
             ticker.tick().await;
-            if let Err(e) = recorder.flush(usage.as_ref()).await {
+            if let Err(e) = recorder.flush_to(usage.as_ref()).await {
                 tracing::error!(stage = "usage_flush", error = %e);
             }
         }
@@ -64,42 +63,53 @@ pub fn flusher(recorder: Arc<UsageRecorder>, usage: Arc<dyn UsageRepository>) {
 mod tests {
     use super::*;
 
+    fn usage(api_key_id: i64, hour_index: i64, request_count: u32) -> UsageCount {
+        UsageCount {
+            api_key_id,
+            hour_index,
+            request_count,
+        }
+    }
+
     #[test]
     fn repeated_requests_accumulate_into_one_pending_row() {
         let recorder = UsageRecorder::default();
         for _ in 0..5 {
-            recorder.record(1, 100);
+            recorder.record_request(1, 100);
         }
-        let drained = recorder.drain();
+        let drained = recorder.drain_pending();
         assert_eq!(drained.len(), 1);
-        assert_eq!(drained[0], (1, 100, 5));
+        assert_eq!(drained[0], usage(1, 100, 5));
     }
 
     #[test]
-    fn different_keys_and_hours_are_separate_rows() {
+    fn different_api_keys_and_hours_are_separate_rows() {
         let recorder = UsageRecorder::default();
-        recorder.record(1, 100);
-        recorder.record(2, 100);
-        recorder.record(1, 101);
-        let mut drained = recorder.drain();
-        drained.sort_unstable();
-        assert_eq!(drained, vec![(1, 100, 1), (1, 101, 1), (2, 100, 1)]);
+        recorder.record_request(1, 100);
+        recorder.record_request(2, 100);
+        recorder.record_request(1, 101);
+        let mut drained = recorder.drain_pending();
+        drained.sort_unstable_by_key(|count| (count.api_key_id, count.hour_index));
+        assert_eq!(
+            drained,
+            vec![usage(1, 100, 1), usage(1, 101, 1), usage(2, 100, 1)]
+        );
     }
 
     #[test]
     fn draining_empties_the_recorder() {
         let recorder = UsageRecorder::default();
-        recorder.record(1, 100);
-        assert_eq!(recorder.drain().len(), 1);
-        assert!(recorder.drain().is_empty());
+        recorder.record_request(1, 100);
+        assert_eq!(recorder.drain_pending().len(), 1);
+        assert!(recorder.drain_pending().is_empty());
     }
 
     #[test]
     fn counts_recorded_after_a_drain_start_from_zero_again() {
         let recorder = UsageRecorder::default();
-        recorder.record(1, 100);
-        recorder.drain();
-        recorder.record(1, 100);
-        assert_eq!(recorder.drain(), vec![(1, 100, 1)]);
+        recorder.record_request(1, 100);
+        recorder.drain_pending();
+        recorder.record_request(1, 100);
+        assert_eq!(recorder.drain_pending(), vec![usage(1, 100, 1)]);
     }
 }

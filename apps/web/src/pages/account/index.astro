@@ -24,7 +24,7 @@ import { publishedLocales } from '@/lib/server/published-locales';
 import { HEADING, LIST_ROW, PAGE_SPACE, PROSE } from '@/lib/constants/design-tokens';
 import { cn } from '@/lib/utils';
 import { cardVariants } from '@/components/ui/card';
-import { DEFAULT_LOCALE, MAX_ACTIVE_KEYS_PER_USER } from '@qafiyah/config';
+import { DEFAULT_LOCALE, MAX_ACTIVE_API_KEYS_PER_USER } from '@qafiyah/config';
 
 export const prerender = false;
 
@@ -52,16 +52,16 @@ type KeySummary = {
   readonly prefix: string;
 };
 
-type AccountView = {
+type AccountSummary = {
   readonly plan: string;
-  readonly requests: number;
-  readonly used: number;
-  readonly keys: readonly KeySummary[];
+  readonly hourlyRequestLimit: number;
+  readonly hourlyRequestCount: number;
+  readonly apiKeys: readonly KeySummary[];
 };
 
-const accountResult = await accountFetch<AccountView>(`/users/${viewer.id}/keys`);
+const accountResult = await accountFetch<AccountSummary>(`/users/${viewer.id}/api-keys`);
 const account = accountResult.ok ? accountResult.value : undefined;
-const keys = account?.keys ?? [];
+const keys = account?.apiKeys ?? [];
 const created = readNewKeyCookie(Astro.request.headers.get('cookie'), viewer.id);
 if (created !== undefined) Astro.response.headers.append('Set-Cookie', clearNewKeyCookie(locale));
 const failed = Astro.url.searchParams.has('error');
@@ -138,7 +138,7 @@ const TITLE = withBrand(messages.pages.account.title, messages.siteName);
         </div>
         {account !== undefined && (
           <p class="text-micro text-text-muted">
-            {text.usageThisHour(account.used, account.requests)}
+            {text.usageThisHour(account.hourlyRequestCount, account.hourlyRequestLimit)}
           </p>
         )}
       </div>
@@ -230,7 +230,7 @@ const TITLE = withBrand(messages.pages.account.title, messages.siteName);
         </ul>
       )}
 
-      {keys.length < MAX_ACTIVE_KEYS_PER_USER && (
+      {keys.length < MAX_ACTIVE_API_KEYS_PER_USER && (
         <form method="POST" action="/account/keys" class="w-fit">
           <input type="hidden" name="action" value="create" />
           {locale !== DEFAULT_LOCALE && <input type="hidden" name="locale" value={locale} />}

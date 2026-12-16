@@ -5,7 +5,7 @@ use diesel_async::RunQueryDsl;
 use crate::database::corpus::{
     eras, feeling_branch_verses, feeling_stats, feelings, poem_verses, poems, poets, verses,
 };
-use crate::database::{PgPool, StoreError, int, present};
+use crate::database::{PgPool, StoreError, require_value, to_i32};
 use crate::feelings::types::{FeelingRef, FeelingRow, FeelingVerse};
 use crate::http::pagination::{self, Cursor, Page};
 use crate::poems::types::PoemRef;
@@ -128,7 +128,7 @@ impl FeelingRepository for PgFeelingRepository {
             .load::<(i32, Option<i64>)>(&mut conn)
             .await?
             .into_iter()
-            .map(|(id, count)| Ok((id, int(present(count)?)?)))
+            .map(|(id, count)| Ok((id, to_i32(require_value(count)?)?)))
             .collect()
     }
 

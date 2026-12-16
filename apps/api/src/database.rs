@@ -94,7 +94,7 @@ pub async fn migrate(url: &str) -> Result<(), String> {
     .map_err(|error| error.to_string())?
 }
 
-// Sent unnamed so Postgres plans it for its ids; a cached generic plan walks every poem.
+// TestResponse unnamed so Postgres plans it for its ids; a cached generic plan walks every poem.
 pub struct Uncached<Q>(pub Q);
 
 impl<Q: Query> Query for Uncached<Q> {
@@ -181,11 +181,11 @@ pub fn pool(
     })
 }
 
-pub fn present<T>(value: Option<T>) -> Result<T, StoreError> {
+pub fn require_value<T>(value: Option<T>) -> Result<T, StoreError> {
     value.ok_or_else(|| StoreError::Database("unexpected null column".to_string()))
 }
 
-pub fn int<T: TryInto<i32>>(value: T) -> Result<i32, StoreError> {
+pub fn to_i32<T: TryInto<i32>>(value: T) -> Result<i32, StoreError> {
     value
         .try_into()
         .map_err(|_| StoreError::Database("integer out of range".to_string()))
@@ -228,12 +228,10 @@ mod tests {
 
     use super::pool;
 
-    const REFUSING_POSTGRES: &str = "postgres://nobody:nothing@127.0.0.1:1/nothing";
-
     #[tokio::test]
     async fn a_refused_connection_is_tried_again_until_the_retry_window_ends() {
         let pool = pool(
-            REFUSING_POSTGRES,
+            crate::test_support::UNREACHABLE_DATABASE_URL,
             1,
             Duration::from_millis(250),
             String::new(),
@@ -249,7 +247,7 @@ mod tests {
     #[tokio::test]
     async fn a_pool_without_a_retry_window_fails_at_once() {
         let pool = pool(
-            REFUSING_POSTGRES,
+            crate::test_support::UNREACHABLE_DATABASE_URL,
             1,
             Duration::from_millis(250),
             String::new(),

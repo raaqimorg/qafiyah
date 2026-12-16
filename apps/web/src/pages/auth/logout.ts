@@ -19,7 +19,7 @@ export const POST: APIRoute = async ({ request }) => {
   if (viewer !== undefined) {
     await accountFetch('/sessions', {
       method: 'DELETE',
-      body: JSON.stringify({ user_id: viewer.id }),
+      body: JSON.stringify({ userId: viewer.id }),
     });
   } else if (id !== undefined) {
     await accountFetch('/sessions/revoke', { method: 'POST', body: JSON.stringify({ id }) });

@@ -1,6 +1,6 @@
 use axum::http::StatusCode;
 
-use crate::test_support::{FakeSearchIndex, app_with, request, send};
+use crate::test_support::{FakeSearchIndex, app_with, request, send_request};
 
 #[tokio::test]
 async fn any_options_request_is_answered_by_the_preflight_before_routing() {
@@ -12,7 +12,7 @@ async fn any_options_request_is_answered_by_the_preflight_before_routing() {
         "/healthz",
         "/",
     ] {
-        let sent = send(app_with(&search_index), request("OPTIONS", path)).await;
+        let sent = send_request(app_with(&search_index), request("OPTIONS", path)).await;
         assert_eq!(sent.status, StatusCode::NO_CONTENT, "{path}");
         assert_eq!(sent.header("access-control-allow-origin"), Some("*"));
         assert_eq!(
@@ -33,7 +33,7 @@ async fn any_options_request_is_answered_by_the_preflight_before_routing() {
 async fn every_response_exposes_the_ratelimit_headers_to_browsers() {
     let search_index = FakeSearchIndex::empty();
     for path in ["/v1/openapi.json", "/v1/poems/abc", "/nope", "/healthz"] {
-        let sent = send(app_with(&search_index), request("GET", path)).await;
+        let sent = send_request(app_with(&search_index), request("GET", path)).await;
         assert_eq!(
             sent.header("access-control-allow-origin"),
             Some("*"),

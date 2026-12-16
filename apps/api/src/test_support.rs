@@ -13,13 +13,16 @@ use prost::Message;
 use serde_json::Value;
 use tower::ServiceExt;
 
-use crate::accounts::api_keys::static_keys::Keys;
-use crate::config::{DEV_MCP_ADDRESS_REQUESTS, DEV_MCP_BURST, DEV_MCP_REQUESTS};
+use crate::accounts::api_keys::static_api_keys::StaticApiKeys;
+use crate::config::{
+    DEVELOPMENT_MCP_HOURLY_IP_REQUEST_LIMIT, DEVELOPMENT_MCP_HOURLY_REQUEST_LIMIT,
+    DEVELOPMENT_MCP_PER_SECOND_REQUEST_LIMIT,
+};
 use crate::database::StoreError;
 use crate::http::pagination::{Page, build_page};
 use crate::observability::metrics::Metrics;
 use crate::poets::types::{PoetCursorKey, PoetListParams, PoetRef, PoetSearchResult, PoetSummary};
-use crate::rate_limit::buckets::McpLimits;
+use crate::rate_limit::buckets::McpRequestLimits;
 use crate::search::service::SearchIndex;
 use crate::search::types::{
     PoemResultType, PoemSearchParams, PoemSearchResult, PoetResultType, PoetSearchParams,
@@ -28,11 +31,11 @@ use crate::search::types::{
 use crate::state::AppState;
 use crate::taxonomies::types::Term;
 
-const UNREACHABLE_POSTGRES: &str = "postgres://nobody:nothing@127.0.0.1:1/nothing";
+pub const UNREACHABLE_DATABASE_URL: &str = "postgres://nobody:nothing@127.0.0.1:1/nothing";
 
-pub fn lazy_pool() -> crate::database::PgPool {
+pub fn unreachable_database_pool() -> crate::database::PgPool {
     crate::database::pool(
-        UNREACHABLE_POSTGRES,
+        UNREACHABLE_DATABASE_URL,
         1,
         Duration::from_millis(250),
         String::new(),
@@ -183,18 +186,22 @@ impl SearchIndex for FakeSearchIndex {
     }
 }
 
-pub fn state_with(search: &Arc<FakeSearchIndex>, keys: Keys, anon_requests: u32) -> AppState {
+pub fn state_with(
+    search: &Arc<FakeSearchIndex>,
+    static_api_keys: StaticApiKeys,
+    anonymous_hourly_request_limit: u32,
+) -> AppState {
     let metrics = Metrics::default();
     AppState::new(
-        lazy_pool(),
-        lazy_pool(),
+        unreachable_database_pool(),
+        unreachable_database_pool(),
         search.clone(),
-        keys,
-        anon_requests,
-        McpLimits {
-            requests: DEV_MCP_REQUESTS,
-            burst: DEV_MCP_BURST,
-            address_requests: DEV_MCP_ADDRESS_REQUESTS,
+        static_api_keys,
+        anonymous_hourly_request_limit,
+        McpRequestLimits {
+            hourly_request_limit: DEVELOPMENT_MCP_HOURLY_REQUEST_LIMIT,
+            per_second_request_limit: DEVELOPMENT_MCP_PER_SECOND_REQUEST_LIMIT,
+            hourly_ip_request_limit: DEVELOPMENT_MCP_HOURLY_IP_REQUEST_LIMIT,
         },
         metrics,
     )
@@ -203,7 +210,8 @@ pub fn state_with(search: &Arc<FakeSearchIndex>, keys: Keys, anon_requests: u32)
 pub fn state(search: &Arc<FakeSearchIndex>) -> AppState {
     state_with(
         search,
-        Keys::new(Some("internal".into()), Some("full".into())).with_mcp(Some("mcp".into())),
+        StaticApiKeys::new(Some("internal".into()), Some("full".into()))
+            .with_mcp_key(Some("mcp".into())),
         1_000_000,
     )
 }
@@ -216,13 +224,13 @@ pub fn request(method: &str, path: &str) -> Request<Body> {
         .expect("a well-formed test request")
 }
 
-pub struct Sent {
+pub struct TestResponse {
     pub status: StatusCode,
     pub headers: HeaderMap,
     pub body: String,
 }
 
-impl Sent {
+impl TestResponse {
     pub fn json(&self) -> Value {
         serde_json::from_str(&self.body).expect("a JSON body")
     }
@@ -232,7 +240,7 @@ impl Sent {
     }
 }
 
-pub async fn send(app: Router, request: Request<Body>) -> Sent {
+pub async fn send_request(app: Router, request: Request<Body>) -> TestResponse {
     let response = app
         .oneshot(request)
         .await
@@ -242,7 +250,7 @@ pub async fn send(app: Router, request: Request<Body>) -> Sent {
     let bytes = to_bytes(response.into_body(), 64 * 1024 * 1024)
         .await
         .expect("a readable body");
-    Sent {
+    TestResponse {
         status,
         headers,
         body: String::from_utf8_lossy(&bytes).into_owned(),
@@ -297,7 +305,7 @@ pub async fn scrape(metrics: &Metrics) -> Vec<MetricFamily> {
     families
 }
 
-fn labelled<'a>(
+fn labeled<'a>(
     families: &'a [MetricFamily],
     name: &'a str,
     labels: &'a [(&'a str, &'a str)],
@@ -317,14 +325,14 @@ fn labelled<'a>(
 }
 
 pub fn counter_value(families: &[MetricFamily], name: &str, labels: &[(&str, &str)]) -> f64 {
-    labelled(families, name, labels)
+    labeled(families, name, labels)
         .filter_map(|metric| metric.counter.as_ref())
         .map(|counter| counter.value)
         .sum()
 }
 
 pub fn gauge_value(families: &[MetricFamily], name: &str, labels: &[(&str, &str)]) -> f64 {
-    labelled(families, name, labels)
+    labeled(families, name, labels)
         .filter_map(|metric| metric.gauge.as_ref())
         .map(|gauge| gauge.value)
         .sum()
@@ -403,7 +411,7 @@ pub fn exported_spans(trace_id: &str) -> Vec<SpanData> {
         .collect()
 }
 
-pub async fn logged(app: Router, request: Request<Body>) -> (Sent, Vec<Value>) {
+pub async fn logged(app: Router, request: Request<Body>) -> (TestResponse, Vec<Value>) {
     static INSTALLED: std::sync::OnceLock<()> = std::sync::OnceLock::new();
     INSTALLED.get_or_init(|| {
         tracing::subscriber::set_global_default(crate::observability::logging::subscriber(
@@ -415,7 +423,7 @@ pub async fn logged(app: Router, request: Request<Body>) -> (Sent, Vec<Value>) {
     });
     let buffer = Arc::new(std::sync::Mutex::new(Vec::new()));
     CAPTURE.with(|capture| *capture.borrow_mut() = Some(buffer.clone()));
-    let sent = send(app, request).await;
+    let sent = send_request(app, request).await;
     CAPTURE.with(|capture| *capture.borrow_mut() = None);
     let bytes = buffer.lock().expect("the log buffer").clone();
     let lines = String::from_utf8_lossy(&bytes)

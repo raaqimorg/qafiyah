@@ -13,9 +13,9 @@ Base URL: {BASE}
 ## Conventions
 
 - Every endpoint is GET and returns JSON, except the random poem, which returns plain text.
-- No key is needed. Anonymous callers get 60 requests an hour per address. A free key from {SITE}/developers, sent as the `x-api-key` header, raises this to 500 an hour, at most 10 a second, and at most 1,500 an hour from one address. A key the API does not recognize counts as no key.
+- No API key is needed. Anonymous clients get 60 requests an hour per IP address. A free API key from {SITE}/developers, sent as the `x-api-key` header, raises this to 500 an hour, at most 10 a second, and at most 1,500 an hour from one IP address. An unknown API key counts as no API key.
 - Responses, errors included, carry `x-ratelimit-limit`, `x-ratelimit-remaining`, and `x-ratelimit-reset` (Unix time in seconds when the window ends). A 429 or 503 carries `Retry-After` in seconds.
-- Poems and poets have four-letter, case-sensitive slugs (`gnNg`, `PAKT`). Eras, meters, rhymes, themes, verse forms, and collections have lowercase transliterated slugs (`jahili`, `altawil`, `meem`, `alhikma`, `amudi`, `almuallaqat`).
+- Poems and poets have four-letter, case-sensitive slugs (`gnNg`, `PAKT`). Eras, meters, rhymes, themes, poem types, and collections have lowercase transliterated slugs (`jahili`, `altawil`, `meem`, `alhikma`, `amudi`, `almuallaqat`).
 - A paged list is `{"data": [...], "totalCount", "nextCursor", "previousCursor"}`. For the next page, send `nextCursor` back as `cursor` (in search, as `poemsCursor` or `poetsCursor`). `nextCursor` is null on the last page and `previousCursor` on the first. A cursor works only on the list that gave it out. A short list is `{"data": [...]}`, and a single item is `{"data": {...}}`.
 - Repeat a filter to match any of its values (`?meter=altawil&meter=alkamil`). Different filters combine with AND. An unknown query param is refused with 400, and every 400 names the parameter at fault.
 - JSON responses carry an `ETag`. Send it back as `If-None-Match` to get a 304.

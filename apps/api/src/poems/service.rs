@@ -1,6 +1,5 @@
 use std::cmp::Reverse;
 
-use crate::js;
 use crate::poems::repository::PoemRepository;
 use crate::poems::types::{
     Facets, ParsedVerses, Poem, PoemError, PoemFilters, PoemRef, PoemRow, RandomPoemOption,
@@ -140,7 +139,9 @@ fn build_share_text(poem: &RandomPoemRow, roll: f64) -> Option<String> {
         })
         .collect();
     let pick = two_part_verses.get(roll_index(two_part_verses.len(), roll)?)?;
-    let share_text = js::trim(&format!("{}\n{}\n\n{}", pick.0, pick.1, poem.poet_name)).to_string();
+    let share_text = format!("{}\n{}\n\n{}", pick.0, pick.1, poem.poet_name)
+        .trim()
+        .to_string();
     (share_text.encode_utf16().count() <= MAX_SHARE_TEXT_LENGTH).then_some(share_text)
 }
 

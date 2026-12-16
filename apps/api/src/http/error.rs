@@ -7,7 +7,6 @@ use axum::response::{IntoResponse, Response};
 use serde::Serialize;
 use utoipa::ToSchema;
 
-use crate::config::PROD_SITE_URL;
 use crate::database::StoreError;
 use crate::http::cache::NO_STORE_CACHE_CONTROL;
 use crate::observability::sentry;
@@ -15,6 +14,7 @@ use crate::poems::types::PoemError;
 use crate::rate_limit::layer::{
     RATE_LIMIT_LIMIT_HEADER, RATE_LIMIT_REMAINING_HEADER, RATE_LIMIT_RESET_HEADER,
 };
+use crate::site::handlers::PRODUCTION_SITE_URL;
 use crate::taxonomies::types::Taxonomy;
 
 pub const UNAVAILABLE_RETRY_AFTER_SECONDS: u64 = 2;
@@ -277,7 +277,7 @@ impl IntoResponse for AppError {
 
 fn type_url(code: &str) -> String {
     format!(
-        "{PROD_SITE_URL}/errors/{}",
+        "{PRODUCTION_SITE_URL}/errors/{}",
         code.to_lowercase().replace('_', "-")
     )
 }

@@ -13,7 +13,7 @@ use crate::poets::repository::PoetRepository;
 use crate::poets::types::{Poet, PoetRef, PoetSitemapEntry};
 use crate::state::AppState;
 use crate::taxonomies::types::Term;
-use crate::test_support::{FakeSearchIndex, request, send, state};
+use crate::test_support::{FakeSearchIndex, request, send_request, state};
 
 #[derive(Default)]
 struct FakePoemRepository {
@@ -152,7 +152,7 @@ async fn a_former_poem_slug_redirects_to_the_kept_poem() {
         ..FakePoemRepository::default()
     })
     .await;
-    let sent = send(crate::app(state), request("GET", "/v1/poems/TnKK")).await;
+    let sent = send_request(crate::app(state), request("GET", "/v1/poems/TnKK")).await;
     assert_eq!(sent.status, StatusCode::MOVED_PERMANENTLY);
     assert_eq!(sent.header("location"), Some("/v1/poems/Abcd"));
 }
@@ -164,7 +164,7 @@ async fn a_former_poem_slug_keeps_the_requested_locale_in_its_redirect() {
         ..FakePoemRepository::default()
     })
     .await;
-    let sent = send(
+    let sent = send_request(
         crate::app(state),
         request("GET", "/v1/poems/TnKK?locale=en"),
     )
@@ -176,7 +176,7 @@ async fn a_former_poem_slug_keeps_the_requested_locale_in_its_redirect() {
 #[tokio::test]
 async fn an_unknown_poem_slug_that_is_no_former_slug_is_a_404() {
     let (_es, state) = with_repository(FakePoemRepository::default()).await;
-    let sent = send(crate::app(state), request("GET", "/v1/poems/TnKK")).await;
+    let sent = send_request(crate::app(state), request("GET", "/v1/poems/TnKK")).await;
     assert_eq!(sent.status, StatusCode::NOT_FOUND);
 }
 
@@ -187,7 +187,7 @@ async fn a_poem_whose_verses_are_missing_is_invalid_poem_data_not_an_empty_poem(
         ..FakePoemRepository::default()
     })
     .await;
-    let sent = send(crate::app(state), request("GET", "/v1/poems/TnKK")).await;
+    let sent = send_request(crate::app(state), request("GET", "/v1/poems/TnKK")).await;
     assert_eq!(sent.status, StatusCode::INTERNAL_SERVER_ERROR);
     assert_eq!(sent.json()["code"], "INVALID_POEM_DATA");
 }
@@ -199,7 +199,7 @@ async fn a_found_poem_returns_one_entry_per_stored_verse() {
         ..FakePoemRepository::default()
     })
     .await;
-    let sent = send(crate::app(state), request("GET", "/v1/poems/TnKK")).await;
+    let sent = send_request(crate::app(state), request("GET", "/v1/poems/TnKK")).await;
     assert_eq!(sent.status, StatusCode::OK);
     assert_eq!(
         sent.json()["data"]["verses"],
@@ -210,7 +210,7 @@ async fn a_found_poem_returns_one_entry_per_stored_verse() {
 #[tokio::test]
 async fn facets_for_a_hidden_poet_are_a_404() {
     let (_es, state) = with_repository(FakePoemRepository::default()).await;
-    let sent = send(
+    let sent = send_request(
         crate::app(state),
         request("GET", "/v1/poems/facets?poet=TnKK"),
     )
@@ -223,7 +223,7 @@ async fn a_former_poet_slug_redirects_to_the_kept_poet() {
     let search_index = FakeSearchIndex::empty();
     let mut state = state(&search_index);
     state.poets = Arc::new(FakePoetRepository { kept: Some("Abcd") });
-    let sent = send(crate::app(state), request("GET", "/v1/poets/yoFB")).await;
+    let sent = send_request(crate::app(state), request("GET", "/v1/poets/yoFB")).await;
     assert_eq!(sent.status, StatusCode::MOVED_PERMANENTLY);
     assert_eq!(sent.header("location"), Some("/v1/poets/Abcd"));
 }
@@ -233,7 +233,7 @@ async fn a_former_poet_slug_keeps_the_requested_locale_in_its_redirect() {
     let search_index = FakeSearchIndex::empty();
     let mut state = state(&search_index);
     state.poets = Arc::new(FakePoetRepository { kept: Some("Abcd") });
-    let sent = send(
+    let sent = send_request(
         crate::app(state),
         request("GET", "/v1/poets/yoFB?locale=en"),
     )
@@ -250,9 +250,9 @@ async fn a_random_poem_is_its_slug_or_its_share_text_and_any_other_option_is_ref
     ]))
     .await;
     let app = crate::app(state);
-    let slug = send(app.clone(), request("GET", "/v1/poems/random")).await;
+    let slug = send_request(app.clone(), request("GET", "/v1/poems/random")).await;
     assert_eq!((slug.status, slug.body.as_str()), (StatusCode::OK, "Abcd"));
-    let share_text = send(
+    let share_text = send_request(
         app.clone(),
         request("GET", "/v1/poems/random?option=shareText"),
     )
@@ -261,7 +261,7 @@ async fn a_random_poem_is_its_slug_or_its_share_text_and_any_other_option_is_ref
         (share_text.status, share_text.body.as_str()),
         (StatusCode::OK, "first\nsecond\n\nPoet")
     );
-    let refused = send(app, request("GET", "/v1/poems/random?option=verse")).await;
+    let refused = send_request(app, request("GET", "/v1/poems/random?option=verse")).await;
     assert_eq!(refused.status, StatusCode::BAD_REQUEST);
     assert_eq!(
         refused.json()["detail"],
@@ -276,7 +276,7 @@ async fn a_random_share_text_skips_a_poem_with_no_two_part_verse() {
         ("Efgh", "first*second"),
     ]))
     .await;
-    let sent = send(
+    let sent = send_request(
         crate::app(state),
         request("GET", "/v1/poems/random?option=shareText"),
     )
@@ -293,7 +293,7 @@ async fn a_random_share_text_gives_up_after_the_last_attempt() {
         .map(|_| ("Abcd", "alone"))
         .collect();
     let (_es, state) = with_repository(with_random_poems(&unusable)).await;
-    let sent = send(
+    let sent = send_request(
         crate::app(state),
         request("GET", "/v1/poems/random?option=shareText"),
     )
@@ -305,7 +305,7 @@ async fn a_random_share_text_gives_up_after_the_last_attempt() {
 #[tokio::test]
 async fn no_random_poem_at_all_is_a_500_not_an_empty_answer() {
     let (_es, state) = with_repository(FakePoemRepository::default()).await;
-    let sent = send(crate::app(state), request("GET", "/v1/poems/random")).await;
+    let sent = send_request(crate::app(state), request("GET", "/v1/poems/random")).await;
     assert_eq!(sent.status, StatusCode::INTERNAL_SERVER_ERROR);
 }
 
@@ -316,7 +316,7 @@ async fn a_request_past_its_deadline_is_a_temporary_problem_not_a_hang() {
         ..FakePoemRepository::default()
     })
     .await;
-    let sent = send(crate::app(state), request("GET", "/v1/poems/count")).await;
+    let sent = send_request(crate::app(state), request("GET", "/v1/poems/count")).await;
     assert_eq!(sent.status, StatusCode::SERVICE_UNAVAILABLE);
     assert_eq!(sent.header("retry-after"), Some("2"));
     assert_eq!(sent.json()["code"], "SERVICE_UNAVAILABLE");

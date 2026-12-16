@@ -23,7 +23,7 @@ fn with_traceparent(
 }
 
 #[tokio::test]
-async fn a_request_continues_the_callers_trace_and_logs_its_id() {
+async fn a_request_continues_the_clients_trace_and_logs_its_id() {
     let trace_id = "4bf92f3577b34da6a3ce929d0e0e4736";
     let search_index = FakeSearchIndex::empty();
     let (sent, lines) = logged(
@@ -42,7 +42,7 @@ async fn a_request_continues_the_callers_trace_and_logs_its_id() {
 }
 
 #[tokio::test]
-async fn a_request_without_a_caller_trace_starts_its_own() {
+async fn a_request_without_a_client_trace_starts_its_own() {
     let search_index = FakeSearchIndex::empty();
     let (_, lines) = logged(app_with(&search_index), request("GET", "/robots.txt")).await;
     let trace_id = lines[0]["span"]["trace_id"]

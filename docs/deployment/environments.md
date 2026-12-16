@@ -103,7 +103,7 @@ The rate limiting rule is a flood guard far above what a visitor sends:
 - The website's server-side calls carry `STATIC_API_KEY_INTERNAL` and skip the buckets.
 - The MCP server's calls carry `STATIC_API_KEY_MCP`, and count in buckets of their own ("Environment keys" below).
 - The website's browser proxy also sends the visitor's address as `CF-Connecting-IP`, from the `X-Real-IP` that nginx sets. This covers `/api/v1/search`, `/api/v1/poems/random`, and, for a request that names exactly one poet, `/api/v1/poems` and `/api/v1/poems/facets`.
-- The API counts those requests for each visitor: `VISITOR_REQUESTS` (3,600, nginx's steady rate) an hour for each /64 or IPv4 address, and ten times that for each /48. These buckets are separate from those of anonymous callers.
+- The API counts those requests for each visitor: `VISITOR_HOURLY_REQUEST_LIMIT` (3,600, nginx's steady rate) an hour for each /64 or IPv4 address, and ten times that for each /48. These buckets are separate from those of anonymous callers.
 - Only an address that the web container forwards counts. Page renders forward none, so they stay unlimited.
 - A search that Cloudflare answers from its cache reaches neither nginx nor the API, so no limit counts it.
 - Locally, `bun run dev` has no nginx to set the address, so its proxy stays unlimited. In the Docker stack, every local request reaches nginx as one address. nginx already holds that address to 60 a minute, which is the same 3,600 an hour.
@@ -125,19 +125,19 @@ The key is server-only: the renderer reads it, and it never reaches the browser.
 
 ### The anonymous limit
 
-`ANONYMOUS_HOURLY_REQUEST_LIMIT` sets the bucket for callers without a key, for each address, over `WINDOW_SECONDS` (one hour). **Leave it unset in production.** When it is unset, the API uses 60 if `ENVIRONMENT=production`, and an unlimited value everywhere else (`apps/api/src/config.rs::anon_requests`). Outside production, there is no Cloudflare in front, and every caller falls into the same bucket.
+`ANONYMOUS_HOURLY_REQUEST_LIMIT` sets the bucket for callers without a key, for each address, over `SECONDS_PER_HOUR` (one hour). **Leave it unset in production.** When it is unset, the API uses 60 if `ENVIRONMENT=production`, and an unlimited value everywhere else (`apps/api/src/config.rs::anonymous_hourly_request_limit`). Outside production, there is no Cloudflare in front, and every caller falls into the same bucket.
 
 ### Plans
 
 Callers with a key get their limits from the `plans` table in `qafiyah_accounts`, not from the environment. Three limits apply, and a request must pass all three:
 
-- the plan's `requests` for each `WINDOW_SECONDS`, counted for each user
-- the plan's `burst` for each `BURST_WINDOW_SECONDS`, counted for each user
+- the plan's `requests` for each `SECONDS_PER_HOUR`, counted for each user
+- the plan's `burst` for each `PER_SECOND_WINDOW_SECONDS`, counted for each user
 - the plan's `ip_ceiling`, counted for each client address
 
 Only a plan with an `ip_ceiling` counts by address, and only `free` has one. So a paying customer is never limited for sharing an office address with free accounts.
 
-To change a plan, run `update plans set requests = 1000 where slug = 'free';`. To move a user, run `update users set plan = 'premium' where email = '...';`. Each change takes up to 60 seconds to apply, because `accounts/cache.rs` keeps resolved keys for `API_KEY_CACHE_TTL_SECONDS`.
+To change a plan, run `update plans set requests = 1000 where slug = 'free';`. To move a user, run `update users set plan = 'premium' where email = '...';`. Each change takes up to 60 seconds to apply, because `accounts/api_keys/cache.rs` keeps resolved keys for `API_KEY_CACHE_LIFETIME_SECONDS`.
 
 `ENVIRONMENT` matters more than it seems. If it is ever not exactly `production`, the limiter stops working without a message. So `secrets:check` requires it to be exactly `production` in `secrets/prod.enc.env`. An empty internal key would put the site's own server-side renderer in the anonymous bucket of 60 an hour. So in production, the API does not start without `STATIC_API_KEY_INTERNAL` and `STATIC_API_KEY_FULL`, and the web container does not start without `STATIC_API_KEY_INTERNAL` and `SESSION_STATE_SECRET`.
 
@@ -150,18 +150,18 @@ Every other key is a row in the `qafiyah_accounts` database: a SHA-256 hash of t
 To issue a key, run:
 
 ```bash
-ACCOUNTS_DATABASE_URL=... cargo run -p qafiyah-api --bin issue-key -- <email> [label]
+ACCOUNTS_DATABASE_URL=... cargo run -p qafiyah-api --bin issue-api-key -- <email> [label]
 ```
 
 It uses the same library calls as the account API:
 
 - It normalizes the email, and creates the user if the user is new.
-- It refuses a user who already holds `MAX_ACTIVE_KEYS_PER_USER` active keys, until one is revoked.
+- It refuses a user who already holds `MAX_ACTIVE_API_KEYS_PER_USER` active keys, until one is revoked.
 - It prints the raw key once. Only its hash is stored, so nobody can recover the key later.
 
 Two delays are deliberate. Know them before you debug either one:
 
-- A revoked key keeps working for up to 60 seconds (`API_KEY_CACHE_TTL_SECONDS`), because other processes get no signal to clear their cache.
+- A revoked key keeps working for up to 60 seconds (`API_KEY_CACHE_LIFETIME_SECONDS`), because other processes get no signal to clear their cache.
 - `usage_hourly` is up to a minute behind, because the counters are written in batches, not on the request path.
 
 ### OAuth for the account portal

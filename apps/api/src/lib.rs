@@ -3,7 +3,6 @@ pub mod config;
 pub mod database;
 pub mod feelings;
 pub mod http;
-pub mod js;
 pub mod observability;
 pub mod poems;
 pub mod poets;
@@ -78,11 +77,11 @@ fn build_contract() -> (Router<AppState>, utoipa::openapi::OpenApi) {
 
 fn contract() -> (Router<AppState>, utoipa::openapi::OpenApi) {
     let (router, mut doc) = build_contract();
-    site::openapi::finish(&mut doc);
+    site::openapi::finish_document(&mut doc);
     (router, doc)
 }
 
-pub fn document() -> utoipa::openapi::OpenApi {
+pub fn build_openapi_document() -> utoipa::openapi::OpenApi {
     contract().1
 }
 
@@ -104,18 +103,24 @@ pub fn app(state: AppState) -> Router {
     let no_store = Router::new()
         .merge(poems::handlers::no_store_router())
         .merge(short_links::handlers::router())
-        .route("/", get(|| async { site::handlers::docs_redirect() }));
+        .route("/", get(|| async { site::handlers::redirect_to_docs() }));
 
     let limited = cached
         .merge(no_store)
         .method_not_allowed_fallback(method_not_allowed)
-        .layer(from_fn_with_state(state.clone(), rate_limit::layer::layer));
+        .layer(from_fn_with_state(
+            state.clone(),
+            rate_limit::layer::limit_requests,
+        ));
 
     Router::new()
         .nest(API_V1_PREFIX, limited)
         .nest(
             accounts::handlers::ACCOUNT_PREFIX,
-            accounts::handlers::wrap(accounts::handlers::router(), state.clone()),
+            accounts::handlers::with_internal_api_key_guard(
+                accounts::handlers::router(),
+                state.clone(),
+            ),
         )
         .merge(site::handlers::router())
         .fallback(|method: Method, uri: Uri| async move {
@@ -296,7 +301,8 @@ mod tests {
         let search_index = crate::test_support::FakeSearchIndex::empty();
         let app = super::app(crate::test_support::state(&search_index));
         let sent =
-            crate::test_support::send(app, crate::test_support::request("GET", "/healthz")).await;
+            crate::test_support::send_request(app, crate::test_support::request("GET", "/healthz"))
+                .await;
         assert_eq!(sent.status, axum::http::StatusCode::OK);
         assert_eq!(sent.body, "ok");
         assert_eq!(sent.headers["cache-control"], "no-store");

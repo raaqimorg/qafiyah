@@ -7,7 +7,7 @@ use diesel_async::RunQueryDsl;
 use crate::database::corpus::{
     collection_stats, era_stats, meter_stats, poem_type_stats, rhyme_stats, theme_stats,
 };
-use crate::database::{PgPool, StoreError, int, present};
+use crate::database::{PgPool, StoreError, require_value, to_i32};
 use crate::taxonomies::types::{Taxonomy, TermStats};
 
 #[async_trait]
@@ -38,19 +38,19 @@ fn build_term_stats<C: TryInto<i32>>(
     (name, slug, poem_count, poet_count): TermStatsRow<C>,
 ) -> Result<TermStats, StoreError> {
     Ok(TermStats {
-        name: present(name)?,
-        slug: present(slug)?,
-        poem_count: int(present(poem_count)?)?,
-        poet_count: Some(int(present(poet_count)?)?),
+        name: require_value(name)?,
+        slug: require_value(slug)?,
+        poem_count: to_i32(require_value(poem_count)?)?,
+        poet_count: Some(to_i32(require_value(poet_count)?)?),
         translation: None,
     })
 }
 
 fn build_term_count((name, slug, poem_count): TermCountRow) -> Result<TermStats, StoreError> {
     Ok(TermStats {
-        name: present(name)?,
-        slug: present(slug)?,
-        poem_count: int(present(poem_count)?)?,
+        name: require_value(name)?,
+        slug: require_value(slug)?,
+        poem_count: to_i32(require_value(poem_count)?)?,
         poet_count: None,
         translation: None,
     })

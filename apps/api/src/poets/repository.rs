@@ -3,7 +3,7 @@ use diesel::prelude::*;
 use diesel_async::RunQueryDsl;
 
 use crate::database::corpus::{eras, poet_aliases, poet_stats, poets};
-use crate::database::{PgPool, StoreError, int};
+use crate::database::{PgPool, StoreError, to_i32};
 use crate::http::pagination::{self, Cursor, Page};
 use crate::poets::types::{Poet, PoetSitemapEntry};
 use crate::taxonomies::types::Term;
@@ -77,7 +77,7 @@ impl PoetRepository for PgPoetRepository {
                 name: era_name,
                 slug: era_slug,
             },
-            poem_count: int(poem_count.unwrap_or(0))?,
+            poem_count: to_i32(poem_count.unwrap_or(0))?,
             has_avatar,
             translation: None,
         }))
@@ -103,7 +103,7 @@ impl PoetRepository for PgPoetRepository {
             .count()
             .get_result(&mut conn)
             .await?;
-        int(total)
+        to_i32(total)
     }
 
     async fn list_slugs(

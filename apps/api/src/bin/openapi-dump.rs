@@ -5,7 +5,7 @@
 )]
 
 fn main() {
-    let doc = qafiyah_api::document();
+    let doc = qafiyah_api::build_openapi_document();
     println!(
         "{}",
         serde_json::to_string_pretty(&doc).expect("a built document is always serializable")

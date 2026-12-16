@@ -1,5 +1,5 @@
 pub const DEV_MCP_PORT: u16 = 8788;
-pub const PROD_SITE_URL: &str = "https://qafiyah.com";
+pub const PRODUCTION_SITE_URL: &str = "https://qafiyah.com";
 pub const API_V1_PREFIX: &str = "/v1";
 pub const API_KEY_HEADER: &str = "x-api-key";
 pub const CLOUDFLARE_CONNECTING_IP_HEADER: &str = "cf-connecting-ip";

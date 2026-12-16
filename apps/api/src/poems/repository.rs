@@ -14,7 +14,7 @@ use crate::database::corpus::{
     poem_relations, poem_types, poem_verses, poems, poet_stats, poets, rhyme_stats, rhymes,
     theme_stats, themes, verses,
 };
-use crate::database::{PgPool, StoreError, Uncached, int};
+use crate::database::{PgPool, StoreError, Uncached, to_i32};
 use crate::http::pagination::{self, Cursor, Page};
 use crate::poems::types::{
     Facets, Filter, PoemFilters, PoemRef, PoemRow, PoemSummary, RandomPoemRow, VariantRow,
@@ -149,7 +149,7 @@ fn sum_counts<T: Into<i64>>(counts: Vec<Option<T>>) -> Result<i32, StoreError> {
         .map(Into::into)
         .try_fold(0_i64, i64::checked_add)
         .ok_or_else(|| StoreError::Database("poem total overflowed".to_string()))?;
-    int(total)
+    to_i32(total)
 }
 
 struct FilterIds {
@@ -376,7 +376,7 @@ async fn count_poems(
             for filter in several {
                 query = query.filter(build_filter_condition(filter));
             }
-            int(Uncached(query).get_result::<i64>(&mut conn).await?)
+            to_i32(Uncached(query).get_result::<i64>(&mut conn).await?)
         }
     }
 }
@@ -471,7 +471,7 @@ async fn list_term_counts(
             Ok(TermStats {
                 name,
                 slug,
-                poem_count: int(count_of.get(&id).copied().unwrap_or(0))?,
+                poem_count: to_i32(count_of.get(&id).copied().unwrap_or(0))?,
                 poet_count: None,
                 translation: None,
             })

@@ -35,9 +35,9 @@ export const POST: APIRoute = async ({ request }) => {
   const action = form.get('action');
 
   if (action === 'create') {
-    const created = await accountFetch<{ readonly value: string }>('/keys', {
+    const created = await accountFetch<{ readonly value: string }>('/api-keys', {
       method: 'POST',
-      body: JSON.stringify({ user_id: viewer.id, label: null }),
+      body: JSON.stringify({ userId: viewer.id, label: null }),
     });
     if (!created.ok || created.value === undefined) return back(locale, '?error=1');
     return back(locale, '', setNewKeyCookie(created.value.value, viewer.id, locale));
@@ -48,9 +48,8 @@ export const POST: APIRoute = async ({ request }) => {
     if (typeof rawId !== 'string' || rawId === '') return back(locale, '?error=1');
     const keyId = Number(rawId);
     if (!Number.isInteger(keyId) || keyId <= 0) return back(locale, '?error=1');
-    const revoked = await accountFetch('/keys/revoke', {
-      method: 'POST',
-      body: JSON.stringify({ user_id: viewer.id, key_id: keyId }),
+    const revoked = await accountFetch(`/api-keys/${keyId}?userId=${viewer.id}`, {
+      method: 'DELETE',
     });
     if (!revoked.ok && revoked.status !== 404) return back(locale, '?error=1');
     return back(locale);
