@@ -105,7 +105,7 @@ const relatedItems = (poem.relatedPoems ?? []).map((item) => ({
           verses={poem.verses}
           verseCount={poem.verseCount}
           poemType={poem.poemType}
-          sharePath={localized(locale, poemUrl(slug))}
+          poemPath={localized(locale, poemUrl(slug))}
         />
       </div>
       {poem.translation && (

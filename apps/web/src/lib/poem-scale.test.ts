@@ -19,7 +19,7 @@ describe('stepScale', () => {
 });
 
 describe('POEM_SCALE', () => {
-  it('has one spacing floor for verses and their halves', () => {
+  it('has one spacing floor for verses and their parts', () => {
     expect(Object.keys(POEM_SCALE.spacing)).toEqual(['initial', 'min', 'max', 'step']);
   });
 });

@@ -150,8 +150,8 @@
 @theme inline {
   --spacing-verse-gap: calc(2.5rem * var(--poem-spacing));
   --spacing-verse-gap-wide: calc(3rem * var(--poem-spacing));
-  --spacing-halves-gap: calc(1rem * var(--poem-spacing));
-  --spacing-halves-gap-wide: calc(1.25rem * var(--poem-spacing));
+  --spacing-part-gap: calc(1rem * var(--poem-spacing));
+  --spacing-part-gap-wide: calc(1.25rem * var(--poem-spacing));
   --min-width-verse: min(calc(16em * var(--poem-scale, 1)), 100%);
   --breakpoint-*: initial;
   --breakpoint-xxs: 20rem;

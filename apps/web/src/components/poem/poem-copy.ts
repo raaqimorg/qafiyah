@@ -21,7 +21,7 @@ export function rangeInside(range: Range, node: Node): Range {
   return part;
 }
 
-function selectedHemistichs(range: Range, verse: Element): string {
+function selectedParts(range: Range, verse: Element): string {
   return [...verse.querySelectorAll('p')]
     .filter((line) => range.intersectsNode(line))
     .map((line) => rangeInside(range, line).toString().trim())
@@ -31,13 +31,13 @@ function selectedHemistichs(range: Range, verse: Element): string {
 
 export function selectedVerses(range: Range, column: HTMLElement): string {
   return [...column.children]
-    .map((verse) => selectedHemistichs(range, verse))
+    .map((verse) => selectedParts(range, verse))
     .filter((verse) => verse !== '')
     .join('\n\n');
 }
 
 export function firstSelectedVerse(range: Range, column: HTMLElement): Element | null {
-  return [...column.children].find((verse) => selectedHemistichs(range, verse) !== '') ?? null;
+  return [...column.children].find((verse) => selectedParts(range, verse) !== '') ?? null;
 }
 
 const SHARE_BUTTON_GAP = 8;
@@ -55,7 +55,7 @@ export function shareButtonTop(
 export function lastSelectedVerse(range: Range, column: HTMLElement): Element | null {
   for (let index = column.children.length - 1; index >= 0; index -= 1) {
     const verse = column.children.item(index);
-    if (verse !== null && selectedHemistichs(range, verse) !== '') return verse;
+    if (verse !== null && selectedParts(range, verse) !== '') return verse;
   }
   return null;
 }

@@ -20,7 +20,7 @@ import {
   selectedVerses,
 } from '@/components/poem/poem-copy';
 import { PoemToolbar } from '@/components/poem/poem-toolbar';
-import { QuoteShareButton, ShareSheet, ShareTrigger } from '@/components/share';
+import { SelectedVersesShareButton, ShareSheet, ShareTrigger } from '@/components/share';
 import { textLinkVariants } from '@/components/ui/text-link';
 import { stripTashkeel } from '@/lib/arabic';
 import { SHARE_BUTTON_DELAY_MS, SHARE_QUOTE_MAX_LENGTH, SITE_URL } from '@/lib/constants/config';
@@ -40,7 +40,7 @@ import type { Poem } from '@/lib/api/result-types';
 import type { ClipboardEvent } from 'react';
 
 const VERSE_GAP = 'gap-verse-gap sm:gap-verse-gap-wide';
-const HEMISTICH_GAP = 'gap-halves-gap sm:gap-halves-gap-wide';
+const PART_GAP = 'gap-part-gap sm:gap-part-gap-wide';
 
 function useHighlightTerms(): readonly string[] {
   const [terms, setTerms] = useState<readonly string[]>([]);
@@ -91,7 +91,7 @@ type PoemDisplayProps = {
   readonly verses: Poem['verses'];
   readonly verseCount: Poem['verseCount'];
   readonly poemType: Poem['poemType'];
-  readonly sharePath: string;
+  readonly poemPath: string;
 };
 
 export function PoemDisplay({
@@ -114,17 +114,17 @@ function PoemBody({
   verses,
   verseCount,
   poemType,
-  sharePath,
+  poemPath,
 }: PoemDisplayProps) {
   const messages = useMessages();
   const titleId = useId();
   const columnRef = useRef<HTMLDivElement>(null);
-  const quoteSheetRef = useRef<HTMLDialogElement>(null);
+  const selectedVersesSheetRef = useRef<HTMLDialogElement>(null);
   const poemSheetRef = useRef<HTMLDialogElement>(null);
   const wrapperRef = useRef<HTMLDivElement>(null);
-  const [quote, setQuote] = useState<string | null>(null);
-  const [quoteFont, setQuoteFont] = useState('');
-  const [quoteTop, setQuoteTop] = useState<number | null>(null);
+  const [selectedVersesText, setSelectedVersesText] = useState<string | null>(null);
+  const [selectedVersesFont, setSelectedVersesFont] = useState('');
+  const [selectedVersesTop, setSelectedVersesTop] = useState<number | null>(null);
   const handleCopy = (event: ClipboardEvent<HTMLElement>) => {
     if (event.defaultPrevented || columnRef.current === null) return;
     const container = event.currentTarget;
@@ -133,7 +133,7 @@ function PoemBody({
     if (text === '') return;
     event.clipboardData.setData(
       'text/plain',
-      formatPoemQuote(text, `${poet.name}\n${SITE_URL}${sharePath}`)
+      formatPoemQuote(text, `${poet.name}\n${SITE_URL}${poemPath}`)
     );
     event.preventDefault();
   };
@@ -153,11 +153,11 @@ function PoemBody({
       const first = range === null ? null : firstSelectedVerse(range, column);
       const last = range === null ? null : lastSelectedVerse(range, column);
       if (first === null || last === null || text === '' || text.length > SHARE_QUOTE_MAX_LENGTH) {
-        setQuoteTop(null);
+        setSelectedVersesTop(null);
         return;
       }
-      setQuote(text);
-      setQuoteFont(getComputedStyle(column).fontFamily);
+      setSelectedVersesText(text);
+      setSelectedVersesFont(getComputedStyle(column).fontFamily);
       const top = shareButtonTop(
         {
           top: first.getBoundingClientRect().top,
@@ -165,11 +165,11 @@ function PoemBody({
         },
         window.innerHeight
       );
-      setQuoteTop(top - wrapper.getBoundingClientRect().top);
+      setSelectedVersesTop(top - wrapper.getBoundingClientRect().top);
     };
     const placeShareButtonWhenSettled = () => {
       clearTimeout(timer);
-      setQuoteTop(null);
+      setSelectedVersesTop(null);
       timer = setTimeout(placeShareButton, SHARE_BUTTON_DELAY_MS);
     };
     const resizeObserver = new ResizeObserver(placeShareButton);
@@ -181,23 +181,24 @@ function PoemBody({
       document.removeEventListener('selectionchange', placeShareButtonWhenSettled);
     };
   }, []);
-  const isClassical = CLASSICAL_LAYOUT_POEM_TYPES.has(poemType.slug);
-  const lineByLine =
-    poemType.slug === FREE_VERSE_POEM_TYPE || verses.every((entry) => entry.length === 1);
+  const hasTwoPartVerses = CLASSICAL_LAYOUT_POEM_TYPES.has(poemType.slug);
+  const isLineByLine =
+    poemType.slug === FREE_VERSE_POEM_TYPE || verses.every((verse) => verse.length === 1);
   const [fontScale, setFontScale] = useState<number>(POEM_SCALE.font.initial);
   const [spacingScale, setSpacingScale] = useState<number>(POEM_SCALE.spacing.initial);
-  const [showTashkeel, setShowTashkeel] = useState(true);
+  const [areDiacriticsShown, setAreDiacriticsShown] = useState(true);
   const shownVerses = useMemo(
-    () => (showTashkeel ? verses : verses.map((entry) => entry.map((part) => stripTashkeel(part)))),
-    [verses, showTashkeel]
+    () =>
+      areDiacriticsShown ? verses : verses.map((verse) => verse.map((part) => stripTashkeel(part))),
+    [verses, areDiacriticsShown]
   );
   const highlightTerms = useHighlightTerms();
   const highlightRegex = useMemo(
     () =>
       buildHighlightRegex(
-        showTashkeel ? highlightTerms : highlightTerms.map((term) => stripTashkeel(term))
+        areDiacriticsShown ? highlightTerms : highlightTerms.map((term) => stripTashkeel(term))
       ),
-    [highlightTerms, showTashkeel]
+    [highlightTerms, areDiacriticsShown]
   );
   const columnStyle: CSSProperties & Record<'--poem-scale' | '--poem-spacing', number> = {
     '--poem-scale': fontScale,
@@ -274,11 +275,11 @@ function PoemBody({
           <PoemToolbar
             fontScale={fontScale}
             spacingScale={spacingScale}
-            showTashkeel={showTashkeel}
-            copyText={`${formatPoemText(shownVerses, poet.name)}\n${SITE_URL}${sharePath}`}
+            areDiacriticsShown={areDiacriticsShown}
+            copyText={`${formatPoemText(shownVerses, poet.name)}\n${SITE_URL}${poemPath}`}
             onFontScaleChange={setFontScale}
             onSpacingScaleChange={setSpacingScale}
-            onToggleTashkeel={() => setShowTashkeel((shown) => !shown)}
+            onToggleDiacritics={() => setAreDiacriticsShown((shown) => !shown)}
           >
             <ShareTrigger onOpen={() => poemSheetRef.current?.showModal()} />
           </PoemToolbar>
@@ -287,8 +288,8 @@ function PoemBody({
       <ShareSheet
         ref={poemSheetRef}
         title={messages.share.poemTitle}
-        body={formatPoemText(shownVerses.slice(0, 1), poet.name)}
-        path={sharePath}
+        text={formatPoemText(shownVerses.slice(0, 1), poet.name)}
+        path={poemPath}
       />
 
       <div ref={wrapperRef} className="relative flex w-full flex-col items-center justify-between">
@@ -301,25 +302,25 @@ function PoemBody({
             ref={columnRef}
             className={cn(
               'flex w-full flex-col font-poem text-verse font-normal',
-              lineByLine ? HEMISTICH_GAP : VERSE_GAP,
-              isClassical ? 'w-fit max-w-full min-w-verse' : 'px-(--poem-gutter)'
+              isLineByLine ? PART_GAP : VERSE_GAP,
+              hasTwoPartVerses ? 'w-fit max-w-full min-w-verse' : 'px-(--poem-gutter)'
             )}
             style={columnStyle}
           >
-            {verses.map((entry, index) => {
-              const halves = isClassical && entry.length === 2;
+            {verses.map((verse, index) => {
+              const hasTwoParts = hasTwoPartVerses && verse.length === 2;
               return (
                 <div
                   // oxlint-disable-next-line react/no-array-index-key -- rows keep their stored order and a refrain repeats the same text
-                  key={`${index}|${entry.join('|')}`}
+                  key={`${index}|${verse.join('|')}`}
                   className={cn(
                     'flex w-full flex-col items-center justify-center text-center',
-                    HEMISTICH_GAP,
-                    isClassical && 'items-stretch'
+                    PART_GAP,
+                    hasTwoPartVerses && 'items-stretch'
                   )}
                 >
-                  {entry.map((part, partIndex) => {
-                    const text = showTashkeel ? part : stripTashkeel(part);
+                  {verse.map((part, partIndex) => {
+                    const text = areDiacriticsShown ? part : stripTashkeel(part);
                     return (
                       <p
                         // oxlint-disable-next-line react/no-array-index-key -- parts keep their order within the stored row and can repeat
@@ -328,7 +329,8 @@ function PoemBody({
                         lang={messages.locale}
                         dir={LOCALES[messages.locale].dir}
                         className={cn(
-                          halves && (partIndex === 0 ? 'text-start sm:pe-12' : 'text-end sm:ps-12')
+                          hasTwoParts &&
+                            (partIndex === 0 ? 'text-start sm:pe-12' : 'text-end sm:ps-12')
                         )}
                       >
                         {highlightRegex ? highlightVerse(text, highlightRegex) : text}
@@ -340,16 +342,19 @@ function PoemBody({
             })}
           </div>
         </article>
-        {quoteTop !== null && (
-          <QuoteShareButton top={quoteTop} onShare={() => quoteSheetRef.current?.showModal()} />
+        {selectedVersesTop !== null && (
+          <SelectedVersesShareButton
+            top={selectedVersesTop}
+            onShare={() => selectedVersesSheetRef.current?.showModal()}
+          />
         )}
-        {quote !== null && (
+        {selectedVersesText !== null && (
           <ShareSheet
-            ref={quoteSheetRef}
+            ref={selectedVersesSheetRef}
             title={messages.share.quoteTitle}
-            body={formatPoemQuote(quote, poet.name)}
-            path={sharePath}
-            image={{ text: quote, poet: poet.name, font: quoteFont }}
+            text={formatPoemQuote(selectedVersesText, poet.name)}
+            path={poemPath}
+            image={{ text: selectedVersesText, poet: poet.name, font: selectedVersesFont }}
           />
         )}
       </div>

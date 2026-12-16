@@ -115,7 +115,7 @@ function PoetPoemsList({ poetSlug, facets: serverFacets }: Props) {
   const state = toListState(params);
   const pageUrl = localized(locale, poetUrl(poetSlug, { ...state.filters, cursor: state.cursor }));
 
-  const show = async (requested: PoetSearchValues): Promise<boolean> => {
+  const applyPoetSearch = async (requested: PoetSearchValues): Promise<boolean> => {
     const filters = canonicalPoetFilters(requested);
     const next = {
       ...requested,
@@ -132,7 +132,7 @@ function PoetPoemsList({ poetSlug, facets: serverFacets }: Props) {
   const followLink = async (event: React.MouseEvent<HTMLAnchorElement>): Promise<boolean> => {
     if (!isPlainClick(event)) return false;
     event.preventDefault();
-    return await show(loadPoetSearchParams(new URL(event.currentTarget.href)));
+    return await applyPoetSearch(loadPoetSearchParams(new URL(event.currentTarget.href)));
   };
 
   const handleLinkClick = (event: React.MouseEvent<HTMLAnchorElement>) => {
@@ -178,7 +178,7 @@ function PoetPoemsList({ poetSlug, facets: serverFacets }: Props) {
   const isFiltered = hasPoetFilters(state.filters);
   const facets = facetsQuery.data;
   const isBusy = poemsQuery.isPlaceholderData || facetsQuery.isPlaceholderData;
-  const pag = derivePagination(poems, (cursor) =>
+  const pagination = derivePagination(poems, (cursor) =>
     localized(locale, poetUrl(poetSlug, { ...state.filters, cursor }))
   );
 
@@ -186,7 +186,7 @@ function PoetPoemsList({ poetSlug, facets: serverFacets }: Props) {
   const emptyText = isFiltered ? messages.poets.noMatchingPoems : messages.poets.noPoems;
 
   const handleApply = (next: PoetFilterSelection) => {
-    void show({
+    void applyPoetSearch({
       meter: [...next.meter],
       rhyme: [...next.rhyme],
       theme: [...next.theme],
@@ -220,7 +220,7 @@ function PoetPoemsList({ poetSlug, facets: serverFacets }: Props) {
         isBusy={isBusy}
         id={POEM_LIST_ID}
       />
-      <Pagination {...pag} onLinkClick={handlePageLinkClick} />
+      <Pagination {...pagination} onLinkClick={handlePageLinkClick} />
     </>
   );
 }

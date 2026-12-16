@@ -123,13 +123,13 @@ describe('PoemDisplay', () => {
 
   it('spaces a free-verse poem line by line rather than verse by verse', () => {
     const { column } = render([['سطر أول'], ['سطر ثان', 'سطر ثالث'], ['سطر رابع']], 'hurr');
-    expect(column).toContain('gap-halves-gap');
+    expect(column).toContain('gap-part-gap');
     expect(column).not.toContain('2.5rem');
   });
 
   it('spaces a poem made only of single lines line by line, whatever its type', () => {
     const { column } = render([['شطر أول'], ['شطر ثان'], ['شطر ثالث']], 'amudi');
-    expect(column).toContain('gap-halves-gap');
+    expect(column).toContain('gap-part-gap');
     expect(column).not.toContain('2.5rem');
   });
 

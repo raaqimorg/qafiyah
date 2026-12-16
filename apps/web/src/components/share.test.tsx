@@ -3,9 +3,9 @@ import { describe, expect, it } from 'vitest';
 
 import { MessagesProvider } from '@/lib/i18n/messages-context';
 
-import { QuoteShareButton, ShareButton, ShareImageRow, type ImageCard } from './share';
+import { SelectedVersesShareButton, ShareButton, ShareImageRow, type ImageCard } from './share';
 
-const html = renderToStaticMarkup(<ShareButton title="Share" body="Body" path="/poems/Abcd" />);
+const html = renderToStaticMarkup(<ShareButton title="Share" text="Body" path="/poems/Abcd" />);
 
 describe('ShareSheet', () => {
   it('sets the sheet title above its rows with the subheading token', () => {
@@ -31,11 +31,11 @@ describe('ShareSheet', () => {
   });
 });
 
-describe('QuoteShareButton', () => {
+describe('SelectedVersesShareButton', () => {
   it('floats a labelled share button at the given height that opens the sheet', () => {
     const quote = renderToStaticMarkup(
       <MessagesProvider locale="en">
-        <QuoteShareButton top={120} onShare={() => {}} />
+        <SelectedVersesShareButton top={120} onShare={() => {}} />
       </MessagesProvider>
     );
     expect(quote).toMatch(/<button[^>]*aria-haspopup="dialog"/);
@@ -53,30 +53,30 @@ describe('ShareImageRow', () => {
     );
 
   it('names the row by its visible text once the image failed', () => {
-    const failed = render({ status: 'failed' });
+    const failed = render({ kind: 'failed' });
     expect(failed).toContain('Could not create the image');
     expect(failed).not.toContain('aria-label');
   });
 
   it('keeps the full name while the image is ready or drawing', () => {
-    expect(render({ status: 'drawing' })).toContain('aria-label="Share as an image"');
+    expect(render({ kind: 'drawing' })).toContain('aria-label="Share as an image"');
   });
 
   it('keeps the unavailable row focusable so a screen reader can read it', () => {
-    const failed = render({ status: 'failed' });
+    const failed = render({ kind: 'failed' });
     expect(failed).toContain('aria-disabled="true"');
     expect(failed).not.toMatch(/<button[^>]*\sdisabled=/);
   });
 
   it('marks the row busy while the image draws', () => {
-    expect(render({ status: 'drawing' })).toContain('aria-busy="true"');
-    expect(render({ status: 'failed' })).not.toContain('aria-busy="true"');
+    expect(render({ kind: 'drawing' })).toContain('aria-busy="true"');
+    expect(render({ kind: 'failed' })).not.toContain('aria-busy="true"');
   });
 
   it('announces the failure in a status region', () => {
-    expect(render({ status: 'failed' })).toMatch(
+    expect(render({ kind: 'failed' })).toMatch(
       /<p[^>]*role="status"[^>]*>Could not create the image<\/p>/
     );
-    expect(render({ status: 'drawing' })).toMatch(/<p[^>]*role="status"[^>]*><\/p>/);
+    expect(render({ kind: 'drawing' })).toMatch(/<p[^>]*role="status"[^>]*><\/p>/);
   });
 });

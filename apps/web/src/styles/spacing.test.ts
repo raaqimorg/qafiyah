@@ -67,8 +67,8 @@ describe('page spacing', () => {
 describe('poem spacing', () => {
   it('scales the gap between the halves of a verse with the poem spacing', () => {
     const css = read('styles/globals.css');
-    expect(css).toContain('--spacing-halves-gap: calc(1rem * var(--poem-spacing));');
-    expect(css).toContain('--spacing-halves-gap-wide: calc(1.25rem * var(--poem-spacing));');
+    expect(css).toContain('--spacing-part-gap: calc(1rem * var(--poem-spacing));');
+    expect(css).toContain('--spacing-part-gap-wide: calc(1.25rem * var(--poem-spacing));');
     expect(css).not.toContain('--poem-halves-spacing');
   });
 });

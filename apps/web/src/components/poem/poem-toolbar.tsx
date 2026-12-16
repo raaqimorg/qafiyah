@@ -96,15 +96,15 @@ function CopyPoemButton({ text }: { readonly text: string }) {
 type PoemToolbarProps = {
   readonly fontScale: number;
   readonly spacingScale: number;
-  readonly showTashkeel: boolean;
+  readonly areDiacriticsShown: boolean;
   readonly copyText: string;
   readonly onFontScaleChange: (scale: number) => void;
   readonly onSpacingScaleChange: (scale: number) => void;
-  readonly onToggleTashkeel: () => void;
+  readonly onToggleDiacritics: () => void;
   readonly children?: ReactNode;
 };
 
-export function scaleStatus(label: string, scale: number, locale: Locale): string {
+export function formatScaleAnnouncement(label: string, scale: number, locale: Locale): string {
   const format = new Intl.NumberFormat(locale === 'ar' ? 'ar-SA' : locale, { style: 'percent' });
   return `${label} ${format.format(scale)}`;
 }
@@ -112,27 +112,29 @@ export function scaleStatus(label: string, scale: number, locale: Locale): strin
 export function PoemToolbar({
   fontScale,
   spacingScale,
-  showTashkeel,
+  areDiacriticsShown,
   copyText,
   onFontScaleChange,
   onSpacingScaleChange,
-  onToggleTashkeel,
+  onToggleDiacritics,
   children,
 }: PoemToolbarProps) {
   const messages = useMessages();
-  const [status, setStatus] = useState('');
+  const [announcement, setAnnouncement] = useState('');
   const stepFontScale = (direction: 1 | -1) => {
     const next = stepScale(fontScale, direction, POEM_SCALE.font);
     if (next === fontScale) return;
     onFontScaleChange(next);
-    setStatus(scaleStatus(messages.toolbar.fontSizeStatus, next, messages.locale));
+    setAnnouncement(
+      formatScaleAnnouncement(messages.toolbar.fontSizeStatus, next, messages.locale)
+    );
     captureEvent('setting_changed', { setting: 'poem_font_scale', value: next });
   };
   const stepSpacingScale = (direction: 1 | -1) => {
     const next = stepScale(spacingScale, direction, POEM_SCALE.spacing);
     if (next === spacingScale) return;
     onSpacingScaleChange(next);
-    setStatus(scaleStatus(messages.toolbar.spacingStatus, next, messages.locale));
+    setAnnouncement(formatScaleAnnouncement(messages.toolbar.spacingStatus, next, messages.locale));
     captureEvent('setting_changed', { setting: 'poem_spacing_scale', value: next });
   };
   return (
@@ -191,9 +193,9 @@ export function PoemToolbar({
             <Button
               size="icon"
               variant="subtle"
-              pressed={!showTashkeel}
+              pressed={!areDiacriticsShown}
               aria-label={messages.toolbar.hideTashkeel}
-              onClick={onToggleTashkeel}
+              onClick={onToggleDiacritics}
             >
               <Icon icon={Eraser} />
             </Button>
@@ -201,7 +203,7 @@ export function PoemToolbar({
         </ToolbarGroup>
       </Toolbar>
       <span role="status" className="sr-only">
-        {status}
+        {announcement}
       </span>
     </>
   );

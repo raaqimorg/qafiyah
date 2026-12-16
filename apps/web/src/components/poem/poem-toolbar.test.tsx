@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { Toolbar } from '@/components/ui/toolbar';
 import { POEM_SCALE } from '@/lib/poem-scale';
 
-import { CopyPoemView, PoemToolbar, scaleStatus } from './poem-toolbar';
+import { CopyPoemView, PoemToolbar, formatScaleAnnouncement } from './poem-toolbar';
 
 type Props = Parameters<typeof PoemToolbar>[0];
 
@@ -12,11 +12,11 @@ function render(overrides: Partial<Props>) {
   const props: Props = {
     fontScale: POEM_SCALE.font.initial,
     spacingScale: POEM_SCALE.spacing.initial,
-    showTashkeel: true,
+    areDiacriticsShown: true,
     copyText: '',
     onFontScaleChange: () => {},
     onSpacingScaleChange: () => {},
-    onToggleTashkeel: () => {},
+    onToggleDiacritics: () => {},
     ...overrides,
   };
   return renderToStaticMarkup(<PoemToolbar {...props} />);
@@ -33,8 +33,8 @@ describe('PoemToolbar', () => {
   });
 
   it('words the step result as the setting and its percent, in the page language', () => {
-    expect(scaleStatus('Text size', 1.2, 'en')).toBe('Text size 120%');
-    expect(scaleStatus('حجم الخط', 0.8, 'ar')).toBe('حجم الخط ٨٠٪؜');
+    expect(formatScaleAnnouncement('Text size', 1.2, 'en')).toBe('Text size 120%');
+    expect(formatScaleAnnouncement('حجم الخط', 0.8, 'ar')).toBe('حجم الخط ٨٠٪؜');
   });
 
   it('keeps every button enabled at the default size and spacing', () => {
@@ -87,10 +87,10 @@ describe('PoemToolbar', () => {
   });
 
   it('marks the diacritics button pressed while diacritics are hidden', () => {
-    expect(button(render({ showTashkeel: false }), 'إخفاء التشكيل')).toContain(
+    expect(button(render({ areDiacriticsShown: false }), 'إخفاء التشكيل')).toContain(
       'aria-pressed="true"'
     );
-    expect(button(render({ showTashkeel: true }), 'إخفاء التشكيل')).toContain(
+    expect(button(render({ areDiacriticsShown: true }), 'إخفاء التشكيل')).toContain(
       'aria-pressed="false"'
     );
   });
