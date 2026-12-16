@@ -8,6 +8,7 @@ import {
   poetAvatarUrl,
   poetsUrl,
   isCanonical,
+  isPathSegment,
   poetUrl,
   searchUrl,
   wordEndingUrl,
@@ -50,6 +51,14 @@ describe('taxonomyUrl', () => {
     expect(taxonomyUrl('meters', 'الطويل', 'eyJhZnRlciI6MzB9')).toBe(
       `${url.pathname}${url.search}`
     );
+  });
+});
+
+describe('isPathSegment', () => {
+  it('refuses a slash or a backslash', () => {
+    expect(isPathSegment('الطويل')).toBe(true);
+    expect(isPathSegment('a/b')).toBe(false);
+    expect(isPathSegment('..\\evil.test')).toBe(false);
   });
 });
 

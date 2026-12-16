@@ -40,6 +40,10 @@ export function shareIntent(network: ShareNetwork, payload: SharePayload): strin
   }
 }
 
+export function isPathSegment(value: string): boolean {
+  return !/[/\\]/u.test(value);
+}
+
 export function isCanonical(url: URL, canonical: string): boolean {
   return `${url.pathname}${url.search}` === canonical;
 }

@@ -5,12 +5,12 @@ import { localized, pageLocale } from '@/lib/i18n/page';
 import { reachedFirstPage, readCursor } from '@/lib/pagination';
 import { CACHE_HTML } from '@/lib/server/cache';
 import { buildTaxonomyTermView, loadTaxonomyTerm } from '@/lib/seo/taxonomy-pages';
-import { isCanonical, isTaxonomySection, taxonomyUrl } from '@/lib/urls';
+import { isCanonical, isPathSegment, isTaxonomySection, taxonomyUrl } from '@/lib/urls';
 
 const locale = pageLocale(Astro.locals);
 const cursor = readCursor(Astro.url);
 const { taxonomy, slug } = Astro.params;
-if (!isTaxonomySection(taxonomy) || !slug) return Astro.rewrite('/404');
+if (!isTaxonomySection(taxonomy) || !slug || !isPathSegment(slug)) return Astro.rewrite('/404');
 const canonical = taxonomyUrl(taxonomy, slug, cursor);
 if (!isCanonical(Astro.url, canonical)) return Astro.redirect(localized(locale, canonical), 301);
 const load = await loadTaxonomyTerm(taxonomy, slug, cursor, locale);
