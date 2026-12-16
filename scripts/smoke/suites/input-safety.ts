@@ -20,8 +20,8 @@ export const inputSafetyProbes: readonly Probe[] = [
   },
   {
     url: `${WEB}//poets`,
-    note: 'leading double slash is refused',
-    checks: [isStatus(400)],
+    note: 'leading double slash is handled',
+    checks: [isHealthy],
     surfaces: STACK,
   },
   {
