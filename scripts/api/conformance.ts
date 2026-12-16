@@ -50,7 +50,7 @@ const base =
   target === 'prod'
     ? `${PROD_API_URL}${API_V1_PREFIX}`
     : `http://host.docker.internal:${DEV_API_PORT}${API_V1_PREFIX}`;
-const apiKey = process.env['SMOKE_API_KEY'] ?? process.env['API_KEY_FULL'];
+const apiKey = process.env['SMOKE_API_KEY'] ?? process.env['STATIC_API_KEY_FULL'];
 
 const schemathesis = Bun.spawn(
   [

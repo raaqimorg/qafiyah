@@ -1,7 +1,7 @@
 import { fetchRandomPoemSlugWithRetry } from '@/lib/api/random-poem';
 import { localized, pageLocale } from '@/lib/i18n/page';
 import { reportError } from '@/lib/observability/report-error';
-import { INTERNAL_API_KEY, INTERNAL_API_URL } from '@/lib/server/env';
+import { STATIC_API_KEY_INTERNAL, INTERNAL_API_URL } from '@/lib/server/env';
 import { poemUrl } from '@/lib/urls';
 import { API_KEY_HEADER } from '@qafiyah/config';
 
@@ -12,7 +12,7 @@ export const prerender = false;
 export const GET: APIRoute = async ({ locals, rewrite }) => {
   const result = await fetchRandomPoemSlugWithRetry(
     INTERNAL_API_URL,
-    INTERNAL_API_KEY ? { headers: { [API_KEY_HEADER]: INTERNAL_API_KEY } } : {}
+    STATIC_API_KEY_INTERNAL ? { headers: { [API_KEY_HEADER]: STATIC_API_KEY_INTERNAL } } : {}
   );
   if (result.isErr()) {
     console.error('random poem redirect failed', result.error);

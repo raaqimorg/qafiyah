@@ -71,7 +71,7 @@ impl Sent {
 pub async fn harness() -> Option<Harness> {
     let (Ok(pg_url), Ok(accounts_url), Ok(index_dir)) = (
         std::env::var("QAFIYAH_TEST_DATABASE_URL"),
-        std::env::var("QAFIYAH_TEST_DATABASE_URL_ACCOUNTS"),
+        std::env::var("QAFIYAH_TEST_ACCOUNTS_DATABASE_URL"),
         std::env::var("QAFIYAH_TEST_SEARCH_INDEX_DIR"),
     ) else {
         eprintln!("skipping: QAFIYAH_TEST_* variables are not set");

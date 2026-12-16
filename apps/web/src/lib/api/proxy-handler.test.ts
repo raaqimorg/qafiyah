@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 process.env['INTERNAL_API_URL'] = 'http://api.test';
-process.env['INTERNAL_API_KEY'] = 'internal-key';
+process.env['STATIC_API_KEY_INTERNAL'] = 'internal-key';
 
 const fetchMock = vi.fn();
 vi.stubGlobal('fetch', fetchMock);
@@ -185,12 +185,12 @@ describe('the api proxy', () => {
 describe('the api proxy with no internal key', () => {
   it('sends no api key header when the internal key is empty', async () => {
     vi.resetModules();
-    process.env['INTERNAL_API_KEY'] = '';
+    process.env['STATIC_API_KEY_INTERNAL'] = '';
     const { proxyRequest } = await import('./proxy-handler');
     await proxyRequest(call('search'));
     const [, init] = fetchMock.mock.calls[0] as [string, RequestInit];
     expect((init.headers as Headers).get('x-api-key')).toBeNull();
     vi.resetModules();
-    process.env['INTERNAL_API_KEY'] = 'internal-key';
+    process.env['STATIC_API_KEY_INTERNAL'] = 'internal-key';
   });
 });

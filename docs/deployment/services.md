@@ -29,9 +29,9 @@ The metrics in `apps/observability` hold the latency and the request count of ev
 
 The MCP server is Rust, axum, and rmcp (`apps/mcp/Dockerfile`), in an alpine image. It runs as a **non-root** user (`mcp`), with `tini` as PID 1, on a read-only root file system.
 
-- Its environment is the `mcp` service block in `docker-compose.yml`. It refuses to start in production without `API_KEY_MCP`, `TRUSTED_PROXIES`, or `MCP_ALLOWED_HOSTS`.
+- Its environment is the `mcp` service block in `docker-compose.yml`. It refuses to start in production without `STATIC_API_KEY_MCP`, `TRUSTED_PROXIES`, or `MCP_ALLOWED_HOSTS`.
 - The web container's nginx serves `mcp.qafiyah.com`, and passes `/mcp` to `mcp-backend:8788` on the `backend` network. It limits each address to 600 requests a minute, and a request body to 64 KB.
-- The MCP server calls the API at `api-backend:8787`, with `API_KEY_MCP`. Its calls have their own limits (`docs/deployment/environments.md`, "Environment keys").
+- The MCP server calls the API at `api-backend:8787`, with `STATIC_API_KEY_MCP`. Its calls have their own limits (`docs/deployment/environments.md`, "Environment keys").
 - The healthcheck calls `GET /healthz`. Prometheus reads its metrics on port 9464, on the `metrics` network.
 
 `apps/mcp/AGENTS.md` covers the tools, the settings, and the time limits.
@@ -278,4 +278,4 @@ What a lost volume really costs:
 - `users` and `identities` come back when each person signs in again.
 - A lost `sessions` table only makes people sign in again.
 - `usage_hourly` is only for display.
-- Only `api_keys` hurts. Even then, qafiyah.com keeps working, because the site authenticates with `INTERNAL_API_KEY` from the environment and never reads the accounts database. Only third-party integrations stop working, until their owners make new keys.
+- Only `api_keys` hurts. Even then, qafiyah.com keeps working, because the site authenticates with `STATIC_API_KEY_INTERNAL` from the environment and never reads the accounts database. Only third-party integrations stop working, until their owners make new keys.

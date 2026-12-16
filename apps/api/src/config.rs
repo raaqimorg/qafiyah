@@ -93,11 +93,21 @@ impl Config {
         default_port: u16,
     ) -> Result<Self, String> {
         let environment = lookup("ENVIRONMENT").unwrap_or_else(|| UNKNOWN_ENVIRONMENT.to_string());
-        let internal_key =
-            required_in_production("API_KEY_INTERNAL", lookup("API_KEY_INTERNAL"), &environment)?;
-        let full_key =
-            required_in_production("API_KEY_FULL", lookup("API_KEY_FULL"), &environment)?;
-        let mcp_key = required_in_production("API_KEY_MCP", lookup("API_KEY_MCP"), &environment)?;
+        let internal_key = required_in_production(
+            "STATIC_API_KEY_INTERNAL",
+            lookup("STATIC_API_KEY_INTERNAL"),
+            &environment,
+        )?;
+        let full_key = required_in_production(
+            "STATIC_API_KEY_FULL",
+            lookup("STATIC_API_KEY_FULL"),
+            &environment,
+        )?;
+        let mcp_key = required_in_production(
+            "STATIC_API_KEY_MCP",
+            lookup("STATIC_API_KEY_MCP"),
+            &environment,
+        )?;
         let trusted_proxies = trusted_proxies(lookup("TRUSTED_PROXIES").as_deref(), &environment)?;
         let required = |name: &str| lookup(name).ok_or_else(|| format!("{name} is required"));
         let metrics_port = lookup("METRICS_PORT")
@@ -109,7 +119,7 @@ impl Config {
             .transpose()?;
         Ok(Self {
             database_url: required("DATABASE_URL")?,
-            database_url_accounts: required("DATABASE_URL_ACCOUNTS")?,
+            database_url_accounts: required("ACCOUNTS_DATABASE_URL")?,
             search_index_dir: required("SEARCH_INDEX_DIR")?,
             search_dictionary_dir: required("SEARCH_DICTIONARY_DIR")?,
             port: lookup("PORT")
@@ -117,22 +127,25 @@ impl Config {
                 .unwrap_or(default_port),
             metrics_port,
             keys: Keys::new(internal_key, full_key).with_mcp(mcp_key),
-            anon_requests: anon_requests(lookup("ANON_REQUESTS").as_deref(), &environment),
+            anon_requests: anon_requests(
+                lookup("ANONYMOUS_HOURLY_REQUEST_LIMIT").as_deref(),
+                &environment,
+            ),
             mcp: McpLimits {
                 requests: ceiling(
-                    lookup("MCP_REQUESTS").as_deref(),
+                    lookup("MCP_HOURLY_REQUEST_LIMIT").as_deref(),
                     &environment,
                     DEFAULT_MCP_REQUESTS,
                     DEV_MCP_REQUESTS,
                 ),
                 burst: ceiling(
-                    lookup("MCP_BURST").as_deref(),
+                    lookup("MCP_PER_SECOND_REQUEST_LIMIT").as_deref(),
                     &environment,
                     DEFAULT_MCP_BURST,
                     DEV_MCP_BURST,
                 ),
                 address_requests: ceiling(
-                    lookup("MCP_ADDRESS_REQUESTS").as_deref(),
+                    lookup("MCP_HOURLY_IP_REQUEST_LIMIT").as_deref(),
                     &environment,
                     DEFAULT_MCP_ADDRESS_REQUESTS,
                     DEV_MCP_ADDRESS_REQUESTS,
@@ -198,7 +211,7 @@ mod tests {
         let config = Config::from_vars(
             vars(&[
                 ("DATABASE_URL", "postgres://a"),
-                ("DATABASE_URL_ACCOUNTS", "postgres://b"),
+                ("ACCOUNTS_DATABASE_URL", "postgres://b"),
                 ("SEARCH_INDEX_DIR", "/index"),
                 ("SEARCH_DICTIONARY_DIR", "/dictionary"),
             ]),
@@ -211,13 +224,13 @@ mod tests {
         assert!(!config.keys.is_unlimited(Some("anything")));
         for missing in [
             "DATABASE_URL",
-            "DATABASE_URL_ACCOUNTS",
+            "ACCOUNTS_DATABASE_URL",
             "SEARCH_INDEX_DIR",
             "SEARCH_DICTIONARY_DIR",
         ] {
             let pairs: Vec<(&str, &str)> = [
                 ("DATABASE_URL", "x"),
-                ("DATABASE_URL_ACCOUNTS", "y"),
+                ("ACCOUNTS_DATABASE_URL", "y"),
                 ("SEARCH_INDEX_DIR", "/index"),
                 ("SEARCH_DICTIONARY_DIR", "/dictionary"),
             ]
@@ -233,23 +246,23 @@ mod tests {
     fn production_requires_both_keys_and_applies_the_strict_anonymous_default() {
         let base = [
             ("DATABASE_URL", "x"),
-            ("DATABASE_URL_ACCOUNTS", "y"),
+            ("ACCOUNTS_DATABASE_URL", "y"),
             ("SEARCH_INDEX_DIR", "/index"),
             ("SEARCH_DICTIONARY_DIR", "/dictionary"),
             ("ENVIRONMENT", "production"),
         ];
         assert_eq!(
             Config::from_vars(vars(&base), 1).err(),
-            Some("API_KEY_INTERNAL is required when ENVIRONMENT=production".into())
+            Some("STATIC_API_KEY_INTERNAL is required when ENVIRONMENT=production".into())
         );
         let mut with_internal = base.to_vec();
-        with_internal.push(("API_KEY_INTERNAL", "i"));
+        with_internal.push(("STATIC_API_KEY_INTERNAL", "i"));
         assert_eq!(
             Config::from_vars(vars(&with_internal), 1).err(),
-            Some("API_KEY_FULL is required when ENVIRONMENT=production".into())
+            Some("STATIC_API_KEY_FULL is required when ENVIRONMENT=production".into())
         );
-        with_internal.push(("API_KEY_FULL", "f"));
-        with_internal.push(("API_KEY_MCP", "m"));
+        with_internal.push(("STATIC_API_KEY_FULL", "f"));
+        with_internal.push(("STATIC_API_KEY_MCP", "m"));
         with_internal.push(("TRUSTED_PROXIES", "172.27.0.0/24"));
         with_internal.push(("PORT", "not-a-port"));
         let config = Config::from_vars(vars(&with_internal), 8787).expect("a prod config");
@@ -260,12 +273,12 @@ mod tests {
 
     const PRODUCTION_VARS: [(&str, &str); 8] = [
         ("DATABASE_URL", "x"),
-        ("DATABASE_URL_ACCOUNTS", "y"),
+        ("ACCOUNTS_DATABASE_URL", "y"),
         ("SEARCH_INDEX_DIR", "/index"),
         ("SEARCH_DICTIONARY_DIR", "/dictionary"),
         ("ENVIRONMENT", "production"),
-        ("API_KEY_INTERNAL", "i"),
-        ("API_KEY_FULL", "f"),
+        ("STATIC_API_KEY_INTERNAL", "i"),
+        ("STATIC_API_KEY_FULL", "f"),
         ("TRUSTED_PROXIES", "172.27.0.0/24"),
     ];
 
@@ -275,7 +288,7 @@ mod tests {
             let pairs: Vec<(&str, &str)> = PRODUCTION_VARS
                 .into_iter()
                 .filter(|(name, _)| *name != "TRUSTED_PROXIES")
-                .chain([("API_KEY_MCP", "m")])
+                .chain([("STATIC_API_KEY_MCP", "m")])
                 .chain(value.map(|value| ("TRUSTED_PROXIES", value)))
                 .collect();
             assert_eq!(
@@ -290,7 +303,7 @@ mod tests {
     fn trusted_proxies_are_a_comma_separated_list_of_cidr_ranges() {
         let base = [
             ("DATABASE_URL", "x"),
-            ("DATABASE_URL_ACCOUNTS", "y"),
+            ("ACCOUNTS_DATABASE_URL", "y"),
             ("SEARCH_INDEX_DIR", "/index"),
             ("SEARCH_DICTIONARY_DIR", "/dictionary"),
         ];
@@ -318,10 +331,10 @@ mod tests {
     fn production_refuses_a_missing_mcp_key() {
         assert_eq!(
             Config::from_vars(vars(&PRODUCTION_VARS), 1).err(),
-            Some("API_KEY_MCP is required when ENVIRONMENT=production".into())
+            Some("STATIC_API_KEY_MCP is required when ENVIRONMENT=production".into())
         );
         let mut with_mcp = PRODUCTION_VARS.to_vec();
-        with_mcp.push(("API_KEY_MCP", "m"));
+        with_mcp.push(("STATIC_API_KEY_MCP", "m"));
         let config = Config::from_vars(vars(&with_mcp), 1).expect("a prod config");
         assert!(config.keys.is_mcp(Some("m")));
     }
@@ -329,7 +342,7 @@ mod tests {
     #[test]
     fn the_mcp_ceilings_are_strict_in_production_unlimited_elsewhere_and_overridable() {
         let mut production = PRODUCTION_VARS.to_vec();
-        production.push(("API_KEY_MCP", "m"));
+        production.push(("STATIC_API_KEY_MCP", "m"));
         let strict = Config::from_vars(vars(&production), 1).expect("a prod config");
         assert_eq!(
             strict.mcp,
@@ -351,7 +364,7 @@ mod tests {
         let dev = Config::from_vars(
             vars(&[
                 ("DATABASE_URL", "x"),
-                ("DATABASE_URL_ACCOUNTS", "y"),
+                ("ACCOUNTS_DATABASE_URL", "y"),
                 ("SEARCH_INDEX_DIR", "/index"),
                 ("SEARCH_DICTIONARY_DIR", "/dictionary"),
             ]),
@@ -367,9 +380,9 @@ mod tests {
             }
         );
 
-        production.push(("MCP_REQUESTS", "500"));
-        production.push(("MCP_BURST", "5"));
-        production.push(("MCP_ADDRESS_REQUESTS", "50"));
+        production.push(("MCP_HOURLY_REQUEST_LIMIT", "500"));
+        production.push(("MCP_PER_SECOND_REQUEST_LIMIT", "5"));
+        production.push(("MCP_HOURLY_IP_REQUEST_LIMIT", "50"));
         let explicit = Config::from_vars(vars(&production), 1).expect("a prod config");
         assert_eq!(
             explicit.mcp,
@@ -386,10 +399,10 @@ mod tests {
         let config = Config::from_vars(
             vars(&[
                 ("DATABASE_URL", "x"),
-                ("DATABASE_URL_ACCOUNTS", "y"),
+                ("ACCOUNTS_DATABASE_URL", "y"),
                 ("SEARCH_INDEX_DIR", "/index"),
                 ("SEARCH_DICTIONARY_DIR", "/dictionary"),
-                ("ANON_REQUESTS", "40"),
+                ("ANONYMOUS_HOURLY_REQUEST_LIMIT", "40"),
                 ("PORT", "9000"),
             ]),
             1,
@@ -403,7 +416,7 @@ mod tests {
     fn the_metrics_port_is_optional_but_never_silently_wrong() {
         let base = [
             ("DATABASE_URL", "x"),
-            ("DATABASE_URL_ACCOUNTS", "y"),
+            ("ACCOUNTS_DATABASE_URL", "y"),
             ("SEARCH_INDEX_DIR", "/index"),
             ("SEARCH_DICTIONARY_DIR", "/dictionary"),
         ];

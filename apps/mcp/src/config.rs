@@ -49,7 +49,7 @@ impl Config {
         let api_url = lookup("INTERNAL_API_URL")
             .filter(|url| !url.is_empty())
             .ok_or_else(|| "INTERNAL_API_URL is required".to_string())?;
-        let api_key = lookup("API_KEY_MCP").filter(|key| !key.is_empty());
+        let api_key = lookup("STATIC_API_KEY_MCP").filter(|key| !key.is_empty());
         let trusted_proxies = items(lookup("TRUSTED_PROXIES").as_deref())
             .map(|range| {
                 range.parse::<IpNet>().map_err(|_| {
@@ -62,7 +62,7 @@ impl Config {
         let allowed_hosts: Vec<String> = items(lookup("MCP_ALLOWED_HOSTS").as_deref())
             .map(str::to_string)
             .collect();
-        required_in_production("API_KEY_MCP", api_key.is_none(), &environment)?;
+        required_in_production("STATIC_API_KEY_MCP", api_key.is_none(), &environment)?;
         required_in_production("TRUSTED_PROXIES", trusted_proxies.is_empty(), &environment)?;
         required_in_production("MCP_ALLOWED_HOSTS", allowed_hosts.is_empty(), &environment)?;
         Ok(Self {
@@ -94,7 +94,7 @@ mod tests {
     const PRODUCTION_VARS: [(&str, &str); 5] = [
         ("ENVIRONMENT", "production"),
         ("INTERNAL_API_URL", "http://api-backend:8787"),
-        ("API_KEY_MCP", "m"),
+        ("STATIC_API_KEY_MCP", "m"),
         ("TRUSTED_PROXIES", "172.27.0.0/24"),
         ("MCP_ALLOWED_HOSTS", "mcp.qafiyah.com"),
     ];
@@ -102,7 +102,7 @@ mod tests {
     #[test]
     fn production_refuses_each_missing_setting() {
         assert!(Config::from_vars(vars(&PRODUCTION_VARS)).is_ok());
-        for missing in ["API_KEY_MCP", "TRUSTED_PROXIES", "MCP_ALLOWED_HOSTS"] {
+        for missing in ["STATIC_API_KEY_MCP", "TRUSTED_PROXIES", "MCP_ALLOWED_HOSTS"] {
             let pairs: Vec<(&str, &str)> = PRODUCTION_VARS
                 .into_iter()
                 .filter(|(name, _)| *name != missing)
@@ -115,7 +115,7 @@ mod tests {
                 .into_iter()
                 .map(|(name, value)| match name {
                     _ if name != missing => (name, value),
-                    "API_KEY_MCP" => (name, ""),
+                    "STATIC_API_KEY_MCP" => (name, ""),
                     _ => (name, " , "),
                 })
                 .collect();

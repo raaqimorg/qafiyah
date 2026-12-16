@@ -458,13 +458,13 @@ async fn creating_a_key_for_an_unknown_user_is_a_not_found() {
 #[tokio::test]
 async fn the_issue_key_command_normalizes_the_email_issues_working_keys_and_stops_at_the_cap() {
     let Some(h) = harness().await else { return };
-    let url = std::env::var("QAFIYAH_TEST_DATABASE_URL_ACCOUNTS").expect("the accounts URL");
+    let url = std::env::var("QAFIYAH_TEST_ACCOUNTS_DATABASE_URL").expect("the accounts URL");
     h.isolated("issue-key", |h, email| async move {
         let run = |label: &str| {
             std::process::Command::new(env!("CARGO_BIN_EXE_issue-key"))
                 .arg(format!("  {}  ", email.to_uppercase()))
                 .arg(label)
-                .env("DATABASE_URL_ACCOUNTS", &url)
+                .env("ACCOUNTS_DATABASE_URL", &url)
                 .output()
                 .expect("the command runs")
         };

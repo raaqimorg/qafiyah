@@ -173,7 +173,7 @@ async function main(): Promise<void> {
         red(`  refusing to drain ${remaining} requests.\n`) +
           dim(
             '  Outside production the anonymous limit is effectively unlimited.\n' +
-              '  Pass a key, or restart the API with ANON_REQUESTS=20.\n'
+              '  Pass a key, or restart the API with ANONYMOUS_HOURLY_REQUEST_LIMIT=20.\n'
           )
       );
       process.exit(1);

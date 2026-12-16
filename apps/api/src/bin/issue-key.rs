@@ -25,10 +25,10 @@ async fn main() {
     };
     let label = args.next();
 
-    let url = match std::env::var("DATABASE_URL_ACCOUNTS") {
+    let url = match std::env::var("ACCOUNTS_DATABASE_URL") {
         Ok(url) => url,
         Err(_) => {
-            eprintln!("DATABASE_URL_ACCOUNTS is required");
+            eprintln!("ACCOUNTS_DATABASE_URL is required");
             std::process::exit(1);
         }
     };

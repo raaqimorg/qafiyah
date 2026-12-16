@@ -3,18 +3,18 @@ import { API_KEY_HEADER, API_V1_PREFIX } from '@qafiyah/config';
 import {
   hostHeader,
   resolveSurface,
-  STACK_API_KEY_FULL,
-  STACK_API_KEY_INTERNAL,
-  STACK_API_KEY_MCP,
+  STACK_STATIC_API_KEY_FULL,
+  STACK_STATIC_API_KEY_INTERNAL,
+  STACK_STATIC_API_KEY_MCP,
   STACK_GRAFANA_PASSWORD,
   STACK_SESSION_STATE_SECRET,
   type Surface,
 } from './surfaces';
 
 export {
-  STACK_API_KEY_FULL,
-  STACK_API_KEY_INTERNAL,
-  STACK_API_KEY_MCP,
+  STACK_STATIC_API_KEY_FULL,
+  STACK_STATIC_API_KEY_INTERNAL,
+  STACK_STATIC_API_KEY_MCP,
   STACK_GRAFANA_PASSWORD,
   STACK_SESSION_STATE_SECRET,
 };
@@ -28,9 +28,9 @@ export const MCP = SURFACE.mcp;
 export const SEARCH = `${API}${API_V1_PREFIX}/search`;
 
 function resolveApiKey(): string | undefined {
-  const fromProcess = process.env['SMOKE_API_KEY'] ?? process.env['API_KEY_FULL'];
+  const fromProcess = process.env['SMOKE_API_KEY'] ?? process.env['STATIC_API_KEY_FULL'];
   if (fromProcess) return fromProcess;
-  if (SURFACE.name === 'stack') return STACK_API_KEY_FULL;
+  if (SURFACE.name === 'stack') return STACK_STATIC_API_KEY_FULL;
   return undefined;
 }
 

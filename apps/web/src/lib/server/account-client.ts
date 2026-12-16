@@ -1,4 +1,4 @@
-import { INTERNAL_API_KEY, INTERNAL_API_URL } from '@/lib/server/env';
+import { STATIC_API_KEY_INTERNAL, INTERNAL_API_URL } from '@/lib/server/env';
 import { API_KEY_HEADER } from '@qafiyah/config';
 
 const ACCOUNT_TIMEOUT_MS = 5000;
@@ -12,7 +12,7 @@ export async function accountFetch<T>(
   init: RequestInit = {}
 ): Promise<AccountResult<T>> {
   const headers = new Headers(init.headers);
-  headers.set(API_KEY_HEADER, INTERNAL_API_KEY);
+  headers.set(API_KEY_HEADER, STATIC_API_KEY_INTERNAL);
   if (init.body !== undefined) headers.set('content-type', 'application/json');
 
   let response: Response;

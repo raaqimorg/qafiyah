@@ -6,7 +6,7 @@
 2. **sops, age, and the VPS age key.** See `docs/deployment/secrets.md`. Every deploy generates the root `.env` from `secrets/prod.enc.env`, and adds `IMAGE_TAG` and `SENTRY_RELEASE` from the checked-out commit. Compose loads that file automatically for `${VAR}`. Never edit it on the server.
 3. **A Cloudflare Tunnel** (or an equivalent) for ingress and TLS. It reaches the gateway over loopback: both hosts go to `127.0.0.1:80`, and nginx routes by `Host`.
 
-The API's `DATABASE_URL` uses the read-only role `qafiyah_api`, with `PG_READER_PASSWORD` and `POSTGRES_DB`. Its `DATABASE_URL_ACCOUNTS` uses the role `qafiyah_accounts`, with `PG_ACCOUNTS_PASSWORD`. Local development needs no `.env`: `scripts/dev/compose.sh` sets default dev passwords (see `docs/development.md`).
+The API's `DATABASE_URL` uses the read-only role `qafiyah_api`, with `PG_READER_PASSWORD` and `POSTGRES_DB`. Its `ACCOUNTS_DATABASE_URL` uses the role `qafiyah_accounts`, with `PG_ACCOUNTS_PASSWORD`. Local development needs no `.env`: `scripts/dev/compose.sh` sets default dev passwords (see `docs/development.md`).
 
 ## Starting the stack and seeding
 
@@ -55,7 +55,7 @@ Anonymous callers share an hourly bucket for each address:
 - An IPv6 caller is counted by its /64, which is the block that one subscriber usually gets. So rotating addresses inside it gives no extra allowance.
 - Its /48 shares a second bucket of ten times the anonymous limit. So rotating across /64s stops there.
 
-Website visitors never reach those buckets, because the site calls the API with `API_KEY_INTERNAL`. A visitor's search through the site gets its own buckets instead (below). Each caller with a key gets its own bucket and its own number. A caller over the limit gets `429` as `application/problem+json`, with `Retry-After`. Every response carries `x-ratelimit-limit`, `x-ratelimit-remaining`, and `x-ratelimit-reset`.
+Website visitors never reach those buckets, because the site calls the API with `STATIC_API_KEY_INTERNAL`. A visitor's search through the site gets its own buckets instead (below). Each caller with a key gets its own bucket and its own number. A caller over the limit gets `429` as `application/problem+json`, with `Retry-After`. Every response carries `x-ratelimit-limit`, `x-ratelimit-remaining`, and `x-ratelimit-reset`.
 
 ### Where requests are limited
 
@@ -100,8 +100,8 @@ The rate limiting rule is a flood guard far above what a visitor sends:
 
 **The API** applies the hourly buckets above to callers of `api.qafiyah.com`:
 
-- The website's server-side calls carry `API_KEY_INTERNAL` and skip the buckets.
-- The MCP server's calls carry `API_KEY_MCP`, and count in buckets of their own ("Environment keys" below).
+- The website's server-side calls carry `STATIC_API_KEY_INTERNAL` and skip the buckets.
+- The MCP server's calls carry `STATIC_API_KEY_MCP`, and count in buckets of their own ("Environment keys" below).
 - The website's browser proxy also sends the visitor's address as `CF-Connecting-IP`, from the `X-Real-IP` that nginx sets. This covers `/api/v1/search`, `/api/v1/poems/random`, and, for a request that names exactly one poet, `/api/v1/poems` and `/api/v1/poems/facets`.
 - The API counts those requests for each visitor: `VISITOR_REQUESTS` (3,600, nginx's steady rate) an hour for each /64 or IPv4 address, and ten times that for each /48. These buckets are separate from those of anonymous callers.
 - Only an address that the web container forwards counts. Page renders forward none, so they stay unlimited.
@@ -113,19 +113,19 @@ The rate limiting rule is a flood guard far above what a visitor sends:
 
 The API's environment holds three keys, each generated with `openssl rand -hex 32`. The API checks them before it reads the accounts database:
 
-- `API_KEY_INTERNAL` (secret): unlimited, and the only key that opens `/account`. The web server-side renderer and the same-origin search proxy send it. A proxied request that carries a visitor's address counts against that visitor (above).
-- `API_KEY_FULL` (secret): unlimited on `/v1` only. It is for trusted server clients, smoke tests, and admin tooling. It does **not** open `/account`, so a leak costs corpus reads, never account administration.
-- `API_KEY_MCP` (secret): the key of the MCP server at `mcp.qafiyah.com`. It is **not** unlimited. Its calls count against the caller's address that the MCP server forwards: `MCP_ADDRESS_REQUESTS` (600) an hour for each /64 or IPv4 address, and ten times that for each /48. They also count against a total for all MCP calls: `MCP_REQUESTS` (20,000) an hour and `MCP_BURST` (20) a second. It does not open `/account`. The `mcp` service in `docker-compose.yml` takes it from the same variable.
+- `STATIC_API_KEY_INTERNAL` (secret): unlimited, and the only key that opens `/account`. The web server-side renderer and the same-origin search proxy send it. A proxied request that carries a visitor's address counts against that visitor (above).
+- `STATIC_API_KEY_FULL` (secret): unlimited on `/v1` only. It is for trusted server clients, smoke tests, and admin tooling. It does **not** open `/account`, so a leak costs corpus reads, never account administration.
+- `STATIC_API_KEY_MCP` (secret): the key of the MCP server at `mcp.qafiyah.com`. It is **not** unlimited. Its calls count against the caller's address that the MCP server forwards: `MCP_HOURLY_IP_REQUEST_LIMIT` (600) an hour for each /64 or IPv4 address, and ten times that for each /48. They also count against a total for all MCP calls: `MCP_HOURLY_REQUEST_LIMIT` (20,000) an hour and `MCP_PER_SECOND_REQUEST_LIMIT` (20) a second. It does not open `/account`. The `mcp` service in `docker-compose.yml` takes it from the same variable.
 
 These keys do not touch `qafiyah_accounts` on purpose. So an outage of the accounts database harms only the developer portal, never the website.
 
-**The web service's `INTERNAL_API_KEY` is `API_KEY_INTERNAL`.** Compose and `bun run dev` both take it from that one variable, so the two cannot differ. Never add `INTERNAL_API_KEY` to a secrets file; `secrets:check` refuses it.
+**The web service and the API read the same `STATIC_API_KEY_INTERNAL`.** Compose and `bun run dev` pass that one variable to both, so the two cannot differ.
 
 The key is server-only: the renderer reads it, and it never reaches the browser. No key of any kind ships in the browser bundle. The browser calls `/api/v1/search`, `/api/v1/poems/random`, `/api/v1/poems`, and `/api/v1/poems/facets` on its own origin. `apps/web/src/lib/api/proxy-allowlist.ts` refuses every other path, and every `poems` or `poems/facets` request that does not name exactly one poet.
 
 ### The anonymous limit
 
-`ANON_REQUESTS` sets the bucket for callers without a key, for each address, over `WINDOW_SECONDS` (one hour). **Leave it unset in production.** When it is unset, the API uses 60 if `ENVIRONMENT=production`, and an unlimited value everywhere else (`apps/api/src/config.rs::anon_requests`). Outside production, there is no Cloudflare in front, and every caller falls into the same bucket.
+`ANONYMOUS_HOURLY_REQUEST_LIMIT` sets the bucket for callers without a key, for each address, over `WINDOW_SECONDS` (one hour). **Leave it unset in production.** When it is unset, the API uses 60 if `ENVIRONMENT=production`, and an unlimited value everywhere else (`apps/api/src/config.rs::anon_requests`). Outside production, there is no Cloudflare in front, and every caller falls into the same bucket.
 
 ### Plans
 
@@ -139,7 +139,7 @@ Only a plan with an `ip_ceiling` counts by address, and only `free` has one. So 
 
 To change a plan, run `update plans set requests = 1000 where slug = 'free';`. To move a user, run `update users set plan = 'premium' where email = '...';`. Each change takes up to 60 seconds to apply, because `accounts/cache.rs` keeps resolved keys for `API_KEY_CACHE_TTL_SECONDS`.
 
-`ENVIRONMENT` matters more than it seems. If it is ever not exactly `production`, the limiter stops working without a message. So `secrets:check` requires it to be exactly `production` in `secrets/prod.enc.env`. An empty internal key would put the site's own server-side renderer in the anonymous bucket of 60 an hour. So in production, the API does not start without `API_KEY_INTERNAL` and `API_KEY_FULL`, and the web container does not start without `INTERNAL_API_KEY` and `SESSION_STATE_SECRET`.
+`ENVIRONMENT` matters more than it seems. If it is ever not exactly `production`, the limiter stops working without a message. So `secrets:check` requires it to be exactly `production` in `secrets/prod.enc.env`. An empty internal key would put the site's own server-side renderer in the anonymous bucket of 60 an hour. So in production, the API does not start without `STATIC_API_KEY_INTERNAL` and `STATIC_API_KEY_FULL`, and the web container does not start without `STATIC_API_KEY_INTERNAL` and `SESSION_STATE_SECRET`.
 
 The client address comes from `X-Forwarded-For`, where Cloudflare adds the visitor as the last entry (see `services.md`). The web container's nginx reads it and sends it again as `CF-Connecting-IP` over the dedicated `backend` network. The API accepts that header only from a peer in `TRUSTED_PROXIES`, which each Compose file sets to that environment's `backend` subnet (`client_ip.rs`). The API refuses to start in production without it. So a container on the default bridge is counted by its own address, not by a forged header.
 
@@ -150,7 +150,7 @@ Every other key is a row in the `qafiyah_accounts` database: a SHA-256 hash of t
 To issue a key, run:
 
 ```bash
-DATABASE_URL_ACCOUNTS=... cargo run -p qafiyah-api --bin issue-key -- <email> [label]
+ACCOUNTS_DATABASE_URL=... cargo run -p qafiyah-api --bin issue-key -- <email> [label]
 ```
 
 It uses the same library calls as the account API:
@@ -187,9 +187,9 @@ https://qafiyah.com/auth/callback/github
 
 `SESSION_STATE_SECRET` is `openssl rand -hex 32`. It protects only the short-lived OAuth state cookie. So a new value cancels the sign-ins in progress, and nothing else. Sessions are rows in `qafiyah_accounts.sessions`, and a new value does not affect them.
 
-The account portal also depends on `INTERNAL_API_KEY`: `account-client.ts` sends it to reach `/account/*`. If it is empty, every visitor appears signed out.
+The account portal also depends on `STATIC_API_KEY_INTERNAL`: `account-client.ts` sends it to reach `/account/*`. If it is empty, every visitor appears signed out.
 
-For local development, these variables and `INTERNAL_API_KEY` must also be in `turbo.json` under `dev.passThroughEnv`. Otherwise, Turborepo hides them from `astro dev`, and the portal acts as if no provider were set up.
+For local development, these variables and `STATIC_API_KEY_INTERNAL` must also be in `turbo.json` under `dev.passThroughEnv`. Otherwise, Turborepo hides them from `astro dev`, and the portal acts as if no provider were set up.
 
 ## The accounts database
 

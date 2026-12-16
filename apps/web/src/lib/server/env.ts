@@ -15,7 +15,7 @@ export function resolveInternalApiUrl(raw: string | undefined): string {
 
 export const INTERNAL_API_URL = resolveInternalApiUrl(process.env['INTERNAL_API_URL']);
 
-export const INTERNAL_API_KEY = process.env['INTERNAL_API_KEY'] ?? '';
+export const STATIC_API_KEY_INTERNAL = process.env['STATIC_API_KEY_INTERNAL'] ?? '';
 
 export const OAUTH_GOOGLE_CLIENT_ID = process.env['OAUTH_GOOGLE_CLIENT_ID'] ?? '';
 export const OAUTH_GOOGLE_CLIENT_SECRET = process.env['OAUTH_GOOGLE_CLIENT_SECRET'] ?? '';

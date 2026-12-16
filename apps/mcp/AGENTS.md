@@ -7,7 +7,7 @@ This is the read-only MCP server for qafiyah.com, in Rust with axum and the offi
 - `config.rs`: one `Config`, read from the environment (see "Settings").
 - `forwarding.rs`: `caller_address` reads `CF-Connecting-IP` only when the request's peer is in `TRUSTED_PROXIES`. From any other peer, the app sends the API no address.
 - `api.rs`: the one module that calls the API, and owns its wire format.
-  - It sends `API_KEY_MCP` as `x-api-key`, the caller's address as `CF-Connecting-IP`, and no other header.
+  - It sends `STATIC_API_KEY_MCP` as `x-api-key`, the caller's address as `CF-Connecting-IP`, and no other header.
   - It builds each URL from percent-encoded path segments, and follows no redirects.
   - It turns each answer into a `Reply` (a 200 body, or the `Location` of a 301) or a `Failure` (429, 400, 404, or anything else as `Unavailable`). A URL too long to send (over 64 KB, such as a search text of 11,000 letters) is a `BadRequest`, like a 400.
 - `slugs.rs`: the API's slug patterns. Poem and poet slugs are four ASCII letters. Term and feeling slugs are lowercase letters and hyphens, starting with a letter. A tool checks its path slug before the call, because a slug like `../../account/sessions` would change the route.
@@ -26,14 +26,14 @@ This is the read-only MCP server for qafiyah.com, in Rust with axum and the offi
 | Variable                             | Compose                       | `bun run dev`                 | Production                 |
 | ------------------------------------ | ----------------------------- | ----------------------------- | -------------------------- |
 | `INTERNAL_API_URL`                   | `http://api-backend:8787`     | `http://localhost:8787`       | required                   |
-| `API_KEY_MCP`                        | from the secrets              | from the dev secrets          | required                   |
+| `STATIC_API_KEY_MCP`                 | from the secrets              | from the dev secrets          | required                   |
 | `TRUSTED_PROXIES`                    | the `backend` subnet          | unset (no peer is trusted)    | required                   |
 | `MCP_ALLOWED_HOSTS`                  | `mcp.qafiyah.com`             | unset (rmcp's loopback hosts) | required                   |
 | `MCP_PORT`                           | `8788`                        | `DEV_MCP_PORT` (8788)         | defaults to `DEV_MCP_PORT` |
 | `METRICS_PORT`                       | `9464`                        | unset (no metrics listener)   | optional                   |
 | `OTEL_EXPORTER_OTLP_TRACES_ENDPOINT` | `http://tempo:4318/v1/traces` | unset (no traces)             | optional                   |
 
-Under `ENVIRONMENT=production`, the app refuses to start without `API_KEY_MCP`, `TRUSTED_PROXIES`, or `MCP_ALLOWED_HOSTS`. Each one would otherwise fail without an error: every request refused for its `Host`, every caller in one shared bucket, or every call in the API's anonymous limits.
+Under `ENVIRONMENT=production`, the app refuses to start without `STATIC_API_KEY_MCP`, `TRUSTED_PROXIES`, or `MCP_ALLOWED_HOSTS`. Each one would otherwise fail without an error: every request refused for its `Host`, every caller in one shared bucket, or every call in the API's anonymous limits.
 
 `TRUSTED_PROXIES` is `172.27.0.0/24` in `docker-compose.yml` and `172.26.0.0/24` in `docker-compose.dev.yml`, each environment's `backend` subnet.
 
@@ -43,7 +43,7 @@ Under `ENVIRONMENT=production`, the app refuses to start without `API_KEY_MCP`, 
 - It refuses a `Host` outside `MCP_ALLOWED_HOSTS`, and any request that carries an `Origin` (403). It sends no CORS headers.
 - A request body is at most 64 KiB, here and in the web nginx.
 - The time limits nest: the API answers 503 after 6 seconds, each API call stops after 8 seconds, the whole request after 9 seconds, and the web nginx waits 10 seconds.
-- The API counts MCP calls in their own buckets, by the forwarded address (`MCP_ADDRESS_REQUESTS`, 600 an hour), and against an hourly and a per-second total (`docs/exceptions.md`, "Internal keys bypass rate limiting and the accounts database"). The web nginx adds a request rate and a connection limit for each address.
+- The API counts MCP calls in their own buckets, by the forwarded address (`MCP_HOURLY_IP_REQUEST_LIMIT`, 600 an hour), and against an hourly and a per-second total (`docs/exceptions.md`, "Internal keys bypass rate limiting and the accounts database"). The web nginx adds a request rate and a connection limit for each address.
 
 ## Tests
 

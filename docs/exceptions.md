@@ -364,7 +364,7 @@ These departures are not approved yet. A full scan found them on 2026-09-24. The
 
 ### Plan limits are hard-coded in the developer page
 
-- **What:** `RATE_LIMIT_PLANS` hard-codes 60 anonymous and 500 free requests per hour, values the API owns (`ANON_REQUESTS` and the `plans` rows).
+- **What:** `RATE_LIMIT_PLANS` hard-codes 60 anonymous and 500 free requests per hour, values the API owns (`ANONYMOUS_HOURLY_REQUEST_LIMIT` and the `plans` rows).
 - **Where:** `apps/web/src/lib/constants/developer-docs.ts`, `apps/web/src/components/prose/rate-limits/en.astro`, `apps/web/src/components/prose/rate-limits/ar.astro`, `apps/web/src/pages/account/index.astro`
 - **Why it's unusual:** it creates two sources of truth that can drift. The account page already shows the real value from the API, right above the table.
 - **Normal approach:** read the limits from the API, or share one constant.
@@ -476,7 +476,7 @@ The API is not only a thin database connector. The crate has no doc comments bey
 
 ### The anonymous limit depends on the environment
 
-- **What:** callers without a key share a bucket for each address: a /64 for an IPv6 caller, and its /48 shares ten times that. `ANON_REQUESTS` sets the size. It defaults to 60 under `ENVIRONMENT=production`, and to an unlimited value elsewhere.
+- **What:** callers without a key share a bucket for each address: a /64 for an IPv6 caller, and its /48 shares ten times that. `ANONYMOUS_HOURLY_REQUEST_LIMIT` sets the size. It defaults to 60 under `ENVIRONMENT=production`, and to an unlimited value elsewhere.
 - **Where:** `apps/api/src/config.rs::anon_requests`
 - **Why:** outside production there is no Cloudflare in front, so every caller would share one bucket.
 - **Normal approach:** one fixed default in every environment.
@@ -484,10 +484,10 @@ The API is not only a thin database connector. The crate has no doc comments bey
 
 ### Internal keys bypass rate limiting and the accounts database
 
-- **What:** `API_KEY_INTERNAL` and `API_KEY_FULL` skip every limit, and never touch the accounts database. Every caller gets the same response body (no scope, no capping, no `Vary: x-api-key`).
+- **What:** `STATIC_API_KEY_INTERNAL` and `STATIC_API_KEY_FULL` skip every limit, and never touch the accounts database. Every caller gets the same response body (no scope, no capping, no `Vary: x-api-key`).
   - One exception: an internal-key request that carries a visitor address, forwarded by a trusted peer, counts against that visitor. The website's search proxy sets that address.
   - The visitor limit is `VISITOR_REQUESTS` an hour for each /64 or IPv4 address, and ten times that for each /48, in buckets separate from those of anonymous callers.
-  - The MCP key (`API_KEY_MCP`) is neither internal nor unlimited. It never touches the accounts database either, and the account routes refuse it. Its calls count against the caller's address that the MCP server forwards, and against an hourly and a per-second total for all MCP calls (`MCP_REQUESTS` and `MCP_BURST`). The address limit is `MCP_ADDRESS_REQUESTS` (600) an hour for each /64 or IPv4 address, and ten times that for each /48, in buckets of their own, with one shared bucket when there is no address.
+  - The MCP key (`STATIC_API_KEY_MCP`) is neither internal nor unlimited. It never touches the accounts database either, and the account routes refuse it. Its calls count against the caller's address that the MCP server forwards, and against an hourly and a per-second total for all MCP calls (`MCP_HOURLY_REQUEST_LIMIT` and `MCP_PER_SECOND_REQUEST_LIMIT`). The address limit is `MCP_HOURLY_IP_REQUEST_LIMIT` (600) an hour for each /64 or IPv4 address, and ten times that for each /48, in buckets of their own, with one shared bucket when there is no address.
   - With the default limits, one address can spend at most 3% of the hourly total. But 34 IPv4 addresses, or 4 IPv6 /48s, can spend all of it. MCP then refuses every caller until the next hour starts. The `MCP budget` alert reports this, and the response is a Cloudflare block of the top addresses (`apps/observability/AGENTS.md`).
 - **Where:** `apps/api/src/accounts/api_keys/static_keys.rs`, `apps/api/src/rate_limit/`, `apps/api/src/http/client_ip.rs`, `apps/api/src/config.rs`
 - **Why:** an accounts outage harms the portal, not the website. During such an outage, a keyed caller falls back to the anonymous bucket, and is not refused. This matches the crawler policy that the API serves from `well-known/robots.api.txt`. The visitor limit exists because the proxy's only other limit for each visitor, nginx's `limit_req`, counts the exact address. So an IPv6 visitor could rotate inside a /64 without a limit. Only a forwarded address counts, never the connection's own. So the site's server-side renders stay unlimited, and crawlers are never limited.
@@ -504,9 +504,9 @@ The API is not only a thin database connector. The crate has no doc comments bey
 
 ### `/account/*` is protected three ways
 
-- **What:** denied at the edge, guarded by `API_KEY_INTERNAL` alone, and merged outside both the `cached` and `limited` routers, with `no-store` on every response.
+- **What:** denied at the edge, guarded by `STATIC_API_KEY_INTERNAL` alone, and merged outside both the `cached` and `limited` routers, with `no-store` on every response.
 - **Where:** `apps/web/nginx.conf` (404 for `^~ /account` on `api.qafiyah.com`), `apps/api/src/accounts/handlers.rs::guard`, `apps/api/src/accounts/api_keys/static_keys.rs::Keys::is_internal`
-- **Why:** `guard` accepts only what `Keys::is_internal` matches. So neither a user's own API key nor `API_KEY_FULL` opens it. This is true although `API_KEY_FULL` skips the limiter on `/v1`, and a user's key raises its quota there. Staying outside `cached` means that `cache::layer` never puts `private, max-age=300` on a session payload. Any one of the three would usually be enough. The point is that a mistake in one is survivable, because a shared-cache hit is served without ever reaching the origin.
+- **Why:** `guard` accepts only what `Keys::is_internal` matches. So neither a user's own API key nor `STATIC_API_KEY_FULL` opens it. This is true although `STATIC_API_KEY_FULL` skips the limiter on `/v1`, and a user's key raises its quota there. Staying outside `cached` means that `cache::layer` never puts `private, max-age=300` on a session payload. Any one of the three would usually be enough. The point is that a mistake in one is survivable, because a shared-cache hit is served without ever reaching the origin.
 - **Normal approach:** a single auth middleware on the routes.
 - **Date:** 2026-09-21
 
@@ -588,7 +588,7 @@ Paths are relative to `apps/web/src/` unless they start at the repo root.
 
 ### Two API clients, and no key ever reaches the browser
 
-- **What:** `apiServer` calls the internal API URL with `INTERNAL_API_KEY`, for server-side rendering. `apiBrowser` has no key, and calls `/api/v1` on the page's own origin. That is a proxy:
+- **What:** `apiServer` calls the internal API URL with `STATIC_API_KEY_INTERNAL`, for server-side rendering. `apiBrowser` has no key, and calls `/api/v1` on the page's own origin. That is a proxy:
   - It forwards only the paths on the allowlist: `search`, `poems/random`, and the `poems` and `poems/facets` lists that the poet page fetches again in place. It forwards those two only for a request that names exactly one poet.
   - It attaches the internal key on the server.
   - It also attaches the visitor's address, from the `X-Real-IP` that nginx sets, and the API limits the rate of that address.
@@ -615,7 +615,7 @@ Paths are relative to `apps/web/src/` unless they start at the repo root.
 
 ### New server-side env vars go in `turbo.json`'s `dev.passThroughEnv`
 
-- **What:** every server-side env var is listed in `dev.passThroughEnv` (today `INTERNAL_API_KEY`, the four OAuth variables, and `SESSION_STATE_SECRET`).
+- **What:** every server-side env var is listed in `dev.passThroughEnv` (today `STATIC_API_KEY_INTERNAL`, the four OAuth variables, and `SESSION_STATE_SECRET`).
 - **Where:** `turbo.json`, `lib/server/env.ts`
 - **Why:** Turborepo gives the dev task an explicit allowlist. So anything missing from it reads as `''` in `env.ts`, and the feature silently behaves as if unconfigured.
 - **Normal approach:** the dev server inherits the whole environment.

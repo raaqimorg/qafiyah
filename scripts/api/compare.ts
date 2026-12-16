@@ -46,7 +46,7 @@ const A = flag('--a');
 const B = flag('--b');
 const RUNS = Number(flag('--runs') ?? '10');
 const OUT = flag('--out');
-const KEY = process.env['API_KEY_INTERNAL'] ?? '';
+const KEY = process.env['STATIC_API_KEY_INTERNAL'] ?? '';
 
 if (A === undefined || B === undefined || !Number.isInteger(RUNS) || RUNS < 1) {
   console.error('usage: api:compare --a <base url> --b <base url> [--runs 10] [--out file.json]');

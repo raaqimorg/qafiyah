@@ -11,7 +11,7 @@ vi.mock('openapi-fetch', () => ({
 
 describe('apiServer', () => {
   it('sends the internal key as the x-api-key header', async () => {
-    process.env['INTERNAL_API_KEY'] = 'internal-key';
+    process.env['STATIC_API_KEY_INTERNAL'] = 'internal-key';
     await import('./client');
     expect((captured.headers as Record<string, string>)['x-api-key']).toBe('internal-key');
   });

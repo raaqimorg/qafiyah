@@ -30,7 +30,7 @@ function options(name: string): string[] {
 const api = option('--api') ?? `http://localhost:${DEV_API_PORT}`;
 const savePath = option('--save');
 const baselinePath = option('--baseline');
-const key = process.env['API_KEY_INTERNAL'];
+const key = process.env['STATIC_API_KEY_INTERNAL'];
 const casePaths = options('--cases');
 const repeat = Number(option('--repeat') ?? '1');
 if (!Number.isInteger(repeat) || repeat < 1)

@@ -1,6 +1,6 @@
 import { resolveProxyPath } from '@/lib/api/proxy-allowlist';
 import { CACHE_SEARCH } from '@/lib/server/cache';
-import { INTERNAL_API_KEY, INTERNAL_API_URL } from '@/lib/server/env';
+import { STATIC_API_KEY_INTERNAL, INTERNAL_API_URL } from '@/lib/server/env';
 import {
   API_KEY_HEADER,
   API_V1_PREFIX,
@@ -29,7 +29,7 @@ export async function proxyRequest({ params, request, url }: ProxyContext): Prom
   }
 
   const headers = new Headers();
-  if (INTERNAL_API_KEY) headers.set(API_KEY_HEADER, INTERNAL_API_KEY);
+  if (STATIC_API_KEY_INTERNAL) headers.set(API_KEY_HEADER, STATIC_API_KEY_INTERNAL);
   const ifNoneMatch = request.headers.get('if-none-match');
   if (ifNoneMatch !== null) headers.set('if-none-match', ifNoneMatch);
   const visitor = request.headers.get(VISITOR_ADDRESS_HEADER);

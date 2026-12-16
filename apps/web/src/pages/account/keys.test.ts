@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 process.env['INTERNAL_API_URL'] = 'http://api.test';
-process.env['INTERNAL_API_KEY'] = 'internal-key';
+process.env['STATIC_API_KEY_INTERNAL'] = 'internal-key';
 
 import { fakeContext } from '@/test/context';
 

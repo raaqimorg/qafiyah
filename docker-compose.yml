@@ -87,19 +87,19 @@ services:
       - search_index:/search-index
     environment:
       DATABASE_URL: postgresql://qafiyah_api:${PG_READER_PASSWORD:?PG_READER_PASSWORD is required (set it in .env)}@db:5432/${POSTGRES_DB:-qafiyah}
-      DATABASE_URL_ACCOUNTS: postgresql://qafiyah_accounts:${PG_ACCOUNTS_PASSWORD:?PG_ACCOUNTS_PASSWORD is required (set it in .env)}@db:5432/qafiyah_accounts
+      ACCOUNTS_DATABASE_URL: postgresql://qafiyah_accounts:${PG_ACCOUNTS_PASSWORD:?PG_ACCOUNTS_PASSWORD is required (set it in .env)}@db:5432/qafiyah_accounts
       SEARCH_INDEX_DIR: /search-index
       ENVIRONMENT: ${ENVIRONMENT:-production}
       SENTRY_DSN: ${SENTRY_DSN_API:-}
       SENTRY_RELEASE: ${SENTRY_RELEASE:-}
       PORT: "8787"
-      API_KEY_INTERNAL: ${API_KEY_INTERNAL:-}
-      API_KEY_FULL: ${API_KEY_FULL:-}
-      API_KEY_MCP: ${API_KEY_MCP:-}
-      ANON_REQUESTS: ${ANON_REQUESTS:-}
-      MCP_REQUESTS: ${MCP_REQUESTS:-}
-      MCP_BURST: ${MCP_BURST:-}
-      MCP_ADDRESS_REQUESTS: ${MCP_ADDRESS_REQUESTS:-}
+      STATIC_API_KEY_INTERNAL: ${STATIC_API_KEY_INTERNAL:-}
+      STATIC_API_KEY_FULL: ${STATIC_API_KEY_FULL:-}
+      STATIC_API_KEY_MCP: ${STATIC_API_KEY_MCP:-}
+      ANONYMOUS_HOURLY_REQUEST_LIMIT: ${ANONYMOUS_HOURLY_REQUEST_LIMIT:-}
+      MCP_HOURLY_REQUEST_LIMIT: ${MCP_HOURLY_REQUEST_LIMIT:-}
+      MCP_PER_SECOND_REQUEST_LIMIT: ${MCP_PER_SECOND_REQUEST_LIMIT:-}
+      MCP_HOURLY_IP_REQUEST_LIMIT: ${MCP_HOURLY_IP_REQUEST_LIMIT:-}
       TRUSTED_PROXIES: 172.27.0.0/24
       METRICS_PORT: "9464"
       OTEL_EXPORTER_OTLP_TRACES_ENDPOINT: http://tempo:4318/v1/traces
@@ -131,7 +131,7 @@ services:
     environment:
       ENVIRONMENT: ${ENVIRONMENT:-production}
       INTERNAL_API_URL: http://api-backend:8787
-      API_KEY_MCP: ${API_KEY_MCP:-}
+      STATIC_API_KEY_MCP: ${STATIC_API_KEY_MCP:-}
       TRUSTED_PROXIES: 172.27.0.0/24
       MCP_ALLOWED_HOSTS: mcp.qafiyah.com
       MCP_PORT: "8788"
@@ -161,7 +161,7 @@ services:
         condition: service_healthy
     environment:
       INTERNAL_API_URL: http://api-backend:8787
-      INTERNAL_API_KEY: ${API_KEY_INTERNAL:-}
+      STATIC_API_KEY_INTERNAL: ${STATIC_API_KEY_INTERNAL:-}
       OAUTH_GOOGLE_CLIENT_ID: ${OAUTH_GOOGLE_CLIENT_ID:-}
       OAUTH_GOOGLE_CLIENT_SECRET: ${OAUTH_GOOGLE_CLIENT_SECRET:-}
       OAUTH_GITHUB_CLIENT_ID: ${OAUTH_GITHUB_CLIENT_ID:-}

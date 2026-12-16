@@ -7,7 +7,7 @@ import type { SSRManifest } from 'astro';
 import type { AstroComponentFactory } from 'astro/runtime/server/index.js';
 
 process.env['INTERNAL_API_URL'] = 'http://api.test';
-process.env['INTERNAL_API_KEY'] = 'internal-key';
+process.env['STATIC_API_KEY_INTERNAL'] = 'internal-key';
 
 import { ERROR_TEXTS } from '@/lib/constants/copy';
 import ServerErrorPage from '@/pages/500.astro';
