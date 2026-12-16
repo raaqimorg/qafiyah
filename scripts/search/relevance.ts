@@ -7,7 +7,7 @@ import {
   listed,
   median,
   type PoemHit,
-  type PoetHit,
+  type PoetSearchResult,
   type RelevanceCase,
   rankOf,
   summarize,
@@ -38,7 +38,7 @@ if (!Number.isInteger(repeat) || repeat < 1)
 
 type SearchBody = {
   readonly poems?: { readonly data: readonly PoemHit[]; readonly totalCount: number };
-  readonly poets?: { readonly data: readonly PoetHit[]; readonly totalCount: number };
+  readonly poets?: { readonly data: readonly PoetSearchResult[]; readonly totalCount: number };
 };
 
 async function search(q: string): Promise<{ readonly body: SearchBody; readonly ms: number }> {

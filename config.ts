@@ -6,8 +6,8 @@ export const POEMS_PER_PAGE = 30;
 export const POETS_PER_PAGE = 30;
 export const SEARCH_POEMS_PER_PAGE = 20;
 
-export const SITEMAP_POEMS_PER_SHARD = 45_000;
-export const SITEMAP_POETS_PER_SHARD = 45_000;
+export const POEM_SLUGS_PER_PAGE = 45_000;
+export const POET_SLUGS_PER_PAGE = 45_000;
 export const SEARCH_POETS_PER_PAGE = 20;
 
 export const SEARCH_RESULT_WINDOW = 10_000;

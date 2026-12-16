@@ -13,7 +13,7 @@ export type PoemHit = {
   readonly title: string;
   readonly poet: { readonly slug: string };
 };
-export type PoetHit = { readonly slug: string };
+export type PoetSearchResult = { readonly slug: string };
 
 export type CaseResult = {
   readonly id: string;
@@ -56,7 +56,7 @@ export function foldArabic(text: string): string {
 export function rankOf(
   expected: RelevanceCase,
   poems: readonly PoemHit[],
-  poets: readonly PoetHit[]
+  poets: readonly PoetSearchResult[]
 ): number | null {
   const index = expected.poem
     ? poems.findIndex(
@@ -104,7 +104,7 @@ export function summarize(
 
 export function listed(
   poems: readonly PoemHit[],
-  poets: readonly PoetHit[]
+  poets: readonly PoetSearchResult[]
 ): { readonly poems: string[]; readonly snippets: string[]; readonly poets: string[] } {
   return {
     poems: poems.map((hit) => hit.slug),

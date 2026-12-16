@@ -342,7 +342,7 @@ Facets:
 - `q` has at most 100 characters. These are characters, so a classical verse copied with its diacritics fits: 99.7% of them do.
 - A facet takes at most 100 slugs.
 
-The API normalizes `q` before it searches, on `/search` and on `/poets`:
+The API normalizes the query before it searches, `q` on `/search` and `query` on `/poets`:
 
 1. Unicode NFKC. Letters pasted from a PDF in presentation forms become plain letters, and a decomposed hamza is composed.
 2. Every run of whitespace becomes one space, and the ends are trimmed.
@@ -374,7 +374,7 @@ With no highlight, the API uses the first row.
 
 The index holds the English translation next to the Arabic text: `title_en`, `content_en`, and `poetName_en` for poems, and `name_en`, `name_en_autocomplete`, and `nickname_en` for poets. The indexer reads them from the translation tables. A poem or poet without a translation leaves them empty.
 
-- Only a request with `locale=en` searches them, on `/search` and on the `q` of `/poets`. The query is then "the Arabic query, or the English query", over the same filters. Without `locale`, the query and its results are the Arabic search as before.
+- Only a request with `locale=en` searches them, on `/search` and on the `query` of `/poets`. The query is then "the Arabic query, or the English query", over the same filters. Without `locale`, the query and its results are the Arabic search as before.
 - English text uses the `english_stemmed` analyzer: the standard tokenizer, lowercase, `decimal_digit`, and the Snowball English stemmer, so `weeping` finds `weep`, and `٣٣` finds `33` as it does in Arabic text. Poet names also get an edge ngram (`english_autocomplete`), which the search matches with `english_plain` (lowercase and `decimal_digit` only), so `mutan` finds `al-Mutanabbi`.
 - An English poem match needs every word in the title, the verses, or the poet name. A phrase in the title ranks first, then a phrase in the poet name, then a phrase in the verses. Popularity breaks ties.
 - An English poet match needs every word in the name prefixes, or in the name and the nickname.

@@ -84,10 +84,10 @@ Astro.response.headers.set('Cache-Control', facets === undefined ? CACHE_NONE : 
 const slug = poet.slug;
 const isFiltered = hasPoetFilters(filters);
 
-const BIO_CLASS = PROSE.paragraph;
-const BIO_ID = 'poet-bio';
-const BIO_TOGGLE_ID = 'poet-bio-toggle';
-const BIO_CLAMP_CLASS = 'line-clamp-5 xs:line-clamp-3 data-expanded:line-clamp-none';
+const BIOGRAPHY_CLASS = PROSE.paragraph;
+const BIOGRAPHY_ID = 'poet-biography';
+const BIOGRAPHY_TOGGLE_ID = 'poet-biography-toggle';
+const BIOGRAPHY_CLAMP_CLASS = 'line-clamp-5 xs:line-clamp-3 data-expanded:line-clamp-none';
 const TOGGLE_CLASS = cn(textLinkVariants({ variant: 'subtle' }), 'group self-start');
 
 const {
@@ -97,7 +97,7 @@ const {
   subtitle,
   avatarUrl,
   socialImage,
-  bio,
+  biography,
   pag,
   personJsonLd,
   worksJsonLd,
@@ -154,18 +154,18 @@ const {
       </div>
     </div>
     <div class="flex w-full max-w-(--container-reading) flex-col gap-4">
-      {bio?.kind === 'full' && <p class={BIO_CLASS}>{bio.text}</p>}
-      {bio?.kind === 'collapsed' && (
+      {biography?.kind === 'full' && <p class={BIOGRAPHY_CLASS}>{biography.text}</p>}
+      {biography?.kind === 'collapsed' && (
         <>
-          <p id={BIO_ID} class={cn(BIO_CLASS, BIO_CLAMP_CLASS)}>
-            {bio.text}
+          <p id={BIOGRAPHY_ID} class={cn(BIOGRAPHY_CLASS, BIOGRAPHY_CLAMP_CLASS)}>
+            {biography.text}
           </p>
           <button
-            id={BIO_TOGGLE_ID}
+            id={BIOGRAPHY_TOGGLE_ID}
             type="button"
             class={TOGGLE_CLASS}
             aria-expanded="false"
-            aria-controls={BIO_ID}
+            aria-controls={BIOGRAPHY_ID}
           >
             <span class="group-aria-expanded:hidden">{messages.poets.showMore}</span>
             <span class="hidden group-aria-expanded:inline">{messages.poets.collapse}</span>
@@ -185,13 +185,13 @@ const {
 </Layout>
 
 <script>
-  const toggle = document.querySelector<HTMLButtonElement>('#poet-bio-toggle');
-  const bio = document.querySelector<HTMLElement>('#poet-bio');
-  if (toggle && bio) {
+  const toggle = document.querySelector<HTMLButtonElement>('#poet-biography-toggle');
+  const biography = document.querySelector<HTMLElement>('#poet-biography');
+  if (toggle && biography) {
     toggle.addEventListener('click', () => {
       const expanded = toggle.getAttribute('aria-expanded') !== 'true';
       toggle.setAttribute('aria-expanded', String(expanded));
-      bio.toggleAttribute('data-expanded', expanded);
+      biography.toggleAttribute('data-expanded', expanded);
     });
   }
 </script>

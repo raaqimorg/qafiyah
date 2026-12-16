@@ -1,19 +1,22 @@
-use async_trait::async_trait;
-
 use crate::database::StoreError;
-use crate::http::pagination::{Cursor, Page};
-use crate::poets::types::{PoetProfile, PoetSlug};
+use crate::http::pagination::Page;
+use crate::poets::types::{PoetCursorKey, PoetListParams, PoetSummary};
+use crate::search::service::SearchIndex;
+use crate::search::types::SearchResults;
+use crate::translations::service::{TranslationRepository, translate_poet_summaries};
 
 pub const POETS_PER_PAGE: u32 = 30;
 
-#[async_trait]
-pub trait PoetRepository: Send + Sync {
-    async fn find_by_slug(&self, slug: &str) -> Result<Option<PoetProfile>, StoreError>;
-    async fn find_by_former_slug(&self, slug: &str) -> Result<Option<String>, StoreError>;
-    async fn count(&self) -> Result<i32, StoreError>;
-    async fn list_slugs(
-        &self,
-        cursor: Option<&Cursor<i32>>,
-        page_size: u32,
-    ) -> Result<Page<PoetSlug, i32>, StoreError>;
+pub async fn list_poets(
+    search: &dyn SearchIndex,
+    translations: &dyn TranslationRepository,
+    params: &PoetListParams,
+    locale: Option<&str>,
+) -> Result<SearchResults<Page<PoetSummary, PoetCursorKey>>, StoreError> {
+    let mut poets = search.list_poets(params).await?;
+    if let Some(locale) = locale {
+        poets.results.items =
+            translate_poet_summaries(translations, locale, poets.results.items).await?;
+    }
+    Ok(poets)
 }

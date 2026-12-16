@@ -109,17 +109,17 @@ describe('GET /poets/[slug]', () => {
     expect(html).toMatch(/<div class="[^"]*\bbasis-56\b[^"]*">\s*<div class="flex items-start/);
   });
 
-  it('styles the bio show-more toggle as a quiet note, not in the brand color', async () => {
+  it('styles the biography show-more toggle as a quiet note, not in the brand color', async () => {
     vi.mocked(publishedLocales).mockResolvedValue([]);
     get.mockImplementation((path: string) => {
       if (path === '/poets/{slug}')
-        return okIn({ data: { ...POET, bio: 'كلمة '.repeat(200) } }, 'ar');
+        return okIn({ data: { ...POET, biography: 'كلمة '.repeat(200) } }, 'ar');
       if (path === '/poems') return ok(POEMS);
       return okIn(FACETS, 'ar');
     });
     const html = await (await render('https://qafiyah.com/poets/oNbs')).text();
     const toggle =
-      /<button[^>]*id="poet-bio-toggle"[^>]*class="([^"]*)"|<button[^>]*class="([^"]*)"[^>]*id="poet-bio-toggle"/.exec(
+      /<button[^>]*id="poet-biography-toggle"[^>]*class="([^"]*)"|<button[^>]*class="([^"]*)"[^>]*id="poet-biography-toggle"/.exec(
         html
       );
     const classes = (toggle?.[1] ?? toggle?.[2] ?? '').split(' ');

@@ -10,9 +10,10 @@ use crate::http::extract::{PoetFilter, SafeQuery, SearchText, TermFilter};
 use crate::http::pagination::OffsetCursor;
 use crate::http::response::PageResponse;
 use crate::poems::types::PoemFilters;
+use crate::poets::types::PoetSearchResult;
 use crate::search::service::{SEARCH_POEMS_PER_PAGE, SEARCH_POETS_PER_PAGE};
 use crate::search::types::{
-    ExactFlag, PoemResult, PoemSearchParams, PoetResult, PoetSearchParams, SearchTypeParam,
+    ExactFlag, PoemResult, PoemSearchParams, PoetSearchParams, SearchTypeParam,
 };
 use crate::site::openapi::ListErrors;
 use crate::state::AppState;
@@ -31,7 +32,7 @@ pub(crate) struct SearchResponse {
     /// The poems section. Left out unless `types` includes poems.
     poems: Option<PageResponse<PoemResult>>,
     /// The poets section. Left out unless `types` includes poets.
-    poets: Option<PageResponse<PoetResult>>,
+    poets: Option<PageResponse<PoetSearchResult>>,
 }
 
 #[derive(Deserialize, utoipa::IntoParams)]
@@ -223,12 +224,7 @@ pub(crate) async fn search(
                 )
             }),
             poets: poets.map(|(hits, total)| {
-                PageResponse::at_offset(
-                    hits.into_iter().map(PoetResult::from).collect(),
-                    total,
-                    poets_offset,
-                    SEARCH_POETS_PER_PAGE,
-                )
+                PageResponse::at_offset(hits, total, poets_offset, SEARCH_POETS_PER_PAGE)
             }),
         }),
     ))

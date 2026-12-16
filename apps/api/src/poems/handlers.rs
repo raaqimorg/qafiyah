@@ -20,7 +20,7 @@ use crate::translations::handlers::{Served, served, with_language};
 use crate::translations::types::{LocaleParam, LocaleParams};
 use crate::{API_V1_PREFIX, poems, translations};
 
-pub const SITEMAP_POEMS_PER_SHARD: u32 = 45000;
+pub const POEM_SLUGS_PER_PAGE: u32 = 45000;
 
 #[derive(Deserialize, utoipa::IntoParams)]
 #[serde(deny_unknown_fields)]
@@ -119,9 +119,7 @@ pub(crate) async fn list_slugs(
 ) -> Result<Json<PageResponse<String>>, AppError> {
     let cursor = params.cursor.map(PageCursor::into_inner);
     let (slugs, total) = tokio::try_join!(
-        state
-            .poems
-            .list_slugs(cursor.as_ref(), SITEMAP_POEMS_PER_SHARD),
+        state.poems.list_slugs(cursor.as_ref(), POEM_SLUGS_PER_PAGE),
         state.poems.count()
     )?;
     crate::observability::logging::record_results(

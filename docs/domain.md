@@ -160,7 +160,7 @@ So a change to it has no visible effect on the site today, and needs no reindex.
 A poet has these fields:
 
 - `name` and `slug`
-- an optional `nickname` and `bio`
+- an optional `nickname` and `biography` (the column `bio`)
 - one `era`. Poems do not carry their own era.
 - `poems_count`, which is computed in advance
 - `has_avatar`: whether an image exists for the poet. R2 serves it (see `data/avatars/README.md`).

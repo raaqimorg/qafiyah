@@ -12,16 +12,15 @@ use crate::http::extract::{
 };
 use crate::http::pagination::{NOT_A_CURSOR, PageCursor, SlugPageParams};
 use crate::http::response::{ItemResponse, PageResponse, permanent_redirect};
-use crate::poets::service::POETS_PER_PAGE;
-use crate::poets::types::{PoetCursor, PoetSlugEntry, PoetStats};
-use crate::search::types::{PoetListItem, PoetListParams};
+use crate::poets::service::{self, POETS_PER_PAGE};
+use crate::poets::types::{Poet, PoetCursor, PoetListParams, PoetSitemapEntry, PoetSummary};
 use crate::site::openapi::{ListErrors, LookupErrors};
 use crate::state::AppState;
 use crate::translations::handlers::{Served, served, with_language};
 use crate::translations::types::{LocaleParam, LocaleParams, NameTranslation, OriginalName};
 use crate::{API_V1_PREFIX, translations};
 
-pub const SITEMAP_POETS_PER_SHARD: u32 = 45000;
+pub const POET_SLUGS_PER_PAGE: u32 = 45000;
 
 #[derive(Deserialize, utoipa::IntoParams)]
 #[serde(deny_unknown_fields)]
@@ -38,8 +37,8 @@ pub(crate) struct PoetsParams {
     era: Option<TransliteratedSlug>,
     /// Search poet names and nicknames, up to 100 characters. A poet is listed when every word matches the name or the nickname as a stem, or every word is the start of a word of them (two letters or more), or every word is within a typo of a word of the name. A typo is not allowed in a word of up to three letters; one is allowed from four letters and two from seven, and the first letter must be right.
     #[param(inline, example = "زهير بن أبي سلمى")]
-    q: Option<SearchText>,
-    /// A language from GET /locales, for the names in that language. With `en`, `q` also searches the English names. Arabic when left out, `ar`, or a language that GET /locales does not list. The `Content-Language` header names the language returned.
+    query: Option<SearchText>,
+    /// A language from GET /locales, for the names in that language. With `en`, `query` also searches the English names. Arabic when left out, `ar`, or a language that GET /locales does not list. The `Content-Language` header names the language returned.
     #[param(inline, example = "en")]
     locale: Option<LocaleParam>,
 }
@@ -49,10 +48,10 @@ pub(crate) struct PoetsParams {
     path = "/poets",
     tag = "poets",
     operation_id = "poets.list",
-    description = "A page of 30 poets with their poem counts, most poems first, then by name. Narrow to one era, or search names with `q`, which orders by relevance and keeps the same order for ties. Pass the page's `nextCursor` or `previousCursor` as `cursor` for the page after or before it, with the same `era` and `q`.",
+    description = "A page of 30 poets with their poem counts, most poems first, then by name. Narrow to one era, or search names with `query`, which orders by relevance and keeps the same order for ties. Pass the page's `nextCursor` or `previousCursor` as `cursor` for the page after or before it, with the same `era` and `query`.",
     params(PoetsParams),
     responses(
-        (status = 200, description = "A page of poets, with the cursors of the pages around it.", body = PageResponse<PoetListItem>),
+        (status = 200, description = "A page of poets, with the cursors of the pages around it.", body = PageResponse<PoetSummary>),
         ListErrors,
     ),
 )]
@@ -61,21 +60,22 @@ pub(crate) async fn list(
     SafeQuery(params): SafeQuery<PoetsParams>,
 ) -> Result<Response, AppError> {
     let served = served(&state, params.locale.as_ref()).await?;
-    let q = params
-        .q
+    let query = params
+        .query
         .map(|text| text.as_str().to_owned())
         .unwrap_or_default();
     let cursor = params.cursor.map(PageCursor::into_inner);
     if cursor
         .as_ref()
-        .is_some_and(|cursor| cursor.key().score.is_some() == q.is_empty())
+        .is_some_and(|cursor| cursor.key().score.is_some() == query.is_empty())
     {
         return Err(invalid_query_parameter("cursor", NOT_A_CURSOR));
     }
-    let (mut poets, total) = state
-        .search
-        .list_poets(&PoetListParams {
-            q,
+    let poets = service::list_poets(
+        state.search.as_ref(),
+        state.translations.as_ref(),
+        &PoetListParams {
+            query,
             eras: params
                 .era
                 .map(TransliteratedSlug::into_inner)
@@ -84,17 +84,18 @@ pub(crate) async fn list(
             cursor,
             page_size: POETS_PER_PAGE,
             english: served.locale() == Some(ENGLISH),
-        })
-        .await?;
-    if let Some(locale) = served.locale() {
-        poets.items =
-            translations::service::poet_listings(state.translations.as_ref(), locale, poets.items)
-                .await?;
-    }
-    crate::observability::logging::record_results(u64::from(total));
+        },
+        served.locale(),
+    )
+    .await?;
+    crate::observability::logging::record_results(u64::from(poets.total_count));
     Ok(with_language(
         &served,
-        Json(PageResponse::new(poets, total, PoetListItem::from)),
+        Json(PageResponse::new(
+            poets.results,
+            poets.total_count,
+            |poet| poet,
+        )),
     ))
 }
 
@@ -106,19 +107,17 @@ pub(crate) async fn list(
     description = "The slug of every poet with at least one poem, with an avatar flag, 45,000 a page in catalog order, oldest entries first, for sitemaps and incremental crawling.",
     params(SlugPageParams),
     responses(
-        (status = 200, description = "A page of poet slugs, each flagged with whether the poet has an avatar.", body = PageResponse<PoetSlugEntry>),
+        (status = 200, description = "A page of poet slugs, each flagged with whether the poet has an avatar.", body = PageResponse<PoetSitemapEntry>),
         ListErrors,
     ),
 )]
 pub(crate) async fn list_slugs(
     State(state): State<AppState>,
     SafeQuery(params): SafeQuery<SlugPageParams>,
-) -> Result<Json<PageResponse<PoetSlugEntry>>, AppError> {
+) -> Result<Json<PageResponse<PoetSitemapEntry>>, AppError> {
     let cursor = params.cursor.map(PageCursor::into_inner);
     let (slugs, total) = tokio::try_join!(
-        state
-            .poets
-            .list_slugs(cursor.as_ref(), SITEMAP_POETS_PER_SHARD),
+        state.poets.list_slugs(cursor.as_ref(), POET_SLUGS_PER_PAGE),
         state.poets.count()
     )?;
     crate::observability::logging::record_results(
@@ -127,7 +126,7 @@ pub(crate) async fn list_slugs(
     Ok(Json(PageResponse::new(
         slugs,
         total.cast_unsigned(),
-        PoetSlugEntry::from,
+        |poet| poet,
     )))
 }
 
@@ -142,12 +141,12 @@ pub(crate) async fn list_slugs(
         LocaleParams,
     ),
     responses(
-        (status = 200, description = "The requested poet.", body = ItemResponse<PoetStats>),
+        (status = 200, description = "The requested poet.", body = ItemResponse<Poet>),
         (status = 301, description = "The slug is a former slug of a poet merged into another; `Location` names the kept poet, with the same `locale`.", headers(("Location" = String, description = "Path of the kept poet"))),
         LookupErrors,
     ),
 )]
-pub(crate) async fn detail(
+pub(crate) async fn get(
     State(state): State<AppState>,
     SafePath(raw): SafePath<String>,
     SafeQuery(params): SafeQuery<LocaleParams>,
@@ -166,13 +165,12 @@ pub(crate) async fn detail(
         ));
     };
     let mut served = served(&state, params.locale.as_ref()).await?;
-    let (poet, original) = match served.locale() {
+    let (mut data, original) = match served.locale() {
         Some(locale) => {
             translations::service::poet(state.translations.as_ref(), locale, poet).await?
         }
         None => (poet, None),
     };
-    let mut data = PoetStats::from(poet);
     match (original, served.locale()) {
         (Some(name), Some(locale)) => {
             data.translation = Some(NameTranslation {

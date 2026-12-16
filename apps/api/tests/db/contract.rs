@@ -386,7 +386,7 @@ async fn poets_are_listed_by_count_readable_by_slug_and_streamed_for_sitemaps() 
     let filtered = h.get(&format!("/v1/poets?era={era}")).await;
     assert_eq!(filtered.status, StatusCode::OK);
     let named = h
-        .get("/v1/poets?q=%D8%A7%D9%84%D9%85%D8%AA%D9%86%D8%A8%D9%8A")
+        .get("/v1/poets?query=%D8%A7%D9%84%D9%85%D8%AA%D9%86%D8%A8%D9%8A")
         .await;
     assert_eq!(named.status, StatusCode::OK);
 }

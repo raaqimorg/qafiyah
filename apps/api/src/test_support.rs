@@ -18,12 +18,10 @@ use crate::config::{DEV_MCP_ADDRESS_REQUESTS, DEV_MCP_BURST, DEV_MCP_REQUESTS};
 use crate::database::StoreError;
 use crate::http::pagination::{Page, build_page};
 use crate::observability::metrics::Metrics;
-use crate::poets::types::PoetRef;
+use crate::poets::types::{PoetCursorKey, PoetListParams, PoetRef, PoetSearchResult, PoetSummary};
 use crate::rate_limit::buckets::McpLimits;
 use crate::search::service::SearchIndex;
-use crate::search::types::{
-    PoemHit, PoemSearchParams, PoetHit, PoetListParams, PoetListing, PoetPosition, PoetSearchParams,
-};
+use crate::search::types::{PoemHit, PoemSearchParams, PoetSearchParams, SearchResults};
 use crate::state::AppState;
 use crate::taxonomies::types::Term;
 
@@ -137,11 +135,12 @@ impl SearchIndex for FakeSearch {
     async fn search_poets(
         &self,
         params: &PoetSearchParams,
-    ) -> Result<(Vec<PoetHit>, u32), StoreError> {
+    ) -> Result<(Vec<PoetSearchResult>, u32), StoreError> {
         let found = self.record(Asked::Poets(params.clone()))?;
         Ok((
             found
-                .then(|| PoetHit {
+                .then(|| PoetSearchResult {
+                    kind: "poet",
                     name: "N".into(),
                     slug: "abcd".into(),
                     era: term("e", "abbasi"),
@@ -156,27 +155,27 @@ impl SearchIndex for FakeSearch {
     async fn list_poets(
         &self,
         params: &PoetListParams,
-    ) -> Result<(Page<PoetListing, PoetPosition>, u32), StoreError> {
+    ) -> Result<SearchResults<Page<PoetSummary, PoetCursorKey>>, StoreError> {
         let found = self.record(Asked::PoetList(params.clone()))?;
-        let rows: Vec<PoetListing> = found
-            .then(|| PoetListing {
+        let rows: Vec<PoetSummary> = found
+            .then(|| PoetSummary {
                 name: "N".into(),
                 slug: "abcd".into(),
                 poem_count: 7,
             })
             .into_iter()
             .collect();
-        Ok((
-            build_page(rows, params.cursor.as_ref(), params.page_size, |poet| {
-                PoetPosition {
+        Ok(SearchResults {
+            results: build_page(rows, params.cursor.as_ref(), params.page_size, |poet| {
+                PoetCursorKey {
                     score: None,
                     poem_count: poet.poem_count,
                     name_sort: "n".into(),
                     id: 3,
                 }
             }),
-            u32::from(found),
-        ))
+            total_count: u32::from(found),
+        })
     }
 }
 

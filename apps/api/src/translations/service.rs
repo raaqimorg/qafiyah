@@ -6,8 +6,8 @@ use crate::database::StoreError;
 use crate::feelings::types::FeelingVerse;
 use crate::poems::service::parse_verses;
 use crate::poems::types::{Facets, Poem, PoemOriginal, PoemSummary, PoemTranslation};
-use crate::poets::types::{PoetProfile, PoetRef};
-use crate::search::types::{PoemHit, PoetHit, PoetListing};
+use crate::poets::types::{Poet, PoetRef, PoetSearchResult, PoetSummary};
+use crate::search::types::PoemHit;
 use crate::taxonomies::types::{Taxonomy, Term, TermStats};
 use crate::translations::types::{EndingText, PoemText, TermText, TextRequest, Texts};
 
@@ -196,8 +196,8 @@ pub async fn translate_facets(
 pub async fn poet(
     repo: &dyn TranslationRepository,
     locale: &str,
-    mut poet: PoetProfile,
-) -> Result<(PoetProfile, Option<String>), StoreError> {
+    mut poet: Poet,
+) -> Result<(Poet, Option<String>), StoreError> {
     let request = TextRequest {
         poets: vec![poet.slug.clone()],
         terms: vec![Taxonomy::Era],
@@ -209,16 +209,16 @@ pub async fn poet(
     };
     let original = std::mem::replace(&mut poet.name, text.name);
     poet.nickname = text.nickname;
-    poet.bio = text.bio;
+    poet.biography = text.biography;
     texts.term(Taxonomy::Era, &mut poet.era);
     Ok((poet, Some(original)))
 }
 
-pub async fn poet_listings(
+pub async fn translate_poet_summaries(
     repo: &dyn TranslationRepository,
     locale: &str,
-    mut items: Vec<PoetListing>,
-) -> Result<Vec<PoetListing>, StoreError> {
+    mut items: Vec<PoetSummary>,
+) -> Result<Vec<PoetSummary>, StoreError> {
     let request = TextRequest {
         poets: items.iter().map(|item| item.slug.clone()).collect(),
         ..TextRequest::default()
@@ -236,8 +236,8 @@ pub async fn search_hits(
     repo: &dyn TranslationRepository,
     locale: &str,
     mut poems: Vec<PoemHit>,
-    mut poets: Vec<PoetHit>,
-) -> Result<(Vec<PoemHit>, Vec<PoetHit>), StoreError> {
+    mut poets: Vec<PoetSearchResult>,
+) -> Result<(Vec<PoemHit>, Vec<PoetSearchResult>), StoreError> {
     let request = TextRequest {
         poems: poems.iter().map(|hit| hit.slug.clone()).collect(),
         poets: poems

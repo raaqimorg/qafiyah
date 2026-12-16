@@ -30,9 +30,9 @@ describe('getPoetsPage', () => {
     get.mockResolvedValue(
       ok({ data: [POET], totalCount: 40, nextCursor: null, previousCursor: 'p' })
     );
-    await getPoetsPage('c', { era: 'jahili' as EraSlug, q: 'متنبي' });
+    await getPoetsPage('c', { era: 'jahili' as EraSlug, query: 'متنبي' });
     expect(get).toHaveBeenCalledWith('/poets', {
-      params: { query: { cursor: 'c', era: 'jahili', q: 'متنبي' } },
+      params: { query: { cursor: 'c', era: 'jahili', query: 'متنبي' } },
     });
   });
 

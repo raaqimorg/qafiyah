@@ -38,7 +38,7 @@ if (!isCanonical(Astro.url, canonical)) return Astro.redirect(localized(locale, 
 
 const [eras, data, locales] = await Promise.all([
   allEras(locale),
-  getPoetsPage(cursor, { era: eraParam as EraSlug | undefined, q: queryFilter }, locale),
+  getPoetsPage(cursor, { era: eraParam as EraSlug | undefined, query: queryFilter }, locale),
   publishedLocales(),
 ]);
 const activeEra = rawEra ? eras.find((era) => era.slug === rawEra) : undefined;

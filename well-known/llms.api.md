@@ -34,7 +34,7 @@ Base URL: {BASE}
 
 ## Poets
 
-- [GET /v1/poets]({BASE}/poets?era=jahili): Poets with their poem counts, 30 a page, most poems first. Params: `cursor`, `era` (one slug), and `q` to search names, e.g. `?q=%D8%B2%D9%87%D9%8A%D8%B1%20%D8%A8%D9%86%20%D8%A3%D8%A8%D9%8A%20%D8%B3%D9%84%D9%85%D9%89`.
+- [GET /v1/poets]({BASE}/poets?era=jahili): Poets with their poem counts, 30 a page, most poems first. Params: `cursor`, `era` (one slug), and `query` to search names, e.g. `?query=%D8%B2%D9%87%D9%8A%D8%B1%20%D8%A8%D9%86%20%D8%A3%D8%A8%D9%8A%20%D8%B3%D9%84%D9%85%D9%89`.
 - [GET /v1/poets/{slug}]({BASE}/poets/PAKT): One poet: name, nickname, biography, era, poem count, and whether an avatar exists (served at `https://cdn.qafiyah.com/poets/{slug}/avatar.webp`). A former slug of a merged poet answers 301.
 - [GET /v1/poets/slugs]({BASE}/poets/slugs): Slugs of poets with at least one poem, 45,000 a page in the order they were added, for crawling
 

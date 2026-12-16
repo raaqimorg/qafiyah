@@ -4,9 +4,8 @@ use unicode_normalization::UnicodeNormalization;
 use crate::database::StoreError;
 use crate::http::pagination::Page;
 use crate::js;
-use crate::search::types::{
-    PoemHit, PoemSearchParams, PoetHit, PoetListParams, PoetListing, PoetPosition, PoetSearchParams,
-};
+use crate::poets::types::{PoetCursorKey, PoetListParams, PoetSearchResult, PoetSummary};
+use crate::search::types::{PoemHit, PoemSearchParams, PoetSearchParams, SearchResults};
 
 pub const SEARCH_POEMS_PER_PAGE: u32 = 20;
 pub const SEARCH_POETS_PER_PAGE: u32 = 20;
@@ -20,11 +19,11 @@ pub trait SearchIndex: Send + Sync {
     async fn search_poets(
         &self,
         params: &PoetSearchParams,
-    ) -> Result<(Vec<PoetHit>, u32), StoreError>;
+    ) -> Result<(Vec<PoetSearchResult>, u32), StoreError>;
     async fn list_poets(
         &self,
         params: &PoetListParams,
-    ) -> Result<(Page<PoetListing, PoetPosition>, u32), StoreError>;
+    ) -> Result<SearchResults<Page<PoetSummary, PoetCursorKey>>, StoreError>;
 }
 
 const MARK_OPEN: &str = "<mark>";

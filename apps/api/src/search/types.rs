@@ -1,17 +1,22 @@
 use serde::{Deserialize, Serialize};
 use utoipa::ToSchema;
 
-use crate::http::pagination::{self, Cursor};
+use crate::http::pagination;
 use crate::http::response::PageResponse;
 use crate::js;
 use crate::poems::types::PoemFilters;
-use crate::poets::service::POETS_PER_PAGE;
 use crate::poets::types::PoetRef;
 use crate::search::service::{SEARCH_POEMS_PER_PAGE, SEARCH_POETS_PER_PAGE};
 use crate::taxonomies::types::Term;
 
 pub const SEARCH_TYPE_VALUES: [&str; 2] = ["poems", "poets"];
 pub const SEARCH_RESULT_WINDOW: u32 = 10000;
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct SearchResults<T> {
+    pub results: T,
+    pub total_count: u32,
+}
 
 #[derive(Serialize, ToSchema)]
 #[serde(rename_all = "lowercase")]
@@ -52,40 +57,6 @@ pub struct PoemResult {
     pub relevance: f64,
 }
 
-#[derive(Serialize, ToSchema)]
-pub struct PoetResult {
-    /// Always `poet`.
-    #[serde(rename = "type")]
-    #[schema(value_type = PoetKind)]
-    pub kind: &'static str,
-    /// The poet's name in Arabic.
-    #[schema(example = "زهير بن أبي سلمى")]
-    pub name: String,
-    /// The poet's four-letter, case-sensitive slug, for `GET /poets/{slug}`.
-    #[schema(pattern = "^[a-zA-Z]{4}$", example = "PAKT")]
-    pub slug: String,
-    /// The poet's era.
-    pub era: Term,
-    /// The raw search score, higher first, comparable only within the poets section of one response. 0 when browsing (no `q`).
-    #[serde(serialize_with = "js::serialize_number")]
-    #[schema(example = 341.06555)]
-    pub relevance: f64,
-}
-
-#[derive(Serialize, ToSchema)]
-#[serde(rename_all = "camelCase")]
-pub struct PoetListItem {
-    /// The poet's name in Arabic.
-    #[schema(example = "زهير بن أبي سلمى")]
-    pub name: String,
-    /// The poet's four-letter, case-sensitive slug, for `GET /poets/{slug}`.
-    #[schema(pattern = "^[a-zA-Z]{4}$", example = "PAKT")]
-    pub slug: String,
-    /// Number of the poet's poems, primary poems only.
-    #[schema(example = 104)]
-    pub poem_count: i64,
-}
-
 impl From<PoemHit> for PoemResult {
     fn from(hit: PoemHit) -> Self {
         PoemResult {
@@ -101,28 +72,6 @@ impl From<PoemHit> for PoemResult {
     }
 }
 
-impl From<PoetHit> for PoetResult {
-    fn from(hit: PoetHit) -> Self {
-        PoetResult {
-            kind: "poet",
-            name: hit.name,
-            slug: hit.slug,
-            era: hit.era,
-            relevance: hit.relevance,
-        }
-    }
-}
-
-impl From<PoetListing> for PoetListItem {
-    fn from(poet: PoetListing) -> Self {
-        PoetListItem {
-            name: poet.name,
-            slug: poet.slug,
-            poem_count: poet.poem_count,
-        }
-    }
-}
-
 pub struct PoemHit {
     pub title: String,
     pub slug: String,
@@ -131,19 +80,6 @@ pub struct PoemHit {
     pub meter: Term,
     pub era: Term,
     pub relevance: f64,
-}
-
-pub struct PoetHit {
-    pub name: String,
-    pub slug: String,
-    pub era: Term,
-    pub relevance: f64,
-}
-
-pub struct PoetListing {
-    pub name: String,
-    pub slug: String,
-    pub poem_count: i64,
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -187,35 +123,6 @@ impl Default for PoetSearchParams {
             eras: Vec::new(),
             page_size: SEARCH_POETS_PER_PAGE,
             exact: false,
-            english: false,
-        }
-    }
-}
-
-#[derive(Debug, Clone, PartialEq)]
-pub struct PoetPosition {
-    pub score: Option<f64>,
-    pub poem_count: i64,
-    pub name_sort: String,
-    pub id: i32,
-}
-
-#[derive(Debug, Clone, PartialEq)]
-pub struct PoetListParams {
-    pub q: String,
-    pub eras: Vec<String>,
-    pub cursor: Option<Cursor<PoetPosition>>,
-    pub page_size: u32,
-    pub english: bool,
-}
-
-impl Default for PoetListParams {
-    fn default() -> Self {
-        Self {
-            q: String::new(),
-            eras: Vec::new(),
-            cursor: None,
-            page_size: POETS_PER_PAGE,
             english: false,
         }
     }

@@ -1,7 +1,7 @@
 use axum::http::StatusCode;
 
 use crate::http::pagination::Cursor;
-use crate::search::types::PoetPosition;
+use crate::poets::types::PoetCursorKey;
 use crate::test_support::{Asked, FakeSearch, app_with, request, send};
 
 #[tokio::test]
@@ -94,7 +94,7 @@ async fn a_poets_list_cursor_continues_after_its_poet() {
     };
     assert_eq!(
         params.cursor,
-        Some(Cursor::After(PoetPosition {
+        Some(Cursor::After(PoetCursorKey {
             score: None,
             poem_count: 7,
             name_sort: "n".into(),
@@ -133,14 +133,14 @@ async fn a_search_query_reaches_the_search_normalized_and_is_echoed_that_way() {
 #[tokio::test]
 async fn the_poets_list_normalizes_its_query_the_same_way() {
     let index = FakeSearch::one_poem_and_one_poet();
-    let path = format!("/v1/poets?q={}", pdf_query());
+    let path = format!("/v1/poets?query={}", pdf_query());
     let sent = send(app_with(&index), request("GET", &path)).await;
     assert_eq!(sent.status, StatusCode::OK, "{}", sent.body);
     let asked = index.asked();
     let [Asked::PoetList(params)] = asked.as_slice() else {
         panic!("one poets list: {asked:?}");
     };
-    assert_eq!(params.q, "عنترة بن شداد");
+    assert_eq!(params.query, "عنترة بن شداد");
 }
 
 #[tokio::test]

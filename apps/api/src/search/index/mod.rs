@@ -102,11 +102,10 @@ use self::query::{Builder, DocCounts, from_score};
 use crate::database::StoreError;
 use crate::http::pagination::{self, Page};
 use crate::observability::metrics::Metrics;
-use crate::poets::types::PoetRef;
+use crate::poets::types::{PoetCursorKey, PoetListParams, PoetRef, PoetSearchResult, PoetSummary};
 use crate::search::service::{SearchIndex, poem_snippet};
 use crate::search::types::{
-    PoemHit, PoemSearchParams, PoetHit, PoetListParams, PoetListing, PoetPosition,
-    PoetSearchParams, SEARCH_RESULT_WINDOW,
+    PoemHit, PoemSearchParams, PoetSearchParams, SEARCH_RESULT_WINDOW, SearchResults,
 };
 use crate::taxonomies::types::Term;
 
@@ -594,7 +593,10 @@ impl Engine {
         Ok((searcher, rows))
     }
 
-    fn search_poets(&self, params: &PoetSearchParams) -> Result<(Vec<PoetHit>, u32), String> {
+    fn search_poets(
+        &self,
+        params: &PoetSearchParams,
+    ) -> Result<(Vec<PoetSearchResult>, u32), String> {
         let (_, mut rows) =
             self.poets_found(&params.q, params.exact, &params.eras, params.english)?;
         if params.q.is_empty() {
@@ -610,7 +612,8 @@ impl Engine {
         let total = window(rows.len());
         let hits = page(&rows, params.offset, params.page_size)
             .into_iter()
-            .map(|row| PoetHit {
+            .map(|row| PoetSearchResult {
+                kind: "poet",
                 relevance: from_score(row.score),
                 name: row.poet.name_display,
                 slug: row.poet.slug,
@@ -626,22 +629,22 @@ impl Engine {
     fn list_poets(
         &self,
         params: &PoetListParams,
-    ) -> Result<(Page<PoetListing, PoetPosition>, u32), String> {
-        let (_, mut rows) = self.poets_found(&params.q, false, &params.eras, params.english)?;
+    ) -> Result<SearchResults<Page<PoetSummary, PoetCursorKey>>, String> {
+        let (_, mut rows) = self.poets_found(&params.query, false, &params.eras, params.english)?;
         rows.retain(|row| row.poet.poems_count > 0);
-        let total = u32::try_from(rows.len()).unwrap_or(u32::MAX);
-        let has_text = !params.q.is_empty();
+        let total_count = u32::try_from(rows.len()).unwrap_or(u32::MAX);
+        let has_text = !params.query.is_empty();
         let before = params
             .cursor
             .as_ref()
             .is_some_and(pagination::Cursor::is_before);
-        let position = |row: &PoetRow| PoetPosition {
+        let position = |row: &PoetRow| PoetCursorKey {
             score: has_text.then(|| from_score(row.score)),
             poem_count: row.poet.poems_count,
             name_sort: row.poet.name_sort.clone(),
             id: i32::try_from(row.poet.id).unwrap_or(i32::MAX),
         };
-        let order = |a: &PoetPosition, b: &PoetPosition| {
+        let order = |a: &PoetCursorKey, b: &PoetCursorKey| {
             let larger = |x: Ordering| if before { x } else { x.reverse() };
             let smaller = |x: Ordering| if before { x.reverse() } else { x };
             let score = match (a.score, b.score) {
@@ -653,12 +656,12 @@ impl Engine {
                 .then_with(|| smaller(a.name_sort.cmp(&b.name_sort)))
                 .then_with(|| smaller(a.id.cmp(&b.id)))
         };
-        let mut positioned: Vec<(PoetPosition, PoetListing)> = rows
+        let mut positioned: Vec<(PoetCursorKey, PoetSummary)> = rows
             .iter()
             .map(|row| {
                 (
                     position(row),
-                    PoetListing {
+                    PoetSummary {
                         name: row.poet.name_display.clone(),
                         slug: row.poet.slug.clone(),
                         poem_count: row.poet.poems_count,
@@ -679,7 +682,10 @@ impl Engine {
             params.page_size,
             |(position, _)| position.clone(),
         );
-        Ok((page.map(|(_, listing)| listing), total))
+        Ok(SearchResults {
+            results: page.map(|(_, summary)| summary),
+            total_count,
+        })
     }
 }
 
@@ -713,7 +719,7 @@ fn owned_poets(params: &PoetSearchParams) -> PoetSearchParams {
 
 fn owned_list(params: &PoetListParams) -> PoetListParams {
     PoetListParams {
-        q: params.q.clone(),
+        query: params.query.clone(),
         eras: params.eras.clone(),
         cursor: params.cursor.clone(),
         page_size: params.page_size,
@@ -735,7 +741,7 @@ impl SearchIndex for Tantivy {
     async fn search_poets(
         &self,
         params: &PoetSearchParams,
-    ) -> Result<(Vec<PoetHit>, u32), StoreError> {
+    ) -> Result<(Vec<PoetSearchResult>, u32), StoreError> {
         let params = owned_poets(params);
         self.run("poets", move |engine| engine.search_poets(&params))
             .await
@@ -744,7 +750,7 @@ impl SearchIndex for Tantivy {
     async fn list_poets(
         &self,
         params: &PoetListParams,
-    ) -> Result<(Page<PoetListing, PoetPosition>, u32), StoreError> {
+    ) -> Result<SearchResults<Page<PoetSummary, PoetCursorKey>>, StoreError> {
         let params = owned_list(params);
         self.run("poets", move |engine| engine.list_poets(&params))
             .await

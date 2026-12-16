@@ -4478,7 +4478,7 @@
         "tags": [
           "poets"
         ],
-        "description": "A page of 30 poets with their poem counts, most poems first, then by name. Narrow to one era, or search names with `q`, which orders by relevance and keeps the same order for ties. Pass the page's `nextCursor` or `previousCursor` as `cursor` for the page after or before it, with the same `era` and `q`.",
+        "description": "A page of 30 poets with their poem counts, most poems first, then by name. Narrow to one era, or search names with `query`, which orders by relevance and keeps the same order for ties. Pass the page's `nextCursor` or `previousCursor` as `cursor` for the page after or before it, with the same `era` and `query`.",
         "operationId": "poets.list",
         "parameters": [
           {
@@ -4506,7 +4506,7 @@
             "example": "jahili"
           },
           {
-            "name": "q",
+            "name": "query",
             "in": "query",
             "description": "Search poet names and nicknames, up to 100 characters. A poet is listed when every word matches the name or the nickname as a stem, or every word is the start of a word of them (two letters or more), or every word is within a typo of a word of the name. A typo is not allowed in a word of up to three letters; one is allowed from four letters and two from seven, and the first letter must be right.",
             "required": false,
@@ -4519,7 +4519,7 @@
           {
             "name": "locale",
             "in": "query",
-            "description": "A language from GET /locales, for the names in that language. With `en`, `q` also searches the English names. Arabic when left out, `ar`, or a language that GET /locales does not list. The `Content-Language` header names the language returned.",
+            "description": "A language from GET /locales, for the names in that language. With `en`, `query` also searches the English names. Arabic when left out, `ar`, or a language that GET /locales does not list. The `Content-Language` header names the language returned.",
             "required": false,
             "schema": {
               "type": "string",
@@ -4561,7 +4561,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/PageResponse_PoetListItem"
+                  "$ref": "#/components/schemas/PageResponse_PoetSummary"
                 }
               }
             }
@@ -4782,7 +4782,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/PageResponse_PoetSlugEntry"
+                  "$ref": "#/components/schemas/PageResponse_PoetSitemapEntry"
                 }
               }
             }
@@ -5014,7 +5014,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ItemResponse_PoetStats"
+                  "$ref": "#/components/schemas/ItemResponse_Poet"
                 }
               }
             }
@@ -7994,7 +7994,7 @@
           }
         }
       },
-      "ItemResponse_PoetStats": {
+      "ItemResponse_Poet": {
         "type": "object",
         "description": "The requested item under `data`.",
         "required": [
@@ -8011,7 +8011,7 @@
               "hasAvatar"
             ],
             "properties": {
-              "bio": {
+              "biography": {
                 "type": "string",
                 "description": "A short biography in Arabic. Left out when there is none."
               },
@@ -8763,73 +8763,7 @@
           }
         }
       },
-      "PageResponse_PoetListItem": {
-        "type": "object",
-        "description": "One page of a longer list under `data`. Pass `nextCursor` or `previousCursor` as the `cursor` parameter to get the next or previous page.",
-        "required": [
-          "data",
-          "totalCount",
-          "nextCursor",
-          "previousCursor"
-        ],
-        "properties": {
-          "data": {
-            "type": "array",
-            "items": {
-              "type": "object",
-              "required": [
-                "name",
-                "slug",
-                "poemCount"
-              ],
-              "properties": {
-                "name": {
-                  "type": "string",
-                  "description": "The poet's name in Arabic.",
-                  "example": "زهير بن أبي سلمى"
-                },
-                "poemCount": {
-                  "type": "integer",
-                  "format": "int64",
-                  "description": "Number of the poet's poems, primary poems only.",
-                  "example": 104
-                },
-                "slug": {
-                  "type": "string",
-                  "description": "The poet's four-letter, case-sensitive slug, for `GET /poets/{slug}`.",
-                  "example": "PAKT",
-                  "pattern": "^[a-zA-Z]{4}$"
-                }
-              }
-            },
-            "description": "The items of this page."
-          },
-          "nextCursor": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "description": "The cursor of the next page, or null on the last page.",
-            "example": "eyJhZnRlciI6MTI2NH0"
-          },
-          "previousCursor": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "description": "The cursor of the previous page, or null on the first page.",
-            "example": "eyJiZWZvcmUiOjEyMzV9"
-          },
-          "totalCount": {
-            "type": "integer",
-            "format": "int32",
-            "description": "Number of items in the whole list. In a search section it stops at 10,000.",
-            "example": 104,
-            "minimum": 0
-          }
-        }
-      },
-      "PageResponse_PoetResult": {
+      "PageResponse_PoetSearchResult": {
         "type": "object",
         "description": "One page of a longer list under `data`. Pass `nextCursor` or `previousCursor` as the `cursor` parameter to get the next or previous page.",
         "required": [
@@ -8905,7 +8839,7 @@
           }
         }
       },
-      "PageResponse_PoetSlugEntry": {
+      "PageResponse_PoetSitemapEntry": {
         "type": "object",
         "description": "One page of a longer list under `data`. Pass `nextCursor` or `previousCursor` as the `cursor` parameter to get the next or previous page.",
         "required": [
@@ -8928,6 +8862,72 @@
                   "type": "boolean",
                   "description": "Whether the poet has an avatar image, served at `https://cdn.qafiyah.com/poets/{slug}/avatar.webp`.",
                   "example": true
+                },
+                "slug": {
+                  "type": "string",
+                  "description": "The poet's four-letter, case-sensitive slug, for `GET /poets/{slug}`.",
+                  "example": "PAKT",
+                  "pattern": "^[a-zA-Z]{4}$"
+                }
+              }
+            },
+            "description": "The items of this page."
+          },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The cursor of the next page, or null on the last page.",
+            "example": "eyJhZnRlciI6MTI2NH0"
+          },
+          "previousCursor": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The cursor of the previous page, or null on the first page.",
+            "example": "eyJiZWZvcmUiOjEyMzV9"
+          },
+          "totalCount": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Number of items in the whole list. In a search section it stops at 10,000.",
+            "example": 104,
+            "minimum": 0
+          }
+        }
+      },
+      "PageResponse_PoetSummary": {
+        "type": "object",
+        "description": "One page of a longer list under `data`. Pass `nextCursor` or `previousCursor` as the `cursor` parameter to get the next or previous page.",
+        "required": [
+          "data",
+          "totalCount",
+          "nextCursor",
+          "previousCursor"
+        ],
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "name",
+                "slug",
+                "poemCount"
+              ],
+              "properties": {
+                "name": {
+                  "type": "string",
+                  "description": "The poet's name in Arabic.",
+                  "example": "زهير بن أبي سلمى"
+                },
+                "poemCount": {
+                  "type": "integer",
+                  "format": "int64",
+                  "description": "Number of the poet's poems, primary poems only.",
+                  "example": 104
                 },
                 "slug": {
                   "type": "string",
@@ -9273,92 +9273,7 @@
           }
         }
       },
-      "PoetKind": {
-        "type": "string",
-        "enum": [
-          "poet"
-        ]
-      },
-      "PoetListItem": {
-        "type": "object",
-        "required": [
-          "name",
-          "slug",
-          "poemCount"
-        ],
-        "properties": {
-          "name": {
-            "type": "string",
-            "description": "The poet's name in Arabic.",
-            "example": "زهير بن أبي سلمى"
-          },
-          "poemCount": {
-            "type": "integer",
-            "format": "int64",
-            "description": "Number of the poet's poems, primary poems only.",
-            "example": 104
-          },
-          "slug": {
-            "type": "string",
-            "description": "The poet's four-letter, case-sensitive slug, for `GET /poets/{slug}`.",
-            "example": "PAKT",
-            "pattern": "^[a-zA-Z]{4}$"
-          }
-        }
-      },
-      "PoetRef": {
-        "type": "object",
-        "required": [
-          "name",
-          "slug",
-          "hasAvatar",
-          "isAnonymous"
-        ],
-        "properties": {
-          "hasAvatar": {
-            "type": "boolean",
-            "description": "Whether the poet has an avatar image, served at `https://cdn.qafiyah.com/poets/{slug}/avatar.webp`.",
-            "example": true
-          },
-          "isAnonymous": {
-            "type": "boolean",
-            "description": "Whether the poet stands for an unknown author, such as غير معروف or مجهول (عباسي), rather than a named person.",
-            "example": false
-          },
-          "name": {
-            "type": "string",
-            "description": "The poet's name in Arabic.",
-            "example": "زهير بن أبي سلمى"
-          },
-          "slug": {
-            "type": "string",
-            "description": "The poet's four-letter, case-sensitive slug, for `GET /poets/{slug}`.",
-            "example": "PAKT",
-            "pattern": "^[a-zA-Z]{4}$"
-          }
-        }
-      },
-      "PoetSlugEntry": {
-        "type": "object",
-        "required": [
-          "slug",
-          "hasAvatar"
-        ],
-        "properties": {
-          "hasAvatar": {
-            "type": "boolean",
-            "description": "Whether the poet has an avatar image, served at `https://cdn.qafiyah.com/poets/{slug}/avatar.webp`.",
-            "example": true
-          },
-          "slug": {
-            "type": "string",
-            "description": "The poet's four-letter, case-sensitive slug, for `GET /poets/{slug}`.",
-            "example": "PAKT",
-            "pattern": "^[a-zA-Z]{4}$"
-          }
-        }
-      },
-      "PoetStats": {
+      "Poet": {
         "type": "object",
         "required": [
           "name",
@@ -9368,7 +9283,7 @@
           "hasAvatar"
         ],
         "properties": {
-          "bio": {
+          "biography": {
             "type": "string",
             "description": "A short biography in Arabic. Left out when there is none."
           },
@@ -9412,6 +9327,91 @@
                 "type": "null"
               }
             ]
+          }
+        }
+      },
+      "PoetKind": {
+        "type": "string",
+        "enum": [
+          "poet"
+        ]
+      },
+      "PoetRef": {
+        "type": "object",
+        "required": [
+          "name",
+          "slug",
+          "hasAvatar",
+          "isAnonymous"
+        ],
+        "properties": {
+          "hasAvatar": {
+            "type": "boolean",
+            "description": "Whether the poet has an avatar image, served at `https://cdn.qafiyah.com/poets/{slug}/avatar.webp`.",
+            "example": true
+          },
+          "isAnonymous": {
+            "type": "boolean",
+            "description": "Whether the poet stands for an unknown author, such as غير معروف or مجهول (عباسي), rather than a named person.",
+            "example": false
+          },
+          "name": {
+            "type": "string",
+            "description": "The poet's name in Arabic.",
+            "example": "زهير بن أبي سلمى"
+          },
+          "slug": {
+            "type": "string",
+            "description": "The poet's four-letter, case-sensitive slug, for `GET /poets/{slug}`.",
+            "example": "PAKT",
+            "pattern": "^[a-zA-Z]{4}$"
+          }
+        }
+      },
+      "PoetSitemapEntry": {
+        "type": "object",
+        "required": [
+          "slug",
+          "hasAvatar"
+        ],
+        "properties": {
+          "hasAvatar": {
+            "type": "boolean",
+            "description": "Whether the poet has an avatar image, served at `https://cdn.qafiyah.com/poets/{slug}/avatar.webp`.",
+            "example": true
+          },
+          "slug": {
+            "type": "string",
+            "description": "The poet's four-letter, case-sensitive slug, for `GET /poets/{slug}`.",
+            "example": "PAKT",
+            "pattern": "^[a-zA-Z]{4}$"
+          }
+        }
+      },
+      "PoetSummary": {
+        "type": "object",
+        "required": [
+          "name",
+          "slug",
+          "poemCount"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "The poet's name in Arabic.",
+            "example": "زهير بن أبي سلمى"
+          },
+          "poemCount": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Number of the poet's poems, primary poems only.",
+            "example": 104
+          },
+          "slug": {
+            "type": "string",
+            "description": "The poet's four-letter, case-sensitive slug, for `GET /poets/{slug}`.",
+            "example": "PAKT",
+            "pattern": "^[a-zA-Z]{4}$"
           }
         }
       },
@@ -9488,7 +9488,7 @@
           "poets": {
             "oneOf": [
               {
-                "$ref": "#/components/schemas/PageResponse_PoetResult",
+                "$ref": "#/components/schemas/PageResponse_PoetSearchResult",
                 "description": "The poets section. Left out unless `types` includes poets."
               },
               {

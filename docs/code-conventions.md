@@ -19,7 +19,7 @@ These conventions apply to every language in the repo. For rules that apply to o
 - Name a type for its shape, with one suffix for each shape:
   - `Poem`: the full entity.
   - `PoemSummary`: one item of a list.
-  - `PoemRef`: a reference with only the title or name and the slug.
+  - `PoemRef`: a reference with the title or name, the slug, and only what a reader needs to show it (`PoetRef` adds `hasAvatar` and `isAnonymous`).
   - `PoemRow`: a database row, in a repository.
   - `PoemSearchResult`: one match of a search.
   - Do not use `Record`, `Link`, `NavRef`, `Brief`, `Detail`, `Listing`, `Hit`, `Item`, `Data`, or `Info`.

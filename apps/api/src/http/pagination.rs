@@ -5,7 +5,7 @@ use serde::{Deserialize, Deserializer, Serialize, de};
 use utoipa::openapi::RefOr;
 use utoipa::openapi::schema::{ObjectBuilder, Schema, Type};
 
-use crate::search::types::{PoetPosition, SEARCH_RESULT_WINDOW};
+use crate::search::types::SEARCH_RESULT_WINDOW;
 
 pub const MAX_CURSOR_LENGTH: usize = 512;
 
@@ -114,38 +114,6 @@ impl CursorKey for i32 {
 
     fn from_wire(wire: Self) -> Self {
         wire
-    }
-}
-
-#[derive(Serialize, Deserialize)]
-#[serde(rename_all = "camelCase", deny_unknown_fields)]
-pub struct PoetCursorKey {
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    score: Option<f64>,
-    poem_count: i64,
-    name_sort: String,
-    id: i32,
-}
-
-impl CursorKey for PoetPosition {
-    type Wire = PoetCursorKey;
-
-    fn into_wire(self) -> PoetCursorKey {
-        PoetCursorKey {
-            score: self.score,
-            poem_count: self.poem_count,
-            name_sort: self.name_sort,
-            id: self.id,
-        }
-    }
-
-    fn from_wire(wire: PoetCursorKey) -> Self {
-        Self {
-            score: wire.score,
-            poem_count: wire.poem_count,
-            name_sort: wire.name_sort,
-            id: wire.id,
-        }
     }
 }
 
@@ -282,6 +250,7 @@ pub struct SlugPageParams {
 mod tests {
 
     use super::*;
+    use crate::poets::types::PoetCursorKey;
 
     fn page(rows: &[i32], cursor: Option<Cursor<i32>>) -> Page<i32, i32> {
         build_page(rows.to_vec(), cursor.as_ref(), 3, |row| *row)
@@ -425,7 +394,7 @@ mod tests {
             Some(Cursor::Before(7))
         );
         assert_eq!(decode_offset_cursor(&encode_offset_cursor(40)), Some(40));
-        let poet = PoetPosition {
+        let poet = PoetCursorKey {
             score: Some(2.5),
             poem_count: 12,
             name_sort: "احمد".into(),
@@ -453,7 +422,7 @@ mod tests {
             None
         );
         assert_eq!(
-            decode_cursor::<PoetPosition>(&encode_cursor(Cursor::After(5))),
+            decode_cursor::<PoetCursorKey>(&encode_cursor(Cursor::After(5))),
             None
         );
         assert_eq!(decode_offset_cursor(&encode_cursor(Cursor::After(5))), None);

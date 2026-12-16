@@ -96,13 +96,13 @@ async fn poet_texts(
         .load::<(String, String, Option<String>, Option<String>)>(&mut conn)
         .await?
         .into_iter()
-        .map(|(slug, name, nickname, bio)| {
+        .map(|(slug, name, nickname, biography)| {
             (
                 slug,
                 PoetText {
                     name,
                     nickname,
-                    bio,
+                    biography,
                 },
             )
         })

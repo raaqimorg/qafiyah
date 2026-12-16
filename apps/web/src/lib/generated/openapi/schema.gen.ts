@@ -315,7 +315,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description A page of 30 poets with their poem counts, most poems first, then by name. Narrow to one era, or search names with `q`, which orders by relevance and keeps the same order for ties. Pass the page's `nextCursor` or `previousCursor` as `cursor` for the page after or before it, with the same `era` and `q`. */
+        /** @description A page of 30 poets with their poem counts, most poems first, then by name. Narrow to one era, or search names with `query`, which orders by relevance and keeps the same order for ties. Pass the page's `nextCursor` or `previousCursor` as `cursor` for the page after or before it, with the same `era` and `query`. */
         get: operations["poets.list"];
         put?: never;
         post?: never;
@@ -696,10 +696,10 @@ export interface components {
             };
         };
         /** @description The requested item under `data`. */
-        ItemResponse_PoetStats: {
+        ItemResponse_Poet: {
             data: {
                 /** @description A short biography in Arabic. Left out when there is none. */
-                bio?: string;
+                biography?: string;
                 /** @description The poet's era. */
                 era: components["schemas"]["Term"];
                 /**
@@ -1072,45 +1072,7 @@ export interface components {
             totalCount: number;
         };
         /** @description One page of a longer list under `data`. Pass `nextCursor` or `previousCursor` as the `cursor` parameter to get the next or previous page. */
-        PageResponse_PoetListItem: {
-            /** @description The items of this page. */
-            data: {
-                /**
-                 * @description The poet's name in Arabic.
-                 * @example زهير بن أبي سلمى
-                 */
-                name: string;
-                /**
-                 * Format: int64
-                 * @description Number of the poet's poems, primary poems only.
-                 * @example 104
-                 */
-                poemCount: number;
-                /**
-                 * @description The poet's four-letter, case-sensitive slug, for `GET /poets/{slug}`.
-                 * @example PAKT
-                 */
-                slug: string;
-            }[];
-            /**
-             * @description The cursor of the next page, or null on the last page.
-             * @example eyJhZnRlciI6MTI2NH0
-             */
-            nextCursor: string | null;
-            /**
-             * @description The cursor of the previous page, or null on the first page.
-             * @example eyJiZWZvcmUiOjEyMzV9
-             */
-            previousCursor: string | null;
-            /**
-             * Format: int32
-             * @description Number of items in the whole list. In a search section it stops at 10,000.
-             * @example 104
-             */
-            totalCount: number;
-        };
-        /** @description One page of a longer list under `data`. Pass `nextCursor` or `previousCursor` as the `cursor` parameter to get the next or previous page. */
-        PageResponse_PoetResult: {
+        PageResponse_PoetSearchResult: {
             /** @description The items of this page. */
             data: {
                 /** @description The poet's era. */
@@ -1152,7 +1114,7 @@ export interface components {
             totalCount: number;
         };
         /** @description One page of a longer list under `data`. Pass `nextCursor` or `previousCursor` as the `cursor` parameter to get the next or previous page. */
-        PageResponse_PoetSlugEntry: {
+        PageResponse_PoetSitemapEntry: {
             /** @description The items of this page. */
             data: {
                 /**
@@ -1160,6 +1122,44 @@ export interface components {
                  * @example true
                  */
                 hasAvatar: boolean;
+                /**
+                 * @description The poet's four-letter, case-sensitive slug, for `GET /poets/{slug}`.
+                 * @example PAKT
+                 */
+                slug: string;
+            }[];
+            /**
+             * @description The cursor of the next page, or null on the last page.
+             * @example eyJhZnRlciI6MTI2NH0
+             */
+            nextCursor: string | null;
+            /**
+             * @description The cursor of the previous page, or null on the first page.
+             * @example eyJiZWZvcmUiOjEyMzV9
+             */
+            previousCursor: string | null;
+            /**
+             * Format: int32
+             * @description Number of items in the whole list. In a search section it stops at 10,000.
+             * @example 104
+             */
+            totalCount: number;
+        };
+        /** @description One page of a longer list under `data`. Pass `nextCursor` or `previousCursor` as the `cursor` parameter to get the next or previous page. */
+        PageResponse_PoetSummary: {
+            /** @description The items of this page. */
+            data: {
+                /**
+                 * @description The poet's name in Arabic.
+                 * @example زهير بن أبي سلمى
+                 */
+                name: string;
+                /**
+                 * Format: int64
+                 * @description Number of the poet's poems, primary poems only.
+                 * @example 104
+                 */
+                poemCount: number;
                 /**
                  * @description The poet's four-letter, case-sensitive slug, for `GET /poets/{slug}`.
                  * @example PAKT
@@ -1333,63 +1333,9 @@ export interface components {
             /** @description Who or what made the translation. */
             translator?: string | null;
         };
-        /** @enum {string} */
-        PoetKind: "poet";
-        PoetListItem: {
-            /**
-             * @description The poet's name in Arabic.
-             * @example زهير بن أبي سلمى
-             */
-            name: string;
-            /**
-             * Format: int64
-             * @description Number of the poet's poems, primary poems only.
-             * @example 104
-             */
-            poemCount: number;
-            /**
-             * @description The poet's four-letter, case-sensitive slug, for `GET /poets/{slug}`.
-             * @example PAKT
-             */
-            slug: string;
-        };
-        PoetRef: {
-            /**
-             * @description Whether the poet has an avatar image, served at `https://cdn.qafiyah.com/poets/{slug}/avatar.webp`.
-             * @example true
-             */
-            hasAvatar: boolean;
-            /**
-             * @description Whether the poet stands for an unknown author, such as غير معروف or مجهول (عباسي), rather than a named person.
-             * @example false
-             */
-            isAnonymous: boolean;
-            /**
-             * @description The poet's name in Arabic.
-             * @example زهير بن أبي سلمى
-             */
-            name: string;
-            /**
-             * @description The poet's four-letter, case-sensitive slug, for `GET /poets/{slug}`.
-             * @example PAKT
-             */
-            slug: string;
-        };
-        PoetSlugEntry: {
-            /**
-             * @description Whether the poet has an avatar image, served at `https://cdn.qafiyah.com/poets/{slug}/avatar.webp`.
-             * @example true
-             */
-            hasAvatar: boolean;
-            /**
-             * @description The poet's four-letter, case-sensitive slug, for `GET /poets/{slug}`.
-             * @example PAKT
-             */
-            slug: string;
-        };
-        PoetStats: {
+        Poet: {
             /** @description A short biography in Arabic. Left out when there is none. */
-            bio?: string;
+            biography?: string;
             /** @description The poet's era. */
             era: components["schemas"]["Term"];
             /**
@@ -1416,6 +1362,60 @@ export interface components {
              */
             slug: string;
             translation?: components["schemas"]["NameTranslation"] | null;
+        };
+        /** @enum {string} */
+        PoetKind: "poet";
+        PoetRef: {
+            /**
+             * @description Whether the poet has an avatar image, served at `https://cdn.qafiyah.com/poets/{slug}/avatar.webp`.
+             * @example true
+             */
+            hasAvatar: boolean;
+            /**
+             * @description Whether the poet stands for an unknown author, such as غير معروف or مجهول (عباسي), rather than a named person.
+             * @example false
+             */
+            isAnonymous: boolean;
+            /**
+             * @description The poet's name in Arabic.
+             * @example زهير بن أبي سلمى
+             */
+            name: string;
+            /**
+             * @description The poet's four-letter, case-sensitive slug, for `GET /poets/{slug}`.
+             * @example PAKT
+             */
+            slug: string;
+        };
+        PoetSitemapEntry: {
+            /**
+             * @description Whether the poet has an avatar image, served at `https://cdn.qafiyah.com/poets/{slug}/avatar.webp`.
+             * @example true
+             */
+            hasAvatar: boolean;
+            /**
+             * @description The poet's four-letter, case-sensitive slug, for `GET /poets/{slug}`.
+             * @example PAKT
+             */
+            slug: string;
+        };
+        PoetSummary: {
+            /**
+             * @description The poet's name in Arabic.
+             * @example زهير بن أبي سلمى
+             */
+            name: string;
+            /**
+             * Format: int64
+             * @description Number of the poet's poems, primary poems only.
+             * @example 104
+             */
+            poemCount: number;
+            /**
+             * @description The poet's four-letter, case-sensitive slug, for `GET /poets/{slug}`.
+             * @example PAKT
+             */
+            slug: string;
         };
         ProblemDetails: {
             /**
@@ -1456,7 +1456,7 @@ export interface components {
         /** @description The query as searched and the requested sections: `poems` is present when `types` includes poems, `poets` when it includes poets. */
         SearchResponse: {
             poems?: components["schemas"]["PageResponse_PoemResult"] | null;
-            poets?: components["schemas"]["PageResponse_PoetResult"] | null;
+            poets?: components["schemas"]["PageResponse_PoetSearchResult"] | null;
             /**
              * @description The query as searched: Unicode NFKC, whitespace collapsed and trimmed. Empty when browsing.
              * @example أمن أم أوفى
@@ -3868,9 +3868,9 @@ export interface operations {
                  * @description Search poet names and nicknames, up to 100 characters. A poet is listed when every word matches the name or the nickname as a stem, or every word is the start of a word of them (two letters or more), or every word is within a typo of a word of the name. A typo is not allowed in a word of up to three letters; one is allowed from four letters and two from seven, and the first letter must be right.
                  * @example زهير بن أبي سلمى
                  */
-                q?: string;
+                query?: string;
                 /**
-                 * @description A language from GET /locales, for the names in that language. With `en`, `q` also searches the English names. Arabic when left out, `ar`, or a language that GET /locales does not list. The `Content-Language` header names the language returned.
+                 * @description A language from GET /locales, for the names in that language. With `en`, `query` also searches the English names. Arabic when left out, `ar`, or a language that GET /locales does not list. The `Content-Language` header names the language returned.
                  * @example en
                  */
                 locale?: string;
@@ -3895,7 +3895,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["PageResponse_PoetListItem"];
+                    "application/json": components["schemas"]["PageResponse_PoetSummary"];
                 };
             };
             /** @description Not modified: the If-None-Match ETag still matches, so the body is empty. */
@@ -4006,7 +4006,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["PageResponse_PoetSlugEntry"];
+                    "application/json": components["schemas"]["PageResponse_PoetSitemapEntry"];
                 };
             };
             /** @description Not modified: the If-None-Match ETag still matches, so the body is empty. */
@@ -4123,7 +4123,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ItemResponse_PoetStats"];
+                    "application/json": components["schemas"]["ItemResponse_Poet"];
                 };
             };
             /** @description The slug is a former slug of a poet merged into another; `Location` names the kept poet, with the same `locale`. */

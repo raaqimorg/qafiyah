@@ -4,13 +4,13 @@ import { localeSitemapPaths } from '@/lib/server/locale-sitemap';
 import { getPoemCount } from '@/lib/server/poems';
 import { publishedLocales } from '@/lib/server/published-locales';
 import { shardCount, sitemapIndexXml } from '@/lib/server/sitemap';
-import { SITEMAP_POEMS_PER_SHARD } from '@qafiyah/config';
+import { POEM_SLUGS_PER_PAGE } from '@qafiyah/config';
 
 import type { APIRoute } from 'astro';
 
 export const GET: APIRoute = async () => {
   const [poemCount, locales] = await Promise.all([getPoemCount(), publishedLocales()]);
-  const poemShards = shardCount(poemCount, SITEMAP_POEMS_PER_SHARD);
+  const poemShards = shardCount(poemCount, POEM_SLUGS_PER_PAGE);
   const localePaths = locales.flatMap((locale) => localeSitemapPaths(locale, poemShards));
   const paths = [
     '/sitemap/root.xml',

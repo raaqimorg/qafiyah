@@ -4,7 +4,7 @@ vi.mock('@/lib/server/client', () => ({ apiServer: { GET: vi.fn() } }));
 
 import { apiServer } from '@/lib/server/client';
 import { fakeContext } from '@/test/context';
-import { SITEMAP_POEMS_PER_SHARD } from '@qafiyah/config';
+import { POEM_SLUGS_PER_PAGE } from '@qafiyah/config';
 
 import { GET } from './[page].xml';
 
@@ -56,7 +56,7 @@ describe('GET /sitemap/poems/[page].xml', () => {
   it('follows next to reach a later shard', async () => {
     get
       .mockResolvedValueOnce({
-        data: { data: { totalCount: SITEMAP_POEMS_PER_SHARD + 1 } },
+        data: { data: { totalCount: POEM_SLUGS_PER_PAGE + 1 } },
         response: new Response(null, { status: 200 }),
       })
       .mockResolvedValueOnce({
@@ -94,7 +94,7 @@ describe('GET /sitemap/poems/[page].xml', () => {
   });
 
   it('404s a page past the poem count without walking the slug pages', async () => {
-    mockSlugs({}, SITEMAP_POEMS_PER_SHARD * 3);
+    mockSlugs({}, POEM_SLUGS_PER_PAGE * 3);
     const response = await GET(fakeContext({ params: { page: '4' } }));
     expect(response.status).toBe(404);
     expect(get).toHaveBeenCalledTimes(1);

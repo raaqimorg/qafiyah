@@ -334,12 +334,15 @@ async fn check_poets_and_terms(h: &Harness, f: &Fixture) {
         poet["translation"]["original"]["name"],
         arabic["data"]["name"]
     );
-    let bio = if arabic["data"]["bio"].is_string() {
+    let biography = if arabic["data"]["biography"].is_string() {
         Value::from("zy bio")
     } else {
         Value::Null
     };
-    assert_eq!(poet.get("bio").cloned().unwrap_or(Value::Null), bio);
+    assert_eq!(
+        poet.get("biography").cloned().unwrap_or(Value::Null),
+        biography
+    );
     let list = h.get(&format!("/v1/poets?locale={LOCALE}")).await;
     assert_eq!(list.header("content-language"), Some(LOCALE));
     for item in list.json()["data"].as_array().expect("poets") {

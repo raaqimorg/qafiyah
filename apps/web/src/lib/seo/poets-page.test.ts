@@ -25,7 +25,7 @@ function pageOf<T>(data: T[], cursors: { nextCursor?: string; previousCursor?: s
 const words = (count: number): string => Array.from({ length: count }, () => 'كلمة').join(' ');
 
 describe('buildPoetLayout', () => {
-  it('falls back to era and poem count when the poet has no bio', () => {
+  it('falls back to era and poem count when the poet has no biography', () => {
     const layout = buildPoetLayout({
       poet: basePoet,
       page: pageOf([]),
@@ -35,7 +35,7 @@ describe('buildPoetLayout', () => {
     );
   });
 
-  it('names two of the poems when the poet has no bio', () => {
+  it('names two of the poems when the poet has no biography', () => {
     const poems = [
       { title: 'أمل', slug: 'p1', meter: { name: 'الكامل' } },
       { title: 'غربة', slug: 'p2', meter: { name: 'الكامل' } },
@@ -77,45 +77,45 @@ describe('buildPoetLayout', () => {
     );
   });
 
-  it('uses the bio when present', () => {
-    const poet = { ...basePoet, bio: 'شاعرة سورية معاصرة.' };
+  it('uses the biography when present', () => {
+    const poet = { ...basePoet, biography: 'شاعرة سورية معاصرة.' };
     const layout = buildPoetLayout({ poet, page: pageOf([]) });
     expect(layout.description).toBe('ديوان إباء إسماعيل على قافية. شاعرة سورية معاصرة.');
   });
 
-  it('returns the bio unsanitized for display while the meta description stays sanitized', () => {
-    const poet = { ...basePoet, bio: 'شاعرة "سورية"  معاصرة.' };
+  it('returns the biography unsanitized for display while the meta description stays sanitized', () => {
+    const poet = { ...basePoet, biography: 'شاعرة "سورية"  معاصرة.' };
     const layout = buildPoetLayout({ poet, page: pageOf([]) });
-    expect(layout.bio).toEqual({ kind: 'full', text: 'شاعرة "سورية"  معاصرة.' });
+    expect(layout.biography).toEqual({ kind: 'full', text: 'شاعرة "سورية"  معاصرة.' });
     expect(layout.description).toBe('ديوان إباء إسماعيل على قافية. شاعرة سورية معاصرة.');
   });
 
-  it('collapses a long bio and keeps its whole text', () => {
+  it('collapses a long biography and keeps its whole text', () => {
     const text = words(200);
     const layout = buildPoetLayout({
-      poet: { ...basePoet, bio: text },
+      poet: { ...basePoet, biography: text },
       page: pageOf([]),
     });
-    expect(layout.bio).toEqual({ kind: 'collapsed', text });
+    expect(layout.biography).toEqual({ kind: 'collapsed', text });
   });
 
-  it('shows a bio of up to 380 characters in full', () => {
+  it('shows a biography of up to 380 characters in full', () => {
     const text = words(70);
     expect(text.length).toBeGreaterThan(300);
     expect(text.length).toBeLessThanOrEqual(380);
     const layout = buildPoetLayout({
-      poet: { ...basePoet, bio: text },
+      poet: { ...basePoet, biography: text },
       page: pageOf([]),
     });
-    expect(layout.bio).toEqual({ kind: 'full', text });
+    expect(layout.biography).toEqual({ kind: 'full', text });
   });
 
-  it('has no bio when the poet has none', () => {
+  it('has no biography when the poet has none', () => {
     const layout = buildPoetLayout({
       poet: basePoet,
       page: pageOf([]),
     });
-    expect(layout.bio).toBeUndefined();
+    expect(layout.biography).toBeUndefined();
   });
 
   it('keeps the poem filters in the pagination links but not in the canonical crumb', () => {

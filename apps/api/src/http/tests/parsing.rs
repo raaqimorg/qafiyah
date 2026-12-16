@@ -102,14 +102,14 @@ async fn a_whitespace_only_query_is_empty_on_search_and_the_poets_list_alike() {
     .await;
     assert_eq!(search.status, StatusCode::OK);
     assert_eq!(search.json()["q"], "");
-    let poets = send(app_with(&index), request("GET", "/v1/poets?q=%20%20")).await;
+    let poets = send(app_with(&index), request("GET", "/v1/poets?query=%20%20")).await;
     assert_eq!(poets.status, StatusCode::OK);
     let asked = index.asked();
     let [Asked::Poems(poems), Asked::PoetList(list)] = asked.as_slice() else {
         panic!("a poems search and a poets list: {asked:?}");
     };
     assert_eq!(poems.q, "", "a trimmed empty query browses");
-    assert_eq!(list.q, "", "a trimmed empty query browses");
+    assert_eq!(list.query, "", "a trimmed empty query browses");
 }
 
 #[tokio::test]
@@ -187,7 +187,7 @@ async fn the_poems_list_refuses_what_it_does_not_read_and_names_it() {
             format!("Invalid query parameter `cursor`: {cursor}"),
         ),
         (
-            "/v1/poets?q=x&cursor=eyJhZnRlciI6eyJwb2VtQ291bnQiOjcsIm5hbWVTb3J0IjoibiIsImlkIjozfX0",
+            "/v1/poets?query=x&cursor=eyJhZnRlciI6eyJwb2VtQ291bnQiOjcsIm5hbWVTb3J0IjoibiIsImlkIjozfX0",
             format!("Invalid query parameter `cursor`: {cursor}"),
         ),
         (

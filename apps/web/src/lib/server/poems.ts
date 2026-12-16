@@ -1,6 +1,6 @@
 import { localeQuery } from '@/lib/i18n/page';
 import { poemUrl } from '@/lib/urls';
-import { DEFAULT_LOCALE, SITEMAP_POEMS_PER_SHARD, type Locale } from '@qafiyah/config';
+import { DEFAULT_LOCALE, POEM_SLUGS_PER_PAGE, type Locale } from '@qafiyah/config';
 
 import { isNotFoundStatus } from './api-error';
 import { apiServer } from './client';
@@ -50,7 +50,7 @@ async function getPoemSlugsPage(
 export async function getPoemSlugShard(
   page: number
 ): Promise<{ slugs: readonly string[]; nextCursor: string | null } | null> {
-  if (page > shardCount(await getPoemCount(), SITEMAP_POEMS_PER_SHARD)) return null;
+  if (page > shardCount(await getPoemCount(), POEM_SLUGS_PER_PAGE)) return null;
   return await nthSlugPage(getPoemSlugsPage, page);
 }
 

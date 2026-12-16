@@ -15,7 +15,7 @@ export type Poet = Ok<'/poets/{slug}'>['data'];
 
 export async function getPoetsPage(
   cursor: string | undefined,
-  opts?: { readonly era?: EraSlug | undefined; readonly q?: string | undefined },
+  opts?: { readonly era?: EraSlug | undefined; readonly query?: string | undefined },
   locale: Locale = DEFAULT_LOCALE
 ): Promise<PoetsList | null> {
   const result = await safeCall(() =>
@@ -24,7 +24,7 @@ export async function getPoetsPage(
         query: {
           ...(cursor === undefined ? {} : { cursor }),
           ...(opts?.era !== undefined && opts.era !== '' ? { era: opts.era } : {}),
-          ...(opts?.q !== undefined && opts.q !== '' ? { q: opts.q } : {}),
+          ...(opts?.query !== undefined && opts.query !== '' ? { query: opts.query } : {}),
           ...localeQuery(locale),
         },
       },
@@ -38,11 +38,11 @@ export async function getPoetsPage(
   return result.data;
 }
 
-export type PoetSlugEntry = Ok<'/poets/slugs'>['data'][number];
+export type PoetSitemapEntry = Ok<'/poets/slugs'>['data'][number];
 
 export async function getPoetSlugsPage(
   cursor: string | undefined
-): Promise<{ slugs: readonly PoetSlugEntry[]; nextCursor: string | null } | null> {
+): Promise<{ slugs: readonly PoetSitemapEntry[]; nextCursor: string | null } | null> {
   const result = await safeCall(() =>
     apiServer.GET('/poets/slugs', { params: { query: cursor === undefined ? {} : { cursor } } })
   );

@@ -9,8 +9,8 @@ use crate::http::pagination::{Cursor, Page};
 use crate::poems::repository::PoemRepository;
 use crate::poems::service::MAX_RANDOM_POEM_ATTEMPT_COUNT;
 use crate::poems::types::{Facets, PoemFilters, PoemRow, PoemSummary, RandomPoemRow};
-use crate::poets::service::PoetRepository;
-use crate::poets::types::{PoetProfile, PoetRef, PoetSlug};
+use crate::poets::repository::PoetRepository;
+use crate::poets::types::{Poet, PoetRef, PoetSitemapEntry};
 use crate::state::AppState;
 use crate::taxonomies::types::Term;
 use crate::test_support::{FakeSearch, request, send, state};
@@ -120,7 +120,7 @@ struct FakePoetRepository {
 
 #[async_trait]
 impl PoetRepository for FakePoetRepository {
-    async fn find_by_slug(&self, _: &str) -> Result<Option<PoetProfile>, StoreError> {
+    async fn find_by_slug(&self, _: &str) -> Result<Option<Poet>, StoreError> {
         Ok(None)
     }
     async fn find_by_former_slug(&self, _: &str) -> Result<Option<String>, StoreError> {
@@ -133,7 +133,7 @@ impl PoetRepository for FakePoetRepository {
         &self,
         _: Option<&Cursor<i32>>,
         _: u32,
-    ) -> Result<Page<PoetSlug, i32>, StoreError> {
+    ) -> Result<Page<PoetSitemapEntry, i32>, StoreError> {
         Ok(Page::empty())
     }
 }

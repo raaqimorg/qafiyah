@@ -151,7 +151,7 @@ Pages that Cloudflare cached before a deploy show the previous build, with its i
 
 `/sitemap-index.xml` is generated when it is requested, and cached like any route. It lists these things:
 
-- the poems, in shards of `SITEMAP_POEMS_PER_SHARD` (from `config.ts`)
+- the poems, in shards of `POEM_SLUGS_PER_PAGE` (from `config.ts`)
 - the poets. A poet with no poems keeps their page, but the sitemap leaves them out, because `GET /v1/poets/slugs` lists only poets whose `poet_stats` count is above zero.
 - the collection landing pages
 

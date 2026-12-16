@@ -1,11 +1,10 @@
 use axum::http::StatusCode;
 use qafiyah_api::http::pagination;
 use qafiyah_api::poems::types::PoemFilters;
+use qafiyah_api::poets::types::{PoetCursorKey, PoetListParams};
 use qafiyah_api::search::index::Tantivy;
 use qafiyah_api::search::service::SearchIndex;
-use qafiyah_api::search::types::{
-    PoemHit, PoemSearchParams, PoetListParams, PoetPosition, PoetSearchParams,
-};
+use qafiyah_api::search::types::{PoemHit, PoemSearchParams, PoetSearchParams};
 use serde_json::{Value, json};
 
 use crate::{Harness, harness, with_poems, with_poets};
@@ -63,7 +62,7 @@ async fn searched_poets(h: &Harness, q: &str) -> Vec<String> {
 }
 
 async fn listed_poets(h: &Harness, q: &str) -> Vec<String> {
-    let sent = h.get(&format!("/v1/poets?q={}", encoded(q))).await;
+    let sent = h.get(&format!("/v1/poets?query={}", encoded(q))).await;
     assert_eq!(sent.status, StatusCode::OK, "{q}: {}", sent.body);
     poet_slugs(sent.json().get("data"))
 }
@@ -1608,10 +1607,11 @@ fn poets() -> Vec<Value> {
 #[tokio::test]
 async fn the_poets_list_puts_more_poems_first_then_orders_by_name_then_by_id() {
     with_poets(&poets(), |index| async move {
-        let (page, total) = index
+        let listed = index
             .list_poets(&PoetListParams::default())
             .await
             .expect("a list");
+        let (page, total) = (listed.results, listed.total_count);
         let slugs: Vec<&str> = page.items.iter().map(|poet| poet.slug.as_str()).collect();
         assert_eq!(slugs, ["Mtnb", "Zayd", "Ahm5", "Ahm2", "Ahm4", "Bakr"]);
         assert_eq!(total, 6);
@@ -1625,10 +1625,11 @@ async fn the_poets_list_and_its_total_leave_out_a_poet_with_no_poems() {
     let mut list = poets();
     list.push(poet(7, "Emty", "خالد", "خالد", "", 0));
     with_poets(&list, |index| async move {
-        let (page, total) = index
+        let listed = index
             .list_poets(&PoetListParams::default())
             .await
             .expect("a list");
+        let (page, total) = (listed.results, listed.total_count);
         assert!(page.items.iter().all(|poet| poet.slug != "Emty"));
         assert_eq!(total, 6);
     })
@@ -1641,16 +1642,17 @@ async fn poet_pages(
     q: &str,
     raw: Option<String>,
 ) -> (Vec<String>, Option<String>, Option<String>) {
-    let (page, _) = index
+    let page = index
         .list_poets(&PoetListParams {
-            q: q.into(),
+            query: q.into(),
             cursor: raw
-                .map(|raw| pagination::decode_cursor::<PoetPosition>(&raw).expect("a cursor")),
+                .map(|raw| pagination::decode_cursor::<PoetCursorKey>(&raw).expect("a cursor")),
             page_size: 2,
             ..PoetListParams::default()
         })
         .await
-        .expect("a list");
+        .expect("a list")
+        .results;
     (
         page.items.into_iter().map(|poet| poet.slug).collect(),
         page.next_cursor.map(pagination::encode_cursor),
@@ -1904,14 +1906,15 @@ async fn an_english_search_finds_a_poet_by_the_start_of_the_english_name() {
                 Some("Mtnb"),
                 "{q}"
             );
-            let (listed, _) = index
+            let listed = index
                 .list_poets(&PoetListParams {
-                    q: q.into(),
+                    query: q.into(),
                     english: true,
                     ..PoetListParams::default()
                 })
                 .await
-                .expect("a list");
+                .expect("a list")
+                .results;
             assert_eq!(
                 listed.items.first().map(|poet| poet.slug.as_str()),
                 Some("Mtnb"),

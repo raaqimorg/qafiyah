@@ -33,7 +33,7 @@ type EraOption = Ok<'/eras'>['data'][number];
 type PoemRow = Ok<'/poems'>['data'][number];
 
 const POET_DESCRIPTION_TARGET_LENGTH = 160;
-const BIO_COLLAPSE_FLOOR = 380;
+const BIOGRAPHY_COLLAPSE_FLOOR = 380;
 const SUBTITLE_SEPARATOR = '·';
 
 type ListCardItem = { readonly title: string; readonly subtitle: string; readonly href: string };
@@ -128,7 +128,7 @@ export function buildPoetsIndexView(input: {
   };
 }
 
-type BioView =
+type BiographyView =
   | { readonly kind: 'full'; readonly text: string }
   | { readonly kind: 'collapsed'; readonly text: string };
 
@@ -139,7 +139,7 @@ export type PoetLayoutView = {
   readonly subtitle: string;
   readonly avatarUrl: string | undefined;
   readonly socialImage: SocialImage | undefined;
-  readonly bio: BioView | undefined;
+  readonly biography: BiographyView | undefined;
   readonly pag: PaginationView;
   readonly personJsonLd: PersonDoc;
   readonly worksJsonLd: ReturnType<typeof buildWorksJsonLd>;
@@ -147,8 +147,10 @@ export type PoetLayoutView = {
   readonly crumbsJsonLd: BreadcrumbListDoc;
 };
 
-function buildBioView(text: string): BioView {
-  return text.length <= BIO_COLLAPSE_FLOOR ? { kind: 'full', text } : { kind: 'collapsed', text };
+function buildBiographyView(text: string): BiographyView {
+  return text.length <= BIOGRAPHY_COLLAPSE_FLOOR
+    ? { kind: 'full', text }
+    : { kind: 'collapsed', text };
 }
 
 function pickAdditiveNickname(poet: Poet): string | undefined {
@@ -173,7 +175,7 @@ function buildWorksJsonLd(poet: Poet, listedPoems: readonly PoemRow[], messages:
   );
 }
 
-function describePoetWithoutBio(
+function describePoetWithoutBiography(
   lead: string,
   summary: string,
   poemCount: number,
@@ -214,21 +216,22 @@ export function buildPoetLayout(input: {
     .join(` ${SUBTITLE_SEPARATOR} `);
   const socialImage = poetAvatarImage(poet);
   const avatarUrl = socialImage?.url;
-  const rawBio = poet.bio?.trim();
-  const bioText = rawBio === undefined || rawBio === '' ? undefined : rawBio;
-  const bio = bioText === undefined ? undefined : buildBioView(bioText);
-  const metaBio = bioText === undefined ? undefined : sanitizeMetaText(bioText);
+  const rawBiography = poet.biography?.trim();
+  const biographyText =
+    rawBiography === undefined || rawBiography === '' ? undefined : rawBiography;
+  const biography = biographyText === undefined ? undefined : buildBiographyView(biographyText);
+  const metaBiography = biographyText === undefined ? undefined : sanitizeMetaText(biographyText);
   const lead = text.descriptionLead(poet.name);
   const description =
-    metaBio === undefined
-      ? describePoetWithoutBio(
+    metaBiography === undefined
+      ? describePoetWithoutBiography(
           lead,
           text.summary(knownEra, poemsLabel),
           poet.poemCount,
           poems,
           messages
         )
-      : excerptAtWordBoundary(`${lead} ${metaBio}`, POET_DESCRIPTION_TARGET_LENGTH);
+      : excerptAtWordBoundary(`${lead} ${metaBiography}`, POET_DESCRIPTION_TARGET_LENGTH);
 
   const personJsonLd = personNode({
     name: poet.name,
@@ -259,7 +262,7 @@ export function buildPoetLayout(input: {
     subtitle,
     avatarUrl,
     socialImage,
-    bio,
+    biography,
     pag,
     personJsonLd,
     worksJsonLd,

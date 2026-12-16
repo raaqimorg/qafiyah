@@ -30,8 +30,8 @@ import {
   SEARCH_POEMS_PER_PAGE,
   SEARCH_TYPE_VALUES,
   SEARCH_POETS_PER_PAGE,
-  SITEMAP_POEMS_PER_SHARD,
-  SITEMAP_POETS_PER_SHARD,
+  POEM_SLUGS_PER_PAGE,
+  POET_SLUGS_PER_PAGE,
   TELEGRAM_URL,
   VISITOR_ADDRESS_HEADER,
   X_INTENT_TWEET_URL,
@@ -186,13 +186,13 @@ const RUST_CONSTANTS: readonly {
   {
     file: 'apps/api/src/poems/handlers.rs',
     values: {
-      SITEMAP_POEMS_PER_SHARD,
+      POEM_SLUGS_PER_PAGE,
     },
   },
   {
     file: 'apps/api/src/poets/handlers.rs',
     values: {
-      SITEMAP_POETS_PER_SHARD,
+      POET_SLUGS_PER_PAGE,
     },
   },
   {

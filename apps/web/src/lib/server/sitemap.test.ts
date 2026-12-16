@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { SITEMAP_POEMS_PER_SHARD } from '@qafiyah/config';
+import { POEM_SLUGS_PER_PAGE } from '@qafiyah/config';
 
 import {
   collectPagedSlugs,
@@ -101,10 +101,10 @@ describe('sitemapIndexXml', () => {
 });
 
 describe('shardCount', () => {
-  it('is at least 1', () => expect(shardCount(0, SITEMAP_POEMS_PER_SHARD)).toBe(1));
+  it('is at least 1', () => expect(shardCount(0, POEM_SLUGS_PER_PAGE)).toBe(1));
   it('ceils to the shard size', () => {
-    expect(shardCount(SITEMAP_POEMS_PER_SHARD, SITEMAP_POEMS_PER_SHARD)).toBe(1);
-    expect(shardCount(SITEMAP_POEMS_PER_SHARD + 1, SITEMAP_POEMS_PER_SHARD)).toBe(2);
+    expect(shardCount(POEM_SLUGS_PER_PAGE, POEM_SLUGS_PER_PAGE)).toBe(1);
+    expect(shardCount(POEM_SLUGS_PER_PAGE + 1, POEM_SLUGS_PER_PAGE)).toBe(2);
   });
 });
 

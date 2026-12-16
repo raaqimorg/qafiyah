@@ -144,7 +144,7 @@ pub struct ListPoetsInput {
     pub era: Option<String>,
     #[serde(default)]
     #[schemars(with = "String", description = "Part of the poet's name, in Arabic.")]
-    pub q: Option<String>,
+    pub query: Option<String>,
 }
 
 #[derive(Debug, Deserialize, JsonSchema)]
@@ -470,7 +470,7 @@ impl Catalog {
         let mut query = Query::new();
         push(&mut query, "cursor", input.cursor);
         push(&mut query, "era", input.era);
-        push(&mut query, "q", input.q);
+        push(&mut query, "query", input.query);
         Ok(self
             .run(
                 Tool::ListPoets,
@@ -819,7 +819,7 @@ mod tests {
         let input = ListPoetsInput {
             cursor: None,
             era: Some("abbasi".into()),
-            q: Some("x".into()),
+            query: Some("x".into()),
         };
         let result = catalog(&list)
             .list_poets(Parameters(input), parts())
@@ -831,7 +831,7 @@ mod tests {
         );
         assert_eq!(
             only_request(&list).await.path_and_query,
-            "/v1/poets?era=abbasi&q=x"
+            "/v1/poets?era=abbasi&query=x"
         );
 
         let one = serving(json!({ "data": { "slug": "Wxyz" } })).await;

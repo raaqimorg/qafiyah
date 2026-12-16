@@ -63,7 +63,7 @@ pub struct PoemText {
 pub struct PoetText {
     pub name: String,
     pub nickname: Option<String>,
-    pub bio: Option<String>,
+    pub biography: Option<String>,
 }
 
 pub struct TermText {

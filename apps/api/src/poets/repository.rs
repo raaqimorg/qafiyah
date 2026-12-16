@@ -5,21 +5,32 @@ use diesel_async::RunQueryDsl;
 use crate::database::corpus::{eras, poet_aliases, poet_stats, poets};
 use crate::database::{PgPool, StoreError, int};
 use crate::http::pagination::{self, Cursor, Page};
-use crate::poets::service::PoetRepository;
-use crate::poets::types::{PoetProfile, PoetSlug};
+use crate::poets::types::{Poet, PoetSitemapEntry};
 use crate::taxonomies::types::Term;
 
-pub struct PgPoets {
+#[async_trait]
+pub trait PoetRepository: Send + Sync {
+    async fn find_by_slug(&self, slug: &str) -> Result<Option<Poet>, StoreError>;
+    async fn find_by_former_slug(&self, slug: &str) -> Result<Option<String>, StoreError>;
+    async fn count(&self) -> Result<i32, StoreError>;
+    async fn list_slugs(
+        &self,
+        cursor: Option<&Cursor<i32>>,
+        page_size: u32,
+    ) -> Result<Page<PoetSitemapEntry, i32>, StoreError>;
+}
+
+pub struct PgPoetRepository {
     pool: PgPool,
 }
 
-impl PgPoets {
+impl PgPoetRepository {
     pub fn new(pool: PgPool) -> Self {
         Self { pool }
     }
 }
 
-type PoetStatsRow = (
+type PoetRow = (
     String,
     String,
     Option<String>,
@@ -31,8 +42,8 @@ type PoetStatsRow = (
 );
 
 #[async_trait]
-impl PoetRepository for PgPoets {
-    async fn find_by_slug(&self, slug: &str) -> Result<Option<PoetProfile>, StoreError> {
+impl PoetRepository for PgPoetRepository {
+    async fn find_by_slug(&self, slug: &str) -> Result<Option<Poet>, StoreError> {
         let mut conn = self.pool.get().await?;
         let row = poets::table
             .inner_join(eras::table)
@@ -49,24 +60,26 @@ impl PoetRepository for PgPoets {
                 eras::slug,
                 poet_stats::poems_count.nullable(),
             ))
-            .first::<PoetStatsRow>(&mut conn)
+            .first::<PoetRow>(&mut conn)
             .await
             .optional()?;
-        let Some((name, slug, nickname, bio, has_avatar, era_name, era_slug, poem_count)) = row
+        let Some((name, slug, nickname, biography, has_avatar, era_name, era_slug, poem_count)) =
+            row
         else {
             return Ok(None);
         };
-        Ok(Some(PoetProfile {
+        Ok(Some(Poet {
             name,
             slug,
             nickname,
-            bio,
+            biography,
             era: Term {
                 name: era_name,
                 slug: era_slug,
             },
             poem_count: int(poem_count.unwrap_or(0))?,
             has_avatar,
+            translation: None,
         }))
     }
 
@@ -97,7 +110,7 @@ impl PoetRepository for PgPoets {
         &self,
         cursor: Option<&Cursor<i32>>,
         page_size: u32,
-    ) -> Result<Page<PoetSlug, i32>, StoreError> {
+    ) -> Result<Page<PoetSitemapEntry, i32>, StoreError> {
         let mut conn = self.pool.get().await?;
         let query = poets::table
             .inner_join(poet_stats::table.on(poet_stats::id.eq(poets::id)))
@@ -113,7 +126,7 @@ impl PoetRepository for PgPoets {
         let rows = query.load::<(i32, String, bool)>(&mut conn).await?;
         Ok(
             pagination::build_page(rows, cursor, page_size, |(id, _, _)| *id)
-                .map(|(_, slug, has_avatar)| PoetSlug { slug, has_avatar }),
+                .map(|(_, slug, has_avatar)| PoetSitemapEntry { slug, has_avatar }),
         )
     }
 }

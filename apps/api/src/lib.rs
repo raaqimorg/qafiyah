@@ -71,7 +71,7 @@ fn build_contract() -> (Router<AppState>, utoipa::openapi::OpenApi) {
         .routes(routes!(poems::handlers::get))
         .routes(routes!(poets::handlers::list))
         .routes(routes!(poets::handlers::list_slugs))
-        .routes(routes!(poets::handlers::detail))
+        .routes(routes!(poets::handlers::get))
         .routes(routes!(search::handlers::search))
         .split_for_parts()
 }
