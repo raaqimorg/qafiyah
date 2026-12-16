@@ -153,6 +153,21 @@ mod tests {
     }
 
     #[test]
+    fn a_full_cache_drops_its_expired_entries_before_a_fresh_one() {
+        let cache = KeyCache::default();
+        for n in 1..API_KEY_CACHE_MAX_ENTRIES {
+            cache.store(&format!("qaf_old_{n}"), Some(caller(2)), 0);
+        }
+        cache.store("qaf_fresh", Some(caller(1)), 100);
+        cache.store("qaf_next", Some(caller(3)), 100);
+        assert_eq!(
+            cache.get("qaf_fresh", 101).map(|r| r.map(|k| k.key_id)),
+            Some(Some(1))
+        );
+        assert_eq!(cache.len(), 2);
+    }
+
+    #[test]
     fn a_cached_caller_carries_its_user_and_every_ceiling() {
         let cache = KeyCache::default();
         cache.store("qaf_a", Some(caller(1)), 0);

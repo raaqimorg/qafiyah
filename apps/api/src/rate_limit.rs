@@ -264,8 +264,7 @@ impl Limiter {
                     .saturating_add(1)
                     .saturating_mul(limit.window);
                 match windows.get(&limit.bucket) {
-                    Some(window) if window.expires > expires => (window.expires, window.count),
-                    Some(window) if window.expires == expires => (expires, window.count),
+                    Some(window) if window.expires >= expires => (window.expires, window.count),
                     _ => (expires, 0),
                 }
             })
