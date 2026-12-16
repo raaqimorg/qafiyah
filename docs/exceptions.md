@@ -237,7 +237,7 @@ These departures are not approved yet. A full scan found them on 2026-09-24. The
 ### OpenAPI constraints are patched in a post-processing pass
 
 - **What:** `openapi::finish` walks the generated document to set `maxItems` and `default` on facet arrays by string-matching `$ref`s, and rewrites error content types to `application/problem+json`.
-- **Where:** `apps/api/src/site/openapi.rs::finish`, `apps/api/src/search/handlers.rs`
+- **Where:** `apps/api/src/site/openapi.rs::finish_document`, `apps/api/src/search/handlers.rs`
 - **Why it's unusual:** utoipa supports `max_items` on params and `#[content("application/problem+json")]` on responses, and `search/handlers.rs` already sets `max_items = 2` inline for `sections`. The same constraint is expressed two ways, and the walk depends on schema names inside `$ref` strings.
 - **Normal approach:** attributes on each param (or an `IntoParams` struct) and on the error response variants.
 - **Status:** Needs review

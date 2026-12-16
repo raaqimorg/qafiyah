@@ -268,7 +268,7 @@ A poem is eligible when it meets all of these conditions:
 
 The pool is only as current as its last refresh.
 
-- When a poem is deleted, the delete cascades out of the pool. So a manual edit between refreshes can leave a `poet_rank` with no poems. An example is a `merge_poem` that absorbs the only eligible poem of a poet. A request that lands on that rank fails until the next refresh.
+- When a poem is deleted, the delete cascades out of the pool. So a manual edit between refreshes can leave a `poet_rank` with no poems. An example is a `merge_poem` that merges away the only eligible poem of a poet. A request that lands on that rank fails until the next refresh.
 - Hiding a poet in place also leaves their poems in the pool.
 - Production never sees either problem, because data changes reach it only through a dump, and every restore fills the pool again.
 
@@ -278,10 +278,10 @@ After such an edit on a running database, run `SELECT public.refresh_random_poem
 
 `poem_popularity` (`poem_id`, `viewers`) holds how many people opened each poem's page, from PostHog page views. It counts distinct people, not views, so one reader who reloads a page counts once. Bots and other hosts do not count. A poem nobody opened has no row.
 
-- `bun run corpus:pull-popularity` reads the last 365 days from PostHog (`POSTHOG_PERSONAL_API_KEY`, dev secrets only). It writes `reports/corpus/popularity/poem-popularity.sql`: one transaction that replaces every row. A page under an old slug counts for the poem it now redirects to (`poem_aliases`). It keeps the rows in `poem-popularity.json` and stops when a page reaches 50 viewers and more than ten times its last count. Check those pages in PostHog, then run it again with `--accept-jumps`.
+- `bun run corpus:pull-popularity` reads the last 365 days from PostHog (`POSTHOG_PERSONAL_API_KEY`, dev secrets only). It writes `reports/corpus/popularity/poem-popularity.sql`: one transaction that replaces every row. A page under a former slug counts for the poem it now redirects to (`poem_aliases`). It keeps the rows in `poem-popularity.json` and stops when a page reaches 50 viewers and more than ten times its last count. Check those pages in PostHog, then run it again with `--accept-jumps`.
 - Run it by hand now and then, apply the file to the dev database, and ship it in the next dump (the `local-db-edit` skill). It is not a scheduled job.
 - `scripts/db/sql/poem-popularity.sql` creates the table on every restore, so an older dump or the sample gets an empty table.
-- A deleted poem takes its row with it. A merge gives the survivor the absorbed poem's views at the next pull, through its alias.
+- A deleted poem takes its row with it. A merge gives the kept poem the merged poem's views at the next pull, through its former slug.
 - Search uses `viewers` to order poems that match a query equally well (`docs/search.md`, "Popularity").
 
 ## Word ending
@@ -307,49 +307,49 @@ A word ending page (`/words/{slug}`) lists the corpus words that end with the sa
 
 A translation is a set of rows in the translation tables (`scripts/db/sql/translations.sql`) for one locale. The Arabic text stays the original, and the translated page links back to it. A published locale translates every shown poem, poet, and term. A word ending keeps its Arabic words, and a translation adds a label, a description, and an optional meaning for each word. The search index holds the English text of poems and poets next to the Arabic (`docs/search.md`). The rules for when a page exists are in `docs/i18n.md`.
 
-## Tashkeel
+## Diacritics (تشكيل, tashkeel)
 
 `poems.has_tashkeel` says that a poem is vocalized. It is true when the poem's verses hold at least 0.3 harakat (U+064B to U+0652) for each Arabic letter (U+0621 to U+064A). A careful selective vocalization measures about 0.4, and a full one about 0.8.
 
 `refresh_poem_tashkeel()` (`scripts/db/sql/poem-tashkeel.sql`) sets it when a dump is made. A restore keeps the stored values. After a manual edit of verses, run `SELECT public.refresh_poem_tashkeel();`.
 
-## Merged poems and aliases
+## Merged poems and former slugs
 
-When two rows hold the same poem by the same poet, one row survives, and `merge_poem(keep, absorb)` merges the other into it (`scripts/db/sql/merge-poem.sql`):
+When two rows hold the same poem by the same poet, one row is kept, and `merge_poem(keep, absorb)` merges the other into it (`scripts/db/sql/merge-poem.sql`):
 
-- The survivor keeps its own text.
-- From the absorbed copy, it fills an unknown meter or theme, and an empty collection or genre.
-- The absorbed row is deleted. Its slug becomes a row in `poem_aliases`. So `GET /v1/poems/<old slug>` answers `301` to the survivor, and the website redirects the page the same way.
+- The kept poem keeps its own text.
+- From the merged copy, it fills an unknown meter or theme, and an empty collection or genre.
+- The merged row is deleted. Its slug becomes a former slug, a row in `poem_aliases`. So `GET /v1/poems/<former slug>` answers `301` to the kept poem, and the website redirects the page the same way.
 
-Aliases always point at a live poem. A later merge of a survivor points its aliases again, and a new poem never gets a slug that an alias holds.
+Former slugs always point at a live poem. A later merge of a kept poem points its former slugs again, and a new poem never gets a former slug.
 
 `merge_poem` refuses two different poets, because that is a question of attribution, not a duplicate. The excerpt merge of issue #277 crossed poets once, by moving each poem to the winning poet first (`docs/exceptions.md`).
 
-The rules for the survivor are these, in order:
+The rules for the kept poem are these, in order:
 
-1. A poem in a collection (the curated Mu'allaqat) always survives, and is always the primary.
-2. Otherwise, the longest text survives.
+1. A poem in a collection (the curated Mu'allaqat) is always kept, and is always the primary.
+2. Otherwise, the longest text is kept.
 3. Then the text with the most vocalization.
 4. Then the poem with the most known fields.
 5. Then the lowest id.
 
 ## Merged poets and re-attribution
 
-`reattribute_poem(poem, poet)` (`scripts/db/sql/merge-poet.sql`) moves a poem to another poet. It moves a primary together with its recensions, and gives them the era of the new poet. A recension never moves alone.
+`reattribute_poem(poem, poet)` (`scripts/db/sql/merge-poet.sql`) moves a poem to another poet. It moves a primary together with its variants, and gives them the era of the new poet. A variant never moves alone.
 
 When two poet rows are one person, `merge_poet(keep, absorb)` does these steps:
 
-1. It moves all of the absorbed poet's poems.
-2. It fills the survivor's empty fields (and an unknown era) from the absorbed poet.
-3. It deletes the absorbed poet, and records its slug in `poet_aliases`. So `GET /v1/poets/<old slug>` answers `301` to the survivor, and the website redirects the page, with its query string.
+1. It moves all of the merged poet's poems.
+2. It fills the kept poet's empty fields (and an unknown era) from the merged poet.
+3. It deletes the merged poet, and records its slug as a former slug in `poet_aliases`. So `GET /v1/poets/<former slug>` answers `301` to the kept poet, and the website redirects the page, with its query string.
 
 It refuses these merges:
 
 - anonymous poets
 - a pair with two different known eras
-- an absorbed poet that holds the avatar, because avatars are stored under the slug
+- a merged poet that holds the avatar, because avatars are stored under the slug
 
-A named poet wins over an anonymous one. If a named poet has a poem, the anonymous copy of that poem moves to that poet. Then it is merged, or linked as a recension, like any duplicate by the same poet. A poem that the sources attribute to two poets stays under both.
+A named poet wins over an anonymous one. If a named poet has a poem, the anonymous copy of that poem moves to that poet. Then it is merged, or linked as a variant, like any duplicate by the same poet. A poem that the sources attribute to two poets stays under both.
 
 ## Hidden poets
 
@@ -370,22 +370,22 @@ The rows stay in the database, so unhiding the poet brings everything back. Hidi
 
 A change takes effect on the site with the next dump. The snapshot steps refresh the counts and the related poems, and the reseed rebuilds search.
 
-## Recension (رواية, riwaya)
+## Variant (رواية, riwaya)
 
-A poem often comes down in more than one reading. A word differs, a verse is missing or added, or the lines come in another order. The corpus keeps each reading as its own row, and links them:
+A poem often comes down in more than one variant. A word differs, a verse is missing or added, or the verses come in another order. The corpus keeps each variant as its own row, and links them:
 
-- The primary (`recension_of_id` is NULL) is the reading that the site shows as the main one.
-- Every other reading has a `recension_of_id` that points at the primary. The primary is always a poem of the same poet.
+- The primary (`recension_of_id` is NULL) is the variant that the site shows as the main one.
+- Every other variant has a `recension_of_id` that points at the primary. The primary is always a poem of the same poet.
 
 A variant can name its variant source (the column `source`, the API field `variantSource`): who narrated it, edited it, or vocalized it. It is free text, and NULL when it is not known.
 
 These show primaries only: lists, counts (live and `*_stats`), the sitemap, search browsing, the random poem, and related poems. The facet indexes are partial on `recension_of_id IS NULL`, so the list keeps its index-only scans.
 
-A text search matches every reading, but shows each poem once. It shows the reading that matches best, and prefers the primary (see `docs/search.md`).
+A text search matches every variant, but shows each poem once. It shows the variant that matches best, and prefers the primary (see `docs/search.md`).
 
 A variant keeps its own page and URL, and names its primary poem (the API field `variantOf`). Its canonical URL is the URL of the primary poem. Every poem lists its other variants (the API field `variants`).
 
-The Mu'allaqat, which classical sources carry in several recensions, are the model case for more readings later. Seven of them have Faisal Al-Mansour's vocalized edition of al-Anbari's recension as their primary (dump 0040). Their older primaries became recensions. The primaries kept their URLs, so the old texts moved to new URLs (`corpus:promote-reading`).
+The Mu'allaqat, which classical sources carry in several variants, are the model case for more variants later. Seven of them have Faisal Al-Mansour's vocalized edition of al-Anbari's variant as their primary (dump 0040). Their older primaries became variants. The primaries kept their URLs, so the old texts moved to new URLs (`corpus:promote-reading`).
 
 A merge of a poem that has variants moves them to the kept poem (`merge_poem`).
 

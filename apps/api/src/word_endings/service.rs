@@ -22,7 +22,7 @@ pub fn list_shorter_endings(ending: &str) -> Vec<String> {
         .collect()
 }
 
-fn word_ending_translation(
+fn translate_word_ending(
     translation_rows: &HashMap<String, WordEndingTranslationRow>,
     locale: &str,
     ending: &str,
@@ -43,7 +43,7 @@ fn translate_word_endings(
 ) {
     for word_ending in word_endings {
         word_ending.translation =
-            word_ending_translation(translation_rows, locale, &word_ending.ending);
+            translate_word_ending(translation_rows, locale, &word_ending.ending);
     }
 }
 
@@ -77,7 +77,7 @@ pub async fn build_word_ending(
     if let Some(locale) = locale {
         let translation_rows =
             translations::service::list_word_ending_translations(translations, locale).await?;
-        translation = word_ending_translation(&translation_rows, locale, &summary.ending);
+        translation = translate_word_ending(&translation_rows, locale, &summary.ending);
         if translation.is_some() {
             translate_word_endings(&translation_rows, locale, &mut shorter);
             translate_word_endings(&translation_rows, locale, &mut longer);

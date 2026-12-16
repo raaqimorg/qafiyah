@@ -35,7 +35,7 @@ Qafiyah is an open-source reference for Arabic poetry. Search every verse for a 
 **Ask the API.** You need no key and no sign-up:
 
 ```bash
-curl "https://api.qafiyah.com/v1/poems/random?option=lines"
+curl "https://api.qafiyah.com/v1/poems/random?option=shareText"
 ```
 
 **Ask an AI assistant.** Add the [MCP server](#mcp-server) to Claude, ChatGPT, or any other MCP client.

@@ -88,8 +88,9 @@ pub(crate) const ABOUT_WORD_AFTER_A_REQUEST_WORD: &str = "عن";
 
 pub(crate) const POET_POPULARITY_FACTOR: f64 = 0.01;
 
-pub(crate) fn hamza_words(q: &str) -> Vec<&str> {
-    q.split_whitespace()
+pub(crate) fn hamza_words(query: &str) -> Vec<&str> {
+    query
+        .split_whitespace()
         .filter(|word| word.contains(HAMZA_FORMS))
         .collect()
 }
@@ -106,8 +107,8 @@ pub(crate) fn folded(word: &str) -> String {
         .collect()
 }
 
-pub(crate) fn without_request_words(q: &str) -> String {
-    let mut words: Vec<&str> = q.split_whitespace().collect();
+pub(crate) fn without_request_words(query: &str) -> String {
+    let mut words: Vec<&str> = query.split_whitespace().collect();
     while words.len() > 1
         && words
             .first()
@@ -121,13 +122,14 @@ pub(crate) fn without_request_words(q: &str) -> String {
     words.join(" ")
 }
 
-pub(crate) fn asked_topic(q: &str) -> Option<&str> {
-    let (first, topic) = q.split_once(' ')?;
+pub(crate) fn asked_topic(query: &str) -> Option<&str> {
+    let (first, topic) = query.split_once(' ')?;
     (folded(first) == ABOUT_WORD_AFTER_A_REQUEST_WORD).then_some(topic)
 }
 
-pub(crate) fn word_count(q: &str) -> usize {
-    q.split_whitespace()
+pub(crate) fn word_count(query: &str) -> usize {
+    query
+        .split_whitespace()
         .filter(|word| word.chars().any(char::is_alphanumeric))
         .count()
 }

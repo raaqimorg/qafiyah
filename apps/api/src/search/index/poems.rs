@@ -73,14 +73,14 @@ impl PoemQuery<'_> {
         ))
     }
 
-    fn respaced_phrases(&self, q: &str) -> Vec<Clause> {
+    fn respaced_phrases(&self, query: &str) -> Vec<Clause> {
         SPACINGS
             .iter()
             .map(|analyzer| {
                 best_of(
                     vec![
-                        self.b.phrase_as(self.f.title, *analyzer, q, 1.0),
-                        self.b.phrase_as(self.f.content, *analyzer, q, 1.0),
+                        self.b.phrase_as(self.f.title, *analyzer, query, 1.0),
+                        self.b.phrase_as(self.f.content, *analyzer, query, 1.0),
                     ],
                     0.0,
                 )
@@ -88,31 +88,31 @@ impl PoemQuery<'_> {
             .collect()
     }
 
-    fn respaced_phrase_in(&self, field: TextField, q: &str, boost: f64) -> Vec<Clause> {
+    fn respaced_phrase_in(&self, field: TextField, query: &str, boost: f64) -> Vec<Clause> {
         SPACINGS
             .iter()
-            .map(|analyzer| self.b.phrase_as(field, *analyzer, q, boost))
+            .map(|analyzer| self.b.phrase_as(field, *analyzer, query, boost))
             .collect()
     }
 
-    fn phrase_in_any_spacing(&self, field: TextField, q: &str, boost: i64) -> Clause {
-        let mut spacings = vec![self.b.phrase(field, q, tier(boost))];
-        spacings.extend(self.respaced_phrase_in(field, q, tier(boost / RESPACED_SHARE)));
+    fn phrase_in_any_spacing(&self, field: TextField, query: &str, boost: i64) -> Clause {
+        let mut spacings = vec![self.b.phrase(field, query, tier(boost))];
+        spacings.extend(self.respaced_phrase_in(field, query, tier(boost / RESPACED_SHARE)));
         best_of(spacings, 0.0)
     }
 
-    fn text_phrase(&self, q: &str) -> Clause {
+    fn text_phrase(&self, query: &str) -> Clause {
         best_of(
             vec![
-                self.b.phrase(self.f.title, q, 1.0),
-                self.b.phrase(self.f.content, q, 1.0),
+                self.b.phrase(self.f.title, query, 1.0),
+                self.b.phrase(self.f.content, query, 1.0),
             ],
             0.0,
         )
     }
 
-    fn word_pairs(&self, q: &str) -> Option<Clause> {
-        let words: Vec<&str> = q
+    fn word_pairs(&self, query: &str) -> Option<Clause> {
+        let words: Vec<&str> = query
             .split_whitespace()
             .filter(|word| word.chars().any(char::is_alphanumeric))
             .collect();
@@ -131,49 +131,49 @@ impl PoemQuery<'_> {
         })
     }
 
-    fn collection_poem(&self, q: &str) -> Clause {
+    fn collection_poem(&self, query: &str) -> Clause {
         all(vec![
             self.b
-                .match_words(self.f.collection_name_stemmed, q, Words::Any, 1.0),
+                .match_words(self.f.collection_name_stemmed, query, Words::Any, 1.0),
             self.b.match_words(
                 self.f.poet_name_name,
-                q,
+                query,
                 Words::AtLeast(NAMED_COLLECTION_AND_POET_WORDS),
                 1.0,
             ),
         ])
     }
 
-    fn named_collection(&self, q: &str) -> Clause {
+    fn named_collection(&self, query: &str) -> Clause {
         all(vec![
             self.b
-                .match_words(self.f.collection_name, q, Words::Any, 1.0),
+                .match_words(self.f.collection_name, query, Words::Any, 1.0),
             self.b.cross_fields(
                 &[self.f.collection_name, self.f.poet_name],
-                q,
+                query,
                 Words::AtLeast(NAMED_COLLECTION_WORDS),
                 1.0,
             ),
         ])
     }
 
-    fn recall_gate(&self, q: &str) -> Clause {
+    fn recall_gate(&self, query: &str) -> Clause {
         let f = self.f;
         let mut admitted = vec![
             self.b.cross_fields(
                 &[f.title_stemmed, f.content_stemmed, f.poet_name_stemmed],
-                q,
+                query,
                 Words::AtLeast(RECALL_FLOOR),
                 1.0,
             ),
             self.b
-                .cross_fields(&[f.title, f.content, f.poet_name], q, Words::All, 1.0),
-            self.named_collection(q),
-            self.collection_poem(q),
-            self.b.phrase(f.poet_name_name, q, 1.0),
+                .cross_fields(&[f.title, f.content, f.poet_name], query, Words::All, 1.0),
+            self.named_collection(query),
+            self.collection_poem(query),
+            self.b.phrase(f.poet_name_name, query, 1.0),
         ];
-        admitted.extend(self.respaced_phrases(q));
-        admitted.extend(self.word_pairs(q));
+        admitted.extend(self.respaced_phrases(query));
+        admitted.extend(self.word_pairs(query));
         any(admitted)
     }
 
@@ -181,7 +181,7 @@ impl PoemQuery<'_> {
         &self,
         spec: &PoemFieldSpec,
         stemmed: bool,
-        q: &str,
+        query: &str,
         words: Words,
         boost: i64,
     ) -> Clause {
@@ -190,13 +190,13 @@ impl PoemQuery<'_> {
             Some((poet, poet_stemmed)) => {
                 let poet_field = if stemmed { poet_stemmed } else { poet };
                 self.b
-                    .cross_fields(&[field, poet_field], q, words, tier(boost))
+                    .cross_fields(&[field, poet_field], query, words, tier(boost))
             }
-            None => self.b.match_words(field, q, words, tier(boost)),
+            None => self.b.match_words(field, query, words, tier(boost)),
         }
     }
 
-    fn ranking_clauses(&self, q: &str, verbatim: bool) -> Vec<Clause> {
+    fn ranking_clauses(&self, query: &str, verbatim: bool) -> Vec<Clause> {
         let mut should = Vec::new();
         for spec in self.specs() {
             let weight = spec.weight;
@@ -204,11 +204,11 @@ impl PoemQuery<'_> {
                 if verbatim {
                     should.push(self.b.whole(
                         exact,
-                        q,
+                        query,
                         tier(tiers::SURFACE_EXACT.saturating_mul(weight)),
                     ));
                 } else {
-                    let typed = hamza_words(q);
+                    let typed = hamza_words(query);
                     let spelled_as_typed = (!typed.is_empty()).then(|| {
                         self.b
                             .match_words(spelled, &typed.join(" "), Words::All, 1.0)
@@ -220,11 +220,11 @@ impl PoemQuery<'_> {
                         }
                         constant(all(filter), boost)
                     };
-                    let as_typed = self.b.phrase(spec.surface, q, 1.0);
-                    let respaced = any(self.respaced_phrase_in(spec.surface, q, 1.0));
-                    let starts = self.b.prefix(exact, q);
+                    let as_typed = self.b.phrase(spec.surface, query, 1.0);
+                    let respaced = any(self.respaced_phrase_in(spec.surface, query, 1.0));
+                    let starts = self.b.prefix(exact, query);
                     should.push(titled(
-                        self.b.whole(exact, q, 1.0),
+                        self.b.whole(exact, query, 1.0),
                         as_typed.box_clone(),
                         tiers::TITLE_EXACT,
                     ));
@@ -239,35 +239,37 @@ impl PoemQuery<'_> {
             }
             should.push(self.phrase_in_any_spacing(
                 spec.surface,
-                q,
+                query,
                 tiers::SURFACE_PHRASE.saturating_mul(weight),
             ));
-            should.push(self.b.phrase(spec.stemmed, q, tier(tiers::STEM_PHRASE)));
+            should.push(self.b.phrase(spec.stemmed, query, tier(tiers::STEM_PHRASE)));
             should.push(self.words_of(
                 &spec,
                 false,
-                q,
+                query,
                 Words::All,
                 tiers::SURFACE_ALL.saturating_mul(weight),
             ));
-            should.push(self.words_of(&spec, true, q, Words::All, tiers::STEM_ALL));
+            should.push(self.words_of(&spec, true, query, Words::All, tiers::STEM_ALL));
             should.push(self.words_of(
                 &spec,
                 false,
-                q,
+                query,
                 Words::AtLeast(ALL_BUT_ONE),
                 tiers::SURFACE_MOST.saturating_mul(weight),
             ));
-            should.push(
-                self.b
-                    .match_words(spec.stemmed, q, Words::Any, tier(tiers::STEM_SOME)),
-            );
+            should.push(self.b.match_words(
+                spec.stemmed,
+                query,
+                Words::Any,
+                tier(tiers::STEM_SOME),
+            ));
         }
         should
     }
 
-    fn typed_hamza(&self, q: &str) -> Option<(Clause, f64)> {
-        let words = hamza_words(q);
+    fn typed_hamza(&self, query: &str) -> Option<(Clause, f64)> {
+        let words = hamza_words(query);
         (!words.is_empty()).then(|| {
             (
                 any(vec![
@@ -277,7 +279,7 @@ impl PoemQuery<'_> {
                         Words::All,
                         1.0,
                     ),
-                    self.b.phrase(self.f.poet_name_name, q, 1.0),
+                    self.b.phrase(self.f.poet_name_name, query, 1.0),
                 ]),
                 TYPED_HAMZA_WEIGHT,
             )
@@ -325,22 +327,22 @@ impl PoemQuery<'_> {
         .collect()
     }
 
-    fn marks(&self, q: &str, is_exact: bool) -> Vec<Mark> {
+    fn marks(&self, query: &str, is_exact: bool) -> Vec<Mark> {
         let f = self.f;
         if is_exact {
             return vec![Mark::phrase(
                 f.content_hamza,
-                self.b.tokens(Analyzer::HamzaKept, q),
+                self.b.tokens(Analyzer::HamzaKept, query),
             )];
         }
-        if q.contains(STANDALONE_HAMZA) {
+        if query.contains(STANDALONE_HAMZA) {
             return vec![Mark::any(
                 f.content_hamza,
-                self.b.tokens(Analyzer::HamzaKept, q),
+                self.b.tokens(Analyzer::HamzaKept, query),
             )];
         }
-        let surface = self.b.tokens(Analyzer::Normalized, q);
-        let stemmed = self.b.tokens(Analyzer::Stemmed, q);
+        let surface = self.b.tokens(Analyzer::Normalized, query);
+        let stemmed = self.b.tokens(Analyzer::Stemmed, query);
         let mut marks = vec![
             Mark::phrase(f.content, surface.clone()),
             Mark::phrase(f.content_stemmed, stemmed.clone()),
@@ -351,37 +353,40 @@ impl PoemQuery<'_> {
         marks.extend(
             SPACINGS
                 .iter()
-                .map(|analyzer| Mark::phrase(f.content, self.b.tokens(*analyzer, q))),
+                .map(|analyzer| Mark::phrase(f.content, self.b.tokens(*analyzer, query))),
         );
         marks
     }
 
-    fn english_clause(&self, q: &str, is_exact: bool) -> Clause {
+    fn english_clause(&self, query: &str, is_exact: bool) -> Clause {
         let f = self.f;
         if is_exact {
             return best_of(
                 vec![
-                    self.b.phrase(f.title_en, q, 1.0),
-                    self.b.phrase(f.content_en, q, 1.0),
+                    self.b.phrase(f.title_en, query, 1.0),
+                    self.b.phrase(f.content_en, query, 1.0),
                 ],
                 0.0,
             );
         }
         let gate = vec![self.b.cross_fields(
             &[f.content_en, f.title_en, f.poet_name_en],
-            q,
+            query,
             Words::All,
             1.0,
         )];
         let ranking = vec![
-            constant(self.b.phrase(f.title_en, q, 1.0), tiers::TITLE_START),
+            constant(self.b.phrase(f.title_en, query, 1.0), tiers::TITLE_START),
             constant(
-                self.b.phrase(f.poet_name_en, q, 1.0),
+                self.b.phrase(f.poet_name_en, query, 1.0),
                 tiers::WORD_OF_POET_NAME,
             ),
-            constant(self.b.phrase(f.content_en, q, 1.0), tiers::SURFACE_PHRASE),
-            self.b.match_words(f.title_en, q, Words::Any, 1.0),
-            self.b.match_words(f.content_en, q, Words::Any, 1.0),
+            constant(
+                self.b.phrase(f.content_en, query, 1.0),
+                tiers::SURFACE_PHRASE,
+            ),
+            self.b.match_words(f.title_en, query, Words::Any, 1.0),
+            self.b.match_words(f.content_en, query, Words::Any, 1.0),
         ];
         scored(
             filtered(gate, ranking),
@@ -402,10 +407,10 @@ impl PoemQuery<'_> {
         };
         let asked = searched != params.query;
         let topic = asked_topic(&searched).filter(|_| asked);
-        let q = topic.unwrap_or(searched.as_str());
+        let text = topic.unwrap_or(searched.as_str());
         let filters = self.filters(params);
         let favor_classical = params.filters.eras.is_empty();
-        let verbatim = word_count(q) >= VERBATIM_MIN_WORDS;
+        let verbatim = word_count(text) >= VERBATIM_MIN_WORDS;
         let classical = Factor::ClassicalEra(CLASSICAL_ERA_WEIGHT);
 
         let query: Clause = if !has_text {
@@ -423,8 +428,8 @@ impl PoemQuery<'_> {
         } else if params.is_exact {
             let exact = best_of(
                 vec![
-                    self.b.phrase(self.f.title_hamza, q, 1.0),
-                    self.b.phrase(self.f.content_hamza, q, 1.0),
+                    self.b.phrase(self.f.title_hamza, text, 1.0),
+                    self.b.phrase(self.f.content_hamza, text, 1.0),
                 ],
                 0.0,
             );
@@ -438,28 +443,31 @@ impl PoemQuery<'_> {
                 )
             }
         } else {
-            let mut gate = vec![self.recall_gate(q)];
+            let mut gate = vec![self.recall_gate(text)];
             gate.extend(filters);
-            let mut ranking = self.ranking_clauses(q, verbatim);
+            let mut ranking = self.ranking_clauses(text, verbatim);
             if verbatim {
                 ranking.push(constant(
                     self.b
-                        .fuzzy_phrase(self.f.content, q, FUZZY_WORD_MIN_LETTERS, folded),
+                        .fuzzy_phrase(self.f.content, text, FUZZY_WORD_MIN_LETTERS, folded),
                     tiers::FUZZY_PHRASE,
                 ));
             }
-            ranking.extend(self.word_pairs(q));
-            let collection_poem = self.collection_poem(q);
-            ranking.push(constant(self.named_collection(q), tiers::NAMED_COLLECTION));
+            ranking.extend(self.word_pairs(text));
+            let collection_poem = self.collection_poem(text);
+            ranking.push(constant(
+                self.named_collection(text),
+                tiers::NAMED_COLLECTION,
+            ));
             ranking.push(constant(
                 collection_poem.box_clone(),
                 tiers::NAMED_COLLECTION,
             ));
-            let mut verbatim_group = vec![self.text_phrase(q), collection_poem];
-            verbatim_group.extend(self.respaced_phrases(q));
+            let mut verbatim_group = vec![self.text_phrase(text), collection_poem];
+            verbatim_group.extend(self.respaced_phrases(text));
             let asked_for_poet = asked && topic.is_none();
-            let names_a_poet = word_count(q) >= WHOLE_POET_NAME_MIN_WORDS;
-            let poet_phrase = || self.b.phrase(self.f.poet_name_name, q, 1.0);
+            let names_a_poet = word_count(text) >= WHOLE_POET_NAME_MIN_WORDS;
+            let poet_phrase = || self.b.phrase(self.f.poet_name_name, text, 1.0);
             if asked_for_poet && names_a_poet {
                 ranking.push(constant(poet_phrase(), tiers::WHOLE_POET_NAME));
                 verbatim_group.push(poet_phrase());
@@ -471,7 +479,7 @@ impl PoemQuery<'_> {
                         tiers::WHOLE_POET_NAME,
                     ));
                 }
-                let whole_name = || self.b.whole(self.f.poet_name_compact, q, 1.0);
+                let whole_name = || self.b.whole(self.f.poet_name_compact, text, 1.0);
                 ranking.push(if names_a_poet {
                     constant(whole_name(), tiers::WHOLE_POET_NAME)
                 } else {
@@ -495,7 +503,7 @@ impl PoemQuery<'_> {
             let matching: Vec<(Clause, f64)> = if verbatim {
                 Vec::new()
             } else {
-                self.typed_hamza(q).into_iter().collect()
+                self.typed_hamza(text).into_iter().collect()
             };
             if !verbatim {
                 factors.push(Factor::Variant(VARIANT_WEIGHT));
@@ -522,7 +530,7 @@ impl PoemQuery<'_> {
             has_text,
             favor_classical,
             marks: if has_text {
-                self.marks(q, params.is_exact)
+                self.marks(text, params.is_exact)
             } else {
                 Vec::new()
             },

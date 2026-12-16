@@ -111,10 +111,10 @@ mod index_tests {
             docs: &docs,
             lengths: &[],
         };
-        let count = |q: &str| {
+        let count = |query: &str| {
             let phrase = builder.fuzzy_phrase(
                 fields.content,
-                q,
+                query,
                 crate::search::index::rules::FUZZY_WORD_MIN_LETTERS,
                 crate::search::index::rules::folded,
             );
@@ -137,8 +137,8 @@ mod index_tests {
             docs: &docs,
             lengths: &[],
         };
-        let count = |q: &str, words: Words| {
-            let clause = builder.match_words(fields.content, q, words, 1.0);
+        let count = |query: &str, words: Words| {
+            let clause = builder.match_words(fields.content, query, words, 1.0);
             searcher.search(clause.as_ref(), &Count).expect("a count")
         };
         assert_eq!(count("من من من", Words::Any), count("من", Words::Any));
@@ -536,9 +536,9 @@ pub(crate) struct Builder<'a> {
 }
 
 impl Builder<'_> {
-    pub(crate) fn tokens(&self, analyzer: Analyzer, q: &str) -> Vec<(usize, String)> {
+    pub(crate) fn tokens(&self, analyzer: Analyzer, query: &str) -> Vec<(usize, String)> {
         self.analysis
-            .analyze(analyzer, q, self.stems)
+            .analyze(analyzer, query, self.stems)
             .into_iter()
             .map(|token| (token.position, token.text))
             .collect()
@@ -568,9 +568,9 @@ impl Builder<'_> {
             .map(|(_, length)| *length)
     }
 
-    fn slots(&self, analyzer: Analyzer, q: &str) -> Vec<(usize, Vec<String>)> {
+    fn slots(&self, analyzer: Analyzer, query: &str) -> Vec<(usize, Vec<String>)> {
         let mut slots: Vec<(usize, Vec<String>)> = Vec::new();
-        for (position, text) in self.tokens(analyzer, q) {
+        for (position, text) in self.tokens(analyzer, query) {
             match slots.last_mut() {
                 Some((last, texts)) if *last == position => texts.push(text),
                 _ => slots.push((position, vec![text])),
@@ -579,9 +579,9 @@ impl Builder<'_> {
         slots
     }
 
-    fn distinct_slots(&self, analyzer: Analyzer, q: &str) -> Vec<Vec<String>> {
+    fn distinct_slots(&self, analyzer: Analyzer, query: &str) -> Vec<Vec<String>> {
         let mut distinct: Vec<Vec<String>> = Vec::new();
-        for (_, texts) in self.slots(analyzer, q) {
+        for (_, texts) in self.slots(analyzer, query) {
             if !distinct.contains(&texts) {
                 distinct.push(texts);
             }
@@ -589,9 +589,9 @@ impl Builder<'_> {
         distinct
     }
 
-    fn distinct_tokens(&self, analyzer: Analyzer, q: &str) -> Vec<String> {
+    fn distinct_tokens(&self, analyzer: Analyzer, query: &str) -> Vec<String> {
         let mut distinct: Vec<String> = Vec::new();
-        for (_, word) in self.tokens(analyzer, q) {
+        for (_, word) in self.tokens(analyzer, query) {
             if !distinct.contains(&word) {
                 distinct.push(word);
             }
@@ -619,15 +619,15 @@ impl Builder<'_> {
     pub(crate) fn match_words(
         &self,
         field: TextField,
-        q: &str,
+        query: &str,
         words: Words,
         boost: f64,
     ) -> Clause {
         let Some(analyzer) = Self::search_analyzer(field) else {
-            return self.whole(field, q, boost);
+            return self.whole(field, query, boost);
         };
         let clauses: Vec<Clause> = self
-            .distinct_slots(analyzer, q)
+            .distinct_slots(analyzer, query)
             .into_iter()
             .map(|texts| self.term(field.field, &texts, &[]))
             .collect();
@@ -646,7 +646,7 @@ impl Builder<'_> {
     pub(crate) fn cross_fields(
         &self,
         fields: &[TextField],
-        q: &str,
+        query: &str,
         words: Words,
         boost: f64,
     ) -> Clause {
@@ -658,7 +658,7 @@ impl Builder<'_> {
         };
         let group: Vec<Field> = fields.iter().map(|field| field.field).collect();
         let clauses: Vec<Clause> = self
-            .distinct_slots(analyzer, q)
+            .distinct_slots(analyzer, query)
             .into_iter()
             .map(|texts| {
                 best_of(
@@ -673,20 +673,25 @@ impl Builder<'_> {
         boosted(Self::combine(clauses, words), boost)
     }
 
-    pub(crate) fn cross_groups(&self, groups: &[&[TextField]], q: &str, words: Words) -> Clause {
+    pub(crate) fn cross_groups(
+        &self,
+        groups: &[&[TextField]],
+        query: &str,
+        words: Words,
+    ) -> Clause {
         best_of(
             groups
                 .iter()
-                .map(|group| self.cross_fields(group, q, words, 1.0))
+                .map(|group| self.cross_fields(group, query, words, 1.0))
                 .collect(),
             0.0,
         )
     }
 
-    pub(crate) fn phrase(&self, field: TextField, q: &str, boost: f64) -> Clause {
+    pub(crate) fn phrase(&self, field: TextField, query: &str, boost: f64) -> Clause {
         match Self::search_analyzer(field) {
-            Some(analyzer) => self.phrase_as(field, analyzer, q, boost),
-            None => self.whole(field, q, boost),
+            Some(analyzer) => self.phrase_as(field, analyzer, query, boost),
+            None => self.whole(field, query, boost),
         }
     }
 
@@ -694,11 +699,11 @@ impl Builder<'_> {
         &self,
         field: TextField,
         analyzer: Analyzer,
-        q: &str,
+        query: &str,
         boost: f64,
     ) -> Clause {
         let slots: Vec<(usize, Vec<String>)> = self
-            .slots(analyzer, q)
+            .slots(analyzer, query)
             .into_iter()
             .take(PHRASE_WORDS_KEPT)
             .collect();
@@ -741,31 +746,32 @@ impl Builder<'_> {
         boosted(self.statistics(field.field, inner, &[]), boost)
     }
 
-    pub(crate) fn whole(&self, field: TextField, q: &str, boost: f64) -> Clause {
+    pub(crate) fn whole(&self, field: TextField, query: &str, boost: f64) -> Clause {
         let Analyzed::Whole(normalizer) = field.analyzed else {
-            return self.match_words(field, q, Words::Any, boost);
+            return self.match_words(field, query, Words::Any, boost);
         };
-        let value = self.analysis.normalize(normalizer, q);
+        let value = self.analysis.normalize(normalizer, query);
         boosted(
             self.term(field.field, std::slice::from_ref(&value), &[]),
             boost,
         )
     }
 
-    pub(crate) fn prefix(&self, field: TextField, q: &str) -> Clause {
+    pub(crate) fn prefix(&self, field: TextField, query: &str) -> Clause {
         let Analyzed::Whole(normalizer) = field.analyzed else {
             return Box::new(EmptyQuery);
         };
-        let value = self.analysis.normalize(normalizer, q);
-        let mut query = PhrasePrefixQuery::new(vec![Term::from_field_text(field.field, &value)]);
-        query.set_max_expansions(u32::MAX);
-        boxed(query)
+        let value = self.analysis.normalize(normalizer, query);
+        let mut phrase_prefix =
+            PhrasePrefixQuery::new(vec![Term::from_field_text(field.field, &value)]);
+        phrase_prefix.set_max_expansions(u32::MAX);
+        boxed(phrase_prefix)
     }
 
     pub(crate) fn fuzzy_all(
         &self,
         field: TextField,
-        q: &str,
+        query: &str,
         low: usize,
         high: usize,
         prefix_letters: usize,
@@ -774,7 +780,7 @@ impl Builder<'_> {
             return Box::new(EmptyQuery);
         };
         all(self
-            .distinct_tokens(analyzer, q)
+            .distinct_tokens(analyzer, query)
             .into_iter()
             .map(|word| {
                 let distance = qafiyah_search::auto_distance(&word, low, high);
@@ -796,7 +802,7 @@ impl Builder<'_> {
     pub(crate) fn fuzzy_scored(
         &self,
         field: TextField,
-        q: &str,
+        query: &str,
         low: usize,
         high: usize,
         boost: f64,
@@ -805,7 +811,7 @@ impl Builder<'_> {
             return Box::new(EmptyQuery);
         };
         let words: Vec<Clause> = self
-            .distinct_tokens(analyzer, q)
+            .distinct_tokens(analyzer, query)
             .into_iter()
             .map(|word| {
                 let distance = qafiyah_search::auto_distance(&word, low, high);
@@ -830,7 +836,7 @@ impl Builder<'_> {
     pub(crate) fn fuzzy_phrase(
         &self,
         field: TextField,
-        q: &str,
+        query: &str,
         fuzzy_min_letters: usize,
         folded: impl Fn(&str) -> String,
     ) -> Clause {
@@ -838,7 +844,7 @@ impl Builder<'_> {
             return Box::new(EmptyQuery);
         };
         let mut positions: Vec<Vec<Term>> = Vec::new();
-        for word in q.split_whitespace().take(PHRASE_WORDS_KEPT) {
+        for word in query.split_whitespace().take(PHRASE_WORDS_KEPT) {
             let tokens = self.tokens(analyzer, word);
             if folded(word).chars().count() >= fuzzy_min_letters {
                 let Some((_, analyzed)) = tokens.first() else {

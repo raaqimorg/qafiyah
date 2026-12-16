@@ -479,7 +479,7 @@ async fn list_term_counts(
         .collect()
 }
 
-async fn is_poet_hidden_or_unknown(
+async fn is_poet_hidden_or_missing(
     mut conn: &AsyncPgConnection,
     slugs: &[String],
 ) -> QueryResult<bool> {
@@ -669,7 +669,7 @@ impl PoemRepository for PgPoemRepository {
         let pooled = self.pool.get().await?;
         let conn: &AsyncPgConnection = &pooled;
         let (is_poet_hidden, filters) = tokio::try_join!(
-            is_poet_hidden_or_unknown(conn, &poem_filters.poets),
+            is_poet_hidden_or_missing(conn, &poem_filters.poets),
             list_filter_ids(conn, poem_filters)
         )?;
         if is_poet_hidden {
