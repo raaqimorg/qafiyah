@@ -83,6 +83,11 @@ describe('Nav', () => {
     );
   });
 
+  it('keeps the sticky nav above every raised content layer, such as a verse copy button or the floating share button', async () => {
+    const html = await renderNav('/');
+    expect(html).toMatch(/<nav class="sticky top-0 z-30 /);
+  });
+
   it('switches from the menu button to the link row at the md width, where every link fits on one row', async () => {
     const html = await renderNav('/en');
     expect(html).toMatch(/<div class="flex items-center gap-3 md:hidden">/);

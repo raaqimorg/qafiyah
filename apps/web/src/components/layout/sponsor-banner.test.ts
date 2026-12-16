@@ -43,7 +43,7 @@ describe('SponsorBanner', () => {
 
   it('raises only the page banner above the open phone menu, not the preview on the sponsorship page', () => {
     expect(read('../../layouts/layout.astro')).toMatch(
-      /<SponsorBanner[^>]*class="[^"]*in-data-menu-open:relative in-data-menu-open:z-20/
+      /<SponsorBanner[^>]*class="[^"]*in-data-menu-open:relative in-data-menu-open:z-40/
     );
     expect(read('../prose/sponsorship/banner-preview.astro')).not.toContain('in-data-menu-open');
   });
