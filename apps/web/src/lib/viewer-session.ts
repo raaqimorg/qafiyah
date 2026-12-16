@@ -20,8 +20,8 @@ export function hasViewerHint(): boolean {
 function syncViewerHint(signedIn: boolean): void {
   if (hasViewerHint() !== signedIn) document.cookie = viewerHintCookie(signedIn);
   const root = document.documentElement;
-  if (signedIn) root.dataset['viewer'] ??= 'signed-in';
-  else delete root.dataset['viewer'];
+  if (signedIn) root.dataset['user'] ??= 'signed-in';
+  else delete root.dataset['user'];
 }
 
 function writeCachedViewer(viewer: Viewer | undefined): void {

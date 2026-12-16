@@ -9,7 +9,7 @@ import PostHog from '@/components/layout/posthog.astro';
 import SEO, { type Props as SeoProps } from '@/components/layout/seo.astro';
 import SettingsInit from '@/components/layout/settings-init.astro';
 import SponsorBanner from '@/components/layout/sponsor-banner.astro';
-import ViewerInit from '@/components/layout/viewer-init.astro';
+import UserInit from '@/components/layout/user-init.astro';
 import LayoutDebug from '@/components/layout/layout-debug.astro';
 import { NEW_TAB_NOTE_ID } from '@/components/ui/new-tab';
 import { isDev, isRelease, POSTHOG_HOST } from '@/lib/constants/config';
@@ -58,7 +58,7 @@ const chrome = messagesFor(locale).chrome;
     {isRelease && <PostHog />}
     {isRelease && <link rel="preconnect" href={POSTHOG_HOST} crossorigin />}
     <SettingsInit />
-    <ViewerInit />
+    <UserInit />
     <InAppBrowserInit />
     {isDev && <LayoutDebug />}
     <slot name="head" />

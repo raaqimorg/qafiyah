@@ -9,7 +9,7 @@ import { cn } from '@/lib/utils';
 import { initialOf, stateFromSnapshot, type ViewerState } from '@/lib/viewer-cache';
 import { hasViewerHint, loadViewer } from '@/lib/viewer-session';
 
-const SLOT = 'hidden items-center lg:min-w-28 justify-end in-data-viewer:inline-flex';
+const SLOT = 'hidden items-center lg:min-w-28 justify-end in-data-user:inline-flex';
 const NAV_ITEM = cn(textLinkVariants({ variant: 'nav' }), 'gap-2 px-1.5 whitespace-nowrap xl:px-1');
 const LABEL = 'sr-only lg:not-sr-only';
 const COMPACT_LINK = cn(
@@ -17,7 +17,7 @@ const COMPACT_LINK = cn(
   "relative focus-ring after:absolute after:-inset-3 after:content-[''] xxs:after:-inset-2.5"
 );
 const COMPACT_SLOT =
-  'hidden size-5 items-center justify-center xxs:size-6 in-data-viewer:inline-flex';
+  'hidden size-5 items-center justify-center xxs:size-6 in-data-user:inline-flex';
 
 import type { Locale } from '@qafiyah/config';
 
@@ -71,8 +71,8 @@ export function AccountControl({ compact = false, locale = 'ar' }: Props) {
 }
 
 function renderKnownViewer(compact: boolean, link: AccountLink): React.ReactNode {
-  const shown = 'hidden in-data-[viewer=signed-in]:inline-flex';
-  const avatar = 'bg-(image:--viewer-avatar) before:content-(--viewer-initial)';
+  const shown = 'hidden in-data-[user=signed-in]:inline-flex';
+  const avatar = 'bg-(image:--user-avatar) before:content-(--user-initial)';
   if (compact) {
     return (
       <a
@@ -96,7 +96,7 @@ function renderSkeleton(
   onlyWhileLoading: boolean,
   label: string
 ): React.ReactNode {
-  const shown = onlyWhileLoading ? 'hidden in-data-[viewer=loading]:inline-flex' : 'inline-flex';
+  const shown = onlyWhileLoading ? 'hidden in-data-[user=loading]:inline-flex' : 'inline-flex';
   if (compact) {
     return (
       <span

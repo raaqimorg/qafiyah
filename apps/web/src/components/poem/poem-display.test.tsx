@@ -70,12 +70,12 @@ describe('PoemDisplay', () => {
 
   it('marks each verse line in the language and direction of the page', () => {
     expect(render([['صدر', 'عجز']]).entries[0]?.[0]?.attributes).toContain('lang="ar" dir="rtl"');
-    const english = render([['first half', 'second half']], 'amudi', 'en').entries[0];
+    const english = render([['first part', 'second part']], 'amudi', 'en').entries[0];
     expect(english?.[0]?.attributes).toContain('lang="en" dir="ltr"');
     expect(english?.[0]?.attributes).toContain('text-start');
   });
 
-  it('renders a two-part entry as a classical verse, first half right and second half left', () => {
+  it('renders a two-part verse in the classical layout, first part right and second part left', () => {
     const { entries } = render([['صدر', 'عجز']]);
     expect(entries).toHaveLength(1);
     expect(entries[0]?.map((line) => line.text)).toEqual(['صدر', 'عجز']);
@@ -164,7 +164,7 @@ describe('PoemDisplay', () => {
     expect(html).toMatch(/<a href="\/en\/themes\/almadih"[^>]*>المديح<\/a>/);
   });
 
-  it('offers the font size, spacing, and tashkeel controls', () => {
+  it('offers the font size, spacing, and diacritics controls', () => {
     const { html } = render([['صدر', 'عجز']]);
     expect(html).toContain('aria-label="تصغير خط القصيدة"');
     expect(html).toContain('aria-label="تكبير خط القصيدة"');
@@ -222,7 +222,7 @@ describe('PoemDisplay', () => {
     expect(html).toContain('aria-label="نسخ القصيدة"');
   });
 
-  it('shows the verses with their tashkeel when the page loads', () => {
+  it('shows the verses with their diacritics when the page loads', () => {
     const { entries } = render([['قِفا نَبْكِ', 'عجز']]);
     expect(entries[0]?.[0]?.text).toBe('قِفا نَبْكِ');
   });

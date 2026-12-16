@@ -66,13 +66,13 @@ describe('loadViewer', () => {
 
   test('a signed-out answer clears the hint, the viewer attribute, and the cached viewer', async () => {
     const { document, storage, store } = fakeBrowser(`${VIEWER_HINT_COOKIE}=1`, CACHED);
-    document.documentElement.dataset['viewer'] = 'signed-in';
+    document.documentElement.dataset['user'] = 'signed-in';
     respondWith(new Response(null, { status: 204 }));
     const { loadViewer } = await freshSession();
 
     expect(await loadViewer()).toEqual({ kind: 'anonymous' });
     expect(document.cookie).toBe(`${VIEWER_HINT_COOKIE}=; Path=/; Secure; SameSite=Lax; Max-Age=0`);
-    expect(document.documentElement.dataset['viewer']).toBeUndefined();
+    expect(document.documentElement.dataset['user']).toBeUndefined();
     expect(storage.removeItem).toHaveBeenCalledTimes(1);
     expect(store.has(VIEWER_STORAGE_KEY)).toBe(false);
   });
@@ -89,7 +89,7 @@ describe('loadViewer', () => {
       viewer: { displayName: 'أحمد', avatarUrl: null, avatarData: null, avatarFailedAt: null },
     });
     expect(document.cookie).toContain(`${VIEWER_HINT_COOKIE}=1;`);
-    expect(document.documentElement.dataset['viewer']).toBe('signed-in');
+    expect(document.documentElement.dataset['user']).toBe('signed-in');
     expect(storage.setItem).toHaveBeenCalledTimes(1);
     expect(store.get(VIEWER_STORAGE_KEY)).toBe(CACHED);
   });

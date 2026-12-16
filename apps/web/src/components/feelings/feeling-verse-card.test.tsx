@@ -38,7 +38,7 @@ describe('FeelingVerseCard', () => {
     expect(html).not.toContain('أجدر وأخلق أن ترن عوائدي');
   });
 
-  it('copies each half on its own line, a blank line, the poet, and the poem link', () => {
+  it('copies each part on its own line, a blank line, the poet, and the poem link', () => {
     expect(verseCopyText(verse({}), 'ar')).toBe(
       [
         'وَرَدَ الفِراقُ عَلَيَّ يُتلِفُ مُهجَتي',
@@ -68,12 +68,12 @@ describe('FeelingVerseCard', () => {
     expect(html).not.toContain('grid-cols-[auto');
   });
 
-  it('staggers the two halves of an Arabic verse to opposite edges', () => {
+  it('staggers the two parts of an Arabic verse to opposite edges', () => {
     const html = render(verse({}));
     expect(html).toMatch(/<span[^>]*class="[^"]*text-end[^"]*"[^>]*>يا بَرحَ/);
   });
 
-  it('indents the second half of an English verse on phones and staggers it like Arabic from tablet up', () => {
+  it('indents the second part of an English verse on phones and staggers it like Arabic from tablet up', () => {
     const html = renderToStaticMarkup(
       <FeelingVerseCard
         verse={verse({ parts: ['If only you had stayed,', 'or on a sharp edge.'] })}

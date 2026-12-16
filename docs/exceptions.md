@@ -639,11 +639,11 @@ Paths are relative to `apps/web/src/` unless they start at the repo root.
 
 ### The nav account control renders before hydration from client-side hints
 
-- **What:** `viewer-init.astro` reads the `qaf_viewer=1` hint cookie (not HttpOnly) and the cached viewer in localStorage (`qafiyah-viewer`, which holds a 48px data-URL avatar). Then it sets `data-viewer` and `--viewer-avatar` on `<html>`, before the first paint. The server-rendered markup has the link for a known viewer and a skeleton, and CSS picks one.
-- **Where:** `components/layout/viewer-init.astro`, `components/layout/account-control.tsx`
+- **What:** `user-init.astro` reads the `qaf_viewer=1` hint cookie (not HttpOnly) and the cached viewer in localStorage (`qafiyah-viewer`, which holds a 48px data-URL avatar). Then it sets `data-user` and `--user-avatar` on `<html>`, before the first paint. The server-rendered markup has the link for a known viewer and a skeleton, and CSS picks one.
+- **Where:** `components/layout/user-init.astro`, `components/layout/account-control.tsx`
 - **Why:** pages are cached without cookies, so the server render cannot know the viewer. With this, the control never flashes or moves the navigation.
   - The hint cookie is set at sign-in, cleared at sign-out, and synced again by `account-control.tsx` from `/api/me`. Keep those states rendering the same markup on the server and on hydration.
-  - Anonymous visitors see no account control. The slot and its navigation `<li>` are hidden unless `data-viewer` is set, and `account-control.tsx` keeps that attribute in step with `/api/me`.
+  - Anonymous visitors see no account control. The slot and its navigation `<li>` are hidden unless `data-user` is set, and `account-control.tsx` keeps that attribute in step with `/api/me`.
   - Accounts serve only API keys for now. So the only way in is `/developers`, linked from the footer and the about page.
 - **Normal approach:** render the control on the client after fetching the session.
 - **Date:** 2026-09-23
