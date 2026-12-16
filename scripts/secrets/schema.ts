@@ -53,7 +53,6 @@ export const KEY_SPECS: Readonly<Record<string, KeySpec>> = {
   DATA_R2_SECRET_ACCESS_KEY: { presence: prodRequired, format: 'text', isSecret: true },
   CLOUDFLARE_ZONE_ID: { presence: prodRequired, format: 'text', isSecret: false },
   CLOUDFLARE_CACHE_PURGE_TOKEN: { presence: prodRequired, format: 'text', isSecret: true },
-  CLOUDFLARE_API_TOKEN: { presence: devOptional, format: 'text', isSecret: true },
   TELEGRAM_BOT_TOKEN: { presence: prodOnly, format: 'text', isSecret: true },
   TELEGRAM_CHAT_ID: { presence: prodOnly, format: 'text', isSecret: false },
 };
