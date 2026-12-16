@@ -11,3 +11,11 @@ describe('page scrolling under the sticky nav', () => {
     expect(html).toContain('scroll-padding-top: 5rem;');
   });
 });
+
+describe('taps on controls', () => {
+  it('turns off double-tap zoom on links, buttons, and fields, so a quick second tap never zooms the page', () => {
+    expect(css).toMatch(
+      /a,\s*button,\s*\[role="button"\],\s*input,\s*label,\s*select,\s*summary,\s*textarea \{\s*touch-action: manipulation;\s*\}/
+    );
+  });
+});
