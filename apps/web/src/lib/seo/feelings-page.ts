@@ -16,11 +16,11 @@ import { websiteRef } from '@/lib/seo/json-ld/website';
 import { sanitizeMetaText, withBrand } from '@/lib/seo/meta-text';
 import { feelingUrl, poemUrl } from '@/lib/urls';
 
-import type { Feeling } from '@/lib/feelings/feeling-tree';
+import type { FeelingNode } from '@/lib/feelings/feeling-tree';
 import type { FeelingVerse } from '@/lib/server/feelings';
 import type { Locale } from '@qafiyah/config';
 
-type FeelingSummary = Pick<Feeling, 'slug' | 'name' | 'verseCount'>;
+type FeelingSummary = Pick<FeelingNode, 'slug' | 'name' | 'verseCount'>;
 
 export type FeelingsSeo<T> = {
   readonly title: string;

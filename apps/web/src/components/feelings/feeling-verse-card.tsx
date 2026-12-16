@@ -29,9 +29,9 @@ export function FeelingVerseCard({
   readonly locale: Locale;
 }) {
   const messages = messagesFor(locale);
-  const text = messages.feelingVerse;
-  const halves = verse.parts.length === 2;
-  const staggered = halves && LOCALES[locale].dir === 'rtl';
+  const feelingVerseMessages = messages.feelingVerse;
+  const hasTwoParts = verse.parts.length === 2;
+  const isStaggered = hasTwoParts && LOCALES[locale].dir === 'rtl';
   return (
     <li
       className={cn(
@@ -52,9 +52,9 @@ export function FeelingVerseCard({
             key={`${partIndex}|${part}`}
             lang={locale}
             className={cn(
-              staggered && (partIndex === 0 ? 'text-start lg:pe-12' : 'text-end lg:ps-12'),
-              halves &&
-                !staggered &&
+              isStaggered && (partIndex === 0 ? 'text-start lg:pe-12' : 'text-end lg:ps-12'),
+              hasTwoParts &&
+                !isStaggered &&
                 (partIndex === 0 ? 'text-start lg:pe-12' : 'ps-6 md:ps-0 md:text-end lg:ps-12')
             )}
           >
@@ -68,9 +68,9 @@ export function FeelingVerseCard({
           size="icon"
           variant="subtle"
           data-copy={verseCopyText(verse, locale)}
-          data-copied-label={text.verseCopied}
+          data-copied-label={feelingVerseMessages.verseCopied}
           data-failed-label={messages.toolbar.copyFailed}
-          aria-label={text.copyVerse}
+          aria-label={feelingVerseMessages.copyVerse}
           className="group relative z-10 -me-2.5 group-hover/card:text-text-muted"
         >
           <Icon

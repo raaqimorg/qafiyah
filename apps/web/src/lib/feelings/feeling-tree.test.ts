@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { buildFeelingTree, pathOf } from './feeling-tree';
+import { buildFeelingTree, findFeelingPath } from './feeling-tree';
 
 const row = (slug: string, parentSlug?: string, verseCount = 1) => ({
   slug,
@@ -25,11 +25,11 @@ describe('buildFeelingTree', () => {
   });
 });
 
-describe('pathOf', () => {
+describe('findFeelingPath', () => {
   it('gives the index path of a feeling, and null for an unknown slug', () => {
     const tree = buildFeelingTree(ROWS);
-    expect(pathOf(tree, 'isolated')).toEqual([0, 0, 0]);
-    expect(pathOf(tree, 'happy')).toEqual([1]);
-    expect(pathOf(tree, 'nothing')).toBeNull();
+    expect(findFeelingPath(tree, 'isolated')).toEqual([0, 0, 0]);
+    expect(findFeelingPath(tree, 'happy')).toEqual([1]);
+    expect(findFeelingPath(tree, 'nothing')).toBeNull();
   });
 });

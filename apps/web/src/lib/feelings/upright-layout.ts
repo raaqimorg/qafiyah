@@ -1,4 +1,4 @@
-import type { Feeling } from '@/lib/feelings/feeling-tree';
+import type { FeelingNode } from '@/lib/feelings/feeling-tree';
 
 export type Depth = 1 | 2 | 3;
 
@@ -23,7 +23,7 @@ export type PlacedFeeling = {
 
 export type UprightLayout = {
   readonly viewBox: ViewBox;
-  readonly items: readonly PlacedFeeling[];
+  readonly feelings: readonly PlacedFeeling[];
   readonly scale: number;
   readonly anchor: Point;
   readonly height: number;
@@ -74,7 +74,7 @@ const textWidth = (name: string, depth: Depth): number =>
   name.length * FONT_SIZE_BY_DEPTH[depth] * GLYPH_WIDTH_RATIO;
 
 function spacedStep(
-  feelings: readonly Feeling[],
+  feelings: readonly FeelingNode[],
   depth: Depth,
   base: number,
   stagger: boolean
@@ -89,7 +89,7 @@ function spacedStep(
 }
 
 function clearLift(
-  feelings: readonly Feeling[],
+  feelings: readonly FeelingNode[],
   depth: Depth,
   xs: readonly number[],
   domeAt: (x: number) => number,
@@ -143,16 +143,19 @@ export function labelBox({ name, depth, point }: PlacedFeeling): readonly [Point
 
 const flip = (point: Point): Point => ({ x: point.x, y: -point.y });
 
-export function layoutUpright(tree: readonly Feeling[], path: readonly number[]): UprightLayout {
-  const items: PlacedFeeling[] = [];
+export function layoutUpright(
+  tree: readonly FeelingNode[],
+  path: readonly number[]
+): UprightLayout {
+  const placedFeelings: PlacedFeeling[] = [];
   const place = (
-    feeling: Feeling,
+    feeling: FeelingNode,
     at: readonly number[],
     depth: Depth,
     point: Point,
     from: Point
   ) => {
-    items.push({
+    placedFeelings.push({
       key: at.join('-'),
       path: at,
       slug: feeling.slug,
@@ -201,8 +204,12 @@ export function layoutUpright(tree: readonly Feeling[], path: readonly number[])
     }
   );
 
-  const bounds = items.flatMap((item) => labelBox(item));
-  return { viewBox: VIEW_BOX, items, ...fit(VIEW_BOX, [...TRUNK_BOUNDS, ...bounds]) };
+  const bounds = placedFeelings.flatMap((item) => labelBox(item));
+  return {
+    viewBox: VIEW_BOX,
+    feelings: placedFeelings,
+    ...fit(VIEW_BOX, [...TRUNK_BOUNDS, ...bounds]),
+  };
 }
 
 export function edgePath({ from, point }: PlacedFeeling): string {

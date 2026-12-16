@@ -3,7 +3,7 @@ import { fileURLToPath } from 'node:url';
 
 import { describe, expect, it } from 'vitest';
 
-import { buildFeelingTree, type Feeling } from './feeling-tree';
+import { buildFeelingTree, type FeelingNode } from './feeling-tree';
 import {
   FONT_SIZE_BY_DEPTH,
   FRAME_PAD,
@@ -64,7 +64,7 @@ const ENGLISH_NAMES: Readonly<Record<string, string>> = {
   alnufur: 'Aversion',
 };
 
-const inEnglish = (tree: readonly Feeling[]): readonly Feeling[] =>
+const inEnglish = (tree: readonly FeelingNode[]): readonly FeelingNode[] =>
   tree.map((feeling) => ({
     ...feeling,
     name: ENGLISH_NAMES[feeling.slug] ?? feeling.name,
@@ -85,8 +85,8 @@ const textBox = ({ name, depth, point }: PlacedFeeling) => {
 };
 
 const collisions = (layout: UprightLayout): readonly string[] =>
-  layout.items.flatMap((a, i) =>
-    layout.items.slice(i + 1).flatMap((b) => {
+  layout.feelings.flatMap((a, i) =>
+    layout.feelings.slice(i + 1).flatMap((b) => {
       const [p, q] = [textBox(a), textBox(b)];
       const overlap =
         Math.min(p.right, q.right) > Math.max(p.left, q.left) &&
@@ -101,7 +101,7 @@ const toView = ({ viewBox, scale, anchor }: UprightLayout, point: Point): Point 
 });
 
 const outside = (layout: UprightLayout): readonly string[] =>
-  layout.items
+  layout.feelings
     .filter((item) =>
       labelBox(item)
         .map((point) => toView(layout, point))
@@ -131,7 +131,7 @@ describe('layoutUpright', () => {
     const bands = PATHS.map((path) => {
       const layout = layoutUpright(SEED_TREE, path);
       const lowest = Math.max(
-        ...layout.items.flatMap((item) => labelBox(item).map((point) => toView(layout, point).y))
+        ...layout.feelings.flatMap((item) => labelBox(item).map((point) => toView(layout, point).y))
       );
       return layout.viewBox.y + layout.height - lowest;
     });
@@ -139,7 +139,7 @@ describe('layoutUpright', () => {
   });
 
   it('places the first core feeling on the right', () => {
-    const xs = layoutUpright(SEED_TREE, []).items.map((item) => item.point.x);
+    const xs = layoutUpright(SEED_TREE, []).feelings.map((item) => item.point.x);
     expect(xs[0]).toBe(Math.max(...xs));
   });
 
