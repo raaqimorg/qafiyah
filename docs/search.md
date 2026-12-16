@@ -168,6 +168,8 @@ Membership and ranking are decided separately. This is the most important thing 
 - It holds the query as a phrase once a particle is split from its word or joined to it (see "Particles typed with or without a space").
 - It holds all but two of the query's word pairs, for a query of six words or more (see `WORD_PAIR` below).
 
+A word typed more than once counts once in these clauses, and in the fuzzy word clauses: `من من قلب` needs the same terms as `من قلب`. A phrase clause keeps every word in order, but uses at most the first 16 words (`PHRASE_WORDS_KEPT`), which hold a whole verse. Both keep the cost of a long query of common words near that of a normal one. The API normalizes the query (NFKC, one space between words) before it applies the 100-character limit, so a short query that NFKC expands is cut back to 100 characters.
+
 Both clauses are one `cross_fields` match over the title, the content, and `poetName`. So a word of the poet's name counts as a word of the poem. Readers search this way (`المتنبي الخيل والليل`, `شعر نزار قباني الحب`). Before, the name was a word that no poem held, so it pushed a famous line off the first page, or cost the search its result.
 
 The first clause keeps the first page the same for most searches. A two-word query requires both words, so the poems that have only one of the words drop out. Otherwise they fill the results and make the total too large. For `قفا نبك`, 3,166 poems have either word, and 206 have both.
