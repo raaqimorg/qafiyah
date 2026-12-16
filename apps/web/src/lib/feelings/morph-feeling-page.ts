@@ -25,7 +25,7 @@ export const isFeelingNavigation = (from: URL, to: URL): boolean => {
 function fadeOutBeforeRemoving(node: Node): boolean {
   if (!isTreeNode(node)) return true;
   node.removeAttribute('id');
-  node.setAttribute('aria-hidden', 'true');
+  if (node instanceof HTMLElement) node.inert = true;
   node.style.setProperty('--leave-ms', `${LEAVE_MS}ms`);
   node.dataset['leaving'] = '';
   setTimeout(() => node.remove(), LEAVE_MS);
@@ -43,7 +43,16 @@ function mainOf(page: ParentNode): Element {
 }
 
 export function morphMain(current: ParentNode, next: ParentNode): void {
-  void Idiomorph.morph(mainOf(current), mainOf(next), {
-    callbacks: { beforeNodeRemoved: fadeOutBeforeRemoving, afterNodeAdded: markEntering },
+  const main = mainOf(current);
+  const focus = { left: false };
+  void Idiomorph.morph(main, mainOf(next), {
+    callbacks: {
+      beforeNodeRemoved: (node) => {
+        if (node.contains(document.activeElement)) focus.left = true;
+        return fadeOutBeforeRemoving(node);
+      },
+      afterNodeAdded: markEntering,
+    },
   });
+  if (focus.left && main instanceof HTMLElement) main.focus({ preventScroll: true });
 }
