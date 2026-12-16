@@ -26,7 +26,8 @@ const buttonStyles = cva(
   {
     variants: {
       variant: {
-        default: 'bg-primary text-surface hover:opacity-90 active:opacity-80',
+        default:
+          'bg-primary text-surface hover:opacity-90 active:opacity-80 focus-visible:ring-offset-2 focus-visible:ring-offset-surface',
         'destructive-outline':
           'border border-danger text-danger hover:bg-surface-hover active:bg-surface-hover',
         outline:
@@ -34,7 +35,7 @@ const buttonStyles = cva(
         plain: 'text-text-subtle hover:text-text active:text-text-muted',
         subtle: `text-text-subtle hover:bg-surface-hover hover:text-text active:bg-surface-pressed active:text-text ${PRESSED_FILL}`,
         toggle: `border border-border-strong text-text-subtle hover:bg-surface-hover hover:text-text-muted active:bg-surface-pressed active:text-text-muted aria-expanded:border-text aria-expanded:bg-surface-sunken aria-expanded:text-text aria-expanded:hover:bg-surface-hover aria-pressed:border-text ${PRESSED_FILL} forced-colors:aria-expanded:bg-system-highlight forced-colors:aria-expanded:text-system-highlight-text forced-colors:aria-expanded:forced-color-adjust-none`,
-        chip: 'border border-border-strong text-text-muted hover:bg-surface-hover active:bg-surface-pressed md:px-6 md:text-body aria-[current=page]:border-transparent aria-[current=page]:bg-primary aria-[current=page]:text-surface aria-[current=page]:hover:bg-primary forced-colors:aria-[current=page]:bg-system-highlight forced-colors:aria-[current=page]:text-system-highlight-text forced-colors:aria-[current=page]:forced-color-adjust-none',
+        chip: 'border border-border-strong text-text-muted hover:bg-surface-hover active:bg-surface-pressed md:px-6 md:text-body aria-[current=page]:border-transparent aria-[current=page]:bg-primary aria-[current=page]:text-surface aria-[current=page]:hover:bg-primary aria-[current=page]:focus-visible:ring-offset-2 aria-[current=page]:focus-visible:ring-offset-surface forced-colors:aria-[current=page]:bg-system-highlight forced-colors:aria-[current=page]:text-system-highlight-text forced-colors:aria-[current=page]:forced-color-adjust-none',
       },
       size: {
         sm: `h-control-sm px-3 text-micro ${LABEL_ICON}`,

@@ -140,6 +140,8 @@ describe('buttonVariants class lists', () => {
           "active:bg-surface-pressed",
           "aria-[current=page]:bg-primary",
           "aria-[current=page]:border-transparent",
+          "aria-[current=page]:focus-visible:ring-offset-2",
+          "aria-[current=page]:focus-visible:ring-offset-surface",
           "aria-[current=page]:hover:bg-primary",
           "aria-[current=page]:text-surface",
           "aria-disabled:opacity-50",
@@ -173,6 +175,8 @@ describe('buttonVariants class lists', () => {
           "active:bg-surface-pressed",
           "aria-[current=page]:bg-primary",
           "aria-[current=page]:border-transparent",
+          "aria-[current=page]:focus-visible:ring-offset-2",
+          "aria-[current=page]:focus-visible:ring-offset-surface",
           "aria-[current=page]:hover:bg-primary",
           "aria-[current=page]:text-surface",
           "aria-disabled:opacity-50",
@@ -207,6 +211,8 @@ describe('buttonVariants class lists', () => {
           "active:bg-surface-pressed",
           "aria-[current=page]:bg-primary",
           "aria-[current=page]:border-transparent",
+          "aria-[current=page]:focus-visible:ring-offset-2",
+          "aria-[current=page]:focus-visible:ring-offset-surface",
           "aria-[current=page]:hover:bg-primary",
           "aria-[current=page]:text-surface",
           "aria-disabled:opacity-50",
@@ -241,6 +247,8 @@ describe('buttonVariants class lists', () => {
           "active:bg-surface-pressed",
           "aria-[current=page]:bg-primary",
           "aria-[current=page]:border-transparent",
+          "aria-[current=page]:focus-visible:ring-offset-2",
+          "aria-[current=page]:focus-visible:ring-offset-surface",
           "aria-[current=page]:hover:bg-primary",
           "aria-[current=page]:text-surface",
           "aria-disabled:opacity-50",
@@ -278,6 +286,8 @@ describe('buttonVariants class lists', () => {
           "disabled:opacity-50",
           "disabled:pointer-events-none",
           "focus-ring",
+          "focus-visible:ring-offset-2",
+          "focus-visible:ring-offset-surface",
           "gap-2",
           "hover:opacity-90",
           "inline-flex",
@@ -301,6 +311,8 @@ describe('buttonVariants class lists', () => {
           "disabled:opacity-50",
           "disabled:pointer-events-none",
           "focus-ring",
+          "focus-visible:ring-offset-2",
+          "focus-visible:ring-offset-surface",
           "gap-2",
           "h-control-lg",
           "hover:opacity-90",
@@ -325,6 +337,8 @@ describe('buttonVariants class lists', () => {
           "disabled:opacity-50",
           "disabled:pointer-events-none",
           "focus-ring",
+          "focus-visible:ring-offset-2",
+          "focus-visible:ring-offset-surface",
           "gap-2",
           "h-control-md",
           "hover:opacity-90",
@@ -349,6 +363,8 @@ describe('buttonVariants class lists', () => {
           "disabled:opacity-50",
           "disabled:pointer-events-none",
           "focus-ring",
+          "focus-visible:ring-offset-2",
+          "focus-visible:ring-offset-surface",
           "gap-2",
           "h-control-sm",
           "hover:opacity-90",
@@ -969,5 +985,38 @@ describe('Button', () => {
         'aria-expanded:hover:bg-surface-hover',
       ])
     );
+  });
+});
+
+describe('focus ring on filled controls', () => {
+  it('parts the ring from a filled button with a surface-colored gap', () => {
+    const classes = buttonVariants({ variant: 'default' }).split(' ');
+    expect(classes).toEqual(
+      expect.arrayContaining(['focus-visible:ring-offset-2', 'focus-visible:ring-offset-surface'])
+    );
+  });
+
+  it('parts the ring from the selected chip only, where the chip is filled', () => {
+    const classes = buttonVariants({ variant: 'chip' }).split(' ');
+    expect(classes).toEqual(
+      expect.arrayContaining([
+        'aria-[current=page]:focus-visible:ring-offset-2',
+        'aria-[current=page]:focus-visible:ring-offset-surface',
+      ])
+    );
+    expect(classes).not.toContain('focus-visible:ring-offset-2');
+  });
+
+  it('keeps the ring flush on outline and plain controls', () => {
+    for (const variant of ['outline', 'subtle', 'toggle', 'plain'] as const)
+      expect(buttonVariants({ variant }).split(' ')).not.toContain('focus-visible:ring-offset-2');
+  });
+
+  it('parts the ring from the filled skip link', () => {
+    const layout = readFileSync(
+      fileURLToPath(new URL('../../layouts/layout.astro', import.meta.url)),
+      'utf8'
+    );
+    expect(layout).toMatch(/focus:bg-primary[^"]*focus:ring-offset-2 focus:ring-offset-surface/);
   });
 });
