@@ -82,7 +82,7 @@ export function PrevNext({ label, previous, next, onLinkClick, className }: Prop
       aria-label={label}
       className={cn(
         'flex w-full flex-wrap items-center justify-between gap-x-columns gap-y-4 text-caption',
-        titled && 'flex-col items-stretch sm:flex-row sm:items-center',
+        titled && 'flex-col flex-nowrap items-stretch sm:flex-row sm:items-center',
         !titled && 'md:text-body',
         className
       )}

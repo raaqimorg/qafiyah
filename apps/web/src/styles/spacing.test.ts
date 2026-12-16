@@ -63,3 +63,19 @@ describe('page spacing', () => {
     expect(read('styles/globals.css')).toMatch(/& h2 \{\s*@apply [^;]*\bmt-8\b/);
   });
 });
+
+describe('link text on the developers and login pages', () => {
+  it('sets the developers link row in the caption step of the type scale', () => {
+    for (const page of [
+      'components/prose/developers/ar.astro',
+      'components/prose/developers/en.astro',
+    ])
+      expect(read(page)).toContain('class="flex flex-wrap items-center gap-4 text-caption"');
+  });
+
+  it('sets the login back link in the caption step of the type scale', () => {
+    expect(read('pages/login.astro')).toMatch(
+      /textLinkVariants\(\{ variant: 'nav' \}\), 'mx-auto text-caption'/
+    );
+  });
+});

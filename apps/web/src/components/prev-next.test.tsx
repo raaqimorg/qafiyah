@@ -96,6 +96,16 @@ describe('PrevNext', () => {
     for (const rel of ['next', 'prev']) expect(tag(html, rel).split(' ')).toContain('-mx-2');
   });
 
+  it('keeps stacked titled links from wrapping into a second column wider than the row', () => {
+    const html = render(
+      { href: '/poems/aaaa', label: 'السابقة', title: 'أقول' },
+      { href: '/poems/bbbb', label: 'التالية', title: 'بدأت' }
+    );
+    const nav = /<nav[^>]*class="([^"]*)"/.exec(html)?.[1]?.split(' ') ?? [];
+    expect(nav).toContain('flex-nowrap');
+    expect(nav).not.toContain('flex-wrap');
+  });
+
   it('stacks titled links below the small breakpoint so each title gets the full width', () => {
     const html = render(
       { href: '/poems/aaaa', label: 'السابقة', title: 'أقول' },

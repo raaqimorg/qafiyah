@@ -72,7 +72,10 @@ const PROVIDER_CLASS = cn(
       )}
     </div>
 
-    <a class={cn(textLinkVariants({ variant: 'nav' }), 'mx-auto')} href={localized(locale, '/')}>
+    <a
+      class={cn(textLinkVariants({ variant: 'nav' }), 'mx-auto text-caption')}
+      href={localized(locale, '/')}
+    >
       {text.backHome}
     </a>
   </div>
