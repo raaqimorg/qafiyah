@@ -28,7 +28,7 @@ describe('sponsorship charts and plans in forced colors', () => {
 describe('readable small text', () => {
   it('sets the search error and the copy failure at micro or larger', () => {
     expect(read('components/ui-extended/search-input.tsx')).not.toMatch(/error: '[^']*text-xxs/);
-    expect(read('components/poem-toolbar.tsx')).not.toContain('text-xxs');
+    expect(read('components/poem/poem-toolbar.tsx')).not.toContain('text-xxs');
   });
 });
 
@@ -68,8 +68,10 @@ describe('component details', () => {
 
   it('points each disclosure chevron the way its panel opens, and turns it when open', () => {
     expect(read('components/search/filters.tsx')).not.toContain('ChevronUp');
-    expect(read('components/footer.tsx')).not.toContain('ChevronDown');
-    expect(read('components/footer.tsx').match(/group-aria-expanded:rotate-180/g)).toHaveLength(2);
+    expect(read('components/layout/footer.tsx')).not.toContain('ChevronDown');
+    expect(
+      read('components/layout/footer.tsx').match(/group-aria-expanded:rotate-180/g)
+    ).toHaveLength(2);
   });
 
   it('draws the copy icon at one size', () => {

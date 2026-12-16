@@ -154,7 +154,7 @@ describe('filter sources', () => {
   };
 
   it('defines the filter grid and the filter select once, for the search and poet filters', async () => {
-    const poet = await read('../poet-poem-filters.tsx');
+    const poet = await read('../poet/poet-poem-filters.tsx');
     const search = await read('./filters.tsx');
     expect(search.match(/grid-cols-2/g)).toHaveLength(1);
     expect(poet).not.toContain('grid-cols-2');

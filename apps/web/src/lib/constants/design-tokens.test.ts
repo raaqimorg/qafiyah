@@ -36,7 +36,7 @@ describe('HEADING', () => {
       /<h[1-6]\b[^>]*class(?:Name)?=["'`][^"'`]*\btext-(?:display|title|subheading|heading|large|body|caption|micro)\b/;
     const offenders = sourceFiles().filter(
       (file) =>
-        file !== 'components/error-page.astro' &&
+        file !== 'components/layout/error-page.astro' &&
         readFileSync(join(SOURCE_ROOT, file), 'utf8')
           .split('\n')
           .some((line) => hand.test(line) && !line.includes('sr-only'))

@@ -74,7 +74,7 @@ describe('disabled state', () => {
     const classes = buttonVariants().split(' ');
     expect(classes).toContain('aria-disabled:pointer-events-none');
     expect(classes).toContain('aria-disabled:opacity-50');
-    expect(read('components/poem-toolbar.tsx')).not.toContain('STEP_BUTTON');
+    expect(read('components/poem/poem-toolbar.tsx')).not.toContain('STEP_BUTTON');
     expect(read('components/prev-next.tsx')).toMatch(/DISABLED_CLASS = cn\([\s\S]*?opacity-50/);
   });
 });
@@ -104,15 +104,15 @@ describe('reduced motion', () => {
 
 describe('page chrome', () => {
   it('opens the footer menu items with the shared pressed fill', () => {
-    expect(read('components/footer.tsx')).not.toContain('active:bg-surface-hover');
+    expect(read('components/layout/footer.tsx')).not.toContain('active:bg-surface-hover');
   });
 
   it('never shrinks the footer text as the screen widens', () => {
-    expect(read('components/footer.tsx')).not.toContain('sm:text-micro');
+    expect(read('components/layout/footer.tsx')).not.toContain('sm:text-micro');
   });
 
   it('separates breadcrumbs with a mirrored chevron icon at a readable size', () => {
-    const crumbs = read('components/breadcrumbs.astro');
+    const crumbs = read('components/layout/breadcrumbs.astro');
     expect(crumbs).not.toContain('›');
     expect(crumbs).toContain('rtl:rotate-180');
     expect(crumbs).not.toContain('text-xxs');

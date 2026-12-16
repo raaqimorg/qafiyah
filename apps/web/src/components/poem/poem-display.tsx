@@ -18,8 +18,8 @@ import {
   shareButtonTop,
   rangeInside,
   selectedVerses,
-} from '@/components/poem-copy';
-import { PoemToolbar } from '@/components/poem-toolbar';
+} from '@/components/poem/poem-copy';
+import { PoemToolbar } from '@/components/poem/poem-toolbar';
 import { QuoteShareButton, ShareSheet, ShareTrigger } from '@/components/share';
 import { textLinkVariants } from '@/components/ui/text-link';
 import { stripTashkeel } from '@/lib/arabic';

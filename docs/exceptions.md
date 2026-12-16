@@ -157,7 +157,7 @@ These departures are not approved yet. A full scan found them on 2026-09-24. The
 ### The random poem has its own client and retry loop, plus a client-side copy of the redirect
 
 - **What:** `/poems/random` uses raw `fetch`, a neverthrow `Result`, and a second backoff loop. `RandomPoemButton` then intercepts its `<a href="/poems/random">` to repeat the same lookup in the browser through the `/api/v1` proxy.
-- **Where:** `apps/web/src/lib/api/random-poem.ts`, `apps/web/src/pages/poems/random.ts`, `apps/web/src/components/random-poem-button.tsx`, `apps/web/src/lib/api/proxy-allowlist.ts`
+- **Where:** `apps/web/src/lib/api/random-poem.ts`, `apps/web/src/pages/poems/random.ts`, `apps/web/src/components/poem/random-poem-button.tsx`, `apps/web/src/lib/api/proxy-allowlist.ts`
 - **Why it's unusual:** it is a third API client with a second retry policy. Unlike `safeCall`, it retries every error, 429 included. neverthrow, which `docs/code-conventions.md` prescribes, is used only here, so the web app now has four failure conventions. `poems/random` is in the proxy allowlist only for the button. The button needs a `pageshow` handler to undo its own loading state after back navigation.
 - **Normal approach:** `/poems/random` is in the OpenAPI document (`poems.random`), so call it through `apiServer` with the existing retry, and render a plain `<a href="/poems/random">`.
 - **Status:** Needs review
@@ -205,7 +205,7 @@ These departures are not approved yet. A full scan found them on 2026-09-24. The
 ### The whole poem hydrates as a React island for the reading toolbar and a private `#h=` fragment
 
 - **What:** `PoemDisplay` renders the title, byline, and every verse as a `client:idle` island. The client-side needs are the reading toolbar (font size, spacing, and tashkeel, which reset on every load, the copy poem button, and the share sheet), the link on copied selections, the share button on selected verses, and highlighting from a homemade `#h=term1,term2` fragment.
-- **Where:** `apps/web/src/pages/poems/[slug].astro`, `apps/web/src/components/poem-display.tsx`, `apps/web/src/components/poem-toolbar.tsx`, `apps/web/src/lib/urls.ts`, `apps/web/src/lib/highlight.ts`
+- **Where:** `apps/web/src/pages/poems/[slug].astro`, `apps/web/src/components/poem/poem-display.tsx`, `apps/web/src/components/poem/poem-toolbar.tsx`, `apps/web/src/lib/urls.ts`, `apps/web/src/lib/highlight.ts`
 - **Why it's unusual:** the verses ship twice, as HTML and as serialized props. The scale is applied twice: an inline `fontSize` on every hemistich, and a `--poem-scale` variable.
 - **Normal approach:** render the poem statically in Astro, and keep a small island for the toolbar. Highlight with Text Fragments (`#:~:text=`), or with a small script that uses the CSS Custom Highlight API.
 - **Status:** Needs review
@@ -253,7 +253,7 @@ These departures are not approved yet. A full scan found them on 2026-09-24. The
 ### Outbound links go through the API's `/v1/go/*` redirector
 
 - **What:** About page and footer links point to `api.qafiyah.com/v1/go/{x,github,telegram,raaqim}`, while the same destinations exist as web constants for JSON-LD `sameAs`.
-- **Where:** `apps/web/src/lib/urls.ts`, `apps/web/src/pages/about.astro`, `apps/web/src/components/footer.tsx`, `apps/web/src/lib/constants/site-meta.ts`, `apps/api/src/short_links/handlers.rs`, `apps/api/src/lib.rs`
+- **Where:** `apps/web/src/lib/urls.ts`, `apps/web/src/pages/about.astro`, `apps/web/src/components/layout/footer.tsx`, `apps/web/src/lib/constants/site-meta.ts`, `apps/api/src/short_links/handlers.rs`, `apps/api/src/lib.rs`
 - **Why it's unusual:** each click is a round trip through the data API, and counts against the visitor's anonymous quota. So a spent quota gives a 429, not a redirect. There are also two sources of truth for the URLs.
 - **Normal approach:** link to the external URL directly from one web constant.
 - **Status:** Needs review
@@ -301,7 +301,7 @@ These departures are not approved yet. A full scan found them on 2026-09-24. The
 ### The footer is one React island
 
 - **What:** `<Footer client:idle />` hydrates the whole footer, static links included, only to host `RandomPoemButton`, the theme menu, and the links menu. The links menu renders its content in place and always mounted (Radix `forceMount`), hidden by CSS while closed, so every link stays in the server HTML.
-- **Where:** `apps/web/src/layouts/layout.astro`, `apps/web/src/components/footer.tsx`
+- **Where:** `apps/web/src/layouts/layout.astro`, `apps/web/src/components/layout/footer.tsx`
 - **Why it's unusual:** static markup ships as JavaScript on every page. Because the footer wraps itself in `IslandErrorBoundary fallback={null}`, a crash in the button removes the entire footer.
 - **Normal approach:** a `footer.astro` with one small island.
 - **Status:** Needs review
@@ -571,7 +571,7 @@ Paths are relative to `apps/web/src/` unless they start at the repo root.
 ### Copied poem selections end with the poem's link, and selected verses offer a share button
 
 - **What:** copying any text inside the poem copies the selected lines, one on each line with a blank line between verses, then a blank line, the poet, and the poem's link. When the selection stops changing for a moment, a share button fades in under the last selected verse, and it moves as the selection changes. It opens the share sheet with the selected verse lines, the poet, and the poem's link. A selection that runs past the poem shares only its verse lines. A selection of more than 500 characters shows no button. The copy poem button in the toolbar is separate. It copies the whole poem in the same layout, the poet, and the link.
-- **Where:** `components/poem-display.tsx`, `components/poem-copy.ts`, `components/share.tsx`, `lib/constants/copy.ts`, `lib/constants/config.ts` (`SHARE_QUOTE_MAX_LENGTH`, `SHARE_BUTTON_DELAY_MS`)
+- **Where:** `components/poem/poem-display.tsx`, `components/poem/poem-copy.ts`, `components/share.tsx`, `lib/constants/copy.ts`, `lib/constants/config.ts` (`SHARE_QUOTE_MAX_LENGTH`, `SHARE_BUTTON_DELAY_MS`)
 - **Why:** issue #304 requests attribution so copied verses keep a link to their source. Most readers select and copy a few lines, and do not use the button. The link is the plain poem URL, with no highlight fragment. Issue #381 adds the share button:
   - The button is positioned inside the poem, so it scrolls with the page. A `ResizeObserver` on the verses places it again when the font size, the spacing, or the window changes the layout.
   - Telegram refuses a share link of more than about 4,000 characters. That is about 700 Arabic letters with tashkeel, so the cap is 500.
@@ -651,7 +651,7 @@ Paths are relative to `apps/web/src/` unless they start at the repo root.
 ### The footer leaves room for X's toolbar only inside X's in-app browser
 
 - **What:** `in-app-browser-init.astro` sets `data-in-app-browser="x"` on `<html>`, before the first paint, when the user agent contains `Twitter for iPhone`. The footer then adds 56px of bottom padding (`in-data-[in-app-browser=x]:pb-14`). Every other browser gets the plain footer.
-- **Where:** `components/layout/in-app-browser-init.astro`, `lib/in-app-browser.ts`, `components/footer.tsx`
+- **Where:** `components/layout/in-app-browser-init.astro`, `lib/in-app-browser.ts`, `components/layout/footer.tsx`
 - **Why:** X's in-app browser on iPhone floats its toolbar over the bottom 64pt of the page, and it does not report the toolbar through `env(safe-area-inset-bottom)`. So the toolbar covers the footer links, and no browser API tells the page. Pages are cached by path, so the server cannot vary the HTML by user agent.
   - X's in-app browser on Android (`TwitterAndroid`) is left out until someone checks whether its toolbar covers the page.
 - **Normal approach:** pad the footer with `env(safe-area-inset-bottom)`, or give every browser the same padding.
@@ -739,7 +739,7 @@ Paths are relative to `apps/web/src/` unless they start at the repo root.
   - It keeps them in the URL with nuqs (`history: 'push'`).
   - When a fetch fails, it falls back to a full page load of the same URL.
   - It sends a PostHog `$pageview` itself on each change, and on back or forward.
-- **Where:** `components/poet-poems.tsx`, `components/poet-poem-filters.tsx`, `components/use-list-navigation.ts`, `lib/list-query-client.ts`, `lib/poet-search-params.ts`, `lib/api/proxy-allowlist.ts`, `pages/poets/[slug].astro`
+- **Where:** `components/poet/poet-poems.tsx`, `components/poet/poet-poem-filters.tsx`, `components/use-list-navigation.ts`, `lib/list-query-client.ts`, `lib/poet-search-params.ts`, `lib/api/proxy-allowlist.ts`, `pages/poets/[slug].astro`
 - **Why:** a change of meter, rhyme, or theme keeps the reader's scroll position and focus, which a full page load would reset.
   - It needs the proxy to forward `poems` and `poems/facets`. The proxy does that only for a request that names exactly one poet. So the browser reaches one poet's poems at the visitor rate limit, and never the whole poem list.
   - Pageviews are sent by hand, because PostHog's `defaults: '2026-05-30'` turns on `capture_pageview: 'history_change'`. That compares only the path, so a change of only the query is not captured.

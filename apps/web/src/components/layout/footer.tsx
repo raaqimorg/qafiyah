@@ -9,6 +9,8 @@ import {
 } from 'lucide-react';
 import { useState } from 'react';
 
+import { IslandErrorBoundary } from '@/components/island-error-boundary';
+import { RandomPoemButton } from '@/components/poem/random-poem-button';
 import { BRAND_MARKS } from '@/components/ui/brand-marks';
 import {
   DropdownMenu,
@@ -26,9 +28,6 @@ import { getSettings } from '@/lib/settings/settings-store';
 import { setTheme } from '@/lib/settings/theme-actions';
 import { cn } from '@/lib/utils';
 import { GITHUB_URL, LOCALES, TELEGRAM_URL, X_PROFILE_URL, type Locale } from '@qafiyah/config';
-
-import { IslandErrorBoundary } from './island-error-boundary';
-import { RandomPoemButton } from './random-poem-button';
 
 import type { OtherLanguage } from '@/lib/i18n/alternates';
 import type { Theme } from '@/lib/settings/settings-schema';

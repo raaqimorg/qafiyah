@@ -124,7 +124,7 @@ describe('CardList as a scroll target', () => {
   });
 
   it('lands the poet list on its start after a page change instead of the page top', () => {
-    const source = readFileSync(new URL('./poet-poems.tsx', import.meta.url), 'utf8');
+    const source = readFileSync(new URL('./poet/poet-poems.tsx', import.meta.url), 'utf8');
     expect(source).not.toContain('moveToPageTop');
     expect(source).toMatch(/scrollToList\(/);
   });

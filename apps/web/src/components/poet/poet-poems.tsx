@@ -6,7 +6,7 @@ import { useEffect, useState } from 'react';
 
 import { CardList } from '@/components/card-list';
 import { IslandErrorBoundary } from '@/components/island-error-boundary';
-import { PoetPoemFilters } from '@/components/poet-poem-filters';
+import { PoetPoemFilters } from '@/components/poet/poet-poem-filters';
 import { Pagination } from '@/components/prev-next';
 import { StateMessage } from '@/components/ui-extended/state-message';
 import { isPlainClick, usePageviews } from '@/components/use-list-navigation';
