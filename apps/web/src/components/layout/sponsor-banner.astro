@@ -37,7 +37,7 @@ const sponsorLanguage = textLocale === locale ? {} : { lang: DEFAULT_LOCALE, dir
   <div class="relative rounded-md">
     {sponsor === undefined ? (
       <a href={localized(locale, '/sponsorship')} class={TEXT_LINK_CLASS}>
-        <span class="min-w-0 truncate">{chrome.sponsorSpace}</span>
+        <span class="min-w-0 truncate-ink">{chrome.sponsorSpace}</span>
         <span class={ACTION_CLASS}>{chrome.sponsorLearnMore}</span>
       </a>
     ) : textSponsor !== undefined && text !== undefined ? (
@@ -49,7 +49,7 @@ const sponsorLanguage = textLocale === locale ? {} : { lang: DEFAULT_LOCALE, dir
           class="size-(--icon-sm) shrink-0"
           set:html={textSponsor.logo}
         />
-        <span class="min-w-0 truncate">
+        <span class="min-w-0 truncate-ink">
           {text.name}
           {separator}
           {text.line}

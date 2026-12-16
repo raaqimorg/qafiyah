@@ -85,17 +85,17 @@ describe('SponsorBanner', () => {
     );
   });
 
-  it('keeps a text sponsor on one line at any width, cutting the sponsor line rather than wrapping', async () => {
+  it('keeps a text sponsor on one line at any width, cutting the sponsor line with the shared ellipsis rather than wrapping', async () => {
     const html = await renderBanner(TEXT_SPONSOR);
     const link = /<a [^>]*class="([^"]*)"/.exec(html)?.[1]?.split(' ') ?? [];
     expect(link).toContain('flex-nowrap');
     expect(link).not.toContain('flex-wrap');
-    expect(html).toMatch(/<span class="[^"]*\bmin-w-0\b[^"]*\btruncate\b[^"]*">\s*Name/);
+    expect(html).toMatch(/<span class="min-w-0 truncate-ink">\s*Name/);
   });
 
   it('keeps the empty sponsor slot on one line too', async () => {
     const html = await renderBanner();
-    expect(html).toMatch(/<span class="[^"]*\btruncate\b[^"]*">/);
+    expect(html).toMatch(/<span class="min-w-0 truncate-ink">/);
   });
 
   it('draws one border beam around the link', async () => {
