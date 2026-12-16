@@ -13,7 +13,7 @@ import { sanitizeMetaText, withBrand } from '@/lib/seo/meta-text';
 import { wordEndingUrl } from '@/lib/urls';
 import { DEFAULT_LOCALE } from '@qafiyah/config';
 
-import type { WordEnding, WordEndingRow, WordEndingWordsPage } from '@/lib/server/word-endings';
+import type { WordEnding, WordEndingSummary, WordEndingWordsPage } from '@/lib/server/word-endings';
 import type { Locale } from '@qafiyah/config';
 
 const FIRST_WORDS = 5;
@@ -26,7 +26,7 @@ export type WordEndingsSeo = {
 
 export type WordEndingSeo = WordEndingsSeo & { readonly crumbItems: readonly BreadcrumbItem[] };
 
-type EndingText = Pick<WordEndingRow, 'ending'> & {
+type EndingText = Pick<WordEndingSummary, 'ending'> & {
   readonly translation?: { readonly label?: string | null | undefined } | null | undefined;
 };
 
@@ -57,7 +57,7 @@ function leadCrumbs(locale: Locale): readonly BreadcrumbItem[] {
 }
 
 const endingRefs = (
-  endings: readonly (EndingText & Pick<WordEndingRow, 'slug'>)[],
+  endings: readonly (EndingText & Pick<WordEndingSummary, 'slug'>)[],
   locale: Locale
 ): readonly CollectionPageRef[] =>
   endings.map((item) =>
@@ -69,7 +69,7 @@ const endingRefs = (
   );
 
 export function buildWordEndingsIndexSeo(
-  endings: readonly WordEndingRow[],
+  endings: readonly WordEndingSummary[],
   locale: Locale
 ): WordEndingsSeo {
   const messages = messagesFor(locale);
@@ -99,7 +99,7 @@ export function buildWordEndingSeo(input: {
   const { ending, words, cursor, locale } = input;
   const messages = messagesFor(locale);
   const heading = wordEndingHeading(ending, locale);
-  const count = messages.count('words', ending.wordsCount);
+  const count = messages.count('words', ending.wordCount);
   const firstWords = words.slice(0, FIRST_WORDS).map((word) => sanitizeMetaText(word.word));
   const crumbItems: readonly BreadcrumbItem[] = [
     ...leadCrumbs(locale),

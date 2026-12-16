@@ -112,7 +112,7 @@ export interface paths {
             cookie?: never;
         };
         /** @description A page of 30 classical verses that express the feeling or a feeling below it, the strongest first. Each verse appears once and names its strongest feeling in the branch. Pass the page's `nextCursor` or `previousCursor` as `cursor` for the page after or before it. */
-        get: operations["feelings.verses"];
+        get: operations["feelings.listVerses"];
         put?: never;
         post?: never;
         delete?: never;
@@ -444,15 +444,15 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/words": {
+    "/word-endings": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        /** @description The one-letter endings of the words in the catalog's poems, most words first. Each ending leads to the longer endings inside it. */
-        get: operations["words.list"];
+        /** @description The one-letter word endings of the words in the catalog's poems, most words first. Each word ending leads to the longer word endings inside it. */
+        get: operations["wordEndings.list"];
         put?: never;
         post?: never;
         delete?: never;
@@ -461,15 +461,15 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/words/slugs": {
+    "/word-endings/slugs": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        /** @description The slug of every ending of one to four letters that has a page, in the order of the endings. */
-        get: operations["words.listSlugs"];
+        /** @description The slug of every word ending of one to four letters that has a page, in the order of the word endings. */
+        get: operations["wordEndings.listSlugs"];
         put?: never;
         post?: never;
         delete?: never;
@@ -478,15 +478,15 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/words/{slug}": {
+    "/word-endings/{slug}": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        /** @description An ending by slug, with its word count, the shorter endings inside it, and the longer endings that have a page. An ending with fewer than 10 words is not found. */
-        get: operations["words.get"];
+        /** @description A word ending by slug, with its word count, the shorter word endings inside it, and the longer word endings that have a page. A word ending with fewer than 10 words is not found. */
+        get: operations["wordEndings.get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -495,15 +495,15 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/words/{slug}/words": {
+    "/word-endings/{slug}/words": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        /** @description A page of 100 words that end with the ending. The words that end a verse most often come first, then the words used most. Pass the page's `nextCursor` or `previousCursor` as `cursor` for the page after or before it. */
-        get: operations["words.words"];
+        /** @description A page of 100 words that end with the word ending. The words that end a verse most often come first, then the words used most. Pass the page's `nextCursor` or `previousCursor` as `cursor` for the page after or before it. */
+        get: operations["wordEndings.listWords"];
         put?: never;
         post?: never;
         delete?: never;
@@ -537,7 +537,7 @@ export interface components {
             /** @description The poet's themes with poem counts under the meter and rhyme filters. */
             themes: components["schemas"]["TermStats"][];
         };
-        FeelingItem: {
+        Feeling: {
             /**
              * @description The feeling's name in Arabic, a verbal noun with its article.
              * @example الحزن
@@ -564,7 +564,7 @@ export interface components {
              * @description The word on the Feelings Wheel that this feeling translates. Absent for a feeling that the wheel does not have.
              * @example Sad
              */
-            wheelTerm?: string | null;
+            wheelName?: string | null;
         };
         FeelingRef: {
             /**
@@ -578,12 +578,12 @@ export interface components {
              */
             slug: string;
         };
-        FeelingVerseItem: {
+        FeelingVerse: {
             /** @description The poem's era. */
             era: components["schemas"]["Term"];
             /** @description The verse's strongest feeling within the requested feeling's branch. A verse can express up to three feelings. */
             feeling: components["schemas"]["FeelingRef"];
-            /** @description The verse's parts in reading order, usually its two hemistichs. */
+            /** @description The verse's parts in reading order, usually two parts. */
             parts: string[];
             /** @description The poem that holds the verse. */
             poem: components["schemas"]["PoemRef"];
@@ -609,7 +609,7 @@ export interface components {
             };
         };
         /** @description The requested item under `data`. */
-        ItemResponse_FeelingItem: {
+        ItemResponse_Feeling: {
             data: {
                 /**
                  * @description The feeling's name in Arabic, a verbal noun with its article.
@@ -637,7 +637,7 @@ export interface components {
                  * @description The word on the Feelings Wheel that this feeling translates. Absent for a feeling that the wheel does not have.
                  * @example Sad
                  */
-                wheelTerm?: string | null;
+                wheelName?: string | null;
             };
         };
         /** @description The requested item under `data`. */
@@ -768,19 +768,19 @@ export interface components {
             };
         };
         /** @description The requested item under `data`. */
-        ItemResponse_WordEndingDetail: {
+        ItemResponse_WordEnding: {
             data: {
                 /**
-                 * @description The ending: one to four Arabic letters, without tashkeel.
+                 * @description The word ending: one to four Arabic letters, without diacritics.
                  * @example ا
                  */
                 ending: string;
-                /** @description The endings one letter longer that have a page, most words first. */
-                longer: components["schemas"]["WordEndingItem"][];
-                /** @description The shorter endings inside this one, shortest first. Empty for a one-letter ending. */
-                shorter: components["schemas"]["WordEndingItem"][];
+                /** @description The word endings one letter longer that have a page, most words first. */
+                longer: components["schemas"]["WordEndingSummary"][];
+                /** @description The shorter word endings inside this one, shortest first. Empty for a one-letter word ending. */
+                shorter: components["schemas"]["WordEndingSummary"][];
                 /**
-                 * @description The ending's slug.
+                 * @description The word ending's slug.
                  * @example zHmY
                  */
                 slug: string;
@@ -790,11 +790,11 @@ export interface components {
                  * @description Number of words that end with these letters.
                  * @example 72501
                  */
-                wordsCount: number;
+                wordCount: number;
             };
         };
         /** @description Every item of a short list under `data`. */
-        ListResponse_FeelingItem: {
+        ListResponse_Feeling: {
             /** @description The items. */
             data: {
                 /**
@@ -823,7 +823,7 @@ export interface components {
                  * @description The word on the Feelings Wheel that this feeling translates. Absent for a feeling that the wheel does not have.
                  * @example Sad
                  */
-                wheelTerm?: string | null;
+                wheelName?: string | null;
             }[];
         };
         /** @description Every item of a short list under `data`. */
@@ -867,37 +867,37 @@ export interface components {
             }[];
         };
         /** @description Every item of a short list under `data`. */
-        ListResponse_WordEndingItem: {
+        ListResponse_WordEndingSitemapEntry: {
             /** @description The items. */
             data: {
                 /**
-                 * @description The ending: one to four Arabic letters, without tashkeel.
+                 * @description The word ending's slug, for `GET /word-endings/{slug}`.
+                 * @example zHmY
+                 */
+                slug: string;
+            }[];
+        };
+        /** @description Every item of a short list under `data`. */
+        ListResponse_WordEndingSummary: {
+            /** @description The items. */
+            data: {
+                /**
+                 * @description The word ending: one to four Arabic letters, without diacritics.
                  * @example ا
                  */
                 ending: string;
                 /**
-                 * @description The ending's slug, for `GET /words/{slug}`.
+                 * @description The word ending's slug, for `GET /word-endings/{slug}`.
                  * @example zHmY
                  */
                 slug: string;
                 translation?: components["schemas"]["EndingTranslation"] | null;
                 /**
                  * Format: int32
-                 * @description Number of words in the catalog's poems that end with these letters. At least 10, since an ending with fewer words has no page.
+                 * @description Number of words in the catalog's poems that end with these letters. At least 10, since a word ending with fewer words has no page.
                  * @example 72501
                  */
-                wordsCount: number;
-            }[];
-        };
-        /** @description Every item of a short list under `data`. */
-        ListResponse_WordEndingSlugEntry: {
-            /** @description The items. */
-            data: {
-                /**
-                 * @description The ending's slug, for `GET /words/{slug}`.
-                 * @example zHmY
-                 */
-                slug: string;
+                wordCount: number;
             }[];
         };
         LocaleItem: {
@@ -924,14 +924,14 @@ export interface components {
             name: string;
         };
         /** @description One page of a longer list under `data`. Pass `nextCursor` or `previousCursor` as the `cursor` parameter to get the next or previous page. */
-        PageResponse_FeelingVerseItem: {
+        PageResponse_FeelingVerse: {
             /** @description The items of this page. */
             data: {
                 /** @description The poem's era. */
                 era: components["schemas"]["Term"];
                 /** @description The verse's strongest feeling within the requested feeling's branch. A verse can express up to three feelings. */
                 feeling: components["schemas"]["FeelingRef"];
-                /** @description The verse's parts in reading order, usually its two hemistichs. */
+                /** @description The verse's parts in reading order, usually two parts. */
                 parts: string[];
                 /** @description The poem that holds the verse. */
                 poem: components["schemas"]["PoemRef"];
@@ -1184,7 +1184,7 @@ export interface components {
             totalCount: number;
         };
         /** @description One page of a longer list under `data`. Pass `nextCursor` or `previousCursor` as the `cursor` parameter to get the next or previous page. */
-        PageResponse_WordEndingWordItem: {
+        PageResponse_WordEndingWord: {
             /** @description The items of this page. */
             data: {
                 /**
@@ -1192,17 +1192,17 @@ export interface components {
                  * @description Number of times the word is the last word of a verse.
                  * @example 3534
                  */
-                finalUses: number;
-                /** @description The word's meaning in the language passed in `locale`, when one is known. */
-                gloss?: string | null;
+                finalUseCount: number;
+                /** @description The word's meaning in the locale passed in `locale`, when one is known. */
+                meaning?: string | null;
                 /**
                  * Format: int32
                  * @description Number of times the word appears in the verses of the catalog's poems.
                  * @example 71427
                  */
-                uses: number;
+                useCount: number;
                 /**
-                 * @description The word, without tashkeel. A form with an attached particle or article counts as its base word.
+                 * @description The word, without diacritics. A form with an attached particle or article counts as its base word.
                  * @example أنا
                  */
                 word: string;
@@ -1545,18 +1545,18 @@ export interface components {
              */
             verseCount: number;
         };
-        WordEndingDetail: {
+        WordEnding: {
             /**
-             * @description The ending: one to four Arabic letters, without tashkeel.
+             * @description The word ending: one to four Arabic letters, without diacritics.
              * @example ا
              */
             ending: string;
-            /** @description The endings one letter longer that have a page, most words first. */
-            longer: components["schemas"]["WordEndingItem"][];
-            /** @description The shorter endings inside this one, shortest first. Empty for a one-letter ending. */
-            shorter: components["schemas"]["WordEndingItem"][];
+            /** @description The word endings one letter longer that have a page, most words first. */
+            longer: components["schemas"]["WordEndingSummary"][];
+            /** @description The shorter word endings inside this one, shortest first. Empty for a one-letter word ending. */
+            shorter: components["schemas"]["WordEndingSummary"][];
             /**
-             * @description The ending's slug.
+             * @description The word ending's slug.
              * @example zHmY
              */
             slug: string;
@@ -1566,51 +1566,51 @@ export interface components {
              * @description Number of words that end with these letters.
              * @example 72501
              */
-            wordsCount: number;
+            wordCount: number;
         };
-        WordEndingItem: {
+        WordEndingSitemapEntry: {
             /**
-             * @description The ending: one to four Arabic letters, without tashkeel.
+             * @description The word ending's slug, for `GET /word-endings/{slug}`.
+             * @example zHmY
+             */
+            slug: string;
+        };
+        WordEndingSummary: {
+            /**
+             * @description The word ending: one to four Arabic letters, without diacritics.
              * @example ا
              */
             ending: string;
             /**
-             * @description The ending's slug, for `GET /words/{slug}`.
+             * @description The word ending's slug, for `GET /word-endings/{slug}`.
              * @example zHmY
              */
             slug: string;
             translation?: components["schemas"]["EndingTranslation"] | null;
             /**
              * Format: int32
-             * @description Number of words in the catalog's poems that end with these letters. At least 10, since an ending with fewer words has no page.
+             * @description Number of words in the catalog's poems that end with these letters. At least 10, since a word ending with fewer words has no page.
              * @example 72501
              */
-            wordsCount: number;
+            wordCount: number;
         };
-        WordEndingSlugEntry: {
-            /**
-             * @description The ending's slug, for `GET /words/{slug}`.
-             * @example zHmY
-             */
-            slug: string;
-        };
-        WordEndingWordItem: {
+        WordEndingWord: {
             /**
              * Format: int32
              * @description Number of times the word is the last word of a verse.
              * @example 3534
              */
-            finalUses: number;
-            /** @description The word's meaning in the language passed in `locale`, when one is known. */
-            gloss?: string | null;
+            finalUseCount: number;
+            /** @description The word's meaning in the locale passed in `locale`, when one is known. */
+            meaning?: string | null;
             /**
              * Format: int32
              * @description Number of times the word appears in the verses of the catalog's poems.
              * @example 71427
              */
-            uses: number;
+            useCount: number;
             /**
-             * @description The word, without tashkeel. A form with an attached particle or article counts as its base word.
+             * @description The word, without diacritics. A form with an attached particle or article counts as its base word.
              * @example أنا
              */
             word: string;
@@ -2139,7 +2139,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ListResponse_FeelingItem"];
+                    "application/json": components["schemas"]["ListResponse_Feeling"];
                 };
             };
             /** @description Not modified: the If-None-Match ETag still matches, so the body is empty. */
@@ -2256,7 +2256,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ItemResponse_FeelingItem"];
+                    "application/json": components["schemas"]["ItemResponse_Feeling"];
                 };
             };
             /** @description Not modified: the If-None-Match ETag still matches, so the body is empty. */
@@ -2353,7 +2353,7 @@ export interface operations {
             };
         };
     };
-    "feelings.verses": {
+    "feelings.listVerses": {
         parameters: {
             query?: {
                 /**
@@ -2362,7 +2362,7 @@ export interface operations {
                  */
                 cursor?: string;
                 /**
-                 * @description A language from GET /locales, for the verses and names in that language. Arabic when left out, `ar`, or a language that GET /locales does not list. The `Content-Language` header names the language returned.
+                 * @description A locale from GET /locales, for the verses and names in that locale. Arabic when left out, `ar`, or a locale that GET /locales does not list. The `Content-Language` header names the locale returned.
                  * @example en
                  */
                 locale?: string;
@@ -2393,7 +2393,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["PageResponse_FeelingVerseItem"];
+                    "application/json": components["schemas"]["PageResponse_FeelingVerse"];
                 };
             };
             /** @description Not modified: the If-None-Match ETag still matches, so the body is empty. */
@@ -4908,7 +4908,7 @@ export interface operations {
             };
         };
     };
-    "words.list": {
+    "wordEndings.list": {
         parameters: {
             query?: {
                 /**
@@ -4923,7 +4923,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Every one-letter ending. */
+            /** @description Every one-letter word ending. */
             200: {
                 headers: {
                     /** @description Send back in If-None-Match to get 304 while the data is unchanged */
@@ -4937,7 +4937,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ListResponse_WordEndingItem"];
+                    "application/json": components["schemas"]["ListResponse_WordEndingSummary"];
                 };
             };
             /** @description Not modified: the If-None-Match ETag still matches, so the body is empty. */
@@ -5019,7 +5019,7 @@ export interface operations {
             };
         };
     };
-    "words.listSlugs": {
+    "wordEndings.listSlugs": {
         parameters: {
             query?: never;
             header?: never;
@@ -5028,7 +5028,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Every ending slug. */
+            /** @description Every word ending slug. */
             200: {
                 headers: {
                     /** @description Send back in If-None-Match to get 304 while the data is unchanged */
@@ -5042,7 +5042,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ListResponse_WordEndingSlugEntry"];
+                    "application/json": components["schemas"]["ListResponse_WordEndingSitemapEntry"];
                 };
             };
             /** @description Not modified: the If-None-Match ETag still matches, so the body is empty. */
@@ -5124,7 +5124,7 @@ export interface operations {
             };
         };
     };
-    "words.get": {
+    "wordEndings.get": {
         parameters: {
             query?: {
                 /**
@@ -5136,7 +5136,7 @@ export interface operations {
             header?: never;
             path: {
                 /**
-                 * @description The ending's `slug`, from a list or another ending.
+                 * @description The word ending's `slug`, from a list or another word ending.
                  * @example zHmY
                  */
                 slug: string;
@@ -5145,7 +5145,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description The requested ending. */
+            /** @description The requested word ending. */
             200: {
                 headers: {
                     /** @description Send back in If-None-Match to get 304 while the data is unchanged */
@@ -5159,7 +5159,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ItemResponse_WordEndingDetail"];
+                    "application/json": components["schemas"]["ItemResponse_WordEnding"];
                 };
             };
             /** @description Not modified: the If-None-Match ETag still matches, so the body is empty. */
@@ -5256,7 +5256,7 @@ export interface operations {
             };
         };
     };
-    "words.words": {
+    "wordEndings.listWords": {
         parameters: {
             query?: {
                 /**
@@ -5265,7 +5265,7 @@ export interface operations {
                  */
                 cursor?: string;
                 /**
-                 * @description A language from GET /locales, for each word's meaning in that language. The words stay Arabic. The `Content-Language` header names the language returned.
+                 * @description A locale from GET /locales, for each word's meaning in that locale. The words stay Arabic. The `Content-Language` header names the locale returned.
                  * @example en
                  */
                 locale?: string;
@@ -5273,7 +5273,7 @@ export interface operations {
             header?: never;
             path: {
                 /**
-                 * @description The ending's `slug`, from a list or another ending.
+                 * @description The word ending's `slug`, from a list or another word ending.
                  * @example zHmY
                  */
                 slug: string;
@@ -5296,7 +5296,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["PageResponse_WordEndingWordItem"];
+                    "application/json": components["schemas"]["PageResponse_WordEndingWord"];
                 };
             };
             /** @description Not modified: the If-None-Match ETag still matches, so the body is empty. */

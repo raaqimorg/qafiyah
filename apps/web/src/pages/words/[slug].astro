@@ -42,7 +42,7 @@ const pagination = derivePagination(found, (c) => localized(locale, wordEndingUr
 const seo = buildWordEndingSeo({ ending, words: found.data, cursor, locale });
 const longer = readableLonger(ending.longer, locale).map((item) => ({
   title: wordEndingLabel(item, locale),
-  subtitle: messages.count('words', item.wordsCount),
+  subtitle: messages.count('words', item.wordCount),
   href: localized(locale, wordEndingUrl(item.slug)),
 }));
 Astro.response.headers.set('Cache-Control', CACHE_HTML);
@@ -59,7 +59,7 @@ Astro.response.headers.set('Cache-Control', CACHE_HTML);
   crumbItems={seo.crumbItems}
 >
   <ListPageBody heading={wordEndingHeading(ending, locale)}>
-    <p class="text-micro text-text-subtle">{messages.count('words', ending.wordsCount)}</p>
+    <p class="text-micro text-text-subtle">{messages.count('words', ending.wordCount)}</p>
     <ol class={CARD_LIST_CLASS}>
       {found.data.map((item) => (
         <li>
@@ -68,7 +68,7 @@ Astro.response.headers.set('Cache-Control', CACHE_HTML);
             rel="nofollow"
             title={item.word}
             titleLang={locale === DEFAULT_LOCALE ? undefined : DEFAULT_LOCALE}
-            subtitle={item.gloss || undefined}
+            subtitle={item.meaning || undefined}
             subtitleLang={locale}
             headingTag="none"
           />

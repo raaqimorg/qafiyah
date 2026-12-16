@@ -11,7 +11,7 @@ import { allFeelings, feelingVerses } from './feelings';
 
 const get = apiServer.GET as unknown as ReturnType<typeof vi.fn>;
 
-const FEELING = { name: 'الحزن', slug: 'alhuzn', wheelTerm: 'Sad', verseCount: 1 };
+const FEELING = { name: 'الحزن', slug: 'alhuzn', wheelName: 'Sad', verseCount: 1 };
 
 beforeEach(() => {
   get.mockReset();

@@ -17,7 +17,7 @@ import { sanitizeMetaText, withBrand } from '@/lib/seo/meta-text';
 import { feelingUrl, poemUrl } from '@/lib/urls';
 
 import type { Feeling } from '@/lib/feelings/feeling-tree';
-import type { FeelingVerseRow } from '@/lib/server/feelings';
+import type { FeelingVerse } from '@/lib/server/feelings';
 import type { Locale } from '@qafiyah/config';
 
 type FeelingSummary = Pick<Feeling, 'slug' | 'name' | 'verseCount'>;
@@ -68,14 +68,14 @@ export function buildFeelingsIndexSeo(
   };
 }
 
-function knownPoetNames(verses: readonly FeelingVerseRow[], count: number): readonly string[] {
+function knownPoetNames(verses: readonly FeelingVerse[], count: number): readonly string[] {
   const names = verses
     .filter((verse) => !verse.poet.isAnonymous)
     .map((verse) => sanitizeMetaText(verse.poet.name));
   return [...new Set(names)].slice(0, count);
 }
 
-function uniquePoems(verses: readonly FeelingVerseRow[]): readonly FeelingVerseRow['poem'][] {
+function uniquePoems(verses: readonly FeelingVerse[]): readonly FeelingVerse['poem'][] {
   const bySlug = new Map(verses.map((verse) => [verse.poem.slug, verse.poem]));
   return [...bySlug.values()];
 }
@@ -83,7 +83,7 @@ function uniquePoems(verses: readonly FeelingVerseRow[]): readonly FeelingVerseR
 export function buildFeelingSeo(input: {
   readonly feeling: FeelingSummary;
   readonly parents: readonly FeelingSummary[];
-  readonly verses: readonly FeelingVerseRow[];
+  readonly verses: readonly FeelingVerse[];
   readonly cursor: string | undefined;
   readonly locale: Locale;
 }): FeelingsSeo<CreativeWorkRef> {

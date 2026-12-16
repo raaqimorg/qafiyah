@@ -11,7 +11,7 @@ import { oneLetterEndings, wordEnding, wordEndingSlugs, wordEndingWords } from '
 
 const get = apiServer.GET as unknown as ReturnType<typeof vi.fn>;
 
-const ENDING = { ending: 'ا', slug: 'zHmY', wordsCount: 12 };
+const ENDING = { ending: 'ا', slug: 'zHmY', wordCount: 12 };
 const DETAIL = { ...ENDING, shorter: [], longer: [] };
 
 beforeEach(() => {
@@ -22,7 +22,7 @@ describe('oneLetterEndings', () => {
   it('returns the list data', async () => {
     get.mockResolvedValue(ok({ data: [ENDING] }));
     expect(await oneLetterEndings()).toEqual([ENDING]);
-    expect(get).toHaveBeenCalledWith('/words', { params: { query: {} } });
+    expect(get).toHaveBeenCalledWith('/word-endings', { params: { query: {} } });
   });
 });
 
@@ -30,7 +30,7 @@ describe('wordEndingSlugs', () => {
   it('returns every slug', async () => {
     get.mockResolvedValue(ok({ data: [{ slug: 'zHmY' }, { slug: 'AbCd' }] }));
     expect(await wordEndingSlugs()).toEqual(['zHmY', 'AbCd']);
-    expect(get).toHaveBeenCalledWith('/words/slugs');
+    expect(get).toHaveBeenCalledWith('/word-endings/slugs');
   });
 });
 
@@ -38,7 +38,7 @@ describe('wordEnding', () => {
   it('returns the ending of a slug', async () => {
     get.mockResolvedValue(okIn({ data: DETAIL }, 'ar'));
     expect(await wordEnding('zHmY')).toEqual(DETAIL);
-    expect(get).toHaveBeenCalledWith('/words/{slug}', {
+    expect(get).toHaveBeenCalledWith('/word-endings/{slug}', {
       params: { path: { slug: 'zHmY' }, query: {} },
     });
   });
@@ -66,15 +66,15 @@ describe('wordEndingWords', () => {
     const page = { data: [], totalCount: 0, nextCursor: null, previousCursor: null };
     get.mockResolvedValue(ok(page));
     expect(await wordEndingWords('zHmY', undefined)).toEqual(page);
-    expect(get).toHaveBeenCalledWith('/words/{slug}/words', {
+    expect(get).toHaveBeenCalledWith('/word-endings/{slug}/words', {
       params: { path: { slug: 'zHmY' }, query: {} },
     });
     await wordEndingWords('zHmY', 'c');
-    expect(get).toHaveBeenLastCalledWith('/words/{slug}/words', {
+    expect(get).toHaveBeenLastCalledWith('/word-endings/{slug}/words', {
       params: { path: { slug: 'zHmY' }, query: { cursor: 'c' } },
     });
     await wordEndingWords('zHmY', 'c', 'en');
-    expect(get).toHaveBeenLastCalledWith('/words/{slug}/words', {
+    expect(get).toHaveBeenLastCalledWith('/word-endings/{slug}/words', {
       params: { path: { slug: 'zHmY' }, query: { locale: 'en', cursor: 'c' } },
     });
   });

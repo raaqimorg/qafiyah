@@ -12,8 +12,7 @@ use crate::accounts::usage::service::UsageRecorder;
 use crate::accounts::users::repository::PgUsers;
 use crate::accounts::users::service::UserRepository;
 use crate::database::PgPool;
-use crate::feelings::repository::PgFeelings;
-use crate::feelings::service::FeelingRepository;
+use crate::feelings::repository::{FeelingRepository, PgFeelingRepository};
 use crate::observability::metrics::Metrics;
 use crate::poems::repository::{PgPoemRepository, PoemRepository};
 use crate::poets::repository::{PgPoetRepository, PoetRepository};
@@ -23,8 +22,7 @@ use crate::search::service::SearchIndex;
 use crate::taxonomies::repository::{PgTaxonomyRepository, TaxonomyRepository};
 use crate::translations::repository::PgTranslations;
 use crate::translations::service::TranslationRepository;
-use crate::word_endings::repository::PgWordEndings;
-use crate::word_endings::service::WordEndingRepository;
+use crate::word_endings::repository::{PgWordEndingRepository, WordEndingRepository};
 
 #[derive(Clone)]
 pub struct AppState {
@@ -62,8 +60,8 @@ impl AppState {
             poems: Arc::new(PgPoemRepository::new(corpus.clone())),
             poets: Arc::new(PgPoetRepository::new(corpus.clone())),
             taxonomies: Arc::new(PgTaxonomyRepository::new(corpus.clone())),
-            feelings: Arc::new(PgFeelings::new(corpus.clone())),
-            word_endings: Arc::new(PgWordEndings::new(corpus.clone())),
+            feelings: Arc::new(PgFeelingRepository::new(corpus.clone())),
+            word_endings: Arc::new(PgWordEndingRepository::new(corpus.clone())),
             translations: Arc::new(PgTranslations::new(corpus)),
             search,
             users: Arc::new(PgUsers::new(accounts.clone())),

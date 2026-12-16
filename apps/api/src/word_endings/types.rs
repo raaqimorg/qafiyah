@@ -1,48 +1,49 @@
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use utoipa::ToSchema;
 
-use crate::translations::types::EndingTranslation;
+use crate::http::pagination::IdCursor;
+use crate::translations::types::{EndingTranslation, LocaleParam};
 
 #[derive(Serialize, ToSchema)]
 #[serde(rename_all = "camelCase")]
-pub struct WordEndingItem {
-    /// The ending: one to four Arabic letters, without tashkeel.
+pub struct WordEndingSummary {
+    /// The word ending: one to four Arabic letters, without diacritics.
     #[schema(example = "ا")]
     pub ending: String,
-    /// The ending's slug, for `GET /words/{slug}`.
+    /// The word ending's slug, for `GET /word-endings/{slug}`.
     #[schema(pattern = "^[a-zA-Z]{4}$", example = "zHmY")]
     pub slug: String,
-    /// Number of words in the catalog's poems that end with these letters. At least 10, since an ending with fewer words has no page.
+    /// Number of words in the catalog's poems that end with these letters. At least 10, since a word ending with fewer words has no page.
     #[schema(example = 72501)]
-    pub words_count: u32,
+    pub word_count: u32,
     /// Present only when the text is a translation: the language, a label, and a description.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub translation: Option<EndingTranslation>,
 }
 
 #[derive(Serialize, ToSchema)]
-pub struct WordEndingSlugEntry {
-    /// The ending's slug, for `GET /words/{slug}`.
+pub struct WordEndingSitemapEntry {
+    /// The word ending's slug, for `GET /word-endings/{slug}`.
     #[schema(pattern = "^[a-zA-Z]{4}$", example = "zHmY")]
     pub slug: String,
 }
 
 #[derive(Serialize, ToSchema)]
 #[serde(rename_all = "camelCase")]
-pub struct WordEndingDetail {
-    /// The ending: one to four Arabic letters, without tashkeel.
+pub struct WordEnding {
+    /// The word ending: one to four Arabic letters, without diacritics.
     #[schema(example = "ا")]
     pub ending: String,
-    /// The ending's slug.
+    /// The word ending's slug.
     #[schema(pattern = "^[a-zA-Z]{4}$", example = "zHmY")]
     pub slug: String,
     /// Number of words that end with these letters.
     #[schema(example = 72501)]
-    pub words_count: u32,
-    /// The shorter endings inside this one, shortest first. Empty for a one-letter ending.
-    pub shorter: Vec<WordEndingItem>,
-    /// The endings one letter longer that have a page, most words first.
-    pub longer: Vec<WordEndingItem>,
+    pub word_count: u32,
+    /// The shorter word endings inside this one, shortest first. Empty for a one-letter word ending.
+    pub shorter: Vec<WordEndingSummary>,
+    /// The word endings one letter longer that have a page, most words first.
+    pub longer: Vec<WordEndingSummary>,
     /// Present only when the text is a translation: the language, a label, and a description.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub translation: Option<EndingTranslation>,
@@ -50,52 +51,29 @@ pub struct WordEndingDetail {
 
 #[derive(Serialize, ToSchema)]
 #[serde(rename_all = "camelCase")]
-pub struct WordEndingWordItem {
-    /// The word, without tashkeel. A form with an attached particle or article counts as its base word.
+pub struct WordEndingWord {
+    /// The word, without diacritics. A form with an attached particle or article counts as its base word.
     #[schema(example = "أنا")]
     pub word: String,
     /// Number of times the word appears in the verses of the catalog's poems.
     #[schema(example = 71427)]
-    pub uses: u32,
+    pub use_count: u32,
     /// Number of times the word is the last word of a verse.
     #[schema(example = 3534)]
-    pub final_uses: u32,
-    /// The word's meaning in the language passed in `locale`, when one is known.
+    pub final_use_count: u32,
+    /// The word's meaning in the locale passed in `locale`, when one is known.
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub gloss: Option<String>,
+    pub meaning: Option<String>,
 }
 
-impl From<WordEnding> for WordEndingItem {
-    fn from(ending: WordEnding) -> Self {
-        WordEndingItem {
-            ending: ending.ending,
-            slug: ending.slug,
-            words_count: ending.words_count.cast_unsigned(),
-            translation: None,
-        }
-    }
-}
-
-impl From<WordEndingWord> for WordEndingWordItem {
-    fn from(word: WordEndingWord) -> Self {
-        WordEndingWordItem {
-            word: word.word,
-            uses: word.uses.cast_unsigned(),
-            final_uses: word.final_uses.cast_unsigned(),
-            gloss: None,
-        }
-    }
-}
-
-pub struct WordEnding {
-    pub ending: String,
-    pub slug: String,
-    pub words_count: i32,
-}
-
-pub struct WordEndingWord {
-    pub rank: i32,
-    pub word: String,
-    pub uses: i32,
-    pub final_uses: i32,
+#[derive(Deserialize, utoipa::IntoParams)]
+#[serde(deny_unknown_fields)]
+#[into_params(parameter_in = Query)]
+pub struct ListWordsQuery {
+    /// The `nextCursor` or `previousCursor` value of a page of this list. Leave it out for the first page.
+    #[param(inline, example = "eyJhZnRlciI6MX0")]
+    pub cursor: Option<IdCursor>,
+    /// A locale from GET /locales, for each word's meaning in that locale. The words stay Arabic. The `Content-Language` header names the locale returned.
+    #[param(inline, example = "en")]
+    pub locale: Option<LocaleParam>,
 }

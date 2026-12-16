@@ -5,14 +5,33 @@ use diesel_async::RunQueryDsl;
 use crate::database::corpus::{word_ending_words, word_endings};
 use crate::database::{PgPool, StoreError};
 use crate::http::pagination::{self, Cursor, Page};
-use crate::word_endings::service::WordEndingRepository;
-use crate::word_endings::types::{WordEnding, WordEndingWord};
+use crate::word_endings::types::{WordEndingSummary, WordEndingWord};
 
-pub struct PgWordEndings {
+#[async_trait]
+pub trait WordEndingRepository: Send + Sync {
+    async fn find_by_slug(&self, slug: &str) -> Result<Option<WordEndingSummary>, StoreError>;
+    async fn list_by_endings(
+        &self,
+        endings: &[String],
+    ) -> Result<Vec<WordEndingSummary>, StoreError>;
+    async fn list_children(
+        &self,
+        parent_ending: Option<&str>,
+    ) -> Result<Vec<WordEndingSummary>, StoreError>;
+    async fn list_slugs(&self) -> Result<Vec<String>, StoreError>;
+    async fn list_words(
+        &self,
+        ending: &str,
+        cursor: Option<&Cursor<i32>>,
+        page_size: u32,
+    ) -> Result<Page<WordEndingWord, i32>, StoreError>;
+}
+
+pub struct PgWordEndingRepository {
     pool: PgPool,
 }
 
-impl PgWordEndings {
+impl PgWordEndingRepository {
     pub fn new(pool: PgPool) -> Self {
         Self { pool }
     }
@@ -20,15 +39,16 @@ impl PgWordEndings {
 
 type WordEndingRow = (String, String, i32);
 
-fn ending((ending, slug, words_count): WordEndingRow) -> WordEnding {
-    WordEnding {
+fn word_ending_from_row((ending, slug, word_count): WordEndingRow) -> WordEndingSummary {
+    WordEndingSummary {
         ending,
         slug,
-        words_count,
+        word_count: word_count.cast_unsigned(),
+        translation: None,
     }
 }
 
-const ENDING_COLUMNS: (
+const WORD_ENDING_COLUMNS: (
     word_endings::ending,
     word_endings::slug,
     word_endings::words_count,
@@ -39,35 +59,41 @@ const ENDING_COLUMNS: (
 );
 
 #[async_trait]
-impl WordEndingRepository for PgWordEndings {
-    async fn find_by_slug(&self, slug: &str) -> Result<Option<WordEnding>, StoreError> {
+impl WordEndingRepository for PgWordEndingRepository {
+    async fn find_by_slug(&self, slug: &str) -> Result<Option<WordEndingSummary>, StoreError> {
         let mut conn = self.pool.get().await?;
         Ok(word_endings::table
             .filter(word_endings::slug.eq(slug))
-            .select(ENDING_COLUMNS)
+            .select(WORD_ENDING_COLUMNS)
             .first::<WordEndingRow>(&mut conn)
             .await
             .optional()?
-            .map(ending))
+            .map(word_ending_from_row))
     }
 
-    async fn among(&self, endings: &[String]) -> Result<Vec<WordEnding>, StoreError> {
+    async fn list_by_endings(
+        &self,
+        endings: &[String],
+    ) -> Result<Vec<WordEndingSummary>, StoreError> {
         let mut conn = self.pool.get().await?;
         Ok(word_endings::table
             .filter(word_endings::ending.eq_any(endings))
-            .select(ENDING_COLUMNS)
+            .select(WORD_ENDING_COLUMNS)
             .load::<WordEndingRow>(&mut conn)
             .await?
             .into_iter()
-            .map(ending)
+            .map(word_ending_from_row)
             .collect())
     }
 
-    async fn children(&self, parent: Option<&str>) -> Result<Vec<WordEnding>, StoreError> {
+    async fn list_children(
+        &self,
+        parent_ending: Option<&str>,
+    ) -> Result<Vec<WordEndingSummary>, StoreError> {
         let mut conn = self.pool.get().await?;
-        let query = word_endings::table.select(ENDING_COLUMNS).into_boxed();
-        let query = match parent {
-            Some(parent) => query.filter(word_endings::parent.eq(parent.to_string())),
+        let query = word_endings::table.select(WORD_ENDING_COLUMNS).into_boxed();
+        let query = match parent_ending {
+            Some(parent_ending) => query.filter(word_endings::parent.eq(parent_ending.to_string())),
             None => query.filter(word_endings::parent.is_null()),
         };
         Ok(query
@@ -75,11 +101,11 @@ impl WordEndingRepository for PgWordEndings {
             .load::<WordEndingRow>(&mut conn)
             .await?
             .into_iter()
-            .map(ending)
+            .map(word_ending_from_row)
             .collect())
     }
 
-    async fn slugs(&self) -> Result<Vec<String>, StoreError> {
+    async fn list_slugs(&self) -> Result<Vec<String>, StoreError> {
         let mut conn = self.pool.get().await?;
         Ok(word_endings::table
             .select(word_endings::slug)
@@ -88,7 +114,7 @@ impl WordEndingRepository for PgWordEndings {
             .await?)
     }
 
-    async fn words(
+    async fn list_words(
         &self,
         ending: &str,
         cursor: Option<&Cursor<i32>>,
@@ -114,11 +140,11 @@ impl WordEndingRepository for PgWordEndings {
         let rows = query.load::<(i32, String, i32, i32)>(&mut conn).await?;
         Ok(
             pagination::build_page(rows, cursor, page_size, |(rank, ..)| *rank).map(
-                |(rank, word, uses, final_uses)| WordEndingWord {
-                    rank,
+                |(_, word, use_count, final_use_count)| WordEndingWord {
                     word,
-                    uses,
-                    final_uses,
+                    use_count: use_count.cast_unsigned(),
+                    final_use_count: final_use_count.cast_unsigned(),
+                    meaning: None,
                 },
             ),
         )

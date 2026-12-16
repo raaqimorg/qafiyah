@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Qafiyah API",
-    "description": "Public, read-only REST API for Qafiyah, an open catalog of Arabic poetry from the pre-Islamic era to the present: poems with their full verse text, poets, and the eras, meters, rhymes, themes, verse forms, and collections that classify them, with full-text search over poems and poets.\n\nConventions:\n- Every endpoint is GET. Responses are JSON, except `GET /poems/random`, which answers in plain text.\n- No key is needed. Without one, a caller gets 60 requests an hour per address (an IPv6 /64 counts as one address, and its /48 shares ten times that). A free key from https://qafiyah.com/developers, sent in the `x-api-key` header, gives 500 an hour and 10 a second, and at most 1,500 an hour from any one address. A key the API does not recognize counts as no key, so check `x-ratelimit-limit` after adding one.\n- Every rate-limited response, errors included, carries `x-ratelimit-limit`, `x-ratelimit-remaining`, and `x-ratelimit-reset` (Unix seconds). Past the limit the answer is 429 with `Retry-After`. When the API is briefly overloaded or a backing store does not answer in time, it is 503 with `Retry-After`.\n- Poems and poets are addressed by four-letter, case-sensitive slugs (`gnNg`, `PAKT`), and eras, meters, rhymes, themes, verse forms, and collections by lowercase transliterated slugs (`jahili`, `altawil`). Take them from list responses.\n- Paged lists (`GET /poems`, `GET /poems/slugs`, `GET /poets`, `GET /poets/slugs`, `GET /feelings/{slug}/verses`, and `GET /words/{slug}/words`) return `totalCount`, `nextCursor`, and `previousCursor`. For the next page, send `nextCursor` back as `cursor`. `nextCursor` is null on the last page and `previousCursor` on the first. A cursor works only on the list that gave it out. `GET /search` pages its two sections with `poemsCursor` and `poetsCursor`. The taxonomy lists return every term at once.\n- To select several values of one filter, repeat the parameter once per value. `GET /poets` takes a single `era`.\n- Unknown query parameters are refused with 400, and every 400's `detail` names the parameter at fault, so a misspelled filter fails instead of returning unfiltered results.\n- JSON responses carry an `ETag`. Send it back in `If-None-Match` to get 304 Not Modified while the data is unchanged.\n- Errors are RFC 9457 problem details served as `application/problem+json`, with a stable `code`.\n\nThe API's code is MIT licensed: https://github.com/raaqimorg/qafiyah",
+    "description": "Public, read-only REST API for Qafiyah, an open catalog of Arabic poetry from the pre-Islamic era to the present: poems with their full verse text, poets, and the eras, meters, rhymes, themes, verse forms, and collections that classify them, with full-text search over poems and poets.\n\nConventions:\n- Every endpoint is GET. Responses are JSON, except `GET /poems/random`, which answers in plain text.\n- No key is needed. Without one, a caller gets 60 requests an hour per address (an IPv6 /64 counts as one address, and its /48 shares ten times that). A free key from https://qafiyah.com/developers, sent in the `x-api-key` header, gives 500 an hour and 10 a second, and at most 1,500 an hour from any one address. A key the API does not recognize counts as no key, so check `x-ratelimit-limit` after adding one.\n- Every rate-limited response, errors included, carries `x-ratelimit-limit`, `x-ratelimit-remaining`, and `x-ratelimit-reset` (Unix seconds). Past the limit the answer is 429 with `Retry-After`. When the API is briefly overloaded or a backing store does not answer in time, it is 503 with `Retry-After`.\n- Poems and poets are addressed by four-letter, case-sensitive slugs (`gnNg`, `PAKT`), and eras, meters, rhymes, themes, verse forms, and collections by lowercase transliterated slugs (`jahili`, `altawil`). Take them from list responses.\n- Paged lists (`GET /poems`, `GET /poems/slugs`, `GET /poets`, `GET /poets/slugs`, `GET /feelings/{slug}/verses`, and `GET /word-endings/{slug}/words`) return `totalCount`, `nextCursor`, and `previousCursor`. For the next page, send `nextCursor` back as `cursor`. `nextCursor` is null on the last page and `previousCursor` on the first. A cursor works only on the list that gave it out. `GET /search` pages its two sections with `poemsCursor` and `poetsCursor`. The taxonomy lists return every term at once.\n- To select several values of one filter, repeat the parameter once per value. `GET /poets` takes a single `era`.\n- Unknown query parameters are refused with 400, and every 400's `detail` names the parameter at fault, so a misspelled filter fails instead of returning unfiltered results.\n- JSON responses carry an `ETag`. Send it back in `If-None-Match` to get 304 Not Modified while the data is unchanged.\n- Errors are RFC 9457 problem details served as `application/problem+json`, with a stable `code`.\n\nThe API's code is MIT licensed: https://github.com/raaqimorg/qafiyah",
     "contact": {
       "name": "Qafiyah",
       "url": "https://qafiyah.com"
@@ -1038,7 +1038,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ListResponse_FeelingItem"
+                  "$ref": "#/components/schemas/ListResponse_Feeling"
                 }
               }
             }
@@ -1270,7 +1270,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ItemResponse_FeelingItem"
+                  "$ref": "#/components/schemas/ItemResponse_Feeling"
                 }
               }
             }
@@ -1474,7 +1474,7 @@
           "feelings"
         ],
         "description": "A page of 30 classical verses that express the feeling or a feeling below it, the strongest first. Each verse appears once and names its strongest feeling in the branch. Pass the page's `nextCursor` or `previousCursor` as `cursor` for the page after or before it.",
-        "operationId": "feelings.verses",
+        "operationId": "feelings.listVerses",
         "parameters": [
           {
             "name": "slug",
@@ -1502,7 +1502,7 @@
           {
             "name": "locale",
             "in": "query",
-            "description": "A language from GET /locales, for the verses and names in that language. Arabic when left out, `ar`, or a language that GET /locales does not list. The `Content-Language` header names the language returned.",
+            "description": "A locale from GET /locales, for the verses and names in that locale. Arabic when left out, `ar`, or a locale that GET /locales does not list. The `Content-Language` header names the locale returned.",
             "required": false,
             "schema": {
               "type": "string",
@@ -1544,7 +1544,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/PageResponse_FeelingVerseItem"
+                  "$ref": "#/components/schemas/PageResponse_FeelingVerse"
                 }
               }
             }
@@ -6607,13 +6607,13 @@
         }
       }
     },
-    "/words": {
+    "/word-endings": {
       "get": {
         "tags": [
-          "words"
+          "word-endings"
         ],
-        "description": "The one-letter endings of the words in the catalog's poems, most words first. Each ending leads to the longer endings inside it.",
-        "operationId": "words.list",
+        "description": "The one-letter word endings of the words in the catalog's poems, most words first. Each word ending leads to the longer word endings inside it.",
+        "operationId": "wordEndings.list",
         "parameters": [
           {
             "name": "locale",
@@ -6630,7 +6630,7 @@
         ],
         "responses": {
           "200": {
-            "description": "Every one-letter ending.",
+            "description": "Every one-letter word ending.",
             "headers": {
               "ETag": {
                 "schema": {
@@ -6660,7 +6660,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ListResponse_WordEndingItem"
+                  "$ref": "#/components/schemas/ListResponse_WordEndingSummary"
                 }
               }
             }
@@ -6828,16 +6828,16 @@
         }
       }
     },
-    "/words/slugs": {
+    "/word-endings/slugs": {
       "get": {
         "tags": [
-          "words"
+          "word-endings"
         ],
-        "description": "The slug of every ending of one to four letters that has a page, in the order of the endings.",
-        "operationId": "words.listSlugs",
+        "description": "The slug of every word ending of one to four letters that has a page, in the order of the word endings.",
+        "operationId": "wordEndings.listSlugs",
         "responses": {
           "200": {
-            "description": "Every ending slug.",
+            "description": "Every word ending slug.",
             "headers": {
               "ETag": {
                 "schema": {
@@ -6867,7 +6867,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ListResponse_WordEndingSlugEntry"
+                  "$ref": "#/components/schemas/ListResponse_WordEndingSitemapEntry"
                 }
               }
             }
@@ -7035,18 +7035,18 @@
         }
       }
     },
-    "/words/{slug}": {
+    "/word-endings/{slug}": {
       "get": {
         "tags": [
-          "words"
+          "word-endings"
         ],
-        "description": "An ending by slug, with its word count, the shorter endings inside it, and the longer endings that have a page. An ending with fewer than 10 words is not found.",
-        "operationId": "words.get",
+        "description": "A word ending by slug, with its word count, the shorter word endings inside it, and the longer word endings that have a page. A word ending with fewer than 10 words is not found.",
+        "operationId": "wordEndings.get",
         "parameters": [
           {
             "name": "slug",
             "in": "path",
-            "description": "The ending's `slug`, from a list or another ending.",
+            "description": "The word ending's `slug`, from a list or another word ending.",
             "required": true,
             "schema": {
               "type": "string",
@@ -7069,7 +7069,7 @@
         ],
         "responses": {
           "200": {
-            "description": "The requested ending.",
+            "description": "The requested word ending.",
             "headers": {
               "ETag": {
                 "schema": {
@@ -7099,7 +7099,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ItemResponse_WordEndingDetail"
+                  "$ref": "#/components/schemas/ItemResponse_WordEnding"
                 }
               }
             }
@@ -7297,18 +7297,18 @@
         }
       }
     },
-    "/words/{slug}/words": {
+    "/word-endings/{slug}/words": {
       "get": {
         "tags": [
-          "words"
+          "word-endings"
         ],
-        "description": "A page of 100 words that end with the ending. The words that end a verse most often come first, then the words used most. Pass the page's `nextCursor` or `previousCursor` as `cursor` for the page after or before it.",
-        "operationId": "words.words",
+        "description": "A page of 100 words that end with the word ending. The words that end a verse most often come first, then the words used most. Pass the page's `nextCursor` or `previousCursor` as `cursor` for the page after or before it.",
+        "operationId": "wordEndings.listWords",
         "parameters": [
           {
             "name": "slug",
             "in": "path",
-            "description": "The ending's `slug`, from a list or another ending.",
+            "description": "The word ending's `slug`, from a list or another word ending.",
             "required": true,
             "schema": {
               "type": "string",
@@ -7331,7 +7331,7 @@
           {
             "name": "locale",
             "in": "query",
-            "description": "A language from GET /locales, for each word's meaning in that language. The words stay Arabic. The `Content-Language` header names the language returned.",
+            "description": "A locale from GET /locales, for each word's meaning in that locale. The words stay Arabic. The `Content-Language` header names the locale returned.",
             "required": false,
             "schema": {
               "type": "string",
@@ -7373,7 +7373,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/PageResponse_WordEndingWordItem"
+                  "$ref": "#/components/schemas/PageResponse_WordEndingWord"
                 }
               }
             }
@@ -7637,7 +7637,7 @@
           }
         }
       },
-      "FeelingItem": {
+      "Feeling": {
         "type": "object",
         "required": [
           "name",
@@ -7682,7 +7682,7 @@
             "description": "Number of verses that express this feeling or a feeling below it, each verse counted once. At least 1, since a feeling with no verses is left out.",
             "example": 1200
           },
-          "wheelTerm": {
+          "wheelName": {
             "type": [
               "string",
               "null"
@@ -7712,7 +7712,7 @@
           }
         }
       },
-      "FeelingVerseItem": {
+      "FeelingVerse": {
         "type": "object",
         "required": [
           "parts",
@@ -7736,7 +7736,7 @@
             "items": {
               "type": "string"
             },
-            "description": "The verse's parts in reading order, usually its two hemistichs."
+            "description": "The verse's parts in reading order, usually two parts."
           },
           "poem": {
             "$ref": "#/components/schemas/PoemRef",
@@ -7798,7 +7798,7 @@
           }
         }
       },
-      "ItemResponse_FeelingItem": {
+      "ItemResponse_Feeling": {
         "type": "object",
         "description": "The requested item under `data`.",
         "required": [
@@ -7850,7 +7850,7 @@
                 "description": "Number of verses that express this feeling or a feeling below it, each verse counted once. At least 1, since a feeling with no verses is left out.",
                 "example": 1200
               },
-              "wheelTerm": {
+              "wheelName": {
                 "type": [
                   "string",
                   "null"
@@ -8136,7 +8136,7 @@
           }
         }
       },
-      "ItemResponse_WordEndingDetail": {
+      "ItemResponse_WordEnding": {
         "type": "object",
         "description": "The requested item under `data`.",
         "required": [
@@ -8148,33 +8148,33 @@
             "required": [
               "ending",
               "slug",
-              "wordsCount",
+              "wordCount",
               "shorter",
               "longer"
             ],
             "properties": {
               "ending": {
                 "type": "string",
-                "description": "The ending: one to four Arabic letters, without tashkeel.",
+                "description": "The word ending: one to four Arabic letters, without diacritics.",
                 "example": "ا"
               },
               "longer": {
                 "type": "array",
                 "items": {
-                  "$ref": "#/components/schemas/WordEndingItem"
+                  "$ref": "#/components/schemas/WordEndingSummary"
                 },
-                "description": "The endings one letter longer that have a page, most words first."
+                "description": "The word endings one letter longer that have a page, most words first."
               },
               "shorter": {
                 "type": "array",
                 "items": {
-                  "$ref": "#/components/schemas/WordEndingItem"
+                  "$ref": "#/components/schemas/WordEndingSummary"
                 },
-                "description": "The shorter endings inside this one, shortest first. Empty for a one-letter ending."
+                "description": "The shorter word endings inside this one, shortest first. Empty for a one-letter word ending."
               },
               "slug": {
                 "type": "string",
-                "description": "The ending's slug.",
+                "description": "The word ending's slug.",
                 "example": "zHmY",
                 "pattern": "^[a-zA-Z]{4}$"
               },
@@ -8189,7 +8189,7 @@
                   }
                 ]
               },
-              "wordsCount": {
+              "wordCount": {
                 "type": "integer",
                 "format": "int32",
                 "description": "Number of words that end with these letters.",
@@ -8200,7 +8200,7 @@
           }
         }
       },
-      "ListResponse_FeelingItem": {
+      "ListResponse_Feeling": {
         "type": "object",
         "description": "Every item of a short list under `data`.",
         "required": [
@@ -8254,7 +8254,7 @@
                   "description": "Number of verses that express this feeling or a feeling below it, each verse counted once. At least 1, since a feeling with no verses is left out.",
                   "example": 1200
                 },
-                "wheelTerm": {
+                "wheelName": {
                   "type": [
                     "string",
                     "null"
@@ -8351,59 +8351,7 @@
           }
         }
       },
-      "ListResponse_WordEndingItem": {
-        "type": "object",
-        "description": "Every item of a short list under `data`.",
-        "required": [
-          "data"
-        ],
-        "properties": {
-          "data": {
-            "type": "array",
-            "items": {
-              "type": "object",
-              "required": [
-                "ending",
-                "slug",
-                "wordsCount"
-              ],
-              "properties": {
-                "ending": {
-                  "type": "string",
-                  "description": "The ending: one to four Arabic letters, without tashkeel.",
-                  "example": "ا"
-                },
-                "slug": {
-                  "type": "string",
-                  "description": "The ending's slug, for `GET /words/{slug}`.",
-                  "example": "zHmY",
-                  "pattern": "^[a-zA-Z]{4}$"
-                },
-                "translation": {
-                  "oneOf": [
-                    {
-                      "$ref": "#/components/schemas/EndingTranslation",
-                      "description": "Present only when the text is a translation: the language, a label, and a description."
-                    },
-                    {
-                      "type": "null"
-                    }
-                  ]
-                },
-                "wordsCount": {
-                  "type": "integer",
-                  "format": "int32",
-                  "description": "Number of words in the catalog's poems that end with these letters. At least 10, since an ending with fewer words has no page.",
-                  "example": 72501,
-                  "minimum": 0
-                }
-              }
-            },
-            "description": "The items."
-          }
-        }
-      },
-      "ListResponse_WordEndingSlugEntry": {
+      "ListResponse_WordEndingSitemapEntry": {
         "type": "object",
         "description": "Every item of a short list under `data`.",
         "required": [
@@ -8420,9 +8368,61 @@
               "properties": {
                 "slug": {
                   "type": "string",
-                  "description": "The ending's slug, for `GET /words/{slug}`.",
+                  "description": "The word ending's slug, for `GET /word-endings/{slug}`.",
                   "example": "zHmY",
                   "pattern": "^[a-zA-Z]{4}$"
+                }
+              }
+            },
+            "description": "The items."
+          }
+        }
+      },
+      "ListResponse_WordEndingSummary": {
+        "type": "object",
+        "description": "Every item of a short list under `data`.",
+        "required": [
+          "data"
+        ],
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "ending",
+                "slug",
+                "wordCount"
+              ],
+              "properties": {
+                "ending": {
+                  "type": "string",
+                  "description": "The word ending: one to four Arabic letters, without diacritics.",
+                  "example": "ا"
+                },
+                "slug": {
+                  "type": "string",
+                  "description": "The word ending's slug, for `GET /word-endings/{slug}`.",
+                  "example": "zHmY",
+                  "pattern": "^[a-zA-Z]{4}$"
+                },
+                "translation": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/EndingTranslation",
+                      "description": "Present only when the text is a translation: the language, a label, and a description."
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "wordCount": {
+                  "type": "integer",
+                  "format": "int32",
+                  "description": "Number of words in the catalog's poems that end with these letters. At least 10, since a word ending with fewer words has no page.",
+                  "example": 72501,
+                  "minimum": 0
                 }
               }
             },
@@ -8474,7 +8474,7 @@
           }
         }
       },
-      "PageResponse_FeelingVerseItem": {
+      "PageResponse_FeelingVerse": {
         "type": "object",
         "description": "One page of a longer list under `data`. Pass `nextCursor` or `previousCursor` as the `cursor` parameter to get the next or previous page.",
         "required": [
@@ -8510,7 +8510,7 @@
                   "items": {
                     "type": "string"
                   },
-                  "description": "The verse's parts in reading order, usually its two hemistichs."
+                  "description": "The verse's parts in reading order, usually two parts."
                 },
                 "poem": {
                   "$ref": "#/components/schemas/PoemRef",
@@ -8964,7 +8964,7 @@
           }
         }
       },
-      "PageResponse_WordEndingWordItem": {
+      "PageResponse_WordEndingWord": {
         "type": "object",
         "description": "One page of a longer list under `data`. Pass `nextCursor` or `previousCursor` as the `cursor` parameter to get the next or previous page.",
         "required": [
@@ -8980,25 +8980,25 @@
               "type": "object",
               "required": [
                 "word",
-                "uses",
-                "finalUses"
+                "useCount",
+                "finalUseCount"
               ],
               "properties": {
-                "finalUses": {
+                "finalUseCount": {
                   "type": "integer",
                   "format": "int32",
                   "description": "Number of times the word is the last word of a verse.",
                   "example": 3534,
                   "minimum": 0
                 },
-                "gloss": {
+                "meaning": {
                   "type": [
                     "string",
                     "null"
                   ],
-                  "description": "The word's meaning in the language passed in `locale`, when one is known."
+                  "description": "The word's meaning in the locale passed in `locale`, when one is known."
                 },
-                "uses": {
+                "useCount": {
                   "type": "integer",
                   "format": "int32",
                   "description": "Number of times the word appears in the verses of the catalog's poems.",
@@ -9007,7 +9007,7 @@
                 },
                 "word": {
                   "type": "string",
-                  "description": "The word, without tashkeel. A form with an attached particle or article counts as its base word.",
+                  "description": "The word, without diacritics. A form with an attached particle or article counts as its base word.",
                   "example": "أنا"
                 }
               }
@@ -9650,38 +9650,38 @@
           }
         }
       },
-      "WordEndingDetail": {
+      "WordEnding": {
         "type": "object",
         "required": [
           "ending",
           "slug",
-          "wordsCount",
+          "wordCount",
           "shorter",
           "longer"
         ],
         "properties": {
           "ending": {
             "type": "string",
-            "description": "The ending: one to four Arabic letters, without tashkeel.",
+            "description": "The word ending: one to four Arabic letters, without diacritics.",
             "example": "ا"
           },
           "longer": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/WordEndingItem"
+              "$ref": "#/components/schemas/WordEndingSummary"
             },
-            "description": "The endings one letter longer that have a page, most words first."
+            "description": "The word endings one letter longer that have a page, most words first."
           },
           "shorter": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/WordEndingItem"
+              "$ref": "#/components/schemas/WordEndingSummary"
             },
-            "description": "The shorter endings inside this one, shortest first. Empty for a one-letter ending."
+            "description": "The shorter word endings inside this one, shortest first. Empty for a one-letter word ending."
           },
           "slug": {
             "type": "string",
-            "description": "The ending's slug.",
+            "description": "The word ending's slug.",
             "example": "zHmY",
             "pattern": "^[a-zA-Z]{4}$"
           },
@@ -9696,7 +9696,7 @@
               }
             ]
           },
-          "wordsCount": {
+          "wordCount": {
             "type": "integer",
             "format": "int32",
             "description": "Number of words that end with these letters.",
@@ -9705,22 +9705,36 @@
           }
         }
       },
-      "WordEndingItem": {
+      "WordEndingSitemapEntry": {
+        "type": "object",
+        "required": [
+          "slug"
+        ],
+        "properties": {
+          "slug": {
+            "type": "string",
+            "description": "The word ending's slug, for `GET /word-endings/{slug}`.",
+            "example": "zHmY",
+            "pattern": "^[a-zA-Z]{4}$"
+          }
+        }
+      },
+      "WordEndingSummary": {
         "type": "object",
         "required": [
           "ending",
           "slug",
-          "wordsCount"
+          "wordCount"
         ],
         "properties": {
           "ending": {
             "type": "string",
-            "description": "The ending: one to four Arabic letters, without tashkeel.",
+            "description": "The word ending: one to four Arabic letters, without diacritics.",
             "example": "ا"
           },
           "slug": {
             "type": "string",
-            "description": "The ending's slug, for `GET /words/{slug}`.",
+            "description": "The word ending's slug, for `GET /word-endings/{slug}`.",
             "example": "zHmY",
             "pattern": "^[a-zA-Z]{4}$"
           },
@@ -9735,52 +9749,38 @@
               }
             ]
           },
-          "wordsCount": {
+          "wordCount": {
             "type": "integer",
             "format": "int32",
-            "description": "Number of words in the catalog's poems that end with these letters. At least 10, since an ending with fewer words has no page.",
+            "description": "Number of words in the catalog's poems that end with these letters. At least 10, since a word ending with fewer words has no page.",
             "example": 72501,
             "minimum": 0
           }
         }
       },
-      "WordEndingSlugEntry": {
-        "type": "object",
-        "required": [
-          "slug"
-        ],
-        "properties": {
-          "slug": {
-            "type": "string",
-            "description": "The ending's slug, for `GET /words/{slug}`.",
-            "example": "zHmY",
-            "pattern": "^[a-zA-Z]{4}$"
-          }
-        }
-      },
-      "WordEndingWordItem": {
+      "WordEndingWord": {
         "type": "object",
         "required": [
           "word",
-          "uses",
-          "finalUses"
+          "useCount",
+          "finalUseCount"
         ],
         "properties": {
-          "finalUses": {
+          "finalUseCount": {
             "type": "integer",
             "format": "int32",
             "description": "Number of times the word is the last word of a verse.",
             "example": 3534,
             "minimum": 0
           },
-          "gloss": {
+          "meaning": {
             "type": [
               "string",
               "null"
             ],
-            "description": "The word's meaning in the language passed in `locale`, when one is known."
+            "description": "The word's meaning in the locale passed in `locale`, when one is known."
           },
-          "uses": {
+          "useCount": {
             "type": "integer",
             "format": "int32",
             "description": "Number of times the word appears in the verses of the catalog's poems.",
@@ -9789,7 +9789,7 @@
           },
           "word": {
             "type": "string",
-            "description": "The word, without tashkeel. A form with an attached particle or article counts as its base word.",
+            "description": "The word, without diacritics. A form with an attached particle or article counts as its base word.",
             "example": "أنا"
           }
         }
@@ -9844,7 +9844,7 @@
       "description": "The Feelings Wheel in Arabic, and the classical verses that express each feeling."
     },
     {
-      "name": "words",
+      "name": "word-endings",
       "description": "The words of the catalog's poems by their last one to four letters."
     },
     {

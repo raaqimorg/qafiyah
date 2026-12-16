@@ -11,11 +11,11 @@ import { poemUrl } from '@/lib/urls';
 import { cn } from '@/lib/utils';
 import { LOCALES } from '@qafiyah/config';
 
-import type { FeelingVerseRow } from '@/lib/server/feelings';
+import type { FeelingVerse } from '@/lib/server/feelings';
 import type { Locale } from '@qafiyah/config';
 
 export function verseCopyText(
-  verse: Pick<FeelingVerseRow, 'parts' | 'poet' | 'poem'>,
+  verse: Pick<FeelingVerse, 'parts' | 'poet' | 'poem'>,
   locale: Locale
 ): string {
   return `${formatPoemText([verse.parts], verse.poet.name)}\n${SITE_URL}${localized(locale, poemUrl(verse.poem.slug))}`;
@@ -25,7 +25,7 @@ export function FeelingVerseItem({
   verse,
   locale,
 }: {
-  readonly verse: FeelingVerseRow;
+  readonly verse: FeelingVerse;
   readonly locale: Locale;
 }) {
   const messages = messagesFor(locale);

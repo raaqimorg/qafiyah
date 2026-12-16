@@ -8,9 +8,9 @@ import { SITE_URL } from '@/lib/constants/config';
 
 import { FeelingVerseItem, verseCopyText } from './feeling-verse-item';
 
-import type { FeelingVerseRow } from '@/lib/server/feelings';
+import type { FeelingVerse } from '@/lib/server/feelings';
 
-const verse = (overrides: Partial<FeelingVerseRow>): FeelingVerseRow => ({
+const verse = (overrides: Partial<FeelingVerse>): FeelingVerse => ({
   parts: ['وَرَدَ الفِراقُ عَلَيَّ يُتلِفُ مُهجَتي', 'يا بَرحَ قَلبي بِالفِراقِ الوارِدِ'],
   position: 1,
   feeling: { name: 'الحزن', slug: 'alhuzn' },
@@ -20,7 +20,7 @@ const verse = (overrides: Partial<FeelingVerseRow>): FeelingVerseRow => ({
   ...overrides,
 });
 
-const render = (row: FeelingVerseRow) =>
+const render = (row: FeelingVerse) =>
   renderToStaticMarkup(<FeelingVerseItem verse={row} locale="ar" />);
 
 describe('FeelingVerseItem', () => {

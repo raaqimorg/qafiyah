@@ -14,7 +14,7 @@ import {
 type Ending = Parameters<typeof buildWordEndingSeo>[0]['ending'];
 type Word = Parameters<typeof buildWordEndingSeo>[0]['words'][number];
 
-const item = (ending: string, slug: string, wordsCount: number) => ({ ending, slug, wordsCount });
+const item = (ending: string, slug: string, wordCount: number) => ({ ending, slug, wordCount });
 
 const yara: Ending = {
   ...item('يارة', 'AbCd', 66),
@@ -23,7 +23,7 @@ const yara: Ending = {
 };
 
 const words = (...list: readonly string[]): readonly Word[] =>
-  list.map((word) => ({ word, uses: 5, finalUses: 2 }));
+  list.map((word) => ({ word, useCount: 5, finalUseCount: 2 }));
 
 describe('wordEndingLabel', () => {
   it('names a one-letter ending by its letter alone, since the list heading already says what the items are', () => {
@@ -73,8 +73,8 @@ describe('buildWordEndingSeo', () => {
   });
 
   it('keeps the description inside the smoke limits', () => {
-    const big = { ...yara, ending: 'ا', wordsCount: 72501, shorter: [] };
-    const small = { ...yara, wordsCount: 10 };
+    const big = { ...yara, ending: 'ا', wordCount: 72501, shorter: [] };
+    const small = { ...yara, wordCount: 10 };
     for (const seo of [
       buildWordEndingSeo({ ending: big, words: words('أنا'), cursor: undefined, locale: 'ar' }),
       buildWordEndingSeo({

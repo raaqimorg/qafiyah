@@ -6,26 +6,37 @@ use crate::database::corpus::{
     eras, feeling_branch_verses, feeling_stats, feelings, poem_verses, poems, poets, verses,
 };
 use crate::database::{PgPool, StoreError, int, present};
-use crate::feelings::service::FeelingRepository;
-use crate::feelings::types::{Feeling, FeelingVerse};
+use crate::feelings::types::{FeelingRef, FeelingRow, FeelingVerse};
 use crate::http::pagination::{self, Cursor, Page};
 use crate::poems::types::PoemRef;
 use crate::poets::types::PoetRef;
 use crate::taxonomies::types::Term;
 
-pub struct PgFeelings {
+#[async_trait]
+pub trait FeelingRepository: Send + Sync {
+    async fn list(&self) -> Result<Vec<FeelingRow>, StoreError>;
+    async fn count_verses_by_branch(&self) -> Result<Vec<(i32, i32)>, StoreError>;
+    async fn list_verses(
+        &self,
+        feeling_id: i32,
+        cursor: Option<&Cursor<i32>>,
+        page_size: u32,
+    ) -> Result<Page<FeelingVerse, i32>, StoreError>;
+}
+
+pub struct PgFeelingRepository {
     pool: PgPool,
 }
 
-impl PgFeelings {
+impl PgFeelingRepository {
     pub fn new(pool: PgPool) -> Self {
         Self { pool }
     }
 }
 
-type FeelingRow = (i32, Option<i32>, String, String, Option<String>, i32);
+type FeelingRowTuple = (i32, Option<i32>, String, String, Option<String>, i32);
 
-type VerseRow = (
+type FeelingVerseRow = (
     String,
     i32,
     String,
@@ -40,7 +51,7 @@ type VerseRow = (
     String,
 );
 
-fn verse(
+fn feeling_verse_from_row(
     (
         content,
         position,
@@ -54,12 +65,12 @@ fn verse(
         is_anonymous,
         era_name,
         era_slug,
-    ): VerseRow,
+    ): FeelingVerseRow,
 ) -> FeelingVerse {
     FeelingVerse {
         parts: content.split('*').map(str::to_string).collect(),
         position,
-        feeling: Term {
+        feeling: FeelingRef {
             name: feeling_name,
             slug: feeling_slug,
         },
@@ -81,8 +92,8 @@ fn verse(
 }
 
 #[async_trait]
-impl FeelingRepository for PgFeelings {
-    async fn all(&self) -> Result<Vec<Feeling>, StoreError> {
+impl FeelingRepository for PgFeelingRepository {
+    async fn list(&self) -> Result<Vec<FeelingRow>, StoreError> {
         let mut conn = self.pool.get().await?;
         Ok(feelings::table
             .select((
@@ -94,23 +105,23 @@ impl FeelingRepository for PgFeelings {
                 feelings::sort_order,
             ))
             .order(feelings::id.asc())
-            .load::<FeelingRow>(&mut conn)
+            .load::<FeelingRowTuple>(&mut conn)
             .await?
             .into_iter()
             .map(
-                |(id, parent_id, slug, name, wheel_term, sort_order)| Feeling {
+                |(id, parent_id, slug, name, wheel_name, sort_order)| FeelingRow {
                     id,
                     parent_id,
                     slug,
                     name,
-                    wheel_term,
+                    wheel_name,
                     sort_order,
                 },
             )
             .collect())
     }
 
-    async fn branch_counts(&self) -> Result<Vec<(i32, i32)>, StoreError> {
+    async fn count_verses_by_branch(&self) -> Result<Vec<(i32, i32)>, StoreError> {
         let mut conn = self.pool.get().await?;
         feeling_stats::table
             .select((feeling_stats::id, feeling_stats::verses_count))
@@ -121,7 +132,7 @@ impl FeelingRepository for PgFeelings {
             .collect()
     }
 
-    async fn verses(
+    async fn list_verses(
         &self,
         feeling_id: i32,
         cursor: Option<&Cursor<i32>>,
@@ -167,10 +178,10 @@ impl FeelingRepository for PgFeelings {
         } else {
             query.order(feeling_branch_verses::rank.asc())
         };
-        let rows = query.load::<(i32, VerseRow)>(&mut conn).await?;
+        let rows = query.load::<(i32, FeelingVerseRow)>(&mut conn).await?;
         Ok(
             pagination::build_page(rows, cursor, page_size, |(rank, _)| *rank)
-                .map(|(_, row)| verse(row)),
+                .map(|(_, row)| feeling_verse_from_row(row)),
         )
     }
 }

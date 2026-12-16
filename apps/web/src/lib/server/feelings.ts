@@ -7,18 +7,18 @@ import { apiFailure, safeCall, unwrap } from './unwrap';
 
 import type { Ok } from './types';
 
-export type FeelingRow = Ok<'/feelings'>['data'][number];
-export type VersesPage = Ok<'/feelings/{slug}/verses'>;
-export type FeelingVerseRow = VersesPage['data'][number];
+export type Feeling = Ok<'/feelings'>['data'][number];
+export type FeelingVersesPage = Ok<'/feelings/{slug}/verses'>;
+export type FeelingVerse = FeelingVersesPage['data'][number];
 
-export const allFeelings = (locale: Locale = DEFAULT_LOCALE): Promise<readonly FeelingRow[]> =>
+export const allFeelings = (locale: Locale = DEFAULT_LOCALE): Promise<readonly Feeling[]> =>
   unwrap(() => apiServer.GET('/feelings', { params: { query: localeQuery(locale) } }));
 
 export async function feelingVerses(
   slug: string,
   cursor: string | undefined,
   locale: Locale = DEFAULT_LOCALE
-): Promise<VersesPage | null> {
+): Promise<FeelingVersesPage | null> {
   const result = await safeCall(() =>
     apiServer.GET('/feelings/{slug}/verses', {
       params: {

@@ -215,7 +215,7 @@ async fn load(owner: &Owner, f: &Fixture) {
         .await;
     owner
         .run(
-            "INSERT INTO public.word_glosses (word, locale, gloss) VALUES ($2, $1, 'zy gloss')",
+            "INSERT INTO public.word_glosses (word, locale, gloss) VALUES ($2, $1, 'zy meaning')",
             &[LOCALE, &f.word],
         )
         .await;
@@ -409,12 +409,15 @@ async fn check_feelings_and_words(h: &Harness, f: &Fixture) {
         Some(true)
     );
 
-    let words = h.get(&format!("/v1/words?locale={LOCALE}")).await.json();
+    let words = h
+        .get(&format!("/v1/word-endings?locale={LOCALE}"))
+        .await
+        .json();
     for item in words["data"].as_array().expect("endings") {
         assert_eq!(item["translation"]["label"], "zy label");
     }
     let ending = h
-        .get(&format!("/v1/words/{}?locale={LOCALE}", f.ending))
+        .get(&format!("/v1/word-endings/{}?locale={LOCALE}", f.ending))
         .await;
     assert_eq!(ending.header("content-language"), Some(LOCALE));
     assert_eq!(
@@ -422,16 +425,19 @@ async fn check_feelings_and_words(h: &Harness, f: &Fixture) {
         format!("zy about {}", f.ending)
     );
     let longer = h
-        .get(&format!("/v1/words/{}?locale={LOCALE}", f.longer))
+        .get(&format!("/v1/word-endings/{}?locale={LOCALE}", f.longer))
         .await;
     assert_eq!(longer.header("content-language"), Some("ar"));
     assert!(longer.json()["data"].get("translation").is_none());
-    let glossed = h
-        .get(&format!("/v1/words/{}/words?locale={LOCALE}", f.ending))
+    let translated_words = h
+        .get(&format!(
+            "/v1/word-endings/{}/words?locale={LOCALE}",
+            f.ending
+        ))
         .await
         .json();
-    assert_eq!(glossed["data"][0]["word"], f.word.as_str());
-    assert_eq!(glossed["data"][0]["gloss"], "zy gloss");
+    assert_eq!(translated_words["data"][0]["word"], f.word.as_str());
+    assert_eq!(translated_words["data"][0]["meaning"], "zy meaning");
 }
 
 async fn check_arabic_unchanged(h: &Harness, f: &Fixture) {
@@ -444,9 +450,9 @@ async fn check_arabic_unchanged(h: &Harness, f: &Fixture) {
         "/v1/feelings".to_string(),
         format!("/v1/feelings/{}", f.feeling),
         format!("/v1/feelings/{}/verses", f.feeling),
-        "/v1/words".to_string(),
-        format!("/v1/words/{}", f.ending),
-        format!("/v1/words/{}/words", f.ending),
+        "/v1/word-endings".to_string(),
+        format!("/v1/word-endings/{}", f.ending),
+        format!("/v1/word-endings/{}/words", f.ending),
         format!("/v1/poems/{}", f.poem),
         format!("/v1/poems?poet={}", f.poet),
         format!("/v1/poems/facets?poet={}", f.poet),

@@ -1188,7 +1188,7 @@ const FEELING_BRANCHES: &str = "WITH RECURSIVE branch (root_id, feeling_id) AS (
      SELECT id, id FROM public.feelings \
      UNION ALL SELECT b.root_id, f.id FROM branch b JOIN public.feelings f ON f.parent_id = b.feeling_id) ";
 
-const SHOWN_FEELING_VERSES: &str = "FROM branch b \
+const PRIMARY_NOT_HIDDEN_FEELING_VERSES: &str = "FROM branch b \
      JOIN public.feeling_verses fv ON fv.feeling_id = b.feeling_id \
      JOIN public.poems p ON p.id = fv.poem_id \
      JOIN public.poets pt ON pt.id = p.poet_id \
@@ -1202,7 +1202,7 @@ async fn the_feelings_list_holds_every_feeling_with_verses_and_every_parent_come
     let live = h
         .count(
             &format!(
-                "{FEELING_BRANCHES}SELECT count(DISTINCT b.root_id) AS value {SHOWN_FEELING_VERSES}"
+                "{FEELING_BRANCHES}SELECT count(DISTINCT b.root_id) AS value {PRIMARY_NOT_HIDDEN_FEELING_VERSES}"
             ),
             &[],
         )
@@ -1251,7 +1251,7 @@ async fn a_feeling_page_lists_each_verse_of_its_branch_once_and_matches_its_coun
         .count(
             &format!(
                 "{FEELING_BRANCHES}SELECT count(DISTINCT (fv.poem_id, fv.position)) AS value \
-                 {SHOWN_FEELING_VERSES} AND b.root_id = (SELECT id FROM public.feelings WHERE slug = $1)"
+                 {PRIMARY_NOT_HIDDEN_FEELING_VERSES} AND b.root_id = (SELECT id FROM public.feelings WHERE slug = $1)"
             ),
             &[slug],
         )
@@ -1301,7 +1301,7 @@ async fn a_feeling_page_lists_each_verse_of_its_branch_once_and_matches_its_coun
 #[tokio::test]
 async fn the_word_endings_list_holds_every_one_letter_ending_most_words_first() {
     let Some(h) = h().await else { return };
-    let body = h.get("/v1/words").await.json();
+    let body = h.get("/v1/word-endings").await.json();
     let rows = body["data"].as_array().expect("data");
     let live = h
         .count(
@@ -1312,7 +1312,7 @@ async fn the_word_endings_list_holds_every_one_letter_ending_most_words_first() 
     assert_eq!(i64::try_from(rows.len()).unwrap_or(-1), live);
     let counts: Vec<u64> = rows
         .iter()
-        .filter_map(|row| row["wordsCount"].as_u64())
+        .filter_map(|row| row["wordCount"].as_u64())
         .collect();
     assert!(counts.windows(2).all(|pair| pair[0] >= pair[1]));
     assert!(rows.iter().all(|row| {
@@ -1335,7 +1335,7 @@ async fn a_word_ending_page_lists_its_words_once_in_rank_order() {
     else {
         return;
     };
-    let detail = h.get(&format!("/v1/words/{slug}")).await.json();
+    let detail = h.get(&format!("/v1/word-endings/{slug}")).await.json();
     let ending = detail["data"]["ending"]
         .as_str()
         .expect("ending")
@@ -1347,11 +1347,11 @@ async fn a_word_ending_page_lists_its_words_once_in_rank_order() {
         )
         .await;
     let mut seen = Vec::new();
-    let mut path = format!("/v1/words/{slug}/words");
+    let mut path = format!("/v1/word-endings/{slug}/words");
     let first = h.get(&path).await.json();
     assert_eq!(
         total_count(&first),
-        detail["data"]["wordsCount"].as_u64().expect("wordsCount")
+        detail["data"]["wordCount"].as_u64().expect("wordCount")
     );
     let mut page = first;
     loop {
@@ -1363,11 +1363,11 @@ async fn a_word_ending_page_lists_its_words_once_in_rank_order() {
         let Some(next) = page["nextCursor"].as_str() else {
             break;
         };
-        path = format!("/v1/words/{slug}/words?cursor={next}");
+        path = format!("/v1/word-endings/{slug}/words?cursor={next}");
         page = h.get(&path).await.json();
         let prev = page["previousCursor"].as_str().expect("prev");
         let back = h
-            .get(&format!("/v1/words/{slug}/words?cursor={prev}"))
+            .get(&format!("/v1/word-endings/{slug}/words?cursor={prev}"))
             .await
             .json();
         assert_eq!(
@@ -1391,7 +1391,7 @@ async fn a_word_ending_names_the_endings_inside_it_and_around_it() {
     else {
         return;
     };
-    let body = h.get(&format!("/v1/words/{slug}")).await.json();
+    let body = h.get(&format!("/v1/word-endings/{slug}")).await.json();
     let ending = body["data"]["ending"].as_str().expect("ending");
     let shorter = body["data"]["shorter"].as_array().expect("shorter");
     assert_eq!(shorter.len(), 1);
@@ -1418,7 +1418,7 @@ async fn a_word_ending_names_the_endings_inside_it_and_around_it() {
 #[tokio::test]
 async fn the_word_ending_slugs_cover_every_ending() {
     let Some(h) = h().await else { return };
-    let body = h.get("/v1/words/slugs").await.json();
+    let body = h.get("/v1/word-endings/slugs").await.json();
     let rows = body["data"].as_array().expect("data");
     let live = h
         .count("SELECT count(*) AS value FROM public.word_endings", &[])

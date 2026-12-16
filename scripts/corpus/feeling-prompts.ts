@@ -1,7 +1,7 @@
 export type Feeling = {
   readonly slug: string;
   readonly name: string;
-  readonly wheelTerm: string;
+  readonly wheelName: string;
   readonly description: string;
 };
 
@@ -30,7 +30,7 @@ Answer no for praise or blame of someone's qualities (courage, generosity, power
 Reply with JSON only, mapping each item number to "yes" or "no", like {"1": "yes", "2": "no"}.`;
 
 const described = (feeling: Feeling): string =>
-  `${feeling.name} (${feeling.wheelTerm}): ${feeling.description}`;
+  `${feeling.name} (${feeling.wheelName}): ${feeling.description}`;
 
 export function classifyMessages(
   feelings: readonly Feeling[],

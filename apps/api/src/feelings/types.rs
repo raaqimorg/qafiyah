@@ -1,14 +1,17 @@
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use utoipa::ToSchema;
 
+use crate::http::pagination::IdCursor;
 use crate::poems::types::PoemRef;
 use crate::poets::types::PoetRef;
 use crate::taxonomies::types::Term;
-use crate::translations::types::TermTranslation;
+use crate::translations::types::{LocaleParam, TermTranslation};
 
 #[derive(Serialize, ToSchema)]
 #[serde(rename_all = "camelCase")]
-pub struct FeelingItem {
+pub struct Feeling {
+    #[serde(skip)]
+    pub id: i32,
     /// The feeling's name in Arabic, a verbal noun with its article.
     #[schema(example = "الحزن")]
     pub name: String,
@@ -18,7 +21,7 @@ pub struct FeelingItem {
     /// The word on the Feelings Wheel that this feeling translates. Absent for a feeling that the wheel does not have.
     #[serde(skip_serializing_if = "Option::is_none")]
     #[schema(example = "Sad")]
-    pub wheel_term: Option<String>,
+    pub wheel_name: Option<String>,
     /// The slug of the feeling above this one. Absent for the seven core feelings.
     #[serde(skip_serializing_if = "Option::is_none")]
     #[schema(pattern = "^[a-z][a-z-]*$", example = "alhuzn")]
@@ -42,8 +45,8 @@ pub struct FeelingRef {
 }
 
 #[derive(Serialize, ToSchema)]
-pub struct FeelingVerseItem {
-    /// The verse's parts in reading order, usually its two hemistichs.
+pub struct FeelingVerse {
+    /// The verse's parts in reading order, usually two parts.
     pub parts: Vec<String>,
     /// The verse's position in its poem, from 1.
     #[schema(example = 3)]
@@ -58,64 +61,23 @@ pub struct FeelingVerseItem {
     pub era: Term,
 }
 
-impl From<FeelingNode> for FeelingItem {
-    fn from(node: FeelingNode) -> Self {
-        FeelingItem {
-            name: node.name,
-            slug: node.slug,
-            wheel_term: node.wheel_term,
-            parent_slug: node.parent_slug,
-            verse_count: node.verse_count,
-            translation: None,
-        }
-    }
+#[derive(Deserialize, utoipa::IntoParams)]
+#[serde(deny_unknown_fields)]
+#[into_params(parameter_in = Query)]
+pub struct ListVersesQuery {
+    /// The `nextCursor` or `previousCursor` value of a page of this list. Leave it out for the first page.
+    #[param(inline, example = "eyJhZnRlciI6MX0")]
+    pub cursor: Option<IdCursor>,
+    /// A locale from GET /locales, for the verses and names in that locale. Arabic when left out, `ar`, or a locale that GET /locales does not list. The `Content-Language` header names the locale returned.
+    #[param(inline, example = "en")]
+    pub locale: Option<LocaleParam>,
 }
 
-impl From<Term> for FeelingRef {
-    fn from(term: Term) -> Self {
-        FeelingRef {
-            name: term.name,
-            slug: term.slug,
-        }
-    }
-}
-
-impl From<FeelingVerse> for FeelingVerseItem {
-    fn from(verse: FeelingVerse) -> Self {
-        FeelingVerseItem {
-            parts: verse.parts,
-            position: verse.position,
-            feeling: FeelingRef::from(verse.feeling),
-            poem: verse.poem,
-            poet: verse.poet,
-            era: verse.era,
-        }
-    }
-}
-
-pub struct Feeling {
+pub struct FeelingRow {
     pub id: i32,
     pub parent_id: Option<i32>,
     pub slug: String,
     pub name: String,
-    pub wheel_term: Option<String>,
+    pub wheel_name: Option<String>,
     pub sort_order: i32,
-}
-
-pub struct FeelingNode {
-    pub id: i32,
-    pub slug: String,
-    pub name: String,
-    pub wheel_term: Option<String>,
-    pub parent_slug: Option<String>,
-    pub verse_count: i32,
-}
-
-pub struct FeelingVerse {
-    pub parts: Vec<String>,
-    pub position: i32,
-    pub feeling: Term,
-    pub poem: PoemRef,
-    pub poet: PoetRef,
-    pub era: Term,
 }

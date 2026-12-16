@@ -4,8 +4,8 @@ use async_trait::async_trait;
 use axum::http::StatusCode;
 
 use crate::database::StoreError;
-use crate::feelings::service::FeelingRepository;
-use crate::feelings::types::{Feeling, FeelingVerse};
+use crate::feelings::repository::FeelingRepository;
+use crate::feelings::types::{FeelingRef, FeelingRow, FeelingVerse};
 use crate::http::pagination::{Cursor, Page};
 use crate::poems::types::PoemRef;
 use crate::poets::types::PoetRef;
@@ -13,17 +13,17 @@ use crate::state::AppState;
 use crate::taxonomies::types::Term;
 use crate::test_support::{FakeSearch, request, send, state};
 
-struct Feelings {
+struct FakeFeelingRepository {
     with_verses: bool,
 }
 
-fn feeling(id: i32, parent_id: Option<i32>, slug: &str) -> Feeling {
-    Feeling {
+fn row(id: i32, parent_id: Option<i32>, slug: &str) -> FeelingRow {
+    FeelingRow {
         id,
         parent_id,
         slug: slug.into(),
         name: format!("ال{slug}"),
-        wheel_term: Some(slug.to_uppercase()),
+        wheel_name: Some(slug.to_uppercase()),
         sort_order: id,
     }
 }
@@ -32,7 +32,7 @@ fn verse(feeling: &str) -> FeelingVerse {
     FeelingVerse {
         parts: vec!["a".into(), "b".into()],
         position: 1,
-        feeling: Term {
+        feeling: FeelingRef {
             name: feeling.into(),
             slug: feeling.into(),
         },
@@ -54,17 +54,17 @@ fn verse(feeling: &str) -> FeelingVerse {
 }
 
 #[async_trait]
-impl FeelingRepository for Feelings {
-    async fn all(&self) -> Result<Vec<Feeling>, StoreError> {
+impl FeelingRepository for FakeFeelingRepository {
+    async fn list(&self) -> Result<Vec<FeelingRow>, StoreError> {
         Ok(vec![
-            feeling(1, None, "sad"),
-            feeling(2, Some(1), "lonely"),
-            feeling(3, None, "happy"),
-            feeling(4, Some(3), "free"),
+            row(1, None, "sad"),
+            row(2, Some(1), "lonely"),
+            row(3, None, "happy"),
+            row(4, Some(3), "free"),
         ])
     }
 
-    async fn branch_counts(&self) -> Result<Vec<(i32, i32)>, StoreError> {
+    async fn count_verses_by_branch(&self) -> Result<Vec<(i32, i32)>, StoreError> {
         Ok(if self.with_verses {
             vec![(1, 3), (2, 2), (3, 1), (4, 0)]
         } else {
@@ -72,7 +72,7 @@ impl FeelingRepository for Feelings {
         })
     }
 
-    async fn verses(
+    async fn list_verses(
         &self,
         feeling_id: i32,
         _: Option<&Cursor<i32>>,
@@ -94,7 +94,7 @@ impl FeelingRepository for Feelings {
 async fn with_feelings(with_verses: bool) -> (Arc<FakeSearch>, AppState) {
     let index = FakeSearch::empty();
     let mut state = state(&index);
-    state.feelings = Arc::new(Feelings { with_verses });
+    state.feelings = Arc::new(FakeFeelingRepository { with_verses });
     (index, state)
 }
 
@@ -109,7 +109,7 @@ async fn the_list_is_in_tree_order_with_branch_counts() {
     assert_eq!(slugs, vec!["sad", "lonely", "happy"]);
     assert_eq!(rows[0]["verseCount"], 3);
     assert_eq!(rows[1]["parentSlug"], "sad");
-    assert_eq!(rows[1]["wheelTerm"], "LONELY");
+    assert_eq!(rows[1]["wheelName"], "LONELY");
     assert!(rows[0].get("parentSlug").is_none());
 }
 

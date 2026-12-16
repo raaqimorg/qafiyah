@@ -7,22 +7,23 @@ use crate::database::StoreError;
 use crate::http::pagination::{Cursor, Page};
 use crate::state::AppState;
 use crate::test_support::{FakeSearch, request, send, state};
-use crate::word_endings::service::WordEndingRepository;
-use crate::word_endings::types::{WordEnding, WordEndingWord};
+use crate::word_endings::repository::WordEndingRepository;
+use crate::word_endings::types::{WordEndingSummary, WordEndingWord};
 
-struct Endings {
+struct FakeWordEndingRepository {
     rows: Vec<(&'static str, &'static str, i32)>,
 }
 
-fn ending(row: &(&str, &str, i32)) -> WordEnding {
-    WordEnding {
+fn summary(row: &(&str, &str, i32)) -> WordEndingSummary {
+    WordEndingSummary {
         ending: row.0.into(),
         slug: row.1.into(),
-        words_count: row.2,
+        word_count: row.2.cast_unsigned(),
+        translation: None,
     }
 }
 
-fn parent(ending: &str) -> Option<String> {
+fn parent_ending(ending: &str) -> Option<String> {
     let mut letters = ending.chars();
     letters.next()?;
     let rest: String = letters.collect();
@@ -30,34 +31,37 @@ fn parent(ending: &str) -> Option<String> {
 }
 
 #[async_trait]
-impl WordEndingRepository for Endings {
-    async fn find_by_slug(&self, slug: &str) -> Result<Option<WordEnding>, StoreError> {
-        Ok(self.rows.iter().find(|row| row.1 == slug).map(ending))
+impl WordEndingRepository for FakeWordEndingRepository {
+    async fn find_by_slug(&self, slug: &str) -> Result<Option<WordEndingSummary>, StoreError> {
+        Ok(self.rows.iter().find(|row| row.1 == slug).map(summary))
     }
 
-    async fn among(&self, endings: &[String]) -> Result<Vec<WordEnding>, StoreError> {
+    async fn list_by_endings(
+        &self,
+        endings: &[String],
+    ) -> Result<Vec<WordEndingSummary>, StoreError> {
         Ok(self
             .rows
             .iter()
             .filter(|row| endings.iter().any(|wanted| wanted == row.0))
-            .map(ending)
+            .map(summary)
             .collect())
     }
 
-    async fn children(&self, of: Option<&str>) -> Result<Vec<WordEnding>, StoreError> {
+    async fn list_children(&self, of: Option<&str>) -> Result<Vec<WordEndingSummary>, StoreError> {
         Ok(self
             .rows
             .iter()
-            .filter(|row| parent(row.0).as_deref() == of)
-            .map(ending)
+            .filter(|row| parent_ending(row.0).as_deref() == of)
+            .map(summary)
             .collect())
     }
 
-    async fn slugs(&self) -> Result<Vec<String>, StoreError> {
+    async fn list_slugs(&self) -> Result<Vec<String>, StoreError> {
         Ok(self.rows.iter().map(|row| row.1.to_string()).collect())
     }
 
-    async fn words(
+    async fn list_words(
         &self,
         ending: &str,
         _: Option<&Cursor<i32>>,
@@ -70,11 +74,11 @@ impl WordEndingRepository for Endings {
             .map_or(0, |row| row.2);
         Ok(Page {
             items: (1..=count)
-                .map(|rank| WordEndingWord {
-                    rank,
+                .map(|_| WordEndingWord {
                     word: format!("كلمة{ending}"),
-                    uses: 5,
-                    final_uses: 2,
+                    use_count: 5,
+                    final_use_count: 2,
+                    meaning: None,
                 })
                 .collect(),
             next_cursor: None,
@@ -96,26 +100,26 @@ async fn with_endings(full: bool) -> (Arc<FakeSearch>, AppState) {
     } else {
         Vec::new()
     };
-    state.word_endings = Arc::new(Endings { rows });
+    state.word_endings = Arc::new(FakeWordEndingRepository { rows });
     (index, state)
 }
 
 #[tokio::test]
 async fn the_list_holds_the_one_letter_endings() {
     let (_es, state) = with_endings(true).await;
-    let body = send(crate::app(state), request("GET", "/v1/words"))
+    let body = send(crate::app(state), request("GET", "/v1/word-endings"))
         .await
         .json();
     assert_eq!(
         body["data"],
-        serde_json::json!([{ "ending": "ة", "slug": "aaaa", "wordsCount": 13 }])
+        serde_json::json!([{ "ending": "ة", "slug": "aaaa", "wordCount": 13 }])
     );
 }
 
 #[tokio::test]
 async fn an_empty_catalog_lists_nothing() {
     let (_es, state) = with_endings(false).await;
-    let sent = send(crate::app(state), request("GET", "/v1/words")).await;
+    let sent = send(crate::app(state), request("GET", "/v1/word-endings")).await;
     assert_eq!(sent.status, StatusCode::OK);
     assert_eq!(sent.json()["data"], serde_json::json!([]));
 }
@@ -123,11 +127,11 @@ async fn an_empty_catalog_lists_nothing() {
 #[tokio::test]
 async fn an_ending_names_its_shorter_and_longer_endings() {
     let (_es, state) = with_endings(true).await;
-    let body = send(crate::app(state), request("GET", "/v1/words/cccc"))
+    let body = send(crate::app(state), request("GET", "/v1/word-endings/cccc"))
         .await
         .json();
     assert_eq!(body["data"]["ending"], "ارة");
-    assert_eq!(body["data"]["wordsCount"], 12);
+    assert_eq!(body["data"]["wordCount"], 12);
     let shorter: Vec<&str> = body["data"]["shorter"]
         .as_array()
         .expect("shorter")
@@ -141,7 +145,7 @@ async fn an_ending_names_its_shorter_and_longer_endings() {
 #[tokio::test]
 async fn the_slugs_list_every_ending() {
     let (_es, state) = with_endings(true).await;
-    let body = send(crate::app(state), request("GET", "/v1/words/slugs"))
+    let body = send(crate::app(state), request("GET", "/v1/word-endings/slugs"))
         .await
         .json();
     assert_eq!(
@@ -151,12 +155,20 @@ async fn the_slugs_list_every_ending() {
 }
 
 #[tokio::test]
-async fn an_unknown_or_retired_slug_is_not_found() {
+async fn an_unknown_or_former_slug_is_not_found() {
     let (_es, state) = with_endings(true).await;
-    let one = send(crate::app(state.clone()), request("GET", "/v1/words/ZzZz")).await;
+    let one = send(
+        crate::app(state.clone()),
+        request("GET", "/v1/word-endings/ZzZz"),
+    )
+    .await;
     assert_eq!(one.status, StatusCode::NOT_FOUND);
     assert_eq!(one.json()["detail"], "Word ending not found");
-    let words = send(crate::app(state), request("GET", "/v1/words/ZzZz/words")).await;
+    let words = send(
+        crate::app(state),
+        request("GET", "/v1/word-endings/ZzZz/words"),
+    )
+    .await;
     assert_eq!(words.status, StatusCode::NOT_FOUND);
 }
 
@@ -164,9 +176,9 @@ async fn an_unknown_or_retired_slug_is_not_found() {
 async fn a_malformed_slug_is_a_bad_request() {
     let (_es, state) = with_endings(true).await;
     for path in [
-        "/v1/words/abc",
-        "/v1/words/%D8%A7%D9%85",
-        "/v1/words/ab1d/words",
+        "/v1/word-endings/abc",
+        "/v1/word-endings/%D8%A7%D9%85",
+        "/v1/word-endings/ab1d/words",
     ] {
         let sent = send(crate::app(state.clone()), request("GET", path)).await;
         assert_eq!(sent.status, StatusCode::BAD_REQUEST, "{path}");
@@ -176,14 +188,17 @@ async fn a_malformed_slug_is_a_bad_request() {
 #[tokio::test]
 async fn the_words_page_carries_the_total_count_and_cursors() {
     let (_es, state) = with_endings(true).await;
-    let body = send(crate::app(state), request("GET", "/v1/words/AbCd/words"))
-        .await
-        .json();
+    let body = send(
+        crate::app(state),
+        request("GET", "/v1/word-endings/AbCd/words"),
+    )
+    .await
+    .json();
     assert_eq!(body["totalCount"], 12);
     assert_eq!(body["data"].as_array().expect("data").len(), 12);
     assert_eq!(
         body["data"][0],
-        serde_json::json!({ "word": "كلمةيارة", "uses": 5, "finalUses": 2 })
+        serde_json::json!({ "word": "كلمةيارة", "useCount": 5, "finalUseCount": 2 })
     );
     assert!(body["nextCursor"].is_null() && body["previousCursor"].is_null());
 }
@@ -191,6 +206,6 @@ async fn the_words_page_carries_the_total_count_and_cursors() {
 #[tokio::test]
 async fn an_unknown_query_parameter_is_a_bad_request() {
     let (_es, state) = with_endings(true).await;
-    let sent = send(crate::app(state), request("GET", "/v1/words?page=2")).await;
+    let sent = send(crate::app(state), request("GET", "/v1/word-endings?page=2")).await;
     assert_eq!(sent.status, StatusCode::BAD_REQUEST);
 }

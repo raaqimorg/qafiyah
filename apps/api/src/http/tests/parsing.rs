@@ -240,7 +240,7 @@ async fn operations_without_text_refuse_a_locale() {
         "/v1/poems/count?locale=en",
         "/v1/poems/slugs?locale=en",
         "/v1/poets/slugs?locale=en",
-        "/v1/words/slugs?locale=en",
+        "/v1/word-endings/slugs?locale=en",
     ] {
         let sent = send(app_with(&index), request("GET", path)).await;
         assert_eq!(sent.status, StatusCode::BAD_REQUEST, "{path}");

@@ -1,102 +1,152 @@
-use async_trait::async_trait;
-
 use crate::database::StoreError;
-use crate::feelings::types::{Feeling, FeelingNode, FeelingVerse};
+use crate::feelings::repository::FeelingRepository;
+use crate::feelings::types::{Feeling, FeelingRow, FeelingVerse};
 use crate::http::pagination::{Cursor, Page};
+use crate::translations;
+use crate::translations::service::TranslationRepository;
+use crate::translations::types::{OriginalName, TermTranslation};
 
-#[async_trait]
-pub trait FeelingRepository: Send + Sync {
-    async fn all(&self) -> Result<Vec<Feeling>, StoreError>;
-    async fn branch_counts(&self) -> Result<Vec<(i32, i32)>, StoreError>;
-    async fn verses(
-        &self,
-        feeling_id: i32,
-        cursor: Option<&Cursor<i32>>,
-        page_size: u32,
-    ) -> Result<Page<FeelingVerse, i32>, StoreError>;
-}
+pub const FEELING_VERSES_PER_PAGE: u32 = 30;
 
-fn depth_first<'a>(feelings: &'a [Feeling], parent: Option<i32>, out: &mut Vec<&'a Feeling>) {
-    let mut children: Vec<&Feeling> = feelings.iter().filter(|f| f.parent_id == parent).collect();
-    children.sort_by_key(|f| f.sort_order);
+fn depth_first<'a>(rows: &'a [FeelingRow], parent_id: Option<i32>, out: &mut Vec<&'a FeelingRow>) {
+    let mut children: Vec<&FeelingRow> = rows
+        .iter()
+        .filter(|row| row.parent_id == parent_id)
+        .collect();
+    children.sort_by_key(|row| row.sort_order);
     for child in children {
         out.push(child);
-        depth_first(feelings, Some(child.id), out);
+        depth_first(rows, Some(child.id), out);
     }
 }
 
-pub fn nodes(feelings: &[Feeling], branch_counts: &[(i32, i32)]) -> Vec<FeelingNode> {
-    let count = |id: i32| {
-        branch_counts
+pub fn build_feeling_tree(rows: &[FeelingRow], verse_counts: &[(i32, i32)]) -> Vec<Feeling> {
+    let verse_count = |id: i32| {
+        verse_counts
             .iter()
-            .find(|(feeling, _)| *feeling == id)
+            .find(|(feeling_id, _)| *feeling_id == id)
             .map_or(0, |(_, count)| *count)
     };
     let mut ordered = Vec::new();
-    depth_first(feelings, None, &mut ordered);
+    depth_first(rows, None, &mut ordered);
     ordered
         .into_iter()
-        .filter(|feeling| count(feeling.id) > 0)
-        .map(|feeling| FeelingNode {
-            id: feeling.id,
-            slug: feeling.slug.clone(),
-            name: feeling.name.clone(),
-            wheel_term: feeling.wheel_term.clone(),
-            parent_slug: feeling
+        .filter(|row| verse_count(row.id) > 0)
+        .map(|row| Feeling {
+            id: row.id,
+            name: row.name.clone(),
+            slug: row.slug.clone(),
+            wheel_name: row.wheel_name.clone(),
+            parent_slug: row
                 .parent_id
-                .and_then(|parent| feelings.iter().find(|f| f.id == parent))
+                .and_then(|parent_id| rows.iter().find(|other| other.id == parent_id))
                 .map(|parent| parent.slug.clone()),
-            verse_count: count(feeling.id),
+            verse_count: verse_count(row.id),
+            translation: None,
         })
         .collect()
+}
+
+pub async fn list_feelings(
+    feelings: &dyn FeelingRepository,
+    translations: &dyn TranslationRepository,
+    locale: Option<&str>,
+) -> Result<Vec<Feeling>, StoreError> {
+    let rows = feelings.list().await?;
+    let verse_counts = feelings.count_verses_by_branch().await?;
+    let mut tree = build_feeling_tree(&rows, &verse_counts);
+    let Some(locale) = locale else {
+        return Ok(tree);
+    };
+    let translated = translations::service::feelings(translations, locale).await?;
+    for feeling in &mut tree {
+        if let Some(text) = translated.get(&feeling.slug) {
+            let original = std::mem::replace(&mut feeling.name, text.name.clone());
+            feeling.translation = Some(TermTranslation {
+                locale: locale.to_string(),
+                description: text.description.clone(),
+                original: OriginalName { name: original },
+            });
+        }
+    }
+    Ok(tree)
+}
+
+pub async fn find_feeling_by_slug(
+    feelings: &dyn FeelingRepository,
+    translations: &dyn TranslationRepository,
+    slug: &str,
+    locale: Option<&str>,
+) -> Result<Option<Feeling>, StoreError> {
+    Ok(list_feelings(feelings, translations, locale)
+        .await?
+        .into_iter()
+        .find(|feeling| feeling.slug == slug))
+}
+
+pub async fn list_feeling_verses(
+    feelings: &dyn FeelingRepository,
+    translations: &dyn TranslationRepository,
+    feeling: &Feeling,
+    cursor: Option<&Cursor<i32>>,
+    locale: Option<&str>,
+) -> Result<Page<FeelingVerse, i32>, StoreError> {
+    let mut verses = feelings
+        .list_verses(feeling.id, cursor, FEELING_VERSES_PER_PAGE)
+        .await?;
+    if let Some(locale) = locale {
+        verses.items =
+            translations::service::feeling_verses(translations, locale, verses.items).await?;
+    }
+    Ok(verses)
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
 
-    fn feeling(id: i32, parent_id: Option<i32>, slug: &str, sort_order: i32) -> Feeling {
-        Feeling {
+    fn row(id: i32, parent_id: Option<i32>, slug: &str, sort_order: i32) -> FeelingRow {
+        FeelingRow {
             id,
             parent_id,
             slug: slug.into(),
             name: slug.into(),
-            wheel_term: None,
+            wheel_name: None,
             sort_order,
         }
     }
 
-    fn tree() -> Vec<Feeling> {
+    fn rows() -> Vec<FeelingRow> {
         vec![
-            feeling(4, Some(1), "lonely", 2),
-            feeling(1, None, "sad", 2),
-            feeling(5, Some(4), "isolated", 1),
-            feeling(2, None, "happy", 1),
-            feeling(3, Some(1), "hurt", 1),
+            row(4, Some(1), "lonely", 2),
+            row(1, None, "sad", 2),
+            row(5, Some(4), "isolated", 1),
+            row(2, None, "happy", 1),
+            row(3, Some(1), "hurt", 1),
         ]
     }
 
-    fn slugs(nodes: Vec<FeelingNode>) -> Vec<String> {
-        nodes.into_iter().map(|n| n.slug).collect()
+    fn slugs(feelings: Vec<Feeling>) -> Vec<String> {
+        feelings.into_iter().map(|feeling| feeling.slug).collect()
     }
 
     #[test]
-    fn nodes_come_depth_first_with_siblings_in_their_order() {
+    fn feelings_come_depth_first_with_siblings_in_their_order() {
         let counts = [(1, 1), (2, 1), (3, 1), (4, 1), (5, 1)];
         assert_eq!(
-            slugs(nodes(&tree(), &counts)),
+            slugs(build_feeling_tree(&rows(), &counts)),
             vec!["happy", "sad", "hurt", "lonely", "isolated"]
         );
     }
 
     #[test]
-    fn a_node_carries_its_branch_count_and_names_its_parent() {
+    fn a_feeling_carries_its_branch_count_and_names_its_parent() {
         let counts = [(1, 15), (2, 4), (3, 2), (4, 13), (5, 10)];
-        let all = nodes(&tree(), &counts);
+        let tree = build_feeling_tree(&rows(), &counts);
         let find = |slug: &str| {
-            all.iter()
-                .find(|n| n.slug == slug)
-                .map(|n| (n.verse_count, n.parent_slug.clone()))
+            tree.iter()
+                .find(|feeling| feeling.slug == slug)
+                .map(|feeling| (feeling.verse_count, feeling.parent_slug.clone()))
         };
         assert_eq!(find("sad"), Some((15, None)));
         assert_eq!(find("lonely"), Some((13, Some("sad".into()))));
@@ -106,6 +156,9 @@ mod tests {
     #[test]
     fn a_feeling_with_no_verses_is_left_out() {
         let counts = [(1, 3), (3, 3), (4, 0)];
-        assert_eq!(slugs(nodes(&tree(), &counts)), vec!["sad", "hurt"]);
+        assert_eq!(
+            slugs(build_feeling_tree(&rows(), &counts)),
+            vec!["sad", "hurt"]
+        );
     }
 }

@@ -18,7 +18,7 @@ if (endings.length === 0) return Astro.rewrite('/404');
 const seo = buildWordEndingsIndexSeo(endings, locale);
 const items = endings.map((item) => ({
   title: wordEndingLabel(item, locale),
-  subtitle: messages.count('words', item.wordsCount),
+  subtitle: messages.count('words', item.wordCount),
   href: localized(locale, wordEndingUrl(item.slug)),
 }));
 Astro.response.headers.set('Cache-Control', CACHE_HTML);
