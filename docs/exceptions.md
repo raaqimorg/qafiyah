@@ -428,8 +428,8 @@ These departures are not approved yet. A full scan found them on 2026-09-24. The
 
 ### Not every island has the approved error boundary
 
-- **What:** the approved entry says every React island renders inside `IslandErrorBoundary`, but `PoemDisplay` and `AccountControl` hydrate without one.
-- **Where:** `apps/web/src/pages/poems/[slug].astro`, `apps/web/src/components/layout/nav.astro`, `apps/web/src/components/island-error-boundary.tsx`
+- **What:** the approved entry says every React island renders inside `IslandErrorBoundary`, but `PoemDisplay`, `AccountControl`, and `ShareButton` hydrate without one.
+- **Where:** `apps/web/src/pages/poems/[slug].astro`, `apps/web/src/pages/poets/[slug].astro`, `apps/web/src/components/layout/nav.astro`, `apps/web/src/components/island-error-boundary.tsx`
 - **Why it's unusual:** the approved rule and the code disagree, so one of them is wrong.
 - **Normal approach:** wrap those islands, or narrow the approved entry.
 - **Status:** Needs review
