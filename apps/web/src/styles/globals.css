@@ -142,7 +142,7 @@
   --container-prose: 34rem;
   --container-feeling-wide: 35rem;
   --container-feeling-columns: 23rem;
-  --spacing-home-idle: 25svh;
+  --spacing-home-idle: 18svh;
   --spacing-home-results: 8svh;
   --grid-template-rows-page: auto auto 1fr auto auto;
 }
