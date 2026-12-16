@@ -3,12 +3,11 @@ use tracing::subscriber::SetGlobalDefaultError;
 use tracing_subscriber::layer::SubscriberExt;
 use tracing_subscriber::{EnvFilter, Layer};
 
+use crate::config::PRODUCTION_ENVIRONMENT;
 use crate::observability::tracing::layer;
 
-const PRODUCTION: &str = "production";
-
 pub fn default_directives(environment: &str) -> &'static str {
-    if environment == PRODUCTION {
+    if environment == PRODUCTION_ENVIRONMENT {
         "warn,rmcp=error"
     } else {
         "warn,qafiyah_mcp=debug"

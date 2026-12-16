@@ -16,11 +16,11 @@ use serde_json::Value;
 use tokio::sync::Mutex;
 use tower::ServiceExt;
 
-use crate::api::Api;
+use crate::api::ApiClient;
 use crate::observability::metrics::Metrics;
-use crate::tools::Catalog;
+use crate::tools::McpServer;
 
-pub(crate) async fn scrape(metrics: &Metrics) -> Vec<MetricFamily> {
+pub(crate) async fn scrape_metrics(metrics: &Metrics) -> Vec<MetricFamily> {
     let response = crate::observability::metrics::router(metrics.clone())
         .oneshot(
             Request::builder()
@@ -65,27 +65,27 @@ pub(crate) fn histogram_count(
 }
 
 #[derive(Clone)]
-struct Canned {
+struct CannedResponse {
     status: StatusCode,
     headers: Vec<(String, String)>,
     body: String,
     delay: Duration,
-    seen: Arc<Mutex<Vec<Seen>>>,
+    recorded: Arc<Mutex<Vec<RecordedRequest>>>,
 }
 
 #[derive(Clone, Debug)]
-pub(crate) struct Seen {
+pub(crate) struct RecordedRequest {
     pub(crate) path_and_query: String,
     pub(crate) headers: HeaderMap,
 }
 
 pub(crate) struct FakeApi {
     pub(crate) url: String,
-    seen: Arc<Mutex<Vec<Seen>>>,
+    recorded: Arc<Mutex<Vec<RecordedRequest>>>,
 }
 
-async fn answer(State(canned): State<Canned>, request: Request<Body>) -> Response {
-    canned.seen.lock().await.push(Seen {
+async fn answer(State(canned): State<CannedResponse>, request: Request<Body>) -> Response {
+    canned.recorded.lock().await.push(RecordedRequest {
         path_and_query: request
             .uri()
             .path_and_query()
@@ -119,8 +119,8 @@ impl FakeApi {
         body: &str,
         delay: Duration,
     ) -> Self {
-        let seen = Arc::new(Mutex::new(Vec::new()));
-        let router = Router::new().fallback(answer).with_state(Canned {
+        let recorded = Arc::new(Mutex::new(Vec::new()));
+        let router = Router::new().fallback(answer).with_state(CannedResponse {
             status,
             headers: headers
                 .iter()
@@ -128,7 +128,7 @@ impl FakeApi {
                 .collect(),
             body: body.to_string(),
             delay,
-            seen: seen.clone(),
+            recorded: recorded.clone(),
         });
         let listener = tokio::net::TcpListener::bind("127.0.0.1:0")
             .await
@@ -139,16 +139,16 @@ impl FakeApi {
         });
         Self {
             url: format!("http://{address}"),
-            seen,
+            recorded,
         }
     }
 
-    pub(crate) async fn requests(&self) -> Vec<Seen> {
-        self.seen.lock().await.clone()
+    pub(crate) async fn requests(&self) -> Vec<RecordedRequest> {
+        self.recorded.lock().await.clone()
     }
 }
 
-pub(crate) fn parts() -> Extension<Parts> {
+pub(crate) fn request_parts() -> Extension<Parts> {
     let (mut parts, ()) = Request::builder()
         .header("cf-connecting-ip", "203.0.113.7")
         .body(())
@@ -160,17 +160,18 @@ pub(crate) fn parts() -> Extension<Parts> {
     Extension(parts)
 }
 
-pub(crate) fn catalog_with(fake: &FakeApi, metrics: Metrics) -> Catalog {
-    Catalog::new(
-        Api::new(&fake.url, Some("mcp-key".into()), Duration::from_secs(2)).expect("a client"),
+pub(crate) fn server_with(fake: &FakeApi, metrics: Metrics) -> McpServer {
+    McpServer::new(
+        ApiClient::new(&fake.url, Some("mcp-key".into()), Duration::from_secs(2))
+            .expect("a client"),
         Arc::from(vec!["172.27.0.0/24".parse().expect("a network")]),
         metrics,
         1_000,
     )
 }
 
-pub(crate) fn catalog(fake: &FakeApi) -> Catalog {
-    catalog_with(fake, Metrics::default())
+pub(crate) fn server(fake: &FakeApi) -> McpServer {
+    server_with(fake, Metrics::default())
 }
 
 pub(crate) fn text(result: &CallToolResult) -> String {
@@ -187,10 +188,10 @@ pub(crate) fn body(result: &CallToolResult) -> Value {
     serde_json::from_str(&text(result)).expect("a JSON result")
 }
 
-pub(crate) async fn only_request(fake: &FakeApi) -> Seen {
-    let seen = fake.requests().await;
-    assert_eq!(seen.len(), 1, "one API call");
-    let request = seen.into_iter().next().expect("a request");
+pub(crate) async fn only_request(fake: &FakeApi) -> RecordedRequest {
+    let recorded = fake.requests().await;
+    assert_eq!(recorded.len(), 1, "one API call");
+    let request = recorded.into_iter().next().expect("a request");
     assert_eq!(
         request.headers.get("x-api-key").map(|v| v.as_bytes()),
         Some(&b"mcp-key"[..])

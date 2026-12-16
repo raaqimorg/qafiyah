@@ -19,23 +19,23 @@ use rmcp::{ServerHandler, tool_handler};
 use serde_json::Value;
 use tracing::Instrument;
 
-use crate::api::{Api, Failure, Reply};
-use crate::client_ip::caller_address;
+use crate::api::{ApiClient, ApiFailure, ApiReply};
+use crate::client_ip::forwarded_client_ip;
 use crate::observability::metrics::{Metrics, Outcome, Tool};
 use crate::observability::tracing::{TARGET, mark_failed};
-use results::{Kind, Subject};
-use slugs::is_poem_slug;
+use results::Subject;
+use slugs::is_four_letter_slug;
 
 const INSTRUCTIONS: &str = "Qafiyah (qafiyah.com) is an open catalog of Arabic poetry: poems, poets, eras, meters, rhymes, themes, collections, and the feelings that verses express. Search in Arabic. Quote verses exactly as the tools give them, never from memory, and give the qafiyah.com url of each poem or poet you quote.";
 
-type Query = Vec<(&'static str, String)>;
+type QueryParams = Vec<(&'static str, String)>;
 
 #[derive(Clone)]
-pub struct Catalog {
-    api: Api,
-    trusted: Arc<[IpNet]>,
+pub struct McpServer {
+    api: ApiClient,
+    trusted_proxies: Arc<[IpNet]>,
     metrics: Metrics,
-    max_poem_chars: usize,
+    max_poem_character_count: usize,
 }
 
 fn success(value: &Value) -> CallToolResult {
@@ -46,55 +46,57 @@ fn error(text: String) -> CallToolResult {
     CallToolResult::error(vec![ContentBlock::text(text)])
 }
 
-fn outcome_of(failure: &Failure) -> Outcome {
-    match failure {
-        Failure::RateLimited { .. } => Outcome::Refused,
-        Failure::BadRequest(_) => Outcome::BadInput,
-        Failure::NotFound => Outcome::NotFound,
-        Failure::Unavailable => Outcome::Unavailable,
+impl From<&ApiFailure> for Outcome {
+    fn from(failure: &ApiFailure) -> Self {
+        match failure {
+            ApiFailure::RateLimited { .. } => Self::Refused,
+            ApiFailure::BadRequest(_) => Self::BadInput,
+            ApiFailure::NotFound => Self::NotFound,
+            ApiFailure::Unavailable => Self::Unavailable,
+        }
     }
 }
 
-fn shaped(body: &str, shape: impl FnOnce(&mut Value)) -> Option<Value> {
+fn parse_and_shape(body: &str, shape: impl FnOnce(&mut Value)) -> Option<Value> {
     let mut value: Value = serde_json::from_str(body).ok()?;
     shape(&mut value);
     Some(value)
 }
 
-fn push(query: &mut Query, name: &'static str, value: Option<String>) {
+fn add_param(query_params: &mut QueryParams, name: &'static str, value: Option<String>) {
     if let Some(value) = value {
-        query.push((name, value));
+        query_params.push((name, value));
     }
 }
 
-fn push_all(query: &mut Query, name: &'static str, values: &[String]) {
-    query.extend(values.iter().map(|value| (name, value.clone())));
+fn add_repeated_param(query_params: &mut QueryParams, name: &'static str, values: &[String]) {
+    query_params.extend(values.iter().map(|value| (name, value.clone())));
 }
 
-fn moved(tool: Tool, subject: Subject, location: &str) -> (Outcome, CallToolResult) {
-    let kind = match subject {
-        Subject::Poem => Some(Kind::Poem),
-        Subject::Poet => Some(Kind::Poet),
-        Subject::Term | Subject::Feeling | Subject::Catalog => None,
-    };
+fn former_slug_outcome(tool: Tool, subject: Subject, location: &str) -> (Outcome, CallToolResult) {
     let slug = location
         .split('?')
         .next()
         .and_then(|path| path.rsplit('/').next())
-        .filter(|slug| is_poem_slug(slug));
-    match (kind, slug) {
-        (Some(kind), Some(slug)) => (
+        .filter(|slug| is_four_letter_slug(slug));
+    let url = match (subject, slug) {
+        (Subject::Poem, Some(slug)) => Some(results::poem_url(slug)),
+        (Subject::Poet, Some(slug)) => Some(results::poet_url(slug)),
+        _ => None,
+    };
+    match (slug, url) {
+        (Some(slug), Some(url)) => (
             Outcome::Ok,
-            success(&results::moved(kind, slug, tool.name())),
+            success(&results::former_slug_json(slug, &url, tool.name())),
         ),
         _ => (
             Outcome::Unavailable,
-            error(results::failure_text(&Failure::Unavailable, subject)),
+            error(results::failure_text(&ApiFailure::Unavailable, subject)),
         ),
     }
 }
 
-impl Catalog {
+impl McpServer {
     fn tool_router() -> ToolRouter<Self> {
         let mut router = Self::search_router();
         router.merge(Self::poems_router());
@@ -104,35 +106,40 @@ impl Catalog {
         router
     }
 
-    pub fn new(api: Api, trusted: Arc<[IpNet]>, metrics: Metrics, max_poem_chars: usize) -> Self {
+    pub fn new(
+        api: ApiClient,
+        trusted_proxies: Arc<[IpNet]>,
+        metrics: Metrics,
+        max_poem_character_count: usize,
+    ) -> Self {
         Self {
             api,
-            trusted,
+            trusted_proxies,
             metrics,
-            max_poem_chars,
+            max_poem_character_count,
         }
     }
 
-    fn refuse(&self, tool: Tool, slug: &str, subject: Subject) -> CallToolResult {
+    fn reject_slug(&self, tool: Tool, slug: &str, subject: Subject) -> CallToolResult {
         self.metrics.observe_call(tool, Outcome::BadInput, 0.0);
         error(results::bad_slug_text(slug, subject))
     }
 
-    async fn run(
+    async fn call_api(
         &self,
         tool: Tool,
         subject: Subject,
-        parts: &Parts,
-        segments: &[&str],
-        query: &Query,
+        request_parts: &Parts,
+        path_segments: &[&str],
+        query_params: &QueryParams,
         shape: impl FnOnce(&str) -> Option<Value>,
     ) -> CallToolResult {
         let started = Instant::now();
-        let peer = parts
+        let peer = request_parts
             .extensions
             .get::<ConnectInfo<SocketAddr>>()
             .map(|ConnectInfo(address)| address.ip());
-        let caller = caller_address(&parts.headers, peer, &self.trusted);
+        let client_ip = forwarded_client_ip(&request_parts.headers, peer, &self.trusted_proxies);
         let span = tracing::info_span!(
             target: TARGET,
             "tool",
@@ -142,20 +149,20 @@ impl Catalog {
         );
         let reply = self
             .api
-            .get(segments, query, caller)
+            .get(path_segments, query_params, client_ip)
             .instrument(span.clone())
             .await;
         let (outcome, result) = match reply {
-            Ok(Reply::Found(body)) => match shape(&body) {
+            Ok(ApiReply::Body(body)) => match shape(&body) {
                 Some(value) => (Outcome::Ok, success(&value)),
                 None => (
                     Outcome::Unavailable,
-                    error(results::failure_text(&Failure::Unavailable, subject)),
+                    error(results::failure_text(&ApiFailure::Unavailable, subject)),
                 ),
             },
-            Ok(Reply::Moved(location)) => moved(tool, subject, &location),
+            Ok(ApiReply::FormerSlug(location)) => former_slug_outcome(tool, subject, &location),
             Err(failure) => (
-                outcome_of(&failure),
+                Outcome::from(&failure),
                 error(results::failure_text(&failure, subject)),
             ),
         };
@@ -170,7 +177,7 @@ impl Catalog {
 }
 
 #[tool_handler]
-impl ServerHandler for Catalog {
+impl ServerHandler for McpServer {
     fn get_info(&self) -> ServerConfig {
         ServerConfig::new(ServerCapabilities::builder().enable_tools().build())
             .with_server_info(Implementation::new("qafiyah", env!("CARGO_PKG_VERSION")))
@@ -188,32 +195,32 @@ mod tests {
     use super::poems::PoemInput;
     use super::poets::PoetInput;
     use super::results::failure_text;
-    use super::slugs::{FOUR_LETTER_PATTERN, TERM_PATTERN};
+    use super::slugs::{FOUR_LETTER_PATTERN, TRANSLITERATED_SLUG_PATTERN};
     use super::*;
     use crate::test_support::{
-        FakeApi, catalog, catalog_with, histogram_count, parts, scrape, serving, text,
+        FakeApi, histogram_count, request_parts, scrape_metrics, server, server_with, serving, text,
     };
 
     #[tokio::test]
     async fn a_slug_outside_its_pattern_makes_no_api_call() {
         let fake = serving(json!({})).await;
-        let poem = catalog(&fake)
+        let poem = server(&fake)
             .get_poem(
                 Parameters(PoemInput {
                     slug: "../../account/sessions".into(),
                 }),
-                parts(),
+                request_parts(),
             )
             .await
             .expect("a result");
         assert_eq!(poem.is_error, Some(true));
-        let feeling = catalog(&fake)
+        let feeling = server(&fake)
             .feeling_verses(
                 Parameters(FeelingVersesInput {
                     slug: "A/b".into(),
                     cursor: None,
                 }),
-                parts(),
+                request_parts(),
             )
             .await
             .expect("a result");
@@ -222,19 +229,19 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn a_moved_poem_answers_the_new_slug_and_link_with_one_call() {
+    async fn a_former_slug_answers_the_kept_slug_and_url_with_one_call() {
         let fake = FakeApi::serving(
             StatusCode::MOVED_PERMANENTLY,
             &[("location", "/v1/poems/Wxyz")],
             "",
         )
         .await;
-        let result = catalog(&fake)
+        let result = server(&fake)
             .get_poem(
                 Parameters(PoemInput {
                     slug: "Abcd".into(),
                 }),
-                parts(),
+                request_parts(),
             )
             .await
             .expect("a result");
@@ -251,25 +258,29 @@ mod tests {
             (
                 StatusCode::TOO_MANY_REQUESTS,
                 &[("retry-after", "30")][..],
-                Failure::RateLimited {
+                ApiFailure::RateLimited {
                     retry_after: Some(30),
                 },
             ),
-            (StatusCode::BAD_REQUEST, &[][..], Failure::BadRequest(None)),
-            (StatusCode::NOT_FOUND, &[][..], Failure::NotFound),
+            (
+                StatusCode::BAD_REQUEST,
+                &[][..],
+                ApiFailure::BadRequest(None),
+            ),
+            (StatusCode::NOT_FOUND, &[][..], ApiFailure::NotFound),
             (
                 StatusCode::SERVICE_UNAVAILABLE,
                 &[][..],
-                Failure::Unavailable,
+                ApiFailure::Unavailable,
             ),
         ] {
             let fake = FakeApi::serving(status, headers, "").await;
-            let result = catalog(&fake)
+            let result = server(&fake)
                 .get_poet(
                     Parameters(PoetInput {
                         slug: "Wxyz".into(),
                     }),
-                    parts(),
+                    request_parts(),
                 )
                 .await
                 .expect("a result");
@@ -286,24 +297,24 @@ mod tests {
     async fn each_call_is_recorded_once_with_its_outcome() {
         let fake = serving(json!({ "data": { "slug": "Abcd", "verses": [] } })).await;
         let metrics = Metrics::default();
-        let catalog = catalog_with(&fake, metrics.clone());
-        let _ok = catalog
+        let server = server_with(&fake, metrics.clone());
+        let _ok = server
             .get_poem(
                 Parameters(PoemInput {
                     slug: "Abcd".into(),
                 }),
-                parts(),
+                request_parts(),
             )
             .await;
-        let _bad = catalog
+        let _bad = server
             .get_poem(
                 Parameters(PoemInput {
                     slug: "bad!".into(),
                 }),
-                parts(),
+                request_parts(),
             )
             .await;
-        let families = scrape(&metrics).await;
+        let families = scrape_metrics(&metrics).await;
         for outcome in ["ok", "bad_input"] {
             assert_eq!(
                 histogram_count(
@@ -319,11 +330,11 @@ mod tests {
 
     #[test]
     fn slug_inputs_carry_the_api_patterns_in_their_schemas() {
-        let tools = Catalog::tool_router().list_all();
+        let tools = McpServer::tool_router().list_all();
         for (name, pattern) in [
             ("get_poem", FOUR_LETTER_PATTERN),
             ("get_poet", FOUR_LETTER_PATTERN),
-            ("feeling_verses", TERM_PATTERN),
+            ("feeling_verses", TRANSLITERATED_SLUG_PATTERN),
         ] {
             let tool = tools
                 .iter()
@@ -360,7 +371,7 @@ mod tests {
     #[test]
     fn no_input_schema_uses_a_type_array() {
         let mut found = Vec::new();
-        for tool in Catalog::tool_router().list_all() {
+        for tool in McpServer::tool_router().list_all() {
             let schema = serde_json::to_value(tool.input_schema.as_ref()).expect("a schema");
             type_arrays(&schema, &tool.name, &mut found);
         }
@@ -373,7 +384,7 @@ mod tests {
     #[test]
     fn every_input_property_has_a_type() {
         let mut found = Vec::new();
-        for tool in Catalog::tool_router().list_all() {
+        for tool in McpServer::tool_router().list_all() {
             let schema = serde_json::to_value(tool.input_schema.as_ref()).expect("a schema");
             for (name, property) in schema["properties"].as_object().into_iter().flatten() {
                 if property.get("type").is_none() {
@@ -384,9 +395,54 @@ mod tests {
         assert!(found.is_empty(), "directories flag these: {found:?}");
     }
 
+    fn snake_case_names(value: &Value, at: &str, found: &mut Vec<String>) {
+        match value {
+            Value::Object(map) => {
+                for (key, child) in map {
+                    if key == "properties" {
+                        for name in child
+                            .as_object()
+                            .into_iter()
+                            .flatten()
+                            .map(|(name, _)| name)
+                        {
+                            if name.contains('_') {
+                                found.push(format!("{at}/{name}"));
+                            }
+                        }
+                    }
+                    if key == "enum" {
+                        for item in child.as_array().into_iter().flatten() {
+                            if item.as_str().is_some_and(|item| item.contains('_')) {
+                                found.push(format!("{at}={item}"));
+                            }
+                        }
+                    }
+                    snake_case_names(child, &format!("{at}/{key}"), found);
+                }
+            }
+            Value::Array(items) => {
+                for (index, child) in items.iter().enumerate() {
+                    snake_case_names(child, &format!("{at}/{index}"), found);
+                }
+            }
+            Value::Null | Value::Bool(_) | Value::Number(_) | Value::String(_) => {}
+        }
+    }
+
+    #[test]
+    fn every_input_property_and_value_is_camel_case() {
+        let mut found = Vec::new();
+        for tool in McpServer::tool_router().list_all() {
+            let schema = serde_json::to_value(tool.input_schema.as_ref()).expect("a schema");
+            snake_case_names(&schema, &tool.name, &mut found);
+        }
+        assert!(found.is_empty(), "JSON on the wire is camelCase: {found:?}");
+    }
+
     #[test]
     fn every_tool_has_a_title() {
-        for tool in Catalog::tool_router().list_all() {
+        for tool in McpServer::tool_router().list_all() {
             assert!(
                 tool.annotations.and_then(|a| a.title).is_some(),
                 "{}",
@@ -397,7 +453,7 @@ mod tests {
 
     #[test]
     fn every_tool_is_read_only() {
-        let tools = Catalog::tool_router().list_all();
+        let tools = McpServer::tool_router().list_all();
         assert_eq!(tools.len(), 9);
         for tool in tools {
             assert_eq!(

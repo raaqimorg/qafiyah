@@ -5,13 +5,16 @@ use ipnet::IpNet;
 
 pub const CLOUDFLARE_CONNECTING_IP_HEADER: &str = "cf-connecting-ip";
 
-pub fn caller_address(
+pub fn forwarded_client_ip(
     headers: &HeaderMap,
     peer: Option<IpAddr>,
-    trusted: &[IpNet],
+    trusted_proxies: &[IpNet],
 ) -> Option<IpAddr> {
     let peer = peer?;
-    if !trusted.iter().any(|network| network.contains(&peer)) {
+    if !trusted_proxies
+        .iter()
+        .any(|network| network.contains(&peer))
+    {
         return None;
     }
     headers
@@ -49,14 +52,14 @@ mod tests {
     }
 
     #[test]
-    fn a_trusted_peer_forwards_the_cloudflare_address() {
+    fn a_trusted_peer_forwards_the_cloudflare_client_ip() {
         let peer = Some(ip("172.27.0.5"));
         assert_eq!(
-            caller_address(&header(Some("203.0.113.7")), peer, &trusted()),
+            forwarded_client_ip(&header(Some("203.0.113.7")), peer, &trusted()),
             Some(ip("203.0.113.7"))
         );
         assert_eq!(
-            caller_address(&header(Some(" 2001:db8::1 ")), peer, &trusted()),
+            forwarded_client_ip(&header(Some(" 2001:db8::1 ")), peer, &trusted()),
             Some(ip("2001:db8::1"))
         );
     }
@@ -65,11 +68,14 @@ mod tests {
     fn an_untrusted_or_unknown_peer_forwards_nothing() {
         let headers = header(Some("203.0.113.7"));
         assert_eq!(
-            caller_address(&headers, Some(ip("198.51.100.7")), &trusted()),
+            forwarded_client_ip(&headers, Some(ip("198.51.100.7")), &trusted()),
             None
         );
-        assert_eq!(caller_address(&headers, None, &trusted()), None);
-        assert_eq!(caller_address(&headers, Some(ip("172.27.0.5")), &[]), None);
+        assert_eq!(forwarded_client_ip(&headers, None, &trusted()), None);
+        assert_eq!(
+            forwarded_client_ip(&headers, Some(ip("172.27.0.5")), &[]),
+            None
+        );
     }
 
     #[test]
@@ -77,7 +83,7 @@ mod tests {
         let peer = Some(ip("172.27.0.5"));
         for value in [Some("not-an-ip"), Some("203.0.113.1, 203.0.113.2"), None] {
             assert_eq!(
-                caller_address(&header(value), peer, &trusted()),
+                forwarded_client_ip(&header(value), peer, &trusted()),
                 None,
                 "{value:?}"
             );

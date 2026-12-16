@@ -7,12 +7,13 @@ use schemars::JsonSchema;
 use serde::Deserialize;
 use serde_json::Value;
 
-use super::results::{Kind, Subject, link_at, link_poets_at};
-use super::slugs::{FOUR_LETTER_PATTERN, is_poem_slug};
-use super::{Catalog, Query, push, shaped};
+use super::results::{Subject, add_url_at, add_urls_to_poets, poet_url};
+use super::slugs::{FOUR_LETTER_PATTERN, is_four_letter_slug};
+use super::{McpServer, QueryParams, add_param, parse_and_shape};
 use crate::observability::metrics::Tool;
 
 #[derive(Debug, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase")]
 pub struct ListPoetsInput {
     #[serde(default)]
     #[schemars(
@@ -29,6 +30,7 @@ pub struct ListPoetsInput {
 }
 
 #[derive(Debug, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase")]
 pub struct PoetInput {
     #[schemars(
         description = "The poet's four-letter slug, such as Abcd.",
@@ -37,16 +39,16 @@ pub struct PoetInput {
     pub slug: String,
 }
 
-pub fn shape_poet_list(response: &mut Value) {
-    link_poets_at(response, "/data");
+pub fn shape_poets(response: &mut Value) {
+    add_urls_to_poets(response, "/data");
 }
 
 pub fn shape_poet(response: &mut Value) {
-    link_at(response, "/data", Kind::Poet);
+    add_url_at(response, "/data", poet_url);
 }
 
 #[tool_router(router = poets_router, vis = "pub(super)")]
-impl Catalog {
+impl McpServer {
     #[tool(
         name = "list_poets",
         description = "List poets in Qafiyah's catalog, optionally by era slug or by part of the name in Arabic. Get valid era slugs from list_terms first. Give each poet's url.",
@@ -55,20 +57,20 @@ impl Catalog {
     pub(super) async fn list_poets(
         &self,
         Parameters(input): Parameters<ListPoetsInput>,
-        Extension(parts): Extension<Parts>,
+        Extension(request_parts): Extension<Parts>,
     ) -> Result<CallToolResult, ErrorData> {
-        let mut query = Query::new();
-        push(&mut query, "cursor", input.cursor);
-        push(&mut query, "era", input.era);
-        push(&mut query, "query", input.query);
+        let mut query_params = QueryParams::new();
+        add_param(&mut query_params, "cursor", input.cursor);
+        add_param(&mut query_params, "era", input.era);
+        add_param(&mut query_params, "query", input.query);
         Ok(self
-            .run(
+            .call_api(
                 Tool::ListPoets,
                 Subject::Catalog,
-                &parts,
+                &request_parts,
                 &["poets"],
-                &query,
-                |body| shaped(body, shape_poet_list),
+                &query_params,
+                |body| parse_and_shape(body, shape_poets),
             )
             .await)
     }
@@ -81,19 +83,19 @@ impl Catalog {
     pub(super) async fn get_poet(
         &self,
         Parameters(input): Parameters<PoetInput>,
-        Extension(parts): Extension<Parts>,
+        Extension(request_parts): Extension<Parts>,
     ) -> Result<CallToolResult, ErrorData> {
-        if !is_poem_slug(&input.slug) {
-            return Ok(self.refuse(Tool::GetPoet, &input.slug, Subject::Poet));
+        if !is_four_letter_slug(&input.slug) {
+            return Ok(self.reject_slug(Tool::GetPoet, &input.slug, Subject::Poet));
         }
         Ok(self
-            .run(
+            .call_api(
                 Tool::GetPoet,
                 Subject::Poet,
-                &parts,
+                &request_parts,
                 &["poets", &input.slug],
-                &Query::new(),
-                |body| shaped(body, shape_poet),
+                &QueryParams::new(),
+                |body| parse_and_shape(body, shape_poet),
             )
             .await)
     }
@@ -105,7 +107,7 @@ mod tests {
     use serde_json::json;
 
     use super::*;
-    use crate::test_support::{body, catalog, only_request, parts, serving};
+    use crate::test_support::{body, only_request, request_parts, server, serving};
 
     #[tokio::test]
     async fn the_poet_tools_call_their_paths_and_link_each_poet() {
@@ -115,8 +117,8 @@ mod tests {
             era: Some("abbasi".into()),
             query: Some("x".into()),
         };
-        let result = catalog(&list)
-            .list_poets(Parameters(input), parts())
+        let result = server(&list)
+            .list_poets(Parameters(input), request_parts())
             .await
             .expect("a result");
         assert_eq!(
@@ -129,12 +131,12 @@ mod tests {
         );
 
         let one = serving(json!({ "data": { "slug": "Wxyz" } })).await;
-        let result = catalog(&one)
+        let result = server(&one)
             .get_poet(
                 Parameters(PoetInput {
                     slug: "Wxyz".into(),
                 }),
-                parts(),
+                request_parts(),
             )
             .await
             .expect("a result");

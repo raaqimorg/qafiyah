@@ -1,14 +1,8 @@
 use serde_json::Value;
 
-use crate::api::Failure;
+use crate::api::ApiFailure;
 
 pub const PRODUCTION_SITE_URL: &str = "https://qafiyah.com";
-
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Kind {
-    Poem,
-    Poet,
-}
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Subject {
@@ -41,27 +35,28 @@ impl Subject {
     }
 }
 
-pub fn link(kind: Kind, slug: &str) -> String {
-    match kind {
-        Kind::Poem => format!("{PRODUCTION_SITE_URL}/poems/{slug}"),
-        Kind::Poet => format!("{PRODUCTION_SITE_URL}/poets/{slug}"),
-    }
+pub fn poem_url(slug: &str) -> String {
+    format!("{PRODUCTION_SITE_URL}/poems/{slug}")
 }
 
-pub fn add_link(object: &mut Value, kind: Kind) {
+pub fn poet_url(slug: &str) -> String {
+    format!("{PRODUCTION_SITE_URL}/poets/{slug}")
+}
+
+pub fn add_url(object: &mut Value, url_of: fn(&str) -> String) {
     let Some(map) = object.as_object_mut() else {
         return;
     };
     let Some(slug) = map.get("slug").and_then(Value::as_str) else {
         return;
     };
-    let url = link(kind, slug);
+    let url = url_of(slug);
     map.insert("url".into(), Value::String(url));
 }
 
-pub(super) fn link_at(response: &mut Value, pointer: &str, kind: Kind) {
+pub(super) fn add_url_at(response: &mut Value, pointer: &str, url_of: fn(&str) -> String) {
     if let Some(object) = response.pointer_mut(pointer) {
-        add_link(object, kind);
+        add_url(object, url_of);
     }
 }
 
@@ -76,40 +71,40 @@ pub(super) fn each_at<'a>(
         .flatten()
 }
 
-pub(super) fn link_poems_at(response: &mut Value, pointer: &str) {
+pub(super) fn add_urls_to_poems(response: &mut Value, pointer: &str) {
     for poem in each_at(response, pointer) {
-        add_link(poem, Kind::Poem);
-        link_at(poem, "/poet", Kind::Poet);
+        add_url(poem, poem_url);
+        add_url_at(poem, "/poet", poet_url);
     }
 }
 
-pub(super) fn link_poets_at(response: &mut Value, pointer: &str) {
+pub(super) fn add_urls_to_poets(response: &mut Value, pointer: &str) {
     for poet in each_at(response, pointer) {
-        add_link(poet, Kind::Poet);
+        add_url(poet, poet_url);
     }
 }
 
-pub fn failure_text(failure: &Failure, subject: Subject) -> String {
+pub fn failure_text(failure: &ApiFailure, subject: Subject) -> String {
     match failure {
-        Failure::RateLimited {
+        ApiFailure::RateLimited {
             retry_after: Some(1),
         } => "Qafiyah is refusing more requests for now. Try again in 1 second.".into(),
-        Failure::RateLimited {
+        ApiFailure::RateLimited {
             retry_after: Some(seconds),
         } => format!("Qafiyah is refusing more requests for now. Try again in {seconds} seconds."),
-        Failure::RateLimited { retry_after: None } => {
+        ApiFailure::RateLimited { retry_after: None } => {
             "Qafiyah is refusing more requests for now. Try again later.".into()
         }
-        Failure::BadRequest(Some(detail)) => {
+        ApiFailure::BadRequest(Some(detail)) => {
             format!("The Qafiyah API refused a parameter: {detail}")
         }
-        Failure::BadRequest(None) => "The Qafiyah API refused a parameter.".into(),
-        Failure::NotFound => format!(
+        ApiFailure::BadRequest(None) => "The Qafiyah API refused a parameter.".into(),
+        ApiFailure::NotFound => format!(
             "No {} has that slug. {}",
             subject.noun(),
             subject.slug_sources()
         ),
-        Failure::Unavailable => {
+        ApiFailure::Unavailable => {
             "The Qafiyah catalog is unavailable for the moment. Try again shortly.".into()
         }
     }
@@ -129,11 +124,11 @@ pub fn bad_slug_text(slug: &str, subject: Subject) -> String {
     )
 }
 
-pub fn moved(kind: Kind, slug: &str, tool: &str) -> Value {
+pub fn former_slug_json(slug: &str, url: &str, tool: &str) -> Value {
     serde_json::json!({
         "moved": true,
         "slug": slug,
-        "url": link(kind, slug),
+        "url": url,
         "note": format!("This slug moved. Call {tool} again with the new slug {slug}."),
     })
 }
@@ -143,28 +138,28 @@ mod tests {
     use serde_json::json;
 
     use super::*;
-    use crate::api::Failure;
+    use crate::api::ApiFailure;
 
     #[test]
-    fn a_link_is_the_website_page_of_the_slug() {
-        assert_eq!(link(Kind::Poem, "Abcd"), "https://qafiyah.com/poems/Abcd");
-        assert_eq!(link(Kind::Poet, "Wxyz"), "https://qafiyah.com/poets/Wxyz");
+    fn a_url_is_the_website_page_of_the_slug() {
+        assert_eq!(poem_url("Abcd"), "https://qafiyah.com/poems/Abcd");
+        assert_eq!(poet_url("Wxyz"), "https://qafiyah.com/poets/Wxyz");
     }
 
     #[test]
-    fn an_item_without_a_slug_gets_no_link() {
+    fn an_item_without_a_slug_gets_no_url() {
         let mut item = json!({ "title": "x" });
-        add_link(&mut item, Kind::Poem);
+        add_url(&mut item, poem_url);
         assert_eq!(item, json!({ "title": "x" }));
         let mut number = json!({ "slug": 7 });
-        add_link(&mut number, Kind::Poem);
+        add_url(&mut number, poem_url);
         assert_eq!(number, json!({ "slug": 7 }));
     }
 
     #[test]
-    fn a_refusal_says_when_to_try_again_and_blames_no_address() {
+    fn a_refusal_says_when_to_try_again_and_blames_no_ip_address() {
         let refusal =
-            |retry_after| failure_text(&Failure::RateLimited { retry_after }, Subject::Catalog);
+            |retry_after| failure_text(&ApiFailure::RateLimited { retry_after }, Subject::Catalog);
         let later = refusal(None);
         assert!(!later.chars().any(|c| c.is_ascii_digit()), "{later}");
         assert!(refusal(Some(30)).ends_with("in 30 seconds."));
@@ -193,7 +188,7 @@ mod tests {
                 &["list_terms", "list_poets", "search"],
             ),
         ] {
-            let text = failure_text(&Failure::NotFound, subject);
+            let text = failure_text(&ApiFailure::NotFound, subject);
             assert!(text.contains(subject.noun()), "{text}");
             for tool in tools {
                 assert!(text.contains(tool), "{text}");
@@ -214,7 +209,7 @@ mod tests {
     #[test]
     fn a_bad_request_carries_the_detail_when_there_is_one() {
         let text = failure_text(
-            &Failure::BadRequest(Some(
+            &ApiFailure::BadRequest(Some(
                 "must be the `nextCursor` or `previousCursor` value of a page of this list".into(),
             )),
             Subject::Catalog,

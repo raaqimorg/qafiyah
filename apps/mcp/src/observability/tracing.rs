@@ -44,7 +44,7 @@ where
         .with_filter(Targets::new().with_target(TARGET, Level::INFO))
 }
 
-pub fn current_context() -> HeaderMap {
+pub fn build_trace_headers() -> HeaderMap {
     let mut headers = HeaderMap::new();
     let context = Span::current().context();
     opentelemetry::global::get_text_map_propagator(|propagator| {
@@ -67,7 +67,7 @@ mod tests {
     use tracing_subscriber::layer::SubscriberExt;
 
     use super::*;
-    use crate::api::Api;
+    use crate::api::ApiClient;
     use crate::test_support::FakeApi;
 
     fn install() {
@@ -87,15 +87,17 @@ mod tests {
     async fn a_call_inside_a_tool_span_carries_its_trace_to_the_api() {
         install();
         let fake = FakeApi::serving(StatusCode::OK, &[], "{}").await;
-        let api = Api::new(&fake.url, None, Duration::from_secs(2)).expect("an API client");
+        let api_client =
+            ApiClient::new(&fake.url, None, Duration::from_secs(2)).expect("an API client");
         let span = tracing::info_span!(target: TARGET, "tool");
         let trace_id = span.context().span().span_context().trace_id().to_string();
-        api.get(&["poems", "Abcd"], &[], None)
+        api_client
+            .get(&["poems", "Abcd"], &[], None)
             .instrument(span)
             .await
             .expect("a reply");
-        let seen = fake.requests().await;
-        let traceparent = seen[0]
+        let recorded = fake.requests().await;
+        let traceparent = recorded[0]
             .headers
             .get("traceparent")
             .and_then(|value| value.to_str().ok())

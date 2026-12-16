@@ -73,7 +73,7 @@ struct CallLabels {
 #[derive(Clone)]
 pub struct Metrics {
     registry: Arc<Registry>,
-    calls: Family<CallLabels, Histogram>,
+    call_durations: Family<CallLabels, Histogram>,
 }
 
 fn native() -> Histogram {
@@ -83,28 +83,28 @@ fn native() -> Histogram {
 impl Default for Metrics {
     fn default() -> Self {
         let constructor: fn() -> Histogram = native;
-        let calls = Family::<CallLabels, Histogram>::new_with_constructor(constructor);
+        let call_durations = Family::<CallLabels, Histogram>::new_with_constructor(constructor);
         let mut registry = Registry::default();
         registry.register(
             "mcp_tool_call_duration_seconds",
             "Duration of every MCP tool call, by tool and outcome",
-            calls.clone(),
+            call_durations.clone(),
         );
         Self {
             registry: Arc::new(registry),
-            calls,
+            call_durations,
         }
     }
 }
 
 impl Metrics {
-    pub fn observe_call(&self, tool: Tool, outcome: Outcome, seconds: f64) {
-        self.calls
+    pub fn observe_call(&self, tool: Tool, outcome: Outcome, duration_seconds: f64) {
+        self.call_durations
             .get_or_create(&CallLabels {
                 tool: tool.name(),
                 outcome: outcome.label(),
             })
-            .observe(seconds);
+            .observe(duration_seconds);
     }
 
     pub fn encode(&self) -> Result<Vec<u8>, EncodeError> {
@@ -132,13 +132,13 @@ pub fn router(metrics: Metrics) -> Router {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::test_support::{histogram_count, scrape};
+    use crate::test_support::{histogram_count, scrape_metrics};
 
     #[tokio::test]
     async fn a_tool_call_is_recorded_by_tool_and_outcome() {
         let metrics = Metrics::default();
         metrics.observe_call(Tool::Search, Outcome::Refused, 0.1);
-        let families = scrape(&metrics).await;
+        let families = scrape_metrics(&metrics).await;
         assert_eq!(
             histogram_count(
                 &families,

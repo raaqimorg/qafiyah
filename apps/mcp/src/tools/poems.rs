@@ -7,14 +7,17 @@ use schemars::JsonSchema;
 use serde::Deserialize;
 use serde_json::{Value, json};
 
-use super::results::{Kind, Subject, add_link, each_at, link, link_at, link_poems_at};
-use super::slugs::{FOUR_LETTER_PATTERN, is_poem_slug};
-use super::{Catalog, Query, push, push_all, shaped};
+use super::results::{
+    Subject, add_url, add_url_at, add_urls_to_poems, each_at, poem_url, poet_url,
+};
+use super::slugs::{FOUR_LETTER_PATTERN, is_four_letter_slug};
+use super::{McpServer, QueryParams, add_param, add_repeated_param, parse_and_shape};
 use crate::observability::metrics::Tool;
 
-pub const MAX_POEM_CHARS: usize = 7_000;
+pub const MAX_POEM_CHARACTER_COUNT: usize = 7_000;
 
 #[derive(Debug, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase")]
 pub struct ListPoemsInput {
     #[serde(default)]
     #[schemars(
@@ -23,26 +26,33 @@ pub struct ListPoemsInput {
     )]
     pub cursor: Option<String>,
     #[serde(default)]
+    #[serde(rename = "poet")]
     #[schemars(description = "Poet slugs to filter by.")]
-    pub poet: Vec<String>,
+    pub poets: Vec<String>,
     #[serde(default)]
+    #[serde(rename = "era")]
     #[schemars(description = "Era slugs to filter by.")]
-    pub era: Vec<String>,
+    pub eras: Vec<String>,
     #[serde(default)]
+    #[serde(rename = "theme")]
     #[schemars(description = "Theme slugs to filter by.")]
-    pub theme: Vec<String>,
+    pub themes: Vec<String>,
     #[serde(default)]
+    #[serde(rename = "meter")]
     #[schemars(description = "Meter slugs to filter by.")]
-    pub meter: Vec<String>,
+    pub meters: Vec<String>,
     #[serde(default)]
+    #[serde(rename = "rhyme")]
     #[schemars(description = "Rhyme slugs to filter by.")]
-    pub rhyme: Vec<String>,
+    pub rhymes: Vec<String>,
     #[serde(default)]
+    #[serde(rename = "collection")]
     #[schemars(description = "Collection slugs to filter by.")]
-    pub collection: Vec<String>,
+    pub collections: Vec<String>,
 }
 
 #[derive(Debug, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase")]
 pub struct PoemInput {
     #[schemars(
         description = "The poem's four-letter slug, such as Abcd.",
@@ -51,27 +61,27 @@ pub struct PoemInput {
     pub slug: String,
 }
 
-pub fn shape_poem_list(response: &mut Value) {
-    link_poems_at(response, "/data");
+pub fn shape_poems(response: &mut Value) {
+    add_urls_to_poems(response, "/data");
 }
 
-pub fn shape_poem(response: &mut Value, max_chars: usize) {
+pub fn shape_poem(response: &mut Value, max_character_count: usize) {
     if let Some(data) = response.get_mut("data").and_then(Value::as_object_mut) {
         data.remove("keywords");
     }
-    link_at(response, "/data", Kind::Poem);
-    link_at(response, "/data/poet", Kind::Poet);
+    add_url_at(response, "/data", poem_url);
+    add_url_at(response, "/data/poet", poet_url);
     for pointer in ["/data/nextPoem", "/data/previousPoem", "/data/variantOf"] {
-        link_at(response, pointer, Kind::Poem);
+        add_url_at(response, pointer, poem_url);
     }
     for variant in each_at(response, "/data/variants") {
-        add_link(variant, Kind::Poem);
+        add_url(variant, poem_url);
     }
-    link_poems_at(response, "/data/relatedPoems");
-    cap_poem(response, max_chars);
+    add_urls_to_poems(response, "/data/relatedPoems");
+    cap_poem(response, max_character_count);
 }
 
-fn verse_chars(verse: &Value) -> usize {
+fn verse_character_count(verse: &Value) -> usize {
     verse
         .as_array()
         .into_iter()
@@ -81,48 +91,46 @@ fn verse_chars(verse: &Value) -> usize {
         .fold(0, usize::saturating_add)
 }
 
-pub fn cap_poem(response: &mut Value, max_chars: usize) {
+pub fn cap_poem(response: &mut Value, max_character_count: usize) {
     let Some(data) = response.get_mut("data").and_then(Value::as_object_mut) else {
         return;
     };
     let Some(verses) = data.get("verses").and_then(Value::as_array) else {
         return;
     };
-    let mut used: usize = 0;
-    let shown = verses
+    let mut used_character_count: usize = 0;
+    let shown_verse_count = verses
         .iter()
         .take_while(|verse| {
-            used = used.saturating_add(verse_chars(verse));
-            used <= max_chars
+            used_character_count =
+                used_character_count.saturating_add(verse_character_count(verse));
+            used_character_count <= max_character_count
         })
         .count();
-    if shown == verses.len() {
+    if shown_verse_count == verses.len() {
         return;
     }
-    let kept: Vec<Value> = verses.iter().take(shown).cloned().collect();
-    let total = data
+    let kept_verses: Vec<Value> = verses.iter().take(shown_verse_count).cloned().collect();
+    let total_verse_count = data
         .get("verseCount")
         .and_then(Value::as_u64)
         .map_or_else(|| verses.len().to_string(), |count| count.to_string());
-    let url = data
-        .get("slug")
-        .and_then(Value::as_str)
-        .map(|slug| link(Kind::Poem, slug));
+    let url = data.get("slug").and_then(Value::as_str).map(poem_url);
     let note = match url {
         Some(url) => format!(
-            "This result shows {shown} of {total} verses, to stay within the size that assistants accept. The whole poem is at {url}."
+            "This result shows {shown_verse_count} of {total_verse_count} verses, to stay within the size that assistants accept. The whole poem is at {url}."
         ),
         None => format!(
-            "This result shows {shown} of {total} verses, to stay within the size that assistants accept."
+            "This result shows {shown_verse_count} of {total_verse_count} verses, to stay within the size that assistants accept."
         ),
     };
-    data.insert("verses".into(), Value::Array(kept));
-    data.insert("versesShown".into(), Value::from(shown));
+    data.insert("verses".into(), Value::Array(kept_verses));
+    data.insert("versesShown".into(), Value::from(shown_verse_count));
     data.insert("note".into(), Value::String(note));
 }
 
 #[tool_router(router = poems_router, vis = "pub(super)")]
-impl Catalog {
+impl McpServer {
     #[tool(
         name = "list_poems",
         description = "List poems in Qafiyah's catalog, filtered by poet, era, theme, meter, rhyme, or collection slugs. Get valid slugs from list_terms, list_poets, or search first. Give each poem's url.",
@@ -131,24 +139,24 @@ impl Catalog {
     pub(super) async fn list_poems(
         &self,
         Parameters(input): Parameters<ListPoemsInput>,
-        Extension(parts): Extension<Parts>,
+        Extension(request_parts): Extension<Parts>,
     ) -> Result<CallToolResult, ErrorData> {
-        let mut query = Query::new();
-        push(&mut query, "cursor", input.cursor);
-        push_all(&mut query, "poet", &input.poet);
-        push_all(&mut query, "era", &input.era);
-        push_all(&mut query, "theme", &input.theme);
-        push_all(&mut query, "meter", &input.meter);
-        push_all(&mut query, "rhyme", &input.rhyme);
-        push_all(&mut query, "collection", &input.collection);
+        let mut query_params = QueryParams::new();
+        add_param(&mut query_params, "cursor", input.cursor);
+        add_repeated_param(&mut query_params, "poet", &input.poets);
+        add_repeated_param(&mut query_params, "era", &input.eras);
+        add_repeated_param(&mut query_params, "theme", &input.themes);
+        add_repeated_param(&mut query_params, "meter", &input.meters);
+        add_repeated_param(&mut query_params, "rhyme", &input.rhymes);
+        add_repeated_param(&mut query_params, "collection", &input.collections);
         Ok(self
-            .run(
+            .call_api(
                 Tool::ListPoems,
                 Subject::Catalog,
-                &parts,
+                &request_parts,
                 &["poems"],
-                &query,
-                |body| shaped(body, shape_poem_list),
+                &query_params,
+                |body| parse_and_shape(body, shape_poems),
             )
             .await)
     }
@@ -161,20 +169,20 @@ impl Catalog {
     pub(super) async fn get_poem(
         &self,
         Parameters(input): Parameters<PoemInput>,
-        Extension(parts): Extension<Parts>,
+        Extension(request_parts): Extension<Parts>,
     ) -> Result<CallToolResult, ErrorData> {
-        if !is_poem_slug(&input.slug) {
-            return Ok(self.refuse(Tool::GetPoem, &input.slug, Subject::Poem));
+        if !is_four_letter_slug(&input.slug) {
+            return Ok(self.reject_slug(Tool::GetPoem, &input.slug, Subject::Poem));
         }
-        let max_chars = self.max_poem_chars;
+        let max_character_count = self.max_poem_character_count;
         Ok(self
-            .run(
+            .call_api(
                 Tool::GetPoem,
                 Subject::Poem,
-                &parts,
+                &request_parts,
                 &["poems", &input.slug],
-                &Query::new(),
-                |body| shaped(body, |value| shape_poem(value, max_chars)),
+                &QueryParams::new(),
+                |body| parse_and_shape(body, |value| shape_poem(value, max_character_count)),
             )
             .await)
     }
@@ -186,20 +194,20 @@ impl Catalog {
     )]
     pub(super) async fn random_poem(
         &self,
-        Extension(parts): Extension<Parts>,
+        Extension(request_parts): Extension<Parts>,
     ) -> Result<CallToolResult, ErrorData> {
-        let query: Query = vec![("option", "slug".to_string())];
+        let query_params: QueryParams = vec![("option", "slug".to_string())];
         Ok(self
-            .run(
+            .call_api(
                 Tool::RandomPoem,
                 Subject::Poem,
-                &parts,
+                &request_parts,
                 &["poems", "random"],
-                &query,
+                &query_params,
                 |body| {
                     let slug = body.trim();
-                    is_poem_slug(slug)
-                        .then(|| json!({ "slug": slug, "url": link(Kind::Poem, slug) }))
+                    is_four_letter_slug(slug)
+                        .then(|| json!({ "slug": slug, "url": poem_url(slug) }))
                 },
             )
             .await)
@@ -213,7 +221,7 @@ mod tests {
     use serde_json::{Value, json};
 
     use super::*;
-    use crate::test_support::{FakeApi, body, catalog, only_request, parts, serving};
+    use crate::test_support::{FakeApi, body, only_request, request_parts, server, serving};
 
     #[tokio::test]
     async fn list_poems_calls_the_poems_path_and_links_each_poem_and_poet() {
@@ -221,15 +229,15 @@ mod tests {
             serving(json!({ "data": [{ "slug": "Abcd", "poet": { "slug": "Wxyz" } }] })).await;
         let input = ListPoemsInput {
             cursor: Some("eyJhZnRlciI6MTI2NH0".into()),
-            poet: vec![],
-            era: vec!["jahili".into(), "abbasi".into()],
-            theme: vec![],
-            meter: vec![],
-            rhyme: vec![],
-            collection: vec![],
+            poets: vec![],
+            eras: vec!["jahili".into(), "abbasi".into()],
+            themes: vec![],
+            meters: vec![],
+            rhymes: vec![],
+            collections: vec![],
         };
-        let result = catalog(&fake)
-            .list_poems(Parameters(input), parts())
+        let result = server(&fake)
+            .list_poems(Parameters(input), request_parts())
             .await
             .expect("a result");
         let value = body(&result);
@@ -258,12 +266,12 @@ mod tests {
             "verses": [["a", "b"]],
         }}))
         .await;
-        let result = catalog(&fake)
+        let result = server(&fake)
             .get_poem(
                 Parameters(PoemInput {
                     slug: "Abcd".into(),
                 }),
-                parts(),
+                request_parts(),
             )
             .await
             .expect("a result");
@@ -284,9 +292,12 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn random_poem_answers_a_slug_and_its_link() {
+    async fn random_poem_answers_a_slug_and_its_url() {
         let fake = FakeApi::serving(StatusCode::OK, &[], "Abcd").await;
-        let result = catalog(&fake).random_poem(parts()).await.expect("a result");
+        let result = server(&fake)
+            .random_poem(request_parts())
+            .await
+            .expect("a result");
         assert_eq!(
             body(&result),
             json!({ "slug": "Abcd", "url": "https://qafiyah.com/poems/Abcd" })
@@ -297,13 +308,13 @@ mod tests {
         );
     }
 
-    fn poem(max_chars: usize) -> Value {
+    fn poem(max_character_count: usize) -> Value {
         let mut response = json!({ "data": {
             "slug": "Abcd",
             "verseCount": 3,
             "verses": [["aaaa", "bbbb"], ["cccc", "dddd"], ["eeee", "ffff"]],
         }});
-        cap_poem(&mut response, max_chars);
+        cap_poem(&mut response, max_character_count);
         response
     }
 

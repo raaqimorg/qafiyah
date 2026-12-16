@@ -7,16 +7,17 @@ use schemars::JsonSchema;
 use serde::Deserialize;
 use serde_json::Value;
 
-use super::results::{Kind, Subject, each_at, link_at};
-use super::slugs::{TERM_PATTERN, is_term_slug};
-use super::{Catalog, Query, push, shaped};
+use super::results::{Subject, add_url_at, each_at, poem_url, poet_url};
+use super::slugs::{TRANSLITERATED_SLUG_PATTERN, is_transliterated_slug};
+use super::{McpServer, QueryParams, add_param, parse_and_shape};
 use crate::observability::metrics::Tool;
 
 #[derive(Debug, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase")]
 pub struct FeelingVersesInput {
     #[schemars(
         description = "The feeling's slug, from list_feelings.",
-        regex(pattern = TERM_PATTERN)
+        regex(pattern = TRANSLITERATED_SLUG_PATTERN)
     )]
     pub slug: String,
     #[serde(default)]
@@ -29,13 +30,13 @@ pub struct FeelingVersesInput {
 
 pub fn shape_feeling_verses(response: &mut Value) {
     for verse in each_at(response, "/data") {
-        link_at(verse, "/poem", Kind::Poem);
-        link_at(verse, "/poet", Kind::Poet);
+        add_url_at(verse, "/poem", poem_url);
+        add_url_at(verse, "/poet", poet_url);
     }
 }
 
 #[tool_router(router = feelings_router, vis = "pub(super)")]
-impl Catalog {
+impl McpServer {
     #[tool(
         name = "list_feelings",
         description = "List the feelings that Qafiyah classifies verses by, with each feeling's slug. Use a slug with feeling_verses.",
@@ -43,15 +44,15 @@ impl Catalog {
     )]
     pub(super) async fn list_feelings(
         &self,
-        Extension(parts): Extension<Parts>,
+        Extension(request_parts): Extension<Parts>,
     ) -> Result<CallToolResult, ErrorData> {
         Ok(self
-            .run(
+            .call_api(
                 Tool::ListFeelings,
                 Subject::Feeling,
-                &parts,
+                &request_parts,
                 &["feelings"],
-                &Query::new(),
+                &QueryParams::new(),
                 |body| serde_json::from_str(body).ok(),
             )
             .await)
@@ -65,21 +66,21 @@ impl Catalog {
     pub(super) async fn feeling_verses(
         &self,
         Parameters(input): Parameters<FeelingVersesInput>,
-        Extension(parts): Extension<Parts>,
+        Extension(request_parts): Extension<Parts>,
     ) -> Result<CallToolResult, ErrorData> {
-        if !is_term_slug(&input.slug) {
-            return Ok(self.refuse(Tool::FeelingVerses, &input.slug, Subject::Feeling));
+        if !is_transliterated_slug(&input.slug) {
+            return Ok(self.reject_slug(Tool::FeelingVerses, &input.slug, Subject::Feeling));
         }
-        let mut query = Query::new();
-        push(&mut query, "cursor", input.cursor);
+        let mut query_params = QueryParams::new();
+        add_param(&mut query_params, "cursor", input.cursor);
         Ok(self
-            .run(
+            .call_api(
                 Tool::FeelingVerses,
                 Subject::Feeling,
-                &parts,
+                &request_parts,
                 &["feelings", &input.slug, "verses"],
-                &query,
-                |body| shaped(body, shape_feeling_verses),
+                &query_params,
+                |body| parse_and_shape(body, shape_feeling_verses),
             )
             .await)
     }
@@ -91,7 +92,7 @@ mod tests {
     use serde_json::json;
 
     use super::*;
-    use crate::test_support::{body, catalog, only_request, parts, serving};
+    use crate::test_support::{body, only_request, request_parts, server, serving};
 
     #[tokio::test]
     async fn feeling_verses_links_each_poem_and_poet() {
@@ -105,8 +106,8 @@ mod tests {
             slug: "longing".into(),
             cursor: Some("eyJhZnRlciI6NjB9".into()),
         };
-        let result = catalog(&fake)
-            .feeling_verses(Parameters(input), parts())
+        let result = server(&fake)
+            .feeling_verses(Parameters(input), request_parts())
             .await
             .expect("a result");
         let value = body(&result);
