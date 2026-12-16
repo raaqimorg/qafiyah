@@ -227,6 +227,13 @@ describe('PoemDisplay', () => {
     expect(html).toMatch(/<p[^>]*text-poem-byline/);
   });
 
+  it('breaks a long unspaced title inside the screen instead of overflowing it', () => {
+    const { html } = render([['أ', 'ب']]);
+    const h1 = /<h1[^>]*class="([^"]*)"/.exec(html)?.[1]?.split(' ') ?? [];
+    expect(h1).toEqual(expect.arrayContaining(['wrap-break-word', 'min-w-0']));
+    expect(html).toMatch(/<div class="flex max-w-full flex-col gap-2"><h1/);
+  });
+
   it('names the article by the poem title', () => {
     const { html } = render([['صدر', 'عجز']]);
     const id = /<h1 id="([^"]+)"/.exec(html)?.[1];

@@ -227,8 +227,8 @@ function PoemBody({
   return (
     <>
       <header className="flex w-full flex-col items-center justify-center gap-4 text-center xxs:gap-6">
-        <div className="flex flex-col gap-2">
-          <h1 id={titleId} className="font-poem text-poem-title text-text">
+        <div className="flex max-w-full flex-col gap-2">
+          <h1 id={titleId} className="min-w-0 font-poem text-poem-title wrap-break-word text-text">
             {title}
           </h1>
 
