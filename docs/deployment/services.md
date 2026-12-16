@@ -106,6 +106,7 @@ nginx also does these things:
 - It sets the baseline security headers.
 - It compresses text with gzip.
 - It serves `/_astro/` as immutable.
+- It serves the fixed-name files of `public/` (the favicon, the app icons, and the copies of the brand images) for one day, without `immutable`. So a changed file reaches every browser within a day. The pages link the content-named copies under `/_astro/` instead. The API's `/favicon.ico` uses the same one day.
 - It keeps the `/_astro/` files of every build from the last 7 days in the `qafiyah-web-assets` volume. When the current build does not have a file, nginx serves it from there. So a page that a browser kept from before a deploy still loads its scripts (#324). `apps/web/docker-entrypoint.sh` copies each build in when the container starts, and deletes the files that no build has used for 7 days.
 
 **The nginx cache key** keeps the query string only where the page reads one:
