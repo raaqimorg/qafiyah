@@ -1,3 +1,6 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+
 import { getContainerRenderer } from '@astrojs/react/container-renderer';
 import { experimental_AstroContainer as AstroContainer } from 'astro/container';
 import { loadRenderers } from 'astro:container';
@@ -108,5 +111,16 @@ describe('GET /poets', () => {
       expect(field).toContain(attribute);
     }
     expect(html).not.toMatch(/<style[^>]*>[^<]*::-webkit-search-cancel-button/);
+  });
+});
+
+describe('/poets Arabic-only error', () => {
+  it('ties the shown error to the field and clears the tie when it hides', () => {
+    const source = readFileSync(join(import.meta.dirname, 'index.astro'), 'utf8');
+    const script = source.slice(source.indexOf('<script>'));
+    expect(script).toMatch(/setAttribute\('aria-describedby', 'poets-search-error'\)/);
+    expect(script).toMatch(/setAttribute\('aria-invalid', 'true'\)/);
+    expect(script).toMatch(/removeAttribute\('aria-describedby'\)/);
+    expect(script).toMatch(/removeAttribute\('aria-invalid'\)/);
   });
 });

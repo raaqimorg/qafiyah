@@ -178,6 +178,13 @@ const chips = [
       const cleaned = sanitizeArabicInput(raw);
       if (cleaned !== raw) input.value = cleaned;
       error.hidden = stripInputNoise(raw) === cleaned;
+      if (error.hidden) {
+        input.removeAttribute('aria-describedby');
+        input.removeAttribute('aria-invalid');
+      } else {
+        input.setAttribute('aria-describedby', 'poets-search-error');
+        input.setAttribute('aria-invalid', 'true');
+      }
     });
   }
 
