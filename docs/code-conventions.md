@@ -30,7 +30,7 @@ These conventions apply to every language in the repo. For rules that apply to o
   - A function that writes never has `get`, `find`, or `lookup` in its name.
 - Put the unit or kind in a number's name: `_count`, `_at`, `_seconds`, `_milliseconds`, `_bytes`. A collection is plural. A map is `<values>_by_<key>`.
 - Give each feature a folder with `handlers`, `service`, `repository`, and `types`. Code that several features use goes in a folder named for what it holds (`http/`, `observability/`). Do not make `utils`, `helpers`, `common`, `shared`, `misc`, or a catch-all `constants` or `lib`. A file is never named for a language (`js.rs`).
-- File names: Rust `snake_case.rs`. TypeScript `kebab-case.ts`. Astro and React components `PascalCase`.
+- File names: Rust `snake_case.rs`. TypeScript, React, and Astro files `kebab-case` (`poem-display.tsx`, `nav.astro`). Component names `PascalCase`.
 - The case of a name follows the place it lives. One concept keeps one word in every case (`poem_count`, `poemCount`, `POEM_COUNT`):
 
   | Place                                            | Case                   | Example                                             |

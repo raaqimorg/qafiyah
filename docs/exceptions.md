@@ -330,12 +330,12 @@ These departures are not approved yet. A full scan found them on 2026-09-24. The
 - **Normal approach:** `useQueryStates` with `parseAsArrayOf(parseAsString).withDefault([])` per filter.
 - **Status:** Needs review
 
-### Search results use two load-more patterns and constant flags
+### Search results use two load-more patterns
 
-- **What:** poets load more through a hand-rolled IntersectionObserver, in a horizontal row. Its two rows are built by a filter on `index % 2`. Poems load more through a button. `wantPoems` and `wantPoets` are hard-coded `true`, but are passed through three components.
-- **Where:** `apps/web/src/components/search/sections.tsx`, `apps/web/src/components/search/use-search.tsx`, `apps/web/src/components/search/search-container.tsx`, `apps/web/src/components/search/filters.tsx`
-- **Why it's unusual:** one results page has two load-more UIs, and the flags leave dead branches.
-- **Normal approach:** one load-more pattern, CSS `grid-flow-col grid-rows-2` for two rows, and no constant flags.
+- **What:** poets load more through a hand-rolled IntersectionObserver, in a horizontal row. Its two rows are built by a filter on `index % 2`. Poems load more through a button.
+- **Where:** `apps/web/src/components/search/sections.tsx`, `apps/web/src/components/search/use-search.tsx`, `apps/web/src/components/search/search-container.tsx`
+- **Why it's unusual:** one results page has two load-more UIs.
+- **Normal approach:** one load-more pattern, and CSS `grid-flow-col grid-rows-2` for two rows.
 - **Status:** Needs review
 
 ### `lib/seo` fetches data and holds page copy
