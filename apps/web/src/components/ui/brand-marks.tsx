@@ -1,6 +1,7 @@
 import type { IconGlyphProps } from './icon';
+import type { ReactNode } from 'react';
 
-type MarkProps = IconGlyphProps & { readonly children: React.ReactNode };
+type MarkProps = IconGlyphProps & { readonly children: ReactNode };
 
 function Mark({ className, strokeWidth, children }: MarkProps) {
   return (

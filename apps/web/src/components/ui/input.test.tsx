@@ -1,3 +1,6 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 
@@ -34,8 +37,9 @@ describe('inputVariants', () => {
     expect(classes).toContain('focus-ring');
   });
 
-  it('offers the 44 px size', () => {
-    expect(inputVariants({ size: 'md' })).toContain('h-control-md');
+  it('offers one field height, the 48 px size', () => {
+    const source = readFileSync(join(import.meta.dirname, 'input.tsx'), 'utf8');
+    expect(source).not.toContain("md: 'h-control-md'");
   });
 
   it('draws the underline field with a border focus and no fill or shadow', () => {
