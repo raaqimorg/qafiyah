@@ -76,10 +76,25 @@ describe('GET /poems/[slug]', () => {
     expect(html).not.toContain('pxyk');
   });
 
-  it('shows the source of a reading under the breadcrumbs', async () => {
+  it('shows the source of a reading at the foot of the page, right before the breadcrumbs', async () => {
     get.mockResolvedValue(okIn({ data: { ...POEM, source: SOURCE } }, 'ar'));
     const html = await (await render('https://qafiyah.com/poems/rHUD')).text();
-    expect(html).toContain(SOURCE);
+    const at = html.indexOf(SOURCE);
+    expect(at).toBeGreaterThan(html.indexOf('</main>'));
+    expect(at).toBeLessThan(html.indexOf('<nav aria-label="مسار التصفح"'));
+  });
+
+  it('names the primary of a reading at the foot of the page, with the source', async () => {
+    get.mockResolvedValue(
+      okIn(
+        { data: { ...POEM, source: SOURCE, recensionOf: { title: 'الأصل', slug: 'pRmY' } } },
+        'ar'
+      )
+    );
+    const html = await (await render('https://qafiyah.com/poems/rHUD')).text();
+    const at = html.indexOf('href="/poems/pRmY"');
+    expect(at).toBeGreaterThan(html.indexOf('</main>'));
+    expect(at).toBeLessThan(html.indexOf(SOURCE));
   });
 
   it('shows no source line when the reading has none', async () => {

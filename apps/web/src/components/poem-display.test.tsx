@@ -152,6 +152,12 @@ describe('PoemDisplay', () => {
     expect(tools).toBeLessThan(html.indexOf('<article'));
   });
 
+  it('parts the title group from the meta and tools group by more than the gap inside a group', () => {
+    const { html } = render([['صدر', 'عجز']]);
+    const header = /<header class="([^"]*)"/.exec(html)?.[1]?.split(' ') ?? [];
+    expect(header).toEqual(expect.arrayContaining(['gap-8', 'xxs:gap-10']));
+  });
+
   it('links the meter and the theme to their pages, as it links the era', () => {
     const { html } = render([['صدر', 'عجز']], 'amudi', 'en');
     expect(html).toMatch(/<a href="\/en\/meters\/altawil"[^>]*>الطويل<\/a>/);

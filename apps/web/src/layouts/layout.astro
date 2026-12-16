@@ -93,7 +93,8 @@ const chrome = messagesFor(locale).chrome;
         <slot />
       </main>
       {crumbItems && (
-        <div class="pt-4 pb-1">
+        <div class="flex flex-col gap-1 pt-4 pb-1">
+          <slot name="crumb-note" />
           <Breadcrumbs items={crumbItems} />
         </div>
       )}

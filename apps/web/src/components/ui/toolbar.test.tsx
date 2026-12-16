@@ -28,7 +28,7 @@ describe('Toolbar', () => {
     expect(toolbar).not.toContain('border');
   });
 
-  it('draws a divider between groups and none after the last', () => {
+  it('separates groups with space alone, with no divider line', () => {
     const html = renderToStaticMarkup(
       <Toolbar aria-label="Poem" dir="ltr">
         <ToolbarGroup>a</ToolbarGroup>
@@ -36,7 +36,10 @@ describe('Toolbar', () => {
         <ToolbarGroup>c</ToolbarGroup>
       </Toolbar>
     );
-    expect(separators(html)).toBe(2);
+    expect(separators(html)).toBe(0);
+    expect(html).not.toContain('role="separator"');
+    const toolbar = /<div role="toolbar"[^>]*class="([^"]*)"/.exec(html)?.[1]?.split(' ') ?? [];
+    expect(toolbar).toContain('sm:gap-x-2');
   });
 
   it('takes its keyboard handling from Radix, not from a hand-built roving tab index', () => {

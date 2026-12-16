@@ -19,7 +19,7 @@ We may limit or stop any key, account, or access to Qafiyah or any part of it, a
 
 ## The code
 
-The code of Qafiyah is published under the MIT license on [GitHub](https://api.qafiyah.com/v1/go/github). That license covers the code only. Neither it nor these terms grant any rights in the content.
+The code of Qafiyah is published under the MIT license on [GitHub](https://github.com/raaqimorg/qafiyah). That license covers the code only. Neither it nor these terms grant any rights in the content.
 
 ## No warranty
 

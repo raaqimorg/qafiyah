@@ -7,15 +7,16 @@ import {
   CONTACT_EMAIL,
   COPYRIGHT_EMAIL,
   LEGAL_EMAIL,
+  GITHUB_URL,
   PRIVACY_EMAIL,
-  PROD_API_URL,
+  RAAQIM_URL,
+  TELEGRAM_URL,
+  X_PROFILE_URL,
 } from '@qafiyah/config';
 
 const ROOT = join(import.meta.dirname, 'pages');
 const PAGES = readdirSync(ROOT);
-const GO_LINKS = ['raaqim', 'github', 'x', 'telegram'].map(
-  (target) => `${PROD_API_URL}/v1/go/${target}`
-);
+const PROFILE_LINKS = [RAAQIM_URL, GITHUB_URL, X_PROFILE_URL, TELEGRAM_URL];
 const EMAILS = [CONTACT_EMAIL, PRIVACY_EMAIL, COPYRIGHT_EMAIL, LEGAL_EMAIL].map(
   (email) => `mailto:${email}`
 );
@@ -35,10 +36,10 @@ describe('prose pages', () => {
       expect(readdirSync(join(ROOT, page)).sort()).toEqual(['ar.md', 'en.md']);
   });
 
-  it.each(PAGES)('%s links only to known redirects, emails and site pages', (page) => {
+  it.each(PAGES)('%s links only to known profiles, emails and site pages', (page) => {
     for (const locale of ['ar', 'en']) {
       const prefix = locale === 'en' ? '/en' : '';
-      const allowed = [...GO_LINKS, ...EMAILS, ...ROUTES.map((route) => `${prefix}${route}`)];
+      const allowed = [...PROFILE_LINKS, ...EMAILS, ...ROUTES.map((route) => `${prefix}${route}`)];
       for (const link of links(page, locale)) expect(allowed).toContain(link);
     }
   });

@@ -71,9 +71,18 @@ describe('PoemCard', () => {
     expect(card.split(' ')).not.toContain('focus-ring');
   });
 
-  it('titles a poem like every other poem list: heading size, regular weight, two lines at most', () => {
+  it('leads with the matched verse: heading size in the text color, over a smaller title', () => {
+    const html = render('ar');
+    const snippet = /<div[^>]*class="([^"]*font-poem[^"]*)"/.exec(html)?.[1]?.split(' ') ?? [];
+    expect(snippet).toEqual(expect.arrayContaining(['text-heading', 'text-text']));
+    expect(snippet).not.toContain('text-text-muted');
+    const title = /<a [^>]*class="([^"]*)"[^>]*>عنوان<\/a>/.exec(html)?.[1]?.split(' ') ?? [];
+    expect(title).toEqual(expect.arrayContaining(['text-body', 'md:text-subheading']));
+    expect(title).not.toContain('text-heading');
+  });
+
+  it('titles a poem in the regular weight, two lines at most', () => {
     const title = /<a [^>]*class="([^"]*)"[^>]*>عنوان<\/a>/.exec(render('ar'))?.[1] ?? '';
-    expect(title).toContain('text-heading');
     expect(title.split(' ')).toContain('line-clamp-ink-2');
     expect(title).not.toContain('font-bold');
   });

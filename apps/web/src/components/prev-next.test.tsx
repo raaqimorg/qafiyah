@@ -88,6 +88,14 @@ describe('PrevNext', () => {
     expect(html.match(/class="[^"]*\btruncate-ink\b[^"]*"/g)?.length).toBe(2);
   });
 
+  it('runs titled boxes to the edges of the card dividers below them', () => {
+    const html = render(
+      { href: '/poems/aaaa', label: 'السابقة', title: 'أقول' },
+      { href: '/poems/bbbb', label: 'التالية', title: 'بدأت' }
+    );
+    for (const rel of ['next', 'prev']) expect(tag(html, rel).split(' ')).toContain('-mx-2');
+  });
+
   it('stacks titled links below the small breakpoint so each title gets the full width', () => {
     const html = render(
       { href: '/poems/aaaa', label: 'السابقة', title: 'أقول' },
@@ -97,7 +105,6 @@ describe('PrevNext', () => {
     expect(nav).toContain('flex-col');
     expect(nav).toContain('sm:flex-row');
     for (const rel of ['next', 'prev']) {
-      expect(tag(html, rel)).toContain('w-full');
       expect(tag(html, rel)).toContain('sm:flex-1');
       expect(tag(html, rel)).not.toMatch(/(^|[\s"])flex-1/);
     }

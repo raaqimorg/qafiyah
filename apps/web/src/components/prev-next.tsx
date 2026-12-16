@@ -45,7 +45,7 @@ function PrevNextSide({
   readonly onLinkClick: Props['onLinkClick'];
 }) {
   const layout = cn(
-    titled && 'w-full sm:w-auto sm:flex-1 sm:basis-0',
+    titled && '-mx-2 sm:flex-1 sm:basis-0',
     rel === 'next' ? 'items-end text-end' : 'items-start text-start'
   );
   const secondLine = side.href === undefined ? side.emptyTitle : side.title;

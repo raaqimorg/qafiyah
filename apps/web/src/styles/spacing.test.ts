@@ -53,9 +53,9 @@ describe('page spacing', () => {
     expect(offenders).toEqual([]);
   });
 
-  it('renders the poem source block only when the poem has a source or a recension', () => {
+  it('renders the poem source note only when the poem has a recension or an Arabic source', () => {
     expect(read('pages/poems/[slug].astro')).toMatch(
-      /\{\(poem\.recensionOf \|\| poem\.source\) && \(/
+      /\{\(poem\.recensionOf \|\| \(poem\.source && locale === DEFAULT_LOCALE\)\) && \(/
     );
   });
 

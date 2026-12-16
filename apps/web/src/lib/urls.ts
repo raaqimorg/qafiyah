@@ -1,7 +1,6 @@
-import { API_URL, SITE_URL } from '@/lib/constants/config';
+import { SITE_URL } from '@/lib/constants/config';
 import { canonicalPoetFilters } from '@/lib/poet-filters';
 import {
-  API_V1_PREFIX,
   CDN_URL,
   FACEBOOK_SHARE_URL,
   TELEGRAM_SHARE_URL,
@@ -15,18 +14,6 @@ export type TaxonomySection = (typeof TAXONOMY_SECTIONS)[number];
 
 export function isTaxonomySection(value: string | undefined): value is TaxonomySection {
   return TAXONOMY_SECTIONS.some((section) => section === value);
-}
-
-export function xProfileUrl(): string {
-  return `${API_URL}${API_V1_PREFIX}/go/x`;
-}
-
-export function telegramUrl(): string {
-  return `${API_URL}${API_V1_PREFIX}/go/telegram`;
-}
-
-export function githubUrl(): string {
-  return `${API_URL}${API_V1_PREFIX}/go/github`;
 }
 
 const SHARE_NETWORK_VALUES = ['x', 'whatsapp', 'facebook', 'telegram'] as const;

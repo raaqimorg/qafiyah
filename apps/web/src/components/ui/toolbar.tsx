@@ -19,21 +19,11 @@ function Toolbar({ 'aria-label': label, dir, className, children }: ToolbarProps
       dir={dir}
       orientation="horizontal"
       className={cn(
-        'relative inline-flex flex-wrap items-center justify-center gap-y-1 select-none',
+        'relative inline-flex flex-wrap items-center justify-center gap-y-1 select-none sm:gap-x-2',
         className
       )}
     >
-      {React.Children.map(children, (group, index) => (
-        <>
-          {index > 0 && (
-            <ToolbarPrimitive.Separator
-              data-toolbar-divider
-              className="mx-1 hidden h-6 w-px bg-border sm:block"
-            />
-          )}
-          {group}
-        </>
-      ))}
+      {children}
     </ToolbarPrimitive.Root>
   );
 }

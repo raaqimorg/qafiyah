@@ -74,7 +74,8 @@ describe('PoemToolbar', () => {
   it('renders one toolbar with three groups', () => {
     const html = render({});
     expect(html).toContain('role="toolbar"');
-    expect(html.match(/data-toolbar-divider/g)?.length).toBe(2);
+    expect(html.match(/class="contents sm:flex sm:items-center"/g)?.length).toBe(3);
+    expect(html).not.toContain('data-toolbar-divider');
   });
 
   it('keeps its buttons on one row, with no width cap that wraps them on phones', () => {

@@ -49,7 +49,7 @@ export function PoemCard({ item, number }: { item: PoemSearchResult; number: num
               className={cn(
                 textLinkVariants({ variant: 'quiet' }),
                 LIST_CARD_TITLE_CLASS,
-                'min-h-0'
+                'min-h-0 text-body md:text-subheading'
               )}
             >
               {cleanPoemTitle(title)}
@@ -72,7 +72,7 @@ export function PoemCard({ item, number }: { item: PoemSearchResult; number: num
 
         <div className="flex flex-col gap-2">
           <HighlightedText
-            className="font-poem text-caption wrap-anywhere text-text-muted md:text-body"
+            className="font-poem text-heading wrap-anywhere text-text"
             text={snippet}
           />
           <div className="flex flex-wrap items-center justify-end gap-1">

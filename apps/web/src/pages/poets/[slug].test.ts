@@ -109,6 +109,24 @@ describe('GET /poets/[slug]', () => {
     expect(html).toMatch(/<div class="[^"]*\bbasis-56\b[^"]*">\s*<div class="flex items-start/);
   });
 
+  it('styles the bio show-more toggle as a quiet note, not in the brand color', async () => {
+    vi.mocked(publishedLocales).mockResolvedValue([]);
+    get.mockImplementation((path: string) => {
+      if (path === '/poets/{slug}')
+        return okIn({ data: { ...POET, bio: 'كلمة '.repeat(200) } }, 'ar');
+      if (path === '/poems') return ok(POEMS);
+      return okIn(FACETS, 'ar');
+    });
+    const html = await (await render('https://qafiyah.com/poets/oNbs')).text();
+    const toggle =
+      /<button[^>]*id="poet-bio-toggle"[^>]*class="([^"]*)"|<button[^>]*class="([^"]*)"[^>]*id="poet-bio-toggle"/.exec(
+        html
+      );
+    const classes = (toggle?.[1] ?? toggle?.[2] ?? '').split(' ');
+    expect(classes).toContain('text-text-subtle');
+    expect(classes).not.toContain('text-brand');
+  });
+
   it('shows the filters and caches the page when the facets load', async () => {
     answer(okIn(FACETS, 'ar'));
     const response = await render('https://qafiyah.com/poets/oNbs');
@@ -154,20 +172,6 @@ describe('GET /poets/[slug]', () => {
     const html = await (await render('https://qafiyah.com/poets/oNbs?meter=altawil')).text();
     expect(html).toMatch(/<astro-island[^>]*footer[^>]*\/en\/poets\/oNbs\?meter=altawil/);
     expect(html).not.toContain('<link rel="alternate"');
-  });
-
-  it('draws the bio toggle as an inline text link, like other links in running text', async () => {
-    answer(okIn(FACETS, 'ar'));
-    get.mockImplementation((path: string) => {
-      if (path === '/poets/{slug}')
-        return okIn({ data: { ...POET, bio: 'سيرة '.repeat(200) } }, 'ar');
-      if (path === '/poems') return ok(POEMS);
-      return okIn(FACETS, 'ar');
-    });
-    const html = await (await render('https://qafiyah.com/poets/oNbs')).text();
-    const toggle = /<button[^>]*id="poet-bio-toggle"[^>]*>/.exec(html)?.[0] ?? '';
-    expect(toggle).not.toBe('');
-    expect(toggle).toContain('text-brand');
   });
 
   it('centers the share button on the title line with the wrapper alone, without a nudge', () => {

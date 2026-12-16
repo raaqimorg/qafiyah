@@ -1,5 +1,5 @@
 import {
-  ChevronDown,
+  ChevronUp,
   CodeXml,
   FileText,
   HeartHandshake,
@@ -18,15 +18,14 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { Icon, type IconGlyphProps } from '@/components/ui/icon';
-import { NEW_TAB_LINK, NewTabIcon } from '@/components/ui/new-tab';
+import { NEW_TAB_LINK } from '@/components/ui/new-tab';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { textLinkVariants } from '@/components/ui/text-link';
 import { localized, messagesFor } from '@/lib/i18n/page';
 import { getSettings } from '@/lib/settings/settings-store';
 import { setTheme } from '@/lib/settings/theme-actions';
-import { githubUrl, telegramUrl, xProfileUrl } from '@/lib/urls';
 import { cn } from '@/lib/utils';
-import { LOCALES, type Locale } from '@qafiyah/config';
+import { GITHUB_URL, LOCALES, TELEGRAM_URL, X_PROFILE_URL, type Locale } from '@qafiyah/config';
 
 import { IslandErrorBoundary } from './island-error-boundary';
 import { RandomPoemButton } from './random-poem-button';
@@ -62,16 +61,16 @@ export function footerLinks(
       external: false,
       language: language.locale,
     })),
-    { href: xProfileUrl(), name: footer.x, icon: BRAND_MARKS.x, group: 'social', external: true },
+    { href: X_PROFILE_URL, name: footer.x, icon: BRAND_MARKS.x, group: 'social', external: true },
     {
-      href: telegramUrl(),
+      href: TELEGRAM_URL,
       name: footer.telegram,
       icon: BRAND_MARKS.telegram,
       group: 'social',
       external: true,
     },
     {
-      href: githubUrl(),
+      href: GITHUB_URL,
       name: footer.github,
       icon: BRAND_MARKS.github,
       group: 'social',
@@ -131,7 +130,6 @@ function LinkAnchor({
     >
       <Icon icon={link.icon} size="sm" />
       <span>{link.name}</span>
-      {link.external && <NewTabIcon />}
     </a>
   );
 }
@@ -183,7 +181,7 @@ function LinksMenu({
       <PopoverTrigger className={cn(FOOTER_LINK, 'group -me-2 gap-1 sm:-me-3')}>
         <span>{label}</span>
         <Icon
-          icon={ChevronDown}
+          icon={ChevronUp}
           size="sm"
           className="group-aria-expanded:rotate-180 motion-safe:transition-transform"
         />
@@ -225,7 +223,7 @@ function ThemeMenu({ locale }: { readonly locale: Locale }) {
       <DropdownMenuTrigger className={cn(FOOTER_LINK, 'group gap-1.5')}>
         <span>{footer.theme}</span>
         <Icon
-          icon={ChevronDown}
+          icon={ChevronUp}
           size="sm"
           className="group-aria-expanded:rotate-180 motion-safe:transition-transform"
         />

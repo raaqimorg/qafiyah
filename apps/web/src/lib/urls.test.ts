@@ -3,7 +3,6 @@ import { describe, expect, it } from 'vitest';
 import { serializePoetSearch } from './poet-search-params';
 import {
   feelingUrl,
-  githubUrl,
   isTaxonomySection,
   poemUrl,
   poetAvatarUrl,
@@ -16,7 +15,6 @@ import {
   shareIntent,
   taxonomyIndexUrl,
   taxonomyUrl,
-  xProfileUrl,
 } from './urls';
 
 describe('isTaxonomySection', () => {
@@ -169,13 +167,6 @@ describe('retryUrl', () => {
     expect(retryUrl('/poets', new URL('https://qafiyah.com/poets?cursor=c'))).toBe(
       '/poets?cursor=c'
     );
-  });
-});
-
-describe('go builders', () => {
-  it('point at the versioned go endpoints on the API host', () => {
-    expect(xProfileUrl()).toBe('https://api.qafiyah.com/v1/go/x');
-    expect(githubUrl()).toBe('https://api.qafiyah.com/v1/go/github');
   });
 });
 

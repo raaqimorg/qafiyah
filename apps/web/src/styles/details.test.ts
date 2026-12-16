@@ -66,9 +66,10 @@ describe('component details', () => {
     expect(banner).not.toContain('text-micro text-text-subtle');
   });
 
-  it('opens and closes every disclosure with one down chevron that turns', () => {
+  it('points each disclosure chevron the way its panel opens, and turns it when open', () => {
     expect(read('components/search/filters.tsx')).not.toContain('ChevronUp');
-    expect(read('components/footer.tsx')).not.toContain('ChevronUp');
+    expect(read('components/footer.tsx')).not.toContain('ChevronDown');
+    expect(read('components/footer.tsx').match(/group-aria-expanded:rotate-180/g)).toHaveLength(2);
   });
 
   it('draws the copy icon at one size', () => {

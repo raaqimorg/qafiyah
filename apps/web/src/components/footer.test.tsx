@@ -87,7 +87,27 @@ describe('Footer', () => {
     const html = renderToStaticMarkup(<FooterLinkList links={footerLinks('en')} />);
     const names = [...html.matchAll(/<span>([^<]+)<\/span>/g)].map((m) => m[1]);
     expect(names.slice(0, 3)).toEqual(['X', 'Telegram', 'GitHub']);
-    expect(html).toContain('/go/telegram');
+    expect(html).toContain('href="https://t.me/qafiyahx"');
+  });
+
+  it('links the social profiles directly, with no redirect through the API', () => {
+    const html = renderToStaticMarkup(<FooterLinkList links={footerLinks('en')} />);
+    expect(html).toContain('href="https://x.com/qafiyahx"');
+    expect(html).toContain('href="https://github.com/raaqimorg/qafiyah"');
+    expect(html).not.toContain('/go/');
+  });
+
+  it('draws no new-tab arrow on menu links, and still tells screen readers they open a new tab', () => {
+    const html = renderToStaticMarkup(<FooterLinkList links={footerLinks('en')} />);
+    expect(html).not.toContain('lucide-arrow-up-left');
+    expect(html).not.toContain('lucide-arrow-up-right');
+    expect(html.match(/target="_blank"[^>]*aria-describedby=/g)?.length).toBe(3);
+  });
+
+  it('points the menu button chevrons up, the way both menus open', () => {
+    const html = renderToStaticMarkup(<Footer locale="en" />);
+    expect(html.match(/lucide-chevron-up\b/g)?.length).toBe(2);
+    expect(html).not.toContain('lucide-chevron-down');
   });
 
   it('puts the random poem link at the start and the two menus at the end', () => {
@@ -124,7 +144,7 @@ describe('Footer', () => {
   it('starts with the social group when the page has no translation', () => {
     const html = renderToStaticMarkup(<FooterLinkList links={footerLinks('en')} />);
     expect(html.match(/<ul/g)).toHaveLength(3);
-    expect(html).toMatch(/^<div><ul class="[^"]*"><li><a href="[^"]*\/go\/x"/);
+    expect(html).toMatch(/^<div><ul class="[^"]*"><li><a href="https:\/\/x\.com\/qafiyahx"/);
   });
 
   it('puts an icon before every link in the links menu', () => {
