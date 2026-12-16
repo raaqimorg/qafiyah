@@ -13,10 +13,9 @@ use crate::database::corpus::{
     themes, word_ending_translations, word_glosses,
 };
 use crate::database::{PgPool, StoreError};
+use crate::taxonomies::types::Taxonomy;
 use crate::translations::service::TranslationRepository;
-use crate::translations::types::{
-    EndingText, PoemText, PoetText, TermKind, TermText, TextRequest, Texts,
-};
+use crate::translations::types::{EndingText, PoemText, PoetText, TermText, TextRequest, Texts};
 
 type Conn = AsyncPgConnection;
 
@@ -187,9 +186,9 @@ async fn verse_texts(
         .collect())
 }
 
-async fn term_rows(mut conn: &Conn, locale: &str, kind: TermKind) -> QueryResult<Vec<TermRow>> {
-    match kind {
-        TermKind::Eras => {
+async fn term_rows(mut conn: &Conn, locale: &str, taxonomy: Taxonomy) -> QueryResult<Vec<TermRow>> {
+    match taxonomy {
+        Taxonomy::Era => {
             eras::table
                 .inner_join(era_translations::table)
                 .filter(era_translations::locale.eq(locale))
@@ -201,7 +200,7 @@ async fn term_rows(mut conn: &Conn, locale: &str, kind: TermKind) -> QueryResult
                 .load(&mut conn)
                 .await
         }
-        TermKind::Meters => {
+        Taxonomy::Meter => {
             meters::table
                 .inner_join(meter_translations::table)
                 .filter(meter_translations::locale.eq(locale))
@@ -213,7 +212,7 @@ async fn term_rows(mut conn: &Conn, locale: &str, kind: TermKind) -> QueryResult
                 .load(&mut conn)
                 .await
         }
-        TermKind::Rhymes => {
+        Taxonomy::Rhyme => {
             rhymes::table
                 .inner_join(rhyme_translations::table)
                 .filter(rhyme_translations::locale.eq(locale))
@@ -225,7 +224,7 @@ async fn term_rows(mut conn: &Conn, locale: &str, kind: TermKind) -> QueryResult
                 .load(&mut conn)
                 .await
         }
-        TermKind::Themes => {
+        Taxonomy::Theme => {
             themes::table
                 .inner_join(theme_translations::table)
                 .filter(theme_translations::locale.eq(locale))
@@ -237,7 +236,7 @@ async fn term_rows(mut conn: &Conn, locale: &str, kind: TermKind) -> QueryResult
                 .load(&mut conn)
                 .await
         }
-        TermKind::Collections => {
+        Taxonomy::Collection => {
             collections::table
                 .inner_join(collection_translations::table)
                 .filter(collection_translations::locale.eq(locale))
@@ -249,7 +248,7 @@ async fn term_rows(mut conn: &Conn, locale: &str, kind: TermKind) -> QueryResult
                 .load(&mut conn)
                 .await
         }
-        TermKind::PoemTypes => {
+        Taxonomy::PoemType => {
             poem_types::table
                 .inner_join(poem_type_translations::table)
                 .filter(poem_type_translations::locale.eq(locale))
@@ -267,19 +266,24 @@ async fn term_rows(mut conn: &Conn, locale: &str, kind: TermKind) -> QueryResult
 async fn terms(
     conn: &Conn,
     locale: &str,
-    kinds: &[TermKind],
-) -> QueryResult<HashMap<TermKind, HashMap<String, TermText>>> {
-    let rows = try_join_all(kinds.iter().map(|kind| term_rows(conn, locale, *kind))).await?;
-    Ok(kinds
+    taxonomies: &[Taxonomy],
+) -> QueryResult<HashMap<Taxonomy, HashMap<String, TermText>>> {
+    let rows = try_join_all(
+        taxonomies
+            .iter()
+            .map(|taxonomy| term_rows(conn, locale, *taxonomy)),
+    )
+    .await?;
+    Ok(taxonomies
         .iter()
         .copied()
         .zip(rows)
-        .map(|(kind, rows)| {
+        .map(|(taxonomy, rows)| {
             let texts = rows
                 .into_iter()
                 .map(|(slug, name, description)| (slug, TermText { name, description }))
                 .collect();
-            (kind, texts)
+            (taxonomy, texts)
         })
         .collect())
 }

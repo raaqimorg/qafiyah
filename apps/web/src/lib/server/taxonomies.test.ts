@@ -13,8 +13,8 @@ import { allEras, getMeter, getRhyme, getTheme } from './taxonomies';
 
 const get = apiServer.GET as unknown as ReturnType<typeof vi.fn>;
 
-const ERA = { name: 'الجاهلي', slug: 'jahili' as EraSlug, poemsCount: 31, poetsCount: 12 };
-const METER = { name: 'الطويل', slug: 'altawil' as MeterSlug, poemsCount: 12, poetsCount: 9 };
+const ERA = { name: 'الجاهلي', slug: 'jahili' as EraSlug, poemCount: 31, poetCount: 12 };
+const METER = { name: 'الطويل', slug: 'altawil' as MeterSlug, poemCount: 12, poetCount: 9 };
 
 beforeEach(() => {
   get.mockReset();
@@ -25,7 +25,7 @@ describe('allEras', () => {
     get.mockResolvedValue(ok({ data: [ERA] }));
     const eras = await allEras();
     expect(eras).toHaveLength(1);
-    expect(eras[0]?.poetsCount).toBe(12);
+    expect(eras[0]?.poetCount).toBe(12);
     expect(get).toHaveBeenCalledWith('/eras', { params: { query: {} } });
   });
 });

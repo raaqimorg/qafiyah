@@ -72,7 +72,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ListResponse_PoemCountStats"
+                  "$ref": "#/components/schemas/ListResponse_TermStats"
                 }
               }
             }
@@ -304,7 +304,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ItemResponse_PoemCountStats"
+                  "$ref": "#/components/schemas/ItemResponse_TermStats"
                 }
               }
             }
@@ -555,7 +555,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ListResponse_CountedStats"
+                  "$ref": "#/components/schemas/ListResponse_TermStats"
                 }
               }
             }
@@ -787,7 +787,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ItemResponse_CountedStats"
+                  "$ref": "#/components/schemas/ItemResponse_TermStats"
                 }
               }
             }
@@ -2002,7 +2002,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ListResponse_CountedStats"
+                  "$ref": "#/components/schemas/ListResponse_TermStats"
                 }
               }
             }
@@ -2234,7 +2234,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ItemResponse_CountedStats"
+                  "$ref": "#/components/schemas/ItemResponse_TermStats"
                 }
               }
             }
@@ -2437,7 +2437,7 @@
         "tags": [
           "poem-types"
         ],
-        "description": "Every verse form (anwa' al-qasida) with its poem and poet counts, most poems first. Counts include primary readings only.",
+        "description": "Every poem type (anwa' al-qasida) with its poem and poet counts, most poems first. Counts include primary readings only.",
         "operationId": "poemTypes.list",
         "parameters": [
           {
@@ -2455,7 +2455,7 @@
         ],
         "responses": {
           "200": {
-            "description": "All verse forms.",
+            "description": "All poem types.",
             "headers": {
               "ETag": {
                 "schema": {
@@ -2485,7 +2485,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ListResponse_CountedStats"
+                  "$ref": "#/components/schemas/ListResponse_TermStats"
                 }
               }
             }
@@ -2658,7 +2658,7 @@
         "tags": [
           "poem-types"
         ],
-        "description": "A verse form by slug, with its poem and poet counts.",
+        "description": "A poem type by slug, with its poem and poet counts.",
         "operationId": "poemTypes.get",
         "parameters": [
           {
@@ -2687,7 +2687,7 @@
         ],
         "responses": {
           "200": {
-            "description": "The requested verse form.",
+            "description": "The requested poem type.",
             "headers": {
               "ETag": {
                 "schema": {
@@ -2717,7 +2717,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ItemResponse_CountedStats"
+                  "$ref": "#/components/schemas/ItemResponse_TermStats"
                 }
               }
             }
@@ -3572,7 +3572,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ItemResponse_PoemFacets"
+                  "$ref": "#/components/schemas/ItemResponse_Facets"
                 }
               }
             }
@@ -5294,7 +5294,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ListResponse_CountedStats"
+                  "$ref": "#/components/schemas/ListResponse_TermStats"
                 }
               }
             }
@@ -5526,7 +5526,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ItemResponse_CountedStats"
+                  "$ref": "#/components/schemas/ItemResponse_TermStats"
                 }
               }
             }
@@ -6177,7 +6177,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ListResponse_PoemCountStats"
+                  "$ref": "#/components/schemas/ListResponse_TermStats"
                 }
               }
             }
@@ -6409,7 +6409,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ItemResponse_PoemCountStats"
+                  "$ref": "#/components/schemas/ItemResponse_TermStats"
                 }
               }
             }
@@ -7574,51 +7574,6 @@
   },
   "components": {
     "schemas": {
-      "CountedStats": {
-        "type": "object",
-        "required": [
-          "name",
-          "slug",
-          "poemsCount",
-          "poetsCount"
-        ],
-        "properties": {
-          "name": {
-            "type": "string",
-            "description": "The term's name in Arabic.",
-            "example": "الطويل"
-          },
-          "poemsCount": {
-            "type": "integer",
-            "format": "int32",
-            "description": "Number of poems with this term, primary readings only.",
-            "example": 40697
-          },
-          "poetsCount": {
-            "type": "integer",
-            "format": "int32",
-            "description": "Number of poets with at least one such poem.",
-            "example": 3697
-          },
-          "slug": {
-            "type": "string",
-            "description": "The term's slug.",
-            "example": "altawil",
-            "pattern": "^[a-z][a-z-]*$"
-          },
-          "translation": {
-            "oneOf": [
-              {
-                "$ref": "#/components/schemas/TermTranslation",
-                "description": "Present only when the text is a translation: the language and the Arabic original."
-              },
-              {
-                "type": "null"
-              }
-            ]
-          }
-        }
-      },
       "EndingTranslation": {
         "type": "object",
         "required": [
@@ -7644,32 +7599,43 @@
           }
         }
       },
-      "EraRef": {
-        "type": "object",
-        "required": [
-          "name",
-          "slug"
-        ],
-        "properties": {
-          "name": {
-            "type": "string",
-            "description": "The era's name in Arabic.",
-            "example": "جاهلي"
-          },
-          "slug": {
-            "type": "string",
-            "description": "The era's slug, for `GET /eras/{slug}`.",
-            "example": "jahili",
-            "pattern": "^[a-z][a-z-]*$"
-          }
-        }
-      },
       "ExactFlag": {
         "type": "string",
         "enum": [
           "true",
           "false"
         ]
+      },
+      "Facets": {
+        "type": "object",
+        "required": [
+          "meters",
+          "rhymes",
+          "themes"
+        ],
+        "properties": {
+          "meters": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TermStats"
+            },
+            "description": "The poet's meters with poem counts under the rhyme and theme filters."
+          },
+          "rhymes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TermStats"
+            },
+            "description": "The poet's rhymes with poem counts under the meter and theme filters."
+          },
+          "themes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TermStats"
+            },
+            "description": "The poet's themes with poem counts under the meter and rhyme filters."
+          }
+        }
       },
       "FeelingItem": {
         "type": "object",
@@ -7758,7 +7724,7 @@
         ],
         "properties": {
           "era": {
-            "$ref": "#/components/schemas/EraRef",
+            "$ref": "#/components/schemas/Term",
             "description": "The poem's era."
           },
           "feeling": {
@@ -7792,7 +7758,7 @@
         "type": "string",
         "pattern": "^[a-zA-Z]{4}$"
       },
-      "ItemResponse_CountedStats": {
+      "ItemResponse_Facets": {
         "type": "object",
         "description": "The requested item under `data`.",
         "required": [
@@ -7802,45 +7768,31 @@
           "data": {
             "type": "object",
             "required": [
-              "name",
-              "slug",
-              "poemsCount",
-              "poetsCount"
+              "meters",
+              "rhymes",
+              "themes"
             ],
             "properties": {
-              "name": {
-                "type": "string",
-                "description": "The term's name in Arabic.",
-                "example": "الطويل"
+              "meters": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/TermStats"
+                },
+                "description": "The poet's meters with poem counts under the rhyme and theme filters."
               },
-              "poemsCount": {
-                "type": "integer",
-                "format": "int32",
-                "description": "Number of poems with this term, primary readings only.",
-                "example": 40697
+              "rhymes": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/TermStats"
+                },
+                "description": "The poet's rhymes with poem counts under the meter and theme filters."
               },
-              "poetsCount": {
-                "type": "integer",
-                "format": "int32",
-                "description": "Number of poets with at least one such poem.",
-                "example": 3697
-              },
-              "slug": {
-                "type": "string",
-                "description": "The term's slug.",
-                "example": "altawil",
-                "pattern": "^[a-z][a-z-]*$"
-              },
-              "translation": {
-                "oneOf": [
-                  {
-                    "$ref": "#/components/schemas/TermTranslation",
-                    "description": "Present only when the text is a translation: the language and the Arabic original."
-                  },
-                  {
-                    "type": "null"
-                  }
-                ]
+              "themes": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/TermStats"
+                },
+                "description": "The poet's themes with poem counts under the meter and rhyme filters."
               }
             }
           }
@@ -7910,53 +7862,6 @@
           }
         }
       },
-      "ItemResponse_PoemCountStats": {
-        "type": "object",
-        "description": "The requested item under `data`.",
-        "required": [
-          "data"
-        ],
-        "properties": {
-          "data": {
-            "type": "object",
-            "required": [
-              "name",
-              "slug",
-              "poemsCount"
-            ],
-            "properties": {
-              "name": {
-                "type": "string",
-                "description": "The term's name in Arabic.",
-                "example": "الحكمة"
-              },
-              "poemsCount": {
-                "type": "integer",
-                "format": "int32",
-                "description": "Number of poems with this term, primary readings only.",
-                "example": 22521
-              },
-              "slug": {
-                "type": "string",
-                "description": "The term's slug.",
-                "example": "alhikma",
-                "pattern": "^[a-z][a-z-]*$"
-              },
-              "translation": {
-                "oneOf": [
-                  {
-                    "$ref": "#/components/schemas/TermTranslation",
-                    "description": "Present only when the text is a translation: the language and the Arabic original."
-                  },
-                  {
-                    "type": "null"
-                  }
-                ]
-              }
-            }
-          }
-        }
-      },
       "ItemResponse_PoemDetail": {
         "type": "object",
         "description": "The requested item under `data`.",
@@ -7984,7 +7889,7 @@
             ],
             "properties": {
               "era": {
-                "$ref": "#/components/schemas/EraRef",
+                "$ref": "#/components/schemas/Term",
                 "description": "The poem's era, which is its poet's."
               },
               "keywords": {
@@ -7992,7 +7897,7 @@
                 "description": "Every word of the text in order, separated by commas."
               },
               "meter": {
-                "$ref": "#/components/schemas/MeterRef",
+                "$ref": "#/components/schemas/Term",
                 "description": "The poem's meter."
               },
               "next": {
@@ -8000,8 +7905,8 @@
                 "description": "The poet's next poem in the order of `GET /poems?poet=`, primary readings only. Left out for the poet's last poem."
               },
               "poemType": {
-                "$ref": "#/components/schemas/PoemTypeRef",
-                "description": "The poem's verse form."
+                "$ref": "#/components/schemas/Term",
+                "description": "The poem type."
               },
               "poet": {
                 "$ref": "#/components/schemas/PoetRef",
@@ -8030,7 +7935,7 @@
                 "description": "Up to 10 related poems, precomputed. Only primary amudi poems of a known meter, by a named poet of the jahili through mamluki eras, are suggested."
               },
               "rhyme": {
-                "$ref": "#/components/schemas/RhymeRef",
+                "$ref": "#/components/schemas/Term",
                 "description": "The poem's rhyme letter."
               },
               "sample": {
@@ -8049,7 +7954,7 @@
                 "example": "رواية الأنباري، بضبط فيصل المنصور"
               },
               "theme": {
-                "$ref": "#/components/schemas/ThemeRef",
+                "$ref": "#/components/schemas/Term",
                 "description": "The poem's theme."
               },
               "title": {
@@ -8089,46 +7994,6 @@
           }
         }
       },
-      "ItemResponse_PoemFacets": {
-        "type": "object",
-        "description": "The requested item under `data`.",
-        "required": [
-          "data"
-        ],
-        "properties": {
-          "data": {
-            "type": "object",
-            "required": [
-              "meters",
-              "rhymes",
-              "themes"
-            ],
-            "properties": {
-              "meters": {
-                "type": "array",
-                "items": {
-                  "$ref": "#/components/schemas/PoemCountStats"
-                },
-                "description": "The poet's meters with poem counts under the rhyme and theme filters."
-              },
-              "rhymes": {
-                "type": "array",
-                "items": {
-                  "$ref": "#/components/schemas/PoemCountStats"
-                },
-                "description": "The poet's rhymes with poem counts under the meter and theme filters."
-              },
-              "themes": {
-                "type": "array",
-                "items": {
-                  "$ref": "#/components/schemas/PoemCountStats"
-                },
-                "description": "The poet's themes with poem counts under the meter and rhyme filters."
-              }
-            }
-          }
-        }
-      },
       "ItemResponse_PoetStats": {
         "type": "object",
         "description": "The requested item under `data`.",
@@ -8142,7 +8007,7 @@
               "name",
               "slug",
               "era",
-              "poemsCount",
+              "poemCount",
               "hasAvatar"
             ],
             "properties": {
@@ -8151,7 +8016,7 @@
                 "description": "A short biography in Arabic. Left out when there is none."
               },
               "era": {
-                "$ref": "#/components/schemas/EraRef",
+                "$ref": "#/components/schemas/Term",
                 "description": "The poet's era."
               },
               "hasAvatar": {
@@ -8168,7 +8033,7 @@
                 "type": "string",
                 "description": "Another name the poet is known by, such as the kunya أبو الطيب for المتنبي. Left out when there is none."
               },
-              "poemsCount": {
+              "poemCount": {
                 "type": "integer",
                 "format": "int32",
                 "description": "Number of the poet's poems, primary readings only.",
@@ -8184,6 +8049,59 @@
                 "oneOf": [
                   {
                     "$ref": "#/components/schemas/NameTranslation",
+                    "description": "Present only when the text is a translation: the language and the Arabic original."
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            }
+          }
+        }
+      },
+      "ItemResponse_TermStats": {
+        "type": "object",
+        "description": "The requested item under `data`.",
+        "required": [
+          "data"
+        ],
+        "properties": {
+          "data": {
+            "type": "object",
+            "required": [
+              "name",
+              "slug",
+              "poemCount"
+            ],
+            "properties": {
+              "name": {
+                "type": "string",
+                "description": "The term's name in Arabic.",
+                "example": "الطويل"
+              },
+              "poemCount": {
+                "type": "integer",
+                "format": "int32",
+                "description": "Number of poems with this term, primary readings only.",
+                "example": 40697
+              },
+              "poetCount": {
+                "type": "integer",
+                "format": "int32",
+                "description": "Number of poets with at least one such poem. Left out for themes, collections, and facets.",
+                "example": 3697
+              },
+              "slug": {
+                "type": "string",
+                "description": "The term's slug.",
+                "example": "altawil",
+                "pattern": "^[a-z][a-z-]*$"
+              },
+              "translation": {
+                "oneOf": [
+                  {
+                    "$ref": "#/components/schemas/TermTranslation",
                     "description": "Present only when the text is a translation: the language and the Arabic original."
                   },
                   {
@@ -8282,64 +8200,6 @@
           }
         }
       },
-      "ListResponse_CountedStats": {
-        "type": "object",
-        "description": "Every item of a short list under `data`.",
-        "required": [
-          "data"
-        ],
-        "properties": {
-          "data": {
-            "type": "array",
-            "items": {
-              "type": "object",
-              "required": [
-                "name",
-                "slug",
-                "poemsCount",
-                "poetsCount"
-              ],
-              "properties": {
-                "name": {
-                  "type": "string",
-                  "description": "The term's name in Arabic.",
-                  "example": "الطويل"
-                },
-                "poemsCount": {
-                  "type": "integer",
-                  "format": "int32",
-                  "description": "Number of poems with this term, primary readings only.",
-                  "example": 40697
-                },
-                "poetsCount": {
-                  "type": "integer",
-                  "format": "int32",
-                  "description": "Number of poets with at least one such poem.",
-                  "example": 3697
-                },
-                "slug": {
-                  "type": "string",
-                  "description": "The term's slug.",
-                  "example": "altawil",
-                  "pattern": "^[a-z][a-z-]*$"
-                },
-                "translation": {
-                  "oneOf": [
-                    {
-                      "$ref": "#/components/schemas/TermTranslation",
-                      "description": "Present only when the text is a translation: the language and the Arabic original."
-                    },
-                    {
-                      "type": "null"
-                    }
-                  ]
-                }
-              }
-            },
-            "description": "The items."
-          }
-        }
-      },
       "ListResponse_FeelingItem": {
         "type": "object",
         "description": "Every item of a short list under `data`.",
@@ -8434,7 +8294,7 @@
           }
         }
       },
-      "ListResponse_PoemCountStats": {
+      "ListResponse_TermStats": {
         "type": "object",
         "description": "Every item of a short list under `data`.",
         "required": [
@@ -8448,24 +8308,30 @@
               "required": [
                 "name",
                 "slug",
-                "poemsCount"
+                "poemCount"
               ],
               "properties": {
                 "name": {
                   "type": "string",
                   "description": "The term's name in Arabic.",
-                  "example": "الحكمة"
+                  "example": "الطويل"
                 },
-                "poemsCount": {
+                "poemCount": {
                   "type": "integer",
                   "format": "int32",
                   "description": "Number of poems with this term, primary readings only.",
-                  "example": 22521
+                  "example": 40697
+                },
+                "poetCount": {
+                  "type": "integer",
+                  "format": "int32",
+                  "description": "Number of poets with at least one such poem. Left out for themes, collections, and facets.",
+                  "example": 3697
                 },
                 "slug": {
                   "type": "string",
                   "description": "The term's slug.",
-                  "example": "alhikma",
+                  "example": "altawil",
                   "pattern": "^[a-z][a-z-]*$"
                 },
                 "translation": {
@@ -8577,26 +8443,6 @@
           }
         }
       },
-      "MeterRef": {
-        "type": "object",
-        "required": [
-          "name",
-          "slug"
-        ],
-        "properties": {
-          "name": {
-            "type": "string",
-            "description": "The meter's name in Arabic.",
-            "example": "الطويل"
-          },
-          "slug": {
-            "type": "string",
-            "description": "The meter's slug, for `GET /meters/{slug}`.",
-            "example": "altawil",
-            "pattern": "^[a-z][a-z-]*$"
-          }
-        }
-      },
       "NameTranslation": {
         "type": "object",
         "required": [
@@ -8652,7 +8498,7 @@
               ],
               "properties": {
                 "era": {
-                  "$ref": "#/components/schemas/EraRef",
+                  "$ref": "#/components/schemas/Term",
                   "description": "The poem's era."
                 },
                 "feeling": {
@@ -8774,11 +8620,11 @@
               ],
               "properties": {
                 "era": {
-                  "$ref": "#/components/schemas/EraRef",
+                  "$ref": "#/components/schemas/Term",
                   "description": "The poem's era, which is its poet's. Included in `relatedPoems`, left out in `GET /poems` lists."
                 },
                 "meter": {
-                  "$ref": "#/components/schemas/MeterRef",
+                  "$ref": "#/components/schemas/Term",
                   "description": "The poem's meter."
                 },
                 "poet": {
@@ -8851,11 +8697,11 @@
               ],
               "properties": {
                 "era": {
-                  "$ref": "#/components/schemas/EraRef",
+                  "$ref": "#/components/schemas/Term",
                   "description": "The poem's era, which is its poet's."
                 },
                 "meter": {
-                  "$ref": "#/components/schemas/MeterRef",
+                  "$ref": "#/components/schemas/Term",
                   "description": "The poem's meter."
                 },
                 "poet": {
@@ -8934,7 +8780,7 @@
               "required": [
                 "name",
                 "slug",
-                "poemsCount"
+                "poemCount"
               ],
               "properties": {
                 "name": {
@@ -8942,7 +8788,7 @@
                   "description": "The poet's name in Arabic.",
                   "example": "زهير بن أبي سلمى"
                 },
-                "poemsCount": {
+                "poemCount": {
                   "type": "integer",
                   "format": "int64",
                   "description": "Number of the poet's poems, primary readings only.",
@@ -9006,7 +8852,7 @@
               ],
               "properties": {
                 "era": {
-                  "$ref": "#/components/schemas/EraRef",
+                  "$ref": "#/components/schemas/Term",
                   "description": "The poet's era."
                 },
                 "name": {
@@ -9193,44 +9039,6 @@
           }
         }
       },
-      "PoemCountStats": {
-        "type": "object",
-        "required": [
-          "name",
-          "slug",
-          "poemsCount"
-        ],
-        "properties": {
-          "name": {
-            "type": "string",
-            "description": "The term's name in Arabic.",
-            "example": "الحكمة"
-          },
-          "poemsCount": {
-            "type": "integer",
-            "format": "int32",
-            "description": "Number of poems with this term, primary readings only.",
-            "example": 22521
-          },
-          "slug": {
-            "type": "string",
-            "description": "The term's slug.",
-            "example": "alhikma",
-            "pattern": "^[a-z][a-z-]*$"
-          },
-          "translation": {
-            "oneOf": [
-              {
-                "$ref": "#/components/schemas/TermTranslation",
-                "description": "Present only when the text is a translation: the language and the Arabic original."
-              },
-              {
-                "type": "null"
-              }
-            ]
-          }
-        }
-      },
       "PoemDetail": {
         "type": "object",
         "required": [
@@ -9251,7 +9059,7 @@
         ],
         "properties": {
           "era": {
-            "$ref": "#/components/schemas/EraRef",
+            "$ref": "#/components/schemas/Term",
             "description": "The poem's era, which is its poet's."
           },
           "keywords": {
@@ -9259,7 +9067,7 @@
             "description": "Every word of the text in order, separated by commas."
           },
           "meter": {
-            "$ref": "#/components/schemas/MeterRef",
+            "$ref": "#/components/schemas/Term",
             "description": "The poem's meter."
           },
           "next": {
@@ -9267,8 +9075,8 @@
             "description": "The poet's next poem in the order of `GET /poems?poet=`, primary readings only. Left out for the poet's last poem."
           },
           "poemType": {
-            "$ref": "#/components/schemas/PoemTypeRef",
-            "description": "The poem's verse form."
+            "$ref": "#/components/schemas/Term",
+            "description": "The poem type."
           },
           "poet": {
             "$ref": "#/components/schemas/PoetRef",
@@ -9297,7 +9105,7 @@
             "description": "Up to 10 related poems, precomputed. Only primary amudi poems of a known meter, by a named poet of the jahili through mamluki eras, are suggested."
           },
           "rhyme": {
-            "$ref": "#/components/schemas/RhymeRef",
+            "$ref": "#/components/schemas/Term",
             "description": "The poem's rhyme letter."
           },
           "sample": {
@@ -9316,7 +9124,7 @@
             "example": "رواية الأنباري، بضبط فيصل المنصور"
           },
           "theme": {
-            "$ref": "#/components/schemas/ThemeRef",
+            "$ref": "#/components/schemas/Term",
             "description": "The poem's theme."
           },
           "title": {
@@ -9354,37 +9162,6 @@
           }
         }
       },
-      "PoemFacets": {
-        "type": "object",
-        "required": [
-          "meters",
-          "rhymes",
-          "themes"
-        ],
-        "properties": {
-          "meters": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/PoemCountStats"
-            },
-            "description": "The poet's meters with poem counts under the rhyme and theme filters."
-          },
-          "rhymes": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/PoemCountStats"
-            },
-            "description": "The poet's rhymes with poem counts under the meter and theme filters."
-          },
-          "themes": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/PoemCountStats"
-            },
-            "description": "The poet's themes with poem counts under the meter and rhyme filters."
-          }
-        }
-      },
       "PoemKind": {
         "type": "string",
         "enum": [
@@ -9401,11 +9178,11 @@
         ],
         "properties": {
           "era": {
-            "$ref": "#/components/schemas/EraRef",
+            "$ref": "#/components/schemas/Term",
             "description": "The poem's era, which is its poet's. Included in `relatedPoems`, left out in `GET /poems` lists."
           },
           "meter": {
-            "$ref": "#/components/schemas/MeterRef",
+            "$ref": "#/components/schemas/Term",
             "description": "The poem's meter."
           },
           "poet": {
@@ -9528,26 +9305,6 @@
           }
         }
       },
-      "PoemTypeRef": {
-        "type": "object",
-        "required": [
-          "name",
-          "slug"
-        ],
-        "properties": {
-          "name": {
-            "type": "string",
-            "description": "The verse form's name in Arabic.",
-            "example": "عمودي"
-          },
-          "slug": {
-            "type": "string",
-            "description": "The verse form's slug, for `GET /poem-types/{slug}`.",
-            "example": "amudi",
-            "pattern": "^[a-z][a-z-]*$"
-          }
-        }
-      },
       "PoetKind": {
         "type": "string",
         "enum": [
@@ -9559,7 +9316,7 @@
         "required": [
           "name",
           "slug",
-          "poemsCount"
+          "poemCount"
         ],
         "properties": {
           "name": {
@@ -9567,7 +9324,7 @@
             "description": "The poet's name in Arabic.",
             "example": "زهير بن أبي سلمى"
           },
-          "poemsCount": {
+          "poemCount": {
             "type": "integer",
             "format": "int64",
             "description": "Number of the poet's poems, primary readings only.",
@@ -9639,7 +9396,7 @@
           "name",
           "slug",
           "era",
-          "poemsCount",
+          "poemCount",
           "hasAvatar"
         ],
         "properties": {
@@ -9648,7 +9405,7 @@
             "description": "A short biography in Arabic. Left out when there is none."
           },
           "era": {
-            "$ref": "#/components/schemas/EraRef",
+            "$ref": "#/components/schemas/Term",
             "description": "The poet's era."
           },
           "hasAvatar": {
@@ -9665,7 +9422,7 @@
             "type": "string",
             "description": "Another name the poet is known by, such as the kunya أبو الطيب for المتنبي. Left out when there is none."
           },
-          "poemsCount": {
+          "poemCount": {
             "type": "integer",
             "format": "int32",
             "description": "Number of the poet's poems, primary readings only.",
@@ -9742,26 +9499,6 @@
           "lines"
         ]
       },
-      "RhymeRef": {
-        "type": "object",
-        "required": [
-          "name",
-          "slug"
-        ],
-        "properties": {
-          "name": {
-            "type": "string",
-            "description": "The rhyme letter's name in Arabic.",
-            "example": "ميم"
-          },
-          "slug": {
-            "type": "string",
-            "description": "The rhyme's slug, for `GET /rhymes/{slug}`.",
-            "example": "meem",
-            "pattern": "^[a-z][a-z-]*$"
-          }
-        }
-      },
       "SearchResponse": {
         "type": "object",
         "description": "The query as searched and the requested sections: `poems` is present when `types` includes poems, `poets` when it includes poets.",
@@ -9805,6 +9542,70 @@
           "poets"
         ]
       },
+      "Term": {
+        "type": "object",
+        "required": [
+          "name",
+          "slug"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "The term's name in Arabic.",
+            "example": "الطويل"
+          },
+          "slug": {
+            "type": "string",
+            "description": "The term's slug, for the route of its taxonomy, such as `GET /meters/{slug}`.",
+            "example": "altawil",
+            "pattern": "^[a-z][a-z-]*$"
+          }
+        }
+      },
+      "TermStats": {
+        "type": "object",
+        "required": [
+          "name",
+          "slug",
+          "poemCount"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "The term's name in Arabic.",
+            "example": "الطويل"
+          },
+          "poemCount": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Number of poems with this term, primary readings only.",
+            "example": 40697
+          },
+          "poetCount": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Number of poets with at least one such poem. Left out for themes, collections, and facets.",
+            "example": 3697
+          },
+          "slug": {
+            "type": "string",
+            "description": "The term's slug.",
+            "example": "altawil",
+            "pattern": "^[a-z][a-z-]*$"
+          },
+          "translation": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/TermTranslation",
+                "description": "Present only when the text is a translation: the language and the Arabic original."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        }
+      },
       "TermTranslation": {
         "type": "object",
         "required": [
@@ -9827,26 +9628,6 @@
           "original": {
             "$ref": "#/components/schemas/OriginalName",
             "description": "The Arabic original."
-          }
-        }
-      },
-      "ThemeRef": {
-        "type": "object",
-        "required": [
-          "name",
-          "slug"
-        ],
-        "properties": {
-          "name": {
-            "type": "string",
-            "description": "The theme's name in Arabic.",
-            "example": "الحكمة"
-          },
-          "slug": {
-            "type": "string",
-            "description": "The theme's slug, for `GET /themes/{slug}`.",
-            "example": "alhikma",
-            "pattern": "^[a-z][a-z-]*$"
           }
         }
       },
@@ -10072,7 +9853,7 @@
     },
     {
       "name": "poem-types",
-      "description": "Verse forms (anwa' al-qasida): classical amudi verse, free verse, and the rest."
+      "description": "Poem types (anwa' al-qasida): classical amudi verse, free verse, and the rest."
     },
     {
       "name": "locales",

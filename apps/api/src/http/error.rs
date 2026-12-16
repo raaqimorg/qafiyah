@@ -15,6 +15,7 @@ use crate::poems::types::PoemError;
 use crate::rate_limit::layer::{
     RATE_LIMIT_LIMIT_HEADER, RATE_LIMIT_REMAINING_HEADER, RATE_LIMIT_RESET_HEADER,
 };
+use crate::taxonomies::types::Taxonomy;
 
 pub const UNAVAILABLE_RETRY_AFTER_SECONDS: u64 = 2;
 
@@ -22,12 +23,7 @@ const PROBLEM_DETAILS_CONTENT_TYPE: &str = "application/problem+json";
 
 #[derive(Clone, Copy, Debug)]
 pub enum Resource {
-    Meter,
-    Rhyme,
-    Theme,
-    Era,
-    Collection,
-    PoemType,
+    Term(Taxonomy),
     Feeling,
     WordEnding,
     Poem,
@@ -39,12 +35,12 @@ pub enum Resource {
 impl Resource {
     fn not_found_detail(self) -> &'static str {
         match self {
-            Resource::Meter => "Meter not found",
-            Resource::Rhyme => "Rhyme not found",
-            Resource::Theme => "Theme not found",
-            Resource::Era => "Era not found",
-            Resource::Collection => "Collection not found",
-            Resource::PoemType => "Poem type not found",
+            Resource::Term(Taxonomy::Meter) => "Meter not found",
+            Resource::Term(Taxonomy::Rhyme) => "Rhyme not found",
+            Resource::Term(Taxonomy::Theme) => "Theme not found",
+            Resource::Term(Taxonomy::Era) => "Era not found",
+            Resource::Term(Taxonomy::Collection) => "Collection not found",
+            Resource::Term(Taxonomy::PoemType) => "Poem type not found",
             Resource::Feeling => "Feeling not found",
             Resource::WordEnding => "Word ending not found",
             Resource::Poem => "Poem not found",
@@ -358,12 +354,18 @@ mod tests {
 
     #[test]
     fn every_resource_has_the_contract_message() {
-        assert_eq!(Resource::Meter.not_found_detail(), "Meter not found");
         assert_eq!(
-            Resource::Collection.not_found_detail(),
+            Resource::Term(Taxonomy::Meter).not_found_detail(),
+            "Meter not found"
+        );
+        assert_eq!(
+            Resource::Term(Taxonomy::Collection).not_found_detail(),
             "Collection not found"
         );
-        assert_eq!(Resource::PoemType.not_found_detail(), "Poem type not found");
+        assert_eq!(
+            Resource::Term(Taxonomy::PoemType).not_found_detail(),
+            "Poem type not found"
+        );
     }
 
     fn body(error: AppError, instance: &str) -> String {
@@ -376,7 +378,10 @@ mod tests {
     #[test]
     fn renders_all_problem_details_in_the_declared_member_order() {
         assert_eq!(
-            body(AppError::NotFound(Resource::Meter), "/v1/meters/zzzz"),
+            body(
+                AppError::NotFound(Resource::Term(Taxonomy::Meter)),
+                "/v1/meters/zzzz"
+            ),
             r#"{"type":"https://qafiyah.com/errors/not-found","title":"Resource not found","status":404,"code":"NOT_FOUND","instance":"/v1/meters/zzzz","detail":"Meter not found"}"#
         );
         assert_eq!(

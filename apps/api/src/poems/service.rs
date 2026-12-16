@@ -6,10 +6,10 @@ use crate::database::StoreError;
 use crate::http::pagination::{Cursor, Page};
 use crate::js;
 use crate::poems::types::{
-    FacetCounts, Facets, ParsedContent, Poem, PoemError, PoemLink, PoemRecord, PoemSummary,
+    Facets, ParsedContent, Poem, PoemError, PoemFilters, PoemLink, PoemRecord, PoemSummary,
     RandomPoem, RandomPoemOption, RecensionLink,
 };
-use crate::taxonomies::types::TermCount;
+use crate::taxonomies::types::TermStats;
 
 pub const POEMS_PER_PAGE: u32 = 30;
 pub const MAX_TWEET_LENGTH: usize = 280;
@@ -25,11 +25,11 @@ pub trait PoemRepository: Send + Sync {
     ) -> Result<Page<String, i32>, StoreError>;
     async fn list(
         &self,
-        facets: &Facets,
+        filters: &PoemFilters,
         cursor: Option<&Cursor<i32>>,
         page_size: u32,
     ) -> Result<(Page<PoemSummary, i32>, i32), StoreError>;
-    async fn facet_counts(&self, facets: &Facets) -> Result<Option<FacetCounts>, StoreError>;
+    async fn facet_counts(&self, filters: &PoemFilters) -> Result<Option<Facets>, StoreError>;
     async fn find(&self, slug: &str) -> Result<Option<PoemRecord>, StoreError>;
     async fn alias_target(&self, slug: &str) -> Result<Option<String>, StoreError>;
     async fn random(&self) -> Result<Option<RandomPoem>, StoreError>;
@@ -108,24 +108,27 @@ pub async fn get(poems: &dyn PoemRepository, slug: &str) -> Result<Option<Poem>,
     }
 }
 
-fn shown_terms(terms: Vec<TermCount>, selected: &[String]) -> Vec<TermCount> {
-    let mut shown: Vec<TermCount> = terms
+fn shown_terms(terms: Vec<TermStats>, selected: &[String]) -> Vec<TermStats> {
+    let mut shown: Vec<TermStats> = terms
         .into_iter()
-        .filter(|term| term.poems_count > 0 || selected.contains(&term.slug))
+        .filter(|term| term.poem_count > 0 || selected.contains(&term.slug))
         .collect();
-    shown.sort_by_key(|term| Reverse(term.poems_count));
+    shown.sort_by_key(|term| Reverse(term.poem_count));
     shown
 }
 
-pub async fn facets(poems: &dyn PoemRepository, facets: &Facets) -> Result<FacetCounts, PoemError> {
-    let counts = poems
-        .facet_counts(facets)
+pub async fn facets(
+    poems: &dyn PoemRepository,
+    filters: &PoemFilters,
+) -> Result<Facets, PoemError> {
+    let facets = poems
+        .facet_counts(filters)
         .await?
         .ok_or(PoemError::PoetHidden)?;
-    Ok(FacetCounts {
-        meters: shown_terms(counts.meters, &facets.meter),
-        rhymes: shown_terms(counts.rhymes, &facets.rhyme),
-        themes: shown_terms(counts.themes, &facets.theme),
+    Ok(Facets {
+        meters: shown_terms(facets.meters, &filters.meters),
+        rhymes: shown_terms(facets.rhymes, &filters.rhymes),
+        themes: shown_terms(facets.themes, &filters.themes),
     })
 }
 

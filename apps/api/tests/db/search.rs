@@ -1,5 +1,6 @@
 use axum::http::StatusCode;
 use qafiyah_api::http::pagination;
+use qafiyah_api::poems::types::PoemFilters;
 use qafiyah_api::search::index::Tantivy;
 use qafiyah_api::search::service::SearchIndex;
 use qafiyah_api::search::types::{
@@ -823,7 +824,10 @@ async fn browsing_one_era_lists_its_poems_newest_first_with_their_opening_verse(
     with_poems(&browsing_docs(), |index| async move {
         let page = index
             .search_poems(&PoemSearchParams {
-                era_slugs: vec!["hadith".into()],
+                filters: PoemFilters {
+                    eras: vec!["hadith".into()],
+                    ..PoemFilters::default()
+                },
                 ..PoemSearchParams::default()
             })
             .await
@@ -950,7 +954,10 @@ async fn a_word_typed_with_a_standalone_hamza_ranks_the_poems_that_spell_it_so_f
         let (slugs, _) = found(
             &index,
             PoemSearchParams {
-                era_slugs: vec!["hadith".into()],
+                filters: PoemFilters {
+                    eras: vec!["hadith".into()],
+                    ..PoemFilters::default()
+                },
                 ..ranked("ماء")
             },
         )
@@ -1550,13 +1557,13 @@ async fn every_facet_narrows_a_search_to_poems_carrying_its_value() {
             let values = vec![value.to_string()];
             let mut params = ranked("كلمة");
             match field {
-                "poetSlug" => params.poet_slugs = values,
-                "eraSlug" => params.era_slugs = values,
-                "meterSlug" => params.meter_slugs = values,
-                "themeSlug" => params.theme_slugs = values,
-                "rhymeSlug" => params.rhyme_slugs = values,
-                "poemTypeSlug" => params.poem_type_slugs = values,
-                _ => params.collection_slugs = values,
+                "poetSlug" => params.filters.poets = values,
+                "eraSlug" => params.filters.eras = values,
+                "meterSlug" => params.filters.meters = values,
+                "themeSlug" => params.filters.themes = values,
+                "rhymeSlug" => params.filters.rhymes = values,
+                "poemTypeSlug" => params.filters.poem_types = values,
+                _ => params.filters.collections = values,
             }
             assert_eq!(
                 found(&index, params).await.0,

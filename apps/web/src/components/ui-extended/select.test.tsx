@@ -129,7 +129,7 @@ describe('SelectOptionContent', () => {
           label="عنوان طويل جدا"
           isChosen={isChosen}
           showCounts={count !== undefined}
-          poemsCount={count}
+          poemCount={count}
         />
       </MessagesProvider>
     );

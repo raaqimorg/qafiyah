@@ -4,10 +4,11 @@ use utoipa::ToSchema;
 use crate::http::pagination::{self, Cursor};
 use crate::http::response::PageResponse;
 use crate::js;
+use crate::poems::types::PoemFilters;
 use crate::poets::service::POETS_PER_PAGE;
 use crate::poets::types::{PoetBrief, PoetRef};
 use crate::search::service::{SEARCH_POEMS_PER_PAGE, SEARCH_POETS_PER_PAGE};
-use crate::taxonomies::types::{EraRef, MeterRef, Term};
+use crate::taxonomies::types::Term;
 
 pub const SEARCH_TYPE_VALUES: [&str; 2] = ["poems", "poets"];
 pub const SEARCH_RESULT_WINDOW: u32 = 10000;
@@ -42,9 +43,9 @@ pub struct PoemResult {
     /// The poet.
     pub poet: PoetRef,
     /// The poem's meter.
-    pub meter: MeterRef,
+    pub meter: Term,
     /// The poem's era, which is its poet's.
-    pub era: EraRef,
+    pub era: Term,
     /// The raw search score, higher first, comparable only within the poems section of one response. When browsing (no `q`) it only puts the classical eras first: 1.1 for a poem of the jahili through mamluki eras and 1 for any other, or 0 under an era filter.
     #[serde(serialize_with = "js::serialize_number")]
     #[schema(example = 119903610)]
@@ -64,7 +65,7 @@ pub struct PoetResult {
     #[schema(pattern = "^[a-zA-Z]{4}$", example = "PAKT")]
     pub slug: String,
     /// The poet's era.
-    pub era: EraRef,
+    pub era: Term,
     /// The raw search score, higher first, comparable only within the poets section of one response. 0 when browsing (no `q`).
     #[serde(serialize_with = "js::serialize_number")]
     #[schema(example = 341.06555)]
@@ -82,7 +83,7 @@ pub struct PoetListItem {
     pub slug: String,
     /// Number of the poet's poems, primary readings only.
     #[schema(example = 104)]
-    pub poems_count: i64,
+    pub poem_count: i64,
 }
 
 impl From<PoemHit> for PoemResult {
@@ -93,8 +94,8 @@ impl From<PoemHit> for PoemResult {
             slug: hit.slug,
             snippet: hit.snippet,
             poet: hit.poet.into(),
-            meter: hit.meter.into(),
-            era: hit.era.into(),
+            meter: hit.meter,
+            era: hit.era,
             relevance: hit.relevance,
         }
     }
@@ -106,7 +107,7 @@ impl From<PoetHit> for PoetResult {
             kind: "poet",
             name: hit.name,
             slug: hit.slug,
-            era: hit.era.into(),
+            era: hit.era,
             relevance: hit.relevance,
         }
     }
@@ -117,7 +118,7 @@ impl From<PoetListing> for PoetListItem {
         PoetListItem {
             name: poet.name,
             slug: poet.slug,
-            poems_count: poet.poems_count,
+            poem_count: poet.poem_count,
         }
     }
 }
@@ -142,7 +143,7 @@ pub struct PoetHit {
 pub struct PoetListing {
     pub name: String,
     pub slug: String,
-    pub poems_count: i64,
+    pub poem_count: i64,
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -150,13 +151,7 @@ pub struct PoemSearchParams {
     pub q: String,
     pub offset: u32,
     pub page_size: u32,
-    pub poet_slugs: Vec<String>,
-    pub era_slugs: Vec<String>,
-    pub meter_slugs: Vec<String>,
-    pub theme_slugs: Vec<String>,
-    pub rhyme_slugs: Vec<String>,
-    pub poem_type_slugs: Vec<String>,
-    pub collection_slugs: Vec<String>,
+    pub filters: PoemFilters,
     pub exact: bool,
     pub english: bool,
 }
@@ -167,13 +162,7 @@ impl Default for PoemSearchParams {
             q: String::new(),
             offset: 0,
             page_size: SEARCH_POEMS_PER_PAGE,
-            poet_slugs: Vec::new(),
-            era_slugs: Vec::new(),
-            meter_slugs: Vec::new(),
-            theme_slugs: Vec::new(),
-            rhyme_slugs: Vec::new(),
-            poem_type_slugs: Vec::new(),
-            collection_slugs: Vec::new(),
+            filters: PoemFilters::default(),
             exact: false,
             english: false,
         }
@@ -184,7 +173,7 @@ impl Default for PoemSearchParams {
 pub struct PoetSearchParams {
     pub q: String,
     pub offset: u32,
-    pub era_slugs: Vec<String>,
+    pub eras: Vec<String>,
     pub page_size: u32,
     pub exact: bool,
     pub english: bool,
@@ -195,7 +184,7 @@ impl Default for PoetSearchParams {
         Self {
             q: String::new(),
             offset: 0,
-            era_slugs: Vec::new(),
+            eras: Vec::new(),
             page_size: SEARCH_POETS_PER_PAGE,
             exact: false,
             english: false,
@@ -206,7 +195,7 @@ impl Default for PoetSearchParams {
 #[derive(Debug, Clone, PartialEq)]
 pub struct PoetPosition {
     pub score: Option<f64>,
-    pub poems_count: i64,
+    pub poem_count: i64,
     pub name_sort: String,
     pub id: i32,
 }
@@ -214,7 +203,7 @@ pub struct PoetPosition {
 #[derive(Debug, Clone, PartialEq)]
 pub struct PoetListParams {
     pub q: String,
-    pub era_slugs: Vec<String>,
+    pub eras: Vec<String>,
     pub cursor: Option<Cursor<PoetPosition>>,
     pub page_size: u32,
     pub english: bool,
@@ -224,7 +213,7 @@ impl Default for PoetListParams {
     fn default() -> Self {
         Self {
             q: String::new(),
-            era_slugs: Vec::new(),
+            eras: Vec::new(),
             cursor: None,
             page_size: POETS_PER_PAGE,
             english: false,

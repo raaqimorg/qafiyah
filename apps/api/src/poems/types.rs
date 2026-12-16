@@ -4,9 +4,7 @@ use utoipa::openapi::Schema;
 
 use crate::database::StoreError;
 use crate::poets::types::{PoetBrief, PoetRef};
-use crate::taxonomies::types::{
-    EraRef, MeterRef, PoemCountStats, PoemTypeRef, RhymeRef, Term, TermCount, ThemeRef,
-};
+use crate::taxonomies::types::{Term, TermStats};
 use crate::translations::types::PoemTranslation;
 
 fn verse_list() -> utoipa::openapi::schema::Array {
@@ -45,11 +43,11 @@ pub struct PoemListItem {
     /// The poet.
     pub poet: PoetRef,
     /// The poem's meter.
-    pub meter: MeterRef,
+    pub meter: Term,
     /// The poem's era, which is its poet's. Included in `relatedPoems`, left out in `GET /poems` lists.
     #[serde(skip_serializing_if = "Option::is_none")]
     #[schema(nullable = false)]
-    pub era: Option<EraRef>,
+    pub era: Option<Term>,
 }
 
 #[derive(Serialize, ToSchema)]
@@ -101,15 +99,15 @@ pub struct PoemDetail {
     /// The poet.
     pub poet: PoetRef,
     /// The poem's era, which is its poet's.
-    pub era: EraRef,
+    pub era: Term,
     /// The poem's meter.
-    pub meter: MeterRef,
+    pub meter: Term,
     /// The poem's theme.
-    pub theme: ThemeRef,
+    pub theme: Term,
     /// The poem's rhyme letter.
-    pub rhyme: RhymeRef,
-    /// The poem's verse form.
-    pub poem_type: PoemTypeRef,
+    pub rhyme: Term,
+    /// The poem type.
+    pub poem_type: Term,
     /// Where this reading comes from: its narration, edition, or vocalizer. Left out when it is not known.
     #[serde(skip_serializing_if = "Option::is_none")]
     #[schema(nullable = false, example = "رواية الأنباري، بضبط فيصل المنصور")]
@@ -185,13 +183,13 @@ pub struct TotalCount {
 }
 
 #[derive(Serialize, ToSchema)]
-pub struct PoemFacets {
+pub struct Facets {
     /// The poet's meters with poem counts under the rhyme and theme filters.
-    pub meters: Vec<PoemCountStats>,
+    pub meters: Vec<TermStats>,
     /// The poet's rhymes with poem counts under the meter and theme filters.
-    pub rhymes: Vec<PoemCountStats>,
+    pub rhymes: Vec<TermStats>,
     /// The poet's themes with poem counts under the meter and rhyme filters.
-    pub themes: Vec<PoemCountStats>,
+    pub themes: Vec<TermStats>,
 }
 
 impl From<PoemSummary> for PoemListItem {
@@ -200,8 +198,8 @@ impl From<PoemSummary> for PoemListItem {
             title: poem.title,
             slug: poem.slug,
             poet: poem.poet.into(),
-            meter: poem.meter.into(),
-            era: poem.era.map(Into::into),
+            meter: poem.meter,
+            era: poem.era,
         }
     }
 }
@@ -236,11 +234,11 @@ impl From<Poem> for PoemDetail {
             sample: poem.sample,
             keywords: poem.keywords,
             poet: poem.poet.into(),
-            era: poem.era.into(),
-            meter: poem.meter.into(),
-            theme: poem.theme.into(),
-            rhyme: poem.rhyme.into(),
-            poem_type: poem.poem_type.into(),
+            era: poem.era,
+            meter: poem.meter,
+            theme: poem.theme,
+            rhyme: poem.rhyme,
+            poem_type: poem.poem_type,
             source: poem.source,
             prev: poem.prev.map(Into::into),
             next: poem.next.map(Into::into),
@@ -248,16 +246,6 @@ impl From<Poem> for PoemDetail {
             recensions: poem.recensions.into_iter().map(Into::into).collect(),
             related_poems: poem.related.into_iter().map(Into::into).collect(),
             translation: None,
-        }
-    }
-}
-
-impl From<FacetCounts> for PoemFacets {
-    fn from(counts: FacetCounts) -> Self {
-        PoemFacets {
-            meters: counts.meters.into_iter().map(Into::into).collect(),
-            rhymes: counts.rhymes.into_iter().map(Into::into).collect(),
-            themes: counts.themes.into_iter().map(Into::into).collect(),
         }
     }
 }
@@ -303,14 +291,15 @@ pub struct Poem {
     pub related: Vec<PoemSummary>,
 }
 
-#[derive(Default)]
-pub struct Facets {
-    pub poet: Vec<String>,
-    pub era: Vec<String>,
-    pub theme: Vec<String>,
-    pub meter: Vec<String>,
-    pub rhyme: Vec<String>,
-    pub collection: Vec<String>,
+#[derive(Default, Debug, Clone, PartialEq)]
+pub struct PoemFilters {
+    pub poets: Vec<String>,
+    pub eras: Vec<String>,
+    pub themes: Vec<String>,
+    pub meters: Vec<String>,
+    pub rhymes: Vec<String>,
+    pub collections: Vec<String>,
+    pub poem_types: Vec<String>,
 }
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -334,23 +323,17 @@ impl Filter {
     ];
 }
 
-impl Facets {
+impl PoemFilters {
     pub fn values(&self, filter: Filter) -> &Vec<String> {
         match filter {
-            Filter::Poet => &self.poet,
-            Filter::Era => &self.era,
-            Filter::Meter => &self.meter,
-            Filter::Theme => &self.theme,
-            Filter::Rhyme => &self.rhyme,
-            Filter::Collection => &self.collection,
+            Filter::Poet => &self.poets,
+            Filter::Era => &self.eras,
+            Filter::Meter => &self.meters,
+            Filter::Theme => &self.themes,
+            Filter::Rhyme => &self.rhymes,
+            Filter::Collection => &self.collections,
         }
     }
-}
-
-pub struct FacetCounts {
-    pub meters: Vec<TermCount>,
-    pub rhymes: Vec<TermCount>,
-    pub themes: Vec<TermCount>,
 }
 
 pub struct Recension {

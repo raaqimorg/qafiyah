@@ -162,7 +162,7 @@ impl SearchIndex for FakeSearch {
             .then(|| PoetListing {
                 name: "N".into(),
                 slug: "abcd".into(),
-                poems_count: 7,
+                poem_count: 7,
             })
             .into_iter()
             .collect();
@@ -170,7 +170,7 @@ impl SearchIndex for FakeSearch {
             build_page(rows, params.cursor.as_ref(), params.page_size, |poet| {
                 PoetPosition {
                     score: None,
-                    poems_count: poet.poems_count,
+                    poem_count: poet.poem_count,
                     name_sort: "n".into(),
                     id: 3,
                 }

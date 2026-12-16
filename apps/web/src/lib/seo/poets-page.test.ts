@@ -9,7 +9,7 @@ import type { PoemsList } from '@/lib/server/poems';
 const basePoet = {
   name: 'إباء إسماعيل',
   slug: 'CCMr',
-  poemsCount: 65,
+  poemCount: 65,
   era: { name: 'معاصر', slug: 'muasir' },
 } as unknown as Parameters<typeof buildPoetLayout>[0]['poet'];
 
@@ -51,7 +51,7 @@ describe('buildPoetLayout', () => {
   });
 
   it('lists the poems after a colon when they are all the poet has', () => {
-    const poet = { ...basePoet, poemsCount: 1 };
+    const poet = { ...basePoet, poemCount: 1 };
     const poems = [
       { title: 'أمل', slug: 'p1', meter: { name: 'الكامل' } },
     ] as unknown as PoemsList['data'];
@@ -234,7 +234,7 @@ describe('buildPoetLayout', () => {
 const INDEX_POET = {
   name: 'المتنبي',
   slug: 'mtnb',
-  poemsCount: 12,
+  poemCount: 12,
 };
 
 describe('buildPoetsIndexView', () => {
@@ -256,7 +256,7 @@ describe('buildPoetsIndexView', () => {
     const view = buildPoetsIndexView({
       page: pageOf([INDEX_POET]),
       cursor: undefined,
-      activeEra: { name: 'العباسي', slug: 'abbasi', poemsCount: 10, poetsCount: 1 },
+      activeEra: { name: 'العباسي', slug: 'abbasi', poemCount: 10, poetCount: 1 },
       queryFilter: undefined,
       eraParam: 'abbasi',
     });

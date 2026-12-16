@@ -5,8 +5,7 @@ use qafiyah_api::http::pagination;
 use qafiyah_api::http::pagination::Cursor;
 use qafiyah_api::poems::repository::PgPoems;
 use qafiyah_api::poems::service::PoemRepository;
-use qafiyah_api::taxonomies::repository::PgTaxonomy;
-use qafiyah_api::taxonomies::service::TaxonomyRepository;
+use qafiyah_api::taxonomies::repository::{PgTaxonomyRepository, TaxonomyRepository};
 use serde_json::Value;
 
 use crate::{Harness, harness};
@@ -49,7 +48,7 @@ async fn every_list_operation_returns_a_list_response_whose_counts_agree() {
         );
         assert!(
             data.iter()
-                .all(|row| row["poemsCount"].as_i64().is_some() && row["slug"].as_str().is_some())
+                .all(|row| row["poemCount"].as_i64().is_some() && row["slug"].as_str().is_some())
         );
     }
 }
@@ -250,7 +249,7 @@ async fn every_sampled_poem_returns_as_many_entries_as_its_verse_count() {
 }
 
 #[tokio::test]
-async fn every_poem_facet_narrows_the_list_to_a_subset_of_the_unfiltered_total() {
+async fn every_poem_filter_narrows_the_list_to_a_subset_of_the_unfiltered_total() {
     let Some(h) = h().await else { return };
     let unfiltered = h.get("/v1/poems").await.json();
     let unfiltered_total = total_count(&unfiltered);
@@ -354,7 +353,7 @@ async fn poets_are_listed_by_count_readable_by_slug_and_streamed_for_sitemaps() 
         .as_array()
         .expect("data")
         .iter()
-        .map(|p| p["poemsCount"].as_i64().expect("count"))
+        .map(|p| p["poemCount"].as_i64().expect("count"))
         .collect();
     let mut sorted = counts.clone();
     sorted.sort_unstable_by(|a, b| b.cmp(a));
@@ -398,7 +397,7 @@ fn facet_total(list: &Value) -> i64 {
     list.as_array()
         .expect("a facet list")
         .iter()
-        .map(|entry| entry["poemsCount"].as_i64().expect("poemsCount"))
+        .map(|entry| entry["poemCount"].as_i64().expect("poemCount"))
         .sum()
 }
 
@@ -409,20 +408,20 @@ async fn a_poets_facets_partition_its_poems_and_narrow_under_each_other() {
         .as_str()
         .expect("slug")
         .to_string();
-    let poems_count = h.get(&format!("/v1/poets/{poet}")).await.json()["data"]["poemsCount"]
+    let poem_count = h.get(&format!("/v1/poets/{poet}")).await.json()["data"]["poemCount"]
         .as_i64()
-        .expect("poemsCount");
+        .expect("poemCount");
 
     let sent = h.get(&format!("/v1/poems/facets?poet={poet}")).await;
     assert_eq!(sent.status, StatusCode::OK, "{}", sent.body);
     let facets = sent.json()["data"].clone();
     for kind in ["meters", "rhymes", "themes"] {
-        assert_eq!(facet_total(&facets[kind]), poems_count, "{kind}");
+        assert_eq!(facet_total(&facets[kind]), poem_count, "{kind}");
         let counts: Vec<i64> = facets[kind]
             .as_array()
             .expect(kind)
             .iter()
-            .map(|entry| entry["poemsCount"].as_i64().expect("poemsCount"))
+            .map(|entry| entry["poemCount"].as_i64().expect("poemCount"))
             .collect();
         assert!(counts.iter().all(|count| *count > 0), "{kind}: {counts:?}");
         let mut sorted = counts.clone();
@@ -471,7 +470,7 @@ async fn a_poets_facets_partition_its_poems_and_narrow_under_each_other() {
             .clone();
         assert_eq!(
             facet_total(&narrowed["meters"]),
-            last["poemsCount"].as_i64().expect("poemsCount"),
+            last["poemCount"].as_i64().expect("poemCount"),
             "{param}={slug} narrows the meters"
         );
     }
@@ -497,7 +496,7 @@ async fn a_poets_facets_partition_its_poems_and_narrow_under_each_other() {
             .iter()
             .find(|entry| entry["slug"] == unused.as_str())
             .expect("a selected meter stays listed");
-        assert_eq!(listed["poemsCount"], 0);
+        assert_eq!(listed["poemCount"], 0);
     }
 
     assert_eq!(
@@ -964,17 +963,17 @@ async fn a_planner_sensitive_list_is_never_kept_as_a_prepared_statement() {
         std::time::Duration::ZERO,
     )
     .expect("a one-connection pool");
-    let facets = qafiyah_api::poems::types::Facets {
-        meter: vec!["altawil".into(), "alkamil".into()],
-        rhyme: vec!["meem".into(), "lam".into()],
+    let filters = qafiyah_api::poems::types::PoemFilters {
+        meters: vec!["altawil".into(), "alkamil".into()],
+        rhymes: vec!["meem".into(), "lam".into()],
         ..Default::default()
     };
     let poems = PgPoems::new(pool.clone());
     for _ in 0..6 {
-        poems.list(&facets, None, 30).await.expect("a list");
+        poems.list(&filters, None, 30).await.expect("a list");
     }
-    PgTaxonomy::new(pool.clone())
-        .list_counted(qafiyah_api::taxonomies::types::Counted::Meters)
+    PgTaxonomyRepository::new(pool.clone())
+        .list(qafiyah_api::taxonomies::types::Taxonomy::Meter)
         .await
         .expect("the meters");
     let mut conn = pool.get().await.expect("the one connection");

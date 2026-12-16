@@ -3,6 +3,7 @@ use std::collections::HashMap;
 use serde::{Deserialize, Deserializer, Serialize, de};
 use utoipa::ToSchema;
 
+use crate::taxonomies::types::Taxonomy;
 use crate::translations::service::{DEFAULT_LOCALE, is_locale_code};
 
 #[derive(Serialize, ToSchema)]
@@ -52,27 +53,6 @@ pub struct EndingTranslation {
     pub description: String,
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
-pub enum TermKind {
-    Eras,
-    Meters,
-    Rhymes,
-    Themes,
-    Collections,
-    PoemTypes,
-}
-
-impl TermKind {
-    pub const ALL: [TermKind; 6] = [
-        TermKind::Eras,
-        TermKind::Meters,
-        TermKind::Rhymes,
-        TermKind::Themes,
-        TermKind::Collections,
-        TermKind::PoemTypes,
-    ];
-}
-
 pub struct PoemText {
     pub title: String,
     pub translator: Option<String>,
@@ -101,7 +81,7 @@ pub struct TextRequest {
     pub poem: Option<String>,
     pub poems: Vec<String>,
     pub poets: Vec<String>,
-    pub terms: Vec<TermKind>,
+    pub terms: Vec<Taxonomy>,
     pub feelings: bool,
     pub endings: bool,
     pub words: Vec<String>,
@@ -113,7 +93,7 @@ pub struct Texts {
     pub poem: Option<PoemText>,
     pub poems: HashMap<String, String>,
     pub poets: HashMap<String, PoetText>,
-    pub terms: HashMap<TermKind, HashMap<String, TermText>>,
+    pub terms: HashMap<Taxonomy, HashMap<String, TermText>>,
     pub feelings: HashMap<String, TermText>,
     pub endings: HashMap<String, EndingText>,
     pub glosses: HashMap<String, String>,

@@ -574,13 +574,13 @@ impl Engine {
         &self,
         q: &str,
         exact: bool,
-        era_slugs: &[String],
+        eras: &[String],
         english: bool,
     ) -> Result<(Searcher, Vec<PoetRow>), String> {
         let searcher = self.poets.reader.searcher();
         let counts = self.poets.counts(&searcher);
         let builder = self.builder(&searcher, &counts, &self.poets.fields.lengths);
-        let query = poet_query(&builder, &self.poets.fields, q, exact, era_slugs, english);
+        let query = poet_query(&builder, &self.poets.fields, q, exact, eras, english);
         let found = searcher
             .search(query.as_ref(), &Everything)
             .map_err(|error| error.to_string())?;
@@ -596,7 +596,7 @@ impl Engine {
 
     fn search_poets(&self, params: &PoetSearchParams) -> Result<(Vec<PoetHit>, u32), String> {
         let (_, mut rows) =
-            self.poets_found(&params.q, params.exact, &params.era_slugs, params.english)?;
+            self.poets_found(&params.q, params.exact, &params.eras, params.english)?;
         if params.q.is_empty() {
             rows.sort_by_key(|row| std::cmp::Reverse(row.poet.id));
         } else {
@@ -627,8 +627,7 @@ impl Engine {
         &self,
         params: &PoetListParams,
     ) -> Result<(Page<PoetListing, PoetPosition>, u32), String> {
-        let (_, mut rows) =
-            self.poets_found(&params.q, false, &params.era_slugs, params.english)?;
+        let (_, mut rows) = self.poets_found(&params.q, false, &params.eras, params.english)?;
         rows.retain(|row| row.poet.poems_count > 0);
         let total = u32::try_from(rows.len()).unwrap_or(u32::MAX);
         let has_text = !params.q.is_empty();
@@ -638,7 +637,7 @@ impl Engine {
             .is_some_and(pagination::Cursor::is_before);
         let position = |row: &PoetRow| PoetPosition {
             score: has_text.then(|| from_score(row.score)),
-            poems_count: row.poet.poems_count,
+            poem_count: row.poet.poems_count,
             name_sort: row.poet.name_sort.clone(),
             id: i32::try_from(row.poet.id).unwrap_or(i32::MAX),
         };
@@ -650,7 +649,7 @@ impl Engine {
                 _ => Ordering::Equal,
             };
             score
-                .then_with(|| larger(a.poems_count.cmp(&b.poems_count)))
+                .then_with(|| larger(a.poem_count.cmp(&b.poem_count)))
                 .then_with(|| smaller(a.name_sort.cmp(&b.name_sort)))
                 .then_with(|| smaller(a.id.cmp(&b.id)))
         };
@@ -662,7 +661,7 @@ impl Engine {
                     PoetListing {
                         name: row.poet.name_display.clone(),
                         slug: row.poet.slug.clone(),
-                        poems_count: row.poet.poems_count,
+                        poem_count: row.poet.poems_count,
                     },
                 )
             })
@@ -695,13 +694,7 @@ fn owned_poems(params: &PoemSearchParams) -> PoemSearchParams {
         q: params.q.clone(),
         offset: params.offset,
         page_size: params.page_size,
-        poet_slugs: params.poet_slugs.clone(),
-        era_slugs: params.era_slugs.clone(),
-        meter_slugs: params.meter_slugs.clone(),
-        theme_slugs: params.theme_slugs.clone(),
-        rhyme_slugs: params.rhyme_slugs.clone(),
-        poem_type_slugs: params.poem_type_slugs.clone(),
-        collection_slugs: params.collection_slugs.clone(),
+        filters: params.filters.clone(),
         exact: params.exact,
         english: params.english,
     }
@@ -711,7 +704,7 @@ fn owned_poets(params: &PoetSearchParams) -> PoetSearchParams {
     PoetSearchParams {
         q: params.q.clone(),
         offset: params.offset,
-        era_slugs: params.era_slugs.clone(),
+        eras: params.eras.clone(),
         page_size: params.page_size,
         exact: params.exact,
         english: params.english,
@@ -721,7 +714,7 @@ fn owned_poets(params: &PoetSearchParams) -> PoetSearchParams {
 fn owned_list(params: &PoetListParams) -> PoetListParams {
     PoetListParams {
         q: params.q.clone(),
-        era_slugs: params.era_slugs.clone(),
+        eras: params.eras.clone(),
         cursor: params.cursor.clone(),
         page_size: params.page_size,
         english: params.english,

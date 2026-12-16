@@ -58,14 +58,14 @@ async fn the_poets_list_asks_for_one_era_and_a_page_and_counts_them_all() {
     let sent = send(app_with(&index), request("GET", "/v1/poets?era=abbasi")).await;
     assert_eq!(sent.status, StatusCode::OK, "{}", sent.body);
     let body = sent.json();
-    assert_eq!(body["data"][0]["poemsCount"], 7);
+    assert_eq!(body["data"][0]["poemCount"], 7);
     assert_eq!(body["totalCount"], 1);
     assert!(body["nextCursor"].is_null() && body["previousCursor"].is_null());
     let asked = index.asked();
     let [Asked::PoetList(params)] = asked.as_slice() else {
         panic!("one poets list: {asked:?}");
     };
-    assert_eq!(params.era_slugs, vec!["abbasi".to_string()]);
+    assert_eq!(params.eras, vec!["abbasi".to_string()]);
     assert_eq!(params.page_size, 30);
     assert!(params.cursor.is_none());
 }
@@ -96,7 +96,7 @@ async fn a_poets_list_cursor_continues_after_its_poet() {
         params.cursor,
         Some(Cursor::After(PoetPosition {
             score: None,
-            poems_count: 7,
+            poem_count: 7,
             name_sort: "n".into(),
             id: 3,
         }))
@@ -175,5 +175,5 @@ async fn the_poets_section_keeps_its_cursor_era_and_exact_flag() {
     assert_eq!(params.offset, 40);
     assert_eq!(params.page_size, 20);
     assert!(params.exact);
-    assert_eq!(params.era_slugs, vec!["abbasi".to_string()]);
+    assert_eq!(params.eras, vec!["abbasi".to_string()]);
 }

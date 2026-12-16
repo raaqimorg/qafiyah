@@ -69,7 +69,7 @@ describe.each(SECTIONS)('GET /%s/[slug]', (section) => {
             nextCursor: 'n',
             previousCursor: null,
           })
-        : okIn({ data: { name: 'الطويل', slug: 'altawil', poemsCount: 31 } }, 'ar')
+        : okIn({ data: { name: 'الطويل', slug: 'altawil', poemCount: 31 } }, 'ar')
     );
     const response = await render(section, `${base}?cursor=b`);
     expect(response.status).toBe(301);

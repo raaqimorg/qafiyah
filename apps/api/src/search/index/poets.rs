@@ -19,32 +19,26 @@ pub(crate) fn poet_query(
     f: &PoetFields,
     q: &str,
     exact: bool,
-    era_slugs: &[String],
+    eras: &[String],
     english: bool,
 ) -> Clause {
-    let arabic = arabic_query(b, f, q, exact, era_slugs);
+    let arabic = arabic_query(b, f, q, exact, eras);
     if !english || q.is_empty() {
         return arabic;
     }
-    any(vec![arabic, english_query(b, f, q, exact, era_slugs)])
+    any(vec![arabic, english_query(b, f, q, exact, eras)])
 }
 
-fn era_filters(f: &PoetFields, era_slugs: &[String]) -> Vec<Clause> {
-    if era_slugs.is_empty() {
+fn era_filters(f: &PoetFields, eras: &[String]) -> Vec<Clause> {
+    if eras.is_empty() {
         Vec::new()
     } else {
-        vec![one_of(f.era_slug, era_slugs)]
+        vec![one_of(f.era_slug, eras)]
     }
 }
 
-fn english_query(
-    b: &Builder<'_>,
-    f: &PoetFields,
-    q: &str,
-    exact: bool,
-    era_slugs: &[String],
-) -> Clause {
-    let filters = era_filters(f, era_slugs);
+fn english_query(b: &Builder<'_>, f: &PoetFields, q: &str, exact: bool, eras: &[String]) -> Clause {
+    let filters = era_filters(f, eras);
     if exact {
         return with_filter(
             best_of(
@@ -81,14 +75,8 @@ fn english_query(
     )
 }
 
-fn arabic_query(
-    b: &Builder<'_>,
-    f: &PoetFields,
-    q: &str,
-    exact: bool,
-    era_slugs: &[String],
-) -> Clause {
-    let filters = era_filters(f, era_slugs);
+fn arabic_query(b: &Builder<'_>, f: &PoetFields, q: &str, exact: bool, eras: &[String]) -> Clause {
+    let filters = era_filters(f, eras);
     if q.is_empty() {
         return with_filter(
             Box::new(ConstScoreQuery::new(Box::new(AllQuery), 1.0)),

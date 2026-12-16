@@ -1387,7 +1387,7 @@ struct Columns {
     era_rank: Option<Column<u64>>,
     is_primary: Option<Column<bool>>,
     viewers: Option<Column<i64>>,
-    poems_count: Option<Column<i64>>,
+    poem_count: Option<Column<i64>>,
 }
 
 impl Columns {
@@ -1397,7 +1397,7 @@ impl Columns {
             era_rank: fast.u64("eraRank").ok(),
             is_primary: fast.bool("isPrimary").ok(),
             viewers: fast.i64("viewers").ok(),
-            poems_count: fast.i64("poemsCount").ok(),
+            poem_count: fast.i64("poemsCount").ok(),
         }
     }
 }
@@ -1506,7 +1506,7 @@ impl Scorer for ScoredScorer {
                 Factor::PoetPopularity { factor } => {
                     let count = number(
                         self.columns
-                            .poems_count
+                            .poem_count
                             .as_ref()
                             .and_then(|column| column.first(doc))
                             .unwrap_or(0),

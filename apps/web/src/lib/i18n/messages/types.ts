@@ -114,7 +114,7 @@ export type TermSample = { readonly title: string; readonly poet: string };
 type IndexTerm = {
   readonly name: string;
   readonly slug: string;
-  readonly poemsCount: number;
+  readonly poemCount: number;
 };
 
 export type TermPageText = {

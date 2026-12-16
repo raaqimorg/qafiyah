@@ -234,7 +234,7 @@ The API's code is MIT licensed: https://github.com/raaqimorg/qafiyah",
         (name = "feelings", description = "The Feelings Wheel in Arabic, and the classical verses that express each feeling."),
         (name = "words", description = "The words of the catalog's poems by their last one to four letters."),
         (name = "collections", description = "Curated collections (al-dawawin) of poems."),
-        (name = "poem-types", description = "Verse forms (anwa' al-qasida): classical amudi verse, free verse, and the rest."),
+        (name = "poem-types", description = "Poem types (anwa' al-qasida): classical amudi verse, free verse, and the rest."),
         (name = "locales", description = "The languages, other than Arabic, that the catalog is translated into. Pass one as `locale` to a read route."),
     ),
     components(schemas(

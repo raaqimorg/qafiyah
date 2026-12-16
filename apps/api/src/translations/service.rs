@@ -5,12 +5,12 @@ use async_trait::async_trait;
 use crate::database::StoreError;
 use crate::feelings::types::FeelingVerse;
 use crate::poems::service::parse_poem_rows;
-use crate::poems::types::{FacetCounts, Poem, PoemSummary};
+use crate::poems::types::{Facets, Poem, PoemSummary};
 use crate::poets::types::{PoetBrief, PoetProfile};
 use crate::search::types::{PoemHit, PoetHit, PoetListing};
-use crate::taxonomies::types::{Term, TermCount};
+use crate::taxonomies::types::{Taxonomy, Term, TermStats};
 use crate::translations::types::{
-    EndingText, PoemText, PoemTranslation, TermKind, TermText, TextRequest, Texts,
+    EndingText, PoemText, PoemTranslation, TermText, TextRequest, Texts,
 };
 
 pub const DEFAULT_LOCALE: &str = "ar";
@@ -51,10 +51,10 @@ impl Texts {
         }
     }
 
-    fn term(&self, kind: TermKind, term: &mut Term) {
+    fn term(&self, taxonomy: Taxonomy, term: &mut Term) {
         if let Some(text) = self
             .terms
-            .get(&kind)
+            .get(&taxonomy)
             .and_then(|terms| terms.get(&term.slug))
         {
             term.name.clone_from(&text.name);
@@ -64,9 +64,9 @@ impl Texts {
     fn summary(&self, item: &mut PoemSummary) {
         self.poem_title(&item.slug, &mut item.title);
         self.poet(&mut item.poet);
-        self.term(TermKind::Meters, &mut item.meter);
+        self.term(Taxonomy::Meter, &mut item.meter);
         if let Some(era) = item.era.as_mut() {
-            self.term(TermKind::Eras, era);
+            self.term(Taxonomy::Era, era);
         }
     }
 }
@@ -97,11 +97,11 @@ pub fn apply_poem(
     poem.sample = parsed.sample;
     poem.keywords = parsed.keywords;
     texts.poet(&mut poem.poet);
-    texts.term(TermKind::Eras, &mut poem.era);
-    texts.term(TermKind::Meters, &mut poem.meter);
-    texts.term(TermKind::Themes, &mut poem.theme);
-    texts.term(TermKind::Rhymes, &mut poem.rhyme);
-    texts.term(TermKind::PoemTypes, &mut poem.poem_type);
+    texts.term(Taxonomy::Era, &mut poem.era);
+    texts.term(Taxonomy::Meter, &mut poem.meter);
+    texts.term(Taxonomy::Theme, &mut poem.theme);
+    texts.term(Taxonomy::Rhyme, &mut poem.rhyme);
+    texts.term(Taxonomy::PoemType, &mut poem.poem_type);
     for link in [&mut poem.prev, &mut poem.next, &mut poem.recension_of]
         .into_iter()
         .flatten()
@@ -122,7 +122,7 @@ pub async fn summaries(
     let request = TextRequest {
         poems: items.iter().map(|item| item.slug.clone()).collect(),
         poets: items.iter().map(|item| item.poet.slug.clone()).collect(),
-        terms: vec![TermKind::Meters, TermKind::Eras],
+        terms: vec![Taxonomy::Meter, Taxonomy::Era],
         ..TextRequest::default()
     };
     let texts = repo.texts(locale, &request).await?;
@@ -146,11 +146,11 @@ pub async fn poem(
             .chain(poem.related.iter().map(|item| item.poet.slug.clone()))
             .collect(),
         terms: vec![
-            TermKind::Eras,
-            TermKind::Meters,
-            TermKind::Themes,
-            TermKind::Rhymes,
-            TermKind::PoemTypes,
+            Taxonomy::Era,
+            Taxonomy::Meter,
+            Taxonomy::Theme,
+            Taxonomy::Rhyme,
+            Taxonomy::PoemType,
         ],
         ..TextRequest::default()
     };
@@ -162,7 +162,7 @@ pub async fn poem(
     Ok((poem, Some(translation)))
 }
 
-fn rename_counts(terms: Option<&HashMap<String, TermText>>, counts: &mut [TermCount]) {
+fn rename_counts(terms: Option<&HashMap<String, TermText>>, counts: &mut [TermStats]) {
     let Some(terms) = terms else {
         return;
     };
@@ -173,20 +173,20 @@ fn rename_counts(terms: Option<&HashMap<String, TermText>>, counts: &mut [TermCo
     }
 }
 
-pub async fn facets(
+pub async fn translate_facets(
     repo: &dyn TranslationRepository,
     locale: &str,
-    mut counts: FacetCounts,
-) -> Result<FacetCounts, StoreError> {
+    mut facets: Facets,
+) -> Result<Facets, StoreError> {
     let request = TextRequest {
-        terms: vec![TermKind::Meters, TermKind::Rhymes, TermKind::Themes],
+        terms: vec![Taxonomy::Meter, Taxonomy::Rhyme, Taxonomy::Theme],
         ..TextRequest::default()
     };
     let texts = repo.texts(locale, &request).await?;
-    rename_counts(texts.terms.get(&TermKind::Meters), &mut counts.meters);
-    rename_counts(texts.terms.get(&TermKind::Rhymes), &mut counts.rhymes);
-    rename_counts(texts.terms.get(&TermKind::Themes), &mut counts.themes);
-    Ok(counts)
+    rename_counts(texts.terms.get(&Taxonomy::Meter), &mut facets.meters);
+    rename_counts(texts.terms.get(&Taxonomy::Rhyme), &mut facets.rhymes);
+    rename_counts(texts.terms.get(&Taxonomy::Theme), &mut facets.themes);
+    Ok(facets)
 }
 
 pub async fn poet(
@@ -196,7 +196,7 @@ pub async fn poet(
 ) -> Result<(PoetProfile, Option<String>), StoreError> {
     let request = TextRequest {
         poets: vec![poet.slug.clone()],
-        terms: vec![TermKind::Eras],
+        terms: vec![Taxonomy::Era],
         ..TextRequest::default()
     };
     let mut texts = repo.texts(locale, &request).await?;
@@ -206,7 +206,7 @@ pub async fn poet(
     let original = std::mem::replace(&mut poet.name, text.name);
     poet.nickname = text.nickname;
     poet.bio = text.bio;
-    texts.term(TermKind::Eras, &mut poet.era);
+    texts.term(Taxonomy::Era, &mut poet.era);
     Ok((poet, Some(original)))
 }
 
@@ -241,21 +241,21 @@ pub async fn search_hits(
             .map(|hit| hit.poet.slug.clone())
             .chain(poets.iter().map(|hit| hit.slug.clone()))
             .collect(),
-        terms: vec![TermKind::Meters, TermKind::Eras],
+        terms: vec![Taxonomy::Meter, Taxonomy::Era],
         ..TextRequest::default()
     };
     let texts = repo.texts(locale, &request).await?;
     for hit in &mut poems {
         texts.poem_title(&hit.slug, &mut hit.title);
         texts.poet(&mut hit.poet);
-        texts.term(TermKind::Meters, &mut hit.meter);
-        texts.term(TermKind::Eras, &mut hit.era);
+        texts.term(Taxonomy::Meter, &mut hit.meter);
+        texts.term(Taxonomy::Era, &mut hit.era);
     }
     for hit in &mut poets {
         if let Some(text) = texts.poets.get(&hit.slug) {
             hit.name.clone_from(&text.name);
         }
-        texts.term(TermKind::Eras, &mut hit.era);
+        texts.term(Taxonomy::Era, &mut hit.era);
     }
     Ok((poems, poets))
 }
@@ -268,7 +268,7 @@ pub async fn feeling_verses(
     let request = TextRequest {
         poems: items.iter().map(|item| item.poem.slug.clone()).collect(),
         poets: items.iter().map(|item| item.poet.slug.clone()).collect(),
-        terms: vec![TermKind::Eras],
+        terms: vec![Taxonomy::Era],
         feelings: true,
         verses: items
             .iter()
@@ -286,7 +286,7 @@ pub async fn feeling_verses(
         }
         texts.poem_title(&item.poem.slug, &mut item.poem.title);
         texts.poet(&mut item.poet);
-        texts.term(TermKind::Eras, &mut item.era);
+        texts.term(Taxonomy::Era, &mut item.era);
     }
     Ok(items)
 }
@@ -305,17 +305,17 @@ pub async fn feelings(
 pub async fn terms(
     repo: &dyn TranslationRepository,
     locale: &str,
-    kind: TermKind,
+    taxonomy: Taxonomy,
 ) -> Result<HashMap<String, TermText>, StoreError> {
     let request = TextRequest {
-        terms: vec![kind],
+        terms: vec![taxonomy],
         ..TextRequest::default()
     };
     Ok(repo
         .texts(locale, &request)
         .await?
         .terms
-        .remove(&kind)
+        .remove(&taxonomy)
         .unwrap_or_default())
 }
 

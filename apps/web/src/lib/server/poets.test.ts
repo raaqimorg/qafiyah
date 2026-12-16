@@ -12,7 +12,7 @@ import { apiServer } from './client';
 import { getPoet, getPoetFacets, getPoetSlugsPage, getPoetsPage, movedPoetPath } from './poets';
 
 const get = apiServer.GET as unknown as ReturnType<typeof vi.fn>;
-const POET = { name: 'ش', slug: 'poet-x' as PoetSlug, poemsCount: 3 };
+const POET = { name: 'ش', slug: 'poet-x' as PoetSlug, poemCount: 3 };
 
 beforeEach(() => {
   get.mockReset();
@@ -99,7 +99,7 @@ describe('getPoet', () => {
 
 describe('getPoetFacets', () => {
   const FACETS = {
-    meters: [{ name: 'الطويل', slug: 'altawil', poemsCount: 2 }],
+    meters: [{ name: 'الطويل', slug: 'altawil', poemCount: 2 }],
     rhymes: [],
     themes: [],
   };

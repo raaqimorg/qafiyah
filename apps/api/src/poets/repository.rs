@@ -52,7 +52,7 @@ impl PoetRepository for PgPoets {
             .first::<PoetStatsRow>(&mut conn)
             .await
             .optional()?;
-        let Some((name, slug, nickname, bio, has_avatar, era_name, era_slug, poems_count)) = row
+        let Some((name, slug, nickname, bio, has_avatar, era_name, era_slug, poem_count)) = row
         else {
             return Ok(None);
         };
@@ -65,7 +65,7 @@ impl PoetRepository for PgPoets {
                 name: era_name,
                 slug: era_slug,
             },
-            poems_count: int(poems_count.unwrap_or(0))?,
+            poem_count: int(poem_count.unwrap_or(0))?,
             has_avatar,
         }))
     }

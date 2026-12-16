@@ -21,7 +21,7 @@ import PoetPage from './[slug].astro';
 
 const get = apiServer.GET as unknown as ReturnType<typeof vi.fn>;
 
-const POET = { name: 'قبيصة', slug: 'oNbs', era: { name: 'جاهلي', slug: 'jahili' }, poemsCount: 2 };
+const POET = { name: 'قبيصة', slug: 'oNbs', era: { name: 'جاهلي', slug: 'jahili' }, poemCount: 2 };
 const POEMS = {
   data: [
     {
@@ -38,8 +38,8 @@ const POEMS = {
 const FACETS = {
   data: {
     meters: [
-      { name: 'الطويل', slug: 'altawil', poemsCount: 1 },
-      { name: 'الوافر', slug: 'alwafir', poemsCount: 1 },
+      { name: 'الطويل', slug: 'altawil', poemCount: 1 },
+      { name: 'الوافر', slug: 'alwafir', poemCount: 1 },
     ],
     rhymes: [],
     themes: [],

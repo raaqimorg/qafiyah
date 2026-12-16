@@ -128,7 +128,7 @@ const terms = {
     indexTitle: 'بحور الشعر العربي',
     indexDescription: (known, termsLabel) =>
       `${termsLabel} في الشعر العربي، أبرزها ${[...known]
-        .sort((a, b) => b.poemsCount - a.poemsCount)
+        .sort((a, b) => b.poemCount - a.poemCount)
         .slice(0, 6)
         .map((term) => term.name)
         .join('، ')}.`,

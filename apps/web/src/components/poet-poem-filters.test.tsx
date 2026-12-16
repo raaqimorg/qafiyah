@@ -8,7 +8,7 @@ import { PoetPoemFilters } from './poet-poem-filters';
 import type { PoetFacets } from '@/lib/api/result-types';
 import type { PoetFilterSelection } from '@/lib/poet-filters';
 
-const row = (slug: string) => ({ slug, name: slug, poemsCount: 3 });
+const row = (slug: string) => ({ slug, name: slug, poemCount: 3 });
 const FACETS: PoetFacets = {
   meters: [row('a'), row('b')],
   rhymes: [row('c'), row('d')],

@@ -27,7 +27,7 @@ async fn a_cursor_no_page_gave_out_is_refused_before_any_backend_call() {
 }
 
 #[tokio::test]
-async fn search_refuses_a_poem_only_facet_when_poets_are_requested() {
+async fn search_refuses_a_poem_only_filter_when_poets_are_requested() {
     let index = FakeSearch::empty();
     for (path, name) in [
         ("/v1/search?types=poets&meter=altawil", "meter"),
@@ -64,7 +64,7 @@ async fn a_verse_form_filter_reaches_the_search_as_its_slugs() {
     let [Asked::Poems(params)] = asked.as_slice() else {
         panic!("one poems search: {asked:?}");
     };
-    assert_eq!(params.poem_type_slugs, vec!["hurr".to_string()]);
+    assert_eq!(params.filters.poem_types, vec!["hurr".to_string()]);
 }
 
 #[tokio::test]
@@ -83,13 +83,13 @@ async fn the_old_filter_names_still_reach_the_search() {
     let [Asked::Poems(params)] = asked.as_slice() else {
         panic!("one poems search: {asked:?}");
     };
-    assert_eq!(params.poet_slugs, vec!["PAKT".to_string()]);
-    assert_eq!(params.era_slugs, vec!["jahili".to_string()]);
-    assert_eq!(params.meter_slugs, vec!["altawil".to_string()]);
-    assert_eq!(params.rhyme_slugs, vec!["meem".to_string()]);
-    assert_eq!(params.theme_slugs, vec!["alhikma".to_string()]);
-    assert_eq!(params.poem_type_slugs, vec!["amudi".to_string()]);
-    assert_eq!(params.collection_slugs, vec!["almuallaqat".to_string()]);
+    assert_eq!(params.filters.poets, vec!["PAKT".to_string()]);
+    assert_eq!(params.filters.eras, vec!["jahili".to_string()]);
+    assert_eq!(params.filters.meters, vec!["altawil".to_string()]);
+    assert_eq!(params.filters.rhymes, vec!["meem".to_string()]);
+    assert_eq!(params.filters.themes, vec!["alhikma".to_string()]);
+    assert_eq!(params.filters.poem_types, vec!["amudi".to_string()]);
+    assert_eq!(params.filters.collections, vec!["almuallaqat".to_string()]);
 }
 
 #[tokio::test]

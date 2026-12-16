@@ -22,8 +22,7 @@ use crate::poets::service::PoetRepository;
 use crate::rate_limit::buckets::McpLimits;
 use crate::rate_limit::limiter::Limiter;
 use crate::search::service::SearchIndex;
-use crate::taxonomies::repository::PgTaxonomy;
-use crate::taxonomies::service::TaxonomyRepository;
+use crate::taxonomies::repository::{PgTaxonomyRepository, TaxonomyRepository};
 use crate::translations::repository::PgTranslations;
 use crate::translations::service::TranslationRepository;
 use crate::word_endings::repository::PgWordEndings;
@@ -33,7 +32,7 @@ use crate::word_endings::service::WordEndingRepository;
 pub struct AppState {
     pub poems: Arc<dyn PoemRepository>,
     pub poets: Arc<dyn PoetRepository>,
-    pub taxonomy: Arc<dyn TaxonomyRepository>,
+    pub taxonomies: Arc<dyn TaxonomyRepository>,
     pub feelings: Arc<dyn FeelingRepository>,
     pub word_endings: Arc<dyn WordEndingRepository>,
     pub translations: Arc<dyn TranslationRepository>,
@@ -64,7 +63,7 @@ impl AppState {
         Self {
             poems: Arc::new(PgPoems::new(corpus.clone())),
             poets: Arc::new(PgPoets::new(corpus.clone())),
-            taxonomy: Arc::new(PgTaxonomy::new(corpus.clone())),
+            taxonomies: Arc::new(PgTaxonomyRepository::new(corpus.clone())),
             feelings: Arc::new(PgFeelings::new(corpus.clone())),
             word_endings: Arc::new(PgWordEndings::new(corpus.clone())),
             translations: Arc::new(PgTranslations::new(corpus)),

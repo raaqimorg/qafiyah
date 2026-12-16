@@ -133,7 +133,7 @@ impl CursorKey for PoetPosition {
     fn into_wire(self) -> PoetCursorKey {
         PoetCursorKey {
             score: self.score,
-            poem_count: self.poems_count,
+            poem_count: self.poem_count,
             name_sort: self.name_sort,
             id: self.id,
         }
@@ -142,7 +142,7 @@ impl CursorKey for PoetPosition {
     fn from_wire(wire: PoetCursorKey) -> Self {
         Self {
             score: wire.score,
-            poems_count: wire.poem_count,
+            poem_count: wire.poem_count,
             name_sort: wire.name_sort,
             id: wire.id,
         }
@@ -427,7 +427,7 @@ mod tests {
         assert_eq!(decode_offset_cursor(&encode_offset_cursor(40)), Some(40));
         let poet = PoetPosition {
             score: Some(2.5),
-            poems_count: 12,
+            poem_count: 12,
             name_sort: "احمد".into(),
             id: 7,
         };

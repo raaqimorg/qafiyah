@@ -15,7 +15,7 @@ use crate::http::pagination::{IdCursor, PageCursor, SlugPageParams};
 use crate::http::response::{ItemResponse, PageResponse, permanent_redirect};
 use crate::poems::service::POEMS_PER_PAGE;
 use crate::poems::types::{
-    Facets, PoemDetail, PoemFacets, PoemListItem, RandomPoemOption, RandomPoemOptionParam,
+    Facets, PoemDetail, PoemFilters, PoemListItem, RandomPoemOption, RandomPoemOptionParam,
     TotalCount,
 };
 use crate::site::openapi::{ListErrors, LookupErrors};
@@ -80,17 +80,18 @@ pub(crate) async fn list(
 ) -> Result<Response, AppError> {
     let served = served(&state, params.locale.as_ref()).await?;
     let cursor = params.cursor.map(PageCursor::into_inner);
-    let facets = Facets {
-        poet: params.poet.into_slugs(),
-        era: params.era.into_slugs(),
-        theme: params.theme.into_slugs(),
-        meter: params.meter.into_slugs(),
-        rhyme: params.rhyme.into_slugs(),
-        collection: params.collection.into_slugs(),
+    let filters = PoemFilters {
+        poets: params.poet.into_slugs(),
+        eras: params.era.into_slugs(),
+        themes: params.theme.into_slugs(),
+        meters: params.meter.into_slugs(),
+        rhymes: params.rhyme.into_slugs(),
+        collections: params.collection.into_slugs(),
+        ..PoemFilters::default()
     };
     let (mut poems, total) = state
         .poems
-        .list(&facets, cursor.as_ref(), POEMS_PER_PAGE)
+        .list(&filters, cursor.as_ref(), POEMS_PER_PAGE)
         .await?;
     if let Some(locale) = served.locale() {
         poems.items =
@@ -195,7 +196,7 @@ pub(crate) struct FacetsParams {
     description = "The meters, rhymes, and themes of one poet's poems, each with a poem count, for building filters over `GET /poems?poet=`. Narrow with the same `meter`, `rhyme`, and `theme` params as `GET /poems`: each list is counted under the other two filters but not its own, so it keeps every value that can still be added, and a selected value stays listed even at a count of zero. Values with no matching poem are left out. Lists are ordered by poem count descending, then by name.",
     params(FacetsParams),
     responses(
-        (status = 200, description = "The poet's meters, rhymes, and themes with poem counts under the given filters.", body = ItemResponse<PoemFacets>),
+        (status = 200, description = "The poet's meters, rhymes, and themes with poem counts under the given filters.", body = ItemResponse<Facets>),
         LookupErrors,
     ),
 )]
@@ -206,23 +207,20 @@ pub(crate) async fn facet_counts(
     let served = served(&state, params.locale.as_ref()).await?;
     let poet = params.poet.into_inner();
     tracing::Span::current().record("poet_id", poet.as_str());
-    let facets = Facets {
-        poet: vec![poet],
-        meter: params.meter.into_slugs(),
-        rhyme: params.rhyme.into_slugs(),
-        theme: params.theme.into_slugs(),
-        ..Facets::default()
+    let filters = PoemFilters {
+        poets: vec![poet],
+        meters: params.meter.into_slugs(),
+        rhymes: params.rhyme.into_slugs(),
+        themes: params.theme.into_slugs(),
+        ..PoemFilters::default()
     };
-    let mut counts = poems::service::facets(state.poems.as_ref(), &facets).await?;
+    let mut facets = poems::service::facets(state.poems.as_ref(), &filters).await?;
     if let Some(locale) = served.locale() {
-        counts = translations::service::facets(state.translations.as_ref(), locale, counts).await?;
+        facets =
+            translations::service::translate_facets(state.translations.as_ref(), locale, facets)
+                .await?;
     }
-    Ok(with_language(
-        &served,
-        Json(ItemResponse {
-            data: PoemFacets::from(counts),
-        }),
-    ))
+    Ok(with_language(&served, Json(ItemResponse { data: facets })))
 }
 
 #[utoipa::path(
@@ -262,9 +260,9 @@ pub(crate) async fn detail(
     let mut served = served(&state, params.locale.as_ref()).await?;
     tracing::Span::current().record("poem_id", slug);
     tracing::Span::current().record("poet_id", poem.poet.slug.as_str());
-    tracing::Span::current().record("era", poem.era.slug.as_str());
-    tracing::Span::current().record("meter", poem.meter.slug.as_str());
-    tracing::Span::current().record("theme", poem.theme.slug.as_str());
+    tracing::Span::current().record("era_slug", poem.era.slug.as_str());
+    tracing::Span::current().record("meter_slug", poem.meter.slug.as_str());
+    tracing::Span::current().record("theme_slug", poem.theme.slug.as_str());
     let (poem, translation) = match served.locale() {
         Some(locale) => {
             translations::service::poem(state.translations.as_ref(), locale, poem).await?

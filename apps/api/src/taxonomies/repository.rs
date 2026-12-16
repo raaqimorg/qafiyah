@@ -8,48 +8,69 @@ use crate::database::corpus::{
     collection_stats, era_stats, meter_stats, poem_type_stats, rhyme_stats, theme_stats,
 };
 use crate::database::{PgPool, StoreError, int, present};
-use crate::taxonomies::service::TaxonomyRepository;
-use crate::taxonomies::types::{Counted, PoemCounted, TermCount, TermStats};
+use crate::taxonomies::types::{Taxonomy, TermStats};
 
-pub struct PgTaxonomy {
+#[async_trait]
+pub trait TaxonomyRepository: Send + Sync {
+    async fn list(&self, taxonomy: Taxonomy) -> Result<Vec<TermStats>, StoreError>;
+    async fn find_by_slug(
+        &self,
+        taxonomy: Taxonomy,
+        slug: &str,
+    ) -> Result<Option<TermStats>, StoreError>;
+}
+
+pub struct PgTaxonomyRepository {
     pool: PgPool,
 }
 
-impl PgTaxonomy {
+impl PgTaxonomyRepository {
     pub fn new(pool: PgPool) -> Self {
         Self { pool }
     }
 }
 
-type CountedRow<C> = (Option<String>, Option<String>, Option<C>, Option<C>);
+type TermStatsRow<C> = (Option<String>, Option<String>, Option<C>, Option<C>);
 
-type PoemCountRow = (Option<String>, Option<String>, Option<i64>);
+type TermCountRow = (Option<String>, Option<String>, Option<i64>);
 
-fn counted<C: TryInto<i32>>(
-    (name, slug, poems, poets): CountedRow<C>,
+fn build_term_stats<C: TryInto<i32>>(
+    (name, slug, poem_count, poet_count): TermStatsRow<C>,
 ) -> Result<TermStats, StoreError> {
     Ok(TermStats {
         name: present(name)?,
         slug: present(slug)?,
-        poems_count: int(present(poems)?)?,
-        poets_count: int(present(poets)?)?,
+        poem_count: int(present(poem_count)?)?,
+        poet_count: Some(int(present(poet_count)?)?),
+        translation: None,
     })
 }
 
-fn poem_counted((name, slug, poems): PoemCountRow) -> Result<TermCount, StoreError> {
-    Ok(TermCount {
+fn build_term_count((name, slug, poem_count): TermCountRow) -> Result<TermStats, StoreError> {
+    Ok(TermStats {
         name: present(name)?,
         slug: present(slug)?,
-        poems_count: int(present(poems)?)?,
+        poem_count: int(present(poem_count)?)?,
+        poet_count: None,
+        translation: None,
     })
+}
+
+fn sort_by_poem_count(rows: Vec<TermCountRow>) -> Result<Vec<TermStats>, StoreError> {
+    let mut terms = rows
+        .into_iter()
+        .map(build_term_count)
+        .collect::<Result<Vec<_>, _>>()?;
+    terms.sort_by_key(|term| Reverse(term.poem_count));
+    Ok(terms)
 }
 
 #[async_trait]
-impl TaxonomyRepository for PgTaxonomy {
-    async fn list_counted(&self, kind: Counted) -> Result<Vec<TermStats>, StoreError> {
+impl TaxonomyRepository for PgTaxonomyRepository {
+    async fn list(&self, taxonomy: Taxonomy) -> Result<Vec<TermStats>, StoreError> {
         let mut conn = self.pool.get().await?;
-        match kind {
-            Counted::Meters => meter_stats::table
+        match taxonomy {
+            Taxonomy::Meter => meter_stats::table
                 .select((
                     meter_stats::name,
                     meter_stats::slug,
@@ -57,12 +78,12 @@ impl TaxonomyRepository for PgTaxonomy {
                     meter_stats::poets_count,
                 ))
                 .order(meter_stats::name.asc())
-                .load::<CountedRow<i64>>(&mut conn)
+                .load::<TermStatsRow<i64>>(&mut conn)
                 .await?
                 .into_iter()
-                .map(counted)
+                .map(build_term_stats)
                 .collect(),
-            Counted::Rhymes => rhyme_stats::table
+            Taxonomy::Rhyme => rhyme_stats::table
                 .select((
                     rhyme_stats::name,
                     rhyme_stats::slug,
@@ -70,12 +91,12 @@ impl TaxonomyRepository for PgTaxonomy {
                     rhyme_stats::poets_count,
                 ))
                 .order(rhyme_stats::id.asc())
-                .load::<CountedRow<i32>>(&mut conn)
+                .load::<TermStatsRow<i32>>(&mut conn)
                 .await?
                 .into_iter()
-                .map(counted)
+                .map(build_term_stats)
                 .collect(),
-            Counted::Eras => era_stats::table
+            Taxonomy::Era => era_stats::table
                 .select((
                     era_stats::name,
                     era_stats::slug,
@@ -83,12 +104,12 @@ impl TaxonomyRepository for PgTaxonomy {
                     era_stats::poets_count,
                 ))
                 .order(era_stats::sort_order.asc())
-                .load::<CountedRow<i64>>(&mut conn)
+                .load::<TermStatsRow<i64>>(&mut conn)
                 .await?
                 .into_iter()
-                .map(counted)
+                .map(build_term_stats)
                 .collect(),
-            Counted::PoemTypes => poem_type_stats::table
+            Taxonomy::PoemType => poem_type_stats::table
                 .select((
                     poem_type_stats::name,
                     poem_type_stats::slug,
@@ -99,22 +120,42 @@ impl TaxonomyRepository for PgTaxonomy {
                     poem_type_stats::poems_count.desc(),
                     poem_type_stats::id.asc(),
                 ))
-                .load::<CountedRow<i64>>(&mut conn)
+                .load::<TermStatsRow<i64>>(&mut conn)
                 .await?
                 .into_iter()
-                .map(counted)
+                .map(build_term_stats)
                 .collect(),
+            Taxonomy::Theme => sort_by_poem_count(
+                theme_stats::table
+                    .select((
+                        theme_stats::name,
+                        theme_stats::slug,
+                        theme_stats::poems_count,
+                    ))
+                    .load::<TermCountRow>(&mut conn)
+                    .await?,
+            ),
+            Taxonomy::Collection => sort_by_poem_count(
+                collection_stats::table
+                    .select((
+                        collection_stats::name,
+                        collection_stats::slug,
+                        collection_stats::poems_count,
+                    ))
+                    .load::<TermCountRow>(&mut conn)
+                    .await?,
+            ),
         }
     }
 
-    async fn get_counted(
+    async fn find_by_slug(
         &self,
-        kind: Counted,
+        taxonomy: Taxonomy,
         slug: &str,
     ) -> Result<Option<TermStats>, StoreError> {
         let mut conn = self.pool.get().await?;
-        let row = match kind {
-            Counted::Meters => meter_stats::table
+        let term = match taxonomy {
+            Taxonomy::Meter => meter_stats::table
                 .select((
                     meter_stats::name,
                     meter_stats::slug,
@@ -122,11 +163,11 @@ impl TaxonomyRepository for PgTaxonomy {
                     meter_stats::poets_count,
                 ))
                 .filter(meter_stats::slug.eq(slug))
-                .first::<CountedRow<i64>>(&mut conn)
+                .first::<TermStatsRow<i64>>(&mut conn)
                 .await
                 .optional()?
-                .map(counted),
-            Counted::Rhymes => rhyme_stats::table
+                .map(build_term_stats),
+            Taxonomy::Rhyme => rhyme_stats::table
                 .select((
                     rhyme_stats::name,
                     rhyme_stats::slug,
@@ -134,11 +175,11 @@ impl TaxonomyRepository for PgTaxonomy {
                     rhyme_stats::poets_count,
                 ))
                 .filter(rhyme_stats::slug.eq(slug))
-                .first::<CountedRow<i32>>(&mut conn)
+                .first::<TermStatsRow<i32>>(&mut conn)
                 .await
                 .optional()?
-                .map(counted),
-            Counted::Eras => era_stats::table
+                .map(build_term_stats),
+            Taxonomy::Era => era_stats::table
                 .select((
                     era_stats::name,
                     era_stats::slug,
@@ -146,11 +187,11 @@ impl TaxonomyRepository for PgTaxonomy {
                     era_stats::poets_count,
                 ))
                 .filter(era_stats::slug.eq(slug))
-                .first::<CountedRow<i64>>(&mut conn)
+                .first::<TermStatsRow<i64>>(&mut conn)
                 .await
                 .optional()?
-                .map(counted),
-            Counted::PoemTypes => poem_type_stats::table
+                .map(build_term_stats),
+            Taxonomy::PoemType => poem_type_stats::table
                 .select((
                     poem_type_stats::name,
                     poem_type_stats::slug,
@@ -158,74 +199,33 @@ impl TaxonomyRepository for PgTaxonomy {
                     poem_type_stats::poets_count,
                 ))
                 .filter(poem_type_stats::slug.eq(slug))
-                .first::<CountedRow<i64>>(&mut conn)
+                .first::<TermStatsRow<i64>>(&mut conn)
                 .await
                 .optional()?
-                .map(counted),
-        };
-        row.transpose()
-    }
-
-    async fn list_by_poem_count(&self, kind: PoemCounted) -> Result<Vec<TermCount>, StoreError> {
-        let mut conn = self.pool.get().await?;
-        let rows = match kind {
-            PoemCounted::Themes => {
-                theme_stats::table
-                    .select((
-                        theme_stats::name,
-                        theme_stats::slug,
-                        theme_stats::poems_count,
-                    ))
-                    .load::<PoemCountRow>(&mut conn)
-                    .await?
-            }
-            PoemCounted::Collections => {
-                collection_stats::table
-                    .select((
-                        collection_stats::name,
-                        collection_stats::slug,
-                        collection_stats::poems_count,
-                    ))
-                    .load::<PoemCountRow>(&mut conn)
-                    .await?
-            }
-        };
-        let mut stats = rows
-            .into_iter()
-            .map(poem_counted)
-            .collect::<Result<Vec<_>, _>>()?;
-        stats.sort_by_key(|row| Reverse(row.poems_count));
-        Ok(stats)
-    }
-
-    async fn get_by_poem_count(
-        &self,
-        kind: PoemCounted,
-        slug: &str,
-    ) -> Result<Option<TermCount>, StoreError> {
-        let mut conn = self.pool.get().await?;
-        let row = match kind {
-            PoemCounted::Themes => theme_stats::table
+                .map(build_term_stats),
+            Taxonomy::Theme => theme_stats::table
                 .select((
                     theme_stats::name,
                     theme_stats::slug,
                     theme_stats::poems_count,
                 ))
                 .filter(theme_stats::slug.eq(slug))
-                .first::<PoemCountRow>(&mut conn)
+                .first::<TermCountRow>(&mut conn)
                 .await
-                .optional()?,
-            PoemCounted::Collections => collection_stats::table
+                .optional()?
+                .map(build_term_count),
+            Taxonomy::Collection => collection_stats::table
                 .select((
                     collection_stats::name,
                     collection_stats::slug,
                     collection_stats::poems_count,
                 ))
                 .filter(collection_stats::slug.eq(slug))
-                .first::<PoemCountRow>(&mut conn)
+                .first::<TermCountRow>(&mut conn)
                 .await
-                .optional()?,
+                .optional()?
+                .map(build_term_count),
         };
-        row.map(poem_counted).transpose()
+        term.transpose()
     }
 }

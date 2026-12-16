@@ -7,7 +7,7 @@ use axum::http::StatusCode;
 use crate::database::StoreError;
 use crate::http::pagination::{Cursor, Page};
 use crate::poems::service::{PoemRepository, RANDOM_POEM_MAX_ATTEMPTS};
-use crate::poems::types::{FacetCounts, Facets, PoemRecord, PoemSummary, RandomPoem};
+use crate::poems::types::{Facets, PoemFilters, PoemRecord, PoemSummary, RandomPoem};
 use crate::poets::service::PoetRepository;
 use crate::poets::types::{PoetBrief, PoetProfile, PoetSlug};
 use crate::state::AppState;
@@ -84,13 +84,13 @@ impl PoemRepository for Poems {
     }
     async fn list(
         &self,
-        _: &Facets,
+        _: &PoemFilters,
         _: Option<&Cursor<i32>>,
         _: u32,
     ) -> Result<(Page<PoemSummary, i32>, i32), StoreError> {
         Ok((Page::empty(), 0))
     }
-    async fn facet_counts(&self, _: &Facets) -> Result<Option<FacetCounts>, StoreError> {
+    async fn facet_counts(&self, _: &PoemFilters) -> Result<Option<Facets>, StoreError> {
         Ok(None)
     }
     async fn find(&self, _: &str) -> Result<Option<PoemRecord>, StoreError> {

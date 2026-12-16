@@ -20,9 +20,9 @@ type PoemRow = Ok<'/poems'>['data'][number];
 export type TermData = {
   readonly name: string;
   readonly slug: string;
-  readonly poemsCount: number;
+  readonly poemCount: number;
 };
-export type IndexTermData = TermData & { readonly poetsCount?: number };
+export type IndexTermData = TermData & { readonly poetCount?: number };
 
 export type TermPageConfig = {
   readonly get: (slug: string, locale: Locale) => Promise<TermData | null>;
@@ -62,7 +62,7 @@ export type IndexPageConfig = {
 
 export const INDEX_PAGE_CONFIG: Record<TaxonomySection, IndexPageConfig> = {
   meters: { all: allMeters, countKind: 'meters' },
-  rhymes: { all: allRhymes, filter: (term) => term.poemsCount > 0, countKind: 'letters' },
+  rhymes: { all: allRhymes, filter: (term) => term.poemCount > 0, countKind: 'letters' },
   themes: { all: allThemes, countKind: 'themes' },
   collections: { all: allCollections, countKind: 'collections' },
 };

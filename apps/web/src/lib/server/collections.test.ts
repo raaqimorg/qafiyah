@@ -13,7 +13,7 @@ import { allCollections, getCollection } from './collections';
 
 const get = apiServer.GET as unknown as ReturnType<typeof vi.fn>;
 
-const COLLECTION = { name: 'المعلقات', slug: 'almuallaqat' as CollectionSlug, poemsCount: 10 };
+const COLLECTION = { name: 'المعلقات', slug: 'almuallaqat' as CollectionSlug, poemCount: 10 };
 
 beforeEach(() => {
   get.mockReset();

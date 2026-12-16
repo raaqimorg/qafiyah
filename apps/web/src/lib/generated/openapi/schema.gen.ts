@@ -179,7 +179,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description Every verse form (anwa' al-qasida) with its poem and poet counts, most poems first. Counts include primary readings only. */
+        /** @description Every poem type (anwa' al-qasida) with its poem and poet counts, most poems first. Counts include primary readings only. */
         get: operations["poemTypes.list"];
         put?: never;
         post?: never;
@@ -196,7 +196,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description A verse form by slug, with its poem and poet counts. */
+        /** @description A poem type by slug, with its poem and poet counts. */
         get: operations["poemTypes.get"];
         put?: never;
         post?: never;
@@ -516,31 +516,6 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
-        CountedStats: {
-            /**
-             * @description The term's name in Arabic.
-             * @example الطويل
-             */
-            name: string;
-            /**
-             * Format: int32
-             * @description Number of poems with this term, primary readings only.
-             * @example 40697
-             */
-            poemsCount: number;
-            /**
-             * Format: int32
-             * @description Number of poets with at least one such poem.
-             * @example 3697
-             */
-            poetsCount: number;
-            /**
-             * @description The term's slug.
-             * @example altawil
-             */
-            slug: string;
-            translation?: components["schemas"]["TermTranslation"] | null;
-        };
         EndingTranslation: {
             /** @description A short explanation in that language. */
             description: string;
@@ -552,20 +527,16 @@ export interface components {
              */
             locale: string;
         };
-        EraRef: {
-            /**
-             * @description The era's name in Arabic.
-             * @example جاهلي
-             */
-            name: string;
-            /**
-             * @description The era's slug, for `GET /eras/{slug}`.
-             * @example jahili
-             */
-            slug: string;
-        };
         /** @enum {string} */
         ExactFlag: "true" | "false";
+        Facets: {
+            /** @description The poet's meters with poem counts under the rhyme and theme filters. */
+            meters: components["schemas"]["TermStats"][];
+            /** @description The poet's rhymes with poem counts under the meter and theme filters. */
+            rhymes: components["schemas"]["TermStats"][];
+            /** @description The poet's themes with poem counts under the meter and rhyme filters. */
+            themes: components["schemas"]["TermStats"][];
+        };
         FeelingItem: {
             /**
              * @description The feeling's name in Arabic, a verbal noun with its article.
@@ -609,7 +580,7 @@ export interface components {
         };
         FeelingVerseItem: {
             /** @description The poem's era. */
-            era: components["schemas"]["EraRef"];
+            era: components["schemas"]["Term"];
             /** @description The verse's strongest feeling within the requested feeling's branch. A verse can express up to three feelings. */
             feeling: components["schemas"]["FeelingRef"];
             /** @description The verse's parts in reading order, usually its two hemistichs. */
@@ -627,31 +598,14 @@ export interface components {
         };
         FourLetterSlug: string;
         /** @description The requested item under `data`. */
-        ItemResponse_CountedStats: {
+        ItemResponse_Facets: {
             data: {
-                /**
-                 * @description The term's name in Arabic.
-                 * @example الطويل
-                 */
-                name: string;
-                /**
-                 * Format: int32
-                 * @description Number of poems with this term, primary readings only.
-                 * @example 40697
-                 */
-                poemsCount: number;
-                /**
-                 * Format: int32
-                 * @description Number of poets with at least one such poem.
-                 * @example 3697
-                 */
-                poetsCount: number;
-                /**
-                 * @description The term's slug.
-                 * @example altawil
-                 */
-                slug: string;
-                translation?: components["schemas"]["TermTranslation"] | null;
+                /** @description The poet's meters with poem counts under the rhyme and theme filters. */
+                meters: components["schemas"]["TermStats"][];
+                /** @description The poet's rhymes with poem counts under the meter and theme filters. */
+                rhymes: components["schemas"]["TermStats"][];
+                /** @description The poet's themes with poem counts under the meter and rhyme filters. */
+                themes: components["schemas"]["TermStats"][];
             };
         };
         /** @description The requested item under `data`. */
@@ -687,40 +641,18 @@ export interface components {
             };
         };
         /** @description The requested item under `data`. */
-        ItemResponse_PoemCountStats: {
-            data: {
-                /**
-                 * @description The term's name in Arabic.
-                 * @example الحكمة
-                 */
-                name: string;
-                /**
-                 * Format: int32
-                 * @description Number of poems with this term, primary readings only.
-                 * @example 22521
-                 */
-                poemsCount: number;
-                /**
-                 * @description The term's slug.
-                 * @example alhikma
-                 */
-                slug: string;
-                translation?: components["schemas"]["TermTranslation"] | null;
-            };
-        };
-        /** @description The requested item under `data`. */
         ItemResponse_PoemDetail: {
             data: {
                 /** @description The poem's era, which is its poet's. */
-                era: components["schemas"]["EraRef"];
+                era: components["schemas"]["Term"];
                 /** @description Every word of the text in order, separated by commas. */
                 keywords: string;
                 /** @description The poem's meter. */
-                meter: components["schemas"]["MeterRef"];
+                meter: components["schemas"]["Term"];
                 /** @description The poet's next poem in the order of `GET /poems?poet=`, primary readings only. Left out for the poet's last poem. */
                 next?: components["schemas"]["PoemNavRef"];
-                /** @description The poem's verse form. */
-                poemType: components["schemas"]["PoemTypeRef"];
+                /** @description The poem type. */
+                poemType: components["schemas"]["Term"];
                 /** @description The poet. */
                 poet: components["schemas"]["PoetRef"];
                 /** @description The poet's previous poem in the order of `GET /poems?poet=`, primary readings only. Left out for the poet's first poem. */
@@ -732,7 +664,7 @@ export interface components {
                 /** @description Up to 10 related poems, precomputed. Only primary amudi poems of a known meter, by a named poet of the jahili through mamluki eras, are suggested. */
                 relatedPoems: components["schemas"]["PoemListItem"][];
                 /** @description The poem's rhyme letter. */
-                rhyme: components["schemas"]["RhymeRef"];
+                rhyme: components["schemas"]["Term"];
                 /** @description The first three half-lines joined by ` * `. */
                 sample: string;
                 /**
@@ -746,7 +678,7 @@ export interface components {
                  */
                 source?: string;
                 /** @description The poem's theme. */
-                theme: components["schemas"]["ThemeRef"];
+                theme: components["schemas"]["Term"];
                 /**
                  * @description The poem's title, without diacritics. Most poems are titled by their opening half-line.
                  * @example أمن أم أوفى دمنة لم تكلم
@@ -764,23 +696,12 @@ export interface components {
             };
         };
         /** @description The requested item under `data`. */
-        ItemResponse_PoemFacets: {
-            data: {
-                /** @description The poet's meters with poem counts under the rhyme and theme filters. */
-                meters: components["schemas"]["PoemCountStats"][];
-                /** @description The poet's rhymes with poem counts under the meter and theme filters. */
-                rhymes: components["schemas"]["PoemCountStats"][];
-                /** @description The poet's themes with poem counts under the meter and rhyme filters. */
-                themes: components["schemas"]["PoemCountStats"][];
-            };
-        };
-        /** @description The requested item under `data`. */
         ItemResponse_PoetStats: {
             data: {
                 /** @description A short biography in Arabic. Left out when there is none. */
                 bio?: string;
                 /** @description The poet's era. */
-                era: components["schemas"]["EraRef"];
+                era: components["schemas"]["Term"];
                 /**
                  * @description Whether the poet has an avatar image, served at `https://cdn.qafiyah.com/poets/{slug}/avatar.webp`.
                  * @example true
@@ -798,13 +719,41 @@ export interface components {
                  * @description Number of the poet's poems, primary readings only.
                  * @example 104
                  */
-                poemsCount: number;
+                poemCount: number;
                 /**
                  * @description The poet's four-letter, case-sensitive slug, for `GET /poets/{slug}`.
                  * @example PAKT
                  */
                 slug: string;
                 translation?: components["schemas"]["NameTranslation"] | null;
+            };
+        };
+        /** @description The requested item under `data`. */
+        ItemResponse_TermStats: {
+            data: {
+                /**
+                 * @description The term's name in Arabic.
+                 * @example الطويل
+                 */
+                name: string;
+                /**
+                 * Format: int32
+                 * @description Number of poems with this term, primary readings only.
+                 * @example 40697
+                 */
+                poemCount: number;
+                /**
+                 * Format: int32
+                 * @description Number of poets with at least one such poem. Left out for themes, collections, and facets.
+                 * @example 3697
+                 */
+                poetCount?: number;
+                /**
+                 * @description The term's slug.
+                 * @example altawil
+                 */
+                slug: string;
+                translation?: components["schemas"]["TermTranslation"] | null;
             };
         };
         /** @description The requested item under `data`. */
@@ -843,35 +792,6 @@ export interface components {
                  */
                 wordsCount: number;
             };
-        };
-        /** @description Every item of a short list under `data`. */
-        ListResponse_CountedStats: {
-            /** @description The items. */
-            data: {
-                /**
-                 * @description The term's name in Arabic.
-                 * @example الطويل
-                 */
-                name: string;
-                /**
-                 * Format: int32
-                 * @description Number of poems with this term, primary readings only.
-                 * @example 40697
-                 */
-                poemsCount: number;
-                /**
-                 * Format: int32
-                 * @description Number of poets with at least one such poem.
-                 * @example 3697
-                 */
-                poetsCount: number;
-                /**
-                 * @description The term's slug.
-                 * @example altawil
-                 */
-                slug: string;
-                translation?: components["schemas"]["TermTranslation"] | null;
-            }[];
         };
         /** @description Every item of a short list under `data`. */
         ListResponse_FeelingItem: {
@@ -918,23 +838,29 @@ export interface components {
             }[];
         };
         /** @description Every item of a short list under `data`. */
-        ListResponse_PoemCountStats: {
+        ListResponse_TermStats: {
             /** @description The items. */
             data: {
                 /**
                  * @description The term's name in Arabic.
-                 * @example الحكمة
+                 * @example الطويل
                  */
                 name: string;
                 /**
                  * Format: int32
                  * @description Number of poems with this term, primary readings only.
-                 * @example 22521
+                 * @example 40697
                  */
-                poemsCount: number;
+                poemCount: number;
+                /**
+                 * Format: int32
+                 * @description Number of poets with at least one such poem. Left out for themes, collections, and facets.
+                 * @example 3697
+                 */
+                poetCount?: number;
                 /**
                  * @description The term's slug.
-                 * @example alhikma
+                 * @example altawil
                  */
                 slug: string;
                 translation?: components["schemas"]["TermTranslation"] | null;
@@ -981,18 +907,6 @@ export interface components {
              */
             locale: string;
         };
-        MeterRef: {
-            /**
-             * @description The meter's name in Arabic.
-             * @example الطويل
-             */
-            name: string;
-            /**
-             * @description The meter's slug, for `GET /meters/{slug}`.
-             * @example altawil
-             */
-            slug: string;
-        };
         NameTranslation: {
             /**
              * @description The language of the text, as passed in `locale`.
@@ -1014,7 +928,7 @@ export interface components {
             /** @description The items of this page. */
             data: {
                 /** @description The poem's era. */
-                era: components["schemas"]["EraRef"];
+                era: components["schemas"]["Term"];
                 /** @description The verse's strongest feeling within the requested feeling's branch. A verse can express up to three feelings. */
                 feeling: components["schemas"]["FeelingRef"];
                 /** @description The verse's parts in reading order, usually its two hemistichs. */
@@ -1073,9 +987,9 @@ export interface components {
             /** @description The items of this page. */
             data: {
                 /** @description The poem's era, which is its poet's. Included in `relatedPoems`, left out in `GET /poems` lists. */
-                era?: components["schemas"]["EraRef"];
+                era?: components["schemas"]["Term"];
                 /** @description The poem's meter. */
-                meter: components["schemas"]["MeterRef"];
+                meter: components["schemas"]["Term"];
                 /** @description The poet. */
                 poet: components["schemas"]["PoetRef"];
                 /**
@@ -1111,9 +1025,9 @@ export interface components {
             /** @description The items of this page. */
             data: {
                 /** @description The poem's era, which is its poet's. */
-                era: components["schemas"]["EraRef"];
+                era: components["schemas"]["Term"];
                 /** @description The poem's meter. */
-                meter: components["schemas"]["MeterRef"];
+                meter: components["schemas"]["Term"];
                 /** @description The poet. */
                 poet: components["schemas"]["PoetRef"];
                 /**
@@ -1171,7 +1085,7 @@ export interface components {
                  * @description Number of the poet's poems, primary readings only.
                  * @example 104
                  */
-                poemsCount: number;
+                poemCount: number;
                 /**
                  * @description The poet's four-letter, case-sensitive slug, for `GET /poets/{slug}`.
                  * @example PAKT
@@ -1200,7 +1114,7 @@ export interface components {
             /** @description The items of this page. */
             data: {
                 /** @description The poet's era. */
-                era: components["schemas"]["EraRef"];
+                era: components["schemas"]["Term"];
                 /**
                  * @description The poet's name in Arabic.
                  * @example زهير بن أبي سلمى
@@ -1310,36 +1224,17 @@ export interface components {
              */
             totalCount: number;
         };
-        PoemCountStats: {
-            /**
-             * @description The term's name in Arabic.
-             * @example الحكمة
-             */
-            name: string;
-            /**
-             * Format: int32
-             * @description Number of poems with this term, primary readings only.
-             * @example 22521
-             */
-            poemsCount: number;
-            /**
-             * @description The term's slug.
-             * @example alhikma
-             */
-            slug: string;
-            translation?: components["schemas"]["TermTranslation"] | null;
-        };
         PoemDetail: {
             /** @description The poem's era, which is its poet's. */
-            era: components["schemas"]["EraRef"];
+            era: components["schemas"]["Term"];
             /** @description Every word of the text in order, separated by commas. */
             keywords: string;
             /** @description The poem's meter. */
-            meter: components["schemas"]["MeterRef"];
+            meter: components["schemas"]["Term"];
             /** @description The poet's next poem in the order of `GET /poems?poet=`, primary readings only. Left out for the poet's last poem. */
             next?: components["schemas"]["PoemNavRef"];
-            /** @description The poem's verse form. */
-            poemType: components["schemas"]["PoemTypeRef"];
+            /** @description The poem type. */
+            poemType: components["schemas"]["Term"];
             /** @description The poet. */
             poet: components["schemas"]["PoetRef"];
             /** @description The poet's previous poem in the order of `GET /poems?poet=`, primary readings only. Left out for the poet's first poem. */
@@ -1351,7 +1246,7 @@ export interface components {
             /** @description Up to 10 related poems, precomputed. Only primary amudi poems of a known meter, by a named poet of the jahili through mamluki eras, are suggested. */
             relatedPoems: components["schemas"]["PoemListItem"][];
             /** @description The poem's rhyme letter. */
-            rhyme: components["schemas"]["RhymeRef"];
+            rhyme: components["schemas"]["Term"];
             /** @description The first three half-lines joined by ` * `. */
             sample: string;
             /**
@@ -1365,7 +1260,7 @@ export interface components {
              */
             source?: string;
             /** @description The poem's theme. */
-            theme: components["schemas"]["ThemeRef"];
+            theme: components["schemas"]["Term"];
             /**
              * @description The poem's title, without diacritics. Most poems are titled by their opening half-line.
              * @example أمن أم أوفى دمنة لم تكلم
@@ -1381,21 +1276,13 @@ export interface components {
             /** @description The text in order, one entry per stored line, with diacritics as transmitted. An entry holds the two halves (hemistichs) of a classical verse, or one part for a single line (a free-verse line, a stanza's closing line, a half-line stored alone), or more parts where the source stored them so. */
             verses: string[][];
         };
-        PoemFacets: {
-            /** @description The poet's meters with poem counts under the rhyme and theme filters. */
-            meters: components["schemas"]["PoemCountStats"][];
-            /** @description The poet's rhymes with poem counts under the meter and theme filters. */
-            rhymes: components["schemas"]["PoemCountStats"][];
-            /** @description The poet's themes with poem counts under the meter and rhyme filters. */
-            themes: components["schemas"]["PoemCountStats"][];
-        };
         /** @enum {string} */
         PoemKind: "poem";
         PoemListItem: {
             /** @description The poem's era, which is its poet's. Included in `relatedPoems`, left out in `GET /poems` lists. */
-            era?: components["schemas"]["EraRef"];
+            era?: components["schemas"]["Term"];
             /** @description The poem's meter. */
-            meter: components["schemas"]["MeterRef"];
+            meter: components["schemas"]["Term"];
             /** @description The poet. */
             poet: components["schemas"]["PoetRef"];
             /**
@@ -1469,18 +1356,6 @@ export interface components {
             /** @description Who or what made the translation. */
             translator?: string | null;
         };
-        PoemTypeRef: {
-            /**
-             * @description The verse form's name in Arabic.
-             * @example عمودي
-             */
-            name: string;
-            /**
-             * @description The verse form's slug, for `GET /poem-types/{slug}`.
-             * @example amudi
-             */
-            slug: string;
-        };
         /** @enum {string} */
         PoetKind: "poet";
         PoetListItem: {
@@ -1494,7 +1369,7 @@ export interface components {
              * @description Number of the poet's poems, primary readings only.
              * @example 104
              */
-            poemsCount: number;
+            poemCount: number;
             /**
              * @description The poet's four-letter, case-sensitive slug, for `GET /poets/{slug}`.
              * @example PAKT
@@ -1539,7 +1414,7 @@ export interface components {
             /** @description A short biography in Arabic. Left out when there is none. */
             bio?: string;
             /** @description The poet's era. */
-            era: components["schemas"]["EraRef"];
+            era: components["schemas"]["Term"];
             /**
              * @description Whether the poet has an avatar image, served at `https://cdn.qafiyah.com/poets/{slug}/avatar.webp`.
              * @example true
@@ -1557,7 +1432,7 @@ export interface components {
              * @description Number of the poet's poems, primary readings only.
              * @example 104
              */
-            poemsCount: number;
+            poemCount: number;
             /**
              * @description The poet's four-letter, case-sensitive slug, for `GET /poets/{slug}`.
              * @example PAKT
@@ -1601,18 +1476,6 @@ export interface components {
         };
         /** @enum {string} */
         RandomPoemOptionParam: "slug" | "lines";
-        RhymeRef: {
-            /**
-             * @description The rhyme letter's name in Arabic.
-             * @example ميم
-             */
-            name: string;
-            /**
-             * @description The rhyme's slug, for `GET /rhymes/{slug}`.
-             * @example meem
-             */
-            slug: string;
-        };
         /** @description The query as searched and the requested sections: `poems` is present when `types` includes poems, `poets` when it includes poets. */
         SearchResponse: {
             poems?: components["schemas"]["PageResponse_PoemResult"] | null;
@@ -1625,6 +1488,43 @@ export interface components {
         };
         /** @enum {string} */
         SearchTypeParam: "poems" | "poets";
+        Term: {
+            /**
+             * @description The term's name in Arabic.
+             * @example الطويل
+             */
+            name: string;
+            /**
+             * @description The term's slug, for the route of its taxonomy, such as `GET /meters/{slug}`.
+             * @example altawil
+             */
+            slug: string;
+        };
+        TermStats: {
+            /**
+             * @description The term's name in Arabic.
+             * @example الطويل
+             */
+            name: string;
+            /**
+             * Format: int32
+             * @description Number of poems with this term, primary readings only.
+             * @example 40697
+             */
+            poemCount: number;
+            /**
+             * Format: int32
+             * @description Number of poets with at least one such poem. Left out for themes, collections, and facets.
+             * @example 3697
+             */
+            poetCount?: number;
+            /**
+             * @description The term's slug.
+             * @example altawil
+             */
+            slug: string;
+            translation?: components["schemas"]["TermTranslation"] | null;
+        };
         TermTranslation: {
             /** @description A short explanation in that language. */
             description?: string | null;
@@ -1635,18 +1535,6 @@ export interface components {
             locale: string;
             /** @description The Arabic original. */
             original: components["schemas"]["OriginalName"];
-        };
-        ThemeRef: {
-            /**
-             * @description The theme's name in Arabic.
-             * @example الحكمة
-             */
-            name: string;
-            /**
-             * @description The theme's slug, for `GET /themes/{slug}`.
-             * @example alhikma
-             */
-            slug: string;
         };
         TotalCount: {
             /**
@@ -1765,7 +1653,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ListResponse_PoemCountStats"];
+                    "application/json": components["schemas"]["ListResponse_TermStats"];
                 };
             };
             /** @description Not modified: the If-None-Match ETag still matches, so the body is empty. */
@@ -1882,7 +1770,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ItemResponse_PoemCountStats"];
+                    "application/json": components["schemas"]["ItemResponse_TermStats"];
                 };
             };
             /** @description Not modified: the If-None-Match ETag still matches, so the body is empty. */
@@ -2008,7 +1896,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ListResponse_CountedStats"];
+                    "application/json": components["schemas"]["ListResponse_TermStats"];
                 };
             };
             /** @description Not modified: the If-None-Match ETag still matches, so the body is empty. */
@@ -2125,7 +2013,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ItemResponse_CountedStats"];
+                    "application/json": components["schemas"]["ItemResponse_TermStats"];
                 };
             };
             /** @description Not modified: the If-None-Match ETag still matches, so the body is empty. */
@@ -2736,7 +2624,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ListResponse_CountedStats"];
+                    "application/json": components["schemas"]["ListResponse_TermStats"];
                 };
             };
             /** @description Not modified: the If-None-Match ETag still matches, so the body is empty. */
@@ -2853,7 +2741,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ItemResponse_CountedStats"];
+                    "application/json": components["schemas"]["ItemResponse_TermStats"];
                 };
             };
             /** @description Not modified: the If-None-Match ETag still matches, so the body is empty. */
@@ -2965,7 +2853,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description All verse forms. */
+            /** @description All poem types. */
             200: {
                 headers: {
                     /** @description Send back in If-None-Match to get 304 while the data is unchanged */
@@ -2979,7 +2867,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ListResponse_CountedStats"];
+                    "application/json": components["schemas"]["ListResponse_TermStats"];
                 };
             };
             /** @description Not modified: the If-None-Match ETag still matches, so the body is empty. */
@@ -3082,7 +2970,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description The requested verse form. */
+            /** @description The requested poem type. */
             200: {
                 headers: {
                     /** @description Send back in If-None-Match to get 304 while the data is unchanged */
@@ -3096,7 +2984,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ItemResponse_CountedStats"];
+                    "application/json": components["schemas"]["ItemResponse_TermStats"];
                 };
             };
             /** @description Not modified: the If-None-Match ETag still matches, so the body is empty. */
@@ -3511,7 +3399,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ItemResponse_PoemFacets"];
+                    "application/json": components["schemas"]["ItemResponse_Facets"];
                 };
             };
             /** @description Not modified: the If-None-Match ETag still matches, so the body is empty. */
@@ -4376,7 +4264,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ListResponse_CountedStats"];
+                    "application/json": components["schemas"]["ListResponse_TermStats"];
                 };
             };
             /** @description Not modified: the If-None-Match ETag still matches, so the body is empty. */
@@ -4493,7 +4381,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ItemResponse_CountedStats"];
+                    "application/json": components["schemas"]["ItemResponse_TermStats"];
                 };
             };
             /** @description Not modified: the If-None-Match ETag still matches, so the body is empty. */
@@ -4806,7 +4694,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ListResponse_PoemCountStats"];
+                    "application/json": components["schemas"]["ListResponse_TermStats"];
                 };
             };
             /** @description Not modified: the If-None-Match ETag still matches, so the body is empty. */
@@ -4923,7 +4811,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ItemResponse_PoemCountStats"];
+                    "application/json": components["schemas"]["ItemResponse_TermStats"];
                 };
             };
             /** @description Not modified: the If-None-Match ETag still matches, so the body is empty. */

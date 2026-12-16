@@ -18,10 +18,10 @@ use crate::database::{PgPool, StoreError, Uncached, int};
 use crate::http::pagination::{self, Cursor, Page};
 use crate::poems::service::PoemRepository;
 use crate::poems::types::{
-    FacetCounts, Facets, Filter, PoemLink, PoemRecord, PoemSummary, RandomPoem, Recension,
+    Facets, Filter, PoemFilters, PoemLink, PoemRecord, PoemSummary, RandomPoem, Recension,
 };
 use crate::poets::types::PoetBrief;
-use crate::taxonomies::types::{Term, TermCount};
+use crate::taxonomies::types::{Term, TermStats};
 
 pub struct PgPoems {
     pool: PgPool,
@@ -190,12 +190,15 @@ async fn ids_for(
     Ok(FilterIds { filter, ids })
 }
 
-async fn resolve_ids(conn: &AsyncPgConnection, facets: &Facets) -> QueryResult<Vec<FilterIds>> {
+async fn resolve_ids(
+    conn: &AsyncPgConnection,
+    poem_filters: &PoemFilters,
+) -> QueryResult<Vec<FilterIds>> {
     try_join_all(
         Filter::ALL
             .into_iter()
-            .filter(|filter| !facets.values(*filter).is_empty())
-            .map(|filter| ids_for(conn, filter, facets.values(filter))),
+            .filter(|filter| !poem_filters.values(*filter).is_empty())
+            .map(|filter| ids_for(conn, filter, poem_filters.values(filter))),
     )
     .await
 }
@@ -426,7 +429,7 @@ async fn term_counts(
     conn: &AsyncPgConnection,
     counted: Filter,
     filters: &[FilterIds],
-) -> Result<Vec<TermCount>, StoreError> {
+) -> Result<Vec<TermStats>, StoreError> {
     let (counts, terms) = tokio::try_join!(
         grouped_counts(conn, counted, filters),
         named_terms(conn, counted)
@@ -435,10 +438,12 @@ async fn term_counts(
     terms
         .into_iter()
         .map(|(id, name, slug)| {
-            Ok(TermCount {
+            Ok(TermStats {
                 name,
                 slug,
-                poems_count: int(count_of.get(&id).copied().unwrap_or(0))?,
+                poem_count: int(count_of.get(&id).copied().unwrap_or(0))?,
+                poet_count: None,
+                translation: None,
             })
         })
         .collect()
@@ -601,13 +606,13 @@ impl PoemRepository for PgPoems {
 
     async fn list(
         &self,
-        facets: &Facets,
+        poem_filters: &PoemFilters,
         cursor: Option<&Cursor<i32>>,
         page_size: u32,
     ) -> Result<(Page<PoemSummary, i32>, i32), StoreError> {
         let pooled = self.pool.get().await?;
         let conn: &AsyncPgConnection = &pooled;
-        let filters = resolve_ids(conn, facets).await?;
+        let filters = resolve_ids(conn, poem_filters).await?;
         if filters.iter().any(|filter| filter.ids.is_empty()) {
             return Ok((Page::empty(), 0));
         }
@@ -619,11 +624,13 @@ impl PoemRepository for PgPoems {
         Ok((page.map(|(_, row)| list_item(row)), total))
     }
 
-    async fn facet_counts(&self, facets: &Facets) -> Result<Option<FacetCounts>, StoreError> {
+    async fn facet_counts(&self, poem_filters: &PoemFilters) -> Result<Option<Facets>, StoreError> {
         let pooled = self.pool.get().await?;
         let conn: &AsyncPgConnection = &pooled;
-        let (is_shown, filters) =
-            tokio::try_join!(poet_is_shown(conn, &facets.poet), resolve_ids(conn, facets))?;
+        let (is_shown, filters) = tokio::try_join!(
+            poet_is_shown(conn, &poem_filters.poets),
+            resolve_ids(conn, poem_filters)
+        )?;
         if !is_shown {
             return Ok(None);
         }
@@ -632,7 +639,7 @@ impl PoemRepository for PgPoems {
             term_counts(conn, Filter::Rhyme, &filters),
             term_counts(conn, Filter::Theme, &filters),
         )?;
-        Ok(Some(FacetCounts {
+        Ok(Some(Facets {
             meters,
             rhymes,
             themes,

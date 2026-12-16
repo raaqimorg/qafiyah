@@ -294,7 +294,7 @@ These departures are not approved yet. A full scan found them on 2026-09-24. The
 
 - **What:** `GET /poets` reads the search index, while `GET /poets/{slug}` and `/poets/slugs` read Postgres.
 - **Where:** `apps/api/src/poets/handlers.rs`, `apps/api/src/search/index/poets.rs`, `apps/api/src/poets/repository.rs`, `apps/api/generated/openapi/openapi.json`
-- **Why it's unusual:** the two reads can disagree on counts until a reindex. The contract also shows the same `poemsCount` as `int64` in `PoetListItem`, and as `int32` in `PoetStats`.
+- **Why it's unusual:** the two reads can disagree on counts until a reindex. The contract also shows the same `poemCount` as `int64` in `PoetListItem`, and as `int32` in `PoetStats`.
 - **Normal approach:** one source per resource, or at least one type for the shared field.
 - **Status:** Needs review
 

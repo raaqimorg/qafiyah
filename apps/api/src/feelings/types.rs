@@ -3,7 +3,7 @@ use utoipa::ToSchema;
 
 use crate::poems::types::{PoemLink, PoemNavRef};
 use crate::poets::types::{PoetBrief, PoetRef};
-use crate::taxonomies::types::{EraRef, Term};
+use crate::taxonomies::types::Term;
 use crate::translations::types::TermTranslation;
 
 #[derive(Serialize, ToSchema)]
@@ -55,7 +55,7 @@ pub struct FeelingVerseItem {
     /// The poem's poet.
     pub poet: PoetRef,
     /// The poem's era.
-    pub era: EraRef,
+    pub era: Term,
 }
 
 impl From<FeelingNode> for FeelingItem {
@@ -88,7 +88,7 @@ impl From<FeelingVerse> for FeelingVerseItem {
             feeling: FeelingRef::from(verse.feeling),
             poem: PoemNavRef::from(verse.poem),
             poet: PoetRef::from(verse.poet),
-            era: EraRef::from(verse.era),
+            era: verse.era,
         }
     }
 }

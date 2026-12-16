@@ -59,7 +59,7 @@ const terms = {
     indexTitle: 'Meters of Arabic poetry',
     indexDescription: (known, termsLabel) =>
       `${termsLabel} of Arabic poetry, led by ${names(
-        [...known].sort((a, b) => b.poemsCount - a.poemsCount).slice(0, 6)
+        [...known].sort((a, b) => b.poemCount - a.poemCount).slice(0, 6)
       )}.`,
     indexJsonLdName: 'Poetic meters',
     indexJsonLdList: (termsLabel) => `Every poetic meter on ${SITE}: ${termsLabel}`,

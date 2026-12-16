@@ -302,16 +302,16 @@ impl Poems<'_> {
         )
     }
 
-    fn facets(&self, params: &PoemSearchParams) -> Vec<Clause> {
+    fn filters(&self, params: &PoemSearchParams) -> Vec<Clause> {
         let f = self.f;
         [
-            (f.poet_slug, &params.poet_slugs),
-            (f.era_slug, &params.era_slugs),
-            (f.meter_slug, &params.meter_slugs),
-            (f.theme_slug, &params.theme_slugs),
-            (f.rhyme_slug, &params.rhyme_slugs),
-            (f.poem_type_slug, &params.poem_type_slugs),
-            (f.collection_slug, &params.collection_slugs),
+            (f.poet_slug, &params.filters.poets),
+            (f.era_slug, &params.filters.eras),
+            (f.meter_slug, &params.filters.meters),
+            (f.theme_slug, &params.filters.themes),
+            (f.rhyme_slug, &params.filters.rhymes),
+            (f.poem_type_slug, &params.filters.poem_types),
+            (f.collection_slug, &params.filters.collections),
         ]
         .into_iter()
         .filter(|(_, values)| !values.is_empty())
@@ -397,8 +397,8 @@ impl Poems<'_> {
         let asked = searched != params.q;
         let topic = asked_topic(&searched).filter(|_| asked);
         let q = topic.unwrap_or(searched.as_str());
-        let filters = self.facets(params);
-        let favor_classical = params.era_slugs.is_empty();
+        let filters = self.filters(params);
+        let favor_classical = params.filters.eras.is_empty();
         let verbatim = word_count(q) >= VERBATIM_MIN_WORDS;
         let classical = Factor::ClassicalEra(CLASSICAL_ERA_WEIGHT);
 
@@ -503,7 +503,7 @@ impl Poems<'_> {
         let query = if has_text && params.english {
             any(vec![
                 query,
-                with_filter(self.english(&params.q, params.exact), self.facets(params)),
+                with_filter(self.english(&params.q, params.exact), self.filters(params)),
             ])
         } else {
             query

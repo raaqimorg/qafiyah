@@ -30,14 +30,14 @@ type OptionContentProps = {
   readonly label: string;
   readonly isChosen: boolean;
   readonly showCounts: boolean;
-  readonly poemsCount: number | undefined;
+  readonly poemCount: number | undefined;
 };
 
 export function SelectOptionContent({
   label,
   isChosen,
   showCounts,
-  poemsCount,
+  poemCount,
 }: OptionContentProps) {
   const messages = useMessages();
   return (
@@ -52,9 +52,9 @@ export function SelectOptionContent({
         {isChosen && <Icon icon={Check} size="xs" className="text-surface" />}
       </div>
       <span className="min-w-0 flex-1 wrap-anywhere">{label}</span>
-      {showCounts && poemsCount !== undefined && (
+      {showCounts && poemCount !== undefined && (
         <span className="shrink-0">
-          <Badge>{messages.number(poemsCount)}</Badge>
+          <Badge>{messages.number(poemCount)}</Badge>
         </span>
       )}
     </div>
@@ -202,7 +202,7 @@ export function Select({
                       label={option.label}
                       isChosen={isChosen}
                       showCounts={showCounts}
-                      poemsCount={option.poemsCount}
+                      poemCount={option.poemCount}
                     />
                   </CommandItem>
                 );

@@ -95,7 +95,7 @@ export function buildTaxonomyTermView(
   const { term, cursor, page } = load;
   const poems = page.data;
   const { slug, name } = term;
-  const poemsLabel = messages.count('poems', term.poemsCount);
+  const poemsLabel = messages.count('poems', term.poemCount);
 
   const collectionJsonLd = collectionPageNode<CreativeWorkRef>({
     name: text.jsonLdName(name),
@@ -188,7 +188,7 @@ export function buildTaxonomyIndexView(
           '@type': 'Collection',
           name: term.name,
           url: `${SITE_URL}${at(taxonomyUrl(section, term.slug))}`,
-          description: text.indexJsonLdItem(term.name, messages.count('poems', term.poemsCount)),
+          description: text.indexJsonLdItem(term.name, messages.count('poems', term.poemCount)),
         })
       )
     ),
@@ -201,7 +201,7 @@ export function buildTaxonomyIndexView(
 
   const items: readonly ListCardItem[] = terms.map((term) => ({
     title: term.name,
-    subtitle: messages.count('poems', term.poemsCount),
+    subtitle: messages.count('poems', term.poemCount),
     href: at(taxonomyUrl(section, term.slug)),
   }));
 

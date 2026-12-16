@@ -3,13 +3,13 @@ import type { ArabicNounForms } from '@/lib/arabic';
 export type SelectOption = {
   readonly value: string;
   readonly label: string;
-  readonly poemsCount?: number;
+  readonly poemCount?: number;
 };
 
-type TermRow = { readonly name: string; readonly slug: string; readonly poemsCount: number };
+type TermRow = { readonly name: string; readonly slug: string; readonly poemCount: number };
 
 export const toSelectOptions = (rows: readonly TermRow[]): readonly SelectOption[] =>
-  rows.map((row) => ({ value: row.slug, label: row.name, poemsCount: row.poemsCount }));
+  rows.map((row) => ({ value: row.slug, label: row.name, poemCount: row.poemCount }));
 
 export type SearchFilterOptions = {
   readonly eras: readonly SelectOption[];
@@ -69,7 +69,7 @@ export function sortMeterOptions(options: readonly SelectOption[]): readonly Sel
     .sort((a, b) => meterRank(a.value) - meterRank(b.value));
   const rest = options
     .filter((option) => meterRank(option.value) === -1)
-    .sort((a, b) => (b.poemsCount ?? 0) - (a.poemsCount ?? 0));
+    .sort((a, b) => (b.poemCount ?? 0) - (a.poemCount ?? 0));
   return [...standard, ...rest];
 }
 

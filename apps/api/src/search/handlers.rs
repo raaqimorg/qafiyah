@@ -9,6 +9,7 @@ use crate::http::error::{AppError, ProblemDetails};
 use crate::http::extract::{PoetFilter, SafeQuery, SearchText, TermFilter};
 use crate::http::pagination::OffsetCursor;
 use crate::http::response::PageResponse;
+use crate::poems::types::PoemFilters;
 use crate::search::service::{SEARCH_POEMS_PER_PAGE, SEARCH_POETS_PER_PAGE};
 use crate::search::types::{
     ExactFlag, PoemResult, PoemSearchParams, PoetResult, PoetSearchParams, SearchTypeParam,
@@ -131,18 +132,20 @@ pub(crate) async fn search(
         .into());
     }
 
-    let era_slugs = params.era.into_slugs();
+    let eras = params.era.into_slugs();
     let poem_params = PoemSearchParams {
         q: q.clone(),
         offset: poems_offset,
         page_size: SEARCH_POEMS_PER_PAGE,
-        poet_slugs: params.poet.into_slugs(),
-        era_slugs: era_slugs.clone(),
-        meter_slugs: params.meter.into_slugs(),
-        theme_slugs: params.theme.into_slugs(),
-        rhyme_slugs: params.rhyme.into_slugs(),
-        poem_type_slugs: params.poem_type.into_slugs(),
-        collection_slugs: params.collection.into_slugs(),
+        filters: PoemFilters {
+            poets: params.poet.into_slugs(),
+            eras: eras.clone(),
+            meters: params.meter.into_slugs(),
+            themes: params.theme.into_slugs(),
+            rhymes: params.rhyme.into_slugs(),
+            poem_types: params.poem_type.into_slugs(),
+            collections: params.collection.into_slugs(),
+        },
         exact,
         english,
     };
@@ -150,7 +153,7 @@ pub(crate) async fn search(
         q: q.clone(),
         offset: poets_offset,
         page_size: SEARCH_POETS_PER_PAGE,
-        era_slugs,
+        eras,
         exact,
         english,
     };
@@ -193,13 +196,13 @@ pub(crate) async fn search(
         tracing::Span::current().record("query_text", q.as_str());
     }
     tracing::Span::current().record(
-        "poems_count",
+        "poem_count",
         poems
             .as_ref()
             .map_or(0, |(hits, _)| u64::try_from(hits.len()).unwrap_or(u64::MAX)),
     );
     tracing::Span::current().record(
-        "poets_count",
+        "poet_count",
         poets
             .as_ref()
             .map_or(0, |(hits, _)| u64::try_from(hits.len()).unwrap_or(u64::MAX)),

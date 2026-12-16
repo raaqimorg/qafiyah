@@ -75,7 +75,7 @@ describe('GET /poets', () => {
   it('marks the era chip row for the script that scrolls the selected chip into view', async () => {
     get.mockImplementation((path: string) =>
       path === '/eras'
-        ? ok({ data: [{ name: 'عباسي', slug: 'abbasi', poetsCount: 1, poemsCount: 1 }] })
+        ? ok({ data: [{ name: 'عباسي', slug: 'abbasi', poetCount: 1, poemCount: 1 }] })
         : ok({ data: [], totalCount: 0, nextCursor: null, previousCursor: null })
     );
     const html = await (await render('https://qafiyah.com/poets?era=abbasi')).text();

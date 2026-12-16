@@ -8,7 +8,7 @@ import { loadSearchFilterOptions } from './search-filter-options';
 
 const get = apiServer.GET as unknown as ReturnType<typeof vi.fn>;
 
-const row = (slug: string, name: string, poemsCount: number) => ({ slug, name, poemsCount });
+const row = (slug: string, name: string, poemCount: number) => ({ slug, name, poemCount });
 
 const LISTS: Readonly<Record<string, readonly ReturnType<typeof row>[]>> = {
   '/eras': [row('jahili', 'جاهلي', 5)],
@@ -35,13 +35,13 @@ describe('loadSearchFilterOptions', () => {
 
   it('turns each taxonomy list into select options with their poem counts', async () => {
     const options = (await loadSearchFilterOptions('ar'))._unsafeUnwrap();
-    expect(options.eras).toEqual([{ value: 'jahili', label: 'جاهلي', poemsCount: 5 }]);
+    expect(options.eras).toEqual([{ value: 'jahili', label: 'جاهلي', poemCount: 5 }]);
     expect(options.collections).toEqual([
-      { value: 'almuallaqat', label: 'المعلقات', poemsCount: 10 },
+      { value: 'almuallaqat', label: 'المعلقات', poemCount: 10 },
     ]);
     expect(options.poemTypes).toEqual([
-      { value: 'amudi', label: 'عمودي', poemsCount: 8 },
-      { value: 'hurr', label: 'حر', poemsCount: 4 },
+      { value: 'amudi', label: 'عمودي', poemCount: 8 },
+      { value: 'hurr', label: 'حر', poemCount: 4 },
     ]);
   });
 

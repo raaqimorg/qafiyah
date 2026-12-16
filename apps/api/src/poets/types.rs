@@ -3,7 +3,7 @@ use utoipa::ToSchema;
 
 use crate::http::pagination::PageCursor;
 use crate::search::types::PoetPosition;
-use crate::taxonomies::types::{EraRef, Term};
+use crate::taxonomies::types::Term;
 use crate::translations::types::NameTranslation;
 
 #[derive(Serialize, ToSchema)]
@@ -24,10 +24,10 @@ pub struct PoetStats {
     #[schema(nullable = false)]
     pub bio: Option<String>,
     /// The poet's era.
-    pub era: EraRef,
+    pub era: Term,
     /// Number of the poet's poems, primary readings only.
     #[schema(example = 104)]
-    pub poems_count: i32,
+    pub poem_count: i32,
     /// Whether the poet has an avatar image, served at `https://cdn.qafiyah.com/poets/{slug}/avatar.webp`.
     #[schema(example = true)]
     pub has_avatar: bool,
@@ -54,8 +54,8 @@ impl From<PoetProfile> for PoetStats {
             slug: poet.slug,
             nickname: poet.nickname,
             bio: poet.bio,
-            era: poet.era.into(),
-            poems_count: poet.poems_count,
+            era: poet.era,
+            poem_count: poet.poem_count,
             has_avatar: poet.has_avatar,
             translation: None,
         }
@@ -77,7 +77,7 @@ pub struct PoetProfile {
     pub nickname: Option<String>,
     pub bio: Option<String>,
     pub era: Term,
-    pub poems_count: i32,
+    pub poem_count: i32,
     pub has_avatar: bool,
 }
 

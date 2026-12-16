@@ -110,7 +110,7 @@ export function buildPoetsIndexView(input: {
 
   const items: readonly ListCardItem[] = poets.map((poet) => ({
     title: poet.name,
-    subtitle: messages.count('poems', poet.poemsCount),
+    subtitle: messages.count('poems', poet.poemCount),
     href: at(poetUrl(poet.slug)),
   }));
 
@@ -176,13 +176,13 @@ function buildWorksJsonLd(poet: Poet, listedPoems: readonly PoemRow[], messages:
 function describePoetWithoutBio(
   lead: string,
   summary: string,
-  poemsCount: number,
+  poemCount: number,
   poems: readonly PoemRow[],
   messages: Messages
 ): string {
   const titles = poems.slice(0, 2).map((poem) => sanitizeMetaText(poem.title));
   const candidates = [titles, titles.slice(0, 1), []].map((shown) => {
-    const samples = messages.poets.samples(shown, poemsCount <= shown.length);
+    const samples = messages.poets.samples(shown, poemCount <= shown.length);
     return `${lead} ${summary}${samples}.`;
   });
   const fitting = candidates.find((text) => text.length <= POET_DESCRIPTION_TARGET_LENGTH);
@@ -205,7 +205,7 @@ export function buildPoetLayout(input: {
   const slug = poet.slug;
   const pag = derivePagination(page, (c) => at(poetUrl(slug, { ...filters, cursor: c })));
 
-  const poemsLabel = messages.count('poems', poet.poemsCount);
+  const poemsLabel = messages.count('poems', poet.poemCount);
 
   const title = withBrand(text.diwan(poet.name), messages.siteName);
   const knownEra = knownTermName(poet.era);
@@ -224,7 +224,7 @@ export function buildPoetLayout(input: {
       ? describePoetWithoutBio(
           lead,
           text.summary(knownEra, poemsLabel),
-          poet.poemsCount,
+          poet.poemCount,
           poems,
           messages
         )

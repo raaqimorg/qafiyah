@@ -76,7 +76,7 @@ pub(crate) async fn list(
         .search
         .list_poets(&PoetListParams {
             q,
-            era_slugs: params
+            eras: params
                 .era
                 .map(TransliteratedSlug::into_inner)
                 .into_iter()

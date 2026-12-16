@@ -46,11 +46,11 @@ export function shouldFocusResults(
 
 export function resultsFocusTarget(
   kind: string,
-  poetsCount: number
+  poetCount: number
 ): 'poets' | 'poems' | 'empty' | null {
   if (kind === 'empty') return 'empty';
   if (kind !== 'results') return null;
-  return poetsCount > 0 ? 'poets' : 'poems';
+  return poetCount > 0 ? 'poets' : 'poems';
 }
 
 function NoResultsMessage({ parts }: { readonly parts: NoResultsParts }) {

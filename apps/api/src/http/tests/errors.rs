@@ -45,7 +45,7 @@ async fn malformed_input_is_refused_by_name_before_any_backend_is_asked() {
     let index = FakeSearch::empty();
     let four = "must be four letters, a to z or A to Z";
     let term = "must be a lowercase slug of letters and hyphens, at most 64 characters";
-    let facets = "expected one of `poet`, `meter`, `rhyme`, `theme`, `locale`";
+    let filters = "expected one of `poet`, `meter`, `rhyme`, `theme`, `locale`";
     for (path, detail) in [
         (
             "/v1/poems/abc",
@@ -89,11 +89,11 @@ async fn malformed_input_is_refused_by_name_before_any_backend_is_asked() {
         ),
         (
             "/v1/poems/facets?poet[]=yoFB",
-            format!("Invalid query parameter `poet[]`: unknown field `poet[]`, {facets}"),
+            format!("Invalid query parameter `poet[]`: unknown field `poet[]`, {filters}"),
         ),
         (
             "/v1/poems/facets?poet=yoFB&rhyme[x]=meem",
-            format!("Invalid query parameter `rhyme[x]`: unknown field `rhyme[x]`, {facets}"),
+            format!("Invalid query parameter `rhyme[x]`: unknown field `rhyme[x]`, {filters}"),
         ),
     ] {
         let sent = send(app_with(&index), request("GET", path)).await;

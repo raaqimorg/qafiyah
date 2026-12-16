@@ -32,7 +32,7 @@ describe('buildTaxonomyTermView', () => {
     const { layout, body } = buildTaxonomyTermView(
       'meters',
       {
-        term: { name: 'Tawil', slug: 'altaweel', poemsCount: 12 },
+        term: { name: 'Tawil', slug: 'altaweel', poemCount: 12 },
         cursor: undefined,
         page: pageOf(poems, { nextCursor: 'n' }),
       },
@@ -56,7 +56,7 @@ describe('buildTaxonomyTermView', () => {
     const { layout, body } = buildTaxonomyTermView(
       'meters',
       {
-        term: { name: 'الطويل', slug: 'altaweel', poemsCount: 12 },
+        term: { name: 'الطويل', slug: 'altaweel', poemCount: 12 },
         cursor: undefined,
         page: pageOf(poems, { nextCursor: 'n' }),
       },
@@ -80,7 +80,7 @@ describe('buildTaxonomyTermView', () => {
     const { body, layout } = buildTaxonomyTermView(
       'rhymes',
       {
-        term: { name: 'الراء', slug: 'r', poemsCount: 5 },
+        term: { name: 'الراء', slug: 'r', poemCount: 5 },
         cursor: 'c',
         page: pageOf(poems, { nextCursor: 'n', previousCursor: 'p' }),
       },
@@ -98,7 +98,7 @@ describe('buildTaxonomyTermView', () => {
     const { layout } = buildTaxonomyTermView(
       'rhymes',
       {
-        term: { name: 'الراء', slug: 'r', poemsCount: 5 },
+        term: { name: 'الراء', slug: 'r', poemCount: 5 },
         cursor: undefined,
         page: pageOf(poems),
       },
@@ -133,7 +133,7 @@ describe('buildTaxonomyTermView', () => {
     const { layout } = buildTaxonomyTermView(
       'meters',
       {
-        term: { name: 'الطويل', slug: 'altaweel', poemsCount: 2 },
+        term: { name: 'الطويل', slug: 'altaweel', poemCount: 2 },
         cursor: undefined,
         page: pageOf(poemsWithUnknownPoet),
       },
@@ -151,7 +151,7 @@ describe('buildTaxonomyTermView', () => {
       const { layout } = buildTaxonomyTermView(
         section,
         {
-          term: { name: 'ب', slug: 'x', poemsCount: 1 },
+          term: { name: 'ب', slug: 'x', poemCount: 1 },
           cursor: undefined,
           page: pageOf([]),
         },
@@ -166,7 +166,7 @@ describe('buildTaxonomyIndexView', () => {
   it('shows only the poems count in the meters subtitle', () => {
     const { body } = buildTaxonomyIndexView(
       'meters',
-      [{ name: 'الطويل', slug: 'altaweel', poemsCount: 12, poetsCount: 3 }],
+      [{ name: 'الطويل', slug: 'altaweel', poemCount: 12, poetCount: 3 }],
       [],
       'ar'
     );
@@ -178,7 +178,7 @@ describe('buildTaxonomyIndexView', () => {
   it('shows only the poems count in the rhymes subtitle', () => {
     const { body } = buildTaxonomyIndexView(
       'rhymes',
-      [{ name: 'الراء', slug: 'r', poemsCount: 5, poetsCount: 2 }],
+      [{ name: 'الراء', slug: 'r', poemCount: 5, poetCount: 2 }],
       [],
       'ar'
     );
@@ -189,8 +189,8 @@ describe('buildTaxonomyIndexView', () => {
     const { layout } = buildTaxonomyIndexView(
       'meters',
       [
-        { name: 'غير معروف', slug: 'ghayrmaruf', poemsCount: 199829 },
-        { name: 'الطويل', slug: 'altaweel', poemsCount: 44303 },
+        { name: 'غير معروف', slug: 'ghayrmaruf', poemCount: 199829 },
+        { name: 'الطويل', slug: 'altaweel', poemCount: 44303 },
       ],
       [],
       'ar'
@@ -202,7 +202,7 @@ describe('buildTaxonomyIndexView', () => {
   it('collections index description clears the 60-char SEO minimum even with a single, short collection', () => {
     const { layout } = buildTaxonomyIndexView(
       'collections',
-      [{ name: 'ب', slug: 'x', poemsCount: 1 }],
+      [{ name: 'ب', slug: 'x', poemCount: 1 }],
       [],
       'ar'
     );
