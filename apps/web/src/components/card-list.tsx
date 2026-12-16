@@ -18,9 +18,11 @@ type Props = {
   readonly emptyIcon?: LucideIcon | undefined;
   readonly isBusy?: boolean | undefined;
   readonly headingTag?: 'h2' | 'h3';
+  readonly id?: string | undefined;
 };
 
 const BUSY_DIM = 'aria-busy:opacity-60';
+const SCROLL_TARGET = 'scroll-mt-6 focus:outline-none';
 
 export const CARD_LIST_CLASS = cn('grid w-full grid-cols-1 gap-x-columns sm:grid-cols-2', BUSY_DIM);
 
@@ -30,16 +32,26 @@ export function CardList({
   emptyIcon,
   isBusy = false,
   headingTag = 'h2',
+  id,
 }: Props) {
+  const target = id === undefined ? {} : { id, tabIndex: -1 };
   if (items.length === 0) {
     return (
-      <div aria-busy={isBusy ? true : undefined} className={BUSY_DIM}>
+      <div
+        {...target}
+        aria-busy={isBusy ? true : undefined}
+        className={cn(BUSY_DIM, SCROLL_TARGET)}
+      >
         <StateMessage variant="empty" text={emptyText} icon={emptyIcon} />
       </div>
     );
   }
   return (
-    <ul className={CARD_LIST_CLASS} aria-busy={isBusy ? true : undefined}>
+    <ul
+      {...target}
+      className={cn(CARD_LIST_CLASS, SCROLL_TARGET)}
+      aria-busy={isBusy ? true : undefined}
+    >
       {items.map((item) => (
         <li key={item.href}>
           <ListCard

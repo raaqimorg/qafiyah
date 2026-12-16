@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+
 import { BookOpen } from 'lucide-react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
@@ -102,5 +104,28 @@ describe('CardListSection', () => {
     );
     expect(html).toContain('لا قصائد مشابهة');
     expect(html).toContain('<h2');
+  });
+});
+
+describe('CardList as a scroll target', () => {
+  it('takes an id and focus from script, with room above it when scrolled to', () => {
+    const html = renderToStaticMarkup(
+      <CardList id="poet-poems" items={[{ title: 't', subtitle: 's', href: '/p' }]} emptyText="" />
+    );
+    const ul = /<ul([^>]*)>/.exec(html)?.[1] ?? '';
+    expect(ul).toContain('id="poet-poems"');
+    expect(ul).toContain('tabindex="-1"');
+    expect(ul).toMatch(/class="[^"]*\bscroll-mt-6\b[^"]*\bfocus:outline-none\b/);
+  });
+
+  it('keeps the id on the empty state, so a page change can still land there', () => {
+    const html = renderToStaticMarkup(<CardList id="poet-poems" items={[]} emptyText="none" />);
+    expect(html).toMatch(/<div[^>]*id="poet-poems"[^>]*tabindex="-1"/);
+  });
+
+  it('lands the poet list on its start after a page change instead of the page top', () => {
+    const source = readFileSync(new URL('./poet-poems.tsx', import.meta.url), 'utf8');
+    expect(source).not.toContain('moveToPageTop');
+    expect(source).toMatch(/scrollToList\(/);
   });
 });

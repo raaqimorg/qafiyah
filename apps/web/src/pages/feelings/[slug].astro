@@ -68,7 +68,12 @@ Astro.response.headers.set('Cache-Control', CACHE_HTML);
   <CopyButtonScript slot="head" />
   <FeelingPageFrame locale={locale}>
     <FeelingWheel tree={tree} path={path} locale={locale} />
-    <section class="flex flex-col gap-4">
+    <section
+      id="feeling-verses"
+      tabindex="-1"
+      data-leaf={feeling.children.length === 0 ? '' : undefined}
+      class="flex scroll-mt-6 flex-col gap-4 focus:outline-none"
+    >
       <div class="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
         <h1 class={HEADING.label}>{messages.feelings.heading(feeling.name)}</h1>
         <p class="text-micro text-text-subtle">{count}</p>

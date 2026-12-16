@@ -9,11 +9,12 @@ import { IslandErrorBoundary } from '@/components/island-error-boundary';
 import { PoetPoemFilters } from '@/components/poet-poem-filters';
 import { Pagination } from '@/components/prev-next';
 import { StateMessage } from '@/components/ui-extended/state-message';
-import { isPlainClick, moveToPageTop, usePageviews } from '@/components/use-list-navigation';
+import { isPlainClick, usePageviews } from '@/components/use-list-navigation';
 import { apiBrowser } from '@/lib/api/browser-client';
 import { MessagesProvider, useMessages } from '@/lib/i18n/messages-context';
 import { localeQuery, localized } from '@/lib/i18n/page';
 import { createListQueryClient } from '@/lib/list-query-client';
+import { scrollToList } from '@/lib/list-scroll';
 import { derivePagination, reachedFirstPage } from '@/lib/pagination';
 import { canonicalPoetFilters, hasPoetFilters, type PoetFilterSelection } from '@/lib/poet-filters';
 import {
@@ -35,6 +36,8 @@ type PoetListState = {
   readonly filters: PoetFilterSelection;
   readonly cursor: string | undefined;
 };
+
+const POEM_LIST_ID = 'poet-poems';
 
 function toListState({ meter, rhyme, theme, cursor }: PoetSearchValues): PoetListState {
   return { filters: { meter, rhyme, theme }, cursor: cursor ?? undefined };
@@ -136,7 +139,9 @@ function PoetPoemsList({ poetSlug, facets: serverFacets }: Props) {
   };
 
   const followPageLink = async (event: React.MouseEvent<HTMLAnchorElement>) => {
-    if (await followLink(event)) moveToPageTop();
+    if (!(await followLink(event))) return;
+    const list = document.querySelector<HTMLElement>(`#${POEM_LIST_ID}`);
+    if (list !== null) scrollToList(list);
   };
 
   const handlePageLinkClick = (event: React.MouseEvent<HTMLAnchorElement>) => {
@@ -212,6 +217,7 @@ function PoetPoemsList({ poetSlug, facets: serverFacets }: Props) {
         emptyText={emptyText}
         emptyIcon={isFiltered ? undefined : BookOpen}
         isBusy={isBusy}
+        id={POEM_LIST_ID}
       />
       <Pagination {...pag} onLinkClick={handlePageLinkClick} />
     </>

@@ -8,6 +8,26 @@ import { ClientRouter } from 'astro:transitions';
   import { swapFunctions } from 'astro:transitions/client';
 
   import { isFeelingNavigation, morphMain } from '@/lib/feelings/morph-feeling-page';
+  import { needsScroll, scrollToList } from '@/lib/list-scroll';
+
+  let followed: HTMLAnchorElement | null = null;
+
+  document.addEventListener(
+    'click',
+    (event) => {
+      followed = event.target instanceof Element ? event.target.closest('a') : null;
+    },
+    { capture: true }
+  );
+
+  document.addEventListener('astro:page-load', () => {
+    const link = followed;
+    followed = null;
+    const verses = document.querySelector<HTMLElement>('#feeling-verses');
+    if (link === null || verses === null || !needsScroll(verses, innerHeight)) return;
+    const pageChange = link.rel === 'next' || link.rel === 'prev';
+    if (pageChange || verses.hasAttribute('data-leaf')) scrollToList(verses);
+  });
 
   document.addEventListener('astro:before-preparation', (event) => {
     if (event.formData === undefined && !isFeelingNavigation(event.from, event.to))

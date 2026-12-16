@@ -10,4 +10,21 @@ describe('the feeling page', () => {
     const row = /<div class="([^"]*)">\s*<h1 class=\{HEADING\.label\}>/.exec(source)?.[1] ?? '';
     expect(row.split(' ')).toEqual(expect.arrayContaining(['flex', 'flex-wrap']));
   });
+
+  it('marks the verses section, and says when the feeling has no deeper feelings to pick', () => {
+    expect(source).toMatch(
+      /<section\s+id="feeling-verses"\s+tabindex="-1"\s+data-leaf=\{feeling\.children\.length === 0 \? '' : undefined\}/
+    );
+  });
+
+  it('takes the reader to the verses after a page change, or after picking a feeling with no deeper level', () => {
+    const script = readFileSync(
+      join(import.meta.dirname, '../../components/feelings/feeling-navigation.astro'),
+      'utf8'
+    );
+    expect(script).toContain("addEventListener('astro:page-load'");
+    expect(script).toContain('scrollToList');
+    expect(script).toMatch(/rel === 'next' \|\| [a-z]+\.rel === 'prev'/);
+    expect(script).toContain("hasAttribute('data-leaf')");
+  });
 });
