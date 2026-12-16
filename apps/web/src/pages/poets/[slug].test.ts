@@ -114,7 +114,7 @@ describe('GET /poets/[slug]', () => {
     const response = await render('https://qafiyah.com/poets/oNbs');
     expect(response.headers.get('cache-control')).toBe('cache-html');
     expect(await response.text()).toMatch(
-      /<button(?=[^>]*aria-haspopup="dialog")(?=[^>]*aria-labelledby=)/
+      /<button(?=[^>]*data-filters-toggle)(?=[^>]*aria-controls="poet-filters")/
     );
   });
 
@@ -124,7 +124,7 @@ describe('GET /poets/[slug]', () => {
     expect(response.status).toBe(200);
     expect(response.headers.get('cache-control')).toBe('cache-none');
     const html = await response.text();
-    expect(html).not.toContain('role="combobox"');
+    expect(html).not.toContain('data-filters-toggle');
     expect(html).toContain('لم أر خيلا');
     expect(reportError).toHaveBeenCalledOnce();
   });

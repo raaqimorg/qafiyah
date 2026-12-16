@@ -1,7 +1,9 @@
 import { useRef, useState } from 'react';
 
-import { FilterGrid, FilterSelect } from '@/components/search/filters';
+import { FilterGrid, FilterSelect, FiltersButton } from '@/components/search/filters';
+import { Badge } from '@/components/ui/badge';
 import { textLinkVariants } from '@/components/ui/text-link';
+import { SEARCH_TOOLS } from '@/lib/constants/design-tokens';
 import { toSelectOptions } from '@/lib/constants/taxonomy-data';
 import { useMessages } from '@/lib/i18n/messages-context';
 import {
@@ -39,6 +41,7 @@ type Props = {
 
 export function PoetPoemFilters({ facets, selected, clearHref, onApply, onClearClick }: Props) {
   const messages = useMessages();
+  const [isPanelOpen, setIsPanelOpen] = useState(() => hasPoetFilters(selected));
   const [draft, setDraft] = useState<PoetFilterSelection | null>(null);
   const openRef = useRef<PoetFilterKey | null>(null);
   const isCancelledRef = useRef(false);
@@ -84,20 +87,38 @@ export function PoetPoemFilters({ facets, selected, clearHref, onApply, onClearC
 
   return (
     <div ref={rootRef} className="flex w-full flex-col items-start gap-4">
-      <FilterGrid>
-        {FILTERS.map(({ key, label, count }) => (
-          <FilterSelect
-            key={key}
-            label={messages.search[label]}
-            kind={count}
-            options={toSelectOptions(facets[POET_FACET_LIST[key]])}
-            value={shown[key]}
-            onChange={(value) => handleChange(key, value)}
-            onOpenChange={(isOpen) => handleOpenChange(key, isOpen)}
-            onEscape={handleEscape}
-          />
-        ))}
-      </FilterGrid>
+      <div className={cn(SEARCH_TOOLS.row, 'w-full')}>
+        <FiltersButton
+          controls="poet-filters"
+          filtersVisible={isPanelOpen}
+          onToggle={() => setIsPanelOpen((open) => !open)}
+        />
+        {!isPanelOpen && (
+          <div className="flex flex-wrap justify-end gap-1">
+            {FILTERS.filter(({ key }) => selected[key].length > 0).map(({ key, count }) => (
+              <Badge key={key}>{messages.count(count, selected[key].length)}</Badge>
+            ))}
+          </div>
+        )}
+      </div>
+      {isPanelOpen && (
+        <div id="poet-filters" className="w-full">
+          <FilterGrid>
+            {FILTERS.map(({ key, label, count }) => (
+              <FilterSelect
+                key={key}
+                label={messages.search[label]}
+                kind={count}
+                options={toSelectOptions(facets[POET_FACET_LIST[key]])}
+                value={shown[key]}
+                onChange={(value) => handleChange(key, value)}
+                onOpenChange={(open) => handleOpenChange(key, open)}
+                onEscape={handleEscape}
+              />
+            ))}
+          </FilterGrid>
+        </div>
+      )}
       {hasPoetFilters(selected) && (
         <a
           href={clearHref}

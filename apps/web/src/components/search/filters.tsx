@@ -108,9 +108,14 @@ export function Filters({ filters, wantPoems }: Props) {
 type FiltersButtonProps = {
   readonly onToggle: () => void;
   readonly filtersVisible: boolean;
+  readonly controls?: string;
 };
 
-export function FiltersButton({ onToggle, filtersVisible }: FiltersButtonProps) {
+export function FiltersButton({
+  onToggle,
+  filtersVisible,
+  controls = 'search-filters',
+}: FiltersButtonProps) {
   const text = useMessages().search;
   return (
     <Button
@@ -121,7 +126,7 @@ export function FiltersButton({ onToggle, filtersVisible }: FiltersButtonProps) 
       className={SEARCH_TOOLS.button}
       onClick={onToggle}
       aria-expanded={filtersVisible}
-      aria-controls="search-filters"
+      aria-controls={controls}
     >
       <Icon icon={Filter} />
       <span>{text.filtersTitle}</span>
