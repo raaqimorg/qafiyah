@@ -96,7 +96,6 @@ function CopyPoemButton({ text }: { readonly text: string }) {
 type PoemToolbarProps = {
   readonly fontScale: number;
   readonly spacingScale: number;
-  readonly spacingMin: number;
   readonly showTashkeel: boolean;
   readonly copyText: string;
   readonly onFontScaleChange: (scale: number) => void;
@@ -113,7 +112,6 @@ export function scaleStatus(label: string, scale: number, locale: Locale): strin
 export function PoemToolbar({
   fontScale,
   spacingScale,
-  spacingMin,
   showTashkeel,
   copyText,
   onFontScaleChange,
@@ -122,7 +120,6 @@ export function PoemToolbar({
   children,
 }: PoemToolbarProps) {
   const messages = useMessages();
-  const spacingRange = { ...POEM_SCALE.spacing, min: spacingMin };
   const [status, setStatus] = useState('');
   const stepFontScale = (direction: 1 | -1) => {
     const next = stepScale(fontScale, direction, POEM_SCALE.font);
@@ -132,7 +129,7 @@ export function PoemToolbar({
     captureEvent('setting_changed', { setting: 'poem_font_scale', value: next });
   };
   const stepSpacingScale = (direction: 1 | -1) => {
-    const next = stepScale(spacingScale, direction, spacingRange);
+    const next = stepScale(spacingScale, direction, POEM_SCALE.spacing);
     if (next === spacingScale) return;
     onSpacingScaleChange(next);
     setStatus(scaleStatus(messages.toolbar.spacingStatus, next, messages.locale));
@@ -173,7 +170,7 @@ export function PoemToolbar({
               size="icon"
               variant="subtle"
               onClick={() => stepSpacingScale(-1)}
-              aria-disabled={spacingScale <= spacingMin}
+              aria-disabled={spacingScale <= POEM_SCALE.spacing.min}
               aria-label={messages.toolbar.spacingDecrease}
             >
               <Icon icon={ListChevronsDownUp} />
@@ -190,8 +187,6 @@ export function PoemToolbar({
               <Icon icon={ListChevronsUpDown} />
             </Button>
           </ToolbarButton>
-        </ToolbarGroup>
-        <ToolbarGroup>
           <ToolbarButton asChild>
             <Button
               size="icon"

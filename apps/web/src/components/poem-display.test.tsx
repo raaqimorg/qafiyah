@@ -142,7 +142,7 @@ describe('PoemDisplay', () => {
     const { article } = render([['صدر', 'عجز']]);
     expect(article).toContain('--poem-scale:1');
     expect(article).toContain('--poem-spacing:1');
-    expect(article).toContain('--poem-halves-spacing:1');
+    expect(article).not.toContain('--poem-halves-spacing');
   });
 
   it('renders the reading tools between the metadata row and the verses', () => {

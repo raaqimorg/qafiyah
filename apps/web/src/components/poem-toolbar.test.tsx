@@ -12,7 +12,6 @@ function render(overrides: Partial<Props>) {
   const props: Props = {
     fontScale: POEM_SCALE.font.initial,
     spacingScale: POEM_SCALE.spacing.initial,
-    spacingMin: POEM_SCALE.spacing.min,
     showTashkeel: true,
     copyText: '',
     onFontScaleChange: () => {},
@@ -51,11 +50,8 @@ describe('PoemToolbar', () => {
     expect(plus).not.toContain('disabled=""');
   });
 
-  it('stops the tighter spacing button at the floor it is given', () => {
-    const html = render({
-      spacingScale: POEM_SCALE.spacing.halvesMin,
-      spacingMin: POEM_SCALE.spacing.halvesMin,
-    });
+  it('stops the tighter spacing button at the spacing floor', () => {
+    const html = render({ spacingScale: POEM_SCALE.spacing.min });
     expect(button(html, 'تضييق المسافة بين الأبيات')).toContain('aria-disabled="true"');
   });
 
@@ -71,10 +67,12 @@ describe('PoemToolbar', () => {
     for (const tag of buttons) expect(tag).toContain('data-radix-collection-item');
   });
 
-  it('renders one toolbar with three groups', () => {
+  it('renders one toolbar with two groups: copy and share, then the reading view', () => {
     const html = render({});
     expect(html).toContain('role="toolbar"');
-    expect(html.match(/class="flex items-center"/g)?.length).toBe(3);
+    const groups = html.split('class="flex items-center"').slice(1);
+    expect(groups.length).toBe(2);
+    expect(groups[1]).toContain('aria-label="إخفاء التشكيل"');
     expect(html).not.toContain('data-toolbar-divider');
   });
 

@@ -30,7 +30,7 @@ import { CLASSICAL_LAYOUT_POEM_TYPES, FREE_VERSE_POEM_TYPE } from '@/lib/constan
 import { buildHighlightRegex, highlightSegments, parseHighlightTerms } from '@/lib/highlight';
 import { MessagesProvider, useMessages } from '@/lib/i18n/messages-context';
 import { localized } from '@/lib/i18n/page';
-import { halvesSpacing, POEM_SCALE } from '@/lib/poem-scale';
+import { POEM_SCALE } from '@/lib/poem-scale';
 import { knownTermName } from '@/lib/seo/meta-text';
 import { poetsUrl, poetUrl, taxonomyUrl } from '@/lib/urls';
 import { cn } from '@/lib/utils';
@@ -199,11 +199,9 @@ function PoemBody({
       ),
     [highlightTerms, showTashkeel]
   );
-  const columnStyle: CSSProperties &
-    Record<'--poem-scale' | '--poem-spacing' | '--poem-halves-spacing', number> = {
+  const columnStyle: CSSProperties & Record<'--poem-scale' | '--poem-spacing', number> = {
     '--poem-scale': fontScale,
     '--poem-spacing': spacingScale,
-    '--poem-halves-spacing': halvesSpacing(spacingScale),
   };
   const metaItems = [
     knownTermName(meter) === undefined
@@ -276,7 +274,6 @@ function PoemBody({
           <PoemToolbar
             fontScale={fontScale}
             spacingScale={spacingScale}
-            spacingMin={lineByLine ? POEM_SCALE.spacing.halvesMin : POEM_SCALE.spacing.min}
             showTashkeel={showTashkeel}
             copyText={`${formatPoemText(shownVerses, poet.name)}\n${SITE_URL}${sharePath}`}
             onFontScaleChange={setFontScale}
