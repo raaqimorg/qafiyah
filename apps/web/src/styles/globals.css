@@ -427,6 +427,7 @@
 @layer base {
   html {
     -webkit-tap-highlight-color: color-mix(in srgb, var(--text) 12%, transparent);
+    scroll-padding-top: 5rem;
   }
   * {
     @apply border-border;
