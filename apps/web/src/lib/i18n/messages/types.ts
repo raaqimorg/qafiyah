@@ -182,10 +182,12 @@ export type PagesText = Readonly<
 export type AccountText = {
   readonly chooseMethod: string;
   readonly signInFailed: string;
+  readonly signInEmailTaken: string;
   readonly continueWithGoogle: string;
   readonly continueWithGithub: string;
   readonly backHome: string;
   readonly signOut: string;
+  readonly signOutEverywhere: string;
   readonly actionFailed: string;
   readonly keysTitle: string;
   readonly usageThisHour: (used: number, requests: number) => string;

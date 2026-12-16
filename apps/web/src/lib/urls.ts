@@ -40,16 +40,21 @@ export function shareIntent(network: ShareNetwork, payload: SharePayload): strin
   }
 }
 
+export function isPathSegment(value: string): boolean {
+  return !/[/\\]/u.test(value);
+}
+
 export function isCanonical(url: URL, canonical: string): boolean {
   return `${url.pathname}${url.search}` === canonical;
 }
 
 export function retryUrl(originPathname: string, url: URL): string {
-  return `${originPathname}${url.search}`;
+  return `/${originPathname.replace(/^[/\\]+/u, '')}${url.search}`;
 }
 
-function encodedPath(path: string): string {
-  return new URL(path, SITE_URL).pathname;
+function encodedPath(section: string, slug: string): string {
+  const segment = slug.replaceAll(/[/\\?#]/gu, (character) => encodeURIComponent(character));
+  return new URL(`/${section}/${segment}`, SITE_URL).pathname;
 }
 
 function withCursor(path: string, cursor?: string): string {
@@ -63,11 +68,11 @@ export function taxonomyIndexUrl(section: TaxonomySection): string {
 }
 
 export function taxonomyUrl(section: TaxonomySection, slug: string, cursor?: string): string {
-  return withCursor(encodedPath(`/${section}/${slug}`), cursor);
+  return withCursor(encodedPath(section, slug), cursor);
 }
 
 export function feelingUrl(slug?: string, cursor?: string): string {
-  return slug === undefined ? '/feelings' : withCursor(encodedPath(`/feelings/${slug}`), cursor);
+  return slug === undefined ? '/feelings' : withCursor(encodedPath('feelings', slug), cursor);
 }
 
 export function searchUrl(q: string): string {
@@ -75,7 +80,7 @@ export function searchUrl(q: string): string {
 }
 
 export function wordEndingUrl(slug?: string, cursor?: string): string {
-  return slug === undefined ? '/words' : withCursor(encodedPath(`/words/${slug}`), cursor);
+  return slug === undefined ? '/words' : withCursor(encodedPath('words', slug), cursor);
 }
 
 export function poetsUrl(opts?: {
@@ -110,7 +115,7 @@ export function poetUrl(slug: string, opts?: PoetUrlOptions): string {
   }
   if (opts?.cursor !== undefined && opts.cursor !== '') params.set('cursor', opts.cursor);
   const query = params.toString();
-  const path = encodedPath(`/poets/${slug}`);
+  const path = encodedPath('poets', slug);
   return query === '' ? path : `${path}?${query}`;
 }
 

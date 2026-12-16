@@ -70,11 +70,6 @@ describe('maskAccountBody', () => {
     );
   });
 
-  it('masks the session id an error echoes in its instance path', () => {
-    const body = '{"status":401,"instance":"/account/sessions/Q1tuzo-ldUJ_Fgq"}';
-    expect(maskAccountBody(body)).toBe('{"status":401,"instance":"/account/sessions/<session>"}');
-  });
-
   it('leaves a body without volatile fields untouched', () => {
     expect(maskAccountBody('{"plan":"free","requests":500}')).toBe(
       '{"plan":"free","requests":500}'

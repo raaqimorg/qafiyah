@@ -120,6 +120,10 @@ describe('parsePageParam', () => {
     expect(parsePageParam('-3')).toBeNull();
     expect(parsePageParam('1.5')).toBeNull();
   });
+  it('returns null for a zero-padded number, so each page has one spelling', () => {
+    expect(parsePageParam('01')).toBeNull();
+    expect(parsePageParam('0007')).toBeNull();
+  });
 });
 
 const PAGES: Record<string, { slugs: string[]; next: string | null }> = {

@@ -55,7 +55,7 @@ describe('accountFetch', () => {
       vi.fn(async () => new Response(null, { status: 204 }))
     );
     const { accountFetch } = await import('./account-client');
-    expect(await accountFetch('/sessions/x', { method: 'DELETE' })).toEqual({
+    expect(await accountFetch('/sessions/revoke', { method: 'POST' })).toEqual({
       ok: true,
       status: 204,
       value: undefined,

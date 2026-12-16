@@ -139,11 +139,16 @@ async fn create_session(
     }))
 }
 
+#[derive(Deserialize)]
+struct SessionRef {
+    id: String,
+}
+
 async fn resolve_session(
     State(state): State<AppState>,
-    SafePath(encoded): SafePath<String>,
+    Json(body): Json<SessionRef>,
 ) -> Result<Json<ProfileView>, AppError> {
-    let Some(id) = sessions::decode_id(&encoded) else {
+    let Some(id) = sessions::decode_id(&body.id) else {
         return Err(AppError::Unauthorized);
     };
     sessions::resolve(state.sessions.as_ref(), &id)
@@ -154,9 +159,9 @@ async fn resolve_session(
 
 async fn delete_session(
     State(state): State<AppState>,
-    SafePath(encoded): SafePath<String>,
+    Json(body): Json<SessionRef>,
 ) -> Result<StatusCode, AppError> {
-    if let Some(id) = sessions::decode_id(&encoded) {
+    if let Some(id) = sessions::decode_id(&body.id) {
         sessions::delete(state.sessions.as_ref(), &id).await?;
     }
     Ok(StatusCode::NO_CONTENT)
@@ -258,10 +263,8 @@ pub fn router() -> Router<AppState> {
             "/sessions",
             post(create_session).delete(delete_all_sessions),
         )
-        .route(
-            "/sessions/{id}",
-            get(resolve_session).delete(delete_session),
-        )
+        .route("/sessions/resolve", post(resolve_session))
+        .route("/sessions/revoke", post(delete_session))
 }
 
 pub fn wrap(router: Router<AppState>, state: AppState) -> Router<AppState> {

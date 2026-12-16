@@ -24,7 +24,7 @@ import { getPoet, getPoetFacets, movedPoetPath } from '@/lib/server/poets';
 import { publishedLocales } from '@/lib/server/published-locales';
 import { buildAlternates } from '@/lib/i18n/alternates';
 import { islandLocale, localized, messagesFor, pageLocale } from '@/lib/i18n/page';
-import { isCanonical, poetUrl } from '@/lib/urls';
+import { isCanonical, isPathSegment, poetUrl } from '@/lib/urls';
 import { CDN_URL } from '@qafiyah/config';
 
 const locale = pageLocale(Astro.locals);
@@ -34,6 +34,7 @@ const { meter, rhyme, theme } = loadPoetSearchParams(Astro.url.searchParams);
 const filters: PoetFilterSelection = canonicalPoetFilters({ meter, rhyme, theme });
 const { slug: slugParam } = Astro.params;
 const poetSlug = slugParam as PoetSlug | undefined;
+if (poetSlug !== undefined && !isPathSegment(poetSlug)) return Astro.rewrite('/404');
 const canonical = poetSlug ? poetUrl(poetSlug, { ...filters, cursor }) : null;
 if (canonical !== null && !isCanonical(Astro.url, canonical)) {
   return Astro.redirect(localized(locale, canonical), 301);

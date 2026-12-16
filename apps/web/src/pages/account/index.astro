@@ -62,7 +62,7 @@ type AccountView = {
 const accountResult = await accountFetch<AccountView>(`/users/${viewer.id}/keys`);
 const account = accountResult.ok ? accountResult.value : undefined;
 const keys = account?.keys ?? [];
-const created = readNewKeyCookie(Astro.request.headers.get('cookie'));
+const created = readNewKeyCookie(Astro.request.headers.get('cookie'), viewer.id);
 if (created !== undefined) Astro.response.headers.append('Set-Cookie', clearNewKeyCookie(locale));
 const failed = Astro.url.searchParams.has('error');
 const TITLE = withBrand(messages.pages.account.title, messages.siteName);
@@ -106,6 +106,16 @@ const TITLE = withBrand(messages.pages.account.title, messages.siteName);
           class={cn(textLinkVariants({ variant: 'quiet', tone: 'muted' }), 'text-caption')}
         >
           {text.signOut}
+        </button>
+      </form>
+      <form method="POST" action="/auth/logout">
+        {locale !== DEFAULT_LOCALE && <input type="hidden" name="locale" value={locale} />}
+        <input type="hidden" name="scope" value="all" />
+        <button
+          type="submit"
+          class={cn(textLinkVariants({ variant: 'quiet', tone: 'muted' }), 'text-caption')}
+        >
+          {text.signOutEverywhere}
         </button>
       </form>
     </header>

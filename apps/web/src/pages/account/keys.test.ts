@@ -17,7 +17,7 @@ function signedInFetch() {
   return vi.fn(async (input: string | URL | Request, init?: RequestInit) => {
     const request = input instanceof Request ? input : new Request(input, init);
     const path = new URL(request.url).pathname;
-    if (path === '/account/sessions/sess-1') {
+    if (path === '/account/sessions/resolve') {
       return new Response(
         JSON.stringify({ id: 1, email: 'a@b.test', display_name: null, avatar_url: null }),
         { status: 200, headers: { 'content-type': 'application/json' } }
@@ -37,7 +37,7 @@ function signedInFetchWithRevokeStatus(status: number) {
   return vi.fn(async (input: string | URL | Request, init?: RequestInit) => {
     const request = input instanceof Request ? input : new Request(input, init);
     const path = new URL(request.url).pathname;
-    if (path === '/account/sessions/sess-1') {
+    if (path === '/account/sessions/resolve') {
       return new Response(
         JSON.stringify({ id: 1, email: 'a@b.test', display_name: null, avatar_url: null }),
         { status: 200, headers: { 'content-type': 'application/json' } }
@@ -77,7 +77,7 @@ describe('POST /account/keys', () => {
     );
     expect(response.status).toBe(302);
     expect(response.headers.get('location')).toBe('/account');
-    expect(response.headers.get('set-cookie')).toContain('qaf_new_key=qaf_NEWKEY123');
+    expect(response.headers.get('set-cookie')).toContain('qaf_new_key=1%3Aqaf_NEWKEY123');
     expect(response.headers.get('set-cookie')).toContain('Path=/account');
   });
 
