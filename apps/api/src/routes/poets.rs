@@ -141,7 +141,7 @@ pub(crate) async fn list_slugs(
     ),
     responses(
         (status = 200, description = "The requested poet.", body = ItemEnvelope<PoetStats>),
-        (status = 301, description = "The slug belongs to a poet merged into another; `Location` names the surviving poet.", headers(("Location" = String, description = "Path of the surviving poet"))),
+        (status = 301, description = "The slug belongs to a poet merged into another; `Location` names the surviving poet, with the same `locale`.", headers(("Location" = String, description = "Path of the surviving poet"))),
         LookupErrors,
     ),
 )]
@@ -153,17 +153,17 @@ pub(crate) async fn detail(
     let slug = FourLetterSlug::parse(&raw).map_err(|reason| invalid_path_slug(&reason))?;
     let slug = slug.as_str();
     tracing::Span::current().record("poet_id", slug);
-    let mut served = served(&state, params.locale.as_ref()).await?;
     let Some(poet) = state.poets.get(slug).await? else {
         let Some(survivor) = state.poets.alias_target(slug).await? else {
             return Err(AppError::NotFound(Resource::Poet));
         };
         tracing::Span::current().record("alias_of", survivor.as_str());
         return Ok(permanent_redirect(
-            &format!("{API_V1_PREFIX}/poets/{survivor}"),
+            &format!("{API_V1_PREFIX}/poets/{survivor}{}", params.query()),
             READ_CACHE_CONTROL,
         ));
     };
+    let mut served = served(&state, params.locale.as_ref()).await?;
     let (poet, original) = match served.locale() {
         Some(locale) => localize::poet(state.translations.as_ref(), locale, poet).await?,
         None => (poet, None),
