@@ -8,6 +8,7 @@ const CACHED = JSON.stringify({
   displayName: 'أحمد',
   avatarUrl: null,
   avatarData: null,
+  avatarFetchedAt: null,
   avatarFailedAt: null,
 });
 
@@ -41,6 +42,45 @@ function respondWith(...answers: (Response | Error)[]) {
   return fetch;
 }
 
+const AVATAR_URL = 'https://avatars.test/a';
+const OLD_AVATAR = 'data:image/webp;base64,T0xE';
+const NEW_AVATAR = 'data:image/webp;base64,TkVX';
+const NOW = 1_800_000_000_000;
+const HOUR_MS = 60 * 60 * 1000;
+
+function cachedAvatar(fetchedAt: number | null): string {
+  return JSON.stringify({
+    displayName: 'أحمد',
+    avatarUrl: AVATAR_URL,
+    avatarData: OLD_AVATAR,
+    avatarFetchedAt: fetchedAt,
+    avatarFailedAt: null,
+  });
+}
+
+function avatarBrowser(cached: string) {
+  const browser = fakeBrowser('', cached);
+  vi.spyOn(Date, 'now').mockReturnValue(NOW);
+  vi.stubGlobal(
+    'createImageBitmap',
+    vi.fn(async () => ({ close: vi.fn() }))
+  );
+  vi.stubGlobal('document', {
+    ...browser.document,
+    createElement: () => ({
+      getContext: () => ({ drawImage: vi.fn() }),
+      toDataURL: () => NEW_AVATAR,
+    }),
+  });
+  return browser;
+}
+
+function meWithAvatar(): Response {
+  return new Response(JSON.stringify({ displayName: 'أحمد', avatarUrl: AVATAR_URL }), {
+    status: 200,
+  });
+}
+
 async function freshSession() {
   vi.resetModules();
   return await import('./current-user');
@@ -48,6 +88,7 @@ async function freshSession() {
 
 afterEach(() => {
   vi.unstubAllGlobals();
+  vi.restoreAllMocks();
 });
 
 describe('loadCurrentUser', () => {
@@ -89,7 +130,13 @@ describe('loadCurrentUser', () => {
 
     expect(first).toEqual({
       kind: 'signed-in',
-      user: { displayName: 'أحمد', avatarUrl: null, avatarData: null, avatarFailedAt: null },
+      user: {
+        displayName: 'أحمد',
+        avatarUrl: null,
+        avatarData: null,
+        avatarFetchedAt: null,
+        avatarFailedAt: null,
+      },
     });
     expect(document.cookie).toContain(`${SIGNED_IN_HINT_COOKIE}=1;`);
     expect(document.documentElement.dataset['user']).toBe('signed-in');
@@ -135,5 +182,58 @@ describe('loadCurrentUser', () => {
     expect(await loadCurrentUser()).toEqual({ kind: 'failed' });
     expect(document.cookie).toBe(`${SIGNED_IN_HINT_COOKIE}=1`);
     expect(storage.removeItem).not.toHaveBeenCalled();
+  });
+});
+
+describe('the cached avatar', () => {
+  test('is reused without a fetch while it is less than a day old', async () => {
+    avatarBrowser(cachedAvatar(NOW - 23 * HOUR_MS));
+    const fetch = respondWith(meWithAvatar());
+    const { loadCurrentUser } = await freshSession();
+
+    const result = await loadCurrentUser();
+
+    expect(fetch).toHaveBeenCalledTimes(1);
+    expect(result).toMatchObject({ user: { avatarData: OLD_AVATAR } });
+  });
+
+  test('is fetched again once it is a day old, so a new picture at the same URL shows', async () => {
+    const { store } = avatarBrowser(cachedAvatar(NOW - 25 * HOUR_MS));
+    const fetch = respondWith(meWithAvatar(), new Response('image', { status: 200 }));
+    const { loadCurrentUser } = await freshSession();
+
+    const result = await loadCurrentUser();
+
+    expect(fetch).toHaveBeenCalledTimes(2);
+    expect(result).toMatchObject({
+      user: { avatarData: NEW_AVATAR, avatarFetchedAt: NOW, avatarFailedAt: null },
+    });
+    expect(store.get(CACHED_USER_STORAGE_KEY)).toContain(NEW_AVATAR);
+  });
+
+  test('is fetched again when it was cached before the fetch time was kept', async () => {
+    avatarBrowser(cachedAvatar(null));
+    const fetch = respondWith(meWithAvatar(), new Response('image', { status: 200 }));
+    const { loadCurrentUser } = await freshSession();
+
+    expect(await loadCurrentUser()).toMatchObject({ user: { avatarData: NEW_AVATAR } });
+    expect(fetch).toHaveBeenCalledTimes(2);
+  });
+
+  test('stays when the refetch fails, and the next try waits five minutes', async () => {
+    const fetchedAt = NOW - 25 * HOUR_MS;
+    avatarBrowser(cachedAvatar(fetchedAt));
+    respondWith(meWithAvatar(), new Response(null, { status: 502 }));
+    const { loadCurrentUser } = await freshSession();
+
+    expect(await loadCurrentUser()).toMatchObject({
+      user: { avatarData: OLD_AVATAR, avatarFetchedAt: fetchedAt, avatarFailedAt: NOW },
+    });
+
+    vi.spyOn(Date, 'now').mockReturnValue(NOW + 4 * 60 * 1000);
+    const retry = respondWith(meWithAvatar());
+    const second = await freshSession();
+    expect(await second.loadCurrentUser()).toMatchObject({ user: { avatarData: OLD_AVATAR } });
+    expect(retry).toHaveBeenCalledTimes(1);
   });
 });
