@@ -24,6 +24,9 @@ import { ClientRouter } from 'astro:transitions';
 
   document.addEventListener('astro:before-swap', (event) => {
     event.swap = () => {
+      for (const announcer of document.querySelectorAll('.astro-route-announcer')) {
+        announcer.remove();
+      }
       swapFunctions.deselectScripts(event.newDocument);
       swapFunctions.swapHeadElements(event.newDocument);
       morphMain(document, event.newDocument);

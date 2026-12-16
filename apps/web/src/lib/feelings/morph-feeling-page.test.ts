@@ -45,4 +45,14 @@ describe('isFeelingNavigation', () => {
     expect(source).toMatch(/node\.contains\(document\.activeElement\)/);
     expect(source).toMatch(/\.focus\(\{ preventScroll: true \}\)/);
   });
+
+  it('removes the route announcers of earlier visits, which the morph keeps in the body', () => {
+    const navigation = readFileSync(
+      join(import.meta.dirname, '..', '..', 'components', 'feelings', 'feeling-navigation.astro'),
+      'utf8'
+    );
+    const swap = navigation.slice(navigation.indexOf('event.swap = () => {'));
+    expect(swap).toMatch(/querySelectorAll\('\.astro-route-announcer'\)/);
+    expect(swap).toMatch(/\.remove\(\)/);
+  });
 });
