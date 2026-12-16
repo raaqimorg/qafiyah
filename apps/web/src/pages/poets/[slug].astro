@@ -11,6 +11,7 @@ import { HEADING, PROSE } from '@/lib/constants/design-tokens';
 import { buildPoetLayout } from '@/lib/seo/poets-page';
 import { reachedFirstPage, readCursor } from '@/lib/pagination';
 import {
+  canonicalPoetFilters,
   everyPoetFilterListed,
   hasPoetFilters,
   type PoetFilterSelection,
@@ -30,7 +31,7 @@ const locale = pageLocale(Astro.locals);
 const messages = messagesFor(locale);
 const cursor = readCursor(Astro.url);
 const { meter, rhyme, theme } = loadPoetSearchParams(Astro.url.searchParams);
-const filters: PoetFilterSelection = { meter, rhyme, theme };
+const filters: PoetFilterSelection = canonicalPoetFilters({ meter, rhyme, theme });
 const { slug: slugParam } = Astro.params;
 const poetSlug = slugParam as PoetSlug | undefined;
 const canonical = poetSlug ? poetUrl(poetSlug, { ...filters, cursor }) : null;
