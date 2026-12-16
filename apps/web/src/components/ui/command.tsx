@@ -28,6 +28,9 @@ function CommandInput({
       <Icon icon={Search} size="sm" className="text-text-subtle" />
       <CommandPrimitive.Input
         data-slot="command-input"
+        autoCapitalize="off"
+        autoCorrect="off"
+        spellCheck={false}
         className={cn(
           'min-h-control-md min-w-0 flex-1 bg-transparent text-caption outline-hidden placeholder:text-text-subtle',
           className
