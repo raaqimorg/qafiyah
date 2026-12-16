@@ -14,7 +14,7 @@ use crate::observability::metrics::Tool;
 
 #[derive(Debug, Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
-pub struct FeelingVersesInput {
+pub struct ListFeelingVersesInput {
     #[schemars(
         description = "The feeling's slug, from list_feelings.",
         regex(pattern = TRANSLITERATED_SLUG_PATTERN)
@@ -39,7 +39,7 @@ pub fn shape_feeling_verses(response: &mut Value) {
 impl McpServer {
     #[tool(
         name = "list_feelings",
-        description = "List the feelings that Qafiyah classifies verses by, with each feeling's slug. Use a slug with feeling_verses.",
+        description = "List the feelings of the Feelings Wheel that verses express, with each feeling's slug and verse count. Use a slug with list_feeling_verses.",
         annotations(title = "List feelings", read_only_hint = true)
     )]
     pub(super) async fn list_feelings(
@@ -49,7 +49,7 @@ impl McpServer {
         Ok(self
             .call_api(
                 Tool::ListFeelings,
-                Subject::Feeling,
+                Some(Subject::Feeling),
                 &request_parts,
                 &["feelings"],
                 &QueryParams::new(),
@@ -59,24 +59,24 @@ impl McpServer {
     }
 
     #[tool(
-        name = "feeling_verses",
+        name = "list_feeling_verses",
         description = "List verses of Qafiyah's catalog that express one feeling, by the feeling's slug. Get valid slugs from list_feelings first. Quote verses exactly as the result gives them, and give each poem's url.",
-        annotations(title = "Feeling verses", read_only_hint = true)
+        annotations(title = "List feeling verses", read_only_hint = true)
     )]
-    pub(super) async fn feeling_verses(
+    pub(super) async fn list_feeling_verses(
         &self,
-        Parameters(input): Parameters<FeelingVersesInput>,
+        Parameters(input): Parameters<ListFeelingVersesInput>,
         Extension(request_parts): Extension<Parts>,
     ) -> Result<CallToolResult, ErrorData> {
         if !is_transliterated_slug(&input.slug) {
-            return Ok(self.reject_slug(Tool::FeelingVerses, &input.slug, Subject::Feeling));
+            return Ok(self.reject_slug(Tool::ListFeelingVerses, &input.slug, Subject::Feeling));
         }
         let mut query_params = QueryParams::new();
         add_param(&mut query_params, "cursor", input.cursor);
         Ok(self
             .call_api(
-                Tool::FeelingVerses,
-                Subject::Feeling,
+                Tool::ListFeelingVerses,
+                Some(Subject::Feeling),
                 &request_parts,
                 &["feelings", &input.slug, "verses"],
                 &query_params,
@@ -95,19 +95,19 @@ mod tests {
     use crate::test_support::{body, only_request, request_parts, server, serving};
 
     #[tokio::test]
-    async fn feeling_verses_links_each_poem_and_poet() {
+    async fn list_feeling_verses_links_each_poem_and_poet() {
         let fake = serving(json!({ "data": [{
             "poem": { "slug": "Abcd" },
             "poet": { "slug": "Wxyz" },
             "parts": ["a", "b"],
         }]}))
         .await;
-        let input = FeelingVersesInput {
+        let input = ListFeelingVersesInput {
             slug: "longing".into(),
             cursor: Some("eyJhZnRlciI6NjB9".into()),
         };
         let result = server(&fake)
-            .feeling_verses(Parameters(input), request_parts())
+            .list_feeling_verses(Parameters(input), request_parts())
             .await
             .expect("a result");
         let value = body(&result);

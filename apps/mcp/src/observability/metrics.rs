@@ -19,12 +19,12 @@ pub enum Tool {
     Search,
     ListPoems,
     GetPoem,
-    RandomPoem,
+    GetRandomPoem,
     ListPoets,
     GetPoet,
     ListTerms,
     ListFeelings,
-    FeelingVerses,
+    ListFeelingVerses,
 }
 
 impl Tool {
@@ -33,12 +33,12 @@ impl Tool {
             Self::Search => "search",
             Self::ListPoems => "list_poems",
             Self::GetPoem => "get_poem",
-            Self::RandomPoem => "random_poem",
+            Self::GetRandomPoem => "get_random_poem",
             Self::ListPoets => "list_poets",
             Self::GetPoet => "get_poet",
             Self::ListTerms => "list_terms",
             Self::ListFeelings => "list_feelings",
-            Self::FeelingVerses => "feeling_verses",
+            Self::ListFeelingVerses => "list_feeling_verses",
         }
     }
 }
@@ -163,12 +163,12 @@ mod tests {
             Tool::Search,
             Tool::ListPoems,
             Tool::GetPoem,
-            Tool::RandomPoem,
+            Tool::GetRandomPoem,
             Tool::ListPoets,
             Tool::GetPoet,
             Tool::ListTerms,
             Tool::ListFeelings,
-            Tool::FeelingVerses,
+            Tool::ListFeelingVerses,
         ]
         .map(Tool::name);
         assert_eq!(
@@ -177,12 +177,12 @@ mod tests {
                 "search",
                 "list_poems",
                 "get_poem",
-                "random_poem",
+                "get_random_poem",
                 "list_poets",
                 "get_poet",
                 "list_terms",
                 "list_feelings",
-                "feeling_verses",
+                "list_feeling_verses",
             ]
         );
         let outcomes = [

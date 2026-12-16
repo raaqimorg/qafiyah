@@ -35,7 +35,7 @@ mod tests {
 
     #[test]
     fn a_transliterated_slug_is_lowercase_letters_and_hyphens_starting_with_a_letter() {
-        for good in ["tawil", "poem-types", "a"] {
+        for good in ["altawil", "poem-types", "a"] {
             assert!(is_transliterated_slug(good), "{good}");
         }
         for bad in ["", "-a", "Tawil", "a/b", "..", "a_b", "a b"] {

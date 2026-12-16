@@ -22,7 +22,11 @@ const INITIALIZE = rpc('initialize', {
   clientInfo: { name: 'qafiyah-smoke', version: '1' },
 });
 const TOOLS_LIST = rpc('tools/list', {});
-const SEARCH = rpc('tools/call', { name: 'search', arguments: { q: 'سلام', types: ['poems'] } });
+const SEARCH_QUERY = 'سلام';
+const SEARCH = rpc('tools/call', {
+  name: 'search',
+  arguments: { query: SEARCH_QUERY, sections: ['poems'] },
+});
 
 type Json = Readonly<Record<string, unknown>>;
 
@@ -65,12 +69,28 @@ const listsNineReadOnlyTools: Check = {
     }),
 };
 
+function searchedQuery(result: Json): string | undefined {
+  const content = result['content'];
+  const first: unknown = Array.isArray(content) ? content[0] : undefined;
+  const text = isObject(first) ? first['text'] : undefined;
+  if (typeof text !== 'string') return undefined;
+  try {
+    const parsed: unknown = JSON.parse(text);
+    return isObject(parsed) && typeof parsed['query'] === 'string' ? parsed['query'] : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
 const searchSucceeds: Check = {
-  name: 'a search answers without a tool error',
+  name: 'a search answers its query without a tool error',
   run: (body) =>
-    resultOf(body).andThen((result) =>
-      result['isError'] === false ? ok(undefined) : err('the search answered a tool error')
-    ),
+    resultOf(body).andThen((result) => {
+      if (result['isError'] !== false) return err('the search answered a tool error');
+      return searchedQuery(result) === SEARCH_QUERY
+        ? ok(undefined)
+        : err('the search did not answer its query');
+    }),
 };
 
 const post = (body: string, headers: Readonly<Record<string, string>> = {}) =>

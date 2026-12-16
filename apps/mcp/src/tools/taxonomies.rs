@@ -38,15 +38,17 @@ impl Taxonomy {
 #[derive(Debug, Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct ListTermsInput {
-    #[schemars(description = "Which list of terms to get.")]
-    pub kind: Taxonomy,
+    #[schemars(
+        description = "Which taxonomy to list: eras, meters, rhymes, themes, poem-types, or collections."
+    )]
+    pub taxonomy: Taxonomy,
 }
 
 #[tool_router(router = taxonomies_router, vis = "pub(super)")]
 impl McpServer {
     #[tool(
         name = "list_terms",
-        description = "List one kind of term in Qafiyah's catalog (eras, meters, rhymes, themes, poem types, or collections), with each term's slug and counts. Use the slugs to filter list_poems, list_poets, and search.",
+        description = "List the terms of one taxonomy (eras, meters, rhymes, themes, poem types, or collections), with each term's slug, poem count, and poet count where there is one. Use the slugs to filter list_poems, list_poets, and search.",
         annotations(title = "List terms", read_only_hint = true)
     )]
     pub(super) async fn list_terms(
@@ -57,9 +59,9 @@ impl McpServer {
         Ok(self
             .call_api(
                 Tool::ListTerms,
-                Subject::Term,
+                Some(Subject::Term),
                 &request_parts,
-                &[input.kind.as_path_segment()],
+                &[input.taxonomy.as_path_segment()],
                 &QueryParams::new(),
                 |body| serde_json::from_str(body).ok(),
             )
@@ -77,13 +79,13 @@ mod tests {
 
     #[tokio::test]
     async fn the_term_and_feeling_lists_call_their_paths_and_add_no_links() {
-        for (kind, path) in [
+        for (taxonomy, path) in [
             (Taxonomy::Rhymes, "/v1/rhymes"),
             (Taxonomy::PoemTypes, "/v1/poem-types"),
         ] {
             let fake = serving(json!({ "data": [{ "slug": "lam" }] })).await;
             let result = server(&fake)
-                .list_terms(Parameters(ListTermsInput { kind }), request_parts())
+                .list_terms(Parameters(ListTermsInput { taxonomy }), request_parts())
                 .await
                 .expect("a result");
             assert!(body(&result)["data"][0].get("url").is_none());

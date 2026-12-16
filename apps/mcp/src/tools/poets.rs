@@ -66,7 +66,7 @@ impl McpServer {
         Ok(self
             .call_api(
                 Tool::ListPoets,
-                Subject::Catalog,
+                None,
                 &request_parts,
                 &["poets"],
                 &query_params,
@@ -91,7 +91,7 @@ impl McpServer {
         Ok(self
             .call_api(
                 Tool::GetPoet,
-                Subject::Poet,
+                Some(Subject::Poet),
                 &request_parts,
                 &["poets", &input.slug],
                 &QueryParams::new(),

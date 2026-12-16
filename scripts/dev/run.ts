@@ -308,7 +308,7 @@ const SERVICE_FAILURE_STAGES = new Set([
   'env',
   'runtime',
   'boot_database',
-  'boot_api',
+  'boot_api_client',
   'bind',
   'bind_metrics',
   'serve',

@@ -60,7 +60,7 @@ async fn run(config: Config) {
     ) {
         Ok(api_client) => api_client,
         Err(e) => {
-            tracing::error!(stage = "boot_api", error = %e);
+            tracing::error!(stage = "boot_api_client", error = %e);
             std::process::exit(1);
         }
     };

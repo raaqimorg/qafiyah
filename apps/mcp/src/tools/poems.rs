@@ -125,7 +125,7 @@ pub fn cap_poem(response: &mut Value, max_character_count: usize) {
         ),
     };
     data.insert("verses".into(), Value::Array(kept_verses));
-    data.insert("versesShown".into(), Value::from(shown_verse_count));
+    data.insert("shownVerseCount".into(), Value::from(shown_verse_count));
     data.insert("note".into(), Value::String(note));
 }
 
@@ -152,7 +152,7 @@ impl McpServer {
         Ok(self
             .call_api(
                 Tool::ListPoems,
-                Subject::Catalog,
+                None,
                 &request_parts,
                 &["poems"],
                 &query_params,
@@ -163,7 +163,7 @@ impl McpServer {
 
     #[tool(
         name = "get_poem",
-        description = "Get one poem of Qafiyah's catalog by its four-letter slug, with its verses, poet, era, meter, rhyme, and theme. Get valid slugs from search, list_poems, or random_poem first. Quote verses exactly as the result gives them, and give the poem's url.",
+        description = "Get one poem of Qafiyah's catalog by its four-letter slug, with its verses, poet, era, meter, rhyme, theme, poem type, variants, and related poems. Get valid slugs from search, list_poems, or get_random_poem first. Quote verses exactly as the result gives them, and give the poem's url.",
         annotations(title = "Get poem", read_only_hint = true)
     )]
     pub(super) async fn get_poem(
@@ -178,7 +178,7 @@ impl McpServer {
         Ok(self
             .call_api(
                 Tool::GetPoem,
-                Subject::Poem,
+                Some(Subject::Poem),
                 &request_parts,
                 &["poems", &input.slug],
                 &QueryParams::new(),
@@ -188,19 +188,19 @@ impl McpServer {
     }
 
     #[tool(
-        name = "random_poem",
+        name = "get_random_poem",
         description = "Pick a random poem from Qafiyah's catalog. It answers the poem's slug and url: call get_poem with the slug for its verses, and quote them exactly.",
-        annotations(title = "Random poem", read_only_hint = true)
+        annotations(title = "Get random poem", read_only_hint = true)
     )]
-    pub(super) async fn random_poem(
+    pub(super) async fn get_random_poem(
         &self,
         Extension(request_parts): Extension<Parts>,
     ) -> Result<CallToolResult, ErrorData> {
         let query_params: QueryParams = vec![("option", "slug".to_string())];
         Ok(self
             .call_api(
-                Tool::RandomPoem,
-                Subject::Poem,
+                Tool::GetRandomPoem,
+                Some(Subject::Poem),
                 &request_parts,
                 &["poems", "random"],
                 &query_params,
@@ -292,10 +292,10 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn random_poem_answers_a_slug_and_its_url() {
+    async fn get_random_poem_answers_a_slug_and_its_url() {
         let fake = FakeApi::serving(StatusCode::OK, &[], "Abcd").await;
         let result = server(&fake)
-            .random_poem(request_parts())
+            .get_random_poem(request_parts())
             .await
             .expect("a result");
         assert_eq!(
@@ -325,7 +325,7 @@ mod tests {
             response["data"]["verses"],
             json!([["aaaa", "bbbb"], ["cccc", "dddd"]])
         );
-        assert_eq!(response["data"]["versesShown"], 2);
+        assert_eq!(response["data"]["shownVerseCount"], 2);
         let note = response["data"]["note"].as_str().expect("a note");
         for part in ["2", "3", "https://qafiyah.com/poems/Abcd"] {
             assert!(note.contains(part), "{note}");
@@ -349,7 +349,7 @@ mod tests {
     fn a_short_poem_is_left_as_it_is() {
         let response = poem(1000);
         assert_eq!(response["data"]["verses"].as_array().map(Vec::len), Some(3));
-        assert!(response["data"].get("versesShown").is_none());
+        assert!(response["data"].get("shownVerseCount").is_none());
         assert!(response["data"].get("note").is_none());
     }
 
@@ -357,7 +357,7 @@ mod tests {
     fn a_first_verse_over_the_cap_leaves_no_verses() {
         let response = poem(3);
         assert_eq!(response["data"]["verses"], json!([]));
-        assert_eq!(response["data"]["versesShown"], 0);
+        assert_eq!(response["data"]["shownVerseCount"], 0);
         assert!(response["data"]["note"].is_string());
     }
 }

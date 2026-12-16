@@ -7,7 +7,7 @@ use schemars::JsonSchema;
 use serde::Deserialize;
 use serde_json::Value;
 
-use super::results::{Subject, add_urls_to_poems, add_urls_to_poets};
+use super::results::{add_urls_to_poems, add_urls_to_poets};
 use super::{McpServer, QueryParams, add_param, add_repeated_param, parse_and_shape};
 use crate::observability::metrics::Tool;
 
@@ -126,7 +126,7 @@ impl McpServer {
         Ok(self
             .call_api(
                 Tool::Search,
-                Subject::Catalog,
+                None,
                 &request_parts,
                 &["search"],
                 &query_params,

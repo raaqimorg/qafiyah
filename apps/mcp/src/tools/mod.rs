@@ -73,15 +73,19 @@ fn add_repeated_param(query_params: &mut QueryParams, name: &'static str, values
     query_params.extend(values.iter().map(|value| (name, value.clone())));
 }
 
-fn former_slug_outcome(tool: Tool, subject: Subject, location: &str) -> (Outcome, CallToolResult) {
+fn former_slug_outcome(
+    tool: Tool,
+    subject: Option<Subject>,
+    location: &str,
+) -> (Outcome, CallToolResult) {
     let slug = location
         .split('?')
         .next()
         .and_then(|path| path.rsplit('/').next())
         .filter(|slug| is_four_letter_slug(slug));
     let url = match (subject, slug) {
-        (Subject::Poem, Some(slug)) => Some(results::poem_url(slug)),
-        (Subject::Poet, Some(slug)) => Some(results::poet_url(slug)),
+        (Some(Subject::Poem), Some(slug)) => Some(results::poem_url(slug)),
+        (Some(Subject::Poet), Some(slug)) => Some(results::poet_url(slug)),
         _ => None,
     };
     match (slug, url) {
@@ -128,7 +132,7 @@ impl McpServer {
     async fn call_api(
         &self,
         tool: Tool,
-        subject: Subject,
+        subject: Option<Subject>,
         request_parts: &Parts,
         path_segments: &[&str],
         query_params: &QueryParams,
@@ -191,14 +195,15 @@ mod tests {
     use rmcp::handler::server::wrapper::Parameters;
     use serde_json::{Value, json};
 
-    use super::feelings::FeelingVersesInput;
+    use super::feelings::ListFeelingVersesInput;
     use super::poems::PoemInput;
     use super::poets::PoetInput;
     use super::results::failure_text;
     use super::slugs::{FOUR_LETTER_PATTERN, TRANSLITERATED_SLUG_PATTERN};
     use super::*;
     use crate::test_support::{
-        FakeApi, histogram_count, request_parts, scrape_metrics, server, server_with, serving, text,
+        FakeApi, body, histogram_count, request_parts, scrape_metrics, server, server_with,
+        serving, text,
     };
 
     #[tokio::test]
@@ -215,8 +220,8 @@ mod tests {
             .expect("a result");
         assert_eq!(poem.is_error, Some(true));
         let feeling = server(&fake)
-            .feeling_verses(
-                Parameters(FeelingVersesInput {
+            .list_feeling_verses(
+                Parameters(ListFeelingVersesInput {
                     slug: "A/b".into(),
                     cursor: None,
                 }),
@@ -245,10 +250,15 @@ mod tests {
             )
             .await
             .expect("a result");
-        assert_ne!(result.is_error, Some(true));
-        let text = text(&result);
-        assert!(text.contains("Wxyz"), "{text}");
-        assert!(text.contains("https://qafiyah.com/poems/Wxyz"), "{text}");
+        assert_eq!(
+            body(&result),
+            json!({
+                "isFormerSlug": true,
+                "slug": "Wxyz",
+                "url": "https://qafiyah.com/poems/Wxyz",
+                "note": "The slug you sent is a former slug. Call get_poem again with the kept slug Wxyz.",
+            })
+        );
         assert_eq!(fake.requests().await.len(), 1);
     }
 
@@ -287,7 +297,7 @@ mod tests {
             assert_eq!(result.is_error, Some(true), "{status}");
             assert_eq!(
                 text(&result),
-                failure_text(&failure, Subject::Poet),
+                failure_text(&failure, Some(Subject::Poet)),
                 "{status}"
             );
         }
@@ -334,7 +344,7 @@ mod tests {
         for (name, pattern) in [
             ("get_poem", FOUR_LETTER_PATTERN),
             ("get_poet", FOUR_LETTER_PATTERN),
-            ("feeling_verses", TRANSLITERATED_SLUG_PATTERN),
+            ("list_feeling_verses", TRANSLITERATED_SLUG_PATTERN),
         ] {
             let tool = tools
                 .iter()

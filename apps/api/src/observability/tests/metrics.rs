@@ -185,7 +185,7 @@ async fn mcp_admissions_and_refusals_are_counted_by_the_limit_that_refused() {
         counter_value(
             &families,
             "mcp_rate_limit_refusals_total",
-            &[("limit", "address")]
+            &[("limit", "ip")]
         ),
         0.0
     );

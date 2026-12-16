@@ -128,7 +128,7 @@ pub(super) fn mcp_request_limit_name(bucket: Bucket) -> &'static str {
     } else if bucket == Bucket::McpPerSecond {
         "per_second"
     } else {
-        "address"
+        "ip"
     }
 }
 

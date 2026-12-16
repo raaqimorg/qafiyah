@@ -10,7 +10,6 @@ pub enum Subject {
     Poet,
     Term,
     Feeling,
-    Catalog,
 }
 
 impl Subject {
@@ -20,17 +19,15 @@ impl Subject {
             Self::Poet => "poet",
             Self::Term => "term",
             Self::Feeling => "feeling",
-            Self::Catalog => "catalog entry",
         }
     }
 
     fn slug_sources(self) -> &'static str {
         match self {
-            Self::Poem => "Get valid slugs from search, list_poems, or random_poem.",
+            Self::Poem => "Get valid slugs from search, list_poems, or get_random_poem.",
             Self::Poet => "Get valid slugs from list_poets or search.",
             Self::Term => "Get valid slugs from list_terms.",
             Self::Feeling => "Get valid slugs from list_feelings.",
-            Self::Catalog => "Get valid slugs from list_terms, list_poets, or search.",
         }
     }
 }
@@ -84,26 +81,29 @@ pub(super) fn add_urls_to_poets(response: &mut Value, pointer: &str) {
     }
 }
 
-pub fn failure_text(failure: &ApiFailure, subject: Subject) -> String {
+pub fn failure_text(failure: &ApiFailure, subject: Option<Subject>) -> String {
     match failure {
         ApiFailure::RateLimited {
             retry_after: Some(1),
-        } => "Qafiyah is refusing more requests for now. Try again in 1 second.".into(),
+        } => "Qafiyah's request limit is reached. Try again in 1 second.".into(),
         ApiFailure::RateLimited {
             retry_after: Some(seconds),
-        } => format!("Qafiyah is refusing more requests for now. Try again in {seconds} seconds."),
+        } => format!("Qafiyah's request limit is reached. Try again in {seconds} seconds."),
         ApiFailure::RateLimited { retry_after: None } => {
-            "Qafiyah is refusing more requests for now. Try again later.".into()
+            "Qafiyah's request limit is reached. Try again later.".into()
         }
         ApiFailure::BadRequest(Some(detail)) => {
             format!("The Qafiyah API refused a parameter: {detail}")
         }
         ApiFailure::BadRequest(None) => "The Qafiyah API refused a parameter.".into(),
-        ApiFailure::NotFound => format!(
-            "No {} has that slug. {}",
-            subject.noun(),
-            subject.slug_sources()
-        ),
+        ApiFailure::NotFound => match subject {
+            Some(subject) => format!(
+                "No {} has that slug. {}",
+                subject.noun(),
+                subject.slug_sources()
+            ),
+            None => "No poem, poet, or term has that slug. Get valid slugs from list_terms, list_poets, or search.".into(),
+        },
         ApiFailure::Unavailable => {
             "The Qafiyah catalog is unavailable for the moment. Try again shortly.".into()
         }
@@ -113,8 +113,8 @@ pub fn failure_text(failure: &ApiFailure, subject: Subject) -> String {
 pub fn bad_slug_text(slug: &str, subject: Subject) -> String {
     let rule = match subject {
         Subject::Poem | Subject::Poet => "A poem or poet slug is four letters, such as Abcd.",
-        Subject::Term | Subject::Feeling | Subject::Catalog => {
-            "A term or feeling slug is lowercase letters and hyphens, such as tawil."
+        Subject::Term | Subject::Feeling => {
+            "A term slug is lowercase letters and hyphens, such as altawil. A feeling slug is the same, such as alhuzn."
         }
     };
     format!(
@@ -126,10 +126,10 @@ pub fn bad_slug_text(slug: &str, subject: Subject) -> String {
 
 pub fn former_slug_json(slug: &str, url: &str, tool: &str) -> Value {
     serde_json::json!({
-        "moved": true,
+        "isFormerSlug": true,
         "slug": slug,
         "url": url,
-        "note": format!("This slug moved. Call {tool} again with the new slug {slug}."),
+        "note": format!("The slug you sent is a former slug. Call {tool} again with the kept slug {slug}."),
     })
 }
 
@@ -158,8 +158,7 @@ mod tests {
 
     #[test]
     fn a_refusal_says_when_to_try_again_and_blames_no_ip_address() {
-        let refusal =
-            |retry_after| failure_text(&ApiFailure::RateLimited { retry_after }, Subject::Catalog);
+        let refusal = |retry_after| failure_text(&ApiFailure::RateLimited { retry_after }, None);
         let later = refusal(None);
         assert!(!later.chars().any(|c| c.is_ascii_digit()), "{later}");
         assert!(refusal(Some(30)).ends_with("in 30 seconds."));
@@ -174,7 +173,7 @@ mod tests {
         for (subject, tools, others) in [
             (
                 Subject::Poem,
-                &["search", "list_poems", "random_poem"][..],
+                &["search", "list_poems", "get_random_poem"][..],
                 &["list_terms", "list_feelings"][..],
             ),
             (
@@ -188,7 +187,7 @@ mod tests {
                 &["list_terms", "list_poets", "search"],
             ),
         ] {
-            let text = failure_text(&ApiFailure::NotFound, subject);
+            let text = failure_text(&ApiFailure::NotFound, Some(subject));
             assert!(text.contains(subject.noun()), "{text}");
             for tool in tools {
                 assert!(text.contains(tool), "{text}");
@@ -212,7 +211,7 @@ mod tests {
             &ApiFailure::BadRequest(Some(
                 "must be the `nextCursor` or `previousCursor` value of a page of this list".into(),
             )),
-            Subject::Catalog,
+            None,
         );
         assert!(
             text.contains(
