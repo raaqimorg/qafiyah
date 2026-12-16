@@ -1,3 +1,5 @@
+/// <reference types="astro/client" />
+
 import type { Locale } from '@qafiyah/config';
 
 declare global {

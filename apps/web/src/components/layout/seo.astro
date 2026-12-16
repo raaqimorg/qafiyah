@@ -1,5 +1,11 @@
 ---
-import { SITE_THEME_COLOR_HEX, X_USER_ID, type SocialImage } from '@/lib/seo/site';
+import {
+  APPLE_TOUCH_ICON_PATH,
+  SITE_THEME_COLOR_HEX,
+  SITE_WORDMARK_PATH,
+  X_USER_ID,
+  type SocialImage,
+} from '@/lib/seo/site';
 import { SITE_URL } from '@/env';
 import type { Alternate } from '@/lib/i18n/alternates';
 import { messagesFor } from '@/lib/i18n/messages';
@@ -140,8 +146,8 @@ const isArticle = ogType === 'article';
 <meta name="twitter:image:alt" content={twitterImage.alt} />
 
 <link rel="icon" href="/favicon.ico" sizes="any" />
-<link rel="icon" type="image/svg+xml" href="/logo.svg" />
-<link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+<link rel="icon" type="image/svg+xml" href={SITE_WORDMARK_PATH} />
+<link rel="apple-touch-icon" href={APPLE_TOUCH_ICON_PATH} />
 <link rel="manifest" href="/manifest.json" />
 
 {allPreconnect.map((origin) => (
