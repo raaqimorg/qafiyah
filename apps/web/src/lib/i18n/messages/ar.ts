@@ -269,10 +269,12 @@ const pages = {
 const account = {
   chooseMethod: 'سجل دخول باستعمال إحدى الطرق التالية',
   signInFailed: 'تعذر تسجيل الدخول. حاول مرة أخرى.',
+  signInEmailTaken: 'يوجد حساب بهذا البريد. سجّل الدخول بالطريقة التي استخدمتها من قبل.',
   continueWithGoogle: 'المتابعة باستعمال قوقل',
   continueWithGithub: 'المتابعة باستعمال قتهب',
   backHome: 'العودة إلى الصفحة الرئيسة',
   signOut: 'تسجيل الخروج',
+  signOutEverywhere: 'تسجيل الخروج من كل الأجهزة',
   actionFailed: 'تعذر إتمام العملية. حاول مرة أخرى.',
   keysTitle: 'مفاتيح الواجهة البرمجية',
   usageThisHour: (used, requests) =>

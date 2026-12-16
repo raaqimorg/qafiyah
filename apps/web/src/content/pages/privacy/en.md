@@ -4,7 +4,7 @@ This policy describes the information Qafiyah may collect when you use the site,
 
 ## The site
 
-We use PostHog to measure how the site is used, including the pages visited, searches, reading settings, and shares. Some visits may be recorded. We use Sentry to collect technical errors.
+We use PostHog to measure how the site is used, including the pages visited, searches, reading settings, and shares. Some visits may be recorded. We use Sentry to collect technical errors, which may include the text of a search that failed.
 
 Some settings may be stored in your browser.
 
@@ -14,7 +14,7 @@ An account is used for API keys. When you sign in with Google or GitHub, we stor
 
 ## Logs
 
-The site, the API, and the MCP server may keep logs of requests, including IP addresses and the addresses requested, to run the service and apply usage limits.
+The site, the API, and the MCP server may keep logs and traces of requests, including IP addresses, the addresses requested, and the text of searches, to run the service and apply usage limits.
 
 ## Hosting
 
@@ -28,7 +28,7 @@ We may disclose information when the law requires it.
 
 We may change this policy. The date below shows the last change.
 
-Last updated: December 15, 2026.
+Last updated: December 16, 2026.
 
 ## Contact
 

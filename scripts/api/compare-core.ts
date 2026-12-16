@@ -66,8 +66,7 @@ export function maskAccountBody(body: string): string {
     .replaceAll(/"email":"compare-[^"]*@example\.test"/gu, '"email":"<email>"')
     .replaceAll(/"value":"[^"]*"/gu, '"value":"<key>"')
     .replaceAll(/"prefix":"[^"]*"/gu, '"prefix":"<prefix>"')
-    .replaceAll(/"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z"/gu, '"<time>"')
-    .replaceAll(/\/account\/sessions\/[A-Za-z0-9_-]+/gu, '/account/sessions/<session>');
+    .replaceAll(/"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z"/gu, '"<time>"');
 }
 
 export function percentile(values: readonly number[], p: number): number {

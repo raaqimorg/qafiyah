@@ -1,7 +1,7 @@
 import { SITE_URL } from '@/lib/constants/config';
 import { CACHE_SITEMAP } from '@/lib/server/cache';
-import { getPoemSlugsPage } from '@/lib/server/poems';
-import { nthSlugPage, parsePageParam, urlsetXml } from '@/lib/server/sitemap';
+import { getPoemSlugShard } from '@/lib/server/poems';
+import { parsePageParam, urlsetXml } from '@/lib/server/sitemap';
 import { poemUrl } from '@/lib/urls';
 
 import type { APIRoute } from 'astro';
@@ -9,7 +9,7 @@ import type { APIRoute } from 'astro';
 export const GET: APIRoute = async ({ params }) => {
   const page = parsePageParam(params['page']);
   if (page === null) return new Response('Not found', { status: 404 });
-  const shard = await nthSlugPage(getPoemSlugsPage, page);
+  const shard = await getPoemSlugShard(page);
   if (shard === null || shard.slugs.length === 0) {
     return new Response('Not found', { status: 404 });
   }

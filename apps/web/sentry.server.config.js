@@ -6,6 +6,12 @@ Sentry.init({
   environment: import.meta.env.DEV ? 'development' : 'production',
   tracesSampleRate: 0.1,
   dataCollection: {
+    userInfo: false,
+    httpHeaders: {
+      request: {
+        deny: ['referer', 'x-real-ip', 'x-forwarded-for', 'forwarded', 'cf-connecting-ip'],
+      },
+    },
     cookies: false,
     urlQueryParams: false,
     frameContextLines: 7,
