@@ -60,6 +60,17 @@ if ! (cd "${download}" && sha256sum -c --quiet SHA256SUMS >&2); then
   exit 1
 fi
 
-find "${download}" -maxdepth 1 -type f ! -name SHA256SUMS -exec mv -f {} "${target}/" \;
+listed="$(awk '{ name = $2; sub(/^\*/, "", name); print name }' "${download}/SHA256SUMS")"
+while IFS= read -r -d '' entry; do
+  name="${entry##*/}"
+  if [[ "${name}" != SHA256SUMS ]] && ! grep -qxF -- "${name}" <<<"${listed}"; then
+    echo "[data-pull] ${category}/${folder} holds ${name}, which SHA256SUMS does not list" >&2
+    exit 1
+  fi
+done < <(find "${download}" -mindepth 1 -print0)
+
+while IFS= read -r name; do
+  mv -f "${download}/${name}" "${target}/${name}"
+done <<<"${listed}"
 mv -f "${download}/SHA256SUMS" "${target}/SHA256SUMS"
 echo "[data-pull] using ${category}/${folder}" >&2

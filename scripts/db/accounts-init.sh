@@ -8,11 +8,14 @@ fi
 
 echo "[accounts-init] creating role and database qafiyah_accounts..."
 
-psql -v ON_ERROR_STOP=1 -v accounts_pw="${PG_ACCOUNTS_PASSWORD}" \
-  --username "${POSTGRES_USER}" --dbname "${POSTGRES_DB}" <<'SQL'
+psql -v ON_ERROR_STOP=1 --username "${POSTGRES_USER}" --dbname "${POSTGRES_DB}" <<'SQL'
+\getenv accounts_pw PG_ACCOUNTS_PASSWORD
 SELECT 'CREATE ROLE qafiyah_accounts LOGIN'
 WHERE NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'qafiyah_accounts')
 \gexec
+SET pg_stat_statements.track_utility = off;
+SET log_statement = 'none';
+SET log_min_error_statement = 'panic';
 ALTER ROLE qafiyah_accounts WITH LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOBYPASSRLS PASSWORD :'accounts_pw';
 SQL
 

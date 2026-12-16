@@ -207,11 +207,14 @@ These steps set up its password and backups on a new server:
 If a volume already holds data but has no accounts database, the initdb script never runs. This happens because Postgres runs `/docker-entrypoint-initdb.d` only on an **empty** volume. In that case, run its SQL once against the live container:
 
 ```bash
-docker compose exec db psql -v ON_ERROR_STOP=1 -v accounts_pw="$PG_ACCOUNTS_PASSWORD" \
-  -U "$POSTGRES_USER" -d "$POSTGRES_DB" <<'SQL'
+docker compose exec db psql -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d "$POSTGRES_DB" <<'SQL'
+\getenv accounts_pw PG_ACCOUNTS_PASSWORD
 SELECT 'CREATE ROLE qafiyah_accounts LOGIN'
 WHERE NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'qafiyah_accounts')
 \gexec
+SET pg_stat_statements.track_utility = off;
+SET log_statement = 'none';
+SET log_min_error_statement = 'panic';
 ALTER ROLE qafiyah_accounts WITH LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOBYPASSRLS PASSWORD :'accounts_pw';
 SQL
 

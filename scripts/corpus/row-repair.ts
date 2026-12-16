@@ -490,8 +490,17 @@ export function scoreMeasure(
   return { total: truth.size, answered, exact, unsure };
 }
 
+const FORMULA_START = /^\s*[=+\-@]/u;
+
+function csvField(field: string): string {
+  const safe = FORMULA_START.test(field) ? `'${field}` : field;
+  return /[",\n]/u.test(safe) ? `"${safe.replaceAll('"', '""')}"` : safe;
+}
+
 export function csvLine(fields: readonly string[]): string {
-  return fields
-    .map((field) => (/[",\n]/.test(field) ? `"${field.replaceAll('"', '""')}"` : field))
-    .join(',');
+  return fields.map((field) => csvField(field)).join(',');
+}
+
+export function csvText(value: string): string {
+  return value.startsWith("'") && FORMULA_START.test(value.slice(1)) ? value.slice(1) : value;
 }

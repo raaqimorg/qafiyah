@@ -100,11 +100,14 @@ psql -v ON_ERROR_STOP=1 --username "${POSTGRES_USER}" --dbname "${POSTGRES_DB}" 
 
 if [[ -n "${PG_READER_PASSWORD:-}" ]]; then
   echo "[db-init] provisioning read-only role qafiyah_api..."
-  psql -v ON_ERROR_STOP=1 -v reader_pw="${PG_READER_PASSWORD}" \
-    --username "${POSTGRES_USER}" --dbname "${POSTGRES_DB}" <<'SQL'
+  psql -v ON_ERROR_STOP=1 --username "${POSTGRES_USER}" --dbname "${POSTGRES_DB}" <<'SQL'
+\getenv reader_pw PG_READER_PASSWORD
 SELECT 'CREATE ROLE qafiyah_api LOGIN'
 WHERE NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'qafiyah_api')
 \gexec
+SET pg_stat_statements.track_utility = off;
+SET log_statement = 'none';
+SET log_min_error_statement = 'panic';
 ALTER ROLE qafiyah_api WITH LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOBYPASSRLS PASSWORD :'reader_pw';
 REVOKE ALL ON SCHEMA public FROM qafiyah_api;
 GRANT USAGE ON SCHEMA public TO qafiyah_api;

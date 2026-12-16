@@ -124,9 +124,9 @@ zone_id=$(grep -E '^CLOUDFLARE_ZONE_ID=' .env | cut -d= -f2- || true)
 purge_token=$(grep -E '^CLOUDFLARE_CACHE_PURGE_TOKEN=' .env | cut -d= -f2- || true)
 purge_result=""
 if [ -n "$zone_id" ] && [ -n "$purge_token" ]; then
-  purge_result=$(curl -sS -X POST "https://api.cloudflare.com/client/v4/zones/${zone_id}/purge_cache" \
-    -H "Authorization: Bearer ${purge_token}" -H 'Content-Type: application/json' \
-    --data '{"purge_everything":true}' || true)
+  purge_result=$(printf 'header = "Authorization: Bearer %s"\n' "$purge_token" |
+    curl -sS --config - -X POST "https://api.cloudflare.com/client/v4/zones/${zone_id}/purge_cache" \
+      -H 'Content-Type: application/json' --data '{"purge_everything":true}' || true)
 fi
 case "$purge_result" in
   *'"success":true'*) echo "  cloudflare cache purged" ;;

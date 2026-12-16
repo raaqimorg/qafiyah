@@ -11,6 +11,7 @@ import {
   buildApplySql,
   copyCuts,
   csvLine,
+  csvText,
   foldKey,
   glueSplit,
   indexesInLongRuns,
@@ -404,7 +405,7 @@ function parseKeyFile(text: string): { rows: Map<string, string>; truth: Map<str
     const match = /^([^,]+),(\d+),"?(.*?)"?$/.exec(line.trim());
     if (match === null) continue;
     const [, key = '', cut = '0', rowText = ''] = match;
-    rows.set(key, rowText.replaceAll('""', '"'));
+    rows.set(key, csvText(rowText.replaceAll('""', '"')));
     truth.set(key, Number(cut));
   }
   return { rows, truth };
