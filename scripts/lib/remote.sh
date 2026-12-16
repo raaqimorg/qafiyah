@@ -29,6 +29,31 @@ require_images() {
   esac
 }
 
+verified_image_digest() {
+  local service="$1" sha="$2"
+  gh attestation verify "oci://ghcr.io/raaqimorg/qafiyah-${service}:${sha}" \
+    --repo raaqimorg/qafiyah \
+    --signer-workflow raaqimorg/qafiyah/.github/workflows/images.yml \
+    --source-ref refs/heads/main \
+    --deny-self-hosted-runners \
+    --format json --jq '.[0].verificationResult.statement.subject[0].digest.sha256'
+}
+
+verify_images() {
+  local sha="$1" service digest
+  shift
+  command -v gh >/dev/null || { echo "✗ the GitHub CLI (gh) is needed to verify the images" >&2; exit 1; }
+  for service in "$@"; do
+    digest="$(verified_image_digest "${service}" "${sha}" 2>/dev/null || true)"
+    if [[ ! "${digest}" =~ ^[0-9a-f]{64}$ ]]; then
+      echo "✗ the ${service} image of ${sha:0:7} has no attestation from images.yml on main" >&2
+      exit 1
+    fi
+    echo "✓ the ${service} image of ${sha:0:7} is sha256:${digest:0:12}, attested by images.yml on main" >&2
+    printf 'verified_images+=(%q)\n' "${service}@sha256:${digest}"
+  done
+}
+
 check_public_health() {
   echo ""
   echo "→ public health check (through Cloudflare to the API and database)"

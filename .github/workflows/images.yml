@@ -24,6 +24,8 @@ jobs:
     permissions:
       contents: read
       packages: write
+      id-token: write
+      attestations: write
     strategy:
       fail-fast: false
       matrix:
@@ -63,6 +65,7 @@ jobs:
         run: echo "name=${GITHUB_SHA::7}" >> "$GITHUB_OUTPUT"
 
       - name: Build and push
+        id: build
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
           context: .
@@ -70,9 +73,16 @@ jobs:
           push: true
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
-          cache-from: type=registry,ref=ghcr.io/raaqimorg/qafiyah-${{ matrix.service }}:buildcache
-          cache-to: type=registry,ref=ghcr.io/raaqimorg/qafiyah-${{ matrix.service }}:buildcache,mode=max
+          cache-from: type=gha,scope=image-${{ matrix.service }}
+          cache-to: type=gha,scope=image-${{ matrix.service }},mode=max
           provenance: mode=max
           sbom: true
           build-args: ${{ matrix.service == 'web' && format('SENTRY_RELEASE={0}', steps.release.outputs.name) || '' }}
           secrets: ${{ matrix.service == 'web' && format('sentry_auth_token={0}', secrets.SENTRY_AUTH_TOKEN) || '' }}
+
+      - name: Attest the image
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-name: ghcr.io/raaqimorg/qafiyah-${{ matrix.service }}
+          subject-digest: ${{ steps.build.outputs.digest }}
+          push-to-registry: true
