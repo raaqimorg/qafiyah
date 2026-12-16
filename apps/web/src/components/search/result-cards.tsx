@@ -43,10 +43,14 @@ export function PoemCard({ item, number }: { item: PoemSearchResult; number: num
     >
       <div className="flex h-full w-full flex-col gap-4">
         <div className="flex flex-row items-start gap-3">
-          <div className="flex min-w-0 flex-1 flex-col gap-1.5">
+          <div className="flex min-w-0 flex-1 flex-col gap-1.5 pointer-coarse:gap-3.5">
             <a
               href={href}
-              className={cn(textLinkVariants({ variant: 'quiet' }), LIST_CARD_TITLE_CLASS)}
+              className={cn(
+                textLinkVariants({ variant: 'quiet' }),
+                LIST_CARD_TITLE_CLASS,
+                'min-h-0'
+              )}
             >
               {cleanPoemTitle(title)}
             </a>

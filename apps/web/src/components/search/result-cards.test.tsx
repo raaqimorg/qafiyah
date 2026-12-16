@@ -78,6 +78,16 @@ describe('PoemCard', () => {
     expect(title).not.toContain('font-bold');
   });
 
+  it('lets a one-line search title take one line, without the reserved second line of other lists', () => {
+    const title = /<a [^>]*class="([^"]*)"[^>]*>عنوان<\/a>/.exec(render('ar'))?.[1] ?? '';
+    expect(title.split(' ')).not.toContain('min-h-[2lh]');
+    expect(title.split(' ')).toContain('min-h-0');
+  });
+
+  it('keeps the poet link touch area off the title text on a touch screen', () => {
+    expect(render('ar')).toMatch(/class="[^"]*\bgap-1\.5 pointer-coarse:gap-3\.5\b[^"]*"><a /);
+  });
+
   it('writes the rank in the digits of the page language', () => {
     expect(render('ar')).toContain('#١٢');
     expect(render('en')).toContain('#12');
