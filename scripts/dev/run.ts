@@ -20,7 +20,6 @@ import type { Subprocess } from 'bun';
 
 const ROOT = `${import.meta.dir}/../..`;
 const VERBOSE = process.argv.includes('--verbose');
-const WITH_INSPECTOR = process.argv.includes('--inspector');
 
 const supportsColor = process.stdout.isTTY && process.env['NO_COLOR'] === undefined;
 const ESC = String.fromCodePoint(27);
@@ -457,46 +456,6 @@ function startWeb(): Watched {
   return { proc, ready, streaming };
 }
 
-const INSPECTOR_PREFIX = yellow('inspector');
-const INSPECTOR_TASK_PREFIX = /^@qafiyah\/inspector:dev:\s?/;
-
-function startInspector(): Watched {
-  const started = Date.now();
-  const proc = Bun.spawn(['turbo', 'run', 'dev', '--filter=@qafiyah/inspector'], {
-    cwd: ROOT,
-    env: process.env,
-    stdout: 'pipe',
-    stderr: 'pipe',
-  });
-  let readyDone = false;
-  let resolveReady!: () => void;
-  const ready = new Promise<void>((resolve) => {
-    resolveReady = resolve;
-  });
-  const onLine = (raw: string): void => {
-    if (!readyDone) {
-      const readyMatch = raw.match(/inspector ready on (\S+)/);
-      if (readyMatch) {
-        readyDone = true;
-        say(
-          `${green('✓')} inspector ready → ${cyan(readyMatch[1] ?? '')} ${dim(`(${formatMs(Date.now() - started)})`)}`
-        );
-        resolveReady();
-        return;
-      }
-    }
-    if (isTurboBoilerplate(raw)) return;
-    const content = raw.replace(INSPECTOR_TASK_PREFIX, '');
-    if (content !== raw && isTurboBoilerplate(content)) return;
-    say(`${INSPECTOR_PREFIX} │ ${content}`);
-  };
-  const streaming = Promise.all([
-    readLines(proc.stdout, onLine),
-    readLines(proc.stderr, onLine),
-  ]).then(() => undefined);
-  return { proc, ready, streaming };
-}
-
 async function waitReady(watched: Watched, label: string, cleanup: Watched[] = []): Promise<void> {
   const stage = startStage(`${label} starting`, false);
   const outcome = await Promise.race([watched.ready.then(() => null), watched.proc.exited]);
@@ -590,12 +549,6 @@ const allProcs: { name: string; watched: Watched }[] = [
   { name: 'mcp', watched: mcp },
   { name: 'web', watched: web },
 ];
-
-if (WITH_INSPECTOR) {
-  const inspector = startInspector();
-  await waitReady(inspector, 'inspector', [api, mcp, web]);
-  allProcs.push({ name: 'inspector', watched: inspector });
-}
 
 let stopping = false;
 

@@ -32,7 +32,6 @@
       "persistent": true,
       "passThroughEnv": [
         "WEB_PORT",
-        "INSPECTOR_PORT",
         "WEB_BASE_URL",
         "INTERNAL_API_URL",
         "INTERNAL_API_KEY",

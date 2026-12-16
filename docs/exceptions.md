@@ -116,7 +116,7 @@ These departures are not approved yet. A full scan found them on 2026-09-24. The
 
 ### `bun run dev` is a custom process supervisor that reads its children's output
 
-- **What:** `scripts/dev/run.ts` (560 lines) starts cargo, turbo, astro, and the inspector. It decides readiness and status by regex-matching their stdout, the API's JSON log fields, and `scripts/data/pull.sh`'s stderr.
+- **What:** `scripts/dev/run.ts` (577 lines) starts cargo, turbo, and astro. It decides readiness and status by regex-matching their stdout, the API's JSON log fields, and `scripts/data/pull.sh`'s stderr.
 - **Where:** `scripts/dev/run.ts`, `scripts/dev/clean.sh`, `scripts/smoke/run.ts`, `apps/web/package.json` (`dev`)
 - **Why it's unusual:** startup depends on the exact words of other programs' output: Astro's "Local" banner, turbo's banners, shell log lines, and field names in `apps/api/src/log.rs`. So a reworded line breaks `dev`, the smoke phase, and the gate, with no clear error. Leftovers are killed with `pkill -f "${ROOT}.*astro"`. A local `bun run ci` stack run stops the shared `qafiyah-dev` project, then starts again only the dev `db` container if it was running. A dev server that uses it loses it while the stack phase runs.
 - **Normal approach:** a `dev` script in `apps/api/package.json` (`cargo watch -x run`) supervised by `turbo run dev`, or `docker compose watch`, with readiness checked through `/healthz`.
@@ -348,18 +348,10 @@ These departures are not approved yet. A full scan found them on 2026-09-24. The
 
 ### `@qafiyah/config` is a path alias, not a workspace package
 
-- **What:** root `config.ts` is reached through tsconfig `paths` in three tsconfigs, re-declared as a Vite alias for vitest, and listed as a turbo global dependency.
-- **Where:** `config.ts`, `apps/web/tsconfig.json`, `apps/inspector/tsconfig.json`, `scripts/tsconfig.json`, `apps/web/vitest.config.ts`, `turbo.json`
+- **What:** root `config.ts` is reached through tsconfig `paths` in two tsconfigs, re-declared as a Vite alias for vitest, and listed as a turbo global dependency.
+- **Where:** `config.ts`, `apps/web/tsconfig.json`, `scripts/tsconfig.json`, `apps/web/vitest.config.ts`, `turbo.json`
 - **Why it's unusual:** it looks like a package but is not one, so every consumer re-declares it. As a global dependency, any constant change invalidates every turbo task's cache.
 - **Normal approach:** a `packages/config` workspace package with `exports`, depended on as `"@qafiyah/config": "workspace:*"`.
-- **Status:** Needs review
-
-### The inspector duplicates the smoke SEO suite
-
-- **What:** a dev-only workspace app crawls the site, and parses HTML with the same regexes and thresholds as `scripts/smoke/suites/seo.ts`. It uses hard-coded samples that depend on the data, such as `/poets/GuRy`.
-- **Where:** `apps/inspector/src/`, `scripts/smoke/suites/seo.ts`, `apps/inspector/AGENTS.md`
-- **Why it's unusual:** the approved inspector entries cover its mechanics, not its existence or the duplication, which its `AGENTS.md` calls deliberate without giving a reason.
-- **Normal approach:** Lighthouse or Unlighthouse SEO audits, or reporting the smoke suite's results. If a custom tool stays, use `HTMLRewriter` for parsing.
 - **Status:** Needs review
 
 ### The database container is renamed after each restore
@@ -854,32 +846,6 @@ Paths are relative to `apps/web/src/` unless they start at the repo root.
 - **Why:** there is nothing to roll back by hand.
 - **Normal approach:** a build into a new directory and a swap, listed here for its cleanup guarantees.
 - **Date:** 2026-06-26
-
-## Inspector (`apps/inspector`)
-
-### Reads web's pages with `node:fs`
-
-- **What:** reads `apps/web/src/pages/` from disk, not through an `import`.
-- **Where:** `apps/inspector/src/`
-- **Why:** an import would trip `scripts/check/boundaries.ts`'s cross-app import rule.
-- **Normal approach:** import the route list.
-- **Date:** 2026-09-17
-
-### Dynamic shape regexes exclude sibling static routes
-
-- **What:** each dynamic segment in a shape's regex excludes the static files and folders beside it in the same folder (e.g. `poems/[slug]` excludes `poems/random`, which is really `poems/random.ts`, a redirect endpoint, not a poem, and `[taxonomy]` excludes `about` and `poets`).
-- **Where:** `apps/inspector/src/`
-- **Why:** without it the crawler can mistake a same-depth static route for an instance of the dynamic one.
-- **Normal approach:** match a dynamic segment with a plain wildcard.
-- **Date:** 2026-09-17
-
-### The crawl budget counts only real fetches
-
-- **What:** the fetch budget counts only `fetchHtml` calls, not every path popped off the internal queue.
-- **Where:** `apps/inspector/src/`
-- **Why:** a page can link many redundant candidates for a shape that is already resolved, for example an index page that lists dozens of items. Those must not use up the budget before the crawl reaches a candidate for a different shape that is still unresolved.
-- **Normal approach:** cap the number of URLs visited.
-- **Date:** 2026-09-17
 
 ## Corpus database (`scripts/db`)
 

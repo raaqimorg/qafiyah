@@ -27,16 +27,6 @@
         "typescript": "6.0.3",
       },
     },
-    "apps/inspector": {
-      "name": "@qafiyah/inspector",
-      "dependencies": {
-        "neverthrow": "^8.2.0",
-      },
-      "devDependencies": {
-        "@qafiyah/tsconfig": "workspace:*",
-        "@types/bun": "^1.4.5",
-      },
-    },
     "apps/web": {
       "name": "@qafiyah/web",
       "version": "0.0.0",
@@ -516,8 +506,6 @@
     "@posthog/types": ["@posthog/types@1.429.2", "", {}, "sha512-W8DMUYOmkNRtEKJGzsWvj5BMJcNjeHjNvK+7mWAzhJqw/yV+WWDmRpjOP+VNYl/yZ2z0yHtk1BrbY7s9f71rTg=="],
 
     "@prettier/parse-srcset": ["@prettier/parse-srcset@3.1.0", "", {}, "sha512-FIRv2rZotO9NP/r66taYqD1zICpPiBbrECqjKV/xqNotqDxF7fLzzUeK+1RSRx9Tenk0DajR/GcRmTJ2qtHaKQ=="],
-
-    "@qafiyah/inspector": ["@qafiyah/inspector@workspace:apps/inspector"],
 
     "@qafiyah/tsconfig": ["@qafiyah/tsconfig@workspace:packages/tsconfig"],
 

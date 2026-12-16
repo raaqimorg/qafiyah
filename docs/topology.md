@@ -107,7 +107,6 @@ There are three independent stores, with different roles:
 | `apps/search-indexer` | Rust                                               | `crates/search`, `crates/corpus` |
 | `apps/mcp`            | Rust                                               | nothing                          |
 | `apps/web`            | TypeScript (Astro + React)                         | `packages/tsconfig`, `config.ts` |
-| `apps/inspector`      | TypeScript, dev-only                               | `packages/tsconfig`, `config.ts` |
 | `apps/edge-gateway`   | nginx config                                       | nothing                          |
 | `apps/observability`  | Prometheus, Loki, Tempo, Alloy, and Grafana config | nothing                          |
 

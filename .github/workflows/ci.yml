@@ -84,17 +84,14 @@ jobs:
                 - "!scripts/docs/**"
               - "!apps/web/**"
               - "!apps/mcp/**"
-              - "!apps/inspector/**"
               - "!apps/edge-gateway/**"
               - "!apps/observability/**"
               - "!scripts/smoke/**"
             origin:
               - *outside-every-docker-phase
-              - "!apps/inspector/**"
               - "!apps/observability/**"
             stack:
               - *outside-every-docker-phase
-              - "!apps/inspector/**"
 
       - name: Keep the stack phase for pull requests into main and manual runs
         id: phases
