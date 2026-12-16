@@ -122,24 +122,7 @@ curl -fsS -H 'Host: mcp.qafiyah.com' -H 'Content-Type: application/json' -H 'Acc
   --data '{"jsonrpc":"2.0","id":1,"method":"tools/list"}' 'http://127.0.0.1:80/mcp' -o /dev/null
 echo "  mcp  tools list   ok"
 
-echo ""
-echo "→ purging the Cloudflare cache (cached pages still point at the previous build's scripts)"
-zone_id=$(grep -E '^CLOUDFLARE_ZONE_ID=' .env | cut -d= -f2- || true)
-purge_token=$(grep -E '^CLOUDFLARE_CACHE_PURGE_TOKEN=' .env | cut -d= -f2- || true)
-purge_result=""
-if [ -n "$zone_id" ] && [ -n "$purge_token" ]; then
-  purge_result=$(printf 'header = "Authorization: Bearer %s"\n' "$purge_token" |
-    curl -sS --config - -X POST "https://api.cloudflare.com/client/v4/zones/${zone_id}/purge_cache" \
-      -H 'Content-Type: application/json' --data '{"purge_everything":true}' || true)
-fi
-case "$purge_result" in
-  *'"success":true'*) echo "  cloudflare cache purged" ;;
-  *)
-    echo "✗ Cloudflare purge failed: purge everything in the Cloudflare dashboard now, or cached pages will load scripts this build no longer has" >&2
-    echo "  response: ${purge_result:-none (CLOUDFLARE_ZONE_ID or CLOUDFLARE_CACHE_PURGE_TOKEN missing from .env)}" >&2
-    exit 1
-    ;;
-esac
+purge_cloudflare_cache
 
 echo ""
 echo "=== prod status ==="
@@ -154,6 +137,6 @@ docker image prune -af --filter "until=168h" --filter "label=org.opencontainers.
 
 print_reclaimable
 REMOTE
-} | remote_exec ./scripts/lib/reclaimable.sh ./scripts/lib/tag-db-container.sh ./scripts/lib/rollout.sh ./scripts/lib/pull-images.sh
+} | remote_exec ./scripts/lib/reclaimable.sh ./scripts/lib/tag-db-container.sh ./scripts/lib/rollout.sh ./scripts/lib/pull-images.sh ./scripts/lib/purge-cloudflare.sh
 
 check_public_health

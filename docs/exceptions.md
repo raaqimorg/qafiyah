@@ -45,7 +45,7 @@ These departures are not approved yet. A full scan found them on 2026-09-24. The
 ### Deploys run an uploaded shell script over SSH, with a custom rollout
 
 - **What:** `bun run deploy` joins shell files, uploads them over SSH to a temporary file on the host, and runs that file there with stdin from `/dev/null`. It runs `git reset --hard` and pulls the GHCR images of the commit (#488). It rolls replicas with a custom `rollout()`.
-- **Where:** `scripts/deploy/vps.sh`, `scripts/lib/remote.sh`, `scripts/lib/rollout.sh`, `scripts/db/reseed.sh`, `scripts/search/reindex-prod.sh`, `.claude/skills/deploy/SKILL.md`, `docs/deployment/architecture.md`
+- **Where:** `scripts/deploy/vps.sh`, `scripts/lib/remote.sh`, `scripts/lib/rollout.sh`, `scripts/lib/purge-cloudflare.sh`, `scripts/db/reseed.sh`, `scripts/search/reindex-prod.sh`, `.claude/skills/deploy/SKILL.md`, `docs/deployment/architecture.md`
 - **Why it's unusual:** `rollout()` copies the docker-rollout plugin, with fixed timings: a health deadline of 150 seconds, and a settle time of 7 seconds. A rollback still means a revert of `main`, though the images of every commit stay in GHCR.
 - **Normal approach:** the VPS runs `docker compose pull` and `docker rollout` (or Kamal), and a rollback redeploys the previous tag.
 - **Status:** Needs review
