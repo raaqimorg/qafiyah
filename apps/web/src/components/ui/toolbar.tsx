@@ -29,7 +29,7 @@ function Toolbar({ 'aria-label': label, dir, className, children }: ToolbarProps
 }
 
 function ToolbarGroup({ children }: { readonly children: React.ReactNode }) {
-  return <div className="contents sm:flex sm:items-center">{children}</div>;
+  return <div className="flex items-center">{children}</div>;
 }
 
 const ToolbarButton = ToolbarPrimitive.Button;

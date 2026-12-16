@@ -3,7 +3,7 @@ import { fileURLToPath } from 'node:url';
 
 import { describe, expect, it } from 'vitest';
 
-import { cn } from './utils';
+import { cn, keepCountTogether } from './utils';
 
 describe('cn', () => {
   it('returns a single class unchanged', () => {
@@ -115,5 +115,12 @@ describe('cn with the custom utilities of the stylesheet', () => {
     const tokens = [...css.matchAll(/--spacing-([a-z0-9-]+):/g)].map((match) => match[1] ?? '');
     expect(tokens.length).toBeGreaterThan(0);
     for (const token of tokens) expect(cn(`gap-x-${token}`, 'gap-x-4')).toBe('gap-x-4');
+  });
+
+  it('keeps a trailing count in parentheses on one line', () => {
+    expect(keepCountTogether('Poems on al-Basit (24,180 poems)')).toBe(
+      'Poems on al-Basit (24,180\u00A0poems)'
+    );
+    expect(keepCountTogether('All meters')).toBe('All meters');
   });
 });

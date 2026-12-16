@@ -78,4 +78,10 @@ describe('link text on the developers and login pages', () => {
       /textLinkVariants\(\{ variant: 'nav' \}\), 'mx-auto text-caption'/
     );
   });
+
+  it('turns on the wide feelings tree only where its smallest label renders at 14 px or more', () => {
+    const css = readFileSync(new URL('./globals.css', import.meta.url), 'utf8');
+    const rem = Number(/--container-feeling-wide: ([\d.]+)rem;/.exec(css)?.[1]);
+    expect((21 * rem * 16) / 980).toBeGreaterThanOrEqual(14);
+  });
 });

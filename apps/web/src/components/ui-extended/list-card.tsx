@@ -18,7 +18,7 @@ export const LIST_CARD_TITLE_CLASS = cn(
 
 const LIST_CARD_SUBTITLE_CLASS = cn(
   'text-body',
-  'truncate-ink min-w-0 shrink text-text-subtle transition-colors duration-base'
+  'truncate-ink min-w-0 shrink text-text-subtle transition-colors duration-base group-active:text-text-muted'
 );
 
 type ListCardProps = {

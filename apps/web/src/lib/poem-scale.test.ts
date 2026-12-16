@@ -27,4 +27,10 @@ describe('halvesSpacing', () => {
   it('follows the spacing above the floor', () => {
     expect(halvesSpacing(1.4)).toBe(1.4);
   });
+
+  it('keeps the verse gap at least twice the hemistich gap at the smallest spacing step', () => {
+    const verseGap = POEM_SCALE.spacing.min * 40;
+    const hemistichGap = halvesSpacing(POEM_SCALE.spacing.min) * 16;
+    expect(verseGap).toBeGreaterThanOrEqual(2 * hemistichGap);
+  });
 });

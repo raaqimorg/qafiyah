@@ -48,4 +48,15 @@ describe('Toolbar', () => {
     expect(source).not.toContain('tabIndex');
     expect(source).not.toContain('onKeyDown');
   });
+
+  it('keeps each group whole when the toolbar wraps, so no button sits alone on a row', () => {
+    const html = renderToStaticMarkup(
+      <Toolbar aria-label="Poem" dir="rtl">
+        <ToolbarGroup>a</ToolbarGroup>
+      </Toolbar>
+    );
+    const group = /<div role="toolbar"[^>]*><div class="([^"]*)"/.exec(html)?.[1]?.split(' ') ?? [];
+    expect(group).toContain('flex');
+    expect(group).not.toContain('contents');
+  });
 });

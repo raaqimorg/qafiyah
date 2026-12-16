@@ -5,7 +5,7 @@ import { ArabicRuns } from '@/components/ui-extended/arabic-runs';
 import { Pagination } from '@/components/prev-next';
 import { messagesFor, pageLocale } from '@/lib/i18n/page';
 import { HEADING, PAGE_SPACE } from '@/lib/constants/design-tokens';
-import { cn } from '@/lib/utils';
+import { cn, keepCountTogether } from '@/lib/utils';
 import type { CardListItem } from '@/components/card-list';
 import type { PaginationView } from '@/lib/pagination';
 
@@ -30,7 +30,7 @@ const errors = messagesFor(locale).errors;
       <slot name="header" />
     ) : (
       <h1 class={HEADING.page}>
-        <ArabicRuns text={heading} />
+        <ArabicRuns text={keepCountTogether(heading)} />
       </h1>
     )}
     <slot />

@@ -13,7 +13,9 @@ import {
 
 import {
   getPoemSelectionRange,
+  firstSelectedVerse,
   lastSelectedVerse,
+  shareButtonTop,
   rangeInside,
   selectedVerses,
 } from '@/components/poem-copy';
@@ -148,14 +150,22 @@ function PoemBody({
           ? null
           : rangeInside(selection.getRangeAt(0), column);
       const text = range === null ? '' : selectedVerses(range, column);
-      const verse = range === null ? null : lastSelectedVerse(range, column);
-      if (verse === null || text === '' || text.length > SHARE_QUOTE_MAX_LENGTH) {
+      const first = range === null ? null : firstSelectedVerse(range, column);
+      const last = range === null ? null : lastSelectedVerse(range, column);
+      if (first === null || last === null || text === '' || text.length > SHARE_QUOTE_MAX_LENGTH) {
         setQuoteTop(null);
         return;
       }
       setQuote(text);
       setQuoteFont(getComputedStyle(column).fontFamily);
-      setQuoteTop(verse.getBoundingClientRect().bottom - wrapper.getBoundingClientRect().top);
+      const top = shareButtonTop(
+        {
+          top: first.getBoundingClientRect().top,
+          bottom: last.getBoundingClientRect().bottom,
+        },
+        window.innerHeight
+      );
+      setQuoteTop(top - wrapper.getBoundingClientRect().top);
     };
     const placeShareButtonWhenSettled = () => {
       clearTimeout(timer);

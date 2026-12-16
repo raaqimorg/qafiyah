@@ -1,6 +1,6 @@
 export const POEM_SCALE = {
   font: { initial: 1, min: 0.7, max: 1.5, step: 0.1 },
-  spacing: { initial: 1, min: 0.2, max: 1.8, step: 0.2, halvesMin: 0.4 },
+  spacing: { initial: 1, min: 0.4, max: 1.8, step: 0.2, halvesMin: 0.4 },
 } as const;
 
 export function stepScale(

@@ -59,8 +59,8 @@ describe('PoemToolbar', () => {
     expect(button(html, 'تضييق المسافة بين الأبيات')).toContain('aria-disabled="true"');
   });
 
-  it('allows the last tighter step when the poem has a verse gap to shrink', () => {
-    const html = render({ spacingScale: POEM_SCALE.spacing.halvesMin });
+  it('allows a tighter step while the spacing is above the floor', () => {
+    const html = render({ spacingScale: POEM_SCALE.spacing.min + POEM_SCALE.spacing.step });
     expect(button(html, 'تضييق المسافة بين الأبيات')).toContain('aria-disabled="false"');
   });
 
@@ -74,7 +74,7 @@ describe('PoemToolbar', () => {
   it('renders one toolbar with three groups', () => {
     const html = render({});
     expect(html).toContain('role="toolbar"');
-    expect(html.match(/class="contents sm:flex sm:items-center"/g)?.length).toBe(3);
+    expect(html.match(/class="flex items-center"/g)?.length).toBe(3);
     expect(html).not.toContain('data-toolbar-divider');
   });
 

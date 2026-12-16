@@ -79,4 +79,9 @@ describe('ListCard', () => {
       /<span class="[^"]*\bmax-w-1\/2\b[^"]*"><span class="[^"]*">E<\/span><\/span>/
     );
   });
+
+  it('darkens the subtitle while the card is pressed, so it keeps 4.5:1 on the pressed fill', () => {
+    const html = renderToStaticMarkup(<ListCard title="t" subtitle="s" href="/x" />);
+    expect(html).toContain('group-active:text-text-muted');
+  });
 });
