@@ -253,7 +253,7 @@ function PoemBody({
           </p>
         </div>
 
-        <div className="flex flex-col items-center gap-1">
+        <div className="flex flex-col items-center gap-3">
           <dl className="flex max-w-full flex-wrap items-center justify-center gap-x-8 gap-y-1 text-poem-meta text-text-subtle">
             {metaItems.map((item) => (
               <div key={item.label} className="wrap-break-word">

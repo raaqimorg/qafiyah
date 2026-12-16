@@ -254,10 +254,10 @@ describe('PoemDisplay', () => {
     expect(list).not.toContain('border-e');
   });
 
-  it('groups the meta row and the toolbar in one compact block', () => {
+  it('groups the meta row and the toolbar, with room for the meta links to keep their touch area', () => {
     const { html } = render([['أ', 'ب']]);
     expect(html).toMatch(
-      /<div class="flex flex-col items-center gap-1"><dl[\s\S]*?<\/dl><div[^>]*role="toolbar"/
+      /<div class="flex flex-col items-center gap-3"><dl[\s\S]*?<\/dl><div[^>]*role="toolbar"/
     );
   });
 });
