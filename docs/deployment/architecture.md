@@ -74,7 +74,7 @@ The deploy uploads its steps over SSH to a temporary file on the host. It runs t
 git fetch --depth 1 origin <sha>
 git reset --hard <sha>
 ./scripts/secrets/pull.sh prod                                   # write .env, with IMAGE_TAG and SENTRY_RELEASE from the checked-out commit
-docker compose pull api web search-indexer mcp                  # pull the images that the Images workflow built for <sha>; the old stack keeps serving
+pull_verified_images <sha> <service>@<digest>...                # pull each image by the digest that its attestation names, and tag it <sha>; the old stack keeps serving
 docker compose up -d --no-deps db edge-gateway \
   db-monitor-role postgres-exporter blackbox-exporter \
   prometheus loki tempo alloy grafana                                 # update the services that are not rolled
@@ -95,7 +95,7 @@ docker compose ps
 docker image prune -af --filter until=168h --filter label=org.opencontainers.image.source=https://github.com/raaqimorg/qafiyah   # remove unused app images older than a week
 ```
 
-**The server never builds.** `docker-compose.yml` names each app image as `ghcr.io/raaqimorg/qafiyah-<service>:${IMAGE_TAG}`, and it has no `build:` section. So `docker compose` on the server can only pull. `./scripts/secrets/pull.sh prod` writes `IMAGE_TAG` (the full SHA of the checked-out commit) and `SENTRY_RELEASE` (its short SHA) into `.env`, so every compose command on the server uses the images of the deployed commit, even after a manual `.env` regeneration. The Images workflow (`.github/workflows/images.yml`) builds the four images on each push to `main` and pushes them to GHCR, tagged with the full commit SHA. `bun run deploy` refuses a commit whose Images run did not pass. `docker-compose.dev.yml` adds the `build:` sections for dev and CI.
+**The server never builds.** `docker-compose.yml` names each app image as `ghcr.io/raaqimorg/qafiyah-<service>:${IMAGE_TAG}`, and it has no `build:` section. So `docker compose` on the server can only pull. `./scripts/secrets/pull.sh prod` writes `IMAGE_TAG` (the full SHA of the checked-out commit) and `SENTRY_RELEASE` (its short SHA) into `.env`, so every compose command on the server uses the images of the deployed commit, even after a manual `.env` regeneration. The Images workflow (`.github/workflows/images.yml`) builds the four images on each push to `main` and pushes them to GHCR, tagged with the full commit SHA. `bun run deploy` refuses a commit whose Images run did not pass. It then checks each image's build attestation with `gh attestation verify` on the dev machine: the image must come from `images.yml` on `main`, on a GitHub-hosted runner. The server pulls each image by the verified digest and tags it with the commit, so it runs exactly the attested image. `bun run db:reseed` does the same for `api` and `search-indexer`. `docker-compose.dev.yml` adds the `build:` sections for dev and CI.
 
 Back on the dev machine, `check_public_health` (`scripts/lib/remote.sh`) does a final check:
 
