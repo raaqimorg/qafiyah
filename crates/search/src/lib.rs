@@ -9,6 +9,7 @@ mod schema;
 mod spans;
 
 pub use analysis::{Analysis, Analyzer, Normalizer, Token, folding_rules};
+pub use arabic::is_tashkeel;
 pub use dictionary::{Dictionary, DictionaryStems, NoDictionary};
 pub use directory::{IndexName, index_path, open_for_search, stale_directories};
 pub use document::{Poem, PoemSource, Poet, PoetSource, era_rank, poem_document, poet_document};
