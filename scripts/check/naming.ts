@@ -17,8 +17,6 @@ const IGNORED_DIRS = new Set([
   'docs',
   'graft',
   'tmp',
-  'tools',
-  'venv',
 ]);
 
 const IGNORED_REL_PATHS = new Set(['apps/web/public', 'apps/api/migrations']);
@@ -43,18 +41,7 @@ const VALIDATED_EXTS = new Set([
   '.sql',
 ]);
 
-const ALLOWED_BASENAMES = new Set([
-  'README.md',
-  'LICENSE',
-  'AGENTS.md',
-  'CLAUDE.md',
-  'TODO.md',
-  'CHANGELOG.md',
-  'MAINTAINERS_GUIDE.md',
-  'Dockerfile',
-  'Cargo.toml',
-  'Cargo.lock',
-]);
+const ALLOWED_BASENAMES = new Set(['Cargo.toml']);
 
 const SEGMENT_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const BRACKET_RE = /^\[\.{0,3}[a-z0-9]+(?:-[a-z0-9]+)*\]$/;

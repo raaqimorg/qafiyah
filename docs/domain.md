@@ -139,7 +139,7 @@ Theme and rhyme have no such row:
 
 Collection is simply optional (`poems.collection_id` can be null).
 
-The slug of the unknown meter and the unknown era is `ghayrmaruf`. Poet slugs are always four random letters. So a test for `poets.slug = 'ghayrmaruf'` matches nothing, and gives no error. The website finds the unknown rows of meter and era by `name` (`UNKNOWN_ENTITY_NAME`, `apps/web/src/lib/seo/meta-text.ts`).
+The slug of the unknown meter and the unknown era is `ghayrmaruf`. Poet slugs are always four random letters. So a test for `poets.slug = 'ghayrmaruf'` matches nothing, and gives no error. The website finds the unknown rows of meter and era by that slug (`UNKNOWN_TERM_SLUG`, `apps/web/src/lib/seo/meta-text.ts`).
 
 Poets do not have a single unknown row. They have one anonymous poet for each era:
 

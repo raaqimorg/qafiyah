@@ -83,8 +83,8 @@ impl WordEndingRepository for Endings {
 }
 
 async fn with_endings(full: bool) -> (Arc<FakeSearch>, AppState) {
-    let es = FakeSearch::empty();
-    let mut state = state(&es);
+    let index = FakeSearch::empty();
+    let mut state = state(&index);
     let rows = if full {
         vec![
             ("ة", "aaaa", 13),
@@ -96,7 +96,7 @@ async fn with_endings(full: bool) -> (Arc<FakeSearch>, AppState) {
         Vec::new()
     };
     state.word_endings = Arc::new(Endings { rows });
-    (es, state)
+    (index, state)
 }
 
 #[tokio::test]

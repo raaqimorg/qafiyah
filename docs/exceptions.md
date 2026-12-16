@@ -61,8 +61,8 @@ These departures are not approved yet. A full scan found them on 2026-09-24. The
 ### Dev stacks are documented as running on the production VPS
 
 - **What:** the dev override renames containers, ports, volumes, and subnets so a dev clone can run beside production on the same 8 GB host.
-- **Where:** `docker-compose.dev.yml`, `docs/deployment/architecture.md` ("Prod vs dev isolation (both on one host)"), `docs/topology.md`
-- **Why it's unusual:** the memory limits in `docker-compose.yml` already add up to about 5.5 GB on the 8 GB server. A rollout then doubles `api` and `web`. A dev run adds its own Postgres, indexer, and app processes. So a dev run can push production out of memory, and takes CPU from it.
+- **Where:** `docker-compose.dev.yml`, `docs/deployment/architecture.md` ("Isolation of production from dev (both on one host)"), `docs/topology.md`
+- **Why it's unusual:** the memory limits in `docker-compose.yml` already add up to about 5 GB on the 8 GB server. A rollout then doubles `api` and `web`. A dev run adds its own Postgres, indexer, and app processes. So a dev run can push production out of memory, and takes CPU from it.
 - **Normal approach:** develop on laptops or a separate staging VM, and keep the production host for production.
 - **Status:** Needs review
 
@@ -116,7 +116,7 @@ These departures are not approved yet. A full scan found them on 2026-09-24. The
 
 ### `bun run dev` is a custom process supervisor that reads its children's output
 
-- **What:** `scripts/dev/run.ts` (560 lines) starts cargo, turbo, astro, and the inspector. It decides readiness and status by regex-matching their stdout, the API's JSON log fields, and `scripts/data/pull.sh`'s stderr.
+- **What:** `scripts/dev/run.ts` (577 lines) starts cargo, turbo, and astro. It decides readiness and status by regex-matching their stdout, the API's JSON log fields, and `scripts/data/pull.sh`'s stderr.
 - **Where:** `scripts/dev/run.ts`, `scripts/dev/clean.sh`, `scripts/smoke/run.ts`, `apps/web/package.json` (`dev`)
 - **Why it's unusual:** startup depends on the exact words of other programs' output: Astro's "Local" banner, turbo's banners, shell log lines, and field names in `apps/api/src/log.rs`. So a reworded line breaks `dev`, the smoke phase, and the gate, with no clear error. Leftovers are killed with `pkill -f "${ROOT}.*astro"`. A local `bun run ci` stack run stops the shared `qafiyah-dev` project, then starts again only the dev `db` container if it was running. A dev server that uses it loses it while the stack phase runs.
 - **Normal approach:** a `dev` script in `apps/api/package.json` (`cargo watch -x run`) supervised by `turbo run dev`, or `docker compose watch`, with readiness checked through `/healthz`.
@@ -348,18 +348,10 @@ These departures are not approved yet. A full scan found them on 2026-09-24. The
 
 ### `@qafiyah/config` is a path alias, not a workspace package
 
-- **What:** root `config.ts` is reached through tsconfig `paths` in three tsconfigs, re-declared as a Vite alias for vitest, and listed as a turbo global dependency.
-- **Where:** `config.ts`, `apps/web/tsconfig.json`, `apps/inspector/tsconfig.json`, `scripts/tsconfig.json`, `apps/web/vitest.config.ts`, `turbo.json`
+- **What:** root `config.ts` is reached through tsconfig `paths` in two tsconfigs, re-declared as a Vite alias for vitest, and listed as a turbo global dependency.
+- **Where:** `config.ts`, `apps/web/tsconfig.json`, `scripts/tsconfig.json`, `apps/web/vitest.config.ts`, `turbo.json`
 - **Why it's unusual:** it looks like a package but is not one, so every consumer re-declares it. As a global dependency, any constant change invalidates every turbo task's cache.
 - **Normal approach:** a `packages/config` workspace package with `exports`, depended on as `"@qafiyah/config": "workspace:*"`.
-- **Status:** Needs review
-
-### The inspector duplicates the smoke SEO suite
-
-- **What:** a dev-only workspace app crawls the site, and parses HTML with the same regexes and thresholds as `scripts/smoke/suites/seo.ts`. It uses hard-coded samples that depend on the data, such as `/poets/GuRy`.
-- **Where:** `apps/inspector/src/`, `scripts/smoke/suites/seo.ts`, `apps/inspector/AGENTS.md`
-- **Why it's unusual:** the approved inspector entries cover its mechanics, not its existence or the duplication, which its `AGENTS.md` calls deliberate without giving a reason.
-- **Normal approach:** Lighthouse or Unlighthouse SEO audits, or reporting the smoke suite's results. If a custom tool stays, use `HTMLRewriter` for parsing.
 - **Status:** Needs review
 
 ### The database container is renamed after each restore
@@ -372,8 +364,8 @@ These departures are not approved yet. A full scan found them on 2026-09-24. The
 
 ### Plan limits are hard-coded in the developer page
 
-- **What:** `RateLimits` hard-codes 60 anonymous and 500 free requests per hour, values the API owns (`ANON_REQUESTS` and the `plans` rows).
-- **Where:** `apps/web/src/components/developers/rate-limits.astro`, `apps/web/src/pages/account/index.astro`
+- **What:** `RATE_LIMIT_PLANS` hard-codes 60 anonymous and 500 free requests per hour, values the API owns (`ANON_REQUESTS` and the `plans` rows).
+- **Where:** `apps/web/src/lib/constants/developer-docs.ts`, `apps/web/src/components/prose/rate-limits/en.astro`, `apps/web/src/components/prose/rate-limits/ar.astro`, `apps/web/src/pages/account/index.astro`
 - **Why it's unusual:** it creates two sources of truth that can drift. The account page already shows the real value from the API, right above the table.
 - **Normal approach:** read the limits from the API, or share one constant.
 - **Status:** Needs review
@@ -404,7 +396,7 @@ These departures are not approved yet. A full scan found them on 2026-09-24. The
 
 ### Next.js scaffolding is left in an Astro app
 
-- **What:** 14 files start with `'use client'`. `vitest.config.ts` declares the tsconfig aliases again by hand.
+- **What:** 13 files start with `'use client'`. `vitest.config.ts` declares the tsconfig aliases again by hand.
 - **Where:** `apps/web/vitest.config.ts`, and the `'use client'` files under `apps/web/src/`
 - **Why it's unusual:** the directive means nothing in Astro, and suggests React Server Components to a new maintainer.
 - **Normal approach:** no directives, and Astro's `getViteConfig()` for vitest.
@@ -424,21 +416,6 @@ These departures are not approved yet. A full scan found them on 2026-09-24. The
 - **Where:** `apps/web/src/pages/poems/[slug].astro`, `apps/web/src/pages/poets/[slug].astro`, `apps/web/src/components/layout/nav.astro`, `apps/web/src/components/island-error-boundary.tsx`
 - **Why it's unusual:** the approved rule and the code disagree, so one of them is wrong.
 - **Normal approach:** wrap those islands, or narrow the approved entry.
-- **Status:** Needs review
-
-### Stale and dead root config
-
-- **What:** several config entries refer to things that no longer exist.
-- **Where:**
-  - `.oxlintrc.json`: it bans an `@qafiyah/api` package "via oRPC over HTTP", and targets code in `packages/*`, which holds only tsconfig JSON.
-  - `.dependency-cruiser.cjs`: the same `packages/*` rules.
-  - `turbo.json`: `SMOKE_*` variables that no task uses.
-  - `scripts/check/naming.ts`: it ignores a `tools` directory that does not exist, and most of `ALLOWED_BASENAMES` has no effect.
-  - `.gitignore`: `packages/schemas/...`, `.next/`, `.vercel`, Python venv entries, `title-review.sqlite`, `.title-fix/`.
-  - `.dockerignore`: `.next`, `.vercel`, `tools/**/venv`.
-  - `.vscode/settings.json`: `editor.rulers: [80]`, against `printWidth: 100`.
-- **Why it's unusual:** a reader has to confirm each rule is dead before trusting the rest.
-- **Normal approach:** delete them.
 - **Status:** Needs review
 
 ### Snippets highlight the whole poem and the API picks the verse
@@ -602,7 +579,7 @@ Paths are relative to `apps/web/src/` unless they start at the repo root.
 ### Copied poem selections end with the poem's link, and selected verses offer a share button
 
 - **What:** copying any text inside the poem copies the selected lines, one on each line with a blank line between verses, then a blank line, the poet, and the poem's link. When the selection stops changing for a moment, a share button fades in under the last selected verse, and it moves as the selection changes. It opens the share sheet with the selected verse lines, the poet, and the poem's link. A selection that runs past the poem shares only its verse lines. A selection of more than 500 characters shows no button. The copy poem button in the toolbar is separate. It copies the whole poem in the same layout, the poet, and the link.
-- **Where:** `components/poem-display.tsx`, `components/poem-copy.ts`, `components/quote-share-button.tsx`, `components/share.tsx`, `lib/constants/copy.ts`, `lib/constants/config.ts` (`SHARE_QUOTE_MAX_LENGTH`, `SHARE_BUTTON_DELAY_MS`)
+- **Where:** `components/poem-display.tsx`, `components/poem-copy.ts`, `components/share.tsx`, `lib/constants/copy.ts`, `lib/constants/config.ts` (`SHARE_QUOTE_MAX_LENGTH`, `SHARE_BUTTON_DELAY_MS`)
 - **Why:** issue #304 requests attribution so copied verses keep a link to their source. Most readers select and copy a few lines, and do not use the button. The link is the plain poem URL, with no highlight fragment. Issue #381 adds the share button:
   - The button is positioned inside the poem, so it scrolls with the page. A `ResizeObserver` on the verses places it again when the font size, the spacing, or the window changes the layout.
   - Telegram refuses a share link of more than about 4,000 characters. That is about 700 Arabic letters with tashkeel, so the cap is 500.
@@ -854,32 +831,6 @@ Paths are relative to `apps/web/src/` unless they start at the repo root.
 - **Why:** there is nothing to roll back by hand.
 - **Normal approach:** a build into a new directory and a swap, listed here for its cleanup guarantees.
 - **Date:** 2026-06-26
-
-## Inspector (`apps/inspector`)
-
-### Reads web's pages with `node:fs`
-
-- **What:** reads `apps/web/src/pages/` from disk, not through an `import`.
-- **Where:** `apps/inspector/src/`
-- **Why:** an import would trip `scripts/check/boundaries.ts`'s cross-app import rule.
-- **Normal approach:** import the route list.
-- **Date:** 2026-09-17
-
-### Dynamic shape regexes exclude sibling static routes
-
-- **What:** each dynamic segment in a shape's regex excludes the static files and folders beside it in the same folder (e.g. `poems/[slug]` excludes `poems/random`, which is really `poems/random.ts`, a redirect endpoint, not a poem, and `[taxonomy]` excludes `about` and `poets`).
-- **Where:** `apps/inspector/src/`
-- **Why:** without it the crawler can mistake a same-depth static route for an instance of the dynamic one.
-- **Normal approach:** match a dynamic segment with a plain wildcard.
-- **Date:** 2026-09-17
-
-### The crawl budget counts only real fetches
-
-- **What:** the fetch budget counts only `fetchHtml` calls, not every path popped off the internal queue.
-- **Where:** `apps/inspector/src/`
-- **Why:** a page can link many redundant candidates for a shape that is already resolved, for example an index page that lists dozens of items. Those must not use up the budget before the crawl reaches a candidate for a different shape that is still unresolved.
-- **Normal approach:** cap the number of URLs visited.
-- **Date:** 2026-09-17
 
 ## Corpus database (`scripts/db`)
 

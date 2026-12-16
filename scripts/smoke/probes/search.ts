@@ -137,7 +137,7 @@ export const searchOkProbes: readonly Probe[] = [
       poemsCursor: offsetCursor(SEARCH_RESULT_WINDOW - SEARCH_POEMS_PER_PAGE),
     }),
     expect: 'ok',
-    note: 'poems page at ES window boundary',
+    note: 'poems page at the result window boundary',
   },
   {
     url: searchUrl({
@@ -146,7 +146,7 @@ export const searchOkProbes: readonly Probe[] = [
       types: ['poets'],
     }),
     expect: 'ok',
-    note: 'poets page at ES window boundary',
+    note: 'poets page at the result window boundary',
   },
   {
     url: searchUrl({ q: 'ا'.repeat(MAX_QUERY_LENGTH) }),
@@ -390,7 +390,7 @@ export const searchRejectProbes: readonly Probe[] = [
       poemsCursor: offsetCursor(SEARCH_RESULT_WINDOW - SEARCH_POEMS_PER_PAGE + 1),
     }),
     expect: 'client-error',
-    note: 'poems cursor past ES window (would 500 ES)',
+    note: 'poems cursor past the result window',
   },
   {
     url: searchUrl({
@@ -399,7 +399,7 @@ export const searchRejectProbes: readonly Probe[] = [
       types: ['poets'],
     }),
     expect: 'client-error',
-    note: 'poets cursor past ES window (would 500 ES)',
+    note: 'poets cursor past the result window',
   },
   {
     url: searchUrl({ q: QUERY_AR, poemsCursor: cursorOf({ after: 1 }) }),

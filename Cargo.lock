@@ -2406,7 +2406,6 @@ dependencies = [
  "diesel_migrations",
  "form_urlencoded",
  "futures-util",
- "http-body-util",
  "ipnet",
  "mimalloc",
  "opentelemetry",
@@ -2452,7 +2451,6 @@ name = "qafiyah-mcp"
 version = "0.0.0"
 dependencies = [
  "axum",
- "http-body-util",
  "ipnet",
  "opentelemetry",
  "opentelemetry-http",

@@ -1,12 +1,6 @@
 {
   "$schema": "https://unpkg.com/knip@6/schema.json",
-  "ignoreWorkspaces": ["packages/tsconfig"],
   "ignoreBinaries": ["rustfmt", "shellcheck"],
   "ignoreDependencies": ["@fontsource/ibm-plex-sans-arabic", "@fontsource/source-serif-4"],
-  "ignore": ["apps/web/src/lib/generated/openapi/schema.gen.ts"],
-  "workspaces": {
-    ".": {
-      "entry": ["scripts/**/*.test.ts"]
-    }
-  }
+  "ignore": ["apps/web/src/lib/generated/openapi/schema.gen.ts"]
 }

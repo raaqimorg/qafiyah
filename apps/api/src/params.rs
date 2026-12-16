@@ -219,10 +219,6 @@ fn slug_list_schema(item: &str) -> RefOr<Schema> {
 pub struct PoetSlugs(Vec<FourLetterSlug>);
 
 impl PoetSlugs {
-    pub fn is_empty(&self) -> bool {
-        self.0.is_empty()
-    }
-
     pub fn into_strings(self) -> Vec<String> {
         self.0.into_iter().map(FourLetterSlug::into_inner).collect()
     }

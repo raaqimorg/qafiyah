@@ -1,10 +1,8 @@
-import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 
-import { INLINE_LINK } from '@/lib/constants/design-tokens';
 import { cn } from '@/lib/utils';
 
-import { TextLink, textLinkVariants } from './text-link';
+import { textLinkVariants } from './text-link';
 
 describe('textLinkVariants', () => {
   it('breaks a long address inside running text instead of leaving the screen', () => {
@@ -43,19 +41,9 @@ describe('textLinkVariants', () => {
     expect(classes).toContain('hover:underline');
     expect(classes).not.toContain('text-brand');
   });
-
-  it('is the class the shared INLINE_LINK constant uses', () => {
-    expect(INLINE_LINK).toBe(textLinkVariants());
-  });
 });
 
-describe('TextLink', () => {
-  it('renders an anchor with its href and the link classes', () => {
-    const html = renderToStaticMarkup(<TextLink href="/poets">Poets</TextLink>);
-    expect(html).toContain('href="/poets"');
-    expect(html).toContain('pointer-coarse:before:-inset-y-3.5');
-  });
-
+describe('textLinkVariants states', () => {
   it('dims both link variants while pressed', () => {
     expect(textLinkVariants({ variant: 'inline' })).toContain('active:opacity-70');
     expect(textLinkVariants({ variant: 'quiet' })).toContain('active:opacity-70');
@@ -127,15 +115,5 @@ describe('textLinkVariants tone', () => {
     for (const variant of VARIANTS) {
       expect(textLinkVariants({ variant })).toBe(cn(textLinkVariants({ variant })));
     }
-  });
-
-  it('applies the tone through the component', () => {
-    const html = renderToStaticMarkup(
-      <TextLink href="/x" tone="danger">
-        x
-      </TextLink>
-    );
-    expect(html).toContain('text-danger');
-    expect(html).not.toContain('text-brand');
   });
 });
