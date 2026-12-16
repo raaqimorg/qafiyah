@@ -1,12 +1,20 @@
 use ipnet::IpNet;
 
-use crate::auth::Keys;
-use crate::constants::{
-    DEFAULT_ANON_REQUESTS, DEFAULT_MCP_ADDRESS_REQUESTS, DEFAULT_MCP_BURST, DEFAULT_MCP_REQUESTS,
-    DEV_ANON_REQUESTS, DEV_MCP_ADDRESS_REQUESTS, DEV_MCP_BURST, DEV_MCP_REQUESTS,
-    UNKNOWN_ENVIRONMENT,
-};
-use crate::rate_limit::McpLimits;
+use crate::accounts::api_keys::static_keys::Keys;
+use crate::rate_limit::buckets::McpLimits;
+
+pub const PROD_DOMAIN: &str = "qafiyah.com";
+pub const PROD_SITE_URL: &str = "https://qafiyah.com";
+pub const PROD_API_URL: &str = "https://api.qafiyah.com";
+pub const DEFAULT_ANON_REQUESTS: u32 = 60;
+pub const DEV_ANON_REQUESTS: u32 = 1_000_000;
+pub const DEFAULT_MCP_REQUESTS: u32 = 20_000;
+pub const DEFAULT_MCP_BURST: u32 = 20;
+pub const DEFAULT_MCP_ADDRESS_REQUESTS: u32 = 600;
+pub const DEV_MCP_REQUESTS: u32 = 1_000_000;
+pub const DEV_MCP_BURST: u32 = 1_000_000;
+pub const DEV_MCP_ADDRESS_REQUESTS: u32 = 1_000_000;
+pub const UNKNOWN_ENVIRONMENT: &str = "unknown";
 
 pub struct Config {
     pub database_url: String,

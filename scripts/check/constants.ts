@@ -118,7 +118,7 @@ const PINNED: readonly { constant: string; value: string; files: readonly string
   {
     constant: 'API_RANDOM_POEM_PATH',
     value: `route("${API_RANDOM_POEM_PATH.slice(API_V1_PREFIX.length)}"`,
-    files: ['apps/api/src/routes/poems.rs'],
+    files: ['apps/api/src/poems/handlers.rs'],
   },
   {
     constant: 'API_RANDOM_POEM_PATH',
@@ -162,31 +162,91 @@ const RUST_CONSTANTS: readonly {
   readonly values: Readonly<Record<string, RustValue>>;
 }[] = [
   {
-    file: 'apps/api/src/constants.rs',
+    file: 'apps/api/src/lib.rs',
     values: {
-      POEMS_PER_PAGE,
-      SITEMAP_POEMS_PER_SHARD,
-      SITEMAP_POETS_PER_SHARD,
-      MAX_FILTER_SLUGS,
-      MAX_QUERY_LENGTH,
-      SEARCH_POEMS_PER_PAGE,
-      SEARCH_POETS_PER_PAGE,
-      SEARCH_TYPE_VALUES,
-      SEARCH_RESULT_WINDOW,
-      MAX_TWEET_LENGTH,
       API_V1_PREFIX,
-      API_KEY_HEADER,
-      CF_CONNECTING_IP_HEADER,
-      MAX_ACTIVE_KEYS_PER_USER,
+    },
+  },
+  {
+    file: 'apps/api/src/config.rs',
+    values: {
       PROD_DOMAIN,
       PROD_SITE_URL,
       PROD_API_URL,
+    },
+  },
+  {
+    file: 'apps/api/src/poems/service.rs',
+    values: {
+      POEMS_PER_PAGE,
+      MAX_TWEET_LENGTH,
+    },
+  },
+  {
+    file: 'apps/api/src/poems/handlers.rs',
+    values: {
+      SITEMAP_POEMS_PER_SHARD,
+    },
+  },
+  {
+    file: 'apps/api/src/poets/handlers.rs',
+    values: {
+      SITEMAP_POETS_PER_SHARD,
+    },
+  },
+  {
+    file: 'apps/api/src/http/extract.rs',
+    values: {
+      MAX_FILTER_SLUGS,
+      MAX_QUERY_LENGTH,
+    },
+  },
+  {
+    file: 'apps/api/src/http/client_ip.rs',
+    values: {
+      CF_CONNECTING_IP_HEADER,
+    },
+  },
+  {
+    file: 'apps/api/src/search/service.rs',
+    values: {
+      SEARCH_POEMS_PER_PAGE,
+      SEARCH_POETS_PER_PAGE,
+    },
+  },
+  {
+    file: 'apps/api/src/search/types.rs',
+    values: {
+      SEARCH_TYPE_VALUES,
+      SEARCH_RESULT_WINDOW,
+    },
+  },
+  {
+    file: 'apps/api/src/accounts/api_keys/service.rs',
+    values: {
+      API_KEY_HEADER,
+      MAX_ACTIVE_KEYS_PER_USER,
+    },
+  },
+  {
+    file: 'apps/api/src/short_links/handlers.rs',
+    values: {
       X_PROFILE_URL,
       TELEGRAM_URL,
       GITHUB_URL,
       RAAQIM_URL,
       X_INTENT_TWEET_URL,
+    },
+  },
+  {
+    file: 'apps/api/src/site/handlers.rs',
+    values: {
       SECURITY_EMAIL,
+    },
+  },
+  {
+    file: 'apps/api/src/rate_limit/layer.rs',
+    values: {
       SECONDS_PER_HOUR,
     },
   },

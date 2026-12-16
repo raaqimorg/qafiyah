@@ -1,17 +1,16 @@
 use axum::http::StatusCode;
 use diesel::{ExpressionMethods, QueryDsl};
 use diesel_async::RunQueryDsl;
+use qafiyah_api::accounts::usage::repository::PgUsage;
+use qafiyah_api::accounts::usage::service::UsageRepository;
+use qafiyah_api::accounts::{api_keys, sessions, users};
+use qafiyah_api::database::accounts_schema::usage_hourly;
 use serde_json::json;
-
-use qafiyah_api::accounts::usage::UsageRepository;
-use qafiyah_api::accounts::{keys, sessions, users};
-use qafiyah_api::db::accounts_schema::usage_hourly;
-use qafiyah_api::db::usage::PgUsage;
 
 use crate::{FULL, INTERNAL, harness, unique_email};
 
-fn identity(email: &str) -> users::Identity {
-    users::Identity {
+fn identity(email: &str) -> users::types::Identity {
+    users::types::Identity {
         provider: "google".into(),
         provider_uid: format!("uid-{email}"),
         email: email.into(),
@@ -90,7 +89,7 @@ async fn a_user_is_upserted_by_identity_and_another_provider_cannot_claim_its_em
 async fn sessions_are_created_resolved_and_deleted_through_the_internal_api() {
     let Some(h) = harness().await else { return };
     h.isolated("session", |h, email| async move {
-        let profile = users::upsert(h.state.users.as_ref(), &identity(&email))
+        let profile = users::service::upsert(h.state.users.as_ref(), &identity(&email))
             .await
             .expect("a user");
         let created = h
@@ -149,11 +148,11 @@ async fn sessions_are_created_resolved_and_deleted_through_the_internal_api() {
             .status,
             StatusCode::UNAUTHORIZED
         );
-        let second = sessions::create(h.state.sessions.as_ref(), profile.id)
+        let second = sessions::service::create(h.state.sessions.as_ref(), profile.id)
             .await
             .expect("a session");
         assert!(
-            sessions::resolve(h.state.sessions.as_ref(), &second)
+            sessions::service::resolve(h.state.sessions.as_ref(), &second)
                 .await
                 .expect("query")
                 .is_some()
@@ -170,7 +169,7 @@ async fn sessions_are_created_resolved_and_deleted_through_the_internal_api() {
             StatusCode::NO_CONTENT
         );
         assert!(
-            sessions::resolve(h.state.sessions.as_ref(), &second)
+            sessions::service::resolve(h.state.sessions.as_ref(), &second)
                 .await
                 .expect("query")
                 .is_none()
@@ -183,13 +182,13 @@ async fn sessions_are_created_resolved_and_deleted_through_the_internal_api() {
 async fn an_email_finds_or_creates_one_user_whatever_its_case() {
     let Some(h) = harness().await else { return };
     h.isolated("for-email", |h, email| async move {
-        let created = users::for_email(
+        let created = users::service::for_email(
             h.state.users.as_ref(),
             &format!(" {} ", email.to_uppercase()),
         )
         .await
         .expect("a user");
-        let found = users::for_email(h.state.users.as_ref(), &email)
+        let found = users::service::for_email(h.state.users.as_ref(), &email)
             .await
             .expect("the same user");
         assert_eq!(created.id, found.id);
@@ -202,7 +201,7 @@ async fn an_email_finds_or_creates_one_user_whatever_its_case() {
 async fn keys_are_capped_per_user_listed_with_their_plan_and_revocable_once() {
     let Some(h) = harness().await else { return };
     h.isolated("keys", |h, email| async move {
-        let profile = users::upsert(h.state.users.as_ref(), &identity(&email))
+        let profile = users::service::upsert(h.state.users.as_ref(), &identity(&email))
             .await
             .expect("a user");
         let first = h
@@ -254,7 +253,7 @@ async fn keys_are_capped_per_user_listed_with_their_plan_and_revocable_once() {
         assert_eq!(view["requests"], 500);
         assert_eq!(view["burst"], 10);
         assert_eq!(view["keys"].as_array().expect("keys").len(), 2);
-        let caller = keys::lookup(h.state.api_keys.as_ref(), &raw)
+        let caller = api_keys::service::lookup(h.state.api_keys.as_ref(), &raw)
             .await
             .expect("lookup")
             .expect("a live key");
@@ -299,18 +298,19 @@ async fn keys_are_capped_per_user_listed_with_their_plan_and_revocable_once() {
 async fn a_real_key_is_limited_by_its_plan_and_its_usage_is_flushed() {
     let Some(h) = harness().await else { return };
     h.isolated("usage", |h, email| async move {
-        let profile = users::upsert(h.state.users.as_ref(), &identity(&email))
+        let profile = users::service::upsert(h.state.users.as_ref(), &identity(&email))
             .await
             .expect("a user");
-        let raw = keys::create_for(h.state.api_keys.as_ref(), profile.id, Some("limits"))
-            .await
-            .expect("a key")
-            .value;
+        let raw =
+            api_keys::service::create_for(h.state.api_keys.as_ref(), profile.id, Some("limits"))
+                .await
+                .expect("a key")
+                .value;
         let sent = h.call("GET", "/v1/meters", Some(&raw), None).await;
         assert_eq!(sent.status, StatusCode::OK, "{}", sent.body);
         assert_eq!(sent.header("x-ratelimit-limit"), Some("500"));
         assert_eq!(sent.header("x-ratelimit-remaining"), Some("499"));
-        let recorder = qafiyah_api::accounts::usage::UsageRecorder::default();
+        let recorder = qafiyah_api::accounts::usage::service::UsageRecorder::default();
         let key_id = h.state.api_keys.active_for(profile.id).await.expect("keys")[0].id;
         recorder.record(key_id, 500_000);
         assert_eq!(
@@ -345,10 +345,10 @@ async fn a_real_key_is_limited_by_its_plan_and_its_usage_is_flushed() {
 async fn usage_that_cannot_be_stored_as_counted_is_refused_and_writes_nothing() {
     let Some(h) = harness().await else { return };
     h.isolated("usage-range", |h, email| async move {
-        let profile = users::upsert(h.state.users.as_ref(), &identity(&email))
+        let profile = users::service::upsert(h.state.users.as_ref(), &identity(&email))
             .await
             .expect("a user");
-        keys::create_for(h.state.api_keys.as_ref(), profile.id, None)
+        api_keys::service::create_for(h.state.api_keys.as_ref(), profile.id, None)
             .await
             .expect("a key");
         let key_id = h.state.api_keys.active_for(profile.id).await.expect("keys")[0].id;
@@ -381,7 +381,7 @@ async fn the_same_provider_identity_with_a_new_email_keeps_its_account_and_keys(
     let third = unique_email("email-change-taken");
     let uid = format!("uid-{first}");
 
-    let mut identity = users::Identity {
+    let mut identity = users::types::Identity {
         provider: "google".into(),
         provider_uid: uid,
         email: first.clone(),
@@ -389,15 +389,16 @@ async fn the_same_provider_identity_with_a_new_email_keeps_its_account_and_keys(
         avatar_url: None,
     };
 
-    let original = users::upsert(h.state.users.as_ref(), &identity)
+    let original = users::service::upsert(h.state.users.as_ref(), &identity)
         .await
         .expect("a user");
-    let created = keys::create_for(h.state.api_keys.as_ref(), original.id, Some("kept"))
-        .await
-        .expect("a key");
+    let created =
+        api_keys::service::create_for(h.state.api_keys.as_ref(), original.id, Some("kept"))
+            .await
+            .expect("a key");
 
     identity.email = second.clone();
-    let relinked = users::upsert(h.state.users.as_ref(), &identity)
+    let relinked = users::service::upsert(h.state.users.as_ref(), &identity)
         .await
         .expect("relinked");
     assert_eq!(relinked.id, original.id, "the identity keeps its account");
@@ -412,9 +413,9 @@ async fn the_same_provider_identity_with_a_new_email_keeps_its_account_and_keys(
     assert_eq!(listed.len(), 1);
     assert_eq!(listed[0].prefix, created.prefix, "the key stays attached");
 
-    users::upsert(
+    users::service::upsert(
         h.state.users.as_ref(),
-        &users::Identity {
+        &users::types::Identity {
             provider: "github".into(),
             provider_uid: "gh-other".into(),
             email: third.clone(),
@@ -428,8 +429,8 @@ async fn the_same_provider_identity_with_a_new_email_keeps_its_account_and_keys(
     identity.email = third.clone();
     assert!(
         matches!(
-            users::upsert(h.state.users.as_ref(), &identity).await,
-            Err(users::UpsertError::EmailTaken)
+            users::service::upsert(h.state.users.as_ref(), &identity).await,
+            Err(users::types::UpsertError::EmailTaken)
         ),
         "an email owned by another account is refused"
     );
@@ -479,8 +480,8 @@ async fn the_issue_key_command_normalizes_the_email_issues_working_keys_and_stop
             .find_map(|line| line.strip_prefix("key:    "))
             .expect("the printed key")
             .to_string();
-        assert!(keys::is_well_formed(&raw));
-        let caller = keys::lookup(h.state.api_keys.as_ref(), &raw)
+        assert!(api_keys::service::is_well_formed(&raw));
+        let caller = api_keys::service::lookup(h.state.api_keys.as_ref(), &raw)
             .await
             .expect("a lookup");
         assert!(caller.is_some(), "the issued key authenticates");
@@ -502,10 +503,10 @@ async fn one_user_cannot_see_revoke_or_end_the_keys_and_sessions_of_another() {
     h.isolated("owner", |h, owner_email| async move {
         h.clone()
             .isolated("other", |h, other_email| async move {
-                let owner = users::upsert(h.state.users.as_ref(), &identity(&owner_email))
+                let owner = users::service::upsert(h.state.users.as_ref(), &identity(&owner_email))
                     .await
                     .expect("the owner");
-                let other = users::upsert(h.state.users.as_ref(), &identity(&other_email))
+                let other = users::service::upsert(h.state.users.as_ref(), &identity(&other_email))
                     .await
                     .expect("the other user");
                 let created = h
@@ -548,12 +549,12 @@ async fn one_user_cannot_see_revoke_or_end_the_keys_and_sessions_of_another() {
                     .await;
                 assert_eq!(stolen.status, StatusCode::NOT_FOUND);
                 assert_eq!(stolen.json()["detail"], "API key not found");
-                let caller = keys::lookup(h.state.api_keys.as_ref(), &raw)
+                let caller = api_keys::service::lookup(h.state.api_keys.as_ref(), &raw)
                     .await
                     .expect("lookup")
                     .expect("the owner's key is still live");
                 assert_eq!(caller.user_id, owner.id);
-                let session = sessions::create(h.state.sessions.as_ref(), owner.id)
+                let session = sessions::service::create(h.state.sessions.as_ref(), owner.id)
                     .await
                     .expect("a session");
                 assert_eq!(
@@ -567,7 +568,7 @@ async fn one_user_cannot_see_revoke_or_end_the_keys_and_sessions_of_another() {
                     .status,
                     StatusCode::NO_CONTENT
                 );
-                let resolved = sessions::resolve(h.state.sessions.as_ref(), &session)
+                let resolved = sessions::service::resolve(h.state.sessions.as_ref(), &session)
                     .await
                     .expect("resolve")
                     .expect("the owner's session is still live");
@@ -582,7 +583,7 @@ async fn one_user_cannot_see_revoke_or_end_the_keys_and_sessions_of_another() {
 async fn parallel_key_creations_for_one_user_never_pass_the_cap() {
     let Some(h) = harness().await else { return };
     h.isolated("parallel-keys", |h, email| async move {
-        let profile = users::upsert(h.state.users.as_ref(), &identity(&email))
+        let profile = users::service::upsert(h.state.users.as_ref(), &identity(&email))
             .await
             .expect("a user");
         let attempts: Vec<_> = (0..10)
@@ -638,8 +639,8 @@ async fn an_accounts_connection_carries_the_statement_and_lock_timeouts() {
         settings.value,
         format!(
             "{}s {}s",
-            qafiyah_api::constants::PG_STATEMENT_TIMEOUT_SECONDS,
-            qafiyah_api::constants::PG_LOCK_TIMEOUT_SECONDS
+            qafiyah_api::database::PG_STATEMENT_TIMEOUT_SECONDS,
+            qafiyah_api::database::PG_LOCK_TIMEOUT_SECONDS
         )
     );
 }

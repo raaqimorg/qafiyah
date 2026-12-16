@@ -1,12 +1,12 @@
 use std::collections::HashSet;
 
 use axum::http::StatusCode;
-use qafiyah_api::cursor;
-use qafiyah_api::db::poems::PgPoems;
-use qafiyah_api::db::taxonomy::PgTaxonomy;
-use qafiyah_api::domain::paging::Cursor;
-use qafiyah_api::domain::poems::PoemRepository;
-use qafiyah_api::domain::taxonomy::TaxonomyRepository;
+use qafiyah_api::http::pagination;
+use qafiyah_api::http::pagination::Cursor;
+use qafiyah_api::poems::repository::PgPoems;
+use qafiyah_api::poems::service::PoemRepository;
+use qafiyah_api::taxonomies::repository::PgTaxonomy;
+use qafiyah_api::taxonomies::service::TaxonomyRepository;
 use serde_json::Value;
 
 use crate::{Harness, harness};
@@ -21,7 +21,7 @@ fn total(body: &Value) -> u64 {
 }
 
 fn after(id: i64) -> String {
-    cursor::encode(Cursor::After(i32::try_from(id).unwrap_or(i32::MAX)))
+    pagination::encode(Cursor::After(i32::try_from(id).unwrap_or(i32::MAX)))
 }
 
 #[tokio::test]
@@ -923,18 +923,21 @@ async fn a_read_that_finds_every_connection_busy_is_unavailable_not_a_database_e
     let Ok(url) = std::env::var("QAFIYAH_TEST_DATABASE_URL") else {
         return;
     };
-    let pool = qafiyah_api::db::pool(
+    let pool = qafiyah_api::database::pool(
         &url,
         1,
         std::time::Duration::from_secs(2),
-        qafiyah_api::db::corpus_setup(),
+        qafiyah_api::database::corpus_setup(),
         std::time::Duration::ZERO,
     )
     .expect("a one-connection pool");
     let held = pool.get().await.expect("the one connection");
     let result = PgPoems::new(pool.clone()).count().await;
     assert!(
-        matches!(result, Err(qafiyah_api::domain::StoreError::Unavailable(_))),
+        matches!(
+            result,
+            Err(qafiyah_api::database::StoreError::Unavailable(_))
+        ),
         "{result:?}"
     );
     drop(held);
@@ -946,15 +949,15 @@ async fn a_planner_sensitive_list_is_never_kept_as_a_prepared_statement() {
     let Ok(url) = std::env::var("QAFIYAH_TEST_DATABASE_URL") else {
         return;
     };
-    let pool = qafiyah_api::db::pool(
+    let pool = qafiyah_api::database::pool(
         &url,
         1,
         std::time::Duration::from_secs(10),
-        qafiyah_api::db::corpus_setup(),
+        qafiyah_api::database::corpus_setup(),
         std::time::Duration::ZERO,
     )
     .expect("a one-connection pool");
-    let facets = qafiyah_api::domain::poems::Facets {
+    let facets = qafiyah_api::poems::types::Facets {
         meter: vec!["altawil".into(), "alkamil".into()],
         rhyme: vec!["meem".into(), "lam".into()],
         ..Default::default()
@@ -964,7 +967,7 @@ async fn a_planner_sensitive_list_is_never_kept_as_a_prepared_statement() {
         poems.list(&facets, None, 30).await.expect("a list");
     }
     PgTaxonomy::new(pool.clone())
-        .list_counted(qafiyah_api::domain::taxonomy::Counted::Meters)
+        .list_counted(qafiyah_api::taxonomies::types::Counted::Meters)
         .await
         .expect("the meters");
     let mut conn = pool.get().await.expect("the one connection");

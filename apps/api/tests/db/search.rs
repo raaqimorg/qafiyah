@@ -1,11 +1,11 @@
 use axum::http::StatusCode;
-use serde_json::{Value, json};
-
-use qafiyah_api::cursor;
-use qafiyah_api::domain::search::{
-    PoemHit, PoemSearchParams, PoetListParams, PoetPosition, PoetSearchParams, SearchIndex,
+use qafiyah_api::http::pagination;
+use qafiyah_api::search::index::Tantivy;
+use qafiyah_api::search::service::SearchIndex;
+use qafiyah_api::search::types::{
+    PoemHit, PoemSearchParams, PoetListParams, PoetPosition, PoetSearchParams,
 };
-use qafiyah_api::search_index::Tantivy;
+use serde_json::{Value, json};
 
 use crate::{Harness, harness, with_poems, with_poets};
 
@@ -1640,7 +1640,7 @@ async fn poet_pages(
     let (page, _) = index
         .list_poets(&PoetListParams {
             q: q.into(),
-            cursor: raw.map(|raw| cursor::decode::<PoetPosition>(&raw).expect("a cursor")),
+            cursor: raw.map(|raw| pagination::decode::<PoetPosition>(&raw).expect("a cursor")),
             page_size: 2,
             ..PoetListParams::default()
         })
@@ -1648,8 +1648,8 @@ async fn poet_pages(
         .expect("a list");
     (
         page.items.into_iter().map(|poet| poet.slug).collect(),
-        page.next.map(cursor::encode),
-        page.prev.map(cursor::encode),
+        page.next.map(pagination::encode),
+        page.prev.map(pagination::encode),
     )
 }
 

@@ -2,9 +2,9 @@
 
 This doc explains how full-text search works, and what the code does to Arabic text on the way in and out. For the domain terms used here (poem, poet, hemistich, verse), see `docs/domain.md`. For the module layout, see `apps/api/AGENTS.md`.
 
-There are **no explanatory comments in `apps/api/src/search_index/`**. The constant names carry the intent, and this doc is the missing commentary.
+There are **no explanatory comments in `apps/api/src/search/index/`**. The constant names carry the intent, and this doc is the missing commentary.
 
-Search runs on Tantivy, inside the API. Until version 34 it ran on Elasticsearch, and the rules below were made there. So this doc names them in Elasticsearch's terms: char filters, analyzers, query clauses, and highlight settings. `crates/search` runs the same analysis from `analysis.json`, which keeps Elasticsearch's format, and `apps/api/src/search_index/` builds the same queries and snippets. The guards in `apps/api/tests/db/search.rs` hold it to these rules.
+Search runs on Tantivy, inside the API. Until version 34 it ran on Elasticsearch, and the rules below were made there. So this doc names them in Elasticsearch's terms: char filters, analyzers, query clauses, and highlight settings. `crates/search` runs the same analysis from `analysis.json`, which keeps Elasticsearch's format, and `apps/api/src/search/index/` builds the same queries and snippets. The guards in `apps/api/tests/db/search.rs` hold it to these rules.
 
 ## Pipeline
 

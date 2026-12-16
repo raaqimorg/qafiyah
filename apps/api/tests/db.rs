@@ -8,8 +8,8 @@
 mod db {
     pub(crate) mod accounts;
     pub(crate) mod contract;
-    pub(crate) mod locales;
     pub(crate) mod search;
+    pub(crate) mod translations;
 }
 
 use std::path::{Path, PathBuf};
@@ -24,21 +24,20 @@ use diesel::query_builder::{BoxedSqlQuery, SqlQuery};
 use diesel::sql_types::{BigInt, Bool, Text};
 use diesel::{ExpressionMethods, OptionalExtension, QueryDsl, QueryableByName};
 use diesel_async::RunQueryDsl;
-use serde_json::Value;
-use tokio::sync::OnceCell;
-use tower::ServiceExt;
-
-use qafiyah_api::auth::Keys;
-use qafiyah_api::db::accounts_schema::users;
-use qafiyah_api::db::lower;
-use qafiyah_api::metrics::Metrics;
-use qafiyah_api::rate_limit::McpLimits;
-use qafiyah_api::search_index::Tantivy;
+use qafiyah_api::accounts::api_keys::static_keys::Keys;
+use qafiyah_api::database::accounts_schema::users;
+use qafiyah_api::database::lower;
+use qafiyah_api::observability::metrics::Metrics;
+use qafiyah_api::rate_limit::buckets::McpLimits;
+use qafiyah_api::search::index::Tantivy;
 use qafiyah_api::state::AppState;
 use qafiyah_search::{
     Analysis, Dictionary, IndexName, Poem, PoemSource, Poet, PoetSource, index_path, poem_document,
     poems_schema, poet_document, poets_schema, schema_hash,
 };
+use serde_json::Value;
+use tokio::sync::OnceCell;
+use tower::ServiceExt;
 
 pub const INTERNAL: &str = "internal-test-key";
 const CHECK_STATEMENT_TIMEOUT: &str = "SET statement_timeout = '60s'";
@@ -47,9 +46,9 @@ pub const FULL: &str = "full-test-key";
 #[derive(Clone)]
 pub struct Harness {
     pub app: Router,
-    pub pg: qafiyah_api::db::PgPool,
-    pub checks: qafiyah_api::db::PgPool,
-    pub accounts: qafiyah_api::db::PgPool,
+    pub pg: qafiyah_api::database::PgPool,
+    pub checks: qafiyah_api::database::PgPool,
+    pub accounts: qafiyah_api::database::PgPool,
     pub state: AppState,
 }
 
@@ -78,15 +77,15 @@ pub async fn harness() -> Option<Harness> {
         eprintln!("skipping: QAFIYAH_TEST_* variables are not set");
         return None;
     };
-    let pg = qafiyah_api::db::pool(
+    let pg = qafiyah_api::database::pool(
         &pg_url,
         4,
         Duration::from_secs(10),
-        qafiyah_api::db::corpus_setup(),
+        qafiyah_api::database::corpus_setup(),
         Duration::ZERO,
     )
     .expect("the corpus database");
-    let checks = qafiyah_api::db::pool(
+    let checks = qafiyah_api::database::pool(
         &pg_url,
         4,
         Duration::from_secs(10),
@@ -97,16 +96,16 @@ pub async fn harness() -> Option<Harness> {
     static MIGRATED: OnceCell<()> = OnceCell::const_new();
     MIGRATED
         .get_or_init(async || {
-            qafiyah_api::db::migrate(&accounts_url)
+            qafiyah_api::database::migrate(&accounts_url)
                 .await
                 .expect("migrations apply");
         })
         .await;
-    let accounts = qafiyah_api::db::pool(
+    let accounts = qafiyah_api::database::pool(
         &accounts_url,
         4,
         Duration::from_secs(10),
-        qafiyah_api::db::accounts_setup(),
+        qafiyah_api::database::accounts_setup(),
         Duration::ZERO,
     )
     .expect("the accounts database");

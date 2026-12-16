@@ -2,31 +2,32 @@ use std::sync::Arc;
 
 use ipnet::IpNet;
 
-use crate::accounts::cache::KeyCache;
-use crate::accounts::keys::KeyRepository;
-use crate::accounts::sessions::SessionRepository;
-use crate::accounts::usage::UsageRecorder;
-use crate::accounts::users::UserRepository;
-use crate::auth::Keys;
-use crate::db::PgPool;
-use crate::db::feelings::PgFeelings;
-use crate::db::keys::PgKeys;
-use crate::db::poems::PgPoems;
-use crate::db::poets::PgPoets;
-use crate::db::sessions::PgSessions;
-use crate::db::taxonomy::PgTaxonomy;
-use crate::db::translations::PgTranslations;
-use crate::db::users::PgUsers;
-use crate::db::word_endings::PgWordEndings;
-use crate::domain::feelings::FeelingRepository;
-use crate::domain::poems::PoemRepository;
-use crate::domain::poets::PoetRepository;
-use crate::domain::search::SearchIndex;
-use crate::domain::taxonomy::TaxonomyRepository;
-use crate::domain::translations::TranslationRepository;
-use crate::domain::word_endings::WordEndingRepository;
-use crate::metrics::Metrics;
-use crate::rate_limit::{Limiter, McpLimits};
+use crate::accounts::api_keys::cache::KeyCache;
+use crate::accounts::api_keys::repository::PgKeys;
+use crate::accounts::api_keys::service::KeyRepository;
+use crate::accounts::api_keys::static_keys::Keys;
+use crate::accounts::sessions::repository::PgSessions;
+use crate::accounts::sessions::service::SessionRepository;
+use crate::accounts::usage::service::UsageRecorder;
+use crate::accounts::users::repository::PgUsers;
+use crate::accounts::users::service::UserRepository;
+use crate::database::PgPool;
+use crate::feelings::repository::PgFeelings;
+use crate::feelings::service::FeelingRepository;
+use crate::observability::metrics::Metrics;
+use crate::poems::repository::PgPoems;
+use crate::poems::service::PoemRepository;
+use crate::poets::repository::PgPoets;
+use crate::poets::service::PoetRepository;
+use crate::rate_limit::buckets::McpLimits;
+use crate::rate_limit::limiter::Limiter;
+use crate::search::service::SearchIndex;
+use crate::taxonomies::repository::PgTaxonomy;
+use crate::taxonomies::service::TaxonomyRepository;
+use crate::translations::repository::PgTranslations;
+use crate::translations::service::TranslationRepository;
+use crate::word_endings::repository::PgWordEndings;
+use crate::word_endings::service::WordEndingRepository;
 
 #[derive(Clone)]
 pub struct AppState {

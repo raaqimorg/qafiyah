@@ -124,7 +124,7 @@ The rollout is **fail-safe**. The old replica stops only after the new one is he
 - A changed `prometheus.yml` or `rules.yml` recreates Prometheus. A changed `loki.yml`, `tempo.yml`, `config.alloy`, or Grafana provisioning recreates that service. None of them serves visitors.
 - `db` is never recreated this way. Its restore scripts run only on the first boot, and `db:reseed` pipes in the current one.
 
-**Rate limits are counted in each process, so a rollout briefly doubles them.** The limiter is an in-memory map in each `api` container (`apps/api/src/rate_limit.rs`).
+**Rate limits are counted in each process, so a rollout briefly doubles them.** The limiter is an in-memory map in each `api` container (`apps/api/src/rate_limit/`).
 
 - While `rollout()` runs both the old and the new replica, each keeps its own windows. So every caller's real quota is up to twice the limit until the old replica stops.
 - The counts of the old replica are lost, not merged.

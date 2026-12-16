@@ -9,11 +9,12 @@
 
 use std::time::Duration;
 
-use qafiyah_api::accounts::keys::{self, KeyError};
-use qafiyah_api::accounts::users;
-use qafiyah_api::constants::{MAX_ACTIVE_KEYS_PER_USER, PG_ACQUIRE_TIMEOUT_SECONDS};
-use qafiyah_api::db::keys::PgKeys;
-use qafiyah_api::db::users::PgUsers;
+use qafiyah_api::accounts::api_keys::repository::PgKeys;
+use qafiyah_api::accounts::api_keys::service::MAX_ACTIVE_KEYS_PER_USER;
+use qafiyah_api::accounts::api_keys::types::KeyError;
+use qafiyah_api::accounts::users::repository::PgUsers;
+use qafiyah_api::accounts::{api_keys, users};
+use qafiyah_api::database::PG_ACQUIRE_TIMEOUT_SECONDS;
 
 #[tokio::main]
 async fn main() {
@@ -32,11 +33,11 @@ async fn main() {
         }
     };
 
-    let pool = match qafiyah_api::db::pool(
+    let pool = match qafiyah_api::database::pool(
         &url,
         1,
         Duration::from_secs(PG_ACQUIRE_TIMEOUT_SECONDS),
-        qafiyah_api::db::accounts_setup(),
+        qafiyah_api::database::accounts_setup(),
         Duration::ZERO,
     ) {
         Ok(pool) => pool,
@@ -46,7 +47,7 @@ async fn main() {
         }
     };
 
-    let user = match users::for_email(&PgUsers::new(pool.clone()), &email).await {
+    let user = match users::service::for_email(&PgUsers::new(pool.clone()), &email).await {
         Ok(user) => user,
         Err(e) => {
             eprintln!("could not upsert the user: {e}");
@@ -54,20 +55,21 @@ async fn main() {
         }
     };
 
-    let key = match keys::create_for(&PgKeys::new(pool), user.id, label.as_deref()).await {
-        Ok(key) => key,
-        Err(KeyError::TooMany) => {
-            eprintln!(
-                "{} already has {MAX_ACTIVE_KEYS_PER_USER} active keys; revoke one first",
-                user.email
-            );
-            std::process::exit(1);
-        }
-        Err(e) => {
-            eprintln!("could not insert the key: {e}");
-            std::process::exit(1);
-        }
-    };
+    let key =
+        match api_keys::service::create_for(&PgKeys::new(pool), user.id, label.as_deref()).await {
+            Ok(key) => key,
+            Err(KeyError::TooMany) => {
+                eprintln!(
+                    "{} already has {MAX_ACTIVE_KEYS_PER_USER} active keys; revoke one first",
+                    user.email
+                );
+                std::process::exit(1);
+            }
+            Err(e) => {
+                eprintln!("could not insert the key: {e}");
+                std::process::exit(1);
+            }
+        };
 
     println!("user:   {} (id {})", user.email, user.id);
     println!("prefix: {}", key.prefix);

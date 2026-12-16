@@ -1,10 +1,9 @@
 use std::sync::Arc;
 use std::time::Duration;
 
-use axum::body::{Body, to_bytes};
-
 use async_trait::async_trait;
 use axum::Router;
+use axum::body::{Body, to_bytes};
 use axum::http::{HeaderMap, Request, StatusCode};
 use opentelemetry_sdk::trace::{InMemorySpanExporter, SdkTracerProvider, SpanData};
 use prometheus_client::encoding::prometheus_protobuf::prometheus_data_model::{
@@ -14,22 +13,25 @@ use prost::Message;
 use serde_json::Value;
 use tower::ServiceExt;
 
-use crate::auth::Keys;
-use crate::constants::{DEV_MCP_ADDRESS_REQUESTS, DEV_MCP_BURST, DEV_MCP_REQUESTS};
-use crate::domain::paging::{Slice, slice};
-use crate::domain::search::{
+use crate::accounts::api_keys::static_keys::Keys;
+use crate::config::{DEV_MCP_ADDRESS_REQUESTS, DEV_MCP_BURST, DEV_MCP_REQUESTS};
+use crate::database::StoreError;
+use crate::http::pagination::{Slice, slice};
+use crate::observability::metrics::Metrics;
+use crate::poets::types::PoetBrief;
+use crate::rate_limit::buckets::McpLimits;
+use crate::search::service::SearchIndex;
+use crate::search::types::{
     Page, PoemHit, PoemSearchParams, PoetHit, PoetListParams, PoetListing, PoetPosition,
-    PoetSearchParams, SearchIndex,
+    PoetSearchParams,
 };
-use crate::domain::{PoetBrief, StoreError, Term};
-use crate::metrics::Metrics;
-use crate::rate_limit::McpLimits;
 use crate::state::AppState;
+use crate::taxonomies::types::Term;
 
 const UNREACHABLE_POSTGRES: &str = "postgres://nobody:nothing@127.0.0.1:1/nothing";
 
-pub fn lazy_pool() -> crate::db::PgPool {
-    crate::db::pool(
+pub fn lazy_pool() -> crate::database::PgPool {
+    crate::database::pool(
         UNREACHABLE_POSTGRES,
         1,
         Duration::from_millis(250),
@@ -271,7 +273,7 @@ impl Rng {
 }
 
 pub async fn scrape(metrics: &Metrics) -> Vec<MetricFamily> {
-    let response = crate::metrics::router(metrics.clone())
+    let response = crate::observability::metrics::router(metrics.clone())
         .oneshot(request("GET", "/metrics"))
         .await
         .expect("the metrics router is infallible");
@@ -396,8 +398,8 @@ pub fn exported_spans(trace_id: &str) -> Vec<SpanData> {
 pub async fn logged(app: Router, request: Request<Body>) -> (Sent, Vec<Value>) {
     static INSTALLED: std::sync::OnceLock<()> = std::sync::OnceLock::new();
     INSTALLED.get_or_init(|| {
-        tracing::subscriber::set_global_default(crate::log::subscriber(
-            crate::log::default_directives("development"),
+        tracing::subscriber::set_global_default(crate::observability::logging::subscriber(
+            crate::observability::logging::default_directives("development"),
             ThreadLogs,
             Some(&traces().0),
         ))
@@ -413,4 +415,8 @@ pub async fn logged(app: Router, request: Request<Body>) -> (Sent, Vec<Value>) {
         .map(|line| serde_json::from_str(line).expect("every log line is JSON"))
         .collect();
     (sent, lines)
+}
+
+pub(crate) fn app_with(search: &Arc<FakeSearch>) -> Router {
+    crate::app(state(search))
 }
