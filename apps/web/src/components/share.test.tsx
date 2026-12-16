@@ -12,6 +12,10 @@ describe('ShareSheet', () => {
     expect(html).toMatch(/<h2[^>]*class="[^"]*text-subheading[^"]*"[^>]*>Share<\/h2>/);
   });
 
+  it('draws no grabber, since the sheet cannot be dragged', () => {
+    expect(html).not.toContain('h-1.5 w-9 rounded-full');
+  });
+
   it('rounds and lifts the sheet with tokens', () => {
     const dialog = /<dialog[^>]*class="([^"]*)"/.exec(html)?.[1] ?? '';
     expect(dialog).toContain('rounded-t-sheet');

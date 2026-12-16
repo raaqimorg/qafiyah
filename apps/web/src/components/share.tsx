@@ -159,7 +159,6 @@ export function ShareSheet({ ref, title, body, path, image }: ShareSheetProps) {
       )}
     >
       <div className="pt-2 pb-safe sm:pt-0">
-        <div aria-hidden="true" className="mx-auto h-1.5 w-9 rounded-full bg-border sm:hidden" />
         <div className="flex items-center justify-between px-5 py-1 sm:py-2">
           <h2 id={titleId} className={HEADING.section}>
             {title}
