@@ -1,6 +1,15 @@
-import { ChevronDown } from 'lucide-react';
+import {
+  ChevronDown,
+  CodeXml,
+  FileText,
+  HeartHandshake,
+  Info,
+  Languages,
+  ShieldCheck,
+} from 'lucide-react';
 import { useState } from 'react';
 
+import { BRAND_MARKS } from '@/components/ui/brand-marks';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -8,7 +17,7 @@ import {
   DropdownMenuRadioItem,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { Icon } from '@/components/ui/icon';
+import { Icon, type IconGlyphProps } from '@/components/ui/icon';
 import { NEW_TAB_LINK, NewTabIcon } from '@/components/ui/new-tab';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { textLinkVariants } from '@/components/ui/text-link';
@@ -24,12 +33,17 @@ import { RandomPoemButton } from './random-poem-button';
 
 import type { OtherLanguage } from '@/lib/i18n/alternates';
 import type { Theme } from '@/lib/settings/settings-schema';
+import type { ComponentType } from 'react';
 
 const FOOTER_LINK = cn(textLinkVariants({ variant: 'nav' }), 'px-2 sm:px-3');
+
+type FooterLinkGroup = 'language' | 'social' | 'site' | 'legal';
 
 type FooterLink = {
   readonly href: string;
   readonly name: string;
+  readonly icon: ComponentType<IconGlyphProps>;
+  readonly group: FooterLinkGroup;
   readonly external: boolean;
   readonly language?: Locale;
 };
@@ -43,17 +57,61 @@ export function footerLinks(
     ...languages.map((language) => ({
       href: language.href,
       name: languageNames[language.locale],
+      icon: Languages,
+      group: 'language' as const,
       external: false,
       language: language.locale,
     })),
-    { href: xProfileUrl(), name: footer.x, external: true },
-    { href: telegramUrl(), name: footer.telegram, external: true },
-    { href: githubUrl(), name: footer.github, external: true },
-    { href: localized(locale, '/about'), name: footer.about, external: false },
-    { href: localized(locale, '/sponsorship'), name: footer.sponsorship, external: false },
-    { href: localized(locale, '/developers'), name: footer.developers, external: false },
-    { href: localized(locale, '/privacy'), name: footer.privacy, external: false },
-    { href: localized(locale, '/terms'), name: footer.terms, external: false },
+    { href: xProfileUrl(), name: footer.x, icon: BRAND_MARKS.x, group: 'social', external: true },
+    {
+      href: telegramUrl(),
+      name: footer.telegram,
+      icon: BRAND_MARKS.telegram,
+      group: 'social',
+      external: true,
+    },
+    {
+      href: githubUrl(),
+      name: footer.github,
+      icon: BRAND_MARKS.github,
+      group: 'social',
+      external: true,
+    },
+    {
+      href: localized(locale, '/about'),
+      name: footer.about,
+      icon: Info,
+      group: 'site',
+      external: false,
+    },
+    {
+      href: localized(locale, '/sponsorship'),
+      name: footer.sponsorship,
+      icon: HeartHandshake,
+      group: 'site',
+      external: false,
+    },
+    {
+      href: localized(locale, '/developers'),
+      name: footer.developers,
+      icon: CodeXml,
+      group: 'site',
+      external: false,
+    },
+    {
+      href: localized(locale, '/privacy'),
+      name: footer.privacy,
+      icon: ShieldCheck,
+      group: 'legal',
+      external: false,
+    },
+    {
+      href: localized(locale, '/terms'),
+      name: footer.terms,
+      icon: FileText,
+      group: 'legal',
+      external: false,
+    },
   ];
 }
 
@@ -71,27 +129,45 @@ function LinkAnchor({
       {...(link.external ? NEW_TAB_LINK : {})}
       className={className}
     >
-      {link.name}
+      <Icon icon={link.icon} size="sm" />
+      <span>{link.name}</span>
       {link.external && <NewTabIcon />}
     </a>
   );
 }
 
+function groupLinks(links: readonly FooterLink[]): readonly (readonly FooterLink[])[] {
+  const groups: FooterLink[][] = [];
+  for (const link of links) {
+    const last = groups.at(-1);
+    if (last?.[0]?.group === link.group) last.push(link);
+    else groups.push([link]);
+  }
+  return groups;
+}
+
 export function FooterLinkList({ links }: { readonly links: readonly FooterLink[] }) {
   return (
-    <ul>
-      {links.map((link) => (
-        <li key={link.href}>
-          <LinkAnchor
-            link={link}
-            className={cn(
-              FOOTER_LINK,
-              'flex w-full justify-start rounded-sm px-3 hover:bg-surface-hover active:bg-surface-pressed'
-            )}
-          />
-        </li>
+    <div>
+      {groupLinks(links).map((group, index) => (
+        <ul
+          key={group[0]?.group}
+          className={cn('flex flex-col', index > 0 && 'mt-1 border-t border-border pt-1')}
+        >
+          {group.map((link) => (
+            <li key={link.href}>
+              <LinkAnchor
+                link={link}
+                className={cn(
+                  FOOTER_LINK,
+                  'flex w-full justify-start gap-2.5 rounded-sm px-3 hover:bg-surface-hover active:bg-surface-pressed'
+                )}
+              />
+            </li>
+          ))}
+        </ul>
       ))}
-    </ul>
+    </div>
   );
 }
 
@@ -114,6 +190,7 @@ function LinksMenu({
       </PopoverTrigger>
       <PopoverContent
         inline
+        arrow
         side="top"
         align="end"
         aria-label={label}
@@ -153,7 +230,7 @@ function ThemeMenu({ locale }: { readonly locale: Locale }) {
           className="group-aria-expanded:rotate-180 motion-safe:transition-transform"
         />
       </DropdownMenuTrigger>
-      <DropdownMenuContent side="top" align="end" className="w-44">
+      <DropdownMenuContent arrow side="top" align="end" className="w-44">
         <DropdownMenuRadioGroup
           value={theme}
           onValueChange={(value) => {

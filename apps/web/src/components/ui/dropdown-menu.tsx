@@ -3,6 +3,7 @@ import { DropdownMenu as DropdownMenuPrimitive } from 'radix-ui';
 
 import { cardVariants } from '@/components/ui/card';
 import { Icon } from '@/components/ui/icon';
+import { OVERLAY_ARROW, OverlayArrowMark } from '@/components/ui/overlay-arrow';
 import { cn } from '@/lib/utils';
 
 import type * as React from 'react';
@@ -17,11 +18,13 @@ function DropdownMenuTrigger(props: React.ComponentProps<typeof DropdownMenuPrim
 
 function DropdownMenuContent({
   className,
+  children,
   align = 'start',
-  sideOffset = 4,
+  arrow = false,
+  sideOffset = arrow ? OVERLAY_ARROW.sideOffset : 4,
   collisionPadding = 8,
   ...props
-}: React.ComponentProps<typeof DropdownMenuPrimitive.Content>) {
+}: React.ComponentProps<typeof DropdownMenuPrimitive.Content> & { readonly arrow?: boolean }) {
   return (
     <DropdownMenuPrimitive.Portal>
       <DropdownMenuPrimitive.Content
@@ -31,11 +34,28 @@ function DropdownMenuContent({
         collisionPadding={collisionPadding}
         className={cn(
           cardVariants({ variant: 'popover' }),
-          'z-50 max-h-(--radix-dropdown-menu-content-available-height) overflow-y-auto p-1 outline-hidden',
+          'z-50 max-h-(--radix-dropdown-menu-content-available-height) p-1 outline-hidden',
+          arrow ? 'flex flex-col' : 'overflow-y-auto',
           className
         )}
         {...props}
-      />
+      >
+        {arrow ? (
+          <>
+            <div className="min-h-0 overflow-y-auto">{children}</div>
+            <DropdownMenuPrimitive.Arrow
+              data-slot="dropdown-menu-arrow"
+              width={OVERLAY_ARROW.width}
+              height={OVERLAY_ARROW.height}
+              asChild
+            >
+              <OverlayArrowMark />
+            </DropdownMenuPrimitive.Arrow>
+          </>
+        ) : (
+          children
+        )}
+      </DropdownMenuPrimitive.Content>
     </DropdownMenuPrimitive.Portal>
   );
 }

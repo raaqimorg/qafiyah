@@ -73,7 +73,9 @@ describe('Footer', () => {
     const html = renderToStaticMarkup(
       <FooterLinkList links={footerLinks('en', [{ locale: 'ar', href: '/poems/rHUD' }])} />
     );
-    expect(html).toMatch(/^<ul><li><a href="\/poems\/rHUD" hreflang="ar"[^>]*>Arabic<\/a>/i);
+    expect(html).toMatch(
+      /^<div><ul[^>]*><li><a href="\/poems\/rHUD" hreflang="ar"[^>]*><svg[\s\S]*?<\/svg><span>Arabic<\/span><\/a>/i
+    );
   });
 
   it('lists no language when the page has no translation', () => {
@@ -83,7 +85,7 @@ describe('Footer', () => {
 
   it('lists Telegram with the other social links', () => {
     const html = renderToStaticMarkup(<FooterLinkList links={footerLinks('en')} />);
-    const names = [...html.matchAll(/<a [^>]*>([^<]+)/g)].map((m) => m[1]);
+    const names = [...html.matchAll(/<span>([^<]+)<\/span>/g)].map((m) => m[1]);
     expect(names.slice(0, 3)).toEqual(['X', 'Telegram', 'GitHub']);
     expect(html).toContain('/go/telegram');
   });
@@ -98,7 +100,47 @@ describe('Footer', () => {
     expect(source).toMatch(/<DropdownMenu\s[^>]*modal=\{false\}/);
     expect(source).toMatch(/<DropdownMenu\s[^>]*dir=\{LOCALES\[locale\]\.dir\}/);
     expect(source).not.toMatch(/<DropdownMenuRadioItem[^>]*>\s*<Icon/);
-    expect(source).toMatch(/<DropdownMenuContent side="top" align="end"/);
-    expect(source).toMatch(/<PopoverContent\s+(inline\s+)?side="top"\s+align="end"/);
+    expect(source).toMatch(/<DropdownMenuContent arrow side="top" align="end"/);
+    expect(source).toMatch(/<PopoverContent\s+(inline\s+)?(arrow\s+)?side="top"\s+align="end"/);
+  });
+
+  it('groups the links menu into languages, social links, site pages, and legal pages, with a divider between groups', () => {
+    const html = renderToStaticMarkup(
+      <FooterLinkList links={footerLinks('en', [{ locale: 'ar', href: '/poems/rHUD' }])} />
+    );
+    const groups = [...html.matchAll(/<ul([^>]*)>([\s\S]*?)<\/ul>/g)].map((m) => ({
+      divider: (m[1] ?? '').includes('border-t'),
+      names: [...(m[2] ?? '').matchAll(/<span>([^<]+)<\/span>/g)].map((n) => n[1]),
+    }));
+    expect(groups.map((group) => group.names)).toEqual([
+      ['Arabic'],
+      ['X', 'Telegram', 'GitHub'],
+      ['About', 'Sponsorship', 'Developers'],
+      ['Privacy', 'Terms'],
+    ]);
+    expect(groups.map((group) => group.divider)).toEqual([false, true, true, true]);
+  });
+
+  it('starts with the social group when the page has no translation', () => {
+    const html = renderToStaticMarkup(<FooterLinkList links={footerLinks('en')} />);
+    expect(html.match(/<ul/g)).toHaveLength(3);
+    expect(html).toMatch(/^<div><ul class="[^"]*"><li><a href="[^"]*\/go\/x"/);
+  });
+
+  it('puts an icon before every link in the links menu', () => {
+    const html = renderToStaticMarkup(
+      <FooterLinkList links={footerLinks('en', [{ locale: 'ar', href: '/poems/rHUD' }])} />
+    );
+    const anchors = [...html.matchAll(/<a [^>]*>([\s\S]*?)<\/a>/g)].map((m) => m[1] ?? '');
+    expect(anchors).toHaveLength(9);
+    for (const anchor of anchors) expect(anchor).toMatch(/^<svg[^>]*aria-hidden="true"/);
+  });
+
+  it('points both footer menus at their button with an arrow', () => {
+    const source = readFileSync(fileURLToPath(new URL('./footer.tsx', import.meta.url)), 'utf8');
+    expect(source).toMatch(/<DropdownMenuContent[^>]*\barrow\b/);
+    expect(source).toMatch(/<PopoverContent[^>]*\barrow\b/);
+    const html = renderToStaticMarkup(<Footer locale="en" />);
+    expect(html).toContain('data-slot="popover-arrow"');
   });
 });
