@@ -83,7 +83,7 @@ const MENU_LINK = cn(textLinkVariants({ variant: 'menu' }), 'py-2.5 wrap-anywher
   <div
     id="qaf-mobile-menu"
     hidden
-    class="fixed inset-0 -z-10 flex flex-col bg-surface px-(--gutter) pt-30 pb-16 short:pt-20 short:pb-6 md:hidden motion-safe:transition-transform motion-safe:duration-base motion-safe:ease-in-out motion-safe:starting:translate-x-full motion-safe:rtl:starting:-translate-x-full"
+    class="fixed inset-0 -z-10 flex flex-col bg-surface px-(--gutter) pt-(--menu-top) pb-16 short:pb-6 md:hidden motion-safe:transition-transform motion-safe:duration-base motion-safe:ease-in-out motion-safe:starting:translate-x-full motion-safe:rtl:starting:-translate-x-full"
   >
     <div class="mt-auto flex min-h-0 flex-col items-end overflow-auto overscroll-contain px-2 text-large">
       <ul class="flex w-full flex-col">
@@ -109,6 +109,10 @@ const MENU_LINK = cn(textLinkVariants({ variant: 'menu' }), 'py-2.5 wrap-anywher
   const nav = menu?.closest('nav');
   if (toggle && menu && nav) {
     const setOpen = (isOpen: boolean) => {
+      menu.style.setProperty(
+        '--menu-top',
+        `${Math.ceil(nav.getBoundingClientRect().bottom) + 16}px`
+      );
       menu.hidden = !isOpen;
       toggle.setAttribute('aria-expanded', String(isOpen));
       document.documentElement.toggleAttribute('data-menu-open', isOpen);

@@ -73,6 +73,16 @@ describe('Nav', () => {
     expect(html).toMatch(/<ul class="[^"]*md:flex-wrap[^"]*md:justify-end/);
   });
 
+  it('starts the open menu below the header row, wherever the sponsor banner leaves it', async () => {
+    const html = await renderNav('/');
+    const navSource = readFileSync(fileURLToPath(new URL('./nav.astro', import.meta.url)), 'utf8');
+    expect(html).toMatch(/id="qaf-mobile-menu"[^>]*class="[^"]*pt-\(--menu-top\)/);
+    expect(html).not.toMatch(/id="qaf-mobile-menu"[^>]*class="[^"]*(pt-30|short:pt-20)/);
+    expect(navSource).toMatch(
+      /setProperty\('--menu-top', `\$\{[^`]*nav\.getBoundingClientRect\(\)\.bottom/
+    );
+  });
+
   it('switches from the menu button to the link row at the md width, where every link fits on one row', async () => {
     const html = await renderNav('/en');
     expect(html).toMatch(/<div class="flex items-center gap-3 md:hidden">/);
@@ -102,7 +112,7 @@ describe('Nav', () => {
   it('tightens the mobile menu on short screens, so all nine links fit at 320 by 568', async () => {
     const html = await renderNav('/');
     const menu = html.slice(html.indexOf('id="qaf-mobile-menu"'));
-    expect(menu).toMatch(/id="qaf-mobile-menu"[^>]*class="[^"]*short:pt-20[^"]*short:pb-6/);
+    expect(menu).toMatch(/id="qaf-mobile-menu"[^>]*class="[^"]*short:pb-6/);
     expect(menu).toMatch(/<a [^>]*class="[^"]*short:py-1(?!\.)/);
   });
 
