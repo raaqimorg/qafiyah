@@ -10,8 +10,13 @@ import {
 const KEY = 'qaf_aBcD1234aBcD1234aBcD1234aBcD1234';
 
 describe('setNewKeyCookie', () => {
+  it('is scoped to the account page of the language that created it', () => {
+    expect(setNewKeyCookie(KEY, 'en')).toContain('Path=/en/account;');
+    expect(clearNewKeyCookie('en')).toContain('Path=/en/account;');
+  });
+
   it('is HttpOnly, Secure, Lax, and scoped to /account', () => {
-    const cookie = setNewKeyCookie(KEY);
+    const cookie = setNewKeyCookie(KEY, 'ar');
     expect(cookie).toContain('HttpOnly');
     expect(cookie).toContain('Secure');
     expect(cookie).toContain('SameSite=Lax');
@@ -19,13 +24,13 @@ describe('setNewKeyCookie', () => {
   });
 
   it('expires in two minutes so a stale key cannot linger', () => {
-    expect(setNewKeyCookie(KEY)).toContain('Max-Age=120');
+    expect(setNewKeyCookie(KEY, 'ar')).toContain('Max-Age=120');
   });
 });
 
 describe('readNewKeyCookie', () => {
   it('round trips the key', () => {
-    const cookie = setNewKeyCookie(KEY);
+    const cookie = setNewKeyCookie(KEY, 'ar');
     const header = cookie.slice(0, cookie.indexOf(';'));
     expect(readNewKeyCookie(header)).toBe(KEY);
   });
@@ -51,7 +56,7 @@ describe('readNewKeyCookie', () => {
 
 describe('clearNewKeyCookie', () => {
   it('expires the cookie on the same path it was set', () => {
-    expect(clearNewKeyCookie()).toContain('Max-Age=0');
-    expect(clearNewKeyCookie()).toContain('Path=/account');
+    expect(clearNewKeyCookie('ar')).toContain('Max-Age=0');
+    expect(clearNewKeyCookie('ar')).toContain('Path=/account');
   });
 });

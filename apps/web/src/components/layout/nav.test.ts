@@ -1,3 +1,6 @@
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+
 import { getContainerRenderer } from '@astrojs/react/container-renderer';
 import { experimental_AstroContainer as AstroContainer } from 'astro/container';
 import { loadRenderers } from 'astro:container';
@@ -22,6 +25,19 @@ async function renderNav(
 }
 
 describe('Nav', () => {
+  it('marks the page while the phone menu is open and leaves the sponsor banner usable', () => {
+    const source = readFileSync(fileURLToPath(new URL('./nav.astro', import.meta.url)), 'utf8');
+    expect(source).toContain("document.documentElement.toggleAttribute('data-menu-open', isOpen)");
+    expect(source).toContain("!element.matches('[data-sponsor-banner]')");
+  });
+
+  it('slides the mobile menu in from the side of its toggle in either direction', async () => {
+    const html = await renderNav('/');
+    const menu = /<div[^>]*id="qaf-mobile-menu"[^>]*>/.exec(html)?.[0] ?? '';
+    expect(menu).toContain('motion-safe:starting:translate-x-full');
+    expect(menu).toContain('motion-safe:rtl:starting:-translate-x-full');
+  });
+
   it('marks the current section as the current page in both menus', async () => {
     const html = await renderNav('/poets/oNbs');
     expect(html.match(/href="\/poets"[^>]*aria-current="page"/g)).toHaveLength(2);
@@ -44,26 +60,124 @@ describe('Nav', () => {
     expect(html.match(/<nav/g)).toHaveLength(1);
   });
 
-  it('links the same page in English from both menus when a translation exists', async () => {
+  it('links no other language, which lives in the footer', async () => {
     const html = await renderNav('/poems/rHUD', {
       alternates: buildAlternates('/poems/rHUD', ['en']),
     });
-    expect(html.match(/href="\/en\/poems\/rHUD" hreflang="en"/g)).toHaveLength(2);
-    expect(html).toContain('>الإنجليزية</a>');
-  });
-
-  it('links the Arabic page from an English page', async () => {
-    const html = await renderNav('/poems/rHUD', {
-      alternates: buildAlternates('/poems/rHUD', ['en']),
-      locals: { locale: 'en' },
-    });
-    expect(html.match(/href="\/poems\/rHUD" hreflang="ar"/g)).toHaveLength(2);
-    expect(html).toContain('>Arabic</a>');
-    expect(html).not.toMatch(/[\u0600-\u06FF]<\/a>/);
-  });
-
-  it('links no other language when the page has no translation', async () => {
-    const html = await renderNav('/poems/rHUD');
     expect(html).not.toContain('hreflang=');
+    expect(html).not.toContain('الإنجليزية');
+  });
+
+  it('wraps the desktop links onto a second row rather than clipping them', async () => {
+    const html = await renderNav('/en');
+    expect(html).toMatch(/<ul class="[^"]*md:flex-wrap[^"]*md:justify-end/);
+  });
+
+  it('starts the open menu below the header row, wherever the sponsor banner leaves it', async () => {
+    const html = await renderNav('/');
+    const navSource = readFileSync(fileURLToPath(new URL('./nav.astro', import.meta.url)), 'utf8');
+    expect(html).toMatch(/id="qaf-mobile-menu"[^>]*class="[^"]*pt-\(--menu-top\)/);
+    expect(html).not.toMatch(/id="qaf-mobile-menu"[^>]*class="[^"]*(pt-30|short:pt-20)/);
+    expect(navSource).toMatch(
+      /setProperty\(\s*'--menu-top',\s*`\$\{[^`]*nav\.getBoundingClientRect\(\)\.bottom/
+    );
+  });
+
+  it('keeps the sticky nav above every raised content layer, such as a verse copy button or the floating share button', async () => {
+    const html = await renderNav('/');
+    expect(html).toMatch(/<nav class="sticky top-0 z-30 /);
+  });
+
+  it('moves focus to the main region when a resize to the desktop width closes the open menu', async () => {
+    const navSource = readFileSync(fileURLToPath(new URL('./nav.astro', import.meta.url)), 'utf8');
+    const handler = navSource.slice(navSource.indexOf("matchMedia('(width >= 48rem)')"));
+    expect(handler).toMatch(/nav\.contains\(document\.activeElement\)/);
+    expect(handler).toMatch(/querySelector<HTMLElement>\('#main'\)\?\.focus\(\)/);
+  });
+
+  it('switches from the menu button to the link row at the md width, where every link fits on one row', async () => {
+    const html = await renderNav('/en');
+    expect(html).toMatch(/<div class="flex items-center gap-3 md:hidden">/);
+    expect(html).toMatch(/id="qaf-mobile-menu"[^>]*md:hidden|md:hidden[^>]*id="qaf-mobile-menu"/);
+    expect(html).not.toMatch(/\bsm:(hidden|flex)\b/);
+    const navSource = readFileSync(fileURLToPath(new URL('./nav.astro', import.meta.url)), 'utf8');
+    expect(navSource).toContain("matchMedia('(width >= 48rem)')");
+  });
+
+  it('sizes the mobile menu rows so every link fits on a phone screen', async () => {
+    const html = await renderNav('/');
+    const menu = html.slice(html.indexOf('id="qaf-mobile-menu"'));
+    expect(menu).toMatch(/<div class="[^"]*text-large/);
+    expect(menu).not.toContain('xxs:text-3xl');
+    expect(menu).not.toContain('py-5');
+  });
+
+  it('lists the mobile menu links in markup in the order they are drawn, home last', async () => {
+    const html = await renderNav('/');
+    const menu = html.slice(html.indexOf('id="qaf-mobile-menu"'));
+    expect(menu).not.toContain('flex-col-reverse');
+    const hrefs = [...menu.matchAll(/<a href="([^"]+)"/g)].map((m) => m[1]);
+    expect(hrefs.at(-1)).toBe('/');
+    expect(hrefs[0]).not.toBe('/');
+  });
+
+  it('tightens the mobile menu on short screens, so all nine links fit at 320 by 568', async () => {
+    const html = await renderNav('/');
+    const menu = html.slice(html.indexOf('id="qaf-mobile-menu"'));
+    expect(menu).toMatch(/id="qaf-mobile-menu"[^>]*class="[^"]*short:pb-6/);
+    expect(menu).toMatch(/<a [^>]*class="[^"]*short:py-1(?!\.)/);
+  });
+
+  it('styles the current page link through aria-current, not a second class list', async () => {
+    const html = await renderNav('/poets');
+    const current = [...html.matchAll(/<a [^>]*aria-current="page"[^>]*>/g)].map((m) => m[0]);
+    expect(current).toHaveLength(2);
+    for (const tag of current) expect(tag).toContain('aria-[current=page]:decoration-brand');
+    expect(html).not.toMatch(/class="[^"]*(?<!:)decoration-brand/);
+  });
+
+  it('opens every link in the same tab, since no menu link leaves the site', async () => {
+    const html = await renderNav('/');
+    expect(html).not.toContain('target=');
+    expect(html).not.toContain('noopener');
+  });
+
+  it('draws the logo size as one class list', async () => {
+    const html = await renderNav('/');
+    expect(html).toContain('size-10 md:size-12 xl:size-14');
+  });
+
+  it('keeps the mobile menu links in the desktop links in reverse, so home sits at the bottom', async () => {
+    const html = await renderNav('/');
+    const hrefs = (markup: string) => [...markup.matchAll(/<a href="([^"]+)"/g)].map((m) => m[1]);
+    const desktopStart = html.indexOf('<ul');
+    const desktop = hrefs(html.slice(desktopStart, html.indexOf('id="qaf-mobile-menu"'))).filter(
+      (href) => href !== '/account'
+    );
+    const menu = hrefs(html.slice(html.indexOf('id="qaf-mobile-menu"')));
+    const reversed = [...desktop];
+    reversed.reverse();
+    expect(menu).toEqual(reversed);
+  });
+
+  it('keeps the mobile menu a plain disclosure: a toggle button and an unnamed panel', async () => {
+    const html = await renderNav('/');
+    const panel = /<div[^>]*id="qaf-mobile-menu"[^>]*>/.exec(html)?.[0] ?? '';
+    expect(panel).not.toMatch(/\b(role|aria-label|aria-labelledby|aria-modal)=/);
+    expect(html).toMatch(/<button[^>]*id="qaf-menu-toggle"[^>]*aria-label="[^"]+"/);
+  });
+
+  it('closes the mobile menu on Escape and returns focus to the toggle', () => {
+    const source = readFileSync(fileURLToPath(new URL('./nav.astro', import.meta.url)), 'utf8');
+    expect(source).toMatch(/event\.key !== 'Escape'[\s\S]*setOpen\(false\);\s*toggle\.focus\(\)/);
+    expect(source).toContain('element.inert = isOpen');
+  });
+
+  it('lets a phone menu link break inside a long word', async () => {
+    const html = await renderNav('/');
+    const link = /<a[^>]*class="([^"]*)"[^>]*>[^<]*<\/a>\s*<\/li>\s*<\/ul>/.exec(
+      html.slice(html.indexOf('id="qaf-mobile-menu"'))
+    )?.[1];
+    expect(link).toContain('wrap-anywhere');
   });
 });

@@ -1,5 +1,7 @@
 import { VIEWER_STORAGE_KEY } from '@/lib/constants/config';
 
+const AVATAR_DATA = /^data:image\/[a-z]+;base64,[A-Za-z0-9+/=]+$/;
+
 export type Viewer = {
   readonly displayName: string | null;
   readonly avatarUrl: string | null;
@@ -28,7 +30,7 @@ export function readCachedViewer(storage: Pick<Storage, 'getItem'>): Viewer | un
       displayName: typeof displayName === 'string' ? displayName : null,
       avatarUrl: typeof avatarUrl === 'string' ? avatarUrl : null,
       avatarData:
-        typeof avatarData === 'string' && avatarData.startsWith('data:image/') ? avatarData : null,
+        typeof avatarData === 'string' && AVATAR_DATA.test(avatarData) ? avatarData : null,
       avatarFailedAt: typeof avatarFailedAt === 'number' ? avatarFailedAt : null,
     };
   } catch {
@@ -40,8 +42,9 @@ export function isReady(viewer: Viewer): boolean {
   return viewer.avatarUrl === null || viewer.avatarData !== null || viewer.avatarFailedAt !== null;
 }
 
-export function initialOf(viewer: Viewer): string {
-  return viewer.displayName?.trim().charAt(0).toUpperCase() ?? '';
+export function initialOf(viewer: Pick<Viewer, 'displayName'>, fallback = ''): string {
+  const name = viewer.displayName?.trim() ?? '';
+  return (name === '' ? fallback.trim() : name).charAt(0).toUpperCase();
 }
 
 export function stateFromSnapshot(

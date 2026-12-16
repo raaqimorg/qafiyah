@@ -1,9 +1,11 @@
 ---
-import { CARD_LIST_CLASS, CardList } from '@/components/card-list';
-import { Pagination } from '@/components/pagination';
+import { CardList } from '@/components/card-list';
+import { StateMessage } from '@/components/ui-extended/state-message';
+import { ArabicRuns } from '@/components/ui-extended/arabic-runs';
+import { Pagination } from '@/components/prev-next';
 import { messagesFor, pageLocale } from '@/lib/i18n/page';
-import { SUPPORT_EMAIL } from '@/lib/constants/config';
-import { TYPE } from '@/lib/constants/design-tokens';
+import { HEADING, PAGE_SPACE } from '@/lib/constants/design-tokens';
+import { cn, keepCountTogether } from '@/lib/utils';
 import type { CardListItem } from '@/components/card-list';
 import type { PaginationView } from '@/lib/pagination';
 
@@ -11,55 +13,34 @@ interface Props {
   heading: string;
   items?: readonly CardListItem[] | undefined;
   emptyText?: string | undefined;
-  emptyVariant?: 'muted' | 'error' | undefined;
+  emptyVariant?: 'empty' | 'error' | undefined;
   pagination?: PaginationView | undefined;
-  contentGap?: string | undefined;
 }
 
-const {
-  heading,
-  items,
-  emptyText = '',
-  emptyVariant = 'muted',
-  pagination,
-  contentGap = 'gap-6 xs:gap-8 sm:gap-14',
-} = Astro.props;
+const { heading, items, emptyText = '', emptyVariant = 'empty', pagination } = Astro.props;
 
 const retryHref = Astro.url.pathname;
 const locale = pageLocale(Astro.locals);
 const errors = messagesFor(locale).errors;
 ---
 
-<section class="relative my-14 flex w-full flex-col items-center justify-center xs:my-20 lg:my-28">
-  <div class:list={['flex w-full flex-col items-start justify-start', contentGap]}>
+<section class={cn(PAGE_SPACE.browse, 'w-full')}>
+  <div class="flex w-full flex-col gap-6 xs:gap-8 sm:gap-14">
     {Astro.slots.has('header') ? (
       <slot name="header" />
     ) : (
-      <h1 class={`${TYPE.title} text-text`}>{heading}</h1>
+      <h1 class={HEADING.page}>
+        <ArabicRuns text={keepCountTogether(heading)} />
+      </h1>
     )}
     <slot />
     {items !== undefined && items.length === 0 && emptyVariant === 'error' ? (
-      <div class={CARD_LIST_CLASS}>
-        <div class="col-span-full flex flex-col items-center gap-3 rounded-lg border border-danger bg-surface-raised px-4 py-8 text-center">
-          <p class="text-danger">{emptyText}</p>
-          <p class="text-sm text-danger">
-            {errors.supportPrefix}{' '}
-            <a
-              href={`mailto:${SUPPORT_EMAIL}`}
-              dir="ltr"
-              class="rounded-sm text-danger underline underline-offset-2 focus-ring"
-            >
-              {SUPPORT_EMAIL}
-            </a>
-          </p>
-          <a
-            href={retryHref}
-            class="mt-1 rounded-md border border-danger px-4 py-1.5 text-sm text-danger focus-ring transition-colors hover:bg-surface-hover"
-          >
-            {errors.retry}
-          </a>
-        </div>
-      </div>
+      <StateMessage
+        variant="error"
+        text={emptyText}
+        locale={locale}
+        action={{ label: errors.retry, href: retryHref }}
+      />
     ) : (
       items !== undefined && <CardList items={items} emptyText={emptyText} />
     )}

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { getPoemSelectionRange } from './poem-copy';
+import { getPoemSelectionRange, shareButtonTop } from './poem-copy';
 
 const inside = {};
 const outside = {};
@@ -49,5 +49,19 @@ describe('getPoemSelectionRange', () => {
 
   it('gives nothing when the selection ends outside the poem', () => {
     expect(getPoemSelectionRange(selection({ end: outside }), container)).toBeNull();
+  });
+});
+
+describe('shareButtonTop', () => {
+  it('places the button under the selection when it fits in the viewport', () => {
+    expect(shareButtonTop({ top: 300, bottom: 400 }, 852)).toBe(400);
+  });
+
+  it('flips the button above the selection when it would fall below the viewport', () => {
+    expect(shareButtonTop({ top: 300, bottom: 540 }, 568)).toBe(240);
+  });
+
+  it('pins the button to the viewport bottom when the selection fills the screen', () => {
+    expect(shareButtonTop({ top: 20, bottom: 560 }, 568)).toBe(508);
   });
 });

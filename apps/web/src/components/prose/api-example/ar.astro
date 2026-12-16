@@ -1,19 +1,15 @@
 ---
-import { API_URL } from '@/lib/constants/config';
-import { API_V1_PREFIX } from '@qafiyah/config';
+import CodeBlock from '@/components/prose/code-block.astro';
+import { API_EXAMPLE_COMMAND } from '@/lib/constants/developer-docs';
 
 type Props = {
   readonly class?: string;
 };
 
 const { class: textClass } = Astro.props;
-const EXAMPLE = `curl -H "x-api-key: YOUR_KEY" ${API_URL}${API_V1_PREFIX}/meters`;
 ---
 
-<pre
-  class="overflow-x-auto rounded-md bg-surface-sunken px-4 py-3 text-start font-mono text-sm text-text"
-  dir="ltr"
-><code>{EXAMPLE}</code></pre>
+<CodeBlock code={API_EXAMPLE_COMMAND} label="مثال أمر الطلب" />
 <p class={textClass}>
   أرسل المفتاح في ترويسة <code dir="ltr">x-api-key</code>. ويمكنك تجربة الواجهة دون مفتاح بحدود أقل،
   والمفتاح غير المعروف يُعامَل كأنه غير موجود.

@@ -1,24 +1,134 @@
 'use client';
 
+import { ChevronDown, Filter, Search } from 'lucide-react';
 import { useEffect, useRef } from 'react';
 import { match } from 'ts-pattern';
 
-import { getNoResultsText, getSectionResultText } from '@/components/search/search-format';
+import {
+  getNoResultsText,
+  getSearchAnnouncement,
+  noResultsString,
+  getSectionResultText,
+} from '@/components/search/search-format';
 import { useSearch } from '@/components/search/use-search';
-import { ErrorState } from '@/components/ui-extended/error-state';
-import { SearchInput } from '@/components/ui-extended/search-input';
-import { LoadingState, NoResultsState } from '@/components/ui-extended/search-states';
-import { Card } from '@/components/ui/card';
-import { TYPE } from '@/lib/constants/design-tokens';
+import {
+  SEARCH_FIELD,
+  SEARCH_INPUT_ATTRIBUTES,
+  SearchInput,
+} from '@/components/ui-extended/search-input';
+import { StateMessage } from '@/components/ui-extended/state-message';
+import { buttonVariants } from '@/components/ui/button';
+import { Icon } from '@/components/ui/icon';
+import { inputVariants } from '@/components/ui/input';
+import { HOME_SPACER, SEARCH_TOOLS } from '@/lib/constants/design-tokens';
 import { type SearchFilterOptions } from '@/lib/constants/taxonomy-data';
+import { searchTextDir } from '@/lib/i18n/locales';
 import { useMessages } from '@/lib/i18n/messages-context';
 import { cn } from '@/lib/utils';
-import { LOCALES } from '@qafiyah/config';
+import { LOCALES, MAX_QUERY_LENGTH } from '@qafiyah/config';
 
 import { broaderSearchSuggestion } from './broader-search';
-import { FeelingsLink } from './feelings-link';
-import { ExactToggle, FilterBadges, Filters, FiltersButton } from './filters';
+import { ExactToggle, FilterBadges, Filters, FiltersButton, showsExactToggle } from './filters';
 import { SearchSection } from './sections';
+
+import type { NoResultsParts } from './search-format';
+import type { Messages } from '@/lib/i18n/messages/types';
+
+const HOME_TITLE =
+  'flex items-center justify-center py-2 text-center text-display font-poem wrap-anywhere text-text';
+
+export function shouldFocusResults(
+  active: { readonly tagName: string; readonly type?: string } | null
+): boolean {
+  if (active === null || active.tagName === 'BODY') return true;
+  return active.tagName === 'INPUT' && active.type === 'search';
+}
+
+export function resultsFocusTarget(
+  kind: string,
+  poetsCount: number
+): 'poets' | 'poems' | 'empty' | null {
+  if (kind === 'empty') return 'empty';
+  if (kind !== 'results') return null;
+  return poetsCount > 0 ? 'poets' : 'poems';
+}
+
+function NoResultsMessage({ parts }: { readonly parts: NoResultsParts }) {
+  if (!parts.isArabic) return noResultsString(parts);
+  return (
+    <>
+      {parts.before}
+      <bdi lang="ar" dir="rtl">
+        {parts.query}
+      </bdi>
+      {parts.after}
+    </>
+  );
+}
+
+export function SearchShell({
+  messages,
+  query = '',
+}: {
+  readonly messages: Messages;
+  readonly query?: string;
+}) {
+  const text = messages.search;
+  return (
+    <section className="mx-auto flex w-full max-w-(--container-reading) flex-col justify-start pb-24">
+      <div className={query.trim() === '' ? HOME_SPACER.idle : HOME_SPACER.results}></div>
+      <div className="flex w-full flex-col gap-4 md:gap-6" dir={LOCALES[messages.locale].dir}>
+        <div className="flex flex-col gap-10 md:gap-16">
+          <h1 className="sr-only">{messages.siteName}</h1>
+          <p className={HOME_TITLE}>{text.currentHeaderTitle}</p>
+          <div className="flex flex-col gap-4">
+            <div className="w-full">
+              <div className={SEARCH_FIELD.errorRow}></div>
+              <div className="relative">
+                <input
+                  {...SEARCH_INPUT_ATTRIBUTES}
+                  placeholder={text.poemsSearchPlaceholder}
+                  aria-label={text.poemsSearchPlaceholder}
+                  value={query}
+                  maxLength={MAX_QUERY_LENGTH}
+                  dir={searchTextDir(messages.locale)}
+                  readOnly
+                  tabIndex={-1}
+                  aria-hidden="true"
+                  className={cn(inputVariants({ variant: 'underline' }), SEARCH_FIELD.input)}
+                />
+                <div
+                  className={cn(
+                    buttonVariants({ variant: 'plain', size: 'icon' }),
+                    SEARCH_FIELD.start
+                  )}
+                  aria-hidden="true"
+                >
+                  <Icon icon={Search} />
+                </div>
+              </div>
+            </div>
+            <div className={SEARCH_TOOLS.row}>
+              <div className={SEARCH_TOOLS.group}>
+                <div
+                  aria-hidden="true"
+                  className={cn(
+                    buttonVariants({ variant: 'toggle', size: 'lg', wrap: true }),
+                    SEARCH_TOOLS.button
+                  )}
+                >
+                  <Icon icon={Filter} />
+                  <span>{text.filtersTitle}</span>
+                  <Icon icon={ChevronDown} className="motion-safe:transition-transform" />
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}
 
 export function SearchContainer({
   filterOptions,
@@ -31,8 +141,16 @@ export function SearchContainer({
 
   const poetsHeaderRef = useRef<HTMLHeadingElement>(null);
   const poemsHeaderRef = useRef<HTMLHeadingElement>(null);
+  const emptyRef = useRef<HTMLDivElement>(null);
   const pendingFocusRef = useRef(false);
   const prevQueryRef = useRef(input.query);
+  const revealFiltersRef = useRef(false);
+
+  useEffect(() => {
+    if (!flags.filtersVisible || !revealFiltersRef.current) return;
+    revealFiltersRef.current = false;
+    document.querySelector('#search-filters')?.scrollIntoView({ block: 'nearest' });
+  }, [flags.filtersVisible]);
 
   useEffect(() => {
     if (input.query !== prevQueryRef.current) {
@@ -42,21 +160,21 @@ export function SearchContainer({
   }, [input.query]);
 
   useEffect(() => {
-    if (status.kind === 'results' && pendingFocusRef.current) {
-      pendingFocusRef.current = false;
-      if (sections.poets.items.length > 0) {
-        poetsHeaderRef.current?.focus();
-      } else {
-        poemsHeaderRef.current?.focus();
-      }
-    }
+    const target = resultsFocusTarget(status.kind, sections.poets.items.length);
+    if (target === null || !pendingFocusRef.current) return;
+    pendingFocusRef.current = false;
+    if (!shouldFocusResults(document.activeElement)) return;
+    const refs = { poets: poetsHeaderRef, poems: poemsHeaderRef, empty: emptyRef };
+    refs[target].current?.focus();
   }, [status.kind, sections.poets.items.length]);
 
-  const noResultsText = getNoResultsText({
+  const noResults = getNoResultsText({
     hasCommittedQuery: flags.hasCommittedQuery,
     query: input.query,
     messages,
   });
+
+  const noResultsText = noResultsString(noResults);
 
   const suggestion =
     broader === null
@@ -69,126 +187,137 @@ export function SearchContainer({
   const poemsResultText = getSectionResultText({ count: sections.poems.total, messages });
   const poetsResultText = getSectionResultText({ count: sections.poets.total, messages });
 
+  const announcement = getSearchAnnouncement({
+    kind: status.kind,
+    poets: sections.poets.total,
+    poems: sections.poems.total,
+    noResultsText,
+    messages,
+    isRetrying: flags.isRetrying,
+  });
+
   const placeholder = flags.wantPoems ? text.poemsSearchPlaceholder : text.poetsSearchPlaceholder;
 
   return (
-    <section className="mx-auto flex w-full max-w-3xl flex-col justify-start pb-24">
+    <section className="mx-auto flex w-full max-w-(--container-reading) flex-col justify-start pb-24">
       <div
         className={cn(
-          'w-full transition-[height] duration-300',
-          status.kind === 'idle' ? 'h-[25svh]' : 'h-[8svh]'
+          'w-full motion-safe:transition-[height] motion-safe:duration-base',
+          status.kind === 'idle' ? HOME_SPACER.idle : HOME_SPACER.results
         )}
       ></div>
 
       <div className="flex w-full flex-col gap-4 md:gap-6" dir={LOCALES[messages.locale].dir}>
         <div className="flex flex-col gap-10 md:gap-16">
           <h1 className="sr-only">{messages.siteName}</h1>
-          <p
-            className={cn(
-              'flex items-center justify-center py-2 text-center',
-              TYPE.display,
-              'text-text'
-            )}
-          >
-            {text.currentHeaderTitle}
-          </p>
-          <Card className="border-0 bg-transparent shadow-none">
-            <div className="bg p-0">
-              <div className="flex flex-col gap-4">
-                <SearchInput
-                  placeholder={placeholder}
-                  searchLabel={text.search}
-                  clearLabel={messages.poets.clearSearch}
-                  inputValue={input.inputValue}
-                  validationError={input.validationError}
-                  onKeyDown={handlers.onKeyDown}
-                  onInputChange={handlers.onInputChange}
-                  onInputBlur={handlers.onInputBlur}
-                  onClearInput={handlers.onClearInput}
-                  onSearch={handlers.onSearch}
-                  hasQueryToShow={flags.hasQueryToShow}
+          <p className={HOME_TITLE}>{text.currentHeaderTitle}</p>
+          <div role="search" aria-label={text.search} className="flex flex-col gap-4">
+            <SearchInput
+              placeholder={placeholder}
+              searchLabel={text.search}
+              clearLabel={messages.poets.clearSearch}
+              inputValue={input.inputValue}
+              validationError={input.validationError}
+              onKeyDown={handlers.onKeyDown}
+              onInputChange={handlers.onInputChange}
+              onInputBlur={handlers.onInputBlur}
+              onClearInput={handlers.onClearInput}
+              onSearch={handlers.onSearch}
+              hasQueryToShow={flags.hasQueryToShow}
+            />
+            <div className={SEARCH_TOOLS.row}>
+              <div className={SEARCH_TOOLS.group}>
+                <FiltersButton
+                  onToggle={() => {
+                    revealFiltersRef.current = !flags.filtersVisible;
+                    handlers.onToggleFilters();
+                  }}
+                  filtersVisible={flags.filtersVisible}
                 />
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-4">
-                    <FiltersButton
-                      onToggle={handlers.onToggleFilters}
-                      filtersVisible={flags.filtersVisible}
-                    />
-                    {flags.filtersVisible || flags.exactEnabled ? (
-                      <ExactToggle enabled={flags.exactEnabled} onToggle={handlers.onToggleExact} />
-                    ) : (
-                      <FeelingsLink />
-                    )}
-                  </div>
-
-                  <FilterBadges
-                    erasCount={messages.count('eras', selection.eras.length)}
-                    metersCount={messages.count('meters', selection.meters.length)}
-                    poemTypesCount={messages.count('poemTypes', selection.poemTypes.length)}
-                    themesCount={messages.count('themes', selection.themes.length)}
-                    rhymesCount={messages.count('rhymes', selection.rhymes.length)}
-                    collectionsCount={messages.count('collections', selection.collections.length)}
-                    selectedErasLength={selection.eras.length}
-                    selectedMetersLength={selection.meters.length}
-                    selectedPoemTypesLength={selection.poemTypes.length}
-                    selectedRhymesLength={selection.rhymes.length}
-                    selectedThemesLength={selection.themes.length}
-                    selectedCollectionsLength={selection.collections.length}
-                  />
-                </div>
-
-                {flags.filtersVisible && (
-                  <Filters
-                    filters={{
-                      eras: {
-                        selected: selection.eras,
-                        options: filterOptions.eras,
-                        onChange: handlers.onErasChange,
-                      },
-                      meters: {
-                        selected: selection.meters,
-                        options: filterOptions.meters,
-                        onChange: handlers.onMetersChange,
-                      },
-                      poemTypes: {
-                        selected: selection.poemTypes,
-                        options: filterOptions.poemTypes,
-                        onChange: handlers.onPoemTypesChange,
-                      },
-                      themes: {
-                        selected: selection.themes,
-                        options: filterOptions.themes,
-                        onChange: handlers.onThemesChange,
-                      },
-                      rhymes: {
-                        selected: selection.rhymes,
-                        options: filterOptions.rhymes,
-                        onChange: handlers.onRhymesChange,
-                      },
-                      collections: {
-                        selected: selection.collections,
-                        options: filterOptions.collections,
-                        onChange: handlers.onCollectionsChange,
-                      },
-                    }}
-                    wantPoems={flags.wantPoems}
-                  />
+                {showsExactToggle(flags) && (
+                  <ExactToggle enabled={flags.exactEnabled} onToggle={handlers.onToggleExact} />
                 )}
               </div>
+
+              <FilterBadges selection={selection} />
             </div>
-          </Card>
+
+            {flags.filtersVisible && (
+              <Filters
+                filters={{
+                  eras: {
+                    selected: selection.eras,
+                    options: filterOptions.eras,
+                    onChange: handlers.onErasChange,
+                  },
+                  meters: {
+                    selected: selection.meters,
+                    options: filterOptions.meters,
+                    onChange: handlers.onMetersChange,
+                  },
+                  poemTypes: {
+                    selected: selection.poemTypes,
+                    options: filterOptions.poemTypes,
+                    onChange: handlers.onPoemTypesChange,
+                  },
+                  themes: {
+                    selected: selection.themes,
+                    options: filterOptions.themes,
+                    onChange: handlers.onThemesChange,
+                  },
+                  rhymes: {
+                    selected: selection.rhymes,
+                    options: filterOptions.rhymes,
+                    onChange: handlers.onRhymesChange,
+                  },
+                  collections: {
+                    selected: selection.collections,
+                    options: filterOptions.collections,
+                    onChange: handlers.onCollectionsChange,
+                  },
+                }}
+                wantPoems={flags.wantPoems}
+              />
+            )}
+          </div>
         </div>
 
-        <div className="flex flex-col gap-10">
+        <p role="status" className="sr-only">
+          {status.kind === 'empty' ? <NoResultsMessage parts={noResults} /> : announcement}
+        </p>
+        <div>
           {match(status)
             .with({ kind: 'idle' }, () => null)
-            .with({ kind: 'loading' }, () => <LoadingState />)
-            .with({ kind: 'error' }, () => <ErrorState onRetry={handlers.onRetry} />)
+            .with({ kind: 'loading' }, () => (
+              <StateMessage
+                variant="loading"
+                text={text.searching}
+                detail={flags.isRetrying ? text.stillTrying : undefined}
+              />
+            ))
+            .with({ kind: 'error' }, () => (
+              <StateMessage
+                variant="error"
+                text={messages.errors.unexpected}
+                action={{ label: messages.errors.retry, onAction: handlers.onRetry }}
+              />
+            ))
             .with({ kind: 'empty' }, () => (
-              <NoResultsState noResultsText={noResultsText} suggestion={suggestion} />
+              <div ref={emptyRef} tabIndex={-1} className="focus:outline-none">
+                <StateMessage
+                  variant="empty"
+                  text={<NoResultsMessage parts={noResults} />}
+                  detail={suggestion?.text}
+                  action={
+                    suggestion === undefined
+                      ? undefined
+                      : { label: suggestion.actionLabel, onAction: suggestion.onAction }
+                  }
+                />
+              </div>
             ))
             .with({ kind: 'results' }, () => (
-              <div className="flex flex-col gap-3 px-0.5 py-1">
+              <div className="flex flex-col gap-3">
                 {flags.wantPoets && (
                   <SearchSection
                     title={text.poetsSectionTitle}

@@ -1,38 +1,22 @@
 ---
-import Logo from '@/components/layout/logo.astro';
-import SponsorBanner from '@/components/layout/sponsor-banner.astro';
-import { INLINE_LINK, TYPE } from '@/lib/constants/design-tokens';
-import { GITHUB_SPONSORS_URL } from '@/lib/constants/site-meta';
-import {
-  BANNER_IMAGE_SIZE,
-  EXAMPLE_POEM,
-  EXAMPLE_SPONSORS,
-  SPONSORSHIP_PLANS,
-} from '@/lib/constants/sponsorship';
-import {
-  bestPricePerDay,
-  countryShares,
-  fullPricePerDay,
-  googleGrowth,
-  lastWeek,
-  pageViewsGrowth,
-  peakWeek,
-  roundedDown,
-  updatedAt,
-} from '@/lib/constants/sponsorship-figures';
-import SPONSORSHIP_STATS from '@/lib/constants/sponsorship-stats.json';
+import { HEADING, PROSE } from '@/lib/constants/design-tokens';
+import { NEW_TAB_LINK, NewTabIcon } from '@/components/ui/new-tab';
+import { textLinkVariants } from '@/components/ui/text-link';
 import { cn } from '@/lib/utils';
+import { GITHUB_SPONSORS_URL } from '@/lib/constants/site-meta';
+import { BANNER_IMAGE_SIZE } from '@/lib/constants/sponsorship';
+import { lastWeek, roundedDown, updatedAt } from '@/lib/constants/sponsorship-figures';
+import SPONSORSHIP_STATS from '@/lib/constants/sponsorship-stats.json';
 import { SPONSORS_EMAIL } from '@qafiyah/config';
 
-const PARAGRAPH = `${TYPE.body} text-text-muted`;
-const NOTE = 'text-micro text-text-subtle';
-const SECTION_HEADING = `${TYPE.subheading} text-text`;
-const PANEL = 'rounded-lg border border-border bg-surface-raised';
+import BannerPreview from './banner-preview.astro';
+import PlanList from './plan-list.astro';
+import StatsPanel from './stats-panel.astro';
+
 const BOOKING_URL = `mailto:${SPONSORS_EMAIL}?subject=${encodeURIComponent('Sponsoring Qafiyah')}`;
 
 const number = new Intl.NumberFormat('en');
 const compact = new Intl.NumberFormat('en', { notation: 'compact', maximumFractionDigits: 1 });
-const decimal = new Intl.NumberFormat('en', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 const percent = new Intl.NumberFormat('en', { style: 'percent' });
 const dollars = new Intl.NumberFormat('en', { style: 'currency', currency: 'USD' });
 const wholeDollars = new Intl.NumberFormat('en', {
@@ -48,7 +32,7 @@ const counted = (count: number, one: string, other: string) =>
 
 const atLeast = (count: number) => `${compact.format(roundedDown(count))}+`;
 
-const { catalogPages, poems, poets, cloudflare, google, posthog } = SPONSORSHIP_STATS;
+const { catalogPages, cloudflare, google, posthog } = SPONSORSHIP_STATS;
 const statsPeriod = counted(SPONSORSHIP_STATS.days.value, 'day', 'days');
 const pageCount = counted(catalogPages.value, 'page', 'pages');
 const imageSize = `${number.format(BANNER_IMAGE_SIZE.width * 2)} × ${number.format(BANNER_IMAGE_SIZE.height * 2)}`;
@@ -59,16 +43,9 @@ const STATS = [
   {
     value: atLeast(posthog.pageViews.value),
     label: 'page views',
-    trend: `${decimal.format(pageViewsGrowth)}× the month before`,
   },
   { value: atLeast(posthog.visitors.value), label: 'visitors' },
 ];
-
-const topCountries = countryShares().map((country) => ({
-  name: regionNames.of(country.code) ?? country.code,
-  share: country.share,
-}));
-const topShare = topCountries[0]?.share ?? 1;
 
 const SOURCES = [
   { name: 'Cloudflare', url: 'https://www.cloudflare.com' },
@@ -77,229 +54,85 @@ const SOURCES = [
 ];
 ---
 
-<header class="flex flex-col gap-3">
-  <h1 class={`${TYPE.heading} text-text`}>Sponsoring Qafiyah</h1>
-  <p class={PARAGRAPH}>
-    Qafiyah is a free, open source reference for Arabic poetry, with more than
-    {compact.format(roundedDown(poems.value))} poems by more than
-    {compact.format(roundedDown(poets.value))} poets. It shows no ads except one sponsor banner at
-    the top of all its pages, <span class="text-text">{pageCount}</span> in all.
-  </p>
-  <p class={PARAGRAPH}>
-    Its readers are a chosen audience: people who love, study, research, and write Arabic, and who
-    come looking for poetry, so your banner meets an attentive reader, not a passing browser. The
-    sponsorship pays for running and developing the site.
-  </p>
+<header class="flex flex-col gap-4">
+  <h1 class={HEADING.page}>Sponsoring Qafiyah</h1>
+  <p class={PROSE.body}>This page describes sponsoring the banner at the top of Qafiyah's pages.</p>
 </header>
 
 <section class="flex flex-col gap-4" aria-labelledby="sponsorship-stats">
   <div class="flex flex-col gap-1">
     <div class="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-      <h2 id="sponsorship-stats" class={SECTION_HEADING}>
+      <h2 id="sponsorship-stats" class={HEADING.section}>
         Qafiyah in {statsPeriod}
       </h2>
-      <p class={NOTE}>{date.format(updatedAt)}</p>
+      <p class={PROSE.note}>{date.format(updatedAt)}</p>
     </div>
-    <p class="text-caption text-text-muted">
-      Visit figures for Qafiyah from three independent sources.
+    <p class={PROSE.caption}>
+      Approximate figures from the sources listed below. Past figures do not indicate future
+      results.
     </p>
   </div>
-  <div class={cn(PANEL, 'flex flex-col divide-y divide-border overflow-hidden')}>
-    <dl class="grid grid-cols-2 gap-px bg-border sm:grid-cols-4">
-      {STATS.map((stat) => (
-        <div class="flex flex-col gap-1 bg-surface-raised p-4">
-          <dt class="order-2 text-micro text-text-subtle">{stat.label}</dt>
-          <dd class="order-1 text-interface-heading text-text">{stat.value}</dd>
-          {stat.trend && <dd class="order-3 text-micro text-highlight">{stat.trend}</dd>}
-        </div>
-      ))}
-    </dl>
-    <div class="grid gap-8 p-4 sm:p-5 md:grid-cols-2">
-      <div class="flex flex-col gap-3">
-        <h3 class="text-caption text-text">
-          Visits from Google are {decimal.format(googleGrowth)}× what they were three months ago
-        </h3>
-        <div
-          role="img"
-          aria-label={`Visits from Google search over the last ${counted(google.weeklyClicks.value.length, 'week', 'weeks')}, the latest ${compact.format(lastWeek)}`}
-          class="flex h-24 items-end gap-0.5 border-b border-border sm:gap-1"
-        >
-          {google.weeklyClicks.value.map((clicks, index) => (
-            <div
-              class={cn(
-                'flex-1 rounded-t-sm',
-                index === google.weeklyClicks.value.length - 1 ? 'bg-highlight' : 'bg-highlight/45'
-              )}
-              style={`height: ${(clicks / peakWeek) * 100}%`}
-              title={counted(clicks, 'visit', 'visits')}
-            />
-          ))}
-        </div>
-        <div class="flex justify-between text-xxs text-text-subtle" aria-hidden="true">
-          <span>Three months ago</span>
-          <span>This week</span>
-        </div>
-      </div>
-      <div class="flex flex-col gap-3">
-        <h3 class="text-caption text-text">Top Arab countries by visits</h3>
-        <ol class="flex flex-col gap-3">
-          {topCountries.map((country) => (
-            <li class="flex flex-col gap-1.5">
-              <div class="flex justify-between gap-4 text-micro">
-                <span class="text-text-muted">{country.name}</span>
-                <span class="text-text">{percent.format(country.share)}</span>
-              </div>
-              <div class="h-2 rounded-full bg-border">
-                <div
-                  class="h-full rounded-full bg-highlight"
-                  style={`width: ${(country.share / topShare) * 100}%`}
-                />
-              </div>
-            </li>
-          ))}
-        </ol>
-      </div>
-    </div>
-  </div>
-  <p class={NOTE}>
-    Sources:{' '}
-    {SOURCES.map((source, index) => (
-      <>
-        {index > 0 && ', '}
-        <a href={source.url} target="_blank" rel="noopener noreferrer" class={INLINE_LINK}>
-          {source.name}
-        </a>
-      </>
-    ))}
-    .
-  </p>
+  <StatsPanel
+    stats={STATS}
+    growthTitle="Weekly visits from Google search"
+    chartLabel={`Visits from Google search over the last ${counted(google.weeklyClicks.value.length, 'week', 'weeks')}, the latest ${compact.format(lastWeek)}`}
+    visits={(count) => counted(count, 'visit', 'visits')}
+    chartStart="Three months ago"
+    chartEnd="This week"
+    countriesTitle="Top Arab countries by visits"
+    countryName={(code) => regionNames.of(code) ?? code}
+    share={(share) => percent.format(share)}
+    sourcesLabel="Sources:"
+    separator=", "
+    sources={SOURCES}
+  />
 </section>
 
 <section class="flex flex-col gap-4" aria-labelledby="sponsorship-placement">
   <div class="flex flex-col gap-1">
-    <h2 id="sponsorship-placement" class={SECTION_HEADING}>
+    <h2 id="sponsorship-placement" class={HEADING.section}>
       Your banner on Qafiyah
     </h2>
-    <p class="text-caption text-text-muted">
-      At the top of every Qafiyah page, {pageCount} in all.
-    </p>
+    <p class={PROSE.caption}>At the top of the site's pages. The catalog has {pageCount}.</p>
   </div>
-  <div class={cn(PANEL, 'overflow-hidden bg-surface shadow-sm')} inert dir="rtl" lang="ar">
-    <div class="flex items-center gap-1.5 border-b border-border bg-surface-sunken px-3 py-2.5">
-      <span class="size-2.5 rounded-full bg-border"></span>
-      <span class="size-2.5 rounded-full bg-border"></span>
-      <span class="size-2.5 rounded-full bg-border"></span>
-    </div>
-    <div class="flex flex-col gap-4 px-3 pt-2 pb-8 sm:px-5">
-      <div class="grid" data-sponsor-examples>
-        {EXAMPLE_SPONSORS.map((sponsor, index) => (
-          <SponsorBanner
-            sponsor={sponsor}
-            class={cn(
-              'col-start-1 row-start-1 transition-[opacity,filter] duration-1000 ease-in-out',
-              index > 0 && 'opacity-0 blur-sm'
-            )}
-          />
-        ))}
-      </div>
-      <div class="flex items-center justify-between" aria-hidden="true">
-        <Logo class="size-9" />
-        <span class="hidden gap-3 sm:flex">
-          <span class="h-2 w-10 rounded-full bg-surface-sunken"></span>
-          <span class="h-2 w-12 rounded-full bg-surface-sunken"></span>
-          <span class="h-2 w-10 rounded-full bg-surface-sunken"></span>
-          <span class="h-2 w-14 rounded-full bg-surface-sunken"></span>
-        </span>
-      </div>
-      <div class="flex flex-col items-center gap-1 pt-2 text-center">
-        <p class="font-poem text-subheading text-text">{EXAMPLE_POEM.title}</p>
-        <p class="text-micro text-text-subtle">{EXAMPLE_POEM.poet}</p>
-      </div>
-      <div class="mx-auto flex w-full max-w-md flex-col gap-4 font-poem text-caption text-text-muted">
-        {EXAMPLE_POEM.verses.map(([first, second]) => (
-          <p class="flex flex-col items-center gap-1 sm:flex-row sm:justify-between sm:gap-6">
-            <span>{first}</span>
-            <span>{second}</span>
-          </p>
-        ))}
-      </div>
-    </div>
-  </div>
+  <BannerPreview />
 </section>
 
 <section class="flex flex-col gap-4" aria-labelledby="sponsorship-plans">
-  <div class="flex flex-col gap-1">
-    <h2 id="sponsorship-plans" class={SECTION_HEADING}>
-      Open slots
-    </h2>
-    <p class="text-caption text-text-muted">
-      One sponsor at a time, so the banner is yours alone for the whole period.
-    </p>
-  </div>
-  <ul class="grid gap-3 md:grid-cols-3">
-    {SPONSORSHIP_PLANS.map((plan) => {
-      const pricePerDay = plan.priceUsd / plan.days;
-      const bestValue = pricePerDay === bestPricePerDay;
-      const saving = 1 - pricePerDay / fullPricePerDay;
-      return (
-        <li
-          class={cn(
-            PANEL,
-            'flex flex-col gap-3 p-5',
-            bestValue && 'border-highlight ring-1 ring-highlight'
-          )}
-        >
-          <div class="flex items-center justify-between gap-2">
-            <h3 class="text-caption text-text">{counted(plan.days, 'day', 'days')}</h3>
-            {bestValue && (
-              <span class="rounded-full bg-highlight px-2.5 py-0.5 text-xxs text-surface">
-                Best value
-              </span>
-            )}
-          </div>
-          <div class="flex flex-col gap-1">
-            <p class="flex items-baseline gap-1.5">
-              <span class="text-title text-text">{wholeDollars.format(plan.priceUsd)}</span>
-            </p>
-            <p class="text-micro text-text-subtle">
-              {dollars.format(pricePerDay)} a day
-              {bestValue && (
-                <>
-                  {' · '}
-                  <span class="text-highlight">Save {percent.format(saving)}</span>
-                </>
-              )}
-            </p>
-          </div>
-        </li>
-      );
-    })}
-  </ul>
-  <p class={NOTE}>
+  <h2 id="sponsorship-plans" class={HEADING.section}>
+    Plans
+  </h2>
+  <PlanList
+    period={(days) => counted(days, 'day', 'days')}
+    price={(priceUsd) => ({ amount: wholeDollars.format(priceUsd) })}
+    perDay={(pricePerDay) => `${dollars.format(pricePerDay)} a day`}
+    bestValue="Best value"
+    save={(saving) => `Save ${percent.format(saving)}`}
+  />
+  <p class={PROSE.note}>
     Paid once through{' '}
-    <a href={GITHUB_SPONSORS_URL} target="_blank" rel="noopener noreferrer" class={INLINE_LINK}>
+    <a href={GITHUB_SPONSORS_URL} {...NEW_TAB_LINK} class={textLinkVariants()}>
       GitHub
+      <NewTabIcon />
     </a>
     .
   </p>
 </section>
 
 <section class="flex flex-col gap-4" aria-labelledby="sponsorship-steps">
-  <h2 id="sponsorship-steps" class={SECTION_HEADING}>
+  <h2 id="sponsorship-steps" class={HEADING.section}>
     How to apply
   </h2>
-  <ol class="flex list-decimal flex-col gap-2 ps-6 text-caption text-text-muted">
+  <ol class={cn(PROSE.paragraph, PROSE.list, 'list-decimal')}>
     <li>
       Write to us at{' '}
-      <a href={BOOKING_URL} class={INLINE_LINK}>
+      <a href={BOOKING_URL} class={cn(textLinkVariants(), 'wrap-anywhere')}>
         {SPONSORS_EMAIL}
       </a>{' '}
       with the kind of product you offer, the banner design at {imageSize}, and the link it points
       to.
     </li>
-    <li>We review your request and approve it if it suits Qafiyah.</li>
-    <li>
-      Once approved, you pay, and your banner appears right away on all {pageCount}, with no delay.
-    </li>
+    <li>We review each request and may accept or decline it.</li>
+    <li>After acceptance and payment, the banner is shown for the period paid for.</li>
   </ol>
 </section>

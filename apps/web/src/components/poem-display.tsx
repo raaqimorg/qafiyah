@@ -5,6 +5,7 @@ import {
   type CSSProperties,
   type ReactNode,
   useEffect,
+  useId,
   useMemo,
   useRef,
   useState,
@@ -12,32 +13,34 @@ import {
 
 import {
   getPoemSelectionRange,
+  firstSelectedVerse,
   lastSelectedVerse,
+  shareButtonTop,
   rangeInside,
   selectedVerses,
 } from '@/components/poem-copy';
 import { PoemToolbar } from '@/components/poem-toolbar';
-import { QuoteShareButton } from '@/components/quote-share-button';
-import { ShareButton } from '@/components/share-button';
-import { ShareSheet } from '@/components/share-sheet';
+import { QuoteShareButton, ShareSheet, ShareTrigger } from '@/components/share';
+import { textLinkVariants } from '@/components/ui/text-link';
 import { stripTashkeel } from '@/lib/arabic';
 import { SHARE_BUTTON_DELAY_MS, SHARE_QUOTE_MAX_LENGTH, SITE_URL } from '@/lib/constants/config';
 import { formatPoemQuote, formatPoemText } from '@/lib/constants/copy';
+import { HIGHLIGHT_MARK } from '@/lib/constants/design-tokens';
 import { CLASSICAL_LAYOUT_POEM_TYPES, FREE_VERSE_POEM_TYPE } from '@/lib/constants/taxonomy-data';
 import { buildHighlightRegex, highlightSegments, parseHighlightTerms } from '@/lib/highlight';
 import { MessagesProvider, useMessages } from '@/lib/i18n/messages-context';
 import { localized } from '@/lib/i18n/page';
-import { halvesSpacing, POEM_SCALE } from '@/lib/poem-scale';
-import { poetsUrl, poetUrl } from '@/lib/urls';
+import { POEM_SCALE } from '@/lib/poem-scale';
+import { knownTermName } from '@/lib/seo/meta-text';
+import { poetsUrl, poetUrl, taxonomyUrl } from '@/lib/urls';
 import { cn } from '@/lib/utils';
 import { LOCALES, type Locale } from '@qafiyah/config';
 
 import type { Poem } from '@/lib/api/result-types';
 import type { ClipboardEvent } from 'react';
 
-const VERSE_GAP = 'gap-[calc(2.5rem*var(--poem-spacing))] sm:gap-[calc(3rem*var(--poem-spacing))]';
-const HEMISTICH_GAP =
-  'gap-[calc(1rem*var(--poem-halves-spacing))] sm:gap-[calc(1.25rem*var(--poem-halves-spacing))]';
+const VERSE_GAP = 'gap-verse-gap sm:gap-verse-gap-wide';
+const HEMISTICH_GAP = 'gap-halves-gap sm:gap-halves-gap-wide';
 
 function useHighlightTerms(): readonly string[] {
   const [terms, setTerms] = useState<readonly string[]>([]);
@@ -52,7 +55,8 @@ function useHighlightTerms(): readonly string[] {
     if (terms.length === 0) return;
     requestAnimationFrame(() => {
       const el = document.querySelector('[data-highlight]');
-      el?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+      el?.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'center' });
     });
   }, [terms]);
 
@@ -67,13 +71,9 @@ function highlightVerse(text: string, regex: RegExp): ReactNode {
       {segments.map((segment, index) => {
         const key = `${segment.text}-${index}`;
         return segment.highlighted ? (
-          <span
-            key={key}
-            data-highlight=""
-            className="rounded-sm bg-highlight box-decoration-clone px-1 py-0.5 text-surface"
-          >
+          <mark key={key} data-highlight="" className={HIGHLIGHT_MARK}>
             {segment.text}
-          </span>
+          </mark>
         ) : (
           <Fragment key={key}>{segment.text}</Fragment>
         );
@@ -117,8 +117,10 @@ function PoemBody({
   sharePath,
 }: PoemDisplayProps) {
   const messages = useMessages();
+  const titleId = useId();
   const columnRef = useRef<HTMLDivElement>(null);
   const quoteSheetRef = useRef<HTMLDialogElement>(null);
+  const poemSheetRef = useRef<HTMLDialogElement>(null);
   const wrapperRef = useRef<HTMLDivElement>(null);
   const [quote, setQuote] = useState<string | null>(null);
   const [quoteFont, setQuoteFont] = useState('');
@@ -148,14 +150,22 @@ function PoemBody({
           ? null
           : rangeInside(selection.getRangeAt(0), column);
       const text = range === null ? '' : selectedVerses(range, column);
-      const verse = range === null ? null : lastSelectedVerse(range, column);
-      if (verse === null || text === '' || text.length > SHARE_QUOTE_MAX_LENGTH) {
+      const first = range === null ? null : firstSelectedVerse(range, column);
+      const last = range === null ? null : lastSelectedVerse(range, column);
+      if (first === null || last === null || text === '' || text.length > SHARE_QUOTE_MAX_LENGTH) {
         setQuoteTop(null);
         return;
       }
       setQuote(text);
       setQuoteFont(getComputedStyle(column).fontFamily);
-      setQuoteTop(verse.getBoundingClientRect().bottom - wrapper.getBoundingClientRect().top);
+      const top = shareButtonTop(
+        {
+          top: first.getBoundingClientRect().top,
+          bottom: last.getBoundingClientRect().bottom,
+        },
+        window.innerHeight
+      );
+      setQuoteTop(top - wrapper.getBoundingClientRect().top);
     };
     const placeShareButtonWhenSettled = () => {
       clearTimeout(timer);
@@ -189,70 +199,110 @@ function PoemBody({
       ),
     [highlightTerms, showTashkeel]
   );
-  const columnStyle: CSSProperties &
-    Record<'--poem-scale' | '--poem-spacing' | '--poem-halves-spacing', number> = {
+  const columnStyle: CSSProperties & Record<'--poem-scale' | '--poem-spacing', number> = {
     '--poem-scale': fontScale,
     '--poem-spacing': spacingScale,
-    '--poem-halves-spacing': halvesSpacing(spacingScale),
   };
+  const metaItems = [
+    knownTermName(meter) === undefined
+      ? undefined
+      : {
+          label: messages.poem.meterLabel,
+          value: (
+            <a
+              href={localized(messages.locale, taxonomyUrl('meters', meter.slug))}
+              className={textLinkVariants({ variant: 'quiet' })}
+            >
+              {meter.name}
+            </a>
+          ),
+        },
+    { label: messages.poem.lengthLabel, value: messages.count('verses', verseCount) },
+    knownTermName(theme) === undefined
+      ? undefined
+      : {
+          label: messages.poem.themeLabel,
+          value: (
+            <a
+              href={localized(messages.locale, taxonomyUrl('themes', theme.slug))}
+              className={textLinkVariants({ variant: 'quiet' })}
+            >
+              {theme.name}
+            </a>
+          ),
+        },
+  ].filter((item) => item !== undefined);
   return (
     <>
-      <header className="flex w-full flex-col items-center justify-center gap-4 text-center xxs:gap-6">
-        <div className="flex flex-col gap-2 xxs:gap-4">
-          <h1 className="font-poem text-poem-title text-text">{title}</h1>
+      <header className="flex w-full flex-col items-center justify-center gap-8 text-center xxs:gap-10">
+        <div className="flex max-w-full flex-col gap-2">
+          <h1 id={titleId} className="min-w-0 font-poem text-poem-title wrap-break-word text-text">
+            {title}
+          </h1>
 
-          <h2 className="text-poem-byline text-text-muted">
+          <p className="text-poem-byline text-text-muted">
             <a
               href={localized(messages.locale, poetUrl(poet.slug))}
-              className="rounded-sm focus-ring hover:underline"
+              className={textLinkVariants({ variant: 'quiet' })}
             >
               {poet.name}
-            </a>{' '}
-            <a
-              href={localized(messages.locale, poetsUrl({ era: era.slug }))}
-              className="rounded-sm focus-ring hover:underline"
-            >
-              {`(${era.name})`}
             </a>
-          </h2>
-        </div>
-
-        <div className="flex w-full items-center justify-between px-2.5 text-poem-meta text-text-subtle md:w-8/12 md:px-8 lg:px-16">
-          <p className="flex-1 border-e py-0.5 md:py-1 lg:py-1.5">{meter.name}</p>
-          <p className="flex-1 border-e py-0.5 md:py-1 lg:py-1.5">
-            {messages.count('verses', verseCount)}
+            {knownTermName(era) !== undefined && (
+              <>
+                {' '}
+                <a
+                  href={localized(messages.locale, poetsUrl({ era: era.slug }))}
+                  className={textLinkVariants({ variant: 'quiet' })}
+                >
+                  {`(${era.name})`}
+                </a>
+              </>
+            )}
           </p>
-          <p className="flex-1 py-0.5 md:py-1 lg:py-1.5">{theme.name}</p>
         </div>
 
-        <PoemToolbar
-          fontScale={fontScale}
-          spacingScale={spacingScale}
-          spacingMin={lineByLine ? POEM_SCALE.spacing.halvesMin : POEM_SCALE.spacing.min}
-          showTashkeel={showTashkeel}
-          copyText={`${formatPoemText(shownVerses, poet.name)}\n${SITE_URL}${sharePath}`}
-          onFontScaleChange={setFontScale}
-          onSpacingScaleChange={setSpacingScale}
-          onToggleTashkeel={() => setShowTashkeel((shown) => !shown)}
-        >
-          <ShareButton
-            title={messages.share.poemTitle}
-            body={formatPoemText(shownVerses.slice(0, 1), poet.name)}
-            path={sharePath}
-          />
-        </PoemToolbar>
+        <div className="flex flex-col items-center gap-3">
+          <dl className="flex max-w-full flex-wrap items-center justify-center gap-x-8 gap-y-1 text-poem-meta text-text-subtle">
+            {metaItems.map((item) => (
+              <div key={item.label} className="wrap-break-word">
+                <dt className="sr-only">{item.label}</dt>
+                <dd>{item.value}</dd>
+              </div>
+            ))}
+          </dl>
+
+          <PoemToolbar
+            fontScale={fontScale}
+            spacingScale={spacingScale}
+            showTashkeel={showTashkeel}
+            copyText={`${formatPoemText(shownVerses, poet.name)}\n${SITE_URL}${sharePath}`}
+            onFontScaleChange={setFontScale}
+            onSpacingScaleChange={setSpacingScale}
+            onToggleTashkeel={() => setShowTashkeel((shown) => !shown)}
+          >
+            <ShareTrigger onOpen={() => poemSheetRef.current?.showModal()} />
+          </PoemToolbar>
+        </div>
       </header>
+      <ShareSheet
+        ref={poemSheetRef}
+        title={messages.share.poemTitle}
+        body={formatPoemText(shownVerses.slice(0, 1), poet.name)}
+        path={sharePath}
+      />
 
       <div ref={wrapperRef} className="relative flex w-full flex-col items-center justify-between">
-        <article className="flex w-full flex-col items-center p-6 md:p-8" onCopy={handleCopy}>
+        <article
+          aria-labelledby={titleId}
+          className="flex w-full flex-col items-center p-6 md:p-8"
+          onCopy={handleCopy}
+        >
           <div
             ref={columnRef}
             className={cn(
               'flex w-full flex-col font-poem text-verse font-normal',
               lineByLine ? HEMISTICH_GAP : VERSE_GAP,
-              isClassical
-                ? 'w-fit max-w-full min-w-[min(calc(16em*var(--poem-scale)),100%)]'
-                : 'px-(--poem-gutter)'
+              isClassical ? 'w-fit max-w-full min-w-verse' : 'px-(--poem-gutter)'
             )}
             style={columnStyle}
           >

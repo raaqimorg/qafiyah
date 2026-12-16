@@ -1,19 +1,20 @@
 import { QueryClientProvider, useQuery, useQueryClient } from '@tanstack/react-query';
+import { BookOpen } from 'lucide-react';
 import { useQueryStates } from 'nuqs';
 import { NuqsAdapter } from 'nuqs/adapters/react';
 import { useEffect, useState } from 'react';
 
 import { CardList } from '@/components/card-list';
 import { IslandErrorBoundary } from '@/components/island-error-boundary';
-import { Pagination } from '@/components/pagination';
 import { PoetPoemFilters } from '@/components/poet-poem-filters';
-import { ErrorState } from '@/components/ui-extended/error-state';
-import { isPlainClick, moveToPageTop, usePageviews } from '@/components/use-list-navigation';
+import { Pagination } from '@/components/prev-next';
+import { StateMessage } from '@/components/ui-extended/state-message';
+import { isPlainClick, usePageviews } from '@/components/use-list-navigation';
 import { apiBrowser } from '@/lib/api/browser-client';
-import { TYPE } from '@/lib/constants/design-tokens';
 import { MessagesProvider, useMessages } from '@/lib/i18n/messages-context';
 import { localeQuery, localized } from '@/lib/i18n/page';
 import { createListQueryClient } from '@/lib/list-query-client';
+import { scrollToList } from '@/lib/list-scroll';
 import { derivePagination, reachedFirstPage } from '@/lib/pagination';
 import { canonicalPoetFilters, hasPoetFilters, type PoetFilterSelection } from '@/lib/poet-filters';
 import {
@@ -35,6 +36,8 @@ type PoetListState = {
   readonly filters: PoetFilterSelection;
   readonly cursor: string | undefined;
 };
+
+const POEM_LIST_ID = 'poet-poems';
 
 function toListState({ meter, rhyme, theme, cursor }: PoetSearchValues): PoetListState {
   return { filters: { meter, rhyme, theme }, cursor: cursor ?? undefined };
@@ -136,7 +139,9 @@ function PoetPoemsList({ poetSlug, facets: serverFacets }: Props) {
   };
 
   const followPageLink = async (event: React.MouseEvent<HTMLAnchorElement>) => {
-    if (await followLink(event)) moveToPageTop();
+    if (!(await followLink(event))) return;
+    const list = document.querySelector<HTMLElement>(`#${POEM_LIST_ID}`);
+    if (list !== null) scrollToList(list);
   };
 
   const handlePageLinkClick = (event: React.MouseEvent<HTMLAnchorElement>) => {
@@ -200,14 +205,20 @@ function PoetPoemsList({ poetSlug, facets: serverFacets }: Props) {
             onClearClick={handleLinkClick}
           />
           {isFiltered && poems.total > 0 && (
-            <p className={`${TYPE.caption} text-text-subtle`}>{countText}</p>
+            <p className="text-micro text-text-subtle">{countText}</p>
           )}
         </div>
       )}
       <p role="status" className="sr-only">
         {poems.total > 0 ? countText : emptyText}
       </p>
-      <CardList items={poetPoemItems(poems.data, locale)} emptyText={emptyText} isBusy={isBusy} />
+      <CardList
+        items={poetPoemItems(poems.data, locale)}
+        emptyText={emptyText}
+        emptyIcon={isFiltered ? undefined : BookOpen}
+        isBusy={isBusy}
+        id={POEM_LIST_ID}
+      />
       <Pagination {...pag} onLinkClick={handlePageLinkClick} />
     </>
   );
@@ -221,13 +232,25 @@ function seededClient({ poetSlug, serverSearch, poems, facets }: Props): QueryCl
   return client;
 }
 
+function PoetPoemsFailure({ locale }: { readonly locale: Props['locale'] }) {
+  const { errors } = useMessages();
+  return (
+    <StateMessage
+      variant="error"
+      text={errors.unexpected}
+      locale={locale}
+      action={{ label: errors.retry, onAction: () => window.location.reload() }}
+    />
+  );
+}
+
 export function PoetPoems(props: Props) {
   const [queryClient] = useState(() => seededClient(props));
   return (
     <MessagesProvider locale={props.locale}>
       <IslandErrorBoundary
         feature="poet-poems"
-        fallback={<ErrorState onRetry={() => window.location.reload()} />}
+        fallback={<PoetPoemsFailure locale={props.locale} />}
       >
         <QueryClientProvider client={queryClient}>
           <NuqsAdapter

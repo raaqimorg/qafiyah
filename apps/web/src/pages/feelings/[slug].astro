@@ -1,11 +1,12 @@
 ---
+import FeelingPageFrame from '@/components/feelings/feeling-page-frame.astro';
 import FeelingNavigation from '@/components/feelings/feeling-navigation.astro';
-import VerseCopy from '@/components/feelings/verse-copy.astro';
+import CopyButtonScript from '@/components/copy-button-script.astro';
 import { FeelingVerseItem } from '@/components/feelings/feeling-verse-item';
 import { FeelingWheel } from '@/components/feelings/feeling-wheel';
-import { Pagination } from '@/components/pagination';
+import { Pagination } from '@/components/prev-next';
 import Layout from '@/layouts/layout.astro';
-import { TYPE } from '@/lib/constants/design-tokens';
+import { HEADING } from '@/lib/constants/design-tokens';
 import { buildFeelingTree, pathOf, type Feeling } from '@/lib/feelings/feeling-tree';
 import { derivePagination, reachedFirstPage, readCursor } from '@/lib/pagination';
 import { CACHE_HTML } from '@/lib/server/cache';
@@ -15,8 +16,6 @@ import { localized, messagesFor, pageLocale } from '@/lib/i18n/page';
 import { allFeelings, feelingVerses } from '@/lib/server/feelings';
 import { buildFeelingSeo } from '@/lib/seo/feelings-page';
 import { feelingUrl, isCanonical } from '@/lib/urls';
-import { cn } from '@/lib/utils';
-import { LOCALES } from '@qafiyah/config';
 
 const locale = pageLocale(Astro.locals);
 const messages = messagesFor(locale);
@@ -28,7 +27,7 @@ if (!isCanonical(Astro.url, canonical)) return Astro.redirect(localized(locale, 
 const [rows, found, translationLocales] = await Promise.all([
   allFeelings(locale),
   feelingVerses(slug, cursor, locale),
-  cursor === undefined ? publishedLocales() : Promise.resolve([]),
+  publishedLocales(),
 ]);
 const tree = buildFeelingTree(rows);
 const path = pathOf(tree, slug);
@@ -59,29 +58,32 @@ Astro.response.headers.set('Cache-Control', CACHE_HTML);
 <Layout
   title={seo.title}
   description={seo.description}
-  alternates={buildAlternates(feelingUrl(slug), translationLocales)}
+  alternates={buildAlternates(canonical, translationLocales)}
   canonical={localized(locale, canonical)}
   jsonLd={seo.jsonLd}
   prevUrl={pagination.prevUrl}
   nextUrl={pagination.nextUrl}
 >
   <FeelingNavigation slot="head" />
-  <VerseCopy slot="head" />
-  <div class="mx-auto flex w-full max-w-4xl flex-col gap-6 py-12" dir={LOCALES[locale].dir}>
+  <CopyButtonScript slot="head" />
+  <FeelingPageFrame locale={locale}>
     <FeelingWheel tree={tree} path={path} locale={locale} />
-    <section class="flex flex-col gap-4 pt-8">
-      <div class="flex items-baseline justify-between gap-3">
-        <h1 class={cn(TYPE.caption, 'text-text-muted')}>
-          {messages.feelings.heading(feeling.name)}
-        </h1>
-        <p class={cn(TYPE.micro, 'text-text-subtle')}>{count}</p>
+    <section
+      id="feeling-verses"
+      tabindex="-1"
+      data-leaf={feeling.children.length === 0 ? '' : undefined}
+      class="flex scroll-mt-6 flex-col gap-4 focus:outline-none"
+    >
+      <div class="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+        <h1 class={HEADING.label}>{messages.feelings.heading(feeling.name)}</h1>
+        <p class="text-micro text-text-subtle">{count}</p>
       </div>
-      <ul class="grid grid-cols-1 md:grid-cols-2 md:gap-x-10">
+      <ul class="flex flex-col">
         {found.data.map((verse) => (
           <FeelingVerseItem verse={verse} locale={locale} />
         ))}
       </ul>
       <Pagination {...pagination} locale={locale} />
     </section>
-  </div>
+  </FeelingPageFrame>
 </Layout>

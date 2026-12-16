@@ -2,23 +2,23 @@
 
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import { parseAsBoolean, useQueryState } from 'nuqs';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 import { apiBrowser } from '@/lib/api/browser-client';
 import { searchQueryKey, searchQueryParams } from '@/lib/api/search-query';
-import { sanitizeArabicInput, sanitizeArabicOrLatinInput, stripInputNoise } from '@/lib/arabic';
 import { useMessages } from '@/lib/i18n/messages-context';
 import { localeQuery } from '@/lib/i18n/page';
 import {
   createCsvFilterSetter,
+  queryInputError,
+  sanitizeQueryInput,
   splitCsvIds,
   submitSearchText,
-  validateText,
 } from '@/lib/search/csv-filters';
-import { DEFAULT_LOCALE } from '@qafiyah/config';
 
 import { broadeningFor } from './broader-search';
 import { useSearchCompletedEvent } from './search-completed-event';
+import { getSearchPageTitle } from './search-format';
 import { deriveSearchStatus, deriveSectionStatus } from './search-status';
 
 import type { PoemSearchResult, PoetSearchResult, SearchResponse } from '@/lib/api/result-types';
@@ -105,12 +105,15 @@ export function useSearch() {
   const [exact, setExact] = useQueryState('exact', parseAsBoolean.withDefault(false));
   const [inputValue, setInputValue] = useState(query);
   const [syncedQuery, setSyncedQuery] = useState(query);
-  const [validationError, setValidationError] = useState<string | null>(null);
+  const [validationError, setValidationError] = useState<string | null>(() =>
+    query === '' ? null : queryInputError(query, messages)
+  );
   const [filtersVisible, setFiltersVisible] = useState(false);
 
   if (query !== syncedQuery) {
     setSyncedQuery(query);
     setInputValue(query);
+    setValidationError(query === '' ? null : queryInputError(query, messages));
   }
 
   const wantPoems = true;
@@ -132,9 +135,16 @@ export function useSearch() {
     selectedCollections.length > 0;
   const hasPoetFilters = selectedEras.length > 0;
   const hasCommittedQuery = query.trim().length > 0;
+
+  const homeTitle = useRef<string | null>(null);
+  useEffect(() => {
+    homeTitle.current ??= document.title;
+    document.title = hasCommittedQuery ? getSearchPageTitle(query, messages) : homeTitle.current;
+  }, [hasCommittedQuery, query, messages]);
   const hasInputText = inputValue.trim().length > 0;
-  const canSearchPoems = hasCommittedQuery || hasFilters;
-  const canSearchPoets = hasCommittedQuery || hasPoetFilters;
+  const committedQueryIsValid = query === '' || queryInputError(query, messages) === null;
+  const canSearchPoems = committedQueryIsValid && (hasCommittedQuery || hasFilters);
+  const canSearchPoets = committedQueryIsValid && (hasCommittedQuery || hasPoetFilters);
 
   const searchInput = (
     type: SearchQueryInput['type'],
@@ -242,16 +252,8 @@ export function useSearch() {
 
   const handleInputChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     const raw = event.target.value;
-    const sanitized =
-      messages.locale === DEFAULT_LOCALE
-        ? sanitizeArabicInput(raw)
-        : sanitizeArabicOrLatinInput(raw);
-    setInputValue(sanitized);
-    if (stripInputNoise(raw) !== sanitized) {
-      setValidationError(messages.search.arabicOnlyError);
-      return;
-    }
-    setValidationError(validateText(sanitized, messages));
+    setInputValue(sanitizeQueryInput(raw, messages));
+    setValidationError(queryInputError(raw, messages));
   };
 
   const handleSearch = () => {
@@ -344,6 +346,7 @@ export function useSearch() {
       wantPoems,
       wantPoets,
       exactEnabled: exact,
+      isRetrying: poemsInfiniteQuery.failureCount > 0 || poetsInfiniteQuery.failureCount > 0,
     },
     selection: {
       eras: selectedEras,

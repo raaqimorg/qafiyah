@@ -17,7 +17,7 @@ import { websiteRef } from '@/lib/seo/json-ld/website';
 import {
   excerptAtWordBoundary,
   sanitizeMetaText,
-  UNKNOWN_TERM_SLUG,
+  knownTermName,
   withBrand,
 } from '@/lib/seo/meta-text';
 import { poetAvatarImage } from '@/lib/seo/social-images';
@@ -208,7 +208,7 @@ export function buildPoetLayout(input: {
   const poemsLabel = messages.count('poems', poet.poemsCount);
 
   const title = withBrand(text.diwan(poet.name), messages.siteName);
-  const knownEra = poet.era.slug === UNKNOWN_TERM_SLUG ? undefined : poet.era.name;
+  const knownEra = knownTermName(poet.era);
   const subtitle = [poemsLabel, knownEra, pickAdditiveNickname(poet)]
     .filter((part): part is string => part !== undefined)
     .join(` ${SUBTITLE_SEPARATOR} `);

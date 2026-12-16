@@ -8,9 +8,6 @@ export const fullPricePerDay = Math.max(...pricesPerDay);
 export const bestPricePerDay = Math.min(...pricesPerDay);
 export const peakWeek = Math.max(...google.weeklyClicks.value);
 export const lastWeek = google.weeklyClicks.value.at(-1) ?? 0;
-const firstWeek = google.weeklyClicks.value[0] ?? lastWeek;
-export const googleGrowth = lastWeek / firstWeek;
-export const pageViewsGrowth = posthog.pageViews.value / posthog.previousPageViews.value;
 export const updatedAt = new Date(SPONSORSHIP_STATS.updatedAt);
 
 export function roundedDown(count: number): number {

@@ -4,7 +4,11 @@ import { MAX_QUERY_LENGTH } from '@qafiyah/config';
 
 import type { EraSlug } from '@/lib/api/brands';
 import ListPageBody from '@/components/list-page-body.astro';
-import Icon from '@/components/ui/icon.astro';
+import { Icon } from '@/components/ui/icon';
+import { Search, X } from 'lucide-react';
+import { Button, buttonVariants } from '@/components/ui/button';
+import { SEARCH_FIELD } from '@/components/ui-extended/search-input';
+import { inputVariants } from '@/components/ui/input';
 import Layout from '@/layouts/layout.astro';
 import { buildPoetsIndexView } from '@/lib/seo/poets-page';
 import { CACHE_HTML } from '@/lib/server/cache';
@@ -16,6 +20,7 @@ import { getPoetsPage } from '@/lib/server/poets';
 import { allEras } from '@/lib/server/taxonomies';
 import { reachedFirstPage, readCursor } from '@/lib/pagination';
 import { isCanonical, poetsUrl } from '@/lib/urls';
+import { cn } from '@/lib/utils';
 
 const locale = pageLocale(Astro.locals);
 const messages = messagesFor(locale);
@@ -31,12 +36,10 @@ const eraParam = rawEra || undefined;
 const canonical = poetsUrl({ era: eraParam, q: queryFilter, cursor });
 if (!isCanonical(Astro.url, canonical)) return Astro.redirect(localized(locale, canonical), 301);
 
-const isFirstPlainPage =
-  cursor === undefined && eraParam === undefined && queryFilter === undefined;
 const [eras, data, locales] = await Promise.all([
   allEras(locale),
   getPoetsPage(cursor, { era: eraParam as EraSlug | undefined, q: queryFilter }, locale),
-  isFirstPlainPage ? publishedLocales() : Promise.resolve([]),
+  publishedLocales(),
 ]);
 const activeEra = rawEra ? eras.find((era) => era.slug === rawEra) : undefined;
 if (rawEra && !activeEra) return Astro.rewrite('/404');
@@ -59,12 +62,6 @@ const {
   items,
 } = buildPoetsIndexView({ page: data, cursor, activeEra, queryFilter, eraParam, locale });
 
-const chipBase =
-  'focus-ring shrink-0 whitespace-nowrap rounded-md border px-4 py-2.5 text-base md:px-6 md:text-lg transition-colors duration-200 hover:cursor-pointer';
-const chipActive =
-  'border-transparent bg-accent text-surface forced-colors:bg-[Highlight] forced-colors:text-[HighlightText] forced-colors:forced-color-adjust-none';
-const chipIdle = 'border-border bg-transparent text-text-muted hover:bg-surface-hover';
-
 const chips = [
   {
     label: messages.search.allPlaceholder,
@@ -83,82 +80,90 @@ const chips = [
   title={title}
   description={description}
   canonical={localized(locale, canonical)}
-  alternates={buildAlternates(poetsUrl(), locales)}
+  alternates={buildAlternates(canonical, locales)}
   robotsIndex={!isFiltered}
   prevUrl={pag.prevUrl}
   nextUrl={pag.nextUrl}
   jsonLd={cursor === undefined ? [collectionJsonLd] : [collectionJsonLd, crumbsJsonLd]}
   crumbItems={cursor === undefined ? undefined : crumbItems}
 >
-  <ListPageBody
-    heading={heading}
-    items={items}
-    emptyText={emptyText}
-    pagination={pag}
-    contentGap="gap-6 xs:gap-8 sm:gap-10"
-  >
+  <ListPageBody heading={heading} items={items} emptyText={emptyText} pagination={pag}>
     <form
       method="GET"
       action={localized(locale, '/poets')}
       role="search"
+      aria-label={messages.search.search}
       data-any-script={arabicOnly ? undefined : ''}
       class="flex w-full flex-col gap-6 xs:gap-8 sm:gap-10"
     >
       {activeEra && <input type="hidden" name="era" value={activeEra.slug} />}
       <div class="w-full">
-        <div class="mb-1 flex h-4 items-center">
-          <p
-            id="poets-search-error"
-            role="alert"
-            hidden
-            class="text-start text-xs text-danger md:text-base"
-          >
+        <div class={SEARCH_FIELD.errorRow}>
+          <p id="poets-search-error" role="alert" hidden class={SEARCH_FIELD.error}>
             {messages.search.arabicOnlyError}
           </p>
         </div>
         <div class="relative w-full">
+          <label for="poets-search" class="sr-only">
+            {messages.poets.searchByName}
+          </label>
           <input
+            id="poets-search"
             type="search"
+            inputmode="search"
+            enterkeyhint="search"
+            autocomplete="off"
+            autocorrect="off"
+            autocapitalize="off"
+            spellcheck="false"
             name="q"
             value={queryFilter ?? ''}
             maxlength={MAX_QUERY_LENGTH}
             placeholder={messages.poets.searchByName}
             dir={LOCALES[locale].dir}
-            class="h-12 w-full rounded-none border-0 border-b border-border bg-transparent ps-3 pe-12 text-start text-base text-text shadow-none transition-colors outline-hidden placeholder:text-text-subtle hover:border-text-subtle focus-visible:border-text md:text-lg"
+            class={cn(inputVariants({ variant: 'underline' }), SEARCH_FIELD.input)}
           />
+          <Button
+            size="icon"
+            variant="plain"
+            type="submit"
+            aria-label={messages.search.search}
+            className={SEARCH_FIELD.start}
+          >
+            <Icon icon={Search} />
+          </Button>
           {queryFilter && (
             <a
               href={localized(locale, poetsUrl({ era: eraParam }))}
               aria-label={messages.poets.clearSearch}
-              class="absolute top-1/2 inset-e-1 flex min-h-11 min-w-11 -translate-y-1/2 items-center justify-center rounded-lg text-text-subtle focus-ring transition-colors hover:text-text"
+              class={cn(buttonVariants({ variant: 'plain', size: 'icon' }), SEARCH_FIELD.end)}
             >
-              <Icon name="circle-x" class="h-5 w-5" />
+              <Icon icon={X} size="sm" />
             </a>
           )}
         </div>
       </div>
-      <div class="-mx-1 flex w-[calc(100%+0.5rem)] scrollbar-none gap-2 overflow-x-auto px-1 py-1 sm:mx-0 sm:w-full sm:flex-wrap sm:overflow-x-visible sm:px-0">
-        {chips.map((chip) => (
-          <a
-            href={chip.href}
-            aria-current={chip.isActive ? 'page' : undefined}
-            class:list={[chipBase, chip.isActive ? chipActive : chipIdle]}
-          >
-            {chip.label}
-          </a>
-        ))}
-      </div>
+      <nav aria-label={messages.search.erasLabel}>
+        <ul
+          data-era-chips
+          class="-mx-1 flex scrollbar-none gap-2 overflow-x-auto px-1 py-1 sm:mx-0 sm:flex-wrap sm:overflow-x-visible sm:px-0"
+        >
+          {chips.map((chip) => (
+            <li>
+              <a
+                href={chip.href}
+                aria-current={chip.isActive ? 'page' : undefined}
+                class={buttonVariants({ variant: 'chip' })}
+              >
+                {chip.label}
+              </a>
+            </li>
+          ))}
+        </ul>
+      </nav>
     </form>
   </ListPageBody>
 </Layout>
-
-<style>
-  input[type='search']::-webkit-search-cancel-button {
-    -webkit-appearance: none;
-    appearance: none;
-    display: none;
-  }
-</style>
 
 <script>
   import { sanitizeArabicInput, stripInputNoise } from '@/lib/arabic';
@@ -173,6 +178,18 @@ const chips = [
       const cleaned = sanitizeArabicInput(raw);
       if (cleaned !== raw) input.value = cleaned;
       error.hidden = stripInputNoise(raw) === cleaned;
+      if (error.hidden) {
+        input.removeAttribute('aria-describedby');
+        input.removeAttribute('aria-invalid');
+      } else {
+        input.setAttribute('aria-describedby', 'poets-search-error');
+        input.setAttribute('aria-invalid', 'true');
+      }
     });
+  }
+
+  const selectedChip = document.querySelector('[data-era-chips] [aria-current="page"]');
+  if (selectedChip instanceof HTMLElement) {
+    selectedChip.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   }
 </script>

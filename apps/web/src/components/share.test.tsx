@@ -1,0 +1,82 @@
+import { renderToStaticMarkup } from 'react-dom/server';
+import { describe, expect, it } from 'vitest';
+
+import { MessagesProvider } from '@/lib/i18n/messages-context';
+
+import { QuoteShareButton, ShareButton, ShareImageRow, type ImageCard } from './share';
+
+const html = renderToStaticMarkup(<ShareButton title="Share" body="Body" path="/poems/Abcd" />);
+
+describe('ShareSheet', () => {
+  it('sets the sheet title above its rows with the subheading token', () => {
+    expect(html).toMatch(/<h2[^>]*class="[^"]*text-subheading[^"]*"[^>]*>Share<\/h2>/);
+  });
+
+  it('draws no grabber, since the sheet cannot be dragged', () => {
+    expect(html).not.toContain('h-1.5 w-9 rounded-full');
+  });
+
+  it('rounds and lifts the sheet with tokens', () => {
+    const dialog = /<dialog[^>]*class="([^"]*)"/.exec(html)?.[1] ?? '';
+    expect(dialog).toContain('rounded-t-sheet');
+    expect(dialog).toContain('shadow-overlay');
+    expect(dialog).toContain('backdrop:bg-overlay');
+    expect(dialog).not.toContain('rounded-t-3xl');
+  });
+
+  it('draws every network row as a 48 px subtle button', () => {
+    const rows = [...html.matchAll(/<li><a [^>]*class="([^"]*)"/g)].map((match) => match[1] ?? '');
+    expect(rows).toHaveLength(4);
+    for (const classes of rows) expect(classes).toContain('h-control-lg');
+  });
+});
+
+describe('QuoteShareButton', () => {
+  it('floats a labelled share button at the given height that opens the sheet', () => {
+    const quote = renderToStaticMarkup(
+      <MessagesProvider locale="en">
+        <QuoteShareButton top={120} onShare={() => {}} />
+      </MessagesProvider>
+    );
+    expect(quote).toMatch(/<button[^>]*aria-haspopup="dialog"/);
+    expect(quote).toContain('top:120px');
+    expect(quote).toContain('absolute');
+  });
+});
+
+describe('ShareImageRow', () => {
+  const render = (card: ImageCard) =>
+    renderToStaticMarkup(
+      <MessagesProvider locale="en">
+        <ShareImageRow card={card} />
+      </MessagesProvider>
+    );
+
+  it('names the row by its visible text once the image failed', () => {
+    const failed = render({ status: 'failed' });
+    expect(failed).toContain('Could not create the image');
+    expect(failed).not.toContain('aria-label');
+  });
+
+  it('keeps the full name while the image is ready or drawing', () => {
+    expect(render({ status: 'drawing' })).toContain('aria-label="Share as an image"');
+  });
+
+  it('keeps the unavailable row focusable so a screen reader can read it', () => {
+    const failed = render({ status: 'failed' });
+    expect(failed).toContain('aria-disabled="true"');
+    expect(failed).not.toMatch(/<button[^>]*\sdisabled=/);
+  });
+
+  it('marks the row busy while the image draws', () => {
+    expect(render({ status: 'drawing' })).toContain('aria-busy="true"');
+    expect(render({ status: 'failed' })).not.toContain('aria-busy="true"');
+  });
+
+  it('announces the failure in a status region', () => {
+    expect(render({ status: 'failed' })).toMatch(
+      /<p[^>]*role="status"[^>]*>Could not create the image<\/p>/
+    );
+    expect(render({ status: 'drawing' })).toMatch(/<p[^>]*role="status"[^>]*><\/p>/);
+  });
+});

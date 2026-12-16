@@ -56,20 +56,32 @@ export type Chrome = {
   readonly sponsorAside: string;
   readonly sponsorSpace: string;
   readonly sponsorLearnMore: string;
+  readonly opensInNewTab: string;
   readonly account: string;
   readonly randomPoem: string;
   readonly pagination: string;
   readonly nextPage: string;
   readonly previousPage: string;
   readonly clearAll: string;
+  readonly searchIn: (label: string) => string;
+  readonly noMatches: string;
   readonly clear: string;
   readonly randomPoemFailed: string;
   readonly footer: {
+    readonly label: string;
+    readonly links: string;
+    readonly theme: string;
+    readonly themeSystem: string;
+    readonly themeLight: string;
+    readonly themeDark: string;
     readonly x: string;
+    readonly telegram: string;
     readonly github: string;
     readonly about: string;
     readonly sponsorship: string;
     readonly developers: string;
+    readonly privacy: string;
+    readonly terms: string;
   };
 };
 
@@ -150,6 +162,7 @@ export type WordEndingsText = {
 
 export type SearchResultsText = {
   readonly noResultsFor: (query: string) => string;
+  readonly pageTitle: (query: string) => string;
   readonly found: (resultsLabel: string, capped: boolean) => string;
   readonly without: Readonly<Record<Broadening, string>>;
   readonly broaden: Readonly<Record<Broadening, string>>;
@@ -160,7 +173,10 @@ export type SearchResultsText = {
 type PageText = { readonly title: string; readonly description: string };
 
 export type PagesText = Readonly<
-  Record<'about' | 'privacy' | 'developers' | 'sponsorship' | 'login' | 'account', PageText>
+  Record<
+    'about' | 'privacy' | 'terms' | 'developers' | 'sponsorship' | 'login' | 'account',
+    PageText
+  >
 >;
 
 export type AccountText = {
@@ -173,11 +189,17 @@ export type AccountText = {
   readonly actionFailed: string;
   readonly keysTitle: string;
   readonly usageThisHour: (used: number, requests: number) => string;
+  readonly planName: (slug: string) => string;
   readonly copyKeyNow: string;
   readonly copy: string;
   readonly copied: string;
   readonly noKeys: string;
   readonly revoke: string;
+  readonly revokeKey: (prefix: string) => string;
+  readonly revokeTitle: (prefix: string) => string;
+  readonly revokeWarning: string;
+  readonly cancel: string;
+  readonly newKeyLabel: string;
   readonly createKey: string;
   readonly howToUse: string;
   readonly howToUseLead: string;
@@ -220,6 +242,9 @@ export type Messages = {
     readonly related: string;
     readonly noRelated: string;
     readonly recensionOf: string;
+    readonly meterLabel: string;
+    readonly lengthLabel: string;
+    readonly themeLabel: string;
     readonly muallaqaTitle: (poet: string) => string;
     readonly listSeparator: string;
     readonly translatedBy: (name: string) => string;

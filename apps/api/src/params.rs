@@ -293,6 +293,15 @@ pub struct LocaleParams {
     pub locale: Option<LocaleParam>,
 }
 
+impl LocaleParams {
+    pub fn query(&self) -> String {
+        self.locale
+            .as_ref()
+            .map(|locale| format!("?locale={}", locale.as_str()))
+            .unwrap_or_default()
+    }
+}
+
 #[derive(Debug, Deserialize, utoipa::IntoParams)]
 #[serde(deny_unknown_fields)]
 #[into_params(parameter_in = Query)]

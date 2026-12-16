@@ -10,6 +10,7 @@ export const GET: APIRoute = () => {
     `${SITE_URL}/about`,
     `${SITE_URL}/developers`,
     `${SITE_URL}/privacy`,
+    `${SITE_URL}/terms`,
   ];
   return new Response(urlsetXml(locs), {
     headers: { 'Content-Type': 'application/xml; charset=utf-8', 'Cache-Control': CACHE_SITEMAP },

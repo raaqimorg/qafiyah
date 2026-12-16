@@ -1,35 +1,41 @@
 import { describe, expect, it } from 'vitest';
 
-import { badgeVariants } from './badge';
+import { Badge, badgeVariants } from './badge';
 
 describe('badgeVariants', () => {
-  it('renders the filled default variant with accent background and layer-opacity hover', () => {
-    const classes = badgeVariants({ variant: 'default' });
-    expect(classes).toContain('bg-accent');
+  it('is a label, not a control: no hover, press, or focus styles of its own in any variant', () => {
+    for (const variant of ['outline', 'brand'] as const) {
+      expect(badgeVariants({ variant })).not.toMatch(/(?<!group-)(hover:|active:)|focus-ring/);
+    }
+  });
+
+  it('fills the highlight variant for a callout such as best value', () => {
+    const classes = badgeVariants({ variant: 'brand' });
+    expect(classes).toContain('bg-brand');
     expect(classes).toContain('text-surface');
-    expect(classes).toContain('hover:opacity-90');
   });
 
-  it('renders the filled destructive variant with danger background and layer-opacity hover', () => {
-    const classes = badgeVariants({ variant: 'destructive' });
-    expect(classes).toContain('bg-danger');
-    expect(classes).toContain('text-surface');
-    expect(classes).toContain('hover:opacity-90');
+  it('renders the outline variant as a quiet metadata tag, so callers add no color', () => {
+    const classes = badgeVariants({ variant: 'outline' }).split(' ');
+    expect(classes).toContain('text-text-subtle');
+    expect(classes).toContain('border-border');
+    expect(classes).toContain('shrink-0');
   });
 
-  it('renders the quiet secondary variant hovering to surface-hover', () => {
-    const classes = badgeVariants({ variant: 'secondary' });
-    expect(classes).toContain('bg-surface-sunken');
-    expect(classes).toContain('text-text');
-    expect(classes).toContain('hover:bg-surface-hover');
+  it('stays inside its row: a long name wraps instead of running past the card', () => {
+    for (const variant of ['outline', 'brand'] as const) {
+      const classes = badgeVariants({ variant }).split(' ');
+      expect(classes).toContain('max-w-full');
+      expect(classes).toContain('wrap-anywhere');
+    }
   });
 
-  it('renders the outline variant in the canonical text token', () => {
-    expect(badgeVariants({ variant: 'outline' })).toContain('text-text');
+  it('defaults to the outline tag', () => {
+    expect(badgeVariants()).toBe(badgeVariants({ variant: 'outline' }));
   });
 
   it('never renders a shadow, since elevation is none', () => {
-    for (const variant of ['default', 'secondary', 'destructive', 'outline'] as const) {
+    for (const variant of ['outline', 'brand'] as const) {
       const classes = badgeVariants({ variant });
       expect(classes).not.toMatch(/(?:^|\s)shadow(?:-\w+)?(?:\s|$)/);
     }
@@ -41,11 +47,50 @@ describe('badgeVariants', () => {
     expect(outline).not.toContain('rounded-md');
     expect(outline).not.toMatch(/\bbg-/);
   });
+});
 
-  it('uses the single documented focus effect: 1px ring, no offset', () => {
-    const base = badgeVariants({ variant: 'outline' });
-    expect(base).toContain('focus-ring');
-    expect(base).not.toContain('ring-2');
-    expect(base).not.toContain('ring-offset');
+describe('Badge call sites', () => {
+  it('take the tag look from the variant, never from a className override', async () => {
+    const { readdirSync, readFileSync } = await import('node:fs');
+    const { join } = await import('node:path');
+    const root = new URL('../..', import.meta.url).pathname;
+    const files = readdirSync(root, { recursive: true, encoding: 'utf8' }).filter(
+      (file) => /\.(tsx|astro)$/.test(file) && !file.includes('.test.')
+    );
+    const overrides = files.filter((file) =>
+      /<Badge\b[^>]*className=/.test(readFileSync(join(root, file), 'utf8'))
+    );
+    expect(overrides).toEqual([]);
+  });
+
+  it('tag the poet era in search results the same way as on list cards', async () => {
+    const { readFileSync } = await import('node:fs');
+    const source = readFileSync(
+      new URL('../search/result-cards.tsx', import.meta.url).pathname,
+      'utf8'
+    );
+    const poetCard = source.slice(source.indexOf('export function PoetCard'));
+    expect(poetCard).toMatch(/<Badge[^>]*>\s*\{era\.name\}/);
+  });
+});
+
+describe('Badge', () => {
+  it('renders a span, so it is valid inside any parent that takes only phrasing content', () => {
+    expect(Badge({ children: 'x' }).type).toBe('span');
+  });
+
+  it('takes no class override, so every badge looks the same', async () => {
+    const { readFileSync } = await import('node:fs');
+    const source = readFileSync(new URL('./badge.tsx', import.meta.url), 'utf8');
+    expect(source).toContain("Omit<React.HTMLAttributes<HTMLSpanElement>, 'className'>");
+    const plans = readFileSync(
+      new URL('../prose/sponsorship/plan-list.astro', import.meta.url),
+      'utf8'
+    );
+    expect(plans).not.toMatch(/cn\(badgeVariants/);
+  });
+
+  it('darkens its outline text while the card that holds it is pressed, so it keeps 4.5:1', () => {
+    expect(badgeVariants({ variant: 'outline' })).toContain('group-active:text-text-muted');
   });
 });

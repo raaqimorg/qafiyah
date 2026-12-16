@@ -232,7 +232,7 @@ pub(crate) async fn facet_counts(
     ),
     responses(
         (status = 200, description = "The requested poem.", body = ItemEnvelope<PoemDetail>),
-        (status = 301, description = "The slug belongs to a poem merged into another; `Location` names the surviving poem.", headers(("Location" = String, description = "Path of the surviving poem"))),
+        (status = 301, description = "The slug belongs to a poem merged into another; `Location` names the surviving poem, with the same `locale`.", headers(("Location" = String, description = "Path of the surviving poem"))),
         LookupErrors,
     ),
 )]
@@ -243,7 +243,6 @@ pub(crate) async fn detail(
 ) -> Result<Response, AppError> {
     let slug = FourLetterSlug::parse(&raw).map_err(|reason| invalid_path_slug(&reason))?;
     let slug = slug.as_str();
-    let mut served = served(&state, params.locale.as_ref()).await?;
     let Some(poem) = poems::get(state.poems.as_ref(), slug).await? else {
         let Some(survivor) = state.poems.alias_target(slug).await? else {
             return Err(AppError::NotFound(Resource::Poem));
@@ -251,10 +250,11 @@ pub(crate) async fn detail(
         tracing::Span::current().record("poem_id", slug);
         tracing::Span::current().record("alias_of", survivor.as_str());
         return Ok(permanent_redirect(
-            &format!("{API_V1_PREFIX}/poems/{survivor}"),
+            &format!("{API_V1_PREFIX}/poems/{survivor}{}", params.query()),
             READ_CACHE_CONTROL,
         ));
     };
+    let mut served = served(&state, params.locale.as_ref()).await?;
     tracing::Span::current().record("poem_id", slug);
     tracing::Span::current().record("poet_id", poem.poet.slug.as_str());
     tracing::Span::current().record("era", poem.era.slug.as_str());

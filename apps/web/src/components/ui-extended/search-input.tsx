@@ -1,18 +1,19 @@
 'use client';
 
-import { Search, X } from 'lucide-react';
+import { CircleX, Search } from 'lucide-react';
 import {
   type ChangeEventHandler,
   type KeyboardEventHandler,
   type MouseEventHandler,
+  useId,
   useRef,
 } from 'react';
 
-import { IconButton } from '@/components/ui/icon-button';
+import { Button } from '@/components/ui/button';
+import { Icon } from '@/components/ui/icon';
 import { Input } from '@/components/ui/input';
 import { searchTextDir } from '@/lib/i18n/locales';
 import { useMessages } from '@/lib/i18n/messages-context';
-import { cn } from '@/lib/utils';
 import { MAX_QUERY_LENGTH } from '@qafiyah/config';
 
 type Props = {
@@ -28,6 +29,25 @@ type Props = {
   readonly hasQueryToShow: boolean;
   readonly placeholder: string;
 };
+
+export const SEARCH_FIELD = {
+  errorRow: 'mb-2 flex min-h-lh items-center text-micro md:text-caption',
+  error: 'text-start text-micro text-danger md:text-caption',
+  input: 'px-14 text-start placeholder-shown:pe-2 [&::-webkit-search-cancel-button]:hidden',
+  start:
+    'absolute top-1/2 inset-s-2 -translate-y-1/2 focus-visible:ring-0 focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-4 focus-visible:outline-text',
+  end: 'absolute top-1/2 inset-e-2 -translate-y-1/2 focus-visible:ring-0 focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-4 focus-visible:outline-text',
+} as const;
+
+export const SEARCH_INPUT_ATTRIBUTES = {
+  type: 'search',
+  inputMode: 'search',
+  enterKeyHint: 'search',
+  autoComplete: 'off',
+  autoCorrect: 'off',
+  autoCapitalize: 'off',
+  spellCheck: false,
+} as const;
 
 const preventInputBlur: MouseEventHandler = (event) => {
   event.preventDefault();
@@ -48,6 +68,8 @@ export function SearchInput({
 }: Props) {
   const messages = useMessages();
   const wasFocusedRef = useRef(false);
+  const inputRef = useRef<HTMLInputElement>(null);
+  const errorId = useId();
 
   const handleInputMouseDown: MouseEventHandler<HTMLInputElement> = (event) => {
     wasFocusedRef.current = event.currentTarget === document.activeElement;
@@ -63,63 +85,57 @@ export function SearchInput({
   };
 
   return (
-    <div tabIndex={-1} className="w-full">
-      <div tabIndex={-1} className={cn('mb-2 flex h-4 items-center justify-between')}>
+    <div className="w-full">
+      <div className={SEARCH_FIELD.errorRow}>
         {validationError !== null && (
-          <p
-            role="alert"
-            tabIndex={-1}
-            className={cn('text-start text-xs text-danger md:text-base')}
-          >
+          <p id={errorId} role="alert" className={SEARCH_FIELD.error}>
             {validationError}
           </p>
         )}
       </div>
-      <div tabIndex={-1} className="relative">
+      <div className="relative">
         <Input
-          tabIndex={0}
+          ref={inputRef}
+          {...SEARCH_INPUT_ATTRIBUTES}
           placeholder={placeholder}
           maxLength={MAX_QUERY_LENGTH}
           value={inputValue}
-          autoComplete="off"
-          autoCorrect="off"
-          autoCapitalize="off"
-          autoSave="off"
-          spellCheck={false}
           onChange={onInputChange}
           onKeyDown={onKeyDown}
           onBlur={onInputBlur}
           onMouseDown={handleInputMouseDown}
           onClick={handleInputClick}
-          enterKeyHint="search"
-          aria-label={searchLabel}
-          className={cn(
-            'h-12 rounded-none border-0 border-b border-border bg-transparent px-14 text-start shadow-none ring-0 transition-colors placeholder:text-text-subtle hover:border-text-subtle focus-visible:border-text focus-visible:ring-0 focus-visible:outline-hidden md:text-lg',
-            { 'border-danger focus-visible:border-danger': validationError }
-          )}
+          label={searchLabel}
+          labelHidden
+          variant="underline"
+          className={SEARCH_FIELD.input}
+          aria-invalid={validationError === null ? undefined : true}
+          aria-describedby={validationError === null ? undefined : errorId}
           dir={searchTextDir(messages.locale)}
         />
-        <IconButton
+        <Button
+          size="icon"
+          variant="plain"
           onClick={onSearch}
           aria-label={searchLabel}
-          className="absolute inset-s-2 top-1/2 -translate-y-1/2"
+          className={SEARCH_FIELD.start}
         >
-          <Search className="h-5 w-5" aria-hidden="true" />
-        </IconButton>
+          <Icon icon={Search} />
+        </Button>
         {hasQueryToShow && (
-          <div
-            tabIndex={-1}
-            className="absolute inset-e-2 top-1/2 flex -translate-y-1/2 items-center"
+          <Button
+            size="icon"
+            variant="plain"
+            onMouseDown={preventInputBlur}
+            onClick={() => {
+              onClearInput();
+              inputRef.current?.focus();
+            }}
+            aria-label={clearLabel}
+            className={SEARCH_FIELD.end}
           >
-            <IconButton
-              tabIndex={0}
-              onMouseDown={preventInputBlur}
-              onClick={onClearInput}
-              aria-label={clearLabel}
-            >
-              <X className="h-4 w-4" aria-hidden="true" />
-            </IconButton>
-          </div>
+            <Icon icon={CircleX} />
+          </Button>
         )}
       </div>
     </div>

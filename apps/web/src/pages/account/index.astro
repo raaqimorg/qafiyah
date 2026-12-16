@@ -1,22 +1,30 @@
 ---
+import CopyButtonScript from '@/components/copy-button-script.astro';
 import ApiExampleAr from '@/components/prose/api-example/ar.astro';
 import ApiExampleEn from '@/components/prose/api-example/en.astro';
 import RateLimitsAr from '@/components/prose/rate-limits/ar.astro';
 import RateLimitsEn from '@/components/prose/rate-limits/en.astro';
+import { avatarVariants } from '@/components/ui/avatar';
+import { badgeVariants } from '@/components/ui/badge';
 import { buttonVariants } from '@/components/ui/button';
+import { noticeVariants } from '@/components/ui/notice';
+import { NEW_TAB_LINK, NewTabIcon } from '@/components/ui/new-tab';
+import { textLinkVariants } from '@/components/ui/text-link';
 import Layout from '@/layouts/layout.astro';
 import { buildAlternates } from '@/lib/i18n/alternates';
-import { API_URL } from '@/lib/constants/config';
+import { API_DOCS_URL } from '@/lib/constants/developer-docs';
 import { localized, messagesFor, pageLocale } from '@/lib/i18n/page';
 import { accountFetch } from '@/lib/server/account-client';
 import { CACHE_NONE } from '@/lib/server/cache';
 import { clearNewKeyCookie, readNewKeyCookie } from '@/lib/server/new-key-cookie';
 import { resolveViewer } from '@/lib/server/session';
+import { initialOf } from '@/lib/viewer-cache';
 import { withBrand } from '@/lib/seo/meta-text';
 import { publishedLocales } from '@/lib/server/published-locales';
-import { INLINE_LINK } from '@/lib/constants/design-tokens';
+import { HEADING, INLINE_LINK, LIST_ROW, PAGE_SPACE, PROSE } from '@/lib/constants/design-tokens';
 import { cn } from '@/lib/utils';
-import { API_V1_PREFIX, DEFAULT_LOCALE, MAX_ACTIVE_KEYS_PER_USER } from '@qafiyah/config';
+import { cardVariants } from '@/components/ui/card';
+import { DEFAULT_LOCALE, MAX_ACTIVE_KEYS_PER_USER } from '@qafiyah/config';
 
 export const prerender = false;
 
@@ -55,10 +63,8 @@ const accountResult = await accountFetch<AccountView>(`/users/${viewer.id}/keys`
 const account = accountResult.ok ? accountResult.value : undefined;
 const keys = account?.keys ?? [];
 const created = readNewKeyCookie(Astro.request.headers.get('cookie'));
-if (created !== undefined) Astro.response.headers.append('Set-Cookie', clearNewKeyCookie());
+if (created !== undefined) Astro.response.headers.append('Set-Cookie', clearNewKeyCookie(locale));
 const failed = Astro.url.searchParams.has('error');
-const API_DOCS_URL = `${API_URL}${API_V1_PREFIX}/docs`;
-const PARAGRAPH = 'text-base text-text-muted leading-[1.8]';
 const TITLE = withBrand(messages.pages.account.title, messages.siteName);
 ---
 
@@ -68,13 +74,11 @@ const TITLE = withBrand(messages.pages.account.title, messages.siteName);
   robotsIndex={false}
   alternates={buildAlternates('/account', locales)}
 >
-  <div class="flex w-full flex-col gap-12 py-10 sm:py-14">
-    <header class="ph-no-capture flex items-center gap-4">
-      <span
-        aria-hidden="true"
-        class="relative inline-flex size-12 shrink-0 items-center justify-center overflow-hidden rounded-full bg-surface-sunken text-lg text-text-muted"
-      >
-        {(viewer.displayName ?? viewer.email).trim().charAt(0).toUpperCase()}
+  {created && <CopyButtonScript slot="head" />}
+  <div class={cn(PAGE_SPACE.page, 'flex w-full flex-col gap-12')}>
+    <header class="ph-no-capture flex flex-wrap items-center gap-x-4 gap-y-3">
+      <span aria-hidden="true" class={cn(avatarVariants({ size: 'lg' }), 'relative')}>
+        {initialOf(viewer, viewer.email)}
         {viewer.avatarUrl && (
           <img
             src={viewer.avatarUrl}
@@ -83,14 +87,14 @@ const TITLE = withBrand(messages.pages.account.title, messages.siteName);
             height={48}
             referrerpolicy="no-referrer"
             onerror="this.remove()"
-            class="absolute inset-0 size-full bg-surface-sunken object-cover"
+            class="absolute inset-0 size-full rounded-full bg-surface-pressed object-cover"
           />
         )}
       </span>
-      <div class="flex min-w-0 flex-1 flex-col">
-        <h1 class="truncate-ink text-lg text-text">{viewer.displayName ?? viewer.email}</h1>
+      <div class="flex min-w-0 flex-1 basis-40 flex-col">
+        <h1 class={cn(HEADING.group, 'wrap-anywhere')}>{viewer.displayName ?? viewer.email}</h1>
         {viewer.displayName && (
-          <p class="truncate-ink text-end text-base text-text-muted" dir="ltr">
+          <p class="text-caption wrap-anywhere text-text-muted rtl:text-end" dir="ltr">
             {viewer.email}
           </p>
         )}
@@ -99,7 +103,7 @@ const TITLE = withBrand(messages.pages.account.title, messages.siteName);
         {locale !== DEFAULT_LOCALE && <input type="hidden" name="locale" value={locale} />}
         <button
           type="submit"
-          class="rounded-sm text-base text-text-muted focus-ring transition-colors hover:text-text"
+          class={cn(textLinkVariants({ variant: 'quiet', tone: 'muted' }), 'text-caption')}
         >
           {text.signOut}
         </button>
@@ -107,48 +111,46 @@ const TITLE = withBrand(messages.pages.account.title, messages.siteName);
     </header>
 
     {failed && (
-      <p role="alert" class="rounded-md border border-danger px-4 py-3 text-base text-danger">
+      <p role="alert" class={noticeVariants({ tone: 'danger' })}>
         {text.actionFailed}
       </p>
     )}
 
     <section class="flex flex-col gap-6" aria-labelledby="api-keys-title">
       <div class="flex flex-col gap-1">
-        <div class="flex items-center justify-between gap-4">
-          <h2 id="api-keys-title" class="text-base text-text">
+        <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
+          <h2 id="api-keys-title" class={HEADING.section}>
             {text.keysTitle}
           </h2>
           {account !== undefined && (
-            <span
-              class="rounded-md border border-border px-2 py-0.5 text-sm text-text-muted"
-              dir="ltr"
-            >
-              {account.plan}
-            </span>
+            <span class={badgeVariants()}>{text.planName(account.plan)}</span>
           )}
         </div>
         {account !== undefined && (
-          <p class="text-sm text-text-muted">
+          <p class="text-micro text-text-muted">
             {text.usageThisHour(account.used, account.requests)}
           </p>
         )}
       </div>
 
       {created && (
-        <div class="ph-no-capture flex flex-col gap-3 rounded-md border border-highlight p-4">
-          <p class="text-base text-text">{text.copyKeyNow}</p>
-          <div class="flex items-center gap-2">
+        <div class={cn(noticeVariants({ tone: 'brand' }), 'ph-no-capture flex flex-col gap-3')}>
+          <p>{text.copyKeyNow}</p>
+          <div class="flex flex-wrap items-center gap-2">
             <code
-              id="qaf-new-key"
-              class="min-w-0 flex-1 overflow-x-auto rounded-md bg-surface-sunken px-3 py-2 text-start font-mono text-sm text-text"
+              class={cn(PROSE.code, 'min-w-0 flex-1 basis-48')}
+              tabindex="0"
+              role="region"
+              aria-label={text.newKeyLabel}
               dir="ltr"
             >
               {created}
             </code>
             <button
-              id="qaf-copy-key"
               type="button"
+              data-copy={created}
               data-copied-label={text.copied}
+              data-failed-label={text.actionFailed}
               class={cn(buttonVariants({ variant: 'outline', size: 'sm' }), 'shrink-0')}
             >
               {text.copy}
@@ -158,72 +160,106 @@ const TITLE = withBrand(messages.pages.account.title, messages.siteName);
       )}
 
       {keys.length === 0 ? (
-        <p class="text-base text-text-muted">{text.noKeys}</p>
+        <p class="text-caption text-text-muted">{text.noKeys}</p>
       ) : (
         <ul class="flex flex-col">
           {keys.map((key) => (
-            <li class="flex items-center justify-between gap-4 border-b border-border py-3 first:pt-0">
-              <code class="font-mono text-sm text-text" dir="ltr">
+            <li class={cn(LIST_ROW, 'flex-wrap first:pt-0')}>
+              <code class="min-w-0 wrap-anywhere font-mono text-micro text-text" dir="ltr">
                 {key.prefix}…
               </code>
-              <form method="POST" action="/account/keys">
-                <input type="hidden" name="action" value="revoke" />
-                <input type="hidden" name="key_id" value={key.id} />
-                {locale !== DEFAULT_LOCALE && <input type="hidden" name="locale" value={locale} />}
-                <button
-                  type="submit"
-                  class="rounded-sm text-base text-danger focus-ring transition-opacity hover:opacity-80"
+              <button
+                type="button"
+                data-opens-dialog={`revoke-${key.id}`}
+                aria-label={text.revokeKey(key.prefix)}
+                class={cn(textLinkVariants({ variant: 'quiet', tone: 'danger' }), 'text-caption')}
+              >
+                {text.revoke}
+              </button>
+              <dialog
+                id={`revoke-${key.id}`}
+                aria-labelledby={`revoke-${key.id}-title`}
+                class={cn(
+                  cardVariants({ variant: 'dialog' }),
+                  'm-auto w-(--container-form) max-w-[calc(100%-2*var(--gutter))] rounded-lg border border-border p-5'
+                )}
+              >
+                <h2 id={`revoke-${key.id}-title`} class={HEADING.section}>
+                  {text.revokeTitle(key.prefix)}
+                </h2>
+                <p class="mt-2 text-caption text-text-muted">{text.revokeWarning}</p>
+                <form
+                  method="POST"
+                  action="/account/keys"
+                  class="mt-5 flex flex-wrap justify-end gap-3"
                 >
-                  {text.revoke}
-                </button>
-              </form>
+                  <input type="hidden" name="action" value="revoke" />
+                  <input type="hidden" name="key_id" value={key.id} />
+                  {locale !== DEFAULT_LOCALE && (
+                    <input type="hidden" name="locale" value={locale} />
+                  )}
+                  <button
+                    type="submit"
+                    formmethod="dialog"
+                    formnovalidate
+                    autofocus
+                    class={buttonVariants({ variant: 'outline', size: 'md' })}
+                  >
+                    {text.cancel}
+                  </button>
+                  <button
+                    type="submit"
+                    class={buttonVariants({ variant: 'destructive-outline', size: 'md' })}
+                  >
+                    {text.revoke}
+                  </button>
+                </form>
+              </dialog>
             </li>
           ))}
         </ul>
       )}
 
-      <div class="flex flex-col items-start gap-3">
-        {keys.length < MAX_ACTIVE_KEYS_PER_USER && (
-          <form method="POST" action="/account/keys">
-            <input type="hidden" name="action" value="create" />
-            {locale !== DEFAULT_LOCALE && <input type="hidden" name="locale" value={locale} />}
-            <button class={buttonVariants({ variant: 'outline', size: 'sm' })} type="submit">
-              {text.createKey}
-            </button>
-          </form>
-        )}
-      </div>
+      {keys.length < MAX_ACTIVE_KEYS_PER_USER && (
+        <form method="POST" action="/account/keys" class="w-fit">
+          <input type="hidden" name="action" value="create" />
+          {locale !== DEFAULT_LOCALE && <input type="hidden" name="locale" value={locale} />}
+          <button class={buttonVariants({ variant: 'outline', size: 'sm' })} type="submit">
+            {text.createKey}
+          </button>
+        </form>
+      )}
     </section>
 
     <section class="flex flex-col gap-4" aria-labelledby="api-usage-title">
-      <h2 id="api-usage-title" class="text-base text-text">
+      <h2 id="api-usage-title" class={HEADING.section}>
         {text.howToUse}
       </h2>
-      <p class={PARAGRAPH}>
+      <p class={PROSE.paragraph}>
         {text.howToUseLead}{' '}
-        <a href={API_DOCS_URL} target="_blank" rel="noopener noreferrer" class={INLINE_LINK}>
+        <a href={API_DOCS_URL} {...NEW_TAB_LINK} class={INLINE_LINK}>
           {text.fullDocs}
+          <NewTabIcon />
         </a>
         .
       </p>
-      <ApiExample class={PARAGRAPH} />
+      <ApiExample class={PROSE.paragraph} />
     </section>
 
     <section class="flex flex-col gap-4" aria-labelledby="api-limits-title">
-      <h2 id="api-limits-title" class="text-base text-text">
+      <h2 id="api-limits-title" class={HEADING.section}>
         {text.usageLimits}
       </h2>
-      <RateLimits class={PARAGRAPH} plan={account?.plan} />
+      <RateLimits class={PROSE.paragraph} plan={account?.plan} />
     </section>
   </div>
 </Layout>
 
 <script>
-  const button = document.querySelector<HTMLButtonElement>('#qaf-copy-key');
-  const value = document.querySelector('#qaf-new-key')?.textContent?.trim() ?? '';
-  button?.addEventListener('click', () => {
-    void navigator.clipboard.writeText(value).then(() => {
-      button.textContent = button.dataset['copiedLabel'] ?? null;
-    });
-  });
+  for (const button of document.querySelectorAll<HTMLButtonElement>('[data-opens-dialog]')) {
+    const dialog = document.querySelector(`#${CSS.escape(button.dataset['opensDialog'] ?? '')}`);
+    if (dialog instanceof HTMLDialogElement) {
+      button.addEventListener('click', () => dialog.showModal());
+    }
+  }
 </script>

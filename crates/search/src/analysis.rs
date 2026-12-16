@@ -767,4 +767,23 @@ mod tests {
             vec!["imru", "al", "qais"]
         );
     }
+
+    #[test]
+    fn the_english_analyzers_read_arabic_indic_digits_as_ascii_digits() {
+        let analysis = Analysis::load().expect("analysis");
+        for analyzer in [
+            Analyzer::English,
+            Analyzer::EnglishPlain,
+            Analyzer::EnglishAutocomplete,
+        ] {
+            let texts = |text: &str| -> Vec<String> {
+                analysis
+                    .analyze(analyzer, text, &NoDictionary)
+                    .into_iter()
+                    .map(|token| token.text)
+                    .collect()
+            };
+            assert_eq!(texts("page ٣٣"), texts("page 33"));
+        }
+    }
 }

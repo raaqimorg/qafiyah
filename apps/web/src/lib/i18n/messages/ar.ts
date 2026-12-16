@@ -61,7 +61,7 @@ const NOUN_FORMS = {
 } as const satisfies Readonly<Record<CountKind, ArabicNounForms>>;
 
 const chrome = {
-  skipToContent: 'تخطَّ إلى المحتوى',
+  skipToContent: 'تخط إلى المحتوى',
   mainMenu: 'القائمة الرئيسية',
   languages: { ar: 'العربية', en: 'الإنجليزية' },
   homeLabel: 'قافية - الرئيسة',
@@ -78,22 +78,34 @@ const chrome = {
   },
   breadcrumbs: 'مسار التصفح',
   sponsorAside: 'رعاية الموقع',
-  sponsorSpace: 'هذه المساحة متاحة لراعٍ واحد يدعم قافية',
+  sponsorSpace: 'مساحة لراع واحد',
   sponsorLearnMore: 'اعرف المزيد',
+  opensInNewTab: 'يفتح في تبويب جديد',
   account: 'حسابي',
   randomPoem: 'قصيدة عشوائية',
   pagination: 'ترقيم الصفحات',
   nextPage: 'التالي',
   previousPage: 'السابق',
   clearAll: 'مسح الكل',
+  searchIn: (label) => `ابحث في ${label}`,
+  noMatches: 'لا نتائج مطابقة',
   clear: 'مسح',
-  randomPoemFailed: 'تعذّر التحميل، اضغط لإعادة المحاولة',
+  randomPoemFailed: 'تعذر التحميل، اضغط لإعادة المحاولة',
   footer: {
+    label: 'روابط الموقع',
+    links: 'روابط',
+    theme: 'المظهر',
+    themeSystem: 'تلقائي',
+    themeLight: 'فاتح',
+    themeDark: 'داكن',
     x: 'تويتر',
+    telegram: 'تلقرام',
     github: 'قتهب',
     about: 'من نحن',
     sponsorship: 'الرعاية',
     developers: 'للمطورين',
+    privacy: 'الخصوصية',
+    terms: 'الشروط',
   },
 } as const satisfies Chrome;
 
@@ -183,8 +195,8 @@ const feelings = {
   tree: 'شجرة المشاعر',
   indexTitle: 'شجرة المشاعر في الشعر العربي',
   indexDescription:
-    'لا تعرف كيف تعبّر عن شعورك؟ اختر ما يقرب منه في شجرة المشاعر، واقرأ من الشعر ما يشبهه.',
-  indexJsonLdDescription: 'المشاعر في شجرة المشاعر، مع أبيات الشعر العربي التي تعبّر عن كل منها',
+    'لا تعرف كيف تعبر عن شعورك؟ اختر ما يقرب منه في شجرة المشاعر، واقرأ من الشعر ما يشبهه.',
+  indexJsonLdDescription: 'المشاعر في شجرة المشاعر، مع أبيات الشعر العربي التي تعبر عن كل منها',
   heading: (feeling) => `أبيات في ${feeling}`,
   itemDescription: (feeling, versesLabel) => `أبيات في ${feeling} (${versesLabel})`,
   description: (feeling, versesLabel, poets) =>
@@ -213,7 +225,8 @@ const wordEndings = {
 } as const satisfies WordEndingsText;
 
 const searchResults = {
-  noResultsFor: (query) => `لم يُعثر على نتيجة لـ "${query}"`,
+  noResultsFor: (query) => `لا توجد نتائج لـ "${query}"`,
+  pageTitle: (query) => `البحث عن "${query}"`,
   found: (resultsLabel, capped) =>
     capped ? `عثر على أكثر من ${resultsLabel}` : `عثر على ${resultsLabel}`,
   without: {
@@ -226,50 +239,61 @@ const searchResults = {
     exact: 'إلغاء التطابق الحرفي',
     'filters-and-exact': 'إزالة الفلاتر والتطابق الحرفي',
   },
-  needsJavaScript: 'يتطلّب البحث تفعيل الجافاسكربت في المتصفح.',
-  browsePoets: 'تصفّح الشعراء',
+  needsJavaScript: 'يتطلب البحث تفعيل الجافاسكربت في المتصفح.',
+  browsePoets: 'تصفح الشعراء',
 } as const satisfies SearchResultsText;
 
 const pages = {
   about: {
     title: 'من نحن',
-    description:
-      'نبذة عن قافية، مرجع رقمي مفتوح المصدر للشعر العربي، يهدف إلى جمعه وأرشفته وإتاحته للباحثين ومحبي الشعر، وهو أحد مشاريع مؤسسة راقم.',
+    description: 'قافية موقع لقراءة الشعر العربي والبحث فيه، وهي أحد مشاريع راقم.',
   },
   privacy: {
     title: 'سياسة الخصوصية',
-    description: 'ما تجمعه قافية عند زيارة الموقع واستخدام واجهة البرمجة وخادم MCP، ولماذا.',
+    description: 'المعلومات التي قد تجمعها قافية عند استخدام الموقع وواجهة البرمجة وخادم MCP.',
+  },
+  terms: {
+    title: 'شروط الاستخدام',
+    description: 'شروط استخدام موقع قافية وواجهة البرمجة وخادم MCP.',
   },
   developers: {
     title: 'للمطورين',
     description:
-      'واجهة قافية البرمجية: وصول مفتوح إلى القصائد والشعراء والبحور والقوافي والأغراض والدواوين والبحث، مع مفتاح مجاني لحدود استخدام أعلى.',
+      'واجهة قافية البرمجية للقصائد والشعراء والبحور والقوافي والأغراض والدواوين والبحث، ضمن حدود الاستخدام.',
   },
   sponsorship: { title: 'الرعاية', description: 'شريط الراعي أعلى كل صفحات قافية.' },
-  login: { title: 'تسجيل الدخول', description: 'سجّل الدخول إلى حسابك في قافية.' },
+  login: { title: 'تسجيل الدخول', description: 'سجل الدخول إلى حسابك في قافية.' },
   account: { title: 'حسابي', description: 'إعدادات الحساب ومفاتيح الواجهة البرمجية.' },
 } as const satisfies PagesText;
 
 const account = {
   chooseMethod: 'سجل دخول باستعمال إحدى الطرق التالية',
-  signInFailed: 'تعذّر تسجيل الدخول. حاول مرة أخرى.',
+  signInFailed: 'تعذر تسجيل الدخول. حاول مرة أخرى.',
   continueWithGoogle: 'المتابعة باستعمال قوقل',
   continueWithGithub: 'المتابعة باستعمال قتهب',
   backHome: 'العودة إلى الصفحة الرئيسة',
   signOut: 'تسجيل الخروج',
-  actionFailed: 'تعذّر إتمام العملية. حاول مرة أخرى.',
+  actionFailed: 'تعذر إتمام العملية. حاول مرة أخرى.',
   keysTitle: 'مفاتيح الواجهة البرمجية',
   usageThisHour: (used, requests) =>
-    `${used} من ${requests} ${countedNoun(requests, REQUESTS_NOUN_FORMS)} هذه الساعة`,
-  copyKeyNow: 'انسخ مفتاحك الآن، لن يُعرض مرة أخرى.',
+    `${formatArabicNumber(used)} من ${formatArabicNumber(requests)} ${countedNoun(requests, REQUESTS_NOUN_FORMS)} هذه الساعة`,
+  planName: (slug) =>
+    ({ free: 'مجاني', premium: 'مميز', enterprise: 'مؤسسات' } as Record<string, string>)[slug] ??
+    slug,
+  copyKeyNow: 'انسخ مفتاحك الآن، فلن يظهر مرة أخرى.',
   copy: 'نسخ',
   copied: 'تم النسخ',
   noKeys: 'لا توجد مفاتيح بعد.',
   revoke: 'إلغاء',
+  revokeKey: (prefix) => `إلغاء المفتاح ${prefix}`,
+  revokeTitle: (prefix) => `إلغاء المفتاح \u2068${prefix}\u2069؟`,
+  revokeWarning: 'ستتوقف التطبيقات التي تستخدم هذا المفتاح عن العمل فورا، ولا يمكن التراجع عن ذلك.',
+  cancel: 'تراجع',
+  newKeyLabel: 'مفتاحك الجديد',
   createKey: 'إنشاء مفتاح',
   howToUse: 'طريقة الاستعمال',
   howToUseLead:
-    'تُرجع الواجهة JSON لكل ما في قافية: القصائد والشعراء والبحور والقوافي والأغراض والعصور والدواوين، والبحث. التفاصيل في',
+    'ترجع الواجهة JSON لكل ما في قافية: القصائد والشعراء والبحور والقوافي والأغراض والعصور والدواوين، والبحث. التفاصيل في',
   fullDocs: 'التوثيق الكامل',
   usageLimits: 'حدود الاستخدام',
 } as const satisfies AccountText;
@@ -295,9 +319,12 @@ export const ar = {
     previous: 'القصيدة السابقة',
     noPrevious: 'لا توجد قصيدة سابقة',
     recensions: 'روايات أخرى للقصيدة',
-    related: 'قد يعجبك أيضا',
-    noRelated: 'لا توجد قصائد مشابهة حاليًا.',
+    related: 'قصائد مشابهة',
+    noRelated: 'لا توجد قصائد مشابهة حاليا.',
     recensionOf: 'هذه رواية أخرى لقصيدة',
+    meterLabel: 'البحر',
+    lengthLabel: 'الطول',
+    themeLabel: 'الغرض',
     muallaqaTitle: (poet) => `معلقة ${poet}`,
     listSeparator: '، ',
     translatedBy: (name) => `ترجمة ${name}.`,

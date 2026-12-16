@@ -1,0 +1,60 @@
+---
+import { cardVariants } from '@/components/ui/card';
+import Logo from '@/components/layout/logo.astro';
+import SponsorBanner from '@/components/layout/sponsor-banner.astro';
+import { PROSE } from '@/lib/constants/design-tokens';
+import { EXAMPLE_POEM, EXAMPLE_SPONSORS } from '@/lib/constants/sponsorship';
+import { cn } from '@/lib/utils';
+---
+
+<div
+  class={cn(cardVariants({ variant: 'panel' }), 'overflow-hidden bg-surface shadow-raised')}
+  inert
+  dir="rtl"
+  lang="ar"
+>
+  <div class="flex items-center gap-1.5 border-b border-border bg-surface-sunken px-3 py-2.5">
+    <span class="size-2.5 rounded-full bg-border"></span>
+    <span class="size-2.5 rounded-full bg-border"></span>
+    <span class="size-2.5 rounded-full bg-border"></span>
+  </div>
+  <div class="flex flex-col gap-4 px-3 pt-2 pb-8 sm:px-5">
+    <div class="grid" data-sponsor-examples>
+      {EXAMPLE_SPONSORS.map((sponsor, index) => (
+        <SponsorBanner
+          sponsor={sponsor}
+          class={cn(
+            'col-start-1 row-start-1 motion-safe:transition-[opacity,filter] motion-safe:duration-slow motion-safe:ease-in-out',
+            index > 0 && 'opacity-0 blur-sm'
+          )}
+        />
+      ))}
+    </div>
+    <div class="flex items-center justify-between" aria-hidden="true">
+      <Logo class="size-9" />
+      <span class="hidden gap-3 sm:flex">
+        <span class="h-2 w-10 rounded-full bg-surface-sunken"></span>
+        <span class="h-2 w-12 rounded-full bg-surface-sunken"></span>
+        <span class="h-2 w-10 rounded-full bg-surface-sunken"></span>
+        <span class="h-2 w-14 rounded-full bg-surface-sunken"></span>
+      </span>
+    </div>
+    <div class="flex flex-col items-center gap-1 pt-2 text-center">
+      <p class="font-poem text-subheading text-text">{EXAMPLE_POEM.title}</p>
+      <p class="text-micro text-text-subtle">{EXAMPLE_POEM.poet}</p>
+    </div>
+    <div
+      class={cn(
+        PROSE.caption,
+        'mx-auto flex w-full max-w-(--container-prose) flex-col gap-4 font-poem'
+      )}
+    >
+      {EXAMPLE_POEM.verses.map(([first, second]) => (
+        <p class="flex flex-col items-center gap-1 sm:flex-row sm:justify-between sm:gap-6">
+          <span>{first}</span>
+          <span>{second}</span>
+        </p>
+      ))}
+    </div>
+  </div>
+</div>

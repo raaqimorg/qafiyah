@@ -1,13 +1,35 @@
+import { ArabicRuns } from '@/components/ui-extended/arabic-runs';
 import { Badge } from '@/components/ui/badge';
-import { TYPE } from '@/lib/constants/design-tokens';
+import { cardVariants } from '@/components/ui/card';
+import { cleanPoemTitle } from '@/lib/poem-title';
 import { cn } from '@/lib/utils';
+
+import type { ReactNode } from 'react';
+
+const LIST_CARD_CLASS = cn(
+  cardVariants({ variant: 'row', interactive: true }),
+  'group flex flex-col gap-1'
+);
+
+export const LIST_CARD_TITLE_CLASS = cn(
+  'text-heading',
+  'line-clamp-ink-2 min-h-[2lh] text-text transition-colors duration-base group-hover:text-text-muted group-hover:underline group-hover:underline-offset-4'
+);
+
+const LIST_CARD_SUBTITLE_CLASS = cn(
+  'text-body',
+  'truncate-ink min-w-0 shrink text-text-subtle transition-colors duration-base group-active:text-text-muted'
+);
 
 type ListCardProps = {
   readonly title: string;
-  readonly subtitle: string;
+  readonly subtitle?: string | undefined;
   readonly href: string;
   readonly era?: string | undefined;
-  readonly headingTag?: 'h2' | 'h4';
+  readonly headingTag?: 'h2' | 'h3' | 'none';
+  readonly titleLang?: string | undefined;
+  readonly subtitleLang?: string | undefined;
+  readonly rel?: string | undefined;
   readonly className?: string;
 };
 
@@ -16,37 +38,43 @@ export function ListCard({
   subtitle,
   href,
   era,
-  headingTag: Heading = 'h2',
+  headingTag = 'h2',
+  titleLang,
+  subtitleLang,
+  rel,
   className = '',
 }: ListCardProps) {
+  const cleanTitle = cleanPoemTitle(title);
+  const titleText = (
+    <span lang={titleLang} className={LIST_CARD_TITLE_CLASS}>
+      {titleLang === undefined ? <ArabicRuns text={cleanTitle} /> : cleanTitle}
+    </span>
+  );
   return (
-    <a
-      href={href}
-      className={cn(
-        'group flex w-full break-inside-avoid flex-col gap-1 border-b border-border px-2 py-4 focus-ring transition-colors hover:cursor-pointer hover:bg-surface-hover sm:py-5',
-        className
-      )}
-    >
-      <Heading className="w-full min-w-0">
-        <span
-          className={cn(
-            TYPE.heading,
-            'truncate-ink block text-text duration-300 group-hover:text-text-muted group-hover:underline group-hover:underline-offset-4'
-          )}
-        >
-          {title.replaceAll('"', '')}
-        </span>
-      </Heading>
-      <div className="flex w-full min-w-0 items-baseline justify-between gap-2">
-        <p className={cn(TYPE.body, 'truncate-ink min-w-0 shrink text-text-subtle duration-300')}>
-          {subtitle}
-        </p>
+    <a href={href} rel={rel} className={cn(LIST_CARD_CLASS, className)}>
+      {headingTag === 'none' ? titleText : <Heading tag={headingTag}>{titleText}</Heading>}
+      <div className="flex min-h-lh w-full min-w-0 items-baseline justify-between gap-2 text-body">
+        {subtitle !== undefined && (
+          <p lang={subtitleLang} className={LIST_CARD_SUBTITLE_CLASS}>
+            {subtitle}
+          </p>
+        )}
         {era !== undefined && (
-          <Badge variant="outline" className="shrink-0 text-xs text-text-subtle">
-            {era}
-          </Badge>
+          <span className="flex max-w-1/2 shrink-0">
+            <Badge>{era}</Badge>
+          </span>
         )}
       </div>
     </a>
   );
+}
+
+function Heading({
+  tag: Tag,
+  children,
+}: {
+  readonly tag: 'h2' | 'h3';
+  readonly children: ReactNode;
+}) {
+  return <Tag className="w-full min-w-0">{children}</Tag>;
 }
