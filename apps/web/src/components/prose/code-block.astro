@@ -1,5 +1,9 @@
 ---
+import CopyButtonScript from '@/components/copy-button-script.astro';
+import { buttonVariants } from '@/components/ui/button';
 import { PROSE } from '@/lib/constants/design-tokens';
+import { messagesFor, pageLocale } from '@/lib/i18n/page';
+import { cn } from '@/lib/utils';
 
 interface Props {
   code: string;
@@ -7,12 +11,25 @@ interface Props {
 }
 
 const { code, label } = Astro.props;
+const messages = messagesFor(pageLocale(Astro.locals));
 ---
 
-<pre
-  class={PROSE.code}
-  dir="ltr"
-  tabindex="0"
-  role="region"
-  aria-label={label}
-><code>{code}</code></pre>
+<div class="flex flex-wrap items-start gap-2">
+  <pre
+    class={cn(PROSE.code, 'min-w-0 flex-1 basis-48')}
+    dir="ltr"
+    tabindex="0"
+    role="region"
+    aria-label={label}
+  ><code>{code}</code></pre>
+  <button
+    type="button"
+    data-copy={code}
+    data-copied-label={messages.account.copied}
+    data-failed-label={messages.toolbar.copyFailed}
+    class={cn(buttonVariants({ variant: 'outline', size: 'sm' }), 'shrink-0')}
+  >
+    {messages.account.copy}
+  </button>
+</div>
+<CopyButtonScript />

@@ -28,4 +28,13 @@ describe('CodeBlock', () => {
     expect(first).toContain('aria-label="First"');
     expect(second).toContain('aria-label="Second"');
   });
+
+  it('offers a copy button for the whole block, using the shared copy script', async () => {
+    const html = await render('Request example');
+    const button = /<button[^>]*>[^<]*<\/button>/.exec(html)?.[0] ?? '';
+    expect(button).toContain('data-copy="curl https://api.example.com/v1/poems"');
+    expect(button).toContain('data-copied-label="تم النسخ"');
+    expect(button).toContain('data-failed-label="');
+    expect(button).toContain('>نسخ</button>');
+  });
 });
