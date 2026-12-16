@@ -72,7 +72,7 @@ workspace "Qafiyah" "The architecture of qafiyah.com, an Arabic poetry catalog, 
         qafiyah.edge -> qafiyah.web "Passes inspected requests to" "HTTP, edge network"
         qafiyah.web -> qafiyah.api "Fetches page data and makes account calls, and routes api.qafiyah.com to" "HTTP/JSON, backend network"
         qafiyah.web -> qafiyah.mcp "Routes mcp.qafiyah.com to" "HTTP, backend network"
-        qafiyah.mcp -> qafiyah.api "Calls the catalog with the MCP key and the caller's address" "HTTP/JSON, backend network"
+        qafiyah.mcp -> qafiyah.api "Calls the catalog with the MCP key and the client IP address" "HTTP/JSON, backend network"
         qafiyah.api -> qafiyah.corpus "Reads poems, poets, and taxonomies from" "SQL, default network"
         qafiyah.api -> qafiyah.accountsDb "Reads and writes users, keys, sessions, and usage in" "SQL, default network"
         qafiyah.api -> qafiyah.search "Opens and searches" "Files, shared volume"

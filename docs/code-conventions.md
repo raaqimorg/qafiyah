@@ -31,6 +31,19 @@ These conventions apply to every language in the repo. For rules that apply to o
 - Put the unit or kind in a number's name: `_count`, `_at`, `_seconds`, `_milliseconds`, `_bytes`. A collection is plural. A map is `<values>_by_<key>`.
 - Give each feature a folder with `handlers`, `service`, `repository`, and `types`. Code that several features use goes in a folder named for what it holds (`http/`, `observability/`). Do not make `utils`, `helpers`, `common`, `shared`, `misc`, or a catch-all `constants` or `lib`. A file is never named for a language (`js.rs`).
 - File names: Rust `snake_case.rs`. TypeScript `kebab-case.ts`. Astro and React components `PascalCase`.
+- The case of a name follows the place it lives. One concept keeps one word in every case (`poem_count`, `poemCount`, `POEM_COUNT`):
+
+  | Place                                            | Case                   | Example                                             |
+  | ------------------------------------------------ | ---------------------- | --------------------------------------------------- |
+  | Rust functions, variables, fields, modules       | `snake_case`           | `find_poem_by_slug`, `poem_count`                   |
+  | Rust and TypeScript types, enum variants         | `PascalCase`           | `PoemSummary`, `Taxonomy::Meter`                    |
+  | Constants, env vars, error codes                 | `SCREAMING_SNAKE_CASE` | `MAX_ACTIVE_API_KEYS_PER_USER`, `TOO_MANY_API_KEYS` |
+  | TypeScript functions, variables, fields          | `camelCase`            | `getPoemSlugShard`                                  |
+  | JSON on the wire: API and MCP params and results | `camelCase`            | `poemCount`, `nextCursor`, `?userId=`               |
+  | URL paths                                        | `kebab-case`           | `/v1/word-endings`                                  |
+  | MCP tool names                                   | `snake_case`           | `list_poems`, `get_random_poem`                     |
+  | Postgres tables, columns, functions              | `snake_case`           | `poem_aliases`, `meter_id`                          |
+  | Log fields, metric names and labels              | `snake_case`           | `duration_milliseconds`, `mcp_tool_calls_total`     |
 
 ## Errors
 

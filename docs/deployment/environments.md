@@ -115,7 +115,7 @@ The API's environment holds three keys, each generated with `openssl rand -hex 3
 
 - `STATIC_API_KEY_INTERNAL` (secret): unlimited, and the only key that opens `/account`. The web server-side renderer and the same-origin search proxy send it. A proxied request that carries a visitor's address counts against that visitor (above).
 - `STATIC_API_KEY_FULL` (secret): unlimited on `/v1` only. It is for trusted server clients, smoke tests, and admin tooling. It does **not** open `/account`, so a leak costs corpus reads, never account administration.
-- `STATIC_API_KEY_MCP` (secret): the key of the MCP server at `mcp.qafiyah.com`. It is **not** unlimited. Its calls count against the caller's address that the MCP server forwards: `MCP_HOURLY_IP_REQUEST_LIMIT` (600) an hour for each /64 or IPv4 address, and ten times that for each /48. They also count against a total for all MCP calls: `MCP_HOURLY_REQUEST_LIMIT` (20,000) an hour and `MCP_PER_SECOND_REQUEST_LIMIT` (20) a second. It does not open `/account`. The `mcp` service in `docker-compose.yml` takes it from the same variable.
+- `STATIC_API_KEY_MCP` (secret): the key of the MCP server at `mcp.qafiyah.com`. It is **not** unlimited. Its calls count against the client IP address that the MCP server forwards: `MCP_HOURLY_IP_REQUEST_LIMIT` (600) an hour for each /64 or IPv4 address, and ten times that for each /48. They also count against a total for all MCP calls: `MCP_HOURLY_REQUEST_LIMIT` (20,000) an hour and `MCP_PER_SECOND_REQUEST_LIMIT` (20) a second. It does not open `/account`. The `mcp` service in `docker-compose.yml` takes it from the same variable.
 
 These keys do not touch `qafiyah_accounts` on purpose. So an outage of the accounts database harms only the developer portal, never the website.
 

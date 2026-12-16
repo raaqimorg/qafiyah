@@ -56,13 +56,13 @@ Every response, including an error, reports `x-ratelimit-limit`, `x-ratelimit-re
 
 ## MCP server
 
-`https://mcp.qafiyah.com/mcp` lets AI assistants search the catalog and quote it, with a link to each poem on qafiyah.com. It needs no key and no sign-up. It has nine read-only tools: `search`, `list_poems`, `get_poem`, `random_poem`, `list_poets`, `get_poet`, `list_terms`, `list_feelings`, and `feeling_verses`.
+`https://mcp.qafiyah.com/mcp` lets AI assistants search the catalog and quote it, with a link to each poem on qafiyah.com. It needs no key and no sign-up. It has nine read-only tools: `search`, `list_poems`, `get_poem`, `get_random_poem`, `list_poets`, `get_poet`, `list_terms`, `list_feelings`, and `list_feeling_verses`.
 
 - In Claude, add a custom connector with that URL.
 - In ChatGPT, add a connector with that URL.
 - In Claude Code, run `claude mcp add --transport http qafiyah https://mcp.qafiyah.com/mcp`.
 
-Each address can make 600 calls an hour. The [developers page](https://qafiyah.com/developers) has the same steps in Arabic, and [`apps/mcp/AGENTS.md`](apps/mcp/AGENTS.md) describes the server.
+Each IP address can make 600 calls an hour. The [developers page](https://qafiyah.com/developers) has the same steps in Arabic, and [`apps/mcp/AGENTS.md`](apps/mcp/AGENTS.md) describes the server.
 
 ## Data
 

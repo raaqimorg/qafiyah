@@ -68,8 +68,8 @@ Each list returns every term with its counts. Each item takes the term's slug.
 
 ## MCP
 
-- MCP server: `https://mcp.qafiyah.com/mcp`, over Streamable HTTP, with no sign-in. Its nine read-only tools call this API: `search`, `list_poems`, `get_poem`, `random_poem`, `list_poets`, `get_poet`, `list_terms`, `list_feelings`, and `feeling_verses`. Every poem and poet in a result carries its {SITE} link.
-- MCP calls are counted for each caller's address, apart from this API's anonymous and keyed limits.
+- MCP server: `https://mcp.qafiyah.com/mcp`, over Streamable HTTP, with no sign-in. Its nine read-only tools call this API: `search`, `list_poems`, `get_poem`, `get_random_poem`, `list_poets`, `get_poet`, `list_terms`, `list_feelings`, and `list_feeling_verses`. Every poem and poet in a result carries its {SITE} link.
+- MCP calls are counted for each client IP address, apart from this API's anonymous and keyed limits.
 
 ## Links
 

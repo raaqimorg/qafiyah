@@ -25,7 +25,7 @@ Everything except the avatar store runs in one `docker compose` project on the V
 - `metrics`: the website, the MCP server, Prometheus, and the blackbox exporter. It carries the website's metrics push, the MCP server's metrics, and their health probes.
 - `traces`: the API, the MCP server, and Tempo. It carries their traces, and keeps the website away from Tempo.
 
-The website shares no network with Postgres. The API trusts forwarded visitor addresses only from `backend`, and only the website, the API, and the MCP server are on that network. The MCP server forwards a caller's address only when it came from the website's nginx (`TRUSTED_PROXIES`).
+The website shares no network with Postgres. The API trusts forwarded visitor addresses only from `backend`, and only the website, the API, and the MCP server are on that network. The MCP server forwards a client IP address only when it came from the website's nginx (`TRUSTED_PROXIES`).
 
 Three hosts never touch the VPS, the WAF, or the Compose stack:
 
