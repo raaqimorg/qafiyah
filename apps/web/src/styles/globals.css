@@ -446,6 +446,14 @@
   textarea {
     touch-action: manipulation;
   }
+
+  :lang(ar) :where(button, [role="button"]):has(> svg) > span:not(.sr-only) {
+    text-box: trim-both ex alphabetic;
+  }
+
+  :lang(en) :where(button, [role="button"]):has(> svg) > span:not(.sr-only) {
+    text-box: trim-both cap alphabetic;
+  }
 }
 
 @layer base {

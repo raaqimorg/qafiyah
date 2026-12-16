@@ -43,6 +43,32 @@ describe('SearchInput', () => {
     }
   });
 
+  it('draws the search and clear icons at one size and one stroke, with a ringed clear mark', () => {
+    const html = renderToStaticMarkup(
+      <SearchInput
+        inputValue="x"
+        validationError={null}
+        searchLabel="ابحث"
+        clearLabel="مسح"
+        placeholder="ابحث"
+        hasQueryToShow
+        onInputChange={() => {}}
+        onInputBlur={() => {}}
+        onClearInput={() => {}}
+        onSearch={() => {}}
+        onKeyDown={() => {}}
+      />
+    );
+    const icons = [...html.matchAll(/<svg[^>]*class="([^"]*)"/g)].map((match) => match[1] ?? '');
+    expect(icons).toHaveLength(2);
+    expect(icons[0]).toContain('lucide-search');
+    expect(icons[1]).toContain('lucide-circle-x');
+    expect(icons.map((icon) => icon.match(/size-\S+/)?.[0])).toEqual([
+      'size-(--icon-md)',
+      'size-(--icon-md)',
+    ]);
+  });
+
   it('announces the validation message to screen readers', () => {
     const html = renderToStaticMarkup(
       <SearchInput

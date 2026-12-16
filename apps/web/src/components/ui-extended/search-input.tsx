@@ -1,6 +1,6 @@
 'use client';
 
-import { Search, X } from 'lucide-react';
+import { CircleX, Search } from 'lucide-react';
 import {
   type ChangeEventHandler,
   type KeyboardEventHandler,
@@ -134,7 +134,7 @@ export function SearchInput({
             aria-label={clearLabel}
             className={SEARCH_FIELD.end}
           >
-            <Icon icon={X} size="sm" />
+            <Icon icon={CircleX} />
           </Button>
         )}
       </div>

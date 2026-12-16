@@ -105,7 +105,7 @@ function LinksMenu({
   return (
     <Popover>
       <PopoverTrigger className={cn(FOOTER_LINK, 'group -me-2 gap-1 sm:-me-3')}>
-        {label}
+        <span>{label}</span>
         <Icon
           icon={ChevronDown}
           size="sm"
@@ -146,7 +146,7 @@ function ThemeMenu({ locale }: { readonly locale: Locale }) {
       }}
     >
       <DropdownMenuTrigger className={cn(FOOTER_LINK, 'group gap-1.5')}>
-        {footer.theme}
+        <span>{footer.theme}</span>
         <Icon
           icon={ChevronDown}
           size="sm"

@@ -19,3 +19,14 @@ describe('taps on controls', () => {
     );
   });
 });
+
+describe('icons beside a control label', () => {
+  it('centers the label by its letters, so an icon beside it lines up in Arabic and in English', () => {
+    expect(css).toMatch(
+      /:lang\(ar\) :where\(button, \[role="button"\]\):has\(> svg\) > span:not\(\.sr-only\) \{\s*text-box: trim-both ex alphabetic;\s*\}/
+    );
+    expect(css).toMatch(
+      /:lang\(en\) :where\(button, \[role="button"\]\):has\(> svg\) > span:not\(\.sr-only\) \{\s*text-box: trim-both cap alphabetic;\s*\}/
+    );
+  });
+});
