@@ -150,4 +150,12 @@ describe('SearchSection', () => {
       /listRef\.current\?\.children\[index\]\?\.querySelector<HTMLElement>\('a'\)\?\.focus\(\)/
     );
   });
+
+  it('scrolls a poet card the keyboard focuses fully into its row', () => {
+    const { readFileSync } = require('node:fs') as typeof import('node:fs');
+    const source = readFileSync(new URL('./sections.tsx', import.meta.url), 'utf8');
+    expect(source).toMatch(
+      /onFocus=\{\(event\) =>\s*event\.target\.scrollIntoView\(\{ block: 'nearest', inline: 'nearest' \}\)/
+    );
+  });
 });

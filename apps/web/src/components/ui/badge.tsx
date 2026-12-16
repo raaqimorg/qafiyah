@@ -7,7 +7,7 @@ const badgeVariants = cva(
   {
     variants: {
       variant: {
-        outline: 'shrink-0 border-border text-text-subtle',
+        outline: 'shrink-0 border-border text-text-subtle group-active:text-text-muted',
         brand: 'border-transparent bg-brand text-surface',
       },
     },

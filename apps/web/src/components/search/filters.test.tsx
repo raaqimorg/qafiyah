@@ -164,4 +164,19 @@ describe('filter sources', () => {
   it('leaves type="button" to the Button default', async () => {
     expect(await read('./filters.tsx')).not.toContain('type="button"');
   });
+
+  it('lines the filters panel up with the edges of the search field', () => {
+    const html = renderToStaticMarkup(<Filters filters={ALL} wantPoems />);
+    const section =
+      /<section id="search-filters"[^>]*class="([^"]*)"/.exec(html)?.[1]?.split(' ') ?? [];
+    expect(section).not.toContain('px-1');
+  });
+
+  it('scrolls the filters panel into view when the reader opens it', () => {
+    const { readFileSync } = require('node:fs') as typeof import('node:fs');
+    const source = readFileSync(new URL('./search-container.tsx', import.meta.url), 'utf8');
+    expect(source).toMatch(
+      /querySelector\(['"]#search-filters['"]\)\?\.scrollIntoView\(\{ block: 'nearest' \}\)/
+    );
+  });
 });

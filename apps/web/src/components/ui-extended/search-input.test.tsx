@@ -170,4 +170,8 @@ describe('SEARCH_FIELD error row', () => {
     expect(row).not.toContain('h-4');
     expect(row).not.toContain('min-h-4');
   });
+
+  it('frees the end padding while the placeholder shows, since the clear button only appears with text', () => {
+    expect(SEARCH_FIELD.input.split(' ')).toContain('placeholder-shown:pe-2');
+  });
 });

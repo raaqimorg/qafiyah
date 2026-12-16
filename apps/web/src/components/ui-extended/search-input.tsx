@@ -33,7 +33,7 @@ type Props = {
 export const SEARCH_FIELD = {
   errorRow: 'mb-2 flex min-h-lh items-center text-micro md:text-caption',
   error: 'text-start text-micro text-danger md:text-caption',
-  input: 'px-14 text-start [&::-webkit-search-cancel-button]:hidden',
+  input: 'px-14 text-start placeholder-shown:pe-2 [&::-webkit-search-cancel-button]:hidden',
   start:
     'absolute top-1/2 inset-s-2 -translate-y-1/2 focus-visible:ring-0 focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-4 focus-visible:outline-text',
   end: 'absolute top-1/2 inset-e-2 -translate-y-1/2 focus-visible:ring-0 focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-4 focus-visible:outline-text',

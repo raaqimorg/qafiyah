@@ -56,7 +56,10 @@ export function SearchSection(props: SectionProps) {
       </div>
 
       {props.layout === 'horizontal' ? (
-        <div className="-mx-1 flex scrollbar-thin scrollbar-thumb-border-strong scrollbar-track-transparent flex-row gap-3 overflow-x-auto overscroll-x-contain px-1 pt-1 pb-3">
+        <div
+          className="-mx-1 flex scrollbar-thin scrollbar-thumb-border-strong scrollbar-track-transparent flex-row gap-3 overflow-x-auto overscroll-x-contain px-1 pt-1 pb-3"
+          onFocus={(event) => event.target.scrollIntoView({ block: 'nearest', inline: 'nearest' })}
+        >
           <div role="list" className="flex shrink-0 flex-col gap-3">
             {[0, 1].map((row) => (
               <div key={row} className="flex gap-3">

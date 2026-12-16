@@ -7,7 +7,7 @@ import {
   QueryClientProvider,
 } from '@tanstack/react-query';
 import { NuqsAdapter } from 'nuqs/adapters/react';
-import { useEffect, useState } from 'react';
+import { useLayoutEffect, useState } from 'react';
 
 import { IslandErrorBoundary } from '@/components/island-error-boundary';
 import { StateMessage } from '@/components/ui-extended/state-message';
@@ -69,7 +69,7 @@ export function SearchWithProviders({
       })
   );
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     document.querySelector('#search-shell')?.remove();
   }, []);
 

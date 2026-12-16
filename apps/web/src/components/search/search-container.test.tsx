@@ -116,4 +116,24 @@ describe('resultsFocusTarget', () => {
     expect(resultsFocusTarget('loading', 0)).toBeNull();
     expect(resultsFocusTarget('error', 0)).toBeNull();
   });
+
+  it('renders a shared search link with the results spacer and its query, so hydration does not move the field', () => {
+    const html = renderToStaticMarkup(<SearchShell messages={MESSAGES.ar} query="ليل" />);
+    expect(html).toContain('h-home-results');
+    expect(html).not.toContain('h-home-idle');
+    expect(html).toContain('value="ليل"');
+  });
+
+  it('renders the idle spacer when the link has no query', () => {
+    const html = renderToStaticMarkup(<SearchShell messages={MESSAGES.ar} query="" />);
+    expect(html).toContain('h-home-idle');
+  });
+
+  it('removes the static shell before the first paint of the island', () => {
+    const { readFileSync } = require('node:fs') as typeof import('node:fs');
+    const source = readFileSync(new URL('./search-with-providers.tsx', import.meta.url), 'utf8');
+    expect(source).toMatch(
+      /useLayoutEffect\(\(\) => \{\s*document\.querySelector\('#search-shell'\)\?\.remove\(\);/
+    );
+  });
 });

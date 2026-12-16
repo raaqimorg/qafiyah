@@ -3,9 +3,9 @@ import { describe, expect, it } from 'vitest';
 import { Badge, badgeVariants } from './badge';
 
 describe('badgeVariants', () => {
-  it('is a label, not a control: no hover, press, or focus styles in any variant', () => {
+  it('is a label, not a control: no hover, press, or focus styles of its own in any variant', () => {
     for (const variant of ['outline', 'brand'] as const) {
-      expect(badgeVariants({ variant })).not.toMatch(/hover:|active:|focus-ring/);
+      expect(badgeVariants({ variant })).not.toMatch(/(?<!group-)(hover:|active:)|focus-ring/);
     }
   });
 
@@ -88,5 +88,9 @@ describe('Badge', () => {
       'utf8'
     );
     expect(plans).not.toMatch(/cn\(badgeVariants/);
+  });
+
+  it('darkens its outline text while the card that holds it is pressed, so it keeps 4.5:1', () => {
+    expect(badgeVariants({ variant: 'outline' })).toContain('group-active:text-text-muted');
   });
 });

@@ -66,11 +66,17 @@ function NoResultsMessage({ parts }: { readonly parts: NoResultsParts }) {
   );
 }
 
-export function SearchShell({ messages }: { readonly messages: Messages }) {
+export function SearchShell({
+  messages,
+  query = '',
+}: {
+  readonly messages: Messages;
+  readonly query?: string;
+}) {
   const text = messages.search;
   return (
     <section className="mx-auto flex w-full max-w-(--container-reading) flex-col justify-start pb-24">
-      <div className={HOME_SPACER.idle}></div>
+      <div className={query.trim() === '' ? HOME_SPACER.idle : HOME_SPACER.results}></div>
       <div className="flex w-full flex-col gap-4 md:gap-6" dir={LOCALES[messages.locale].dir}>
         <div className="flex flex-col gap-10 md:gap-16">
           <h1 className="sr-only">{messages.siteName}</h1>
@@ -83,6 +89,7 @@ export function SearchShell({ messages }: { readonly messages: Messages }) {
                   {...SEARCH_INPUT_ATTRIBUTES}
                   placeholder={text.poemsSearchPlaceholder}
                   aria-label={text.poemsSearchPlaceholder}
+                  value={query}
                   maxLength={MAX_QUERY_LENGTH}
                   dir={searchTextDir(messages.locale)}
                   readOnly
@@ -137,6 +144,13 @@ export function SearchContainer({
   const emptyRef = useRef<HTMLDivElement>(null);
   const pendingFocusRef = useRef(false);
   const prevQueryRef = useRef(input.query);
+  const revealFiltersRef = useRef(false);
+
+  useEffect(() => {
+    if (!flags.filtersVisible || !revealFiltersRef.current) return;
+    revealFiltersRef.current = false;
+    document.querySelector('#search-filters')?.scrollIntoView({ block: 'nearest' });
+  }, [flags.filtersVisible]);
 
   useEffect(() => {
     if (input.query !== prevQueryRef.current) {
@@ -214,7 +228,10 @@ export function SearchContainer({
             <div className={SEARCH_TOOLS.row}>
               <div className={SEARCH_TOOLS.group}>
                 <FiltersButton
-                  onToggle={handlers.onToggleFilters}
+                  onToggle={() => {
+                    revealFiltersRef.current = !flags.filtersVisible;
+                    handlers.onToggleFilters();
+                  }}
                   filtersVisible={flags.filtersVisible}
                 />
                 {showsExactToggle(flags) && (

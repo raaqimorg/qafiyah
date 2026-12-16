@@ -65,7 +65,10 @@ export function PoemCard({ item, number }: { item: PoemSearchResult; number: num
               {poet.name}
             </a>
           </div>
-          <span aria-hidden="true" className="shrink-0 text-xxs text-text-subtle tabular-nums">
+          <span
+            aria-hidden="true"
+            className="shrink-0 text-xxs text-text-subtle tabular-nums group-active:text-text-muted"
+          >
             #{formatNumber(number)}
           </span>
         </div>

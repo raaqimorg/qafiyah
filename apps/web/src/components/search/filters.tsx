@@ -84,7 +84,7 @@ export function Filters({ filters, wantPoems }: Props) {
     <section
       id="search-filters"
       aria-labelledby={titleId}
-      className="flex flex-col gap-4 px-1 pt-4 pb-2 md:gap-6 md:pt-6 md:pb-4"
+      className="flex flex-col gap-4 pt-4 pb-2 md:gap-6 md:pt-6 md:pb-4"
     >
       <h2 id={titleId} className={HEADING.panel}>
         {text.filtersTitle}

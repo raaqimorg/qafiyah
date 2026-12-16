@@ -46,8 +46,8 @@ const alternates = buildAlternates('/', await localesPromise);
   jsonLd={jsonLd}
 >
   <div class="relative flex w-full flex-1 flex-col self-stretch">
-    <div id="search-shell" class="pointer-events-none absolute inset-0 z-10 bg-surface select-none">
-      <SearchShell messages={messages} />
+    <div id="search-shell" class="pointer-events-none bg-surface select-none">
+      <SearchShell messages={messages} query={Astro.url.searchParams.get('q') ?? ''} />
     </div>
 
     <SearchWithProviders

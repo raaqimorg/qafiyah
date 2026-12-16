@@ -167,4 +167,10 @@ describe('long values in a card', () => {
     );
     expect(html).not.toContain('غير معروف');
   });
+
+  it('darkens the result number while the card is pressed, so it keeps 4.5:1 on the pressed fill', () => {
+    const number =
+      /<span aria-hidden="true" class="([^"]*)">#/.exec(render('ar'))?.[1]?.split(' ') ?? [];
+    expect(number).toContain('group-active:text-text-muted');
+  });
 });

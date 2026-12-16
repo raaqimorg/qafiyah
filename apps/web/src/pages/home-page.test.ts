@@ -21,4 +21,10 @@ describe('home page', () => {
     const css = readFileSync(join(import.meta.dirname, '../styles/globals.css'), 'utf8');
     expect(css).toContain('--spacing-home-idle: 18svh;');
   });
+
+  it('keeps the static search shell in the page flow, so the footer does not jump when the island hydrates', () => {
+    const shell = /<div id="search-shell" class="([^"]*)"/.exec(source)?.[1]?.split(' ') ?? [];
+    expect(shell).not.toContain('absolute');
+    expect(source).toMatch(/<SearchShell messages=\{messages\} query=\{/);
+  });
 });
