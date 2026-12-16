@@ -158,6 +158,22 @@ async fn a_merged_poem_slug_redirects_to_the_poem_it_was_merged_into() {
 }
 
 #[tokio::test]
+async fn a_merged_poem_slug_keeps_the_requested_locale_in_its_redirect() {
+    let (_es, state) = with_poems(Poems {
+        survivor: Some("Abcd"),
+        ..Poems::default()
+    })
+    .await;
+    let sent = send(
+        crate::app(state),
+        request("GET", "/v1/poems/TnKK?locale=en"),
+    )
+    .await;
+    assert_eq!(sent.status, StatusCode::MOVED_PERMANENTLY);
+    assert_eq!(sent.header("location"), Some("/v1/poems/Abcd?locale=en"));
+}
+
+#[tokio::test]
 async fn an_unknown_poem_slug_without_an_alias_is_a_404() {
     let (_es, state) = with_poems(Poems::default()).await;
     let sent = send(crate::app(state), request("GET", "/v1/poems/TnKK")).await;
@@ -212,6 +228,22 @@ async fn a_merged_poet_slug_redirects_to_the_poet_it_was_merged_into() {
     let sent = send(crate::app(state), request("GET", "/v1/poets/yoFB")).await;
     assert_eq!(sent.status, StatusCode::MOVED_PERMANENTLY);
     assert_eq!(sent.header("location"), Some("/v1/poets/Abcd"));
+}
+
+#[tokio::test]
+async fn a_merged_poet_slug_keeps_the_requested_locale_in_its_redirect() {
+    let es = FakeSearch::empty();
+    let mut state = state(&es);
+    state.poets = Arc::new(Poets {
+        survivor: Some("Abcd"),
+    });
+    let sent = send(
+        crate::app(state),
+        request("GET", "/v1/poets/yoFB?locale=en"),
+    )
+    .await;
+    assert_eq!(sent.status, StatusCode::MOVED_PERMANENTLY);
+    assert_eq!(sent.header("location"), Some("/v1/poets/Abcd?locale=en"));
 }
 
 #[tokio::test]

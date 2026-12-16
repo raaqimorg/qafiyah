@@ -60,6 +60,8 @@ export const SECURITY_EMAIL = `security@${PROD_DOMAIN}`;
 export const API_EMAIL = `api@${PROD_DOMAIN}`;
 export const SPONSORS_EMAIL = `sponsors@${PROD_DOMAIN}`;
 export const PRIVACY_EMAIL = `privacy@${PROD_DOMAIN}`;
+export const COPYRIGHT_EMAIL = `copyright@${PROD_DOMAIN}`;
+export const LEGAL_EMAIL = `legal@${PROD_DOMAIN}`;
 
 export const API_V1_PREFIX = '/v1';
 export const API_RANDOM_POEM_PATH = `${API_V1_PREFIX}/poems/random`;

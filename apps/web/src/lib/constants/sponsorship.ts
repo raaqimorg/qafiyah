@@ -29,12 +29,12 @@ const WIRDY_LOGO = `<g fill="currentColor"><circle cx="32.00" cy="10.50" r="6.4"
 
 export const SPONSOR: Sponsor | TextSponsor | undefined = {
   name: 'وِردي',
-  line: 'أذكار صحيحة بتخريجها',
-  action: 'زوروا الموقع',
+  line: 'أذكار صحيحة مخرّجة',
+  action: 'زوروه',
   logo: WIRDY_LOGO,
   url: 'https://wirdy.site/qafiyah',
   translations: {
-    en: { name: 'Wirdy', line: 'authentic adhkar with their sources', action: 'Visit the site' },
+    en: { name: 'Wirdy', line: 'sourced adhkar', action: 'Visit' },
   },
 };
 

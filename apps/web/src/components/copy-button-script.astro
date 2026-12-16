@@ -1,0 +1,56 @@
+<script>
+  const COPIED_MS = 2000;
+  const FAILED_MS = 5000;
+  const timers = new Map<HTMLButtonElement, number>();
+
+  const status = document.createElement('div');
+  status.setAttribute('role', 'status');
+  status.setAttribute('aria-live', 'polite');
+  status.className = 'sr-only';
+  document.body.append(status);
+
+  function announce(message: string): void {
+    status.textContent = '';
+    window.setTimeout(() => {
+      status.textContent = message;
+    }, 50);
+  }
+
+  function setLabel(button: HTMLButtonElement, label: string): void {
+    if (!button.hasAttribute('aria-label')) button.textContent = label;
+  }
+
+  function show(button: HTMLButtonElement, idleLabel: string, ok: boolean): void {
+    window.clearTimeout(timers.get(button));
+    delete button.dataset['copied'];
+    delete button.dataset['failed'];
+    void button.offsetWidth;
+    const holdMs = ok ? COPIED_MS : FAILED_MS;
+    button.style.setProperty('--copy-hold', `${holdMs}ms`);
+    button.dataset[ok ? 'copied' : 'failed'] = '';
+    const label = (ok ? button.dataset['copiedLabel'] : button.dataset['failedLabel']) ?? idleLabel;
+    setLabel(button, label);
+    announce(label);
+    timers.set(
+      button,
+      window.setTimeout(() => {
+        delete button.dataset['copied'];
+        delete button.dataset['failed'];
+        setLabel(button, idleLabel);
+        status.textContent = '';
+        timers.delete(button);
+      }, holdMs)
+    );
+  }
+
+  document.addEventListener('click', (event) => {
+    if (!(event.target instanceof Element)) return;
+    const button = event.target.closest<HTMLButtonElement>('[data-copy]');
+    if (button === null) return;
+    const idleLabel = button.getAttribute('aria-label') ?? button.textContent?.trim() ?? '';
+    navigator.clipboard.writeText(button.dataset['copy'] ?? '').then(
+      () => show(button, idleLabel, true),
+      () => show(button, idleLabel, false)
+    );
+  });
+</script>

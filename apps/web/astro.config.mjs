@@ -1,17 +1,67 @@
+import { unified } from '@astrojs/markdown-remark';
 import node from '@astrojs/node';
 import react from '@astrojs/react';
 // oxlint-disable-next-line import/default
 import sentry from '@sentry/astro/integration';
 import tailwindcss from '@tailwindcss/vite';
 import { defineConfig, fontProviders } from 'astro/config';
+import rehypeExternalLinks from 'rehype-external-links';
 
 const PROD_SITE_URL = 'https://qafiyah.com';
 const DEV_WEB_PORT = 4321;
 
 const sentryAuthToken = process.env.SENTRY_AUTH_TOKEN || undefined;
 
+const arrowPath = (d) => ({ type: 'element', tagName: 'path', properties: { d }, children: [] });
+
+const NEW_TAB_SVG = {
+  type: 'element',
+  tagName: 'svg',
+  properties: {
+    xmlns: 'http://www.w3.org/2000/svg',
+    viewBox: '0 0 24 24',
+    fill: 'none',
+    stroke: 'currentColor',
+    strokeWidth: 1.75,
+    strokeLinecap: 'round',
+    strokeLinejoin: 'round',
+    ariaHidden: 'true',
+    className: [
+      'ms-0.5',
+      'inline-block',
+      'size-(--icon-xs)',
+      'shrink-0',
+      'align-[-0.125em]',
+      'rtl:-scale-x-100',
+    ],
+  },
+  children: [arrowPath('M7 7h10v10'), arrowPath('M7 17 17 7')],
+};
+
+const NEW_TAB_ARROW = {
+  type: 'element',
+  tagName: 'span',
+  properties: { className: ['whitespace-nowrap'] },
+  children: [{ type: 'text', value: '\u2060' }, NEW_TAB_SVG],
+};
+
 export default defineConfig({
   output: 'server',
+  markdown: {
+    processor: unified({
+      rehypePlugins: [
+        [
+          rehypeExternalLinks,
+          {
+            target: '_blank',
+            rel: ['noopener', 'noreferrer'],
+            properties: { ariaDescribedBy: 'new-tab-note' },
+            content: NEW_TAB_ARROW,
+          },
+        ],
+      ],
+    }),
+  },
   adapter: node({ mode: 'standalone' }),
   site: PROD_SITE_URL,
   security: { allowedDomains: [{ hostname: new URL(PROD_SITE_URL).hostname, protocol: 'https' }] },

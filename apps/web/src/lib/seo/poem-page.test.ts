@@ -221,4 +221,19 @@ describe('buildPoemLayout', () => {
     const layout = buildPoemLayout(basePoem, 'brda' as Parameters<typeof buildPoemLayout>[1]);
     expect(layout.adjacentPoems.hidden).toBe(true);
   });
+
+  it('drops the straight quote marks of a title from the page title, the heading text and the adjacent titles', () => {
+    const quoted = {
+      ...basePoem,
+      title: '"البردة"',
+      prev: { title: '"السابقة"', slug: 'prev1' },
+      next: { title: '"التالية"', slug: 'next1' },
+    } as unknown as Parameters<typeof buildPoemLayout>[0];
+    const layout = buildPoemLayout(quoted, 'brda' as Parameters<typeof buildPoemLayout>[1]);
+    expect(layout.title).toBe('البردة - المتنبي | قافية');
+    expect(layout.jsonLd[0].name).toBe('البردة');
+    expect(layout.crumbItems.at(-1)?.name).toBe('البردة');
+    expect(layout.adjacentPoems.prevTitle).toBe('السابقة');
+    expect(layout.adjacentPoems.nextTitle).toBe('التالية');
+  });
 });

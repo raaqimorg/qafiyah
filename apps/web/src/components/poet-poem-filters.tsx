@@ -1,6 +1,9 @@
 import { useRef, useState } from 'react';
 
-import { Select } from '@/components/ui-extended/select';
+import { FilterGrid, FilterSelect, FiltersButton } from '@/components/search/filters';
+import { Badge } from '@/components/ui/badge';
+import { textLinkVariants } from '@/components/ui/text-link';
+import { SEARCH_TOOLS } from '@/lib/constants/design-tokens';
 import { toSelectOptions } from '@/lib/constants/taxonomy-data';
 import { useMessages } from '@/lib/i18n/messages-context';
 import {
@@ -10,6 +13,7 @@ import {
   type PoetFilterSelection,
   samePoetFilters,
 } from '@/lib/poet-filters';
+import { cn } from '@/lib/utils';
 
 import type { PoetFacets } from '@/lib/api/result-types';
 import type { CountKind, Messages } from '@/lib/i18n/messages/types';
@@ -37,6 +41,7 @@ type Props = {
 
 export function PoetPoemFilters({ facets, selected, clearHref, onApply, onClearClick }: Props) {
   const messages = useMessages();
+  const [isPanelOpen, setIsPanelOpen] = useState(() => hasPoetFilters(selected));
   const [draft, setDraft] = useState<PoetFilterSelection | null>(null);
   const openRef = useRef<PoetFilterKey | null>(null);
   const isCancelledRef = useRef(false);
@@ -47,10 +52,10 @@ export function PoetPoemFilters({ facets, selected, clearHref, onApply, onClearC
     if (!samePoetFilters(next, selected)) onApply(next);
   };
 
-  const handleChange = (key: PoetFilterKey, value: string | string[]) => {
+  const handleChange = (key: PoetFilterKey, value: string[]) => {
     const next: PoetFilterSelection = {
       ...shown,
-      [key]: typeof value === 'string' ? [value] : value,
+      [key]: value,
     };
     if (openRef.current === key) {
       setDraft(next);
@@ -82,30 +87,43 @@ export function PoetPoemFilters({ facets, selected, clearHref, onApply, onClearC
 
   return (
     <div ref={rootRef} className="flex w-full flex-col items-start gap-4">
-      <div className="grid w-full grid-cols-2 gap-4 md:grid-cols-3 md:gap-6">
-        {FILTERS.map(({ key, label, count }) => (
-          <Select
-            key={key}
-            label={messages.search[label]}
-            options={toSelectOptions(facets[POET_FACET_LIST[key]])}
-            value={shown[key]}
-            placeholderCount={count}
-            onChange={(value) => handleChange(key, value)}
-            onOpenChange={(isOpen) => handleOpenChange(key, isOpen)}
-            onEscape={handleEscape}
-            placeholder={messages.search.allPlaceholder}
-            allOptionLabel={messages.search.allPlaceholder}
-            multiple={true}
-            sortOptions={false}
-            showCounts={true}
-          />
-        ))}
+      <div className={cn(SEARCH_TOOLS.row, 'w-full')}>
+        <FiltersButton
+          controls="poet-filters"
+          filtersVisible={isPanelOpen}
+          onToggle={() => setIsPanelOpen((open) => !open)}
+        />
+        {!isPanelOpen && (
+          <div className="flex flex-wrap justify-end gap-1">
+            {FILTERS.filter(({ key }) => selected[key].length > 0).map(({ key, count }) => (
+              <Badge key={key}>{messages.count(count, selected[key].length)}</Badge>
+            ))}
+          </div>
+        )}
       </div>
+      {isPanelOpen && (
+        <div id="poet-filters" className="w-full">
+          <FilterGrid>
+            {FILTERS.map(({ key, label, count }) => (
+              <FilterSelect
+                key={key}
+                label={messages.search[label]}
+                kind={count}
+                options={toSelectOptions(facets[POET_FACET_LIST[key]])}
+                value={shown[key]}
+                onChange={(value) => handleChange(key, value)}
+                onOpenChange={(open) => handleOpenChange(key, open)}
+                onEscape={handleEscape}
+              />
+            ))}
+          </FilterGrid>
+        </div>
+      )}
       {hasPoetFilters(selected) && (
         <a
           href={clearHref}
           onClick={handleClearClick}
-          className="rounded-sm text-base text-text-subtle underline underline-offset-4 focus-ring transition-colors hover:text-text"
+          className={cn(textLinkVariants({ variant: 'subtle' }), 'text-caption')}
         >
           {messages.chrome.clearAll}
         </a>

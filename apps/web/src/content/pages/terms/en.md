@@ -1,0 +1,36 @@
+# Terms of use
+
+These terms apply when you use Qafiyah: the site, the API, and the MCP server. By using them, you accept these terms. If you do not accept them, do not use Qafiyah.
+
+## The content
+
+Texts, attributions, and details on Qafiyah may contain errors or be incomplete.
+
+If you believe content on the site affects your rights, write to us at [copyright@qafiyah.com](mailto:copyright@qafiyah.com).
+
+## Using the site and the API
+
+- Do not copy the site's content in bulk by scraping it.
+- Use the [API](/en/developers) only within its usage limits.
+- Do not try to disrupt Qafiyah or to get around its limits.
+- Keep your API key private.
+
+We may limit or stop any key, account, or access to Qafiyah or any part of it, at any time.
+
+## The code
+
+The code of Qafiyah is published under the MIT license on [GitHub](https://github.com/raaqimorg/qafiyah). That license covers the code only. Neither it nor these terms grant any rights in the content.
+
+## No warranty
+
+Qafiyah is provided as is, without warranties of any kind. As far as the law allows, we are not liable for any loss that comes from using it.
+
+## Changes
+
+We may change these terms, and we may change or stop Qafiyah. The date below shows the last change to these terms.
+
+Last updated: December 15, 2026.
+
+## Contact
+
+For any question about these terms, write to [legal@qafiyah.com](mailto:legal@qafiyah.com). The [privacy policy](/en/privacy) describes the information we may collect.

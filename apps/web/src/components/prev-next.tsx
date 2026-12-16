@@ -1,0 +1,114 @@
+import { cardVariants } from '@/components/ui/card';
+import { useMessages } from '@/lib/i18n/messages-context';
+import { cn } from '@/lib/utils';
+
+import type { PaginationView } from '@/lib/pagination';
+import type { Locale } from '@qafiyah/config';
+import type React from 'react';
+
+type Side = {
+  readonly href: string | undefined;
+  readonly label: string;
+  readonly title?: string | undefined;
+  readonly emptyTitle?: string | undefined;
+};
+
+type Props = {
+  readonly label: string;
+  readonly previous: Side;
+  readonly next: Side;
+  readonly onLinkClick?: ((event: React.MouseEvent<HTMLAnchorElement>) => void) | undefined;
+  readonly className?: string | undefined;
+};
+
+const BOX = 'flex min-h-control-md min-w-0 flex-col justify-center px-3 py-2';
+const LINK_CLASS = cn(
+  cardVariants({ variant: 'boxed', interactive: true }),
+  BOX,
+  'text-text-muted'
+);
+const DISABLED_CLASS = cn(
+  cardVariants({ variant: 'boxed' }),
+  BOX,
+  'pointer-events-none text-text-subtle opacity-50'
+);
+
+function PrevNextSide({
+  side,
+  rel,
+  titled,
+  onLinkClick,
+}: {
+  readonly side: Side;
+  readonly rel: 'prev' | 'next';
+  readonly titled: boolean;
+  readonly onLinkClick: Props['onLinkClick'];
+}) {
+  const layout = cn(
+    titled && '-mx-2 sm:flex-1 sm:basis-0',
+    rel === 'next' ? 'items-end text-end' : 'items-start text-start'
+  );
+  const secondLine = side.href === undefined ? side.emptyTitle : side.title;
+  const content = titled ? (
+    <>
+      <span className="text-micro text-text-subtle">{side.label}</span>
+      <span className="truncate-ink self-stretch">{secondLine}</span>
+    </>
+  ) : (
+    side.label
+  );
+
+  if (side.href === undefined) {
+    return (
+      <span aria-hidden="true" className={cn(DISABLED_CLASS, layout)}>
+        {content}
+      </span>
+    );
+  }
+  return (
+    <a href={side.href} rel={rel} className={cn(LINK_CLASS, layout)} onClick={onLinkClick}>
+      {content}
+    </a>
+  );
+}
+
+export function PrevNext({ label, previous, next, onLinkClick, className }: Props) {
+  if (previous.href === undefined && next.href === undefined) return null;
+  const titled = [previous, next].some(
+    (side) => side.title !== undefined || side.emptyTitle !== undefined
+  );
+  return (
+    <nav
+      aria-label={label}
+      className={cn(
+        'flex w-full flex-wrap items-center justify-between gap-x-columns gap-y-4 text-caption',
+        titled && 'flex-col flex-nowrap items-stretch sm:flex-row sm:items-center',
+        !titled && 'md:text-body',
+        className
+      )}
+    >
+      <PrevNextSide side={previous} rel="prev" titled={titled} onLinkClick={onLinkClick} />
+      <PrevNextSide side={next} rel="next" titled={titled} onLinkClick={onLinkClick} />
+    </nav>
+  );
+}
+
+export function Pagination({
+  nextUrl,
+  prevUrl,
+  onLinkClick,
+  locale,
+}: PaginationView & {
+  readonly onLinkClick?: Props['onLinkClick'];
+  readonly locale?: Locale | undefined;
+}) {
+  const { chrome } = useMessages(locale);
+  return (
+    <PrevNext
+      label={chrome.pagination}
+      previous={{ href: prevUrl, label: chrome.previousPage }}
+      next={{ href: nextUrl, label: chrome.nextPage }}
+      onLinkClick={onLinkClick}
+    />
+  );
+}

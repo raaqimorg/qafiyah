@@ -15,6 +15,14 @@ const FACETS = {
 };
 
 describe('canonicalPoetFilters', () => {
+  it('drops empty values, so meter= on a poet page means no meter filter', () => {
+    expect(canonicalPoetFilters({ meter: [''], rhyme: ['', 'noon'], theme: [] })).toEqual({
+      meter: [],
+      rhyme: ['noon'],
+      theme: [],
+    });
+  });
+
   it('sorts each list and drops repeats', () => {
     expect(
       canonicalPoetFilters({ meter: ['altawil', 'alkamil', 'altawil'], rhyme: ['noon'], theme: [] })

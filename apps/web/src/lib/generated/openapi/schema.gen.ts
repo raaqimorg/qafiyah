@@ -3854,7 +3854,7 @@ export interface operations {
                     "application/json": components["schemas"]["ItemEnvelope_PoemDetail"];
                 };
             };
-            /** @description The slug belongs to a poem merged into another; `Location` names the surviving poem. */
+            /** @description The slug belongs to a poem merged into another; `Location` names the surviving poem, with the same `locale`. */
             301: {
                 headers: {
                     /** @description Path of the surviving poem */
@@ -4238,7 +4238,7 @@ export interface operations {
                     "application/json": components["schemas"]["ItemEnvelope_PoetStats"];
                 };
             };
-            /** @description The slug belongs to a poet merged into another; `Location` names the surviving poet. */
+            /** @description The slug belongs to a poet merged into another; `Location` names the surviving poet, with the same `locale`. */
             301: {
                 headers: {
                     /** @description Path of the surviving poet */

@@ -2,7 +2,10 @@
 
 @plugin 'tailwindcss-debug-screens';
 
+@source not '../**/*.test.{ts,tsx}';
+
 @custom-variant dark (&:where(.dark, .dark *));
+@custom-variant short (@media (max-height: 740px));
 
 @utility truncate-ink {
   overflow-x: clip;
@@ -11,16 +14,51 @@
   @apply -mx-1 px-1;
 }
 
+@utility line-clamp-ink-2 {
+  @apply -mx-1 line-clamp-2 px-1 wrap-anywhere;
+}
+
 @utility focus-ring {
   &:focus-visible {
-    @apply ring-1 ring-text outline-hidden;
+    @apply ring-2 ring-text outline-hidden;
+  }
+}
+
+@utility stretched-link {
+  @apply outline-hidden after:absolute after:inset-0 focus-visible:after:ring-2 focus-visible:after:ring-text;
+}
+
+@utility pb-safe {
+  padding-bottom: env(safe-area-inset-bottom);
+}
+
+@utility prose-body {
+  & h1 {
+    @apply text-title text-text;
+  }
+  & h2 {
+    @apply mt-8 text-subheading text-text;
+  }
+  & :is(p, li) {
+    @apply max-w-(--container-prose) text-body leading-prose wrap-anywhere text-text-muted;
+  }
+  & ul {
+    @apply list-disc space-y-2 ps-6;
+  }
+  & a {
+    @apply relative rounded-sm wrap-anywhere text-brand underline underline-offset-4 focus-ring transition-opacity hover:opacity-80 active:opacity-70 pointer-coarse:before:absolute pointer-coarse:before:-inset-y-3.5 pointer-coarse:before:left-1/2 pointer-coarse:before:w-full pointer-coarse:before:min-w-control-md pointer-coarse:before:-translate-x-1/2 pointer-coarse:before:content-[''];
+  }
+  & :is(p, li) a::before {
+    @media (pointer: coarse) {
+      inset-block: calc((100% - 1lh) / 2);
+    }
   }
 }
 
 @utility sponsor-beam {
   --lap: 14s;
   position: absolute;
-  inset: -1px;
+  inset: 0;
   border: 1px solid transparent;
   border-radius: inherit;
   pointer-events: none;
@@ -34,7 +72,7 @@
     width: 0.75rem;
     aspect-ratio: 1;
     border-radius: 50%;
-    background: radial-gradient(var(--color-highlight), transparent 70%);
+    background: radial-gradient(var(--color-brand), transparent 70%);
     offset-path: rect(0 auto auto 0 round var(--radius-md));
     offset-rotate: 0deg;
     opacity: calc(1 - var(--dot) / var(--dots));
@@ -59,12 +97,23 @@
       width: 100%;
       height: 100%;
       fill: none;
-      stroke: var(--color-highlight);
+      stroke: var(--color-brand);
       stroke-width: 2px;
       stroke-linecap: round;
       stroke-dasharray: 4 96;
       animation: sponsor-beam-dash var(--lap) linear infinite;
     }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sponsor-beam > span,
+  .sponsor-beam > svg {
+    animation: none;
+  }
+
+  .sponsor-beam > span {
+    display: none;
   }
 }
 
@@ -80,7 +129,30 @@
   }
 }
 
+@theme {
+  --spacing-control-sm: 2.25rem;
+  --spacing-control-md: 2.75rem;
+  --spacing-control-lg: 3rem;
+  --spacing-columns: 3rem;
+  --container-form: 24rem;
+  --list-style-type-arabic-indic: arabic-indic;
+  --container-reading: 48rem;
+  --container-wide: 75rem;
+  --leading-prose: 1.8;
+  --container-prose: 34rem;
+  --container-feeling-wide: 43rem;
+  --container-feeling-columns: 23rem;
+  --spacing-home-idle: 18svh;
+  --spacing-home-results: 8svh;
+  --grid-template-rows-page: auto auto 1fr auto auto;
+}
+
 @theme inline {
+  --spacing-verse-gap: calc(2.5rem * var(--poem-spacing));
+  --spacing-verse-gap-wide: calc(3rem * var(--poem-spacing));
+  --spacing-halves-gap: calc(1rem * var(--poem-spacing));
+  --spacing-halves-gap-wide: calc(1.25rem * var(--poem-spacing));
+  --min-width-verse: min(calc(16em * var(--poem-scale, 1)), 100%);
   --breakpoint-*: initial;
   --breakpoint-xxs: 20rem;
   --breakpoint-xs: 30rem;
@@ -88,24 +160,23 @@
   --breakpoint-md: 48rem;
   --breakpoint-lg: 64rem;
   --breakpoint-xl: 80rem;
-  --breakpoint-2xl: 96rem;
-  --breakpoint-3xl: 112rem;
-  --breakpoint-4xl: 128rem;
   --text-xxs: 0.75rem;
   --text-xxs--line-height: 1.125rem;
+  --text-error-code: clamp(3.5rem, 24vw, 8rem);
+  --text-error-code--line-height: 1;
   --text-display: var(--display-size);
   --text-display--line-height: var(--display-leading);
   --text-title: var(--title-size);
   --text-title--line-height: var(--title-leading);
   --text-heading: var(--heading-size);
   --text-heading--line-height: var(--heading-leading);
-  --text-interface-heading: 1.5rem;
-  --text-interface-heading--line-height: 2.5rem;
+  --text-large: 1.5rem;
+  --text-large--line-height: 2.5rem;
   --text-subheading: 1.25rem;
   --text-subheading--line-height: 2rem;
-  --text-verse: calc(var(--verse-size) * var(--poem-font-scale));
+  --text-verse: var(--verse-size);
   --text-verse--line-height: 1.8;
-  --text-poem-title: calc(var(--poem-title-size) * var(--poem-font-scale));
+  --text-poem-title: var(--poem-title-size);
   --text-poem-title--line-height: 1.4;
   --text-poem-byline: var(--poem-byline-size);
   --text-poem-byline--line-height: 1.6;
@@ -117,6 +188,8 @@
   --text-caption--line-height: 1.625rem;
   --text-micro: 0.875rem;
   --text-micro--line-height: 1.375rem;
+  --text-label: 1rem;
+  --text-label--line-height: 1.25rem;
 
   --font-sans: var(--ui-font);
   --font-poem: var(--poem-font);
@@ -124,9 +197,16 @@
   --radius-sm: 4px;
   --radius-md: 6px;
   --radius-lg: 12px;
+  --radius-sheet: 24px;
+  --shadow-raised: 0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1);
+  --shadow-overlay: 0 20px 25px -5px rgb(0 0 0 / 0.1), 0 8px 10px -6px rgb(0 0 0 / 0.1);
 
-  --animate-feeling-draw: feeling-draw 600ms ease-out backwards;
-  --animate-feeling-fade: feeling-fade 500ms ease-out backwards;
+  --transition-duration-fast: 150ms;
+  --transition-duration-base: 250ms;
+  --transition-duration-slow: 500ms;
+
+  --animate-feeling-draw: feeling-draw var(--transition-duration-slow) ease-out backwards;
+  --animate-feeling-fade: feeling-fade var(--transition-duration-slow) ease-out backwards;
   --animate-copy-check: copy-check var(--copy-hold) ease-out forwards;
 
   @keyframes copy-check {
@@ -162,18 +242,28 @@
   --color-surface-raised: var(--surface-raised);
   --color-surface-sunken: var(--surface-sunken);
   --color-surface-hover: var(--surface-hover);
+  --color-surface-pressed: var(--surface-pressed);
   --color-border: color-mix(in oklab, var(--border) 50%, transparent);
+  --color-border-strong: var(--border-strong);
   --color-text: var(--text);
   --color-text-muted: var(--text-muted);
   --color-text-subtle: var(--text-subtle);
-  --color-accent: var(--accent);
-  --color-highlight: var(--highlight);
+  --color-primary: var(--primary);
+  --color-brand: var(--brand);
+  --color-brand-soft: color-mix(in oklab, var(--brand) 10%, transparent);
+  --color-brand-muted: color-mix(in oklab, var(--brand) 65%, transparent);
+  --color-system-highlight: Highlight;
+  --color-system-highlight-text: HighlightText;
+  --color-system-text: CanvasText;
+  --color-system-mark: Mark;
+  --color-system-mark-text: MarkText;
   --color-danger: var(--danger);
+  --color-overlay: rgb(0 0 0 / 0.5);
 }
 
 @font-face {
   font-family: "KFGQPC Uthman Taha Naskh";
-  src: url("../assets/fonts/kfgqpc-naskh-regular.ttf") format("truetype");
+  src: url("../assets/fonts/kfgqpc-naskh-regular.woff2") format("woff2");
   font-weight: 400;
   font-style: normal;
   font-display: swap;
@@ -182,7 +272,7 @@
 
 @font-face {
   font-family: "KFGQPC Uthman Taha Naskh";
-  src: url("../assets/fonts/kfgqpc-naskh-bold.ttf") format("truetype");
+  src: url("../assets/fonts/kfgqpc-naskh-bold.woff2") format("woff2");
   font-weight: 700;
   font-style: normal;
   font-display: swap;
@@ -191,6 +281,11 @@
 
 @layer base {
   :root {
+    --icon-xs: 0.75rem;
+    --icon-sm: 1rem;
+    --icon-md: 1.125rem;
+    --icon-lg: 1.5rem;
+    --icon-xl: 2.5rem;
     --gutter: 1rem;
     --poem-gutter: 0rem;
     --verse-size: 1.25rem;
@@ -202,12 +297,14 @@
     --surface-raised: #ffffff;
     --surface-sunken: #f0edeb;
     --surface-hover: #ebe9e6;
+    --surface-pressed: #dcd8d4;
     --border: #cecbc9;
+    --border-strong: #898582;
     --text: #252422;
     --text-muted: #4b4846;
     --text-subtle: #676562;
-    --accent: #42403d;
-    --highlight: #22776b;
+    --primary: #42403d;
+    --brand: #1f7468;
     --danger: #c51f1f;
 
     --display-size: 2.125rem;
@@ -219,35 +316,47 @@
 
     --ui-font: var(--font-plex);
     --poem-font: "KFGQPC Uthman Taha Naskh", serif;
-    --poem-font-scale: 1;
   }
 
   :root:lang(en) {
     --poem-font: var(--font-source-serif);
-    --poem-font-scale: 0.8;
+    --verse-size: 1rem;
+    --poem-title-size: 1.25rem;
+  }
+
+  :lang(ar) {
+    --poem-font: "KFGQPC Uthman Taha Naskh", serif;
   }
 
   .dark {
     --surface: #0c0b09;
     --surface-raised: #12100f;
-    --surface-sunken: #181614;
-    --surface-hover: #171513;
-    --border: #2a2827;
+    --surface-sunken: #1e1b19;
+    --surface-hover: #24211e;
+    --surface-pressed: #302c28;
+    --border: #403c39;
+    --border-strong: #6f6b68;
     --text: #dedbd9;
     --text-muted: #aba8a6;
-    --text-subtle: #888583;
-    --accent: #b7b5b2;
-    --highlight: #64c4b7;
-    --danger: #ed4c42;
+    --text-subtle: #8c8987;
+    --primary: #b7b5b2;
+    --brand: #64c4b7;
+    --danger: #f0544a;
   }
 
   @media (width >= theme(--breakpoint-xs)) {
     :root {
+      --gutter: 2rem;
       --poem-gutter: 2rem;
       --verse-size: 1.5rem;
       --poem-title-size: 1.875rem;
       --poem-byline-size: 1.25rem;
       --poem-meta-size: 0.9375rem;
+    }
+
+    :root:lang(en) {
+      --verse-size: 1.125rem;
+      --poem-title-size: 1.5rem;
     }
   }
 
@@ -260,32 +369,46 @@
       --poem-byline-size: 1.3125rem;
       --poem-meta-size: 1rem;
     }
+
+    :root:lang(en) {
+      --verse-size: 1.25rem;
+      --poem-title-size: 1.625rem;
+    }
   }
 
   @media (width >= theme(--breakpoint-md)) {
     :root {
-      --gutter: 5.5rem;
       --poem-gutter: 4rem;
       --verse-size: 1.75rem;
       --poem-title-size: 2.375rem;
       --poem-byline-size: 1.375rem;
     }
+
+    :root:lang(en) {
+      --verse-size: 1.375rem;
+      --poem-title-size: 1.875rem;
+    }
   }
 
   @media (width >= theme(--breakpoint-lg)) {
     :root {
-      --gutter: 7.5rem;
+      --icon-md: 1.25rem;
       --poem-gutter: 6rem;
       --verse-size: 1.875rem;
       --poem-title-size: 2.625rem;
       --poem-byline-size: 1.5rem;
       --poem-meta-size: 1.0625rem;
     }
+
+    :root:lang(en) {
+      --verse-size: 1.5rem;
+      --poem-title-size: 2.125rem;
+    }
   }
 
-  @media (width >= theme(--breakpoint-xl)) {
+  @media (pointer: coarse) {
     :root {
-      --gutter: 8rem;
+      --spacing-control-sm: 2.75rem;
     }
   }
 
@@ -304,27 +427,37 @@
 @layer base {
   html {
     -webkit-tap-highlight-color: color-mix(in srgb, var(--text) 12%, transparent);
+    scroll-padding-top: 5rem;
   }
   * {
     @apply border-border;
-  }
-  body {
-    @apply bg-surface text-text;
   }
   button:not(:disabled),
   [role="button"]:not(:disabled) {
     cursor: pointer;
   }
+  a,
+  button,
+  [role="button"],
+  input,
+  label,
+  select,
+  summary,
+  textarea {
+    touch-action: manipulation;
+  }
+
+  :lang(ar) :where(button, [role="button"]):has(> svg) > span:not(.sr-only) {
+    text-box: trim-both ex alphabetic;
+  }
+
+  :lang(en) :where(button, [role="button"]):has(> svg) > span:not(.sr-only) {
+    text-box: trim-both cap alphabetic;
+  }
 }
 
-astro-island {
-  display: contents;
-}
-
-.search-results-scroll {
-  scrollbar-width: none;
-  -ms-overflow-style: none;
-}
-.search-results-scroll::-webkit-scrollbar {
-  display: none;
+@layer base {
+  astro-island {
+    display: contents;
+  }
 }

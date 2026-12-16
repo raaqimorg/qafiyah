@@ -312,17 +312,17 @@
     "english_stemmed": {
       "type": "custom",
       "tokenizer": "standard",
-      "filter": ["lowercase", "english_stemmer_filter"]
+      "filter": ["lowercase", "decimal_digit", "english_stemmer_filter"]
     },
     "english_plain": {
       "type": "custom",
       "tokenizer": "standard",
-      "filter": ["lowercase"]
+      "filter": ["lowercase", "decimal_digit"]
     },
     "english_autocomplete": {
       "type": "custom",
       "tokenizer": "standard",
-      "filter": ["lowercase", "edge_ngram_2"]
+      "filter": ["lowercase", "decimal_digit", "edge_ngram_2"]
     }
   },
   "normalizer": {

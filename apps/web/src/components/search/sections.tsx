@@ -2,9 +2,12 @@
 'use client';
 
 import { Loader2 } from 'lucide-react';
+import { useEffect, useRef } from 'react';
 import { match } from 'ts-pattern';
 
 import { Button } from '@/components/ui/button';
+import { Icon } from '@/components/ui/icon';
+import { HEADING } from '@/lib/constants/design-tokens';
 import { useMessages } from '@/lib/i18n/messages-context';
 import { cn } from '@/lib/utils';
 
@@ -28,76 +31,96 @@ type SectionProps = {
 export function SearchSection(props: SectionProps) {
   const { title, items, resultText, isFetchingMore, headingRef } = props;
   const messages = useMessages();
+  const listRef = useRef<HTMLOListElement>(null);
+  const firstNewIndex = useRef<number | null>(null);
+
+  useEffect(() => {
+    const index = firstNewIndex.current;
+    if (index === null || items.length <= index) return;
+    firstNewIndex.current = null;
+    listRef.current?.children[index]?.querySelector<HTMLElement>('a')?.focus();
+  }, [items.length]);
 
   if (items.length === 0) return null;
+  const poetItems = items.filter((item): item is PoetSearchResult => item.type === 'poet');
 
   return (
-    <div className="space-y-3">
+    <div className="flex flex-col gap-3">
       <div className="flex w-full flex-row items-center justify-between gap-3">
-        <h2
-          ref={headingRef}
-          tabIndex={-1}
-          className={cn('text-sm text-text-muted focus:outline-none md:text-base')}
-        >
+        <h2 ref={headingRef} tabIndex={-1} className={cn(HEADING.label, 'focus:outline-none')}>
           {title}
         </h2>
-        <p className={cn('text-end text-xs text-pretty text-text-subtle tabular-nums md:text-sm')}>
+        <p className="text-end text-xxs text-pretty text-text-subtle tabular-nums md:text-micro">
           {resultText}
         </p>
       </div>
 
       {props.layout === 'horizontal' ? (
-        <div className="search-results-scroll -mx-1 flex flex-row gap-3 overflow-x-auto overscroll-x-contain px-1 py-1">
-          <div className="flex shrink-0 flex-col gap-3">
+        <div
+          className="-mx-1 flex scrollbar-thin scrollbar-thumb-border-strong scrollbar-track-transparent flex-row gap-3 overflow-x-auto overscroll-x-contain px-1 pt-1 pb-3"
+          onFocus={(event) => event.target.scrollIntoView({ block: 'nearest', inline: 'nearest' })}
+        >
+          <div role="list" className="flex shrink-0 flex-col gap-3">
             {[0, 1].map((row) => (
-              <div key={row} className="flex flex-row gap-3">
-                {items
+              <div key={row} className="flex gap-3">
+                {poetItems
                   .filter((_, index) => index % 2 === row)
-                  .map((item) =>
-                    match(item)
-                      .with({ type: 'poet' }, (poet) => (
-                        <div key={`${poet.slug}-${poet.relevance}`} className="shrink-0">
-                          <PoetCard item={poet} />
-                        </div>
-                      ))
-                      .otherwise(() => null)
-                  )}
+                  .map((poet) => (
+                    <div
+                      key={`${poet.slug}-${poet.relevance}`}
+                      role="listitem"
+                      className="shrink-0"
+                    >
+                      <PoetCard item={poet} />
+                    </div>
+                  ))}
               </div>
             ))}
           </div>
           <div ref={props.loadMoreRef} className="flex w-12 shrink-0 items-center justify-center">
-            {isFetchingMore && <Loader2 className="h-5 w-5 animate-spin text-text-subtle" />}
+            {isFetchingMore && (
+              <Icon icon={Loader2} className="text-text-subtle motion-safe:animate-spin" />
+            )}
           </div>
         </div>
       ) : (
-        <div className="space-y-3">
-          {items.map((item, index) =>
-            match(item)
-              .with({ type: 'poem' }, (poem) => (
-                <PoemCard key={`${poem.slug}-${poem.relevance}`} item={poem} number={index + 1} />
-              ))
-              .with({ type: 'poet' }, (poet) => (
-                <PoetCard key={`${poet.slug}-${poet.relevance}`} item={poet} />
-              ))
-              .exhaustive()
-          )}
+        <div className="flex flex-col gap-3">
+          <ol ref={listRef} className="flex flex-col gap-3">
+            {items.map((item, index) =>
+              match(item)
+                .with({ type: 'poem' }, (poem) => (
+                  <li key={`${poem.slug}-${poem.relevance}`}>
+                    <PoemCard item={poem} number={index + 1} />
+                  </li>
+                ))
+                .with({ type: 'poet' }, (poet) => (
+                  <li key={`${poet.slug}-${poet.relevance}`}>
+                    <PoetCard item={poet} />
+                  </li>
+                ))
+                .exhaustive()
+            )}
+          </ol>
 
-          {props.hasNextPage &&
-            (isFetchingMore ? (
-              <div className="flex items-center justify-center py-4">
-                <Loader2 className="h-5 w-5 animate-spin text-text-subtle" />
-              </div>
-            ) : (
+          {props.hasNextPage && (
+            <div className="flex justify-center py-2">
               <Button
-                variant="ghost"
-                onClick={props.onLoadMore}
-                className="group h-auto w-full px-0 py-4 hover:bg-transparent focus-visible:ring-0"
+                variant="outline"
+                aria-disabled={isFetchingMore || undefined}
+                onClick={
+                  isFetchingMore
+                    ? undefined
+                    : () => {
+                        firstNewIndex.current = items.length;
+                        props.onLoadMore();
+                      }
+                }
               >
-                <span className="inline-flex items-center justify-center rounded-md border border-border bg-surface px-4 py-2 text-sm transition-colors group-hover:bg-surface-hover group-focus-visible:ring-1 group-focus-visible:ring-text">
-                  {messages.search.loadMorePoems}
-                </span>
+                {isFetchingMore && <Icon icon={Loader2} className="motion-safe:animate-spin" />}
+                {messages.search.loadMorePoems}
               </Button>
-            ))}
+            </div>
+          )}
         </div>
       )}
     </div>

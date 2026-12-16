@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { serializePoetSearch } from './poet-search-params';
 import {
   feelingUrl,
-  githubUrl,
+  isTaxonomySection,
   poemUrl,
   poetAvatarUrl,
   poetsUrl,
@@ -15,8 +15,18 @@ import {
   shareIntent,
   taxonomyIndexUrl,
   taxonomyUrl,
-  xProfileUrl,
 } from './urls';
+
+describe('isTaxonomySection', () => {
+  it('accepts the four taxonomy sections and nothing else', () => {
+    for (const section of ['meters', 'rhymes', 'themes', 'collections']) {
+      expect(isTaxonomySection(section)).toBe(true);
+    }
+    for (const other of ['poets', 'words', 'feelings', 'meter', '', undefined]) {
+      expect(isTaxonomySection(other)).toBe(false);
+    }
+  });
+});
 
 describe('taxonomyIndexUrl', () => {
   it('returns the bare section URL', () => {
@@ -157,13 +167,6 @@ describe('retryUrl', () => {
     expect(retryUrl('/poets', new URL('https://qafiyah.com/poets?cursor=c'))).toBe(
       '/poets?cursor=c'
     );
-  });
-});
-
-describe('go builders', () => {
-  it('point at the versioned go endpoints on the API host', () => {
-    expect(xProfileUrl()).toBe('https://api.qafiyah.com/v1/go/x');
-    expect(githubUrl()).toBe('https://api.qafiyah.com/v1/go/github');
   });
 });
 

@@ -38,14 +38,14 @@ const POEM = {
   relatedPoems: [],
 };
 
-async function render(url: string, locals: App.Locals = {}) {
+async function render(url: string, locals: App.Locals = {}, slug = 'rHUD') {
   const container = await AstroContainer.create({
     manifest: { trailingSlash: 'never' } as SSRManifest,
     renderers: await loadRenderers([getContainerRenderer()]),
   });
   return await container.renderToResponse(PoemPage, {
     request: new Request(url),
-    params: { slug: 'rHUD' },
+    params: { slug },
     locals,
   });
 }
@@ -56,10 +56,45 @@ beforeEach(() => {
 });
 
 describe('GET /poems/[slug]', () => {
-  it('shows the source of a reading under the breadcrumbs', async () => {
+  it('rewrites to the 404 page without asking the API when the slug is not four letters', async () => {
+    await expect(render('https://qafiyah.com/poems/abc', {}, 'abc')).rejects.toThrow('/404');
+    expect(get).not.toHaveBeenCalled();
+  });
+
+  it('lists other readings with their verse count and source on an Arabic page', async () => {
+    const recensions = [{ title: 'قفا نبك', slug: 'pxyk', verseCount: 94, source: SOURCE }];
+    get.mockResolvedValue(okIn({ data: { ...POEM, recensions } }, 'ar'));
+    const html = await (await render('https://qafiyah.com/poems/rHUD')).text();
+    expect(html).toContain('href="/poems/pxyk"');
+    expect(html).toContain(SOURCE);
+  });
+
+  it('lists no readings on an English page, since readings stay Arabic', async () => {
+    const recensions = [{ title: 'قفا نبك', slug: 'pxyk', verseCount: 94 }];
+    get.mockResolvedValue(okIn({ data: { ...POEM, recensions } }, 'en'));
+    const html = await (await render('https://qafiyah.com/en/poems/rHUD', { locale: 'en' })).text();
+    expect(html).not.toContain('pxyk');
+  });
+
+  it('shows the source of a reading at the foot of the page, right before the breadcrumbs', async () => {
     get.mockResolvedValue(okIn({ data: { ...POEM, source: SOURCE } }, 'ar'));
     const html = await (await render('https://qafiyah.com/poems/rHUD')).text();
-    expect(html).toContain(SOURCE);
+    const at = html.indexOf(SOURCE);
+    expect(at).toBeGreaterThan(html.indexOf('</main>'));
+    expect(at).toBeLessThan(html.indexOf('<nav aria-label="مسار التصفح"'));
+  });
+
+  it('names the primary of a reading at the foot of the page, with the source', async () => {
+    get.mockResolvedValue(
+      okIn(
+        { data: { ...POEM, source: SOURCE, recensionOf: { title: 'الأصل', slug: 'pRmY' } } },
+        'ar'
+      )
+    );
+    const html = await (await render('https://qafiyah.com/poems/rHUD')).text();
+    const at = html.indexOf('href="/poems/pRmY"');
+    expect(at).toBeGreaterThan(html.indexOf('</main>'));
+    expect(at).toBeLessThan(html.indexOf(SOURCE));
   });
 
   it('shows no source line when the reading has none', async () => {
@@ -145,6 +180,15 @@ describe('GET /en/poems/[slug] through the shared page', () => {
     const html = await (await render(`${SITE_URL}/poems/rHUD`, ENGLISH)).text();
     expect(html).toContain('Translated by A. Translator.');
     expect(html).toContain('Read the original Arabic poem');
+  });
+
+  it('styles the link to the original like the note it sits in, not in the brand color', async () => {
+    answer(okIn({ data: TRANSLATED }, 'en'));
+    const html = await (await render(`${SITE_URL}/poems/rHUD`, ENGLISH)).text();
+    const link =
+      /<a href="\/poems\/rHUD" hreflang="ar"[^>]*>\s*Read the original/.exec(html)?.[0] ?? '';
+    expect(link).toContain('text-text-subtle');
+    expect(link).not.toContain('text-brand');
   });
 
   it('says a translation with no translator is a machine translation', async () => {

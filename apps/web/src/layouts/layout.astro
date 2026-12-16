@@ -11,12 +11,15 @@ import SettingsInit from '@/components/layout/settings-init.astro';
 import SponsorBanner from '@/components/layout/sponsor-banner.astro';
 import ViewerInit from '@/components/layout/viewer-init.astro';
 import LayoutDebug from '@/components/layout/layout-debug.astro';
+import { NEW_TAB_NOTE_ID } from '@/components/ui/new-tab';
 import { isDev, isRelease, POSTHOG_HOST } from '@/lib/constants/config';
+import { otherLanguages } from '@/lib/i18n/alternates';
 import { islandLocale, messagesFor, pageLocale } from '@/lib/i18n/page';
 import { DEFAULT_LOCALE, LOCALES } from '@qafiyah/config';
 import { SPONSOR } from '@/lib/constants/sponsorship';
+import { cn } from '@/lib/utils';
 import type { BreadcrumbItem } from '@/lib/seo/json-ld/breadcrumb-list';
-import naskhUrl from '@/assets/fonts/kfgqpc-naskh-regular.ttf?url';
+import naskhUrl from '@/assets/fonts/kfgqpc-naskh-regular.woff2?url';
 import '@/styles/globals.css';
 
 interface Props extends SeoProps {
@@ -35,14 +38,18 @@ const chrome = messagesFor(locale).chrome;
 <html
   lang={htmlLang}
   dir={dir}
-  class={`bg-surface text-text font-sans antialiased overflow-x-hidden overflow-y-scroll has-[dialog:modal,#qaf-mobile-menu:not([hidden])]:overflow-y-hidden has-[dialog:modal,#qaf-mobile-menu:not([hidden])]:[scrollbar-gutter:stable] ${htmlClass}`}
+  class={cn(
+    'overflow-x-hidden overflow-y-scroll bg-surface font-sans text-text antialiased has-[dialog:modal,#qaf-mobile-menu:not([hidden])]:overflow-y-hidden has-[dialog:modal,#qaf-mobile-menu:not([hidden])]:[scrollbar-gutter:stable]',
+    htmlClass
+  )}
 >
   <head>
+    <meta charset="UTF-8" />
     <ModuleReloadRecovery />
     <SEO {...seo} />
     <Font cssVariable="--font-plex" preload={[{ weight: 400 }]} />
     {locale === DEFAULT_LOCALE && (
-      <link rel="preload" href={naskhUrl} as="font" type="font/ttf" crossorigin />
+      <link rel="preload" href={naskhUrl} as="font" type="font/woff2" crossorigin />
     )}
     <Font
       cssVariable="--font-source-serif"
@@ -57,21 +64,27 @@ const chrome = messagesFor(locale).chrome;
     <slot name="head" />
   </head>
   {bare ? (
-    <body class="grid min-h-svh place-items-center bg-surface px-4 py-10 font-sans text-text">
+    <body class="grid min-h-svh grid-cols-1 place-items-center px-(--gutter) py-10">
       <main id="main" tabindex="-1" class="w-full focus:outline-none">
         <slot />
       </main>
+      <span id={NEW_TAB_NOTE_ID} hidden>
+        {chrome.opensInNewTab}
+      </span>
     </body>
   ) : (
-    <body class="relative mx-auto grid min-h-svh w-full max-w-5xl grid-cols-[minmax(0,1fr)] grid-rows-[auto_auto_1fr_auto_auto] [overflow-x:clip] bg-surface px-(--gutter) font-sans text-text">
+    <body class="relative mx-auto grid min-h-svh w-full max-w-(--container-wide) grid-cols-1 grid-rows-page overflow-x-clip px-(--gutter)">
       <a
         href="#main"
-        class="sr-only focus-ring focus:not-sr-only focus:absolute focus:top-2 focus:inset-s-2 focus:z-50 focus:rounded-md focus:bg-accent focus:px-4 focus:py-2 focus:text-surface"
+        class="sr-only focus-ring focus:not-sr-only focus:absolute focus:top-2 focus:inset-s-2 focus:z-50 focus:rounded-md focus:bg-primary focus:px-4 focus:py-2 focus:text-surface focus:ring-offset-2 focus:ring-offset-surface"
       >
         {chrome.skipToContent}
       </a>
-      <SponsorBanner sponsor={SPONSOR} class="pt-2 pb-px" />
-      <Nav alternates={seo.alternates} />
+      <SponsorBanner
+        sponsor={SPONSOR}
+        class="pt-2 pb-px in-data-menu-open:relative in-data-menu-open:z-40"
+      />
+      <Nav />
       <main
         id="main"
         tabindex="-1"
@@ -80,11 +93,19 @@ const chrome = messagesFor(locale).chrome;
         <slot />
       </main>
       {crumbItems && (
-        <div class="pt-4 pb-1">
+        <div class="flex flex-col gap-1 pt-4 pb-1">
+          <slot name="crumb-note" />
           <Breadcrumbs items={crumbItems} />
         </div>
       )}
-      <Footer client:idle {...islandLocale(locale)} />
+      <Footer
+        client:idle
+        languages={otherLanguages(seo.alternates ?? [], locale)}
+        {...islandLocale(locale)}
+      />
+      <span id={NEW_TAB_NOTE_ID} hidden>
+        {chrome.opensInNewTab}
+      </span>
     </body>
   )}
 </html>

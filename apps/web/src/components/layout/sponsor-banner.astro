@@ -1,48 +1,88 @@
 ---
-import SponsorBeam from '@/components/layout/sponsor-beam.astro';
-import SponsorTextLink from '@/components/layout/sponsor-text-link.astro';
 import { localized, messagesFor, pageLocale } from '@/lib/i18n/page';
 import { BANNER_IMAGE_SIZE, type Sponsor, type TextSponsor } from '@/lib/constants/sponsorship';
+import { DEFAULT_LOCALE } from '@qafiyah/config';
+import { NEW_TAB_LINK, NewTabIcon } from '@/components/ui/new-tab';
+import { cardVariants } from '@/components/ui/card';
+import { cn } from '@/lib/utils';
 
 interface Props {
   sponsor?: Sponsor | TextSponsor | undefined;
   class?: string | undefined;
 }
 
+const BEAM_DOT_COUNT = 16;
+const TEXT_LINK_CLASS = cn(
+  cardVariants({ variant: 'boxed' }),
+  'relative flex min-h-control-md w-full flex-nowrap items-center justify-center gap-x-2 border-dashed px-3 py-1.5 text-center text-micro text-text-muted focus-ring transition-colors hover:border-text-subtle hover:text-text active:opacity-70'
+);
+const SPONSOR_LINK = { ...NEW_TAB_LINK, rel: 'sponsored noopener noreferrer' };
+const ACTION_CLASS = 'shrink-0 whitespace-nowrap text-text underline underline-offset-4';
+
 const { sponsor, class: className } = Astro.props;
 const locale = pageLocale(Astro.locals);
 const chrome = messagesFor(locale).chrome;
+const textSponsor = sponsor !== undefined && 'logo' in sponsor ? sponsor : undefined;
+const ownText =
+  textSponsor === undefined || locale === DEFAULT_LOCALE
+    ? undefined
+    : textSponsor.translations?.[locale];
+const textLocale = ownText === undefined ? DEFAULT_LOCALE : locale;
+const text = ownText ?? textSponsor;
+const separator = messagesFor(textLocale).poem.listSeparator;
+const sponsorLanguage = textLocale === locale ? {} : { lang: DEFAULT_LOCALE, dir: 'rtl' };
 ---
 
-<aside aria-label={chrome.sponsorAside} class={className}>
-  {sponsor === undefined ? (
-    <a
-      href={localized(locale, '/sponsorship')}
-      class="relative flex min-h-11 w-full items-center justify-center gap-2 rounded-md border border-dashed border-border px-3 py-1.5 text-center text-micro text-text-subtle transition-colors hover:border-text-subtle hover:text-text focus-ring"
-    >
-      <SponsorBeam />
-      <span>{chrome.sponsorSpace}</span>
-      <span class="font-bold text-text underline underline-offset-4">
-        {chrome.sponsorLearnMore}
-      </span>
-    </a>
-  ) : 'logo' in sponsor ? (
-    <SponsorTextLink sponsor={sponsor} />
-  ) : (
-    <a
-      href={sponsor.url}
-      target="_blank"
-      rel="sponsored noopener noreferrer"
-      class="relative block w-full rounded-md border border-transparent focus-ring"
-    >
-      <SponsorBeam />
-      <img
-        src={sponsor.image}
-        width={BANNER_IMAGE_SIZE.width}
-        height={BANNER_IMAGE_SIZE.height}
-        alt={sponsor.name}
-        class="block h-10 w-full rounded-md object-cover"
-      />
-    </a>
-  )}
+<aside aria-label={chrome.sponsorAside} data-sponsor-banner class={className}>
+  <div class="relative rounded-md">
+    {sponsor === undefined ? (
+      <a href={localized(locale, '/sponsorship')} class={TEXT_LINK_CLASS}>
+        <span class="min-w-0 truncate-ink">{chrome.sponsorSpace}</span>
+        <span class={ACTION_CLASS}>{chrome.sponsorLearnMore}</span>
+      </a>
+    ) : textSponsor !== undefined && text !== undefined ? (
+      <a href={textSponsor.url} {...SPONSOR_LINK} {...sponsorLanguage} class={TEXT_LINK_CLASS}>
+        <svg
+          xmlns="http://www.w3.org/2000/svg"
+          viewBox="0 0 64 64"
+          aria-hidden="true"
+          class="size-(--icon-sm) shrink-0"
+          set:html={textSponsor.logo}
+        />
+        <span class="min-w-0 truncate-ink">
+          {text.name}
+          {separator}
+          {text.line}
+        </span>
+        <span class={ACTION_CLASS}>
+          {text.action}
+          <NewTabIcon />
+        </span>
+      </a>
+    ) : (
+      'image' in sponsor && (
+        <a
+          href={sponsor.url}
+          {...SPONSOR_LINK}
+          class="relative flex min-h-control-md w-full items-center rounded-md border border-transparent focus-ring"
+        >
+          <img
+            src={sponsor.image}
+            width={BANNER_IMAGE_SIZE.width}
+            height={BANNER_IMAGE_SIZE.height}
+            alt={sponsor.name}
+            class="block h-10 w-full rounded-md object-cover"
+          />
+        </a>
+      )
+    )}
+    <span aria-hidden="true" class="sponsor-beam" style={`--dots: ${BEAM_DOT_COUNT}`}>
+      {Array.from({ length: BEAM_DOT_COUNT }, (_, dot) => (
+        <span style={`--dot: ${dot}`} />
+      ))}
+      <svg>
+        <rect width="100%" height="100%" rx="6" pathLength="100" />
+      </svg>
+    </span>
+  </div>
 </aside>

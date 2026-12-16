@@ -1,11 +1,9 @@
 ---
-import { FeelingsLink } from '@/components/search/feelings-link';
+import { SearchShell } from '@/components/search/search-container';
 import { SearchWithProviders } from '@/components/search/search-with-providers';
-import Icon from '@/components/ui/icon.astro';
-import { TYPE } from '@/lib/constants/design-tokens';
+import { buttonVariants } from '@/components/ui/button';
 import Layout from '@/layouts/layout.astro';
 import { buildAlternates } from '@/lib/i18n/alternates';
-import { searchTextDir } from '@/lib/i18n/locales';
 import { islandLocale, localized, messagesFor, pageLocale } from '@/lib/i18n/page';
 import { organizationNode } from '@/lib/seo/json-ld/organization';
 import { websiteNode } from '@/lib/seo/json-ld/website';
@@ -17,12 +15,10 @@ import {
 } from '@/lib/server/search-filter-options';
 import { publishedLocales } from '@/lib/server/published-locales';
 import { poetsUrl } from '@/lib/urls';
-import { LOCALES } from '@qafiyah/config';
 
 const locale = pageLocale(Astro.locals);
 const messages = messagesFor(locale);
-const text = messages.search;
-const localesPromise = Astro.url.search === '' ? publishedLocales() : Promise.resolve([]);
+const localesPromise = publishedLocales();
 const filterOptions = await loadSearchFilterOptions(locale).match(
   (options) => {
     Astro.response.headers.set('Cache-Control', CACHE_HTML);
@@ -49,62 +45,9 @@ const alternates = buildAlternates('/', await localesPromise);
   alternates={alternates}
   jsonLd={jsonLd}
 >
-  <p class="text-opacity-0 pointer-events-none sr-only opacity-0" aria-hidden="true" tabindex="-1">
-    {messages.homeDescription}
-  </p>
-
-  <div class="relative flex min-h-svh w-full flex-1 flex-col">
-    <div id="search-shell" class="pointer-events-none absolute inset-0 z-10 bg-surface select-none">
-      <section class="mx-auto flex w-full max-w-3xl flex-col justify-start pb-24">
-        <div class="h-[25svh] w-full"></div>
-        <div class="flex w-full flex-col gap-10 md:gap-16" dir={LOCALES[locale].dir}>
-          <h1 class="sr-only">{messages.siteName}</h1>
-          <p class={`flex items-center justify-center py-2 text-center ${TYPE.display} text-text`}>
-            {text.currentHeaderTitle}
-          </p>
-          <div class="bg-transparent p-0">
-            <div class="flex flex-col gap-4">
-              <div class="w-full">
-                <div class="mb-2 h-4"></div>
-                <div class="relative">
-                  <input
-                    type="text"
-                    placeholder={text.poemsSearchPlaceholder}
-                    aria-label={text.poemsSearchPlaceholder}
-                    autocomplete="off"
-                    dir={searchTextDir(locale)}
-                    readonly
-                    tabindex="-1"
-                    aria-hidden="true"
-                    class="flex h-12 w-full rounded-none border-0 border-b border-border bg-transparent px-14 text-start text-text shadow-none placeholder:text-text-subtle md:text-lg"
-                  />
-                  <div
-                    class="absolute top-1/2 inset-s-2 flex min-h-11 min-w-11 -translate-y-1/2 items-center justify-center text-text-subtle"
-                    aria-hidden="true"
-                  >
-                    <Icon name="search" size={20} class="h-5 w-5" />
-                  </div>
-                </div>
-              </div>
-              <div class="flex items-center justify-between">
-                <div class="flex items-center gap-4">
-                  <button
-                    type="button"
-                    aria-label={text.filtersTitle}
-                    tabindex="-1"
-                    aria-hidden="true"
-                    class="flex h-12 items-center gap-6 rounded-md border border-border bg-transparent px-4 text-base text-text-subtle shadow-none"
-                  >
-                    <Icon name="filter" size={16} class="h-4 w-4" />
-                    <Icon name="chevron-down" size={16} class="h-4 w-4" />
-                  </button>
-                  <FeelingsLink placeholder {...islandLocale(locale)} />
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
+  <div class="relative flex w-full flex-1 flex-col self-stretch">
+    <div id="search-shell" class="pointer-events-none bg-surface select-none">
+      <SearchShell messages={messages} query={Astro.url.searchParams.get('q') ?? ''} />
     </div>
 
     <SearchWithProviders
@@ -113,12 +56,9 @@ const alternates = buildAlternates('/', await localesPromise);
       {...islandLocale(locale)}
     />
     <noscript>
-      <div class="absolute inset-0 z-20 flex flex-col items-center justify-center gap-4 bg-surface px-4 text-center">
-        <p class="text-text-muted">{messages.searchResults.needsJavaScript}</p>
-        <a
-          href={localized(locale, poetsUrl())}
-          class="rounded-md bg-accent px-5 py-2 text-sm text-surface focus-ring transition-colors hover:opacity-90"
-        >
+      <div class="absolute inset-0 z-20 flex flex-col items-center justify-center gap-4 bg-surface px-(--gutter) text-center">
+        <p class="text-body text-text-muted">{messages.searchResults.needsJavaScript}</p>
+        <a href={localized(locale, poetsUrl())} class={buttonVariants()}>
           {messages.searchResults.browsePoets}
         </a>
       </div>

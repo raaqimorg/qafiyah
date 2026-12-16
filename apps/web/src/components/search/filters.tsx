@@ -1,28 +1,79 @@
-import { ChevronDown, ChevronUp, Filter, WholeWord } from 'lucide-react';
+import { ChevronDown, Filter, WholeWord } from 'lucide-react';
 import { useId } from 'react';
 
 import { Select } from '@/components/ui-extended/select';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { Icon } from '@/components/ui/icon';
+import { HEADING, SEARCH_TOOLS } from '@/lib/constants/design-tokens';
 import { type SelectOption } from '@/lib/constants/taxonomy-data';
 import { useMessages } from '@/lib/i18n/messages-context';
 import { cn } from '@/lib/utils';
 
+import type { CountKind, Messages } from '@/lib/i18n/messages/types';
+import type React from 'react';
+
 type MultiFilter = {
   readonly selected: readonly string[];
   readonly options: readonly SelectOption[];
-  readonly onChange: (v: string | string[]) => void;
+  readonly onChange: (v: string[]) => void;
 };
 
+const FILTER_KEYS = ['eras', 'meters', 'poemTypes', 'themes', 'rhymes', 'collections'] as const;
+
+type FilterKey = (typeof FILTER_KEYS)[number];
+
+const FILTER_LABELS = {
+  eras: 'erasLabel',
+  meters: 'metersLabel',
+  poemTypes: 'poemTypesLabel',
+  themes: 'themesLabel',
+  rhymes: 'rhymesLabel',
+  collections: 'collectionsLabel',
+} as const satisfies Record<FilterKey, keyof Messages['search']>;
+
+export function FilterGrid({ children }: { readonly children: React.ReactNode }) {
+  return <div className="grid w-full grid-cols-2 gap-4 md:grid-cols-3 md:gap-6">{children}</div>;
+}
+
+type FilterSelectProps = {
+  readonly label: string;
+  readonly kind: CountKind;
+  readonly options: readonly SelectOption[];
+  readonly value: readonly string[];
+  readonly onChange: (value: string[]) => void;
+  readonly onOpenChange?: ((isOpen: boolean) => void) | undefined;
+  readonly onEscape?: (() => void) | undefined;
+};
+
+export function FilterSelect({
+  label,
+  kind,
+  options,
+  value,
+  onChange,
+  onOpenChange,
+  onEscape,
+}: FilterSelectProps) {
+  const text = useMessages().search;
+  return (
+    <Select
+      label={label}
+      options={options}
+      value={value}
+      placeholderCount={kind}
+      onChange={onChange}
+      onOpenChange={onOpenChange}
+      onEscape={onEscape}
+      placeholder={text.allPlaceholder}
+      allOptionLabel={text.allPlaceholder}
+      showCounts={true}
+    />
+  );
+}
+
 type Props = {
-  readonly filters: {
-    readonly eras: MultiFilter;
-    readonly meters: MultiFilter;
-    readonly poemTypes: MultiFilter;
-    readonly themes: MultiFilter;
-    readonly rhymes: MultiFilter;
-    readonly collections: MultiFilter;
-  };
+  readonly filters: Readonly<Record<FilterKey, MultiFilter>>;
   readonly wantPoems: boolean;
 };
 
@@ -33,94 +84,23 @@ export function Filters({ filters, wantPoems }: Props) {
     <section
       id="search-filters"
       aria-labelledby={titleId}
-      className="px-1 pt-4 pb-2 md:pt-6 md:pb-4"
+      className="flex flex-col gap-4 pt-4 pb-2 md:gap-6 md:pt-6 md:pb-4"
     >
-      <h2 id={titleId} className="mb-4 text-lg leading-tight text-text md:mb-6">
+      <h2 id={titleId} className={HEADING.panel}>
         {text.filtersTitle}
       </h2>
-      <div className="grid grid-cols-2 gap-4 md:grid-cols-3 md:gap-6">
-        <Select
-          label={text.erasLabel}
-          options={filters.eras.options}
-          value={filters.eras.selected}
-          placeholderCount="eras"
-          onChange={filters.eras.onChange}
-          placeholder={text.allPlaceholder}
-          allOptionLabel={text.allPlaceholder}
-          multiple={true}
-          sortOptions={false}
-          showCounts={true}
-        />
-
-        {wantPoems && (
-          <>
-            <Select
-              label={text.metersLabel}
-              options={filters.meters.options}
-              value={filters.meters.selected}
-              placeholderCount="meters"
-              onChange={filters.meters.onChange}
-              placeholder={text.allPlaceholder}
-              allOptionLabel={text.allPlaceholder}
-              multiple={true}
-              sortOptions={false}
-              showCounts={true}
-            />
-
-            <Select
-              label={text.poemTypesLabel}
-              options={filters.poemTypes.options}
-              value={filters.poemTypes.selected}
-              placeholderCount="poemTypes"
-              onChange={filters.poemTypes.onChange}
-              placeholder={text.allPlaceholder}
-              allOptionLabel={text.allPlaceholder}
-              multiple={true}
-              sortOptions={false}
-              showCounts={true}
-            />
-
-            <Select
-              label={text.themesLabel}
-              options={filters.themes.options}
-              value={filters.themes.selected}
-              placeholderCount="themes"
-              onChange={filters.themes.onChange}
-              placeholder={text.allPlaceholder}
-              allOptionLabel={text.allPlaceholder}
-              multiple={true}
-              sortOptions={false}
-              showCounts={true}
-            />
-
-            <Select
-              label={text.rhymesLabel}
-              options={filters.rhymes.options}
-              value={filters.rhymes.selected}
-              placeholderCount="rhymes"
-              onChange={filters.rhymes.onChange}
-              placeholder={text.allPlaceholder}
-              allOptionLabel={text.allPlaceholder}
-              multiple={true}
-              sortOptions={false}
-              showCounts={true}
-            />
-
-            <Select
-              label={text.collectionsLabel}
-              options={filters.collections.options}
-              value={filters.collections.selected}
-              placeholderCount="collections"
-              onChange={filters.collections.onChange}
-              placeholder={text.allPlaceholder}
-              allOptionLabel={text.allPlaceholder}
-              multiple={true}
-              sortOptions={false}
-              showCounts={true}
-            />
-          </>
-        )}
-      </div>
+      <FilterGrid>
+        {(wantPoems ? FILTER_KEYS : FILTER_KEYS.slice(0, 1)).map((key) => (
+          <FilterSelect
+            key={key}
+            label={text[FILTER_LABELS[key]]}
+            kind={key}
+            options={filters[key].options}
+            value={filters[key].selected}
+            onChange={filters[key].onChange}
+          />
+        ))}
+      </FilterGrid>
     </section>
   );
 }
@@ -128,35 +108,42 @@ export function Filters({ filters, wantPoems }: Props) {
 type FiltersButtonProps = {
   readonly onToggle: () => void;
   readonly filtersVisible: boolean;
+  readonly controls?: string;
 };
 
-export function FiltersButton({ onToggle, filtersVisible }: FiltersButtonProps) {
+export function FiltersButton({
+  onToggle,
+  filtersVisible,
+  controls = 'search-filters',
+}: FiltersButtonProps) {
   const text = useMessages().search;
   return (
     <Button
-      type="button"
-      tabIndex={0}
       data-filters-toggle
-      variant="default"
+      variant="toggle"
+      size="lg"
+      wrap
+      className={SEARCH_TOOLS.button}
       onClick={onToggle}
-      className={cn(
-        'flex h-12 items-center justify-between gap-6 rounded-md border bg-transparent px-4 text-base shadow-none transition-colors',
-        filtersVisible
-          ? 'border-text text-text hover:bg-surface-hover'
-          : 'border-border text-text-subtle hover:bg-surface-hover hover:text-text-muted'
-      )}
-      aria-label={text.filtersTitle}
       aria-expanded={filtersVisible}
-      aria-controls="search-filters"
+      aria-controls={controls}
     >
-      <Filter tabIndex={-1} size={16} className="h-4 w-4" />
-      {filtersVisible ? (
-        <ChevronUp tabIndex={-1} size={16} className="h-4 w-4" />
-      ) : (
-        <ChevronDown tabIndex={-1} size={16} className="h-4 w-4" />
-      )}
+      <Icon icon={Filter} />
+      <span>{text.filtersTitle}</span>
+      <Icon
+        icon={ChevronDown}
+        className={cn('motion-safe:transition-transform', filtersVisible && 'rotate-180')}
+      />
     </Button>
   );
+}
+
+export function showsExactToggle(flags: {
+  readonly filtersVisible: boolean;
+  readonly exactEnabled: boolean;
+  readonly hasCommittedQuery: boolean;
+}): boolean {
+  return flags.filtersVisible || flags.exactEnabled || flags.hasCommittedQuery;
 }
 
 type ExactToggleProps = {
@@ -168,87 +155,30 @@ export function ExactToggle({ enabled, onToggle }: ExactToggleProps) {
   const text = useMessages().search;
   return (
     <Button
-      type="button"
-      tabIndex={0}
-      variant="default"
+      variant="toggle"
+      size="lg"
+      wrap
+      className={SEARCH_TOOLS.button}
       onClick={onToggle}
-      aria-pressed={enabled}
-      className={cn(
-        'flex h-12 items-center justify-center gap-2 rounded-md border bg-transparent px-4 text-base shadow-none transition-colors',
-        enabled
-          ? 'border-text text-text hover:bg-surface-hover'
-          : 'border-border text-text-subtle hover:bg-surface-hover hover:text-text-muted'
-      )}
-      aria-label={enabled ? text.exactToggleDisableAria : text.exactToggleEnableAria}
+      pressed={enabled}
     >
-      <WholeWord tabIndex={-1} size={16} className="h-4 w-4" />
+      <Icon icon={WholeWord} />
       <span>{text.exactLabel}</span>
     </Button>
   );
 }
 
 type FilterBadgesProps = {
-  readonly selectedErasLength: number;
-  readonly selectedMetersLength: number;
-  readonly selectedPoemTypesLength: number;
-  readonly selectedRhymesLength: number;
-  readonly selectedThemesLength: number;
-  readonly selectedCollectionsLength: number;
-  readonly erasCount: string;
-  readonly metersCount: string;
-  readonly poemTypesCount: string;
-  readonly themesCount: string;
-  readonly rhymesCount: string;
-  readonly collectionsCount: string;
+  readonly selection: Readonly<Record<FilterKey, readonly string[]>>;
 };
 
-export function FilterBadges({
-  selectedErasLength,
-  selectedMetersLength,
-  selectedPoemTypesLength,
-  selectedRhymesLength,
-  selectedThemesLength,
-  selectedCollectionsLength,
-  erasCount,
-  metersCount,
-  poemTypesCount,
-  themesCount,
-  rhymesCount,
-  collectionsCount,
-}: FilterBadgesProps) {
-  const badgeClassname = 'text-xs md:text-sm text-text-subtle border-border';
+export function FilterBadges({ selection }: FilterBadgesProps) {
+  const messages = useMessages();
   return (
-    <div tabIndex={-1} className="flex flex-wrap justify-end gap-1">
-      {selectedErasLength > 0 && (
-        <Badge variant="outline" className={badgeClassname}>
-          {erasCount}
-        </Badge>
-      )}
-      {selectedMetersLength > 0 && (
-        <Badge variant="outline" className={badgeClassname}>
-          {metersCount}
-        </Badge>
-      )}
-      {selectedPoemTypesLength > 0 && (
-        <Badge variant="outline" className={badgeClassname}>
-          {poemTypesCount}
-        </Badge>
-      )}
-      {selectedThemesLength > 0 && (
-        <Badge variant="outline" className={badgeClassname}>
-          {themesCount}
-        </Badge>
-      )}
-      {selectedRhymesLength > 0 && (
-        <Badge variant="outline" className={badgeClassname}>
-          {rhymesCount}
-        </Badge>
-      )}
-      {selectedCollectionsLength > 0 && (
-        <Badge variant="outline" className={badgeClassname}>
-          {collectionsCount}
-        </Badge>
-      )}
+    <div className="flex flex-wrap justify-end gap-1">
+      {FILTER_KEYS.filter((key) => selection[key].length > 0).map((key) => (
+        <Badge key={key}>{messages.count(key, selection[key].length)}</Badge>
+      ))}
     </div>
   );
 }

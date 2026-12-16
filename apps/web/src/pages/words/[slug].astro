@@ -1,9 +1,10 @@
 ---
 import ListPageBody from '@/components/list-page-body.astro';
-import { CardList } from '@/components/card-list';
-import { Pagination } from '@/components/pagination';
+import { CARD_LIST_CLASS, CardList } from '@/components/card-list';
+import { ListCard } from '@/components/ui-extended/list-card';
+import { Pagination } from '@/components/prev-next';
 import Layout from '@/layouts/layout.astro';
-import { TYPE } from '@/lib/constants/design-tokens';
+import { HEADING } from '@/lib/constants/design-tokens';
 import { derivePagination, reachedFirstPage, readCursor } from '@/lib/pagination';
 import { CACHE_HTML } from '@/lib/server/cache';
 import { publishedLocales } from '@/lib/server/published-locales';
@@ -17,7 +18,6 @@ import {
   wordEndingLabel,
 } from '@/lib/seo/word-endings-page';
 import { isCanonical, searchUrl, wordEndingUrl } from '@/lib/urls';
-import { cn } from '@/lib/utils';
 import { DEFAULT_LOCALE } from '@qafiyah/config';
 
 const SLUG = /^[A-Za-z]{4}$/;
@@ -32,7 +32,7 @@ if (!isCanonical(Astro.url, canonical)) return Astro.redirect(localized(locale, 
 const [ending, found, translationLocales] = await Promise.all([
   wordEnding(slug, locale),
   wordEndingWords(slug, cursor, locale),
-  cursor === undefined ? publishedLocales() : Promise.resolve([]),
+  publishedLocales(),
 ]);
 if (!ending || !found) return Astro.rewrite('/404');
 if (reachedFirstPage(cursor, found)) {
@@ -52,44 +52,33 @@ Astro.response.headers.set('Cache-Control', CACHE_HTML);
   title={seo.title}
   description={seo.description}
   canonical={localized(locale, canonical)}
-  alternates={buildAlternates(
-    wordEndingUrl(slug),
-    ending.shorter.length === 0 ? translationLocales : []
-  )}
+  alternates={buildAlternates(canonical, ending.shorter.length === 0 ? translationLocales : [])}
   jsonLd={seo.jsonLd}
   prevUrl={pagination.prevUrl}
   nextUrl={pagination.nextUrl}
   crumbItems={seo.crumbItems}
 >
   <ListPageBody heading={wordEndingHeading(ending, locale)}>
-    <p class={cn(TYPE.micro, 'text-text-subtle')}>{messages.count('words', ending.wordsCount)}</p>
-    <ol class="grid w-full grid-cols-2 border-t border-border xs:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
+    <p class="text-micro text-text-subtle">{messages.count('words', ending.wordsCount)}</p>
+    <ol class={CARD_LIST_CLASS}>
       {found.data.map((item) => (
-        <li class="border-b border-border">
-          <a
+        <li>
+          <ListCard
             href={localized(locale, searchUrl(item.word))}
             rel="nofollow"
-            lang={locale === DEFAULT_LOCALE ? undefined : DEFAULT_LOCALE}
-            class={cn(
-              TYPE.body,
-              'flex min-h-14 items-center justify-center px-3 text-text focus-ring transition-colors hover:bg-surface-hover',
-              item.gloss && 'flex-col gap-0.5 py-2'
-            )}
-          >
-            {item.word}
-            {item.gloss && (
-              <span lang={locale} class={cn(TYPE.micro, 'text-text-muted')}>
-                {item.gloss}
-              </span>
-            )}
-          </a>
+            title={item.word}
+            titleLang={locale === DEFAULT_LOCALE ? undefined : DEFAULT_LOCALE}
+            subtitle={item.gloss || undefined}
+            subtitleLang={locale}
+            headingTag="none"
+          />
         </li>
       ))}
     </ol>
     <Pagination {...pagination} locale={locale} />
     {longer.length > 0 && (
-      <section class="flex w-full flex-col gap-4 pt-8">
-        <h2 class={cn(TYPE.caption, 'text-text-muted')}>{messages.wordEndings.longer}</h2>
+      <section class="flex w-full flex-col gap-4">
+        <h2 class={HEADING.label}>{messages.wordEndings.longer}</h2>
         <CardList items={longer} emptyText="" />
       </section>
     )}

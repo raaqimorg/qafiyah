@@ -36,6 +36,22 @@ export function selectedVerses(range: Range, column: HTMLElement): string {
     .join('\n\n');
 }
 
+export function firstSelectedVerse(range: Range, column: HTMLElement): Element | null {
+  return [...column.children].find((verse) => selectedHemistichs(range, verse) !== '') ?? null;
+}
+
+const SHARE_BUTTON_GAP = 8;
+const SHARE_BUTTON_SPACE = 44 + SHARE_BUTTON_GAP;
+
+export function shareButtonTop(
+  selection: { readonly top: number; readonly bottom: number },
+  viewportHeight: number
+): number {
+  if (selection.bottom + SHARE_BUTTON_SPACE <= viewportHeight) return selection.bottom;
+  const above = selection.top - SHARE_BUTTON_SPACE - SHARE_BUTTON_GAP;
+  return above >= 0 ? above : viewportHeight - SHARE_BUTTON_SPACE - SHARE_BUTTON_GAP;
+}
+
 export function lastSelectedVerse(range: Range, column: HTMLElement): Element | null {
   for (let index = column.children.length - 1; index >= 0; index -= 1) {
     const verse = column.children.item(index);

@@ -1,5 +1,6 @@
 ---
-import Layout from '@/layouts/layout.astro';
+import { buttonVariants } from '@/components/ui/button';
+import ErrorPage from '@/components/error-page.astro';
 import { localized, messagesFor, pageLocale } from '@/lib/i18n/page';
 import { CACHE_NONE } from '@/lib/server/cache';
 import { poetsUrl } from '@/lib/urls';
@@ -11,25 +12,16 @@ Astro.response.status = 404;
 Astro.response.headers.set('Cache-Control', CACHE_NONE);
 ---
 
-<Layout title={`${code} | ${message}`} description={message} robotsIndex={false}>
-  <div class="mx-auto flex h-full flex-col items-center justify-center gap-12 text-center">
-    <div class="flex flex-col items-center justify-center gap-2">
-      <h1 class="text-9xl text-text-subtle">{code}</h1>
-      <p class="text-4xl leading-[1.45] text-text-muted">{message}</p>
-    </div>
-    <div class="flex flex-wrap items-center justify-center gap-3">
-      <a
-        href={localized(locale, '/')}
-        class="rounded-md bg-accent px-5 py-2 text-caption text-surface focus-ring transition-colors hover:opacity-90"
-      >
-        {messages.errors.goHome}
-      </a>
-      <a
-        href={localized(locale, poetsUrl())}
-        class="rounded-md border border-border bg-transparent px-5 py-2 text-caption text-text-muted focus-ring transition-colors hover:bg-surface-hover"
-      >
-        {messages.searchResults.browsePoets}
-      </a>
-    </div>
+<ErrorPage code={code} message={message}>
+  <div class="flex flex-wrap items-center justify-center gap-3">
+    <a href={localized(locale, '/')} class={buttonVariants({ wrap: true })}>
+      {messages.errors.goHome}
+    </a>
+    <a
+      href={localized(locale, poetsUrl())}
+      class={buttonVariants({ variant: 'outline', wrap: true })}
+    >
+      {messages.searchResults.browsePoets}
+    </a>
   </div>
-</Layout>
+</ErrorPage>

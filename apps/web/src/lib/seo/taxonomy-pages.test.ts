@@ -44,7 +44,8 @@ describe('buildTaxonomyTermView', () => {
     expect(body.heading).toBe('Poems in the Tawil meter (12 poems)');
     expect(body.items[0]?.href).toBe('/en/poems/p1');
     expect(body.pagination.nextUrl).toBe('/en/meters/altaweel?cursor=n');
-    expect(body.crumbItems.map((item) => item.path)).toEqual([
+    expect(body).not.toHaveProperty('crumbItems');
+    expect(layout.crumbItems?.map((item) => item.path)).toEqual([
       '/en',
       '/en/meters',
       '/en/meters/altaweel',

@@ -2,7 +2,13 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { MESSAGES } from '@/lib/i18n/messages';
 
-import { createCsvFilterSetter, splitCsvIds, submitSearchText, validateText } from './csv-filters';
+import {
+  createCsvFilterSetter,
+  queryInputError,
+  splitCsvIds,
+  submitSearchText,
+  validateText,
+} from './csv-filters';
 
 describe('validateText', () => {
   it('passes text at or under the query length limit', () => {
@@ -65,5 +71,19 @@ describe('createCsvFilterSetter', () => {
     const setter = vi.fn();
     createCsvFilterSetter(setter)('');
     expect(setter).toHaveBeenCalledWith(null);
+  });
+});
+
+describe('queryInputError', () => {
+  it('flags Latin text on an Arabic page, also when the query came from a link', () => {
+    expect(queryInputError('love', MESSAGES.ar)).toBe(MESSAGES.ar.search.arabicOnlyError);
+  });
+
+  it('accepts Latin text on an English page', () => {
+    expect(queryInputError('love', MESSAGES.en)).toBeNull();
+  });
+
+  it('accepts Arabic text with diacritics on an Arabic page', () => {
+    expect(queryInputError('قَلب', MESSAGES.ar)).toBeNull();
   });
 });

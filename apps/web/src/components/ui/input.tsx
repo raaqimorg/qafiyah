@@ -1,22 +1,56 @@
+import { cva, type VariantProps } from 'class-variance-authority';
 import * as React from 'react';
 
 import { cn } from '@/lib/utils';
 
-const Input = React.forwardRef<HTMLInputElement, React.ComponentProps<'input'>>(
-  ({ className, type, ...props }, ref) => {
+const inputVariants = cva(
+  'flex w-full bg-transparent text-caption text-ellipsis text-text transition-colors placeholder:text-text-subtle disabled:pointer-events-none disabled:opacity-50',
+  {
+    variants: {
+      variant: {
+        box: 'rounded-md border border-border-strong px-3 focus-ring',
+        underline:
+          'rounded-none border-0 border-b border-border-strong outline-hidden hover:border-text-subtle focus-visible:border-b-2 focus-visible:border-text aria-invalid:border-danger md:text-body',
+      },
+      size: {
+        lg: 'h-control-lg',
+      },
+    },
+    defaultVariants: {
+      variant: 'box',
+      size: 'lg',
+    },
+  }
+);
+
+type InputProps = Omit<React.ComponentProps<'input'>, 'size'> &
+  VariantProps<typeof inputVariants> & {
+    label: string;
+    labelHidden?: boolean;
+  };
+
+const Input = React.forwardRef<HTMLInputElement, InputProps>(
+  ({ className, label, labelHidden, variant, size, id, ...props }, ref) => {
+    const generatedId = React.useId();
+    const inputId = id ?? generatedId;
     return (
-      <input
-        type={type}
-        className={cn(
-          'flex h-9 w-full rounded-md border border-border bg-transparent px-3 py-1 text-base focus-ring transition-colors file:border-0 file:bg-transparent file:text-sm file:text-text placeholder:text-text-muted disabled:cursor-not-allowed disabled:opacity-50 md:text-sm',
-          className
-        )}
-        ref={ref}
-        {...props}
-      />
+      <>
+        <label
+          htmlFor={inputId}
+          className={labelHidden === true ? 'sr-only' : 'mb-1 block text-micro'}
+        >
+          {label}
+        </label>
+        <input
+          id={inputId}
+          ref={ref}
+          className={cn(inputVariants({ variant, size }), className)}
+          {...props}
+        />
+      </>
     );
   }
 );
 Input.displayName = 'Input';
 
-export { Input };
+export { Input, inputVariants };
