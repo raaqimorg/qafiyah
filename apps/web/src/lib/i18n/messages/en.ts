@@ -271,6 +271,8 @@ export const en = {
     copyPoem: 'Copy the poem',
     poemCopied: 'Poem copied',
     copyFailed: 'Could not copy. Try again, or copy the text by hand.',
+    fontSizeStatus: 'Text size',
+    spacingStatus: 'Verse spacing',
   },
   share: {
     open: 'Open the share window',

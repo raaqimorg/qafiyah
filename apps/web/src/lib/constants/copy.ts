@@ -47,6 +47,8 @@ export const POEM_TOOLBAR_TEXTS = {
   copyPoem: 'نسخ القصيدة',
   poemCopied: 'تم نسخ القصيدة',
   copyFailed: 'تعذر النسخ. حاول مرة أخرى أو انسخ النص يدويا.',
+  fontSizeStatus: 'حجم الخط',
+  spacingStatus: 'المسافة بين الأبيات',
 } as const;
 
 export const SHARE_TEXTS = {

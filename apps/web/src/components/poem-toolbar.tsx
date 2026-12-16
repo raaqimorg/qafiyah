@@ -19,7 +19,7 @@ import { captureEvent } from '@/lib/analytics/capture-event';
 import { useMessages } from '@/lib/i18n/messages-context';
 import { POEM_SCALE, stepScale } from '@/lib/poem-scale';
 import { cn } from '@/lib/utils';
-import { LOCALES } from '@qafiyah/config';
+import { LOCALES, type Locale } from '@qafiyah/config';
 
 const COPY_STATUS_MS = { copied: 2000, failed: 5000 } as const;
 
@@ -105,6 +105,11 @@ type PoemToolbarProps = {
   readonly children?: ReactNode;
 };
 
+export function scaleStatus(label: string, scale: number, locale: Locale): string {
+  const format = new Intl.NumberFormat(locale === 'ar' ? 'ar-SA' : locale, { style: 'percent' });
+  return `${label} ${format.format(scale)}`;
+}
+
 export function PoemToolbar({
   fontScale,
   spacingScale,
@@ -118,83 +123,91 @@ export function PoemToolbar({
 }: PoemToolbarProps) {
   const messages = useMessages();
   const spacingRange = { ...POEM_SCALE.spacing, min: spacingMin };
+  const [status, setStatus] = useState('');
   const stepFontScale = (direction: 1 | -1) => {
     const next = stepScale(fontScale, direction, POEM_SCALE.font);
     if (next === fontScale) return;
     onFontScaleChange(next);
+    setStatus(scaleStatus(messages.toolbar.fontSizeStatus, next, messages.locale));
     captureEvent('setting_changed', { setting: 'poem_font_scale', value: next });
   };
   const stepSpacingScale = (direction: 1 | -1) => {
     const next = stepScale(spacingScale, direction, spacingRange);
     if (next === spacingScale) return;
     onSpacingScaleChange(next);
+    setStatus(scaleStatus(messages.toolbar.spacingStatus, next, messages.locale));
     captureEvent('setting_changed', { setting: 'poem_spacing_scale', value: next });
   };
   return (
-    <Toolbar aria-label={messages.toolbar.label} dir={LOCALES[messages.locale].dir}>
-      <ToolbarGroup>
-        <CopyPoemButton text={copyText} />
-        {children === undefined ? null : <ToolbarButton asChild>{children}</ToolbarButton>}
-      </ToolbarGroup>
-      <ToolbarGroup>
-        <ToolbarButton asChild>
-          <Button
-            size="icon"
-            variant="subtle"
-            onClick={() => stepFontScale(1)}
-            aria-disabled={fontScale >= POEM_SCALE.font.max}
-            aria-label={messages.toolbar.fontSizeIncrease}
-          >
-            <Icon icon={Plus} />
-          </Button>
-        </ToolbarButton>
-        <ToolbarButton asChild>
-          <Button
-            size="icon"
-            variant="subtle"
-            onClick={() => stepFontScale(-1)}
-            aria-disabled={fontScale <= POEM_SCALE.font.min}
-            aria-label={messages.toolbar.fontSizeDecrease}
-          >
-            <Icon icon={Minus} />
-          </Button>
-        </ToolbarButton>
-        <ToolbarButton asChild>
-          <Button
-            size="icon"
-            variant="subtle"
-            onClick={() => stepSpacingScale(-1)}
-            aria-disabled={spacingScale <= spacingMin}
-            aria-label={messages.toolbar.spacingDecrease}
-          >
-            <Icon icon={ListChevronsDownUp} />
-          </Button>
-        </ToolbarButton>
-        <ToolbarButton asChild>
-          <Button
-            size="icon"
-            variant="subtle"
-            onClick={() => stepSpacingScale(1)}
-            aria-disabled={spacingScale >= POEM_SCALE.spacing.max}
-            aria-label={messages.toolbar.spacingIncrease}
-          >
-            <Icon icon={ListChevronsUpDown} />
-          </Button>
-        </ToolbarButton>
-      </ToolbarGroup>
-      <ToolbarGroup>
-        <ToolbarButton asChild>
-          <Button
-            size="icon"
-            variant="subtle"
-            pressed={!showTashkeel}
-            aria-label={messages.toolbar.hideTashkeel}
-            onClick={onToggleTashkeel}
-          >
-            <Icon icon={Eraser} />
-          </Button>
-        </ToolbarButton>
-      </ToolbarGroup>
-    </Toolbar>
+    <>
+      <Toolbar aria-label={messages.toolbar.label} dir={LOCALES[messages.locale].dir}>
+        <ToolbarGroup>
+          <CopyPoemButton text={copyText} />
+          {children === undefined ? null : <ToolbarButton asChild>{children}</ToolbarButton>}
+        </ToolbarGroup>
+        <ToolbarGroup>
+          <ToolbarButton asChild>
+            <Button
+              size="icon"
+              variant="subtle"
+              onClick={() => stepFontScale(1)}
+              aria-disabled={fontScale >= POEM_SCALE.font.max}
+              aria-label={messages.toolbar.fontSizeIncrease}
+            >
+              <Icon icon={Plus} />
+            </Button>
+          </ToolbarButton>
+          <ToolbarButton asChild>
+            <Button
+              size="icon"
+              variant="subtle"
+              onClick={() => stepFontScale(-1)}
+              aria-disabled={fontScale <= POEM_SCALE.font.min}
+              aria-label={messages.toolbar.fontSizeDecrease}
+            >
+              <Icon icon={Minus} />
+            </Button>
+          </ToolbarButton>
+          <ToolbarButton asChild>
+            <Button
+              size="icon"
+              variant="subtle"
+              onClick={() => stepSpacingScale(-1)}
+              aria-disabled={spacingScale <= spacingMin}
+              aria-label={messages.toolbar.spacingDecrease}
+            >
+              <Icon icon={ListChevronsDownUp} />
+            </Button>
+          </ToolbarButton>
+          <ToolbarButton asChild>
+            <Button
+              size="icon"
+              variant="subtle"
+              onClick={() => stepSpacingScale(1)}
+              aria-disabled={spacingScale >= POEM_SCALE.spacing.max}
+              aria-label={messages.toolbar.spacingIncrease}
+            >
+              <Icon icon={ListChevronsUpDown} />
+            </Button>
+          </ToolbarButton>
+        </ToolbarGroup>
+        <ToolbarGroup>
+          <ToolbarButton asChild>
+            <Button
+              size="icon"
+              variant="subtle"
+              pressed={!showTashkeel}
+              aria-label={messages.toolbar.hideTashkeel}
+              onClick={onToggleTashkeel}
+            >
+              <Icon icon={Eraser} />
+            </Button>
+          </ToolbarButton>
+        </ToolbarGroup>
+      </Toolbar>
+      <span role="status" className="sr-only">
+        {status}
+      </span>
+    </>
   );
 }

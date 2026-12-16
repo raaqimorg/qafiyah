@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { Toolbar } from '@/components/ui/toolbar';
 import { POEM_SCALE } from '@/lib/poem-scale';
 
-import { CopyPoemView, PoemToolbar } from './poem-toolbar';
+import { CopyPoemView, PoemToolbar, scaleStatus } from './poem-toolbar';
 
 type Props = Parameters<typeof PoemToolbar>[0];
 
@@ -28,6 +28,16 @@ function button(html: string, label: string): string {
 }
 
 describe('PoemToolbar', () => {
+  it('renders an empty polite status region beside the toolbar for the new size or spacing', () => {
+    const html = render({});
+    expect(html).toMatch(/<span role="status" class="sr-only"><\/span>/);
+  });
+
+  it('words the step result as the setting and its percent, in the page language', () => {
+    expect(scaleStatus('Text size', 1.2, 'en')).toBe('Text size 120%');
+    expect(scaleStatus('حجم الخط', 0.8, 'ar')).toBe('حجم الخط ٨٠٪؜');
+  });
+
   it('keeps every button enabled at the default size and spacing', () => {
     const html = render({});
     expect(html).not.toContain('aria-disabled="true"');
