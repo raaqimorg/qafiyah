@@ -17,7 +17,9 @@ describe('sponsorship prose files', () => {
 
   it('banner preview hides inactive slides with the classes the slide script toggles', () => {
     const hidden = ['opacity-0', 'blur-sm'];
-    const script = read(PAGE).match(/<script>([\s\S]*?)<\/script>/)?.[1] ?? '';
+    const page = read(PAGE);
+    const start = page.indexOf('<script>') + '<script>'.length;
+    const script = page.slice(start, page.indexOf('</script>', start));
     const preview = read(join(HERE, 'banner-preview.astro'));
     expect(script).toContain(hidden.map((name) => `'${name}'`).join(', '));
     expect(preview).toContain(`'${hidden.join(' ')}'`);

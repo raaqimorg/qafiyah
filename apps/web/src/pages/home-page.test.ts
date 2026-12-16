@@ -25,6 +25,10 @@ describe('home page', () => {
   it('keeps the static search shell in the page flow, so the footer does not jump when the island hydrates', () => {
     const shell = /<div id="search-shell" class="([^"]*)"/.exec(source)?.[1]?.split(' ') ?? [];
     expect(shell).not.toContain('absolute');
-    expect(source).toMatch(/<SearchShell messages=\{messages\} query=\{/);
+  });
+
+  it('renders the same search shell for every query string, because nginx caches the home page once for all of them', () => {
+    expect(source).toContain('<SearchShell messages={messages} />');
+    expect(source).not.toContain('searchParams');
   });
 });
