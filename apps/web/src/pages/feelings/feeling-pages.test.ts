@@ -25,6 +25,6 @@ describe('the feeling page', () => {
     expect(script).toContain("addEventListener('astro:page-load'");
     expect(script).toContain('scrollToList');
     expect(script).toMatch(/rel === 'next' \|\| [a-z]+\.rel === 'prev'/);
-    expect(script).toContain("hasAttribute('data-leaf')");
+    expect(script).toContain("'leaf' in verses.dataset");
   });
 });

@@ -26,7 +26,7 @@ import { ClientRouter } from 'astro:transitions';
     const verses = document.querySelector<HTMLElement>('#feeling-verses');
     if (link === null || verses === null || !needsScroll(verses, innerHeight)) return;
     const pageChange = link.rel === 'next' || link.rel === 'prev';
-    if (pageChange || verses.hasAttribute('data-leaf')) scrollToList(verses);
+    if (pageChange || 'leaf' in verses.dataset) scrollToList(verses);
   });
 
   document.addEventListener('astro:before-preparation', (event) => {
