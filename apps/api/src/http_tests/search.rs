@@ -7,9 +7,9 @@ use crate::test_support::{Asked, FakeSearch, request, send};
 
 #[tokio::test]
 async fn a_search_asks_both_indices_concurrently_and_returns_two_envelopes() {
-    let es = FakeSearch::one_poem_and_one_poet();
+    let index = FakeSearch::one_poem_and_one_poet();
     let sent = send(
-        app_with(&es),
+        app_with(&index),
         request(
             "GET",
             "/v1/search?q=%D8%AD%D8%A8&poemsCursor=eyJvZmZzZXQiOjIwfQ",
@@ -29,7 +29,7 @@ async fn a_search_asks_both_indices_concurrently_and_returns_two_envelopes() {
     assert!(body["poets"]["prev"].is_null());
     assert_eq!(body["poets"]["data"][0]["type"], "poet");
     assert_eq!(body["poets"]["data"][0]["name"], "N");
-    let asked = es.asked();
+    let asked = index.asked();
     let poems = asked.iter().find_map(|asked| match asked {
         Asked::Poems(params) => Some(params),
         Asked::Poets(_) | Asked::PoetList(_) => None,
@@ -40,25 +40,29 @@ async fn a_search_asks_both_indices_concurrently_and_returns_two_envelopes() {
 
 #[tokio::test]
 async fn a_types_filter_skips_the_other_index_entirely() {
-    let es = FakeSearch::one_poem_and_one_poet();
-    let sent = send(app_with(&es), request("GET", "/v1/search?q=x&types=poets")).await;
+    let index = FakeSearch::one_poem_and_one_poet();
+    let sent = send(
+        app_with(&index),
+        request("GET", "/v1/search?q=x&types=poets"),
+    )
+    .await;
     assert_eq!(sent.status, StatusCode::OK);
     let body = sent.json();
     assert!(body["poems"].is_null());
     assert!(body["poets"].is_object());
-    assert!(matches!(es.asked().as_slice(), [Asked::Poets(_)]));
+    assert!(matches!(index.asked().as_slice(), [Asked::Poets(_)]));
 }
 
 #[tokio::test]
 async fn the_poets_list_asks_for_one_era_and_a_page_and_counts_them_all() {
-    let es = FakeSearch::one_poem_and_one_poet();
-    let sent = send(app_with(&es), request("GET", "/v1/poets?era=abbasi")).await;
+    let index = FakeSearch::one_poem_and_one_poet();
+    let sent = send(app_with(&index), request("GET", "/v1/poets?era=abbasi")).await;
     assert_eq!(sent.status, StatusCode::OK, "{}", sent.body);
     let body = sent.json();
     assert_eq!(body["data"][0]["poemsCount"], 7);
     assert_eq!(body["total"], 1);
     assert!(body["next"].is_null() && body["prev"].is_null());
-    let asked = es.asked();
+    let asked = index.asked();
     let [Asked::PoetList(params)] = asked.as_slice() else {
         panic!("one poets list: {asked:?}");
     };
@@ -69,9 +73,9 @@ async fn the_poets_list_asks_for_one_era_and_a_page_and_counts_them_all() {
 
 #[tokio::test]
 async fn a_poets_list_cursor_continues_after_its_poet() {
-    let es = FakeSearch::one_poem_and_one_poet();
+    let index = FakeSearch::one_poem_and_one_poet();
     let sent = send(
-        app_with(&es),
+        app_with(&index),
         request(
             "GET",
             "/v1/poets?cursor=eyJhZnRlciI6eyJwb2Vtc0NvdW50Ijo3LCJuYW1lU29ydCI6Im4iLCJpZCI6M319",
@@ -85,7 +89,7 @@ async fn a_poets_list_cursor_continues_after_its_poet() {
         body["prev"],
         "eyJiZWZvcmUiOnsicG9lbXNDb3VudCI6NywibmFtZVNvcnQiOiJuIiwiaWQiOjN9fQ"
     );
-    let asked = es.asked();
+    let asked = index.asked();
     let [Asked::PoetList(params)] = asked.as_slice() else {
         panic!("one poets list: {asked:?}");
     };
@@ -102,8 +106,8 @@ async fn a_poets_list_cursor_continues_after_its_poet() {
 
 #[tokio::test]
 async fn a_search_response_is_cacheable_json_with_an_etag() {
-    let es = FakeSearch::one_poem_and_one_poet();
-    let sent = send(app_with(&es), request("GET", "/v1/search?q=x")).await;
+    let index = FakeSearch::one_poem_and_one_poet();
+    let sent = send(app_with(&index), request("GET", "/v1/search?q=x")).await;
     assert!(sent.header("etag").is_some());
     assert_eq!(sent.header("content-type"), Some("application/json"));
 }
@@ -115,12 +119,12 @@ fn pdf_query() -> String {
 
 #[tokio::test]
 async fn a_search_query_reaches_the_search_normalized_and_is_echoed_that_way() {
-    let es = FakeSearch::one_poem_and_one_poet();
+    let index = FakeSearch::one_poem_and_one_poet();
     let path = format!("/v1/search?types=poets&q={}", pdf_query());
-    let sent = send(app_with(&es), request("GET", &path)).await;
+    let sent = send(app_with(&index), request("GET", &path)).await;
     assert_eq!(sent.status, StatusCode::OK, "{}", sent.body);
     assert_eq!(sent.json()["q"], "عنترة بن شداد");
-    let asked = es.asked();
+    let asked = index.asked();
     let [Asked::Poets(params)] = asked.as_slice() else {
         panic!("one poets search: {asked:?}");
     };
@@ -129,11 +133,11 @@ async fn a_search_query_reaches_the_search_normalized_and_is_echoed_that_way() {
 
 #[tokio::test]
 async fn the_poets_list_normalizes_its_query_the_same_way() {
-    let es = FakeSearch::one_poem_and_one_poet();
+    let index = FakeSearch::one_poem_and_one_poet();
     let path = format!("/v1/poets?q={}", pdf_query());
-    let sent = send(app_with(&es), request("GET", &path)).await;
+    let sent = send(app_with(&index), request("GET", &path)).await;
     assert_eq!(sent.status, StatusCode::OK, "{}", sent.body);
-    let asked = es.asked();
+    let asked = index.asked();
     let [Asked::PoetList(params)] = asked.as_slice() else {
         panic!("one poets list: {asked:?}");
     };
@@ -142,11 +146,11 @@ async fn the_poets_list_normalizes_its_query_the_same_way() {
 
 #[tokio::test]
 async fn the_length_limit_counts_the_query_as_sent() {
-    let es = FakeSearch::one_poem_and_one_poet();
+    let index = FakeSearch::one_poem_and_one_poet();
     let ligatures: String =
         form_urlencoded::byte_serialize("\u{FDFA}\u{FDFA}\u{FDFA}".as_bytes()).collect();
     let sent = send(
-        app_with(&es),
+        app_with(&index),
         request("GET", &format!("/v1/search?q={ligatures}")),
     )
     .await;
@@ -155,9 +159,9 @@ async fn the_length_limit_counts_the_query_as_sent() {
 
 #[tokio::test]
 async fn the_poets_section_keeps_its_cursor_era_and_exact_flag() {
-    let es = FakeSearch::one_poem_and_one_poet();
+    let index = FakeSearch::one_poem_and_one_poet();
     let sent = send(
-        app_with(&es),
+        app_with(&index),
         request(
             "GET",
             "/v1/search?q=x&types=poets&poetsCursor=eyJvZmZzZXQiOjQwfQ&era=abbasi&exact=true",
@@ -165,7 +169,7 @@ async fn the_poets_section_keeps_its_cursor_era_and_exact_flag() {
     )
     .await;
     assert_eq!(sent.status, StatusCode::OK, "{}", sent.body);
-    let asked = es.asked();
+    let asked = index.asked();
     let [Asked::Poets(params)] = asked.as_slice() else {
         panic!("one poets search: {asked:?}");
     };

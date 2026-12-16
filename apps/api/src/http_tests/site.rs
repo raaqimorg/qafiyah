@@ -10,7 +10,7 @@ use crate::test_support::{FakeSearch, request, send};
 
 const TEMPLATE_TOKENS: [&str; 5] = ["{NAME}", "{BASE}", "{SITE}", "{API}", "{EMAIL}"];
 
-async fn es() -> Arc<FakeSearch> {
+async fn index() -> Arc<FakeSearch> {
     FakeSearch::empty()
 }
 
@@ -20,8 +20,8 @@ fn fully_rendered(body: &str) -> bool {
 
 #[tokio::test]
 async fn the_llms_index_is_rendered_from_its_template() {
-    let es = es().await;
-    let sent = send(app_with(&es), request("GET", "/llms.txt")).await;
+    let index = index().await;
+    let sent = send(app_with(&index), request("GET", "/llms.txt")).await;
     assert_eq!(sent.status, StatusCode::OK);
     assert_eq!(
         sent.header("content-type"),
@@ -35,8 +35,8 @@ async fn the_llms_index_is_rendered_from_its_template() {
 
 #[tokio::test]
 async fn the_robots_policy_is_rendered_from_its_template() {
-    let es = es().await;
-    let sent = send(app_with(&es), request("GET", "/robots.txt")).await;
+    let index = index().await;
+    let sent = send(app_with(&index), request("GET", "/robots.txt")).await;
     assert_eq!(sent.status, StatusCode::OK);
     assert_eq!(
         sent.header("content-type"),
@@ -51,8 +51,12 @@ async fn the_robots_policy_is_rendered_from_its_template() {
 
 #[tokio::test]
 async fn the_security_txt_names_the_security_mailbox() {
-    let es = es().await;
-    let sent = send(app_with(&es), request("GET", "/.well-known/security.txt")).await;
+    let index = index().await;
+    let sent = send(
+        app_with(&index),
+        request("GET", "/.well-known/security.txt"),
+    )
+    .await;
     assert_eq!(sent.status, StatusCode::OK);
     assert_eq!(sent.header("cache-control"), Some(SECURITY_CACHE_CONTROL));
     assert!(sent.body.contains("mailto:security@qafiyah.com"));
@@ -69,8 +73,8 @@ async fn the_security_txt_names_the_security_mailbox() {
 
 #[tokio::test]
 async fn the_favicon_is_an_inline_svg() {
-    let es = es().await;
-    let sent = send(app_with(&es), request("GET", "/favicon.ico")).await;
+    let index = index().await;
+    let sent = send(app_with(&index), request("GET", "/favicon.ico")).await;
     assert_eq!(sent.status, StatusCode::OK);
     assert_eq!(sent.header("content-type"), Some("image/svg+xml"));
     assert_eq!(sent.header("cache-control"), Some(FAVICON_CACHE_CONTROL));
@@ -79,8 +83,8 @@ async fn the_favicon_is_an_inline_svg() {
 
 #[tokio::test]
 async fn the_root_redirects_to_the_reference() {
-    let es = es().await;
-    let sent = send(app_with(&es), request("GET", "/")).await;
+    let index = index().await;
+    let sent = send(app_with(&index), request("GET", "/")).await;
     assert_eq!(sent.status, StatusCode::FOUND);
     assert_eq!(sent.header("location"), Some("/v1/docs"));
     assert!(sent.header("cache-control").is_none());
@@ -88,8 +92,8 @@ async fn the_root_redirects_to_the_reference() {
 
 #[tokio::test]
 async fn the_reference_page_is_html_and_never_cached_by_the_api_layer() {
-    let es = es().await;
-    let sent = send(app_with(&es), request("GET", "/v1/docs")).await;
+    let index = index().await;
+    let sent = send(app_with(&index), request("GET", "/v1/docs")).await;
     assert_eq!(sent.status, StatusCode::OK);
     assert!(
         sent.header("content-type")
@@ -101,8 +105,8 @@ async fn the_reference_page_is_html_and_never_cached_by_the_api_layer() {
 
 #[tokio::test]
 async fn the_openapi_document_is_served_as_json() {
-    let es = es().await;
-    let sent = send(app_with(&es), request("GET", "/v1/openapi.json")).await;
+    let index = index().await;
+    let sent = send(app_with(&index), request("GET", "/v1/openapi.json")).await;
     assert_eq!(sent.status, StatusCode::OK);
     assert_eq!(sent.header("content-type"), Some("application/json"));
     assert_eq!(sent.json()["paths"].as_object().expect("paths").len(), 30);
