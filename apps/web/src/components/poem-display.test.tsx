@@ -60,7 +60,7 @@ describe('PoemDisplay', () => {
     const list = /<dl[^>]*>([\s\S]*?)<\/dl>/.exec(html)?.[1] ?? '';
     const pairs = [
       ...list.matchAll(/<dt class="sr-only">([^<]*)<\/dt><dd[^>]*>([\s\S]*?)<\/dd>/g),
-    ].map((match) => [match[1], match[2]?.replaceAll(/<[^>]+>/g, '')]);
+    ].map((match) => [match[1], match[2]?.split(/<[^>]*>/).join('')]);
     expect(pairs).toEqual([
       ['البحر', 'الطويل'],
       ['الطول', expect.any(String)],
