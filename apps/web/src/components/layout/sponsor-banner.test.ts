@@ -85,6 +85,19 @@ describe('SponsorBanner', () => {
     );
   });
 
+  it('keeps a text sponsor on one line at any width, cutting the sponsor line rather than wrapping', async () => {
+    const html = await renderBanner(TEXT_SPONSOR);
+    const link = /<a [^>]*class="([^"]*)"/.exec(html)?.[1]?.split(' ') ?? [];
+    expect(link).toContain('flex-nowrap');
+    expect(link).not.toContain('flex-wrap');
+    expect(html).toMatch(/<span class="[^"]*\bmin-w-0\b[^"]*\btruncate\b[^"]*">\s*Name/);
+  });
+
+  it('keeps the empty sponsor slot on one line too', async () => {
+    const html = await renderBanner();
+    expect(html).toMatch(/<span class="[^"]*\btruncate\b[^"]*">/);
+  });
+
   it('draws one border beam around the link', async () => {
     const html = await renderBanner(TEXT_SPONSOR);
     expect(html.match(/class="sponsor-beam"/g)).toHaveLength(1);
@@ -128,12 +141,5 @@ describe('SponsorBanner', () => {
 
   it('names the sponsor landmark', async () => {
     expect(await renderBanner(TEXT_SPONSOR)).toMatch(/<aside[^>]*aria-label="[^"]+"/);
-  });
-
-  it('lets the text of a sponsor wrap and shrink inside the link', async () => {
-    const html = await renderBanner(TEXT_SPONSOR);
-    const link = /<a [^>]*rel="sponsored[^>]*>/.exec(html)?.[0] ?? '';
-    expect(link).toContain('flex-wrap');
-    expect(html).toMatch(/<span class="[^"]*wrap-anywhere[^"]*">\s*Name/);
   });
 });
