@@ -5,6 +5,7 @@ import { Icon } from '@/components/ui/icon';
 import { textLinkVariants } from '@/components/ui/text-link';
 import { hasArabicLetters } from '@/lib/arabic';
 import { messagesFor, pageLocale } from '@/lib/i18n/page';
+import { cn } from '@/lib/utils';
 import type { BreadcrumbItem } from '@/lib/seo/json-ld/breadcrumb-list';
 import { DEFAULT_LOCALE } from '@qafiyah/config';
 
@@ -22,9 +23,7 @@ const nameLang = (name: string): string | undefined =>
 <nav aria-label={chrome.breadcrumbs} class="relative z-10 w-full text-micro text-text-subtle">
   <ol class="flex flex-row flex-wrap items-center justify-start gap-1.5">
     {items.map((item, i) => (
-      <li
-        class:list={['flex items-center gap-1.5', i === items.length - 1 && 'min-w-24 flex-auto']}
-      >
+      <li class={cn('flex items-center gap-1.5', i === items.length - 1 && 'min-w-24 flex-auto')}>
         {i > 0 && <Icon icon={ChevronRight} size="xs" className="rtl:rotate-180" />}
         {i === items.length - 1 ? (
           <span

@@ -1,3 +1,6 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+
 import { getContainerRenderer } from '@astrojs/react/container-renderer';
 import { experimental_AstroContainer as AstroContainer } from 'astro/container';
 import { loadRenderers } from 'astro:container';
@@ -50,5 +53,13 @@ describe('Breadcrumbs', () => {
   it('wraps a long crumb with no space', async () => {
     const html = await render(items, 'en');
     expect(html).toMatch(/<span[^>]*aria-current="page"[^>]*class="[^"]*wrap-anywhere/);
+  });
+});
+
+describe('Breadcrumbs source', () => {
+  it('merges its classes with cn, like every other component', () => {
+    const source = readFileSync(join(import.meta.dirname, 'breadcrumbs.astro'), 'utf8');
+    expect(source).not.toContain('class:list');
+    expect(source).toContain("import { cn } from '@/lib/utils';");
   });
 });

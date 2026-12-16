@@ -322,14 +322,6 @@ These departures are not approved yet. A full scan found them on 2026-09-24. The
 - **Normal approach:** one island styled responsively.
 - **Status:** Needs review
 
-### The home page carries text hidden from everyone but crawlers
-
-- **What:** `SITE_DESCRIPTION` renders in a `<p>` that is `sr-only`, `opacity-0`, `aria-hidden="true"`, and `tabindex="-1"` at once.
-- **Where:** `apps/web/src/pages/index.astro`
-- **Why it's unusual:** `sr-only` plus `aria-hidden` hides the text from sighted users and assistive technology alike, which search engines treat as hidden-text spam. `text-opacity-0` is a Tailwind v3 class with no effect in v4.
-- **Normal approach:** show the description visibly, or rely on the `<meta name="description">` that is already set.
-- **Status:** Needs review
-
 ### Filter URL state re-implements nuqs's array parser
 
 - **What:** the five filter params are stored as plain strings, then split and joined by hand with `splitCsvIds` and `createCsvFilterSetter`.
