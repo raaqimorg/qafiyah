@@ -9,7 +9,7 @@ use crate::spans::encode as encode_spans;
 
 const KEYWORD_MAX_LETTERS: usize = 256;
 
-const CLASSICAL_ERA_SLUGS: [&str; 8] = [
+pub const CLASSICAL_ERA_SLUGS: [&str; 8] = [
     "jahili", "islami", "umawi", "abbasi", "andalusi", "fatimi", "ayyubi", "mamluki",
 ];
 
