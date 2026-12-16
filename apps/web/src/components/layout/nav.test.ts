@@ -79,7 +79,7 @@ describe('Nav', () => {
     expect(html).toMatch(/id="qaf-mobile-menu"[^>]*class="[^"]*pt-\(--menu-top\)/);
     expect(html).not.toMatch(/id="qaf-mobile-menu"[^>]*class="[^"]*(pt-30|short:pt-20)/);
     expect(navSource).toMatch(
-      /setProperty\('--menu-top', `\$\{[^`]*nav\.getBoundingClientRect\(\)\.bottom/
+      /setProperty\(\s*'--menu-top',\s*`\$\{[^`]*nav\.getBoundingClientRect\(\)\.bottom/
     );
   });
 

@@ -57,6 +57,7 @@ type LayoutView = {
   readonly nextUrl?: string | undefined;
   readonly alternates: readonly Alternate[];
   readonly jsonLd: readonly [CollectionPageDoc<CreativeWorkRef | CollectionRef>, BreadcrumbListDoc];
+  readonly crumbItems?: readonly BreadcrumbItem[] | undefined;
 };
 
 export type TaxonomyTermLoad = {
@@ -139,13 +140,13 @@ export function buildTaxonomyTermView(
     nextUrl: pag.nextUrl,
     alternates: buildAlternates(taxonomyUrl(section, slug, cursor), load.locales ?? []),
     jsonLd: [collectionJsonLd, buildBreadcrumbList(crumbItems)],
+    crumbItems,
   };
 
   return {
     layout,
     body: {
       heading: text.heading(name, poemsLabel),
-      crumbItems,
       items,
       emptyText: text.emptyText,
       pagination: pag,
