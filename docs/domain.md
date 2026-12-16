@@ -2,6 +2,83 @@
 
 This doc says what a poem, poet, meter, rhyme, era, theme, and collection mean in Qafiyah. It is for a contributor who does not already know classical Arabic prosody. It explains concepts, not implementation. For the internals of the schema and the modules, see `apps/api/AGENTS.md` and `apps/web/AGENTS.md`.
 
+## Vocabulary
+
+Every app, table, route, field, file, and doc uses these names. A name in the "Replaces" column must not appear in new code. Until its app's refactor stage renames it, an old name can still be in the code. The database keeps its old table and column names until the database stage, and the repositories map them.
+
+Forms at each boundary:
+
+- Tables: `snake_case`, plural (`poems`). Columns: `snake_case` (`variant_of_id`).
+- Rust: types in `PascalCase` (`Poem`), functions and modules in `snake_case`.
+- Routes: `kebab-case`, plural (`/v1/word-endings`).
+- JSON fields, query parameters, and TypeScript: `camelCase` (`variantOf`).
+
+### Domain
+
+| Name                  | Arabic       | Meaning                                                                                                                                                           | Replaces                                                                                                                 |
+| --------------------- | ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| poem                  | قصيدة        | One catalog poem.                                                                                                                                                 | `PoemRecord`, `PoemLink`, `PoemNavRef`, `PoemDetail`, `PoemListItem` (see the type shapes in `docs/code-conventions.md`) |
+| poet                  | شاعر         | The author of poems.                                                                                                                                              | `PoetStats`, `PoetProfile`, `PoetBrief`, `PoetListing`, `PoetListItem`                                                   |
+| verse                 | بيت          | One stored line of a poem, of any poem type.                                                                                                                      | line, row, entry, halves, the JSON key `lines`                                                                           |
+| part                  | شطر          | One piece of a verse, split at `*`. In an `amudi` or `nabati` poem, a part is a hemistich. The docs keep the word hemistich only where every verse has two parts. | half, `halves`, hemistich (in code)                                                                                      |
+| variant               | رواية        | Another text of the same poem. The main text is the **primary**.                                                                                                  | recension, reading, family                                                                                               |
+| variant source        | مصدر الرواية | Who narrated, edited, or vocalized a variant.                                                                                                                     | `poems.source`                                                                                                           |
+| poem type             | نوع القصيدة  | The poem's form: `amudi`, `hurr`, or `nabati`.                                                                                                                    | form, verse form, classical layout                                                                                       |
+| meter                 | بحر          | The metrical pattern of a poem.                                                                                                                                   | none                                                                                                                     |
+| rhyme                 | قافية        | The rhyme of a poem, by its rhyme `letter`.                                                                                                                       | rawi, rawiy, qafiya, letters                                                                                             |
+| era                   | عصر          | The period of a poet. A poem has its poet's era.                                                                                                                  | none                                                                                                                     |
+| theme                 | غرض          | The purpose of a poem.                                                                                                                                            | genre (for theme)                                                                                                        |
+| collection            | ديوان        | A curated anthology that a poem belongs to.                                                                                                                       | `diwan` (as a code name)                                                                                                 |
+| feeling               | شعور         | A node of the Feelings Wheel. Verses express feelings.                                                                                                            | none                                                                                                                     |
+| wheel name            |              | The English word of a feeling on the wheel.                                                                                                                       | `wheel_term`                                                                                                             |
+| word ending           | نهاية الكلمة | The last 1 to 4 letters of corpus words, with the words that end with them.                                                                                       | words (as the API route), ending (alone)                                                                                 |
+| meaning               | معنى         | The translated meaning of one word on a word ending page.                                                                                                         | gloss, `word_glosses`                                                                                                    |
+| use count             |              | How often a word appears in all verses. `final use count`: how often as the last word of a verse.                                                                 | `uses`, `final_uses`                                                                                                     |
+| parent ending         |              | The ending one letter shorter.                                                                                                                                    | `parent`                                                                                                                 |
+| diacritics            | تشكيل        | Arabic vowel marks (tashkeel). `has_diacritics` says a poem is vocalized.                                                                                         | tashkeel, harakat, vocalized                                                                                             |
+| former slug           |              | A slug that a merged poem or poet had before. It answers `301`.                                                                                                   | alias, survivor, retired, absorbed                                                                                       |
+| kept, merged          |              | In a merge, the row that stays and the row that is merged into it.                                                                                                | keep, absorb, survivor                                                                                                   |
+| hidden                | مخفي         | A poet, and their poems, that the site treats as absent.                                                                                                          | shown, not shown                                                                                                         |
+| anonymous             | مجهول        | A poet whose name is not known.                                                                                                                                   | none                                                                                                                     |
+| unknown               | غير معروف    | The real row for an unrecorded poet, meter, or era. Slug `ghayrmaruf`, constant `UNKNOWN_SLUG`.                                                                   | `UNKNOWN_TERM_SLUG`, `UNKNOWN_ENTITY_NAME`                                                                               |
+| related poem          | قصيدة مشابهة | A poem that the related-poems list shows for another poem.                                                                                                        | poem relation, `related_id`                                                                                              |
+| popularity            | شهرة         | How many people opened a poem. Counted in `viewer_count`.                                                                                                         | `viewers`                                                                                                                |
+| preview               | مقتطف        | The first three hemistichs of a poem, shown in lists.                                                                                                             | `sample` (for the poem field)                                                                                            |
+| share text            | نص المشاركة  | One verse and the poet's name, for sharing.                                                                                                                       | excerpt, fragment, tweet                                                                                                 |
+| genre, gender, nation |              | Schema-only poem and poet attributes. The app reads none of them.                                                                                                 | none                                                                                                                     |
+
+### Classification
+
+| Name     | Meaning                                                                                              | Replaces                                                              |
+| -------- | ---------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------- |
+| taxonomy | One kind of classification: era, meter, rhyme, theme, collection, or poem type.                      | `TermKind`, `Counted`, `PoemCounted`, `Kind`, classification, section |
+| term     | One value of a taxonomy, such as `altawil`.                                                          | `MeterRef`, `EraRef`, `ThemeRef`, `RhymeRef`, `PoemTypeRef`           |
+| filter   | What a request narrows a list by. A filter parameter is singular and repeatable: `?meter=a&meter=b`. | facets (for inputs), `*Slugs`, `*_slugs`                              |
+| facet    | The poem count for each filter value.                                                                | `FacetCounts`                                                         |
+| stats    | A precomputed count table (`*_stats`) and its rows.                                                  | stats for anything that is not a count                                |
+
+### Technical
+
+| Name                     | Meaning                                                                                           | Replaces                                           |
+| ------------------------ | ------------------------------------------------------------------------------------------------- | -------------------------------------------------- |
+| slug                     | The public id in a URL. Ids never leave the database. Log fields that hold a slug end in `_slug`. | `poem_id` and `poet_id` for slugs                  |
+| locale                   | The requested language code.                                                                      | language, lang (except the HTML attribute), served |
+| translation              | The translated rows of one locale. `original` is the Arabic value it replaces.                    | localize                                           |
+| page, cursor             | A page of a list, and the opaque token for the next or previous page.                             | slice, `next`, `prev` (as cursors)                 |
+| previous poem, next poem | The poet's poem before and after this one.                                                        | `prev`, `next` (as poems)                          |
+| response                 | The JSON wrapper of a list, a page, or one item, with its `data` field.                           | envelope                                           |
+| search result            | One match of a search.                                                                            | hit, result, card                                  |
+| search section           | The part of a search response for poems or for poets.                                             | `types`                                            |
+| problem details          | The RFC 9457 error body.                                                                          | problem, problem body, route problem               |
+| user                     | A person with an account.                                                                         | viewer, profile, account (for the person)          |
+| visitor                  | A person on the website, for rate limits.                                                         | none                                               |
+| anonymous client         | An API caller with no key.                                                                        | anon                                               |
+| API key                  | A key that a user creates. The keys that a deployment sets are static API keys.                   | keys (alone)                                       |
+| request limit            | A rate limit with its unit: hourly, per second, or hourly for one IP address.                     | requests, burst, ceiling (alone)                   |
+| short link               | An outbound redirect such as `/go/x`.                                                             | go (as a module)                                   |
+| gateway                  | The nginx service in front of the web and the API.                                                | edge (for anything but Cloudflare)                 |
+| snapshot                 | A versioned data set in R2.                                                                       | snapshot (for a file writer or a state diff)       |
+
 ## Poem
 
 The poem is the core content entity. It has these fields:
@@ -118,7 +195,7 @@ The era is an attribute of the **poet**. Every poem gets its era from its poet.
 
 ## Theme (غرض, gharad)
 
-The theme is the poem's genre or purpose. An example is `alnasib` (النسيب), the love prelude that classical Arabic poems often start with. Themes apply only to poems. Poets do not have a theme.
+The theme is the poem's purpose. An example is `alnasib` (النسيب), the love prelude that classical Arabic poems often start with. Themes apply only to poems. Poets do not have a theme.
 
 ## Collection (ديوان, diwan)
 

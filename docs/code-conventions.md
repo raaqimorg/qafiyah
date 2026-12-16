@@ -15,6 +15,22 @@ These conventions apply to every language in the repo. For rules that apply to o
 - A name shows intent and uses the domain vocabulary. Use the same name on both sides of a boundary. If an abstraction is hard to name, do not add it.
 - Booleans start with `is`, `has`, or `can`. Functions are a verb and a noun. React handlers start with `handle`, and their props with `on`.
 - Use only these abbreviations: `req`, `res`, `id`, framework idioms (`ref`, `props`, `ctx`), `ok` and `err`, and `i` for a loop.
+- Use the names in `docs/domain.md` ("Vocabulary"). One concept has one name in every app, table, route, field, file, and doc. Do not keep a name only because it exists.
+- Name a type for its shape, with one suffix for each shape:
+  - `Poem`: the full entity.
+  - `PoemSummary`: one item of a list.
+  - `PoemRef`: a reference with only the title or name and the slug.
+  - `PoemRow`: a database row, in a repository.
+  - `PoemSearchResult`: one match of a search.
+  - Do not use `Record`, `Link`, `NavRef`, `Brief`, `Detail`, `Listing`, `Hit`, `Item`, `Data`, or `Info`.
+- Use the verb that matches what a function does:
+  - A repository has `find_by_<field>` (returns `Option`), `list`, `count`, `create`, `update`, `upsert`, and `delete`.
+  - A service has `get_<entity>`, where a missing entity is an error, and `list_<entities>`.
+  - A handler has `list` and `get`, which match the OpenAPI ids (`poems.list`, `poems.get`).
+  - A function that writes never has `get`, `find`, or `lookup` in its name.
+- Put the unit or kind in a number's name: `_count`, `_at`, `_seconds`, `_milliseconds`, `_bytes`. A collection is plural. A map is `<values>_by_<key>`.
+- Give each feature a folder with `handlers`, `service`, `repository`, and `types`. Code that several features use goes in a folder named for what it holds (`http/`, `observability/`). Do not make `utils`, `helpers`, `common`, `shared`, `misc`, or a catch-all `constants` or `lib`. A file is never named for a language (`js.rs`).
+- File names: Rust `snake_case.rs`. TypeScript `kebab-case.ts`. Astro and React components `PascalCase`.
 
 ## Errors
 
