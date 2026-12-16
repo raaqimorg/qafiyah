@@ -43,4 +43,11 @@ describe('AccountControl', () => {
     expect(skeleton).toMatch(/text-transparent[^\n]*>\s*\{label\}/);
     expect(skeleton).toContain("avatarVariants({ size: 'sm' })");
   });
+
+  it('shows the account label beside the avatar only from the lg width, and keeps it for screen readers below', () => {
+    expect(source).toContain("const LABEL = 'sr-only lg:not-sr-only'");
+    expect(source.match(/<span className=\{LABEL\}>\{link\.label\}<\/span>/g)).toHaveLength(2);
+    expect(source).toContain('lg:min-w-28');
+    expect(source).not.toMatch(/'hidden min-w-28/);
+  });
 });

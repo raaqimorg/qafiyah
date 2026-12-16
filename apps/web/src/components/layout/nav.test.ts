@@ -70,7 +70,16 @@ describe('Nav', () => {
 
   it('wraps the desktop links onto a second row rather than clipping them', async () => {
     const html = await renderNav('/en');
-    expect(html).toMatch(/<ul class="[^"]*sm:flex-wrap[^"]*sm:justify-end/);
+    expect(html).toMatch(/<ul class="[^"]*md:flex-wrap[^"]*md:justify-end/);
+  });
+
+  it('switches from the menu button to the link row at the md width, where every link fits on one row', async () => {
+    const html = await renderNav('/en');
+    expect(html).toMatch(/<div class="flex items-center gap-3 md:hidden">/);
+    expect(html).toMatch(/id="qaf-mobile-menu"[^>]*md:hidden|md:hidden[^>]*id="qaf-mobile-menu"/);
+    expect(html).not.toMatch(/\bsm:(hidden|flex)\b/);
+    const navSource = readFileSync(fileURLToPath(new URL('./nav.astro', import.meta.url)), 'utf8');
+    expect(navSource).toContain("matchMedia('(width >= 48rem)')");
   });
 
   it('sizes the mobile menu rows so every link fits on a phone screen', async () => {

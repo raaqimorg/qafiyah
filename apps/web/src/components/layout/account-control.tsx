@@ -9,8 +9,9 @@ import { cn } from '@/lib/utils';
 import { initialOf, stateFromSnapshot, type ViewerState } from '@/lib/viewer-cache';
 import { hasViewerHint, loadViewer } from '@/lib/viewer-session';
 
-const SLOT = 'hidden min-w-28 items-center justify-end in-data-viewer:inline-flex';
+const SLOT = 'hidden items-center lg:min-w-28 justify-end in-data-viewer:inline-flex';
 const NAV_ITEM = cn(textLinkVariants({ variant: 'nav' }), 'gap-2 px-1.5 whitespace-nowrap xl:px-1');
+const LABEL = 'sr-only lg:not-sr-only';
 const COMPACT_LINK = cn(
   avatarVariants({ size: 'fill' }),
   "relative focus-ring after:absolute after:-inset-3 after:content-[''] xxs:after:-inset-2.5"
@@ -85,7 +86,7 @@ function renderKnownViewer(compact: boolean, link: AccountLink): React.ReactNode
   return (
     <a href={link.href} rel="nofollow" className={cn(NAV_ITEM, shown)}>
       <span aria-hidden="true" className={cn(avatarVariants({ size: 'sm' }), avatar)} />
-      {link.label}
+      <span className={LABEL}>{link.label}</span>
     </a>
   );
 }
@@ -112,7 +113,7 @@ function renderSkeleton(
           'bg-surface-sunken motion-safe:animate-pulse'
         )}
       />
-      <span className="rounded-sm bg-surface-sunken text-transparent motion-safe:animate-pulse">
+      <span className="hidden rounded-sm bg-surface-sunken text-transparent motion-safe:animate-pulse lg:inline">
         {label}
       </span>
     </span>
@@ -157,7 +158,7 @@ function renderState(
       <span aria-hidden="true" className={avatarVariants({ size: 'sm' })} style={avatarStyle}>
         {initial}
       </span>
-      {link.label}
+      <span className={LABEL}>{link.label}</span>
     </a>
   );
 }
