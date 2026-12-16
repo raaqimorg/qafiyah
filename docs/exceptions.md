@@ -438,7 +438,7 @@ The API is not only a thin database connector. The crate has no doc comments bey
 ### Client address comes from proxy headers only behind the web nginx
 
 - **What:** `client_ip.rs` resolves the caller from `CF-Connecting-IP`, falling back to the last `X-Forwarded-For` hop, and to a single shared bucket when neither is present. For an internal-key request, `forwarded` reads only `CF-Connecting-IP`, and a missing header means no visitor limit rather than a shared bucket.
-- **Where:** `apps/api/src/http/client_ip.rs`, `apps/api/src/config.rs`, `apps/mcp/src/forwarding.rs`, `apps/mcp/src/config.rs`, `docker-compose.yml`, `docker-compose.dev.yml`
+- **Where:** `apps/api/src/http/client_ip.rs`, `apps/api/src/config.rs`, `apps/mcp/src/client_ip.rs`, `apps/mcp/src/config.rs`, `docker-compose.yml`, `docker-compose.dev.yml`
 - **Why:** the headers are honored only when the immediate peer of the connection is in `TRUSTED_PROXIES`, which each Compose file sets to that environment's dedicated `backend` subnet (#353). The API and the MCP server refuse to start in production without it, and `bun run dev` leaves it unset, so no peer is trusted there. Only the API, the web container, and the MCP server are on that network. The web nginx sets the header for `api.qafiyah.com` and `mcp.qafiyah.com`, and its Astro proxy sets it for website visitors. The MCP server applies the same peer check before it forwards an address to the API. A caller outside that subnet is counted by its own peer address. So a lateral container on the default bridge cannot forge the header.
 - **Normal approach:** trust the forwarding headers from any peer behind a single reverse proxy.
 - **Date:** 2025-04-13

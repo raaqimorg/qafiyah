@@ -1,13 +1,8 @@
 pub mod api;
+pub mod client_ip;
 pub mod config;
-pub mod constants;
-pub mod forwarding;
-pub mod log;
-pub mod metrics;
-pub mod results;
-pub mod slugs;
+pub mod observability;
 pub mod tools;
-pub mod traces;
 
 #[cfg(test)]
 mod test_support;
@@ -27,8 +22,10 @@ use tower::ServiceBuilder;
 use tower::timeout::TimeoutLayer;
 use tower::timeout::error::Elapsed;
 
-use crate::constants::{MAX_REQUEST_BODY_BYTES, REQUEST_DEADLINE_SECONDS};
 use crate::tools::Catalog;
+
+pub const REQUEST_DEADLINE_SECONDS: u64 = 9;
+pub const MAX_REQUEST_BODY_BYTES: usize = 65_536;
 
 async fn deadline_passed(error: BoxError) -> StatusCode {
     if error.is::<Elapsed>() {
@@ -122,7 +119,7 @@ mod tests {
 
     use super::*;
     use crate::api::Api;
-    use crate::metrics::Metrics;
+    use crate::observability::metrics::Metrics;
     use crate::test_support::FakeApi;
     use crate::tools::Catalog;
 

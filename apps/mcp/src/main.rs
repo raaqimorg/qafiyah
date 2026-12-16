@@ -6,15 +6,15 @@
 use std::sync::Arc;
 use std::time::Duration;
 
-use qafiyah_mcp::api::Api;
+use qafiyah_mcp::api::{API_CALL_TIMEOUT_SECONDS, Api};
 use qafiyah_mcp::config::Config;
-use qafiyah_mcp::constants::{API_CALL_TIMEOUT_SECONDS, MAX_POEM_CHARS};
-use qafiyah_mcp::metrics::Metrics;
+use qafiyah_mcp::observability::metrics::Metrics;
 use qafiyah_mcp::tools::Catalog;
+use qafiyah_mcp::tools::poems::MAX_POEM_CHARS;
 
 fn main() {
-    let traces = qafiyah_mcp::traces::from_env();
-    if qafiyah_mcp::log::init(
+    let traces = qafiyah_mcp::observability::tracing::from_env();
+    if qafiyah_mcp::observability::logging::init(
         &std::env::var("ENVIRONMENT").unwrap_or_default(),
         traces.as_ref().ok().and_then(Option::as_ref),
     )
@@ -87,7 +87,11 @@ async fn serve(config: Config) {
             }
         };
         tokio::spawn(
-            axum::serve(metrics_listener, qafiyah_mcp::metrics::router(metrics)).into_future(),
+            axum::serve(
+                metrics_listener,
+                qafiyah_mcp::observability::metrics::router(metrics),
+            )
+            .into_future(),
         );
     }
 

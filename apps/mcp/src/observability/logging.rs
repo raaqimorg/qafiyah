@@ -3,7 +3,7 @@ use tracing::subscriber::SetGlobalDefaultError;
 use tracing_subscriber::layer::SubscriberExt;
 use tracing_subscriber::{EnvFilter, Layer};
 
-use crate::traces;
+use crate::observability::tracing::layer;
 
 const PRODUCTION: &str = "production";
 
@@ -32,7 +32,7 @@ pub fn init(
     tracing::subscriber::set_global_default(
         tracing_subscriber::registry()
             .with(lines)
-            .with(traces.map(traces::layer)),
+            .with(traces.map(layer)),
     )
 }
 

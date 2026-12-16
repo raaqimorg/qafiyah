@@ -3,7 +3,7 @@ use std::net::IpAddr;
 use axum::http::HeaderMap;
 use ipnet::IpNet;
 
-use crate::constants::CLOUDFLARE_CONNECTING_IP_HEADER;
+pub const CLOUDFLARE_CONNECTING_IP_HEADER: &str = "cf-connecting-ip";
 
 pub fn caller_address(
     headers: &HeaderMap,

@@ -1,20 +1,27 @@
+use std::net::SocketAddr;
 use std::sync::Arc;
 use std::time::Duration;
 
 use axum::Router;
 use axum::body::{Body, to_bytes};
-use axum::extract::State;
+use axum::extract::{ConnectInfo, State};
+use axum::http::request::Parts;
 use axum::http::{HeaderMap, HeaderName, HeaderValue, Request, StatusCode};
 use axum::response::{IntoResponse, Response};
 use prometheus_client::encoding::prometheus_protobuf::prometheus_data_model::MetricFamily;
 use prost::Message;
+use rmcp::handler::server::tool::Extension;
+use rmcp::model::CallToolResult;
+use serde_json::Value;
 use tokio::sync::Mutex;
 use tower::ServiceExt;
 
-use crate::metrics::Metrics;
+use crate::api::Api;
+use crate::observability::metrics::Metrics;
+use crate::tools::Catalog;
 
 pub(crate) async fn scrape(metrics: &Metrics) -> Vec<MetricFamily> {
-    let response = crate::metrics::router(metrics.clone())
+    let response = crate::observability::metrics::router(metrics.clone())
         .oneshot(
             Request::builder()
                 .uri("/metrics")
@@ -139,4 +146,65 @@ impl FakeApi {
     pub(crate) async fn requests(&self) -> Vec<Seen> {
         self.seen.lock().await.clone()
     }
+}
+
+pub(crate) fn parts() -> Extension<Parts> {
+    let (mut parts, ()) = Request::builder()
+        .header("cf-connecting-ip", "203.0.113.7")
+        .body(())
+        .expect("a request")
+        .into_parts();
+    parts
+        .extensions
+        .insert(ConnectInfo(SocketAddr::from(([172, 27, 0, 5], 40_000))));
+    Extension(parts)
+}
+
+pub(crate) fn catalog_with(fake: &FakeApi, metrics: Metrics) -> Catalog {
+    Catalog::new(
+        Api::new(&fake.url, Some("mcp-key".into()), Duration::from_secs(2)).expect("a client"),
+        Arc::from(vec!["172.27.0.0/24".parse().expect("a network")]),
+        metrics,
+        1_000,
+    )
+}
+
+pub(crate) fn catalog(fake: &FakeApi) -> Catalog {
+    catalog_with(fake, Metrics::default())
+}
+
+pub(crate) fn text(result: &CallToolResult) -> String {
+    result
+        .content
+        .first()
+        .and_then(|content| content.as_text())
+        .map(|content| content.text.clone())
+        .unwrap_or_default()
+}
+
+pub(crate) fn body(result: &CallToolResult) -> Value {
+    assert_ne!(result.is_error, Some(true), "{}", text(result));
+    serde_json::from_str(&text(result)).expect("a JSON result")
+}
+
+pub(crate) async fn only_request(fake: &FakeApi) -> Seen {
+    let seen = fake.requests().await;
+    assert_eq!(seen.len(), 1, "one API call");
+    let request = seen.into_iter().next().expect("a request");
+    assert_eq!(
+        request.headers.get("x-api-key").map(|v| v.as_bytes()),
+        Some(&b"mcp-key"[..])
+    );
+    assert_eq!(
+        request
+            .headers
+            .get("cf-connecting-ip")
+            .map(|v| v.as_bytes()),
+        Some(&b"203.0.113.7"[..])
+    );
+    request
+}
+
+pub(crate) async fn serving(body: Value) -> FakeApi {
+    FakeApi::serving(StatusCode::OK, &[], &body.to_string()).await
 }

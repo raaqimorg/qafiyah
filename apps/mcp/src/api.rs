@@ -5,7 +5,11 @@ use reqwest::StatusCode;
 use reqwest::header::{LOCATION, RETRY_AFTER};
 use url::Url;
 
-use crate::constants::{API_KEY_HEADER, API_V1_PREFIX, CLOUDFLARE_CONNECTING_IP_HEADER};
+use crate::client_ip::CLOUDFLARE_CONNECTING_IP_HEADER;
+
+pub const API_V1_PREFIX: &str = "/v1";
+pub const API_KEY_HEADER: &str = "x-api-key";
+pub const API_CALL_TIMEOUT_SECONDS: u64 = 8;
 
 #[derive(Clone)]
 pub struct Api {
@@ -65,7 +69,7 @@ impl Api {
         let mut request = self
             .client
             .get(self.url(segments, query)?)
-            .headers(crate::traces::current_context());
+            .headers(crate::observability::tracing::current_context());
         if let Some(key) = &self.key {
             request = request.header(API_KEY_HEADER, key);
         }

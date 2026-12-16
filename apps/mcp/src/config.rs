@@ -1,6 +1,6 @@
 use ipnet::IpNet;
 
-use crate::constants::DEV_MCP_PORT;
+pub const DEV_MCP_PORT: u16 = 8788;
 
 const PRODUCTION: &str = "production";
 
@@ -80,7 +80,6 @@ impl Config {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::constants::DEV_MCP_PORT;
 
     fn vars<'a>(pairs: &'a [(&'a str, &'a str)]) -> impl Fn(&str) -> Option<String> + 'a {
         move |name| {
