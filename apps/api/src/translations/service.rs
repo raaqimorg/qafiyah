@@ -4,14 +4,12 @@ use async_trait::async_trait;
 
 use crate::database::StoreError;
 use crate::feelings::types::FeelingVerse;
-use crate::poems::service::parse_poem_rows;
-use crate::poems::types::{Facets, Poem, PoemSummary};
-use crate::poets::types::{PoetBrief, PoetProfile};
+use crate::poems::service::parse_verses;
+use crate::poems::types::{Facets, Poem, PoemOriginal, PoemSummary, PoemTranslation};
+use crate::poets::types::{PoetProfile, PoetRef};
 use crate::search::types::{PoemHit, PoetHit, PoetListing};
 use crate::taxonomies::types::{Taxonomy, Term, TermStats};
-use crate::translations::types::{
-    EndingText, PoemText, PoemTranslation, TermText, TextRequest, Texts,
-};
+use crate::translations::types::{EndingText, PoemText, TermText, TextRequest, Texts};
 
 pub const DEFAULT_LOCALE: &str = "ar";
 
@@ -45,7 +43,7 @@ impl Texts {
         }
     }
 
-    fn poet(&self, poet: &mut PoetBrief) {
+    fn poet(&self, poet: &mut PoetRef) {
         if let Some(text) = self.poets.get(&poet.slug) {
             poet.name.clone_from(&text.name);
         }
@@ -88,13 +86,15 @@ pub fn apply_poem(
         locale: locale.to_string(),
         translator: text.translator,
         source: text.source,
-        original_title: poem.title.clone(),
-        original_poet_name: poem.poet.name.clone(),
+        original: PoemOriginal {
+            title: poem.title.clone(),
+            poet_name: poem.poet.name.clone(),
+        },
     };
-    let parsed = parse_poem_rows(&text.lines);
+    let parsed = parse_verses(&text.lines);
     poem.title = text.title;
     poem.verses = parsed.verses;
-    poem.sample = parsed.sample;
+    poem.preview = parsed.preview;
     poem.keywords = parsed.keywords;
     texts.poet(&mut poem.poet);
     texts.term(Taxonomy::Era, &mut poem.era);
@@ -102,13 +102,17 @@ pub fn apply_poem(
     texts.term(Taxonomy::Theme, &mut poem.theme);
     texts.term(Taxonomy::Rhyme, &mut poem.rhyme);
     texts.term(Taxonomy::PoemType, &mut poem.poem_type);
-    for link in [&mut poem.prev, &mut poem.next, &mut poem.recension_of]
-        .into_iter()
-        .flatten()
+    for poem_ref in [
+        &mut poem.previous_poem,
+        &mut poem.next_poem,
+        &mut poem.variant_of,
+    ]
+    .into_iter()
+    .flatten()
     {
-        texts.poem_title(&link.slug, &mut link.title);
+        texts.poem_title(&poem_ref.slug, &mut poem_ref.title);
     }
-    for item in &mut poem.related {
+    for item in &mut poem.related_poems {
         texts.summary(item);
     }
     (poem, translation)
@@ -136,14 +140,14 @@ pub async fn poem(
 ) -> Result<(Poem, Option<PoemTranslation>), StoreError> {
     let request = TextRequest {
         poem: Some(poem.slug.clone()),
-        poems: [&poem.prev, &poem.next, &poem.recension_of]
+        poems: [&poem.previous_poem, &poem.next_poem, &poem.variant_of]
             .into_iter()
             .flatten()
-            .map(|link| link.slug.clone())
-            .chain(poem.related.iter().map(|item| item.slug.clone()))
+            .map(|poem_ref| poem_ref.slug.clone())
+            .chain(poem.related_poems.iter().map(|item| item.slug.clone()))
             .collect(),
         poets: std::iter::once(poem.poet.slug.clone())
-            .chain(poem.related.iter().map(|item| item.poet.slug.clone()))
+            .chain(poem.related_poems.iter().map(|item| item.poet.slug.clone()))
             .collect(),
         terms: vec![
             Taxonomy::Era,
@@ -349,7 +353,7 @@ mod tests {
     use async_trait::async_trait;
 
     use super::*;
-    use crate::poems::types::PoemLink;
+    use crate::poems::types::PoemRef;
 
     #[test]
     fn a_locale_code_is_a_lowercase_language_with_an_optional_region() {
@@ -421,8 +425,8 @@ mod tests {
         }
     }
 
-    fn poet(slug: &str) -> PoetBrief {
-        PoetBrief {
+    fn poet(slug: &str) -> PoetRef {
+        PoetRef {
             name: slug.into(),
             slug: slug.into(),
             has_avatar: false,
@@ -430,8 +434,8 @@ mod tests {
         }
     }
 
-    fn link(slug: &str) -> Option<PoemLink> {
-        Some(PoemLink {
+    fn poem_ref(slug: &str) -> Option<PoemRef> {
+        Some(PoemRef {
             title: slug.into(),
             slug: slug.into(),
         })
@@ -443,7 +447,7 @@ mod tests {
             slug: "poem".into(),
             verses: Vec::new(),
             verse_count: 1,
-            sample: String::new(),
+            preview: String::new(),
             keywords: String::new(),
             poet: poet("poet"),
             era: term("era"),
@@ -451,18 +455,19 @@ mod tests {
             theme: term("theme"),
             rhyme: term("rhyme"),
             poem_type: term("type"),
-            source: None,
-            prev: link("prev"),
-            next: link("next"),
-            recension_of: None,
-            recensions: Vec::new(),
-            related: vec![PoemSummary {
+            variant_source: None,
+            previous_poem: poem_ref("previous"),
+            next_poem: poem_ref("next"),
+            variant_of: None,
+            variants: Vec::new(),
+            related_poems: vec![PoemSummary {
                 title: "related".into(),
                 slug: "related".into(),
                 poet: poet("other"),
                 meter: term("meter"),
                 era: Some(term("era")),
             }],
+            translation: None,
         }
     }
 
@@ -474,12 +479,12 @@ mod tests {
         assert_eq!(requests.len(), 1);
         let request = &requests[0];
         assert_eq!(request.poem.as_deref(), Some("poem"));
-        assert_eq!(request.poems, ["prev", "next", "related"]);
+        assert_eq!(request.poems, ["previous", "next", "related"]);
         assert_eq!(request.poets, ["poet", "other"]);
         assert_eq!(request.terms.len(), 5);
         assert_eq!(translated.title, "Translated");
         assert_eq!(
-            translation.expect("a translation").original_title,
+            translation.expect("a translation").original.title,
             "original"
         );
     }

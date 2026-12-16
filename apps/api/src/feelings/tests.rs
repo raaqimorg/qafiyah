@@ -7,8 +7,8 @@ use crate::database::StoreError;
 use crate::feelings::service::FeelingRepository;
 use crate::feelings::types::{Feeling, FeelingVerse};
 use crate::http::pagination::{Cursor, Page};
-use crate::poems::types::PoemLink;
-use crate::poets::types::PoetBrief;
+use crate::poems::types::PoemRef;
+use crate::poets::types::PoetRef;
 use crate::state::AppState;
 use crate::taxonomies::types::Term;
 use crate::test_support::{FakeSearch, request, send, state};
@@ -36,11 +36,11 @@ fn verse(feeling: &str) -> FeelingVerse {
             name: feeling.into(),
             slug: feeling.into(),
         },
-        poem: PoemLink {
+        poem: PoemRef {
             title: "Title".into(),
             slug: "TnKK".into(),
         },
-        poet: PoetBrief {
+        poet: PoetRef {
             name: "Poet".into(),
             slug: "PAKT".into(),
             has_avatar: false,

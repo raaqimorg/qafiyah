@@ -15,8 +15,7 @@ use crate::database::PgPool;
 use crate::feelings::repository::PgFeelings;
 use crate::feelings::service::FeelingRepository;
 use crate::observability::metrics::Metrics;
-use crate::poems::repository::PgPoems;
-use crate::poems::service::PoemRepository;
+use crate::poems::repository::{PgPoemRepository, PoemRepository};
 use crate::poets::repository::PgPoets;
 use crate::poets::service::PoetRepository;
 use crate::rate_limit::buckets::McpLimits;
@@ -61,7 +60,7 @@ impl AppState {
         metrics: Metrics,
     ) -> Self {
         Self {
-            poems: Arc::new(PgPoems::new(corpus.clone())),
+            poems: Arc::new(PgPoemRepository::new(corpus.clone())),
             poets: Arc::new(PgPoets::new(corpus.clone())),
             taxonomies: Arc::new(PgTaxonomyRepository::new(corpus.clone())),
             feelings: Arc::new(PgFeelings::new(corpus.clone())),

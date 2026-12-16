@@ -50,7 +50,7 @@ pub struct TermStats {
     /// The term's slug.
     #[schema(pattern = "^[a-z][a-z-]*$", example = "altawil")]
     pub slug: String,
-    /// Number of poems with this term, primary readings only.
+    /// Number of poems with this term, primary poems only.
     #[schema(example = 40697)]
     pub poem_count: i32,
     /// Number of poets with at least one such poem. Left out for themes, collections, and facets.

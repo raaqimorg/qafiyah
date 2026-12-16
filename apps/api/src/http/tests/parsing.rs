@@ -52,7 +52,7 @@ async fn search_refuses_a_poem_only_filter_when_poets_are_requested() {
 }
 
 #[tokio::test]
-async fn a_verse_form_filter_reaches_the_search_as_its_slugs() {
+async fn a_poem_type_filter_reaches_the_search_as_its_slugs() {
     let index = FakeSearch::empty();
     let sent = send(
         app_with(&index),

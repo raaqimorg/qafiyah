@@ -67,8 +67,8 @@ fn build_contract() -> (Router<AppState>, utoipa::openapi::OpenApi) {
         .routes(routes!(poems::handlers::list))
         .routes(routes!(poems::handlers::list_slugs))
         .routes(routes!(poems::handlers::count))
-        .routes(routes!(poems::handlers::facet_counts))
-        .routes(routes!(poems::handlers::detail))
+        .routes(routes!(poems::handlers::list_facets))
+        .routes(routes!(poems::handlers::get))
         .routes(routes!(poets::handlers::list))
         .routes(routes!(poets::handlers::list_slugs))
         .routes(routes!(poets::handlers::detail))
@@ -101,13 +101,13 @@ pub fn app(state: AppState) -> Router {
         .merge(site::spec::router())
         .layer(from_fn(http::cache::add_etag));
 
-    let uncached = Router::new()
-        .merge(poems::handlers::uncached_router())
+    let no_store = Router::new()
+        .merge(poems::handlers::no_store_router())
         .merge(short_links::handlers::router())
         .route("/", get(|| async { site::handlers::docs_redirect() }));
 
     let limited = cached
-        .merge(uncached)
+        .merge(no_store)
         .method_not_allowed_fallback(method_not_allowed)
         .layer(from_fn_with_state(state.clone(), rate_limit::layer::layer));
 

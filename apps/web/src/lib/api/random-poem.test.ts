@@ -44,7 +44,7 @@ afterEach(() => {
 describe('buildRandomPoemUrl', () => {
   it('encodes the option in the query string', () => {
     expect(buildRandomPoemUrl(BASE, 'slug')).toBe(`${BASE}/v1/poems/random?option=slug`);
-    expect(buildRandomPoemUrl(BASE, 'lines')).toBe(`${BASE}/v1/poems/random?option=lines`);
+    expect(buildRandomPoemUrl(BASE, 'shareText')).toBe(`${BASE}/v1/poems/random?option=shareText`);
   });
 });
 
@@ -58,8 +58,8 @@ describe('fetchRandomPoemText outcomes', () => {
 
   it('passes the requested option through to the URL', async () => {
     const mock = stubFetch(async () => new Response('abcd', { status: 200 }));
-    await fetchRandomPoemText(BASE, 'lines');
-    expect(mock.mock.calls[0]?.[0]).toBe(`${BASE}/v1/poems/random?option=lines`);
+    await fetchRandomPoemText(BASE, 'shareText');
+    expect(mock.mock.calls[0]?.[0]).toBe(`${BASE}/v1/poems/random?option=shareText`);
   });
 
   it('forwards custom headers to fetch when provided', async () => {
@@ -115,10 +115,10 @@ describe('fetchRandomPoemText outcomes', () => {
 
   it('maps a non-Error body rejection to a network error without a name', async () => {
     stubFetch(async () => failedBody('Connection closed'));
-    const error = (await fetchRandomPoemText(BASE, 'lines'))._unsafeUnwrapErr();
+    const error = (await fetchRandomPoemText(BASE, 'shareText'))._unsafeUnwrapErr();
     expect(error).toEqual({
       kind: 'network',
-      url: `${BASE}/v1/poems/random?option=lines`,
+      url: `${BASE}/v1/poems/random?option=shareText`,
       message: 'Connection closed',
     });
   });

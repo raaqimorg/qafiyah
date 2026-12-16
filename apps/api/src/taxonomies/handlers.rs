@@ -105,7 +105,7 @@ async fn get_term(
     path = "/meters",
     tag = "meters",
     operation_id = "meters.list",
-    description = "Every prosodic meter (al-buhur) with its poem and poet counts, in name order. Counts include primary readings only.",
+    description = "Every prosodic meter (al-buhur) with its poem and poet counts, in name order. Counts include primary poems only.",
     params(LocaleParams),
     responses(
         (status = 200, description = "All meters.", body = ListResponse<TermStats>),
@@ -147,7 +147,7 @@ pub(crate) async fn get_meter(
     path = "/rhymes",
     tag = "rhymes",
     operation_id = "rhymes.list",
-    description = "Every rhyme letter (al-qawafi) with its poem and poet counts, in a fixed letter order with the alif, hamza, and ta marbuta forms first. Counts include primary readings only.",
+    description = "Every rhyme letter (al-qawafi) with its poem and poet counts, in a fixed letter order with the alif, hamza, and ta marbuta forms first. Counts include primary poems only.",
     params(LocaleParams),
     responses(
         (status = 200, description = "All rhymes.", body = ListResponse<TermStats>),
@@ -189,7 +189,7 @@ pub(crate) async fn get_rhyme(
     path = "/eras",
     tag = "eras",
     operation_id = "eras.list",
-    description = "Every literary era (al-usur al-adabiyya) with its poem and poet counts, oldest first, with the unknown era last. Counts include primary readings only.",
+    description = "Every literary era (al-usur al-adabiyya) with its poem and poet counts, oldest first, with the unknown era last. Counts include primary poems only.",
     params(LocaleParams),
     responses(
         (status = 200, description = "All eras.", body = ListResponse<TermStats>),
@@ -231,7 +231,7 @@ pub(crate) async fn get_era(
     path = "/themes",
     tag = "themes",
     operation_id = "themes.list",
-    description = "Every theme (al-aghrad) with its poem count. Counts include primary readings only.",
+    description = "Every theme (al-aghrad) with its poem count. Counts include primary poems only.",
     params(LocaleParams),
     responses(
         (status = 200, description = "All themes.", body = ListResponse<TermStats>),
@@ -273,7 +273,7 @@ pub(crate) async fn get_theme(
     path = "/collections",
     tag = "collections",
     operation_id = "collections.list",
-    description = "Every curated collection (al-dawawin) with its poem count. Counts include primary readings only.",
+    description = "Every curated collection (al-dawawin) with its poem count. Counts include primary poems only.",
     params(LocaleParams),
     responses(
         (status = 200, description = "All collections.", body = ListResponse<TermStats>),
@@ -315,7 +315,7 @@ pub(crate) async fn get_collection(
     path = "/poem-types",
     tag = "poem-types",
     operation_id = "poemTypes.list",
-    description = "Every poem type (anwa' al-qasida) with its poem and poet counts, most poems first. Counts include primary readings only.",
+    description = "Every poem type (anwa' al-qasida) with its poem and poet counts, most poems first. Counts include primary poems only.",
     params(LocaleParams),
     responses(
         (status = 200, description = "All poem types.", body = ListResponse<TermStats>),

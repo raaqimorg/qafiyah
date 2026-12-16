@@ -9,8 +9,8 @@ use crate::database::{PgPool, StoreError, int, present};
 use crate::feelings::service::FeelingRepository;
 use crate::feelings::types::{Feeling, FeelingVerse};
 use crate::http::pagination::{self, Cursor, Page};
-use crate::poems::types::PoemLink;
-use crate::poets::types::PoetBrief;
+use crate::poems::types::PoemRef;
+use crate::poets::types::PoetRef;
 use crate::taxonomies::types::Term;
 
 pub struct PgFeelings {
@@ -63,11 +63,11 @@ fn verse(
             name: feeling_name,
             slug: feeling_slug,
         },
-        poem: PoemLink {
+        poem: PoemRef {
             title,
             slug: poem_slug,
         },
-        poet: PoetBrief {
+        poet: PoetRef {
             name: poet_name,
             slug: poet_slug,
             has_avatar,

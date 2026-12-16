@@ -18,7 +18,7 @@ import {
   MAX_ACTIVE_KEYS_PER_USER,
   MAX_FILTER_VALUE_COUNT,
   MAX_QUERY_LENGTH,
-  MAX_TWEET_LENGTH,
+  MAX_SHARE_TEXT_LENGTH,
   POEMS_PER_PAGE,
   POETS_PER_PAGE,
   PROD_API_URL,
@@ -180,7 +180,7 @@ const RUST_CONSTANTS: readonly {
     file: 'apps/api/src/poems/service.rs',
     values: {
       POEMS_PER_PAGE,
-      MAX_TWEET_LENGTH,
+      MAX_SHARE_TEXT_LENGTH,
     },
   },
   {

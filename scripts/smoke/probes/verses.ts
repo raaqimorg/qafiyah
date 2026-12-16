@@ -48,13 +48,13 @@ export const verseProbes: readonly Probe[] = [
   {
     url: POEM_DETAIL(versePoem),
     expect: 'ok',
-    note: 'a poem of full verses: every entry holds two halves, and verseCount counts the entries',
+    note: 'a poem of full verses: every entry holds two parts, and verseCount counts the entries',
     check: expectEntriesOf(2),
   },
   {
     url: POEM_DETAIL(HALF_LINES_FIXTURE_POEM.slug),
     expect: 'ok',
-    note: 'a poem stored as half-lines: every row is its own one-part entry, none paired with the next',
+    note: 'a poem stored as one-part verses: every verse is its own one-part entry, none paired with the next',
     check: expectEntriesOf(1),
   },
   {

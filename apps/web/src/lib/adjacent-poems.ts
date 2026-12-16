@@ -8,13 +8,13 @@ type AdjacentPoemRef = {
 };
 
 type AdjacentPoemsSource = {
-  readonly prev?: AdjacentPoemRef | undefined;
-  readonly next?: AdjacentPoemRef | undefined;
+  readonly previousPoem?: AdjacentPoemRef | undefined;
+  readonly nextPoem?: AdjacentPoemRef | undefined;
 };
 
 export type AdjacentPoemsView = {
-  readonly prevHref: string | undefined;
-  readonly prevTitle: string | undefined;
+  readonly previousHref: string | undefined;
+  readonly previousTitle: string | undefined;
   readonly nextHref: string | undefined;
   readonly nextTitle: string | undefined;
   readonly hidden: boolean;
@@ -25,10 +25,12 @@ export function deriveAdjacentPoems(
   locale: Locale = DEFAULT_LOCALE
 ): AdjacentPoemsView {
   return {
-    prevHref: poem.prev ? localized(locale, poemUrl(poem.prev.slug)) : undefined,
-    prevTitle: poem.prev?.title,
-    nextHref: poem.next ? localized(locale, poemUrl(poem.next.slug)) : undefined,
-    nextTitle: poem.next?.title,
-    hidden: poem.prev === undefined && poem.next === undefined,
+    previousHref: poem.previousPoem
+      ? localized(locale, poemUrl(poem.previousPoem.slug))
+      : undefined,
+    previousTitle: poem.previousPoem?.title,
+    nextHref: poem.nextPoem ? localized(locale, poemUrl(poem.nextPoem.slug)) : undefined,
+    nextTitle: poem.nextPoem?.title,
+    hidden: poem.previousPoem === undefined && poem.nextPoem === undefined,
   };
 }

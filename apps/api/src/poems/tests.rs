@@ -6,37 +6,38 @@ use axum::http::StatusCode;
 
 use crate::database::StoreError;
 use crate::http::pagination::{Cursor, Page};
-use crate::poems::service::{PoemRepository, RANDOM_POEM_MAX_ATTEMPTS};
-use crate::poems::types::{Facets, PoemFilters, PoemRecord, PoemSummary, RandomPoem};
+use crate::poems::repository::PoemRepository;
+use crate::poems::service::MAX_RANDOM_POEM_ATTEMPT_COUNT;
+use crate::poems::types::{Facets, PoemFilters, PoemRow, PoemSummary, RandomPoemRow};
 use crate::poets::service::PoetRepository;
-use crate::poets::types::{PoetBrief, PoetProfile, PoetSlug};
+use crate::poets::types::{PoetProfile, PoetRef, PoetSlug};
 use crate::state::AppState;
 use crate::taxonomies::types::Term;
 use crate::test_support::{FakeSearch, request, send, state};
 
 #[derive(Default)]
-struct Poems {
-    stall: bool,
-    survivor: Option<&'static str>,
-    lines: Option<Vec<String>>,
-    randoms: Mutex<VecDeque<(&'static str, &'static str)>>,
+struct FakePoemRepository {
+    stalled: bool,
+    kept: Option<&'static str>,
+    verses: Option<Vec<String>>,
+    random_poems: Mutex<VecDeque<(&'static str, &'static str)>>,
 }
 
-fn drawing(randoms: &[(&'static str, &'static str)]) -> Poems {
-    Poems {
-        randoms: Mutex::new(randoms.iter().copied().collect()),
-        ..Poems::default()
+fn with_random_poems(random_poems: &[(&'static str, &'static str)]) -> FakePoemRepository {
+    FakePoemRepository {
+        random_poems: Mutex::new(random_poems.iter().copied().collect()),
+        ..FakePoemRepository::default()
     }
 }
 
-fn record(lines: Vec<String>) -> PoemRecord {
+fn poem_row(verses: Vec<String>) -> PoemRow {
     let (name, slug) = (String::from("Name"), String::from("name"));
-    PoemRecord {
+    PoemRow {
         title: "Title".into(),
         verse_count: 1,
-        source: None,
-        recension_of_id: None,
-        poet: PoetBrief {
+        variant_source: None,
+        variant_of_id: None,
+        poet: PoetRef {
             name: name.clone(),
             slug: slug.clone(),
             has_avatar: false,
@@ -59,18 +60,18 @@ fn record(lines: Vec<String>) -> PoemRecord {
             slug: slug.clone(),
         },
         poem_type: Term { name, slug },
-        lines,
-        prev: None,
-        next: None,
-        family: Vec::new(),
-        related: Vec::new(),
+        verses,
+        previous_poem: None,
+        next_poem: None,
+        variants: Vec::new(),
+        related_poems: Vec::new(),
     }
 }
 
 #[async_trait]
-impl PoemRepository for Poems {
+impl PoemRepository for FakePoemRepository {
     async fn count(&self) -> Result<i32, StoreError> {
-        if self.stall {
+        if self.stalled {
             tokio::time::sleep(std::time::Duration::from_secs(60)).await;
         }
         Ok(0)
@@ -90,42 +91,42 @@ impl PoemRepository for Poems {
     ) -> Result<(Page<PoemSummary, i32>, i32), StoreError> {
         Ok((Page::empty(), 0))
     }
-    async fn facet_counts(&self, _: &PoemFilters) -> Result<Option<Facets>, StoreError> {
+    async fn list_facets(&self, _: &PoemFilters) -> Result<Option<Facets>, StoreError> {
         Ok(None)
     }
-    async fn find(&self, _: &str) -> Result<Option<PoemRecord>, StoreError> {
-        Ok(self.lines.clone().map(record))
+    async fn find_by_slug(&self, _: &str) -> Result<Option<PoemRow>, StoreError> {
+        Ok(self.verses.clone().map(poem_row))
     }
-    async fn alias_target(&self, _: &str) -> Result<Option<String>, StoreError> {
-        Ok(self.survivor.map(String::from))
+    async fn find_by_former_slug(&self, _: &str) -> Result<Option<String>, StoreError> {
+        Ok(self.kept.map(String::from))
     }
-    async fn random(&self) -> Result<Option<RandomPoem>, StoreError> {
+    async fn find_random(&self) -> Result<Option<RandomPoemRow>, StoreError> {
         Ok(self
-            .randoms
+            .random_poems
             .lock()
-            .expect("the random queue")
+            .expect("the random poem queue")
             .pop_front()
-            .map(|(slug, content)| RandomPoem {
+            .map(|(slug, verse)| RandomPoemRow {
                 poet_name: "Poet".into(),
-                lines: vec![content.into()],
+                verses: vec![verse.into()],
                 slug: slug.into(),
             }))
     }
 }
 
-struct Poets {
-    survivor: Option<&'static str>,
+struct FakePoetRepository {
+    kept: Option<&'static str>,
 }
 
 #[async_trait]
-impl PoetRepository for Poets {
-    async fn get(&self, _: &str) -> Result<Option<PoetProfile>, StoreError> {
+impl PoetRepository for FakePoetRepository {
+    async fn find_by_slug(&self, _: &str) -> Result<Option<PoetProfile>, StoreError> {
         Ok(None)
     }
-    async fn alias_target(&self, _: &str) -> Result<Option<String>, StoreError> {
-        Ok(self.survivor.map(String::from))
+    async fn find_by_former_slug(&self, _: &str) -> Result<Option<String>, StoreError> {
+        Ok(self.kept.map(String::from))
     }
-    async fn count_with_poems(&self) -> Result<i32, StoreError> {
+    async fn count(&self) -> Result<i32, StoreError> {
         Ok(0)
     }
     async fn list_slugs(
@@ -137,7 +138,7 @@ impl PoetRepository for Poets {
     }
 }
 
-async fn with_poems(poems: Poems) -> (Arc<FakeSearch>, AppState) {
+async fn with_repository(poems: FakePoemRepository) -> (Arc<FakeSearch>, AppState) {
     let index = FakeSearch::empty();
     let mut state = state(&index);
     state.poems = Arc::new(poems);
@@ -145,10 +146,10 @@ async fn with_poems(poems: Poems) -> (Arc<FakeSearch>, AppState) {
 }
 
 #[tokio::test]
-async fn a_merged_poem_slug_redirects_to_the_poem_it_was_merged_into() {
-    let (_es, state) = with_poems(Poems {
-        survivor: Some("Abcd"),
-        ..Poems::default()
+async fn a_former_poem_slug_redirects_to_the_kept_poem() {
+    let (_es, state) = with_repository(FakePoemRepository {
+        kept: Some("Abcd"),
+        ..FakePoemRepository::default()
     })
     .await;
     let sent = send(crate::app(state), request("GET", "/v1/poems/TnKK")).await;
@@ -157,10 +158,10 @@ async fn a_merged_poem_slug_redirects_to_the_poem_it_was_merged_into() {
 }
 
 #[tokio::test]
-async fn a_merged_poem_slug_keeps_the_requested_locale_in_its_redirect() {
-    let (_es, state) = with_poems(Poems {
-        survivor: Some("Abcd"),
-        ..Poems::default()
+async fn a_former_poem_slug_keeps_the_requested_locale_in_its_redirect() {
+    let (_es, state) = with_repository(FakePoemRepository {
+        kept: Some("Abcd"),
+        ..FakePoemRepository::default()
     })
     .await;
     let sent = send(
@@ -173,17 +174,17 @@ async fn a_merged_poem_slug_keeps_the_requested_locale_in_its_redirect() {
 }
 
 #[tokio::test]
-async fn an_unknown_poem_slug_without_an_alias_is_a_404() {
-    let (_es, state) = with_poems(Poems::default()).await;
+async fn an_unknown_poem_slug_that_is_no_former_slug_is_a_404() {
+    let (_es, state) = with_repository(FakePoemRepository::default()).await;
     let sent = send(crate::app(state), request("GET", "/v1/poems/TnKK")).await;
     assert_eq!(sent.status, StatusCode::NOT_FOUND);
 }
 
 #[tokio::test]
 async fn a_poem_whose_verses_are_missing_is_invalid_poem_data_not_an_empty_poem() {
-    let (_es, state) = with_poems(Poems {
-        lines: Some(Vec::new()),
-        ..Poems::default()
+    let (_es, state) = with_repository(FakePoemRepository {
+        verses: Some(Vec::new()),
+        ..FakePoemRepository::default()
     })
     .await;
     let sent = send(crate::app(state), request("GET", "/v1/poems/TnKK")).await;
@@ -192,10 +193,10 @@ async fn a_poem_whose_verses_are_missing_is_invalid_poem_data_not_an_empty_poem(
 }
 
 #[tokio::test]
-async fn a_found_poem_returns_one_entry_per_stored_row() {
-    let (_es, state) = with_poems(Poems {
-        lines: Some(vec!["a*b".into(), "c".into(), "d*e".into()]),
-        ..Poems::default()
+async fn a_found_poem_returns_one_entry_per_stored_verse() {
+    let (_es, state) = with_repository(FakePoemRepository {
+        verses: Some(vec!["a*b".into(), "c".into(), "d*e".into()]),
+        ..FakePoemRepository::default()
     })
     .await;
     let sent = send(crate::app(state), request("GET", "/v1/poems/TnKK")).await;
@@ -207,8 +208,8 @@ async fn a_found_poem_returns_one_entry_per_stored_row() {
 }
 
 #[tokio::test]
-async fn facets_for_a_poet_that_is_not_shown_are_a_404() {
-    let (_es, state) = with_poems(Poems::default()).await;
+async fn facets_for_a_hidden_poet_are_a_404() {
+    let (_es, state) = with_repository(FakePoemRepository::default()).await;
     let sent = send(
         crate::app(state),
         request("GET", "/v1/poems/facets?poet=TnKK"),
@@ -218,24 +219,20 @@ async fn facets_for_a_poet_that_is_not_shown_are_a_404() {
 }
 
 #[tokio::test]
-async fn a_merged_poet_slug_redirects_to_the_poet_it_was_merged_into() {
+async fn a_former_poet_slug_redirects_to_the_kept_poet() {
     let index = FakeSearch::empty();
     let mut state = state(&index);
-    state.poets = Arc::new(Poets {
-        survivor: Some("Abcd"),
-    });
+    state.poets = Arc::new(FakePoetRepository { kept: Some("Abcd") });
     let sent = send(crate::app(state), request("GET", "/v1/poets/yoFB")).await;
     assert_eq!(sent.status, StatusCode::MOVED_PERMANENTLY);
     assert_eq!(sent.header("location"), Some("/v1/poets/Abcd"));
 }
 
 #[tokio::test]
-async fn a_merged_poet_slug_keeps_the_requested_locale_in_its_redirect() {
+async fn a_former_poet_slug_keeps_the_requested_locale_in_its_redirect() {
     let index = FakeSearch::empty();
     let mut state = state(&index);
-    state.poets = Arc::new(Poets {
-        survivor: Some("Abcd"),
-    });
+    state.poets = Arc::new(FakePoetRepository { kept: Some("Abcd") });
     let sent = send(
         crate::app(state),
         request("GET", "/v1/poets/yoFB?locale=en"),
@@ -246,8 +243,8 @@ async fn a_merged_poet_slug_keeps_the_requested_locale_in_its_redirect() {
 }
 
 #[tokio::test]
-async fn a_random_poem_is_its_slug_or_its_lines_and_any_other_option_is_refused() {
-    let (_es, state) = with_poems(drawing(&[
+async fn a_random_poem_is_its_slug_or_its_share_text_and_any_other_option_is_refused() {
+    let (_es, state) = with_repository(with_random_poems(&[
         ("Abcd", "first*second"),
         ("Efgh", "first*second"),
     ]))
@@ -255,25 +252,33 @@ async fn a_random_poem_is_its_slug_or_its_lines_and_any_other_option_is_refused(
     let app = crate::app(state);
     let slug = send(app.clone(), request("GET", "/v1/poems/random")).await;
     assert_eq!((slug.status, slug.body.as_str()), (StatusCode::OK, "Abcd"));
-    let lines = send(app.clone(), request("GET", "/v1/poems/random?option=lines")).await;
+    let share_text = send(
+        app.clone(),
+        request("GET", "/v1/poems/random?option=shareText"),
+    )
+    .await;
     assert_eq!(
-        (lines.status, lines.body.as_str()),
+        (share_text.status, share_text.body.as_str()),
         (StatusCode::OK, "first\nsecond\n\nPoet")
     );
     let refused = send(app, request("GET", "/v1/poems/random?option=verse")).await;
     assert_eq!(refused.status, StatusCode::BAD_REQUEST);
     assert_eq!(
         refused.json()["detail"],
-        "Invalid query parameter `option`: unknown variant `verse`, expected `slug` or `lines`"
+        "Invalid query parameter `option`: unknown variant `verse`, expected `slug` or `shareText`"
     );
 }
 
 #[tokio::test]
-async fn random_lines_skip_a_poem_too_short_for_an_excerpt() {
-    let (_es, state) = with_poems(drawing(&[("Abcd", "alone"), ("Efgh", "first*second")])).await;
+async fn a_random_share_text_skips_a_poem_with_no_two_part_verse() {
+    let (_es, state) = with_repository(with_random_poems(&[
+        ("Abcd", "alone"),
+        ("Efgh", "first*second"),
+    ]))
+    .await;
     let sent = send(
         crate::app(state),
-        request("GET", "/v1/poems/random?option=lines"),
+        request("GET", "/v1/poems/random?option=shareText"),
     )
     .await;
     assert_eq!(
@@ -283,14 +288,14 @@ async fn random_lines_skip_a_poem_too_short_for_an_excerpt() {
 }
 
 #[tokio::test]
-async fn random_lines_give_up_after_the_last_attempt() {
-    let unusable: Vec<(&str, &str)> = (0..RANDOM_POEM_MAX_ATTEMPTS)
+async fn a_random_share_text_gives_up_after_the_last_attempt() {
+    let unusable: Vec<(&str, &str)> = (0..MAX_RANDOM_POEM_ATTEMPT_COUNT)
         .map(|_| ("Abcd", "alone"))
         .collect();
-    let (_es, state) = with_poems(drawing(&unusable)).await;
+    let (_es, state) = with_repository(with_random_poems(&unusable)).await;
     let sent = send(
         crate::app(state),
-        request("GET", "/v1/poems/random?option=lines"),
+        request("GET", "/v1/poems/random?option=shareText"),
     )
     .await;
     assert_eq!(sent.status, StatusCode::INTERNAL_SERVER_ERROR);
@@ -299,16 +304,16 @@ async fn random_lines_give_up_after_the_last_attempt() {
 
 #[tokio::test]
 async fn no_random_poem_at_all_is_a_500_not_an_empty_answer() {
-    let (_es, state) = with_poems(Poems::default()).await;
+    let (_es, state) = with_repository(FakePoemRepository::default()).await;
     let sent = send(crate::app(state), request("GET", "/v1/poems/random")).await;
     assert_eq!(sent.status, StatusCode::INTERNAL_SERVER_ERROR);
 }
 
 #[tokio::test(start_paused = true)]
 async fn a_request_past_its_deadline_is_a_temporary_problem_not_a_hang() {
-    let (_es, state) = with_poems(Poems {
-        stall: true,
-        ..Poems::default()
+    let (_es, state) = with_repository(FakePoemRepository {
+        stalled: true,
+        ..FakePoemRepository::default()
     })
     .await;
     let sent = send(crate::app(state), request("GET", "/v1/poems/count")).await;

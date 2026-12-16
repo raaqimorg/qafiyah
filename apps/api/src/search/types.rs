@@ -6,7 +6,7 @@ use crate::http::response::PageResponse;
 use crate::js;
 use crate::poems::types::PoemFilters;
 use crate::poets::service::POETS_PER_PAGE;
-use crate::poets::types::{PoetBrief, PoetRef};
+use crate::poets::types::PoetRef;
 use crate::search::service::{SEARCH_POEMS_PER_PAGE, SEARCH_POETS_PER_PAGE};
 use crate::taxonomies::types::Term;
 
@@ -81,7 +81,7 @@ pub struct PoetListItem {
     /// The poet's four-letter, case-sensitive slug, for `GET /poets/{slug}`.
     #[schema(pattern = "^[a-zA-Z]{4}$", example = "PAKT")]
     pub slug: String,
-    /// Number of the poet's poems, primary readings only.
+    /// Number of the poet's poems, primary poems only.
     #[schema(example = 104)]
     pub poem_count: i64,
 }
@@ -93,7 +93,7 @@ impl From<PoemHit> for PoemResult {
             title: hit.title,
             slug: hit.slug,
             snippet: hit.snippet,
-            poet: hit.poet.into(),
+            poet: hit.poet,
             meter: hit.meter,
             era: hit.era,
             relevance: hit.relevance,
@@ -127,7 +127,7 @@ pub struct PoemHit {
     pub title: String,
     pub slug: String,
     pub snippet: String,
-    pub poet: PoetBrief,
+    pub poet: PoetRef,
     pub meter: Term,
     pub era: Term,
     pub relevance: f64,

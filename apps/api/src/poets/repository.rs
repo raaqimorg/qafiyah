@@ -32,7 +32,7 @@ type PoetStatsRow = (
 
 #[async_trait]
 impl PoetRepository for PgPoets {
-    async fn get(&self, slug: &str) -> Result<Option<PoetProfile>, StoreError> {
+    async fn find_by_slug(&self, slug: &str) -> Result<Option<PoetProfile>, StoreError> {
         let mut conn = self.pool.get().await?;
         let row = poets::table
             .inner_join(eras::table)
@@ -70,7 +70,7 @@ impl PoetRepository for PgPoets {
         }))
     }
 
-    async fn alias_target(&self, slug: &str) -> Result<Option<String>, StoreError> {
+    async fn find_by_former_slug(&self, slug: &str) -> Result<Option<String>, StoreError> {
         let mut conn = self.pool.get().await?;
         Ok(poet_aliases::table
             .inner_join(poets::table)
@@ -82,7 +82,7 @@ impl PoetRepository for PgPoets {
             .optional()?)
     }
 
-    async fn count_with_poems(&self) -> Result<i32, StoreError> {
+    async fn count(&self) -> Result<i32, StoreError> {
         let mut conn = self.pool.get().await?;
         let total: i64 = poets::table
             .inner_join(poet_stats::table.on(poet_stats::id.eq(poets::id)))

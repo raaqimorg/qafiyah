@@ -17,15 +17,15 @@ The features are `poems`, `poets`, `taxonomies`, `feelings`, `word_endings`, `tr
 The database and the search index are behind traits, so the dependencies point inward. The handlers call the service. The service declares what it needs as repository traits. The `repository.rs` files and `search/index/` implement them.
 
 - The services are pure, with no I/O.
-  - The domain types use domain words (`Poem`, `PoemSummary`, `PoetProfile`, `Term`, `PoemHit`, and so on), with no `serde` or `utoipa`. The filter and facet types are domain types too.
-  - The services hold the rules: verse parsing and the assembly of a poem's detail, the visibility and order of facets, the random excerpt, and snippet selection.
-  - They hold the traits `PoemRepository`, `PoetRepository`, `FeelingRepository`, `WordEndingRepository`, `TranslationRepository`, and `SearchIndex`.
-  - A function that applies rules takes its repository as an argument (`poems::service::get(state.poems.as_ref(), slug)`). A plain read calls the repository directly.
+  - The domain types use domain words (`PoetProfile`, `PoemHit`, and so on), with no `serde` or `utoipa`, unless the type is also the public type (`Poem`, `PoemSummary`, `Term`). The filter and facet types are domain types too.
+  - The services hold the rules: verse parsing and the assembly of a poem's detail, the visibility and order of facets, the random poem share text, and snippet selection.
+  - They hold the traits `PoetRepository`, `FeelingRepository`, `WordEndingRepository`, `TranslationRepository`, and `SearchIndex`. `PoemRepository` is in `poems/repository.rs`, next to `PgPoemRepository`.
+  - A function that applies rules takes its repository as an argument (`poems::service::find_poem_by_slug(state.poems.as_ref(), slug)`). A plain read calls the repository directly.
   - The services know nothing about HTTP. They return their own errors: `PoemError`, and `StoreError` (`database.rs`), the failure that every repository and the search index return. `http/error.rs` maps them to problem responses.
-- The public JSON and OpenAPI types (`PoemDetail`, `PoemListItem`, `PoetStats`, `TermStats`, `PoemResult`, and `PoetRef`) are in the `types.rs` of their feature, next to their domain types. Each is built from its domain type with `From`.
+- The public JSON and OpenAPI types (`Poem`, `PoemSummary`, `PoetStats`, `TermStats`, `PoemResult`, and `PoetRef`) are in the `types.rs` of their feature, next to their domain types. Where a domain type and a public type have the same shape, one type is both (`Poem`, `PoemSummary`, `PoemRef`, `PoetRef`, `Term`). The others are built from their domain type with `From`.
   - Their fields carry `///` descriptions. This is the one kind of doc comment that the conventions allow, because utoipa publishes them as the OpenAPI field descriptions.
-  - Handlers convert at the edge (`PoemDetail::from(poem)`). So a new name for a domain field never changes the contract, and the committed `generated/openapi/openapi.json` stays the check of that.
-  - `Taxonomy`, `Term`, and `TermStats` are in `taxonomies/types.rs`. `Term` is both the domain type and the public type, because the two have the same shape. `PoemFilters` (the filter values of a poem list or search) and `Facets` (the poem count of each filter value) are in `poems/types.rs`. `PoetBrief` and `PoetRef` are in `poets/types.rs`.
+  - Handlers convert at the edge (`PoetStats::from(poet)`). The committed `generated/openapi/openapi.json` is the check that a rename did not change the contract by accident.
+  - `Taxonomy`, `Term`, and `TermStats` are in `taxonomies/types.rs`. `Term` is both the domain type and the public type, because the two have the same shape. `PoemFilters` (the filter values of a poem list or search) and `Facets` (the poem count of each filter value) are in `poems/types.rs`. `PoetRef` is in `poets/types.rs`.
 - `http/` holds what every feature shares:
   - `error.rs`: `AppError` and `ProblemDetails`, the one problem details shape that both the responses and the OpenAPI document use.
   - `response.rs`: the response wrappers (`PageResponse`, `ListResponse`, `ItemResponse`) and the redirect responses.
@@ -34,7 +34,7 @@ The database and the search index are behind traits, so the dependencies point i
   - `cors.rs`, `cache.rs`, and `client_ip.rs`.
 - The request side:
   - `SafeQuery<T>` (`serde_html_form` and `serde_path_to_error`) decodes every query into one `#[derive(Deserialize, utoipa::IntoParams)]` struct for each endpoint. That struct also generates the endpoint's spec parameters.
-  - Each value type pairs its check with its schema. A feature's own parameter types are in its `types.rs` (`RandomPoemOptionParam`, `SearchTypeParam`, `ExactFlag`, `LocaleParam`, `LocaleParams`, `PoetCursor`).
+  - Each value type pairs its check with its schema. A feature's own parameter types are in its `types.rs` (`RandomPoemOption`, `SearchTypeParam`, `ExactFlag`, `LocaleParam`, `LocaleParams`, `PoetCursor`).
   - Lists page by cursor. `http/pagination.rs` holds `Cursor` (after or before a key) and `Page`, a page with its `next_cursor` and `previous_cursor` keys, and writes a cursor as base64url JSON. The search sections use an offset cursor (`{"offset"}`), because search ranks by score. `search/types.rs` holds `SEARCH_RESULT_WINDOW` and `PageResponse::at_offset`.
   - Unknown parameters are refused (`deny_unknown_fields`, and `NoParams` on operations that take none). The `detail` of every 400 names the parameter.
   - Derive `utoipa::IntoParams` and implement `utoipa::PartialSchema` by their full path. Do not import the traits. utoipa's macros write those paths with the span of the field, and `unused_qualifications` refuses them when the trait is imported.
@@ -48,7 +48,7 @@ The database and the search index are behind traits, so the dependencies point i
   - `database.rs` holds the deadpool pool (`pool`, `corpus_setup`, `accounts_setup`).
   - It also holds the typed schemas. `database::corpus` is re-exported from `crates/corpus`. `database::accounts_schema` is generated by `bun run db:schema` from the dev databases, and checked with `bun run db:schema:check`.
   - It also holds the SQL functions that the queries call, `migrate` (which applies `migrations/` at startup), and `Uncached`. `Uncached` sends one query unnamed, so Postgres plans it for its values (see `docs/exceptions.md`).
-  - There is one repository for each trait (`PgPoems`, `PgPoets`, `PgTaxonomyRepository`, `PgUsers`, `PgSessions`, `PgKeys`, `PgUsage`, and so on).
+  - There is one repository for each trait (`PgPoemRepository`, `PgPoets`, `PgTaxonomyRepository`, `PgUsers`, `PgSessions`, `PgKeys`, `PgUsage`, and so on).
   - Adapters return `database::StoreError`, never `AppError`. "Not found" is `None`.
   - A pool that times out or cannot reach Postgres gives `StoreError::Unavailable` (503 with `Retry-After`). Any other failure is `Database` (500).
   - `PgPool::get` tries again to open a refused connection for up to 2 seconds (`PG_CONNECT_RETRY_SECONDS`), before that 503. The reseed's database swap refuses new connections for about a tenth of a second, and a request waits through it (#330). deadpool alone returns the first refusal.
@@ -110,7 +110,7 @@ So a 503 from one of those routes proves that the request tried to use the datab
 
 - It returns early unless all three `QAFIYAH_TEST_*` variables are set (the two databases and `QAFIYAH_TEST_SEARCH_INDEX_DIR`). So plain `cargo test` needs no infrastructure. `bun run rust:test:db` sets them from the dev stack.
 - Most search guards in `tests/db/search.rs` need no database. Each builds a throwaway Tantivy index in a temporary directory, with prepared poems or poets, so plain `cargo test` runs them.
-- Every search rule is tested there by what a search returns: recall, ranking and its tie-breaks, the classical-era and typed-hamza boosts, alternate readings, browse order, facets, and poet order.
+- Every search rule is tested there by what a search returns: recall, ranking and its tie-breaks, the classical-era and typed-hamza boosts, variants, browse order, facets, and poet order.
 - Each accounts test runs inside `Harness::isolated`, which deletes its user even when the test panics.
 
 Request examples are only in the `example` of each parameter, never in description text. `bun run api:conformance`, which the origin smoke run calls, sends them through Schemathesis. It fails unless every operation answers 2xx. So an example must exist in the 100-poem sample, and in the full dump. The same run then calls `bun run api:fuzz`, which sends generated input to every operation. So each parameter's schema must state the bounds that its parser checks (for example, the `minimum` and `maximum` of a page).

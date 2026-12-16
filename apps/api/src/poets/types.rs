@@ -25,7 +25,7 @@ pub struct PoetStats {
     pub bio: Option<String>,
     /// The poet's era.
     pub era: Term,
-    /// Number of the poet's poems, primary readings only.
+    /// Number of the poet's poems, primary poems only.
     #[schema(example = 104)]
     pub poem_count: i32,
     /// Whether the poet has an avatar image, served at `https://cdn.qafiyah.com/poets/{slug}/avatar.webp`.
@@ -86,13 +86,6 @@ pub struct PoetSlug {
     pub has_avatar: bool,
 }
 
-pub struct PoetBrief {
-    pub name: String,
-    pub slug: String,
-    pub has_avatar: bool,
-    pub is_anonymous: bool,
-}
-
 #[derive(Serialize, ToSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct PoetRef {
@@ -108,17 +101,6 @@ pub struct PoetRef {
     /// Whether the poet stands for an unknown author, such as غير معروف or مجهول (عباسي), rather than a named person.
     #[schema(example = false)]
     pub is_anonymous: bool,
-}
-
-impl From<PoetBrief> for PoetRef {
-    fn from(poet: PoetBrief) -> Self {
-        PoetRef {
-            name: poet.name,
-            slug: poet.slug,
-            has_avatar: poet.has_avatar,
-            is_anonymous: poet.is_anonymous,
-        }
-    }
 }
 
 pub type PoetCursor = PageCursor<PoetPosition>;

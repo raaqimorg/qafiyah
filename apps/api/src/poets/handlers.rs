@@ -119,7 +119,7 @@ pub(crate) async fn list_slugs(
         state
             .poets
             .list_slugs(cursor.as_ref(), SITEMAP_POETS_PER_SHARD),
-        state.poets.count_with_poems()
+        state.poets.count()
     )?;
     crate::observability::logging::record_results(
         u64::try_from(slugs.items.len()).unwrap_or(u64::MAX),
@@ -136,14 +136,14 @@ pub(crate) async fn list_slugs(
     path = "/poets/{slug}",
     tag = "poets",
     operation_id = "poets.get",
-    description = "A poet by slug, with nickname, biography, era, poem count, and whether an avatar image exists. A slug that was merged into another poet answers 301 to the surviving poet.",
+    description = "A poet by slug, with nickname, biography, era, poem count, and whether an avatar image exists. A former slug of a poet merged into another answers 301 to the kept poet.",
     params(
         ("slug" = String, Path, description = "The poet's `slug`, from a list or search response.", pattern = "^[a-zA-Z]{4}$", example = "PAKT"),
         LocaleParams,
     ),
     responses(
         (status = 200, description = "The requested poet.", body = ItemResponse<PoetStats>),
-        (status = 301, description = "The slug belongs to a poet merged into another; `Location` names the surviving poet, with the same `locale`.", headers(("Location" = String, description = "Path of the surviving poet"))),
+        (status = 301, description = "The slug is a former slug of a poet merged into another; `Location` names the kept poet, with the same `locale`.", headers(("Location" = String, description = "Path of the kept poet"))),
         LookupErrors,
     ),
 )]
@@ -154,14 +154,14 @@ pub(crate) async fn detail(
 ) -> Result<Response, AppError> {
     let slug = FourLetterSlug::parse(&raw).map_err(|reason| invalid_path_slug(&reason))?;
     let slug = slug.as_str();
-    tracing::Span::current().record("poet_id", slug);
-    let Some(poet) = state.poets.get(slug).await? else {
-        let Some(survivor) = state.poets.alias_target(slug).await? else {
+    tracing::Span::current().record("poet_slug", slug);
+    let Some(poet) = state.poets.find_by_slug(slug).await? else {
+        let Some(kept) = state.poets.find_by_former_slug(slug).await? else {
             return Err(AppError::NotFound(Resource::Poet));
         };
-        tracing::Span::current().record("alias_of", survivor.as_str());
+        tracing::Span::current().record("kept_slug", kept.as_str());
         return Ok(permanent_redirect(
-            &format!("{API_V1_PREFIX}/poets/{survivor}{}", params.query()),
+            &format!("{API_V1_PREFIX}/poets/{kept}{}", params.query()),
             READ_CACHE_CONTROL,
         ));
     };

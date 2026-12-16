@@ -35,11 +35,11 @@ Astro.response.headers.set('Cache-Control', CACHE_HTML);
 const poem = detail;
 const layout = buildPoemLayout(detail, slug, translationLocales, locale);
 const messages = messagesFor(locale);
-const recensionItems =
+const variantItems =
   locale === DEFAULT_LOCALE
-    ? poem.recensions.map((item) => ({
+    ? poem.variants.map((item) => ({
         title: item.title,
-        subtitle: [messages.count('verses', item.verseCount), item.source]
+        subtitle: [messages.count('verses', item.verseCount), item.variantSource]
           .filter(Boolean)
           .join(messages.poem.listSeparator),
         href: poemUrl(item.slug),
@@ -58,7 +58,7 @@ const relatedItems = (poem.relatedPoems ?? []).map((item) => ({
   description={layout.description}
   canonical={layout.canonical}
   alternates={layout.alternates}
-  prevUrl={layout.adjacentPoems.prevHref}
+  prevUrl={layout.adjacentPoems.previousHref}
   nextUrl={layout.adjacentPoems.nextHref}
   ogType="article"
   ogTitle={layout.ogTitle}
@@ -71,21 +71,24 @@ const relatedItems = (poem.relatedPoems ?? []).map((item) => ({
   jsonLd={layout.jsonLd}
   crumbItems={layout.crumbItems}
 >
-  {(poem.recensionOf || (poem.source && locale === DEFAULT_LOCALE)) && (
+  {(poem.variantOf || (poem.variantSource && locale === DEFAULT_LOCALE)) && (
     <p slot="crumb-note" class="text-micro text-text-subtle">
-      {poem.recensionOf && (
+      {poem.variantOf && (
         <>
-          {messages.poem.recensionOf}{' '}
+          {messages.poem.variantOf}{' '}
           <a
             class={textLinkVariants({ variant: 'subtle' })}
-            href={localized(locale, poemUrl(poem.recensionOf.slug))}
+            href={localized(locale, poemUrl(poem.variantOf.slug))}
           >
-            {poem.recensionOf.title}
+            {poem.variantOf.title}
           </a>
         </>
       )}
-      {poem.recensionOf && poem.source && locale === DEFAULT_LOCALE && messages.poem.listSeparator}
-      {poem.source && locale === DEFAULT_LOCALE && poem.source}
+      {poem.variantOf &&
+        poem.variantSource &&
+        locale === DEFAULT_LOCALE &&
+        messages.poem.listSeparator}
+      {poem.variantSource && locale === DEFAULT_LOCALE && poem.variantSource}
     </p>
   )}
   <div class="w-full">
@@ -123,9 +126,9 @@ const relatedItems = (poem.relatedPoems ?? []).map((item) => ({
         <PrevNext
           label={messages.poem.adjacentNav}
           previous={{
-            href: layout.adjacentPoems.prevHref,
+            href: layout.adjacentPoems.previousHref,
             label: messages.poem.previous,
-            title: layout.adjacentPoems.prevTitle,
+            title: layout.adjacentPoems.previousTitle,
             emptyTitle: messages.poem.noPrevious,
           }}
           next={{
@@ -136,7 +139,7 @@ const relatedItems = (poem.relatedPoems ?? []).map((item) => ({
           }}
         />
       )}
-      <CardListSection heading={messages.poem.recensions} items={recensionItems} />
+      <CardListSection heading={messages.poem.variants} items={variantItems} />
       <CardListSection
         heading={messages.poem.related}
         items={relatedItems}

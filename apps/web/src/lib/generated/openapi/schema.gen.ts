@@ -9,7 +9,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description Every curated collection (al-dawawin) with its poem count. Counts include primary readings only. */
+        /** @description Every curated collection (al-dawawin) with its poem count. Counts include primary poems only. */
         get: operations["collections.list"];
         put?: never;
         post?: never;
@@ -43,7 +43,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description Every literary era (al-usur al-adabiyya) with its poem and poet counts, oldest first, with the unknown era last. Counts include primary readings only. */
+        /** @description Every literary era (al-usur al-adabiyya) with its poem and poet counts, oldest first, with the unknown era last. Counts include primary poems only. */
         get: operations["eras.list"];
         put?: never;
         post?: never;
@@ -145,7 +145,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description Every prosodic meter (al-buhur) with its poem and poet counts, in name order. Counts include primary readings only. */
+        /** @description Every prosodic meter (al-buhur) with its poem and poet counts, in name order. Counts include primary poems only. */
         get: operations["meters.list"];
         put?: never;
         post?: never;
@@ -179,7 +179,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description Every poem type (anwa' al-qasida) with its poem and poet counts, most poems first. Counts include primary readings only. */
+        /** @description Every poem type (anwa' al-qasida) with its poem and poet counts, most poems first. Counts include primary poems only. */
         get: operations["poemTypes.list"];
         put?: never;
         post?: never;
@@ -213,7 +213,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description A page of 30 poems in catalog order, oldest entries first, holding primary readings only (a poem's alternate readings are listed on the poem). Pass the page's `nextCursor` or `previousCursor` as `cursor` for the page after or before it, with the same filters. Filter by poet, era, theme, meter, rhyme, and collection: values of one filter combine with OR and different filters with AND. A slug that matches nothing gives an empty page rather than an error. */
+        /** @description A page of 30 poems in catalog order, oldest entries first, holding primary poems only (a poem's variants are listed on the poem). Pass the page's `nextCursor` or `previousCursor` as `cursor` for the page after or before it, with the same filters. Filter by poet, era, theme, meter, rhyme, and collection: values of one filter combine with OR and different filters with AND. A slug that matches nothing gives an empty page rather than an error. */
         get: operations["poems.list"];
         put?: never;
         post?: never;
@@ -230,7 +230,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description The number of poems in the catalog, counting primary readings only: the same poems `GET /poems` pages through with no filter. */
+        /** @description The number of poems in the catalog, counting primary poems only: the same poems `GET /poems` pages through with no filter. */
         get: operations["poems.count"];
         put?: never;
         post?: never;
@@ -264,7 +264,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description A random poem, as plain text that is never cached. By default, or with `option=slug`, the body is the poem's slug, for `GET /poems/{slug}`. With `option=lines` it is one verse of the poem, its two half-lines on two lines, then a blank line and the poet's name, at most 280 characters. A poet is picked at random first and then one of their poems, so every poet is equally likely. A poem is eligible when it is a primary reading by a named poet of the jahili, islami, umawi, or abbasi era, in the amudi form, at least four verses long, of a known meter, vocalized (at least 0.3 harakat for each letter), and has at least one stored row with two half-lines. */
+        /** @description A random poem, as plain text that is never cached. By default, or with `option=slug`, the body is the poem's slug, for `GET /poems/{slug}`. With `option=shareText` it is the share text: one verse of the poem, its two parts on two lines, then a blank line and the poet's name, at most 280 characters. A poet is picked at random first and then one of their poems, so every poet is equally likely. A poem is eligible when it is a primary poem by a named poet of the jahili, islami, umawi, or abbasi era, in the amudi form, at least four verses long, of a known meter, with diacritics (at least 0.3 diacritics for each letter), and has at least one verse with two parts. */
         get: operations["poems.random"];
         put?: never;
         post?: never;
@@ -298,7 +298,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description A poem by slug: its full verse text, its classification, its neighbors in the poet's list, its alternate readings, and up to 10 related poems. An alternate reading has its own slug and names its primary in `recensionOf`. A slug that was merged into another poem answers 301 to the surviving poem. */
+        /** @description A poem by slug: its full verse text, its classification, the previous and next poems in the poet's list, its variants, and up to 10 related poems. A variant has its own slug and names its primary poem in `variantOf`. A former slug of a poem merged into another answers 301 to the kept poem. */
         get: operations["poems.get"];
         put?: never;
         post?: never;
@@ -349,7 +349,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description A poet by slug, with nickname, biography, era, poem count, and whether an avatar image exists. A slug that was merged into another poet answers 301 to the surviving poet. */
+        /** @description A poet by slug, with nickname, biography, era, poem count, and whether an avatar image exists. A former slug of a poet merged into another answers 301 to the kept poet. */
         get: operations["poets.get"];
         put?: never;
         post?: never;
@@ -366,7 +366,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description Every rhyme letter (al-qawafi) with its poem and poet counts, in a fixed letter order with the alif, hamza, and ta marbuta forms first. Counts include primary readings only. */
+        /** @description Every rhyme letter (al-qawafi) with its poem and poet counts, in a fixed letter order with the alif, hamza, and ta marbuta forms first. Counts include primary poems only. */
         get: operations["rhymes.list"];
         put?: never;
         post?: never;
@@ -417,7 +417,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description Every theme (al-aghrad) with its poem count. Counts include primary readings only. */
+        /** @description Every theme (al-aghrad) with its poem count. Counts include primary poems only. */
         get: operations["themes.list"];
         put?: never;
         post?: never;
@@ -586,7 +586,7 @@ export interface components {
             /** @description The verse's parts in reading order, usually its two hemistichs. */
             parts: string[];
             /** @description The poem that holds the verse. */
-            poem: components["schemas"]["PoemNavRef"];
+            poem: components["schemas"]["PoemRef"];
             /** @description The poem's poet. */
             poet: components["schemas"]["PoetRef"];
             /**
@@ -641,7 +641,7 @@ export interface components {
             };
         };
         /** @description The requested item under `data`. */
-        ItemResponse_PoemDetail: {
+        ItemResponse_Poem: {
             data: {
                 /** @description The poem's era, which is its poet's. */
                 era: components["schemas"]["Term"];
@@ -649,49 +649,49 @@ export interface components {
                 keywords: string;
                 /** @description The poem's meter. */
                 meter: components["schemas"]["Term"];
-                /** @description The poet's next poem in the order of `GET /poems?poet=`, primary readings only. Left out for the poet's last poem. */
-                next?: components["schemas"]["PoemNavRef"];
+                /** @description The poet's next poem in the order of `GET /poems?poet=`, primary poems only. Left out for the poet's last poem. */
+                nextPoem?: components["schemas"]["PoemRef"];
                 /** @description The poem type. */
                 poemType: components["schemas"]["Term"];
                 /** @description The poet. */
                 poet: components["schemas"]["PoetRef"];
-                /** @description The poet's previous poem in the order of `GET /poems?poet=`, primary readings only. Left out for the poet's first poem. */
-                prev?: components["schemas"]["PoemNavRef"];
-                /** @description Present when this poem is an alternate reading: the primary reading it belongs to. */
-                recensionOf?: components["schemas"]["PoemNavRef"];
-                /** @description The poem's other readings, the primary first. For a primary these are its alternate readings; for an alternate reading, the primary and its siblings. Empty when the poem has one reading. */
-                recensions: components["schemas"]["PoemRecensionRef"][];
+                /** @description The first three parts joined by ` * `. */
+                preview: string;
+                /** @description The poet's previous poem in the order of `GET /poems?poet=`, primary poems only. Left out for the poet's first poem. */
+                previousPoem?: components["schemas"]["PoemRef"];
                 /** @description Up to 10 related poems, precomputed. Only primary amudi poems of a known meter, by a named poet of the jahili through mamluki eras, are suggested. */
-                relatedPoems: components["schemas"]["PoemListItem"][];
+                relatedPoems: components["schemas"]["PoemSummary"][];
                 /** @description The poem's rhyme letter. */
                 rhyme: components["schemas"]["Term"];
-                /** @description The first three half-lines joined by ` * `. */
-                sample: string;
                 /**
                  * @description The poem's four-letter, case-sensitive slug, for `GET /poems/{slug}`.
                  * @example gnNg
                  */
                 slug: string;
-                /**
-                 * @description Where this reading comes from: its narration, edition, or vocalizer. Left out when it is not known.
-                 * @example رواية الأنباري، بضبط فيصل المنصور
-                 */
-                source?: string;
                 /** @description The poem's theme. */
                 theme: components["schemas"]["Term"];
                 /**
-                 * @description The poem's title, without diacritics. Most poems are titled by their opening half-line.
+                 * @description The poem's title, without diacritics. Most poems are titled by their first part.
                  * @example أمن أم أوفى دمنة لم تكلم
                  */
                 title: string;
-                translation?: components["schemas"]["PoemTranslationInfo"] | null;
+                translation?: components["schemas"]["PoemTranslation"] | null;
+                /** @description Present when this poem is a variant: the primary poem it belongs to. */
+                variantOf?: components["schemas"]["PoemRef"];
+                /**
+                 * @description Where this variant comes from: its narration, edition, or vocalizer. Left out when it is not known.
+                 * @example رواية الأنباري، بضبط فيصل المنصور
+                 */
+                variantSource?: string;
+                /** @description The poem's other variants, the primary poem first. For a primary poem these are its variants; for a variant, the primary poem and the other variants. Empty when the poem has no variant. */
+                variants: components["schemas"]["VariantSummary"][];
                 /**
                  * Format: int32
-                 * @description Number of stored lines, equal to the length of `verses`.
+                 * @description Number of verses, equal to the length of `verses`.
                  * @example 70
                  */
                 verseCount: number;
-                /** @description The text in order, one entry per stored line, with diacritics as transmitted. An entry holds the two halves (hemistichs) of a classical verse, or one part for a single line (a free-verse line, a stanza's closing line, a half-line stored alone), or more parts where the source stored them so. */
+                /** @description The text in order, one entry per verse, with diacritics as transmitted. An entry holds the two parts (hemistichs) of an amudi verse, one part for an unsplit verse (a free-verse line, a stanza's closing line, or a part stored alone), or more parts where the source stored them so. */
                 verses: string[][];
             };
         };
@@ -716,7 +716,7 @@ export interface components {
                 nickname?: string;
                 /**
                  * Format: int32
-                 * @description Number of the poet's poems, primary readings only.
+                 * @description Number of the poet's poems, primary poems only.
                  * @example 104
                  */
                 poemCount: number;
@@ -738,7 +738,7 @@ export interface components {
                 name: string;
                 /**
                  * Format: int32
-                 * @description Number of poems with this term, primary readings only.
+                 * @description Number of poems with this term, primary poems only.
                  * @example 40697
                  */
                 poemCount: number;
@@ -761,7 +761,7 @@ export interface components {
             data: {
                 /**
                  * Format: int32
-                 * @description Number of poems, primary readings only.
+                 * @description Number of poems, primary poems only.
                  * @example 342432
                  */
                 totalCount: number;
@@ -848,7 +848,7 @@ export interface components {
                 name: string;
                 /**
                  * Format: int32
-                 * @description Number of poems with this term, primary readings only.
+                 * @description Number of poems with this term, primary poems only.
                  * @example 40697
                  */
                 poemCount: number;
@@ -934,7 +934,7 @@ export interface components {
                 /** @description The verse's parts in reading order, usually its two hemistichs. */
                 parts: string[];
                 /** @description The poem that holds the verse. */
-                poem: components["schemas"]["PoemNavRef"];
+                poem: components["schemas"]["PoemRef"];
                 /** @description The poem's poet. */
                 poet: components["schemas"]["PoetRef"];
                 /**
@@ -965,44 +965,6 @@ export interface components {
         PageResponse_FourLetterSlug: {
             /** @description The items of this page. */
             data: string[];
-            /**
-             * @description The cursor of the next page, or null on the last page.
-             * @example eyJhZnRlciI6MTI2NH0
-             */
-            nextCursor: string | null;
-            /**
-             * @description The cursor of the previous page, or null on the first page.
-             * @example eyJiZWZvcmUiOjEyMzV9
-             */
-            previousCursor: string | null;
-            /**
-             * Format: int32
-             * @description Number of items in the whole list. In a search section it stops at 10,000.
-             * @example 104
-             */
-            totalCount: number;
-        };
-        /** @description One page of a longer list under `data`. Pass `nextCursor` or `previousCursor` as the `cursor` parameter to get the next or previous page. */
-        PageResponse_PoemListItem: {
-            /** @description The items of this page. */
-            data: {
-                /** @description The poem's era, which is its poet's. Included in `relatedPoems`, left out in `GET /poems` lists. */
-                era?: components["schemas"]["Term"];
-                /** @description The poem's meter. */
-                meter: components["schemas"]["Term"];
-                /** @description The poet. */
-                poet: components["schemas"]["PoetRef"];
-                /**
-                 * @description The poem's four-letter, case-sensitive slug, for `GET /poems/{slug}`.
-                 * @example gnNg
-                 */
-                slug: string;
-                /**
-                 * @description The poem's title, without diacritics. Most poems are titled by their opening half-line.
-                 * @example أمن أم أوفى دمنة لم تكلم
-                 */
-                title: string;
-            }[];
             /**
              * @description The cursor of the next page, or null on the last page.
              * @example eyJhZnRlciI6MTI2NH0
@@ -1072,6 +1034,44 @@ export interface components {
             totalCount: number;
         };
         /** @description One page of a longer list under `data`. Pass `nextCursor` or `previousCursor` as the `cursor` parameter to get the next or previous page. */
+        PageResponse_PoemSummary: {
+            /** @description The items of this page. */
+            data: {
+                /** @description The poem's era, which is its poet's. Included in `relatedPoems`, left out in `GET /poems` lists. */
+                era?: components["schemas"]["Term"];
+                /** @description The poem's meter. */
+                meter: components["schemas"]["Term"];
+                /** @description The poet. */
+                poet: components["schemas"]["PoetRef"];
+                /**
+                 * @description The poem's four-letter, case-sensitive slug, for `GET /poems/{slug}`.
+                 * @example gnNg
+                 */
+                slug: string;
+                /**
+                 * @description The poem's title, without diacritics. Most poems are titled by their first part.
+                 * @example أمن أم أوفى دمنة لم تكلم
+                 */
+                title: string;
+            }[];
+            /**
+             * @description The cursor of the next page, or null on the last page.
+             * @example eyJhZnRlciI6MTI2NH0
+             */
+            nextCursor: string | null;
+            /**
+             * @description The cursor of the previous page, or null on the first page.
+             * @example eyJiZWZvcmUiOjEyMzV9
+             */
+            previousCursor: string | null;
+            /**
+             * Format: int32
+             * @description Number of items in the whole list. In a search section it stops at 10,000.
+             * @example 104
+             */
+            totalCount: number;
+        };
+        /** @description One page of a longer list under `data`. Pass `nextCursor` or `previousCursor` as the `cursor` parameter to get the next or previous page. */
         PageResponse_PoetListItem: {
             /** @description The items of this page. */
             data: {
@@ -1082,7 +1082,7 @@ export interface components {
                 name: string;
                 /**
                  * Format: int64
-                 * @description Number of the poet's poems, primary readings only.
+                 * @description Number of the poet's poems, primary poems only.
                  * @example 104
                  */
                 poemCount: number;
@@ -1224,90 +1224,60 @@ export interface components {
              */
             totalCount: number;
         };
-        PoemDetail: {
+        Poem: {
             /** @description The poem's era, which is its poet's. */
             era: components["schemas"]["Term"];
             /** @description Every word of the text in order, separated by commas. */
             keywords: string;
             /** @description The poem's meter. */
             meter: components["schemas"]["Term"];
-            /** @description The poet's next poem in the order of `GET /poems?poet=`, primary readings only. Left out for the poet's last poem. */
-            next?: components["schemas"]["PoemNavRef"];
+            /** @description The poet's next poem in the order of `GET /poems?poet=`, primary poems only. Left out for the poet's last poem. */
+            nextPoem?: components["schemas"]["PoemRef"];
             /** @description The poem type. */
             poemType: components["schemas"]["Term"];
             /** @description The poet. */
             poet: components["schemas"]["PoetRef"];
-            /** @description The poet's previous poem in the order of `GET /poems?poet=`, primary readings only. Left out for the poet's first poem. */
-            prev?: components["schemas"]["PoemNavRef"];
-            /** @description Present when this poem is an alternate reading: the primary reading it belongs to. */
-            recensionOf?: components["schemas"]["PoemNavRef"];
-            /** @description The poem's other readings, the primary first. For a primary these are its alternate readings; for an alternate reading, the primary and its siblings. Empty when the poem has one reading. */
-            recensions: components["schemas"]["PoemRecensionRef"][];
+            /** @description The first three parts joined by ` * `. */
+            preview: string;
+            /** @description The poet's previous poem in the order of `GET /poems?poet=`, primary poems only. Left out for the poet's first poem. */
+            previousPoem?: components["schemas"]["PoemRef"];
             /** @description Up to 10 related poems, precomputed. Only primary amudi poems of a known meter, by a named poet of the jahili through mamluki eras, are suggested. */
-            relatedPoems: components["schemas"]["PoemListItem"][];
+            relatedPoems: components["schemas"]["PoemSummary"][];
             /** @description The poem's rhyme letter. */
             rhyme: components["schemas"]["Term"];
-            /** @description The first three half-lines joined by ` * `. */
-            sample: string;
             /**
              * @description The poem's four-letter, case-sensitive slug, for `GET /poems/{slug}`.
              * @example gnNg
              */
             slug: string;
-            /**
-             * @description Where this reading comes from: its narration, edition, or vocalizer. Left out when it is not known.
-             * @example رواية الأنباري، بضبط فيصل المنصور
-             */
-            source?: string;
             /** @description The poem's theme. */
             theme: components["schemas"]["Term"];
             /**
-             * @description The poem's title, without diacritics. Most poems are titled by their opening half-line.
+             * @description The poem's title, without diacritics. Most poems are titled by their first part.
              * @example أمن أم أوفى دمنة لم تكلم
              */
             title: string;
-            translation?: components["schemas"]["PoemTranslationInfo"] | null;
+            translation?: components["schemas"]["PoemTranslation"] | null;
+            /** @description Present when this poem is a variant: the primary poem it belongs to. */
+            variantOf?: components["schemas"]["PoemRef"];
+            /**
+             * @description Where this variant comes from: its narration, edition, or vocalizer. Left out when it is not known.
+             * @example رواية الأنباري، بضبط فيصل المنصور
+             */
+            variantSource?: string;
+            /** @description The poem's other variants, the primary poem first. For a primary poem these are its variants; for a variant, the primary poem and the other variants. Empty when the poem has no variant. */
+            variants: components["schemas"]["VariantSummary"][];
             /**
              * Format: int32
-             * @description Number of stored lines, equal to the length of `verses`.
+             * @description Number of verses, equal to the length of `verses`.
              * @example 70
              */
             verseCount: number;
-            /** @description The text in order, one entry per stored line, with diacritics as transmitted. An entry holds the two halves (hemistichs) of a classical verse, or one part for a single line (a free-verse line, a stanza's closing line, a half-line stored alone), or more parts where the source stored them so. */
+            /** @description The text in order, one entry per verse, with diacritics as transmitted. An entry holds the two parts (hemistichs) of an amudi verse, one part for an unsplit verse (a free-verse line, a stanza's closing line, or a part stored alone), or more parts where the source stored them so. */
             verses: string[][];
         };
         /** @enum {string} */
         PoemKind: "poem";
-        PoemListItem: {
-            /** @description The poem's era, which is its poet's. Included in `relatedPoems`, left out in `GET /poems` lists. */
-            era?: components["schemas"]["Term"];
-            /** @description The poem's meter. */
-            meter: components["schemas"]["Term"];
-            /** @description The poet. */
-            poet: components["schemas"]["PoetRef"];
-            /**
-             * @description The poem's four-letter, case-sensitive slug, for `GET /poems/{slug}`.
-             * @example gnNg
-             */
-            slug: string;
-            /**
-             * @description The poem's title, without diacritics. Most poems are titled by their opening half-line.
-             * @example أمن أم أوفى دمنة لم تكلم
-             */
-            title: string;
-        };
-        PoemNavRef: {
-            /**
-             * @description The poem's four-letter, case-sensitive slug, for `GET /poems/{slug}`.
-             * @example wAJE
-             */
-            slug: string;
-            /**
-             * @description The poem's title, without diacritics. Most poems are titled by their opening half-line.
-             * @example صرمت جديد حبالها أسماء
-             */
-            title: string;
-        };
         PoemOriginal: {
             /**
              * @description The poet's name in Arabic.
@@ -1320,30 +1290,37 @@ export interface components {
              */
             title: string;
         };
-        PoemRecensionRef: {
+        PoemRef: {
             /**
              * @description The poem's four-letter, case-sensitive slug, for `GET /poems/{slug}`.
-             * @example wOvI
+             * @example wAJE
              */
             slug: string;
             /**
-             * @description Where this reading comes from: its narration, edition, or vocalizer. Left out when it is not known.
-             * @example رواية الأنباري، بضبط فيصل المنصور
+             * @description The poem's title, without diacritics. Most poems are titled by their first part.
+             * @example صرمت جديد حبالها أسماء
              */
-            source?: string;
+            title: string;
+        };
+        PoemSummary: {
+            /** @description The poem's era, which is its poet's. Included in `relatedPoems`, left out in `GET /poems` lists. */
+            era?: components["schemas"]["Term"];
+            /** @description The poem's meter. */
+            meter: components["schemas"]["Term"];
+            /** @description The poet. */
+            poet: components["schemas"]["PoetRef"];
             /**
-             * @description The poem's title, without diacritics. Most poems are titled by their opening half-line.
+             * @description The poem's four-letter, case-sensitive slug, for `GET /poems/{slug}`.
+             * @example gnNg
+             */
+            slug: string;
+            /**
+             * @description The poem's title, without diacritics. Most poems are titled by their first part.
              * @example أمن أم أوفى دمنة لم تكلم
              */
             title: string;
-            /**
-             * Format: int32
-             * @description Number of verses as stored in this reading, counted like `verseCount` on a poem.
-             * @example 68
-             */
-            verseCount: number;
         };
-        PoemTranslationInfo: {
+        PoemTranslation: {
             /**
              * @description The language of the text, as passed in `locale`.
              * @example en
@@ -1366,7 +1343,7 @@ export interface components {
             name: string;
             /**
              * Format: int64
-             * @description Number of the poet's poems, primary readings only.
+             * @description Number of the poet's poems, primary poems only.
              * @example 104
              */
             poemCount: number;
@@ -1429,7 +1406,7 @@ export interface components {
             nickname?: string;
             /**
              * Format: int32
-             * @description Number of the poet's poems, primary readings only.
+             * @description Number of the poet's poems, primary poems only.
              * @example 104
              */
             poemCount: number;
@@ -1475,7 +1452,7 @@ export interface components {
             type: string;
         };
         /** @enum {string} */
-        RandomPoemOptionParam: "slug" | "lines";
+        RandomPoemOption: "slug" | "shareText";
         /** @description The query as searched and the requested sections: `poems` is present when `types` includes poems, `poets` when it includes poets. */
         SearchResponse: {
             poems?: components["schemas"]["PageResponse_PoemResult"] | null;
@@ -1508,7 +1485,7 @@ export interface components {
             name: string;
             /**
              * Format: int32
-             * @description Number of poems with this term, primary readings only.
+             * @description Number of poems with this term, primary poems only.
              * @example 40697
              */
             poemCount: number;
@@ -1539,12 +1516,35 @@ export interface components {
         TotalCount: {
             /**
              * Format: int32
-             * @description Number of poems, primary readings only.
+             * @description Number of poems, primary poems only.
              * @example 342432
              */
             totalCount: number;
         };
         TransliteratedSlug: string;
+        VariantSummary: {
+            /**
+             * @description The poem's four-letter, case-sensitive slug, for `GET /poems/{slug}`.
+             * @example wOvI
+             */
+            slug: string;
+            /**
+             * @description The poem's title, without diacritics. Most poems are titled by their first part.
+             * @example أمن أم أوفى دمنة لم تكلم
+             */
+            title: string;
+            /**
+             * @description Where this variant comes from: its narration, edition, or vocalizer. Left out when it is not known.
+             * @example رواية الأنباري، بضبط فيصل المنصور
+             */
+            variantSource?: string;
+            /**
+             * Format: int32
+             * @description Number of verses as stored in this variant, counted like `verseCount` on a poem.
+             * @example 68
+             */
+            verseCount: number;
+        };
         WordEndingDetail: {
             /**
              * @description The ending: one to four Arabic letters, without tashkeel.
@@ -3157,7 +3157,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["PageResponse_PoemListItem"];
+                    "application/json": components["schemas"]["PageResponse_PoemSummary"];
                 };
             };
             /** @description Not modified: the If-None-Match ETag still matches, so the body is empty. */
@@ -3500,10 +3500,10 @@ export interface operations {
         parameters: {
             query?: {
                 /**
-                 * @description What the body holds: `slug` (the default) or `lines`.
+                 * @description What the body holds: `slug` (the default) or `shareText`.
                  * @example slug
                  */
-                option?: components["schemas"]["RandomPoemOptionParam"];
+                option?: components["schemas"]["RandomPoemOption"];
             };
             header?: never;
             path?: never;
@@ -3511,7 +3511,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description The slug, or with `option=lines` one verse and the poet's name. */
+            /** @description The slug, or with `option=shareText` the share text. */
             200: {
                 headers: {
                     /** @description Requests allowed per hour */
@@ -3739,13 +3739,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ItemResponse_PoemDetail"];
+                    "application/json": components["schemas"]["ItemResponse_Poem"];
                 };
             };
-            /** @description The slug belongs to a poem merged into another; `Location` names the surviving poem, with the same `locale`. */
+            /** @description The slug is a former slug of a poem merged into another; `Location` names the kept poem, with the same `locale`. */
             301: {
                 headers: {
-                    /** @description Path of the surviving poem */
+                    /** @description Path of the kept poem */
                     Location?: string;
                     /** @description Requests allowed per hour */
                     "x-ratelimit-limit"?: number;
@@ -4126,10 +4126,10 @@ export interface operations {
                     "application/json": components["schemas"]["ItemResponse_PoetStats"];
                 };
             };
-            /** @description The slug belongs to a poet merged into another; `Location` names the surviving poet, with the same `locale`. */
+            /** @description The slug is a former slug of a poet merged into another; `Location` names the kept poet, with the same `locale`. */
             301: {
                 headers: {
-                    /** @description Path of the surviving poet */
+                    /** @description Path of the kept poet */
                     Location?: string;
                     /** @description Requests allowed per hour */
                     "x-ratelimit-limit"?: number;

@@ -34,7 +34,7 @@ const POEM = {
   theme: { name: 'غزل', slug: 'ghazal' },
   rhyme: { name: 'اللام', slug: 'l' },
   poemType: { name: 'عمودي', slug: 'amudi' },
-  recensions: [],
+  variants: [],
   relatedPoems: [],
 };
 
@@ -61,33 +61,33 @@ describe('GET /poems/[slug]', () => {
     expect(get).not.toHaveBeenCalled();
   });
 
-  it('lists other readings with their verse count and source on an Arabic page', async () => {
-    const recensions = [{ title: 'قفا نبك', slug: 'pxyk', verseCount: 94, source: SOURCE }];
-    get.mockResolvedValue(okIn({ data: { ...POEM, recensions } }, 'ar'));
+  it('lists other variants with their verse count and variant source on an Arabic page', async () => {
+    const variants = [{ title: 'قفا نبك', slug: 'pxyk', verseCount: 94, variantSource: SOURCE }];
+    get.mockResolvedValue(okIn({ data: { ...POEM, variants } }, 'ar'));
     const html = await (await render('https://qafiyah.com/poems/rHUD')).text();
     expect(html).toContain('href="/poems/pxyk"');
     expect(html).toContain(SOURCE);
   });
 
-  it('lists no readings on an English page, since readings stay Arabic', async () => {
-    const recensions = [{ title: 'قفا نبك', slug: 'pxyk', verseCount: 94 }];
-    get.mockResolvedValue(okIn({ data: { ...POEM, recensions } }, 'en'));
+  it('lists no variants on an English page, since variants stay Arabic', async () => {
+    const variants = [{ title: 'قفا نبك', slug: 'pxyk', verseCount: 94 }];
+    get.mockResolvedValue(okIn({ data: { ...POEM, variants } }, 'en'));
     const html = await (await render('https://qafiyah.com/en/poems/rHUD', { locale: 'en' })).text();
     expect(html).not.toContain('pxyk');
   });
 
-  it('shows the source of a reading at the foot of the page, right before the breadcrumbs', async () => {
-    get.mockResolvedValue(okIn({ data: { ...POEM, source: SOURCE } }, 'ar'));
+  it('shows the variant source at the foot of the page, right before the breadcrumbs', async () => {
+    get.mockResolvedValue(okIn({ data: { ...POEM, variantSource: SOURCE } }, 'ar'));
     const html = await (await render('https://qafiyah.com/poems/rHUD')).text();
     const at = html.indexOf(SOURCE);
     expect(at).toBeGreaterThan(html.indexOf('</main>'));
     expect(at).toBeLessThan(html.indexOf('<nav aria-label="مسار التصفح"'));
   });
 
-  it('names the primary of a reading at the foot of the page, with the source', async () => {
+  it('names the primary poem of a variant at the foot of the page, with the variant source', async () => {
     get.mockResolvedValue(
       okIn(
-        { data: { ...POEM, source: SOURCE, recensionOf: { title: 'الأصل', slug: 'pRmY' } } },
+        { data: { ...POEM, variantSource: SOURCE, variantOf: { title: 'الأصل', slug: 'pRmY' } } },
         'ar'
       )
     );
@@ -97,7 +97,7 @@ describe('GET /poems/[slug]', () => {
     expect(at).toBeLessThan(html.indexOf(SOURCE));
   });
 
-  it('shows no source line when the reading has none', async () => {
+  it('shows no variant source line when the poem has none', async () => {
     get.mockResolvedValue(okIn({ data: POEM }, 'ar'));
     const response = await render('https://qafiyah.com/poems/rHUD');
     const html = await response.text();
@@ -130,10 +130,10 @@ describe('GET /poems/[slug]', () => {
     expect(html).toContain(`"workTranslation":[{"@id":"${SITE_URL}/en/poems/rHUD#creativework"}]`);
   });
 
-  it('lists no translations on a recension, which is never translated', async () => {
+  it('lists no translations on a variant, which is never translated', async () => {
     locales.mockResolvedValue(['en']);
     get.mockResolvedValue(
-      okIn({ data: { ...POEM, recensionOf: { title: 'Primary', slug: 'pRmY' } } }, 'ar')
+      okIn({ data: { ...POEM, variantOf: { title: 'Primary', slug: 'pRmY' } } }, 'ar')
     );
     const html = await (await render('https://qafiyah.com/poems/rHUD')).text();
     expect(html).not.toContain('hreflang="en"');
@@ -204,13 +204,13 @@ describe('GET /en/poems/[slug] through the shared page', () => {
     await expect(render(`${SITE_URL}/poems/rHUD`, ENGLISH)).rejects.toThrow('/404');
   });
 
-  it('rewrites to the 404 page when the API answers in Arabic, as for a recension', async () => {
+  it('rewrites to the 404 page when the API answers in Arabic, as for a variant', async () => {
     answer(okIn({ data: TRANSLATED }, 'ar'));
     await expect(render(`${SITE_URL}/poems/rHUD`, ENGLISH)).rejects.toThrow('/404');
   });
 
-  it('shows no source line on an English page, since the reading it names is Arabic', async () => {
-    answer(okIn({ data: { ...TRANSLATED, source: SOURCE } }, 'en'));
+  it('shows no variant source line on an English page, since the variant it names is Arabic', async () => {
+    answer(okIn({ data: { ...TRANSLATED, variantSource: SOURCE } }, 'en'));
     const html = await (await render(`${SITE_URL}/poems/rHUD`, ENGLISH)).text();
     expect(html).not.toContain(SOURCE);
   });

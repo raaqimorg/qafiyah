@@ -24,7 +24,7 @@
         "tags": [
           "collections"
         ],
-        "description": "Every curated collection (al-dawawin) with its poem count. Counts include primary readings only.",
+        "description": "Every curated collection (al-dawawin) with its poem count. Counts include primary poems only.",
         "operationId": "collections.list",
         "parameters": [
           {
@@ -507,7 +507,7 @@
         "tags": [
           "eras"
         ],
-        "description": "Every literary era (al-usur al-adabiyya) with its poem and poet counts, oldest first, with the unknown era last. Counts include primary readings only.",
+        "description": "Every literary era (al-usur al-adabiyya) with its poem and poet counts, oldest first, with the unknown era last. Counts include primary poems only.",
         "operationId": "eras.list",
         "parameters": [
           {
@@ -1954,7 +1954,7 @@
         "tags": [
           "meters"
         ],
-        "description": "Every prosodic meter (al-buhur) with its poem and poet counts, in name order. Counts include primary readings only.",
+        "description": "Every prosodic meter (al-buhur) with its poem and poet counts, in name order. Counts include primary poems only.",
         "operationId": "meters.list",
         "parameters": [
           {
@@ -2437,7 +2437,7 @@
         "tags": [
           "poem-types"
         ],
-        "description": "Every poem type (anwa' al-qasida) with its poem and poet counts, most poems first. Counts include primary readings only.",
+        "description": "Every poem type (anwa' al-qasida) with its poem and poet counts, most poems first. Counts include primary poems only.",
         "operationId": "poemTypes.list",
         "parameters": [
           {
@@ -2920,7 +2920,7 @@
         "tags": [
           "poems"
         ],
-        "description": "A page of 30 poems in catalog order, oldest entries first, holding primary readings only (a poem's alternate readings are listed on the poem). Pass the page's `nextCursor` or `previousCursor` as `cursor` for the page after or before it, with the same filters. Filter by poet, era, theme, meter, rhyme, and collection: values of one filter combine with OR and different filters with AND. A slug that matches nothing gives an empty page rather than an error.",
+        "description": "A page of 30 poems in catalog order, oldest entries first, holding primary poems only (a poem's variants are listed on the poem). Pass the page's `nextCursor` or `previousCursor` as `cursor` for the page after or before it, with the same filters. Filter by poet, era, theme, meter, rhyme, and collection: values of one filter combine with OR and different filters with AND. A slug that matches nothing gives an empty page rather than an error.",
         "operationId": "poems.list",
         "parameters": [
           {
@@ -3082,7 +3082,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/PageResponse_PoemListItem"
+                  "$ref": "#/components/schemas/PageResponse_PoemSummary"
                 }
               }
             }
@@ -3255,7 +3255,7 @@
         "tags": [
           "poems"
         ],
-        "description": "The number of poems in the catalog, counting primary readings only: the same poems `GET /poems` pages through with no filter.",
+        "description": "The number of poems in the catalog, counting primary poems only: the same poems `GET /poems` pages through with no filter.",
         "operationId": "poems.count",
         "responses": {
           "200": {
@@ -3775,23 +3775,23 @@
         "tags": [
           "poems"
         ],
-        "description": "A random poem, as plain text that is never cached. By default, or with `option=slug`, the body is the poem's slug, for `GET /poems/{slug}`. With `option=lines` it is one verse of the poem, its two half-lines on two lines, then a blank line and the poet's name, at most 280 characters. A poet is picked at random first and then one of their poems, so every poet is equally likely. A poem is eligible when it is a primary reading by a named poet of the jahili, islami, umawi, or abbasi era, in the amudi form, at least four verses long, of a known meter, vocalized (at least 0.3 harakat for each letter), and has at least one stored row with two half-lines.",
+        "description": "A random poem, as plain text that is never cached. By default, or with `option=slug`, the body is the poem's slug, for `GET /poems/{slug}`. With `option=shareText` it is the share text: one verse of the poem, its two parts on two lines, then a blank line and the poet's name, at most 280 characters. A poet is picked at random first and then one of their poems, so every poet is equally likely. A poem is eligible when it is a primary poem by a named poet of the jahili, islami, umawi, or abbasi era, in the amudi form, at least four verses long, of a known meter, with diacritics (at least 0.3 diacritics for each letter), and has at least one verse with two parts.",
         "operationId": "poems.random",
         "parameters": [
           {
             "name": "option",
             "in": "query",
-            "description": "What the body holds: `slug` (the default) or `lines`.",
+            "description": "What the body holds: `slug` (the default) or `shareText`.",
             "required": false,
             "schema": {
-              "$ref": "#/components/schemas/RandomPoemOptionParam"
+              "$ref": "#/components/schemas/RandomPoemOption"
             },
             "example": "slug"
           }
         ],
         "responses": {
           "200": {
-            "description": "The slug, or with `option=lines` one verse and the poet's name.",
+            "description": "The slug, or with `option=shareText` the share text.",
             "headers": {
               "x-ratelimit-limit": {
                 "schema": {
@@ -4187,7 +4187,7 @@
         "tags": [
           "poems"
         ],
-        "description": "A poem by slug: its full verse text, its classification, its neighbors in the poet's list, its alternate readings, and up to 10 related poems. An alternate reading has its own slug and names its primary in `recensionOf`. A slug that was merged into another poem answers 301 to the surviving poem.",
+        "description": "A poem by slug: its full verse text, its classification, the previous and next poems in the poet's list, its variants, and up to 10 related poems. A variant has its own slug and names its primary poem in `variantOf`. A former slug of a poem merged into another answers 301 to the kept poem.",
         "operationId": "poems.get",
         "parameters": [
           {
@@ -4246,19 +4246,19 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ItemResponse_PoemDetail"
+                  "$ref": "#/components/schemas/ItemResponse_Poem"
                 }
               }
             }
           },
           "301": {
-            "description": "The slug belongs to a poem merged into another; `Location` names the surviving poem, with the same `locale`.",
+            "description": "The slug is a former slug of a poem merged into another; `Location` names the kept poem, with the same `locale`.",
             "headers": {
               "Location": {
                 "schema": {
                   "type": "string"
                 },
-                "description": "Path of the surviving poem"
+                "description": "Path of the kept poem"
               },
               "x-ratelimit-limit": {
                 "schema": {
@@ -4955,7 +4955,7 @@
         "tags": [
           "poets"
         ],
-        "description": "A poet by slug, with nickname, biography, era, poem count, and whether an avatar image exists. A slug that was merged into another poet answers 301 to the surviving poet.",
+        "description": "A poet by slug, with nickname, biography, era, poem count, and whether an avatar image exists. A former slug of a poet merged into another answers 301 to the kept poet.",
         "operationId": "poets.get",
         "parameters": [
           {
@@ -5020,13 +5020,13 @@
             }
           },
           "301": {
-            "description": "The slug belongs to a poet merged into another; `Location` names the surviving poet, with the same `locale`.",
+            "description": "The slug is a former slug of a poet merged into another; `Location` names the kept poet, with the same `locale`.",
             "headers": {
               "Location": {
                 "schema": {
                   "type": "string"
                 },
-                "description": "Path of the surviving poet"
+                "description": "Path of the kept poet"
               },
               "x-ratelimit-limit": {
                 "schema": {
@@ -5246,7 +5246,7 @@
         "tags": [
           "rhymes"
         ],
-        "description": "Every rhyme letter (al-qawafi) with its poem and poet counts, in a fixed letter order with the alif, hamza, and ta marbuta forms first. Counts include primary readings only.",
+        "description": "Every rhyme letter (al-qawafi) with its poem and poet counts, in a fixed letter order with the alif, hamza, and ta marbuta forms first. Counts include primary poems only.",
         "operationId": "rhymes.list",
         "parameters": [
           {
@@ -6129,7 +6129,7 @@
         "tags": [
           "themes"
         ],
-        "description": "Every theme (al-aghrad) with its poem count. Counts include primary readings only.",
+        "description": "Every theme (al-aghrad) with its poem count. Counts include primary poems only.",
         "operationId": "themes.list",
         "parameters": [
           {
@@ -7739,7 +7739,7 @@
             "description": "The verse's parts in reading order, usually its two hemistichs."
           },
           "poem": {
-            "$ref": "#/components/schemas/PoemNavRef",
+            "$ref": "#/components/schemas/PoemRef",
             "description": "The poem that holds the verse."
           },
           "poet": {
@@ -7862,7 +7862,7 @@
           }
         }
       },
-      "ItemResponse_PoemDetail": {
+      "ItemResponse_Poem": {
         "type": "object",
         "description": "The requested item under `data`.",
         "required": [
@@ -7876,7 +7876,7 @@
               "slug",
               "verses",
               "verseCount",
-              "sample",
+              "preview",
               "keywords",
               "poet",
               "era",
@@ -7884,7 +7884,7 @@
               "theme",
               "rhyme",
               "poemType",
-              "recensions",
+              "variants",
               "relatedPoems"
             ],
             "properties": {
@@ -7900,9 +7900,9 @@
                 "$ref": "#/components/schemas/Term",
                 "description": "The poem's meter."
               },
-              "next": {
-                "$ref": "#/components/schemas/PoemNavRef",
-                "description": "The poet's next poem in the order of `GET /poems?poet=`, primary readings only. Left out for the poet's last poem."
+              "nextPoem": {
+                "$ref": "#/components/schemas/PoemRef",
+                "description": "The poet's next poem in the order of `GET /poems?poet=`, primary poems only. Left out for the poet's last poem."
               },
               "poemType": {
                 "$ref": "#/components/schemas/Term",
@@ -7912,25 +7912,18 @@
                 "$ref": "#/components/schemas/PoetRef",
                 "description": "The poet."
               },
-              "prev": {
-                "$ref": "#/components/schemas/PoemNavRef",
-                "description": "The poet's previous poem in the order of `GET /poems?poet=`, primary readings only. Left out for the poet's first poem."
+              "preview": {
+                "type": "string",
+                "description": "The first three parts joined by ` * `."
               },
-              "recensionOf": {
-                "$ref": "#/components/schemas/PoemNavRef",
-                "description": "Present when this poem is an alternate reading: the primary reading it belongs to."
-              },
-              "recensions": {
-                "type": "array",
-                "items": {
-                  "$ref": "#/components/schemas/PoemRecensionRef"
-                },
-                "description": "The poem's other readings, the primary first. For a primary these are its alternate readings; for an alternate reading, the primary and its siblings. Empty when the poem has one reading."
+              "previousPoem": {
+                "$ref": "#/components/schemas/PoemRef",
+                "description": "The poet's previous poem in the order of `GET /poems?poet=`, primary poems only. Left out for the poet's first poem."
               },
               "relatedPoems": {
                 "type": "array",
                 "items": {
-                  "$ref": "#/components/schemas/PoemListItem"
+                  "$ref": "#/components/schemas/PoemSummary"
                 },
                 "description": "Up to 10 related poems, precomputed. Only primary amudi poems of a known meter, by a named poet of the jahili through mamluki eras, are suggested."
               },
@@ -7938,20 +7931,11 @@
                 "$ref": "#/components/schemas/Term",
                 "description": "The poem's rhyme letter."
               },
-              "sample": {
-                "type": "string",
-                "description": "The first three half-lines joined by ` * `."
-              },
               "slug": {
                 "type": "string",
                 "description": "The poem's four-letter, case-sensitive slug, for `GET /poems/{slug}`.",
                 "example": "gnNg",
                 "pattern": "^[a-zA-Z]{4}$"
-              },
-              "source": {
-                "type": "string",
-                "description": "Where this reading comes from: its narration, edition, or vocalizer. Left out when it is not known.",
-                "example": "رواية الأنباري، بضبط فيصل المنصور"
               },
               "theme": {
                 "$ref": "#/components/schemas/Term",
@@ -7959,13 +7943,13 @@
               },
               "title": {
                 "type": "string",
-                "description": "The poem's title, without diacritics. Most poems are titled by their opening half-line.",
+                "description": "The poem's title, without diacritics. Most poems are titled by their first part.",
                 "example": "أمن أم أوفى دمنة لم تكلم"
               },
               "translation": {
                 "oneOf": [
                   {
-                    "$ref": "#/components/schemas/PoemTranslationInfo",
+                    "$ref": "#/components/schemas/PoemTranslation",
                     "description": "Present only when the text is a translation: the language, the translator, and the Arabic original."
                   },
                   {
@@ -7973,10 +7957,26 @@
                   }
                 ]
               },
+              "variantOf": {
+                "$ref": "#/components/schemas/PoemRef",
+                "description": "Present when this poem is a variant: the primary poem it belongs to."
+              },
+              "variantSource": {
+                "type": "string",
+                "description": "Where this variant comes from: its narration, edition, or vocalizer. Left out when it is not known.",
+                "example": "رواية الأنباري، بضبط فيصل المنصور"
+              },
+              "variants": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/VariantSummary"
+                },
+                "description": "The poem's other variants, the primary poem first. For a primary poem these are its variants; for a variant, the primary poem and the other variants. Empty when the poem has no variant."
+              },
               "verseCount": {
                 "type": "integer",
                 "format": "int32",
-                "description": "Number of stored lines, equal to the length of `verses`.",
+                "description": "Number of verses, equal to the length of `verses`.",
                 "example": 70
               },
               "verses": {
@@ -7988,7 +7988,7 @@
                   },
                   "minItems": 1
                 },
-                "description": "The text in order, one entry per stored line, with diacritics as transmitted. An entry holds the two halves (hemistichs) of a classical verse, or one part for a single line (a free-verse line, a stanza's closing line, a half-line stored alone), or more parts where the source stored them so."
+                "description": "The text in order, one entry per verse, with diacritics as transmitted. An entry holds the two parts (hemistichs) of an amudi verse, one part for an unsplit verse (a free-verse line, a stanza's closing line, or a part stored alone), or more parts where the source stored them so."
               }
             }
           }
@@ -8036,7 +8036,7 @@
               "poemCount": {
                 "type": "integer",
                 "format": "int32",
-                "description": "Number of the poet's poems, primary readings only.",
+                "description": "Number of the poet's poems, primary poems only.",
                 "example": 104
               },
               "slug": {
@@ -8083,7 +8083,7 @@
               "poemCount": {
                 "type": "integer",
                 "format": "int32",
-                "description": "Number of poems with this term, primary readings only.",
+                "description": "Number of poems with this term, primary poems only.",
                 "example": 40697
               },
               "poetCount": {
@@ -8129,7 +8129,7 @@
               "totalCount": {
                 "type": "integer",
                 "format": "int32",
-                "description": "Number of poems, primary readings only.",
+                "description": "Number of poems, primary poems only.",
                 "example": 342432
               }
             }
@@ -8319,7 +8319,7 @@
                 "poemCount": {
                   "type": "integer",
                   "format": "int32",
-                  "description": "Number of poems with this term, primary readings only.",
+                  "description": "Number of poems with this term, primary poems only.",
                   "example": 40697
                 },
                 "poetCount": {
@@ -8513,7 +8513,7 @@
                   "description": "The verse's parts in reading order, usually its two hemistichs."
                 },
                 "poem": {
-                  "$ref": "#/components/schemas/PoemNavRef",
+                  "$ref": "#/components/schemas/PoemRef",
                   "description": "The poem that holds the verse."
                 },
                 "poet": {
@@ -8570,79 +8570,6 @@
             "items": {
               "type": "string",
               "pattern": "^[a-zA-Z]{4}$"
-            },
-            "description": "The items of this page."
-          },
-          "nextCursor": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "description": "The cursor of the next page, or null on the last page.",
-            "example": "eyJhZnRlciI6MTI2NH0"
-          },
-          "previousCursor": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "description": "The cursor of the previous page, or null on the first page.",
-            "example": "eyJiZWZvcmUiOjEyMzV9"
-          },
-          "totalCount": {
-            "type": "integer",
-            "format": "int32",
-            "description": "Number of items in the whole list. In a search section it stops at 10,000.",
-            "example": 104,
-            "minimum": 0
-          }
-        }
-      },
-      "PageResponse_PoemListItem": {
-        "type": "object",
-        "description": "One page of a longer list under `data`. Pass `nextCursor` or `previousCursor` as the `cursor` parameter to get the next or previous page.",
-        "required": [
-          "data",
-          "totalCount",
-          "nextCursor",
-          "previousCursor"
-        ],
-        "properties": {
-          "data": {
-            "type": "array",
-            "items": {
-              "type": "object",
-              "required": [
-                "title",
-                "slug",
-                "poet",
-                "meter"
-              ],
-              "properties": {
-                "era": {
-                  "$ref": "#/components/schemas/Term",
-                  "description": "The poem's era, which is its poet's. Included in `relatedPoems`, left out in `GET /poems` lists."
-                },
-                "meter": {
-                  "$ref": "#/components/schemas/Term",
-                  "description": "The poem's meter."
-                },
-                "poet": {
-                  "$ref": "#/components/schemas/PoetRef",
-                  "description": "The poet."
-                },
-                "slug": {
-                  "type": "string",
-                  "description": "The poem's four-letter, case-sensitive slug, for `GET /poems/{slug}`.",
-                  "example": "gnNg",
-                  "pattern": "^[a-zA-Z]{4}$"
-                },
-                "title": {
-                  "type": "string",
-                  "description": "The poem's title, without diacritics. Most poems are titled by their opening half-line.",
-                  "example": "أمن أم أوفى دمنة لم تكلم"
-                }
-              }
             },
             "description": "The items of this page."
           },
@@ -8763,6 +8690,79 @@
           }
         }
       },
+      "PageResponse_PoemSummary": {
+        "type": "object",
+        "description": "One page of a longer list under `data`. Pass `nextCursor` or `previousCursor` as the `cursor` parameter to get the next or previous page.",
+        "required": [
+          "data",
+          "totalCount",
+          "nextCursor",
+          "previousCursor"
+        ],
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "title",
+                "slug",
+                "poet",
+                "meter"
+              ],
+              "properties": {
+                "era": {
+                  "$ref": "#/components/schemas/Term",
+                  "description": "The poem's era, which is its poet's. Included in `relatedPoems`, left out in `GET /poems` lists."
+                },
+                "meter": {
+                  "$ref": "#/components/schemas/Term",
+                  "description": "The poem's meter."
+                },
+                "poet": {
+                  "$ref": "#/components/schemas/PoetRef",
+                  "description": "The poet."
+                },
+                "slug": {
+                  "type": "string",
+                  "description": "The poem's four-letter, case-sensitive slug, for `GET /poems/{slug}`.",
+                  "example": "gnNg",
+                  "pattern": "^[a-zA-Z]{4}$"
+                },
+                "title": {
+                  "type": "string",
+                  "description": "The poem's title, without diacritics. Most poems are titled by their first part.",
+                  "example": "أمن أم أوفى دمنة لم تكلم"
+                }
+              }
+            },
+            "description": "The items of this page."
+          },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The cursor of the next page, or null on the last page.",
+            "example": "eyJhZnRlciI6MTI2NH0"
+          },
+          "previousCursor": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The cursor of the previous page, or null on the first page.",
+            "example": "eyJiZWZvcmUiOjEyMzV9"
+          },
+          "totalCount": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Number of items in the whole list. In a search section it stops at 10,000.",
+            "example": 104,
+            "minimum": 0
+          }
+        }
+      },
       "PageResponse_PoetListItem": {
         "type": "object",
         "description": "One page of a longer list under `data`. Pass `nextCursor` or `previousCursor` as the `cursor` parameter to get the next or previous page.",
@@ -8791,7 +8791,7 @@
                 "poemCount": {
                   "type": "integer",
                   "format": "int64",
-                  "description": "Number of the poet's poems, primary readings only.",
+                  "description": "Number of the poet's poems, primary poems only.",
                   "example": 104
                 },
                 "slug": {
@@ -9039,14 +9039,14 @@
           }
         }
       },
-      "PoemDetail": {
+      "Poem": {
         "type": "object",
         "required": [
           "title",
           "slug",
           "verses",
           "verseCount",
-          "sample",
+          "preview",
           "keywords",
           "poet",
           "era",
@@ -9054,7 +9054,7 @@
           "theme",
           "rhyme",
           "poemType",
-          "recensions",
+          "variants",
           "relatedPoems"
         ],
         "properties": {
@@ -9070,9 +9070,9 @@
             "$ref": "#/components/schemas/Term",
             "description": "The poem's meter."
           },
-          "next": {
-            "$ref": "#/components/schemas/PoemNavRef",
-            "description": "The poet's next poem in the order of `GET /poems?poet=`, primary readings only. Left out for the poet's last poem."
+          "nextPoem": {
+            "$ref": "#/components/schemas/PoemRef",
+            "description": "The poet's next poem in the order of `GET /poems?poet=`, primary poems only. Left out for the poet's last poem."
           },
           "poemType": {
             "$ref": "#/components/schemas/Term",
@@ -9082,25 +9082,18 @@
             "$ref": "#/components/schemas/PoetRef",
             "description": "The poet."
           },
-          "prev": {
-            "$ref": "#/components/schemas/PoemNavRef",
-            "description": "The poet's previous poem in the order of `GET /poems?poet=`, primary readings only. Left out for the poet's first poem."
+          "preview": {
+            "type": "string",
+            "description": "The first three parts joined by ` * `."
           },
-          "recensionOf": {
-            "$ref": "#/components/schemas/PoemNavRef",
-            "description": "Present when this poem is an alternate reading: the primary reading it belongs to."
-          },
-          "recensions": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/PoemRecensionRef"
-            },
-            "description": "The poem's other readings, the primary first. For a primary these are its alternate readings; for an alternate reading, the primary and its siblings. Empty when the poem has one reading."
+          "previousPoem": {
+            "$ref": "#/components/schemas/PoemRef",
+            "description": "The poet's previous poem in the order of `GET /poems?poet=`, primary poems only. Left out for the poet's first poem."
           },
           "relatedPoems": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/PoemListItem"
+              "$ref": "#/components/schemas/PoemSummary"
             },
             "description": "Up to 10 related poems, precomputed. Only primary amudi poems of a known meter, by a named poet of the jahili through mamluki eras, are suggested."
           },
@@ -9108,20 +9101,11 @@
             "$ref": "#/components/schemas/Term",
             "description": "The poem's rhyme letter."
           },
-          "sample": {
-            "type": "string",
-            "description": "The first three half-lines joined by ` * `."
-          },
           "slug": {
             "type": "string",
             "description": "The poem's four-letter, case-sensitive slug, for `GET /poems/{slug}`.",
             "example": "gnNg",
             "pattern": "^[a-zA-Z]{4}$"
-          },
-          "source": {
-            "type": "string",
-            "description": "Where this reading comes from: its narration, edition, or vocalizer. Left out when it is not known.",
-            "example": "رواية الأنباري، بضبط فيصل المنصور"
           },
           "theme": {
             "$ref": "#/components/schemas/Term",
@@ -9129,13 +9113,13 @@
           },
           "title": {
             "type": "string",
-            "description": "The poem's title, without diacritics. Most poems are titled by their opening half-line.",
+            "description": "The poem's title, without diacritics. Most poems are titled by their first part.",
             "example": "أمن أم أوفى دمنة لم تكلم"
           },
           "translation": {
             "oneOf": [
               {
-                "$ref": "#/components/schemas/PoemTranslationInfo",
+                "$ref": "#/components/schemas/PoemTranslation",
                 "description": "Present only when the text is a translation: the language, the translator, and the Arabic original."
               },
               {
@@ -9143,10 +9127,26 @@
               }
             ]
           },
+          "variantOf": {
+            "$ref": "#/components/schemas/PoemRef",
+            "description": "Present when this poem is a variant: the primary poem it belongs to."
+          },
+          "variantSource": {
+            "type": "string",
+            "description": "Where this variant comes from: its narration, edition, or vocalizer. Left out when it is not known.",
+            "example": "رواية الأنباري، بضبط فيصل المنصور"
+          },
+          "variants": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/VariantSummary"
+            },
+            "description": "The poem's other variants, the primary poem first. For a primary poem these are its variants; for a variant, the primary poem and the other variants. Empty when the poem has no variant."
+          },
           "verseCount": {
             "type": "integer",
             "format": "int32",
-            "description": "Number of stored lines, equal to the length of `verses`.",
+            "description": "Number of verses, equal to the length of `verses`.",
             "example": 70
           },
           "verses": {
@@ -9158,7 +9158,7 @@
               },
               "minItems": 1
             },
-            "description": "The text in order, one entry per stored line, with diacritics as transmitted. An entry holds the two halves (hemistichs) of a classical verse, or one part for a single line (a free-verse line, a stanza's closing line, a half-line stored alone), or more parts where the source stored them so."
+            "description": "The text in order, one entry per verse, with diacritics as transmitted. An entry holds the two parts (hemistichs) of an amudi verse, one part for an unsplit verse (a free-verse line, a stanza's closing line, or a part stored alone), or more parts where the source stored them so."
           }
         }
       },
@@ -9168,7 +9168,46 @@
           "poem"
         ]
       },
-      "PoemListItem": {
+      "PoemOriginal": {
+        "type": "object",
+        "required": [
+          "title",
+          "poetName"
+        ],
+        "properties": {
+          "poetName": {
+            "type": "string",
+            "description": "The poet's name in Arabic.",
+            "example": "امرؤ القيس"
+          },
+          "title": {
+            "type": "string",
+            "description": "The poem's title in Arabic.",
+            "example": "قفا نبك"
+          }
+        }
+      },
+      "PoemRef": {
+        "type": "object",
+        "required": [
+          "title",
+          "slug"
+        ],
+        "properties": {
+          "slug": {
+            "type": "string",
+            "description": "The poem's four-letter, case-sensitive slug, for `GET /poems/{slug}`.",
+            "example": "wAJE",
+            "pattern": "^[a-zA-Z]{4}$"
+          },
+          "title": {
+            "type": "string",
+            "description": "The poem's title, without diacritics. Most poems are titled by their first part.",
+            "example": "صرمت جديد حبالها أسماء"
+          }
+        }
+      },
+      "PoemSummary": {
         "type": "object",
         "required": [
           "title",
@@ -9197,83 +9236,12 @@
           },
           "title": {
             "type": "string",
-            "description": "The poem's title, without diacritics. Most poems are titled by their opening half-line.",
+            "description": "The poem's title, without diacritics. Most poems are titled by their first part.",
             "example": "أمن أم أوفى دمنة لم تكلم"
           }
         }
       },
-      "PoemNavRef": {
-        "type": "object",
-        "required": [
-          "title",
-          "slug"
-        ],
-        "properties": {
-          "slug": {
-            "type": "string",
-            "description": "The poem's four-letter, case-sensitive slug, for `GET /poems/{slug}`.",
-            "example": "wAJE",
-            "pattern": "^[a-zA-Z]{4}$"
-          },
-          "title": {
-            "type": "string",
-            "description": "The poem's title, without diacritics. Most poems are titled by their opening half-line.",
-            "example": "صرمت جديد حبالها أسماء"
-          }
-        }
-      },
-      "PoemOriginal": {
-        "type": "object",
-        "required": [
-          "title",
-          "poetName"
-        ],
-        "properties": {
-          "poetName": {
-            "type": "string",
-            "description": "The poet's name in Arabic.",
-            "example": "امرؤ القيس"
-          },
-          "title": {
-            "type": "string",
-            "description": "The poem's title in Arabic.",
-            "example": "قفا نبك"
-          }
-        }
-      },
-      "PoemRecensionRef": {
-        "type": "object",
-        "required": [
-          "title",
-          "slug",
-          "verseCount"
-        ],
-        "properties": {
-          "slug": {
-            "type": "string",
-            "description": "The poem's four-letter, case-sensitive slug, for `GET /poems/{slug}`.",
-            "example": "wOvI",
-            "pattern": "^[a-zA-Z]{4}$"
-          },
-          "source": {
-            "type": "string",
-            "description": "Where this reading comes from: its narration, edition, or vocalizer. Left out when it is not known.",
-            "example": "رواية الأنباري، بضبط فيصل المنصور"
-          },
-          "title": {
-            "type": "string",
-            "description": "The poem's title, without diacritics. Most poems are titled by their opening half-line.",
-            "example": "أمن أم أوفى دمنة لم تكلم"
-          },
-          "verseCount": {
-            "type": "integer",
-            "format": "int32",
-            "description": "Number of verses as stored in this reading, counted like `verseCount` on a poem.",
-            "example": 68
-          }
-        }
-      },
-      "PoemTranslationInfo": {
+      "PoemTranslation": {
         "type": "object",
         "required": [
           "locale",
@@ -9327,7 +9295,7 @@
           "poemCount": {
             "type": "integer",
             "format": "int64",
-            "description": "Number of the poet's poems, primary readings only.",
+            "description": "Number of the poet's poems, primary poems only.",
             "example": 104
           },
           "slug": {
@@ -9425,7 +9393,7 @@
           "poemCount": {
             "type": "integer",
             "format": "int32",
-            "description": "Number of the poet's poems, primary readings only.",
+            "description": "Number of the poet's poems, primary poems only.",
             "example": 104
           },
           "slug": {
@@ -9492,11 +9460,11 @@
           }
         }
       },
-      "RandomPoemOptionParam": {
+      "RandomPoemOption": {
         "type": "string",
         "enum": [
           "slug",
-          "lines"
+          "shareText"
         ]
       },
       "SearchResponse": {
@@ -9578,7 +9546,7 @@
           "poemCount": {
             "type": "integer",
             "format": "int32",
-            "description": "Number of poems with this term, primary readings only.",
+            "description": "Number of poems with this term, primary poems only.",
             "example": 40697
           },
           "poetCount": {
@@ -9640,7 +9608,7 @@
           "totalCount": {
             "type": "integer",
             "format": "int32",
-            "description": "Number of poems, primary readings only.",
+            "description": "Number of poems, primary poems only.",
             "example": 342432
           }
         }
@@ -9649,6 +9617,38 @@
         "type": "string",
         "maxLength": 64,
         "pattern": "^[a-z][a-z-]*$"
+      },
+      "VariantSummary": {
+        "type": "object",
+        "required": [
+          "title",
+          "slug",
+          "verseCount"
+        ],
+        "properties": {
+          "slug": {
+            "type": "string",
+            "description": "The poem's four-letter, case-sensitive slug, for `GET /poems/{slug}`.",
+            "example": "wOvI",
+            "pattern": "^[a-zA-Z]{4}$"
+          },
+          "title": {
+            "type": "string",
+            "description": "The poem's title, without diacritics. Most poems are titled by their first part.",
+            "example": "أمن أم أوفى دمنة لم تكلم"
+          },
+          "variantSource": {
+            "type": "string",
+            "description": "Where this variant comes from: its narration, edition, or vocalizer. Left out when it is not known.",
+            "example": "رواية الأنباري، بضبط فيصل المنصور"
+          },
+          "verseCount": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Number of verses as stored in this variant, counted like `verseCount` on a poem.",
+            "example": 68
+          }
+        }
       },
       "WordEndingDetail": {
         "type": "object",

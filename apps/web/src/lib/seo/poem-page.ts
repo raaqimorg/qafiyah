@@ -195,14 +195,15 @@ export function buildPoemLayout(
   const searchTitle =
     locale === DEFAULT_LOCALE ? pageTitle : titleOf(shortOpening(sanitizeMetaText(displayTitle)));
   const muallaqaTitle = muallaqaSearchTitle(slug, poetName, messages);
-  const canonicalSlug = poem.recensionOf?.slug ?? slug;
+  const canonicalSlug = poem.variantOf?.slug ?? slug;
   const canonical = localized(locale, poemUrl(canonicalSlug));
   const pageUrl = `${SITE_URL}${canonical}`;
   const crumbItems = buildCrumbItems(poem, canonicalSlug, messages);
   const adjacent = deriveAdjacentPoems(poem, locale);
   const adjacentPoems = {
     ...adjacent,
-    prevTitle: adjacent.prevTitle === undefined ? undefined : cleanPoemTitle(adjacent.prevTitle),
+    previousTitle:
+      adjacent.previousTitle === undefined ? undefined : cleanPoemTitle(adjacent.previousTitle),
     nextTitle: adjacent.nextTitle === undefined ? undefined : cleanPoemTitle(adjacent.nextTitle),
   };
   const locales = canonicalSlug === slug ? translationLocales : [];

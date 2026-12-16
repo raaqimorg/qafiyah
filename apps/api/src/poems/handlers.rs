@@ -1,7 +1,6 @@
 use axum::extract::State;
 use axum::http::{HeaderValue, header};
 use axum::response::{IntoResponse, Response};
-use axum::routing::get;
 use axum::{Json, Router};
 use rand::RngExt;
 use serde::Deserialize;
@@ -14,10 +13,7 @@ use crate::http::extract::{
 use crate::http::pagination::{IdCursor, PageCursor, SlugPageParams};
 use crate::http::response::{ItemResponse, PageResponse, permanent_redirect};
 use crate::poems::service::POEMS_PER_PAGE;
-use crate::poems::types::{
-    Facets, PoemDetail, PoemFilters, PoemListItem, RandomPoemOption, RandomPoemOptionParam,
-    TotalCount,
-};
+use crate::poems::types::{Facets, Poem, PoemFilters, PoemSummary, RandomPoemOption, TotalCount};
 use crate::site::openapi::{ListErrors, LookupErrors};
 use crate::state::AppState;
 use crate::translations::handlers::{Served, served, with_language};
@@ -67,10 +63,10 @@ pub(crate) struct PoemsParams {
     path = "/poems",
     tag = "poems",
     operation_id = "poems.list",
-    description = "A page of 30 poems in catalog order, oldest entries first, holding primary readings only (a poem's alternate readings are listed on the poem). Pass the page's `nextCursor` or `previousCursor` as `cursor` for the page after or before it, with the same filters. Filter by poet, era, theme, meter, rhyme, and collection: values of one filter combine with OR and different filters with AND. A slug that matches nothing gives an empty page rather than an error.",
+    description = "A page of 30 poems in catalog order, oldest entries first, holding primary poems only (a poem's variants are listed on the poem). Pass the page's `nextCursor` or `previousCursor` as `cursor` for the page after or before it, with the same filters. Filter by poet, era, theme, meter, rhyme, and collection: values of one filter combine with OR and different filters with AND. A slug that matches nothing gives an empty page rather than an error.",
     params(PoemsParams),
     responses(
-        (status = 200, description = "A page of poems, with the cursors of the pages around it.", body = PageResponse<PoemListItem>),
+        (status = 200, description = "A page of poems, with the cursors of the pages around it.", body = PageResponse<PoemSummary>),
         ListErrors,
     ),
 )]
@@ -101,11 +97,7 @@ pub(crate) async fn list(
     crate::observability::logging::record_results(u64::try_from(total).unwrap_or(0));
     Ok(with_language(
         &served,
-        Json(PageResponse::new(
-            poems,
-            total.cast_unsigned(),
-            PoemListItem::from,
-        )),
+        Json(PageResponse::new(poems, total.cast_unsigned(), |poem| poem)),
     ))
 }
 
@@ -147,7 +139,7 @@ pub(crate) async fn list_slugs(
     path = "/poems/count",
     tag = "poems",
     operation_id = "poems.count",
-    description = "The number of poems in the catalog, counting primary readings only: the same poems `GET /poems` pages through with no filter.",
+    description = "The number of poems in the catalog, counting primary poems only: the same poems `GET /poems` pages through with no filter.",
     responses(
         (status = 200, description = "The total poem count.", body = ItemResponse<TotalCount>),
         ListErrors,
@@ -200,13 +192,13 @@ pub(crate) struct FacetsParams {
         LookupErrors,
     ),
 )]
-pub(crate) async fn facet_counts(
+pub(crate) async fn list_facets(
     State(state): State<AppState>,
     SafeQuery(params): SafeQuery<FacetsParams>,
 ) -> Result<Response, AppError> {
     let served = served(&state, params.locale.as_ref()).await?;
     let poet = params.poet.into_inner();
-    tracing::Span::current().record("poet_id", poet.as_str());
+    tracing::Span::current().record("poet_slug", poet.as_str());
     let filters = PoemFilters {
         poets: vec![poet],
         meters: params.meter.into_slugs(),
@@ -214,7 +206,7 @@ pub(crate) async fn facet_counts(
         themes: params.theme.into_slugs(),
         ..PoemFilters::default()
     };
-    let mut facets = poems::service::facets(state.poems.as_ref(), &filters).await?;
+    let mut facets = poems::service::list_facets(state.poems.as_ref(), &filters).await?;
     if let Some(locale) = served.locale() {
         facets =
             translations::service::translate_facets(state.translations.as_ref(), locale, facets)
@@ -228,42 +220,42 @@ pub(crate) async fn facet_counts(
     path = "/poems/{slug}",
     tag = "poems",
     operation_id = "poems.get",
-    description = "A poem by slug: its full verse text, its classification, its neighbors in the poet's list, its alternate readings, and up to 10 related poems. An alternate reading has its own slug and names its primary in `recensionOf`. A slug that was merged into another poem answers 301 to the surviving poem.",
+    description = "A poem by slug: its full verse text, its classification, the previous and next poems in the poet's list, its variants, and up to 10 related poems. A variant has its own slug and names its primary poem in `variantOf`. A former slug of a poem merged into another answers 301 to the kept poem.",
     params(
         ("slug" = String, Path, description = "The poem's `slug`, from a list or search response.", pattern = "^[a-zA-Z]{4}$", example = "gnNg"),
         LocaleParams,
     ),
     responses(
-        (status = 200, description = "The requested poem.", body = ItemResponse<PoemDetail>),
-        (status = 301, description = "The slug belongs to a poem merged into another; `Location` names the surviving poem, with the same `locale`.", headers(("Location" = String, description = "Path of the surviving poem"))),
+        (status = 200, description = "The requested poem.", body = ItemResponse<Poem>),
+        (status = 301, description = "The slug is a former slug of a poem merged into another; `Location` names the kept poem, with the same `locale`.", headers(("Location" = String, description = "Path of the kept poem"))),
         LookupErrors,
     ),
 )]
-pub(crate) async fn detail(
+pub(crate) async fn get(
     State(state): State<AppState>,
     SafePath(raw): SafePath<String>,
     SafeQuery(params): SafeQuery<LocaleParams>,
 ) -> Result<Response, AppError> {
     let slug = FourLetterSlug::parse(&raw).map_err(|reason| invalid_path_slug(&reason))?;
     let slug = slug.as_str();
-    let Some(poem) = poems::service::get(state.poems.as_ref(), slug).await? else {
-        let Some(survivor) = state.poems.alias_target(slug).await? else {
+    let Some(poem) = poems::service::find_poem_by_slug(state.poems.as_ref(), slug).await? else {
+        let Some(kept) = state.poems.find_by_former_slug(slug).await? else {
             return Err(AppError::NotFound(Resource::Poem));
         };
-        tracing::Span::current().record("poem_id", slug);
-        tracing::Span::current().record("alias_of", survivor.as_str());
+        tracing::Span::current().record("poem_slug", slug);
+        tracing::Span::current().record("kept_slug", kept.as_str());
         return Ok(permanent_redirect(
-            &format!("{API_V1_PREFIX}/poems/{survivor}{}", params.query()),
+            &format!("{API_V1_PREFIX}/poems/{kept}{}", params.query()),
             READ_CACHE_CONTROL,
         ));
     };
     let mut served = served(&state, params.locale.as_ref()).await?;
-    tracing::Span::current().record("poem_id", slug);
-    tracing::Span::current().record("poet_id", poem.poet.slug.as_str());
+    tracing::Span::current().record("poem_slug", slug);
+    tracing::Span::current().record("poet_slug", poem.poet.slug.as_str());
     tracing::Span::current().record("era_slug", poem.era.slug.as_str());
     tracing::Span::current().record("meter_slug", poem.meter.slug.as_str());
     tracing::Span::current().record("theme_slug", poem.theme.slug.as_str());
-    let (poem, translation) = match served.locale() {
+    let (mut poem, translation) = match served.locale() {
         Some(locale) => {
             translations::service::poem(state.translations.as_ref(), locale, poem).await?
         }
@@ -272,18 +264,17 @@ pub(crate) async fn detail(
     if translation.is_none() {
         served = Served::Arabic;
     }
-    let mut data = PoemDetail::from(poem);
-    data.translation = translation.map(Into::into);
-    Ok(with_language(&served, Json(ItemResponse { data })))
+    poem.translation = translation;
+    Ok(with_language(&served, Json(ItemResponse { data: poem })))
 }
 
 #[derive(Deserialize, utoipa::IntoParams)]
 #[serde(deny_unknown_fields)]
 #[into_params(parameter_in = Query)]
 pub(crate) struct RandomParams {
-    /// What the body holds: `slug` (the default) or `lines`.
+    /// What the body holds: `slug` (the default) or `shareText`.
     #[param(example = "slug")]
-    option: Option<RandomPoemOptionParam>,
+    option: Option<RandomPoemOption>,
 }
 
 #[utoipa::path(
@@ -291,10 +282,10 @@ pub(crate) struct RandomParams {
     path = "/poems/random",
     tag = "poems",
     operation_id = "poems.random",
-    description = "A random poem, as plain text that is never cached. By default, or with `option=slug`, the body is the poem's slug, for `GET /poems/{slug}`. With `option=lines` it is one verse of the poem, its two half-lines on two lines, then a blank line and the poet's name, at most 280 characters. A poet is picked at random first and then one of their poems, so every poet is equally likely. A poem is eligible when it is a primary reading by a named poet of the jahili, islami, umawi, or abbasi era, in the amudi form, at least four verses long, of a known meter, vocalized (at least 0.3 harakat for each letter), and has at least one stored row with two half-lines.",
+    description = "A random poem, as plain text that is never cached. By default, or with `option=slug`, the body is the poem's slug, for `GET /poems/{slug}`. With `option=shareText` it is the share text: one verse of the poem, its two parts on two lines, then a blank line and the poet's name, at most 280 characters. A poet is picked at random first and then one of their poems, so every poet is equally likely. A poem is eligible when it is a primary poem by a named poet of the jahili, islami, umawi, or abbasi era, in the amudi form, at least four verses long, of a known meter, with diacritics (at least 0.3 diacritics for each letter), and has at least one verse with two parts.",
     params(RandomParams),
     responses(
-        (status = 200, description = "The slug, or with `option=lines` one verse and the poet's name.", content_type = "text/plain", body = String, example = "gnNg"),
+        (status = 200, description = "The slug, or with `option=shareText` the share text.", content_type = "text/plain", body = String, example = "gnNg"),
         ListErrors,
     ),
 )]
@@ -302,12 +293,9 @@ pub(crate) async fn random(
     State(state): State<AppState>,
     SafeQuery(params): SafeQuery<RandomParams>,
 ) -> Result<Response, AppError> {
-    let option = match params.option {
-        None | Some(RandomPoemOptionParam::Slug) => RandomPoemOption::Slug,
-        Some(RandomPoemOptionParam::Lines) => RandomPoemOption::Lines,
-    };
+    let option = params.option.unwrap_or(RandomPoemOption::Slug);
     let roll: f64 = rand::rng().random();
-    let body = poems::service::random(state.poems.as_ref(), &option, roll).await?;
+    let body = poems::service::get_random_poem(state.poems.as_ref(), option, roll).await?;
     Ok((
         [
             (
@@ -324,6 +312,6 @@ pub(crate) async fn random(
         .into_response())
 }
 
-pub fn uncached_router() -> Router<AppState> {
-    Router::new().route("/poems/random", get(random))
+pub fn no_store_router() -> Router<AppState> {
+    Router::new().route("/poems/random", axum::routing::get(random))
 }

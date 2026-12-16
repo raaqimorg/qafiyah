@@ -18,7 +18,7 @@ const POEM = {
   slug: 'a-poem' as PoemSlug,
   verses: [['شطر', 'شطر']],
   verseCount: 1,
-  sample: 'شطر',
+  preview: 'شطر',
   keywords: 'k',
   poet: { name: 'شاعر', slug: 'poet-x' },
   era: { name: 'الجاهلي', slug: 'jahili' },

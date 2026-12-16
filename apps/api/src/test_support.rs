@@ -18,7 +18,7 @@ use crate::config::{DEV_MCP_ADDRESS_REQUESTS, DEV_MCP_BURST, DEV_MCP_REQUESTS};
 use crate::database::StoreError;
 use crate::http::pagination::{Page, build_page};
 use crate::observability::metrics::Metrics;
-use crate::poets::types::PoetBrief;
+use crate::poets::types::PoetRef;
 use crate::rate_limit::buckets::McpLimits;
 use crate::search::service::SearchIndex;
 use crate::search::types::{
@@ -118,7 +118,7 @@ impl SearchIndex for FakeSearch {
                     title: "T".into(),
                     slug: "TnKK".into(),
                     snippet: "a*<mark>b</mark>".into(),
-                    poet: PoetBrief {
+                    poet: PoetRef {
                         name: "P".into(),
                         slug: "yoFB".into(),
                         has_avatar: false,

@@ -3,8 +3,7 @@ use std::collections::HashSet;
 use axum::http::StatusCode;
 use qafiyah_api::http::pagination;
 use qafiyah_api::http::pagination::Cursor;
-use qafiyah_api::poems::repository::PgPoems;
-use qafiyah_api::poems::service::PoemRepository;
+use qafiyah_api::poems::repository::{PgPoemRepository, PoemRepository};
 use qafiyah_api::taxonomies::repository::{PgTaxonomyRepository, TaxonomyRepository};
 use serde_json::Value;
 
@@ -136,7 +135,7 @@ async fn poems_paginate_consistently_with_the_count_and_the_slug_stream() {
 }
 
 #[tokio::test]
-async fn a_poem_detail_carries_verses_prosody_and_navigation_consistent_with_its_neighbors() {
+async fn a_poem_carries_verses_prosody_and_previous_and_next_poems_that_point_back() {
     let Some(h) = h().await else { return };
     let slug = h.get("/v1/poems").await.json()["data"][0]["slug"]
         .as_str()
@@ -161,15 +160,18 @@ async fn a_poem_detail_carries_verses_prosody_and_navigation_consistent_with_its
         assert!(poem[key]["slug"].as_str().is_some(), "{key}");
     }
     assert!(poem["relatedPoems"].as_array().expect("related").len() <= 10);
-    if let Some(next) = poem["next"]["slug"].as_str() {
-        let neighbor = h.get(&format!("/v1/poems/{next}")).await.json()["data"].clone();
-        assert_eq!(neighbor["prev"]["slug"], slug, "next.prev must point back");
+    if let Some(next) = poem["nextPoem"]["slug"].as_str() {
+        let next_poem = h.get(&format!("/v1/poems/{next}")).await.json()["data"].clone();
+        assert_eq!(
+            next_poem["previousPoem"]["slug"], slug,
+            "nextPoem.previousPoem must point back"
+        );
     }
     assert_eq!(h.get("/v1/poems/zzzz").await.status, StatusCode::NOT_FOUND);
 }
 
 #[tokio::test]
-async fn the_stored_rows_add_up_to_the_verse_counts_of_all_poems() {
+async fn the_stored_verses_add_up_to_the_verse_counts_of_all_poems() {
     let Some(h) = h().await else { return };
     let matches = h
         .flag(
@@ -193,9 +195,9 @@ async fn every_sampled_poem_returns_as_many_entries_as_its_verse_count() {
              WHERE p.poem_type_id = t.id AND NOT p.is_hidden AND NOT pt.is_hidden \
              ORDER BY p.id LIMIT 300) c \
            CROSS JOIN LATERAL ( \
-             SELECT CASE WHEN bool_or(v.content NOT LIKE '%*%') THEN 'lone' \
+             SELECT CASE WHEN bool_or(v.content NOT LIKE '%*%') THEN 'one_part' \
                          WHEN bool_or(v.content LIKE '%*%*%') THEN 'more' \
-                         ELSE 'halves' END AS shape \
+                         ELSE 'two_parts' END AS shape \
              FROM public.poem_verses pv JOIN public.verses v ON v.id = pv.verse_id \
              WHERE pv.poem_id = c.id) s \
            WHERE s.shape IS NOT NULL ORDER BY t.id, s.shape, c.id) picked ORDER BY id",
@@ -207,7 +209,7 @@ async fn every_sampled_poem_returns_as_many_entries_as_its_verse_count() {
         .filter_map(|picked| picked.split_once(':').map(|(_, shape)| shape))
         .collect();
     assert!(
-        shapes.contains("lone") && shapes.contains("halves"),
+        shapes.contains("one_part") && shapes.contains("two_parts"),
         "{sample:?}"
     );
     for picked in &sample {
@@ -540,7 +542,7 @@ async fn the_poet_slug_stream_leaves_out_poets_without_a_primary_poem() {
 }
 
 #[tokio::test]
-async fn a_retired_poet_slug_redirects_permanently_to_the_poet_that_absorbed_it() {
+async fn a_former_poet_slug_redirects_permanently_to_the_kept_poet() {
     let Some(h) = h().await else { return };
     let pair: Option<(String, String)> = h
         .pair(
@@ -549,22 +551,22 @@ async fn a_retired_poet_slug_redirects_permanently_to_the_poet_that_absorbed_it(
             &[],
         )
         .await;
-    let Some((alias, survivor)) = pair else {
+    let Some((former_slug, kept)) = pair else {
         return;
     };
 
-    let moved = h.get(&format!("/v1/poets/{alias}")).await;
+    let moved = h.get(&format!("/v1/poets/{former_slug}")).await;
     assert_eq!(moved.status, StatusCode::MOVED_PERMANENTLY);
-    let expected = format!("/v1/poets/{survivor}");
+    let expected = format!("/v1/poets/{kept}");
     assert_eq!(moved.header("location"), Some(expected.as_str()));
 
     let landed = h.get(&expected).await;
     assert_eq!(landed.status, StatusCode::OK);
-    assert_eq!(landed.json()["data"]["slug"], survivor.as_str());
+    assert_eq!(landed.json()["data"]["slug"], kept.as_str());
 }
 
 #[tokio::test]
-async fn a_slug_that_is_neither_a_poet_nor_an_alias_is_still_not_found() {
+async fn a_slug_that_is_neither_a_poet_nor_a_former_slug_is_still_not_found() {
     let Some(h) = h().await else { return };
     let free: Option<String> = h
         .text(
@@ -631,7 +633,7 @@ async fn search_returns_both_page_responses_with_the_documented_hit_shape() {
 }
 
 #[tokio::test]
-async fn the_random_poem_answers_in_both_shapes() {
+async fn the_random_poem_answers_with_a_slug_or_a_share_text() {
     let Some(h) = h().await else { return };
     let slug = h.get("/v1/poems/random").await;
     assert_eq!(slug.status, StatusCode::OK, "{}", slug.body);
@@ -641,10 +643,10 @@ async fn the_random_poem_answers_in_both_shapes() {
     );
     assert_eq!(slug.header("cache-control"), Some("no-store"));
     assert_eq!(slug.body.len(), 4);
-    let lines = h.get("/v1/poems/random?option=lines").await;
-    assert_eq!(lines.status, StatusCode::OK, "{}", lines.body);
-    assert!(lines.body.encode_utf16().count() <= 280);
-    assert!(lines.body.contains('\n'));
+    let share_text = h.get("/v1/poems/random?option=shareText").await;
+    assert_eq!(share_text.status, StatusCode::OK, "{}", share_text.body);
+    assert!(share_text.body.encode_utf16().count() <= 280);
+    assert!(share_text.body.contains('\n'));
     assert_eq!(
         h.get("/v1/poems/random?option=verses").await.status,
         StatusCode::BAD_REQUEST
@@ -652,7 +654,7 @@ async fn the_random_poem_answers_in_both_shapes() {
 }
 
 #[tokio::test]
-async fn every_random_poem_is_a_vocalized_named_classical_amudi_poem_with_an_excerpt() {
+async fn every_random_poem_is_a_named_classical_amudi_poem_with_diacritics_and_a_share_text() {
     let Some(h) = h().await else { return };
     for _ in 0..25 {
         let slug = h.get("/v1/poems/random").await;
@@ -704,7 +706,7 @@ async fn every_json_success_carries_the_read_cache_policy_and_a_matching_conditi
 }
 
 #[tokio::test]
-async fn a_retired_poem_slug_redirects_permanently_to_the_poem_that_absorbed_it() {
+async fn a_former_poem_slug_redirects_permanently_to_the_kept_poem() {
     let Some(h) = h().await else { return };
     let pair: Option<(String, String)> = h
         .pair(
@@ -713,20 +715,20 @@ async fn a_retired_poem_slug_redirects_permanently_to_the_poem_that_absorbed_it(
             &[],
         )
         .await;
-    let Some((alias, survivor)) = pair else {
+    let Some((former_slug, kept)) = pair else {
         return;
     };
 
-    let moved = h.get(&format!("/v1/poems/{alias}")).await;
+    let moved = h.get(&format!("/v1/poems/{former_slug}")).await;
     assert_eq!(moved.status, StatusCode::MOVED_PERMANENTLY);
-    let expected = format!("/v1/poems/{survivor}");
+    let expected = format!("/v1/poems/{kept}");
     assert_eq!(moved.header("location"), Some(expected.as_str()));
 
     let landed = h.get(&expected).await;
     assert_eq!(landed.status, StatusCode::OK);
-    assert_eq!(landed.json()["data"]["slug"], survivor.as_str());
+    assert_eq!(landed.json()["data"]["slug"], kept.as_str());
 
-    let recased: String = alias
+    let recased: String = former_slug
         .chars()
         .map(|c| {
             if c.is_ascii_uppercase() {
@@ -752,7 +754,7 @@ async fn a_retired_poem_slug_redirects_permanently_to_the_poem_that_absorbed_it(
 }
 
 #[tokio::test]
-async fn a_slug_that_is_neither_a_poem_nor_an_alias_is_still_not_found() {
+async fn a_slug_that_is_neither_a_poem_nor_a_former_slug_is_still_not_found() {
     let Some(h) = h().await else { return };
     let free: Option<String> = h
         .text(
@@ -868,7 +870,7 @@ async fn a_total_over_several_values_of_one_filter_equals_a_live_count_of_primar
 }
 
 #[tokio::test]
-async fn a_poem_without_a_source_has_no_source_field() {
+async fn a_poem_without_a_variant_source_has_no_variant_source_field() {
     let Some(h) = h().await else { return };
     let Some(slug) = h
         .text(
@@ -881,11 +883,11 @@ async fn a_poem_without_a_source_has_no_source_field() {
     };
     let body = h.get(&format!("/v1/poems/{slug}")).await.json();
     assert!(body["data"]["title"].is_string(), "{body}");
-    assert!(body["data"].get("source").is_none());
+    assert!(body["data"].get("variantSource").is_none());
 }
 
 #[tokio::test]
-async fn a_recension_names_its_primary_and_the_primary_lists_it() {
+async fn a_variant_names_its_primary_poem_and_the_primary_poem_lists_it() {
     let Some(h) = h().await else { return };
     let pair: Option<(String, String)> = h
         .pair(
@@ -894,17 +896,19 @@ async fn a_recension_names_its_primary_and_the_primary_lists_it() {
             &[],
         )
         .await;
-    let Some((recension, primary)) = pair else {
+    let Some((variant_slug, primary)) = pair else {
         return;
     };
-    let variant = h.get(&format!("/v1/poems/{recension}")).await.json();
-    assert_eq!(variant["data"]["recensionOf"]["slug"], primary.as_str());
+    let variant = h.get(&format!("/v1/poems/{variant_slug}")).await.json();
+    assert_eq!(variant["data"]["variantOf"]["slug"], primary.as_str());
     let main = h.get(&format!("/v1/poems/{primary}")).await.json();
-    assert!(main["data"].get("recensionOf").is_none());
-    let listed = main["data"]["recensions"]
-        .as_array()
-        .expect("recensions array");
-    assert!(listed.iter().any(|r| r["slug"] == recension.as_str()));
+    assert!(main["data"].get("variantOf").is_none());
+    let listed = main["data"]["variants"].as_array().expect("variants array");
+    assert!(
+        listed
+            .iter()
+            .any(|listed_variant| listed_variant["slug"] == variant_slug.as_str())
+    );
     let chained: i64 = h
         .count(
             "SELECT count(*) AS value FROM public.poems r JOIN public.poems p ON p.id = r.recension_of_id \
@@ -914,7 +918,7 @@ async fn a_recension_names_its_primary_and_the_primary_lists_it() {
         .await;
     assert_eq!(
         chained, 0,
-        "a recension must point at a primary of the same poet"
+        "a variant must point at a primary poem of the same poet"
     );
 }
 
@@ -938,7 +942,7 @@ async fn a_read_that_finds_every_connection_busy_is_unavailable_not_a_database_e
     )
     .expect("a one-connection pool");
     let held = pool.get().await.expect("the one connection");
-    let result = PgPoems::new(pool.clone()).count().await;
+    let result = PgPoemRepository::new(pool.clone()).count().await;
     assert!(
         matches!(
             result,
@@ -947,7 +951,7 @@ async fn a_read_that_finds_every_connection_busy_is_unavailable_not_a_database_e
         "{result:?}"
     );
     drop(held);
-    assert!(PgPoems::new(pool).count().await.is_ok());
+    assert!(PgPoemRepository::new(pool).count().await.is_ok());
 }
 
 #[tokio::test]
@@ -968,7 +972,7 @@ async fn a_planner_sensitive_list_is_never_kept_as_a_prepared_statement() {
         rhymes: vec!["meem".into(), "lam".into()],
         ..Default::default()
     };
-    let poems = PgPoems::new(pool.clone());
+    let poems = PgPoemRepository::new(pool.clone());
     for _ in 0..6 {
         poems.list(&filters, None, 30).await.expect("a list");
     }
@@ -1044,7 +1048,7 @@ async fn the_database_plans_no_parallel_workers_on_its_one_cpu() {
     assert_eq!(setting.max_parallel_workers_per_gather, "0");
 }
 
-const SHOWN: &str = "recension_of_id IS NULL AND NOT is_hidden";
+const PRIMARY_AND_NOT_HIDDEN: &str = "recension_of_id IS NULL AND NOT is_hidden";
 
 #[expect(clippy::expect_used, reason = "a missing page is a failed test")]
 async fn listed_slugs(h: &Harness, query: &str) -> Vec<String> {
@@ -1059,22 +1063,22 @@ async fn listed_slugs(h: &Harness, query: &str) -> Vec<String> {
         .collect()
 }
 
-async fn first_unshown(h: &Harness, unshown: &str) -> Option<i64> {
+async fn first_excluded_poem_id(h: &Harness, excluded: &str) -> Option<i64> {
     h.text(
-        &format!("SELECT id::text AS value FROM public.poems WHERE {unshown} ORDER BY id LIMIT 1"),
+        &format!("SELECT id::text AS value FROM public.poems WHERE {excluded} ORDER BY id LIMIT 1"),
         &[],
     )
     .await
     .and_then(|id| id.parse().ok())
 }
 
-async fn shown_slugs_after(h: &Harness, filter: &str, params: &[&str], id: i64) -> Vec<String> {
+async fn primary_slugs_after(h: &Harness, filter: &str, params: &[&str], id: i64) -> Vec<String> {
     let at = id.to_string();
     let mut values = params.to_vec();
     values.push(&at);
     h.texts(
         &format!(
-            "SELECT slug AS value FROM public.poems WHERE {SHOWN} {filter} \
+            "SELECT slug AS value FROM public.poems WHERE {PRIMARY_AND_NOT_HIDDEN} {filter} \
              AND id > ${}::int ORDER BY id LIMIT 30",
             values.len()
         ),
@@ -1084,16 +1088,16 @@ async fn shown_slugs_after(h: &Harness, filter: &str, params: &[&str], id: i64) 
 }
 
 #[tokio::test]
-async fn a_list_page_is_the_next_thirty_shown_primary_poems_in_id_order() {
+async fn a_list_page_is_the_next_thirty_primary_poems_that_are_not_hidden_in_id_order() {
     let Some(h) = h().await else { return };
     let mut starts = vec![0];
-    for unshown in ["recension_of_id IS NOT NULL", "is_hidden"] {
-        if let Some(id) = first_unshown(&h, unshown).await {
+    for excluded in ["recension_of_id IS NOT NULL", "is_hidden"] {
+        if let Some(id) = first_excluded_poem_id(&h, excluded).await {
             starts.push(id.saturating_sub(5));
         }
     }
     for start in starts {
-        let expected = shown_slugs_after(&h, "", &[], start).await;
+        let expected = primary_slugs_after(&h, "", &[], start).await;
         assert!(!expected.is_empty(), "after {start}");
         let query = if start == 0 {
             String::new()
@@ -1103,7 +1107,7 @@ async fn a_list_page_is_the_next_thirty_shown_primary_poems_in_id_order() {
         assert_eq!(listed_slugs(&h, &query).await, expected, "after {start}");
     }
     let altawil = "AND meter_id = (SELECT id FROM public.meters WHERE slug = $1)";
-    let first = shown_slugs_after(&h, altawil, &["altawil"], 0).await;
+    let first = primary_slugs_after(&h, altawil, &["altawil"], 0).await;
     assert_eq!(listed_slugs(&h, "meter=altawil").await, first);
     let sent = h.get("/v1/poems?meter=altawil").await.json();
     if let Some(next) = sent["nextCursor"].as_str() {
@@ -1115,7 +1119,7 @@ async fn a_list_page_is_the_next_thirty_shown_primary_poems_in_id_order() {
             .await
             .and_then(|id| id.parse().ok())
             .unwrap_or_default();
-        let expected = shown_slugs_after(&h, altawil, &["altawil"], last).await;
+        let expected = primary_slugs_after(&h, altawil, &["altawil"], last).await;
         assert!(!expected.is_empty(), "the second altawil page");
         let second = h
             .get(&format!("/v1/poems?meter=altawil&cursor={next}"))
@@ -1144,9 +1148,9 @@ async fn a_list_page_is_the_next_thirty_shown_primary_poems_in_id_order() {
 }
 
 #[tokio::test]
-async fn previous_and_next_skip_the_poets_recensions_and_hidden_poems() {
+async fn previous_and_next_poems_skip_the_poets_variants_and_hidden_poems() {
     let Some(h) = h().await else { return };
-    for unshown in ["r.recension_of_id IS NOT NULL", "r.is_hidden"] {
+    for excluded in ["r.recension_of_id IS NOT NULL", "r.is_hidden"] {
         let Some((before, after)) = h
             .pair(
                 &format!(
@@ -1157,7 +1161,7 @@ async fn previous_and_next_skip_the_poets_recensions_and_hidden_poems() {
                      CROSS JOIN LATERAL (SELECT q.slug FROM public.poems q WHERE q.poet_id = r.poet_id \
                        AND q.id > r.id AND q.recension_of_id IS NULL AND NOT q.is_hidden \
                        ORDER BY q.id LIMIT 1) n \
-                     WHERE {unshown} ORDER BY r.id LIMIT 1"
+                     WHERE {excluded} ORDER BY r.id LIMIT 1"
                 ),
                 &[],
             )
@@ -1166,9 +1170,17 @@ async fn previous_and_next_skip_the_poets_recensions_and_hidden_poems() {
             continue;
         };
         let earlier = h.get(&format!("/v1/poems/{before}")).await.json();
-        assert_eq!(earlier["data"]["next"]["slug"], after.as_str(), "{unshown}");
+        assert_eq!(
+            earlier["data"]["nextPoem"]["slug"],
+            after.as_str(),
+            "{excluded}"
+        );
         let later = h.get(&format!("/v1/poems/{after}")).await.json();
-        assert_eq!(later["data"]["prev"]["slug"], before.as_str(), "{unshown}");
+        assert_eq!(
+            later["data"]["previousPoem"]["slug"],
+            before.as_str(),
+            "{excluded}"
+        );
     }
 }
 

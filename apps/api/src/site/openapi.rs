@@ -11,7 +11,7 @@ use crate::accounts::api_keys::service::API_KEY_HEADER;
 use crate::config::PROD_SITE_URL;
 use crate::http::error::ProblemDetails;
 use crate::http::extract::{FourLetterSlug, TransliteratedSlug};
-use crate::poems::types::RandomPoemOptionParam;
+use crate::poems::types::RandomPoemOption;
 use crate::rate_limit::layer::{
     RATE_LIMIT_LIMIT_HEADER, RATE_LIMIT_REMAINING_HEADER, RATE_LIMIT_RESET_HEADER,
 };
@@ -243,7 +243,7 @@ The API's code is MIT licensed: https://github.com/raaqimorg/qafiyah",
         TransliteratedSlug,
         SearchTypeParam,
         ExactFlag,
-        RandomPoemOptionParam,
+        RandomPoemOption,
     )),
 )]
 pub struct ApiDoc;

@@ -134,7 +134,7 @@ These departures are not approved yet. A full scan found them on 2026-09-24. The
 
 - **What:** 29 `config.ts` values are copied into the API modules that use them (`scripts/check/constants.ts` lists each file), and more are pinned as literals in nginx, Astro, Compose, and `vps.sh`. `scripts/check/constants.ts` parses them all with regexes to catch drift.
 - **Where:** `config.ts`, the API modules that `scripts/check/constants.ts` lists, `scripts/check/constants.ts`, root `AGENTS.md`
-- **Why it's unusual:** there are two sources of truth, plus a third file that encodes the mapping between them, down to Rust syntax. At least six `config.ts` values have no TypeScript consumer except the checker: `X_PROFILE_URL`, `TELEGRAM_URL`, `GITHUB_URL`, `RAAQIM_URL`, `X_INTENT_TWEET_URL`, and `MAX_TWEET_LENGTH`. The checker also hides them from knip.
+- **Why it's unusual:** there are two sources of truth, plus a third file that encodes the mapping between them, down to Rust syntax. At least six `config.ts` values have no TypeScript consumer except the checker: `X_PROFILE_URL`, `TELEGRAM_URL`, `GITHUB_URL`, `RAAQIM_URL`, `X_INTENT_TWEET_URL`, and `MAX_SHARE_TEXT_LENGTH`. The checker also hides them from knip.
 - **Normal approach:** the API publishes its contract limits through the OpenAPI document, which already generates the TypeScript types. Anything else shared lives in one JSON or TOML file that Rust reads with `include_str!` and TypeScript imports.
 - **Status:** Needs review
 
@@ -539,8 +539,8 @@ The API is not only a thin database connector. The crate has no doc comments bey
 ### The poem list picks its SQL shape for the planner
 
 - **What:** the poem list has these special cases:
-  - `resolve_ids` turns the slugs of every filter into ids, with one small query for each filter, pipelined on one connection. `list` returns an empty page without a query on `poems` when a filter matches no id.
-  - `matching` builds `column = $n` for one id, and `column = ANY($n)` for several, always behind the shown-primary condition.
+  - `list_filter_ids` turns the slugs of every filter into ids, with one small query for each filter, pipelined on one connection. `list` returns an empty page without a query on `poems` when a filter matches no id.
+  - `build_filter_condition` builds `column = $n` for one id, and `column = ANY($n)` for several, always behind the primary-and-not-hidden condition.
   - The ids of the page are picked in an `IN` subquery, ordered and limited, before poets and meters are joined.
   - The list rows, the count of several combined filters, and the grouped counts of the facets are sent unnamed through `database::Uncached`. Every other query is a cached prepared statement.
   - The total is the sum of the filter's `*_stats` rows (added up in Rust) when there is one filter, and of `meter_stats` when there is none. It is `COUNT(*)` only when several filters combine.

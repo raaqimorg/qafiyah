@@ -1,8 +1,8 @@
 use serde::Serialize;
 use utoipa::ToSchema;
 
-use crate::poems::types::{PoemLink, PoemNavRef};
-use crate::poets::types::{PoetBrief, PoetRef};
+use crate::poems::types::PoemRef;
+use crate::poets::types::PoetRef;
 use crate::taxonomies::types::Term;
 use crate::translations::types::TermTranslation;
 
@@ -51,7 +51,7 @@ pub struct FeelingVerseItem {
     /// The verse's strongest feeling within the requested feeling's branch. A verse can express up to three feelings.
     pub feeling: FeelingRef,
     /// The poem that holds the verse.
-    pub poem: PoemNavRef,
+    pub poem: PoemRef,
     /// The poem's poet.
     pub poet: PoetRef,
     /// The poem's era.
@@ -86,8 +86,8 @@ impl From<FeelingVerse> for FeelingVerseItem {
             parts: verse.parts,
             position: verse.position,
             feeling: FeelingRef::from(verse.feeling),
-            poem: PoemNavRef::from(verse.poem),
-            poet: PoetRef::from(verse.poet),
+            poem: verse.poem,
+            poet: verse.poet,
             era: verse.era,
         }
     }
@@ -115,7 +115,7 @@ pub struct FeelingVerse {
     pub parts: Vec<String>,
     pub position: i32,
     pub feeling: Term,
-    pub poem: PoemLink,
-    pub poet: PoetBrief,
+    pub poem: PoemRef,
+    pub poet: PoetRef,
     pub era: Term,
 }

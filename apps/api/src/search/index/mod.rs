@@ -102,7 +102,7 @@ use self::query::{Builder, DocCounts, from_score};
 use crate::database::StoreError;
 use crate::http::pagination::{self, Page};
 use crate::observability::metrics::Metrics;
-use crate::poets::types::PoetBrief;
+use crate::poets::types::PoetRef;
 use crate::search::service::{SearchIndex, poem_snippet};
 use crate::search::types::{
     PoemHit, PoemSearchParams, PoetHit, PoetListParams, PoetListing, PoetPosition,
@@ -550,7 +550,7 @@ impl Engine {
                     relevance: from_score(score),
                     title: poem.title_display,
                     slug: poem.slug,
-                    poet: PoetBrief {
+                    poet: PoetRef {
                         name: poem.poet_name_display,
                         slug: poem.poet_slug,
                         has_avatar: poem.poet_has_avatar,

@@ -85,9 +85,9 @@ The poem is the core content entity. It has these fields:
 
 - `title`
 - `slug`: four mixed-case letters, for example `TnKK`
-- `verses`: one entry for each stored line, in order
-- `verse_count`: the number of stored lines, so always the length of `verses`
-- `sample`: the first three hemistichs, for previews
+- `verses`: one entry for each verse, in order
+- `verse_count`: the number of verses, so always the length of `verses`
+- `preview`: the first three parts, for previews
 - `keywords`
 
 A poem does **not** have its own era. Its era is its poet's era, and the database keeps a synchronized copy of it (see "Era" below).
@@ -98,7 +98,7 @@ A poem's content is its ordered rows (`poem_verses` to `verses`), one row for ea
 
 - A row that holds a full verse separates its two hemistichs with `*`.
 - A row with no `*` is a single line: a free-verse line, the closing line of a stanza, or a half-line stored alone.
-- The API returns each row as one entry of its `*`-separated parts. It never pairs a row with the next row (`apps/api/src/poems/service.rs`, `parse_poem_rows`).
+- The API returns each row as one entry of its `*`-separated parts. It never pairs a row with the next row (`apps/api/src/poems/service.rs`, `parse_verses`).
 
 For a عمودي poem, the `title` is its first hemistich, with these changes:
 
@@ -119,7 +119,7 @@ A poem's `verses` field holds one entry for each stored row:
 - one part for a single line
 - more parts only where the source stored them that way
 
-There is no separate "fragment" entity. That word is in the codebase only for the share excerpt of the random poem. The excerpt is one stored row that holds exactly two hemistichs, plus the poet's name, with a maximum length for social sharing (`build_excerpt`, `apps/api/src/poems/service.rs`). A poem with no such row has no excerpt. So a shareable excerpt is always a complete verse, never half of one, and never halves of two.
+There is no separate "fragment" entity. The share text of the random poem is one stored verse that holds exactly two parts, plus the poet's name, with a maximum length for social sharing (`build_share_text`, `apps/api/src/poems/service.rs`). A poem with no such verse has no share text. So a share text is always a complete verse, never one part of it, and never parts of two.
 
 ## Poem type (نوع القصيدة, poem_type)
 
@@ -259,11 +259,11 @@ A poem is eligible when it meets all of these conditions:
 - It is عمودي, with at least four verses.
 - Its meter is known.
 - It has tashkeel (`has_tashkeel`, see "Tashkeel").
-- It has at least one stored row with exactly two halves, so it has an excerpt.
+- It has at least one stored verse with exactly two parts, so it has a share text.
 
 `refresh_random_poem_pool()` (`scripts/db/sql/random-poem.sql`) computes the eligible set in advance, into `random_poem_pool` (`poet_rank`, `poem_id`). It runs on every restore. So a request is two index lookups (a random `poet_rank`, then a random poem of that poet), not a filter over the corpus.
 
-`?option=lines` then takes one verse of the poem. It tries up to five poems, until the verse and the poet's name fit in 280 characters. `random_poem_json()` returns the poem's rows as `lines`.
+`?option=shareText` then takes one verse of the poem. It tries up to five poems, until the verse and the poet's name fit in 280 characters. `random_poem_json()` returns the poem's verses under the key `lines`, which the repository maps to `verses`.
 
 The pool is only as current as its last refresh.
 
@@ -376,17 +376,17 @@ A poem often comes down in more than one reading. A word differs, a verse is mis
 - The primary (`recension_of_id` is NULL) is the reading that the site shows as the main one.
 - Every other reading has a `recension_of_id` that points at the primary. The primary is always a poem of the same poet.
 
-A reading can name its `source`: who narrated it, edited it, or vocalized it. It is free text, and NULL when it is not known.
+A variant can name its variant source (the column `source`, the API field `variantSource`): who narrated it, edited it, or vocalized it. It is free text, and NULL when it is not known.
 
 These show primaries only: lists, counts (live and `*_stats`), the sitemap, search browsing, the random poem, and related poems. The facet indexes are partial on `recension_of_id IS NULL`, so the list keeps its index-only scans.
 
 A text search matches every reading, but shows each poem once. It shows the reading that matches best, and prefers the primary (see `docs/search.md`).
 
-A recension keeps its own page and URL, and names its primary. Its canonical URL is the URL of the primary. The page of the primary lists its other recensions.
+A variant keeps its own page and URL, and names its primary poem (the API field `variantOf`). Its canonical URL is the URL of the primary poem. Every poem lists its other variants (the API field `variants`).
 
 The Mu'allaqat, which classical sources carry in several recensions, are the model case for more readings later. Seven of them have Faisal Al-Mansour's vocalized edition of al-Anbari's recension as their primary (dump 0040). Their older primaries became recensions. The primaries kept their URLs, so the old texts moved to new URLs (`corpus:promote-reading`).
 
-A merge of a poem that has recensions moves them to the survivor (`merge_poem`).
+A merge of a poem that has variants moves them to the kept poem (`merge_poem`).
 
 ## Taxonomy counts
 

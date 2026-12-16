@@ -66,6 +66,6 @@ export const apiContractProbes: readonly Probe[] = [
     checks: [expectProblemJson('BAD_REQUEST')],
     surfaces: ALL,
   },
-  documented('/poems/random?option=lines', 'README example: a random verse'),
+  documented('/poems/random?option=shareText', 'README example: a random share text'),
   ...llmsLinks.map((path) => documented(path, `llms.txt link ${path}`)),
 ];

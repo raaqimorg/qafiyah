@@ -240,10 +240,10 @@ export type Messages = {
     readonly noNext: string;
     readonly previous: string;
     readonly noPrevious: string;
-    readonly recensions: string;
+    readonly variants: string;
     readonly related: string;
     readonly noRelated: string;
-    readonly recensionOf: string;
+    readonly variantOf: string;
     readonly meterLabel: string;
     readonly lengthLabel: string;
     readonly themeLabel: string;

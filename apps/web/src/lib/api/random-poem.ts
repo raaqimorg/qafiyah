@@ -17,7 +17,7 @@ export type RandomPoemTransportError =
   | { readonly kind: 'http_error'; readonly url: string; readonly status: number }
   | { readonly kind: 'empty_response'; readonly url: string };
 
-const RANDOM_POEM_OPTIONS = ['slug', 'lines'] as const;
+const RANDOM_POEM_OPTIONS = ['slug', 'shareText'] as const;
 export type RandomPoemOption = (typeof RANDOM_POEM_OPTIONS)[number];
 
 export function buildRandomPoemUrl(baseUrl: string, option: RandomPoemOption): string {

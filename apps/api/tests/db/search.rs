@@ -581,7 +581,7 @@ async fn a_line_quoted_verbatim_ranks_the_oldest_classical_poem_first_from_three
     .await;
 }
 
-fn alternate(id: i32, slug: &str, primary_id: i32, doc: Value) -> Value {
+fn variant_with_slug(id: i32, slug: &str, primary_id: i32, doc: Value) -> Value {
     let mut doc = doc;
     if let Some(fields) = doc.as_object_mut() {
         fields.insert("id".into(), json!(id));
@@ -593,7 +593,7 @@ fn alternate(id: i32, slug: &str, primary_id: i32, doc: Value) -> Value {
 }
 
 #[tokio::test]
-async fn a_line_found_only_in_an_alternate_reading_keeps_the_era_rank_of_its_poem() {
+async fn a_verse_found_only_in_a_variant_keeps_the_era_rank_of_its_poem() {
     let docs = [
         dated(
             1,
@@ -602,7 +602,7 @@ async fn a_line_found_only_in_an_alternate_reading_keeps_the_era_rank_of_its_poe
             "هل غادر الشعراء من متردم*أم هل عرفت الدار بعد توهم",
             "jahili",
         ),
-        alternate(
+        variant_with_slug(
             2,
             "JhlB",
             1,
@@ -756,7 +756,7 @@ fn shaped(mut doc: Value, changes: Value) -> Value {
     doc
 }
 
-fn reading_of(primary: i32, doc: Value) -> Value {
+fn variant_of(primary: i32, doc: Value) -> Value {
     shaped(doc, json!({ "primaryId": primary, "isPrimary": false }))
 }
 
@@ -793,7 +793,7 @@ fn browsing_docs() -> Vec<Value> {
             json!({ "eraSlug": "abbasi" }),
         ),
         poem(4, "Mod4", "عنوان رابع", "كلام أول\nكلام ثان\nكلام ثالث"),
-        reading_of(
+        variant_of(
             4,
             poem(5, "Alt5", "عنوان رابع", "كلام أول\nكلام ثان\nكلام ثالث"),
         ),
@@ -810,7 +810,7 @@ async fn browsing_without_a_query_lists_classical_era_poems_first_then_the_newes
 }
 
 #[tokio::test]
-async fn browsing_lists_and_counts_primary_readings_only() {
+async fn browsing_lists_and_counts_primary_poems_only() {
     with_poems(&browsing_docs(), |index| async move {
         let (slugs, total) = found(&index, ranked("")).await;
         assert!(!slugs.contains(&"Alt5".to_string()), "{slugs:?}");
@@ -892,11 +892,11 @@ async fn poems_that_score_the_same_are_listed_oldest_first() {
 }
 
 #[tokio::test]
-async fn an_alternate_reading_ranks_below_a_primary_poem_with_the_same_words() {
+async fn a_variant_ranks_below_a_primary_poem_with_the_same_words() {
     let docs = [
         poem(5, "Prim", "قصيدة", "طال الليل*على الساهر"),
         poem(2, "Othr", "قصيدة", "شطر آخر*لا علاقة له"),
-        reading_of(2, poem(3, "Read", "قصيدة", "طال الليل*على الساهر")),
+        variant_of(2, poem(3, "Read", "قصيدة", "طال الليل*على الساهر")),
     ];
     with_poems(&docs, |index| async move {
         assert_eq!(found(&index, ranked("طال الليل")).await.0, ["Prim", "Read"]);
@@ -909,10 +909,10 @@ async fn an_alternate_reading_ranks_below_a_primary_poem_with_the_same_words() {
 }
 
 #[tokio::test]
-async fn a_poem_found_in_both_of_its_readings_is_shown_and_counted_once() {
+async fn a_poem_found_in_its_primary_text_and_a_variant_is_listed_and_counted_once() {
     let docs = [
         poem(1, "Once", "قصيدة", "طال الليل*على الساهر"),
-        reading_of(1, poem(2, "Twce", "قصيدة", "طال الليل*على الساهر")),
+        variant_of(1, poem(2, "Twce", "قصيدة", "طال الليل*على الساهر")),
         poem(3, "Thrd", "قصيدة", "طال الليل*يا صاحبي"),
     ];
     with_poems(&docs, |index| async move {

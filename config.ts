@@ -1,4 +1,4 @@
-export const MAX_TWEET_LENGTH = 280;
+export const MAX_SHARE_TEXT_LENGTH = 280;
 
 export const SECONDS_PER_HOUR = 3600;
 

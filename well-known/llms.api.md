@@ -20,14 +20,14 @@ Base URL: {BASE}
 - Repeat a filter to match any of its values (`?meter=altawil&meter=alkamil`). Different filters combine with AND. An unknown query param is refused with 400, and every 400 names the parameter at fault.
 - JSON responses carry an `ETag`. Send it back as `If-None-Match` to get a 304.
 - Errors are `application/problem+json` (RFC 9457) with `type`, `title`, `status`, `code`, `instance`, and `detail`.
-- Lists and counts hold primary readings only. A poem known in several readings (recensions) is listed once, and each reading links the others.
+- Lists and counts hold primary poems only. A poem known in several variants is listed once, as its primary poem, and each variant links the others (`variantOf`, `variants`).
 - The code is MIT.
 
 ## Poems
 
 - [GET /v1/poems]({BASE}/poems?poet=PAKT&meter=altawil): Poems, 30 a page in catalog order. Filters: `poet`, `era`, `meter`, `rhyme`, `theme`, `collection`. A slug that matches nothing gives an empty page.
-- [GET /v1/poems/{slug}]({BASE}/poems/gnNg): One poem: its text as one entry per stored line (the two halves of a verse, or a single line), poet, era, meter, rhyme, theme, verse form, the poet's previous and next poems, its other readings, and up to 10 related poems. A slug merged into another poem answers 301.
-- [GET /v1/poems/random]({BASE}/poems/random): A random poem as plain text, never cached. The body is a poem slug, or with `?option=lines` one verse on two lines, a blank line, and the poet's name.
+- [GET /v1/poems/{slug}]({BASE}/poems/gnNg): One poem: its text as one entry per verse (the two parts of a verse, or a single part), a `preview`, poet, era, meter, rhyme, theme, poem type, the poet's `previousPoem` and `nextPoem`, its other `variants`, and up to 10 related poems. A former slug of a merged poem answers 301.
+- [GET /v1/poems/random]({BASE}/poems/random): A random poem as plain text, never cached. The body is a poem slug, or with `?option=shareText` the share text: one verse on two lines, a blank line, and the poet's name.
 - [GET /v1/poems/count]({BASE}/poems/count): The number of poems
 - [GET /v1/poems/facets]({BASE}/poems/facets?poet=PAKT): One poet's meters, rhymes, and themes with poem counts, for filtering their poems. Params: `poet` (required), then `meter`, `rhyme`, and `theme` as in GET /v1/poems.
 - [GET /v1/poems/slugs]({BASE}/poems/slugs): Every poem slug, 45,000 a page in the order they were added, for crawling. New poems join the last page, so a crawler that keeps the last `nextCursor` it got reads only what came after.
@@ -35,7 +35,7 @@ Base URL: {BASE}
 ## Poets
 
 - [GET /v1/poets]({BASE}/poets?era=jahili): Poets with their poem counts, 30 a page, most poems first. Params: `cursor`, `era` (one slug), and `q` to search names, e.g. `?q=%D8%B2%D9%87%D9%8A%D8%B1%20%D8%A8%D9%86%20%D8%A3%D8%A8%D9%8A%20%D8%B3%D9%84%D9%85%D9%89`.
-- [GET /v1/poets/{slug}]({BASE}/poets/PAKT): One poet: name, nickname, biography, era, poem count, and whether an avatar exists (served at `https://cdn.qafiyah.com/poets/{slug}/avatar.webp`). A slug merged into another poet answers 301.
+- [GET /v1/poets/{slug}]({BASE}/poets/PAKT): One poet: name, nickname, biography, era, poem count, and whether an avatar exists (served at `https://cdn.qafiyah.com/poets/{slug}/avatar.webp`). A former slug of a merged poet answers 301.
 - [GET /v1/poets/slugs]({BASE}/poets/slugs): Slugs of poets with at least one poem, 45,000 a page in the order they were added, for crawling
 
 ## Search

@@ -100,11 +100,11 @@ pub fn shape_poem(response: &mut Value, max_chars: usize) {
     }
     link_at(response, "/data", Kind::Poem);
     link_at(response, "/data/poet", Kind::Poet);
-    for pointer in ["/data/next", "/data/prev", "/data/recensionOf"] {
+    for pointer in ["/data/nextPoem", "/data/previousPoem", "/data/variantOf"] {
         link_at(response, pointer, Kind::Poem);
     }
-    for recension in each_at(response, "/data/recensions") {
-        add_link(recension, Kind::Poem);
+    for variant in each_at(response, "/data/variants") {
+        add_link(variant, Kind::Poem);
     }
     link_poems_at(response, "/data/relatedPoems");
     cap_poem(response, max_chars);

@@ -76,7 +76,7 @@ impl Owner {
 }
 
 fn primary_of(f: &Fixture) -> &str {
-    f.recension
+    f.variant
         .as_ref()
         .map_or("", |(primary, _)| primary.as_str())
 }
@@ -84,7 +84,7 @@ fn primary_of(f: &Fixture) -> &str {
 struct Fixture {
     poem: String,
     poet: String,
-    recension: Option<(String, String)>,
+    variant: Option<(String, String)>,
     feeling: String,
     feeling_poem: String,
     ending: String,
@@ -102,7 +102,7 @@ async fn fixture(h: &Harness) -> Fixture {
             &[],
         )
         .await
-        .expect("a shown poem with related poems");
+        .expect("a primary poem that is not hidden, with related poems");
     let poet = h
         .text(
             "SELECT a.slug AS value FROM public.poems p JOIN public.poets a ON a.id = p.poet_id WHERE p.slug = $1",
@@ -110,7 +110,7 @@ async fn fixture(h: &Harness) -> Fixture {
         )
         .await
         .expect("the poem's poet");
-    let recension = h
+    let variant = h
         .pair(
             "SELECT p.slug AS first, r.slug AS second FROM public.poems r \
              JOIN public.poems p ON p.id = r.recension_of_id \
@@ -147,7 +147,7 @@ async fn fixture(h: &Harness) -> Fixture {
     Fixture {
         poem,
         poet,
-        recension,
+        variant,
         feeling,
         feeling_poem,
         ending,
@@ -247,9 +247,9 @@ async fn check_detail(h: &Harness, f: &Fixture) {
     assert_eq!(poem["verses"][0][0], "zy first 1");
     assert_eq!(poem["verses"][0][1], "zy second");
     assert!(
-        poem["sample"]
+        poem["preview"]
             .as_str()
-            .is_some_and(|sample| sample.starts_with("zy first 1 * zy second"))
+            .is_some_and(|preview| preview.starts_with("zy first 1 * zy second"))
     );
     assert_eq!(poem["poet"]["name"], format!("zy {}", f.poet));
     for field in ["era", "meter", "theme", "rhyme", "poemType"] {
@@ -300,8 +300,8 @@ async fn check_list(h: &Harness, f: &Fixture) {
 }
 
 #[expect(clippy::indexing_slicing, reason = "a missing field is a failed test")]
-async fn check_recensions(h: &Harness, f: &Fixture) {
-    let Some((primary, recension)) = &f.recension else {
+async fn check_variants(h: &Harness, f: &Fixture) {
+    let Some((primary, variant)) = &f.variant else {
         return;
     };
     let arabic = h.get(&format!("/v1/poems/{primary}")).await.json();
@@ -310,15 +310,13 @@ async fn check_recensions(h: &Harness, f: &Fixture) {
         .await
         .json();
     assert_eq!(
-        body["data"]["recensions"], arabic["data"]["recensions"],
-        "a recension keeps its Arabic title"
+        body["data"]["variants"], arabic["data"]["variants"],
+        "a variant keeps its Arabic title"
     );
-    let recension = h
-        .get(&format!("/v1/poems/{recension}?locale={LOCALE}"))
-        .await;
-    assert_eq!(recension.status, StatusCode::OK);
-    assert_eq!(recension.header("content-language"), Some("ar"));
-    assert!(recension.json()["data"].get("translation").is_none());
+    let variant = h.get(&format!("/v1/poems/{variant}?locale={LOCALE}")).await;
+    assert_eq!(variant.status, StatusCode::OK);
+    assert_eq!(variant.header("content-language"), Some("ar"));
+    assert!(variant.json()["data"].get("translation").is_none());
 }
 
 #[expect(clippy::indexing_slicing, reason = "a missing field is a failed test")]
@@ -479,7 +477,7 @@ async fn the_locale_parameter_translates_every_read_route() {
     load(&owner, &f).await;
     check_detail(&h, &f).await;
     check_list(&h, &f).await;
-    check_recensions(&h, &f).await;
+    check_variants(&h, &f).await;
     check_poets_and_terms(&h, &f).await;
     check_feelings_and_words(&h, &f).await;
     check_arabic_unchanged(&h, &f).await;

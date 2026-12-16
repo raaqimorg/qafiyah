@@ -106,12 +106,12 @@ async function specialSlugs(): Promise<Target[]> {
   for (const slug of await column(
     'SELECT slug FROM public.poems WHERE recension_of_id IS NOT NULL AND NOT is_hidden ORDER BY id LIMIT 10'
   )) {
-    found.push({ path: `/v1/poems/${slug}`, group: 'poem detail, a recension' });
+    found.push({ path: `/v1/poems/${slug}`, group: 'poem detail, a variant' });
   }
   for (const slug of await column(
     'SELECT p.slug FROM public.poems p WHERE EXISTS (SELECT 1 FROM public.poems r WHERE r.recension_of_id = p.id) AND NOT p.is_hidden ORDER BY p.id LIMIT 10'
   )) {
-    found.push({ path: `/v1/poems/${slug}`, group: 'poem detail, has recensions' });
+    found.push({ path: `/v1/poems/${slug}`, group: 'poem detail, has variants' });
   }
   for (const slug of await column(
     'SELECT p.slug FROM public.poems p WHERE EXISTS (SELECT 1 FROM public.poem_relations r WHERE r.poem_id = p.id) AND NOT p.is_hidden ORDER BY p.id LIMIT 10'
@@ -266,7 +266,7 @@ async function targets(): Promise<Target[]> {
   );
   out.push(
     { path: '/v1/poems/random', group: 'random poem', statusOnly: true },
-    { path: '/v1/poems/random?option=lines', group: 'random poem', statusOnly: true },
+    { path: '/v1/poems/random?option=shareText', group: 'random poem', statusOnly: true },
     ...(await specialSlugs())
   );
   const seen = new Set<string>();

@@ -25,7 +25,7 @@ These conventions apply to every language in the repo. For rules that apply to o
   - Do not use `Record`, `Link`, `NavRef`, `Brief`, `Detail`, `Listing`, `Hit`, `Item`, `Data`, or `Info`.
 - Use the verb that matches what a function does:
   - A repository has `find_by_<field>` (returns `Option`), `list`, `count`, `create`, `update`, `upsert`, and `delete`.
-  - A service has `get_<entity>`, where a missing entity is an error, and `list_<entities>`.
+  - A service has `get_<entity>`, where a missing entity is an error, `find_<entity>`, which returns `Option` (`find_poem_by_slug`), and `list_<entities>`.
   - A handler has `list` and `get`, which match the OpenAPI ids (`poems.list`, `poems.get`).
   - A function that writes never has `get`, `find`, or `lookup` in its name.
 - Put the unit or kind in a number's name: `_count`, `_at`, `_seconds`, `_milliseconds`, `_bytes`. A collection is plural. A map is `<values>_by_<key>`.

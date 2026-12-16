@@ -100,14 +100,6 @@ pub struct Texts {
     pub verses: HashMap<(String, i32), String>,
 }
 
-pub struct PoemTranslation {
-    pub locale: String,
-    pub translator: Option<String>,
-    pub source: Option<String>,
-    pub original_title: String,
-    pub original_poet_name: String,
-}
-
 const NOT_A_LOCALE: &str = "must be a lowercase language code such as `ar`, `en`, or `pt-br`";
 
 #[derive(Debug, Clone, ToSchema)]
