@@ -141,6 +141,19 @@ describe('text on the surfaces that the code uses', () => {
   }
 });
 
+describe('control boundaries on the surfaces that the code uses', () => {
+  for (const [mode, token] of [
+    ['light', lightToken],
+    ['dark', darkToken],
+  ] as const) {
+    for (const surface of SURFACE_TOKENS) {
+      it(`draws border-strong on ${surface} in ${mode} at 3:1`, () => {
+        expect(contrast(token('border-strong'), token(surface))).toBeGreaterThanOrEqual(3);
+      });
+    }
+  }
+});
+
 describe('button text while pressed', () => {
   const variants = [
     'default',

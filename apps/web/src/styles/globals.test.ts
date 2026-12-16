@@ -45,8 +45,8 @@ describe('globals.css design tokens', () => {
 
   it('defines a strong border for input boundaries in both modes', () => {
     expect(css).toContain('--color-border-strong: var(--border-strong)');
-    expect(css).toMatch(/--border-strong: #8f8b88/);
-    expect(css).toMatch(/--border-strong: #66625f/);
+    expect(css).toMatch(/--border-strong: #898582/);
+    expect(css).toMatch(/--border-strong: #6f6b68/);
   });
 
   it('caps prose at 34rem, about 75 Arabic characters a line', () => {
