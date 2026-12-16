@@ -471,7 +471,8 @@ The API is not only a thin database connector. The crate has no doc comments bey
 - **What:** `accounts/` resolves an `x-api-key` to a `Caller`. It joins `api_keys` to `users` to `plans` in the separate `qafiyah_accounts` database, behind a 60-second in-memory cache that also caches misses.
 - **Where:** `apps/api/src/accounts/cache.rs`, `apps/api/src/accounts/keys.rs`
 - **Why:** caching misses stops key spraying from becoming a database amplifier.
-  - At its ceiling, the cache flushes completely instead of evicting. Entries rebuild cheaply, and the ceiling only limits memory under spraying.
+  - Known keys and misses sit in two separate maps. At its ceiling, a map first drops its expired entries, then flushes completely instead of evicting. So a flood of unknown keys can flush only the misses, never a known key. Entries rebuild cheaply, and the ceiling only limits memory under spraying.
+  - A key that is not in the cache costs a lookup, and lookups have their own budget: `KEY_LOOKUP_REQUESTS` (300) an hour for each /64 or IPv4 address, and ten times that for each /48. Past it, the request is anonymous and the database is not queried.
   - Only a key with the exact shape that `keys::generate` emits (`qaf_` and 32 ASCII alphanumerics) reaches the cache or the database. Anything else is anonymous.
   - A 500 ms timeout limits a lookup that hangs or fails, and the cache keeps it as a 5-second miss. So an accounts outage costs one probe for each key in each TTL, not one stall for each request.
 - **Normal approach:** query the database per request, or use an LRU cache crate with per-entry eviction.
@@ -481,13 +482,15 @@ The API is not only a thin database connector. The crate has no doc comments bey
 
 - **What:** `Limiter::check_all` evaluates every applicable limit together, and increments every bucket or none.
   - A refused request adds no bucket. So a caller who rotates addresses past a ceiling cannot grow the map toward its flush.
-  - When the map still fills with live windows, the per-address buckets (`Ip`, `KeyedIp`, `Visitor`) are dropped first. So users' quotas and the /48 caps survive. Only a map that is still full after that is cleared.
+  - When the map still fills with live windows, the per-address buckets (`Ip`, `KeyedIp`, `KeyLookup`, `Visitor`) are dropped first. So users' quotas and the /48 caps survive. Only a map that is still full after that is cleared.
   - IPv4 has no aggregate bucket, so its per-address counts do reset on such a drop. To force one takes the allowed requests of about 14 new /48s, and uses up those /48s for the rest of the hour.
 - **Where:** `apps/api/src/rate_limit.rs`
 - **Why:** a keyed caller has three limits:
   - the plan's `requests` for each `WINDOW_SECONDS`, counted on `users.id`
   - the plan's `burst` for each `BURST_WINDOW_SECONDS`, counted on the same user
-  - the plan's `ip_ceiling`, counted on the client address. It is left out when the plan has no ceiling (only `free` has one). It is also left out when the address cannot be resolved, so that such callers do not all fall into one bucket.
+  - the plan's `ip_ceiling`, counted on the client address, and ten times that on the /48 of an IPv6 address. It is left out when the plan has no ceiling (only `free` has one). It is also left out when the address cannot be resolved, so that such callers do not all fall into one bucket.
+
+  The clock is read again after the key lookup. A request that still carries an older time counts against the newer window, and never replaces it.
 
   Three separate `check` calls would let a refusal by address use up the caller's own hourly allowance without a message. So a refused request uses none of the limits that allowed it. The response headers describe the hourly limit that is closest to running out. They leave out the one-second burst, so they always mean requests per hour. `Retry-After` on a 429 follows the limit that refused. The quota is counted on the user, never on the key. So rotating keys, or holding several, gives no extra allowance.
 

@@ -8,7 +8,7 @@ use utoipa::ToSchema;
 use crate::constants::{SEARCH_POEMS_PER_PAGE, SEARCH_POETS_PER_PAGE};
 use crate::contract::search::{PoemResult, PoetResult};
 use crate::domain::localize;
-use crate::domain::search::{self, PoemSearchParams, PoetSearchParams};
+use crate::domain::search::{PoemSearchParams, PoetSearchParams};
 use crate::envelope::PageEnvelope;
 use crate::error::{AppError, RouteProblem};
 use crate::extract::SafeQuery;
@@ -103,7 +103,7 @@ pub(crate) async fn search(
     let english = served.locale() == Some(ENGLISH);
     let q = params
         .q
-        .map(|text| search::normalize_query(text.as_str()))
+        .map(|text| text.as_str().to_owned())
         .unwrap_or_default();
     let (want_poems, want_poets) = params.types.as_deref().map_or((true, true), |types| {
         (

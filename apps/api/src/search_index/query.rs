@@ -21,6 +21,7 @@ pub(crate) fn boxed(query: impl Query) -> Clause {
 }
 
 const SIMILAR_TERMS_KEPT: usize = 50;
+const PHRASE_SIMILAR_TERMS_KEPT: usize = 200;
 
 pub(crate) type DocCounts = HashMap<Field, u64>;
 
@@ -517,7 +518,12 @@ impl Builder<'_> {
                 if similar.is_empty() {
                     return Box::new(EmptyQuery);
                 }
-                positions.push(similar.into_iter().map(|found| found.term).collect());
+                positions.push(
+                    most_similar(similar, PHRASE_SIMILAR_TERMS_KEPT)
+                        .into_iter()
+                        .map(|found| found.term)
+                        .collect(),
+                );
             } else {
                 if tokens.is_empty() {
                     return Box::new(EmptyQuery);
