@@ -5,7 +5,7 @@ use crate::test_support::{FakeSearch, request, send};
 
 #[tokio::test]
 async fn any_options_request_is_answered_by_the_preflight_before_routing() {
-    let es = FakeSearch::empty();
+    let index = FakeSearch::empty();
     for path in [
         "/v1/search",
         "/v1/nope",
@@ -13,7 +13,7 @@ async fn any_options_request_is_answered_by_the_preflight_before_routing() {
         "/healthz",
         "/",
     ] {
-        let sent = send(app_with(&es), request("OPTIONS", path)).await;
+        let sent = send(app_with(&index), request("OPTIONS", path)).await;
         assert_eq!(sent.status, StatusCode::NO_CONTENT, "{path}");
         assert_eq!(sent.header("access-control-allow-origin"), Some("*"));
         assert_eq!(
@@ -32,9 +32,9 @@ async fn any_options_request_is_answered_by_the_preflight_before_routing() {
 
 #[tokio::test]
 async fn every_response_exposes_the_ratelimit_headers_to_browsers() {
-    let es = FakeSearch::empty();
+    let index = FakeSearch::empty();
     for path in ["/v1/openapi.json", "/v1/poems/abc", "/nope", "/healthz"] {
-        let sent = send(app_with(&es), request("GET", path)).await;
+        let sent = send(app_with(&index), request("GET", path)).await;
         assert_eq!(
             sent.header("access-control-allow-origin"),
             Some("*"),

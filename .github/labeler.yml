@@ -31,7 +31,6 @@
 "🧰 tooling":
   - changed-files:
       - any-glob-to-any-file:
-          - apps/inspector/**
           - scripts/**
           - .github/workflows/**
           - .husky/**

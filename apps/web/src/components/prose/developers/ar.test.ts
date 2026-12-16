@@ -41,7 +41,6 @@ describe('Arabic developers copy', () => {
     '%s keeps its header buttons inside a narrow screen',
     (name) => {
       const source = readFileSync(join(import.meta.dirname, name), 'utf8');
-      expect(source).not.toContain('INLINE_LINK');
       expect(source).toContain("buttonVariants({ size: 'lg', wrap: true })");
     }
   );

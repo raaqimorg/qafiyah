@@ -139,10 +139,10 @@ impl PoetRepository for Poets {
 }
 
 async fn with_poems(poems: Poems) -> (Arc<FakeSearch>, AppState) {
-    let es = FakeSearch::empty();
-    let mut state = state(&es);
+    let index = FakeSearch::empty();
+    let mut state = state(&index);
     state.poems = Arc::new(poems);
-    (es, state)
+    (index, state)
 }
 
 #[tokio::test]
@@ -220,8 +220,8 @@ async fn facets_for_a_poet_that_is_not_shown_are_a_404() {
 
 #[tokio::test]
 async fn a_merged_poet_slug_redirects_to_the_poet_it_was_merged_into() {
-    let es = FakeSearch::empty();
-    let mut state = state(&es);
+    let index = FakeSearch::empty();
+    let mut state = state(&index);
     state.poets = Arc::new(Poets {
         survivor: Some("Abcd"),
     });
@@ -232,8 +232,8 @@ async fn a_merged_poet_slug_redirects_to_the_poet_it_was_merged_into() {
 
 #[tokio::test]
 async fn a_merged_poet_slug_keeps_the_requested_locale_in_its_redirect() {
-    let es = FakeSearch::empty();
-    let mut state = state(&es);
+    let index = FakeSearch::empty();
+    let mut state = state(&index);
     state.poets = Arc::new(Poets {
         survivor: Some("Abcd"),
     });

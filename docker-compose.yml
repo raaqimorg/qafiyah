@@ -157,8 +157,6 @@ services:
     security_opt:
       - no-new-privileges:true
     depends_on:
-      db:
-        condition: service_healthy
       api:
         condition: service_healthy
     environment:

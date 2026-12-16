@@ -7,6 +7,7 @@ mod folding;
 mod fuzzy;
 mod schema;
 mod spans;
+mod tashkeel;
 
 pub use analysis::{Analysis, Analyzer, Normalizer, Token, folding_rules};
 pub use dictionary::{Dictionary, DictionaryStems, NoDictionary};
@@ -18,4 +19,5 @@ pub use fuzzy::{Similar, auto_distance, most_similar, similar_terms};
 pub use schema::{
     Analyzed, ENGLISH, PoemFields, PoetFields, TextField, poems_schema, poets_schema, schema_hash,
 };
-pub use spans::{decode as decode_spans, encode as encode_spans};
+pub use spans::decode as decode_spans;
+pub use tashkeel::is_tashkeel;

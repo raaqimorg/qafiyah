@@ -90,10 +90,10 @@ impl FeelingRepository for Feelings {
 }
 
 async fn with_feelings(with_verses: bool) -> (Arc<FakeSearch>, AppState) {
-    let es = FakeSearch::empty();
-    let mut state = state(&es);
+    let index = FakeSearch::empty();
+    let mut state = state(&index);
     state.feelings = Arc::new(Feelings { with_verses });
-    (es, state)
+    (index, state)
 }
 
 #[tokio::test]

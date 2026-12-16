@@ -99,7 +99,6 @@ flowchart LR
 | [`crates/corpus`](crates/corpus/AGENTS.md)             | Diesel schema of the corpus database, shared by the API and the indexer                              |
 | [`apps/mcp`](apps/mcp/AGENTS.md)                       | MCP server for AI assistants, nine read-only tools over the API                                      |
 | [`apps/edge-gateway`](apps/edge-gateway/AGENTS.md)     | Web application firewall in front of everything, configuration only                                  |
-| [`apps/inspector`](apps/inspector/AGENTS.md)           | Dev-only report of the metadata on every page type                                                   |
 | [`scripts/`](scripts/AGENTS.md)                        | Repo tooling and the CI gate, one `bun run` name per entry point                                     |
 
 Search reads Arabic the way people do. Hamza forms, alif maqsura, and ta marbuta fold to their base letters. Matching ignores diacritics, and the display keeps them. An exact title always ranks above scattered matches. For the full account, see [`docs/search.md`](docs/search.md).

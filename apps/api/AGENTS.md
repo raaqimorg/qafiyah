@@ -84,7 +84,7 @@ There are three tiers, cheapest first.
 **`http_tests/`** drives the assembled `app()` in the process, with `tower::ServiceExt::oneshot`. It uses `test_support.rs` for these things:
 
 - lazy database pools that fail on first use. `http_tests/catalog.rs` uses in-memory repository fakes instead, which test a handler's behavior without a database.
-- a `FakeEs` listener that records every body it receives
+- `FakeSearch`, a fake search index that records every query it is asked
 - request helpers, and a deterministic `Rng`
 
 So a 503 from one of those routes proves that the request tried to use the database, and a 400 proves that it did not.

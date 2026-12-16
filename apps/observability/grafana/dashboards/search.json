@@ -66,7 +66,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "histogram_count(sum by (db_collection_name) (increase(db_client_operation_duration_seconds{db_system_name=~\"elasticsearch|tantivy\"}[$__range]))) > 0",
+          "expr": "histogram_count(sum by (db_collection_name) (increase(db_client_operation_duration_seconds{db_system_name=\"tantivy\"}[$__range]))) > 0",
           "instant": true,
           "range": false,
           "format": "table"
@@ -77,7 +77,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "histogram_quantile(0.5, sum by (db_collection_name) (increase(db_client_operation_duration_seconds{db_system_name=~\"elasticsearch|tantivy\"}[$__range]))) and on (db_collection_name) (histogram_count(sum by (db_collection_name) (increase(db_client_operation_duration_seconds{db_system_name=~\"elasticsearch|tantivy\"}[$__range]))) > 0)",
+          "expr": "histogram_quantile(0.5, sum by (db_collection_name) (increase(db_client_operation_duration_seconds{db_system_name=\"tantivy\"}[$__range]))) and on (db_collection_name) (histogram_count(sum by (db_collection_name) (increase(db_client_operation_duration_seconds{db_system_name=\"tantivy\"}[$__range]))) > 0)",
           "instant": true,
           "range": false,
           "format": "table"
@@ -88,7 +88,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "histogram_quantile(0.95, sum by (db_collection_name) (increase(db_client_operation_duration_seconds{db_system_name=~\"elasticsearch|tantivy\"}[$__range]))) and on (db_collection_name) (histogram_count(sum by (db_collection_name) (increase(db_client_operation_duration_seconds{db_system_name=~\"elasticsearch|tantivy\"}[$__range]))) >= 100)",
+          "expr": "histogram_quantile(0.95, sum by (db_collection_name) (increase(db_client_operation_duration_seconds{db_system_name=\"tantivy\"}[$__range]))) and on (db_collection_name) (histogram_count(sum by (db_collection_name) (increase(db_client_operation_duration_seconds{db_system_name=\"tantivy\"}[$__range]))) >= 100)",
           "instant": true,
           "range": false,
           "format": "table"
@@ -99,7 +99,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "histogram_quantile(0.99, sum by (db_collection_name) (increase(db_client_operation_duration_seconds{db_system_name=~\"elasticsearch|tantivy\"}[$__range]))) and on (db_collection_name) (histogram_count(sum by (db_collection_name) (increase(db_client_operation_duration_seconds{db_system_name=~\"elasticsearch|tantivy\"}[$__range]))) >= 500)",
+          "expr": "histogram_quantile(0.99, sum by (db_collection_name) (increase(db_client_operation_duration_seconds{db_system_name=\"tantivy\"}[$__range]))) and on (db_collection_name) (histogram_count(sum by (db_collection_name) (increase(db_client_operation_duration_seconds{db_system_name=\"tantivy\"}[$__range]))) >= 500)",
           "instant": true,
           "range": false,
           "format": "table"
@@ -204,7 +204,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "histogram_quantile(0.5, sum by (db_collection_name) (rate(db_client_operation_duration_seconds{db_system_name=~\"elasticsearch|tantivy\"}[$__rate_interval])))",
+          "expr": "histogram_quantile(0.5, sum by (db_collection_name) (rate(db_client_operation_duration_seconds{db_system_name=\"tantivy\"}[$__rate_interval])))",
           "instant": false,
           "range": true,
           "legendFormat": "{{db_collection_name}} p50"
@@ -215,7 +215,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "histogram_quantile(0.95, sum by (db_collection_name) (rate(db_client_operation_duration_seconds{db_system_name=~\"elasticsearch|tantivy\"}[$__rate_interval])))",
+          "expr": "histogram_quantile(0.95, sum by (db_collection_name) (rate(db_client_operation_duration_seconds{db_system_name=\"tantivy\"}[$__rate_interval])))",
           "instant": false,
           "range": true,
           "legendFormat": "{{db_collection_name}} p95"
@@ -226,7 +226,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "histogram_quantile(0.99, sum by (db_collection_name) (rate(db_client_operation_duration_seconds{db_system_name=~\"elasticsearch|tantivy\"}[$__rate_interval])))",
+          "expr": "histogram_quantile(0.99, sum by (db_collection_name) (rate(db_client_operation_duration_seconds{db_system_name=\"tantivy\"}[$__rate_interval])))",
           "instant": false,
           "range": true,
           "legendFormat": "{{db_collection_name}} p99"

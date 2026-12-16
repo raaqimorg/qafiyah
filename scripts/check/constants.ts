@@ -40,7 +40,7 @@ import {
 import { ROOT } from '../lib/root';
 import { toPosixPath, walkFiles } from '../lib/walk';
 
-const SCAN_DIRS = ['apps/web/src', 'apps/inspector/src', 'scripts'];
+const SCAN_DIRS = ['apps/web/src', 'scripts'];
 
 const TEST_FILE_RE = /\.(test|spec)\.[tj]sx?$/;
 

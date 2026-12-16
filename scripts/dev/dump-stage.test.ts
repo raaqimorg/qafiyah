@@ -23,7 +23,7 @@ describe('dumpChoice', () => {
 
   test('refuses --dump without a folder', () => {
     expect(dumpChoice(['bun', 'run.ts', '--dump']).kind).toBe('invalid');
-    expect(dumpChoice(['bun', 'run.ts', '--dump', '--inspector']).kind).toBe('invalid');
+    expect(dumpChoice(['bun', 'run.ts', '--dump', '--verbose']).kind).toBe('invalid');
   });
 
   test('refuses a name that is not a dump folder', () => {

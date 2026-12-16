@@ -27,7 +27,7 @@ fn read_number(bytes: &[u8], at: &mut usize) -> Option<u64> {
     }
 }
 
-pub fn encode(spans: &[(usize, usize)]) -> Vec<u8> {
+pub(crate) fn encode(spans: &[(usize, usize)]) -> Vec<u8> {
     let mut out = Vec::with_capacity(spans.len().saturating_mul(2));
     let mut previous_end = 0_usize;
     for (start, end) in spans {

@@ -1,3 +1,5 @@
+use qafiyah_search::is_tashkeel;
+
 pub(crate) const RECALL_FLOOR: &str = "2<75%";
 pub(crate) const ALL_BUT_ONE: &str = "2<-1";
 pub(crate) const WHOLE_POET_NAME_MIN_WORDS: usize = 2;
@@ -70,9 +72,7 @@ pub(crate) fn hamza_words(q: &str) -> Vec<&str> {
 
 pub(crate) fn folded(word: &str) -> String {
     word.chars()
-        .filter(|c| {
-            !matches!(c, '\u{0610}'..='\u{061A}' | '\u{064B}'..='\u{065F}' | '\u{06D6}'..='\u{06ED}' | '\u{0640}' | '\u{0670}')
-        })
+        .filter(|c| !is_tashkeel(*c) && *c != '\u{0670}')
         .map(|c| match c {
             'أ' | 'إ' | 'آ' | 'ٱ' => 'ا',
             'ة' => 'ه',

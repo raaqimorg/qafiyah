@@ -75,7 +75,7 @@ On the poems index, `arabic_stemmed` also looks each word up in an Arabic dictio
 
 Lucene's Arabic stemmer strips `ال`, `وال`, `بال`, `كال`, `فال`, `لل`, and `و`, and a few suffixes. It keeps the other attached particles (`ب`, `ل`, `ف`, `ك`) and the pronoun suffixes (`هم`, `كم`, `نا`). So `بقلوبهم` matched only poems with that exact word (70 poems), and never `القلوب`.
 
-The poems index's `arabic_stemmed` analyzer runs Elasticsearch's `hunspell` token filter (`arabic_dictionary_stems`) with the Ayaspell dictionary, before the light stemmer:
+The poems index's `arabic_stemmed` analyzer runs the `hunspell` token filter (`arabic_dictionary_stems`, `TokenFilter::Dictionary` in `crates/search/src/analysis.rs`) with the Ayaspell dictionary, before the light stemmer:
 
 1. The char filter `arabic_letter_variants` replaces `arabic_letter_folding`. It maps the Persian letters and alef wasla and deletes the invisible characters, but keeps the hamza forms, `ى`, and `ة`, because the dictionary spells words with them.
 2. `arabic_dictionary_stems` gives each word's longest stem (`longest_only`). A word that is not in the dictionary, such as a name or a rare classical word, passes unchanged.
@@ -129,7 +129,7 @@ The folding of the hamza carriers also makes different words identical: `الأ�
 
 The `.exact` keywords use that `arabic_exact` normalizer. It applies the folding that keeps hamza and the same token filters as `arabic_normalized`, to the whole value.
 
-- Elasticsearch also normalizes a `term` query on a normalized keyword. So an exact title match ignores the hamza forms on a carrier and the diacritics (`امي` matches the title `أمي`), with no change to the query code.
+- The API runs the query through the same normalizer before it looks up a `.exact` keyword. So an exact title match ignores the hamza forms on a carrier and the diacritics (`امي` matches the title `أمي`), with no change to the query code.
 - `ماء` and `ما` stay different.
 - `على` and `علي` still match each other, through the fold of the alef maqsura.
 
@@ -278,7 +278,7 @@ The spacing by powers of two is wide on purpose. Many weak content matches toget
 
 **Poets** use a flatter, independent ladder over the name and the nickname: exact 12 (name only), phrase 6, stemmed 3, prefix or autocomplete 2, and fuzzy 1 (`fuzziness: AUTO:4,7`, name only).
 
-- The fuzzy tier scores a typo match by its edit similarity alone (`fuzzy_rewrite: top_terms_boost_50`). The default rewrite mixes document frequencies across the expansions. With it, the same query on the same index could rank poets differently after each Elasticsearch restart.
+- The fuzzy tier keeps the 50 most similar terms (`SIMILAR_TERMS_KEPT`) and scores a typo match by its edit similarity alone. It does not mix document frequencies across the expansions.
 
 As with poems, a filter decides membership, and the ladder only ranks. The filter is a `cross_fields` match with `operator: and`. It admits a poet when one of these is true:
 
@@ -295,7 +295,7 @@ Three-letter words get no typo, because almost every one is one letter away from
 
 - A line of verse lists no poet.
 - A single common word can list poets, through a real word of a name (`الله` in `عبد الله`) or a prefix (`حب` admits `حبيب`).
-- Elasticsearch groups `cross_fields` fields by analyzer. This is why the two readings do not mix.
+- `cross_groups` builds one `cross_fields` clause for each group of fields that share an analyzer, and keeps the best. This is why the two readings do not mix.
 - Prefixes start at two letters. So a final one-letter word (`نزار ق`) admits no one.
 - Words that the analyzers drop, like punctuation, are ignored.
 
@@ -310,7 +310,7 @@ Three-letter words get no typo, because almost every one is one letter away from
 
 ## Poems and poets are queried separately
 
-There are two independent Elasticsearch requests. They run at the same time, with `tokio::try_join!`, and are **never merged**. The response has separate `poems` and `poets` envelopes, each with its own pagination. `relevance` is the raw `_score`. So **scores cannot be compared between the two sets**. Do not interleave them.
+There are two independent index searches. They run at the same time, with `tokio::try_join!`, and are **never merged**. The response has separate `poems` and `poets` envelopes, each with its own pagination. `relevance` is the raw `_score`. So **scores cannot be compared between the two sets**. Do not interleave them.
 
 Equal scores get an explicit tiebreak, so the order does not depend on Lucene's internal document order, which segment merges can change:
 
@@ -351,7 +351,7 @@ The response echoes the normalized query. The 100-character limit counts the que
 
 ## Snippets
 
-Highlighting asks for `number_of_fragments: 0`. So Elasticsearch returns the **whole** content field with `<mark>` tags, not fragments. It uses `matched_fields` across `content` and `content.stemmed`, so a stem hit still highlights the surface form.
+The highlighter (`search_index/highlight.rs`) marks the **whole** content field with `<mark>` tags, not fragments. It reads the marks from `content`, `content.stemmed`, and `content.hamza`, so a stem hit still highlights the surface form.
 
 Every request has its own `highlight_query`, never the whole search query, because the highlighter runs that query again against each hit.
 
@@ -360,12 +360,7 @@ Every request has its own `highlight_query`, never the whole search query, becau
 - For a query with a standalone `ء`, a `highlight_query` on `content.hamza` marks only the words as typed (`ماء`, not `ما`). A poem that matched only through the folded spelling then has no highlight, and shows its first verse.
 - An exact search always highlights through a `match_phrase` on `content.hamza`. So only the phrase as typed is marked.
 
-`content` and its `.stemmed` and `.hamza` subfields index their character offsets (`index_options: offsets`). So the highlighter reads the position of each word from the index, and does not analyze the poem's text again.
-
-- Without offsets, a long poem cost its full length on every search that returned it. A search that returned the longest poem (about 390,000 characters) took 176 ms, and 10 ms without highlighting.
-- With offsets, pages that hold the longest poems highlight eight to fourteen times faster, with identical marks.
-- Offsets make the merged poems index about a third larger (810 MB to 1.08 GB).
-- The three fields change together or not at all. When the fields that one highlight reads disagree, Elasticsearch refuses the whole search (`field 'content' was indexed without offsets, cannot highlight`). Then every search that highlights fails.
+The indexer stores the character span of every word of `content`, `.stemmed`, and `.hamza` (`content_spans`, `content_stemmed_spans`, `content_hamza_spans`, encoded in `crates/search/src/spans.rs`). The highlighter maps each matched position from the postings to its span, and does not analyze the poem's text again. Before version 34, without stored offsets, a search that returned the longest poem (about 390,000 characters) took 176 ms, and 10 ms without highlighting.
 
 The API then picks one stored row to show. It splits the content on the newline. So a snippet is always one full verse or one single line, and never joins two rows. It scores each row by its longest single `<mark>` run. Three details are important:
 

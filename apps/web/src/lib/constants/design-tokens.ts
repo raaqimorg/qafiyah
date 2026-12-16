@@ -1,5 +1,3 @@
-import { textLinkVariants } from '@/components/ui/text-link';
-
 export const HEADING = {
   page: 'text-title text-text',
   section: 'text-subheading text-text',
@@ -34,8 +32,6 @@ export const LOGO_LINK =
   'rounded-md focus-ring transition-opacity hover:opacity-80 active:opacity-70';
 
 export const HOME_SPACER = { idle: 'h-home-idle', results: 'h-home-results' } as const;
-
-export const INLINE_LINK = textLinkVariants();
 
 export const HIGHLIGHT_MARK =
   'rounded-sm bg-brand box-decoration-clone px-1 py-0.5 text-surface forced-colors:bg-system-mark forced-colors:text-system-mark-text';
