@@ -200,7 +200,7 @@ After such an edit on a running database, run `SELECT public.refresh_random_poem
 
 `poem_popularity` (`poem_id`, `viewers`) holds how many people opened each poem's page, from PostHog page views. It counts distinct people, not views, so one reader who reloads a page counts once. Bots and other hosts do not count. A poem nobody opened has no row.
 
-- `bun run corpus:pull-popularity` reads the last 365 days from PostHog (`POSTHOG_PERSONAL_API_KEY`, dev secrets only). It writes `reports/corpus/popularity/poem-popularity.sql`: one transaction that replaces every row. A page under an old slug counts for the poem it now redirects to (`poem_aliases`).
+- `bun run corpus:pull-popularity` reads the last 365 days from PostHog (`POSTHOG_PERSONAL_API_KEY`, dev secrets only). It writes `reports/corpus/popularity/poem-popularity.sql`: one transaction that replaces every row. A page under an old slug counts for the poem it now redirects to (`poem_aliases`). It keeps the rows in `poem-popularity.json` and stops when a page reaches 50 viewers and more than ten times its last count. Check those pages in PostHog, then run it again with `--accept-jumps`.
 - Run it by hand now and then, apply the file to the dev database, and ship it in the next dump (the `local-db-edit` skill). It is not a scheduled job.
 - `scripts/db/sql/poem-popularity.sql` creates the table on every restore, so an older dump or the sample gets an empty table.
 - A deleted poem takes its row with it. A merge gives the survivor the absorbed poem's views at the next pull, through its alias.

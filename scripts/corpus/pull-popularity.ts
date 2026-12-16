@@ -1,7 +1,13 @@
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { loadSql, pageViewersQuery, pageViewersRows, type PageViewers } from './popularity-load';
+import {
+  loadSql,
+  pageViewersQuery,
+  pageViewersRows,
+  sharpJumps,
+  type PageViewers,
+} from './popularity-load';
 
 const QUERY_URL = 'https://us.posthog.com/api/projects/478049/query/';
 const WINDOW_DAYS = 365;
@@ -36,7 +42,21 @@ for (let batch = await page(key, ''); batch.length > 0;) {
 }
 
 mkdirSync(DIR, { recursive: true });
+const snapshot = Bun.file(join(DIR, 'poem-popularity.json'));
+const previous = new Map<string, number>(
+  (await snapshot.exists())
+    ? ((await snapshot.json()) as PageViewers[]).map((row) => [row.slug, row.viewers])
+    : []
+);
+const jumps = sharpJumps(previous, rows);
+if (jumps.length > 0 && !process.argv.includes('--accept-jumps')) {
+  for (const jump of jumps) console.error(`${jump.slug}: ${jump.before} → ${jump.after} viewers`);
+  fail(
+    `${jumps.length} poem pages jumped sharply since the last pull. Check them in PostHog, then run again with --accept-jumps.`
+  );
+}
 const out = join(DIR, 'poem-popularity.sql');
 await Bun.write(out, loadSql(rows));
+await Bun.write(snapshot, `${JSON.stringify(rows)}\n`);
 const viewers = rows.reduce((sum, row) => sum + row.viewers, 0);
 console.log(`${rows.length} poem pages, ${viewers} viewers in all, written to ${out}`);
