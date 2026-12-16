@@ -27,7 +27,7 @@ SSH clients connect with `ProxyCommand cloudflared access ssh --hostname ssh.qaf
 
 The trade-offs: there is no public port to fall back on, so if the tunnel is down, SSH is down too. The path also has one extra hop (edge gateway to web). So if the edge gateway crashes, the whole site is down until `restart: unless-stopped` starts it again.
 
-## The stack (`/opt/qafiyah`, `docker compose`, 15 containers)
+## The stack (`/opt/qafiyah`, `docker compose`, 14 containers)
 
 `docker-compose.yml` holds the definitive service definitions, the pinned image versions, and the ports.
 
@@ -48,7 +48,7 @@ The trade-offs: there is no public port to fall back on, so if the tunnel is dow
 | `qafiyah-tempo`                                         | traces, kept 3 days                      | none (`:3200`, `:4318`)   | **no**           |
 | `qafiyah-alloy`                                         | log shipping, container and host stats   | none (`:12345`)           | **no**           |
 
-The last nine containers are the private observability stack (`apps/observability/AGENTS.md`). To open it, run `bun run observe`. It forwards a port over the existing SSH connection, which goes through the tunnel.
+The last eight containers are the private observability stack (`apps/observability/AGENTS.md`). To open it, run `bun run observe`. It forwards a port over the existing SSH connection, which goes through the tunnel.
 
 - **The database seeds itself** on the first boot, from the newest dump in `data/db/` (downloaded from the R2 bucket `qafiyah-data`). This happens only when the data volume is empty.
   - In production, `bun run db:reseed <dump-folder>` forces a restore. It downloads that dump, deletes every other dump on the server, and restores the dump into a second database beside the live one, with the restore script of the synced checkout. It rebuilds search from that second database, then swaps the two databases in one transaction (`scripts/db/restore-and-swap.sh`). In dev, `bun run db:reset` forces a restore.

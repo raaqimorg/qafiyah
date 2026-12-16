@@ -2452,7 +2452,6 @@ name = "qafiyah-mcp"
 version = "0.0.0"
 dependencies = [
  "axum",
- "http-body-util",
  "ipnet",
  "opentelemetry",
  "opentelemetry-http",

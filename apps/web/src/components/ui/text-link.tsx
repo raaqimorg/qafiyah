@@ -1,5 +1,4 @@
 import { cva, type VariantProps } from 'class-variance-authority';
-import * as React from 'react';
 
 import { cn } from '@/lib/utils';
 
@@ -42,15 +41,4 @@ type TextLinkStyleProps = VariantProps<typeof linkStyles>;
 
 const textLinkVariants = (props?: TextLinkStyleProps) => cn(linkStyles(props));
 
-type TextLinkProps = React.AnchorHTMLAttributes<HTMLAnchorElement> & TextLinkStyleProps;
-
-const TextLink = React.forwardRef<HTMLAnchorElement, TextLinkProps>(
-  ({ className, variant, tone, children, ...props }, ref) => (
-    <a ref={ref} className={cn(textLinkVariants({ variant, tone }), className)} {...props}>
-      {children}
-    </a>
-  )
-);
-TextLink.displayName = 'TextLink';
-
-export { TextLink, textLinkVariants };
+export { textLinkVariants };

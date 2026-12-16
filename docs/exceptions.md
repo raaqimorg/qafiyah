@@ -61,8 +61,8 @@ These departures are not approved yet. A full scan found them on 2026-09-24. The
 ### Dev stacks are documented as running on the production VPS
 
 - **What:** the dev override renames containers, ports, volumes, and subnets so a dev clone can run beside production on the same 8 GB host.
-- **Where:** `docker-compose.dev.yml`, `docs/deployment/architecture.md` ("Prod vs dev isolation (both on one host)"), `docs/topology.md`
-- **Why it's unusual:** the memory limits in `docker-compose.yml` already add up to about 5.5 GB on the 8 GB server. A rollout then doubles `api` and `web`. A dev run adds its own Postgres, indexer, and app processes. So a dev run can push production out of memory, and takes CPU from it.
+- **Where:** `docker-compose.dev.yml`, `docs/deployment/architecture.md` ("Isolation of production from dev (both on one host)"), `docs/topology.md`
+- **Why it's unusual:** the memory limits in `docker-compose.yml` already add up to about 5 GB on the 8 GB server. A rollout then doubles `api` and `web`. A dev run adds its own Postgres, indexer, and app processes. So a dev run can push production out of memory, and takes CPU from it.
 - **Normal approach:** develop on laptops or a separate staging VM, and keep the production host for production.
 - **Status:** Needs review
 
@@ -364,8 +364,8 @@ These departures are not approved yet. A full scan found them on 2026-09-24. The
 
 ### Plan limits are hard-coded in the developer page
 
-- **What:** `RateLimits` hard-codes 60 anonymous and 500 free requests per hour, values the API owns (`ANON_REQUESTS` and the `plans` rows).
-- **Where:** `apps/web/src/components/developers/rate-limits.astro`, `apps/web/src/pages/account/index.astro`
+- **What:** `RATE_LIMIT_PLANS` hard-codes 60 anonymous and 500 free requests per hour, values the API owns (`ANON_REQUESTS` and the `plans` rows).
+- **Where:** `apps/web/src/lib/constants/developer-docs.ts`, `apps/web/src/components/prose/rate-limits/en.astro`, `apps/web/src/components/prose/rate-limits/ar.astro`, `apps/web/src/pages/account/index.astro`
 - **Why it's unusual:** it creates two sources of truth that can drift. The account page already shows the real value from the API, right above the table.
 - **Normal approach:** read the limits from the API, or share one constant.
 - **Status:** Needs review
@@ -396,7 +396,7 @@ These departures are not approved yet. A full scan found them on 2026-09-24. The
 
 ### Next.js scaffolding is left in an Astro app
 
-- **What:** 14 files start with `'use client'`. `vitest.config.ts` declares the tsconfig aliases again by hand.
+- **What:** 13 files start with `'use client'`. `vitest.config.ts` declares the tsconfig aliases again by hand.
 - **Where:** `apps/web/vitest.config.ts`, and the `'use client'` files under `apps/web/src/`
 - **Why it's unusual:** the directive means nothing in Astro, and suggests React Server Components to a new maintainer.
 - **Normal approach:** no directives, and Astro's `getViteConfig()` for vitest.
@@ -416,21 +416,6 @@ These departures are not approved yet. A full scan found them on 2026-09-24. The
 - **Where:** `apps/web/src/pages/poems/[slug].astro`, `apps/web/src/pages/poets/[slug].astro`, `apps/web/src/components/layout/nav.astro`, `apps/web/src/components/island-error-boundary.tsx`
 - **Why it's unusual:** the approved rule and the code disagree, so one of them is wrong.
 - **Normal approach:** wrap those islands, or narrow the approved entry.
-- **Status:** Needs review
-
-### Stale and dead root config
-
-- **What:** several config entries refer to things that no longer exist.
-- **Where:**
-  - `.oxlintrc.json`: it bans an `@qafiyah/api` package "via oRPC over HTTP", and targets code in `packages/*`, which holds only tsconfig JSON.
-  - `.dependency-cruiser.cjs`: the same `packages/*` rules.
-  - `turbo.json`: `SMOKE_*` variables that no task uses.
-  - `scripts/check/naming.ts`: it ignores a `tools` directory that does not exist, and most of `ALLOWED_BASENAMES` has no effect.
-  - `.gitignore`: `packages/schemas/...`, `.next/`, `.vercel`, Python venv entries, `title-review.sqlite`, `.title-fix/`.
-  - `.dockerignore`: `.next`, `.vercel`, `tools/**/venv`.
-  - `.vscode/settings.json`: `editor.rulers: [80]`, against `printWidth: 100`.
-- **Why it's unusual:** a reader has to confirm each rule is dead before trusting the rest.
-- **Normal approach:** delete them.
 - **Status:** Needs review
 
 ### Snippets highlight the whole poem and the API picks the verse
@@ -594,7 +579,7 @@ Paths are relative to `apps/web/src/` unless they start at the repo root.
 ### Copied poem selections end with the poem's link, and selected verses offer a share button
 
 - **What:** copying any text inside the poem copies the selected lines, one on each line with a blank line between verses, then a blank line, the poet, and the poem's link. When the selection stops changing for a moment, a share button fades in under the last selected verse, and it moves as the selection changes. It opens the share sheet with the selected verse lines, the poet, and the poem's link. A selection that runs past the poem shares only its verse lines. A selection of more than 500 characters shows no button. The copy poem button in the toolbar is separate. It copies the whole poem in the same layout, the poet, and the link.
-- **Where:** `components/poem-display.tsx`, `components/poem-copy.ts`, `components/quote-share-button.tsx`, `components/share.tsx`, `lib/constants/copy.ts`, `lib/constants/config.ts` (`SHARE_QUOTE_MAX_LENGTH`, `SHARE_BUTTON_DELAY_MS`)
+- **Where:** `components/poem-display.tsx`, `components/poem-copy.ts`, `components/share.tsx`, `lib/constants/copy.ts`, `lib/constants/config.ts` (`SHARE_QUOTE_MAX_LENGTH`, `SHARE_BUTTON_DELAY_MS`)
 - **Why:** issue #304 requests attribution so copied verses keep a link to their source. Most readers select and copy a few lines, and do not use the button. The link is the plain poem URL, with no highlight fragment. Issue #381 adds the share button:
   - The button is positioned inside the poem, so it scrolls with the page. A `ResizeObserver` on the verses places it again when the font size, the spacing, or the window changes the layout.
   - Telegram refuses a share link of more than about 4,000 characters. That is about 700 Arabic letters with tashkeel, so the cap is 500.

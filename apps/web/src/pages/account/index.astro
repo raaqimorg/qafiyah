@@ -21,7 +21,7 @@ import { resolveViewer } from '@/lib/server/session';
 import { initialOf } from '@/lib/viewer-cache';
 import { withBrand } from '@/lib/seo/meta-text';
 import { publishedLocales } from '@/lib/server/published-locales';
-import { HEADING, INLINE_LINK, LIST_ROW, PAGE_SPACE, PROSE } from '@/lib/constants/design-tokens';
+import { HEADING, LIST_ROW, PAGE_SPACE, PROSE } from '@/lib/constants/design-tokens';
 import { cn } from '@/lib/utils';
 import { cardVariants } from '@/components/ui/card';
 import { DEFAULT_LOCALE, MAX_ACTIVE_KEYS_PER_USER } from '@qafiyah/config';
@@ -237,7 +237,7 @@ const TITLE = withBrand(messages.pages.account.title, messages.siteName);
       </h2>
       <p class={PROSE.paragraph}>
         {text.howToUseLead}{' '}
-        <a href={API_DOCS_URL} {...NEW_TAB_LINK} class={INLINE_LINK}>
+        <a href={API_DOCS_URL} {...NEW_TAB_LINK} class={textLinkVariants()}>
           {text.fullDocs}
           <NewTabIcon />
         </a>

@@ -70,7 +70,6 @@ jobs:
                 - "!.vscode/**"
                 - "!.husky/**"
                 - "!.gitleaksignore"
-                - "!.mcp.json"
                 - "!.ignore"
                 - "!.oxlintrc.json"
                 - "!.oxfmtrc.json"

@@ -5,7 +5,8 @@ import {
   FREE_CEILING_PER_ADDRESS,
   RATE_LIMIT_PLANS,
 } from '@/lib/constants/developer-docs';
-import { INLINE_LINK, LIST_ROW } from '@/lib/constants/design-tokens';
+import { textLinkVariants } from '@/components/ui/text-link';
+import { LIST_ROW } from '@/lib/constants/design-tokens';
 import { cn } from '@/lib/utils';
 import { API_EMAIL } from '@qafiyah/config';
 
@@ -38,7 +39,7 @@ const number = new Intl.NumberFormat('en');
 <p class={textClass}>
   Responses under the usage limits carry an <code>x-ratelimit-remaining</code> header that tells you
   what you have left. To ask for higher limits, write to us by{' '}
-  <a href={`mailto:${API_EMAIL}`} class={INLINE_LINK}>
+  <a href={`mailto:${API_EMAIL}`} class={textLinkVariants()}>
     email
   </a>
   .

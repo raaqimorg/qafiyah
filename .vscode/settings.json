@@ -5,7 +5,7 @@
   "editor.codeActionsOnSave": {
     "source.fixAll.oxc": "explicit"
   },
-  "editor.rulers": [80],
+  "editor.rulers": [100],
   "editor.bracketPairColorization.enabled": true,
   "editor.guides.bracketPairs": "active",
   "editor.guides.indentation": true,
@@ -62,7 +62,6 @@
     "**/node_modules": true,
     "**/.turbo": true,
     "**/.astro": true,
-    "**/.wrangler": true,
     "**/dist": true,
     "**/coverage": true,
     "**/bun.lock": true
@@ -81,7 +80,7 @@
   "explorer.fileNesting.enabled": true,
   "explorer.fileNesting.expand": false,
   "explorer.fileNesting.patterns": {
-    "package.json": "bun.lock, .npmrc, turbo.json, tsconfig*.json, .oxlintrc.json, .oxfmtrc.json, knip.json, .dependency-cruiser.*, wrangler.jsonc, .hadolint.yaml, .mcp.json, .prettierrc.json, .squawk.toml",
+    "package.json": "bun.lock, .npmrc, turbo.json, tsconfig*.json, .oxlintrc.json, .oxfmtrc.json, knip.json, .dependency-cruiser.*, .hadolint.yaml, .mcp.json, .prettierrc.json, .squawk.toml",
     "Cargo.toml": "Cargo.lock, rust-toolchain.toml, arabic-text.vectors.json, clippy.toml",
     "Dockerfile": "docker-entrypoint.sh, nginx.conf, nginx-security-headers.conf, nginx-csp.conf, nginx-csp-api.conf, nginx-bad-bots.conf",
     "docker-compose.yml": "docker-compose.*.yml, .dockerignore",
@@ -152,8 +151,6 @@
     "usur",
     "utoipa",
     "valibot",
-    "workerd",
-    "wrangler",
     "أحمد",
     "إغلاق",
     "الرئيسة",

@@ -47,7 +47,7 @@ Under `ENVIRONMENT=production`, the app refuses to start without `API_KEY_MCP`, 
 
 ## Tests
 
-- Inline tests cover each module. `test_support::FakeApi` is a local axum server that records each request and answers a canned response, like `FakeEs` in the API.
+- Inline tests cover each module. `test_support::FakeApi` is a local axum server that records each request and answers a canned response.
 - The tests in `lib.rs` drive the assembled app over HTTP: `initialize`, `tools/list`, a client on an older protocol version with no session, the `Host` and `Origin` checks, 405, 413, and the deadline.
 - `no_input_schema_uses_a_type_array` keeps every input schema in single types, which clients with a single-type schema dialect need.
 - The `mcp` smoke suite (`scripts/smoke/suites/mcp.ts`) runs on the origin, stack, and prod surfaces.

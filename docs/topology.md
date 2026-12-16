@@ -115,7 +115,7 @@ There are three independent stores, with different roles:
 - `apps/edge-gateway` is configuration only, with no build step: an nginx image and a template override.
 - `apps/observability` is also configuration only: the Prometheus, Loki, Tempo, Alloy, and Grafana images, with their configuration and dashboards.
 
-The conventions are in `docs/code-conventions.md`, `docs/typescript-conventions.md`, and `docs/rust-conventions.md`. `README.md` ("Documentation map") lists the `AGENTS.md` of each component.
+The conventions are in `docs/code-conventions.md`, `docs/typescript-conventions.md`, and `docs/rust-conventions.md`. `README.md` ("How it works") lists the `AGENTS.md` of each component.
 
 ## CI/CD topology
 

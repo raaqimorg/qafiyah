@@ -1,4 +1,4 @@
-import { readFileSync, readdirSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
@@ -8,13 +8,7 @@ const PAGE = join(HERE, '../../../pages/sponsorship.astro');
 
 const read = (path: string) => readFileSync(path, 'utf8');
 
-const astroFiles = readdirSync(HERE).filter((name) => name.endsWith('.astro'));
-
 describe('sponsorship prose files', () => {
-  it.each(astroFiles)('%s does not use INLINE_LINK', (name) => {
-    expect(read(join(HERE, name))).not.toContain('INLINE_LINK');
-  });
-
   it('banner preview hides inactive slides with the classes the slide script toggles', () => {
     const hidden = ['opacity-0', 'blur-sm'];
     const page = read(PAGE);

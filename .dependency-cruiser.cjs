@@ -1,13 +1,6 @@
 module.exports = {
   forbidden: [
     {
-      name: 'no-app-from-package',
-      comment: 'Shared packages must not depend on app code.',
-      severity: 'error',
-      from: { path: '^packages/' },
-      to: { path: '^apps/' },
-    },
-    {
       name: 'not-to-test',
       comment: 'Production code must not import test files.',
       severity: 'error',

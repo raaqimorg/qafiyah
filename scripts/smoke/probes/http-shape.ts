@@ -85,19 +85,20 @@ export const differentials: readonly Differential[] = [
       types: ['poems'],
       poemsCursor: offsetCursor(SEARCH_POEMS_PER_PAGE),
     }),
-    because: 'identical bytes mean poemsCursor is parsed, validated, then dropped before ES',
+    because:
+      'identical bytes mean poemsCursor is parsed, validated, then dropped before the search',
   },
   {
     note: 'unfiltered vs era-filtered poems (the era filter filters)',
     a: searchUrl({ q: QUERY_AR, types: ['poems'] }),
     b: searchUrl({ q: QUERY_AR, types: ['poems'], era: ['abbasi'] }),
-    because: 'identical bytes mean era never reached the ES query',
+    because: 'identical bytes mean era never reached the search query',
   },
   {
     note: 'exact=true vs exact=false on a phrase (the exact param is wired)',
     a: searchUrl({ q: PHRASE_AR, types: ['poems'], exact: 'true' }),
     b: searchUrl({ q: PHRASE_AR, types: ['poems'], exact: 'false' }),
-    because: 'identical bytes mean exact is parsed then dropped before ES',
+    because: 'identical bytes mean exact is parsed then dropped before the search',
   },
 ];
 
