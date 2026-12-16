@@ -405,7 +405,7 @@ mod tests {
         assert!(found.is_empty(), "directories flag these: {found:?}");
     }
 
-    fn snake_case_names(value: &Value, at: &str, found: &mut Vec<String>) {
+    fn non_camel_case_names(value: &Value, at: &str, found: &mut Vec<String>) {
         match value {
             Value::Object(map) => {
                 for (key, child) in map {
@@ -416,24 +416,24 @@ mod tests {
                             .flatten()
                             .map(|(name, _)| name)
                         {
-                            if name.contains('_') {
+                            if name.contains(['_', '-']) {
                                 found.push(format!("{at}/{name}"));
                             }
                         }
                     }
                     if key == "enum" {
                         for item in child.as_array().into_iter().flatten() {
-                            if item.as_str().is_some_and(|item| item.contains('_')) {
+                            if item.as_str().is_some_and(|item| item.contains(['_', '-'])) {
                                 found.push(format!("{at}={item}"));
                             }
                         }
                     }
-                    snake_case_names(child, &format!("{at}/{key}"), found);
+                    non_camel_case_names(child, &format!("{at}/{key}"), found);
                 }
             }
             Value::Array(items) => {
                 for (index, child) in items.iter().enumerate() {
-                    snake_case_names(child, &format!("{at}/{index}"), found);
+                    non_camel_case_names(child, &format!("{at}/{index}"), found);
                 }
             }
             Value::Null | Value::Bool(_) | Value::Number(_) | Value::String(_) => {}
@@ -445,7 +445,7 @@ mod tests {
         let mut found = Vec::new();
         for tool in McpServer::tool_router().list_all() {
             let schema = serde_json::to_value(tool.input_schema.as_ref()).expect("a schema");
-            snake_case_names(&schema, &tool.name, &mut found);
+            non_camel_case_names(&schema, &tool.name, &mut found);
         }
         assert!(found.is_empty(), "JSON on the wire is camelCase: {found:?}");
     }

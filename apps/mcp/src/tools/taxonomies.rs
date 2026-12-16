@@ -11,7 +11,7 @@ use super::{McpServer, QueryParams};
 use crate::observability::metrics::Tool;
 
 #[derive(Debug, Deserialize, JsonSchema)]
-#[serde(rename_all = "kebab-case")]
+#[serde(rename_all = "camelCase")]
 #[schemars(inline)]
 pub enum Taxonomy {
     Eras,
@@ -39,7 +39,7 @@ impl Taxonomy {
 #[serde(rename_all = "camelCase")]
 pub struct ListTermsInput {
     #[schemars(
-        description = "Which taxonomy to list: eras, meters, rhymes, themes, poem-types, or collections."
+        description = "Which taxonomy to list: eras, meters, rhymes, themes, poemTypes, or collections."
     )]
     pub taxonomy: Taxonomy,
 }
