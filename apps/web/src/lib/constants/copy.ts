@@ -22,7 +22,6 @@ export const SEARCH_TEXTS = {
   noFilterResultsText: 'لا توجد نتائج بهذه الفلاتر',
   arabicOnlyError: 'البحث بالعربية فقط',
   poemsSearchPlaceholder: 'ابحث في أكثر من ٦ ملايين بيت',
-  poetsSearchPlaceholder: 'ابحث عن ديوان شاعر',
   maxLengthErrorTemplate: 'يجب ألا يتجاوز النص {n} حرفا',
   poemsSectionTitle: 'القصائد',
   poetsSectionTitle: 'الشعراء',

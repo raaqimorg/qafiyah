@@ -1,4 +1,4 @@
-export function splitCsvIds(value: string | readonly string[]): readonly string[] {
+export function splitCsvSlugs(value: string | readonly string[]): readonly string[] {
   if (typeof value === 'string') {
     return value
       .split(',')

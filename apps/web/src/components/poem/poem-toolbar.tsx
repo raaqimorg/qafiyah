@@ -21,9 +21,9 @@ import { POEM_SCALE, stepScale } from '@/lib/poem-scale';
 import { cn } from '@/lib/utils';
 import { LOCALES, type Locale } from '@qafiyah/config';
 
-const COPY_STATUS_MS = { copied: 2000, failed: 5000 } as const;
+const COPY_STATUS_MILLISECONDS = { copied: 2000, failed: 5000 } as const;
 
-type CopyStatus = 'idle' | keyof typeof COPY_STATUS_MS;
+type CopyStatus = 'idle' | keyof typeof COPY_STATUS_MILLISECONDS;
 
 export function CopyPoemView({
   status,
@@ -71,7 +71,7 @@ function CopyPoemButton({ text }: { readonly text: string }) {
   const [status, setStatus] = useState<CopyStatus>('idle');
   useEffect(() => {
     if (status === 'idle') return;
-    const timeout = window.setTimeout(() => setStatus('idle'), COPY_STATUS_MS[status]);
+    const timeout = window.setTimeout(() => setStatus('idle'), COPY_STATUS_MILLISECONDS[status]);
     return () => window.clearTimeout(timeout);
   }, [status]);
   const handleCopy = async () => {

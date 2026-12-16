@@ -6,7 +6,7 @@ export function mergeAdjacentMarks(text: string): string {
   return text.replaceAll(ADJACENT_MARKS_REGEX, '$1');
 }
 
-export function highlightedTerms(snippet: string): readonly string[] {
+export function highlightedWords(snippet: string): readonly string[] {
   const merged = mergeAdjacentMarks(snippet);
   const terms: string[] = [];
   for (const match of merged.matchAll(MARK_REGEX)) {
@@ -16,6 +16,6 @@ export function highlightedTerms(snippet: string): readonly string[] {
   return terms;
 }
 
-export function splitHighlightedParts(text: string): readonly string[] {
+export function splitHighlightedRuns(text: string): readonly string[] {
   return mergeAdjacentMarks(text).split(MARK_SPLIT_REGEX);
 }

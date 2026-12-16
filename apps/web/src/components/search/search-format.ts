@@ -57,16 +57,16 @@ export function getSectionResultText({
 
 export function getSearchAnnouncement({
   kind,
-  poets,
-  poems,
+  poetCount,
+  poemCount,
   noResultsText,
   messages,
   isRetrying = false,
 }: {
   readonly kind: 'idle' | 'loading' | 'error' | 'empty' | 'results';
   readonly isRetrying?: boolean;
-  readonly poets: number;
-  readonly poems: number;
+  readonly poetCount: number;
+  readonly poemCount: number;
   readonly noResultsText: string;
   readonly messages: Messages;
 }): string {
@@ -77,8 +77,8 @@ export function getSearchAnnouncement({
     loading: isRetrying ? search.stillTrying : search.searching,
     empty: noResultsText,
     results: [
-      `${search.poetsSectionTitle}: ${getSectionResultText({ count: poets, messages })}`,
-      `${search.poemsSectionTitle}: ${getSectionResultText({ count: poems, messages })}`,
+      `${search.poetsSectionTitle}: ${getSectionResultText({ count: poetCount, messages })}`,
+      `${search.poemsSectionTitle}: ${getSectionResultText({ count: poemCount, messages })}`,
     ].join('. '),
   } as const satisfies Record<typeof kind, string>;
   return announcements[kind];

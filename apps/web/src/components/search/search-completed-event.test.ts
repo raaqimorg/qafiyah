@@ -2,9 +2,9 @@ import { describe, expect, it } from 'vitest';
 
 import { searchCompletedEvent } from './search-completed-event';
 
-import type { SearchSummary } from './search-completed-event';
+import type { SearchCompletion } from './search-completed-event';
 
-const SEARCH: SearchSummary = {
+const SEARCH: SearchCompletion = {
   query: 'ليلى',
   exact: false,
   eras: ['abbasi'],
@@ -13,8 +13,8 @@ const SEARCH: SearchSummary = {
   themes: ['ghazal', 'ritha'],
   poemTypes: [],
   collections: [],
-  poemResults: 12,
-  poetResults: 1,
+  poemResultCount: 12,
+  poetResultCount: 1,
 };
 
 describe('searchCompletedEvent', () => {
@@ -38,7 +38,7 @@ describe('searchCompletedEvent', () => {
   });
 
   it('keeps the search text only when the search finds nothing', () => {
-    const empty = { ...SEARCH, poemResults: 0, poetResults: 0 };
+    const empty = { ...SEARCH, poemResultCount: 0, poetResultCount: 0 };
     expect(searchCompletedEvent(null, true, empty)?.properties).toMatchObject({
       has_results: false,
       query: 'ليلى',
@@ -48,7 +48,7 @@ describe('searchCompletedEvent', () => {
 
   it('sends one event for a search, however often its results change', () => {
     const first = searchCompletedEvent(null, true, SEARCH);
-    const morePages = { ...SEARCH, poemResults: 40 };
+    const morePages = { ...SEARCH, poemResultCount: 40 };
     expect(searchCompletedEvent(first?.key ?? null, true, morePages)).toBeNull();
   });
 

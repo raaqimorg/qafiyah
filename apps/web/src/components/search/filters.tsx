@@ -74,10 +74,9 @@ export function FilterSelect({
 
 type Props = {
   readonly filters: Readonly<Record<FilterKey, MultiFilter>>;
-  readonly wantPoems: boolean;
 };
 
-export function Filters({ filters, wantPoems }: Props) {
+export function SearchFilters({ filters }: Props) {
   const titleId = useId();
   const text = useMessages().search;
   return (
@@ -90,7 +89,7 @@ export function Filters({ filters, wantPoems }: Props) {
         {text.filtersTitle}
       </h2>
       <FilterGrid>
-        {(wantPoems ? FILTER_KEYS : FILTER_KEYS.slice(0, 1)).map((key) => (
+        {FILTER_KEYS.map((key) => (
           <FilterSelect
             key={key}
             label={text[FILTER_LABELS[key]]}
@@ -107,13 +106,13 @@ export function Filters({ filters, wantPoems }: Props) {
 
 type FiltersButtonProps = {
   readonly onToggle: () => void;
-  readonly filtersVisible: boolean;
+  readonly isPanelOpen: boolean;
   readonly controls?: string;
 };
 
 export function FiltersButton({
   onToggle,
-  filtersVisible,
+  isPanelOpen,
   controls = 'search-filters',
 }: FiltersButtonProps) {
   const text = useMessages().search;
@@ -125,33 +124,33 @@ export function FiltersButton({
       wrap
       className={SEARCH_TOOLS.button}
       onClick={onToggle}
-      aria-expanded={filtersVisible}
+      aria-expanded={isPanelOpen}
       aria-controls={controls}
     >
       <Icon icon={Filter} />
       <span>{text.filtersTitle}</span>
       <Icon
         icon={ChevronDown}
-        className={cn('motion-safe:transition-transform', filtersVisible && 'rotate-180')}
+        className={cn('motion-safe:transition-transform', isPanelOpen && 'rotate-180')}
       />
     </Button>
   );
 }
 
-export function showsExactToggle(flags: {
-  readonly filtersVisible: boolean;
-  readonly exactEnabled: boolean;
+export function isExactToggleShown(flags: {
+  readonly isFilterPanelOpen: boolean;
+  readonly isExact: boolean;
   readonly hasCommittedQuery: boolean;
 }): boolean {
-  return flags.filtersVisible || flags.exactEnabled || flags.hasCommittedQuery;
+  return flags.isFilterPanelOpen || flags.isExact || flags.hasCommittedQuery;
 }
 
 type ExactToggleProps = {
-  readonly enabled: boolean;
+  readonly isExact: boolean;
   readonly onToggle: () => void;
 };
 
-export function ExactToggle({ enabled, onToggle }: ExactToggleProps) {
+export function ExactToggle({ isExact, onToggle }: ExactToggleProps) {
   const text = useMessages().search;
   return (
     <Button
@@ -160,7 +159,7 @@ export function ExactToggle({ enabled, onToggle }: ExactToggleProps) {
       wrap
       className={SEARCH_TOOLS.button}
       onClick={onToggle}
-      pressed={enabled}
+      pressed={isExact}
     >
       <Icon icon={WholeWord} />
       <span>{text.exactLabel}</span>

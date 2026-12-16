@@ -1,19 +1,19 @@
 import { describe, expect, it, vi } from 'vitest';
 
-import { createCsvFilterSetter, splitCsvIds } from './csv-filters';
+import { createCsvFilterSetter, splitCsvSlugs } from './csv-filters';
 
-describe('splitCsvIds', () => {
-  it('splits a comma string and trims each id', () => {
-    expect(splitCsvIds('jahili, abbasi ,')).toEqual(['jahili', 'abbasi']);
+describe('splitCsvSlugs', () => {
+  it('splits a comma string and trims each slug', () => {
+    expect(splitCsvSlugs('jahili, abbasi ,')).toEqual(['jahili', 'abbasi']);
   });
 
   it('passes an array through, dropping blank entries', () => {
-    expect(splitCsvIds(['a', '', 'b'])).toEqual(['a', 'b']);
-    expect(splitCsvIds(['a', ' '])).toEqual(['a']);
+    expect(splitCsvSlugs(['a', '', 'b'])).toEqual(['a', 'b']);
+    expect(splitCsvSlugs(['a', ' '])).toEqual(['a']);
   });
 
   it('returns an empty list for an empty string', () => {
-    expect(splitCsvIds('')).toEqual([]);
+    expect(splitCsvSlugs('')).toEqual([]);
   });
 });
 

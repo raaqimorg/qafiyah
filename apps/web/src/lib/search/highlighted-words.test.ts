@@ -1,6 +1,26 @@
 import { describe, expect, it } from 'vitest';
 
-import { mergeAdjacentMarks } from './highlighted-text';
+import { highlightedWords, mergeAdjacentMarks, splitHighlightedRuns } from './highlighted-words';
+
+describe('highlightedWords', () => {
+  it('collects each distinct marked term in order', () => {
+    expect(highlightedWords('<mark>حب</mark> و<mark>حرب</mark>')).toEqual(['حب', 'حرب']);
+  });
+
+  it('deduplicates repeated terms', () => {
+    expect(highlightedWords('<mark>حب</mark> و<mark>حب</mark>')).toEqual(['حب']);
+  });
+
+  it('returns nothing when there are no marks', () => {
+    expect(highlightedWords('نص بلا تحديد')).toEqual([]);
+  });
+});
+
+describe('splitHighlightedRuns', () => {
+  it('alternates unmarked and marked parts', () => {
+    expect(splitHighlightedRuns('قبل <mark>داخل</mark> بعد')).toEqual(['قبل ', 'داخل', ' بعد']);
+  });
+});
 
 describe('mergeAdjacentMarks', () => {
   it('merges marks separated only by a space into one mark', () => {

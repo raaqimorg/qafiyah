@@ -2,16 +2,16 @@ import { match } from 'ts-pattern';
 
 import type { PoemSearchResult, PoetSearchResult } from '@/lib/api/result-types';
 
-export type FetchStatus =
+export type SectionStatus =
   | { readonly kind: 'idle' }
   | { readonly kind: 'loading' }
   | {
       readonly kind: 'success';
-      readonly data: readonly (PoemSearchResult | PoetSearchResult)[];
+      readonly results: readonly (PoemSearchResult | PoetSearchResult)[];
     }
   | {
       readonly kind: 'success-fetching-more';
-      readonly data: readonly (PoemSearchResult | PoetSearchResult)[];
+      readonly results: readonly (PoemSearchResult | PoetSearchResult)[];
     }
   | { readonly kind: 'error' };
 
@@ -27,21 +27,21 @@ export function deriveSectionStatus(input: {
   readonly isError: boolean;
   readonly isFetchingNextPage: boolean;
   readonly isSuccess: boolean;
-  readonly items: readonly (PoemSearchResult | PoetSearchResult)[];
-}): FetchStatus {
+  readonly results: readonly (PoemSearchResult | PoetSearchResult)[];
+}): SectionStatus {
   return match(input)
     .with({ canSearch: false }, () => ({ kind: 'idle' as const }))
     .with({ isError: true }, () => ({ kind: 'error' as const }))
     .with({ isFetchingNextPage: true }, () => ({
       kind: 'success-fetching-more' as const,
-      data: input.items,
+      results: input.results,
     }))
-    .with({ isSuccess: true }, () => ({ kind: 'success' as const, data: input.items }))
+    .with({ isSuccess: true }, () => ({ kind: 'success' as const, results: input.results }))
     .otherwise(() => ({ kind: 'loading' as const }));
 }
 
 type ActiveSection = {
-  readonly status: FetchStatus;
+  readonly status: SectionStatus;
   readonly total: number;
 };
 

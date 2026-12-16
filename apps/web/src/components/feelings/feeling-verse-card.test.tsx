@@ -112,7 +112,7 @@ describe('copy script', () => {
 
   it('listens for one attribute and keeps one timing for each result', () => {
     expect(script).toContain('[data-copy]');
-    expect(script.match(/_MS = /g)).toHaveLength(2);
+    expect(script.match(/_MILLISECONDS = /g)).toHaveLength(2);
   });
 
   it('announces each result once through one status region and keeps the button name fixed', () => {

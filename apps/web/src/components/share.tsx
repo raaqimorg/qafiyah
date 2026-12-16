@@ -42,7 +42,7 @@ export type ImageCard =
   | { readonly status: 'too-long' }
   | { readonly status: 'failed' };
 
-const DOWNLOAD_URL_LIFETIME_MS = 40_000;
+const DOWNLOAD_URL_LIFETIME_MILLISECONDS = 40_000;
 
 function useVerseCard(
   image: VerseCardText | undefined,
@@ -85,7 +85,7 @@ function downloadFile(file: File) {
   link.href = href;
   link.download = file.name;
   link.click();
-  setTimeout(() => URL.revokeObjectURL(href), DOWNLOAD_URL_LIFETIME_MS);
+  setTimeout(() => URL.revokeObjectURL(href), DOWNLOAD_URL_LIFETIME_MILLISECONDS);
 }
 
 async function shareFile(file: File) {

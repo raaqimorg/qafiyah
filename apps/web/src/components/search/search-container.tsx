@@ -28,7 +28,13 @@ import { cn } from '@/lib/utils';
 import { LOCALES, MAX_SEARCH_QUERY_LENGTH } from '@qafiyah/config';
 
 import { broaderSearchSuggestion } from './broader-search';
-import { ExactToggle, FilterBadges, Filters, FiltersButton, showsExactToggle } from './filters';
+import {
+  ExactToggle,
+  FilterBadges,
+  FiltersButton,
+  isExactToggleShown,
+  SearchFilters,
+} from './filters';
 import { SearchSection } from './sections';
 
 import type { NoResultsParts } from './search-format';
@@ -132,34 +138,34 @@ export function SearchContainer({
   const messages = useMessages();
   const text = messages.search;
 
-  const poetsHeaderRef = useRef<HTMLHeadingElement>(null);
-  const poemsHeaderRef = useRef<HTMLHeadingElement>(null);
+  const poetsHeadingRef = useRef<HTMLHeadingElement>(null);
+  const poemsHeadingRef = useRef<HTMLHeadingElement>(null);
   const emptyRef = useRef<HTMLDivElement>(null);
   const pendingFocusRef = useRef(false);
-  const prevQueryRef = useRef(input.query);
+  const previousQueryRef = useRef(input.query);
   const revealFiltersRef = useRef(false);
 
   useEffect(() => {
-    if (!flags.filtersVisible || !revealFiltersRef.current) return;
+    if (!flags.isFilterPanelOpen || !revealFiltersRef.current) return;
     revealFiltersRef.current = false;
     document.querySelector('#search-filters')?.scrollIntoView({ block: 'nearest' });
-  }, [flags.filtersVisible]);
+  }, [flags.isFilterPanelOpen]);
 
   useEffect(() => {
-    if (input.query !== prevQueryRef.current) {
-      prevQueryRef.current = input.query;
+    if (input.query !== previousQueryRef.current) {
+      previousQueryRef.current = input.query;
       pendingFocusRef.current = true;
     }
   }, [input.query]);
 
   useEffect(() => {
-    const target = resultsFocusTarget(status.kind, sections.poets.items.length);
+    const target = resultsFocusTarget(status.kind, sections.poets.results.length);
     if (target === null || !pendingFocusRef.current) return;
     pendingFocusRef.current = false;
     if (!shouldFocusResults(document.activeElement)) return;
-    const refs = { poets: poetsHeaderRef, poems: poemsHeaderRef, empty: emptyRef };
+    const refs = { poets: poetsHeadingRef, poems: poemsHeadingRef, empty: emptyRef };
     refs[target].current?.focus();
-  }, [status.kind, sections.poets.items.length]);
+  }, [status.kind, sections.poets.results.length]);
 
   const noResults = getNoResultsText({
     hasCommittedQuery: flags.hasCommittedQuery,
@@ -182,14 +188,12 @@ export function SearchContainer({
 
   const announcement = getSearchAnnouncement({
     kind: status.kind,
-    poets: sections.poets.total,
-    poems: sections.poems.total,
+    poetCount: sections.poets.total,
+    poemCount: sections.poems.total,
     noResultsText,
     messages,
     isRetrying: flags.isRetrying,
   });
-
-  const placeholder = flags.wantPoems ? text.poemsSearchPlaceholder : text.poetsSearchPlaceholder;
 
   return (
     <section className="mx-auto flex w-full max-w-(--container-reading) flex-col justify-start pb-24">
@@ -206,7 +210,7 @@ export function SearchContainer({
           <p className={HOME_TITLE}>{text.currentHeaderTitle}</p>
           <div role="search" aria-label={text.search} className="flex flex-col gap-4">
             <SearchInput
-              placeholder={placeholder}
+              placeholder={text.poemsSearchPlaceholder}
               searchLabel={text.search}
               clearLabel={messages.poets.clearSearch}
               inputValue={input.inputValue}
@@ -222,21 +226,21 @@ export function SearchContainer({
               <div className={SEARCH_TOOLS.group}>
                 <FiltersButton
                   onToggle={() => {
-                    revealFiltersRef.current = !flags.filtersVisible;
+                    revealFiltersRef.current = !flags.isFilterPanelOpen;
                     handlers.onToggleFilters();
                   }}
-                  filtersVisible={flags.filtersVisible}
+                  isPanelOpen={flags.isFilterPanelOpen}
                 />
-                {showsExactToggle(flags) && (
-                  <ExactToggle enabled={flags.exactEnabled} onToggle={handlers.onToggleExact} />
+                {isExactToggleShown(flags) && (
+                  <ExactToggle isExact={flags.isExact} onToggle={handlers.onToggleExact} />
                 )}
               </div>
 
               <FilterBadges selection={selection} />
             </div>
 
-            {flags.filtersVisible && (
-              <Filters
+            {flags.isFilterPanelOpen && (
+              <SearchFilters
                 filters={{
                   eras: {
                     selected: selection.eras,
@@ -269,7 +273,6 @@ export function SearchContainer({
                     onChange: handlers.onCollectionsChange,
                   },
                 }}
-                wantPoems={flags.wantPoems}
               />
             )}
           </div>
@@ -311,30 +314,26 @@ export function SearchContainer({
             ))
             .with({ kind: 'results' }, () => (
               <div className="flex flex-col gap-3">
-                {flags.wantPoets && (
-                  <SearchSection
-                    title={text.poetsSectionTitle}
-                    items={sections.poets.items}
-                    resultText={poetsResultText}
-                    isFetchingMore={sections.poets.isFetchingMore}
-                    loadMoreRef={sections.poets.loadMoreRef}
-                    layout="horizontal"
-                    headingRef={poetsHeaderRef}
-                  />
-                )}
+                <SearchSection
+                  title={text.poetsSectionTitle}
+                  results={sections.poets.results}
+                  resultText={poetsResultText}
+                  isFetchingNextPage={sections.poets.isFetchingNextPage}
+                  loadMoreRef={sections.poets.loadMoreRef}
+                  layout="horizontal"
+                  headingRef={poetsHeadingRef}
+                />
 
-                {flags.wantPoems && (
-                  <SearchSection
-                    title={text.poemsSectionTitle}
-                    items={sections.poems.items}
-                    resultText={poemsResultText}
-                    isFetchingMore={sections.poems.isFetchingMore}
-                    layout="vertical"
-                    onLoadMore={sections.poems.onLoadMore}
-                    hasNextPage={sections.poems.hasNextPage}
-                    headingRef={poemsHeaderRef}
-                  />
-                )}
+                <SearchSection
+                  title={text.poemsSectionTitle}
+                  results={sections.poems.results}
+                  resultText={poemsResultText}
+                  isFetchingNextPage={sections.poems.isFetchingNextPage}
+                  layout="vertical"
+                  onLoadMore={sections.poems.onLoadMore}
+                  hasNextPage={sections.poems.hasNextPage}
+                  headingRef={poemsHeadingRef}
+                />
               </div>
             ))
             .exhaustive()}

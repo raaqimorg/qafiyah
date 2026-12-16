@@ -251,7 +251,6 @@ export const en = {
     noFilterResultsText: 'No results with these filters',
     arabicOnlyError: 'Search in Arabic or English',
     poemsSearchPlaceholder: 'Search more than 6 million verses',
-    poetsSearchPlaceholder: 'Search for a poet',
     maxLengthErrorTemplate: 'The text must not be longer than {n} characters',
     poemsSectionTitle: 'Poems',
     poetsSectionTitle: 'Poets',

@@ -90,7 +90,7 @@ export function PoetPoemFilters({ facets, selected, clearHref, onApply, onClearC
       <div className={cn(SEARCH_TOOLS.row, 'w-full')}>
         <FiltersButton
           controls="poet-filters"
-          filtersVisible={isPanelOpen}
+          isPanelOpen={isPanelOpen}
           onToggle={() => setIsPanelOpen((open) => !open)}
         />
         {!isPanelOpen && (

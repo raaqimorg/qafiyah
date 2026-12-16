@@ -23,9 +23,9 @@ function render(): string {
     <MessagesProvider locale="ar">
       <SearchSection
         title="قصائد"
-        items={[ITEM]}
+        results={[ITEM]}
         resultText="١ نتيجة"
-        isFetchingMore={false}
+        isFetchingNextPage={false}
         layout="vertical"
         hasNextPage
         onLoadMore={() => {}}
@@ -55,9 +55,9 @@ describe('SearchSection', () => {
       <MessagesProvider locale="ar">
         <SearchSection
           title="شعراء"
-          items={[ITEM]}
+          results={[ITEM]}
           resultText="١ نتيجة"
-          isFetchingMore={false}
+          isFetchingNextPage={false}
           layout="horizontal"
           loadMoreRef={() => {}}
         />
@@ -74,9 +74,9 @@ describe('SearchSection', () => {
       <MessagesProvider locale="ar">
         <SearchSection
           title="شعراء"
-          items={[poet]}
+          results={[poet]}
           resultText="١ نتيجة"
-          isFetchingMore={false}
+          isFetchingNextPage={false}
           layout="horizontal"
           loadMoreRef={() => {}}
         />
@@ -99,9 +99,9 @@ describe('SearchSection', () => {
       <MessagesProvider locale="ar">
         <SearchSection
           title="شعراء"
-          items={[poet, poet, poet]}
+          results={[poet, poet, poet]}
           resultText="٣ نتائج"
-          isFetchingMore={false}
+          isFetchingNextPage={false}
           layout="horizontal"
           loadMoreRef={() => {}}
         />
@@ -119,9 +119,9 @@ describe('SearchSection', () => {
       <MessagesProvider locale="ar">
         <SearchSection
           title="قصائد"
-          items={[ITEM]}
+          results={[ITEM]}
           resultText="١ نتيجة"
-          isFetchingMore
+          isFetchingNextPage
           layout="vertical"
           hasNextPage
           onLoadMore={() => {}}
@@ -145,7 +145,7 @@ describe('SearchSection', () => {
   it('moves focus to the first new result after load more, so the reader continues from there', () => {
     const { readFileSync } = require('node:fs') as typeof import('node:fs');
     const source = readFileSync(new URL('./sections.tsx', import.meta.url), 'utf8');
-    expect(source).toMatch(/firstNewIndex\.current = items\.length/);
+    expect(source).toMatch(/firstNewIndex\.current = results\.length/);
     expect(source).toMatch(
       /listRef\.current\?\.children\[index\]\?\.querySelector<HTMLElement>\('a'\)\?\.focus\(\)/
     );

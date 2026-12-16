@@ -73,7 +73,7 @@ describe('getSectionResultText', () => {
 });
 
 describe('getSearchAnnouncement', () => {
-  const counts = { poets: 2, poems: 5, noResultsText: 'لا نتائج', messages };
+  const counts = { poetCount: 2, poemCount: 5, noResultsText: 'لا نتائج', messages };
 
   it('announces that the search is running while it loads', () => {
     expect(getSearchAnnouncement({ ...counts, kind: 'loading' })).toBe(messages.search.searching);

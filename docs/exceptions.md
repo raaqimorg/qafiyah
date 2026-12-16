@@ -324,7 +324,7 @@ These departures are not approved yet. A full scan found them on 2026-09-24. The
 
 ### Filter URL state re-implements nuqs's array parser
 
-- **What:** the five filter params are stored as plain strings, then split and joined by hand with `splitCsvIds` and `createCsvFilterSetter`.
+- **What:** the five filter params are stored as plain strings, then split and joined by hand with `splitCsvSlugs` and `createCsvFilterSetter`.
 - **Where:** `apps/web/src/components/search/use-search.tsx`, `apps/web/src/lib/search/csv-filters.ts`
 - **Why it's unusual:** nuqs ships a parser for exactly this.
 - **Normal approach:** `useQueryStates` with `parseAsArrayOf(parseAsString).withDefault([])` per filter.
