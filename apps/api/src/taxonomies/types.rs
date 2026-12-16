@@ -57,7 +57,7 @@ pub struct TermStats {
     #[serde(skip_serializing_if = "Option::is_none")]
     #[schema(nullable = false, example = 3697)]
     pub poet_count: Option<i32>,
-    /// Present only when the text is a translation: the language and the Arabic original.
+    /// Present only when the text is a translation: the locale and the Arabic original.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub translation: Option<TermTranslation>,
 }

@@ -3,8 +3,8 @@ use std::collections::HashMap;
 use crate::database::StoreError;
 use crate::http::pagination::{Cursor, Page};
 use crate::translations;
-use crate::translations::service::TranslationRepository;
-use crate::translations::types::{EndingText, EndingTranslation};
+use crate::translations::repository::TranslationRepository;
+use crate::translations::types::{WordEndingTranslation, WordEndingTranslationRow};
 use crate::word_endings::repository::WordEndingRepository;
 use crate::word_endings::types::{WordEnding, WordEndingSummary, WordEndingWord};
 
@@ -23,24 +23,27 @@ pub fn list_shorter_endings(ending: &str) -> Vec<String> {
 }
 
 fn word_ending_translation(
-    texts: &HashMap<String, EndingText>,
+    translation_rows: &HashMap<String, WordEndingTranslationRow>,
     locale: &str,
     ending: &str,
-) -> Option<EndingTranslation> {
-    texts.get(ending).map(|text| EndingTranslation {
-        locale: locale.to_string(),
-        label: text.label.clone(),
-        description: text.description.clone(),
-    })
+) -> Option<WordEndingTranslation> {
+    translation_rows
+        .get(ending)
+        .map(|row| WordEndingTranslation {
+            locale: locale.to_string(),
+            label: row.label.clone(),
+            description: row.description.clone(),
+        })
 }
 
 fn translate_word_endings(
-    texts: &HashMap<String, EndingText>,
+    translation_rows: &HashMap<String, WordEndingTranslationRow>,
     locale: &str,
     word_endings: &mut [WordEndingSummary],
 ) {
     for word_ending in word_endings {
-        word_ending.translation = word_ending_translation(texts, locale, &word_ending.ending);
+        word_ending.translation =
+            word_ending_translation(translation_rows, locale, &word_ending.ending);
     }
 }
 
@@ -51,8 +54,9 @@ pub async fn list_word_endings(
 ) -> Result<Vec<WordEndingSummary>, StoreError> {
     let mut one_letter_endings = word_endings.list_children(None).await?;
     if let Some(locale) = locale {
-        let texts = translations::service::endings(translations, locale).await?;
-        translate_word_endings(&texts, locale, &mut one_letter_endings);
+        let translation_rows =
+            translations::service::list_word_ending_translations(translations, locale).await?;
+        translate_word_endings(&translation_rows, locale, &mut one_letter_endings);
     }
     Ok(one_letter_endings)
 }
@@ -71,11 +75,12 @@ pub async fn build_word_ending(
     shorter.sort_by_key(|word_ending| word_ending.ending.chars().count());
     let mut translation = None;
     if let Some(locale) = locale {
-        let texts = translations::service::endings(translations, locale).await?;
-        translation = word_ending_translation(&texts, locale, &summary.ending);
+        let translation_rows =
+            translations::service::list_word_ending_translations(translations, locale).await?;
+        translation = word_ending_translation(&translation_rows, locale, &summary.ending);
         if translation.is_some() {
-            translate_word_endings(&texts, locale, &mut shorter);
-            translate_word_endings(&texts, locale, &mut longer);
+            translate_word_endings(&translation_rows, locale, &mut shorter);
+            translate_word_endings(&translation_rows, locale, &mut longer);
         }
     }
     Ok(WordEnding {
@@ -101,7 +106,7 @@ pub async fn list_word_ending_words(
     if let Some(locale) = locale {
         let words_to_translate = words.items.iter().map(|word| word.word.clone()).collect();
         let meanings =
-            translations::service::glosses(translations, locale, words_to_translate).await?;
+            translations::service::list_meanings(translations, locale, words_to_translate).await?;
         for word in &mut words.items {
             word.meaning = meanings.get(&word.word).cloned();
         }

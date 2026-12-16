@@ -5,11 +5,11 @@ use axum::response::Response;
 use crate::http::error::{AppError, Resource};
 use crate::http::extract::{FourLetterSlug, NoParams, SafePath, SafeQuery, invalid_path_slug};
 use crate::http::pagination::PageCursor;
-use crate::http::response::{ItemResponse, ListResponse, PageResponse};
+use crate::http::response::{ItemResponse, ListResponse, PageResponse, with_content_language};
 use crate::site::openapi::{ListErrors, LookupErrors};
 use crate::state::AppState;
-use crate::translations::handlers::{Served, served, with_language};
-use crate::translations::types::LocaleParams;
+use crate::translations::handlers::resolve_response_locale;
+use crate::translations::types::{LocaleParams, ResponseLocale};
 use crate::word_endings;
 use crate::word_endings::types::{
     ListWordsQuery, WordEnding, WordEndingSitemapEntry, WordEndingSummary, WordEndingWord,
@@ -44,17 +44,20 @@ pub(crate) async fn list(
     State(state): State<AppState>,
     SafeQuery(params): SafeQuery<LocaleParams>,
 ) -> Result<Response, AppError> {
-    let served = served(&state, params.locale.as_ref()).await?;
+    let response_locale = resolve_response_locale(&state, params.locale.as_ref()).await?;
     let data = word_endings::service::list_word_endings(
         state.word_endings.as_ref(),
         state.translations.as_ref(),
-        served.locale(),
+        response_locale.locale(),
     )
     .await?;
     crate::observability::logging::record_result_count(
         u64::try_from(data.len()).unwrap_or(u64::MAX),
     );
-    Ok(with_language(&served, Json(ListResponse { data })))
+    Ok(with_content_language(
+        response_locale.code(),
+        Json(ListResponse { data }),
+    ))
 }
 
 #[utoipa::path(
@@ -106,18 +109,21 @@ pub(crate) async fn get(
     SafeQuery(params): SafeQuery<LocaleParams>,
 ) -> Result<Response, AppError> {
     let summary = get_word_ending_summary(&state, &raw).await?;
-    let mut served = served(&state, params.locale.as_ref()).await?;
+    let mut response_locale = resolve_response_locale(&state, params.locale.as_ref()).await?;
     let data = word_endings::service::build_word_ending(
         state.word_endings.as_ref(),
         state.translations.as_ref(),
         summary,
-        served.locale(),
+        response_locale.locale(),
     )
     .await?;
     if data.translation.is_none() {
-        served = Served::Arabic;
+        response_locale = ResponseLocale::Arabic;
     }
-    Ok(with_language(&served, Json(ItemResponse { data })))
+    Ok(with_content_language(
+        response_locale.code(),
+        Json(ItemResponse { data }),
+    ))
 }
 
 #[utoipa::path(
@@ -141,19 +147,19 @@ pub(crate) async fn list_words(
     SafeQuery(params): SafeQuery<ListWordsQuery>,
 ) -> Result<Response, AppError> {
     let summary = get_word_ending_summary(&state, &raw).await?;
-    let served = served(&state, params.locale.as_ref()).await?;
+    let response_locale = resolve_response_locale(&state, params.locale.as_ref()).await?;
     let cursor = params.cursor.map(PageCursor::into_inner);
     let words = word_endings::service::list_word_ending_words(
         state.word_endings.as_ref(),
         state.translations.as_ref(),
         &summary.ending,
         cursor.as_ref(),
-        served.locale(),
+        response_locale.locale(),
     )
     .await?;
     crate::observability::logging::record_result_count(u64::from(summary.word_count));
-    Ok(with_language(
-        &served,
+    Ok(with_content_language(
+        response_locale.code(),
         Json(PageResponse::new(words, summary.word_count, |word| word)),
     ))
 }

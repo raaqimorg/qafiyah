@@ -7,7 +7,7 @@ use utoipa::ToSchema;
 use crate::http::error::{AppError, ProblemDetails};
 use crate::http::extract::{PoetFilter, SafeQuery, SearchQuery, TermFilter};
 use crate::http::pagination::OffsetCursor;
-use crate::http::response::PageResponse;
+use crate::http::response::{PageResponse, with_content_language};
 use crate::poems::types::PoemFilters;
 use crate::poets::types::PoetSearchResult;
 use crate::search::service::{SEARCH_POEMS_PER_PAGE, SEARCH_POETS_PER_PAGE};
@@ -15,8 +15,8 @@ use crate::search::types::{PoemSearchParams, PoemSearchResult, PoetSearchParams,
 use crate::site::openapi::ListErrors;
 use crate::state::AppState;
 use crate::translations;
-use crate::translations::handlers::{served, with_language};
-use crate::translations::types::LocaleParam;
+use crate::translations::handlers::resolve_response_locale;
+use crate::translations::types::Locale;
 
 #[derive(Serialize, ToSchema)]
 #[schema(
@@ -79,9 +79,9 @@ pub(crate) struct SearchParams {
     /// When true, match the literal phrase only (poem title or text, and poet name or nickname), with no stemming, fuzzy, or autocomplete expansion (Arabic letter normalization still applies, except that a standalone hamza in a poem phrase must match as typed). Applies to both sections.
     #[param(example = false)]
     exact: Option<bool>,
-    /// A language from GET /locales. With `en`, `query` also searches the English titles, verses, and poet names, and the results carry their English names, with English snippets when the English text matched. Arabic when left out, `ar`, or a language that GET /locales does not list. The `Content-Language` header names the language returned.
+    /// A locale from GET /locales. With `en`, `query` also searches the English titles, verses, and poet names, and the results carry their English names, with English snippets when the English text matched. Arabic when left out, `ar`, or a locale that GET /locales does not list. The `Content-Language` header names the locale returned.
     #[param(inline, example = "en")]
-    locale: Option<LocaleParam>,
+    locale: Option<Locale>,
 }
 
 #[utoipa::path(
@@ -100,8 +100,8 @@ pub(crate) async fn search(
     State(state): State<AppState>,
     SafeQuery(params): SafeQuery<SearchParams>,
 ) -> Result<Response, AppError> {
-    let served = served(&state, params.locale.as_ref()).await?;
-    let locale = served.locale().map(str::to_string);
+    let response_locale = resolve_response_locale(&state, params.locale.as_ref()).await?;
+    let locale = response_locale.locale().map(str::to_string);
     let query = params
         .query
         .map(|query| query.as_str().to_owned())
@@ -169,7 +169,7 @@ pub(crate) async fn search(
         state.search.search_poets(&poet_params).await.map(Some)
     };
     let (mut poems, mut poets) = tokio::try_join!(poems, poets)?;
-    if let Some(locale) = served.locale() {
+    if let Some(locale) = response_locale.locale() {
         let (poem_results, poet_results) = translations::service::translate_search_results(
             state.translations.as_ref(),
             locale,
@@ -211,8 +211,8 @@ pub(crate) async fn search(
             poets.as_ref().map_or(0, |poets| poets.total_count),
         ));
     crate::observability::logging::record_result_count(total_count);
-    Ok(with_language(
-        &served,
+    Ok(with_content_language(
+        response_locale.code(),
         Json(SearchResponse {
             query,
             poems: poems.map(|poems| {

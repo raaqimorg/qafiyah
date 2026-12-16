@@ -128,7 +128,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description The languages, other than Arabic, that every poem, poet, term, and feeling is translated into. Pass one as `locale` to a read route to get its text in that language. Empty until the first translation is added. */
+        /** @description The locales, other than Arabic, that every poem, poet, term, and feeling is translated into. Pass one as `locale` to a read route to get its text in that locale. Empty until the first translation is added. */
         get: operations["locales.list"];
         put?: never;
         post?: never;
@@ -516,17 +516,6 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
-        EndingTranslation: {
-            /** @description A short explanation in that language. */
-            description: string;
-            /** @description A short name for the ending in that language. */
-            label?: string | null;
-            /**
-             * @description The language of the text, as passed in `locale`.
-             * @example en
-             */
-            locale: string;
-        };
         Facets: {
             /** @description The poet's meters with poem counts under the rhyme and theme filters. */
             meters: components["schemas"]["TermStats"][];
@@ -782,7 +771,7 @@ export interface components {
                  * @example zHmY
                  */
                 slug: string;
-                translation?: components["schemas"]["EndingTranslation"] | null;
+                translation?: components["schemas"]["WordEndingTranslation"] | null;
                 /**
                  * Format: int32
                  * @description Number of words that end with these letters.
@@ -825,11 +814,11 @@ export interface components {
             }[];
         };
         /** @description Every item of a short list under `data`. */
-        ListResponse_LocaleItem: {
+        ListResponse_LocaleSummary: {
             /** @description The items. */
             data: {
                 /**
-                 * @description A language code to pass as `locale`.
+                 * @description A locale code to pass as `locale`.
                  * @example en
                  */
                 locale: string;
@@ -889,7 +878,7 @@ export interface components {
                  * @example zHmY
                  */
                 slug: string;
-                translation?: components["schemas"]["EndingTranslation"] | null;
+                translation?: components["schemas"]["WordEndingTranslation"] | null;
                 /**
                  * Format: int32
                  * @description Number of words in the catalog's poems that end with these letters. At least 10, since a word ending with fewer words has no page.
@@ -898,16 +887,16 @@ export interface components {
                 wordCount: number;
             }[];
         };
-        LocaleItem: {
+        LocaleSummary: {
             /**
-             * @description A language code to pass as `locale`.
+             * @description A locale code to pass as `locale`.
              * @example en
              */
             locale: string;
         };
         NameTranslation: {
             /**
-             * @description The language of the text, as passed in `locale`.
+             * @description The locale of the text, as passed in `locale`.
              * @example en
              */
             locale: string;
@@ -1320,7 +1309,7 @@ export interface components {
         };
         PoemTranslation: {
             /**
-             * @description The language of the text, as passed in `locale`.
+             * @description The locale of the text, as passed in `locale`.
              * @example en
              */
             locale: string;
@@ -1501,10 +1490,10 @@ export interface components {
             translation?: components["schemas"]["TermTranslation"] | null;
         };
         TermTranslation: {
-            /** @description A short explanation in that language. */
+            /** @description A short explanation in that locale. */
             description?: string | null;
             /**
-             * @description The language of the text, as passed in `locale`.
+             * @description The locale of the text, as passed in `locale`.
              * @example en
              */
             locale: string;
@@ -1558,7 +1547,7 @@ export interface components {
              * @example zHmY
              */
             slug: string;
-            translation?: components["schemas"]["EndingTranslation"] | null;
+            translation?: components["schemas"]["WordEndingTranslation"] | null;
             /**
              * Format: int32
              * @description Number of words that end with these letters.
@@ -1584,13 +1573,24 @@ export interface components {
              * @example zHmY
              */
             slug: string;
-            translation?: components["schemas"]["EndingTranslation"] | null;
+            translation?: components["schemas"]["WordEndingTranslation"] | null;
             /**
              * Format: int32
              * @description Number of words in the catalog's poems that end with these letters. At least 10, since a word ending with fewer words has no page.
              * @example 72501
              */
             wordCount: number;
+        };
+        WordEndingTranslation: {
+            /** @description A short explanation in that locale. */
+            description: string;
+            /** @description A short name for the word ending in that locale. */
+            label?: string | null;
+            /**
+             * @description The locale of the text, as passed in `locale`.
+             * @example en
+             */
+            locale: string;
         };
         WordEndingWord: {
             /**
@@ -1626,7 +1626,7 @@ export interface operations {
         parameters: {
             query?: {
                 /**
-                 * @description A language from GET /locales, for the text in that language. Arabic when left out, `ar`, or a language that GET /locales does not list. The `Content-Language` header names the language returned.
+                 * @description A locale from GET /locales, for the text in that locale. Arabic when left out, `ar`, or a locale that GET /locales does not list. The `Content-Language` header names the locale returned.
                  * @example en
                  */
                 locale?: string;
@@ -1737,7 +1737,7 @@ export interface operations {
         parameters: {
             query?: {
                 /**
-                 * @description A language from GET /locales, for the text in that language. Arabic when left out, `ar`, or a language that GET /locales does not list. The `Content-Language` header names the language returned.
+                 * @description A locale from GET /locales, for the text in that locale. Arabic when left out, `ar`, or a locale that GET /locales does not list. The `Content-Language` header names the locale returned.
                  * @example en
                  */
                 locale?: string;
@@ -1869,7 +1869,7 @@ export interface operations {
         parameters: {
             query?: {
                 /**
-                 * @description A language from GET /locales, for the text in that language. Arabic when left out, `ar`, or a language that GET /locales does not list. The `Content-Language` header names the language returned.
+                 * @description A locale from GET /locales, for the text in that locale. Arabic when left out, `ar`, or a locale that GET /locales does not list. The `Content-Language` header names the locale returned.
                  * @example en
                  */
                 locale?: string;
@@ -1980,7 +1980,7 @@ export interface operations {
         parameters: {
             query?: {
                 /**
-                 * @description A language from GET /locales, for the text in that language. Arabic when left out, `ar`, or a language that GET /locales does not list. The `Content-Language` header names the language returned.
+                 * @description A locale from GET /locales, for the text in that locale. Arabic when left out, `ar`, or a locale that GET /locales does not list. The `Content-Language` header names the locale returned.
                  * @example en
                  */
                 locale?: string;
@@ -2112,7 +2112,7 @@ export interface operations {
         parameters: {
             query?: {
                 /**
-                 * @description A language from GET /locales, for the text in that language. Arabic when left out, `ar`, or a language that GET /locales does not list. The `Content-Language` header names the language returned.
+                 * @description A locale from GET /locales, for the text in that locale. Arabic when left out, `ar`, or a locale that GET /locales does not list. The `Content-Language` header names the locale returned.
                  * @example en
                  */
                 locale?: string;
@@ -2223,7 +2223,7 @@ export interface operations {
         parameters: {
             query?: {
                 /**
-                 * @description A language from GET /locales, for the text in that language. Arabic when left out, `ar`, or a language that GET /locales does not list. The `Content-Language` header names the language returned.
+                 * @description A locale from GET /locales, for the text in that locale. Arabic when left out, `ar`, or a locale that GET /locales does not list. The `Content-Language` header names the locale returned.
                  * @example en
                  */
                 locale?: string;
@@ -2497,7 +2497,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Every published language. */
+            /** @description Every published locale. */
             200: {
                 headers: {
                     /** @description Send back in If-None-Match to get 304 while the data is unchanged */
@@ -2511,7 +2511,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ListResponse_LocaleItem"];
+                    "application/json": components["schemas"]["ListResponse_LocaleSummary"];
                 };
             };
             /** @description Not modified: the If-None-Match ETag still matches, so the body is empty. */
@@ -2597,7 +2597,7 @@ export interface operations {
         parameters: {
             query?: {
                 /**
-                 * @description A language from GET /locales, for the text in that language. Arabic when left out, `ar`, or a language that GET /locales does not list. The `Content-Language` header names the language returned.
+                 * @description A locale from GET /locales, for the text in that locale. Arabic when left out, `ar`, or a locale that GET /locales does not list. The `Content-Language` header names the locale returned.
                  * @example en
                  */
                 locale?: string;
@@ -2708,7 +2708,7 @@ export interface operations {
         parameters: {
             query?: {
                 /**
-                 * @description A language from GET /locales, for the text in that language. Arabic when left out, `ar`, or a language that GET /locales does not list. The `Content-Language` header names the language returned.
+                 * @description A locale from GET /locales, for the text in that locale. Arabic when left out, `ar`, or a locale that GET /locales does not list. The `Content-Language` header names the locale returned.
                  * @example en
                  */
                 locale?: string;
@@ -2840,7 +2840,7 @@ export interface operations {
         parameters: {
             query?: {
                 /**
-                 * @description A language from GET /locales, for the text in that language. Arabic when left out, `ar`, or a language that GET /locales does not list. The `Content-Language` header names the language returned.
+                 * @description A locale from GET /locales, for the text in that locale. Arabic when left out, `ar`, or a locale that GET /locales does not list. The `Content-Language` header names the locale returned.
                  * @example en
                  */
                 locale?: string;
@@ -2951,7 +2951,7 @@ export interface operations {
         parameters: {
             query?: {
                 /**
-                 * @description A language from GET /locales, for the text in that language. Arabic when left out, `ar`, or a language that GET /locales does not list. The `Content-Language` header names the language returned.
+                 * @description A locale from GET /locales, for the text in that locale. Arabic when left out, `ar`, or a locale that GET /locales does not list. The `Content-Language` header names the locale returned.
                  * @example en
                  */
                 locale?: string;
@@ -3130,7 +3130,7 @@ export interface operations {
                  */
                 collection?: components["schemas"]["TransliteratedSlug"][];
                 /**
-                 * @description A language from GET /locales, for the titles and names in that language. Arabic when left out, `ar`, or a language that GET /locales does not list. The `Content-Language` header names the language returned.
+                 * @description A locale from GET /locales, for the titles and names in that locale. Arabic when left out, `ar`, or a locale that GET /locales does not list. The `Content-Language` header names the locale returned.
                  * @example en
                  */
                 locale?: string;
@@ -3372,7 +3372,7 @@ export interface operations {
                  */
                 theme?: components["schemas"]["TransliteratedSlug"][];
                 /**
-                 * @description A language from GET /locales, for the names in that language. Arabic when left out, `ar`, or a language that GET /locales does not list. The `Content-Language` header names the language returned.
+                 * @description A locale from GET /locales, for the names in that locale. Arabic when left out, `ar`, or a locale that GET /locales does not list. The `Content-Language` header names the locale returned.
                  * @example en
                  */
                 locale?: string;
@@ -3706,7 +3706,7 @@ export interface operations {
         parameters: {
             query?: {
                 /**
-                 * @description A language from GET /locales, for the text in that language. Arabic when left out, `ar`, or a language that GET /locales does not list. The `Content-Language` header names the language returned.
+                 * @description A locale from GET /locales, for the text in that locale. Arabic when left out, `ar`, or a locale that GET /locales does not list. The `Content-Language` header names the locale returned.
                  * @example en
                  */
                 locale?: string;
@@ -3868,7 +3868,7 @@ export interface operations {
                  */
                 query?: string;
                 /**
-                 * @description A language from GET /locales, for the names in that language. With `en`, `query` also searches the English names. Arabic when left out, `ar`, or a language that GET /locales does not list. The `Content-Language` header names the language returned.
+                 * @description A locale from GET /locales, for the names in that locale. With `en`, `query` also searches the English names. Arabic when left out, `ar`, or a locale that GET /locales does not list. The `Content-Language` header names the locale returned.
                  * @example en
                  */
                 locale?: string;
@@ -4090,7 +4090,7 @@ export interface operations {
         parameters: {
             query?: {
                 /**
-                 * @description A language from GET /locales, for the text in that language. Arabic when left out, `ar`, or a language that GET /locales does not list. The `Content-Language` header names the language returned.
+                 * @description A locale from GET /locales, for the text in that locale. Arabic when left out, `ar`, or a locale that GET /locales does not list. The `Content-Language` header names the locale returned.
                  * @example en
                  */
                 locale?: string;
@@ -4237,7 +4237,7 @@ export interface operations {
         parameters: {
             query?: {
                 /**
-                 * @description A language from GET /locales, for the text in that language. Arabic when left out, `ar`, or a language that GET /locales does not list. The `Content-Language` header names the language returned.
+                 * @description A locale from GET /locales, for the text in that locale. Arabic when left out, `ar`, or a locale that GET /locales does not list. The `Content-Language` header names the locale returned.
                  * @example en
                  */
                 locale?: string;
@@ -4348,7 +4348,7 @@ export interface operations {
         parameters: {
             query?: {
                 /**
-                 * @description A language from GET /locales, for the text in that language. Arabic when left out, `ar`, or a language that GET /locales does not list. The `Content-Language` header names the language returned.
+                 * @description A locale from GET /locales, for the text in that locale. Arabic when left out, `ar`, or a locale that GET /locales does not list. The `Content-Language` header names the locale returned.
                  * @example en
                  */
                 locale?: string;
@@ -4556,7 +4556,7 @@ export interface operations {
                  */
                 exact?: boolean;
                 /**
-                 * @description A language from GET /locales. With `en`, `query` also searches the English titles, verses, and poet names, and the results carry their English names, with English snippets when the English text matched. Arabic when left out, `ar`, or a language that GET /locales does not list. The `Content-Language` header names the language returned.
+                 * @description A locale from GET /locales. With `en`, `query` also searches the English titles, verses, and poet names, and the results carry their English names, with English snippets when the English text matched. Arabic when left out, `ar`, or a locale that GET /locales does not list. The `Content-Language` header names the locale returned.
                  * @example en
                  */
                 locale?: string;
@@ -4667,7 +4667,7 @@ export interface operations {
         parameters: {
             query?: {
                 /**
-                 * @description A language from GET /locales, for the text in that language. Arabic when left out, `ar`, or a language that GET /locales does not list. The `Content-Language` header names the language returned.
+                 * @description A locale from GET /locales, for the text in that locale. Arabic when left out, `ar`, or a locale that GET /locales does not list. The `Content-Language` header names the locale returned.
                  * @example en
                  */
                 locale?: string;
@@ -4778,7 +4778,7 @@ export interface operations {
         parameters: {
             query?: {
                 /**
-                 * @description A language from GET /locales, for the text in that language. Arabic when left out, `ar`, or a language that GET /locales does not list. The `Content-Language` header names the language returned.
+                 * @description A locale from GET /locales, for the text in that locale. Arabic when left out, `ar`, or a locale that GET /locales does not list. The `Content-Language` header names the locale returned.
                  * @example en
                  */
                 locale?: string;
@@ -4910,7 +4910,7 @@ export interface operations {
         parameters: {
             query?: {
                 /**
-                 * @description A language from GET /locales, for the text in that language. Arabic when left out, `ar`, or a language that GET /locales does not list. The `Content-Language` header names the language returned.
+                 * @description A locale from GET /locales, for the text in that locale. Arabic when left out, `ar`, or a locale that GET /locales does not list. The `Content-Language` header names the locale returned.
                  * @example en
                  */
                 locale?: string;
@@ -5126,7 +5126,7 @@ export interface operations {
         parameters: {
             query?: {
                 /**
-                 * @description A language from GET /locales, for the text in that language. Arabic when left out, `ar`, or a language that GET /locales does not list. The `Content-Language` header names the language returned.
+                 * @description A locale from GET /locales, for the text in that locale. Arabic when left out, `ar`, or a locale that GET /locales does not list. The `Content-Language` header names the locale returned.
                  * @example en
                  */
                 locale?: string;

@@ -2,7 +2,7 @@ use serde::{Deserialize, Serialize};
 use utoipa::ToSchema;
 
 use crate::http::pagination::IdCursor;
-use crate::translations::types::{EndingTranslation, LocaleParam};
+use crate::translations::types::{Locale, WordEndingTranslation};
 
 #[derive(Serialize, ToSchema)]
 #[serde(rename_all = "camelCase")]
@@ -16,9 +16,9 @@ pub struct WordEndingSummary {
     /// Number of words in the catalog's poems that end with these letters. At least 10, since a word ending with fewer words has no page.
     #[schema(example = 72501)]
     pub word_count: u32,
-    /// Present only when the text is a translation: the language, a label, and a description.
+    /// Present only when the text is a translation: the locale, a label, and a description.
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub translation: Option<EndingTranslation>,
+    pub translation: Option<WordEndingTranslation>,
 }
 
 #[derive(Serialize, ToSchema)]
@@ -44,9 +44,9 @@ pub struct WordEnding {
     pub shorter: Vec<WordEndingSummary>,
     /// The word endings one letter longer that have a page, most words first.
     pub longer: Vec<WordEndingSummary>,
-    /// Present only when the text is a translation: the language, a label, and a description.
+    /// Present only when the text is a translation: the locale, a label, and a description.
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub translation: Option<EndingTranslation>,
+    pub translation: Option<WordEndingTranslation>,
 }
 
 #[derive(Serialize, ToSchema)]
@@ -75,5 +75,5 @@ pub struct ListWordsQuery {
     pub cursor: Option<IdCursor>,
     /// A locale from GET /locales, for each word's meaning in that locale. The words stay Arabic. The `Content-Language` header names the locale returned.
     #[param(inline, example = "en")]
-    pub locale: Option<LocaleParam>,
+    pub locale: Option<Locale>,
 }

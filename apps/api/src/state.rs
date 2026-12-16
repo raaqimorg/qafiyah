@@ -20,8 +20,7 @@ use crate::rate_limit::buckets::McpLimits;
 use crate::rate_limit::limiter::Limiter;
 use crate::search::service::SearchIndex;
 use crate::taxonomies::repository::{PgTaxonomyRepository, TaxonomyRepository};
-use crate::translations::repository::PgTranslations;
-use crate::translations::service::TranslationRepository;
+use crate::translations::repository::{PgTranslationRepository, TranslationRepository};
 use crate::word_endings::repository::{PgWordEndingRepository, WordEndingRepository};
 
 #[derive(Clone)]
@@ -62,7 +61,7 @@ impl AppState {
             taxonomies: Arc::new(PgTaxonomyRepository::new(corpus.clone())),
             feelings: Arc::new(PgFeelingRepository::new(corpus.clone())),
             word_endings: Arc::new(PgWordEndingRepository::new(corpus.clone())),
-            translations: Arc::new(PgTranslations::new(corpus)),
+            translations: Arc::new(PgTranslationRepository::new(corpus)),
             search,
             users: Arc::new(PgUsers::new(accounts.clone())),
             sessions: Arc::new(PgSessions::new(accounts.clone())),

@@ -1,6 +1,6 @@
 use axum::body::Body;
 use axum::http::{HeaderValue, StatusCode, header};
-use axum::response::Response;
+use axum::response::{IntoResponse, Response};
 use serde::Serialize;
 use utoipa::ToSchema;
 
@@ -54,6 +54,16 @@ pub struct ItemResponse<T> {
     pub data: T,
 }
 
+pub fn with_content_language<T: IntoResponse>(locale: &str, body: T) -> Response {
+    let mut response = body.into_response();
+    if let Ok(value) = HeaderValue::from_str(locale) {
+        response
+            .headers_mut()
+            .insert(header::CONTENT_LANGUAGE, value);
+    }
+    response
+}
+
 const REDIRECT_STATUS: StatusCode = StatusCode::FOUND;
 
 pub(crate) fn redirect(location: &str, cache_control: Option<&'static str>) -> Response {
@@ -92,6 +102,18 @@ fn redirect_with(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn sets_content_language() {
+        let response = with_content_language("en", "body");
+        assert_eq!(
+            response
+                .headers()
+                .get(header::CONTENT_LANGUAGE)
+                .map(HeaderValue::as_bytes),
+            Some(b"en".as_slice())
+        );
+    }
 
     #[test]
     fn a_permanent_redirect_is_a_301_carrying_its_location_and_cache_policy() {

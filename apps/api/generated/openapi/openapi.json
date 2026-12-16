@@ -30,7 +30,7 @@
           {
             "name": "locale",
             "in": "query",
-            "description": "A language from GET /locales, for the text in that language. Arabic when left out, `ar`, or a language that GET /locales does not list. The `Content-Language` header names the language returned.",
+            "description": "A locale from GET /locales, for the text in that locale. Arabic when left out, `ar`, or a locale that GET /locales does not list. The `Content-Language` header names the locale returned.",
             "required": false,
             "schema": {
               "type": "string",
@@ -262,7 +262,7 @@
           {
             "name": "locale",
             "in": "query",
-            "description": "A language from GET /locales, for the text in that language. Arabic when left out, `ar`, or a language that GET /locales does not list. The `Content-Language` header names the language returned.",
+            "description": "A locale from GET /locales, for the text in that locale. Arabic when left out, `ar`, or a locale that GET /locales does not list. The `Content-Language` header names the locale returned.",
             "required": false,
             "schema": {
               "type": "string",
@@ -513,7 +513,7 @@
           {
             "name": "locale",
             "in": "query",
-            "description": "A language from GET /locales, for the text in that language. Arabic when left out, `ar`, or a language that GET /locales does not list. The `Content-Language` header names the language returned.",
+            "description": "A locale from GET /locales, for the text in that locale. Arabic when left out, `ar`, or a locale that GET /locales does not list. The `Content-Language` header names the locale returned.",
             "required": false,
             "schema": {
               "type": "string",
@@ -745,7 +745,7 @@
           {
             "name": "locale",
             "in": "query",
-            "description": "A language from GET /locales, for the text in that language. Arabic when left out, `ar`, or a language that GET /locales does not list. The `Content-Language` header names the language returned.",
+            "description": "A locale from GET /locales, for the text in that locale. Arabic when left out, `ar`, or a locale that GET /locales does not list. The `Content-Language` header names the locale returned.",
             "required": false,
             "schema": {
               "type": "string",
@@ -996,7 +996,7 @@
           {
             "name": "locale",
             "in": "query",
-            "description": "A language from GET /locales, for the text in that language. Arabic when left out, `ar`, or a language that GET /locales does not list. The `Content-Language` header names the language returned.",
+            "description": "A locale from GET /locales, for the text in that locale. Arabic when left out, `ar`, or a locale that GET /locales does not list. The `Content-Language` header names the locale returned.",
             "required": false,
             "schema": {
               "type": "string",
@@ -1228,7 +1228,7 @@
           {
             "name": "locale",
             "in": "query",
-            "description": "A language from GET /locales, for the text in that language. Arabic when left out, `ar`, or a language that GET /locales does not list. The `Content-Language` header names the language returned.",
+            "description": "A locale from GET /locales, for the text in that locale. Arabic when left out, `ar`, or a locale that GET /locales does not list. The `Content-Language` header names the locale returned.",
             "required": false,
             "schema": {
               "type": "string",
@@ -1747,11 +1747,11 @@
         "tags": [
           "locales"
         ],
-        "description": "The languages, other than Arabic, that every poem, poet, term, and feeling is translated into. Pass one as `locale` to a read route to get its text in that language. Empty until the first translation is added.",
+        "description": "The locales, other than Arabic, that every poem, poet, term, and feeling is translated into. Pass one as `locale` to a read route to get its text in that locale. Empty until the first translation is added.",
         "operationId": "locales.list",
         "responses": {
           "200": {
-            "description": "Every published language.",
+            "description": "Every published locale.",
             "headers": {
               "ETag": {
                 "schema": {
@@ -1781,7 +1781,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ListResponse_LocaleItem"
+                  "$ref": "#/components/schemas/ListResponse_LocaleSummary"
                 }
               }
             }
@@ -1960,7 +1960,7 @@
           {
             "name": "locale",
             "in": "query",
-            "description": "A language from GET /locales, for the text in that language. Arabic when left out, `ar`, or a language that GET /locales does not list. The `Content-Language` header names the language returned.",
+            "description": "A locale from GET /locales, for the text in that locale. Arabic when left out, `ar`, or a locale that GET /locales does not list. The `Content-Language` header names the locale returned.",
             "required": false,
             "schema": {
               "type": "string",
@@ -2192,7 +2192,7 @@
           {
             "name": "locale",
             "in": "query",
-            "description": "A language from GET /locales, for the text in that language. Arabic when left out, `ar`, or a language that GET /locales does not list. The `Content-Language` header names the language returned.",
+            "description": "A locale from GET /locales, for the text in that locale. Arabic when left out, `ar`, or a locale that GET /locales does not list. The `Content-Language` header names the locale returned.",
             "required": false,
             "schema": {
               "type": "string",
@@ -2443,7 +2443,7 @@
           {
             "name": "locale",
             "in": "query",
-            "description": "A language from GET /locales, for the text in that language. Arabic when left out, `ar`, or a language that GET /locales does not list. The `Content-Language` header names the language returned.",
+            "description": "A locale from GET /locales, for the text in that locale. Arabic when left out, `ar`, or a locale that GET /locales does not list. The `Content-Language` header names the locale returned.",
             "required": false,
             "schema": {
               "type": "string",
@@ -2675,7 +2675,7 @@
           {
             "name": "locale",
             "in": "query",
-            "description": "A language from GET /locales, for the text in that language. Arabic when left out, `ar`, or a language that GET /locales does not list. The `Content-Language` header names the language returned.",
+            "description": "A locale from GET /locales, for the text in that locale. Arabic when left out, `ar`, or a locale that GET /locales does not list. The `Content-Language` header names the locale returned.",
             "required": false,
             "schema": {
               "type": "string",
@@ -3040,7 +3040,7 @@
           {
             "name": "locale",
             "in": "query",
-            "description": "A language from GET /locales, for the titles and names in that language. Arabic when left out, `ar`, or a language that GET /locales does not list. The `Content-Language` header names the language returned.",
+            "description": "A locale from GET /locales, for the titles and names in that locale. Arabic when left out, `ar`, or a locale that GET /locales does not list. The `Content-Language` header names the locale returned.",
             "required": false,
             "schema": {
               "type": "string",
@@ -3530,7 +3530,7 @@
           {
             "name": "locale",
             "in": "query",
-            "description": "A language from GET /locales, for the names in that language. Arabic when left out, `ar`, or a language that GET /locales does not list. The `Content-Language` header names the language returned.",
+            "description": "A locale from GET /locales, for the names in that locale. Arabic when left out, `ar`, or a locale that GET /locales does not list. The `Content-Language` header names the locale returned.",
             "required": false,
             "schema": {
               "type": "string",
@@ -4204,7 +4204,7 @@
           {
             "name": "locale",
             "in": "query",
-            "description": "A language from GET /locales, for the text in that language. Arabic when left out, `ar`, or a language that GET /locales does not list. The `Content-Language` header names the language returned.",
+            "description": "A locale from GET /locales, for the text in that locale. Arabic when left out, `ar`, or a locale that GET /locales does not list. The `Content-Language` header names the locale returned.",
             "required": false,
             "schema": {
               "type": "string",
@@ -4519,7 +4519,7 @@
           {
             "name": "locale",
             "in": "query",
-            "description": "A language from GET /locales, for the names in that language. With `en`, `query` also searches the English names. Arabic when left out, `ar`, or a language that GET /locales does not list. The `Content-Language` header names the language returned.",
+            "description": "A locale from GET /locales, for the names in that locale. With `en`, `query` also searches the English names. Arabic when left out, `ar`, or a locale that GET /locales does not list. The `Content-Language` header names the locale returned.",
             "required": false,
             "schema": {
               "type": "string",
@@ -4972,7 +4972,7 @@
           {
             "name": "locale",
             "in": "query",
-            "description": "A language from GET /locales, for the text in that language. Arabic when left out, `ar`, or a language that GET /locales does not list. The `Content-Language` header names the language returned.",
+            "description": "A locale from GET /locales, for the text in that locale. Arabic when left out, `ar`, or a locale that GET /locales does not list. The `Content-Language` header names the locale returned.",
             "required": false,
             "schema": {
               "type": "string",
@@ -5252,7 +5252,7 @@
           {
             "name": "locale",
             "in": "query",
-            "description": "A language from GET /locales, for the text in that language. Arabic when left out, `ar`, or a language that GET /locales does not list. The `Content-Language` header names the language returned.",
+            "description": "A locale from GET /locales, for the text in that locale. Arabic when left out, `ar`, or a locale that GET /locales does not list. The `Content-Language` header names the locale returned.",
             "required": false,
             "schema": {
               "type": "string",
@@ -5484,7 +5484,7 @@
           {
             "name": "locale",
             "in": "query",
-            "description": "A language from GET /locales, for the text in that language. Arabic when left out, `ar`, or a language that GET /locales does not list. The `Content-Language` header names the language returned.",
+            "description": "A locale from GET /locales, for the text in that locale. Arabic when left out, `ar`, or a locale that GET /locales does not list. The `Content-Language` header names the locale returned.",
             "required": false,
             "schema": {
               "type": "string",
@@ -5914,7 +5914,7 @@
           {
             "name": "locale",
             "in": "query",
-            "description": "A language from GET /locales. With `en`, `query` also searches the English titles, verses, and poet names, and the results carry their English names, with English snippets when the English text matched. Arabic when left out, `ar`, or a language that GET /locales does not list. The `Content-Language` header names the language returned.",
+            "description": "A locale from GET /locales. With `en`, `query` also searches the English titles, verses, and poet names, and the results carry their English names, with English snippets when the English text matched. Arabic when left out, `ar`, or a locale that GET /locales does not list. The `Content-Language` header names the locale returned.",
             "required": false,
             "schema": {
               "type": "string",
@@ -6135,7 +6135,7 @@
           {
             "name": "locale",
             "in": "query",
-            "description": "A language from GET /locales, for the text in that language. Arabic when left out, `ar`, or a language that GET /locales does not list. The `Content-Language` header names the language returned.",
+            "description": "A locale from GET /locales, for the text in that locale. Arabic when left out, `ar`, or a locale that GET /locales does not list. The `Content-Language` header names the locale returned.",
             "required": false,
             "schema": {
               "type": "string",
@@ -6367,7 +6367,7 @@
           {
             "name": "locale",
             "in": "query",
-            "description": "A language from GET /locales, for the text in that language. Arabic when left out, `ar`, or a language that GET /locales does not list. The `Content-Language` header names the language returned.",
+            "description": "A locale from GET /locales, for the text in that locale. Arabic when left out, `ar`, or a locale that GET /locales does not list. The `Content-Language` header names the locale returned.",
             "required": false,
             "schema": {
               "type": "string",
@@ -6618,7 +6618,7 @@
           {
             "name": "locale",
             "in": "query",
-            "description": "A language from GET /locales, for the text in that language. Arabic when left out, `ar`, or a language that GET /locales does not list. The `Content-Language` header names the language returned.",
+            "description": "A locale from GET /locales, for the text in that locale. Arabic when left out, `ar`, or a locale that GET /locales does not list. The `Content-Language` header names the locale returned.",
             "required": false,
             "schema": {
               "type": "string",
@@ -7057,7 +7057,7 @@
           {
             "name": "locale",
             "in": "query",
-            "description": "A language from GET /locales, for the text in that language. Arabic when left out, `ar`, or a language that GET /locales does not list. The `Content-Language` header names the language returned.",
+            "description": "A locale from GET /locales, for the text in that locale. Arabic when left out, `ar`, or a locale that GET /locales does not list. The `Content-Language` header names the locale returned.",
             "required": false,
             "schema": {
               "type": "string",
@@ -7574,31 +7574,6 @@
   },
   "components": {
     "schemas": {
-      "EndingTranslation": {
-        "type": "object",
-        "required": [
-          "locale",
-          "description"
-        ],
-        "properties": {
-          "description": {
-            "type": "string",
-            "description": "A short explanation in that language."
-          },
-          "label": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "description": "A short name for the ending in that language."
-          },
-          "locale": {
-            "type": "string",
-            "description": "The language of the text, as passed in `locale`.",
-            "example": "en"
-          }
-        }
-      },
       "Facets": {
         "type": "object",
         "required": [
@@ -7662,7 +7637,7 @@
             "oneOf": [
               {
                 "$ref": "#/components/schemas/TermTranslation",
-                "description": "Present only when the text is a translation: the language and the Arabic original."
+                "description": "Present only when the text is a translation: the locale and the Arabic original."
               },
               {
                 "type": "null"
@@ -7830,7 +7805,7 @@
                 "oneOf": [
                   {
                     "$ref": "#/components/schemas/TermTranslation",
-                    "description": "Present only when the text is a translation: the language and the Arabic original."
+                    "description": "Present only when the text is a translation: the locale and the Arabic original."
                   },
                   {
                     "type": "null"
@@ -7943,7 +7918,7 @@
                 "oneOf": [
                   {
                     "$ref": "#/components/schemas/PoemTranslation",
-                    "description": "Present only when the text is a translation: the language, the translator, and the Arabic original."
+                    "description": "Present only when the text is a translation: the locale, the translator, and the Arabic original."
                   },
                   {
                     "type": "null"
@@ -8042,7 +8017,7 @@
                 "oneOf": [
                   {
                     "$ref": "#/components/schemas/NameTranslation",
-                    "description": "Present only when the text is a translation: the language and the Arabic original."
+                    "description": "Present only when the text is a translation: the locale and the Arabic original."
                   },
                   {
                     "type": "null"
@@ -8095,7 +8070,7 @@
                 "oneOf": [
                   {
                     "$ref": "#/components/schemas/TermTranslation",
-                    "description": "Present only when the text is a translation: the language and the Arabic original."
+                    "description": "Present only when the text is a translation: the locale and the Arabic original."
                   },
                   {
                     "type": "null"
@@ -8174,8 +8149,8 @@
               "translation": {
                 "oneOf": [
                   {
-                    "$ref": "#/components/schemas/EndingTranslation",
-                    "description": "Present only when the text is a translation: the language, a label, and a description."
+                    "$ref": "#/components/schemas/WordEndingTranslation",
+                    "description": "Present only when the text is a translation: the locale, a label, and a description."
                   },
                   {
                     "type": "null"
@@ -8234,7 +8209,7 @@
                   "oneOf": [
                     {
                       "$ref": "#/components/schemas/TermTranslation",
-                      "description": "Present only when the text is a translation: the language and the Arabic original."
+                      "description": "Present only when the text is a translation: the locale and the Arabic original."
                     },
                     {
                       "type": "null"
@@ -8261,7 +8236,7 @@
           }
         }
       },
-      "ListResponse_LocaleItem": {
+      "ListResponse_LocaleSummary": {
         "type": "object",
         "description": "Every item of a short list under `data`.",
         "required": [
@@ -8278,7 +8253,7 @@
               "properties": {
                 "locale": {
                   "type": "string",
-                  "description": "A language code to pass as `locale`.",
+                  "description": "A locale code to pass as `locale`.",
                   "example": "en"
                 }
               }
@@ -8331,7 +8306,7 @@
                   "oneOf": [
                     {
                       "$ref": "#/components/schemas/TermTranslation",
-                      "description": "Present only when the text is a translation: the language and the Arabic original."
+                      "description": "Present only when the text is a translation: the locale and the Arabic original."
                     },
                     {
                       "type": "null"
@@ -8402,8 +8377,8 @@
                 "translation": {
                   "oneOf": [
                     {
-                      "$ref": "#/components/schemas/EndingTranslation",
-                      "description": "Present only when the text is a translation: the language, a label, and a description."
+                      "$ref": "#/components/schemas/WordEndingTranslation",
+                      "description": "Present only when the text is a translation: the locale, a label, and a description."
                     },
                     {
                       "type": "null"
@@ -8423,7 +8398,7 @@
           }
         }
       },
-      "LocaleItem": {
+      "LocaleSummary": {
         "type": "object",
         "required": [
           "locale"
@@ -8431,7 +8406,7 @@
         "properties": {
           "locale": {
             "type": "string",
-            "description": "A language code to pass as `locale`.",
+            "description": "A locale code to pass as `locale`.",
             "example": "en"
           }
         }
@@ -8445,7 +8420,7 @@
         "properties": {
           "locale": {
             "type": "string",
-            "description": "The language of the text, as passed in `locale`.",
+            "description": "The locale of the text, as passed in `locale`.",
             "example": "en"
           },
           "original": {
@@ -9113,7 +9088,7 @@
             "oneOf": [
               {
                 "$ref": "#/components/schemas/PoemTranslation",
-                "description": "Present only when the text is a translation: the language, the translator, and the Arabic original."
+                "description": "Present only when the text is a translation: the locale, the translator, and the Arabic original."
               },
               {
                 "type": "null"
@@ -9243,7 +9218,7 @@
         "properties": {
           "locale": {
             "type": "string",
-            "description": "The language of the text, as passed in `locale`.",
+            "description": "The locale of the text, as passed in `locale`.",
             "example": "en"
           },
           "original": {
@@ -9314,7 +9289,7 @@
             "oneOf": [
               {
                 "$ref": "#/components/schemas/NameTranslation",
-                "description": "Present only when the text is a translation: the language and the Arabic original."
+                "description": "Present only when the text is a translation: the locale and the Arabic original."
               },
               {
                 "type": "null"
@@ -9558,7 +9533,7 @@
             "oneOf": [
               {
                 "$ref": "#/components/schemas/TermTranslation",
-                "description": "Present only when the text is a translation: the language and the Arabic original."
+                "description": "Present only when the text is a translation: the locale and the Arabic original."
               },
               {
                 "type": "null"
@@ -9579,11 +9554,11 @@
               "string",
               "null"
             ],
-            "description": "A short explanation in that language."
+            "description": "A short explanation in that locale."
           },
           "locale": {
             "type": "string",
-            "description": "The language of the text, as passed in `locale`.",
+            "description": "The locale of the text, as passed in `locale`.",
             "example": "en"
           },
           "original": {
@@ -9681,8 +9656,8 @@
           "translation": {
             "oneOf": [
               {
-                "$ref": "#/components/schemas/EndingTranslation",
-                "description": "Present only when the text is a translation: the language, a label, and a description."
+                "$ref": "#/components/schemas/WordEndingTranslation",
+                "description": "Present only when the text is a translation: the locale, a label, and a description."
               },
               {
                 "type": "null"
@@ -9734,8 +9709,8 @@
           "translation": {
             "oneOf": [
               {
-                "$ref": "#/components/schemas/EndingTranslation",
-                "description": "Present only when the text is a translation: the language, a label, and a description."
+                "$ref": "#/components/schemas/WordEndingTranslation",
+                "description": "Present only when the text is a translation: the locale, a label, and a description."
               },
               {
                 "type": "null"
@@ -9748,6 +9723,31 @@
             "description": "Number of words in the catalog's poems that end with these letters. At least 10, since a word ending with fewer words has no page.",
             "example": 72501,
             "minimum": 0
+          }
+        }
+      },
+      "WordEndingTranslation": {
+        "type": "object",
+        "required": [
+          "locale",
+          "description"
+        ],
+        "properties": {
+          "description": {
+            "type": "string",
+            "description": "A short explanation in that locale."
+          },
+          "label": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "A short name for the word ending in that locale."
+          },
+          "locale": {
+            "type": "string",
+            "description": "The locale of the text, as passed in `locale`.",
+            "example": "en"
           }
         }
       },
@@ -9850,7 +9850,7 @@
     },
     {
       "name": "locales",
-      "description": "The languages, other than Arabic, that the catalog is translated into. Pass one as `locale` to a read route."
+      "description": "The locales, other than Arabic, that the catalog is translated into. Pass one as `locale` to a read route."
     }
   ]
 }

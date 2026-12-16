@@ -10,13 +10,17 @@ use crate::http::extract::{
     invalid_query_parameter,
 };
 use crate::http::pagination::{NOT_A_CURSOR, PageCursor, SlugPageParams};
-use crate::http::response::{ItemResponse, PageResponse, permanent_redirect};
+use crate::http::response::{
+    ItemResponse, PageResponse, permanent_redirect, with_content_language,
+};
 use crate::poets::service::{self, POETS_PER_PAGE};
 use crate::poets::types::{Poet, PoetCursor, PoetListParams, PoetSitemapEntry, PoetSummary};
 use crate::site::openapi::{ListErrors, LookupErrors};
 use crate::state::AppState;
-use crate::translations::handlers::{Served, served, with_language};
-use crate::translations::types::{LocaleParam, LocaleParams, NameTranslation, OriginalName};
+use crate::translations::handlers::resolve_response_locale;
+use crate::translations::types::{
+    Locale, LocaleParams, NameTranslation, OriginalName, ResponseLocale,
+};
 use crate::{API_V1_PREFIX, translations};
 
 pub const POET_SLUGS_PER_PAGE: u32 = 45000;
@@ -37,9 +41,9 @@ pub(crate) struct PoetsParams {
     /// Search poet names and nicknames, up to 100 characters. A poet is listed when every word matches the name or the nickname as a stem, or every word is the start of a word of them (two letters or more), or every word is within a typo of a word of the name. A typo is not allowed in a word of up to three letters; one is allowed from four letters and two from seven, and the first letter must be right.
     #[param(inline, example = "زهير بن أبي سلمى")]
     query: Option<SearchQuery>,
-    /// A language from GET /locales, for the names in that language. With `en`, `query` also searches the English names. Arabic when left out, `ar`, or a language that GET /locales does not list. The `Content-Language` header names the language returned.
+    /// A locale from GET /locales, for the names in that locale. With `en`, `query` also searches the English names. Arabic when left out, `ar`, or a locale that GET /locales does not list. The `Content-Language` header names the locale returned.
     #[param(inline, example = "en")]
-    locale: Option<LocaleParam>,
+    locale: Option<Locale>,
 }
 
 #[utoipa::path(
@@ -58,7 +62,7 @@ pub(crate) async fn list(
     State(state): State<AppState>,
     SafeQuery(params): SafeQuery<PoetsParams>,
 ) -> Result<Response, AppError> {
-    let served = served(&state, params.locale.as_ref()).await?;
+    let response_locale = resolve_response_locale(&state, params.locale.as_ref()).await?;
     let query = params
         .query
         .map(|text| text.as_str().to_owned())
@@ -82,14 +86,14 @@ pub(crate) async fn list(
                 .collect(),
             cursor,
             page_size: POETS_PER_PAGE,
-            locale: served.locale().map(str::to_string),
+            locale: response_locale.locale().map(str::to_string),
         },
-        served.locale(),
+        response_locale.locale(),
     )
     .await?;
     crate::observability::logging::record_result_count(u64::from(poets.total_count));
-    Ok(with_language(
-        &served,
+    Ok(with_content_language(
+        response_locale.code(),
         Json(PageResponse::new(
             poets.results,
             poets.total_count,
@@ -159,25 +163,28 @@ pub(crate) async fn get(
         };
         tracing::Span::current().record("kept_slug", kept.as_str());
         return Ok(permanent_redirect(
-            &format!("{API_V1_PREFIX}/poets/{kept}{}", params.query()),
+            &format!("{API_V1_PREFIX}/poets/{kept}{}", params.to_query_string()),
             READ_CACHE_CONTROL,
         ));
     };
-    let mut served = served(&state, params.locale.as_ref()).await?;
-    let (mut data, original) = match served.locale() {
+    let mut response_locale = resolve_response_locale(&state, params.locale.as_ref()).await?;
+    let (mut data, original) = match response_locale.locale() {
         Some(locale) => {
-            translations::service::poet(state.translations.as_ref(), locale, poet).await?
+            translations::service::translate_poet(state.translations.as_ref(), locale, poet).await?
         }
         None => (poet, None),
     };
-    match (original, served.locale()) {
+    match (original, response_locale.locale()) {
         (Some(name), Some(locale)) => {
             data.translation = Some(NameTranslation {
                 locale: locale.to_string(),
                 original: OriginalName { name },
             });
         }
-        _ => served = Served::Arabic,
+        _ => response_locale = ResponseLocale::Arabic,
     }
-    Ok(with_language(&served, Json(ItemResponse { data })))
+    Ok(with_content_language(
+        response_locale.code(),
+        Json(ItemResponse { data }),
+    ))
 }

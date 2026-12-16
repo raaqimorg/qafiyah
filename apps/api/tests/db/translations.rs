@@ -377,7 +377,7 @@ async fn check_poets_and_terms(h: &Harness, f: &Fixture) {
 }
 
 #[expect(clippy::indexing_slicing, reason = "a missing field is a failed test")]
-async fn check_feelings_and_words(h: &Harness, f: &Fixture) {
+async fn check_feelings_and_word_endings(h: &Harness, f: &Fixture) {
     let list = h.get(&format!("/v1/feelings?locale={LOCALE}")).await.json();
     for item in list["data"].as_array().expect("feelings") {
         let slug = item["slug"].as_str().expect("a slug");
@@ -488,7 +488,7 @@ async fn the_locale_parameter_translates_every_read_route() {
     check_list(&h, &f).await;
     check_variants(&h, &f).await;
     check_poets_and_terms(&h, &f).await;
-    check_feelings_and_words(&h, &f).await;
+    check_feelings_and_word_endings(&h, &f).await;
     check_arabic_unchanged(&h, &f).await;
     owner.clear().await;
 }

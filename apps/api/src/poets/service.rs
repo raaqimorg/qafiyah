@@ -3,7 +3,8 @@ use crate::http::pagination::Page;
 use crate::poets::types::{PoetCursorKey, PoetListParams, PoetSummary};
 use crate::search::service::SearchIndex;
 use crate::search::types::SearchResults;
-use crate::translations::service::{TranslationRepository, translate_poet_summaries};
+use crate::translations::repository::TranslationRepository;
+use crate::translations::service::translate_poet_summaries;
 
 pub const POETS_PER_PAGE: u32 = 30;
 

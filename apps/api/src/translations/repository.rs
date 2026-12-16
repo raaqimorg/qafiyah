@@ -14,14 +14,31 @@ use crate::database::corpus::{
 };
 use crate::database::{PgPool, StoreError};
 use crate::taxonomies::types::Taxonomy;
-use crate::translations::service::TranslationRepository;
-use crate::translations::types::{EndingText, PoemText, PoetText, TermText, TextRequest, Texts};
+use crate::translations::types::{
+    PoemTranslationRow, PoetTranslationRow, TermTranslationRow, TranslationRequest,
+    TranslationRows, WordEndingTranslationRow,
+};
+
+#[async_trait]
+pub trait TranslationRepository: Send + Sync {
+    async fn is_published(&self, locale: &str) -> Result<bool, StoreError>;
+    async fn list_published_locales(&self) -> Result<Vec<String>, StoreError>;
+    async fn list_translations(
+        &self,
+        locale: &str,
+        request: &TranslationRequest,
+    ) -> Result<TranslationRows, StoreError>;
+}
 
 type Conn = AsyncPgConnection;
 
 type TermRow = (String, String, Option<String>);
 
-async fn poem_text(mut conn: &Conn, locale: &str, slug: &str) -> QueryResult<Option<PoemText>> {
+async fn find_poem_translation(
+    mut conn: &Conn,
+    locale: &str,
+    slug: &str,
+) -> QueryResult<Option<PoemTranslationRow>> {
     let Some((id, title, translator, source)) = poem_translations::table
         .inner_join(poems::table)
         .filter(poems::slug.eq(slug))
@@ -38,25 +55,25 @@ async fn poem_text(mut conn: &Conn, locale: &str, slug: &str) -> QueryResult<Opt
     else {
         return Ok(None);
     };
-    let lines = poem_translation_verses::table
+    let verses = poem_translation_verses::table
         .filter(poem_translation_verses::poem_id.eq(id))
         .filter(poem_translation_verses::locale.eq(locale))
         .order(poem_translation_verses::position.asc())
         .select(poem_translation_verses::content)
         .load::<String>(&mut conn)
         .await?;
-    if lines.is_empty() {
+    if verses.is_empty() {
         return Ok(None);
     }
-    Ok(Some(PoemText {
+    Ok(Some(PoemTranslationRow {
         title,
         translator,
         source,
-        lines,
+        verses,
     }))
 }
 
-async fn poem_titles(
+async fn list_poem_titles(
     mut conn: &Conn,
     locale: &str,
     slugs: &[String],
@@ -75,11 +92,11 @@ async fn poem_titles(
         .collect())
 }
 
-async fn poet_texts(
+async fn list_poet_translations(
     mut conn: &Conn,
     locale: &str,
     slugs: &[String],
-) -> QueryResult<HashMap<String, PoetText>> {
+) -> QueryResult<HashMap<String, PoetTranslationRow>> {
     if slugs.is_empty() {
         return Ok(HashMap::new());
     }
@@ -99,7 +116,7 @@ async fn poet_texts(
         .map(|(slug, name, nickname, biography)| {
             (
                 slug,
-                PoetText {
+                PoetTranslationRow {
                     name,
                     nickname,
                     biography,
@@ -109,7 +126,10 @@ async fn poet_texts(
         .collect())
 }
 
-async fn feeling_texts(mut conn: &Conn, locale: &str) -> QueryResult<HashMap<String, TermText>> {
+async fn list_feeling_translations(
+    mut conn: &Conn,
+    locale: &str,
+) -> QueryResult<HashMap<String, TermTranslationRow>> {
     Ok(feeling_translations::table
         .inner_join(feelings::table)
         .filter(feeling_translations::locale.eq(locale))
@@ -121,11 +141,14 @@ async fn feeling_texts(mut conn: &Conn, locale: &str) -> QueryResult<HashMap<Str
         .load::<(String, String, Option<String>)>(&mut conn)
         .await?
         .into_iter()
-        .map(|(slug, name, description)| (slug, TermText { name, description }))
+        .map(|(slug, name, description)| (slug, TermTranslationRow { name, description }))
         .collect())
 }
 
-async fn ending_texts(mut conn: &Conn, locale: &str) -> QueryResult<HashMap<String, EndingText>> {
+async fn list_word_ending_translations(
+    mut conn: &Conn,
+    locale: &str,
+) -> QueryResult<HashMap<String, WordEndingTranslationRow>> {
     Ok(word_ending_translations::table
         .filter(word_ending_translations::locale.eq(locale))
         .select((
@@ -136,11 +159,13 @@ async fn ending_texts(mut conn: &Conn, locale: &str) -> QueryResult<HashMap<Stri
         .load::<(String, Option<String>, String)>(&mut conn)
         .await?
         .into_iter()
-        .map(|(ending, label, description)| (ending, EndingText { label, description }))
+        .map(|(ending, label, description)| {
+            (ending, WordEndingTranslationRow { label, description })
+        })
         .collect())
 }
 
-async fn glosses(
+async fn list_meanings(
     mut conn: &Conn,
     locale: &str,
     words: &[String],
@@ -158,7 +183,7 @@ async fn glosses(
         .collect())
 }
 
-async fn verse_texts(
+async fn list_verse_translations(
     mut conn: &Conn,
     locale: &str,
     verses: &[(String, i32)],
@@ -186,7 +211,11 @@ async fn verse_texts(
         .collect())
 }
 
-async fn term_rows(mut conn: &Conn, locale: &str, taxonomy: Taxonomy) -> QueryResult<Vec<TermRow>> {
+async fn list_term_rows(
+    mut conn: &Conn,
+    locale: &str,
+    taxonomy: Taxonomy,
+) -> QueryResult<Vec<TermRow>> {
     match taxonomy {
         Taxonomy::Era => {
             eras::table
@@ -263,15 +292,15 @@ async fn term_rows(mut conn: &Conn, locale: &str, taxonomy: Taxonomy) -> QueryRe
     }
 }
 
-async fn terms(
+async fn list_term_translations(
     conn: &Conn,
     locale: &str,
     taxonomies: &[Taxonomy],
-) -> QueryResult<HashMap<Taxonomy, HashMap<String, TermText>>> {
+) -> QueryResult<HashMap<Taxonomy, HashMap<String, TermTranslationRow>>> {
     let rows = try_join_all(
         taxonomies
             .iter()
-            .map(|taxonomy| term_rows(conn, locale, *taxonomy)),
+            .map(|taxonomy| list_term_rows(conn, locale, *taxonomy)),
     )
     .await?;
     Ok(taxonomies
@@ -279,73 +308,83 @@ async fn terms(
         .copied()
         .zip(rows)
         .map(|(taxonomy, rows)| {
-            let texts = rows
+            let translations = rows
                 .into_iter()
-                .map(|(slug, name, description)| (slug, TermText { name, description }))
+                .map(|(slug, name, description)| (slug, TermTranslationRow { name, description }))
                 .collect();
-            (taxonomy, texts)
+            (taxonomy, translations)
         })
         .collect())
 }
 
-async fn optional_poem_text(
+async fn find_optional_poem_translation(
     conn: &Conn,
     locale: &str,
     slug: Option<&str>,
-) -> QueryResult<Option<PoemText>> {
+) -> QueryResult<Option<PoemTranslationRow>> {
     match slug {
-        Some(slug) => poem_text(conn, locale, slug).await,
+        Some(slug) => find_poem_translation(conn, locale, slug).await,
         None => Ok(None),
     }
 }
 
-async fn when<T: Default>(
-    wanted: bool,
+async fn if_requested<T: Default>(
+    is_requested: bool,
     query: impl Future<Output = QueryResult<T>>,
 ) -> QueryResult<T> {
-    if wanted {
+    if is_requested {
         query.await
     } else {
         Ok(T::default())
     }
 }
 
-pub async fn texts(conn: &Conn, locale: &str, request: &TextRequest) -> QueryResult<Texts> {
-    let (poem, poems, poets, terms, feelings, endings, glosses, verses) = tokio::try_join!(
-        optional_poem_text(conn, locale, request.poem.as_deref()),
-        poem_titles(conn, locale, &request.poems),
-        poet_texts(conn, locale, &request.poets),
-        terms(conn, locale, &request.terms),
-        when(request.feelings, feeling_texts(conn, locale)),
-        when(request.endings, ending_texts(conn, locale)),
-        glosses(conn, locale, &request.words),
-        verse_texts(conn, locale, &request.verses),
+async fn list_translations(
+    conn: &Conn,
+    locale: &str,
+    request: &TranslationRequest,
+) -> QueryResult<TranslationRows> {
+    let (poem, poems, poets, terms, feelings, word_endings, meanings, verses) = tokio::try_join!(
+        find_optional_poem_translation(conn, locale, request.poem.as_deref()),
+        list_poem_titles(conn, locale, &request.poems),
+        list_poet_translations(conn, locale, &request.poets),
+        list_term_translations(conn, locale, &request.terms),
+        if_requested(
+            request.has_feelings,
+            list_feeling_translations(conn, locale)
+        ),
+        if_requested(
+            request.has_word_endings,
+            list_word_ending_translations(conn, locale)
+        ),
+        list_meanings(conn, locale, &request.words),
+        list_verse_translations(conn, locale, &request.verses),
     )?;
-    Ok(Texts {
+    Ok(TranslationRows {
         poem,
         poems,
         poets,
         terms,
         feelings,
-        endings,
-        glosses,
+        word_endings,
+        meanings,
         verses,
     })
 }
 
-pub struct PgTranslations {
+pub struct PgTranslationRepository {
     pool: PgPool,
 }
 
-impl PgTranslations {
+impl PgTranslationRepository {
     pub fn new(pool: PgPool) -> Self {
         Self { pool }
     }
 }
 
 #[async_trait]
-impl TranslationRepository for PgTranslations {
-    async fn published(&self, locale: &str) -> Result<bool, StoreError> {
+impl TranslationRepository for PgTranslationRepository {
+    async fn is_published(&self, locale: &str) -> Result<bool, StoreError> {
         use crate::database::corpus::translation_locales::dsl as published;
         let mut conn = self.pool.get().await?;
         Ok(diesel::select(dsl::exists(
@@ -355,12 +394,16 @@ impl TranslationRepository for PgTranslations {
         .await?)
     }
 
-    async fn texts(&self, locale: &str, request: &TextRequest) -> Result<Texts, StoreError> {
+    async fn list_translations(
+        &self,
+        locale: &str,
+        request: &TranslationRequest,
+    ) -> Result<TranslationRows, StoreError> {
         let pooled = self.pool.get().await?;
-        Ok(texts(&pooled, locale, request).await?)
+        Ok(list_translations(&pooled, locale, request).await?)
     }
 
-    async fn published_locales(&self) -> Result<Vec<String>, StoreError> {
+    async fn list_published_locales(&self) -> Result<Vec<String>, StoreError> {
         use crate::database::corpus::translation_locales::dsl as published;
         let mut conn = self.pool.get().await?;
         Ok(published::translation_locales

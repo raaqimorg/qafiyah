@@ -127,7 +127,7 @@ pub struct Poem {
     pub variants: Vec<VariantSummary>,
     /// Up to 10 related poems, precomputed. Only primary amudi poems of a known meter, by a named poet of the jahili through mamluki eras, are suggested.
     pub related_poems: Vec<PoemSummary>,
-    /// Present only when the text is a translation: the language, the translator, and the Arabic original.
+    /// Present only when the text is a translation: the locale, the translator, and the Arabic original.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub translation: Option<PoemTranslation>,
 }
@@ -135,7 +135,7 @@ pub struct Poem {
 #[derive(Serialize, ToSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct PoemTranslation {
-    /// The language of the text, as passed in `locale`.
+    /// The locale of the text, as passed in `locale`.
     #[schema(example = "en")]
     pub locale: String,
     /// Who or what made the translation.

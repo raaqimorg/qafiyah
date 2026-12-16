@@ -33,7 +33,7 @@ pub struct Poet {
     /// Whether the poet has an avatar image, served at `https://cdn.qafiyah.com/poets/{slug}/avatar.webp`.
     #[schema(example = true)]
     pub has_avatar: bool,
-    /// Present only when the text is a translation: the language and the Arabic original.
+    /// Present only when the text is a translation: the locale and the Arabic original.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub translation: Option<NameTranslation>,
 }

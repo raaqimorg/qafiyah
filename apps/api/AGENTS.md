@@ -34,7 +34,7 @@ The database and the search index are behind traits, so the dependencies point i
   - `cors.rs`, `cache.rs`, and `client_ip.rs`.
 - The request side:
   - `SafeQuery<T>` (`serde_html_form` and `serde_path_to_error`) decodes every query into one `#[derive(Deserialize, utoipa::IntoParams)]` struct for each endpoint. That struct also generates the endpoint's spec parameters.
-  - Each value type pairs its check with its schema. A feature's own parameter types are in its `types.rs` (`RandomPoemOption`, `SearchSection`, `LocaleParam`, `LocaleParams`, `PoetCursor`).
+  - Each value type pairs its check with its schema. A feature's own parameter types are in its `types.rs` (`RandomPoemOption`, `SearchSection`, `Locale`, `LocaleParams`, `PoetCursor`).
   - Lists page by cursor. `http/pagination.rs` holds `Cursor` (after or before a key) and `Page`, a page with its `next_cursor` and `previous_cursor` keys, and writes a cursor as base64url JSON. The search sections use an offset cursor (`{"offset"}`), because search ranks by score. `search/types.rs` holds `MAX_SEARCH_RESULT_COUNT`, `SearchResults` (what a search found, with its total count), and `PageResponse::at_offset`.
   - Unknown parameters are refused (`deny_unknown_fields`, and `NoParams` on operations that take none). The `detail` of every 400 names the parameter.
   - Derive `utoipa::IntoParams` and implement `utoipa::PartialSchema` by their full path. Do not import the traits. utoipa's macros write those paths with the span of the field, and `unused_qualifications` refuses them when the trait is imported.

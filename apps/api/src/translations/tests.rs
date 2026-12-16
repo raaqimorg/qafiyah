@@ -6,8 +6,8 @@ use axum::http::StatusCode;
 use crate::database::StoreError;
 use crate::state::AppState;
 use crate::test_support::{FakeSearchIndex, request, send, state};
-use crate::translations::service::TranslationRepository;
-use crate::translations::types::{TextRequest, Texts};
+use crate::translations::repository::TranslationRepository;
+use crate::translations::types::{TranslationRequest, TranslationRows};
 
 struct Translations {
     full: bool,
@@ -15,15 +15,19 @@ struct Translations {
 
 #[async_trait]
 impl TranslationRepository for Translations {
-    async fn published(&self, locale: &str) -> Result<bool, StoreError> {
+    async fn is_published(&self, locale: &str) -> Result<bool, StoreError> {
         Ok(self.full && locale == "en")
     }
 
-    async fn texts(&self, _: &str, _: &TextRequest) -> Result<Texts, StoreError> {
-        Ok(Texts::default())
+    async fn list_translations(
+        &self,
+        _: &str,
+        _: &TranslationRequest,
+    ) -> Result<TranslationRows, StoreError> {
+        Ok(TranslationRows::default())
     }
 
-    async fn published_locales(&self) -> Result<Vec<String>, StoreError> {
+    async fn list_published_locales(&self) -> Result<Vec<String>, StoreError> {
         Ok(if self.full {
             vec!["en".into()]
         } else {

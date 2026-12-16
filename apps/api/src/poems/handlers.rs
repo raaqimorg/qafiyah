@@ -11,13 +11,15 @@ use crate::http::extract::{
     FourLetterSlug, NoParams, PoetFilter, SafePath, SafeQuery, TermFilter, invalid_path_slug,
 };
 use crate::http::pagination::{IdCursor, PageCursor, SlugPageParams};
-use crate::http::response::{ItemResponse, PageResponse, permanent_redirect};
+use crate::http::response::{
+    ItemResponse, PageResponse, permanent_redirect, with_content_language,
+};
 use crate::poems::service::POEMS_PER_PAGE;
 use crate::poems::types::{Facets, Poem, PoemFilters, PoemSummary, RandomPoemOption, TotalCount};
 use crate::site::openapi::{ListErrors, LookupErrors};
 use crate::state::AppState;
-use crate::translations::handlers::{Served, served, with_language};
-use crate::translations::types::{LocaleParam, LocaleParams};
+use crate::translations::handlers::resolve_response_locale;
+use crate::translations::types::{Locale, LocaleParams, ResponseLocale};
 use crate::{API_V1_PREFIX, poems, translations};
 
 pub const POEM_SLUGS_PER_PAGE: u32 = 45000;
@@ -53,9 +55,9 @@ pub(crate) struct PoemsParams {
     #[serde(default)]
     #[param(inline, example = json!(["almuallaqat"]))]
     collection: TermFilter,
-    /// A language from GET /locales, for the titles and names in that language. Arabic when left out, `ar`, or a language that GET /locales does not list. The `Content-Language` header names the language returned.
+    /// A locale from GET /locales, for the titles and names in that locale. Arabic when left out, `ar`, or a locale that GET /locales does not list. The `Content-Language` header names the locale returned.
     #[param(inline, example = "en")]
-    locale: Option<LocaleParam>,
+    locale: Option<Locale>,
 }
 
 #[utoipa::path(
@@ -74,7 +76,7 @@ pub(crate) async fn list(
     State(state): State<AppState>,
     SafeQuery(params): SafeQuery<PoemsParams>,
 ) -> Result<Response, AppError> {
-    let served = served(&state, params.locale.as_ref()).await?;
+    let response_locale = resolve_response_locale(&state, params.locale.as_ref()).await?;
     let cursor = params.cursor.map(PageCursor::into_inner);
     let filters = PoemFilters {
         poets: params.poet.into_slugs(),
@@ -89,14 +91,17 @@ pub(crate) async fn list(
         .poems
         .list(&filters, cursor.as_ref(), POEMS_PER_PAGE)
         .await?;
-    if let Some(locale) = served.locale() {
-        poems.items =
-            translations::service::summaries(state.translations.as_ref(), locale, poems.items)
-                .await?;
+    if let Some(locale) = response_locale.locale() {
+        poems.items = translations::service::translate_poem_summaries(
+            state.translations.as_ref(),
+            locale,
+            poems.items,
+        )
+        .await?;
     }
     crate::observability::logging::record_result_count(u64::try_from(total).unwrap_or(0));
-    Ok(with_language(
-        &served,
+    Ok(with_content_language(
+        response_locale.code(),
         Json(PageResponse::new(poems, total.cast_unsigned(), |poem| poem)),
     ))
 }
@@ -173,9 +178,9 @@ pub(crate) struct FacetsParams {
     #[serde(default)]
     #[param(inline, example = json!(["alhikma"]))]
     theme: TermFilter,
-    /// A language from GET /locales, for the names in that language. Arabic when left out, `ar`, or a language that GET /locales does not list. The `Content-Language` header names the language returned.
+    /// A locale from GET /locales, for the names in that locale. Arabic when left out, `ar`, or a locale that GET /locales does not list. The `Content-Language` header names the locale returned.
     #[param(inline, example = "en")]
-    locale: Option<LocaleParam>,
+    locale: Option<Locale>,
 }
 
 #[utoipa::path(
@@ -194,7 +199,7 @@ pub(crate) async fn list_facets(
     State(state): State<AppState>,
     SafeQuery(params): SafeQuery<FacetsParams>,
 ) -> Result<Response, AppError> {
-    let served = served(&state, params.locale.as_ref()).await?;
+    let response_locale = resolve_response_locale(&state, params.locale.as_ref()).await?;
     let poet = params.poet.into_inner();
     tracing::Span::current().record("poet_slug", poet.as_str());
     let filters = PoemFilters {
@@ -205,12 +210,15 @@ pub(crate) async fn list_facets(
         ..PoemFilters::default()
     };
     let mut facets = poems::service::list_facets(state.poems.as_ref(), &filters).await?;
-    if let Some(locale) = served.locale() {
+    if let Some(locale) = response_locale.locale() {
         facets =
             translations::service::translate_facets(state.translations.as_ref(), locale, facets)
                 .await?;
     }
-    Ok(with_language(&served, Json(ItemResponse { data: facets })))
+    Ok(with_content_language(
+        response_locale.code(),
+        Json(ItemResponse { data: facets }),
+    ))
 }
 
 #[utoipa::path(
@@ -243,27 +251,30 @@ pub(crate) async fn get(
         tracing::Span::current().record("poem_slug", slug);
         tracing::Span::current().record("kept_slug", kept.as_str());
         return Ok(permanent_redirect(
-            &format!("{API_V1_PREFIX}/poems/{kept}{}", params.query()),
+            &format!("{API_V1_PREFIX}/poems/{kept}{}", params.to_query_string()),
             READ_CACHE_CONTROL,
         ));
     };
-    let mut served = served(&state, params.locale.as_ref()).await?;
+    let mut response_locale = resolve_response_locale(&state, params.locale.as_ref()).await?;
     tracing::Span::current().record("poem_slug", slug);
     tracing::Span::current().record("poet_slug", poem.poet.slug.as_str());
     tracing::Span::current().record("era_slug", poem.era.slug.as_str());
     tracing::Span::current().record("meter_slug", poem.meter.slug.as_str());
     tracing::Span::current().record("theme_slug", poem.theme.slug.as_str());
-    let (mut poem, translation) = match served.locale() {
+    let (mut poem, translation) = match response_locale.locale() {
         Some(locale) => {
-            translations::service::poem(state.translations.as_ref(), locale, poem).await?
+            translations::service::translate_poem(state.translations.as_ref(), locale, poem).await?
         }
         None => (poem, None),
     };
     if translation.is_none() {
-        served = Served::Arabic;
+        response_locale = ResponseLocale::Arabic;
     }
     poem.translation = translation;
-    Ok(with_language(&served, Json(ItemResponse { data: poem })))
+    Ok(with_content_language(
+        response_locale.code(),
+        Json(ItemResponse { data: poem }),
+    ))
 }
 
 #[derive(Deserialize, utoipa::IntoParams)]

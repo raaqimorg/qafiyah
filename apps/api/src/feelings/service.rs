@@ -3,7 +3,7 @@ use crate::feelings::repository::FeelingRepository;
 use crate::feelings::types::{Feeling, FeelingRow, FeelingVerse};
 use crate::http::pagination::{Cursor, Page};
 use crate::translations;
-use crate::translations::service::TranslationRepository;
+use crate::translations::repository::TranslationRepository;
 use crate::translations::types::{OriginalName, TermTranslation};
 
 pub const FEELING_VERSES_PER_PAGE: u32 = 30;
@@ -58,13 +58,13 @@ pub async fn list_feelings(
     let Some(locale) = locale else {
         return Ok(tree);
     };
-    let translated = translations::service::feelings(translations, locale).await?;
+    let translated = translations::service::list_feeling_translations(translations, locale).await?;
     for feeling in &mut tree {
-        if let Some(text) = translated.get(&feeling.slug) {
-            let original = std::mem::replace(&mut feeling.name, text.name.clone());
+        if let Some(row) = translated.get(&feeling.slug) {
+            let original = std::mem::replace(&mut feeling.name, row.name.clone());
             feeling.translation = Some(TermTranslation {
                 locale: locale.to_string(),
-                description: text.description.clone(),
+                description: row.description.clone(),
                 original: OriginalName { name: original },
             });
         }
@@ -96,7 +96,8 @@ pub async fn list_feeling_verses(
         .await?;
     if let Some(locale) = locale {
         verses.items =
-            translations::service::feeling_verses(translations, locale, verses.items).await?;
+            translations::service::translate_feeling_verses(translations, locale, verses.items)
+                .await?;
     }
     Ok(verses)
 }

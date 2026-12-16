@@ -7,11 +7,11 @@ use crate::feelings::types::{Feeling, FeelingVerse, ListVersesQuery};
 use crate::http::error::{AppError, Resource};
 use crate::http::extract::{SafePath, SafeQuery, TransliteratedSlug, invalid_path_slug};
 use crate::http::pagination::PageCursor;
-use crate::http::response::{ItemResponse, ListResponse, PageResponse};
+use crate::http::response::{ItemResponse, ListResponse, PageResponse, with_content_language};
 use crate::site::openapi::{ListErrors, LookupErrors};
 use crate::state::AppState;
-use crate::translations::handlers::{Served, served, with_language};
-use crate::translations::types::LocaleParams;
+use crate::translations::handlers::resolve_response_locale;
+use crate::translations::types::{LocaleParams, ResponseLocale};
 
 async fn get_feeling(
     state: &AppState,
@@ -46,16 +46,19 @@ pub(crate) async fn list(
     State(state): State<AppState>,
     SafeQuery(params): SafeQuery<LocaleParams>,
 ) -> Result<Response, AppError> {
-    let served = served(&state, params.locale.as_ref()).await?;
+    let response_locale = resolve_response_locale(&state, params.locale.as_ref()).await?;
     let data = feelings::service::list_feelings(
         state.feelings.as_ref(),
         state.translations.as_ref(),
-        served.locale(),
+        response_locale.locale(),
     )
     .await?;
     let count = u32::try_from(data.len()).unwrap_or(u32::MAX);
     crate::observability::logging::record_result_count(u64::from(count));
-    Ok(with_language(&served, Json(ListResponse { data })))
+    Ok(with_content_language(
+        response_locale.code(),
+        Json(ListResponse { data }),
+    ))
 }
 
 #[utoipa::path(
@@ -78,12 +81,15 @@ pub(crate) async fn get(
     SafePath(raw): SafePath<String>,
     SafeQuery(params): SafeQuery<LocaleParams>,
 ) -> Result<Response, AppError> {
-    let mut served = served(&state, params.locale.as_ref()).await?;
-    let data = get_feeling(&state, &raw, served.locale()).await?;
+    let mut response_locale = resolve_response_locale(&state, params.locale.as_ref()).await?;
+    let data = get_feeling(&state, &raw, response_locale.locale()).await?;
     if data.translation.is_none() {
-        served = Served::Arabic;
+        response_locale = ResponseLocale::Arabic;
     }
-    Ok(with_language(&served, Json(ItemResponse { data })))
+    Ok(with_content_language(
+        response_locale.code(),
+        Json(ItemResponse { data }),
+    ))
 }
 
 #[utoipa::path(
@@ -106,7 +112,7 @@ pub(crate) async fn list_verses(
     SafePath(raw): SafePath<String>,
     SafeQuery(params): SafeQuery<ListVersesQuery>,
 ) -> Result<Response, AppError> {
-    let served = served(&state, params.locale.as_ref()).await?;
+    let response_locale = resolve_response_locale(&state, params.locale.as_ref()).await?;
     let feeling = get_feeling(&state, &raw, None).await?;
     let cursor = params.cursor.map(PageCursor::into_inner);
     let verses = feelings::service::list_feeling_verses(
@@ -114,13 +120,13 @@ pub(crate) async fn list_verses(
         state.translations.as_ref(),
         &feeling,
         cursor.as_ref(),
-        served.locale(),
+        response_locale.locale(),
     )
     .await?;
     let total_count = feeling.verse_count.cast_unsigned();
     crate::observability::logging::record_result_count(u64::from(total_count));
-    Ok(with_language(
-        &served,
+    Ok(with_content_language(
+        response_locale.code(),
         Json(PageResponse::new(verses, total_count, |verse| verse)),
     ))
 }

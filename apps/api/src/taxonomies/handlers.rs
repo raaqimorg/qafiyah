@@ -6,59 +6,67 @@ use axum::response::Response;
 
 use crate::http::error::AppError;
 use crate::http::extract::{SafePath, SafeQuery, TransliteratedSlug, invalid_path_slug};
-use crate::http::response::{ItemResponse, ListResponse};
+use crate::http::response::{ItemResponse, ListResponse, with_content_language};
 use crate::site::openapi::{ListErrors, LookupErrors};
 use crate::state::AppState;
 use crate::taxonomies::types::{Taxonomy, TermStats};
 use crate::translations;
-use crate::translations::handlers::{Served, served, with_language};
+use crate::translations::handlers::resolve_response_locale;
 use crate::translations::types::{
-    LocaleParam, LocaleParams, OriginalName, TermText, TermTranslation,
+    Locale, LocaleParams, OriginalName, ResponseLocale, TermTranslation, TermTranslationRow,
 };
 
 async fn list_term_translations(
     state: &AppState,
-    served: &Served,
+    response_locale: &ResponseLocale,
     taxonomy: Taxonomy,
-) -> Result<HashMap<String, TermText>, AppError> {
-    Ok(match served.locale() {
+) -> Result<HashMap<String, TermTranslationRow>, AppError> {
+    Ok(match response_locale.locale() {
         Some(locale) => {
-            translations::service::terms(state.translations.as_ref(), locale, taxonomy).await?
+            translations::service::list_term_translations(
+                state.translations.as_ref(),
+                locale,
+                taxonomy,
+            )
+            .await?
         }
         None => HashMap::new(),
     })
 }
 
 fn translate_term(
-    texts: &HashMap<String, TermText>,
-    served: &Served,
+    translation_rows: &HashMap<String, TermTranslationRow>,
+    response_locale: &ResponseLocale,
     slug: &str,
     name: &mut String,
 ) -> Option<TermTranslation> {
-    let (text, locale) = (texts.get(slug)?, served.locale()?);
-    let original = std::mem::replace(name, text.name.clone());
+    let (row, locale) = (translation_rows.get(slug)?, response_locale.locale()?);
+    let original = std::mem::replace(name, row.name.clone());
     Some(TermTranslation {
         locale: locale.to_string(),
-        description: text.description.clone(),
+        description: row.description.clone(),
         original: OriginalName { name: original },
     })
 }
 
-fn build_list_response<T: serde::Serialize>(served: &Served, rows: Vec<T>) -> Response {
+fn build_list_response<T: serde::Serialize>(
+    response_locale: &ResponseLocale,
+    rows: Vec<T>,
+) -> Response {
     let count = u32::try_from(rows.len()).unwrap_or(u32::MAX);
     crate::observability::logging::record_result_count(u64::from(count));
-    with_language(served, Json(ListResponse { data: rows }))
+    with_content_language(response_locale.code(), Json(ListResponse { data: rows }))
 }
 
 fn build_item_response<T: serde::Serialize>(
-    mut served: Served,
+    mut response_locale: ResponseLocale,
     data: T,
-    translated: bool,
+    is_translated: bool,
 ) -> Response {
-    if !translated {
-        served = Served::Arabic;
+    if !is_translated {
+        response_locale = ResponseLocale::Arabic;
     }
-    with_language(&served, Json(ItemResponse { data }))
+    with_content_language(response_locale.code(), Json(ItemResponse { data }))
 }
 
 fn parse_slug(raw: &str) -> Result<TransliteratedSlug, AppError> {
@@ -68,36 +76,41 @@ fn parse_slug(raw: &str) -> Result<TransliteratedSlug, AppError> {
 async fn list_terms(
     State(state): State<AppState>,
     taxonomy: Taxonomy,
-    locale: Option<LocaleParam>,
+    locale: Option<Locale>,
 ) -> Result<Response, AppError> {
-    let served = served(&state, locale.as_ref()).await?;
-    let texts = list_term_translations(&state, &served, taxonomy).await?;
+    let response_locale = resolve_response_locale(&state, locale.as_ref()).await?;
+    let translation_rows = list_term_translations(&state, &response_locale, taxonomy).await?;
     let mut terms = state.taxonomies.list(taxonomy).await?;
     for term in &mut terms {
-        term.translation = translate_term(&texts, &served, &term.slug, &mut term.name);
+        term.translation = translate_term(
+            &translation_rows,
+            &response_locale,
+            &term.slug,
+            &mut term.name,
+        );
     }
-    Ok(build_list_response(&served, terms))
+    Ok(build_list_response(&response_locale, terms))
 }
 
 async fn get_term(
     State(state): State<AppState>,
     SafePath(raw): SafePath<String>,
     taxonomy: Taxonomy,
-    locale: Option<LocaleParam>,
+    locale: Option<Locale>,
 ) -> Result<Response, AppError> {
     let slug = parse_slug(&raw)?;
     let slug = slug.as_str();
     tracing::Span::current().record(taxonomy.log_field(), slug);
-    let served = served(&state, locale.as_ref()).await?;
+    let response_locale = resolve_response_locale(&state, locale.as_ref()).await?;
     let mut term = state
         .taxonomies
         .find_by_slug(taxonomy, slug)
         .await?
         .ok_or(AppError::NotFound(taxonomy.resource()))?;
-    let texts = list_term_translations(&state, &served, taxonomy).await?;
-    term.translation = translate_term(&texts, &served, slug, &mut term.name);
-    let translated = term.translation.is_some();
-    Ok(build_item_response(served, term, translated))
+    let translation_rows = list_term_translations(&state, &response_locale, taxonomy).await?;
+    term.translation = translate_term(&translation_rows, &response_locale, slug, &mut term.name);
+    let is_translated = term.translation.is_some();
+    Ok(build_item_response(response_locale, term, is_translated))
 }
 
 #[utoipa::path(

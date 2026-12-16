@@ -5,7 +5,7 @@ use crate::http::pagination::IdCursor;
 use crate::poems::types::PoemRef;
 use crate::poets::types::PoetRef;
 use crate::taxonomies::types::Term;
-use crate::translations::types::{LocaleParam, TermTranslation};
+use crate::translations::types::{Locale, TermTranslation};
 
 #[derive(Serialize, ToSchema)]
 #[serde(rename_all = "camelCase")]
@@ -29,7 +29,7 @@ pub struct Feeling {
     /// Number of verses that express this feeling or a feeling below it, each verse counted once. At least 1, since a feeling with no verses is left out.
     #[schema(example = 1200)]
     pub verse_count: i32,
-    /// Present only when the text is a translation: the language and the Arabic original.
+    /// Present only when the text is a translation: the locale and the Arabic original.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub translation: Option<TermTranslation>,
 }
@@ -70,7 +70,7 @@ pub struct ListVersesQuery {
     pub cursor: Option<IdCursor>,
     /// A locale from GET /locales, for the verses and names in that locale. Arabic when left out, `ar`, or a locale that GET /locales does not list. The `Content-Language` header names the locale returned.
     #[param(inline, example = "en")]
-    pub locale: Option<LocaleParam>,
+    pub locale: Option<Locale>,
 }
 
 pub struct FeelingRow {
