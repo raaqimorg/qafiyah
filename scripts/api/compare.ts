@@ -296,9 +296,9 @@ async function accountFlow(base: string, tag: string): Promise<Captured[]> {
   const afterRevoke = await send(base, `/account/users/${userId}/keys`);
   const session = await json('POST', '/account/sessions', { user_id: userId });
   const sessionId = (JSON.parse(session.body) as { id: string }).id;
-  const resolved = await send(base, `/account/sessions/${sessionId}`);
-  const deleted = await send(base, `/account/sessions/${sessionId}`, { method: 'DELETE' });
-  const gone = await send(base, `/account/sessions/${sessionId}`);
+  const resolved = await json('POST', '/account/sessions/resolve', { id: sessionId });
+  const deleted = await json('POST', '/account/sessions/revoke', { id: sessionId });
+  const gone = await json('POST', '/account/sessions/resolve', { id: sessionId });
   const deletedAll = await json('DELETE', '/account/sessions', { user_id: userId });
   const recased = await json('POST', '/account/users', {
     provider: 'github',

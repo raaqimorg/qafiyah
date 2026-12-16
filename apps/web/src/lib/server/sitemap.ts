@@ -1,4 +1,4 @@
-const POSITIVE_INTEGER_RE = /^\d+$/;
+const POSITIVE_INTEGER_RE = /^[1-9]\d*$/;
 
 export function parsePageParam(raw: string | undefined): number | null {
   if (raw === undefined || !POSITIVE_INTEGER_RE.test(raw)) return null;

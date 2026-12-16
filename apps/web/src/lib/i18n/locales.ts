@@ -51,5 +51,6 @@ export function localeRoute(pathname: string): LocaleRoute | null {
   const locale = resolveLocale(first);
   if (locale === null) return null;
   const path = `/${rest.join('/')}`;
+  if (path.startsWith('//')) return null;
   return isPage(path) ? { locale, path } : null;
 }

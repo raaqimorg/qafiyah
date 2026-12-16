@@ -190,10 +190,13 @@ const pages = {
 const account = {
   chooseMethod: 'Sign in with one of these methods',
   signInFailed: 'Sign in failed. Try again.',
+  signInEmailTaken:
+    'An account with this email already exists. Sign in with the method you used before.',
   continueWithGoogle: 'Continue with Google',
   continueWithGithub: 'Continue with GitHub',
   backHome: 'Back to the home page',
   signOut: 'Sign out',
+  signOutEverywhere: 'Sign out of all devices',
   actionFailed: 'That did not work. Try again.',
   keysTitle: 'API keys',
   usageThisHour: (used, requests) =>

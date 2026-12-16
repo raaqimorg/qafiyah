@@ -9,7 +9,7 @@ process.env['INTERNAL_API_KEY'] = 'internal-key';
 process.env['OAUTH_GOOGLE_CLIENT_ID'] = 'gid';
 process.env['OAUTH_GOOGLE_CLIENT_SECRET'] = 'gsecret';
 
-function stubFetch() {
+function stubFetch(usersStatus = 200) {
   const mock = vi.fn(async (input: string | URL | Request, init?: RequestInit) => {
     const request = input instanceof Request ? input : new Request(input, init);
     const pathname = new URL(request.url).pathname;
@@ -27,7 +27,7 @@ function stubFetch() {
     }
     if (pathname.endsWith('/account/users')) {
       return new Response(JSON.stringify({ id: 7 }), {
-        status: 200,
+        status: usersStatus,
         headers: { 'content-type': 'application/json' },
       });
     }
@@ -129,6 +129,21 @@ describe('GET /auth/callback/[provider]', () => {
     expect(setCookies).toContain('qaf_viewer=1');
     expect(setCookies).toContain('qaf_oauth_state=;');
     expect(setCookies).toContain('Max-Age=0');
+  });
+
+  it('sends an email that another sign-in method owns back with its own error', async () => {
+    stubFetch(409);
+    const { GET } = await load();
+    const state = await mintState('test-secret', 'nonce');
+    const response = await GET(
+      fakeContext({
+        url: `https://qafiyah.com/auth/callback/google?code=c&state=${state}`,
+        cookies: { qaf_oauth_state: state },
+        params: { provider: PROVIDER },
+      })
+    );
+    expect(response.headers.get('location')).toBe('/login?error=taken');
+    expect(response.headers.get('set-cookie') ?? '').not.toContain('qaf_session=sess-1');
   });
 
   it('returns an English sign in to the English account page', async () => {

@@ -8,6 +8,7 @@ import {
   poetAvatarUrl,
   poetsUrl,
   isCanonical,
+  isPathSegment,
   poetUrl,
   searchUrl,
   wordEndingUrl,
@@ -50,6 +51,30 @@ describe('taxonomyUrl', () => {
     expect(taxonomyUrl('meters', 'الطويل', 'eyJhZnRlciI6MzB9')).toBe(
       `${url.pathname}${url.search}`
     );
+  });
+});
+
+describe('isPathSegment', () => {
+  it('refuses a slash or a backslash', () => {
+    expect(isPathSegment('الطويل')).toBe(true);
+    expect(isPathSegment('a/b')).toBe(false);
+    expect(isPathSegment('..\\evil.test')).toBe(false);
+  });
+});
+
+describe('slug paths', () => {
+  it('keep a slug inside its own path segment', () => {
+    for (const slug of ['..\\..\\\\evil.test', '../..//evil.test', '/evil.test', '\\evil.test']) {
+      for (const url of [
+        taxonomyUrl('themes', slug),
+        feelingUrl(slug),
+        wordEndingUrl(slug),
+        poetUrl(slug),
+      ]) {
+        expect(url.startsWith('//')).toBe(false);
+        expect(url.split('/')).toHaveLength(3);
+      }
+    }
   });
 });
 
@@ -167,6 +192,10 @@ describe('retryUrl', () => {
     expect(retryUrl('/poets', new URL('https://qafiyah.com/poets?cursor=c'))).toBe(
       '/poets?cursor=c'
     );
+  });
+  it('never points at another host when the path starts with slashes', () => {
+    expect(retryUrl('//evil.test/x', new URL('https://qafiyah.com/500'))).toBe('/evil.test/x');
+    expect(retryUrl('/\\evil.test', new URL('https://qafiyah.com/500'))).toBe('/evil.test');
   });
 });
 

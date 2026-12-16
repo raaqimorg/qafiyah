@@ -23,14 +23,18 @@ describe('POST /auth/logout', () => {
     const setCookies = response.headers.get('set-cookie') ?? '';
     expect(setCookies).toContain('qaf_session=;');
     expect(setCookies).toContain('qaf_viewer=;');
+    expect(setCookies).toContain('qaf_new_key=; Path=/account;');
+    expect(setCookies).toContain('qaf_new_key=; Path=/en/account;');
   });
 
   it('deletes the session on the API when a session cookie is present', async () => {
     let deletedUrl = '';
-    const mock = vi.fn(async (url: string | URL | Request) => {
+    let sentBody: unknown;
+    const mock = vi.fn(async (url: string | URL | Request, init?: RequestInit) => {
       if (typeof url === 'string') deletedUrl = url;
       else if (url instanceof URL) deletedUrl = url.href;
       else deletedUrl = url.url;
+      sentBody = init?.body;
       return new Response(null, { status: 204 });
     });
     vi.stubGlobal('fetch', mock);
@@ -39,7 +43,44 @@ describe('POST /auth/logout', () => {
       fakeContext({ method: 'POST', cookies: { qaf_session: 'sess-1' } })
     );
     expect(response.status).toBe(302);
-    expect(deletedUrl).toBe('http://api.test/account/sessions/sess-1');
+    expect(deletedUrl).toBe('http://api.test/account/sessions/revoke');
+    expect(sentBody).toBe(JSON.stringify({ id: 'sess-1' }));
+  });
+
+  it('ends every session of the account when asked to sign out of all devices', async () => {
+    const calls: { path: string; method: string; body: unknown }[] = [];
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string, init?: RequestInit) => {
+        calls.push({
+          path: new URL(url).pathname,
+          method: init?.method ?? 'GET',
+          body: init?.body,
+        });
+        if (new URL(url).pathname === '/account/sessions/resolve') {
+          return new Response(
+            JSON.stringify({ id: 7, email: 'a@b.test', display_name: null, avatar_url: null }),
+            { status: 200, headers: { 'content-type': 'application/json' } }
+          );
+        }
+        return new Response(null, { status: 204 });
+      })
+    );
+    const { POST } = await load();
+    const response = await POST(
+      fakeContext({
+        method: 'POST',
+        cookies: { qaf_session: 'sess-1' },
+        body: new URLSearchParams({ scope: 'all' }),
+      })
+    );
+    expect(response.status).toBe(302);
+    expect(calls).toContainEqual({
+      path: '/account/sessions',
+      method: 'DELETE',
+      body: JSON.stringify({ user_id: 7 }),
+    });
+    expect(calls.some((call) => call.path === '/account/sessions/revoke')).toBe(false);
   });
 
   it('sends an English page back to the English home page', async () => {

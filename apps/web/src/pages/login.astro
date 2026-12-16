@@ -33,7 +33,7 @@ Astro.response.headers.set('Cache-Control', CACHE_NONE);
 const TITLE = withBrand(messages.pages.login.title, messages.siteName);
 const DESCRIPTION = messages.pages.login.description;
 const authQuery = locale === DEFAULT_LOCALE ? '' : `?locale=${locale}`;
-const failed = Astro.url.searchParams.has('error');
+const failed = Astro.url.searchParams.get('error');
 
 const PROVIDER_CLASS = cn(
   buttonVariants({ variant: 'outline', size: 'lg', wrap: true }),
@@ -53,7 +53,7 @@ const PROVIDER_CLASS = cn(
 
     {failed && (
       <p role="alert" class={noticeVariants({ tone: 'danger' })}>
-        {text.signInFailed}
+        {failed === 'taken' ? text.signInEmailTaken : text.signInFailed}
       </p>
     )}
 

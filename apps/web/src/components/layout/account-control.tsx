@@ -145,7 +145,7 @@ function renderState(
         href={link.href}
         rel="nofollow"
         aria-label={link.label}
-        className={COMPACT_LINK}
+        className={cn(COMPACT_LINK, 'ph-no-capture')}
         style={avatarStyle}
       >
         {initial}
@@ -155,7 +155,11 @@ function renderState(
 
   return (
     <a href={link.href} rel="nofollow" className={NAV_ITEM}>
-      <span aria-hidden="true" className={avatarVariants({ size: 'sm' })} style={avatarStyle}>
+      <span
+        aria-hidden="true"
+        className={cn(avatarVariants({ size: 'sm' }), 'ph-no-capture')}
+        style={avatarStyle}
+      >
         {initial}
       </span>
       <span className={LABEL}>{link.label}</span>

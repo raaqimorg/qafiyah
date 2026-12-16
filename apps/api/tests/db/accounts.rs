@@ -21,7 +21,7 @@ fn identity(email: &str) -> users::Identity {
 }
 
 #[tokio::test]
-async fn a_user_is_upserted_by_email_and_its_identity_relinked() {
+async fn a_user_is_upserted_by_identity_and_another_provider_cannot_claim_its_email() {
     let Some(h) = harness().await else { return };
     h.isolated("upsert", |h, email| async move {
         let created = h
@@ -48,8 +48,8 @@ async fn a_user_is_upserted_by_email_and_its_identity_relinked() {
                 "/account/users",
                 Some(INTERNAL),
                 Some(json!({
-                    "provider": "github",
-                    "provider_uid": format!("gh-{email}"),
+                    "provider": "google",
+                    "provider_uid": format!("uid-{email}"),
                     "email": email,
                     "display_name": null,
                     "avatar_url": "https://example.test/a.png"
@@ -57,12 +57,31 @@ async fn a_user_is_upserted_by_email_and_its_identity_relinked() {
             )
             .await
             .json();
-        assert_eq!(again["id"], id, "the same email is the same user");
+        assert_eq!(again["id"], id, "the same identity is the same user");
         assert_eq!(
             again["display_name"], "First",
             "a null display name does not erase the stored one"
         );
         assert_eq!(again["avatar_url"], "https://example.test/a.png");
+        let other = h
+            .call(
+                "POST",
+                "/account/users",
+                Some(INTERNAL),
+                Some(json!({
+                    "provider": "github",
+                    "provider_uid": format!("gh-{email}"),
+                    "email": email,
+                    "display_name": null,
+                    "avatar_url": null
+                })),
+            )
+            .await;
+        assert_eq!(
+            other.status,
+            StatusCode::CONFLICT,
+            "a second provider never joins an account by email alone"
+        );
     })
     .await;
 }
@@ -84,30 +103,36 @@ async fn sessions_are_created_resolved_and_deleted_through_the_internal_api() {
             .await;
         assert_eq!(created.status, StatusCode::OK, "{}", created.body);
         let id = created.json()["id"].as_str().expect("id").to_string();
+        let session = json!({ "id": id });
         let resolved = h
             .call(
-                "GET",
-                &format!("/account/sessions/{id}"),
+                "POST",
+                "/account/sessions/resolve",
                 Some(INTERNAL),
-                None,
+                Some(session.clone()),
             )
             .await;
         assert_eq!(resolved.status, StatusCode::OK);
         assert_eq!(resolved.json()["id"], profile.id);
         assert_eq!(resolved.header("cache-control"), Some("no-store"));
         assert_eq!(
-            h.call("GET", &format!("/account/sessions/{id}"), Some(FULL), None)
-                .await
-                .status,
+            h.call(
+                "POST",
+                "/account/sessions/resolve",
+                Some(FULL),
+                Some(session.clone())
+            )
+            .await
+            .status,
             StatusCode::UNAUTHORIZED,
             "the full key never opens the account api"
         );
         assert_eq!(
             h.call(
-                "DELETE",
-                &format!("/account/sessions/{id}"),
+                "POST",
+                "/account/sessions/revoke",
                 Some(INTERNAL),
-                None
+                Some(session.clone())
             )
             .await
             .status,
@@ -115,10 +140,10 @@ async fn sessions_are_created_resolved_and_deleted_through_the_internal_api() {
         );
         assert_eq!(
             h.call(
-                "GET",
-                &format!("/account/sessions/{id}"),
+                "POST",
+                "/account/sessions/resolve",
                 Some(INTERNAL),
-                None
+                Some(session)
             )
             .await
             .status,

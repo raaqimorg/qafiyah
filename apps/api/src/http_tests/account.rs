@@ -10,13 +10,13 @@ use crate::domain::StoreError;
 use crate::http_tests::app_with;
 use crate::test_support::{FakeSearch, request, send, state};
 
-fn keyed(method: &str, path: &str, key: &str) -> Request<Body> {
+fn keyed_with(method: &str, path: &str, key: &str, body: &str) -> Request<Body> {
     Request::builder()
         .method(method)
         .uri(path)
         .header("x-api-key", key)
         .header("content-type", "application/json")
-        .body(Body::empty())
+        .body(Body::from(body.to_owned()))
         .expect("a well-formed test request")
 }
 
@@ -27,8 +27,8 @@ const ACCOUNT_ROUTES: [(&str, &str); 8] = [
     ("POST", "/account/keys/revoke"),
     ("POST", "/account/sessions"),
     ("DELETE", "/account/sessions"),
-    ("GET", "/account/sessions/abc"),
-    ("DELETE", "/account/sessions/abc"),
+    ("POST", "/account/sessions/resolve"),
+    ("POST", "/account/sessions/revoke"),
 ];
 
 #[tokio::test]
@@ -100,11 +100,16 @@ async fn with_the_internal_key_the_guard_lets_the_request_through_and_forbids_st
     let es = FakeSearch::empty();
     let sent = send(
         app_with(&es),
-        keyed("GET", "/account/sessions/not-base64!!", "internal"),
+        keyed_with(
+            "POST",
+            "/account/sessions/resolve",
+            "internal",
+            r#"{"id":"not-base64!!"}"#,
+        ),
     )
     .await;
     assert_eq!(sent.status, StatusCode::UNAUTHORIZED);
-    assert_eq!(sent.json()["instance"], "/account/sessions/not-base64!!");
+    assert_eq!(sent.json()["instance"], "/account/sessions/resolve");
     assert_eq!(sent.header("cache-control"), Some("no-store"));
 }
 
@@ -113,7 +118,12 @@ async fn account_routes_carry_no_rate_limit_headers_and_no_etag() {
     let es = FakeSearch::empty();
     let sent = send(
         app_with(&es),
-        keyed("DELETE", "/account/sessions/not-base64!!", "internal"),
+        keyed_with(
+            "POST",
+            "/account/sessions/revoke",
+            "internal",
+            r#"{"id":"not-base64!!"}"#,
+        ),
     )
     .await;
     assert_eq!(sent.status, StatusCode::NO_CONTENT);
