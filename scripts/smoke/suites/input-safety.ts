@@ -25,6 +25,24 @@ export const inputSafetyProbes: readonly Probe[] = [
     surfaces: STACK,
   },
   {
+    url: `${WEB}/en//poets`,
+    note: 'a double slash after the locale is refused',
+    checks: [isStatus(400)],
+    surfaces: STACK,
+  },
+  {
+    url: `${WEB}/poets/%5Cexample.test`,
+    note: 'an encoded backslash in the path is refused',
+    checks: [isStatus(400)],
+    surfaces: STACK,
+  },
+  {
+    url: `${WEB}/poets%2Fx`,
+    note: 'an encoded slash in the path is refused',
+    checks: [isStatus(400)],
+    surfaces: STACK,
+  },
+  {
     url: `${WEB}/poets?q=%0d%0aSet-Cookie:x`,
     note: 'crlf in query is neutralized',
     checks: [isHealthy],

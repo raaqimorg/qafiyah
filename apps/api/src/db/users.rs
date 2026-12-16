@@ -81,6 +81,16 @@ async fn upsert_with(
             .get_result::<ProfileRow>(&mut *conn)
             .await?
     } else {
+        let claimed = identities::table
+            .inner_join(users::table)
+            .filter(lower(users::email).eq(email))
+            .select(identities::user_id)
+            .first::<i64>(&mut *conn)
+            .await
+            .optional()?;
+        if claimed.is_some() {
+            return Err(UpsertError::EmailTaken);
+        }
         diesel::insert_into(users::table)
             .values((
                 users::email.eq(email),

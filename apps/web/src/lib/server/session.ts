@@ -32,7 +32,10 @@ export function readSessionId(cookieHeader: string | null): string | undefined {
 export async function resolveViewer(cookieHeader: string | null): Promise<Profile | undefined> {
   const id = readSessionId(cookieHeader);
   if (id === undefined) return undefined;
-  const result = await accountFetch<ApiProfile>(`/sessions/${encodeURIComponent(id)}`);
+  const result = await accountFetch<ApiProfile>('/sessions/resolve', {
+    method: 'POST',
+    body: JSON.stringify({ id }),
+  });
   if (!result.ok || result.value === undefined) return undefined;
   const profile = result.value;
   return {

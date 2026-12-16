@@ -1,9 +1,10 @@
 import { localeQuery } from '@/lib/i18n/page';
 import { poemUrl } from '@/lib/urls';
-import { DEFAULT_LOCALE, type Locale } from '@qafiyah/config';
+import { DEFAULT_LOCALE, SITEMAP_POEMS_PER_SHARD, type Locale } from '@qafiyah/config';
 
 import { isNotFoundStatus } from './api-error';
 import { apiServer } from './client';
+import { nthSlugPage, shardCount } from './sitemap';
 import { apiFailure, getInLanguageOrNull, safeCall, unwrap } from './unwrap';
 
 import type { Ok } from './types';
@@ -33,7 +34,7 @@ export type PoemsList = Ok<'/poems'>;
 export const getPoemCount = async (): Promise<number> =>
   (await unwrap(() => apiServer.GET('/poems/count'))).total;
 
-export async function getPoemSlugsPage(
+async function getPoemSlugsPage(
   cursor: string | undefined
 ): Promise<{ slugs: readonly string[]; next: string | null } | null> {
   const result = await safeCall(() =>
@@ -44,6 +45,13 @@ export async function getPoemSlugsPage(
     throw apiFailure(result);
   }
   return { slugs: result.data.data, next: result.data.next };
+}
+
+export async function getPoemSlugShard(
+  page: number
+): Promise<{ slugs: readonly string[]; next: string | null } | null> {
+  if (page > shardCount(await getPoemCount(), SITEMAP_POEMS_PER_SHARD)) return null;
+  return await nthSlugPage(getPoemSlugsPage, page);
 }
 
 export const getPoem = (slug: PoemSlug, locale: Locale = DEFAULT_LOCALE): Promise<Poem | null> =>

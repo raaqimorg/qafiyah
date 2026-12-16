@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest';
 
-import { knownTranslatedLocales, localePath, resolveLocale, TRANSLATED_LOCALES } from './locales';
+import {
+  knownTranslatedLocales,
+  localePath,
+  localeRoute,
+  resolveLocale,
+  TRANSLATED_LOCALES,
+} from './locales';
 
 describe('resolveLocale', () => {
   it('accepts a configured translated locale', () => {
@@ -38,5 +44,15 @@ describe('localePath', () => {
 
   it('keeps the query of a home page link on the bare prefix', () => {
     expect(localePath('en', '/?q=%D9%84%D9%83')).toBe('/en?q=%D9%84%D9%83');
+  });
+});
+
+describe('localeRoute', () => {
+  it('maps a locale page to its path', () => {
+    expect(localeRoute('/en/poets')).toEqual({ locale: 'en', path: '/poets' });
+  });
+  it('refuses a double slash after the locale prefix', () => {
+    expect(localeRoute('/en//poets')).toBeNull();
+    expect(localeRoute('/en//x/auth/logout')).toBeNull();
   });
 });

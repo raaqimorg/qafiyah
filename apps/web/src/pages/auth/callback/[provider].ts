@@ -28,9 +28,9 @@ function clearAuthCookies(headers: Headers, locale: Locale): void {
     headers.append('Set-Cookie', `${LOCALE_COOKIE}=; ${EXPIRED_COOKIE_ATTRIBUTES}`);
 }
 
-function fail(locale: Locale): Response {
+function fail(locale: Locale, reason = '1'): Response {
   const headers = new Headers({
-    Location: localized(locale, '/login?error=1'),
+    Location: localized(locale, `/login?error=${reason}`),
     'Cache-Control': CACHE_NONE,
   });
   clearAuthCookies(headers, locale);
@@ -61,6 +61,7 @@ export const GET: APIRoute = async ({ params, request, url }) => {
       avatar_url: identity.avatarUrl,
     }),
   });
+  if (!profile.ok && profile.status === 409) return fail(locale, 'taken');
   if (!profile.ok || profile.value === undefined) return fail(locale);
 
   const session = await accountFetch<{ readonly id: string }>('/sessions', {

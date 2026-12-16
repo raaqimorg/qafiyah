@@ -1,9 +1,9 @@
 import { resolveLocale } from '@/lib/i18n/locales';
 import { CACHE_SITEMAP } from '@/lib/server/cache';
 import { localeEntry } from '@/lib/server/locale-sitemap';
-import { getPoemSlugsPage } from '@/lib/server/poems';
+import { getPoemSlugShard } from '@/lib/server/poems';
 import { publishedLocales } from '@/lib/server/published-locales';
-import { nthSlugPage, parsePageParam, urlsetXml } from '@/lib/server/sitemap';
+import { parsePageParam, urlsetXml } from '@/lib/server/sitemap';
 import { poemUrl } from '@/lib/urls';
 
 import type { APIRoute } from 'astro';
@@ -14,7 +14,7 @@ export const GET: APIRoute = async ({ params }) => {
   if (locale === null || page === null) return new Response('Not found', { status: 404 });
   const locales = await publishedLocales();
   if (!locales.includes(locale)) return new Response('Not found', { status: 404 });
-  const shard = await nthSlugPage(getPoemSlugsPage, page);
+  const shard = await getPoemSlugShard(page);
   if (shard === null || shard.slugs.length === 0) return new Response('Not found', { status: 404 });
   const entries = shard.slugs.map((slug) => localeEntry(locale, poemUrl(slug), locales));
   return new Response(urlsetXml(entries), {

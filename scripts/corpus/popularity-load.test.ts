@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 
-import { loadSql, pageViewersQuery, pageViewersRows } from './popularity-load';
+import { loadSql, pageViewersQuery, pageViewersRows, sharpJumps } from './popularity-load';
 
 describe('pageViewersQuery', () => {
   test('starts after the given slug, in the given window, up to the given rows', () => {
@@ -48,5 +48,24 @@ describe('loadSql', () => {
     expect(sql).toContain('DELETE FROM public.poem_popularity;');
     expect(sql).toContain('JOIN public.poem_aliases a ON a.slug = v.slug');
     expect(sql.trimEnd().endsWith('COMMIT;')).toBe(true);
+  });
+});
+
+describe('sharpJumps', () => {
+  test('flags a page whose viewers grew tenfold past the floor', () => {
+    const previous = new Map([
+      ['aaaa', 10],
+      ['bbbb', 40],
+    ]);
+    const rows = [
+      { slug: 'aaaa', viewers: 101 },
+      { slug: 'bbbb', viewers: 60 },
+      { slug: 'cccc', viewers: 50 },
+      { slug: 'dddd', viewers: 49 },
+    ];
+    expect(sharpJumps(previous, rows)).toEqual([
+      { slug: 'aaaa', before: 10, after: 101 },
+      { slug: 'cccc', before: 0, after: 50 },
+    ]);
   });
 });

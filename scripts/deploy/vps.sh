@@ -46,11 +46,14 @@ else
 fi
 
 require_images "${target_sha}"
+verified="$(verify_images "${target_sha}" api mcp search-indexer web)"
 
 echo "→ Deploying origin/main to ${REMOTE_HOST} (zero-downtime) ..."
 
 {
   printf 'target_sha=%q\n' "${target_sha}"
+  echo 'verified_images=()'
+  echo "${verified}"
   cat <<'REMOTE'
 set -euo pipefail
 cd "$REMOTE_DIR"
@@ -62,7 +65,8 @@ echo "  current ${current}  ->  target ${target_sha:0:7}"
 git reset --hard "$target_sha"
 ./scripts/secrets/pull.sh prod
 
-docker compose pull api web search-indexer mcp
+echo "→ pulling the verified images by digest"
+pull_verified_images "$target_sha" "${verified_images[@]}"
 
 docker compose up -d --no-deps db edge-gateway db-monitor-role postgres-exporter blackbox-exporter prometheus loki tempo alloy grafana
 changed_config=$(git diff --name-only "$deployed" HEAD -- apps/edge-gateway apps/observability) ||
@@ -124,9 +128,9 @@ zone_id=$(grep -E '^CLOUDFLARE_ZONE_ID=' .env | cut -d= -f2- || true)
 purge_token=$(grep -E '^CLOUDFLARE_CACHE_PURGE_TOKEN=' .env | cut -d= -f2- || true)
 purge_result=""
 if [ -n "$zone_id" ] && [ -n "$purge_token" ]; then
-  purge_result=$(curl -sS -X POST "https://api.cloudflare.com/client/v4/zones/${zone_id}/purge_cache" \
-    -H "Authorization: Bearer ${purge_token}" -H 'Content-Type: application/json' \
-    --data '{"purge_everything":true}' || true)
+  purge_result=$(printf 'header = "Authorization: Bearer %s"\n' "$purge_token" |
+    curl -sS --config - -X POST "https://api.cloudflare.com/client/v4/zones/${zone_id}/purge_cache" \
+      -H 'Content-Type: application/json' --data '{"purge_everything":true}' || true)
 fi
 case "$purge_result" in
   *'"success":true'*) echo "  cloudflare cache purged" ;;
@@ -150,6 +154,6 @@ docker image prune -af --filter "until=168h" --filter "label=org.opencontainers.
 
 print_reclaimable
 REMOTE
-} | remote_exec ./scripts/lib/reclaimable.sh ./scripts/lib/tag-db-container.sh ./scripts/lib/rollout.sh
+} | remote_exec ./scripts/lib/reclaimable.sh ./scripts/lib/tag-db-container.sh ./scripts/lib/rollout.sh ./scripts/lib/pull-images.sh
 
 check_public_health

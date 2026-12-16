@@ -15,13 +15,13 @@ import { buildAlternates } from '@/lib/i18n/alternates';
 import { localized, messagesFor, pageLocale } from '@/lib/i18n/page';
 import { allFeelings, feelingVerses } from '@/lib/server/feelings';
 import { buildFeelingSeo } from '@/lib/seo/feelings-page';
-import { feelingUrl, isCanonical } from '@/lib/urls';
+import { feelingUrl, isCanonical, isPathSegment } from '@/lib/urls';
 
 const locale = pageLocale(Astro.locals);
 const messages = messagesFor(locale);
 const cursor = readCursor(Astro.url);
 const { slug } = Astro.params;
-if (!slug) return Astro.rewrite('/404');
+if (!slug || !isPathSegment(slug)) return Astro.rewrite('/404');
 const canonical = feelingUrl(slug, cursor);
 if (!isCanonical(Astro.url, canonical)) return Astro.redirect(localized(locale, canonical), 301);
 const [rows, found, translationLocales] = await Promise.all([

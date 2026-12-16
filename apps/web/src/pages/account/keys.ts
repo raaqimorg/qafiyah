@@ -40,7 +40,7 @@ export const POST: APIRoute = async ({ request }) => {
       body: JSON.stringify({ user_id: viewer.id, label: null }),
     });
     if (!created.ok || created.value === undefined) return back(locale, '?error=1');
-    return back(locale, '', setNewKeyCookie(created.value.value, locale));
+    return back(locale, '', setNewKeyCookie(created.value.value, viewer.id, locale));
   }
 
   if (action === 'revoke') {

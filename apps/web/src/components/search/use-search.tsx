@@ -224,7 +224,9 @@ export function useSearch() {
   });
   const broaderTotal = broaderQuery.data ?? 0;
 
-  useSearchCompletedEvent(searchStatus.kind === 'results' || searchStatus.kind === 'empty', {
+  const settled = searchStatus.kind === 'results' || searchStatus.kind === 'empty';
+  const partlyFailed = poemsStatus.kind === 'error' || poetsStatus.kind === 'error';
+  useSearchCompletedEvent(settled && !partlyFailed, {
     query,
     exact,
     eras: selectedEras,
