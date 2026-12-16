@@ -138,7 +138,10 @@ const MENU_LINK = cn(textLinkVariants({ variant: 'menu' }), 'py-2.5 wrap-anywher
       toggle.focus();
     });
     matchMedia('(width >= 48rem)').addEventListener('change', (event) => {
-      if (event.matches) setOpen(false);
+      if (!event.matches || menu.hidden) return;
+      const hadFocus = nav.contains(document.activeElement);
+      setOpen(false);
+      if (hadFocus) document.querySelector<HTMLElement>('#main')?.focus();
     });
   }
 </script>

@@ -88,6 +88,13 @@ describe('Nav', () => {
     expect(html).toMatch(/<nav class="sticky top-0 z-30 /);
   });
 
+  it('moves focus to the main region when a resize to the desktop width closes the open menu', async () => {
+    const navSource = readFileSync(fileURLToPath(new URL('./nav.astro', import.meta.url)), 'utf8');
+    const handler = navSource.slice(navSource.indexOf("matchMedia('(width >= 48rem)')"));
+    expect(handler).toMatch(/nav\.contains\(document\.activeElement\)/);
+    expect(handler).toMatch(/querySelector<HTMLElement>\('#main'\)\?\.focus\(\)/);
+  });
+
   it('switches from the menu button to the link row at the md width, where every link fits on one row', async () => {
     const html = await renderNav('/en');
     expect(html).toMatch(/<div class="flex items-center gap-3 md:hidden">/);
