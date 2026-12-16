@@ -10,12 +10,12 @@ import {
 
 const pageOf = (
   data: TaxonomyTermLoad['page']['data'],
-  cursors: { next?: string; prev?: string } = {}
+  cursors: { nextCursor?: string; previousCursor?: string } = {}
 ): TaxonomyTermLoad['page'] => ({
   data,
-  total: data.length,
-  next: cursors.next ?? null,
-  prev: cursors.prev ?? null,
+  totalCount: data.length,
+  nextCursor: cursors.nextCursor ?? null,
+  previousCursor: cursors.previousCursor ?? null,
 });
 
 const poems = [
@@ -34,7 +34,7 @@ describe('buildTaxonomyTermView', () => {
       {
         term: { name: 'Tawil', slug: 'altaweel', poemsCount: 12 },
         cursor: undefined,
-        page: pageOf(poems, { next: 'n' }),
+        page: pageOf(poems, { nextCursor: 'n' }),
       },
       'en'
     );
@@ -58,7 +58,7 @@ describe('buildTaxonomyTermView', () => {
       {
         term: { name: 'الطويل', slug: 'altaweel', poemsCount: 12 },
         cursor: undefined,
-        page: pageOf(poems, { next: 'n' }),
+        page: pageOf(poems, { nextCursor: 'n' }),
       },
       'ar'
     );
@@ -82,7 +82,7 @@ describe('buildTaxonomyTermView', () => {
       {
         term: { name: 'الراء', slug: 'r', poemsCount: 5 },
         cursor: 'c',
-        page: pageOf(poems, { next: 'n', prev: 'p' }),
+        page: pageOf(poems, { nextCursor: 'n', previousCursor: 'p' }),
       },
       'ar'
     );

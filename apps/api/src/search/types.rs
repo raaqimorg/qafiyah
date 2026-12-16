@@ -2,9 +2,9 @@ use serde::{Deserialize, Serialize};
 use utoipa::ToSchema;
 
 use crate::http::pagination::{self, Cursor};
-use crate::http::response::PageEnvelope;
+use crate::http::response::PageResponse;
 use crate::js;
-use crate::poems::service::POEMS_PER_PAGE;
+use crate::poets::service::POETS_PER_PAGE;
 use crate::poets::types::{PoetBrief, PoetRef};
 use crate::search::service::{SEARCH_POEMS_PER_PAGE, SEARCH_POETS_PER_PAGE};
 use crate::taxonomies::types::{EraRef, MeterRef, Term};
@@ -145,11 +145,6 @@ pub struct PoetListing {
     pub poems_count: i64,
 }
 
-pub struct Page<T> {
-    pub hits: Vec<T>,
-    pub total: u32,
-}
-
 #[derive(Debug, Clone, PartialEq)]
 pub struct PoemSearchParams {
     pub q: String,
@@ -231,7 +226,7 @@ impl Default for PoetListParams {
             q: String::new(),
             era_slugs: Vec::new(),
             cursor: None,
-            page_size: POEMS_PER_PAGE,
+            page_size: POETS_PER_PAGE,
             english: false,
         }
     }
@@ -251,16 +246,17 @@ pub enum ExactFlag {
     False,
 }
 
-impl<T> PageEnvelope<T> {
-    pub fn at_offset(data: Vec<T>, total: u32, offset: u32, page_size: u32) -> Self {
+impl<T> PageResponse<T> {
+    pub fn at_offset(data: Vec<T>, total_count: u32, offset: u32, page_size: u32) -> Self {
         let following = offset.saturating_add(page_size);
         Self {
             data,
-            total,
-            next: (following < total
+            total_count,
+            next_cursor: (following < total_count
                 && following.saturating_add(page_size) <= SEARCH_RESULT_WINDOW)
-                .then(|| pagination::encode_offset(following)),
-            prev: (offset > 0).then(|| pagination::encode_offset(offset.saturating_sub(page_size))),
+                .then(|| pagination::encode_offset_cursor(following)),
+            previous_cursor: (offset > 0)
+                .then(|| pagination::encode_offset_cursor(offset.saturating_sub(page_size))),
         }
     }
 }
@@ -285,39 +281,39 @@ mod tests {
         assert_eq!(names, SEARCH_TYPE_VALUES);
     }
 
-    fn offsets(page: &PageEnvelope<u8>) -> (Option<u32>, Option<u32>) {
-        let read = |raw: &Option<String>| raw.as_deref().and_then(pagination::decode_offset);
-        (read(&page.next), read(&page.prev))
+    fn offsets(page: &PageResponse<u8>) -> (Option<u32>, Option<u32>) {
+        let read = |raw: &Option<String>| raw.as_deref().and_then(pagination::decode_offset_cursor);
+        (read(&page.next_cursor), read(&page.previous_cursor))
     }
 
     #[test]
     fn a_search_page_points_to_its_neighbours_inside_the_result_window() {
         assert_eq!(
-            offsets(&PageEnvelope::at_offset(vec![], 45, 0, 20)),
+            offsets(&PageResponse::at_offset(vec![], 45, 0, 20)),
             (Some(20), None)
         );
         assert_eq!(
-            offsets(&PageEnvelope::at_offset(vec![], 45, 20, 20)),
+            offsets(&PageResponse::at_offset(vec![], 45, 20, 20)),
             (Some(40), Some(0))
         );
         assert_eq!(
-            offsets(&PageEnvelope::at_offset(vec![], 45, 40, 20)),
+            offsets(&PageResponse::at_offset(vec![], 45, 40, 20)),
             (None, Some(20))
         );
         assert_eq!(
-            offsets(&PageEnvelope::at_offset(vec![], 40, 20, 20)),
+            offsets(&PageResponse::at_offset(vec![], 40, 20, 20)),
             (None, Some(0))
         );
         assert_eq!(
-            offsets(&PageEnvelope::at_offset(vec![], 10_000, 9960, 20)),
+            offsets(&PageResponse::at_offset(vec![], 10_000, 9960, 20)),
             (Some(9980), Some(9940))
         );
         assert_eq!(
-            offsets(&PageEnvelope::at_offset(vec![], 10_000, 9980, 20)),
+            offsets(&PageResponse::at_offset(vec![], 10_000, 9980, 20)),
             (None, Some(9960))
         );
         assert_eq!(
-            offsets(&PageEnvelope::at_offset(vec![], 0, 0, 20)),
+            offsets(&PageResponse::at_offset(vec![], 0, 0, 20)),
             (None, None)
         );
     }

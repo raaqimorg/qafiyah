@@ -12,11 +12,11 @@ use tracing_subscriber::fmt::MakeWriter;
 use tracing_subscriber::layer::SubscriberExt;
 use tracing_subscriber::{EnvFilter, Layer};
 
+use crate::observability::UNMATCHED_ROUTE;
 use crate::observability::tracing::{continue_trace, mark_failed};
 
 const SLOW_REQUEST: Duration = Duration::from_secs(2);
 
-const UNMATCHED_ROUTE: &str = "unmatched";
 const LOGGED_PATH_BYTES: usize = 512;
 const PRODUCTION: &str = "production";
 

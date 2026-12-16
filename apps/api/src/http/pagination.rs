@@ -28,26 +28,26 @@ impl<K> Cursor<K> {
 }
 
 #[derive(Debug, PartialEq)]
-pub struct Slice<T, K> {
+pub struct Page<T, K> {
     pub items: Vec<T>,
-    pub next: Option<Cursor<K>>,
-    pub prev: Option<Cursor<K>>,
+    pub next_cursor: Option<Cursor<K>>,
+    pub previous_cursor: Option<Cursor<K>>,
 }
 
-impl<T, K> Slice<T, K> {
+impl<T, K> Page<T, K> {
     pub fn empty() -> Self {
         Self {
             items: Vec::new(),
-            next: None,
-            prev: None,
+            next_cursor: None,
+            previous_cursor: None,
         }
     }
 
-    pub fn map<U>(self, convert: impl FnMut(T) -> U) -> Slice<U, K> {
-        Slice {
+    pub fn map<U>(self, convert: impl FnMut(T) -> U) -> Page<U, K> {
+        Page {
             items: self.items.into_iter().map(convert).collect(),
-            next: self.next,
-            prev: self.prev,
+            next_cursor: self.next_cursor,
+            previous_cursor: self.previous_cursor,
         }
     }
 }
@@ -65,12 +65,12 @@ pub fn rank_window(cursor: Option<&Cursor<i32>>, page_size: u32) -> (i32, i32) {
     }
 }
 
-pub fn slice<T, K>(
+pub fn build_page<T, K>(
     mut rows: Vec<T>,
     cursor: Option<&Cursor<K>>,
     page_size: u32,
     key: impl Fn(&T) -> K,
-) -> Slice<T, K> {
+) -> Page<T, K> {
     let page_size = usize::try_from(page_size).unwrap_or(usize::MAX);
     let more = rows.len() > page_size;
     rows.truncate(page_size);
@@ -80,7 +80,7 @@ pub fn slice<T, K>(
     }
     let first = rows.first().map(&key);
     let last = rows.last().map(&key);
-    let (next, prev) = match cursor {
+    let (next_cursor, previous_cursor) = match cursor {
         None => (last.filter(|_| more).map(Cursor::After), None),
         Some(Cursor::After(_)) => (
             last.filter(|_| more).map(Cursor::After),
@@ -91,21 +91,21 @@ pub fn slice<T, K>(
             first.filter(|_| more).map(Cursor::Before),
         ),
     };
-    Slice {
+    Page {
         items: rows,
-        next,
-        prev,
+        next_cursor,
+        previous_cursor,
     }
 }
 
-pub trait Key: Sized {
+pub trait CursorKey: Sized {
     type Wire: Serialize + DeserializeOwned;
 
     fn into_wire(self) -> Self::Wire;
     fn from_wire(wire: Self::Wire) -> Self;
 }
 
-impl Key for i32 {
+impl CursorKey for i32 {
     type Wire = Self;
 
     fn into_wire(self) -> Self {
@@ -119,30 +119,30 @@ impl Key for i32 {
 
 #[derive(Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
-pub struct PoetKey {
+pub struct PoetCursorKey {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     score: Option<f64>,
-    poems_count: i64,
+    poem_count: i64,
     name_sort: String,
     id: i32,
 }
 
-impl Key for PoetPosition {
-    type Wire = PoetKey;
+impl CursorKey for PoetPosition {
+    type Wire = PoetCursorKey;
 
-    fn into_wire(self) -> PoetKey {
-        PoetKey {
+    fn into_wire(self) -> PoetCursorKey {
+        PoetCursorKey {
             score: self.score,
-            poems_count: self.poems_count,
+            poem_count: self.poems_count,
             name_sort: self.name_sort,
             id: self.id,
         }
     }
 
-    fn from_wire(wire: PoetKey) -> Self {
+    fn from_wire(wire: PoetCursorKey) -> Self {
         Self {
             score: wire.score,
-            poems_count: wire.poems_count,
+            poems_count: wire.poem_count,
             name_sort: wire.name_sort,
             id: wire.id,
         }
@@ -171,29 +171,30 @@ fn from_text<T: DeserializeOwned>(raw: &str) -> Option<T> {
     serde_json::from_slice(&bytes).ok()
 }
 
-pub fn encode<K: Key>(cursor: Cursor<K>) -> String {
+pub fn encode_cursor<K: CursorKey>(cursor: Cursor<K>) -> String {
     to_text(&match cursor {
         Cursor::After(key) => Wire::After(key.into_wire()),
         Cursor::Before(key) => Wire::Before(key.into_wire()),
     })
 }
 
-pub fn decode<K: Key>(raw: &str) -> Option<Cursor<K>> {
+pub fn decode_cursor<K: CursorKey>(raw: &str) -> Option<Cursor<K>> {
     Some(match from_text::<Wire<K::Wire>>(raw)? {
         Wire::After(wire) => Cursor::After(K::from_wire(wire)),
         Wire::Before(wire) => Cursor::Before(K::from_wire(wire)),
     })
 }
 
-pub fn encode_offset(offset: u32) -> String {
+pub fn encode_offset_cursor(offset: u32) -> String {
     to_text(&Offset { offset })
 }
 
-pub fn decode_offset(raw: &str) -> Option<u32> {
+pub fn decode_offset_cursor(raw: &str) -> Option<u32> {
     from_text::<Offset>(raw).map(|wire| wire.offset)
 }
 
-pub const NOT_A_CURSOR: &str = "must be the `next` or `prev` value of a page of this list";
+pub const NOT_A_CURSOR: &str =
+    "must be the `nextCursor` or `previousCursor` value of a page of this list";
 
 fn cursor_schema() -> RefOr<Schema> {
     ObjectBuilder::new()
@@ -214,9 +215,9 @@ fn cursor_text<'de, D: Deserializer<'de>>(deserializer: D) -> Result<String, D::
 #[derive(Debug)]
 pub struct PageCursor<K>(Cursor<K>);
 
-impl<K: Key> PageCursor<K> {
+impl<K: CursorKey> PageCursor<K> {
     pub fn parse(raw: &str) -> Result<Self, String> {
-        decode(raw)
+        decode_cursor(raw)
             .map(Self)
             .ok_or_else(|| NOT_A_CURSOR.to_string())
     }
@@ -226,7 +227,7 @@ impl<K: Key> PageCursor<K> {
     }
 }
 
-impl<'de, K: Key> Deserialize<'de> for PageCursor<K> {
+impl<'de, K: CursorKey> Deserialize<'de> for PageCursor<K> {
     fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
         Self::parse(&cursor_text(deserializer)?).map_err(de::Error::custom)
     }
@@ -241,11 +242,11 @@ impl<K> utoipa::PartialSchema for PageCursor<K> {
 pub type IdCursor = PageCursor<i32>;
 
 #[derive(Debug, Clone, Copy)]
-pub struct SearchCursor<const PAGE_SIZE: u32>(u32);
+pub struct OffsetCursor<const PAGE_SIZE: u32>(u32);
 
-impl<const PAGE_SIZE: u32> SearchCursor<PAGE_SIZE> {
+impl<const PAGE_SIZE: u32> OffsetCursor<PAGE_SIZE> {
     pub fn parse(raw: &str) -> Result<Self, String> {
-        decode_offset(raw)
+        decode_offset_cursor(raw)
             .filter(|offset| offset.saturating_add(PAGE_SIZE) <= SEARCH_RESULT_WINDOW)
             .map(Self)
             .ok_or_else(|| NOT_A_CURSOR.to_string())
@@ -256,13 +257,13 @@ impl<const PAGE_SIZE: u32> SearchCursor<PAGE_SIZE> {
     }
 }
 
-impl<'de, const PAGE_SIZE: u32> Deserialize<'de> for SearchCursor<PAGE_SIZE> {
+impl<'de, const PAGE_SIZE: u32> Deserialize<'de> for OffsetCursor<PAGE_SIZE> {
     fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
         Self::parse(&cursor_text(deserializer)?).map_err(de::Error::custom)
     }
 }
 
-impl<const PAGE_SIZE: u32> utoipa::PartialSchema for SearchCursor<PAGE_SIZE> {
+impl<const PAGE_SIZE: u32> utoipa::PartialSchema for OffsetCursor<PAGE_SIZE> {
     fn schema() -> RefOr<Schema> {
         cursor_schema()
     }
@@ -271,8 +272,8 @@ impl<const PAGE_SIZE: u32> utoipa::PartialSchema for SearchCursor<PAGE_SIZE> {
 #[derive(Debug, Deserialize, utoipa::IntoParams)]
 #[serde(deny_unknown_fields)]
 #[into_params(parameter_in = Query)]
-pub struct SlugsParams {
-    /// The `next` or `prev` value of a page of slugs. Leave it out for the first page.
+pub struct SlugPageParams {
+    /// The `nextCursor` or `previousCursor` value of a page of slugs. Leave it out for the first page.
     #[param(inline, example = "eyJhZnRlciI6MX0")]
     pub cursor: Option<IdCursor>,
 }
@@ -282,8 +283,8 @@ mod tests {
 
     use super::*;
 
-    fn page(rows: &[i32], cursor: Option<Cursor<i32>>) -> Slice<i32, i32> {
-        slice(rows.to_vec(), cursor.as_ref(), 3, |row| *row)
+    fn page(rows: &[i32], cursor: Option<Cursor<i32>>) -> Page<i32, i32> {
+        build_page(rows.to_vec(), cursor.as_ref(), 3, |row| *row)
     }
 
     #[test]
@@ -305,18 +306,18 @@ mod tests {
     fn the_first_page_points_forward_only_when_a_row_is_left_over() {
         assert_eq!(
             page(&[1, 2, 3, 4], None),
-            Slice {
+            Page {
                 items: vec![1, 2, 3],
-                next: Some(Cursor::After(3)),
-                prev: None
+                next_cursor: Some(Cursor::After(3)),
+                previous_cursor: None
             }
         );
         assert_eq!(
             page(&[1, 2, 3], None),
-            Slice {
+            Page {
                 items: vec![1, 2, 3],
-                next: None,
-                prev: None
+                next_cursor: None,
+                previous_cursor: None
             }
         );
     }
@@ -325,18 +326,18 @@ mod tests {
     fn a_page_after_a_cursor_points_back_to_its_first_row() {
         assert_eq!(
             page(&[4, 5, 6, 7], Some(Cursor::After(3))),
-            Slice {
+            Page {
                 items: vec![4, 5, 6],
-                next: Some(Cursor::After(6)),
-                prev: Some(Cursor::Before(4))
+                next_cursor: Some(Cursor::After(6)),
+                previous_cursor: Some(Cursor::Before(4))
             }
         );
         assert_eq!(
             page(&[7], Some(Cursor::After(6))),
-            Slice {
+            Page {
                 items: vec![7],
-                next: None,
-                prev: Some(Cursor::Before(7))
+                next_cursor: None,
+                previous_cursor: Some(Cursor::Before(7))
             }
         );
     }
@@ -345,18 +346,18 @@ mod tests {
     fn a_page_before_a_cursor_arrives_nearest_first_and_reads_in_list_order() {
         assert_eq!(
             page(&[6, 5, 4, 3], Some(Cursor::Before(7))),
-            Slice {
+            Page {
                 items: vec![4, 5, 6],
-                next: Some(Cursor::After(6)),
-                prev: Some(Cursor::Before(4))
+                next_cursor: Some(Cursor::After(6)),
+                previous_cursor: Some(Cursor::Before(4))
             }
         );
         assert_eq!(
             page(&[3, 2, 1], Some(Cursor::Before(4))),
-            Slice {
+            Page {
                 items: vec![1, 2, 3],
-                next: Some(Cursor::After(3)),
-                prev: None
+                next_cursor: Some(Cursor::After(3)),
+                previous_cursor: None
             }
         );
     }
@@ -366,10 +367,10 @@ mod tests {
         for cursor in [None, Some(Cursor::After(9)), Some(Cursor::Before(1))] {
             assert_eq!(
                 page(&[], cursor),
-                Slice {
+                Page {
                     items: vec![],
-                    next: None,
-                    prev: None
+                    next_cursor: None,
+                    previous_cursor: None
                 }
             );
         }
@@ -390,10 +391,10 @@ mod tests {
                     .take(4)
                     .collect(),
             };
-            slice(rows, cursor, 3, |row| *row)
+            build_page(rows, cursor, 3, |row| *row)
         };
         let mut forward = vec![fetch(None)];
-        while let Some(next) = forward.last().and_then(|page| page.next.clone()) {
+        while let Some(next) = forward.last().and_then(|page| page.next_cursor.clone()) {
             forward.push(fetch(Some(&next)));
         }
         let pages: Vec<Vec<i32>> = forward.iter().map(|page| page.items.clone()).collect();
@@ -402,11 +403,11 @@ mod tests {
             [vec![1, 2, 3], vec![4, 5, 6], vec![7, 8, 9], vec![10]]
         );
         let mut back = vec![forward.last().expect("a last page").items.clone()];
-        let mut cursor = forward.last().and_then(|page| page.prev.clone());
+        let mut cursor = forward.last().and_then(|page| page.previous_cursor.clone());
         while let Some(prev) = cursor {
             let page = fetch(Some(&prev));
             back.push(page.items.clone());
-            cursor = page.prev;
+            cursor = page.previous_cursor;
         }
         back.reverse();
         assert_eq!(back, pages);
@@ -414,64 +415,70 @@ mod tests {
 
     #[test]
     fn a_cursor_is_url_safe_json_that_reads_back_as_itself() {
-        assert_eq!(encode(Cursor::After(1264)), "eyJhZnRlciI6MTI2NH0");
+        assert_eq!(encode_cursor(Cursor::After(1264)), "eyJhZnRlciI6MTI2NH0");
         assert_eq!(
-            decode::<i32>("eyJhZnRlciI6MTI2NH0"),
+            decode_cursor::<i32>("eyJhZnRlciI6MTI2NH0"),
             Some(Cursor::After(1264))
         );
-        assert_eq!(decode(&encode(Cursor::Before(7))), Some(Cursor::Before(7)));
-        assert_eq!(decode_offset(&encode_offset(40)), Some(40));
+        assert_eq!(
+            decode_cursor(&encode_cursor(Cursor::Before(7))),
+            Some(Cursor::Before(7))
+        );
+        assert_eq!(decode_offset_cursor(&encode_offset_cursor(40)), Some(40));
         let poet = PoetPosition {
             score: Some(2.5),
             poems_count: 12,
             name_sort: "احمد".into(),
             id: 7,
         };
-        let raw = encode(Cursor::Before(poet.clone()));
+        let raw = encode_cursor(Cursor::Before(poet.clone()));
         assert!(
             raw.bytes()
                 .all(|byte| byte.is_ascii_alphanumeric() || b"-_".contains(&byte))
         );
-        assert_eq!(decode(&raw), Some(Cursor::Before(poet)));
+        assert_eq!(decode_cursor(&raw), Some(Cursor::Before(poet)));
     }
 
     #[test]
     fn anything_but_a_cursor_of_the_right_kind_is_refused() {
         for raw in ["", "1264", "eyJhZnRlciI6MTI2NH0=", "not base64!", "e30"] {
-            assert_eq!(decode::<i32>(raw), None, "{raw}");
+            assert_eq!(decode_cursor::<i32>(raw), None, "{raw}");
         }
         assert_eq!(
-            decode::<i32>(&to_text(&serde_json::json!({ "after": "x" }))),
+            decode_cursor::<i32>(&to_text(&serde_json::json!({ "after": "x" }))),
             None
         );
         assert_eq!(
-            decode::<i32>(&to_text(&serde_json::json!({ "after": 1, "x": 2 }))),
+            decode_cursor::<i32>(&to_text(&serde_json::json!({ "after": 1, "x": 2 }))),
             None
         );
-        assert_eq!(decode::<PoetPosition>(&encode(Cursor::After(5))), None);
-        assert_eq!(decode_offset(&encode(Cursor::After(5))), None);
-        assert_eq!(decode::<i32>(&encode_offset(5)), None);
+        assert_eq!(
+            decode_cursor::<PoetPosition>(&encode_cursor(Cursor::After(5))),
+            None
+        );
+        assert_eq!(decode_offset_cursor(&encode_cursor(Cursor::After(5))), None);
+        assert_eq!(decode_cursor::<i32>(&encode_offset_cursor(5)), None);
     }
 
     #[test]
     fn a_cursor_parameter_reads_only_a_cursor_that_a_page_gave_out() {
-        let next = encode(Cursor::After(1264));
+        let next = encode_cursor(Cursor::After(1264));
         assert!(matches!(
             PageCursor::<i32>::parse(&next).unwrap().into_inner(),
             Cursor::After(1264)
         ));
         assert_eq!(PageCursor::<i32>::parse("2").unwrap_err(), NOT_A_CURSOR);
         let long = "A".repeat(MAX_CURSOR_LENGTH + 1);
-        assert!(serde_html_form::from_str::<SlugsParams>(&format!("cursor={long}")).is_err());
+        assert!(serde_html_form::from_str::<SlugPageParams>(&format!("cursor={long}")).is_err());
     }
 
     #[test]
     fn a_search_cursor_stays_inside_the_result_window() {
-        let last = encode_offset(SEARCH_RESULT_WINDOW - 20);
-        assert_eq!(SearchCursor::<20>::parse(&last).unwrap().offset(), 9980);
-        let past = encode_offset(SEARCH_RESULT_WINDOW - 19);
-        assert_eq!(SearchCursor::<20>::parse(&past).unwrap_err(), NOT_A_CURSOR);
-        let poems = encode(Cursor::After(1));
-        assert!(SearchCursor::<20>::parse(&poems).is_err());
+        let last = encode_offset_cursor(SEARCH_RESULT_WINDOW - 20);
+        assert_eq!(OffsetCursor::<20>::parse(&last).unwrap().offset(), 9980);
+        let past = encode_offset_cursor(SEARCH_RESULT_WINDOW - 19);
+        assert_eq!(OffsetCursor::<20>::parse(&past).unwrap_err(), NOT_A_CURSOR);
+        let poems = encode_cursor(Cursor::After(1));
+        assert!(OffsetCursor::<20>::parse(&poems).is_err());
     }
 }

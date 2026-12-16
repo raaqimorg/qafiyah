@@ -8,7 +8,7 @@ use serde::Deserialize;
 use crate::http::error::{AppError, Resource};
 use crate::http::extract::{FourLetterSlug, NoParams, SafePath, SafeQuery, invalid_path_slug};
 use crate::http::pagination::{IdCursor, PageCursor};
-use crate::http::response::{ItemEnvelope, ListEnvelope, PageEnvelope};
+use crate::http::response::{ItemResponse, ListResponse, PageResponse};
 use crate::site::openapi::{ListErrors, LookupErrors};
 use crate::state::AppState;
 use crate::translations;
@@ -25,7 +25,7 @@ pub const WORD_ENDING_WORDS_PER_PAGE: u32 = 100;
 #[serde(deny_unknown_fields)]
 #[into_params(parameter_in = Query)]
 pub(crate) struct WordsParams {
-    /// The `next` or `prev` value of a page of this list. Leave it out for the first page.
+    /// The `nextCursor` or `previousCursor` value of a page of this list. Leave it out for the first page.
     #[param(inline, example = "eyJhZnRlciI6MX0")]
     cursor: Option<IdCursor>,
     /// A language from GET /locales, for each word's meaning in that language. The words stay Arabic. The `Content-Language` header names the language returned.
@@ -83,7 +83,7 @@ async fn find(state: &AppState, raw: &str) -> Result<WordEnding, AppError> {
     description = "The one-letter endings of the words in the catalog's poems, most words first. Each ending leads to the longer endings inside it.",
     params(LocaleParams),
     responses(
-        (status = 200, description = "Every one-letter ending.", body = ListEnvelope<WordEndingItem>),
+        (status = 200, description = "Every one-letter ending.", body = ListResponse<WordEndingItem>),
         ListErrors,
     ),
 )]
@@ -97,7 +97,7 @@ pub(crate) async fn list(
         translate(&ending_texts(&state, &served).await?, locale, &mut rows);
     }
     crate::observability::logging::record_results(u64::try_from(rows.len()).unwrap_or(u64::MAX));
-    Ok(with_language(&served, Json(ListEnvelope { data: rows })))
+    Ok(with_language(&served, Json(ListResponse { data: rows })))
 }
 
 #[utoipa::path(
@@ -107,14 +107,14 @@ pub(crate) async fn list(
     operation_id = "words.listSlugs",
     description = "The slug of every ending of one to four letters that has a page, in the order of the endings.",
     responses(
-        (status = 200, description = "Every ending slug.", body = ListEnvelope<WordEndingSlugEntry>),
+        (status = 200, description = "Every ending slug.", body = ListResponse<WordEndingSlugEntry>),
         ListErrors,
     ),
 )]
 pub(crate) async fn list_slugs(
     State(state): State<AppState>,
     _: SafeQuery<NoParams>,
-) -> Result<Json<ListEnvelope<WordEndingSlugEntry>>, AppError> {
+) -> Result<Json<ListResponse<WordEndingSlugEntry>>, AppError> {
     let rows: Vec<WordEndingSlugEntry> = state
         .word_endings
         .slugs()
@@ -123,7 +123,7 @@ pub(crate) async fn list_slugs(
         .map(|slug| WordEndingSlugEntry { slug })
         .collect();
     crate::observability::logging::record_results(u64::try_from(rows.len()).unwrap_or(u64::MAX));
-    Ok(Json(ListEnvelope { data: rows }))
+    Ok(Json(ListResponse { data: rows }))
 }
 
 #[utoipa::path(
@@ -137,7 +137,7 @@ pub(crate) async fn list_slugs(
         LocaleParams,
     ),
     responses(
-        (status = 200, description = "The requested ending.", body = ItemEnvelope<WordEndingDetail>),
+        (status = 200, description = "The requested ending.", body = ItemResponse<WordEndingDetail>),
         LookupErrors,
     ),
 )]
@@ -168,7 +168,7 @@ pub(crate) async fn get(
     }
     Ok(with_language(
         &served,
-        Json(ItemEnvelope {
+        Json(ItemResponse {
             data: WordEndingDetail {
                 ending: ending.ending,
                 slug: ending.slug,
@@ -186,13 +186,13 @@ pub(crate) async fn get(
     path = "/words/{slug}/words",
     tag = "words",
     operation_id = "words.words",
-    description = "A page of 100 words that end with the ending. The words that end a verse most often come first, then the words used most. Pass the page's `next` or `prev` as `cursor` for the page after or before it.",
+    description = "A page of 100 words that end with the ending. The words that end a verse most often come first, then the words used most. Pass the page's `nextCursor` or `previousCursor` as `cursor` for the page after or before it.",
     params(
         ("slug" = String, Path, description = "The ending's `slug`, from a list or another ending.", pattern = "^[a-zA-Z]{4}$", example = "zHmY"),
         WordsParams,
     ),
     responses(
-        (status = 200, description = "A page of words, with the cursors of the pages around it.", body = PageEnvelope<WordEndingWordItem>),
+        (status = 200, description = "A page of words, with the cursors of the pages around it.", body = PageResponse<WordEndingWordItem>),
         LookupErrors,
     ),
 )]
@@ -219,7 +219,7 @@ pub(crate) async fn words(
     };
     Ok(with_language(
         &served,
-        Json(PageEnvelope::new(found, total, |word| {
+        Json(PageResponse::new(found, total, |word| {
             let gloss = glosses.get(&word.word).cloned();
             WordEndingWordItem {
                 gloss,

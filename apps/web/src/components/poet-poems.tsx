@@ -181,7 +181,7 @@ function PoetPoemsList({ poetSlug, facets: serverFacets }: Props) {
     localized(locale, poetUrl(poetSlug, { ...state.filters, cursor }))
   );
 
-  const countText = messages.count('poems', poems.total);
+  const countText = messages.count('poems', poems.totalCount);
   const emptyText = isFiltered ? messages.poets.noMatchingPoems : messages.poets.noPoems;
 
   const handleApply = (next: PoetFilterSelection) => {
@@ -204,13 +204,13 @@ function PoetPoemsList({ poetSlug, facets: serverFacets }: Props) {
             onApply={handleApply}
             onClearClick={handleLinkClick}
           />
-          {isFiltered && poems.total > 0 && (
+          {isFiltered && poems.totalCount > 0 && (
             <p className="text-micro text-text-subtle">{countText}</p>
           )}
         </div>
       )}
       <p role="status" className="sr-only">
-        {poems.total > 0 ? countText : emptyText}
+        {poems.totalCount > 0 ? countText : emptyText}
       </p>
       <CardList
         items={poetPoemItems(poems.data, locale)}

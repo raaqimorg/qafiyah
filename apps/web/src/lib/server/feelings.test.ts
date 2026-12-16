@@ -33,7 +33,7 @@ describe('allFeelings', () => {
 
 describe('feelingVerses', () => {
   it('asks for the page of the feeling', async () => {
-    const page = { data: [], total: 0, next: null, prev: null };
+    const page = { data: [], totalCount: 0, nextCursor: null, previousCursor: null };
     get.mockResolvedValue(ok(page));
     expect(await feelingVerses('alhuzn', undefined)).toEqual(page);
     expect(get).toHaveBeenCalledWith('/feelings/{slug}/verses', {
@@ -50,7 +50,7 @@ describe('feelingVerses', () => {
     expect(await feelingVerses('alnothing', undefined)).toBeNull();
     get.mockResolvedValue(failure(400));
     expect(await feelingVerses('alhuzn', 'bad')).toBeNull();
-    get.mockResolvedValue(ok({ data: [], total: 40, next: null, prev: null }));
+    get.mockResolvedValue(ok({ data: [], totalCount: 40, nextCursor: null, previousCursor: null }));
     expect(await feelingVerses('alhuzn', 'c')).toBeNull();
   });
 

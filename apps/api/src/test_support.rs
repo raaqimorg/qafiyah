@@ -16,14 +16,13 @@ use tower::ServiceExt;
 use crate::accounts::api_keys::static_keys::Keys;
 use crate::config::{DEV_MCP_ADDRESS_REQUESTS, DEV_MCP_BURST, DEV_MCP_REQUESTS};
 use crate::database::StoreError;
-use crate::http::pagination::{Slice, slice};
+use crate::http::pagination::{Page, build_page};
 use crate::observability::metrics::Metrics;
 use crate::poets::types::PoetBrief;
 use crate::rate_limit::buckets::McpLimits;
 use crate::search::service::SearchIndex;
 use crate::search::types::{
-    Page, PoemHit, PoemSearchParams, PoetHit, PoetListParams, PoetListing, PoetPosition,
-    PoetSearchParams,
+    PoemHit, PoemSearchParams, PoetHit, PoetListParams, PoetListing, PoetPosition, PoetSearchParams,
 };
 use crate::state::AppState;
 use crate::taxonomies::types::Term;
@@ -108,10 +107,13 @@ fn term(name: &str, slug: &str) -> Term {
 
 #[async_trait]
 impl SearchIndex for FakeSearch {
-    async fn search_poems(&self, params: &PoemSearchParams) -> Result<Page<PoemHit>, StoreError> {
+    async fn search_poems(
+        &self,
+        params: &PoemSearchParams,
+    ) -> Result<(Vec<PoemHit>, u32), StoreError> {
         let found = self.record(Asked::Poems(params.clone()))?;
-        Ok(Page {
-            hits: found
+        Ok((
+            found
                 .then(|| PoemHit {
                     title: "T".into(),
                     slug: "TnKK".into(),
@@ -128,14 +130,17 @@ impl SearchIndex for FakeSearch {
                 })
                 .into_iter()
                 .collect(),
-            total: u32::from(found),
-        })
+            u32::from(found),
+        ))
     }
 
-    async fn search_poets(&self, params: &PoetSearchParams) -> Result<Page<PoetHit>, StoreError> {
+    async fn search_poets(
+        &self,
+        params: &PoetSearchParams,
+    ) -> Result<(Vec<PoetHit>, u32), StoreError> {
         let found = self.record(Asked::Poets(params.clone()))?;
-        Ok(Page {
-            hits: found
+        Ok((
+            found
                 .then(|| PoetHit {
                     name: "N".into(),
                     slug: "abcd".into(),
@@ -144,14 +149,14 @@ impl SearchIndex for FakeSearch {
                 })
                 .into_iter()
                 .collect(),
-            total: u32::from(found),
-        })
+            u32::from(found),
+        ))
     }
 
     async fn list_poets(
         &self,
         params: &PoetListParams,
-    ) -> Result<(Slice<PoetListing, PoetPosition>, u32), StoreError> {
+    ) -> Result<(Page<PoetListing, PoetPosition>, u32), StoreError> {
         let found = self.record(Asked::PoetList(params.clone()))?;
         let rows: Vec<PoetListing> = found
             .then(|| PoetListing {
@@ -162,7 +167,7 @@ impl SearchIndex for FakeSearch {
             .into_iter()
             .collect();
         Ok((
-            slice(rows, params.cursor.as_ref(), params.page_size, |poet| {
+            build_page(rows, params.cursor.as_ref(), params.page_size, |poet| {
                 PoetPosition {
                     score: None,
                     poems_count: poet.poems_count,

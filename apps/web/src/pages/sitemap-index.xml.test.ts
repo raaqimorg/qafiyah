@@ -17,7 +17,7 @@ describe('GET /sitemap-index.xml', () => {
   it('lists the root, poets, and taxonomies sitemaps plus one shard per page of poems', async () => {
     locales.mockResolvedValue([]);
     get.mockResolvedValue({
-      data: { data: { total: 45001 } },
+      data: { data: { totalCount: 45001 } },
       response: new Response(null, { status: 200 }),
     });
     const response = await GET(fakeContext());
@@ -34,7 +34,7 @@ describe('GET /sitemap-index.xml', () => {
   it('keeps the exact index when no page is translated', async () => {
     locales.mockResolvedValue([]);
     get.mockResolvedValue({
-      data: { data: { total: 10 } },
+      data: { data: { totalCount: 10 } },
       response: new Response(null, { status: 200 }),
     });
     const text = await (await GET(fakeContext())).text();
@@ -49,7 +49,7 @@ describe('GET /sitemap-index.xml', () => {
   it('keeps the exact index when the published locales are unknown', async () => {
     locales.mockResolvedValue([]);
     get.mockResolvedValue({
-      data: { data: { total: 10 } },
+      data: { data: { totalCount: 10 } },
       response: new Response(null, { status: 200 }),
     });
     const text = await (await GET(fakeContext())).text();
@@ -59,7 +59,7 @@ describe('GET /sitemap-index.xml', () => {
   it('adds every sitemap of a published locale', async () => {
     locales.mockResolvedValue(['en']);
     get.mockResolvedValue({
-      data: { data: { total: 45001 } },
+      data: { data: { totalCount: 45001 } },
       response: new Response(null, { status: 200 }),
     });
     const text = await (await GET(fakeContext())).text();

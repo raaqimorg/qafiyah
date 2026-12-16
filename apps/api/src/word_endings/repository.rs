@@ -4,7 +4,7 @@ use diesel_async::RunQueryDsl;
 
 use crate::database::corpus::{word_ending_words, word_endings};
 use crate::database::{PgPool, StoreError};
-use crate::http::pagination::{self, Cursor, Slice};
+use crate::http::pagination::{self, Cursor, Page};
 use crate::word_endings::service::WordEndingRepository;
 use crate::word_endings::types::{WordEnding, WordEndingWord};
 
@@ -93,7 +93,7 @@ impl WordEndingRepository for PgWordEndings {
         ending: &str,
         cursor: Option<&Cursor<i32>>,
         page_size: u32,
-    ) -> Result<Slice<WordEndingWord, i32>, StoreError> {
+    ) -> Result<Page<WordEndingWord, i32>, StoreError> {
         let (first, last) = pagination::rank_window(cursor, page_size);
         let mut conn = self.pool.get().await?;
         let query = word_ending_words::table
@@ -113,7 +113,7 @@ impl WordEndingRepository for PgWordEndings {
         };
         let rows = query.load::<(i32, String, i32, i32)>(&mut conn).await?;
         Ok(
-            pagination::slice(rows, cursor, page_size, |(rank, ..)| *rank).map(
+            pagination::build_page(rows, cursor, page_size, |(rank, ..)| *rank).map(
                 |(rank, word, uses, final_uses)| WordEndingWord {
                     rank,
                     word,

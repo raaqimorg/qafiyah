@@ -126,10 +126,10 @@ describe('parsePageParam', () => {
   });
 });
 
-const PAGES: Record<string, { slugs: string[]; next: string | null }> = {
-  first: { slugs: ['a', 'b'], next: 'c2' },
-  c2: { slugs: ['c', 'd'], next: 'c3' },
-  c3: { slugs: ['e'], next: null },
+const PAGES: Record<string, { slugs: string[]; nextCursor: string | null }> = {
+  first: { slugs: ['a', 'b'], nextCursor: 'c2' },
+  c2: { slugs: ['c', 'd'], nextCursor: 'c3' },
+  c3: { slugs: ['e'], nextCursor: null },
 };
 
 const fetchPage = (cursor: string | undefined) => Promise.resolve(PAGES[cursor ?? 'first'] ?? null);

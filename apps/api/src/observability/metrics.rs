@@ -15,10 +15,10 @@ use prometheus_client::metrics::gauge::Gauge;
 use prometheus_client::metrics::histogram::{Histogram, NativeHistogramConfig};
 use prometheus_client::registry::Registry;
 
+use crate::observability::UNMATCHED_ROUTE;
+
 pub const PROMETHEUS_PROTOBUF: &str =
     "application/vnd.google.protobuf;proto=io.prometheus.client.MetricFamily;encoding=delimited";
-
-const UNMATCHED_ROUTE: &str = "unmatched";
 
 const OTHER_METHOD: &str = "_OTHER";
 

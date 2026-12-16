@@ -75,7 +75,7 @@ describe('listPoems', () => {
   });
 
   it('returns the page with its cursors on success', async () => {
-    const page = { data: [POEM_ROW], total: 31, next: 'n', prev: 'p' };
+    const page = { data: [POEM_ROW], totalCount: 31, nextCursor: 'n', previousCursor: 'p' };
     get.mockResolvedValue(ok(page));
     expect(await listPoems({ poet: ['poet-x' as PoetSlug] }, 'c')).toEqual(page);
     expect(get).toHaveBeenCalledWith('/poems', {
@@ -94,13 +94,13 @@ describe('listPoems', () => {
   });
 
   it('sends no cursor for the first page', async () => {
-    get.mockResolvedValue(ok({ data: [], total: 0, next: null, prev: null }));
+    get.mockResolvedValue(ok({ data: [], totalCount: 0, nextCursor: null, previousCursor: null }));
     expect((await listPoems({}, undefined))?.data).toEqual([]);
     expect(get.mock.calls[0]?.[1].params.query).not.toHaveProperty('cursor');
   });
 
   it('returns null when a cursor leads past the last poem, or the API refuses it', async () => {
-    get.mockResolvedValue(ok({ data: [], total: 1, next: null, prev: null }));
+    get.mockResolvedValue(ok({ data: [], totalCount: 1, nextCursor: null, previousCursor: null }));
     expect(await listPoems({}, 'c')).toBeNull();
     get.mockResolvedValue(failure(400));
     expect(await listPoems({}, 'bad')).toBeNull();

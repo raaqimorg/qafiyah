@@ -111,7 +111,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description A page of 30 classical verses that express the feeling or a feeling below it, the strongest first. Each verse appears once and names its strongest feeling in the branch. Pass the page's `next` or `prev` as `cursor` for the page after or before it. */
+        /** @description A page of 30 classical verses that express the feeling or a feeling below it, the strongest first. Each verse appears once and names its strongest feeling in the branch. Pass the page's `nextCursor` or `previousCursor` as `cursor` for the page after or before it. */
         get: operations["feelings.verses"];
         put?: never;
         post?: never;
@@ -213,7 +213,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description A page of 30 poems in catalog order, oldest entries first, holding primary readings only (a poem's alternate readings are listed on the poem). Pass the page's `next` or `prev` as `cursor` for the page after or before it, with the same filters. Filter by poet, era, theme, meter, rhyme, and collection: values of one filter combine with OR and different filters with AND. A slug that matches nothing gives an empty page rather than an error. */
+        /** @description A page of 30 poems in catalog order, oldest entries first, holding primary readings only (a poem's alternate readings are listed on the poem). Pass the page's `nextCursor` or `previousCursor` as `cursor` for the page after or before it, with the same filters. Filter by poet, era, theme, meter, rhyme, and collection: values of one filter combine with OR and different filters with AND. A slug that matches nothing gives an empty page rather than an error. */
         get: operations["poems.list"];
         put?: never;
         post?: never;
@@ -281,7 +281,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description The slug of every primary poem, 45,000 a page in catalog order, oldest entries first, for sitemaps and incremental crawling. A new poem joins the last page, so a crawler that kept the last `next` it saw (or the last page's `prev`) only reads what came after. */
+        /** @description The slug of every primary poem, 45,000 a page in catalog order, oldest entries first, for sitemaps and incremental crawling. A new poem joins the last page, so a crawler that kept the last `nextCursor` it saw (or the last page's `previousCursor`) only reads what came after. */
         get: operations["poems.listSlugs"];
         put?: never;
         post?: never;
@@ -315,7 +315,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description A page of 30 poets with their poem counts, most poems first, then by name. Narrow to one era, or search names with `q`, which orders by relevance and keeps the same order for ties. Pass the page's `next` or `prev` as `cursor` for the page after or before it, with the same `era` and `q`. */
+        /** @description A page of 30 poets with their poem counts, most poems first, then by name. Narrow to one era, or search names with `q`, which orders by relevance and keeps the same order for ties. Pass the page's `nextCursor` or `previousCursor` as `cursor` for the page after or before it, with the same `era` and `q`. */
         get: operations["poets.list"];
         put?: never;
         post?: never;
@@ -400,7 +400,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description Full-text search over poems and poets, in two sections paged on their own. Poems match by title and verse text, poets by name and nickname. Without `q` the sections are browsed instead: poems newest first, with the classical eras first unless an era is chosen, and poets newest first, all narrowed by the filters. A poem found in several readings appears once, as its best-matching reading. Each section's `total` stops at 10,000, so 10,000 means 10,000 or more, and the poems total counts poems, not readings. `relevance` is the raw search score, comparable only within one section. Repeat a filter to match any of its values. The meter, rhyme, theme, verse form, and collection filters apply to poems only and need `types=poems`: with the default `types`, which includes poets, a request using them is refused with 400. */
+        /** @description Full-text search over poems and poets, in two sections paged on their own. Poems match by title and verse text, poets by name and nickname. Without `q` the sections are browsed instead: poems newest first, with the classical eras first unless an era is chosen, and poets newest first, all narrowed by the filters. A poem found in several readings appears once, as its best-matching reading. Each section's `totalCount` stops at 10,000, so 10,000 means 10,000 or more, and the poems total counts poems, not readings. `relevance` is the raw search score, comparable only within one section. Repeat a filter to match any of its values. The meter, rhyme, theme, verse form, and collection filters apply to poems only and need `types=poems`: with the default `types`, which includes poets, a request using them is refused with 400. */
         get: operations["search.search"];
         put?: never;
         post?: never;
@@ -502,7 +502,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description A page of 100 words that end with the ending. The words that end a verse most often come first, then the words used most. Pass the page's `next` or `prev` as `cursor` for the page after or before it. */
+        /** @description A page of 100 words that end with the ending. The words that end a verse most often come first, then the words used most. Pass the page's `nextCursor` or `previousCursor` as `cursor` for the page after or before it. */
         get: operations["words.words"];
         put?: never;
         post?: never;
@@ -627,7 +627,7 @@ export interface components {
         };
         FourLetterSlug: string;
         /** @description The requested item under `data`. */
-        ItemEnvelope_CountedStats: {
+        ItemResponse_CountedStats: {
             data: {
                 /**
                  * @description The term's name in Arabic.
@@ -655,7 +655,7 @@ export interface components {
             };
         };
         /** @description The requested item under `data`. */
-        ItemEnvelope_FeelingItem: {
+        ItemResponse_FeelingItem: {
             data: {
                 /**
                  * @description The feeling's name in Arabic, a verbal noun with its article.
@@ -687,7 +687,7 @@ export interface components {
             };
         };
         /** @description The requested item under `data`. */
-        ItemEnvelope_PoemCountStats: {
+        ItemResponse_PoemCountStats: {
             data: {
                 /**
                  * @description The term's name in Arabic.
@@ -709,7 +709,7 @@ export interface components {
             };
         };
         /** @description The requested item under `data`. */
-        ItemEnvelope_PoemDetail: {
+        ItemResponse_PoemDetail: {
             data: {
                 /** @description The poem's era, which is its poet's. */
                 era: components["schemas"]["EraRef"];
@@ -764,7 +764,7 @@ export interface components {
             };
         };
         /** @description The requested item under `data`. */
-        ItemEnvelope_PoemFacets: {
+        ItemResponse_PoemFacets: {
             data: {
                 /** @description The poet's meters with poem counts under the rhyme and theme filters. */
                 meters: components["schemas"]["PoemCountStats"][];
@@ -775,7 +775,7 @@ export interface components {
             };
         };
         /** @description The requested item under `data`. */
-        ItemEnvelope_PoetStats: {
+        ItemResponse_PoetStats: {
             data: {
                 /** @description A short biography in Arabic. Left out when there is none. */
                 bio?: string;
@@ -808,18 +808,18 @@ export interface components {
             };
         };
         /** @description The requested item under `data`. */
-        ItemEnvelope_Total: {
+        ItemResponse_TotalCount: {
             data: {
                 /**
                  * Format: int32
                  * @description Number of poems, primary readings only.
                  * @example 342432
                  */
-                total: number;
+                totalCount: number;
             };
         };
         /** @description The requested item under `data`. */
-        ItemEnvelope_WordEndingDetail: {
+        ItemResponse_WordEndingDetail: {
             data: {
                 /**
                  * @description The ending: one to four Arabic letters, without tashkeel.
@@ -845,7 +845,7 @@ export interface components {
             };
         };
         /** @description Every item of a short list under `data`. */
-        ListEnvelope_CountedStats: {
+        ListResponse_CountedStats: {
             /** @description The items. */
             data: {
                 /**
@@ -874,7 +874,7 @@ export interface components {
             }[];
         };
         /** @description Every item of a short list under `data`. */
-        ListEnvelope_FeelingItem: {
+        ListResponse_FeelingItem: {
             /** @description The items. */
             data: {
                 /**
@@ -907,7 +907,7 @@ export interface components {
             }[];
         };
         /** @description Every item of a short list under `data`. */
-        ListEnvelope_LocaleItem: {
+        ListResponse_LocaleItem: {
             /** @description The items. */
             data: {
                 /**
@@ -918,7 +918,7 @@ export interface components {
             }[];
         };
         /** @description Every item of a short list under `data`. */
-        ListEnvelope_PoemCountStats: {
+        ListResponse_PoemCountStats: {
             /** @description The items. */
             data: {
                 /**
@@ -941,7 +941,7 @@ export interface components {
             }[];
         };
         /** @description Every item of a short list under `data`. */
-        ListEnvelope_WordEndingItem: {
+        ListResponse_WordEndingItem: {
             /** @description The items. */
             data: {
                 /**
@@ -964,7 +964,7 @@ export interface components {
             }[];
         };
         /** @description Every item of a short list under `data`. */
-        ListEnvelope_WordEndingSlugEntry: {
+        ListResponse_WordEndingSlugEntry: {
             /** @description The items. */
             data: {
                 /**
@@ -1009,8 +1009,8 @@ export interface components {
              */
             name: string;
         };
-        /** @description One page of a longer list under `data`. Pass `next` or `prev` as the `cursor` parameter to get the next or previous page. */
-        PageEnvelope_FeelingVerseItem: {
+        /** @description One page of a longer list under `data`. Pass `nextCursor` or `previousCursor` as the `cursor` parameter to get the next or previous page. */
+        PageResponse_FeelingVerseItem: {
             /** @description The items of this page. */
             data: {
                 /** @description The poem's era. */
@@ -1034,42 +1034,42 @@ export interface components {
              * @description The cursor of the next page, or null on the last page.
              * @example eyJhZnRlciI6MTI2NH0
              */
-            next: string | null;
+            nextCursor: string | null;
             /**
              * @description The cursor of the previous page, or null on the first page.
              * @example eyJiZWZvcmUiOjEyMzV9
              */
-            prev: string | null;
+            previousCursor: string | null;
             /**
              * Format: int32
              * @description Number of items in the whole list. In a search section it stops at 10,000.
              * @example 104
              */
-            total: number;
+            totalCount: number;
         };
-        /** @description One page of a longer list under `data`. Pass `next` or `prev` as the `cursor` parameter to get the next or previous page. */
-        PageEnvelope_FourLetterSlug: {
+        /** @description One page of a longer list under `data`. Pass `nextCursor` or `previousCursor` as the `cursor` parameter to get the next or previous page. */
+        PageResponse_FourLetterSlug: {
             /** @description The items of this page. */
             data: string[];
             /**
              * @description The cursor of the next page, or null on the last page.
              * @example eyJhZnRlciI6MTI2NH0
              */
-            next: string | null;
+            nextCursor: string | null;
             /**
              * @description The cursor of the previous page, or null on the first page.
              * @example eyJiZWZvcmUiOjEyMzV9
              */
-            prev: string | null;
+            previousCursor: string | null;
             /**
              * Format: int32
              * @description Number of items in the whole list. In a search section it stops at 10,000.
              * @example 104
              */
-            total: number;
+            totalCount: number;
         };
-        /** @description One page of a longer list under `data`. Pass `next` or `prev` as the `cursor` parameter to get the next or previous page. */
-        PageEnvelope_PoemListItem: {
+        /** @description One page of a longer list under `data`. Pass `nextCursor` or `previousCursor` as the `cursor` parameter to get the next or previous page. */
+        PageResponse_PoemListItem: {
             /** @description The items of this page. */
             data: {
                 /** @description The poem's era, which is its poet's. Included in `relatedPoems`, left out in `GET /poems` lists. */
@@ -1093,21 +1093,21 @@ export interface components {
              * @description The cursor of the next page, or null on the last page.
              * @example eyJhZnRlciI6MTI2NH0
              */
-            next: string | null;
+            nextCursor: string | null;
             /**
              * @description The cursor of the previous page, or null on the first page.
              * @example eyJiZWZvcmUiOjEyMzV9
              */
-            prev: string | null;
+            previousCursor: string | null;
             /**
              * Format: int32
              * @description Number of items in the whole list. In a search section it stops at 10,000.
              * @example 104
              */
-            total: number;
+            totalCount: number;
         };
-        /** @description One page of a longer list under `data`. Pass `next` or `prev` as the `cursor` parameter to get the next or previous page. */
-        PageEnvelope_PoemResult: {
+        /** @description One page of a longer list under `data`. Pass `nextCursor` or `previousCursor` as the `cursor` parameter to get the next or previous page. */
+        PageResponse_PoemResult: {
             /** @description The items of this page. */
             data: {
                 /** @description The poem's era, which is its poet's. */
@@ -1144,21 +1144,21 @@ export interface components {
              * @description The cursor of the next page, or null on the last page.
              * @example eyJhZnRlciI6MTI2NH0
              */
-            next: string | null;
+            nextCursor: string | null;
             /**
              * @description The cursor of the previous page, or null on the first page.
              * @example eyJiZWZvcmUiOjEyMzV9
              */
-            prev: string | null;
+            previousCursor: string | null;
             /**
              * Format: int32
              * @description Number of items in the whole list. In a search section it stops at 10,000.
              * @example 104
              */
-            total: number;
+            totalCount: number;
         };
-        /** @description One page of a longer list under `data`. Pass `next` or `prev` as the `cursor` parameter to get the next or previous page. */
-        PageEnvelope_PoetListItem: {
+        /** @description One page of a longer list under `data`. Pass `nextCursor` or `previousCursor` as the `cursor` parameter to get the next or previous page. */
+        PageResponse_PoetListItem: {
             /** @description The items of this page. */
             data: {
                 /**
@@ -1182,21 +1182,21 @@ export interface components {
              * @description The cursor of the next page, or null on the last page.
              * @example eyJhZnRlciI6MTI2NH0
              */
-            next: string | null;
+            nextCursor: string | null;
             /**
              * @description The cursor of the previous page, or null on the first page.
              * @example eyJiZWZvcmUiOjEyMzV9
              */
-            prev: string | null;
+            previousCursor: string | null;
             /**
              * Format: int32
              * @description Number of items in the whole list. In a search section it stops at 10,000.
              * @example 104
              */
-            total: number;
+            totalCount: number;
         };
-        /** @description One page of a longer list under `data`. Pass `next` or `prev` as the `cursor` parameter to get the next or previous page. */
-        PageEnvelope_PoetResult: {
+        /** @description One page of a longer list under `data`. Pass `nextCursor` or `previousCursor` as the `cursor` parameter to get the next or previous page. */
+        PageResponse_PoetResult: {
             /** @description The items of this page. */
             data: {
                 /** @description The poet's era. */
@@ -1224,21 +1224,21 @@ export interface components {
              * @description The cursor of the next page, or null on the last page.
              * @example eyJhZnRlciI6MTI2NH0
              */
-            next: string | null;
+            nextCursor: string | null;
             /**
              * @description The cursor of the previous page, or null on the first page.
              * @example eyJiZWZvcmUiOjEyMzV9
              */
-            prev: string | null;
+            previousCursor: string | null;
             /**
              * Format: int32
              * @description Number of items in the whole list. In a search section it stops at 10,000.
              * @example 104
              */
-            total: number;
+            totalCount: number;
         };
-        /** @description One page of a longer list under `data`. Pass `next` or `prev` as the `cursor` parameter to get the next or previous page. */
-        PageEnvelope_PoetSlugEntry: {
+        /** @description One page of a longer list under `data`. Pass `nextCursor` or `previousCursor` as the `cursor` parameter to get the next or previous page. */
+        PageResponse_PoetSlugEntry: {
             /** @description The items of this page. */
             data: {
                 /**
@@ -1256,21 +1256,21 @@ export interface components {
              * @description The cursor of the next page, or null on the last page.
              * @example eyJhZnRlciI6MTI2NH0
              */
-            next: string | null;
+            nextCursor: string | null;
             /**
              * @description The cursor of the previous page, or null on the first page.
              * @example eyJiZWZvcmUiOjEyMzV9
              */
-            prev: string | null;
+            previousCursor: string | null;
             /**
              * Format: int32
              * @description Number of items in the whole list. In a search section it stops at 10,000.
              * @example 104
              */
-            total: number;
+            totalCount: number;
         };
-        /** @description One page of a longer list under `data`. Pass `next` or `prev` as the `cursor` parameter to get the next or previous page. */
-        PageEnvelope_WordEndingWordItem: {
+        /** @description One page of a longer list under `data`. Pass `nextCursor` or `previousCursor` as the `cursor` parameter to get the next or previous page. */
+        PageResponse_WordEndingWordItem: {
             /** @description The items of this page. */
             data: {
                 /**
@@ -1297,18 +1297,18 @@ export interface components {
              * @description The cursor of the next page, or null on the last page.
              * @example eyJhZnRlciI6MTI2NH0
              */
-            next: string | null;
+            nextCursor: string | null;
             /**
              * @description The cursor of the previous page, or null on the first page.
              * @example eyJiZWZvcmUiOjEyMzV9
              */
-            prev: string | null;
+            previousCursor: string | null;
             /**
              * Format: int32
              * @description Number of items in the whole list. In a search section it stops at 10,000.
              * @example 104
              */
-            total: number;
+            totalCount: number;
         };
         PoemCountStats: {
             /**
@@ -1565,7 +1565,7 @@ export interface components {
             slug: string;
             translation?: components["schemas"]["NameTranslation"] | null;
         };
-        ProblemDetail: {
+        ProblemDetails: {
             /**
              * @description A stable machine-readable code, such as `NOT_FOUND`, `BAD_REQUEST`, `TOO_MANY_REQUESTS`, or `SERVICE_UNAVAILABLE`.
              * @example NOT_FOUND
@@ -1615,8 +1615,8 @@ export interface components {
         };
         /** @description The query as searched and the requested sections: `poems` is present when `types` includes poems, `poets` when it includes poets. */
         SearchResponse: {
-            poems?: components["schemas"]["PageEnvelope_PoemResult"] | null;
-            poets?: components["schemas"]["PageEnvelope_PoetResult"] | null;
+            poems?: components["schemas"]["PageResponse_PoemResult"] | null;
+            poets?: components["schemas"]["PageResponse_PoetResult"] | null;
             /**
              * @description The query as searched: Unicode NFKC, whitespace collapsed and trimmed. Empty when browsing.
              * @example أمن أم أوفى
@@ -1648,13 +1648,13 @@ export interface components {
              */
             slug: string;
         };
-        Total: {
+        TotalCount: {
             /**
              * Format: int32
              * @description Number of poems, primary readings only.
              * @example 342432
              */
-            total: number;
+            totalCount: number;
         };
         TransliteratedSlug: string;
         WordEndingDetail: {
@@ -1765,7 +1765,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ListEnvelope_PoemCountStats"];
+                    "application/json": components["schemas"]["ListResponse_PoemCountStats"];
                 };
             };
             /** @description Not modified: the If-None-Match ETag still matches, so the body is empty. */
@@ -1793,7 +1793,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
             /** @description Too many requests */
@@ -1810,7 +1810,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
             /** @description Internal server error */
@@ -1825,7 +1825,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
             /** @description Temporarily unavailable: the database or search index did not answer in time */
@@ -1842,7 +1842,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
         };
@@ -1882,7 +1882,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ItemEnvelope_PoemCountStats"];
+                    "application/json": components["schemas"]["ItemResponse_PoemCountStats"];
                 };
             };
             /** @description Not modified: the If-None-Match ETag still matches, so the body is empty. */
@@ -1910,7 +1910,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
             /** @description Not found */
@@ -1925,7 +1925,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
             /** @description Too many requests */
@@ -1942,7 +1942,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
             /** @description Internal server error */
@@ -1957,7 +1957,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
             /** @description Temporarily unavailable: the database or search index did not answer in time */
@@ -1974,7 +1974,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
         };
@@ -2008,7 +2008,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ListEnvelope_CountedStats"];
+                    "application/json": components["schemas"]["ListResponse_CountedStats"];
                 };
             };
             /** @description Not modified: the If-None-Match ETag still matches, so the body is empty. */
@@ -2036,7 +2036,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
             /** @description Too many requests */
@@ -2053,7 +2053,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
             /** @description Internal server error */
@@ -2068,7 +2068,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
             /** @description Temporarily unavailable: the database or search index did not answer in time */
@@ -2085,7 +2085,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
         };
@@ -2125,7 +2125,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ItemEnvelope_CountedStats"];
+                    "application/json": components["schemas"]["ItemResponse_CountedStats"];
                 };
             };
             /** @description Not modified: the If-None-Match ETag still matches, so the body is empty. */
@@ -2153,7 +2153,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
             /** @description Not found */
@@ -2168,7 +2168,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
             /** @description Too many requests */
@@ -2185,7 +2185,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
             /** @description Internal server error */
@@ -2200,7 +2200,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
             /** @description Temporarily unavailable: the database or search index did not answer in time */
@@ -2217,7 +2217,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
         };
@@ -2251,7 +2251,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ListEnvelope_FeelingItem"];
+                    "application/json": components["schemas"]["ListResponse_FeelingItem"];
                 };
             };
             /** @description Not modified: the If-None-Match ETag still matches, so the body is empty. */
@@ -2279,7 +2279,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
             /** @description Too many requests */
@@ -2296,7 +2296,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
             /** @description Internal server error */
@@ -2311,7 +2311,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
             /** @description Temporarily unavailable: the database or search index did not answer in time */
@@ -2328,7 +2328,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
         };
@@ -2368,7 +2368,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ItemEnvelope_FeelingItem"];
+                    "application/json": components["schemas"]["ItemResponse_FeelingItem"];
                 };
             };
             /** @description Not modified: the If-None-Match ETag still matches, so the body is empty. */
@@ -2396,7 +2396,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
             /** @description Not found */
@@ -2411,7 +2411,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
             /** @description Too many requests */
@@ -2428,7 +2428,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
             /** @description Internal server error */
@@ -2443,7 +2443,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
             /** @description Temporarily unavailable: the database or search index did not answer in time */
@@ -2460,7 +2460,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
         };
@@ -2469,7 +2469,7 @@ export interface operations {
         parameters: {
             query?: {
                 /**
-                 * @description The `next` or `prev` value of a page of this list. Leave it out for the first page.
+                 * @description The `nextCursor` or `previousCursor` value of a page of this list. Leave it out for the first page.
                  * @example eyJhZnRlciI6MX0
                  */
                 cursor?: string;
@@ -2505,7 +2505,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["PageEnvelope_FeelingVerseItem"];
+                    "application/json": components["schemas"]["PageResponse_FeelingVerseItem"];
                 };
             };
             /** @description Not modified: the If-None-Match ETag still matches, so the body is empty. */
@@ -2533,7 +2533,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
             /** @description Not found */
@@ -2548,7 +2548,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
             /** @description Too many requests */
@@ -2565,7 +2565,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
             /** @description Internal server error */
@@ -2580,7 +2580,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
             /** @description Temporarily unavailable: the database or search index did not answer in time */
@@ -2597,7 +2597,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
         };
@@ -2625,7 +2625,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ListEnvelope_LocaleItem"];
+                    "application/json": components["schemas"]["ListResponse_LocaleItem"];
                 };
             };
             /** @description Not modified: the If-None-Match ETag still matches, so the body is empty. */
@@ -2653,7 +2653,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
             /** @description Too many requests */
@@ -2670,7 +2670,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
             /** @description Internal server error */
@@ -2685,7 +2685,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
             /** @description Temporarily unavailable: the database or search index did not answer in time */
@@ -2702,7 +2702,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
         };
@@ -2736,7 +2736,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ListEnvelope_CountedStats"];
+                    "application/json": components["schemas"]["ListResponse_CountedStats"];
                 };
             };
             /** @description Not modified: the If-None-Match ETag still matches, so the body is empty. */
@@ -2764,7 +2764,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
             /** @description Too many requests */
@@ -2781,7 +2781,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
             /** @description Internal server error */
@@ -2796,7 +2796,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
             /** @description Temporarily unavailable: the database or search index did not answer in time */
@@ -2813,7 +2813,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
         };
@@ -2853,7 +2853,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ItemEnvelope_CountedStats"];
+                    "application/json": components["schemas"]["ItemResponse_CountedStats"];
                 };
             };
             /** @description Not modified: the If-None-Match ETag still matches, so the body is empty. */
@@ -2881,7 +2881,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
             /** @description Not found */
@@ -2896,7 +2896,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
             /** @description Too many requests */
@@ -2913,7 +2913,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
             /** @description Internal server error */
@@ -2928,7 +2928,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
             /** @description Temporarily unavailable: the database or search index did not answer in time */
@@ -2945,7 +2945,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
         };
@@ -2979,7 +2979,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ListEnvelope_CountedStats"];
+                    "application/json": components["schemas"]["ListResponse_CountedStats"];
                 };
             };
             /** @description Not modified: the If-None-Match ETag still matches, so the body is empty. */
@@ -3007,7 +3007,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
             /** @description Too many requests */
@@ -3024,7 +3024,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
             /** @description Internal server error */
@@ -3039,7 +3039,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
             /** @description Temporarily unavailable: the database or search index did not answer in time */
@@ -3056,7 +3056,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
         };
@@ -3096,7 +3096,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ItemEnvelope_CountedStats"];
+                    "application/json": components["schemas"]["ItemResponse_CountedStats"];
                 };
             };
             /** @description Not modified: the If-None-Match ETag still matches, so the body is empty. */
@@ -3124,7 +3124,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
             /** @description Not found */
@@ -3139,7 +3139,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
             /** @description Too many requests */
@@ -3156,7 +3156,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
             /** @description Internal server error */
@@ -3171,7 +3171,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
             /** @description Temporarily unavailable: the database or search index did not answer in time */
@@ -3188,7 +3188,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
         };
@@ -3197,7 +3197,7 @@ export interface operations {
         parameters: {
             query?: {
                 /**
-                 * @description The `next` or `prev` value of a page of this list. Leave it out for the first page.
+                 * @description The `nextCursor` or `previousCursor` value of a page of this list. Leave it out for the first page.
                  * @example eyJhZnRlciI6MX0
                  */
                 cursor?: string;
@@ -3269,7 +3269,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["PageEnvelope_PoemListItem"];
+                    "application/json": components["schemas"]["PageResponse_PoemListItem"];
                 };
             };
             /** @description Not modified: the If-None-Match ETag still matches, so the body is empty. */
@@ -3297,7 +3297,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
             /** @description Too many requests */
@@ -3314,7 +3314,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
             /** @description Internal server error */
@@ -3329,7 +3329,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
             /** @description Temporarily unavailable: the database or search index did not answer in time */
@@ -3346,7 +3346,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
         };
@@ -3374,7 +3374,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ItemEnvelope_Total"];
+                    "application/json": components["schemas"]["ItemResponse_TotalCount"];
                 };
             };
             /** @description Not modified: the If-None-Match ETag still matches, so the body is empty. */
@@ -3402,7 +3402,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
             /** @description Too many requests */
@@ -3419,7 +3419,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
             /** @description Internal server error */
@@ -3434,7 +3434,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
             /** @description Temporarily unavailable: the database or search index did not answer in time */
@@ -3451,7 +3451,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
         };
@@ -3511,7 +3511,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ItemEnvelope_PoemFacets"];
+                    "application/json": components["schemas"]["ItemResponse_PoemFacets"];
                 };
             };
             /** @description Not modified: the If-None-Match ETag still matches, so the body is empty. */
@@ -3539,7 +3539,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
             /** @description Not found */
@@ -3554,7 +3554,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
             /** @description Too many requests */
@@ -3571,7 +3571,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
             /** @description Internal server error */
@@ -3586,7 +3586,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
             /** @description Temporarily unavailable: the database or search index did not answer in time */
@@ -3603,7 +3603,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
         };
@@ -3651,7 +3651,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
             /** @description Too many requests */
@@ -3668,7 +3668,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
             /** @description Internal server error */
@@ -3683,7 +3683,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
             /** @description Temporarily unavailable: the database or search index did not answer in time */
@@ -3700,7 +3700,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
         };
@@ -3709,7 +3709,7 @@ export interface operations {
         parameters: {
             query?: {
                 /**
-                 * @description The `next` or `prev` value of a page of slugs. Leave it out for the first page.
+                 * @description The `nextCursor` or `previousCursor` value of a page of slugs. Leave it out for the first page.
                  * @example eyJhZnRlciI6MX0
                  */
                 cursor?: string;
@@ -3734,7 +3734,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["PageEnvelope_FourLetterSlug"];
+                    "application/json": components["schemas"]["PageResponse_FourLetterSlug"];
                 };
             };
             /** @description Not modified: the If-None-Match ETag still matches, so the body is empty. */
@@ -3762,7 +3762,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
             /** @description Too many requests */
@@ -3779,7 +3779,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
             /** @description Internal server error */
@@ -3794,7 +3794,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
             /** @description Temporarily unavailable: the database or search index did not answer in time */
@@ -3811,7 +3811,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
         };
@@ -3851,7 +3851,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ItemEnvelope_PoemDetail"];
+                    "application/json": components["schemas"]["ItemResponse_PoemDetail"];
                 };
             };
             /** @description The slug belongs to a poem merged into another; `Location` names the surviving poem, with the same `locale`. */
@@ -3894,7 +3894,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
             /** @description Not found */
@@ -3909,7 +3909,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
             /** @description Too many requests */
@@ -3926,7 +3926,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
             /** @description Internal server error */
@@ -3941,7 +3941,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
             /** @description Temporarily unavailable: the database or search index did not answer in time */
@@ -3958,7 +3958,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
         };
@@ -3967,8 +3967,8 @@ export interface operations {
         parameters: {
             query?: {
                 /**
-                 * @description The `next` or `prev` value of a page of this list. Leave it out for the first page.
-                 * @example eyJhZnRlciI6eyJzY29yZSI6MS41LCJwb2Vtc0NvdW50IjoxMDAsIm5hbWVTb3J0Ijoi2LLZh9mK2LEiLCJpZCI6MX19
+                 * @description The `nextCursor` or `previousCursor` value of a page of this list. Leave it out for the first page.
+                 * @example eyJhZnRlciI6eyJzY29yZSI6MS41LCJwb2VtQ291bnQiOjEwMCwibmFtZVNvcnQiOiLYstmH2YrYsSIsImlkIjoxfX0
                  */
                 cursor?: string;
                 /**
@@ -4007,7 +4007,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["PageEnvelope_PoetListItem"];
+                    "application/json": components["schemas"]["PageResponse_PoetListItem"];
                 };
             };
             /** @description Not modified: the If-None-Match ETag still matches, so the body is empty. */
@@ -4035,7 +4035,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
             /** @description Too many requests */
@@ -4052,7 +4052,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
             /** @description Internal server error */
@@ -4067,7 +4067,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
             /** @description Temporarily unavailable: the database or search index did not answer in time */
@@ -4084,7 +4084,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
         };
@@ -4093,7 +4093,7 @@ export interface operations {
         parameters: {
             query?: {
                 /**
-                 * @description The `next` or `prev` value of a page of slugs. Leave it out for the first page.
+                 * @description The `nextCursor` or `previousCursor` value of a page of slugs. Leave it out for the first page.
                  * @example eyJhZnRlciI6MX0
                  */
                 cursor?: string;
@@ -4118,7 +4118,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["PageEnvelope_PoetSlugEntry"];
+                    "application/json": components["schemas"]["PageResponse_PoetSlugEntry"];
                 };
             };
             /** @description Not modified: the If-None-Match ETag still matches, so the body is empty. */
@@ -4146,7 +4146,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
             /** @description Too many requests */
@@ -4163,7 +4163,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
             /** @description Internal server error */
@@ -4178,7 +4178,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
             /** @description Temporarily unavailable: the database or search index did not answer in time */
@@ -4195,7 +4195,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
         };
@@ -4235,7 +4235,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ItemEnvelope_PoetStats"];
+                    "application/json": components["schemas"]["ItemResponse_PoetStats"];
                 };
             };
             /** @description The slug belongs to a poet merged into another; `Location` names the surviving poet, with the same `locale`. */
@@ -4278,7 +4278,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
             /** @description Not found */
@@ -4293,7 +4293,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
             /** @description Too many requests */
@@ -4310,7 +4310,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
             /** @description Internal server error */
@@ -4325,7 +4325,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
             /** @description Temporarily unavailable: the database or search index did not answer in time */
@@ -4342,7 +4342,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
         };
@@ -4376,7 +4376,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ListEnvelope_CountedStats"];
+                    "application/json": components["schemas"]["ListResponse_CountedStats"];
                 };
             };
             /** @description Not modified: the If-None-Match ETag still matches, so the body is empty. */
@@ -4404,7 +4404,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
             /** @description Too many requests */
@@ -4421,7 +4421,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
             /** @description Internal server error */
@@ -4436,7 +4436,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
             /** @description Temporarily unavailable: the database or search index did not answer in time */
@@ -4453,7 +4453,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
         };
@@ -4493,7 +4493,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ItemEnvelope_CountedStats"];
+                    "application/json": components["schemas"]["ItemResponse_CountedStats"];
                 };
             };
             /** @description Not modified: the If-None-Match ETag still matches, so the body is empty. */
@@ -4521,7 +4521,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
             /** @description Not found */
@@ -4536,7 +4536,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
             /** @description Too many requests */
@@ -4553,7 +4553,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
             /** @description Internal server error */
@@ -4568,7 +4568,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
             /** @description Temporarily unavailable: the database or search index did not answer in time */
@@ -4585,7 +4585,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
         };
@@ -4606,12 +4606,12 @@ export interface operations {
                  */
                 types?: components["schemas"]["SearchTypeParam"][];
                 /**
-                 * @description The `next` or `prev` value of the poems section, 20 results a page, with the same query and filters. Leave it out for the first page. Paging stops after 10,000 results.
+                 * @description The `nextCursor` or `previousCursor` value of the poems section, 20 results a page, with the same query and filters. Leave it out for the first page. Paging stops after 10,000 results.
                  * @example eyJvZmZzZXQiOjIwfQ
                  */
                 poemsCursor?: string;
                 /**
-                 * @description The `next` or `prev` value of the poets section, 20 results a page, with the same query and filters. Leave it out for the first page. Paging stops after 10,000 results.
+                 * @description The `nextCursor` or `previousCursor` value of the poets section, 20 results a page, with the same query and filters. Leave it out for the first page. Paging stops after 10,000 results.
                  * @example eyJvZmZzZXQiOjIwfQ
                  */
                 poetsCursor?: string;
@@ -4723,7 +4723,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
             /** @description Too many requests */
@@ -4740,7 +4740,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
             /** @description Internal server error */
@@ -4755,7 +4755,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
             /** @description Temporarily unavailable: the database or search index did not answer in time */
@@ -4772,7 +4772,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
         };
@@ -4806,7 +4806,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ListEnvelope_PoemCountStats"];
+                    "application/json": components["schemas"]["ListResponse_PoemCountStats"];
                 };
             };
             /** @description Not modified: the If-None-Match ETag still matches, so the body is empty. */
@@ -4834,7 +4834,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
             /** @description Too many requests */
@@ -4851,7 +4851,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
             /** @description Internal server error */
@@ -4866,7 +4866,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
             /** @description Temporarily unavailable: the database or search index did not answer in time */
@@ -4883,7 +4883,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
         };
@@ -4923,7 +4923,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ItemEnvelope_PoemCountStats"];
+                    "application/json": components["schemas"]["ItemResponse_PoemCountStats"];
                 };
             };
             /** @description Not modified: the If-None-Match ETag still matches, so the body is empty. */
@@ -4951,7 +4951,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
             /** @description Not found */
@@ -4966,7 +4966,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
             /** @description Too many requests */
@@ -4983,7 +4983,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
             /** @description Internal server error */
@@ -4998,7 +4998,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
             /** @description Temporarily unavailable: the database or search index did not answer in time */
@@ -5015,7 +5015,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
         };
@@ -5049,7 +5049,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ListEnvelope_WordEndingItem"];
+                    "application/json": components["schemas"]["ListResponse_WordEndingItem"];
                 };
             };
             /** @description Not modified: the If-None-Match ETag still matches, so the body is empty. */
@@ -5077,7 +5077,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
             /** @description Too many requests */
@@ -5094,7 +5094,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
             /** @description Internal server error */
@@ -5109,7 +5109,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
             /** @description Temporarily unavailable: the database or search index did not answer in time */
@@ -5126,7 +5126,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
         };
@@ -5154,7 +5154,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ListEnvelope_WordEndingSlugEntry"];
+                    "application/json": components["schemas"]["ListResponse_WordEndingSlugEntry"];
                 };
             };
             /** @description Not modified: the If-None-Match ETag still matches, so the body is empty. */
@@ -5182,7 +5182,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
             /** @description Too many requests */
@@ -5199,7 +5199,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
             /** @description Internal server error */
@@ -5214,7 +5214,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
             /** @description Temporarily unavailable: the database or search index did not answer in time */
@@ -5231,7 +5231,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
         };
@@ -5271,7 +5271,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ItemEnvelope_WordEndingDetail"];
+                    "application/json": components["schemas"]["ItemResponse_WordEndingDetail"];
                 };
             };
             /** @description Not modified: the If-None-Match ETag still matches, so the body is empty. */
@@ -5299,7 +5299,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
             /** @description Not found */
@@ -5314,7 +5314,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
             /** @description Too many requests */
@@ -5331,7 +5331,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
             /** @description Internal server error */
@@ -5346,7 +5346,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
             /** @description Temporarily unavailable: the database or search index did not answer in time */
@@ -5363,7 +5363,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
         };
@@ -5372,7 +5372,7 @@ export interface operations {
         parameters: {
             query?: {
                 /**
-                 * @description The `next` or `prev` value of a page of this list. Leave it out for the first page.
+                 * @description The `nextCursor` or `previousCursor` value of a page of this list. Leave it out for the first page.
                  * @example eyJhZnRlciI6MX0
                  */
                 cursor?: string;
@@ -5408,7 +5408,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["PageEnvelope_WordEndingWordItem"];
+                    "application/json": components["schemas"]["PageResponse_WordEndingWordItem"];
                 };
             };
             /** @description Not modified: the If-None-Match ETag still matches, so the body is empty. */
@@ -5436,7 +5436,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
             /** @description Not found */
@@ -5451,7 +5451,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
             /** @description Too many requests */
@@ -5468,7 +5468,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
             /** @description Internal server error */
@@ -5483,7 +5483,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
             /** @description Temporarily unavailable: the database or search index did not answer in time */
@@ -5500,7 +5500,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
         };

@@ -9,7 +9,7 @@ async fn index() -> Arc<FakeSearch> {
 }
 
 #[tokio::test]
-async fn an_unknown_root_path_is_a_problem_document() {
+async fn an_unknown_root_path_is_answered_with_problem_details() {
     let index = index().await;
     let sent = send(app_with(&index), request("GET", "/nope")).await;
     assert_eq!(sent.status, StatusCode::NOT_FOUND);
@@ -51,7 +51,7 @@ async fn a_head_request_on_a_json_route_carries_the_get_headers() {
 }
 
 #[tokio::test]
-async fn a_post_to_a_contract_route_is_a_problem_document() {
+async fn a_post_to_a_contract_route_is_answered_with_problem_details() {
     let index = index().await;
     let sent = send(app_with(&index), request("POST", "/v1/meters")).await;
     assert_eq!(sent.status, StatusCode::METHOD_NOT_ALLOWED);
@@ -65,7 +65,7 @@ async fn a_post_to_a_contract_route_is_a_problem_document() {
 }
 
 #[tokio::test]
-async fn an_unparseable_path_segment_is_a_problem_document() {
+async fn an_unparseable_path_segment_is_answered_with_problem_details() {
     let index = index().await;
     let sent = send(app_with(&index), request("GET", "/v1/poems/%FF%FE")).await;
     assert_eq!(sent.status, StatusCode::BAD_REQUEST);

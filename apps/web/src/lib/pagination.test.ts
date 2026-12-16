@@ -18,21 +18,21 @@ describe('derivePagination', () => {
   const makeUrl = (cursor: string) => `/x?cursor=${cursor}`;
 
   it('links both directions on a middle page', () => {
-    expect(derivePagination({ next: 'n', prev: 'p' }, makeUrl)).toStrictEqual({
+    expect(derivePagination({ nextCursor: 'n', previousCursor: 'p' }, makeUrl)).toStrictEqual({
       nextUrl: '/x?cursor=n',
       prevUrl: '/x?cursor=p',
     });
   });
 
   it('links forward only on the first page', () => {
-    expect(derivePagination({ next: 'n', prev: null }, makeUrl)).toStrictEqual({
+    expect(derivePagination({ nextCursor: 'n', previousCursor: null }, makeUrl)).toStrictEqual({
       nextUrl: '/x?cursor=n',
       prevUrl: undefined,
     });
   });
 
   it('links back only on the last page', () => {
-    expect(derivePagination({ next: null, prev: 'p' }, makeUrl)).toStrictEqual({
+    expect(derivePagination({ nextCursor: null, previousCursor: 'p' }, makeUrl)).toStrictEqual({
       nextUrl: undefined,
       prevUrl: '/x?cursor=p',
     });
@@ -41,10 +41,10 @@ describe('derivePagination', () => {
 
 describe('reachedFirstPage', () => {
   it('is true when a cursor leads back to the first page', () => {
-    expect(reachedFirstPage('p', { next: 'n', prev: null })).toBe(true);
+    expect(reachedFirstPage('p', { nextCursor: 'n', previousCursor: null })).toBe(true);
   });
   it('is false for the bare first page and for any later page', () => {
-    expect(reachedFirstPage(undefined, { next: 'n', prev: null })).toBe(false);
-    expect(reachedFirstPage('n', { next: null, prev: 'p' })).toBe(false);
+    expect(reachedFirstPage(undefined, { nextCursor: 'n', previousCursor: null })).toBe(false);
+    expect(reachedFirstPage('n', { nextCursor: null, previousCursor: 'p' })).toBe(false);
   });
 });

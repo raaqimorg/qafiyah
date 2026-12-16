@@ -56,13 +56,13 @@ pub struct SearchInput {
     #[serde(default)]
     #[schemars(
         with = "String",
-        description = "The `next` or `prev` of an earlier poems section, for the page after or before it. Send the same search with it."
+        description = "The `nextCursor` or `previousCursor` of an earlier poems section, for the page after or before it. Send the same search with it."
     )]
     pub poems_cursor: Option<String>,
     #[serde(default)]
     #[schemars(
         with = "String",
-        description = "The `next` or `prev` of an earlier poets section, for the page after or before it. Send the same search with it."
+        description = "The `nextCursor` or `previousCursor` of an earlier poets section, for the page after or before it. Send the same search with it."
     )]
     pub poets_cursor: Option<String>,
     #[serde(default, alias = "poetSlugs")]
@@ -99,7 +99,7 @@ pub struct ListPoemsInput {
     #[serde(default)]
     #[schemars(
         with = "String",
-        description = "The `next` or `prev` of an earlier result, for the page after or before it. Send the same filters with it."
+        description = "The `nextCursor` or `previousCursor` of an earlier result, for the page after or before it. Send the same filters with it."
     )]
     pub cursor: Option<String>,
     #[serde(default)]
@@ -136,7 +136,7 @@ pub struct ListPoetsInput {
     #[serde(default)]
     #[schemars(
         with = "String",
-        description = "The `next` or `prev` of an earlier result, for the page after or before it. Send the same filters with it."
+        description = "The `nextCursor` or `previousCursor` of an earlier result, for the page after or before it. Send the same filters with it."
     )]
     pub cursor: Option<String>,
     #[serde(default)]
@@ -197,7 +197,7 @@ pub struct FeelingVersesInput {
     #[serde(default)]
     #[schemars(
         with = "String",
-        description = "The `next` or `prev` of an earlier result, for the page after or before it."
+        description = "The `nextCursor` or `previousCursor` of an earlier result, for the page after or before it."
     )]
     pub cursor: Option<String>,
 }

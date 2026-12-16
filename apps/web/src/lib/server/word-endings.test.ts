@@ -63,7 +63,7 @@ describe('wordEnding', () => {
 
 describe('wordEndingWords', () => {
   it('asks for the page of the ending', async () => {
-    const page = { data: [], total: 0, next: null, prev: null };
+    const page = { data: [], totalCount: 0, nextCursor: null, previousCursor: null };
     get.mockResolvedValue(ok(page));
     expect(await wordEndingWords('zHmY', undefined)).toEqual(page);
     expect(get).toHaveBeenCalledWith('/words/{slug}/words', {
@@ -82,7 +82,7 @@ describe('wordEndingWords', () => {
   it('returns null on a 404 and past the last word', async () => {
     get.mockResolvedValue(failure(404));
     expect(await wordEndingWords('ZzZz', undefined)).toBeNull();
-    get.mockResolvedValue(ok({ data: [], total: 40, next: null, prev: null }));
+    get.mockResolvedValue(ok({ data: [], totalCount: 40, nextCursor: null, previousCursor: null }));
     expect(await wordEndingWords('zHmY', 'c')).toBeNull();
   });
 });

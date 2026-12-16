@@ -8,7 +8,7 @@ use crate::database::corpus::{
 use crate::database::{PgPool, StoreError, int, present};
 use crate::feelings::service::FeelingRepository;
 use crate::feelings::types::{Feeling, FeelingVerse};
-use crate::http::pagination::{self, Cursor, Slice};
+use crate::http::pagination::{self, Cursor, Page};
 use crate::poems::types::PoemLink;
 use crate::poets::types::PoetBrief;
 use crate::taxonomies::types::Term;
@@ -126,7 +126,7 @@ impl FeelingRepository for PgFeelings {
         feeling_id: i32,
         cursor: Option<&Cursor<i32>>,
         page_size: u32,
-    ) -> Result<Slice<FeelingVerse, i32>, StoreError> {
+    ) -> Result<Page<FeelingVerse, i32>, StoreError> {
         let (first, last) = pagination::rank_window(cursor, page_size);
         let mut conn = self.pool.get().await?;
         let query = feeling_branch_verses::table
@@ -169,7 +169,7 @@ impl FeelingRepository for PgFeelings {
         };
         let rows = query.load::<(i32, VerseRow)>(&mut conn).await?;
         Ok(
-            pagination::slice(rows, cursor, page_size, |(rank, _)| *rank)
+            pagination::build_page(rows, cursor, page_size, |(rank, _)| *rank)
                 .map(|(_, row)| verse(row)),
         )
     }

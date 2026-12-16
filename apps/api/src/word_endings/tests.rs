@@ -4,7 +4,7 @@ use async_trait::async_trait;
 use axum::http::StatusCode;
 
 use crate::database::StoreError;
-use crate::http::pagination::{Cursor, Slice};
+use crate::http::pagination::{Cursor, Page};
 use crate::state::AppState;
 use crate::test_support::{FakeSearch, request, send, state};
 use crate::word_endings::service::WordEndingRepository;
@@ -62,13 +62,13 @@ impl WordEndingRepository for Endings {
         ending: &str,
         _: Option<&Cursor<i32>>,
         _: u32,
-    ) -> Result<Slice<WordEndingWord, i32>, StoreError> {
+    ) -> Result<Page<WordEndingWord, i32>, StoreError> {
         let count = self
             .rows
             .iter()
             .find(|row| row.0 == ending)
             .map_or(0, |row| row.2);
-        Ok(Slice {
+        Ok(Page {
             items: (1..=count)
                 .map(|rank| WordEndingWord {
                     rank,
@@ -77,8 +77,8 @@ impl WordEndingRepository for Endings {
                     final_uses: 2,
                 })
                 .collect(),
-            next: None,
-            prev: None,
+            next_cursor: None,
+            previous_cursor: None,
         })
     }
 }
@@ -174,18 +174,18 @@ async fn a_malformed_slug_is_a_bad_request() {
 }
 
 #[tokio::test]
-async fn the_words_page_carries_the_total_and_cursors() {
+async fn the_words_page_carries_the_total_count_and_cursors() {
     let (_es, state) = with_endings(true).await;
     let body = send(crate::app(state), request("GET", "/v1/words/AbCd/words"))
         .await
         .json();
-    assert_eq!(body["total"], 12);
+    assert_eq!(body["totalCount"], 12);
     assert_eq!(body["data"].as_array().expect("data").len(), 12);
     assert_eq!(
         body["data"][0],
         serde_json::json!({ "word": "كلمةيارة", "uses": 5, "finalUses": 2 })
     );
-    assert!(body["next"].is_null() && body["prev"].is_null());
+    assert!(body["nextCursor"].is_null() && body["previousCursor"].is_null());
 }
 
 #[tokio::test]

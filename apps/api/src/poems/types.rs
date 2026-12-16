@@ -177,10 +177,11 @@ impl From<PoemTranslation> for PoemTranslationInfo {
 }
 
 #[derive(Serialize, ToSchema)]
-pub struct Total {
+#[serde(rename_all = "camelCase")]
+pub struct TotalCount {
     /// Number of poems, primary readings only.
     #[schema(example = 342432)]
-    pub total: i32,
+    pub total_count: i32,
 }
 
 #[derive(Serialize, ToSchema)]
@@ -387,7 +388,7 @@ pub struct RandomPoem {
 #[derive(Debug, thiserror::Error)]
 pub enum PoemError {
     #[error("the poet filter names no shown poet")]
-    PoetNotShown,
+    PoetHidden,
     #[error("the poem has no verses")]
     MissingVerses,
     #[error("no random poem could be excerpted")]

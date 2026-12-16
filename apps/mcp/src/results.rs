@@ -354,12 +354,14 @@ mod tests {
     fn a_bad_request_carries_the_detail_when_there_is_one() {
         let text = failure_text(
             &Failure::BadRequest(Some(
-                "must be the `next` or `prev` value of a page of this list".into(),
+                "must be the `nextCursor` or `previousCursor` value of a page of this list".into(),
             )),
             Subject::Catalog,
         );
         assert!(
-            text.contains("must be the `next` or `prev` value of a page of this list"),
+            text.contains(
+                "must be the `nextCursor` or `previousCursor` value of a page of this list"
+            ),
             "{text}"
         );
     }

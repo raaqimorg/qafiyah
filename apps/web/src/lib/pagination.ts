@@ -4,8 +4,8 @@ export function readCursor(url: URL): string | undefined {
 }
 
 type Cursors = {
-  readonly next: string | null;
-  readonly prev: string | null;
+  readonly nextCursor: string | null;
+  readonly previousCursor: string | null;
 };
 
 export type PaginationView = {
@@ -18,11 +18,11 @@ export function derivePagination(
   makeUrl: (cursor: string) => string
 ): PaginationView {
   return {
-    nextUrl: page.next === null ? undefined : makeUrl(page.next),
-    prevUrl: page.prev === null ? undefined : makeUrl(page.prev),
+    nextUrl: page.nextCursor === null ? undefined : makeUrl(page.nextCursor),
+    prevUrl: page.previousCursor === null ? undefined : makeUrl(page.previousCursor),
   };
 }
 
 export function reachedFirstPage(cursor: string | undefined, page: Cursors): boolean {
-  return cursor !== undefined && page.prev === null;
+  return cursor !== undefined && page.previousCursor === null;
 }

@@ -20,14 +20,16 @@ beforeEach(() => {
 
 describe('getPoetsPage', () => {
   it('returns the page with its cursors', async () => {
-    const page = { data: [POET], total: 1, next: null, prev: null };
+    const page = { data: [POET], totalCount: 1, nextCursor: null, previousCursor: null };
     get.mockResolvedValue(ok(page));
     expect(await getPoetsPage(undefined)).toEqual(page);
     expect(get).toHaveBeenCalledWith('/poets', { params: { query: {} } });
   });
 
   it('forwards the cursor and the era and q filters to the API request', async () => {
-    get.mockResolvedValue(ok({ data: [POET], total: 40, next: null, prev: 'p' }));
+    get.mockResolvedValue(
+      ok({ data: [POET], totalCount: 40, nextCursor: null, previousCursor: 'p' })
+    );
     await getPoetsPage('c', { era: 'jahili' as EraSlug, q: 'متنبي' });
     expect(get).toHaveBeenCalledWith('/poets', {
       params: { query: { cursor: 'c', era: 'jahili', q: 'متنبي' } },
@@ -35,7 +37,9 @@ describe('getPoetsPage', () => {
   });
 
   it('returns null when a cursor leads past the last poet', async () => {
-    get.mockResolvedValue(ok({ data: [], total: 150, next: null, prev: null }));
+    get.mockResolvedValue(
+      ok({ data: [], totalCount: 150, nextCursor: null, previousCursor: null })
+    );
     expect(await getPoetsPage('c')).toBeNull();
   });
 
@@ -45,15 +49,17 @@ describe('getPoetsPage', () => {
   });
 
   it('treats the first page of an empty list as a valid empty page', async () => {
-    get.mockResolvedValue(ok({ data: [], total: 0, next: null, prev: null }));
+    get.mockResolvedValue(ok({ data: [], totalCount: 0, nextCursor: null, previousCursor: null }));
     expect((await getPoetsPage(undefined))?.data).toEqual([]);
   });
 });
 
 describe('getPoetSlugsPage', () => {
   it('maps slugs and the next cursor', async () => {
-    get.mockResolvedValue(ok({ data: ['aBcD', 'eFgH'], total: 4, next: 'n', prev: null }));
-    expect(await getPoetSlugsPage(undefined)).toEqual({ slugs: ['aBcD', 'eFgH'], next: 'n' });
+    get.mockResolvedValue(
+      ok({ data: ['aBcD', 'eFgH'], totalCount: 4, nextCursor: 'n', previousCursor: null })
+    );
+    expect(await getPoetSlugsPage(undefined)).toEqual({ slugs: ['aBcD', 'eFgH'], nextCursor: 'n' });
     expect(get).toHaveBeenCalledWith('/poets/slugs', { params: { query: {} } });
     await getPoetSlugsPage('n');
     expect(get).toHaveBeenLastCalledWith('/poets/slugs', { params: { query: { cursor: 'n' } } });

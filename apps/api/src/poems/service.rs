@@ -3,7 +3,7 @@ use std::cmp::Reverse;
 use async_trait::async_trait;
 
 use crate::database::StoreError;
-use crate::http::pagination::{Cursor, Slice};
+use crate::http::pagination::{Cursor, Page};
 use crate::js;
 use crate::poems::types::{
     FacetCounts, Facets, ParsedContent, Poem, PoemError, PoemLink, PoemRecord, PoemSummary,
@@ -22,13 +22,13 @@ pub trait PoemRepository: Send + Sync {
         &self,
         cursor: Option<&Cursor<i32>>,
         page_size: u32,
-    ) -> Result<Slice<String, i32>, StoreError>;
+    ) -> Result<Page<String, i32>, StoreError>;
     async fn list(
         &self,
         facets: &Facets,
         cursor: Option<&Cursor<i32>>,
         page_size: u32,
-    ) -> Result<(Slice<PoemSummary, i32>, i32), StoreError>;
+    ) -> Result<(Page<PoemSummary, i32>, i32), StoreError>;
     async fn facet_counts(&self, facets: &Facets) -> Result<Option<FacetCounts>, StoreError>;
     async fn find(&self, slug: &str) -> Result<Option<PoemRecord>, StoreError>;
     async fn alias_target(&self, slug: &str) -> Result<Option<String>, StoreError>;
@@ -121,7 +121,7 @@ pub async fn facets(poems: &dyn PoemRepository, facets: &Facets) -> Result<Facet
     let counts = poems
         .facet_counts(facets)
         .await?
-        .ok_or(PoemError::PoetNotShown)?;
+        .ok_or(PoemError::PoetHidden)?;
     Ok(FacetCounts {
         meters: shown_terms(counts.meters, &facets.meter),
         rhymes: shown_terms(counts.rhymes, &facets.rhyme),

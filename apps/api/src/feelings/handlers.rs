@@ -9,7 +9,7 @@ use crate::feelings::types::{FeelingItem, FeelingNode, FeelingVerseItem};
 use crate::http::error::{AppError, Resource};
 use crate::http::extract::{SafePath, SafeQuery, TransliteratedSlug, invalid_path_slug};
 use crate::http::pagination::{IdCursor, PageCursor};
-use crate::http::response::{ItemEnvelope, ListEnvelope, PageEnvelope};
+use crate::http::response::{ItemResponse, ListResponse, PageResponse};
 use crate::site::openapi::{ListErrors, LookupErrors};
 use crate::state::AppState;
 use crate::translations::handlers::{Served, served, with_language};
@@ -22,7 +22,7 @@ pub const FEELING_VERSES_PER_PAGE: u32 = 30;
 #[serde(deny_unknown_fields)]
 #[into_params(parameter_in = Query)]
 pub(crate) struct VersesParams {
-    /// The `next` or `prev` value of a page of this list. Leave it out for the first page.
+    /// The `nextCursor` or `previousCursor` value of a page of this list. Leave it out for the first page.
     #[param(inline, example = "eyJhZnRlciI6MX0")]
     cursor: Option<IdCursor>,
     /// A language from GET /locales, for the verses and names in that language. Arabic when left out, `ar`, or a language that GET /locales does not list. The `Content-Language` header names the language returned.
@@ -82,7 +82,7 @@ fn find(nodes: Vec<FeelingNode>, raw: &str) -> Result<FeelingNode, AppError> {
     description = "The feelings of the Feelings Wheel in Arabic that have verses, as a flat list in tree order: each core feeling, then its children, each followed by its own children. Each item counts the verses of its whole branch.",
     params(LocaleParams),
     responses(
-        (status = 200, description = "Every feeling with verses.", body = ListEnvelope<FeelingItem>),
+        (status = 200, description = "Every feeling with verses.", body = ListResponse<FeelingItem>),
         ListErrors,
     ),
 )]
@@ -94,7 +94,7 @@ pub(crate) async fn list(
     let rows = items(&state, &served, tree(&state).await?).await?;
     let count = u32::try_from(rows.len()).unwrap_or(u32::MAX);
     crate::observability::logging::record_results(u64::from(count));
-    Ok(with_language(&served, Json(ListEnvelope { data: rows })))
+    Ok(with_language(&served, Json(ListResponse { data: rows })))
 }
 
 #[utoipa::path(
@@ -108,7 +108,7 @@ pub(crate) async fn list(
         LocaleParams,
     ),
     responses(
-        (status = 200, description = "The requested feeling.", body = ItemEnvelope<FeelingItem>),
+        (status = 200, description = "The requested feeling.", body = ItemResponse<FeelingItem>),
         LookupErrors,
     ),
 )]
@@ -126,7 +126,7 @@ pub(crate) async fn get(
     if data.translation.is_none() {
         served = Served::Arabic;
     }
-    Ok(with_language(&served, Json(ItemEnvelope { data })))
+    Ok(with_language(&served, Json(ItemResponse { data })))
 }
 
 #[utoipa::path(
@@ -134,13 +134,13 @@ pub(crate) async fn get(
     path = "/feelings/{slug}/verses",
     tag = "feelings",
     operation_id = "feelings.verses",
-    description = "A page of 30 classical verses that express the feeling or a feeling below it, the strongest first. Each verse appears once and names its strongest feeling in the branch. Pass the page's `next` or `prev` as `cursor` for the page after or before it.",
+    description = "A page of 30 classical verses that express the feeling or a feeling below it, the strongest first. Each verse appears once and names its strongest feeling in the branch. Pass the page's `nextCursor` or `previousCursor` as `cursor` for the page after or before it.",
     params(
         ("slug" = String, Path, description = "The feeling's `slug`, from its list.", pattern = "^[a-z][a-z-]*$", example = "alhuzn"),
         VersesParams,
     ),
     responses(
-        (status = 200, description = "A page of verses, with the cursors of the pages around it.", body = PageEnvelope<FeelingVerseItem>),
+        (status = 200, description = "A page of verses, with the cursors of the pages around it.", body = PageResponse<FeelingVerseItem>),
         LookupErrors,
     ),
 )]
@@ -165,6 +165,6 @@ pub(crate) async fn verses(
     crate::observability::logging::record_results(u64::from(total));
     Ok(with_language(
         &served,
-        Json(PageEnvelope::new(found, total, FeelingVerseItem::from)),
+        Json(PageResponse::new(found, total, FeelingVerseItem::from)),
     ))
 }

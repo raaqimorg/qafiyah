@@ -1,70 +1,90 @@
+use std::sync::LazyLock;
+
 use axum::body::Body;
 use axum::extract::Request;
 use axum::http::{HeaderValue, Method, StatusCode, header};
 use axum::middleware::Next;
 use axum::response::Response;
 
+use crate::accounts::api_keys::service::API_KEY_HEADER;
+use crate::rate_limit::layer::{
+    RATE_LIMIT_LIMIT_HEADER, RATE_LIMIT_REMAINING_HEADER, RATE_LIMIT_RESET_HEADER,
+};
+
 const ALLOW_ORIGIN: &str = "*";
 
-const EXPOSE_HEADERS: &str =
-    "Content-Type,ETag,x-ratelimit-limit,x-ratelimit-remaining,x-ratelimit-reset,retry-after";
+const EXPOSE_HEADERS: [&str; 6] = [
+    "Content-Type",
+    "ETag",
+    RATE_LIMIT_LIMIT_HEADER,
+    RATE_LIMIT_REMAINING_HEADER,
+    RATE_LIMIT_RESET_HEADER,
+    "retry-after",
+];
+
+static EXPOSE_HEADERS_VALUE: LazyLock<HeaderValue> = LazyLock::new(|| {
+    HeaderValue::from_str(&EXPOSE_HEADERS.join(","))
+        .unwrap_or_else(|_| HeaderValue::from_static(""))
+});
 
 const ALLOW_METHODS: &str = "GET,HEAD,OPTIONS";
 
-const ALLOW_HEADERS: &str = "x-api-key";
+const ALLOW_HEADERS: &str = API_KEY_HEADER;
 
-const MAX_AGE: &str = "600";
+const PREFLIGHT_MAX_AGE_SECONDS: &str = "600";
 
 const VARY: &str = "Access-Control-Request-Headers";
 
-fn set(response: &mut Response, name: header::HeaderName, value: &'static str) {
-    response
-        .headers_mut()
-        .insert(name, HeaderValue::from_static(value));
+fn set_header(response: &mut Response, name: header::HeaderName, value: HeaderValue) {
+    response.headers_mut().insert(name, value);
 }
 
 fn preflight() -> Response {
     let mut response = Response::new(Body::empty());
     *response.status_mut() = StatusCode::NO_CONTENT;
-    set(
+    set_header(
         &mut response,
         header::ACCESS_CONTROL_ALLOW_ORIGIN,
-        ALLOW_ORIGIN,
+        HeaderValue::from_static(ALLOW_ORIGIN),
     );
-    set(
+    set_header(
         &mut response,
         header::ACCESS_CONTROL_EXPOSE_HEADERS,
-        EXPOSE_HEADERS,
+        EXPOSE_HEADERS_VALUE.clone(),
     );
-    set(&mut response, header::ACCESS_CONTROL_MAX_AGE, MAX_AGE);
-    set(
+    set_header(
+        &mut response,
+        header::ACCESS_CONTROL_MAX_AGE,
+        HeaderValue::from_static(PREFLIGHT_MAX_AGE_SECONDS),
+    );
+    set_header(
         &mut response,
         header::ACCESS_CONTROL_ALLOW_METHODS,
-        ALLOW_METHODS,
+        HeaderValue::from_static(ALLOW_METHODS),
     );
-    set(
+    set_header(
         &mut response,
         header::ACCESS_CONTROL_ALLOW_HEADERS,
-        ALLOW_HEADERS,
+        HeaderValue::from_static(ALLOW_HEADERS),
     );
-    set(&mut response, header::VARY, VARY);
+    set_header(&mut response, header::VARY, HeaderValue::from_static(VARY));
     response
 }
 
-pub async fn layer(request: Request, next: Next) -> Response {
+pub async fn add_cors_headers(request: Request, next: Next) -> Response {
     if request.method() == Method::OPTIONS {
         return preflight();
     }
     let mut response = next.run(request).await;
-    set(
+    set_header(
         &mut response,
         header::ACCESS_CONTROL_ALLOW_ORIGIN,
-        ALLOW_ORIGIN,
+        HeaderValue::from_static(ALLOW_ORIGIN),
     );
-    set(
+    set_header(
         &mut response,
         header::ACCESS_CONTROL_EXPOSE_HEADERS,
-        EXPOSE_HEADERS,
+        EXPOSE_HEADERS_VALUE.clone(),
     );
     response
 }

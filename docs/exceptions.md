@@ -180,10 +180,10 @@ These departures are not approved yet. A full scan found them on 2026-09-24. The
 
 ### JavaScript runtime semantics spread beyond `js.rs`
 
-- **What:** the ETag is FNV-1a over UTF-16 code units, lengths are counted with `encode_utf16().count()`, and `go.rs` hand-writes `encodeURIComponent`.
-- **Where:** `apps/api/src/http/cache.rs`, `apps/api/src/poems/service.rs`, `apps/api/src/search/service.rs`, `apps/api/src/short_links/handlers.rs`
-- **Why it's unusual:** the approved `js.rs` entry says not to reach for JavaScript semantics outside that module. No consumer recomputes the ETag, so hashing UTF-16 buys nothing.
-- **Normal approach:** any stable hash over the bytes for the ETag (`sha2` is already a dependency), `chars().count()`, and `percent_encoding` or `url::Url::query_pairs_mut`.
+- **What:** lengths are counted with `encode_utf16().count()`, and `go.rs` hand-writes `encodeURIComponent`.
+- **Where:** `apps/api/src/poems/service.rs`, `apps/api/src/search/service.rs`, `apps/api/src/short_links/handlers.rs`
+- **Why it's unusual:** the approved `js.rs` entry says not to reach for JavaScript semantics outside that module.
+- **Normal approach:** `chars().count()`, and `percent_encoding` or `url::Url::query_pairs_mut`.
 - **Status:** Needs review
 
 ### `.env` is read by five different parsers
@@ -220,15 +220,15 @@ These departures are not approved yet. A full scan found them on 2026-09-24. The
 
 ### API errors render through several paths and four problem structs
 
-- **What:** handlers return a bare status with a `Problem` in the response extensions, which `error::layer` re-renders. The limiter and the account guard call `render_at` directly, and `/account` JSON bodies fall back to axum's plain-text `Json` rejection.
-- **Where:** `apps/api/src/http/error.rs`, `apps/api/src/site/openapi.rs` (`ProblemDetail`), `apps/api/src/rate_limit/`, `apps/api/src/accounts/handlers.rs`, `apps/api/src/http/extract.rs`
-- **Why it's unusual:** handing a value from `IntoResponse` to a middleware through response extensions is a rare trick. Error output is inconsistent, since some rejections are not problem+json, and four structs (`RouteProblem`, `Problem`, `ProblemBody`, `ProblemDetail`) describe one wire shape.
-- **Normal approach:** one `ProblemDetail` deriving `Serialize` and `ToSchema`, returned by `impl IntoResponse for AppError`, with extractors wrapped through `#[from_request(via(axum::Json), rejection(AppError))]`.
+- **What:** handlers return a bare status with `ProblemDetails` in the response extensions, which `error::add_problem_details` re-renders. The limiter and the account guard call `render_at` directly, and `/account` JSON bodies fall back to axum's plain-text `Json` rejection.
+- **Where:** `apps/api/src/http/error.rs`, `apps/api/src/rate_limit/`, `apps/api/src/accounts/handlers.rs`, `apps/api/src/http/extract.rs`
+- **Why it's unusual:** handing a value from `IntoResponse` to a middleware through response extensions is a rare trick. Error output is inconsistent, since some rejections are not problem+json.
+- **Normal approach:** `ProblemDetails` (which already derives `Serialize` and `ToSchema`), returned by `impl IntoResponse for AppError`, with extractors wrapped through `#[from_request(via(axum::Json), rejection(AppError))]`.
 - **Status:** Needs review
 
 ### The API uses a hand-rolled CORS middleware
 
-- **What:** `cors::layer` answers every `OPTIONS` request, on any path including `/account`, with a 204 preflight, and stamps `*` on everything.
+- **What:** `cors::add_cors_headers` answers every `OPTIONS` request, on any path including `/account`, with a 204 preflight, and stamps `*` on everything.
 - **Where:** `apps/api/src/http/cors.rs`, `apps/api/Cargo.toml` (no `tower-http`)
 - **Why it's unusual:** CORS is a solved problem, and the layer skips checks that `CorsLayer` makes, such as requiring `Access-Control-Request-Method` on a preflight.
 - **Normal approach:** `tower_http::cors::CorsLayer` configured with the same origin, methods, headers, and max age, applied to the `/v1` nest.

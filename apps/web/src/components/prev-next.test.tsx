@@ -145,8 +145,10 @@ describe('PrevNext', () => {
 
 const pageUrl = (cursor: string) => `/meters/altawil?cursor=${cursor}`;
 
-function renderPages(next: string | null, prev: string | null): string {
-  return renderToStaticMarkup(<Pagination {...derivePagination({ next, prev }, pageUrl)} />);
+function renderPages(nextCursor: string | null, previousCursor: string | null): string {
+  return renderToStaticMarkup(
+    <Pagination {...derivePagination({ nextCursor, previousCursor }, pageUrl)} />
+  );
 }
 
 describe('Pagination', () => {

@@ -36,7 +36,7 @@ use tower_http::request_id::{MakeRequestUuid, PropagateRequestIdLayer, SetReques
 use utoipa_axum::router::OpenApiRouter;
 use utoipa_axum::routes;
 
-use crate::http::error::{AppError, RouteProblem};
+use crate::http::error::{AppError, ProblemDetails};
 use crate::state::AppState;
 
 pub const API_V1_PREFIX: &str = "/v1";
@@ -90,7 +90,7 @@ async fn deadline_passed(error: BoxError) -> AppError {
     if error.is::<Elapsed>() {
         AppError::Unavailable("the request passed its deadline".to_string())
     } else {
-        RouteProblem::internal("Internal server error").into()
+        ProblemDetails::internal("Internal server error").into()
     }
 }
 
@@ -99,7 +99,7 @@ pub fn app(state: AppState) -> Router {
 
     let cached = contract
         .merge(site::spec::router())
-        .layer(from_fn(http::cache::layer));
+        .layer(from_fn(http::cache::add_etag));
 
     let uncached = Router::new()
         .merge(poems::handlers::uncached_router())
@@ -119,7 +119,7 @@ pub fn app(state: AppState) -> Router {
         )
         .merge(site::handlers::router())
         .fallback(|method: Method, uri: Uri| async move {
-            AppError::from(RouteProblem::no_route(&method, uri.path()))
+            AppError::from(ProblemDetails::no_route(&method, uri.path()))
         })
         .layer(
             ServiceBuilder::new()
@@ -128,11 +128,11 @@ pub fn app(state: AppState) -> Router {
                     REQUEST_DEADLINE_SECONDS,
                 ))),
         )
-        .layer(from_fn(http::error::layer))
+        .layer(from_fn(http::error::add_problem_details))
         .layer(PropagateRequestIdLayer::x_request_id())
         .layer(observability::logging::trace())
         .layer(SetRequestIdLayer::x_request_id(MakeRequestUuid))
-        .layer(from_fn(http::cors::layer))
+        .layer(from_fn(http::cors::add_cors_headers))
         .layer(from_fn_with_state(
             state.metrics.clone(),
             observability::metrics::layer,
@@ -160,7 +160,7 @@ pub async fn shutdown_signal() {
 }
 
 async fn method_not_allowed(method: Method, uri: OriginalUri) -> AppError {
-    AppError::from(RouteProblem::method_not_allowed(&method, uri.path()))
+    AppError::from(ProblemDetails::method_not_allowed(&method, uri.path()))
 }
 
 pub async fn serve<F>(

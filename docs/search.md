@@ -310,7 +310,7 @@ Three-letter words get no typo, because almost every one is one letter away from
 
 ## Poems and poets are queried separately
 
-There are two independent index searches. They run at the same time, with `tokio::try_join!`, and are **never merged**. The response has separate `poems` and `poets` envelopes, each with its own pagination. `relevance` is the raw `_score`. So **scores cannot be compared between the two sets**. Do not interleave them.
+There are two independent index searches. They run at the same time, with `tokio::try_join!`, and are **never merged**. The response has separate `poems` and `poets` page responses, each with its own pagination. `relevance` is the raw `_score`. So **scores cannot be compared between the two sets**. Do not interleave them.
 
 Equal scores get an explicit tiebreak, so the order does not depend on Lucene's internal document order, which segment merges can change:
 

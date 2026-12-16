@@ -66,7 +66,9 @@ describe('getInLanguageOrNull', () => {
 
 describe('getPageInLanguageOrNull', () => {
   const page = (language: string) =>
-    Promise.resolve(okIn({ data: [1], next: null, prev: null, total: 1 }, language));
+    Promise.resolve(
+      okIn({ data: [1], nextCursor: null, previousCursor: null, totalCount: 1 }, language)
+    );
 
   it('returns the page when the answer is in the language', async () => {
     expect((await getPageInLanguageOrNull('en', () => page('en'), undefined))?.data).toEqual([1]);
@@ -77,7 +79,9 @@ describe('getPageInLanguageOrNull', () => {
   });
 
   it('trusts an Arabic page whatever language header it carries', async () => {
-    const unlabeled = Promise.resolve(ok({ data: [1], next: null, prev: null, total: 1 }));
+    const unlabeled = Promise.resolve(
+      ok({ data: [1], nextCursor: null, previousCursor: null, totalCount: 1 })
+    );
     expect((await getPageInLanguageOrNull('ar', () => unlabeled, undefined))?.data).toEqual([1]);
   });
 });

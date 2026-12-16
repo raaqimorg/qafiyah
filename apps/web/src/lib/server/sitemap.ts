@@ -10,7 +10,7 @@ export function shardCount(total: number, perShard: number): number {
   return Math.max(1, Math.ceil(total / perShard));
 }
 
-type SlugPage<T> = { readonly slugs: readonly T[]; readonly next: string | null };
+type SlugPage<T> = { readonly slugs: readonly T[]; readonly nextCursor: string | null };
 
 type FetchSlugPage<T> = (cursor: string | undefined) => Promise<SlugPage<T> | null>;
 
@@ -20,7 +20,7 @@ export async function nthSlugPage<T>(
 ): Promise<SlugPage<T> | null> {
   let page = await fetchPage(undefined);
   for (let index = 1; index < n && page !== null; index += 1) {
-    page = page.next === null ? null : await fetchPage(page.next);
+    page = page.nextCursor === null ? null : await fetchPage(page.nextCursor);
   }
   return page;
 }
@@ -30,7 +30,7 @@ export async function collectPagedSlugs<T>(fetchPage: FetchSlugPage<T>): Promise
   let page = await fetchPage(undefined);
   while (page !== null) {
     slugs.push(...page.slugs);
-    page = page.next === null ? null : await fetchPage(page.next);
+    page = page.nextCursor === null ? null : await fetchPage(page.nextCursor);
   }
   return slugs;
 }

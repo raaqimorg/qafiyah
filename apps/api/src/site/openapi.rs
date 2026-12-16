@@ -1,15 +1,15 @@
-use serde::Serialize;
 use utoipa::openapi::header::{Header, HeaderBuilder};
 use utoipa::openapi::schema::{ObjectBuilder, Type};
 use utoipa::openapi::security::{ApiKey, ApiKeyValue, SecurityRequirement, SecurityScheme};
 use utoipa::openapi::{
     Components, ContactBuilder, OpenApi as Document, RefOr, ResponseBuilder, ServerBuilder,
 };
-use utoipa::{Modify, OpenApi, ToSchema};
+use utoipa::{Modify, OpenApi};
 
 use crate::API_V1_PREFIX;
 use crate::accounts::api_keys::service::API_KEY_HEADER;
 use crate::config::PROD_SITE_URL;
+use crate::http::error::ProblemDetails;
 use crate::http::extract::{FourLetterSlug, TransliteratedSlug};
 use crate::poems::types::RandomPoemOptionParam;
 use crate::rate_limit::layer::{
@@ -18,35 +18,13 @@ use crate::rate_limit::layer::{
 use crate::search::types::{ExactFlag, SearchTypeParam};
 use crate::site::handlers::SITE_NAME_EN;
 
-#[derive(Serialize, ToSchema)]
-pub struct ProblemDetail {
-    /// A URI identifying the kind of error. It is an identifier and does not resolve to a page.
-    #[schema(format = "uri", example = "https://qafiyah.com/errors/not-found")]
-    pub r#type: String,
-    /// A short summary of the kind of error.
-    #[schema(example = "Resource not found")]
-    pub title: String,
-    /// The HTTP status code.
-    #[schema(example = 404)]
-    pub status: i32,
-    /// A stable machine-readable code, such as `NOT_FOUND`, `BAD_REQUEST`, `TOO_MANY_REQUESTS`, or `SERVICE_UNAVAILABLE`.
-    #[schema(example = "NOT_FOUND")]
-    pub code: String,
-    /// The path of the request that failed.
-    #[schema(example = "/v1/meters/zzzz")]
-    pub instance: String,
-    /// What went wrong with this request, in English.
-    #[schema(example = "Meter not found")]
-    pub detail: String,
-}
-
 #[derive(utoipa::IntoResponses)]
 pub enum ListErrors {
     #[response(
         status = 400,
         description = "A query or path parameter is invalid or unknown; `detail` names it"
     )]
-    BadRequest(ProblemDetail),
+    BadRequest(ProblemDetails),
     #[response(
         status = 429,
         description = "Too many requests",
@@ -57,9 +35,9 @@ pub enum ListErrors {
             ("retry-after" = i64, description = "Seconds until the window resets"),
         )
     )]
-    TooManyRequests(ProblemDetail),
+    TooManyRequests(ProblemDetails),
     #[response(status = 500, description = "Internal server error")]
-    Internal(ProblemDetail),
+    Internal(ProblemDetails),
     #[response(
         status = 503,
         description = "Temporarily unavailable: the database or search index did not answer in time",
@@ -67,7 +45,7 @@ pub enum ListErrors {
             ("retry-after" = i64, description = "Seconds to wait before retrying"),
         )
     )]
-    Unavailable(ProblemDetail),
+    Unavailable(ProblemDetails),
 }
 
 #[derive(utoipa::IntoResponses)]
@@ -76,9 +54,9 @@ pub enum LookupErrors {
         status = 400,
         description = "A query or path parameter is invalid or unknown; `detail` names it"
     )]
-    BadRequest(ProblemDetail),
+    BadRequest(ProblemDetails),
     #[response(status = 404, description = "Not found")]
-    NotFound(ProblemDetail),
+    NotFound(ProblemDetails),
     #[response(
         status = 429,
         description = "Too many requests",
@@ -89,9 +67,9 @@ pub enum LookupErrors {
             ("retry-after" = i64, description = "Seconds until the window resets"),
         )
     )]
-    TooManyRequests(ProblemDetail),
+    TooManyRequests(ProblemDetails),
     #[response(status = 500, description = "Internal server error")]
-    Internal(ProblemDetail),
+    Internal(ProblemDetails),
     #[response(
         status = 503,
         description = "Temporarily unavailable: the database or search index did not answer in time",
@@ -99,7 +77,7 @@ pub enum LookupErrors {
             ("retry-after" = i64, description = "Seconds to wait before retrying"),
         )
     )]
-    Unavailable(ProblemDetail),
+    Unavailable(ProblemDetails),
 }
 
 pub fn finish(doc: &mut Document) {
@@ -235,7 +213,7 @@ Conventions:
 - No key is needed. Without one, a caller gets 60 requests an hour per address (an IPv6 /64 counts as one address, and its /48 shares ten times that). A free key from https://qafiyah.com/developers, sent in the `x-api-key` header, gives 500 an hour and 10 a second, and at most 1,500 an hour from any one address. A key the API does not recognize counts as no key, so check `x-ratelimit-limit` after adding one.
 - Every rate-limited response, errors included, carries `x-ratelimit-limit`, `x-ratelimit-remaining`, and `x-ratelimit-reset` (Unix seconds). Past the limit the answer is 429 with `Retry-After`. When the API is briefly overloaded or a backing store does not answer in time, it is 503 with `Retry-After`.
 - Poems and poets are addressed by four-letter, case-sensitive slugs (`gnNg`, `PAKT`), and eras, meters, rhymes, themes, verse forms, and collections by lowercase transliterated slugs (`jahili`, `altawil`). Take them from list responses.
-- Paged lists (`GET /poems`, `GET /poems/slugs`, `GET /poets`, `GET /poets/slugs`, `GET /feelings/{slug}/verses`, and `GET /words/{slug}/words`) return `total`, `next`, and `prev`. For the next page, send `next` back as `cursor`. `next` is null on the last page and `prev` on the first. A cursor works only on the list that gave it out. `GET /search` pages its two sections with `poemsCursor` and `poetsCursor`. The taxonomy lists return every term at once.
+- Paged lists (`GET /poems`, `GET /poems/slugs`, `GET /poets`, `GET /poets/slugs`, `GET /feelings/{slug}/verses`, and `GET /words/{slug}/words`) return `totalCount`, `nextCursor`, and `previousCursor`. For the next page, send `nextCursor` back as `cursor`. `nextCursor` is null on the last page and `previousCursor` on the first. A cursor works only on the list that gave it out. `GET /search` pages its two sections with `poemsCursor` and `poetsCursor`. The taxonomy lists return every term at once.
 - To select several values of one filter, repeat the parameter once per value. `GET /poets` takes a single `era`.
 - Unknown query parameters are refused with 400, and every 400's `detail` names the parameter at fault, so a misspelled filter fails instead of returning unfiltered results.
 - JSON responses carry an `ETag`. Send it back in `If-None-Match` to get 304 Not Modified while the data is unchanged.
@@ -260,7 +238,7 @@ The API's code is MIT licensed: https://github.com/raaqimorg/qafiyah",
         (name = "locales", description = "The languages, other than Arabic, that the catalog is translated into. Pass one as `locale` to a read route."),
     ),
     components(schemas(
-        ProblemDetail,
+        ProblemDetails,
         FourLetterSlug,
         TransliteratedSlug,
         SearchTypeParam,

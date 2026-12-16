@@ -37,8 +37,8 @@ if (!Number.isInteger(repeat) || repeat < 1)
   throw new Error('--repeat takes a whole number of 1 or more');
 
 type SearchBody = {
-  readonly poems?: { readonly data: readonly PoemHit[]; readonly total: number };
-  readonly poets?: { readonly data: readonly PoetHit[]; readonly total: number };
+  readonly poems?: { readonly data: readonly PoemHit[]; readonly totalCount: number };
+  readonly poets?: { readonly data: readonly PoetHit[]; readonly totalCount: number };
 };
 
 async function search(q: string): Promise<{ readonly body: SearchBody; readonly ms: number }> {
@@ -69,8 +69,8 @@ for (const entry of cases) {
   const { body, ms } = await timed(entry.q);
   const poems = body.poems?.data ?? [];
   const poets = body.poets?.data ?? [];
-  const poemsTotal = body.poems?.total ?? 0;
-  const poetsTotal = body.poets?.total ?? 0;
+  const poemsTotal = body.poems?.totalCount ?? 0;
+  const poetsTotal = body.poets?.totalCount ?? 0;
   results.push({
     id: entry.id,
     group: entry.group,

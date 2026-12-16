@@ -48,7 +48,9 @@ describe('GET /poets', () => {
 
   it('builds its search field from the same recipe as the poem search', async () => {
     get.mockImplementation((path: string) =>
-      path === '/eras' ? ok({ data: [] }) : ok({ data: [], total: 0, next: null, prev: null })
+      path === '/eras'
+        ? ok({ data: [] })
+        : ok({ data: [], totalCount: 0, nextCursor: null, previousCursor: null })
     );
     const html = (
       await (await render('https://qafiyah.com/poets?q=%D8%AD%D8%A8')).text()
@@ -74,7 +76,7 @@ describe('GET /poets', () => {
     get.mockImplementation((path: string) =>
       path === '/eras'
         ? ok({ data: [{ name: 'عباسي', slug: 'abbasi', poetsCount: 1, poemsCount: 1 }] })
-        : ok({ data: [], total: 0, next: null, prev: null })
+        : ok({ data: [], totalCount: 0, nextCursor: null, previousCursor: null })
     );
     const html = await (await render('https://qafiyah.com/poets?era=abbasi')).text();
     expect(html).toMatch(/<ul [^>]*data-era-chips[^>]*>/);
@@ -85,7 +87,9 @@ describe('GET /poets', () => {
 
   it('names the search landmark', async () => {
     get.mockImplementation((path: string) =>
-      path === '/eras' ? ok({ data: [] }) : ok({ data: [], total: 0, next: null, prev: null })
+      path === '/eras'
+        ? ok({ data: [] })
+        : ok({ data: [], totalCount: 0, nextCursor: null, previousCursor: null })
     );
     const html = await (await render('https://qafiyah.com/poets')).text();
     expect(html).toMatch(
@@ -95,7 +99,9 @@ describe('GET /poets', () => {
 
   it('gives its search field the attributes of the poem search and hides the cancel button with a utility', async () => {
     get.mockImplementation((path: string) =>
-      path === '/eras' ? ok({ data: [] }) : ok({ data: [], total: 0, next: null, prev: null })
+      path === '/eras'
+        ? ok({ data: [] })
+        : ok({ data: [], totalCount: 0, nextCursor: null, previousCursor: null })
     );
     const html = await (await render('https://qafiyah.com/poets')).text();
     const field = /<input [^>]*id="poets-search"[^>]*>/.exec(html)?.[0] ?? '';

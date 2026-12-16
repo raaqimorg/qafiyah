@@ -10,10 +10,10 @@ import { GET } from './[page].xml';
 
 const get = apiServer.GET as unknown as ReturnType<typeof vi.fn>;
 
-function mockSlugs(reply: unknown, total = 1) {
+function mockSlugs(reply: unknown, totalCount = 1) {
   get
     .mockResolvedValueOnce({
-      data: { data: { total } },
+      data: { data: { totalCount } },
       response: new Response(null, { status: 200 }),
     })
     .mockResolvedValue(reply);
@@ -26,7 +26,7 @@ beforeEach(() => {
 describe('GET /sitemap/poems/[page].xml', () => {
   it('returns a well-formed urlset of absolute poem urls', async () => {
     mockSlugs({
-      data: { data: ['aBcD', 'eFgH'], total: 2, next: null, prev: null },
+      data: { data: ['aBcD', 'eFgH'], totalCount: 2, nextCursor: null, previousCursor: null },
       response: new Response(null, { status: 200 }),
     });
     const response = await GET(fakeContext({ params: { page: '1' } }));
@@ -56,15 +56,15 @@ describe('GET /sitemap/poems/[page].xml', () => {
   it('follows next to reach a later shard', async () => {
     get
       .mockResolvedValueOnce({
-        data: { data: { total: SITEMAP_POEMS_PER_SHARD + 1 } },
+        data: { data: { totalCount: SITEMAP_POEMS_PER_SHARD + 1 } },
         response: new Response(null, { status: 200 }),
       })
       .mockResolvedValueOnce({
-        data: { data: ['aBcD'], total: 2, next: 'n', prev: null },
+        data: { data: ['aBcD'], totalCount: 2, nextCursor: 'n', previousCursor: null },
         response: new Response(null, { status: 200 }),
       })
       .mockResolvedValueOnce({
-        data: { data: ['eFgH'], total: 2, next: null, prev: 'p' },
+        data: { data: ['eFgH'], totalCount: 2, nextCursor: null, previousCursor: 'p' },
         response: new Response(null, { status: 200 }),
       });
     const response = await GET(fakeContext({ params: { page: '2' } }));
@@ -77,7 +77,7 @@ describe('GET /sitemap/poems/[page].xml', () => {
 
   it('404s past the last shard', async () => {
     mockSlugs({
-      data: { data: ['aBcD'], total: 1, next: null, prev: null },
+      data: { data: ['aBcD'], totalCount: 1, nextCursor: null, previousCursor: null },
       response: new Response(null, { status: 200 }),
     });
     const response = await GET(fakeContext({ params: { page: '2' } }));
@@ -86,7 +86,7 @@ describe('GET /sitemap/poems/[page].xml', () => {
 
   it('404s when the shard is empty', async () => {
     mockSlugs({
-      data: { data: [], total: 0, next: null, prev: null },
+      data: { data: [], totalCount: 0, nextCursor: null, previousCursor: null },
       response: new Response(null, { status: 200 }),
     });
     const response = await GET(fakeContext({ params: { page: '1' } }));

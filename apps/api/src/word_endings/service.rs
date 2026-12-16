@@ -1,7 +1,7 @@
 use async_trait::async_trait;
 
 use crate::database::StoreError;
-use crate::http::pagination::{Cursor, Slice};
+use crate::http::pagination::{Cursor, Page};
 use crate::word_endings::types::{WordEnding, WordEndingWord};
 
 #[async_trait]
@@ -15,7 +15,7 @@ pub trait WordEndingRepository: Send + Sync {
         ending: &str,
         cursor: Option<&Cursor<i32>>,
         page_size: u32,
-    ) -> Result<Slice<WordEndingWord, i32>, StoreError>;
+    ) -> Result<Page<WordEndingWord, i32>, StoreError>;
 }
 
 pub fn shorter_endings(ending: &str) -> Vec<String> {

@@ -70,7 +70,7 @@ export function buildPoetsIndexView(input: {
     at(poetsUrl({ era: eraParam, q: queryFilter, cursor: c }))
   );
 
-  const poetsLabel = messages.count('poets', page.total);
+  const poetsLabel = messages.count('poets', page.totalCount);
 
   let heading: string;
   if (activeEra) {

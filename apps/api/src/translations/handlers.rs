@@ -5,7 +5,7 @@ use axum::response::{IntoResponse, Response};
 
 use crate::http::error::AppError;
 use crate::http::extract::{NoParams, SafeQuery};
-use crate::http::response::ListEnvelope;
+use crate::http::response::ListResponse;
 use crate::site::openapi::ListErrors;
 use crate::state::AppState;
 use crate::translations::service::DEFAULT_LOCALE;
@@ -59,14 +59,14 @@ pub fn with_language<T: IntoResponse>(served: &Served, body: T) -> Response {
     operation_id = "locales.list",
     description = "The languages, other than Arabic, that every poem, poet, term, and feeling is translated into. Pass one as `locale` to a read route to get its text in that language. Empty until the first translation is added.",
     responses(
-        (status = 200, description = "Every published language.", body = ListEnvelope<LocaleItem>),
+        (status = 200, description = "Every published language.", body = ListResponse<LocaleItem>),
         ListErrors,
     ),
 )]
 pub(crate) async fn list(
     State(state): State<AppState>,
     _: SafeQuery<NoParams>,
-) -> Result<Json<ListEnvelope<LocaleItem>>, AppError> {
+) -> Result<Json<ListResponse<LocaleItem>>, AppError> {
     let data: Vec<LocaleItem> = state
         .translations
         .published_locales()
@@ -75,7 +75,7 @@ pub(crate) async fn list(
         .map(|locale| LocaleItem { locale })
         .collect();
     crate::observability::logging::record_results(u64::try_from(data.len()).unwrap_or(u64::MAX));
-    Ok(Json(ListEnvelope { data }))
+    Ok(Json(ListResponse { data }))
 }
 
 #[cfg(test)]

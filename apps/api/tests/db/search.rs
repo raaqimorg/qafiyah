@@ -34,7 +34,7 @@ async fn searched_poems(index: &Tantivy, q: &str, exact: bool) -> Vec<PoemHit> {
         })
         .await
         .expect("a search")
-        .hits
+        .0
 }
 
 fn slugs(hits: &[PoemHit]) -> Vec<String> {
@@ -385,7 +385,7 @@ async fn shown_snippets(index: &Tantivy, q: &str, exact: bool) -> Vec<String> {
         })
         .await
         .expect("a search")
-        .hits
+        .0
         .into_iter()
         .map(|hit| hit.snippet)
         .collect()
@@ -777,10 +777,7 @@ fn exactly(q: &str) -> PoemSearchParams {
 #[expect(clippy::expect_used, reason = "a failed search is a failed test")]
 async fn found(index: &Tantivy, params: PoemSearchParams) -> (Vec<String>, u32) {
     let page = index.search_poems(&params).await.expect("a search");
-    (
-        page.hits.into_iter().map(|hit| hit.slug).collect(),
-        page.total,
-    )
+    (page.0.into_iter().map(|hit| hit.slug).collect(), page.1)
 }
 
 fn browsing_docs() -> Vec<Value> {
@@ -832,7 +829,7 @@ async fn browsing_one_era_lists_its_poems_newest_first_with_their_opening_verse(
             .await
             .expect("a search");
         let shown: Vec<(&str, &str)> = page
-            .hits
+            .0
             .iter()
             .map(|hit| (hit.slug.as_str(), hit.snippet.as_str()))
             .collect();
@@ -1611,7 +1608,7 @@ async fn the_poets_list_puts_more_poems_first_then_orders_by_name_then_by_id() {
         let slugs: Vec<&str> = page.items.iter().map(|poet| poet.slug.as_str()).collect();
         assert_eq!(slugs, ["Mtnb", "Zayd", "Ahm5", "Ahm2", "Ahm4", "Bakr"]);
         assert_eq!(total, 6);
-        assert!(page.next.is_none() && page.prev.is_none());
+        assert!(page.next_cursor.is_none() && page.previous_cursor.is_none());
     })
     .await;
 }
@@ -1640,7 +1637,8 @@ async fn poet_pages(
     let (page, _) = index
         .list_poets(&PoetListParams {
             q: q.into(),
-            cursor: raw.map(|raw| pagination::decode::<PoetPosition>(&raw).expect("a cursor")),
+            cursor: raw
+                .map(|raw| pagination::decode_cursor::<PoetPosition>(&raw).expect("a cursor")),
             page_size: 2,
             ..PoetListParams::default()
         })
@@ -1648,8 +1646,8 @@ async fn poet_pages(
         .expect("a list");
     (
         page.items.into_iter().map(|poet| poet.slug).collect(),
-        page.next.map(pagination::encode),
-        page.prev.map(pagination::encode),
+        page.next_cursor.map(pagination::encode_cursor),
+        page.previous_cursor.map(pagination::encode_cursor),
     )
 }
 
@@ -1700,7 +1698,7 @@ async fn poets_matching_an_exact_name_equally_are_ordered_like_the_poets_list() 
             })
             .await
             .expect("a search");
-        let slugs: Vec<&str> = page.hits.iter().map(|poet| poet.slug.as_str()).collect();
+        let slugs: Vec<&str> = page.0.iter().map(|poet| poet.slug.as_str()).collect();
         assert_eq!(slugs, ["Ahm5", "Ahm2", "Ahm4"]);
     })
     .await;
@@ -1714,7 +1712,7 @@ async fn first_poets(index: &Tantivy, q: &str) -> Vec<String> {
         })
         .await
         .expect("a search")
-        .hits
+        .0
         .into_iter()
         .map(|poet| poet.slug)
         .collect()
@@ -1766,7 +1764,7 @@ async fn a_poet_is_found_by_nickname_and_every_word_must_reach_the_same_poet() {
             .await
             .expect("a search");
         assert_eq!(
-            by_nickname.hits.first().map(|poet| poet.slug.as_str()),
+            by_nickname.0.first().map(|poet| poet.slug.as_str()),
             Some("Mtnb")
         );
         let split = index
@@ -1777,9 +1775,9 @@ async fn a_poet_is_found_by_nickname_and_every_word_must_reach_the_same_poet() {
             .await
             .expect("a search");
         assert!(
-            split.hits.is_empty(),
+            split.0.is_empty(),
             "{:?}",
-            split.hits.iter().map(|poet| &poet.slug).collect::<Vec<_>>()
+            split.0.iter().map(|poet| &poet.slug).collect::<Vec<_>>()
         );
     })
     .await;
@@ -1817,7 +1815,7 @@ async fn english_hits(index: &Tantivy, q: &str, english: bool) -> Vec<PoemHit> {
         })
         .await
         .expect("a search")
-        .hits
+        .0
 }
 
 #[tokio::test]
@@ -1895,7 +1893,7 @@ async fn an_english_search_finds_a_poet_by_the_start_of_the_english_name() {
                 .await
                 .expect("a search");
             assert_eq!(
-                found.hits.first().map(|poet| poet.slug.as_str()),
+                found.0.first().map(|poet| poet.slug.as_str()),
                 Some("Mtnb"),
                 "{q}"
             );
@@ -1919,7 +1917,7 @@ async fn an_english_search_finds_a_poet_by_the_start_of_the_english_name() {
                 })
                 .await
                 .expect("a search");
-            assert!(arabic.hits.is_empty(), "{q}");
+            assert!(arabic.0.is_empty(), "{q}");
         }
     })
     .await;

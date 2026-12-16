@@ -9,13 +9,14 @@ use serde::Deserialize;
 use crate::http::cache::{NO_STORE_CACHE_CONTROL, READ_CACHE_CONTROL};
 use crate::http::error::{AppError, Resource};
 use crate::http::extract::{
-    FourLetterSlug, NoParams, PoetSlugs, SafePath, SafeQuery, TermSlugs, invalid_path_slug,
+    FourLetterSlug, NoParams, PoetFilter, SafePath, SafeQuery, TermFilter, invalid_path_slug,
 };
-use crate::http::pagination::{IdCursor, PageCursor, SlugsParams};
-use crate::http::response::{ItemEnvelope, PageEnvelope, permanent_redirect};
+use crate::http::pagination::{IdCursor, PageCursor, SlugPageParams};
+use crate::http::response::{ItemResponse, PageResponse, permanent_redirect};
 use crate::poems::service::POEMS_PER_PAGE;
 use crate::poems::types::{
-    Facets, PoemDetail, PoemFacets, PoemListItem, RandomPoemOption, RandomPoemOptionParam, Total,
+    Facets, PoemDetail, PoemFacets, PoemListItem, RandomPoemOption, RandomPoemOptionParam,
+    TotalCount,
 };
 use crate::site::openapi::{ListErrors, LookupErrors};
 use crate::state::AppState;
@@ -29,33 +30,33 @@ pub const SITEMAP_POEMS_PER_SHARD: u32 = 45000;
 #[serde(deny_unknown_fields)]
 #[into_params(parameter_in = Query)]
 pub(crate) struct PoemsParams {
-    /// The `next` or `prev` value of a page of this list. Leave it out for the first page.
+    /// The `nextCursor` or `previousCursor` value of a page of this list. Leave it out for the first page.
     #[param(inline, example = "eyJhZnRlciI6MX0")]
     cursor: Option<IdCursor>,
     /// Filter by poet. Repeatable. Values are `slug` from GET /poets.
     #[serde(default)]
     #[param(inline, example = json!(["PAKT"]))]
-    poet: PoetSlugs,
+    poet: PoetFilter,
     /// Filter by era. Repeatable. Values are `slug` from GET /eras.
     #[serde(default)]
     #[param(inline, example = json!(["jahili"]))]
-    era: TermSlugs,
+    era: TermFilter,
     /// Filter by theme. Repeatable. Values are `slug` from GET /themes.
     #[serde(default)]
     #[param(inline, example = json!(["alhikma"]))]
-    theme: TermSlugs,
+    theme: TermFilter,
     /// Filter by meter. Repeatable. Values are `slug` from GET /meters.
     #[serde(default)]
     #[param(inline, example = json!(["altawil"]))]
-    meter: TermSlugs,
+    meter: TermFilter,
     /// Filter by rhyme. Repeatable. Values are `slug` from GET /rhymes.
     #[serde(default)]
     #[param(inline, example = json!(["meem"]))]
-    rhyme: TermSlugs,
+    rhyme: TermFilter,
     /// Filter by collection. Repeatable. Values are `slug` from GET /collections.
     #[serde(default)]
     #[param(inline, example = json!(["almuallaqat"]))]
-    collection: TermSlugs,
+    collection: TermFilter,
     /// A language from GET /locales, for the titles and names in that language. Arabic when left out, `ar`, or a language that GET /locales does not list. The `Content-Language` header names the language returned.
     #[param(inline, example = "en")]
     locale: Option<LocaleParam>,
@@ -66,10 +67,10 @@ pub(crate) struct PoemsParams {
     path = "/poems",
     tag = "poems",
     operation_id = "poems.list",
-    description = "A page of 30 poems in catalog order, oldest entries first, holding primary readings only (a poem's alternate readings are listed on the poem). Pass the page's `next` or `prev` as `cursor` for the page after or before it, with the same filters. Filter by poet, era, theme, meter, rhyme, and collection: values of one filter combine with OR and different filters with AND. A slug that matches nothing gives an empty page rather than an error.",
+    description = "A page of 30 poems in catalog order, oldest entries first, holding primary readings only (a poem's alternate readings are listed on the poem). Pass the page's `nextCursor` or `previousCursor` as `cursor` for the page after or before it, with the same filters. Filter by poet, era, theme, meter, rhyme, and collection: values of one filter combine with OR and different filters with AND. A slug that matches nothing gives an empty page rather than an error.",
     params(PoemsParams),
     responses(
-        (status = 200, description = "A page of poems, with the cursors of the pages around it.", body = PageEnvelope<PoemListItem>),
+        (status = 200, description = "A page of poems, with the cursors of the pages around it.", body = PageResponse<PoemListItem>),
         ListErrors,
     ),
 )]
@@ -80,12 +81,12 @@ pub(crate) async fn list(
     let served = served(&state, params.locale.as_ref()).await?;
     let cursor = params.cursor.map(PageCursor::into_inner);
     let facets = Facets {
-        poet: params.poet.into_strings(),
-        era: params.era.into_strings(),
-        theme: params.theme.into_strings(),
-        meter: params.meter.into_strings(),
-        rhyme: params.rhyme.into_strings(),
-        collection: params.collection.into_strings(),
+        poet: params.poet.into_slugs(),
+        era: params.era.into_slugs(),
+        theme: params.theme.into_slugs(),
+        meter: params.meter.into_slugs(),
+        rhyme: params.rhyme.into_slugs(),
+        collection: params.collection.into_slugs(),
     };
     let (mut poems, total) = state
         .poems
@@ -99,7 +100,7 @@ pub(crate) async fn list(
     crate::observability::logging::record_results(u64::try_from(total).unwrap_or(0));
     Ok(with_language(
         &served,
-        Json(PageEnvelope::new(
+        Json(PageResponse::new(
             poems,
             total.cast_unsigned(),
             PoemListItem::from,
@@ -112,17 +113,17 @@ pub(crate) async fn list(
     path = "/poems/slugs",
     tag = "poems",
     operation_id = "poems.listSlugs",
-    description = "The slug of every primary poem, 45,000 a page in catalog order, oldest entries first, for sitemaps and incremental crawling. A new poem joins the last page, so a crawler that kept the last `next` it saw (or the last page's `prev`) only reads what came after.",
-    params(SlugsParams),
+    description = "The slug of every primary poem, 45,000 a page in catalog order, oldest entries first, for sitemaps and incremental crawling. A new poem joins the last page, so a crawler that kept the last `nextCursor` it saw (or the last page's `previousCursor`) only reads what came after.",
+    params(SlugPageParams),
     responses(
-        (status = 200, description = "A page of poem slugs.", body = PageEnvelope<FourLetterSlug>),
+        (status = 200, description = "A page of poem slugs.", body = PageResponse<FourLetterSlug>),
         ListErrors,
     ),
 )]
 pub(crate) async fn list_slugs(
     State(state): State<AppState>,
-    SafeQuery(params): SafeQuery<SlugsParams>,
-) -> Result<Json<PageEnvelope<String>>, AppError> {
+    SafeQuery(params): SafeQuery<SlugPageParams>,
+) -> Result<Json<PageResponse<String>>, AppError> {
     let cursor = params.cursor.map(PageCursor::into_inner);
     let (slugs, total) = tokio::try_join!(
         state
@@ -133,7 +134,7 @@ pub(crate) async fn list_slugs(
     crate::observability::logging::record_results(
         u64::try_from(slugs.items.len()).unwrap_or(u64::MAX),
     );
-    Ok(Json(PageEnvelope::new(
+    Ok(Json(PageResponse::new(
         slugs,
         total.cast_unsigned(),
         |slug| slug,
@@ -147,18 +148,18 @@ pub(crate) async fn list_slugs(
     operation_id = "poems.count",
     description = "The number of poems in the catalog, counting primary readings only: the same poems `GET /poems` pages through with no filter.",
     responses(
-        (status = 200, description = "The total poem count.", body = ItemEnvelope<Total>),
+        (status = 200, description = "The total poem count.", body = ItemResponse<TotalCount>),
         ListErrors,
     ),
 )]
 pub(crate) async fn count(
     State(state): State<AppState>,
     _: SafeQuery<NoParams>,
-) -> Result<Json<ItemEnvelope<Total>>, AppError> {
-    let total = state.poems.count().await?;
-    crate::observability::logging::record_results(u64::try_from(total).unwrap_or(0));
-    Ok(Json(ItemEnvelope {
-        data: Total { total },
+) -> Result<Json<ItemResponse<TotalCount>>, AppError> {
+    let total_count = state.poems.count().await?;
+    crate::observability::logging::record_results(u64::try_from(total_count).unwrap_or(0));
+    Ok(Json(ItemResponse {
+        data: TotalCount { total_count },
     }))
 }
 
@@ -172,15 +173,15 @@ pub(crate) struct FacetsParams {
     /// Narrow the rhyme and theme counts to poems of these meters. Repeatable. Values are `slug` from GET /meters.
     #[serde(default)]
     #[param(inline, example = json!(["altawil"]))]
-    meter: TermSlugs,
+    meter: TermFilter,
     /// Narrow the meter and theme counts to poems of these rhymes. Repeatable. Values are `slug` from GET /rhymes.
     #[serde(default)]
     #[param(inline, example = json!(["meem"]))]
-    rhyme: TermSlugs,
+    rhyme: TermFilter,
     /// Narrow the meter and rhyme counts to poems of these themes. Repeatable. Values are `slug` from GET /themes.
     #[serde(default)]
     #[param(inline, example = json!(["alhikma"]))]
-    theme: TermSlugs,
+    theme: TermFilter,
     /// A language from GET /locales, for the names in that language. Arabic when left out, `ar`, or a language that GET /locales does not list. The `Content-Language` header names the language returned.
     #[param(inline, example = "en")]
     locale: Option<LocaleParam>,
@@ -194,7 +195,7 @@ pub(crate) struct FacetsParams {
     description = "The meters, rhymes, and themes of one poet's poems, each with a poem count, for building filters over `GET /poems?poet=`. Narrow with the same `meter`, `rhyme`, and `theme` params as `GET /poems`: each list is counted under the other two filters but not its own, so it keeps every value that can still be added, and a selected value stays listed even at a count of zero. Values with no matching poem are left out. Lists are ordered by poem count descending, then by name.",
     params(FacetsParams),
     responses(
-        (status = 200, description = "The poet's meters, rhymes, and themes with poem counts under the given filters.", body = ItemEnvelope<PoemFacets>),
+        (status = 200, description = "The poet's meters, rhymes, and themes with poem counts under the given filters.", body = ItemResponse<PoemFacets>),
         LookupErrors,
     ),
 )]
@@ -207,9 +208,9 @@ pub(crate) async fn facet_counts(
     tracing::Span::current().record("poet_id", poet.as_str());
     let facets = Facets {
         poet: vec![poet],
-        meter: params.meter.into_strings(),
-        rhyme: params.rhyme.into_strings(),
-        theme: params.theme.into_strings(),
+        meter: params.meter.into_slugs(),
+        rhyme: params.rhyme.into_slugs(),
+        theme: params.theme.into_slugs(),
         ..Facets::default()
     };
     let mut counts = poems::service::facets(state.poems.as_ref(), &facets).await?;
@@ -218,7 +219,7 @@ pub(crate) async fn facet_counts(
     }
     Ok(with_language(
         &served,
-        Json(ItemEnvelope {
+        Json(ItemResponse {
             data: PoemFacets::from(counts),
         }),
     ))
@@ -235,7 +236,7 @@ pub(crate) async fn facet_counts(
         LocaleParams,
     ),
     responses(
-        (status = 200, description = "The requested poem.", body = ItemEnvelope<PoemDetail>),
+        (status = 200, description = "The requested poem.", body = ItemResponse<PoemDetail>),
         (status = 301, description = "The slug belongs to a poem merged into another; `Location` names the surviving poem, with the same `locale`.", headers(("Location" = String, description = "Path of the surviving poem"))),
         LookupErrors,
     ),
@@ -275,7 +276,7 @@ pub(crate) async fn detail(
     }
     let mut data = PoemDetail::from(poem);
     data.translation = translation.map(Into::into);
-    Ok(with_language(&served, Json(ItemEnvelope { data })))
+    Ok(with_language(&served, Json(ItemResponse { data })))
 }
 
 #[derive(Deserialize, utoipa::IntoParams)]

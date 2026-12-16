@@ -15,7 +15,7 @@ use crate::database::corpus::{
     theme_stats, themes, verses,
 };
 use crate::database::{PgPool, StoreError, Uncached, int};
-use crate::http::pagination::{self, Cursor, Slice};
+use crate::http::pagination::{self, Cursor, Page};
 use crate::poems::service::PoemRepository;
 use crate::poems::types::{
     FacetCounts, Facets, Filter, PoemLink, PoemRecord, PoemSummary, RandomPoem, Recension,
@@ -582,7 +582,7 @@ impl PoemRepository for PgPoems {
         &self,
         cursor: Option<&Cursor<i32>>,
         page_size: u32,
-    ) -> Result<Slice<String, i32>, StoreError> {
+    ) -> Result<Page<String, i32>, StoreError> {
         let mut conn = self.pool.get().await?;
         let query = poems::table
             .filter(poems::recension_of_id.is_null())
@@ -596,7 +596,7 @@ impl PoemRepository for PgPoems {
             Some(Cursor::Before(id)) => query.filter(poems::id.lt(*id)).order(poems::id.desc()),
         };
         let rows = query.load::<(i32, String)>(&mut conn).await?;
-        Ok(pagination::slice(rows, cursor, page_size, |(id, _)| *id).map(|(_, slug)| slug))
+        Ok(pagination::build_page(rows, cursor, page_size, |(id, _)| *id).map(|(_, slug)| slug))
     }
 
     async fn list(
@@ -604,18 +604,18 @@ impl PoemRepository for PgPoems {
         facets: &Facets,
         cursor: Option<&Cursor<i32>>,
         page_size: u32,
-    ) -> Result<(Slice<PoemSummary, i32>, i32), StoreError> {
+    ) -> Result<(Page<PoemSummary, i32>, i32), StoreError> {
         let pooled = self.pool.get().await?;
         let conn: &AsyncPgConnection = &pooled;
         let filters = resolve_ids(conn, facets).await?;
         if filters.iter().any(|filter| filter.ids.is_empty()) {
-            return Ok((Slice::empty(), 0));
+            return Ok((Page::empty(), 0));
         }
         let (rows, total) = tokio::try_join!(
             page_rows(conn, &filters, cursor, page_size),
             total(conn, &filters)
         )?;
-        let page = pagination::slice(rows, cursor, page_size, |(id, _)| *id);
+        let page = pagination::build_page(rows, cursor, page_size, |(id, _)| *id);
         Ok((page.map(|(_, row)| list_item(row)), total))
     }
 

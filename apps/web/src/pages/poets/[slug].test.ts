@@ -31,9 +31,9 @@ const POEMS = {
       meter: { name: 'الطويل', slug: 'altawil' },
     },
   ],
-  total: 1,
-  next: null,
-  prev: null,
+  totalCount: 1,
+  nextCursor: null,
+  previousCursor: null,
 };
 const FACETS = {
   data: {

@@ -4,47 +4,52 @@ use axum::response::Response;
 use serde::Serialize;
 use utoipa::ToSchema;
 
-use crate::http::pagination::{self, Key, Slice};
+use crate::http::pagination::{self, CursorKey, Page};
 
 #[derive(Serialize, ToSchema)]
+#[serde(rename_all = "camelCase")]
 #[schema(
-    description = "One page of a longer list under `data`. Pass `next` or `prev` as the `cursor` parameter to get the next or previous page."
+    description = "One page of a longer list under `data`. Pass `nextCursor` or `previousCursor` as the `cursor` parameter to get the next or previous page."
 )]
-pub struct PageEnvelope<T> {
+pub struct PageResponse<T> {
     /// The items of this page.
     pub data: Vec<T>,
     /// Number of items in the whole list. In a search section it stops at 10,000.
     #[schema(example = 104)]
-    pub total: u32,
+    pub total_count: u32,
     /// The cursor of the next page, or null on the last page.
     #[schema(required = true, example = "eyJhZnRlciI6MTI2NH0")]
-    pub next: Option<String>,
+    pub next_cursor: Option<String>,
     /// The cursor of the previous page, or null on the first page.
     #[schema(required = true, example = "eyJiZWZvcmUiOjEyMzV9")]
-    pub prev: Option<String>,
+    pub previous_cursor: Option<String>,
 }
 
-impl<T> PageEnvelope<T> {
-    pub fn new<U, K: Key>(page: Slice<U, K>, total: u32, item: impl FnMut(U) -> T) -> Self {
+impl<T> PageResponse<T> {
+    pub fn new<U, K: CursorKey>(
+        page: Page<U, K>,
+        total_count: u32,
+        item: impl FnMut(U) -> T,
+    ) -> Self {
         Self {
             data: page.items.into_iter().map(item).collect(),
-            total,
-            next: page.next.map(pagination::encode),
-            prev: page.prev.map(pagination::encode),
+            total_count,
+            next_cursor: page.next_cursor.map(pagination::encode_cursor),
+            previous_cursor: page.previous_cursor.map(pagination::encode_cursor),
         }
     }
 }
 
 #[derive(Serialize, ToSchema)]
 #[schema(description = "Every item of a short list under `data`.")]
-pub struct ListEnvelope<T> {
+pub struct ListResponse<T> {
     /// The items.
     pub data: Vec<T>,
 }
 
 #[derive(Serialize, ToSchema)]
 #[schema(description = "The requested item under `data`.")]
-pub struct ItemEnvelope<T> {
+pub struct ItemResponse<T> {
     /// The requested item.
     pub data: T,
 }

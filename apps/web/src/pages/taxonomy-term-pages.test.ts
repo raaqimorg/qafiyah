@@ -65,9 +65,9 @@ describe.each(SECTIONS)('GET /%s/[slug]', (section) => {
                 meter: { name: 'الطويل', slug: 'altawil' },
               },
             ],
-            total: 31,
-            next: 'n',
-            prev: null,
+            totalCount: 31,
+            nextCursor: 'n',
+            previousCursor: null,
           })
         : okIn({ data: { name: 'الطويل', slug: 'altawil', poemsCount: 31 } }, 'ar')
     );

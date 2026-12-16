@@ -7,7 +7,7 @@ import {
   API_KEY_HEADER,
   API_RANDOM_POEM_PATH,
   API_V1_PREFIX,
-  CF_CONNECTING_IP_HEADER,
+  CLOUDFLARE_CONNECTING_IP_HEADER,
   DEV_API_PORT,
   DEV_GRAFANA_PORT,
   DEV_MCP_PORT,
@@ -16,10 +16,11 @@ import {
   SEARCH_RESULT_WINDOW,
   GITHUB_URL,
   MAX_ACTIVE_KEYS_PER_USER,
-  MAX_FILTER_SLUGS,
+  MAX_FILTER_VALUE_COUNT,
   MAX_QUERY_LENGTH,
   MAX_TWEET_LENGTH,
   POEMS_PER_PAGE,
+  POETS_PER_PAGE,
   PROD_API_URL,
   PROD_DOMAIN,
   PROD_SITE_URL,
@@ -195,16 +196,22 @@ const RUST_CONSTANTS: readonly {
     },
   },
   {
+    file: 'apps/api/src/poets/service.rs',
+    values: {
+      POETS_PER_PAGE,
+    },
+  },
+  {
     file: 'apps/api/src/http/extract.rs',
     values: {
-      MAX_FILTER_SLUGS,
+      MAX_FILTER_VALUE_COUNT,
       MAX_QUERY_LENGTH,
     },
   },
   {
     file: 'apps/api/src/http/client_ip.rs',
     values: {
-      CF_CONNECTING_IP_HEADER,
+      CLOUDFLARE_CONNECTING_IP_HEADER,
     },
   },
   {
@@ -257,7 +264,7 @@ const RUST_CONSTANTS: readonly {
       PROD_SITE_URL,
       API_V1_PREFIX,
       API_KEY_HEADER,
-      CF_CONNECTING_IP_HEADER,
+      CLOUDFLARE_CONNECTING_IP_HEADER,
     },
   },
 ];

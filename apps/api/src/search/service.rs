@@ -2,11 +2,10 @@ use async_trait::async_trait;
 use unicode_normalization::UnicodeNormalization;
 
 use crate::database::StoreError;
-use crate::http::pagination::Slice;
+use crate::http::pagination::Page;
 use crate::js;
 use crate::search::types::{
-    Page, PoemHit, PoemSearchParams, PoetHit, PoetListParams, PoetListing, PoetPosition,
-    PoetSearchParams,
+    PoemHit, PoemSearchParams, PoetHit, PoetListParams, PoetListing, PoetPosition, PoetSearchParams,
 };
 
 pub const SEARCH_POEMS_PER_PAGE: u32 = 20;
@@ -14,12 +13,18 @@ pub const SEARCH_POETS_PER_PAGE: u32 = 20;
 
 #[async_trait]
 pub trait SearchIndex: Send + Sync {
-    async fn search_poems(&self, params: &PoemSearchParams) -> Result<Page<PoemHit>, StoreError>;
-    async fn search_poets(&self, params: &PoetSearchParams) -> Result<Page<PoetHit>, StoreError>;
+    async fn search_poems(
+        &self,
+        params: &PoemSearchParams,
+    ) -> Result<(Vec<PoemHit>, u32), StoreError>;
+    async fn search_poets(
+        &self,
+        params: &PoetSearchParams,
+    ) -> Result<(Vec<PoetHit>, u32), StoreError>;
     async fn list_poets(
         &self,
         params: &PoetListParams,
-    ) -> Result<(Slice<PoetListing, PoetPosition>, u32), StoreError>;
+    ) -> Result<(Page<PoetListing, PoetPosition>, u32), StoreError>;
 }
 
 const MARK_OPEN: &str = "<mark>";

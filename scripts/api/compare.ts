@@ -25,7 +25,7 @@ type Target = {
 
 type Page = {
   readonly data: readonly Record<string, unknown>[];
-  readonly next?: string | null;
+  readonly nextCursor?: string | null;
 };
 
 const TAXONOMIES = ['meters', 'rhymes', 'eras', 'themes', 'collections', 'poem-types'] as const;
@@ -80,7 +80,7 @@ async function page(path: string): Promise<Page> {
 const cursorOf = (value: object): string =>
   Buffer.from(JSON.stringify(value)).toString('base64url');
 const LAST_BY_ID = cursorOf({ before: 2_147_483_647 });
-const LAST_POETS = cursorOf({ before: { poemsCount: -1, nameSort: '', id: 0 } });
+const LAST_POETS = cursorOf({ before: { poemCount: -1, nameSort: '', id: 0 } });
 
 function withCursor(path: string, cursor: string | null | undefined): string[] {
   if (!cursor) return [];
@@ -140,7 +140,8 @@ async function specialSlugs(): Promise<Target[]> {
     };
     const meter = meters.data?.meters?.[0]?.slug;
     const filtered = `/v1/poems?poet=${slug}&meter=${meter}`;
-    const second = meter === undefined ? [] : withCursor(filtered, (await page(filtered)).next);
+    const second =
+      meter === undefined ? [] : withCursor(filtered, (await page(filtered)).nextCursor);
     found.push(
       { path: `/v1/poems?poet=${slug}`, group: 'poems list: largest poets' },
       { path: `/v1/poems/facets?poet=${slug}`, group: 'poem facets: largest poets' }
@@ -180,12 +181,12 @@ async function targets(): Promise<Target[]> {
   }
 
   const poems = await page('/v1/poems');
-  const secondPoems = await page(withCursor('/v1/poems', poems.next)[0] ?? '/v1/poems');
+  const secondPoems = await page(withCursor('/v1/poems', poems.nextCursor)[0] ?? '/v1/poems');
   add(
     'poems list, no filter',
     '/v1/poems',
-    ...withCursor('/v1/poems', poems.next),
-    ...withCursor('/v1/poems', secondPoems.next),
+    ...withCursor('/v1/poems', poems.nextCursor),
+    ...withCursor('/v1/poems', secondPoems.nextCursor),
     ...withCursor('/v1/poems', LAST_BY_ID)
   );
   add('poems count', '/v1/poems/count');
@@ -193,7 +194,7 @@ async function targets(): Promise<Target[]> {
   add(
     'poem slugs',
     '/v1/poems/slugs',
-    ...withCursor('/v1/poems/slugs', slugs.next),
+    ...withCursor('/v1/poems/slugs', slugs.nextCursor),
     ...withCursor('/v1/poems/slugs', LAST_BY_ID)
   );
   add('poems list, bad input', '/v1/poems?cursor=0', '/v1/poems?meter=BAD', '/v1/poems?page=2');
@@ -202,7 +203,7 @@ async function targets(): Promise<Target[]> {
     for (const term of terms) {
       const path = `/v1/poems?${param}=${term}`;
       add('poems list, one value, first page', path);
-      add('poems list, one value, second page', ...withCursor(path, (await page(path)).next));
+      add('poems list, one value, second page', ...withCursor(path, (await page(path)).nextCursor));
       add('poems list, one value, last page', ...withCursor(path, LAST_BY_ID));
     }
     const [first, second, third] = terms;
@@ -235,7 +236,7 @@ async function targets(): Promise<Target[]> {
   add(
     'poets list',
     '/v1/poets',
-    ...withCursor('/v1/poets', poets.next),
+    ...withCursor('/v1/poets', poets.nextCursor),
     ...withCursor('/v1/poets', LAST_POETS)
   );
   for (const era of slugsOf((await page('/v1/eras')).data, 20))

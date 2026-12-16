@@ -6,7 +6,7 @@ use axum::response::Response;
 
 use crate::http::error::{AppError, Resource};
 use crate::http::extract::{SafePath, SafeQuery, TransliteratedSlug, invalid_path_slug};
-use crate::http::response::{ItemEnvelope, ListEnvelope};
+use crate::http::response::{ItemResponse, ListResponse};
 use crate::site::openapi::{ListErrors, LookupErrors};
 use crate::state::AppState;
 use crate::taxonomies::types::{Counted, CountedStats, PoemCountStats, PoemCounted};
@@ -104,14 +104,14 @@ fn translate(
 fn listed<T: serde::Serialize>(served: &Served, rows: Vec<T>) -> Response {
     let count = u32::try_from(rows.len()).unwrap_or(u32::MAX);
     crate::observability::logging::record_results(u64::from(count));
-    with_language(served, Json(ListEnvelope { data: rows }))
+    with_language(served, Json(ListResponse { data: rows }))
 }
 
 fn found<T: serde::Serialize>(mut served: Served, data: T, translated: bool) -> Response {
     if !translated {
         served = Served::Arabic;
     }
-    with_language(&served, Json(ItemEnvelope { data }))
+    with_language(&served, Json(ItemResponse { data }))
 }
 
 fn slug_of(raw: &str) -> Result<TransliteratedSlug, AppError> {
@@ -210,7 +210,7 @@ async fn get_poem_counted_kind(
     description = "Every prosodic meter (al-buhur) with its poem and poet counts, in name order. Counts include primary readings only.",
     params(LocaleParams),
     responses(
-        (status = 200, description = "All meters.", body = ListEnvelope<CountedStats>),
+        (status = 200, description = "All meters.", body = ListResponse<CountedStats>),
         ListErrors,
     ),
 )]
@@ -232,7 +232,7 @@ pub(crate) async fn list_meters(
         LocaleParams,
     ),
     responses(
-        (status = 200, description = "The requested meter.", body = ItemEnvelope<CountedStats>),
+        (status = 200, description = "The requested meter.", body = ItemResponse<CountedStats>),
         LookupErrors,
     ),
 )]
@@ -252,7 +252,7 @@ pub(crate) async fn get_meter(
     description = "Every rhyme letter (al-qawafi) with its poem and poet counts, in a fixed letter order with the alif, hamza, and ta marbuta forms first. Counts include primary readings only.",
     params(LocaleParams),
     responses(
-        (status = 200, description = "All rhymes.", body = ListEnvelope<CountedStats>),
+        (status = 200, description = "All rhymes.", body = ListResponse<CountedStats>),
         ListErrors,
     ),
 )]
@@ -274,7 +274,7 @@ pub(crate) async fn list_rhymes(
         LocaleParams,
     ),
     responses(
-        (status = 200, description = "The requested rhyme.", body = ItemEnvelope<CountedStats>),
+        (status = 200, description = "The requested rhyme.", body = ItemResponse<CountedStats>),
         LookupErrors,
     ),
 )]
@@ -294,7 +294,7 @@ pub(crate) async fn get_rhyme(
     description = "Every literary era (al-usur al-adabiyya) with its poem and poet counts, oldest first, with the unknown era last. Counts include primary readings only.",
     params(LocaleParams),
     responses(
-        (status = 200, description = "All eras.", body = ListEnvelope<CountedStats>),
+        (status = 200, description = "All eras.", body = ListResponse<CountedStats>),
         ListErrors,
     ),
 )]
@@ -316,7 +316,7 @@ pub(crate) async fn list_eras(
         LocaleParams,
     ),
     responses(
-        (status = 200, description = "The requested era.", body = ItemEnvelope<CountedStats>),
+        (status = 200, description = "The requested era.", body = ItemResponse<CountedStats>),
         LookupErrors,
     ),
 )]
@@ -336,7 +336,7 @@ pub(crate) async fn get_era(
     description = "Every theme (al-aghrad) with its poem count. Counts include primary readings only.",
     params(LocaleParams),
     responses(
-        (status = 200, description = "All themes.", body = ListEnvelope<PoemCountStats>),
+        (status = 200, description = "All themes.", body = ListResponse<PoemCountStats>),
         ListErrors,
     ),
 )]
@@ -358,7 +358,7 @@ pub(crate) async fn list_themes(
         LocaleParams,
     ),
     responses(
-        (status = 200, description = "The requested theme.", body = ItemEnvelope<PoemCountStats>),
+        (status = 200, description = "The requested theme.", body = ItemResponse<PoemCountStats>),
         LookupErrors,
     ),
 )]
@@ -378,7 +378,7 @@ pub(crate) async fn get_theme(
     description = "Every curated collection (al-dawawin) with its poem count. Counts include primary readings only.",
     params(LocaleParams),
     responses(
-        (status = 200, description = "All collections.", body = ListEnvelope<PoemCountStats>),
+        (status = 200, description = "All collections.", body = ListResponse<PoemCountStats>),
         ListErrors,
     ),
 )]
@@ -400,7 +400,7 @@ pub(crate) async fn list_collections(
         LocaleParams,
     ),
     responses(
-        (status = 200, description = "The requested collection.", body = ItemEnvelope<PoemCountStats>),
+        (status = 200, description = "The requested collection.", body = ItemResponse<PoemCountStats>),
         LookupErrors,
     ),
 )]
@@ -420,7 +420,7 @@ pub(crate) async fn get_collection(
     description = "Every verse form (anwa' al-qasida) with its poem and poet counts, most poems first. Counts include primary readings only.",
     params(LocaleParams),
     responses(
-        (status = 200, description = "All verse forms.", body = ListEnvelope<CountedStats>),
+        (status = 200, description = "All verse forms.", body = ListResponse<CountedStats>),
         ListErrors,
     ),
 )]
@@ -442,7 +442,7 @@ pub(crate) async fn list_poem_types(
         LocaleParams,
     ),
     responses(
-        (status = 200, description = "The requested verse form.", body = ItemEnvelope<CountedStats>),
+        (status = 200, description = "The requested verse form.", body = ItemResponse<CountedStats>),
         LookupErrors,
     ),
 )]

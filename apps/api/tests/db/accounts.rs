@@ -239,7 +239,7 @@ async fn keys_are_capped_per_user_listed_with_their_plan_and_revocable_once() {
             )
             .await;
         assert_eq!(third.status, StatusCode::CONFLICT);
-        assert_eq!(third.json()["code"], "TOO_MANY_KEYS");
+        assert_eq!(third.json()["code"], "TOO_MANY_API_KEYS");
         let view = h
             .call(
                 "GET",
@@ -452,7 +452,7 @@ async fn creating_a_key_for_an_unknown_user_is_a_not_found() {
         )
         .await;
     assert_eq!(sent.status, StatusCode::NOT_FOUND, "{}", sent.body);
-    assert_eq!(sent.json()["detail"], "Account not found");
+    assert_eq!(sent.json()["detail"], "User not found");
 }
 
 #[tokio::test]

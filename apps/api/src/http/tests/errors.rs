@@ -3,7 +3,8 @@ use axum::http::StatusCode;
 use crate::test_support::{FakeSearch, app_with, request, send};
 
 #[tokio::test]
-async fn a_database_that_cannot_be_reached_is_a_temporary_problem_that_hides_its_cause() {
+async fn a_database_that_cannot_be_reached_is_answered_with_temporary_problem_details_that_hide_its_cause()
+ {
     let index = FakeSearch::empty();
     let sent = send(app_with(&index), request("GET", "/v1/poems/count")).await;
     assert_eq!(sent.status, StatusCode::SERVICE_UNAVAILABLE);
@@ -26,7 +27,7 @@ async fn a_database_that_cannot_be_reached_is_a_temporary_problem_that_hides_its
 }
 
 #[tokio::test]
-async fn a_search_failure_is_a_generic_problem_that_hides_its_cause() {
+async fn a_search_failure_is_answered_with_generic_problem_details_that_hide_its_cause() {
     let index = FakeSearch::failing();
     let sent = send(
         app_with(&index),
@@ -110,7 +111,7 @@ async fn malformed_input_is_refused_by_name_before_any_backend_is_asked() {
 }
 
 #[tokio::test]
-async fn every_problem_has_the_six_members_in_contract_order() {
+async fn all_problem_details_have_the_six_members_in_contract_order() {
     let index = FakeSearch::empty();
     let sent = send(app_with(&index), request("GET", "/v1/poems/abc")).await;
     let positions: Vec<usize> = [

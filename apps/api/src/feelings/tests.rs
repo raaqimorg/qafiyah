@@ -6,7 +6,7 @@ use axum::http::StatusCode;
 use crate::database::StoreError;
 use crate::feelings::service::FeelingRepository;
 use crate::feelings::types::{Feeling, FeelingVerse};
-use crate::http::pagination::{Cursor, Slice};
+use crate::http::pagination::{Cursor, Page};
 use crate::poems::types::PoemLink;
 use crate::poets::types::PoetBrief;
 use crate::state::AppState;
@@ -77,16 +77,16 @@ impl FeelingRepository for Feelings {
         feeling_id: i32,
         _: Option<&Cursor<i32>>,
         _: u32,
-    ) -> Result<Slice<FeelingVerse, i32>, StoreError> {
+    ) -> Result<Page<FeelingVerse, i32>, StoreError> {
         let items = match (self.with_verses, feeling_id) {
             (true, 1) => vec![verse("sad"), verse("lonely"), verse("lonely")],
             (true, 2) => vec![verse("lonely"), verse("lonely")],
             _ => Vec::new(),
         };
-        Ok(Slice {
+        Ok(Page {
             items,
-            next: None,
-            prev: None,
+            next_cursor: None,
+            previous_cursor: None,
         })
     }
 }
@@ -119,8 +119,8 @@ async fn a_core_lists_the_verses_of_its_whole_branch() {
     let body = send(crate::app(state), request("GET", "/v1/feelings/sad/verses"))
         .await
         .json();
-    assert_eq!(body["total"], 3);
-    assert!(body["next"].is_null() && body["prev"].is_null());
+    assert_eq!(body["totalCount"], 3);
+    assert!(body["nextCursor"].is_null() && body["previousCursor"].is_null());
     assert_eq!(body["data"][1]["feeling"]["slug"], "lonely");
     assert_eq!(body["data"][0]["parts"], serde_json::json!(["a", "b"]));
     assert_eq!(body["data"][0]["poem"]["slug"], "TnKK");

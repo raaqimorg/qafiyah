@@ -5,7 +5,7 @@ use crate::search::types::PoetPosition;
 use crate::test_support::{Asked, FakeSearch, app_with, request, send};
 
 #[tokio::test]
-async fn a_search_asks_both_indices_concurrently_and_returns_two_envelopes() {
+async fn a_search_asks_both_indices_concurrently_and_returns_two_responses() {
     let index = FakeSearch::one_poem_and_one_poet();
     let sent = send(
         app_with(&index),
@@ -22,10 +22,10 @@ async fn a_search_asks_both_indices_concurrently_and_returns_two_envelopes() {
     assert_eq!(body["poems"]["data"][0]["title"], "T");
     assert_eq!(body["poems"]["data"][0]["snippet"], "a*<mark>b</mark>");
     assert_eq!(body["poems"]["data"][0]["poet"]["hasAvatar"], false);
-    assert_eq!(body["poems"]["total"], 1);
-    assert!(body["poems"]["next"].is_null());
-    assert_eq!(body["poems"]["prev"], "eyJvZmZzZXQiOjB9");
-    assert!(body["poets"]["prev"].is_null());
+    assert_eq!(body["poems"]["totalCount"], 1);
+    assert!(body["poems"]["nextCursor"].is_null());
+    assert_eq!(body["poems"]["previousCursor"], "eyJvZmZzZXQiOjB9");
+    assert!(body["poets"]["previousCursor"].is_null());
     assert_eq!(body["poets"]["data"][0]["type"], "poet");
     assert_eq!(body["poets"]["data"][0]["name"], "N");
     let asked = index.asked();
@@ -59,8 +59,8 @@ async fn the_poets_list_asks_for_one_era_and_a_page_and_counts_them_all() {
     assert_eq!(sent.status, StatusCode::OK, "{}", sent.body);
     let body = sent.json();
     assert_eq!(body["data"][0]["poemsCount"], 7);
-    assert_eq!(body["total"], 1);
-    assert!(body["next"].is_null() && body["prev"].is_null());
+    assert_eq!(body["totalCount"], 1);
+    assert!(body["nextCursor"].is_null() && body["previousCursor"].is_null());
     let asked = index.asked();
     let [Asked::PoetList(params)] = asked.as_slice() else {
         panic!("one poets list: {asked:?}");
@@ -77,16 +77,16 @@ async fn a_poets_list_cursor_continues_after_its_poet() {
         app_with(&index),
         request(
             "GET",
-            "/v1/poets?cursor=eyJhZnRlciI6eyJwb2Vtc0NvdW50Ijo3LCJuYW1lU29ydCI6Im4iLCJpZCI6M319",
+            "/v1/poets?cursor=eyJhZnRlciI6eyJwb2VtQ291bnQiOjcsIm5hbWVTb3J0IjoibiIsImlkIjozfX0",
         ),
     )
     .await;
     assert_eq!(sent.status, StatusCode::OK, "{}", sent.body);
     let body = sent.json();
-    assert!(body["next"].is_null());
+    assert!(body["nextCursor"].is_null());
     assert_eq!(
-        body["prev"],
-        "eyJiZWZvcmUiOnsicG9lbXNDb3VudCI6NywibmFtZVNvcnQiOiJuIiwiaWQiOjN9fQ"
+        body["previousCursor"],
+        "eyJiZWZvcmUiOnsicG9lbUNvdW50Ijo3LCJuYW1lU29ydCI6Im4iLCJpZCI6M319"
     );
     let asked = index.asked();
     let [Asked::PoetList(params)] = asked.as_slice() else {

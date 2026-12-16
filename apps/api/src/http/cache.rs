@@ -7,23 +7,23 @@ use axum::response::{IntoResponse, Response};
 pub const NO_STORE_CACHE_CONTROL: &str = "no-store";
 pub const READ_CACHE_CONTROL: &str = "private, max-age=300, stale-while-revalidate=86400";
 
-const MAX_BODY: usize = 64 * 1024 * 1024;
+const MAX_BODY_BYTES: usize = 64 * 1024 * 1024;
 
-const JSON: &str = "application/json";
+const JSON_CONTENT_TYPE: &str = "application/json";
 
-fn fnv1a64_utf16(input: &str) -> String {
+fn fnv1a64(input: &[u8]) -> String {
     const OFFSET: u64 = 14_695_981_039_346_656_037;
     const PRIME: u64 = 1_099_511_628_211;
     let mut hash = OFFSET;
-    for unit in input.encode_utf16() {
-        hash ^= u64::from(unit);
+    for byte in input {
+        hash ^= u64::from(*byte);
         hash = hash.wrapping_mul(PRIME);
     }
     format!("{hash:016x}")
 }
 
-fn weak_etag(body: &str) -> String {
-    format!("W/\"{}\"", fnv1a64_utf16(body))
+fn weak_etag(body: &[u8]) -> String {
+    format!("W/\"{}\"", fnv1a64(body))
 }
 
 fn if_none_match_satisfied(header_value: Option<&str>, etag: &str) -> bool {
@@ -45,10 +45,10 @@ fn is_json(response: &Response) -> bool {
         .headers()
         .get(header::CONTENT_TYPE)
         .and_then(|value| value.to_str().ok())
-        .is_some_and(|value| value.contains(JSON))
+        .is_some_and(|value| value.contains(JSON_CONTENT_TYPE))
 }
 
-pub async fn layer(request: Request, next: Next) -> Response {
+pub async fn add_etag(request: Request, next: Next) -> Response {
     let if_none_match = request
         .headers()
         .get(header::IF_NONE_MATCH)
@@ -65,14 +65,10 @@ pub async fn layer(request: Request, next: Next) -> Response {
     }
 
     let (mut parts, body) = response.into_parts();
-    let Ok(bytes) = to_bytes(body, MAX_BODY).await else {
+    let Ok(bytes) = to_bytes(body, MAX_BODY_BYTES).await else {
         return StatusCode::INTERNAL_SERVER_ERROR.into_response();
     };
-    let Ok(text) = std::str::from_utf8(&bytes) else {
-        return (parts, Body::from(bytes)).into_response();
-    };
-
-    let etag = weak_etag(text);
+    let etag = weak_etag(&bytes);
     if let Ok(value) = HeaderValue::from_str(&etag) {
         parts.headers.insert(header::ETAG, value);
     }
@@ -98,20 +94,20 @@ mod tests {
     use super::*;
 
     #[test]
-    fn hashes_utf16_code_units() {
-        assert_eq!(fnv1a64_utf16(""), "cbf29ce484222325");
-        assert_eq!(fnv1a64_utf16("a").len(), 16);
-        assert_ne!(fnv1a64_utf16("عربي"), fnv1a64_utf16("عربى"));
+    fn hashes_utf8_bytes() {
+        assert_eq!(fnv1a64(b""), "cbf29ce484222325");
+        assert_eq!(fnv1a64(b"a"), "af63dc4c8601ec8c");
+        assert_ne!(fnv1a64("عربي".as_bytes()), fnv1a64("عربى".as_bytes()));
     }
 
     #[test]
     fn a_weak_etag_wraps_the_hash() {
-        assert_eq!(weak_etag(""), "W/\"cbf29ce484222325\"");
+        assert_eq!(weak_etag(b""), "W/\"cbf29ce484222325\"");
     }
 
     #[test]
     fn if_none_match_compares_weakly_and_honors_the_wildcard() {
-        let etag = weak_etag("body");
+        let etag = weak_etag(b"body");
         assert!(if_none_match_satisfied(Some(&etag), &etag));
         assert!(if_none_match_satisfied(
             Some(etag.trim_start_matches("W/")),
@@ -139,9 +135,9 @@ mod tests {
         let app = Router::new()
             .route(
                 "/",
-                get(move || async move { ([(header::CONTENT_TYPE, JSON)], large) }),
+                get(move || async move { ([(header::CONTENT_TYPE, JSON_CONTENT_TYPE)], large) }),
             )
-            .layer(from_fn(layer));
+            .layer(from_fn(add_etag));
         let response = app
             .oneshot(
                 axum::http::Request::builder()
@@ -161,7 +157,7 @@ mod tests {
     #[test]
     fn if_none_match_never_panics_on_arbitrary_input() {
         let mut rng = crate::test_support::Rng::new(4);
-        let etag = weak_etag("body");
+        let etag = weak_etag(b"body");
         for _ in 0..2_000 {
             let len = usize::try_from(rng.below(40)).expect("bounded length");
             let raw = String::from_utf8_lossy(&rng.bytes(len)).into_owned();

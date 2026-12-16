@@ -287,7 +287,7 @@ async fn check_list(h: &Harness, f: &Fixture) {
         strings(&body["data"], "slug"),
         strings(&arabic["data"], "slug")
     );
-    for field in ["total", "next", "prev"] {
+    for field in ["totalCount", "nextCursor", "previousCursor"] {
         assert_eq!(body[field], arabic[field], "{field}");
     }
     for item in body["data"].as_array().expect("items") {

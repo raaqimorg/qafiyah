@@ -3,6 +3,7 @@ export const MAX_TWEET_LENGTH = 280;
 export const SECONDS_PER_HOUR = 3600;
 
 export const POEMS_PER_PAGE = 30;
+export const POETS_PER_PAGE = 30;
 export const SEARCH_POEMS_PER_PAGE = 20;
 
 export const SITEMAP_POEMS_PER_SHARD = 45_000;
@@ -11,7 +12,7 @@ export const SEARCH_POETS_PER_PAGE = 20;
 
 export const SEARCH_RESULT_WINDOW = 10_000;
 
-export const MAX_FILTER_SLUGS = 100;
+export const MAX_FILTER_VALUE_COUNT = 100;
 export const MAX_QUERY_LENGTH = 100;
 
 export const SEARCH_TYPE_VALUES = ['poems', 'poets'] as const;
@@ -66,7 +67,7 @@ export const LEGAL_EMAIL = `legal@${PROD_DOMAIN}`;
 export const API_V1_PREFIX = '/v1';
 export const API_RANDOM_POEM_PATH = `${API_V1_PREFIX}/poems/random`;
 export const API_KEY_HEADER = 'x-api-key';
-export const CF_CONNECTING_IP_HEADER = 'cf-connecting-ip';
+export const CLOUDFLARE_CONNECTING_IP_HEADER = 'cf-connecting-ip';
 export const VISITOR_ADDRESS_HEADER = 'x-real-ip';
 export const MAX_ACTIVE_KEYS_PER_USER = 2;
 

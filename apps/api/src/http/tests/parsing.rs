@@ -8,8 +8,8 @@ use crate::test_support::{Asked, FakeSearch, app_with, request, send};
 #[tokio::test]
 async fn a_cursor_no_page_gave_out_is_refused_before_any_backend_call() {
     let index = FakeSearch::empty();
-    let poems = pagination::encode(Cursor::After(1264));
-    let past_window = pagination::encode_offset(SEARCH_RESULT_WINDOW);
+    let poems = pagination::encode_cursor(Cursor::After(1264));
+    let past_window = pagination::encode_offset_cursor(SEARCH_RESULT_WINDOW);
     for path in [
         "/v1/poems?page=0".to_string(),
         "/v1/poems?cursor=0".to_string(),
@@ -168,7 +168,7 @@ async fn the_poets_section_ignores_poet_slugs_and_repeated_types_are_harmless() 
 async fn the_poems_list_refuses_what_it_does_not_read_and_names_it() {
     let index = FakeSearch::empty();
     let poems = "expected one of `cursor`, `poet`, `era`, `theme`, `meter`, `rhyme`, `collection`, `locale`";
-    let cursor = "must be the `next` or `prev` value of a page of this list";
+    let cursor = "must be the `nextCursor` or `previousCursor` value of a page of this list";
     for (path, detail) in [
         (
             "/v1/poems?page=2",
@@ -187,11 +187,11 @@ async fn the_poems_list_refuses_what_it_does_not_read_and_names_it() {
             format!("Invalid query parameter `cursor`: {cursor}"),
         ),
         (
-            "/v1/poets?q=x&cursor=eyJhZnRlciI6eyJwb2Vtc0NvdW50Ijo3LCJuYW1lU29ydCI6Im4iLCJpZCI6M319",
+            "/v1/poets?q=x&cursor=eyJhZnRlciI6eyJwb2VtQ291bnQiOjcsIm5hbWVTb3J0IjoibiIsImlkIjozfX0",
             format!("Invalid query parameter `cursor`: {cursor}"),
         ),
         (
-            "/v1/poets?cursor=eyJhZnRlciI6eyJzY29yZSI6Mi4wLCJwb2Vtc0NvdW50Ijo3LCJuYW1lU29ydCI6Im4iLCJpZCI6M319",
+            "/v1/poets?cursor=eyJhZnRlciI6eyJzY29yZSI6Mi4wLCJwb2VtQ291bnQiOjcsIm5hbWVTb3J0IjoibiIsImlkIjozfX0",
             format!("Invalid query parameter `cursor`: {cursor}"),
         ),
         (
@@ -229,7 +229,7 @@ async fn empty_pairs_in_a_query_string_are_nothing_but_an_empty_value_is_still_a
     assert_eq!(empty.status, StatusCode::BAD_REQUEST);
     assert_eq!(
         empty.json()["detail"],
-        "Invalid query parameter `cursor`: must be the `next` or `prev` value of a page of this list"
+        "Invalid query parameter `cursor`: must be the `nextCursor` or `previousCursor` value of a page of this list"
     );
 }
 

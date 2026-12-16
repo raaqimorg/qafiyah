@@ -7,7 +7,7 @@ vi.mock('@/lib/server/poets', () => ({
       { slug: 'lVoU', hasAvatar: true },
       { slug: 'oNbs', hasAvatar: false },
     ],
-    next: null,
+    nextCursor: null,
   })),
 }));
 

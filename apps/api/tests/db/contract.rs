@@ -16,16 +16,18 @@ async fn h() -> Option<Harness> {
 }
 
 #[expect(clippy::expect_used, reason = "a missing total is a failed test")]
-fn total(body: &Value) -> u64 {
-    body.get("total").and_then(Value::as_u64).expect("total")
+fn total_count(body: &Value) -> u64 {
+    body.get("totalCount")
+        .and_then(Value::as_u64)
+        .expect("totalCount")
 }
 
 fn after(id: i64) -> String {
-    pagination::encode(Cursor::After(i32::try_from(id).unwrap_or(i32::MAX)))
+    pagination::encode_cursor(Cursor::After(i32::try_from(id).unwrap_or(i32::MAX)))
 }
 
 #[tokio::test]
-async fn every_list_operation_returns_an_envelope_whose_counts_agree() {
+async fn every_list_operation_returns_a_list_response_whose_counts_agree() {
     let Some(h) = h().await else { return };
     for path in [
         "/v1/meters",
@@ -41,7 +43,7 @@ async fn every_list_operation_returns_an_envelope_whose_counts_agree() {
         let data = body["data"].as_array().expect("data");
         assert!(!data.is_empty(), "{path} is empty on this dump");
         assert_eq!(
-            body.as_object().map(|envelope| envelope.len()),
+            body.as_object().map(|response| response.len()),
             Some(1),
             "{path} has only data"
         );
@@ -77,17 +79,20 @@ async fn a_detail_read_for_a_listed_slug_matches_the_list_row_and_an_unknown_slu
 #[tokio::test]
 async fn poems_paginate_consistently_with_the_count_and_the_slug_stream() {
     let Some(h) = h().await else { return };
-    let count = h.get("/v1/poems/count").await.json()["data"]["total"]
+    let count = h.get("/v1/poems/count").await.json()["data"]["totalCount"]
         .as_u64()
-        .expect("total");
+        .expect("totalCount");
     let page1 = h.get("/v1/poems").await.json();
-    assert_eq!(total(&page1), count);
+    assert_eq!(total_count(&page1), count);
     assert_eq!(
         page1["data"].as_array().map(Vec::len),
         Some(usize::try_from(count.min(30)).expect("fits usize"))
     );
-    assert!(page1["prev"].is_null());
-    assert_eq!(page1["next"].is_string(), count > 30);
+    assert!(page1["previousCursor"].is_null());
+    assert_eq!(page1["nextCursor"].is_string(), count > 30);
+    for old in ["total", "next", "prev"] {
+        assert!(page1.get(old).is_none(), "{old}");
+    }
     let past = h
         .get(&format!("/v1/poems?cursor={}", after(i64::from(i32::MAX))))
         .await;
@@ -98,7 +103,7 @@ async fn poems_paginate_consistently_with_the_count_and_the_slug_stream() {
     );
     let past = past.json();
     assert!(past["data"].as_array().expect("data").is_empty());
-    assert!(past["next"].is_null() && past["prev"].is_null());
+    assert!(past["nextCursor"].is_null() && past["previousCursor"].is_null());
     for wrong in ["2", "eyJvZmZzZXQiOjIwfQ", "e30", "not%20a%20cursor"] {
         let refused = h.get(&format!("/v1/poems?cursor={wrong}")).await;
         assert_eq!(refused.status, StatusCode::BAD_REQUEST, "{wrong}");
@@ -111,8 +116,8 @@ async fn poems_paginate_consistently_with_the_count_and_the_slug_stream() {
         );
     }
     let slugs = h.get("/v1/poems/slugs").await.json();
-    assert_eq!(total(&slugs), count);
-    assert_eq!(slugs["next"].is_string(), count > 45_000);
+    assert_eq!(total_count(&slugs), count);
+    assert_eq!(slugs["nextCursor"].is_string(), count > 45_000);
     let listed: Vec<&str> = slugs["data"]
         .as_array()
         .expect("slugs")
@@ -248,7 +253,7 @@ async fn every_sampled_poem_returns_as_many_entries_as_its_verse_count() {
 async fn every_poem_facet_narrows_the_list_to_a_subset_of_the_unfiltered_total() {
     let Some(h) = h().await else { return };
     let unfiltered = h.get("/v1/poems").await.json();
-    let unfiltered_total = total(&unfiltered);
+    let unfiltered_total = total_count(&unfiltered);
     let first = unfiltered["data"][0].clone();
     let poet = first["poet"]["slug"].as_str().expect("poet").to_string();
     let meter = first["meter"]["slug"].as_str().expect("meter").to_string();
@@ -278,7 +283,7 @@ async fn every_poem_facet_narrows_the_list_to_a_subset_of_the_unfiltered_total()
         let sent = h.get(&format!("/v1/poems?{query}")).await;
         assert_eq!(sent.status, StatusCode::OK, "{query}: {}", sent.body);
         let body = sent.json();
-        let filtered = total(&body);
+        let filtered = total_count(&body);
         assert!(filtered <= unfiltered_total, "{query}");
         if query == format!("poet={poet}") {
             assert!(filtered >= 1);
@@ -296,7 +301,7 @@ async fn every_poem_facet_narrows_the_list_to_a_subset_of_the_unfiltered_total()
         .await
         .json();
     let once = h.get(&format!("/v1/poems?meter={meter}")).await.json();
-    assert_eq!(total(&twice), total(&once));
+    assert_eq!(total_count(&twice), total_count(&once));
 }
 
 #[tokio::test]
@@ -313,7 +318,7 @@ async fn a_poem_filter_that_matches_nothing_lists_an_empty_page() {
         let sent = h.get(&format!("/v1/poems?{query}")).await;
         assert_eq!(sent.status, StatusCode::OK, "{query}: {}", sent.body);
         let body = sent.json();
-        assert_eq!(total(&body), 0, "{query}");
+        assert_eq!(total_count(&body), 0, "{query}");
         assert_eq!(body["data"].as_array().map(Vec::len), Some(0), "{query}");
     }
 }
@@ -329,12 +334,13 @@ async fn two_meters_list_the_poems_of_either_one() {
             .to_string()
     };
     let (a, b) = (slug(0), slug(1));
-    let total = |query: String| {
+    let total_count_of = |query: String| {
         let h = &h;
-        async move { total(&h.get(&format!("/v1/poems?{query}")).await.json()) }
+        async move { total_count(&h.get(&format!("/v1/poems?{query}")).await.json()) }
     };
-    let either = total(format!("meter={a}&meter={b}")).await;
-    let sum = total(format!("meter={a}")).await + total(format!("meter={b}")).await;
+    let either = total_count_of(format!("meter={a}&meter={b}")).await;
+    let sum =
+        total_count_of(format!("meter={a}")).await + total_count_of(format!("meter={b}")).await;
     assert_eq!(either, sum);
 }
 
@@ -364,7 +370,7 @@ async fn poets_are_listed_by_count_readable_by_slug_and_streamed_for_sitemaps() 
             .as_array()
             .is_some_and(|slugs| slugs.len() <= 45_000)
     );
-    assert!(stream["prev"].is_null());
+    assert!(stream["previousCursor"].is_null());
     assert!(
         stream["data"]
             .as_array()
@@ -433,7 +439,7 @@ async fn a_poets_facets_partition_its_poems_and_narrow_under_each_other() {
         .await
         .json()["data"]
         .clone();
-    let matching = total(
+    let matching = total_count(
         &h.get(&format!("/v1/poems?poet={poet}&meter={meter}"))
             .await
             .json(),
@@ -511,7 +517,10 @@ async fn the_poet_slug_stream_leaves_out_poets_without_a_primary_poem() {
         )
         .await;
     let stream = h.get("/v1/poets/slugs").await.json();
-    assert_eq!(total(&stream), u64::try_from(with_poems).expect("fits u64"));
+    assert_eq!(
+        total_count(&stream),
+        u64::try_from(with_poems).expect("fits u64")
+    );
     assert_eq!(
         stream["data"].as_array().expect("slugs").len(),
         usize::try_from(with_poems).expect("fits usize"),
@@ -574,27 +583,25 @@ async fn a_slug_that_is_neither_a_poet_nor_an_alias_is_still_not_found() {
 }
 
 #[tokio::test]
-async fn search_returns_both_envelopes_with_the_documented_hit_shape() {
+async fn search_returns_both_page_responses_with_the_documented_hit_shape() {
     let Some(h) = h().await else { return };
     let sent = h.get("/v1/search?q=%D8%AD%D8%A8").await;
     assert_eq!(sent.status, StatusCode::OK, "{}", sent.body);
     let body = sent.json();
     assert_eq!(body["q"], "حب");
     for (section, kind) in [("poems", "poem"), ("poets", "poet")] {
-        let envelope = &body[section];
+        let page = &body[section];
         assert!(
-            envelope["data"]
-                .as_array()
-                .is_some_and(|hits| hits.len() <= 20),
+            page["data"].as_array().is_some_and(|hits| hits.len() <= 20),
             "{section}"
         );
-        assert!(envelope["prev"].is_null(), "{section}");
+        assert!(page["previousCursor"].is_null(), "{section}");
         assert_eq!(
-            envelope["next"].is_string(),
-            total(envelope) > 20,
+            page["nextCursor"].is_string(),
+            total_count(page) > 20,
             "{section}"
         );
-        for hit in envelope["data"].as_array().expect("hits") {
+        for hit in page["data"].as_array().expect("hits") {
             assert_eq!(hit["type"], kind);
             assert!(hit["slug"].as_str().is_some_and(|s| s.len() == 4));
             assert!(hit["relevance"].as_f64().is_some());
@@ -618,7 +625,7 @@ async fn search_returns_both_envelopes_with_the_documented_hit_shape() {
         .get(&format!("/v1/search?q=%D8%AD%D8%A8&types=poems&era={era}"))
         .await
         .json();
-    assert!(total(&filtered["poems"]) <= total(&body["poems"]));
+    assert!(total_count(&filtered["poems"]) <= total_count(&body["poems"]));
     let empty = h.get("/v1/search").await.json();
     assert_eq!(empty["q"], "");
     assert!(empty["poems"]["data"].as_array().is_some());
@@ -783,7 +790,7 @@ async fn a_hidden_poet_and_their_poems_are_not_found_or_listed() {
         StatusCode::NOT_FOUND
     );
     let listed = h.get(&format!("/v1/poems?poet={poet}")).await.json();
-    assert_eq!(total(&listed), 0);
+    assert_eq!(total_count(&listed), 0);
     assert_eq!(
         h.get(&format!("/v1/poems/facets?poet={poet}")).await.status,
         StatusCode::NOT_FOUND
@@ -794,7 +801,7 @@ async fn a_hidden_poet_and_their_poems_are_not_found_or_listed() {
 async fn a_single_term_total_from_the_stats_table_equals_a_live_count_of_primaries() {
     let Some(h) = h().await else { return };
     let body = h.get("/v1/poems?theme=almutafarriqat").await.json();
-    let stats_total = total(&body);
+    let stats_total = total_count(&body);
     let live: i64 = h
         .count(
             "SELECT count(*) AS value FROM public.poems p JOIN public.themes t ON t.id = p.theme_id \
@@ -814,8 +821,8 @@ async fn the_unfiltered_total_and_the_poem_count_equal_a_live_count_of_primaries
             &[],
         )
         .await;
-    let listed = total(&h.get("/v1/poems").await.json());
-    let counted = h.get("/v1/poems/count").await.json()["data"]["total"].as_i64();
+    let listed = total_count(&h.get("/v1/poems").await.json());
+    let counted = h.get("/v1/poems/count").await.json()["data"]["totalCount"].as_i64();
     assert_eq!(i64::try_from(listed).unwrap_or(-2), live);
     assert_eq!(counted, Some(live));
 }
@@ -854,7 +861,7 @@ async fn a_total_over_several_values_of_one_filter_equals_a_live_count_of_primar
             )
             .await;
         assert_eq!(
-            i64::try_from(total(&body)).unwrap_or(-2),
+            i64::try_from(total_count(&body)).unwrap_or(-2),
             live,
             "{param}: {slugs:?}"
         );
@@ -1100,7 +1107,7 @@ async fn a_list_page_is_the_next_thirty_shown_primary_poems_in_id_order() {
     let first = shown_slugs_after(&h, altawil, &["altawil"], 0).await;
     assert_eq!(listed_slugs(&h, "meter=altawil").await, first);
     let sent = h.get("/v1/poems?meter=altawil").await.json();
-    if let Some(next) = sent["next"].as_str() {
+    if let Some(next) = sent["nextCursor"].as_str() {
         let last = h
             .text(
                 "SELECT id::text AS value FROM public.poems WHERE slug = $1",
@@ -1125,12 +1132,15 @@ async fn a_list_page_is_the_next_thirty_shown_primary_poems_in_id_order() {
         let back = h
             .get(&format!(
                 "/v1/poems?meter=altawil&cursor={}",
-                second["prev"].as_str().unwrap_or_default()
+                second["previousCursor"].as_str().unwrap_or_default()
             ))
             .await
             .json();
         assert_eq!(back["data"], sent["data"], "prev returns the first page");
-        assert!(back["prev"].is_null(), "the first page has no prev");
+        assert!(
+            back["previousCursor"].is_null(),
+            "the first page has no previousCursor"
+        );
     }
 }
 
@@ -1238,7 +1248,7 @@ async fn a_feeling_page_lists_each_verse_of_its_branch_once_and_matches_its_coun
     let count = core["verseCount"].as_u64().expect("verseCount");
     assert_eq!(i64::try_from(count).unwrap_or(-1), live);
     let first = h.get(&format!("/v1/feelings/{slug}/verses")).await.json();
-    assert_eq!(total(&first), count);
+    assert_eq!(total_count(&first), count);
     let before_last = count.saturating_sub(1) / 30 * 30;
     let last = h
         .get(&format!(
@@ -1247,19 +1257,19 @@ async fn a_feeling_page_lists_each_verse_of_its_branch_once_and_matches_its_coun
         ))
         .await
         .json();
-    assert!(last["next"].is_null());
+    assert!(last["nextCursor"].is_null());
     if before_last > 0 {
-        let prev = last["prev"].as_str().expect("prev");
+        let prev = last["previousCursor"].as_str().expect("prev");
         let before = h
             .get(&format!("/v1/feelings/{slug}/verses?cursor={prev}"))
             .await
             .json();
         assert_eq!(before["data"].as_array().map(Vec::len), Some(30));
         assert_eq!(
-            before["next"].as_str(),
+            before["nextCursor"].as_str(),
             Some(after(i64::try_from(before_last).unwrap_or(0)).as_str())
         );
-        assert_eq!(before["prev"].is_null(), before_last == 30);
+        assert_eq!(before["previousCursor"].is_null(), before_last == 30);
     }
     let expected_last = count - before_last;
     for (page, expected) in [(&first, count.min(30)), (&last, expected_last)] {
@@ -1329,7 +1339,7 @@ async fn a_word_ending_page_lists_its_words_once_in_rank_order() {
     let mut path = format!("/v1/words/{slug}/words");
     let first = h.get(&path).await.json();
     assert_eq!(
-        total(&first),
+        total_count(&first),
         detail["data"]["wordsCount"].as_u64().expect("wordsCount")
     );
     let mut page = first;
@@ -1339,12 +1349,12 @@ async fn a_word_ending_page_lists_its_words_once_in_rank_order() {
             assert!(word.ends_with(&ending), "{word} does not end with {ending}");
             seen.push(word.to_string());
         }
-        let Some(next) = page["next"].as_str() else {
+        let Some(next) = page["nextCursor"].as_str() else {
             break;
         };
         path = format!("/v1/words/{slug}/words?cursor={next}");
         page = h.get(&path).await.json();
-        let prev = page["prev"].as_str().expect("prev");
+        let prev = page["previousCursor"].as_str().expect("prev");
         let back = h
             .get(&format!("/v1/words/{slug}/words?cursor={prev}"))
             .await

@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 
-import { POEMS_PER_PAGE } from '@qafiyah/config';
+import { POETS_PER_PAGE } from '@qafiyah/config';
 
 import { ROOT } from '../lib/root';
 
@@ -73,7 +73,7 @@ describe('the committed sample dump', () => {
   });
 
   test('has enough poets for the third page of the poets list', () => {
-    expect(manifest.poets.length).toBeGreaterThan(2 * POEMS_PER_PAGE);
+    expect(manifest.poets.length).toBeGreaterThan(2 * POETS_PER_PAGE);
   });
 });
 

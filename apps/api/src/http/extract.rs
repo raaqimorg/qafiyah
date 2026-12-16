@@ -7,10 +7,10 @@ use utoipa::ToSchema;
 use utoipa::openapi::schema::{ArrayBuilder, ObjectBuilder, Schema, Type};
 use utoipa::openapi::{Ref, RefOr};
 
-use crate::http::error::{AppError, RouteProblem};
+use crate::http::error::{AppError, ProblemDetails};
 use crate::search::service::normalize_query;
 
-pub const MAX_FILTER_SLUGS: usize = 100;
+pub const MAX_FILTER_VALUE_COUNT: usize = 100;
 pub const MAX_QUERY_LENGTH: usize = 100;
 pub const MAX_TERM_SLUG_LENGTH: usize = 64;
 
@@ -26,7 +26,7 @@ where
     async fn from_request_parts(parts: &mut Parts, state: &S) -> Result<Self, Self::Rejection> {
         match Path::<T>::from_request_parts(parts, state).await {
             Ok(path) => Ok(SafePath(path.0)),
-            Err(rejection) => Err(RouteProblem::bad_request(&rejection.body_text()).into()),
+            Err(rejection) => Err(ProblemDetails::bad_request(&rejection.body_text()).into()),
         }
     }
 }
@@ -56,16 +56,16 @@ where
     async fn from_request_parts(parts: &mut Parts, _state: &S) -> Result<Self, Self::Rejection> {
         parse_query(parts.uri.query().unwrap_or_default())
             .map(SafeQuery)
-            .map_err(|detail| RouteProblem::bad_request(&detail).into())
+            .map_err(|detail| ProblemDetails::bad_request(&detail).into())
     }
 }
 
 pub fn invalid_path_slug(reason: &str) -> AppError {
-    RouteProblem::bad_request(&format!("Invalid path parameter `slug`: {reason}")).into()
+    ProblemDetails::bad_request(&format!("Invalid path parameter `slug`: {reason}")).into()
 }
 
 pub fn invalid_query_parameter(name: &str, reason: &str) -> AppError {
-    RouteProblem::bad_request(&format!("Invalid query parameter `{name}`: {reason}")).into()
+    ProblemDetails::bad_request(&format!("Invalid query parameter `{name}`: {reason}")).into()
 }
 
 const FOUR_LETTERS: &str = "must be four letters, a to z or A to Z";
@@ -174,56 +174,56 @@ impl utoipa::PartialSchema for SearchText {
     }
 }
 
-fn capped<'de, D: Deserializer<'de>, T: Deserialize<'de>>(
+fn cap_filter_values<'de, D: Deserializer<'de>, T: Deserialize<'de>>(
     deserializer: D,
 ) -> Result<Vec<T>, D::Error> {
     let values = Vec::<T>::deserialize(deserializer)?;
-    if values.len() > MAX_FILTER_SLUGS {
+    if values.len() > MAX_FILTER_VALUE_COUNT {
         return Err(de::Error::custom(format!(
-            "takes at most {MAX_FILTER_SLUGS} values"
+            "takes at most {MAX_FILTER_VALUE_COUNT} values"
         )));
     }
     Ok(values)
 }
 
-fn slug_list_schema(item: &str) -> RefOr<Schema> {
+fn filter_schema(item: &str) -> RefOr<Schema> {
     ArrayBuilder::new()
         .items(RefOr::Ref(Ref::from_schema_name(item)))
         .default(Some(json!([])))
-        .max_items(Some(MAX_FILTER_SLUGS))
+        .max_items(Some(MAX_FILTER_VALUE_COUNT))
         .into()
 }
 
 #[derive(Debug, Clone, Default)]
-pub struct PoetSlugs(Vec<FourLetterSlug>);
+pub struct PoetFilter(Vec<FourLetterSlug>);
 
-impl PoetSlugs {
-    pub fn into_strings(self) -> Vec<String> {
+impl PoetFilter {
+    pub fn into_slugs(self) -> Vec<String> {
         self.0.into_iter().map(FourLetterSlug::into_inner).collect()
     }
 }
 
-impl<'de> Deserialize<'de> for PoetSlugs {
+impl<'de> Deserialize<'de> for PoetFilter {
     fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        capped(deserializer).map(Self)
+        cap_filter_values(deserializer).map(Self)
     }
 }
 
-impl utoipa::PartialSchema for PoetSlugs {
+impl utoipa::PartialSchema for PoetFilter {
     fn schema() -> RefOr<Schema> {
-        slug_list_schema(&FourLetterSlug::name())
+        filter_schema(&FourLetterSlug::name())
     }
 }
 
 #[derive(Debug, Clone, Default)]
-pub struct TermSlugs(Vec<TransliteratedSlug>);
+pub struct TermFilter(Vec<TransliteratedSlug>);
 
-impl TermSlugs {
+impl TermFilter {
     pub fn is_empty(&self) -> bool {
         self.0.is_empty()
     }
 
-    pub fn into_strings(self) -> Vec<String> {
+    pub fn into_slugs(self) -> Vec<String> {
         self.0
             .into_iter()
             .map(TransliteratedSlug::into_inner)
@@ -231,15 +231,15 @@ impl TermSlugs {
     }
 }
 
-impl<'de> Deserialize<'de> for TermSlugs {
+impl<'de> Deserialize<'de> for TermFilter {
     fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        capped(deserializer).map(Self)
+        cap_filter_values(deserializer).map(Self)
     }
 }
 
-impl utoipa::PartialSchema for TermSlugs {
+impl utoipa::PartialSchema for TermFilter {
     fn schema() -> RefOr<Schema> {
-        slug_list_schema(&TransliteratedSlug::name())
+        filter_schema(&TransliteratedSlug::name())
     }
 }
 
@@ -296,7 +296,7 @@ mod tests {
     #[test]
     fn decoding_never_panics_on_arbitrary_query_strings() {
         use crate::http::extract::NoParams;
-        use crate::http::pagination::SlugsParams;
+        use crate::http::pagination::SlugPageParams;
         use crate::poems::handlers::{FacetsParams, PoemsParams, RandomParams};
         use crate::poets::handlers::PoetsParams;
         use crate::search::handlers::SearchParams;
@@ -314,20 +314,20 @@ mod tests {
             let _result = parse_query::<RandomParams>(&raw);
             let _result = parse_query::<PoetsParams>(&raw);
             let _result = parse_query::<SearchParams>(&raw);
-            let _result = parse_query::<SlugsParams>(&raw);
+            let _result = parse_query::<SlugPageParams>(&raw);
             let _result = parse_query::<NoParams>(&raw);
         }
     }
 
     #[derive(Debug, Deserialize)]
-    struct Lists {
+    struct Filters {
         #[serde(default)]
-        poet: PoetSlugs,
+        poet: PoetFilter,
         #[serde(default)]
-        era: TermSlugs,
+        era: TermFilter,
     }
 
-    fn lists(raw: &str) -> Result<Lists, String> {
+    fn filters(raw: &str) -> Result<Filters, String> {
         serde_html_form::from_str(raw).map_err(|error| error.to_string())
     }
 
@@ -407,17 +407,17 @@ mod tests {
     }
 
     #[test]
-    fn slug_lists_read_repeated_keys_and_stop_at_one_hundred_values() {
-        let read = lists("era=jahili&era=abbasi&poet=PAKT").unwrap();
-        assert_eq!(read.era.into_strings(), ["jahili", "abbasi"]);
-        assert_eq!(read.poet.into_strings(), ["PAKT"]);
-        assert!(lists("").unwrap().era.is_empty());
+    fn filters_read_repeated_keys_and_stop_at_one_hundred_values() {
+        let read = filters("era=jahili&era=abbasi&poet=PAKT").unwrap();
+        assert_eq!(read.era.into_slugs(), ["jahili", "abbasi"]);
+        assert_eq!(read.poet.into_slugs(), ["PAKT"]);
+        assert!(filters("").unwrap().era.is_empty());
         let hundred = vec!["era=jahili"; 100].join("&");
-        assert_eq!(lists(&hundred).unwrap().era.into_strings().len(), 100);
-        let error = lists(&format!("{hundred}&era=jahili")).unwrap_err();
+        assert_eq!(filters(&hundred).unwrap().era.into_slugs().len(), 100);
+        let error = filters(&format!("{hundred}&era=jahili")).unwrap_err();
         assert!(error.contains("takes at most 100 values"), "{error}");
-        assert!(lists("era=").is_err());
-        assert!(lists("era=jahili&era=JAHILI").is_err());
+        assert!(filters("era=").is_err());
+        assert!(filters("era=jahili&era=JAHILI").is_err());
     }
 
     #[test]
@@ -431,7 +431,7 @@ mod tests {
             json!({ "type": "string", "maxLength": 100 })
         );
         assert_eq!(
-            serde_json::to_value(TermSlugs::schema()).unwrap(),
+            serde_json::to_value(TermFilter::schema()).unwrap(),
             json!({
                 "type": "array",
                 "items": { "$ref": "#/components/schemas/TransliteratedSlug" },

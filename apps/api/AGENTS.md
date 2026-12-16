@@ -27,15 +27,15 @@ The database and the search index are behind traits, so the dependencies point i
   - Handlers convert at the edge (`PoemDetail::from(poem)`). So a new name for a domain field never changes the contract, and the committed `generated/openapi/openapi.json` stays the check of that.
   - `Term` and the `*Ref` types of the taxonomies are in `taxonomies/types.rs`. `PoetBrief` and `PoetRef` are in `poets/types.rs`.
 - `http/` holds what every feature shares:
-  - `error.rs`: `AppError` and the problem responses.
-  - `response.rs`: the envelopes (`PageEnvelope`, `ListEnvelope`, `ItemEnvelope`) and the redirect responses.
-  - `extract.rs`: `SafeQuery<T>` and `SafePath<T>`, and the shared value types (`FourLetterSlug`, `TransliteratedSlug`, `SearchText`, `PoetSlugs`, `TermSlugs`, `NoParams`).
-  - `pagination.rs`: `Cursor`, `Slice`, the cursor text, and the cursor parameters (`PageCursor<K>`, `SearchCursor<PAGE_SIZE>`, `SlugsParams`).
+  - `error.rs`: `AppError` and `ProblemDetails`, the one problem details shape that both the responses and the OpenAPI document use.
+  - `response.rs`: the response wrappers (`PageResponse`, `ListResponse`, `ItemResponse`) and the redirect responses.
+  - `extract.rs`: `SafeQuery<T>` and `SafePath<T>`, and the shared value types (`FourLetterSlug`, `TransliteratedSlug`, `SearchText`, `PoetFilter`, `TermFilter`, `NoParams`).
+  - `pagination.rs`: `Cursor`, `Page`, the cursor text, and the cursor parameters (`PageCursor<K>`, `OffsetCursor<PAGE_SIZE>`, `SlugPageParams`).
   - `cors.rs`, `cache.rs`, and `client_ip.rs`.
 - The request side:
   - `SafeQuery<T>` (`serde_html_form` and `serde_path_to_error`) decodes every query into one `#[derive(Deserialize, utoipa::IntoParams)]` struct for each endpoint. That struct also generates the endpoint's spec parameters.
   - Each value type pairs its check with its schema. A feature's own parameter types are in its `types.rs` (`RandomPoemOptionParam`, `SearchTypeParam`, `ExactFlag`, `LocaleParam`, `LocaleParams`, `PoetCursor`).
-  - Lists page by cursor. `http/pagination.rs` holds `Cursor` (after or before a key) and `Slice`, a page with its `next` and `prev` keys, and writes a cursor as base64url JSON. The search sections use an offset cursor (`{"offset"}`), because search ranks by score. `search/types.rs` holds `SEARCH_RESULT_WINDOW` and `PageEnvelope::at_offset`.
+  - Lists page by cursor. `http/pagination.rs` holds `Cursor` (after or before a key) and `Page`, a page with its `next_cursor` and `previous_cursor` keys, and writes a cursor as base64url JSON. The search sections use an offset cursor (`{"offset"}`), because search ranks by score. `search/types.rs` holds `SEARCH_RESULT_WINDOW` and `PageResponse::at_offset`.
   - Unknown parameters are refused (`deny_unknown_fields`, and `NoParams` on operations that take none). The `detail` of every 400 names the parameter.
   - Derive `utoipa::IntoParams` and implement `utoipa::PartialSchema` by their full path. Do not import the traits. utoipa's macros write those paths with the span of the field, and `unused_qualifications` refuses them when the trait is imported.
 - `accounts/` does the same for the separate `qafiyah_accounts` database, with one folder for each part: `users/`, `sessions/`, `api_keys/`, and `usage/`.

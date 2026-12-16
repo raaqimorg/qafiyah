@@ -72,7 +72,7 @@ pub(crate) async fn list_keys(
         .api_keys
         .plan_for(user_id)
         .await?
-        .ok_or(AppError::NotFound(Resource::Account))?;
+        .ok_or(AppError::NotFound(Resource::User))?;
     let keys = state
         .api_keys
         .active_for(user_id)
@@ -104,8 +104,8 @@ pub(crate) async fn create_key(
             value: key.value,
             prefix: key.prefix,
         })),
-        Err(KeyError::TooMany) => Err(AppError::TooManyKeys),
-        Err(KeyError::NoSuchUser) => Err(AppError::NotFound(Resource::Account)),
+        Err(KeyError::TooMany) => Err(AppError::TooManyApiKeys),
+        Err(KeyError::NoSuchUser) => Err(AppError::NotFound(Resource::User)),
         Err(KeyError::Store(e)) => Err(e.into()),
     }
 }

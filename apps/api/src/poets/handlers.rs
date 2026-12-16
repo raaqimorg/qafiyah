@@ -10,9 +10,9 @@ use crate::http::extract::{
     FourLetterSlug, SafePath, SafeQuery, SearchText, TransliteratedSlug, invalid_path_slug,
     invalid_query_parameter,
 };
-use crate::http::pagination::{NOT_A_CURSOR, PageCursor, SlugsParams};
-use crate::http::response::{ItemEnvelope, PageEnvelope, permanent_redirect};
-use crate::poems::service::POEMS_PER_PAGE;
+use crate::http::pagination::{NOT_A_CURSOR, PageCursor, SlugPageParams};
+use crate::http::response::{ItemResponse, PageResponse, permanent_redirect};
+use crate::poets::service::POETS_PER_PAGE;
 use crate::poets::types::{PoetCursor, PoetSlugEntry, PoetStats};
 use crate::search::types::{PoetListItem, PoetListParams};
 use crate::site::openapi::{ListErrors, LookupErrors};
@@ -27,10 +27,10 @@ pub const SITEMAP_POETS_PER_SHARD: u32 = 45000;
 #[serde(deny_unknown_fields)]
 #[into_params(parameter_in = Query)]
 pub(crate) struct PoetsParams {
-    /// The `next` or `prev` value of a page of this list. Leave it out for the first page.
+    /// The `nextCursor` or `previousCursor` value of a page of this list. Leave it out for the first page.
     #[param(
         inline,
-        example = "eyJhZnRlciI6eyJzY29yZSI6MS41LCJwb2Vtc0NvdW50IjoxMDAsIm5hbWVTb3J0Ijoi2LLZh9mK2LEiLCJpZCI6MX19"
+        example = "eyJhZnRlciI6eyJzY29yZSI6MS41LCJwb2VtQ291bnQiOjEwMCwibmFtZVNvcnQiOiLYstmH2YrYsSIsImlkIjoxfX0"
     )]
     cursor: Option<PoetCursor>,
     /// Narrow to the poets of one era. A single `slug` from GET /eras: unlike `GET /poems`, this filter takes one value.
@@ -49,10 +49,10 @@ pub(crate) struct PoetsParams {
     path = "/poets",
     tag = "poets",
     operation_id = "poets.list",
-    description = "A page of 30 poets with their poem counts, most poems first, then by name. Narrow to one era, or search names with `q`, which orders by relevance and keeps the same order for ties. Pass the page's `next` or `prev` as `cursor` for the page after or before it, with the same `era` and `q`.",
+    description = "A page of 30 poets with their poem counts, most poems first, then by name. Narrow to one era, or search names with `q`, which orders by relevance and keeps the same order for ties. Pass the page's `nextCursor` or `previousCursor` as `cursor` for the page after or before it, with the same `era` and `q`.",
     params(PoetsParams),
     responses(
-        (status = 200, description = "A page of poets, with the cursors of the pages around it.", body = PageEnvelope<PoetListItem>),
+        (status = 200, description = "A page of poets, with the cursors of the pages around it.", body = PageResponse<PoetListItem>),
         ListErrors,
     ),
 )]
@@ -82,7 +82,7 @@ pub(crate) async fn list(
                 .into_iter()
                 .collect(),
             cursor,
-            page_size: POEMS_PER_PAGE,
+            page_size: POETS_PER_PAGE,
             english: served.locale() == Some(ENGLISH),
         })
         .await?;
@@ -94,7 +94,7 @@ pub(crate) async fn list(
     crate::observability::logging::record_results(u64::from(total));
     Ok(with_language(
         &served,
-        Json(PageEnvelope::new(poets, total, PoetListItem::from)),
+        Json(PageResponse::new(poets, total, PoetListItem::from)),
     ))
 }
 
@@ -104,16 +104,16 @@ pub(crate) async fn list(
     tag = "poets",
     operation_id = "poets.listSlugs",
     description = "The slug of every poet with at least one poem, with an avatar flag, 45,000 a page in catalog order, oldest entries first, for sitemaps and incremental crawling.",
-    params(SlugsParams),
+    params(SlugPageParams),
     responses(
-        (status = 200, description = "A page of poet slugs, each flagged with whether the poet has an avatar.", body = PageEnvelope<PoetSlugEntry>),
+        (status = 200, description = "A page of poet slugs, each flagged with whether the poet has an avatar.", body = PageResponse<PoetSlugEntry>),
         ListErrors,
     ),
 )]
 pub(crate) async fn list_slugs(
     State(state): State<AppState>,
-    SafeQuery(params): SafeQuery<SlugsParams>,
-) -> Result<Json<PageEnvelope<PoetSlugEntry>>, AppError> {
+    SafeQuery(params): SafeQuery<SlugPageParams>,
+) -> Result<Json<PageResponse<PoetSlugEntry>>, AppError> {
     let cursor = params.cursor.map(PageCursor::into_inner);
     let (slugs, total) = tokio::try_join!(
         state
@@ -124,7 +124,7 @@ pub(crate) async fn list_slugs(
     crate::observability::logging::record_results(
         u64::try_from(slugs.items.len()).unwrap_or(u64::MAX),
     );
-    Ok(Json(PageEnvelope::new(
+    Ok(Json(PageResponse::new(
         slugs,
         total.cast_unsigned(),
         PoetSlugEntry::from,
@@ -142,7 +142,7 @@ pub(crate) async fn list_slugs(
         LocaleParams,
     ),
     responses(
-        (status = 200, description = "The requested poet.", body = ItemEnvelope<PoetStats>),
+        (status = 200, description = "The requested poet.", body = ItemResponse<PoetStats>),
         (status = 301, description = "The slug belongs to a poet merged into another; `Location` names the surviving poet, with the same `locale`.", headers(("Location" = String, description = "Path of the surviving poet"))),
         LookupErrors,
     ),
@@ -182,5 +182,5 @@ pub(crate) async fn detail(
         }
         _ => served = Served::Arabic,
     }
-    Ok(with_language(&served, Json(ItemEnvelope { data })))
+    Ok(with_language(&served, Json(ItemResponse { data })))
 }

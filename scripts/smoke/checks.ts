@@ -125,7 +125,8 @@ export const expectRealPage: BodyCheck = (body) => {
   if (data.length !== POEMS_PER_PAGE) {
     return err(`${data.length} poems, expected the full ${POEMS_PER_PAGE}`);
   }
-  if (typeof parsed.value['next'] !== 'string') return err('a full first page has no next');
+  if (typeof parsed.value['nextCursor'] !== 'string')
+    return err('a full first page has no nextCursor');
   return ok(undefined);
 };
 

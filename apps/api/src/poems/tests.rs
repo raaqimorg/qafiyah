@@ -5,7 +5,7 @@ use async_trait::async_trait;
 use axum::http::StatusCode;
 
 use crate::database::StoreError;
-use crate::http::pagination::{Cursor, Slice};
+use crate::http::pagination::{Cursor, Page};
 use crate::poems::service::{PoemRepository, RANDOM_POEM_MAX_ATTEMPTS};
 use crate::poems::types::{FacetCounts, Facets, PoemRecord, PoemSummary, RandomPoem};
 use crate::poets::service::PoetRepository;
@@ -79,16 +79,16 @@ impl PoemRepository for Poems {
         &self,
         _: Option<&Cursor<i32>>,
         _: u32,
-    ) -> Result<Slice<String, i32>, StoreError> {
-        Ok(Slice::empty())
+    ) -> Result<Page<String, i32>, StoreError> {
+        Ok(Page::empty())
     }
     async fn list(
         &self,
         _: &Facets,
         _: Option<&Cursor<i32>>,
         _: u32,
-    ) -> Result<(Slice<PoemSummary, i32>, i32), StoreError> {
-        Ok((Slice::empty(), 0))
+    ) -> Result<(Page<PoemSummary, i32>, i32), StoreError> {
+        Ok((Page::empty(), 0))
     }
     async fn facet_counts(&self, _: &Facets) -> Result<Option<FacetCounts>, StoreError> {
         Ok(None)
@@ -132,8 +132,8 @@ impl PoetRepository for Poets {
         &self,
         _: Option<&Cursor<i32>>,
         _: u32,
-    ) -> Result<Slice<PoetSlug, i32>, StoreError> {
-        Ok(Slice::empty())
+    ) -> Result<Page<PoetSlug, i32>, StoreError> {
+        Ok(Page::empty())
     }
 }
 
@@ -180,7 +180,7 @@ async fn an_unknown_poem_slug_without_an_alias_is_a_404() {
 }
 
 #[tokio::test]
-async fn a_poem_whose_verses_are_missing_is_a_parse_error_not_an_empty_poem() {
+async fn a_poem_whose_verses_are_missing_is_invalid_poem_data_not_an_empty_poem() {
     let (_es, state) = with_poems(Poems {
         lines: Some(Vec::new()),
         ..Poems::default()
@@ -188,7 +188,7 @@ async fn a_poem_whose_verses_are_missing_is_a_parse_error_not_an_empty_poem() {
     .await;
     let sent = send(crate::app(state), request("GET", "/v1/poems/TnKK")).await;
     assert_eq!(sent.status, StatusCode::INTERNAL_SERVER_ERROR);
-    assert_eq!(sent.json()["code"], "POEM_PARSE_ERROR");
+    assert_eq!(sent.json()["code"], "INVALID_POEM_DATA");
 }
 
 #[tokio::test]

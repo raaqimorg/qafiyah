@@ -61,7 +61,7 @@ pub async fn layer(State(state): State<AppState>, request: Request, next: Next) 
         .get::<ConnectInfo<SocketAddr>>()
         .map(|ConnectInfo(peer)| peer.ip());
     let visitor = if state.keys.is_internal(key) {
-        client_ip::forwarded(request.headers(), peer, &state.trusted_proxies)
+        client_ip::forwarded_client_ip(request.headers(), peer, &state.trusted_proxies)
     } else {
         None
     };
@@ -79,7 +79,11 @@ pub async fn layer(State(state): State<AppState>, request: Request, next: Next) 
                 && crate::accounts::api_keys::service::is_well_formed(key) =>
         {
             let cached = state.key_cache.get(key, now);
-            let address = client_ip::resolve_from(request.headers(), peer, &state.trusted_proxies);
+            let address = client_ip::resolve_client_ip_from_peer(
+                request.headers(),
+                peer,
+                &state.trusted_proxies,
+            );
             if cached.is_some()
                 || state
                     .limiter
@@ -101,7 +105,7 @@ pub async fn layer(State(state): State<AppState>, request: Request, next: Next) 
 
     let limits = if mcp {
         mcp_limits(
-            client_ip::forwarded(request.headers(), peer, &state.trusted_proxies),
+            client_ip::forwarded_client_ip(request.headers(), peer, &state.trusted_proxies),
             state.mcp,
         )
     } else {
@@ -109,7 +113,11 @@ pub async fn layer(State(state): State<AppState>, request: Request, next: Next) 
             Some(visitor) => visitor_limits(visitor),
             None => limits_for(
                 caller,
-                client_ip::resolve_from(request.headers(), peer, &state.trusted_proxies),
+                client_ip::resolve_client_ip_from_peer(
+                    request.headers(),
+                    peer,
+                    &state.trusted_proxies,
+                ),
                 state.anon_requests,
             ),
         }

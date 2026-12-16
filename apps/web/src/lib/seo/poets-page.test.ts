@@ -13,8 +13,13 @@ const basePoet = {
   era: { name: 'معاصر', slug: 'muasir' },
 } as unknown as Parameters<typeof buildPoetLayout>[0]['poet'];
 
-function pageOf<T>(data: T[], cursors: { next?: string; prev?: string } = {}) {
-  return { data, total: data.length, next: cursors.next ?? null, prev: cursors.prev ?? null };
+function pageOf<T>(data: T[], cursors: { nextCursor?: string; previousCursor?: string } = {}) {
+  return {
+    data,
+    totalCount: data.length,
+    nextCursor: cursors.nextCursor ?? null,
+    previousCursor: cursors.previousCursor ?? null,
+  };
 }
 
 const words = (count: number): string => Array.from({ length: count }, () => 'كلمة').join(' ');
@@ -116,7 +121,7 @@ describe('buildPoetLayout', () => {
   it('keeps the poem filters in the pagination links but not in the canonical crumb', () => {
     const layout = buildPoetLayout({
       poet: basePoet,
-      page: pageOf([], { next: 'n', prev: 'p' }),
+      page: pageOf([], { nextCursor: 'n', previousCursor: 'p' }),
       filters: { meter: ['altawil'], rhyme: [], theme: ['alnasib'] },
     });
     expect(layout.pag.nextUrl).toBe('/poets/CCMr?meter=altawil&theme=alnasib&cursor=n');
@@ -125,7 +130,7 @@ describe('buildPoetLayout', () => {
   });
 
   it('gives every page of the poet the same title', () => {
-    const layout = buildPoetLayout({ poet: basePoet, page: pageOf([], { prev: 'p' }) });
+    const layout = buildPoetLayout({ poet: basePoet, page: pageOf([], { previousCursor: 'p' }) });
     expect(layout.title).toBe('ديوان إباء إسماعيل | قافية');
   });
 

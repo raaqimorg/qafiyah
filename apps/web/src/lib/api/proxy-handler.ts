@@ -4,7 +4,7 @@ import { INTERNAL_API_KEY, INTERNAL_API_URL } from '@/lib/server/env';
 import {
   API_KEY_HEADER,
   API_V1_PREFIX,
-  CF_CONNECTING_IP_HEADER,
+  CLOUDFLARE_CONNECTING_IP_HEADER,
   VISITOR_ADDRESS_HEADER,
 } from '@qafiyah/config';
 
@@ -33,7 +33,7 @@ export async function proxyRequest({ params, request, url }: ProxyContext): Prom
   const ifNoneMatch = request.headers.get('if-none-match');
   if (ifNoneMatch !== null) headers.set('if-none-match', ifNoneMatch);
   const visitor = request.headers.get(VISITOR_ADDRESS_HEADER);
-  if (visitor !== null) headers.set(CF_CONNECTING_IP_HEADER, visitor);
+  if (visitor !== null) headers.set(CLOUDFLARE_CONNECTING_IP_HEADER, visitor);
 
   const target = `${INTERNAL_API_URL}${API_V1_PREFIX}/${path}${url.search}`;
   let upstream: Response;

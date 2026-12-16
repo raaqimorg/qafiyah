@@ -1,8 +1,10 @@
 use async_trait::async_trait;
 
 use crate::database::StoreError;
-use crate::http::pagination::{Cursor, Slice};
+use crate::http::pagination::{Cursor, Page};
 use crate::poets::types::{PoetProfile, PoetSlug};
+
+pub const POETS_PER_PAGE: u32 = 30;
 
 #[async_trait]
 pub trait PoetRepository: Send + Sync {
@@ -13,5 +15,5 @@ pub trait PoetRepository: Send + Sync {
         &self,
         cursor: Option<&Cursor<i32>>,
         page_size: u32,
-    ) -> Result<Slice<PoetSlug, i32>, StoreError>;
+    ) -> Result<Page<PoetSlug, i32>, StoreError>;
 }

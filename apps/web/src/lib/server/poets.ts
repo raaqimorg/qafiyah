@@ -42,7 +42,7 @@ export type PoetSlugEntry = Ok<'/poets/slugs'>['data'][number];
 
 export async function getPoetSlugsPage(
   cursor: string | undefined
-): Promise<{ slugs: readonly PoetSlugEntry[]; next: string | null } | null> {
+): Promise<{ slugs: readonly PoetSlugEntry[]; nextCursor: string | null } | null> {
   const result = await safeCall(() =>
     apiServer.GET('/poets/slugs', { params: { query: cursor === undefined ? {} : { cursor } } })
   );
@@ -50,7 +50,7 @@ export async function getPoetSlugsPage(
     if (isNotFoundStatus(result.status)) return null;
     throw apiFailure(result);
   }
-  return { slugs: result.data.data, next: result.data.next };
+  return { slugs: result.data.data, nextCursor: result.data.nextCursor };
 }
 
 export const getPoet = (slug: PoetSlug, locale: Locale = DEFAULT_LOCALE): Promise<Poet | null> =>

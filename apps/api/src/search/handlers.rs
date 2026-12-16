@@ -5,10 +5,10 @@ use qafiyah_search::ENGLISH;
 use serde::{Deserialize, Serialize};
 use utoipa::ToSchema;
 
-use crate::http::error::{AppError, RouteProblem};
-use crate::http::extract::{PoetSlugs, SafeQuery, SearchText, TermSlugs};
-use crate::http::pagination::SearchCursor;
-use crate::http::response::PageEnvelope;
+use crate::http::error::{AppError, ProblemDetails};
+use crate::http::extract::{PoetFilter, SafeQuery, SearchText, TermFilter};
+use crate::http::pagination::OffsetCursor;
+use crate::http::response::PageResponse;
 use crate::search::service::{SEARCH_POEMS_PER_PAGE, SEARCH_POETS_PER_PAGE};
 use crate::search::types::{
     ExactFlag, PoemResult, PoemSearchParams, PoetResult, PoetSearchParams, SearchTypeParam,
@@ -28,9 +28,9 @@ pub(crate) struct SearchResponse {
     #[schema(example = "أمن أم أوفى")]
     q: String,
     /// The poems section. Left out unless `types` includes poems.
-    poems: Option<PageEnvelope<PoemResult>>,
+    poems: Option<PageResponse<PoemResult>>,
     /// The poets section. Left out unless `types` includes poets.
-    poets: Option<PageEnvelope<PoetResult>>,
+    poets: Option<PageResponse<PoetResult>>,
 }
 
 #[derive(Deserialize, utoipa::IntoParams)]
@@ -43,40 +43,40 @@ pub(crate) struct SearchParams {
     /// Sections to include: `poems`, `poets`, or both, which is the default. Repeat it to send both. Send `types=poems` alone to use any poem-only filter.
     #[param(example = json!(["poems"]))]
     types: Option<Vec<SearchTypeParam>>,
-    /// The `next` or `prev` value of the poems section, 20 results a page, with the same query and filters. Leave it out for the first page. Paging stops after 10,000 results.
+    /// The `nextCursor` or `previousCursor` value of the poems section, 20 results a page, with the same query and filters. Leave it out for the first page. Paging stops after 10,000 results.
     #[param(inline, example = "eyJvZmZzZXQiOjIwfQ")]
-    poems_cursor: Option<SearchCursor<{ SEARCH_POEMS_PER_PAGE }>>,
-    /// The `next` or `prev` value of the poets section, 20 results a page, with the same query and filters. Leave it out for the first page. Paging stops after 10,000 results.
+    poems_cursor: Option<OffsetCursor<{ SEARCH_POEMS_PER_PAGE }>>,
+    /// The `nextCursor` or `previousCursor` value of the poets section, 20 results a page, with the same query and filters. Leave it out for the first page. Paging stops after 10,000 results.
     #[param(inline, example = "eyJvZmZzZXQiOjIwfQ")]
-    poets_cursor: Option<SearchCursor<{ SEARCH_POETS_PER_PAGE }>>,
+    poets_cursor: Option<OffsetCursor<{ SEARCH_POETS_PER_PAGE }>>,
     /// Narrow the poems section to these poets. The poets section ignores it. Repeatable. Values are `slug` from GET /poets.
     #[serde(default, alias = "poetSlugs")]
     #[param(inline, example = json!(["PAKT"]))]
-    poet: PoetSlugs,
+    poet: PoetFilter,
     /// Narrow both sections to these eras. Repeatable. Values are `slug` from GET /eras.
     #[serde(default, alias = "eraSlugs")]
     #[param(inline, example = json!(["jahili"]))]
-    era: TermSlugs,
+    era: TermFilter,
     /// Narrow the poems section to these meters. Poems only: needs `types=poems`. Repeatable. Values are `slug` from GET /meters.
     #[serde(default, alias = "meterSlugs")]
     #[param(inline, example = json!(["altawil"]))]
-    meter: TermSlugs,
+    meter: TermFilter,
     /// Narrow the poems section to these rhymes. Poems only: needs `types=poems`. Repeatable. Values are `slug` from GET /rhymes.
     #[serde(default, alias = "rhymeSlugs")]
     #[param(inline, example = json!(["meem"]))]
-    rhyme: TermSlugs,
+    rhyme: TermFilter,
     /// Narrow the poems section to these themes. Poems only: needs `types=poems`. Repeatable. Values are `slug` from GET /themes.
     #[serde(default, alias = "themeSlugs")]
     #[param(inline, example = json!(["alhikma"]))]
-    theme: TermSlugs,
+    theme: TermFilter,
     /// Narrow the poems section to these verse forms (amudi, hurr, and the rest). Poems only: needs `types=poems`. Repeatable. Values are `slug` from GET /poem-types.
     #[serde(default, alias = "poemTypeSlugs")]
     #[param(inline, example = json!(["amudi"]))]
-    poem_type: TermSlugs,
+    poem_type: TermFilter,
     /// Narrow the poems section to these collections. Poems only: needs `types=poems`. Repeatable. Values are `slug` from GET /collections.
     #[serde(default, alias = "collectionSlugs")]
     #[param(inline, example = json!(["almuallaqat"]))]
-    collection: TermSlugs,
+    collection: TermFilter,
     /// When true, match the literal phrase only (poem title or text, and poet name or nickname), with no stemming, fuzzy, or autocomplete expansion (Arabic letter normalization still applies, except that a standalone hamza in a poem phrase must match as typed). Applies to both result sets.
     #[param(example = "false")]
     exact: Option<ExactFlag>,
@@ -90,7 +90,7 @@ pub(crate) struct SearchParams {
     path = "/search",
     tag = "search",
     operation_id = "search.search",
-    description = "Full-text search over poems and poets, in two sections paged on their own. Poems match by title and verse text, poets by name and nickname. Without `q` the sections are browsed instead: poems newest first, with the classical eras first unless an era is chosen, and poets newest first, all narrowed by the filters. A poem found in several readings appears once, as its best-matching reading. Each section's `total` stops at 10,000, so 10,000 means 10,000 or more, and the poems total counts poems, not readings. `relevance` is the raw search score, comparable only within one section. Repeat a filter to match any of its values. The meter, rhyme, theme, verse form, and collection filters apply to poems only and need `types=poems`: with the default `types`, which includes poets, a request using them is refused with 400.",
+    description = "Full-text search over poems and poets, in two sections paged on their own. Poems match by title and verse text, poets by name and nickname. Without `q` the sections are browsed instead: poems newest first, with the classical eras first unless an era is chosen, and poets newest first, all narrowed by the filters. A poem found in several readings appears once, as its best-matching reading. Each section's `totalCount` stops at 10,000, so 10,000 means 10,000 or more, and the poems total counts poems, not readings. `relevance` is the raw search score, comparable only within one section. Repeat a filter to match any of its values. The meter, rhyme, theme, verse form, and collection filters apply to poems only and need `types=poems`: with the default `types`, which includes poets, a request using them is refused with 400.",
     params(SearchParams),
     responses(
         (status = 200, description = "The normalized query and the requested sections, each with its own results and cursors.", body = SearchResponse),
@@ -113,8 +113,8 @@ pub(crate) async fn search(
             types.contains(&SearchTypeParam::Poets),
         )
     });
-    let poems_offset = params.poems_cursor.map_or(0, SearchCursor::offset);
-    let poets_offset = params.poets_cursor.map_or(0, SearchCursor::offset);
+    let poems_offset = params.poems_cursor.map_or(0, OffsetCursor::offset);
+    let poets_offset = params.poets_cursor.map_or(0, OffsetCursor::offset);
     let exact = params.exact == Some(ExactFlag::True);
 
     let poem_only = [
@@ -125,24 +125,24 @@ pub(crate) async fn search(
         ("collection", params.collection.is_empty()),
     ];
     if want_poets && let Some((name, _)) = poem_only.iter().find(|(_, empty)| !empty) {
-        return Err(RouteProblem::bad_request(&format!(
+        return Err(ProblemDetails::bad_request(&format!(
             "Invalid query parameter `{name}`: filters poems only, send `types=poems`"
         ))
         .into());
     }
 
-    let era_slugs = params.era.into_strings();
+    let era_slugs = params.era.into_slugs();
     let poem_params = PoemSearchParams {
         q: q.clone(),
         offset: poems_offset,
         page_size: SEARCH_POEMS_PER_PAGE,
-        poet_slugs: params.poet.into_strings(),
+        poet_slugs: params.poet.into_slugs(),
         era_slugs: era_slugs.clone(),
-        meter_slugs: params.meter.into_strings(),
-        theme_slugs: params.theme.into_strings(),
-        rhyme_slugs: params.rhyme.into_strings(),
-        poem_type_slugs: params.poem_type.into_strings(),
-        collection_slugs: params.collection.into_strings(),
+        meter_slugs: params.meter.into_slugs(),
+        theme_slugs: params.theme.into_slugs(),
+        rhyme_slugs: params.rhyme.into_slugs(),
+        poem_type_slugs: params.poem_type.into_slugs(),
+        collection_slugs: params.collection.into_slugs(),
         exact,
         english,
     };
@@ -173,19 +173,19 @@ pub(crate) async fn search(
             locale,
             poems
                 .as_mut()
-                .map(|page| std::mem::take(&mut page.hits))
+                .map(|(hits, _)| std::mem::take(hits))
                 .unwrap_or_default(),
             poets
                 .as_mut()
-                .map(|page| std::mem::take(&mut page.hits))
+                .map(|(hits, _)| std::mem::take(hits))
                 .unwrap_or_default(),
         )
         .await?;
-        if let Some(page) = poems.as_mut() {
-            page.hits = poem_hits;
+        if let Some((hits, _)) = poems.as_mut() {
+            *hits = poem_hits;
         }
-        if let Some(page) = poets.as_mut() {
-            page.hits = poet_hits;
+        if let Some((hits, _)) = poets.as_mut() {
+            *hits = poet_hits;
         }
     }
 
@@ -196,33 +196,33 @@ pub(crate) async fn search(
         "poems_count",
         poems
             .as_ref()
-            .map_or(0, |page| u64::try_from(page.hits.len()).unwrap_or(u64::MAX)),
+            .map_or(0, |(hits, _)| u64::try_from(hits.len()).unwrap_or(u64::MAX)),
     );
     tracing::Span::current().record(
         "poets_count",
         poets
             .as_ref()
-            .map_or(0, |page| u64::try_from(page.hits.len()).unwrap_or(u64::MAX)),
+            .map_or(0, |(hits, _)| u64::try_from(hits.len()).unwrap_or(u64::MAX)),
     );
-    let found = u64::from(poems.as_ref().map_or(0, |page| page.total))
-        .saturating_add(u64::from(poets.as_ref().map_or(0, |page| page.total)));
+    let found = u64::from(poems.as_ref().map_or(0, |(_, total)| *total))
+        .saturating_add(u64::from(poets.as_ref().map_or(0, |(_, total)| *total)));
     crate::observability::logging::record_results(found);
     Ok(with_language(
         &served,
         Json(SearchResponse {
             q,
-            poems: poems.map(|page| {
-                PageEnvelope::at_offset(
-                    page.hits.into_iter().map(PoemResult::from).collect(),
-                    page.total,
+            poems: poems.map(|(hits, total)| {
+                PageResponse::at_offset(
+                    hits.into_iter().map(PoemResult::from).collect(),
+                    total,
                     poems_offset,
                     SEARCH_POEMS_PER_PAGE,
                 )
             }),
-            poets: poets.map(|page| {
-                PageEnvelope::at_offset(
-                    page.hits.into_iter().map(PoetResult::from).collect(),
-                    page.total,
+            poets: poets.map(|(hits, total)| {
+                PageResponse::at_offset(
+                    hits.into_iter().map(PoetResult::from).collect(),
+                    total,
                     poets_offset,
                     SEARCH_POETS_PER_PAGE,
                 )

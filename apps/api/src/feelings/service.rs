@@ -2,7 +2,7 @@ use async_trait::async_trait;
 
 use crate::database::StoreError;
 use crate::feelings::types::{Feeling, FeelingNode, FeelingVerse};
-use crate::http::pagination::{Cursor, Slice};
+use crate::http::pagination::{Cursor, Page};
 
 #[async_trait]
 pub trait FeelingRepository: Send + Sync {
@@ -13,7 +13,7 @@ pub trait FeelingRepository: Send + Sync {
         feeling_id: i32,
         cursor: Option<&Cursor<i32>>,
         page_size: u32,
-    ) -> Result<Slice<FeelingVerse, i32>, StoreError>;
+    ) -> Result<Page<FeelingVerse, i32>, StoreError>;
 }
 
 fn depth_first<'a>(feelings: &'a [Feeling], parent: Option<i32>, out: &mut Vec<&'a Feeling>) {

@@ -5,7 +5,7 @@ use reqwest::StatusCode;
 use reqwest::header::{LOCATION, RETRY_AFTER};
 use url::Url;
 
-use crate::constants::{API_KEY_HEADER, API_V1_PREFIX, CF_CONNECTING_IP_HEADER};
+use crate::constants::{API_KEY_HEADER, API_V1_PREFIX, CLOUDFLARE_CONNECTING_IP_HEADER};
 
 #[derive(Clone)]
 pub struct Api {
@@ -70,7 +70,7 @@ impl Api {
             request = request.header(API_KEY_HEADER, key);
         }
         if let Some(caller) = caller {
-            request = request.header(CF_CONNECTING_IP_HEADER, caller.to_string());
+            request = request.header(CLOUDFLARE_CONNECTING_IP_HEADER, caller.to_string());
         }
         let response = request.send().await.map_err(|error| {
             if error.is_builder() {
@@ -262,9 +262,10 @@ mod tests {
             (
                 StatusCode::BAD_REQUEST,
                 &[],
-                r#"{"detail":"must be the `next` or `prev` value of a page of this list"}"#,
+                r#"{"detail":"must be the `nextCursor` or `previousCursor` value of a page of this list"}"#,
                 Failure::BadRequest(Some(
-                    "must be the `next` or `prev` value of a page of this list".into(),
+                    "must be the `nextCursor` or `previousCursor` value of a page of this list"
+                        .into(),
                 )),
             ),
             (

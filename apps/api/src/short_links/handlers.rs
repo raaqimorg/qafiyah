@@ -5,7 +5,7 @@ use serde::Deserialize;
 
 use crate::config::PROD_SITE_URL;
 use crate::http::cache::NO_STORE_CACHE_CONTROL;
-use crate::http::error::{AppError, RouteProblem};
+use crate::http::error::{AppError, ProblemDetails};
 use crate::http::extract::SafeQuery;
 use crate::http::response::redirect;
 use crate::state::AppState;
@@ -65,7 +65,7 @@ async fn x_share(SafeQuery(params): SafeQuery<ShareParams>) -> Result<Response, 
     share_url(params.path.as_deref())
         .map(|url| redirect(&url, Some(NO_STORE_CACHE_CONTROL)))
         .ok_or_else(|| {
-            RouteProblem::bad_request(
+            ProblemDetails::bad_request(
                 "Invalid or missing ?path (expected an internal /poems/<slug> path)",
             )
             .into()

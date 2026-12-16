@@ -4,7 +4,7 @@ use diesel_async::RunQueryDsl;
 
 use crate::database::corpus::{eras, poet_aliases, poet_stats, poets};
 use crate::database::{PgPool, StoreError, int};
-use crate::http::pagination::{self, Cursor, Slice};
+use crate::http::pagination::{self, Cursor, Page};
 use crate::poets::service::PoetRepository;
 use crate::poets::types::{PoetProfile, PoetSlug};
 use crate::taxonomies::types::Term;
@@ -97,7 +97,7 @@ impl PoetRepository for PgPoets {
         &self,
         cursor: Option<&Cursor<i32>>,
         page_size: u32,
-    ) -> Result<Slice<PoetSlug, i32>, StoreError> {
+    ) -> Result<Page<PoetSlug, i32>, StoreError> {
         let mut conn = self.pool.get().await?;
         let query = poets::table
             .inner_join(poet_stats::table.on(poet_stats::id.eq(poets::id)))
@@ -111,7 +111,9 @@ impl PoetRepository for PgPoets {
             Some(Cursor::Before(id)) => query.filter(poets::id.lt(*id)).order(poets::id.desc()),
         };
         let rows = query.load::<(i32, String, bool)>(&mut conn).await?;
-        Ok(pagination::slice(rows, cursor, page_size, |(id, _, _)| *id)
-            .map(|(_, slug, has_avatar)| PoetSlug { slug, has_avatar }))
+        Ok(
+            pagination::build_page(rows, cursor, page_size, |(id, _, _)| *id)
+                .map(|(_, slug, has_avatar)| PoetSlug { slug, has_avatar }),
+        )
     }
 }

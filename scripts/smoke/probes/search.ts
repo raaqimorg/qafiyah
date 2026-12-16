@@ -1,5 +1,5 @@
 import {
-  MAX_FILTER_SLUGS,
+  MAX_FILTER_VALUE_COUNT,
   MAX_QUERY_LENGTH,
   SEARCH_RESULT_WINDOW,
   SEARCH_POEMS_PER_PAGE,
@@ -188,10 +188,10 @@ export const searchOkProbes: readonly Probe[] = [
   {
     url: searchUrl({
       q: QUERY_AR,
-      era: Array.from({ length: MAX_FILTER_SLUGS }, () => 'jahili'),
+      era: Array.from({ length: MAX_FILTER_VALUE_COUNT }, () => 'jahili'),
     }),
     expect: 'ok',
-    note: 'filter slugs at MAX_FILTER_SLUGS boundary',
+    note: 'filter values at the MAX_FILTER_VALUE_COUNT boundary',
   },
 ];
 
@@ -453,10 +453,10 @@ export const searchRejectProbes: readonly Probe[] = [
   {
     url: searchUrl({
       q: QUERY_AR,
-      era: Array.from({ length: MAX_FILTER_SLUGS + 1 }, () => 'jahili'),
+      era: Array.from({ length: MAX_FILTER_VALUE_COUNT + 1 }, () => 'jahili'),
     }),
     expect: 'client-error',
-    note: 'filter slugs past MAX_FILTER_SLUGS',
+    note: 'filter values past MAX_FILTER_VALUE_COUNT',
   },
   {
     url: searchUrl({ q: QUERY_AR, era: ['-jahili'] }),

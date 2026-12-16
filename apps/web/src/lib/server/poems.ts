@@ -32,11 +32,11 @@ export type PoemFilters = {
 export type PoemsList = Ok<'/poems'>;
 
 export const getPoemCount = async (): Promise<number> =>
-  (await unwrap(() => apiServer.GET('/poems/count'))).total;
+  (await unwrap(() => apiServer.GET('/poems/count'))).totalCount;
 
 async function getPoemSlugsPage(
   cursor: string | undefined
-): Promise<{ slugs: readonly string[]; next: string | null } | null> {
+): Promise<{ slugs: readonly string[]; nextCursor: string | null } | null> {
   const result = await safeCall(() =>
     apiServer.GET('/poems/slugs', { params: { query: cursor === undefined ? {} : { cursor } } })
   );
@@ -44,12 +44,12 @@ async function getPoemSlugsPage(
     if (isNotFoundStatus(result.status)) return null;
     throw apiFailure(result);
   }
-  return { slugs: result.data.data, next: result.data.next };
+  return { slugs: result.data.data, nextCursor: result.data.nextCursor };
 }
 
 export async function getPoemSlugShard(
   page: number
-): Promise<{ slugs: readonly string[]; next: string | null } | null> {
+): Promise<{ slugs: readonly string[]; nextCursor: string | null } | null> {
   if (page > shardCount(await getPoemCount(), SITEMAP_POEMS_PER_SHARD)) return null;
   return await nthSlugPage(getPoemSlugsPage, page);
 }
