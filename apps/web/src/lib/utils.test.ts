@@ -106,4 +106,14 @@ describe('cn with the custom utilities of the stylesheet', () => {
   it('lets one custom animation replace another', () => {
     expect(cn('animate-feeling-draw', 'animate-feeling-fade')).toBe('animate-feeling-fade');
   });
+
+  it('lets a later gap replace an earlier one for every spacing token of the theme', () => {
+    const css = readFileSync(
+      fileURLToPath(new URL('../styles/globals.css', import.meta.url)),
+      'utf8'
+    );
+    const tokens = [...css.matchAll(/--spacing-([a-z0-9-]+):/g)].map((match) => match[1] ?? '');
+    expect(tokens.length).toBeGreaterThan(0);
+    for (const token of tokens) expect(cn(`gap-x-${token}`, 'gap-x-4')).toBe('gap-x-4');
+  });
 });

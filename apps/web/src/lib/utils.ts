@@ -26,6 +26,7 @@ const twMerge = extendTailwindMerge({
         'control-sm',
         'control-md',
         'control-lg',
+        'columns',
         'home-idle',
         'home-results',
         'verse-gap',
