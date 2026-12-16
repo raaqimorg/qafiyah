@@ -24,18 +24,30 @@ impl Entry {
 #[derive(Default)]
 pub struct KeyCache {
     entries: Mutex<HashMap<String, Entry>>,
+    misses: Mutex<HashMap<String, Entry>>,
+}
+
+fn locked(map: &Mutex<HashMap<String, Entry>>) -> MutexGuard<'_, HashMap<String, Entry>> {
+    map.lock().unwrap_or_else(|poisoned| poisoned.into_inner())
 }
 
 impl KeyCache {
     fn entries(&self) -> MutexGuard<'_, HashMap<String, Entry>> {
-        self.entries
-            .lock()
-            .unwrap_or_else(|poisoned| poisoned.into_inner())
+        locked(&self.entries)
+    }
+
+    fn misses(&self) -> MutexGuard<'_, HashMap<String, Entry>> {
+        locked(&self.misses)
     }
 
     pub fn get(&self, raw: &str, now: i64) -> Option<Option<Caller>> {
-        let entries = self.entries();
-        let entry = entries.get(raw)?;
+        if let Some(entry) = self.entries().get(raw)
+            && !entry.expired(now)
+        {
+            return Some(entry.record);
+        }
+        let misses = self.misses();
+        let entry = misses.get(raw)?;
         if entry.expired(now) {
             return None;
         }
@@ -51,7 +63,16 @@ impl KeyCache {
     }
 
     fn insert(&self, raw: &str, record: Option<Caller>, now: i64, ttl: i64) {
-        let mut entries = self.entries();
+        let mut entries = if record.is_some() {
+            self.misses().remove(raw);
+            self.entries()
+        } else {
+            self.entries().remove(raw);
+            self.misses()
+        };
+        if entries.len() >= API_KEY_CACHE_MAX_ENTRIES {
+            entries.retain(|_, entry| !entry.expired(now));
+        }
         if entries.len() >= API_KEY_CACHE_MAX_ENTRIES {
             entries.clear();
         }
@@ -66,7 +87,7 @@ impl KeyCache {
     }
 
     pub fn len(&self) -> usize {
-        self.entries().len()
+        self.entries().len().saturating_add(self.misses().len())
     }
 
     pub fn is_empty(&self) -> bool {
@@ -116,6 +137,34 @@ mod tests {
             burst: 10,
             ip_ceiling: Some(1_500),
         }
+    }
+
+    #[test]
+    fn a_flood_of_unknown_keys_never_evicts_a_known_key() {
+        let cache = KeyCache::default();
+        cache.store("qaf_known", Some(caller(1)), 0);
+        for n in 0..=API_KEY_CACHE_MAX_ENTRIES {
+            cache.store(&format!("qaf_unknown_{n}"), None, 0);
+        }
+        assert_eq!(
+            cache.get("qaf_known", 1).map(|r| r.map(|k| k.key_id)),
+            Some(Some(1))
+        );
+    }
+
+    #[test]
+    fn a_full_cache_drops_its_expired_entries_before_a_fresh_one() {
+        let cache = KeyCache::default();
+        for n in 1..API_KEY_CACHE_MAX_ENTRIES {
+            cache.store(&format!("qaf_old_{n}"), Some(caller(2)), 0);
+        }
+        cache.store("qaf_fresh", Some(caller(1)), 100);
+        cache.store("qaf_next", Some(caller(3)), 100);
+        assert_eq!(
+            cache.get("qaf_fresh", 101).map(|r| r.map(|k| k.key_id)),
+            Some(Some(1))
+        );
+        assert_eq!(cache.len(), 2);
     }
 
     #[test]

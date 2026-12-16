@@ -10,7 +10,7 @@ use crate::constants::{
 };
 use crate::cursor::{self, Key};
 use crate::domain::paging::Cursor;
-use crate::domain::search::PoetPosition;
+use crate::domain::search::{self, PoetPosition};
 use crate::i18n::LocaleParam;
 
 const FOUR_LETTERS: &str = "must be four letters, a to z or A to Z";
@@ -159,11 +159,20 @@ pub struct SearchText(String);
 
 impl SearchText {
     pub fn parse(raw: String) -> Result<Self, String> {
-        if raw.chars().count() <= MAX_QUERY_LENGTH {
-            Ok(Self(raw))
-        } else {
-            Err(format!("must be at most {MAX_QUERY_LENGTH} characters"))
+        if raw.chars().count() > MAX_QUERY_LENGTH {
+            return Err(format!("must be at most {MAX_QUERY_LENGTH} characters"));
         }
+        if raw
+            .chars()
+            .any(|letter| letter.is_control() && !letter.is_whitespace())
+        {
+            return Err("must not contain control characters".to_owned());
+        }
+        let normalized: String = search::normalize_query(&raw)
+            .chars()
+            .take(MAX_QUERY_LENGTH)
+            .collect();
+        Ok(Self(normalized.trim_end().to_owned()))
     }
 
     pub fn as_str(&self) -> &str {
@@ -403,6 +412,27 @@ mod tests {
             SearchText::parse(format!("ح{}", "\u{0651}".repeat(100))).unwrap_err(),
             "must be at most 100 characters"
         );
+    }
+
+    #[test]
+    fn search_text_is_normalized_and_capped_after_normalization() {
+        let expanded = SearchText::parse("\u{FDFA}".repeat(100)).unwrap();
+        assert!(expanded.as_str().chars().count() <= 100);
+        assert_eq!(
+            SearchText::parse("عنترة\tبن\n شداد ".to_owned())
+                .unwrap()
+                .as_str(),
+            "عنترة بن شداد"
+        );
+    }
+
+    #[test]
+    fn search_text_with_a_control_character_is_refused() {
+        assert_eq!(
+            SearchText::parse("كتاب\0".to_owned()).unwrap_err(),
+            "must not contain control characters"
+        );
+        assert!(SearchText::parse("كتاب\u{7}".to_owned()).is_err());
     }
 
     #[test]

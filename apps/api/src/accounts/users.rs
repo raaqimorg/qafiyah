@@ -20,7 +20,17 @@ pub struct Profile {
 }
 
 pub fn normalize_email(raw: &str) -> String {
-    raw.trim().to_lowercase()
+    raw.trim()
+        .chars()
+        .flat_map(|letter| {
+            let lower: Vec<char> = letter.to_lowercase().collect();
+            if !letter.is_ascii() && lower.iter().any(char::is_ascii) {
+                vec![letter]
+            } else {
+                lower
+            }
+        })
+        .collect()
 }
 
 #[derive(Debug, thiserror::Error)]
@@ -53,6 +63,28 @@ pub async fn upsert(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn emails_are_trimmed_and_lowercased() {
+        assert_eq!(normalize_email("  Kate@Example.COM "), "kate@example.com");
+        assert_eq!(normalize_email("ÉLISE@example.com"), "élise@example.com");
+    }
+
+    #[test]
+    fn a_non_ascii_letter_never_folds_into_an_ascii_address() {
+        assert_eq!(
+            normalize_email("\u{212A}ate@example.com"),
+            "\u{212A}ate@example.com"
+        );
+        assert_ne!(
+            normalize_email("\u{212A}ate@example.com"),
+            "kate@example.com"
+        );
+        assert_ne!(
+            normalize_email("\u{130}vy@example.com"),
+            normalize_email("ivy@example.com")
+        );
+    }
 
     fn identity(provider: &str, uid: &str, email: &str) -> Identity {
         Identity {

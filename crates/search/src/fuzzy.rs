@@ -1,3 +1,5 @@
+use std::collections::HashSet;
+
 use levenshtein_automata::{DFA, Distance, LevenshteinAutomatonBuilder, SINK_STATE};
 use tantivy::schema::Field;
 use tantivy::{Searcher, Term};
@@ -70,6 +72,7 @@ pub fn similar_terms(
     let prefix: String = word.chars().take(prefix_letters).collect();
     let builder = LevenshteinAutomatonBuilder::new(distance, true);
     let mut found: Vec<Similar> = Vec::new();
+    let mut seen: HashSet<String> = HashSet::new();
     for segment in searcher.segment_readers() {
         let Ok(inverted) = segment.inverted_index(field) else {
             continue;
@@ -90,10 +93,9 @@ pub fn similar_terms(
             let Distance::Exact(edits) = check.eval(text) else {
                 continue;
             };
-            let term = Term::from_field_text(field, text);
-            if found.iter().all(|seen| seen.term != term) {
+            if seen.insert(text.to_owned()) {
                 found.push(Similar {
-                    term,
+                    term: Term::from_field_text(field, text),
                     similarity: similarity(edits, word, text),
                 });
             }

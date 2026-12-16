@@ -21,6 +21,8 @@ pub(crate) fn boxed(query: impl Query) -> Clause {
 }
 
 const SIMILAR_TERMS_KEPT: usize = 50;
+const PHRASE_SIMILAR_TERMS_KEPT: usize = 200;
+const PHRASE_WORDS_KEPT: usize = 16;
 
 pub(crate) type DocCounts = HashMap<Field, u64>;
 
@@ -271,6 +273,26 @@ impl Builder<'_> {
         slots
     }
 
+    fn distinct_slots(&self, analyzer: Analyzer, q: &str) -> Vec<Vec<String>> {
+        let mut distinct: Vec<Vec<String>> = Vec::new();
+        for (_, texts) in self.slots(analyzer, q) {
+            if !distinct.contains(&texts) {
+                distinct.push(texts);
+            }
+        }
+        distinct
+    }
+
+    fn distinct_tokens(&self, analyzer: Analyzer, q: &str) -> Vec<String> {
+        let mut distinct: Vec<String> = Vec::new();
+        for (_, word) in self.tokens(analyzer, q) {
+            if !distinct.contains(&word) {
+                distinct.push(word);
+            }
+        }
+        distinct
+    }
+
     fn term(&self, field: Field, texts: &[String], blend: &[Field]) -> Clause {
         let terms: Vec<Term> = texts
             .iter()
@@ -299,9 +321,9 @@ impl Builder<'_> {
             return self.whole(field, q, boost);
         };
         let clauses: Vec<Clause> = self
-            .slots(analyzer, q)
+            .distinct_slots(analyzer, q)
             .into_iter()
-            .map(|(_, texts)| self.term(field.field, &texts, &[]))
+            .map(|texts| self.term(field.field, &texts, &[]))
             .collect();
         boosted(Self::combine(clauses, words), boost)
     }
@@ -330,9 +352,9 @@ impl Builder<'_> {
         };
         let group: Vec<Field> = fields.iter().map(|field| field.field).collect();
         let clauses: Vec<Clause> = self
-            .slots(analyzer, q)
+            .distinct_slots(analyzer, q)
             .into_iter()
-            .map(|(_, texts)| {
+            .map(|texts| {
                 best_of(
                     group
                         .iter()
@@ -369,7 +391,11 @@ impl Builder<'_> {
         q: &str,
         boost: f64,
     ) -> Clause {
-        let slots = self.slots(analyzer, q);
+        let slots: Vec<(usize, Vec<String>)> = self
+            .slots(analyzer, q)
+            .into_iter()
+            .take(PHRASE_WORDS_KEPT)
+            .collect();
         let first = slots.first().map_or(0, |(position, _)| *position);
         let stacked = slots.iter().any(|(_, texts)| texts.len() > 1);
         let length = self.length_of(field.field);
@@ -442,9 +468,9 @@ impl Builder<'_> {
             return Box::new(EmptyQuery);
         };
         all(self
-            .tokens(analyzer, q)
+            .distinct_tokens(analyzer, q)
             .into_iter()
-            .map(|(_, word)| {
+            .map(|word| {
                 let distance = qafiyah_search::auto_distance(&word, low, high);
                 let similar = most_similar(
                     similar_terms(self.searcher, field.field, &word, distance, prefix_letters),
@@ -473,9 +499,9 @@ impl Builder<'_> {
             return Box::new(EmptyQuery);
         };
         let words: Vec<Clause> = self
-            .tokens(analyzer, q)
+            .distinct_tokens(analyzer, q)
             .into_iter()
-            .map(|(_, word)| {
+            .map(|word| {
                 let distance = qafiyah_search::auto_distance(&word, low, high);
                 let similar = most_similar(
                     similar_terms(self.searcher, field.field, &word, distance, 0),
@@ -506,7 +532,7 @@ impl Builder<'_> {
             return Box::new(EmptyQuery);
         };
         let mut positions: Vec<Vec<Term>> = Vec::new();
-        for word in q.split_whitespace() {
+        for word in q.split_whitespace().take(PHRASE_WORDS_KEPT) {
             let tokens = self.tokens(analyzer, word);
             if folded(word).chars().count() >= fuzzy_min_letters {
                 let Some((_, analyzed)) = tokens.first() else {
@@ -517,7 +543,12 @@ impl Builder<'_> {
                 if similar.is_empty() {
                     return Box::new(EmptyQuery);
                 }
-                positions.push(similar.into_iter().map(|found| found.term).collect());
+                positions.push(
+                    most_similar(similar, PHRASE_SIMILAR_TERMS_KEPT)
+                        .into_iter()
+                        .map(|found| found.term)
+                        .collect(),
+                );
             } else {
                 if tokens.is_empty() {
                     return Box::new(EmptyQuery);
@@ -551,6 +582,8 @@ impl Query for MultiPhrase {
     }
 }
 
+type Positions = HashMap<DocId, Vec<u32>>;
+
 fn postings_of(
     reader: &SegmentReader,
     field: Field,
@@ -560,19 +593,42 @@ fn postings_of(
     let inverted = reader.inverted_index(field)?;
     let mut found: HashMap<DocId, Vec<u32>> = HashMap::new();
     let mut buffer = Vec::new();
+    let wanted: Option<Vec<DocId>> = only.map(|only| {
+        let mut docs: Vec<DocId> = only.keys().copied().collect();
+        docs.sort_unstable();
+        docs
+    });
     for term in terms {
         let Some(mut postings) =
             inverted.read_postings(term, IndexRecordOption::WithFreqsAndPositions)?
         else {
             continue;
         };
-        while postings.doc() != TERMINATED {
-            let doc = postings.doc();
-            if !reader.is_deleted(doc) && only.is_none_or(|only| only.contains_key(&doc)) {
-                postings.positions(&mut buffer);
-                found.entry(doc).or_default().extend_from_slice(&buffer);
+        match &wanted {
+            Some(docs) => {
+                for &doc in docs {
+                    if postings.doc() < doc {
+                        postings.seek(doc);
+                    }
+                    if postings.doc() == TERMINATED {
+                        break;
+                    }
+                    if postings.doc() == doc && !reader.is_deleted(doc) {
+                        postings.positions(&mut buffer);
+                        found.entry(doc).or_default().extend_from_slice(&buffer);
+                    }
+                }
             }
-            postings.advance();
+            None => {
+                while postings.doc() != TERMINATED {
+                    let doc = postings.doc();
+                    if !reader.is_deleted(doc) {
+                        postings.positions(&mut buffer);
+                        found.entry(doc).or_default().extend_from_slice(&buffer);
+                    }
+                    postings.advance();
+                }
+            }
         }
     }
     Ok(found)
@@ -590,20 +646,47 @@ impl MultiPhrase {
             order.push((frequency, at));
         }
         order.sort_unstable();
-        let mut by_position: Vec<Option<HashMap<DocId, Vec<u32>>>> =
-            self.positions.iter().map(|_| None).collect();
+        let mut fetched: Vec<(&[Term], Positions)> = Vec::new();
+        let mut by_position: Vec<Option<usize>> = self.positions.iter().map(|_| None).collect();
         let mut candidates: Option<HashMap<DocId, Vec<u32>>> = None;
         for (_, at) in order {
             let terms = self.positions.get(at).map_or(&[][..], Vec::as_slice);
-            let found = postings_of(reader, self.field, terms, candidates.as_ref())?;
-            if found.is_empty() {
+            let index = match fetched.iter().position(|(seen, _)| *seen == terms) {
+                Some(index) => index,
+                None => {
+                    let found = postings_of(reader, self.field, terms, candidates.as_ref())?;
+                    fetched.push((terms, found));
+                    fetched.len().saturating_sub(1)
+                }
+            };
+            let Some((_, found)) = fetched.get(index) else {
+                return Ok(Vec::new());
+            };
+            let next: HashMap<DocId, Vec<u32>> = found
+                .keys()
+                .filter(|doc| {
+                    candidates
+                        .as_ref()
+                        .is_none_or(|kept| kept.contains_key(doc))
+                })
+                .map(|doc| (*doc, Vec::new()))
+                .collect();
+            if next.is_empty() {
                 return Ok(Vec::new());
             }
-            candidates = Some(found.keys().map(|doc| (*doc, Vec::new())).collect());
+            candidates = Some(next);
             if let Some(slot) = by_position.get_mut(at) {
-                *slot = Some(found);
+                *slot = Some(index);
             }
         }
+        let by_position: Vec<Option<&Positions>> = by_position
+            .into_iter()
+            .map(|index| {
+                index
+                    .and_then(|index| fetched.get(index))
+                    .map(|(_, found)| found)
+            })
+            .collect();
         let Some(candidates) = candidates else {
             return Ok(Vec::new());
         };
@@ -620,8 +703,7 @@ impl MultiPhrase {
                 starts.iter().any(|start| {
                     by_position.iter().enumerate().skip(1).all(|(at, map)| {
                         let wanted = u32::try_from(at).ok().and_then(|at| start.checked_add(at));
-                        map.as_ref()
-                            .and_then(|map| map.get(doc))
+                        map.and_then(|map| map.get(doc))
                             .zip(wanted)
                             .is_some_and(|(positions, wanted)| positions.contains(&wanted))
                     })
@@ -1358,6 +1440,96 @@ mod index_tests {
             crate::search_index::rules::folded,
         );
         assert_eq!(searcher.search(typed.as_ref(), &Count).expect("a count"), 1);
+    }
+
+    fn content_index(texts: &[&str]) -> (Index, qafiyah_search::PoemFields, Analysis) {
+        let (schema, fields) = poems_schema();
+        let index = Index::create_in_ram(schema);
+        let analysis = Analysis::load().expect("analysis");
+        let mut writer: IndexWriter = index.writer(15_000_000).expect("a writer");
+        for (id, text) in (1_i64..).zip(texts) {
+            let poem = Poem {
+                id,
+                source: PoemSource {
+                    content: (*text).into(),
+                    ..PoemSource::default()
+                },
+                ..Poem::default()
+            };
+            writer
+                .add_document(poem_document(&fields, &poem, &analysis, &NoDictionary))
+                .expect("a document");
+        }
+        writer.commit().expect("a commit");
+        (index, fields, analysis)
+    }
+
+    #[test]
+    fn a_phrase_with_a_repeated_word_still_needs_every_word_in_order() {
+        let (index, fields, analysis) = content_index(&["من قلب من قلب", "من من قلب", "قلب من"]);
+        let searcher = index.reader().expect("a reader").searcher();
+        let docs = DocCounts::new();
+        let builder = Builder {
+            analysis: &analysis,
+            stems: &NoDictionary,
+            searcher: &searcher,
+            docs: &docs,
+            lengths: &[],
+        };
+        let count = |q: &str| {
+            let phrase = builder.fuzzy_phrase(
+                fields.content,
+                q,
+                crate::search_index::rules::FUZZY_WORD_MIN_LETTERS,
+                crate::search_index::rules::folded,
+            );
+            searcher.search(phrase.as_ref(), &Count).expect("a count")
+        };
+        assert_eq!(count("من قلب من"), 1);
+        assert_eq!(count("من من"), 1);
+        assert_eq!(count("قلب من"), 2);
+    }
+
+    #[test]
+    fn a_repeated_word_matches_like_the_word_once() {
+        let (index, fields, analysis) = content_index(&["من قلب", "قلب", "من"]);
+        let searcher = index.reader().expect("a reader").searcher();
+        let docs = DocCounts::new();
+        let builder = Builder {
+            analysis: &analysis,
+            stems: &NoDictionary,
+            searcher: &searcher,
+            docs: &docs,
+            lengths: &[],
+        };
+        let count = |q: &str, words: Words| {
+            let clause = builder.match_words(fields.content, q, words, 1.0);
+            searcher.search(clause.as_ref(), &Count).expect("a count")
+        };
+        assert_eq!(count("من من من", Words::Any), count("من", Words::Any));
+        assert_eq!(count("من من قلب", Words::All), count("من قلب", Words::All));
+    }
+
+    #[test]
+    fn a_phrase_past_its_word_limit_matches_on_its_first_words() {
+        let first: Vec<String> = (0..PHRASE_WORDS_KEPT).map(|n| format!("كلمة{n}")).collect();
+        let text = first.join(" ");
+        let (index, fields, analysis) = content_index(&[text.as_str()]);
+        let searcher = index.reader().expect("a reader").searcher();
+        let docs = DocCounts::new();
+        let builder = Builder {
+            analysis: &analysis,
+            stems: &NoDictionary,
+            searcher: &searcher,
+            docs: &docs,
+            lengths: &[],
+        };
+        let longer = format!("{text} زيادة");
+        let phrase = builder.phrase(fields.content, &longer, 1.0);
+        assert_eq!(
+            searcher.search(phrase.as_ref(), &Count).expect("a count"),
+            1
+        );
     }
 
     #[test]
