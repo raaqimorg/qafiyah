@@ -14,7 +14,7 @@ import { Icon } from '@/components/ui/icon';
 import { Input } from '@/components/ui/input';
 import { searchTextDir } from '@/lib/i18n/locales';
 import { useMessages } from '@/lib/i18n/messages-context';
-import { MAX_QUERY_LENGTH } from '@qafiyah/config';
+import { MAX_SEARCH_QUERY_LENGTH } from '@qafiyah/config';
 
 type Props = {
   readonly inputValue: string;
@@ -98,7 +98,7 @@ export function SearchInput({
           ref={inputRef}
           {...SEARCH_INPUT_ATTRIBUTES}
           placeholder={placeholder}
-          maxLength={MAX_QUERY_LENGTH}
+          maxLength={MAX_SEARCH_QUERY_LENGTH}
           value={inputValue}
           onChange={onInputChange}
           onKeyDown={onKeyDown}

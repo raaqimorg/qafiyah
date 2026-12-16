@@ -51,7 +51,9 @@ pub(crate) async fn list(
         served.locale(),
     )
     .await?;
-    crate::observability::logging::record_results(u64::try_from(data.len()).unwrap_or(u64::MAX));
+    crate::observability::logging::record_result_count(
+        u64::try_from(data.len()).unwrap_or(u64::MAX),
+    );
     Ok(with_language(&served, Json(ListResponse { data })))
 }
 
@@ -77,7 +79,9 @@ pub(crate) async fn list_slugs(
         .into_iter()
         .map(|slug| WordEndingSitemapEntry { slug })
         .collect();
-    crate::observability::logging::record_results(u64::try_from(data.len()).unwrap_or(u64::MAX));
+    crate::observability::logging::record_result_count(
+        u64::try_from(data.len()).unwrap_or(u64::MAX),
+    );
     Ok(Json(ListResponse { data }))
 }
 
@@ -147,7 +151,7 @@ pub(crate) async fn list_words(
         served.locale(),
     )
     .await?;
-    crate::observability::logging::record_results(u64::from(summary.word_count));
+    crate::observability::logging::record_result_count(u64::from(summary.word_count));
     Ok(with_language(
         &served,
         Json(PageResponse::new(words, summary.word_count, |word| word)),

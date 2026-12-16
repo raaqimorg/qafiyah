@@ -25,7 +25,7 @@ import { type SearchFilterOptions } from '@/lib/constants/taxonomy-data';
 import { searchTextDir } from '@/lib/i18n/locales';
 import { useMessages } from '@/lib/i18n/messages-context';
 import { cn } from '@/lib/utils';
-import { LOCALES, MAX_QUERY_LENGTH } from '@qafiyah/config';
+import { LOCALES, MAX_SEARCH_QUERY_LENGTH } from '@qafiyah/config';
 
 import { broaderSearchSuggestion } from './broader-search';
 import { ExactToggle, FilterBadges, Filters, FiltersButton, showsExactToggle } from './filters';
@@ -83,7 +83,7 @@ export function SearchShell({ messages }: { readonly messages: Messages }) {
                   {...SEARCH_INPUT_ATTRIBUTES}
                   placeholder={text.poemsSearchPlaceholder}
                   aria-label={text.poemsSearchPlaceholder}
-                  maxLength={MAX_QUERY_LENGTH}
+                  maxLength={MAX_SEARCH_QUERY_LENGTH}
                   dir={searchTextDir(messages.locale)}
                   readOnly
                   tabIndex={-1}

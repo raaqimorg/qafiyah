@@ -1,10 +1,10 @@
 import { localeQuery } from '@/lib/i18n/page';
 
-import type { Locale, SearchType } from '@qafiyah/config';
+import type { Locale, SearchSection } from '@qafiyah/config';
 
 export type SearchQueryInput = {
-  readonly q: string;
-  readonly type: SearchType;
+  readonly query: string;
+  readonly section: SearchSection;
   readonly cursor?: string | undefined;
   readonly eras: readonly string[];
   readonly meters: readonly string[];
@@ -17,8 +17,8 @@ export type SearchQueryInput = {
 };
 
 export type SearchQueryParams = {
-  readonly q: string;
-  readonly types: SearchType[];
+  readonly query: string;
+  readonly sections: SearchSection[];
   readonly poemsCursor?: string;
   readonly poetsCursor?: string;
   readonly era: string[];
@@ -28,16 +28,16 @@ export type SearchQueryParams = {
   readonly poemType: string[];
   readonly collection: string[];
   readonly poet: string[];
-  readonly exact: 'true' | 'false';
+  readonly exact: boolean;
   readonly locale?: Locale;
 };
 
 export function searchQueryParams(input: SearchQueryInput): SearchQueryParams {
-  const poems = input.type === 'poems';
+  const poems = input.section === 'poems';
   const { cursor } = input;
   return {
-    q: input.q,
-    types: [input.type],
+    query: input.query,
+    sections: [input.section],
     ...(poems && cursor !== undefined ? { poemsCursor: cursor } : {}),
     ...(!poems && cursor !== undefined ? { poetsCursor: cursor } : {}),
     era: [...input.eras],
@@ -47,12 +47,12 @@ export function searchQueryParams(input: SearchQueryInput): SearchQueryParams {
     poemType: poems ? [...input.poemTypes] : [],
     collection: poems ? [...input.collections] : [],
     poet: [],
-    exact: input.exact ? 'true' : 'false',
+    exact: input.exact,
     ...localeQuery(input.locale),
   };
 }
 
 export function searchQueryKey(input: SearchQueryInput): readonly unknown[] {
   const { cursor: _cursor, ...rest } = input;
-  return ['search', input.type, rest];
+  return ['search', input.section, rest];
 }

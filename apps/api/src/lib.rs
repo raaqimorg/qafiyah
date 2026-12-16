@@ -293,8 +293,8 @@ mod tests {
 
     #[tokio::test]
     async fn the_assembled_router_answers_the_health_probe() {
-        let es = crate::test_support::FakeSearch::empty();
-        let app = super::app(crate::test_support::state(&es));
+        let search_index = crate::test_support::FakeSearchIndex::empty();
+        let app = super::app(crate::test_support::state(&search_index));
         let sent =
             crate::test_support::send(app, crate::test_support::request("GET", "/healthz")).await;
         assert_eq!(sent.status, axum::http::StatusCode::OK);

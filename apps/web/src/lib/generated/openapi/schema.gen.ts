@@ -400,7 +400,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description Full-text search over poems and poets, in two sections paged on their own. Poems match by title and verse text, poets by name and nickname. Without `q` the sections are browsed instead: poems newest first, with the classical eras first unless an era is chosen, and poets newest first, all narrowed by the filters. A poem found in several readings appears once, as its best-matching reading. Each section's `totalCount` stops at 10,000, so 10,000 means 10,000 or more, and the poems total counts poems, not readings. `relevance` is the raw search score, comparable only within one section. Repeat a filter to match any of its values. The meter, rhyme, theme, verse form, and collection filters apply to poems only and need `types=poems`: with the default `types`, which includes poets, a request using them is refused with 400. */
+        /** @description Full-text search over poems and poets, in two sections paged on their own. Poems match by title and verse text, poets by name and nickname. Without `query` the sections are browsed instead: poems newest first, with the classical eras first unless an era is chosen, and poets newest first, all narrowed by the filters. A poem found in several variants appears once, as its best-matching variant. Each section's `totalCount` stops at 10,000, so 10,000 means 10,000 or more, and the poems total counts poems, not variants. `relevance` is the raw search score, comparable only within one section. Repeat a filter to match any of its values. The meter, rhyme, theme, poem type, and collection filters apply to poems only and need `sections=poems`: with the default `sections`, which includes poets, a request using them is refused with 400. */
         get: operations["search.search"];
         put?: never;
         post?: never;
@@ -527,8 +527,6 @@ export interface components {
              */
             locale: string;
         };
-        /** @enum {string} */
-        ExactFlag: "true" | "false";
         Facets: {
             /** @description The poet's meters with poem counts under the rhyme and theme filters. */
             meters: components["schemas"]["TermStats"][];
@@ -983,7 +981,7 @@ export interface components {
             totalCount: number;
         };
         /** @description One page of a longer list under `data`. Pass `nextCursor` or `previousCursor` as the `cursor` parameter to get the next or previous page. */
-        PageResponse_PoemResult: {
+        PageResponse_PoemSearchResult: {
             /** @description The items of this page. */
             data: {
                 /** @description The poem's era, which is its poet's. */
@@ -994,7 +992,7 @@ export interface components {
                 poet: components["schemas"]["PoetRef"];
                 /**
                  * Format: double
-                 * @description The raw search score, higher first, comparable only within the poems section of one response. When browsing (no `q`) it only puts the classical eras first: 1.1 for a poem of the jahili through mamluki eras and 1 for any other, or 0 under an era filter.
+                 * @description The raw search score, higher first, comparable only within the poems section of one response. When browsing (no `query`) it only puts the classical eras first: 1.1 for a poem of the jahili through mamluki eras and 1 for any other, or 0 under an era filter.
                  * @example 119903610
                  */
                 relevance: number;
@@ -1004,17 +1002,17 @@ export interface components {
                  */
                 slug: string;
                 /**
-                 * @description The best-matching verse, its two half-lines joined by `*`, with matched words wrapped in `<mark>`. The opening verse when no verse text matched, as on a title match or when browsing.
+                 * @description The best-matching verse, its two parts joined by `*`, with matched words wrapped in `<mark>`. The opening verse when no verse text matched, as on a title match or when browsing.
                  * @example <mark>أَََمِنْ أُمِّ أَوْفَى</mark> دِمْنَةٌ لمَ ْتَكَلَّمِ*بحُِوْمَانَةِ الدَّرَّاجِ فَالْمُتَثَلَّمِ
                  */
                 snippet: string;
                 /**
-                 * @description The poem's title, without diacritics. Most poems are titled by their opening half-line.
+                 * @description The poem's title, without diacritics. Most poems are titled by their opening part.
                  * @example أمن أم أوفى دمنة لم تكلم
                  */
                 title: string;
                 /** @description Always `poem`. */
-                type: components["schemas"]["PoemKind"];
+                type: components["schemas"]["PoemResultType"];
             }[];
             /**
              * @description The cursor of the next page, or null on the last page.
@@ -1084,7 +1082,7 @@ export interface components {
                 name: string;
                 /**
                  * Format: double
-                 * @description The raw search score, higher first, comparable only within the poets section of one response. 0 when browsing (no `q`).
+                 * @description The raw search score, higher first, comparable only within the poets section of one response. 0 when browsing (no `query`).
                  * @example 341.06555
                  */
                 relevance: number;
@@ -1094,7 +1092,7 @@ export interface components {
                  */
                 slug: string;
                 /** @description Always `poet`. */
-                type: components["schemas"]["PoetKind"];
+                type: components["schemas"]["PoetResultType"];
             }[];
             /**
              * @description The cursor of the next page, or null on the last page.
@@ -1276,8 +1274,6 @@ export interface components {
             /** @description The text in order, one entry per verse, with diacritics as transmitted. An entry holds the two parts (hemistichs) of an amudi verse, one part for an unsplit verse (a free-verse line, a stanza's closing line, or a part stored alone), or more parts where the source stored them so. */
             verses: string[][];
         };
-        /** @enum {string} */
-        PoemKind: "poem";
         PoemOriginal: {
             /**
              * @description The poet's name in Arabic.
@@ -1302,6 +1298,8 @@ export interface components {
              */
             title: string;
         };
+        /** @enum {string} */
+        PoemResultType: "poem";
         PoemSummary: {
             /** @description The poem's era, which is its poet's. Included in `relatedPoems`, left out in `GET /poems` lists. */
             era?: components["schemas"]["Term"];
@@ -1363,8 +1361,6 @@ export interface components {
             slug: string;
             translation?: components["schemas"]["NameTranslation"] | null;
         };
-        /** @enum {string} */
-        PoetKind: "poet";
         PoetRef: {
             /**
              * @description Whether the poet has an avatar image, served at `https://cdn.qafiyah.com/poets/{slug}/avatar.webp`.
@@ -1387,6 +1383,8 @@ export interface components {
              */
             slug: string;
         };
+        /** @enum {string} */
+        PoetResultType: "poet";
         PoetSitemapEntry: {
             /**
              * @description Whether the poet has an avatar image, served at `https://cdn.qafiyah.com/poets/{slug}/avatar.webp`.
@@ -1453,18 +1451,18 @@ export interface components {
         };
         /** @enum {string} */
         RandomPoemOption: "slug" | "shareText";
-        /** @description The query as searched and the requested sections: `poems` is present when `types` includes poems, `poets` when it includes poets. */
+        /** @description The query as searched and the requested sections: `poems` is present when `sections` includes poems, `poets` when it includes poets. */
         SearchResponse: {
-            poems?: components["schemas"]["PageResponse_PoemResult"] | null;
+            poems?: components["schemas"]["PageResponse_PoemSearchResult"] | null;
             poets?: components["schemas"]["PageResponse_PoetSearchResult"] | null;
             /**
              * @description The query as searched: Unicode NFKC, whitespace collapsed and trimmed. Empty when browsing.
              * @example أمن أم أوفى
              */
-            q: string;
+            query: string;
         };
         /** @enum {string} */
-        SearchTypeParam: "poems" | "poets";
+        SearchSection: "poems" | "poets";
         Term: {
             /**
              * @description The term's name in Arabic.
@@ -4482,17 +4480,17 @@ export interface operations {
         parameters: {
             query?: {
                 /**
-                 * @description Search query, up to 100 characters. In Arabic, or also in English when `locale=en`. It is normalized (Unicode NFKC, whitespace collapsed and trimmed) and echoed back as `q`. A query of three words or more puts poems holding the words as a phrase above every other result, the oldest classical era first. When empty, the sections are browsed (see above).
+                 * @description Search query, up to 100 characters. In Arabic, or also in English when `locale=en`. It is normalized (Unicode NFKC, whitespace collapsed and trimmed) and echoed back as `query`. A query of three words or more puts poems holding the words as a phrase above every other result, the oldest classical era first. When empty, the sections are browsed (see above).
                  * @example أمن أم أوفى
                  */
-                q?: string;
+                query?: string;
                 /**
-                 * @description Sections to include: `poems`, `poets`, or both, which is the default. Repeat it to send both. Send `types=poems` alone to use any poem-only filter.
+                 * @description Sections to include: `poems`, `poets`, or both, which is the default. Repeat it to send both. Send `sections=poems` alone to use any poem-only filter.
                  * @example [
                  *       "poems"
                  *     ]
                  */
-                types?: components["schemas"]["SearchTypeParam"][];
+                sections?: components["schemas"]["SearchSection"][];
                 /**
                  * @description The `nextCursor` or `previousCursor` value of the poems section, 20 results a page, with the same query and filters. Leave it out for the first page. Paging stops after 10,000 results.
                  * @example eyJvZmZzZXQiOjIwfQ
@@ -4518,47 +4516,47 @@ export interface operations {
                  */
                 era?: components["schemas"]["TransliteratedSlug"][];
                 /**
-                 * @description Narrow the poems section to these meters. Poems only: needs `types=poems`. Repeatable. Values are `slug` from GET /meters.
+                 * @description Narrow the poems section to these meters. Poems only: needs `sections=poems`. Repeatable. Values are `slug` from GET /meters.
                  * @example [
                  *       "altawil"
                  *     ]
                  */
                 meter?: components["schemas"]["TransliteratedSlug"][];
                 /**
-                 * @description Narrow the poems section to these rhymes. Poems only: needs `types=poems`. Repeatable. Values are `slug` from GET /rhymes.
+                 * @description Narrow the poems section to these rhymes. Poems only: needs `sections=poems`. Repeatable. Values are `slug` from GET /rhymes.
                  * @example [
                  *       "meem"
                  *     ]
                  */
                 rhyme?: components["schemas"]["TransliteratedSlug"][];
                 /**
-                 * @description Narrow the poems section to these themes. Poems only: needs `types=poems`. Repeatable. Values are `slug` from GET /themes.
+                 * @description Narrow the poems section to these themes. Poems only: needs `sections=poems`. Repeatable. Values are `slug` from GET /themes.
                  * @example [
                  *       "alhikma"
                  *     ]
                  */
                 theme?: components["schemas"]["TransliteratedSlug"][];
                 /**
-                 * @description Narrow the poems section to these verse forms (amudi, hurr, and the rest). Poems only: needs `types=poems`. Repeatable. Values are `slug` from GET /poem-types.
+                 * @description Narrow the poems section to these poem types (amudi, hurr, and the rest). Poems only: needs `sections=poems`. Repeatable. Values are `slug` from GET /poem-types.
                  * @example [
                  *       "amudi"
                  *     ]
                  */
                 poemType?: components["schemas"]["TransliteratedSlug"][];
                 /**
-                 * @description Narrow the poems section to these collections. Poems only: needs `types=poems`. Repeatable. Values are `slug` from GET /collections.
+                 * @description Narrow the poems section to these collections. Poems only: needs `sections=poems`. Repeatable. Values are `slug` from GET /collections.
                  * @example [
                  *       "almuallaqat"
                  *     ]
                  */
                 collection?: components["schemas"]["TransliteratedSlug"][];
                 /**
-                 * @description When true, match the literal phrase only (poem title or text, and poet name or nickname), with no stemming, fuzzy, or autocomplete expansion (Arabic letter normalization still applies, except that a standalone hamza in a poem phrase must match as typed). Applies to both result sets.
+                 * @description When true, match the literal phrase only (poem title or text, and poet name or nickname), with no stemming, fuzzy, or autocomplete expansion (Arabic letter normalization still applies, except that a standalone hamza in a poem phrase must match as typed). Applies to both sections.
                  * @example false
                  */
-                exact?: components["schemas"]["ExactFlag"];
+                exact?: boolean;
                 /**
-                 * @description A language from GET /locales. With `en`, `q` also searches the English titles, verses, and poet names, and the results carry their English names, with English snippets when the English text matched. Arabic when left out, `ar`, or a language that GET /locales does not list. The `Content-Language` header names the language returned.
+                 * @description A language from GET /locales. With `en`, `query` also searches the English titles, verses, and poet names, and the results carry their English names, with English snippets when the English text matched. Arabic when left out, `ar`, or a language that GET /locales does not list. The `Content-Language` header names the language returned.
                  * @example en
                  */
                 locale?: string;

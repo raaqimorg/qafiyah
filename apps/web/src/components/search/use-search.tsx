@@ -32,7 +32,7 @@ const SEARCH_RESULTS_STALE_TIME_MS = 5 * 60 * 1000;
 async function requestSearch(
   query:
     | SearchQueryParams
-    | { readonly q: string; readonly exact: 'false'; readonly locale?: Locale }
+    | { readonly query: string; readonly exact: false; readonly locale?: Locale }
 ): Promise<SearchResponse> {
   const { data, error, response } = await apiBrowser.GET('/search', { params: { query } });
   if (data === undefined) {
@@ -47,8 +47,8 @@ function fetchSearch(input: SearchQueryInput): Promise<SearchResponse> {
   return requestSearch(searchQueryParams(input));
 }
 
-async function fetchBroaderTotal(q: string, locale: Locale): Promise<number> {
-  const data = await requestSearch({ q, exact: 'false', ...localeQuery(locale) });
+async function fetchBroaderTotal(query: string, locale: Locale): Promise<number> {
+  const data = await requestSearch({ query, exact: false, ...localeQuery(locale) });
   return (data.poems?.totalCount ?? 0) + (data.poets?.totalCount ?? 0);
 }
 
@@ -147,11 +147,11 @@ export function useSearch() {
   const canSearchPoets = committedQueryIsValid && (hasCommittedQuery || hasPoetFilters);
 
   const searchInput = (
-    type: SearchQueryInput['type'],
+    section: SearchQueryInput['section'],
     cursor: string | undefined
   ): SearchQueryInput => ({
-    q: query,
-    type,
+    query,
+    section,
     cursor,
     eras: selectedEras,
     meters: selectedMeters,

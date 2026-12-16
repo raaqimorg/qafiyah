@@ -584,16 +584,18 @@ async fn a_slug_that_is_neither_a_poet_nor_a_former_slug_is_still_not_found() {
 }
 
 #[tokio::test]
-async fn search_returns_both_page_responses_with_the_documented_hit_shape() {
+async fn search_returns_both_page_responses_with_the_documented_result_shape() {
     let Some(h) = h().await else { return };
-    let sent = h.get("/v1/search?q=%D8%AD%D8%A8").await;
+    let sent = h.get("/v1/search?query=%D8%AD%D8%A8").await;
     assert_eq!(sent.status, StatusCode::OK, "{}", sent.body);
     let body = sent.json();
-    assert_eq!(body["q"], "حب");
+    assert_eq!(body["query"], "حب");
     for (section, kind) in [("poems", "poem"), ("poets", "poet")] {
         let page = &body[section];
         assert!(
-            page["data"].as_array().is_some_and(|hits| hits.len() <= 20),
+            page["data"]
+                .as_array()
+                .is_some_and(|results| results.len() <= 20),
             "{section}"
         );
         assert!(page["previousCursor"].is_null(), "{section}");
@@ -602,19 +604,19 @@ async fn search_returns_both_page_responses_with_the_documented_hit_shape() {
             total_count(page) > 20,
             "{section}"
         );
-        for hit in page["data"].as_array().expect("hits") {
-            assert_eq!(hit["type"], kind);
-            assert!(hit["slug"].as_str().is_some_and(|s| s.len() == 4));
-            assert!(hit["relevance"].as_f64().is_some());
+        for result in page["data"].as_array().expect("results") {
+            assert_eq!(result["type"], kind);
+            assert!(result["slug"].as_str().is_some_and(|s| s.len() == 4));
+            assert!(result["relevance"].as_f64().is_some());
             if section == "poems" {
-                assert!(hit["snippet"].as_str().is_some());
-                assert!(hit["poet"]["slug"].as_str().is_some());
-                assert!(hit["poet"]["hasAvatar"].is_boolean());
+                assert!(result["snippet"].as_str().is_some());
+                assert!(result["poet"]["slug"].as_str().is_some());
+                assert!(result["poet"]["hasAvatar"].is_boolean());
             }
         }
     }
     let exact = h
-        .get("/v1/search?q=%D8%AD%D8%A8&exact=true&types=poems")
+        .get("/v1/search?query=%D8%AD%D8%A8&exact=true&sections=poems")
         .await
         .json();
     assert!(exact["poets"].is_null());
@@ -623,12 +625,14 @@ async fn search_returns_both_page_responses_with_the_documented_hit_shape() {
         .expect("era")
         .to_string();
     let filtered = h
-        .get(&format!("/v1/search?q=%D8%AD%D8%A8&types=poems&era={era}"))
+        .get(&format!(
+            "/v1/search?query=%D8%AD%D8%A8&sections=poems&era={era}"
+        ))
         .await
         .json();
     assert!(total_count(&filtered["poems"]) <= total_count(&body["poems"]));
     let empty = h.get("/v1/search").await.json();
-    assert_eq!(empty["q"], "");
+    assert_eq!(empty["query"], "");
     assert!(empty["poems"]["data"].as_array().is_some());
 }
 

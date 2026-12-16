@@ -30,7 +30,7 @@ describe('GET /api/v1/[...path]', () => {
     const { GET } = await load();
     const response = await GET(
       fakeContext({
-        url: 'https://qafiyah.com/api/v1/search?q=%D8%AD%D8%A8',
+        url: 'https://qafiyah.com/api/v1/search?query=%D8%AD%D8%A8',
         params: { path: 'search' },
       })
     );

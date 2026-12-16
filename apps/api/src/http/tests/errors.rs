@@ -1,12 +1,12 @@
 use axum::http::StatusCode;
 
-use crate::test_support::{FakeSearch, app_with, request, send};
+use crate::test_support::{FakeSearchIndex, app_with, request, send};
 
 #[tokio::test]
 async fn a_database_that_cannot_be_reached_is_answered_with_temporary_problem_details_that_hide_its_cause()
  {
-    let index = FakeSearch::empty();
-    let sent = send(app_with(&index), request("GET", "/v1/poems/count")).await;
+    let search_index = FakeSearchIndex::empty();
+    let sent = send(app_with(&search_index), request("GET", "/v1/poems/count")).await;
     assert_eq!(sent.status, StatusCode::SERVICE_UNAVAILABLE);
     assert_eq!(sent.header("retry-after"), Some("2"));
     assert_eq!(
@@ -28,10 +28,10 @@ async fn a_database_that_cannot_be_reached_is_answered_with_temporary_problem_de
 
 #[tokio::test]
 async fn a_search_failure_is_answered_with_generic_problem_details_that_hide_its_cause() {
-    let index = FakeSearch::failing();
+    let search_index = FakeSearchIndex::failing();
     let sent = send(
-        app_with(&index),
-        request("GET", "/v1/search?q=%D8%AD%D8%A8"),
+        app_with(&search_index),
+        request("GET", "/v1/search?query=%D8%AD%D8%A8"),
     )
     .await;
     assert_eq!(sent.status, StatusCode::INTERNAL_SERVER_ERROR);
@@ -42,7 +42,7 @@ async fn a_search_failure_is_answered_with_generic_problem_details_that_hide_its
 
 #[tokio::test]
 async fn malformed_input_is_refused_by_name_before_any_backend_is_asked() {
-    let index = FakeSearch::empty();
+    let search_index = FakeSearchIndex::empty();
     let four = "must be four letters, a to z or A to Z";
     let term = "must be a lowercase slug of letters and hyphens, at most 64 characters";
     let filters = "expected one of `poet`, `meter`, `rhyme`, `theme`, `locale`";
@@ -96,7 +96,7 @@ async fn malformed_input_is_refused_by_name_before_any_backend_is_asked() {
             format!("Invalid query parameter `rhyme[x]`: unknown field `rhyme[x]`, {filters}"),
         ),
     ] {
-        let sent = send(app_with(&index), request("GET", path)).await;
+        let sent = send(app_with(&search_index), request("GET", path)).await;
         assert_eq!(sent.status, StatusCode::BAD_REQUEST, "{path}");
         let body = sent.json();
         assert_eq!(body["code"], "BAD_REQUEST", "{path}");
@@ -107,13 +107,13 @@ async fn malformed_input_is_refused_by_name_before_any_backend_is_asked() {
             "{path}"
         );
     }
-    assert!(index.asked().is_empty());
+    assert!(search_index.asked().is_empty());
 }
 
 #[tokio::test]
 async fn all_problem_details_have_the_six_members_in_contract_order() {
-    let index = FakeSearch::empty();
-    let sent = send(app_with(&index), request("GET", "/v1/poems/abc")).await;
+    let search_index = FakeSearchIndex::empty();
+    let sent = send(app_with(&search_index), request("GET", "/v1/poems/abc")).await;
     let positions: Vec<usize> = [
         "\"type\"",
         "\"title\"",

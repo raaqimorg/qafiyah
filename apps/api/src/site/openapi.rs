@@ -15,7 +15,7 @@ use crate::poems::types::RandomPoemOption;
 use crate::rate_limit::layer::{
     RATE_LIMIT_LIMIT_HEADER, RATE_LIMIT_REMAINING_HEADER, RATE_LIMIT_RESET_HEADER,
 };
-use crate::search::types::{ExactFlag, SearchTypeParam};
+use crate::search::types::SearchSection;
 use crate::site::handlers::SITE_NAME_EN;
 
 #[derive(utoipa::IntoResponses)]
@@ -226,7 +226,7 @@ The API's code is MIT licensed: https://github.com/raaqimorg/qafiyah",
     tags(
         (name = "poems", description = "Browse, filter, and retrieve poems and their full verse text."),
         (name = "poets", description = "Browse and retrieve poets, searchable by name and filterable by era."),
-        (name = "search", description = "Full-text search across poems and poets with facet filters."),
+        (name = "search", description = "Full-text search across poems and poets with filters."),
         (name = "eras", description = "Literary eras (al-usur al-adabiyya) used to classify poems and poets."),
         (name = "meters", description = "Prosodic meters (al-buhur) of classical Arabic poetry."),
         (name = "rhymes", description = "Rhyme letters (al-qawafi) used to classify poems."),
@@ -241,8 +241,7 @@ The API's code is MIT licensed: https://github.com/raaqimorg/qafiyah",
         ProblemDetails,
         FourLetterSlug,
         TransliteratedSlug,
-        SearchTypeParam,
-        ExactFlag,
+        SearchSection,
         RandomPoemOption,
     )),
 )]
@@ -306,9 +305,9 @@ mod tests {
     }
 
     #[test]
-    fn caps_every_facet_array_and_nothing_else() {
+    fn caps_every_filter_array_and_nothing_else() {
         let json = serde_json::to_value(document()).expect("serializable");
-        let mut facets = 0;
+        let mut filters = 0;
         for (path, item) in json["paths"].as_object().expect("paths") {
             for parameter in item["get"]["parameters"].as_array().into_iter().flatten() {
                 let schema = &parameter["schema"];
@@ -316,17 +315,20 @@ mod tests {
                     continue;
                 }
                 let name = parameter["name"].as_str().expect("a name");
-                if name == "types" {
-                    assert!(schema["maxItems"].is_null(), "{path} types");
-                    assert!(schema["default"].is_null(), "{path} types");
+                if name == "sections" {
+                    assert!(schema["maxItems"].is_null(), "{path} sections");
+                    assert!(schema["default"].is_null(), "{path} sections");
                     continue;
                 }
-                facets += 1;
+                filters += 1;
                 assert_eq!(schema["maxItems"], 100, "{path} {name}");
                 assert_eq!(schema["default"], serde_json::json!([]), "{path} {name}");
             }
         }
-        assert_eq!(facets, 16, "expected sixteen facet params, found {facets}");
+        assert_eq!(
+            filters, 16,
+            "expected sixteen filter params, found {filters}"
+        );
     }
 
     #[test]

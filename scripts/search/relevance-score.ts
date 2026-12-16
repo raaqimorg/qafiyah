@@ -7,7 +7,7 @@ export type RelevanceCase = {
   readonly found?: boolean;
 };
 
-export type PoemHit = {
+export type PoemSearchResult = {
   readonly slug: string;
   readonly snippet: string;
   readonly title: string;
@@ -55,17 +55,17 @@ export function foldArabic(text: string): string {
 
 export function rankOf(
   expected: RelevanceCase,
-  poems: readonly PoemHit[],
+  poems: readonly PoemSearchResult[],
   poets: readonly PoetSearchResult[]
 ): number | null {
   const index = expected.poem
     ? poems.findIndex(
-        (hit) =>
-          hit.poet.slug === expected.poem?.poet &&
+        (result) =>
+          result.poet.slug === expected.poem?.poet &&
           (expected.poem.title === undefined ||
-            foldArabic(hit.title) === foldArabic(expected.poem.title))
+            foldArabic(result.title) === foldArabic(expected.poem.title))
       )
-    : poets.findIndex((hit) => hit.slug === expected.poet);
+    : poets.findIndex((result) => result.slug === expected.poet);
   return index < 0 ? null : index + 1;
 }
 
@@ -103,13 +103,13 @@ export function summarize(
 }
 
 export function listed(
-  poems: readonly PoemHit[],
+  poems: readonly PoemSearchResult[],
   poets: readonly PoetSearchResult[]
 ): { readonly poems: string[]; readonly snippets: string[]; readonly poets: string[] } {
   return {
-    poems: poems.map((hit) => hit.slug),
-    snippets: poems.map((hit) => hit.snippet),
-    poets: poets.map((hit) => hit.slug),
+    poems: poems.map((result) => result.slug),
+    snippets: poems.map((result) => result.snippet),
+    poets: poets.map((result) => result.slug),
   };
 }
 

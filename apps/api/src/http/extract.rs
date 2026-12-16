@@ -11,7 +11,7 @@ use crate::http::error::{AppError, ProblemDetails};
 use crate::search::service::normalize_query;
 
 pub const MAX_FILTER_VALUE_COUNT: usize = 100;
-pub const MAX_QUERY_LENGTH: usize = 100;
+pub const MAX_SEARCH_QUERY_LENGTH: usize = 100;
 pub const MAX_TERM_SLUG_LENGTH: usize = 64;
 
 pub struct SafePath<T>(pub T);
@@ -134,12 +134,14 @@ impl<'de> Deserialize<'de> for TransliteratedSlug {
 }
 
 #[derive(Debug, Clone)]
-pub struct SearchText(String);
+pub struct SearchQuery(String);
 
-impl SearchText {
+impl SearchQuery {
     pub fn parse(raw: String) -> Result<Self, String> {
-        if raw.chars().count() > MAX_QUERY_LENGTH {
-            return Err(format!("must be at most {MAX_QUERY_LENGTH} characters"));
+        if raw.chars().count() > MAX_SEARCH_QUERY_LENGTH {
+            return Err(format!(
+                "must be at most {MAX_SEARCH_QUERY_LENGTH} characters"
+            ));
         }
         if raw
             .chars()
@@ -149,7 +151,7 @@ impl SearchText {
         }
         let normalized: String = normalize_query(&raw)
             .chars()
-            .take(MAX_QUERY_LENGTH)
+            .take(MAX_SEARCH_QUERY_LENGTH)
             .collect();
         Ok(Self(normalized.trim_end().to_owned()))
     }
@@ -159,17 +161,17 @@ impl SearchText {
     }
 }
 
-impl<'de> Deserialize<'de> for SearchText {
+impl<'de> Deserialize<'de> for SearchQuery {
     fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
         Self::parse(String::deserialize(deserializer)?).map_err(de::Error::custom)
     }
 }
 
-impl utoipa::PartialSchema for SearchText {
+impl utoipa::PartialSchema for SearchQuery {
     fn schema() -> RefOr<Schema> {
         ObjectBuilder::new()
             .schema_type(Type::String)
-            .max_length(Some(MAX_QUERY_LENGTH))
+            .max_length(Some(MAX_SEARCH_QUERY_LENGTH))
             .into()
     }
 }
@@ -303,8 +305,8 @@ mod tests {
 
         let mut rng = crate::test_support::Rng::new(11);
         let alphabet = [
-            "a", "=", "&", "[", "]", "%", "0", "9", "+", "q", "cursor", "types", "era", "ع", "😀",
-            "\u{0}",
+            "a", "=", "&", "[", "]", "%", "0", "9", "+", "query", "cursor", "sections", "era", "ع",
+            "😀", "\u{0}",
         ];
         for _ in 0..3_000 {
             let len = rng.below(24);
@@ -374,23 +376,23 @@ mod tests {
 
     #[test]
     fn search_text_is_capped_at_a_hundred_characters() {
-        assert!(SearchText::parse("ا".repeat(100)).is_ok());
-        assert!(SearchText::parse("ا".repeat(101)).is_err());
-        assert!(SearchText::parse("😀".repeat(100)).is_ok());
-        assert!(SearchText::parse("😀".repeat(101)).is_err());
-        assert!(SearchText::parse(format!("ح{}", "\u{0651}".repeat(99))).is_ok());
+        assert!(SearchQuery::parse("ا".repeat(100)).is_ok());
+        assert!(SearchQuery::parse("ا".repeat(101)).is_err());
+        assert!(SearchQuery::parse("😀".repeat(100)).is_ok());
+        assert!(SearchQuery::parse("😀".repeat(101)).is_err());
+        assert!(SearchQuery::parse(format!("ح{}", "\u{0651}".repeat(99))).is_ok());
         assert_eq!(
-            SearchText::parse(format!("ح{}", "\u{0651}".repeat(100))).unwrap_err(),
+            SearchQuery::parse(format!("ح{}", "\u{0651}".repeat(100))).unwrap_err(),
             "must be at most 100 characters"
         );
     }
 
     #[test]
     fn search_text_is_normalized_and_capped_after_normalization() {
-        let expanded = SearchText::parse("\u{FDFA}".repeat(100)).unwrap();
+        let expanded = SearchQuery::parse("\u{FDFA}".repeat(100)).unwrap();
         assert!(expanded.as_str().chars().count() <= 100);
         assert_eq!(
-            SearchText::parse("عنترة\tبن\n شداد ".to_owned())
+            SearchQuery::parse("عنترة\tبن\n شداد ".to_owned())
                 .unwrap()
                 .as_str(),
             "عنترة بن شداد"
@@ -400,10 +402,10 @@ mod tests {
     #[test]
     fn search_text_with_a_control_character_is_refused() {
         assert_eq!(
-            SearchText::parse("كتاب\0".to_owned()).unwrap_err(),
+            SearchQuery::parse("كتاب\0".to_owned()).unwrap_err(),
             "must not contain control characters"
         );
-        assert!(SearchText::parse("كتاب\u{7}".to_owned()).is_err());
+        assert!(SearchQuery::parse("كتاب\u{7}".to_owned()).is_err());
     }
 
     #[test]
@@ -427,7 +429,7 @@ mod tests {
             json!({ "type": "string", "maxLength": 512, "pattern": "^[A-Za-z0-9_-]+$" })
         );
         assert_eq!(
-            serde_json::to_value(SearchText::schema()).unwrap(),
+            serde_json::to_value(SearchQuery::schema()).unwrap(),
             json!({ "type": "string", "maxLength": 100 })
         );
         assert_eq!(

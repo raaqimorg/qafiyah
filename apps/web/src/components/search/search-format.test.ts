@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { MESSAGES } from '@/lib/i18n/messages';
-import { SEARCH_RESULT_WINDOW } from '@qafiyah/config';
+import { MAX_SEARCH_RESULT_COUNT } from '@qafiyah/config';
 
 import {
   getNoResultsText,
@@ -60,13 +60,13 @@ describe('getNoResultsText', () => {
 describe('getSectionResultText', () => {
   it('reports the result count', () => {
     expect(getSectionResultText({ count: 5, messages })).toContain('٥');
-    expect(getSectionResultText({ count: SEARCH_RESULT_WINDOW - 1, messages })).toBe(
+    expect(getSectionResultText({ count: MAX_SEARCH_RESULT_COUNT - 1, messages })).toBe(
       'عثر على ٩٬٩٩٩ نتيجة'
     );
   });
 
   it('says more than the result window when the count reaches it', () => {
-    expect(getSectionResultText({ count: SEARCH_RESULT_WINDOW, messages })).toBe(
+    expect(getSectionResultText({ count: MAX_SEARCH_RESULT_COUNT, messages })).toBe(
       'عثر على أكثر من ١٠٬٠٠٠ نتيجة'
     );
   });

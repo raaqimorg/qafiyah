@@ -4,7 +4,7 @@ use axum::http::{Request, StatusCode};
 use crate::accounts::api_keys::static_keys::Keys;
 use crate::rate_limit::buckets::McpLimits;
 use crate::test_support::{
-    FakeSearch, counter_value, gauge_value, histogram_count, request, scrape, send, state,
+    FakeSearchIndex, counter_value, gauge_value, histogram_count, request, scrape, send, state,
     state_with,
 };
 
@@ -12,11 +12,11 @@ const REQUESTS: &str = "http_server_request_duration_seconds";
 
 #[tokio::test]
 async fn a_request_is_counted_once_under_its_route_template() {
-    let index = FakeSearch::empty();
-    let state = state(&index);
+    let search_index = FakeSearchIndex::empty();
+    let state = state(&search_index);
     let sent = send(
         crate::app(state.clone()),
-        request("GET", "/v1/search?q=abc&types=poems"),
+        request("GET", "/v1/search?query=abc&sections=poems"),
     )
     .await;
     assert_eq!(sent.status, StatusCode::OK);
@@ -37,8 +37,8 @@ async fn a_request_is_counted_once_under_its_route_template() {
 
 #[tokio::test]
 async fn a_path_parameter_never_becomes_a_label() {
-    let index = FakeSearch::empty();
-    let state = state(&index);
+    let search_index = FakeSearchIndex::empty();
+    let state = state(&search_index);
     send(crate::app(state.clone()), request("GET", "/v1/poems/gnNg")).await;
     let families = scrape(&state.metrics).await;
     assert_eq!(
@@ -53,8 +53,8 @@ async fn a_path_parameter_never_becomes_a_label() {
 
 #[tokio::test]
 async fn unmatched_paths_and_unknown_methods_share_one_label_each() {
-    let index = FakeSearch::empty();
-    let state = state(&index);
+    let search_index = FakeSearchIndex::empty();
+    let state = state(&search_index);
     for path in ["/nope/1", "/nope/2", "/wp-login.php"] {
         let sent = send(crate::app(state.clone()), request("GET", path)).await;
         assert_eq!(sent.status, StatusCode::NOT_FOUND, "{path}");
@@ -80,15 +80,15 @@ async fn unmatched_paths_and_unknown_methods_share_one_label_each() {
 
 #[tokio::test]
 async fn the_public_app_does_not_serve_metrics() {
-    let index = FakeSearch::empty();
-    let sent = send(crate::app(state(&index)), request("GET", "/metrics")).await;
+    let search_index = FakeSearchIndex::empty();
+    let sent = send(crate::app(state(&search_index)), request("GET", "/metrics")).await;
     assert_eq!(sent.status, StatusCode::NOT_FOUND);
 }
 
 #[tokio::test]
 async fn the_metrics_router_answers_in_the_prometheus_protobuf_format() {
-    let index = FakeSearch::empty();
-    let state = state(&index);
+    let search_index = FakeSearchIndex::empty();
+    let state = state(&search_index);
     send(crate::app(state.clone()), request("GET", "/healthz")).await;
     let sent = send(
         crate::observability::metrics::router(state.metrics.clone()),
@@ -133,9 +133,9 @@ fn mcp_call(ip: &str) -> Request<Body> {
 
 #[tokio::test]
 async fn mcp_admissions_and_refusals_are_counted_by_the_limit_that_refused() {
-    let index = FakeSearch::empty();
+    let search_index = FakeSearchIndex::empty();
     let mut state = state_with(
-        &index,
+        &search_index,
         Keys::new(Some("internal".into()), Some("full".into())).with_mcp(Some("mcp".into())),
         1,
     );
@@ -178,8 +178,8 @@ async fn mcp_admissions_and_refusals_are_counted_by_the_limit_that_refused() {
 
 #[tokio::test]
 async fn the_hourly_mcp_limit_is_exported() {
-    let index = FakeSearch::empty();
-    let state = state(&index);
+    let search_index = FakeSearchIndex::empty();
+    let state = state(&search_index);
     state.metrics.set_mcp_hourly_limit(20_000);
     let families = scrape(&state.metrics).await;
     assert_eq!(

@@ -192,12 +192,12 @@ mod tests {
         let fake = FakeApi::serving(StatusCode::OK, &[], "{}").await;
         let text = "قِفا نَبكِ";
         let _reply = api(&fake.url, Duration::from_secs(2))
-            .get(&["search"], &[("q", text.into())], None)
+            .get(&["search"], &[("query", text.into())], None)
             .await;
         let seen = fake.requests().await;
         assert_eq!(
             query_of(&seen[0].path_and_query),
-            vec![("q".to_string(), text.to_string())]
+            vec![("query".to_string(), text.to_string())]
         );
     }
 
@@ -221,7 +221,7 @@ mod tests {
     async fn a_url_too_long_to_send_is_a_bad_request_and_is_never_sent() {
         let fake = FakeApi::serving(StatusCode::OK, &[], "{}").await;
         let reply = api(&fake.url, Duration::from_secs(2))
-            .get(&["search"], &[("q", "ب".repeat(12_000))], None)
+            .get(&["search"], &[("query", "ب".repeat(12_000))], None)
             .await;
         assert_eq!(reply, Err(Failure::BadRequest(None)));
         assert!(fake.requests().await.is_empty());

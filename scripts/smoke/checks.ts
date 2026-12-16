@@ -1,6 +1,6 @@
 import { err, ok, type Result } from 'neverthrow';
 
-import { MAX_QUERY_LENGTH, POEMS_PER_PAGE, SECONDS_PER_HOUR } from '@qafiyah/config';
+import { MAX_SEARCH_QUERY_LENGTH, POEMS_PER_PAGE, SECONDS_PER_HOUR } from '@qafiyah/config';
 
 import { SEARCH } from './target';
 
@@ -9,8 +9,8 @@ import type { BodyCheck } from './types';
 export const ar = (s: string) => encodeURIComponent(s);
 
 export type SearchParams = {
-  readonly q?: string;
-  readonly types?: readonly string[];
+  readonly query?: string;
+  readonly sections?: readonly string[];
   readonly exact?: string;
   readonly poemsCursor?: string;
   readonly poetsCursor?: string;
@@ -33,8 +33,8 @@ export function searchUrl(params: SearchParams): string {
     if (!values) return;
     for (const value of values) parts.push(`${key}=${encodeURIComponent(value)}`);
   };
-  scalar('q', params.q);
-  list('types', params.types);
+  scalar('query', params.query);
+  list('sections', params.sections);
   scalar('exact', params.exact);
   scalar('poemsCursor', params.poemsCursor);
   scalar('poetsCursor', params.poetsCursor);
@@ -57,7 +57,7 @@ export const offsetCursor = (offset: number): string => cursorOf({ offset });
 
 export const rawSearch = (queryString: string): string => `${SEARCH}?${queryString}`;
 export const rawSearchWithQuery = (queryString: string): string =>
-  `${SEARCH}?q=${ar(QUERY_AR)}&${queryString}`;
+  `${SEARCH}?query=${ar(QUERY_AR)}&${queryString}`;
 
 export const QUERY_AR = 'حب';
 export const POET_QUERY_AR = 'المتنبي';
@@ -71,9 +71,9 @@ export const BOM_PREFIXED = '\uFEFFحب';
 export const PRESENTATION_FORM = '\uFEFBحب';
 export const NUL_QUERY = '\u0000حب';
 export const HARAKAT_ONLY = '\u064B\u064C\u064D';
-export const EMOJI_AT_LIMIT = '\u{1F600}'.repeat(MAX_QUERY_LENGTH / 2);
-export const EMOJI_OVER_UTF16 = '\u{1F600}'.repeat(MAX_QUERY_LENGTH / 2 + 1);
-export const COMBINING_OVERFLOW = `ح${'\u0651'.repeat(MAX_QUERY_LENGTH + 1)}`;
+export const EMOJI_AT_LIMIT = '\u{1F600}'.repeat(MAX_SEARCH_QUERY_LENGTH / 2);
+export const EMOJI_OVER_UTF16 = '\u{1F600}'.repeat(MAX_SEARCH_QUERY_LENGTH / 2 + 1);
+export const COMBINING_OVERFLOW = `ح${'\u0651'.repeat(MAX_SEARCH_QUERY_LENGTH + 1)}`;
 
 export const expectJsonObject: BodyCheck = (body, res) => {
   const contentType = res.headers.get('content-type') ?? '';

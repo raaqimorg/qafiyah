@@ -1332,7 +1332,7 @@ impl Weight for AlternativesWeight {
 #[derive(Clone, Copy, Debug)]
 pub(crate) enum Factor {
     ClassicalEra(f64),
-    AlternateReading(f64),
+    Variant(f64),
     Popularity { weight: f64, pivot: f64 },
     PoetPopularity { factor: f64 },
 }
@@ -1485,7 +1485,7 @@ impl Scorer for ScoredScorer {
                         1.0
                     }
                 }
-                Factor::AlternateReading(weight) => {
+                Factor::Variant(weight) => {
                     let primary = self
                         .columns
                         .is_primary
@@ -1647,7 +1647,7 @@ mod tests {
     use super::*;
 
     #[test]
-    fn minimum_should_match_follows_the_elasticsearch_arithmetic() {
+    fn minimum_should_match_counts_the_required_words() {
         assert_eq!(required("2<75%", 1), 1);
         assert_eq!(required("2<75%", 2), 2);
         assert_eq!(required("2<75%", 3), 2);

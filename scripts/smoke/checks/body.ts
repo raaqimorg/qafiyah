@@ -26,15 +26,16 @@ export const expectJsonObject: Check = {
   },
 };
 
-export const expectPoemHits: Check = {
-  name: 'at least one poem hit',
+export const expectPoemResults: Check = {
+  name: 'at least one poem result',
   run: (body) => {
     const parsed = parseJsonObject(body);
     if (parsed.isErr()) return err(parsed.error);
     const poems = parsed.value['poems'];
-    const hits = typeof poems === 'object' && poems !== null && 'data' in poems ? poems.data : null;
-    if (!Array.isArray(hits)) return err('poems.data is not an array');
-    return hits.length > 0 ? ok(undefined) : err('no poems came back');
+    const results =
+      typeof poems === 'object' && poems !== null && 'data' in poems ? poems.data : null;
+    if (!Array.isArray(results)) return err('poems.data is not an array');
+    return results.length > 0 ? ok(undefined) : err('no poems came back');
   },
 };
 

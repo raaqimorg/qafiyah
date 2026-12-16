@@ -1,4 +1,4 @@
-mod highlight;
+pub(crate) mod highlight;
 mod poems;
 mod poets;
 mod query;
@@ -81,8 +81,8 @@ use std::time::Instant;
 
 use async_trait::async_trait;
 use qafiyah_search::{
-    Analysis, Analyzer, Dictionary, IndexName, PoemFields, PoemSource, PoetFields, PoetSource,
-    TextField, decode_spans, open_for_search, poems_schema, poets_schema, schema_hash,
+    Analysis, Analyzer, Dictionary, ENGLISH, IndexName, PoemFields, PoemSource, PoetFields,
+    PoetSource, TextField, decode_spans, open_for_search, poems_schema, poets_schema, schema_hash,
 };
 use tantivy::collector::{Collector, SegmentCollector};
 use tantivy::postings::Postings;
@@ -96,7 +96,7 @@ use tokio::sync::Semaphore;
 use tracing::Instrument;
 
 use self::highlight::{DocTerms, Mark, highlight};
-use self::poems::Poems;
+use self::poems::PoemQuery;
 use self::poets::poet_query;
 use self::query::{Builder, DocCounts, from_score};
 use crate::database::StoreError;
@@ -105,7 +105,8 @@ use crate::observability::metrics::Metrics;
 use crate::poets::types::{PoetCursorKey, PoetListParams, PoetRef, PoetSearchResult, PoetSummary};
 use crate::search::service::{SearchIndex, poem_snippet};
 use crate::search::types::{
-    PoemHit, PoemSearchParams, PoetSearchParams, SEARCH_RESULT_WINDOW, SearchResults,
+    MAX_SEARCH_RESULT_COUNT, PoemResultType, PoemSearchParams, PoemSearchResult, PoetResultType,
+    PoetSearchParams, SearchResults,
 };
 use crate::taxonomies::types::Term;
 
@@ -172,7 +173,7 @@ struct Engine {
     stems: Dictionary,
 }
 
-pub struct Tantivy {
+pub struct TantivyIndex {
     engine: Arc<Engine>,
     metrics: Metrics,
     slots: Arc<Semaphore>,
@@ -224,7 +225,7 @@ fn side<F>(root: &Path, name: IndexName, schema: Schema, fields: F) -> Result<Si
     })
 }
 
-impl Tantivy {
+impl TantivyIndex {
     pub fn open(index_dir: &Path, dictionary_dir: &Path, metrics: Metrics) -> Result<Self, String> {
         let (poems_schema, poem_fields) = poems_schema();
         let (poets_schema, poet_fields) = poets_schema();
@@ -334,16 +335,16 @@ impl Numbers {
     }
 }
 
-fn source<S: serde::de::DeserializeOwned>(
+fn read_stored_source<S: serde::de::DeserializeOwned>(
     searcher: &Searcher,
     field: Field,
     address: DocAddress,
 ) -> Result<S, String> {
     let document: TantivyDocument = searcher.doc(address).map_err(|error| error.to_string())?;
-    source_of(&document, field)
+    read_stored_source_of(&document, field)
 }
 
-fn source_of<S: serde::de::DeserializeOwned>(
+fn read_stored_source_of<S: serde::de::DeserializeOwned>(
     document: &TantivyDocument,
     field: Field,
 ) -> Result<S, String> {
@@ -426,16 +427,16 @@ impl DocTerms for StoredTerms<'_> {
     }
 }
 
-fn window(total: usize) -> u32 {
-    u32::try_from(total)
+fn capped_count(count: usize) -> u32 {
+    u32::try_from(count)
         .unwrap_or(u32::MAX)
-        .min(SEARCH_RESULT_WINDOW)
+        .min(MAX_SEARCH_RESULT_COUNT)
 }
 
-fn page<T: Clone>(rows: &[T], offset: u32, size: u32) -> Vec<T> {
+fn page<T: Clone>(ranked: &[T], offset: u32, size: u32) -> Vec<T> {
     let start = usize::try_from(offset).unwrap_or(usize::MAX);
     let size = usize::try_from(size).unwrap_or(0);
-    rows.iter().skip(start).take(size).cloned().collect()
+    ranked.iter().skip(start).take(size).cloned().collect()
 }
 
 fn by_score(a: Score, b: Score) -> Ordering {
@@ -458,11 +459,14 @@ impl Engine {
         }
     }
 
-    fn search_poems(&self, params: &PoemSearchParams) -> Result<(Vec<PoemHit>, u32), String> {
+    fn search_poems(
+        &self,
+        params: &PoemSearchParams,
+    ) -> Result<SearchResults<Vec<PoemSearchResult>>, String> {
         let searcher = self.poems.reader.searcher();
         let counts = self.poems.counts(&searcher);
         let builder = self.builder(&searcher, &counts, &self.poems.fields.lengths);
-        let plan = Poems {
+        let plan = PoemQuery {
             b: &builder,
             f: &self.poems.fields,
         }
@@ -471,7 +475,7 @@ impl Engine {
             .search(plan.query.as_ref(), &Everything)
             .map_err(|error| error.to_string())?;
         let ids = Numbers::of(&searcher, "id");
-        let (rows, total): (Vec<(Score, DocAddress)>, u32) = if plan.has_text {
+        let (ranked, total_count): (Vec<(Score, DocAddress)>, u32) = if plan.has_text {
             let primaries = Numbers::of(&searcher, "primaryId");
             let mut best: HashMap<i64, (Score, i64, DocAddress)> = HashMap::new();
             for (score, address) in found {
@@ -488,7 +492,7 @@ impl Engine {
                     *entry = (score, id, address);
                 }
             }
-            let total = window(best.len());
+            let total_count = capped_count(best.len());
             let mut groups: Vec<(Score, i64, DocAddress)> = best.into_values().collect();
             groups.sort_by(|a, b| by_score(a.0, b.0).then_with(|| a.1.cmp(&b.1)));
             (
@@ -496,43 +500,45 @@ impl Engine {
                     .into_iter()
                     .map(|(score, _, address)| (score, address))
                     .collect(),
-                total,
+                total_count,
             )
         } else {
-            let total = window(found.len());
-            let mut rows: Vec<(Score, i64, DocAddress)> = found
+            let total_count = capped_count(found.len());
+            let mut matches: Vec<(Score, i64, DocAddress)> = found
                 .into_iter()
                 .map(|(score, address)| (score, ids.at(address), address))
                 .collect();
             if plan.favor_classical {
-                rows.sort_by(|a, b| by_score(a.0, b.0).then_with(|| b.1.cmp(&a.1)));
+                matches.sort_by(|a, b| by_score(a.0, b.0).then_with(|| b.1.cmp(&a.1)));
             } else {
-                rows.sort_by_key(|row| std::cmp::Reverse(row.1));
+                matches.sort_by_key(|matched| std::cmp::Reverse(matched.1));
             }
             (
-                rows.into_iter()
+                matches
+                    .into_iter()
                     .map(|(score, _, address)| (score, address))
                     .collect(),
-                total,
+                total_count,
             )
         };
+        let searches_english = params.locale.as_deref() == Some(ENGLISH);
         let english_marks = [Mark::any(
             self.poems.fields.content_en,
-            builder.tokens(Analyzer::English, &params.q),
+            builder.tokens(Analyzer::English, &params.query),
         )];
-        let hits = page(&rows, params.offset, params.page_size)
+        let results = page(&ranked, params.offset, params.page_size)
             .into_iter()
             .map(|(score, address)| {
                 let document: TantivyDocument =
                     searcher.doc(address).map_err(|error| error.to_string())?;
-                let poem: PoemSource = source_of(&document, self.poems.fields.source)?;
-                let stored = (plan.has_text || params.english)
+                let poem: PoemSource = read_stored_source_of(&document, self.poems.fields.source)?;
+                let stored = (plan.has_text || searches_english)
                     .then(|| StoredTerms::of(&searcher, address, &document, &self.poems.fields));
                 let marked = stored
                     .as_ref()
                     .filter(|_| plan.has_text)
                     .and_then(|stored| highlight(&poem.content, &plan.marks, stored));
-                let snippet = if params.english && !poem.content_en.is_empty() {
+                let snippet = if searches_english && !poem.content_en.is_empty() {
                     let english = stored
                         .as_ref()
                         .and_then(|stored| highlight(&poem.content_en, &english_marks, stored));
@@ -544,7 +550,8 @@ impl Engine {
                 } else {
                     poem_snippet(marked.as_deref(), &poem.content)
                 };
-                Ok(PoemHit {
+                Ok(PoemSearchResult {
+                    result_type: PoemResultType::Poem,
                     snippet,
                     relevance: from_score(score),
                     title: poem.title_display,
@@ -566,28 +573,40 @@ impl Engine {
                 })
             })
             .collect::<Result<Vec<_>, String>>()?;
-        Ok((hits, total))
+        Ok(SearchResults {
+            results,
+            total_count,
+        })
     }
 
     fn poets_found(
         &self,
-        q: &str,
-        exact: bool,
+        query: &str,
+        is_exact: bool,
         eras: &[String],
-        english: bool,
-    ) -> Result<(Searcher, Vec<PoetRow>), String> {
+        locale: Option<&str>,
+    ) -> Result<(Searcher, Vec<PoetIndexRow>), String> {
         let searcher = self.poets.reader.searcher();
         let counts = self.poets.counts(&searcher);
         let builder = self.builder(&searcher, &counts, &self.poets.fields.lengths);
-        let query = poet_query(&builder, &self.poets.fields, q, exact, eras, english);
+        let searches_english = locale == Some(ENGLISH);
+        let clause = poet_query(
+            &builder,
+            &self.poets.fields,
+            query,
+            is_exact,
+            eras,
+            searches_english,
+        );
         let found = searcher
-            .search(query.as_ref(), &Everything)
+            .search(clause.as_ref(), &Everything)
             .map_err(|error| error.to_string())?;
         let rows = found
             .into_iter()
             .map(|(score, address)| {
-                let poet: PoetSource = source(&searcher, self.poets.fields.source, address)?;
-                Ok(PoetRow { score, poet })
+                let poet: PoetSource =
+                    read_stored_source(&searcher, self.poets.fields.source, address)?;
+                Ok(PoetIndexRow { score, poet })
             })
             .collect::<Result<Vec<_>, String>>()?;
         Ok((searcher, rows))
@@ -596,10 +615,14 @@ impl Engine {
     fn search_poets(
         &self,
         params: &PoetSearchParams,
-    ) -> Result<(Vec<PoetSearchResult>, u32), String> {
-        let (_, mut rows) =
-            self.poets_found(&params.q, params.exact, &params.eras, params.english)?;
-        if params.q.is_empty() {
+    ) -> Result<SearchResults<Vec<PoetSearchResult>>, String> {
+        let (_, mut rows) = self.poets_found(
+            &params.query,
+            params.is_exact,
+            &params.eras,
+            params.locale.as_deref(),
+        )?;
+        if params.query.is_empty() {
             rows.sort_by_key(|row| std::cmp::Reverse(row.poet.id));
         } else {
             rows.sort_by(|a, b| {
@@ -609,11 +632,11 @@ impl Engine {
                     .then_with(|| a.poet.id.cmp(&b.poet.id))
             });
         }
-        let total = window(rows.len());
-        let hits = page(&rows, params.offset, params.page_size)
+        let total_count = capped_count(rows.len());
+        let results = page(&rows, params.offset, params.page_size)
             .into_iter()
             .map(|row| PoetSearchResult {
-                kind: "poet",
+                result_type: PoetResultType::Poet,
                 relevance: from_score(row.score),
                 name: row.poet.name_display,
                 slug: row.poet.slug,
@@ -623,14 +646,18 @@ impl Engine {
                 },
             })
             .collect();
-        Ok((hits, total))
+        Ok(SearchResults {
+            results,
+            total_count,
+        })
     }
 
     fn list_poets(
         &self,
         params: &PoetListParams,
     ) -> Result<SearchResults<Page<PoetSummary, PoetCursorKey>>, String> {
-        let (_, mut rows) = self.poets_found(&params.query, false, &params.eras, params.english)?;
+        let (_, mut rows) =
+            self.poets_found(&params.query, false, &params.eras, params.locale.as_deref())?;
         rows.retain(|row| row.poet.poems_count > 0);
         let total_count = u32::try_from(rows.len()).unwrap_or(u32::MAX);
         let has_text = !params.query.is_empty();
@@ -638,7 +665,7 @@ impl Engine {
             .cursor
             .as_ref()
             .is_some_and(pagination::Cursor::is_before);
-        let position = |row: &PoetRow| PoetCursorKey {
+        let position = |row: &PoetIndexRow| PoetCursorKey {
             score: has_text.then(|| from_score(row.score)),
             poem_count: row.poet.poems_count,
             name_sort: row.poet.name_sort.clone(),
@@ -690,50 +717,18 @@ impl Engine {
 }
 
 #[derive(Clone)]
-struct PoetRow {
+struct PoetIndexRow {
     score: Score,
     poet: PoetSource,
 }
 
-fn owned_poems(params: &PoemSearchParams) -> PoemSearchParams {
-    PoemSearchParams {
-        q: params.q.clone(),
-        offset: params.offset,
-        page_size: params.page_size,
-        filters: params.filters.clone(),
-        exact: params.exact,
-        english: params.english,
-    }
-}
-
-fn owned_poets(params: &PoetSearchParams) -> PoetSearchParams {
-    PoetSearchParams {
-        q: params.q.clone(),
-        offset: params.offset,
-        eras: params.eras.clone(),
-        page_size: params.page_size,
-        exact: params.exact,
-        english: params.english,
-    }
-}
-
-fn owned_list(params: &PoetListParams) -> PoetListParams {
-    PoetListParams {
-        query: params.query.clone(),
-        eras: params.eras.clone(),
-        cursor: params.cursor.clone(),
-        page_size: params.page_size,
-        english: params.english,
-    }
-}
-
 #[async_trait]
-impl SearchIndex for Tantivy {
+impl SearchIndex for TantivyIndex {
     async fn search_poems(
         &self,
         params: &PoemSearchParams,
-    ) -> Result<(Vec<PoemHit>, u32), StoreError> {
-        let params = owned_poems(params);
+    ) -> Result<SearchResults<Vec<PoemSearchResult>>, StoreError> {
+        let params = params.clone();
         self.run("poems", move |engine| engine.search_poems(&params))
             .await
     }
@@ -741,8 +736,8 @@ impl SearchIndex for Tantivy {
     async fn search_poets(
         &self,
         params: &PoetSearchParams,
-    ) -> Result<(Vec<PoetSearchResult>, u32), StoreError> {
-        let params = owned_poets(params);
+    ) -> Result<SearchResults<Vec<PoetSearchResult>>, StoreError> {
+        let params = params.clone();
         self.run("poets", move |engine| engine.search_poets(&params))
             .await
     }
@@ -751,7 +746,7 @@ impl SearchIndex for Tantivy {
         &self,
         params: &PoetListParams,
     ) -> Result<SearchResults<Page<PoetSummary, PoetCursorKey>>, StoreError> {
-        let params = owned_list(params);
+        let params = params.clone();
         self.run("poets", move |engine| engine.list_poets(&params))
             .await
     }

@@ -18,14 +18,14 @@ const isPoemSlug: Check = {
 
 export const proxyProbes: readonly Probe[] = [
   {
-    url: `${WEB}/api/v1/search?q=%D8%AD%D8%A8`,
+    url: `${WEB}/api/v1/search?query=%D8%AD%D8%A8`,
     note: 'proxy search passthrough, publicly cacheable',
     expect: 'ok',
     checks: [expectJsonObject, headerIncludes('Cache-Control', 'public')],
     surfaces: ALL,
   },
   {
-    url: `${WEB}/api/v1/search?q=&types=poets&era=jahili&exact=false`,
+    url: `${WEB}/api/v1/search?query=&sections=poets&era=jahili&exact=false`,
     note: 'proxy era-only search in the form the search island sends',
     expect: 'ok',
     checks: [expectJsonObject, expectOnlyEra('poets', 'jahili')],
@@ -58,7 +58,7 @@ export const proxyProbes: readonly Probe[] = [
     surfaces: ALL,
   },
   {
-    url: `${WEB}/api/v1/Search?q=x`,
+    url: `${WEB}/api/v1/Search?query=x`,
     note: 'uppercased proxy path is blocked',
     checks: [isStatus(404)],
     surfaces: ALL,

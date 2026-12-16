@@ -203,9 +203,9 @@ function smokeInit(url: string): RequestInit | undefined {
 }
 
 const WARM_SEARCHES = [
-  'q=سلام&types=poems',
-  'q=المتنبي&types=poets',
-  'q=بحر&types=poems&exact=true',
+  'query=سلام&sections=poems',
+  'query=المتنبي&sections=poets',
+  'query=بحر&sections=poems&exact=true',
 ];
 
 async function warmSearch(): Promise<void> {

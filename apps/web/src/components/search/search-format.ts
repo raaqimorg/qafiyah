@@ -1,6 +1,6 @@
 import { NOT_BASIC_ARABIC_DIGIT_OR_SPACE_REGEX } from '@/lib/arabic';
 import { withBrand } from '@/lib/seo/meta-text';
-import { SEARCH_RESULT_WINDOW } from '@qafiyah/config';
+import { MAX_SEARCH_RESULT_COUNT } from '@qafiyah/config';
 
 import type { Messages } from '@/lib/i18n/messages/types';
 
@@ -51,7 +51,7 @@ export function getSectionResultText({
 }): string {
   return messages.searchResults.found(
     messages.count('results', count),
-    count >= SEARCH_RESULT_WINDOW
+    count >= MAX_SEARCH_RESULT_COUNT
   );
 }
 

@@ -129,8 +129,12 @@ mod tests {
     const ACCEPT: &str = "application/json, text/event-stream";
 
     async fn served(allowed_hosts: &[String]) -> (FakeApi, Router) {
-        let fake =
-            FakeApi::serving(StatusCode::OK, &[], r#"{"q":"سلام","poems":{"data":[]}}"#).await;
+        let fake = FakeApi::serving(
+            StatusCode::OK,
+            &[],
+            r#"{"query":"سلام","poems":{"data":[]}}"#,
+        )
+        .await;
         let catalog = Catalog::new(
             Api::new(&fake.url, None, Duration::from_secs(2)).expect("a client"),
             Arc::from(Vec::<IpNet>::new()),
@@ -270,7 +274,7 @@ mod tests {
         assert_eq!(status, StatusCode::OK, "{body}");
         let call = rpc(
             "tools/call",
-            &json!({ "name": "search", "arguments": { "q": "سلام" } }),
+            &json!({ "name": "search", "arguments": { "query": "سلام" } }),
         );
         let (status, _, body) = send(
             app,

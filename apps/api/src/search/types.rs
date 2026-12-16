@@ -9,8 +9,8 @@ use crate::poets::types::PoetRef;
 use crate::search::service::{SEARCH_POEMS_PER_PAGE, SEARCH_POETS_PER_PAGE};
 use crate::taxonomies::types::Term;
 
-pub const SEARCH_TYPE_VALUES: [&str; 2] = ["poems", "poets"];
-pub const SEARCH_RESULT_WINDOW: u32 = 10000;
+pub const SEARCH_SECTIONS: [&str; 2] = ["poems", "poets"];
+pub const MAX_SEARCH_RESULT_COUNT: u32 = 10000;
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct SearchResults<T> {
@@ -18,31 +18,30 @@ pub struct SearchResults<T> {
     pub total_count: u32,
 }
 
-#[derive(Serialize, ToSchema)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, ToSchema)]
 #[serde(rename_all = "lowercase")]
-pub enum PoemKind {
+pub enum PoemResultType {
     Poem,
 }
 
-#[derive(Serialize, ToSchema)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, ToSchema)]
 #[serde(rename_all = "lowercase")]
-pub enum PoetKind {
+pub enum PoetResultType {
     Poet,
 }
 
 #[derive(Serialize, ToSchema)]
-pub struct PoemResult {
+pub struct PoemSearchResult {
     /// Always `poem`.
     #[serde(rename = "type")]
-    #[schema(value_type = PoemKind)]
-    pub kind: &'static str,
-    /// The poem's title, without diacritics. Most poems are titled by their opening half-line.
+    pub result_type: PoemResultType,
+    /// The poem's title, without diacritics. Most poems are titled by their opening part.
     #[schema(example = "أمن أم أوفى دمنة لم تكلم")]
     pub title: String,
     /// The poem's four-letter, case-sensitive slug, for `GET /poems/{slug}`.
     #[schema(pattern = "^[a-zA-Z]{4}$", example = "gnNg")]
     pub slug: String,
-    /// The best-matching verse, its two half-lines joined by `*`, with matched words wrapped in `<mark>`. The opening verse when no verse text matched, as on a title match or when browsing.
+    /// The best-matching verse, its two parts joined by `*`, with matched words wrapped in `<mark>`. The opening verse when no verse text matched, as on a title match or when browsing.
     #[schema(example = "<mark>أَََمِنْ أُمِّ أَوْفَى</mark> دِمْنَةٌ لمَ ْتَكَلَّمِ*بحُِوْمَانَةِ الدَّرَّاجِ فَالْمُتَثَلَّمِ")]
     pub snippet: String,
     /// The poet.
@@ -51,95 +50,63 @@ pub struct PoemResult {
     pub meter: Term,
     /// The poem's era, which is its poet's.
     pub era: Term,
-    /// The raw search score, higher first, comparable only within the poems section of one response. When browsing (no `q`) it only puts the classical eras first: 1.1 for a poem of the jahili through mamluki eras and 1 for any other, or 0 under an era filter.
+    /// The raw search score, higher first, comparable only within the poems section of one response. When browsing (no `query`) it only puts the classical eras first: 1.1 for a poem of the jahili through mamluki eras and 1 for any other, or 0 under an era filter.
     #[serde(serialize_with = "js::serialize_number")]
     #[schema(example = 119903610)]
     pub relevance: f64,
 }
 
-impl From<PoemHit> for PoemResult {
-    fn from(hit: PoemHit) -> Self {
-        PoemResult {
-            kind: "poem",
-            title: hit.title,
-            slug: hit.slug,
-            snippet: hit.snippet,
-            poet: hit.poet,
-            meter: hit.meter,
-            era: hit.era,
-            relevance: hit.relevance,
-        }
-    }
-}
-
-pub struct PoemHit {
-    pub title: String,
-    pub slug: String,
-    pub snippet: String,
-    pub poet: PoetRef,
-    pub meter: Term,
-    pub era: Term,
-    pub relevance: f64,
-}
-
 #[derive(Debug, Clone, PartialEq)]
 pub struct PoemSearchParams {
-    pub q: String,
+    pub query: String,
     pub offset: u32,
     pub page_size: u32,
     pub filters: PoemFilters,
-    pub exact: bool,
-    pub english: bool,
+    pub is_exact: bool,
+    pub locale: Option<String>,
 }
 
 impl Default for PoemSearchParams {
     fn default() -> Self {
         Self {
-            q: String::new(),
+            query: String::new(),
             offset: 0,
             page_size: SEARCH_POEMS_PER_PAGE,
             filters: PoemFilters::default(),
-            exact: false,
-            english: false,
+            is_exact: false,
+            locale: None,
         }
     }
 }
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct PoetSearchParams {
-    pub q: String,
+    pub query: String,
     pub offset: u32,
     pub eras: Vec<String>,
     pub page_size: u32,
-    pub exact: bool,
-    pub english: bool,
+    pub is_exact: bool,
+    pub locale: Option<String>,
 }
 
 impl Default for PoetSearchParams {
     fn default() -> Self {
         Self {
-            q: String::new(),
+            query: String::new(),
             offset: 0,
             eras: Vec::new(),
             page_size: SEARCH_POETS_PER_PAGE,
-            exact: false,
-            english: false,
+            is_exact: false,
+            locale: None,
         }
     }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, ToSchema)]
 #[serde(rename_all = "lowercase")]
-pub enum SearchTypeParam {
+pub enum SearchSection {
     Poems,
     Poets,
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, ToSchema)]
-#[serde(rename_all = "lowercase")]
-pub enum ExactFlag {
-    True,
-    False,
 }
 
 impl<T> PageResponse<T> {
@@ -149,7 +116,7 @@ impl<T> PageResponse<T> {
             data,
             total_count,
             next_cursor: (following < total_count
-                && following.saturating_add(page_size) <= SEARCH_RESULT_WINDOW)
+                && following.saturating_add(page_size) <= MAX_SEARCH_RESULT_COUNT)
                 .then(|| pagination::encode_offset_cursor(following)),
             previous_cursor: (offset > 0)
                 .then(|| pagination::encode_offset_cursor(offset.saturating_sub(page_size))),
@@ -163,18 +130,18 @@ mod tests {
     use super::*;
 
     #[test]
-    fn the_search_types_are_the_shared_search_type_values() {
-        let names: Vec<String> = [SearchTypeParam::Poems, SearchTypeParam::Poets]
+    fn the_search_sections_are_the_shared_search_section_values() {
+        let names: Vec<String> = [SearchSection::Poems, SearchSection::Poets]
             .iter()
-            .map(|kind| {
-                serde_json::to_value(kind)
+            .map(|section| {
+                serde_json::to_value(section)
                     .unwrap()
                     .as_str()
                     .unwrap()
                     .to_string()
             })
             .collect();
-        assert_eq!(names, SEARCH_TYPE_VALUES);
+        assert_eq!(names, SEARCH_SECTIONS);
     }
 
     fn offsets(page: &PageResponse<u8>) -> (Option<u32>, Option<u32>) {
@@ -183,7 +150,7 @@ mod tests {
     }
 
     #[test]
-    fn a_search_page_points_to_its_neighbours_inside_the_result_window() {
+    fn a_search_page_points_to_its_neighbours_inside_the_result_limit() {
         assert_eq!(
             offsets(&PageResponse::at_offset(vec![], 45, 0, 20)),
             (Some(20), None)

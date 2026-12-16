@@ -94,7 +94,7 @@ pub(crate) async fn list(
             translations::service::summaries(state.translations.as_ref(), locale, poems.items)
                 .await?;
     }
-    crate::observability::logging::record_results(u64::try_from(total).unwrap_or(0));
+    crate::observability::logging::record_result_count(u64::try_from(total).unwrap_or(0));
     Ok(with_language(
         &served,
         Json(PageResponse::new(poems, total.cast_unsigned(), |poem| poem)),
@@ -122,7 +122,7 @@ pub(crate) async fn list_slugs(
         state.poems.list_slugs(cursor.as_ref(), POEM_SLUGS_PER_PAGE),
         state.poems.count()
     )?;
-    crate::observability::logging::record_results(
+    crate::observability::logging::record_result_count(
         u64::try_from(slugs.items.len()).unwrap_or(u64::MAX),
     );
     Ok(Json(PageResponse::new(
@@ -148,7 +148,7 @@ pub(crate) async fn count(
     _: SafeQuery<NoParams>,
 ) -> Result<Json<ItemResponse<TotalCount>>, AppError> {
     let total_count = state.poems.count().await?;
-    crate::observability::logging::record_results(u64::try_from(total_count).unwrap_or(0));
+    crate::observability::logging::record_result_count(u64::try_from(total_count).unwrap_or(0));
     Ok(Json(ItemResponse {
         data: TotalCount { total_count },
     }))

@@ -27,12 +27,12 @@ type Query = Vec<(&'static str, String)>;
 
 #[derive(Debug, Deserialize, JsonSchema)]
 #[serde(rename_all = "lowercase")]
-pub enum SearchType {
+pub enum SearchSection {
     Poems,
     Poets,
 }
 
-impl SearchType {
+impl SearchSection {
     fn wire(&self) -> &'static str {
         match self {
             Self::Poems => "poems",
@@ -49,10 +49,10 @@ pub struct SearchInput {
         with = "String",
         description = "The search text, in Arabic. Leave it out to browse with filters only."
     )]
-    pub q: Option<String>,
+    pub query: Option<String>,
     #[serde(default)]
     #[schemars(description = "Which sections to search: poems, poets, or both.")]
-    pub types: Vec<SearchType>,
+    pub sections: Vec<SearchSection>,
     #[serde(default)]
     #[schemars(
         with = "String",
@@ -65,25 +65,25 @@ pub struct SearchInput {
         description = "The `nextCursor` or `previousCursor` of an earlier poets section, for the page after or before it. Send the same search with it."
     )]
     pub poets_cursor: Option<String>,
-    #[serde(default, alias = "poetSlugs")]
+    #[serde(default)]
     #[schemars(description = "Poet slugs to filter by.")]
     pub poet: Vec<String>,
-    #[serde(default, alias = "eraSlugs")]
+    #[serde(default)]
     #[schemars(description = "Era slugs to filter by.")]
     pub era: Vec<String>,
-    #[serde(default, alias = "meterSlugs")]
+    #[serde(default)]
     #[schemars(description = "Meter slugs to filter by.")]
     pub meter: Vec<String>,
-    #[serde(default, alias = "rhymeSlugs")]
+    #[serde(default)]
     #[schemars(description = "Rhyme slugs to filter by.")]
     pub rhyme: Vec<String>,
-    #[serde(default, alias = "themeSlugs")]
+    #[serde(default)]
     #[schemars(description = "Theme slugs to filter by.")]
     pub theme: Vec<String>,
-    #[serde(default, alias = "poemTypeSlugs")]
+    #[serde(default)]
     #[schemars(description = "Poem type slugs to filter by.")]
     pub poem_type: Vec<String>,
-    #[serde(default, alias = "collectionSlugs")]
+    #[serde(default)]
     #[schemars(description = "Collection slugs to filter by.")]
     pub collection: Vec<String>,
     #[serde(default)]
@@ -345,9 +345,9 @@ impl Catalog {
         Extension(parts): Extension<Parts>,
     ) -> Result<CallToolResult, ErrorData> {
         let mut query = Query::new();
-        push(&mut query, "q", input.q);
-        for kind in &input.types {
-            query.push(("types", kind.wire().to_string()));
+        push(&mut query, "query", input.query);
+        for section in &input.sections {
+            query.push(("sections", section.wire().to_string()));
         }
         push(&mut query, "poemsCursor", input.poems_cursor);
         push(&mut query, "poetsCursor", input.poets_cursor);
@@ -672,14 +672,14 @@ mod tests {
     #[tokio::test]
     async fn search_calls_the_search_path_and_links_poems_and_poets() {
         let fake = serving(json!({
-            "q": "سلام",
+            "query": "سلام",
             "poems": { "data": [{ "slug": "Abcd", "poet": { "slug": "Wxyz" } }] },
             "poets": { "data": [{ "slug": "Wxyz" }] },
         }))
         .await;
         let input = SearchInput {
-            q: Some("سلام".into()),
-            types: vec![SearchType::Poems, SearchType::Poets],
+            query: Some("سلام".into()),
+            sections: vec![SearchSection::Poems, SearchSection::Poets],
             poems_cursor: Some("eyJvZmZzZXQiOjIwfQ".into()),
             poets_cursor: None,
             poet: vec![],
@@ -718,9 +718,9 @@ mod tests {
             .map(|(name, value)| (name.into_owned(), value.into_owned()))
             .collect();
         let expected: Vec<(String, String)> = [
-            ("q", "سلام"),
-            ("types", "poems"),
-            ("types", "poets"),
+            ("query", "سلام"),
+            ("sections", "poems"),
+            ("sections", "poets"),
             ("poemsCursor", "eyJvZmZzZXQiOjIwfQ"),
             ("era", "jahili"),
             ("exact", "true"),
@@ -1026,27 +1026,6 @@ mod tests {
                 "{outcome}"
             );
         }
-    }
-
-    #[test]
-    fn search_still_reads_the_old_filter_names() {
-        let input: SearchInput = serde_json::from_value(json!({
-            "poetSlugs": ["poet"],
-            "eraSlugs": ["era"],
-            "meterSlugs": ["meter"],
-            "rhymeSlugs": ["rhyme"],
-            "themeSlugs": ["theme"],
-            "poemTypeSlugs": ["type"],
-            "collectionSlugs": ["collection"],
-        }))
-        .expect("the old names");
-        assert_eq!(input.poet, ["poet"]);
-        assert_eq!(input.era, ["era"]);
-        assert_eq!(input.meter, ["meter"]);
-        assert_eq!(input.rhyme, ["rhyme"]);
-        assert_eq!(input.theme, ["theme"]);
-        assert_eq!(input.poem_type, ["type"]);
-        assert_eq!(input.collection, ["collection"]);
     }
 
     #[test]

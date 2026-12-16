@@ -1,10 +1,10 @@
 import {
   MAX_FILTER_VALUE_COUNT,
-  MAX_QUERY_LENGTH,
-  SEARCH_RESULT_WINDOW,
+  MAX_SEARCH_QUERY_LENGTH,
+  MAX_SEARCH_RESULT_COUNT,
   SEARCH_POEMS_PER_PAGE,
   SEARCH_POETS_PER_PAGE,
-  SEARCH_TYPE_VALUES,
+  SEARCH_SECTIONS,
 } from '@qafiyah/config';
 
 import {
@@ -29,89 +29,98 @@ import {
   TATWEEL_AR,
   ZWNJ_AR,
 } from '../checks';
-import { expectJsonObject, expectOnlyEra, expectPoemHits, expectProblemJson } from '../checks/body';
+import {
+  expectJsonObject,
+  expectOnlyEra,
+  expectPoemResults,
+  expectProblemJson,
+} from '../checks/body';
 import { FIXTURE_POET } from '../fixtures';
 import { SEARCH } from '../target';
 
 import type { Probe } from '../types';
 
 export const searchOkProbes: readonly Probe[] = [
-  { url: searchUrl({ q: QUERY_AR }), expect: 'ok', note: 'bare query, both sections' },
-  { url: searchUrl({ q: QUERY_AR, types: ['poems'] }), expect: 'ok', note: 'poems only' },
+  { url: searchUrl({ query: QUERY_AR }), expect: 'ok', note: 'bare query, both sections' },
+  { url: searchUrl({ query: QUERY_AR, sections: ['poems'] }), expect: 'ok', note: 'poems only' },
   {
-    url: searchUrl({ q: 'هذا', types: ['poems'] }),
+    url: searchUrl({ query: 'هذا', sections: ['poems'] }),
     expect: 'ok',
-    checks: [expectJsonObject, expectPoemHits],
+    checks: [expectJsonObject, expectPoemResults],
     note: 'stopword-only query still finds poems',
   },
-  { url: searchUrl({ q: POET_QUERY_AR, types: ['poets'] }), expect: 'ok', note: 'poets only' },
   {
-    url: searchUrl({ q: QUERY_AR, exact: 'false' }),
+    url: searchUrl({ query: POET_QUERY_AR, sections: ['poets'] }),
+    expect: 'ok',
+    note: 'poets only',
+  },
+  {
+    url: searchUrl({ query: QUERY_AR, exact: 'false' }),
     expect: 'ok',
     note: 'exact=false (expanded match)',
   },
   {
-    url: searchUrl({ q: QUERY_AR, exact: 'true' }),
+    url: searchUrl({ query: QUERY_AR, exact: 'true' }),
     expect: 'ok',
     note: 'exact=true (literal match)',
   },
   {
-    url: searchUrl({ q: PHRASE_AR, exact: 'true' }),
+    url: searchUrl({ query: PHRASE_AR, exact: 'true' }),
     expect: 'ok',
     note: 'multi-word literal phrase',
   },
-  { url: searchUrl({ q: QUERY_AR, era: ['jahili'] }), expect: 'ok', note: 'era filter' },
+  { url: searchUrl({ query: QUERY_AR, era: ['jahili'] }), expect: 'ok', note: 'era filter' },
   {
-    url: searchUrl({ q: QUERY_AR, era: ['jahili', 'abbasi', 'umawi'] }),
+    url: searchUrl({ query: QUERY_AR, era: ['jahili', 'abbasi', 'umawi'] }),
     expect: 'ok',
     note: 'multiple eras',
   },
   {
-    url: searchUrl({ q: QUERY_AR, types: ['poems'], meter: ['albasit'] }),
+    url: searchUrl({ query: QUERY_AR, sections: ['poems'], meter: ['albasit'] }),
     expect: 'ok',
     note: 'meter filter',
   },
   {
-    url: searchUrl({ q: QUERY_AR, types: ['poems'], rhyme: ['meem'] }),
+    url: searchUrl({ query: QUERY_AR, sections: ['poems'], rhyme: ['meem'] }),
     expect: 'ok',
     note: 'rhyme filter',
   },
   {
-    url: searchUrl({ q: QUERY_AR, types: ['poems'], theme: ['almadih'] }),
+    url: searchUrl({ query: QUERY_AR, sections: ['poems'], theme: ['almadih'] }),
     expect: 'ok',
     note: 'theme filter',
   },
   {
-    url: searchUrl({ q: QUERY_AR, types: ['poems'], collection: ['almuallaqat'] }),
+    url: searchUrl({ query: QUERY_AR, sections: ['poems'], collection: ['almuallaqat'] }),
     expect: 'ok',
     note: 'collection filter',
   },
   {
-    url: searchUrl({ q: QUERY_AR, types: ['poems'], poemType: ['amudi'] }),
+    url: searchUrl({ query: QUERY_AR, sections: ['poems'], poemType: ['amudi'] }),
     expect: 'ok',
     note: 'verse form filter',
   },
   {
-    url: searchUrl({ types: ['poems'], era: ['jahili'], meter: ['albasit'] }),
+    url: searchUrl({ sections: ['poems'], era: ['jahili'], meter: ['albasit'] }),
     expect: 'ok',
     note: 'filter-only, empty query',
   },
   {
-    url: searchUrl({ q: '', types: ['poems'], era: ['jahili'] }),
+    url: searchUrl({ query: '', sections: ['poems'], era: ['jahili'] }),
     expect: 'ok',
     checks: [expectOnlyEra('poems', 'jahili')],
     note: 'era-only browse lists poems of that era',
   },
   {
-    url: searchUrl({ q: '', types: ['poets'], era: ['jahili'] }),
+    url: searchUrl({ query: '', sections: ['poets'], era: ['jahili'] }),
     expect: 'ok',
     checks: [expectOnlyEra('poets', 'jahili')],
     note: 'era-only browse lists poets of that era',
   },
   {
     url: searchUrl({
-      q: QUERY_AR,
-      types: ['poems'],
+      query: QUERY_AR,
+      sections: ['poems'],
       exact: 'true',
       era: ['abbasi'],
       meter: ['albasit'],
@@ -124,7 +133,7 @@ export const searchOkProbes: readonly Probe[] = [
   },
   {
     url: searchUrl({
-      q: QUERY_AR,
+      query: QUERY_AR,
       poemsCursor: offsetCursor(2 * SEARCH_POEMS_PER_PAGE),
       poetsCursor: offsetCursor(SEARCH_POETS_PER_PAGE),
     }),
@@ -133,61 +142,65 @@ export const searchOkProbes: readonly Probe[] = [
   },
   {
     url: searchUrl({
-      q: QUERY_AR,
-      poemsCursor: offsetCursor(SEARCH_RESULT_WINDOW - SEARCH_POEMS_PER_PAGE),
+      query: QUERY_AR,
+      poemsCursor: offsetCursor(MAX_SEARCH_RESULT_COUNT - SEARCH_POEMS_PER_PAGE),
     }),
     expect: 'ok',
     note: 'poems page at the result window boundary',
   },
   {
     url: searchUrl({
-      q: QUERY_AR,
-      poetsCursor: offsetCursor(SEARCH_RESULT_WINDOW - SEARCH_POETS_PER_PAGE),
-      types: ['poets'],
+      query: QUERY_AR,
+      poetsCursor: offsetCursor(MAX_SEARCH_RESULT_COUNT - SEARCH_POETS_PER_PAGE),
+      sections: ['poets'],
     }),
     expect: 'ok',
     note: 'poets page at the result window boundary',
   },
   {
-    url: searchUrl({ q: 'ا'.repeat(MAX_QUERY_LENGTH) }),
+    url: searchUrl({ query: 'ا'.repeat(MAX_SEARCH_QUERY_LENGTH) }),
     expect: 'ok',
     note: 'max-length query boundary',
   },
   {
-    url: searchUrl({ q: QUERY_AR, extra: { foo: 'bar' } }),
+    url: searchUrl({ query: QUERY_AR, extra: { foo: 'bar' } }),
     checks: [expectProblemJson('BAD_REQUEST')],
     note: 'an unknown param is refused by name',
   },
   { url: SEARCH, expect: 'ok', note: 'no params at all → defaults, both sections browse' },
   {
-    url: searchUrl({ q: QUERY_AR, types: ['poems'], poet: [FIXTURE_POET.slug] }),
+    url: searchUrl({ query: QUERY_AR, sections: ['poems'], poet: [FIXTURE_POET.slug] }),
     expect: 'ok',
     note: 'poems filtered by poet',
   },
   {
-    url: searchUrl({ q: POET_QUERY_AR, types: ['poets'], meter: ['albasit'] }),
+    url: searchUrl({ query: POET_QUERY_AR, sections: ['poets'], meter: ['albasit'] }),
     expect: 'client-error',
     note: 'poem-only filter with poets type is rejected',
   },
   {
-    url: searchUrl({ types: ['poets', 'poems'], rhyme: ['meem'] }),
+    url: searchUrl({ sections: ['poets', 'poems'], rhyme: ['meem'] }),
     expect: 'client-error',
-    note: 'poem-only filter with both types (incl. poets) is rejected',
+    note: 'poem-only filter with both sections (incl. poets) is rejected',
   },
   {
-    url: searchUrl({ q: POET_QUERY_AR, types: ['poets'], poemType: ['hurr'] }),
+    url: searchUrl({ query: POET_QUERY_AR, sections: ['poets'], poemType: ['hurr'] }),
     expect: 'client-error',
     note: 'verse form filter with poets type is rejected',
   },
   {
-    url: searchUrl({ q: QUERY_AR, types: ['poems', 'poems'] }),
+    url: searchUrl({ query: QUERY_AR, sections: ['poems', 'poems'] }),
     expect: 'ok',
-    note: 'duplicate types tolerated',
+    note: 'duplicate sections tolerated',
   },
-  { url: searchUrl({ q: '   ' }), expect: 'ok', note: 'whitespace-only query not trimmed away' },
+  {
+    url: searchUrl({ query: '   ' }),
+    expect: 'ok',
+    note: 'whitespace-only query not trimmed away',
+  },
   {
     url: searchUrl({
-      q: QUERY_AR,
+      query: QUERY_AR,
       era: Array.from({ length: MAX_FILTER_VALUE_COUNT }, () => 'jahili'),
     }),
     expect: 'ok',
@@ -197,70 +210,82 @@ export const searchOkProbes: readonly Probe[] = [
 
 export const searchSemanticEdgeProbes: readonly Probe[] = [
   {
-    url: searchUrl({ q: QUERY_AR, exact: 'maybe' }),
+    url: searchUrl({ query: QUERY_AR, exact: 'maybe' }),
     expect: 'client-error',
     note: 'invalid exact value rejected, not silently ignored',
   },
   {
-    url: searchUrl({ q: QUERY_AR, exact: 'True' }),
+    url: searchUrl({ query: QUERY_AR, exact: 'True' }),
     expect: 'client-error',
     note: 'uppercase exact rejected (picklist is case-sensitive)',
   },
   {
     url: searchUrl({
-      q: QUERY_AR,
+      query: QUERY_AR,
       poetsCursor: offsetCursor(SEARCH_POETS_PER_PAGE),
-      types: ['poems'],
+      sections: ['poems'],
     }),
     expect: 'ok',
     note: 'valid poetsCursor present but section excluded',
   },
   {
-    url: searchUrl({ q: QUERY_AR, era: ['jahili', 'jahili'] }),
+    url: searchUrl({ query: QUERY_AR, era: ['jahili', 'jahili'] }),
     expect: 'ok',
     note: 'duplicate era slugs tolerated',
   },
 ];
 
 export const searchUnicodeProbes: readonly Probe[] = [
-  { url: searchUrl({ q: HARAKAT_AR }), expect: 'ok', note: 'fully-voweled query (harakat)' },
-  { url: searchUrl({ q: TATWEEL_AR }), expect: 'ok', note: 'kashida/tatweel elongation' },
-  { url: searchUrl({ q: ZWNJ_AR }), expect: 'ok', note: 'zero-width non-joiner inside word' },
-  { url: searchUrl({ q: 'حب123abcXYZ' }), expect: 'ok', note: 'mixed Arabic/Latin/digit' },
-  { url: searchUrl({ q: EMOJI_AT_LIMIT }), expect: 'ok', note: 'astral emoji exactly at cap' },
+  { url: searchUrl({ query: HARAKAT_AR }), expect: 'ok', note: 'fully-voweled query (harakat)' },
+  { url: searchUrl({ query: TATWEEL_AR }), expect: 'ok', note: 'kashida/tatweel elongation' },
+  { url: searchUrl({ query: ZWNJ_AR }), expect: 'ok', note: 'zero-width non-joiner inside word' },
+  { url: searchUrl({ query: 'حب123abcXYZ' }), expect: 'ok', note: 'mixed Arabic/Latin/digit' },
+  { url: searchUrl({ query: EMOJI_AT_LIMIT }), expect: 'ok', note: 'astral emoji exactly at cap' },
   {
-    url: searchUrl({ q: HARAKAT_ONLY }),
+    url: searchUrl({ query: HARAKAT_ONLY }),
     expect: 'healthy',
     note: 'combining marks with no base letters',
   },
   {
-    url: searchUrl({ q: EMOJI_OVER_UTF16 }),
+    url: searchUrl({ query: EMOJI_OVER_UTF16 }),
     expect: 'healthy',
     note: 'astral emoji 1 past UTF-16 cap (reveals length metric)',
   },
   {
-    url: searchUrl({ q: COMBINING_OVERFLOW }),
+    url: searchUrl({ query: COMBINING_OVERFLOW }),
     expect: 'healthy',
     note: 'combining-mark stack past code-point cap (1 grapheme)',
   },
-  { url: searchUrl({ q: BIDI_OVERRIDE }), expect: 'healthy', note: 'RLO/PDF direction override' },
-  { url: searchUrl({ q: BOM_PREFIXED }), expect: 'healthy', note: 'leading BOM / ZWNBSP' },
-  { url: searchUrl({ q: PRESENTATION_FORM }), expect: 'healthy', note: 'lam-alef ligature form' },
-  { url: searchUrl({ q: NUL_QUERY }), expect: 'healthy', note: 'embedded NUL byte (truncation)' },
+  {
+    url: searchUrl({ query: BIDI_OVERRIDE }),
+    expect: 'healthy',
+    note: 'RLO/PDF direction override',
+  },
+  { url: searchUrl({ query: BOM_PREFIXED }), expect: 'healthy', note: 'leading BOM / ZWNBSP' },
+  {
+    url: searchUrl({ query: PRESENTATION_FORM }),
+    expect: 'healthy',
+    note: 'lam-alef ligature form',
+  },
+  {
+    url: searchUrl({ query: NUL_QUERY }),
+    expect: 'healthy',
+    note: 'embedded NUL byte (truncation)',
+  },
 ];
 
 export const searchEncodingProbes: readonly Probe[] = [
-  { url: `${SEARCH}?q=%`, expect: 'healthy', note: 'lone percent sign' },
-  { url: `${SEARCH}?q=%zz`, expect: 'healthy', note: 'invalid percent hex' },
-  { url: `${SEARCH}?q=%e0%a4`, expect: 'healthy', note: 'truncated UTF-8 sequence' },
-  { url: `${SEARCH}?q=%0a%09%0d`, expect: 'healthy', note: 'encoded control chars in value' },
-  { url: `${SEARCH}?q=%2520`, expect: 'ok', note: 'double-encoded space → literal "%20"' },
-  { url: `${SEARCH}?q=a+b`, expect: 'ok', note: 'plus-as-space in query value' },
-  { url: `${SEARCH}?q=`, expect: 'ok', note: 'explicit empty q → defaults' },
+  { url: `${SEARCH}?query=%`, expect: 'healthy', note: 'lone percent sign' },
+  { url: `${SEARCH}?query=%zz`, expect: 'healthy', note: 'invalid percent hex' },
+  { url: `${SEARCH}?query=%e0%a4`, expect: 'healthy', note: 'truncated UTF-8 sequence' },
+  { url: `${SEARCH}?query=%0a%09%0d`, expect: 'healthy', note: 'encoded control chars in value' },
+  { url: `${SEARCH}?query=%2520`, expect: 'ok', note: 'double-encoded space → literal "%20"' },
+  { url: `${SEARCH}?query=a+b`, expect: 'ok', note: 'plus-as-space in query value' },
+  { url: `${SEARCH}?query=`, expect: 'ok', note: 'explicit empty query → defaults' },
   { url: `${SEARCH}?`, expect: 'ok', note: 'trailing bare question mark' },
-  { url: `${SEARCH}?q`, expect: 'healthy', note: 'value-less key (no =)' },
+  { url: `${SEARCH}?query`, expect: 'healthy', note: 'value-less key (no =)' },
   {
-    url: `${SEARCH}?q=${ar('حب')}&q=${ar('نار')}`,
+    url: `${SEARCH}?query=${ar('حب')}&query=${ar('نار')}`,
     expect: 'healthy',
     note: 'repeated scalar q (first/last/array?)',
   },
@@ -278,17 +303,17 @@ export const searchArrayDecoderProbes: readonly Probe[] = [
     note: 'huge sparse index (no array-blowup OOM)',
   },
   {
-    url: rawSearchWithQuery('types%5B1%5D=poems&types%5B0%5D=poets'),
+    url: rawSearchWithQuery('sections%5B1%5D=poems&sections%5B0%5D=poets'),
     expect: 'healthy',
     note: 'out-of-order indices',
   },
   {
-    url: rawSearchWithQuery('types%5B0%5D=poems&types%5B0%5D=poets'),
+    url: rawSearchWithQuery('sections%5B0%5D=poems&sections%5B0%5D=poets'),
     expect: 'healthy',
     note: 'duplicate index (collision)',
   },
   {
-    url: rawSearchWithQuery('types%5B0%5D=poems&types%5B5%5D=poets'),
+    url: rawSearchWithQuery('sections%5B0%5D=poems&sections%5B5%5D=poets'),
     expect: 'healthy',
     note: 'gap → sparse length may exceed maxLength',
   },
@@ -309,41 +334,44 @@ export const searchArrayDecoderProbes: readonly Probe[] = [
     note: 'nested brackets (object-in-array)',
   },
   {
-    url: rawSearch(`q%5B0%5D=${ar(QUERY_AR)}`),
+    url: rawSearch(`query%5B0%5D=${ar(QUERY_AR)}`),
     expect: 'healthy',
     note: 'scalar q sent as array',
   },
 ];
 
 export const searchCursorShapeProbes: readonly Probe[] = [
-  { url: searchUrl({ q: QUERY_AR, poemsCursor: '' }), expect: 'healthy', note: 'empty cursor' },
+  { url: searchUrl({ query: QUERY_AR, poemsCursor: '' }), expect: 'healthy', note: 'empty cursor' },
   {
-    url: searchUrl({ q: QUERY_AR, poemsCursor: `${offsetCursor(20)}==` }),
+    url: searchUrl({ query: QUERY_AR, poemsCursor: `${offsetCursor(20)}==` }),
     expect: 'healthy',
     note: 'padded base64',
   },
   {
-    url: searchUrl({ q: QUERY_AR, poemsCursor: Buffer.from('{"offset":20}').toString('base64') }),
+    url: searchUrl({
+      query: QUERY_AR,
+      poemsCursor: Buffer.from('{"offset":20}').toString('base64'),
+    }),
     expect: 'healthy',
     note: 'standard base64 alphabet',
   },
   {
-    url: searchUrl({ q: QUERY_AR, poemsCursor: cursorOf({ offset: 20, extra: 1 }) }),
+    url: searchUrl({ query: QUERY_AR, poemsCursor: cursorOf({ offset: 20, extra: 1 }) }),
     expect: 'client-error',
     note: 'unknown field in the cursor',
   },
   {
-    url: searchUrl({ q: QUERY_AR, poemsCursor: cursorOf({ offset: 20.5 }) }),
+    url: searchUrl({ query: QUERY_AR, poemsCursor: cursorOf({ offset: 20.5 }) }),
     expect: 'client-error',
     note: 'fractional offset',
   },
   {
-    url: searchUrl({ q: QUERY_AR, poemsCursor: 'A'.repeat(2048) }),
+    url: searchUrl({ query: QUERY_AR, poemsCursor: 'A'.repeat(2048) }),
     expect: 'client-error',
     note: 'cursor past max length',
   },
   {
-    url: searchUrl({ q: QUERY_AR, poemsCursor: offsetCursor(7) }),
+    url: searchUrl({ query: QUERY_AR, poemsCursor: offsetCursor(7) }),
     expect: 'healthy',
     note: 'offset off the page grid',
   },
@@ -351,28 +379,28 @@ export const searchCursorShapeProbes: readonly Probe[] = [
 
 export const searchAbsentSlugProbes: readonly Probe[] = [
   {
-    url: searchUrl({ q: QUERY_AR, types: ['poems'], meter: ['zzzzz'] }),
+    url: searchUrl({ query: QUERY_AR, sections: ['poems'], meter: ['zzzzz'] }),
     expect: 'ok',
     note: 'well-formed nonexistent slug → empty, not 4xx',
   },
-  { url: searchUrl({ q: QUERY_AR, era: ['a'] }), expect: 'ok', note: 'single-letter slug' },
+  { url: searchUrl({ query: QUERY_AR, era: ['a'] }), expect: 'ok', note: 'single-letter slug' },
   {
-    url: searchUrl({ q: QUERY_AR, era: ['a--b'] }),
+    url: searchUrl({ query: QUERY_AR, era: ['a--b'] }),
     expect: 'ok',
     note: 'double hyphen allowed by regex',
   },
   {
-    url: searchUrl({ q: QUERY_AR, era: ['jahili-'] }),
+    url: searchUrl({ query: QUERY_AR, era: ['jahili-'] }),
     expect: 'ok',
     note: 'trailing hyphen allowed by regex',
   },
   {
-    url: searchUrl({ q: QUERY_AR, theme: [''] }),
+    url: searchUrl({ query: QUERY_AR, theme: [''] }),
     expect: 'client-error',
     note: 'empty-string slug fails ^[a-z]',
   },
   {
-    url: searchUrl({ q: QUERY_AR, era: ['jahili', 'JAHILI'] }),
+    url: searchUrl({ query: QUERY_AR, era: ['jahili', 'JAHILI'] }),
     expect: 'client-error',
     note: 'one bad slug fails the whole array',
   },
@@ -380,86 +408,86 @@ export const searchAbsentSlugProbes: readonly Probe[] = [
 
 export const searchRejectProbes: readonly Probe[] = [
   {
-    url: searchUrl({ q: QUERY_AR, poemsCursor: '2' }),
+    url: searchUrl({ query: QUERY_AR, poemsCursor: '2' }),
     expect: 'client-error',
     note: 'a page number is not a cursor',
   },
   {
     url: searchUrl({
-      q: QUERY_AR,
-      poemsCursor: offsetCursor(SEARCH_RESULT_WINDOW - SEARCH_POEMS_PER_PAGE + 1),
+      query: QUERY_AR,
+      poemsCursor: offsetCursor(MAX_SEARCH_RESULT_COUNT - SEARCH_POEMS_PER_PAGE + 1),
     }),
     expect: 'client-error',
     note: 'poems cursor past the result window',
   },
   {
     url: searchUrl({
-      q: QUERY_AR,
-      poetsCursor: offsetCursor(SEARCH_RESULT_WINDOW - SEARCH_POETS_PER_PAGE + 1),
-      types: ['poets'],
+      query: QUERY_AR,
+      poetsCursor: offsetCursor(MAX_SEARCH_RESULT_COUNT - SEARCH_POETS_PER_PAGE + 1),
+      sections: ['poets'],
     }),
     expect: 'client-error',
     note: 'poets cursor past the result window',
   },
   {
-    url: searchUrl({ q: QUERY_AR, poemsCursor: cursorOf({ after: 1 }) }),
+    url: searchUrl({ query: QUERY_AR, poemsCursor: cursorOf({ after: 1 }) }),
     expect: 'client-error',
     note: 'a cursor of another list',
   },
   {
-    url: searchUrl({ q: QUERY_AR, poemsCursor: cursorOf({ offset: -20 }) }),
+    url: searchUrl({ query: QUERY_AR, poemsCursor: cursorOf({ offset: -20 }) }),
     expect: 'client-error',
     note: 'negative offset',
   },
   {
-    url: searchUrl({ q: QUERY_AR, extra: { poemsPage: '2' } }),
+    url: searchUrl({ query: QUERY_AR, extra: { poemsPage: '2' } }),
     expect: 'client-error',
     note: 'the old page parameter is refused',
   },
   {
-    url: searchUrl({ q: QUERY_AR, types: ['banana'] }),
+    url: searchUrl({ query: QUERY_AR, sections: ['banana'] }),
     expect: 'client-error',
     note: 'unknown type',
   },
   {
-    url: searchUrl({ q: QUERY_AR, types: [...SEARCH_TYPE_VALUES, 'poems'] }),
+    url: searchUrl({ query: QUERY_AR, sections: [...SEARCH_SECTIONS, 'poems'] }),
     expect: 'ok',
     note: 'a repeated type is harmless',
   },
   {
-    url: searchUrl({ q: QUERY_AR, era: ['JAHILI'] }),
+    url: searchUrl({ query: QUERY_AR, era: ['JAHILI'] }),
     expect: 'client-error',
     note: 'uppercase slug rejected',
   },
   {
-    url: searchUrl({ q: QUERY_AR, meter: ['meter1'] }),
+    url: searchUrl({ query: QUERY_AR, meter: ['meter1'] }),
     expect: 'client-error',
     note: 'slug with digit rejected',
   },
   {
-    url: searchUrl({ q: 'ا'.repeat(MAX_QUERY_LENGTH + 1) }),
+    url: searchUrl({ query: 'ا'.repeat(MAX_SEARCH_QUERY_LENGTH + 1) }),
     expect: 'client-error',
     note: 'query past max length',
   },
   {
     url: searchUrl({
-      q: QUERY_AR,
-      types: ['poets'],
-      poemsCursor: offsetCursor(SEARCH_RESULT_WINDOW),
+      query: QUERY_AR,
+      sections: ['poets'],
+      poemsCursor: offsetCursor(MAX_SEARCH_RESULT_COUNT),
     }),
     expect: 'client-error',
     note: 'unused section cursor still validated',
   },
   {
     url: searchUrl({
-      q: QUERY_AR,
+      query: QUERY_AR,
       era: Array.from({ length: MAX_FILTER_VALUE_COUNT + 1 }, () => 'jahili'),
     }),
     expect: 'client-error',
     note: 'filter values past MAX_FILTER_VALUE_COUNT',
   },
   {
-    url: searchUrl({ q: QUERY_AR, era: ['-jahili'] }),
+    url: searchUrl({ query: QUERY_AR, era: ['-jahili'] }),
     expect: 'client-error',
     note: 'slug with leading hyphen rejected',
   },

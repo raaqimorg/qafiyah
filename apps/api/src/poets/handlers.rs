@@ -1,13 +1,12 @@
 use axum::Json;
 use axum::extract::State;
 use axum::response::Response;
-use qafiyah_search::ENGLISH;
 use serde::Deserialize;
 
 use crate::http::cache::READ_CACHE_CONTROL;
 use crate::http::error::{AppError, Resource};
 use crate::http::extract::{
-    FourLetterSlug, SafePath, SafeQuery, SearchText, TransliteratedSlug, invalid_path_slug,
+    FourLetterSlug, SafePath, SafeQuery, SearchQuery, TransliteratedSlug, invalid_path_slug,
     invalid_query_parameter,
 };
 use crate::http::pagination::{NOT_A_CURSOR, PageCursor, SlugPageParams};
@@ -37,7 +36,7 @@ pub(crate) struct PoetsParams {
     era: Option<TransliteratedSlug>,
     /// Search poet names and nicknames, up to 100 characters. A poet is listed when every word matches the name or the nickname as a stem, or every word is the start of a word of them (two letters or more), or every word is within a typo of a word of the name. A typo is not allowed in a word of up to three letters; one is allowed from four letters and two from seven, and the first letter must be right.
     #[param(inline, example = "زهير بن أبي سلمى")]
-    query: Option<SearchText>,
+    query: Option<SearchQuery>,
     /// A language from GET /locales, for the names in that language. With `en`, `query` also searches the English names. Arabic when left out, `ar`, or a language that GET /locales does not list. The `Content-Language` header names the language returned.
     #[param(inline, example = "en")]
     locale: Option<LocaleParam>,
@@ -83,12 +82,12 @@ pub(crate) async fn list(
                 .collect(),
             cursor,
             page_size: POETS_PER_PAGE,
-            english: served.locale() == Some(ENGLISH),
+            locale: served.locale().map(str::to_string),
         },
         served.locale(),
     )
     .await?;
-    crate::observability::logging::record_results(u64::from(poets.total_count));
+    crate::observability::logging::record_result_count(u64::from(poets.total_count));
     Ok(with_language(
         &served,
         Json(PageResponse::new(
@@ -120,7 +119,7 @@ pub(crate) async fn list_slugs(
         state.poets.list_slugs(cursor.as_ref(), POET_SLUGS_PER_PAGE),
         state.poets.count()
     )?;
-    crate::observability::logging::record_results(
+    crate::observability::logging::record_result_count(
         u64::try_from(slugs.items.len()).unwrap_or(u64::MAX),
     );
     Ok(Json(PageResponse::new(

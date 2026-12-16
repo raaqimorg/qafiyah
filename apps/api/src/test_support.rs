@@ -21,7 +21,10 @@ use crate::observability::metrics::Metrics;
 use crate::poets::types::{PoetCursorKey, PoetListParams, PoetRef, PoetSearchResult, PoetSummary};
 use crate::rate_limit::buckets::McpLimits;
 use crate::search::service::SearchIndex;
-use crate::search::types::{PoemHit, PoemSearchParams, PoetSearchParams, SearchResults};
+use crate::search::types::{
+    PoemResultType, PoemSearchParams, PoemSearchResult, PoetResultType, PoetSearchParams,
+    SearchResults,
+};
 use crate::state::AppState;
 use crate::taxonomies::types::Term;
 
@@ -52,12 +55,12 @@ enum Answer {
     Failure,
 }
 
-pub struct FakeSearch {
+pub struct FakeSearchIndex {
     answer: Answer,
     asked: std::sync::Mutex<Vec<Asked>>,
 }
 
-impl FakeSearch {
+impl FakeSearchIndex {
     fn answering(answer: Answer) -> Arc<Self> {
         Arc::new(Self {
             answer,
@@ -104,15 +107,16 @@ fn term(name: &str, slug: &str) -> Term {
 }
 
 #[async_trait]
-impl SearchIndex for FakeSearch {
+impl SearchIndex for FakeSearchIndex {
     async fn search_poems(
         &self,
         params: &PoemSearchParams,
-    ) -> Result<(Vec<PoemHit>, u32), StoreError> {
+    ) -> Result<SearchResults<Vec<PoemSearchResult>>, StoreError> {
         let found = self.record(Asked::Poems(params.clone()))?;
-        Ok((
-            found
-                .then(|| PoemHit {
+        Ok(SearchResults {
+            results: found
+                .then(|| PoemSearchResult {
+                    result_type: PoemResultType::Poem,
                     title: "T".into(),
                     slug: "TnKK".into(),
                     snippet: "a*<mark>b</mark>".into(),
@@ -128,19 +132,19 @@ impl SearchIndex for FakeSearch {
                 })
                 .into_iter()
                 .collect(),
-            u32::from(found),
-        ))
+            total_count: u32::from(found),
+        })
     }
 
     async fn search_poets(
         &self,
         params: &PoetSearchParams,
-    ) -> Result<(Vec<PoetSearchResult>, u32), StoreError> {
+    ) -> Result<SearchResults<Vec<PoetSearchResult>>, StoreError> {
         let found = self.record(Asked::Poets(params.clone()))?;
-        Ok((
-            found
+        Ok(SearchResults {
+            results: found
                 .then(|| PoetSearchResult {
-                    kind: "poet",
+                    result_type: PoetResultType::Poet,
                     name: "N".into(),
                     slug: "abcd".into(),
                     era: term("e", "abbasi"),
@@ -148,8 +152,8 @@ impl SearchIndex for FakeSearch {
                 })
                 .into_iter()
                 .collect(),
-            u32::from(found),
-        ))
+            total_count: u32::from(found),
+        })
     }
 
     async fn list_poets(
@@ -179,7 +183,7 @@ impl SearchIndex for FakeSearch {
     }
 }
 
-pub fn state_with(search: &Arc<FakeSearch>, keys: Keys, anon_requests: u32) -> AppState {
+pub fn state_with(search: &Arc<FakeSearchIndex>, keys: Keys, anon_requests: u32) -> AppState {
     let metrics = Metrics::default();
     AppState::new(
         lazy_pool(),
@@ -196,7 +200,7 @@ pub fn state_with(search: &Arc<FakeSearch>, keys: Keys, anon_requests: u32) -> A
     )
 }
 
-pub fn state(search: &Arc<FakeSearch>) -> AppState {
+pub fn state(search: &Arc<FakeSearchIndex>) -> AppState {
     state_with(
         search,
         Keys::new(Some("internal".into()), Some("full".into())).with_mcp(Some("mcp".into())),
@@ -421,6 +425,6 @@ pub async fn logged(app: Router, request: Request<Body>) -> (Sent, Vec<Value>) {
     (sent, lines)
 }
 
-pub(crate) fn app_with(search: &Arc<FakeSearch>) -> Router {
+pub(crate) fn app_with(search: &Arc<FakeSearchIndex>) -> Router {
     crate::app(state(search))
 }

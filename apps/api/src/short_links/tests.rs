@@ -3,24 +3,24 @@ use std::sync::Arc;
 use axum::http::StatusCode;
 
 use crate::short_links::handlers::{GITHUB_URL, RAAQIM_URL, TELEGRAM_URL, X_PROFILE_URL};
-use crate::test_support::{FakeSearch, app_with, request, send};
+use crate::test_support::{FakeSearchIndex, app_with, request, send};
 
 const INTENT: &str = "https://x.com/intent/tweet?url=https%3A%2F%2Fqafiyah.com%2Fpoems%2FTnKK";
 
-async fn index() -> Arc<FakeSearch> {
-    FakeSearch::empty()
+async fn search_index() -> Arc<FakeSearchIndex> {
+    FakeSearchIndex::empty()
 }
 
 #[tokio::test]
 async fn every_fixed_go_link_is_an_uncached_redirect() {
-    let index = index().await;
+    let search_index = search_index().await;
     for (path, target) in [
         ("/v1/go/x", X_PROFILE_URL),
         ("/v1/go/telegram", TELEGRAM_URL),
         ("/v1/go/github", GITHUB_URL),
         ("/v1/go/raaqim", RAAQIM_URL),
     ] {
-        let sent = send(app_with(&index), request("GET", path)).await;
+        let sent = send(app_with(&search_index), request("GET", path)).await;
         assert_eq!(sent.status, StatusCode::FOUND, "{path}");
         assert_eq!(sent.header("location"), Some(target), "{path}");
         assert_eq!(sent.header("cache-control"), Some("no-store"), "{path}");
@@ -30,9 +30,9 @@ async fn every_fixed_go_link_is_an_uncached_redirect() {
 
 #[tokio::test]
 async fn the_share_link_wraps_a_poem_path_into_the_intent_url() {
-    let index = index().await;
+    let search_index = search_index().await;
     let sent = send(
-        app_with(&index),
+        app_with(&search_index),
         request("GET", "/v1/go/x-share?path=/poems/TnKK"),
     )
     .await;
@@ -43,7 +43,7 @@ async fn the_share_link_wraps_a_poem_path_into_the_intent_url() {
 
 #[tokio::test]
 async fn the_share_link_refuses_anything_but_a_poem_path() {
-    let index = index().await;
+    let search_index = search_index().await;
     for query in [
         "",
         "path=",
@@ -53,7 +53,7 @@ async fn the_share_link_refuses_anything_but_a_poem_path() {
         "path=/poems/a/b",
     ] {
         let sent = send(
-            app_with(&index),
+            app_with(&search_index),
             request("GET", &format!("/v1/go/x-share?{query}")),
         )
         .await;
@@ -69,9 +69,9 @@ async fn the_share_link_refuses_anything_but_a_poem_path() {
 
 #[tokio::test]
 async fn the_share_link_drops_a_query_or_fragment_from_the_path() {
-    let index = index().await;
+    let search_index = search_index().await;
     let sent = send(
-        app_with(&index),
+        app_with(&search_index),
         request("GET", "/v1/go/x-share?path=/poems/TnKK%3Fx%3D1%23top"),
     )
     .await;
@@ -81,7 +81,7 @@ async fn the_share_link_drops_a_query_or_fragment_from_the_path() {
 
 #[tokio::test]
 async fn the_share_link_refuses_a_second_path_and_unknown_parameters_by_name() {
-    let index = index().await;
+    let search_index = search_index().await;
     for (query, detail) in [
         (
             "path=/poems/TnKK&path=/poets/zzzz",
@@ -93,7 +93,7 @@ async fn the_share_link_refuses_a_second_path_and_unknown_parameters_by_name() {
         ),
     ] {
         let sent = send(
-            app_with(&index),
+            app_with(&search_index),
             request("GET", &format!("/v1/go/x-share?{query}")),
         )
         .await;
@@ -104,9 +104,9 @@ async fn the_share_link_refuses_a_second_path_and_unknown_parameters_by_name() {
 
 #[tokio::test]
 async fn the_share_link_accepts_a_non_slug_segment_which_is_pinned_not_endorsed() {
-    let index = index().await;
+    let search_index = search_index().await;
     let sent = send(
-        app_with(&index),
+        app_with(&search_index),
         request("GET", "/v1/go/x-share?path=/poems/.."),
     )
     .await;

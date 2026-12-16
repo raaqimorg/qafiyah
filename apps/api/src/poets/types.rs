@@ -4,7 +4,7 @@ use utoipa::ToSchema;
 use crate::http::pagination::{Cursor, CursorKey, PageCursor};
 use crate::js;
 use crate::poets::service::POETS_PER_PAGE;
-use crate::search::types::PoetKind;
+use crate::search::types::PoetResultType;
 use crate::taxonomies::types::Term;
 use crate::translations::types::NameTranslation;
 
@@ -84,8 +84,7 @@ pub struct PoetSummary {
 pub struct PoetSearchResult {
     /// Always `poet`.
     #[serde(rename = "type")]
-    #[schema(value_type = PoetKind)]
-    pub kind: &'static str,
+    pub result_type: PoetResultType,
     /// The poet's name in Arabic.
     #[schema(example = "زهير بن أبي سلمى")]
     pub name: String,
@@ -94,7 +93,7 @@ pub struct PoetSearchResult {
     pub slug: String,
     /// The poet's era.
     pub era: Term,
-    /// The raw search score, higher first, comparable only within the poets section of one response. 0 when browsing (no `q`).
+    /// The raw search score, higher first, comparable only within the poets section of one response. 0 when browsing (no `query`).
     #[serde(serialize_with = "js::serialize_number")]
     #[schema(example = 341.06555)]
     pub relevance: f64,
@@ -130,7 +129,7 @@ pub struct PoetListParams {
     pub eras: Vec<String>,
     pub cursor: Option<Cursor<PoetCursorKey>>,
     pub page_size: u32,
-    pub english: bool,
+    pub locale: Option<String>,
 }
 
 impl Default for PoetListParams {
@@ -140,7 +139,7 @@ impl Default for PoetListParams {
             eras: Vec::new(),
             cursor: None,
             page_size: POETS_PER_PAGE,
-            english: false,
+            locale: None,
         }
     }
 }

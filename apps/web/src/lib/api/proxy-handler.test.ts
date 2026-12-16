@@ -6,7 +6,7 @@ process.env['INTERNAL_API_KEY'] = 'internal-key';
 const fetchMock = vi.fn();
 vi.stubGlobal('fetch', fetchMock);
 
-function call(path: string, headers: Readonly<Record<string, string>> = {}, search = '?q=x') {
+function call(path: string, headers: Readonly<Record<string, string>> = {}, search = '?query=x') {
   return {
     params: { path },
     request: new Request(`https://qafiyah.com/api/v1/${path}`, { headers }),
@@ -47,7 +47,7 @@ describe('the api proxy', () => {
     const { proxyRequest } = await import('./proxy-handler');
     await proxyRequest(call('search'));
     const [target, init] = fetchMock.mock.calls[0] as [string, RequestInit];
-    expect(target).toBe('http://api.test/v1/search?q=x');
+    expect(target).toBe('http://api.test/v1/search?query=x');
     expect((init.headers as Headers).get('x-api-key')).toBe('internal-key');
   });
 
@@ -69,7 +69,7 @@ describe('the api proxy', () => {
     const { proxyRequest } = await import('./proxy-handler');
     await proxyRequest(call('search'));
     const [target] = fetchMock.mock.calls[0] as [string];
-    expect(target).toBe('http://api.test/v1/search?q=x');
+    expect(target).toBe('http://api.test/v1/search?query=x');
   });
 
   it('forwards an if-none-match header', async () => {

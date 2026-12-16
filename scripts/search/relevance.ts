@@ -6,7 +6,7 @@ import {
   type CaseResult,
   listed,
   median,
-  type PoemHit,
+  type PoemSearchResult,
   type PoetSearchResult,
   type RelevanceCase,
   rankOf,
@@ -37,13 +37,13 @@ if (!Number.isInteger(repeat) || repeat < 1)
   throw new Error('--repeat takes a whole number of 1 or more');
 
 type SearchBody = {
-  readonly poems?: { readonly data: readonly PoemHit[]; readonly totalCount: number };
+  readonly poems?: { readonly data: readonly PoemSearchResult[]; readonly totalCount: number };
   readonly poets?: { readonly data: readonly PoetSearchResult[]; readonly totalCount: number };
 };
 
 async function search(q: string): Promise<{ readonly body: SearchBody; readonly ms: number }> {
   const started = performance.now();
-  const res = await fetch(`${api}/v1/search?${new URLSearchParams({ q }).toString()}`, {
+  const res = await fetch(`${api}/v1/search?${new URLSearchParams({ query: q }).toString()}`, {
     headers: key === undefined ? {} : { [API_KEY_HEADER]: key },
   });
   if (!res.ok) throw new Error(`search "${q}" answered HTTP ${res.status}`);

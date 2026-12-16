@@ -116,7 +116,7 @@ impl<B> MakeSpan<B> for RequestSpan {
             feeling_slug = Empty,
             word_ending_slug = Empty,
             locale = Empty,
-            query_text = Empty,
+            query = Empty,
             poem_count = Empty,
             poet_count = Empty,
         );
@@ -159,9 +159,9 @@ pub fn trace() -> Trace {
         .on_failure(())
 }
 
-pub fn record_results(total: u64) {
-    Span::current().record("result_count", total);
-    if total == 0 {
+pub fn record_result_count(count: u64) {
+    Span::current().record("result_count", count);
+    if count == 0 {
         tracing::info!("found nothing");
     }
 }

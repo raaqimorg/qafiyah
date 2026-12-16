@@ -29,7 +29,7 @@ use qafiyah_api::database::accounts_schema::users;
 use qafiyah_api::database::lower;
 use qafiyah_api::observability::metrics::Metrics;
 use qafiyah_api::rate_limit::buckets::McpLimits;
-use qafiyah_api::search::index::Tantivy;
+use qafiyah_api::search::index::TantivyIndex;
 use qafiyah_api::state::AppState;
 use qafiyah_search::{
     Analysis, Dictionary, IndexName, Poem, PoemSource, Poet, PoetSource, index_path, poem_document,
@@ -109,10 +109,10 @@ pub async fn harness() -> Option<Harness> {
         Duration::ZERO,
     )
     .expect("the accounts database");
-    static SEARCH: std::sync::OnceLock<std::sync::Arc<Tantivy>> = std::sync::OnceLock::new();
+    static SEARCH: std::sync::OnceLock<std::sync::Arc<TantivyIndex>> = std::sync::OnceLock::new();
     let search = SEARCH.get_or_init(|| {
         std::sync::Arc::new(
-            Tantivy::open(Path::new(&index_dir), &dictionary_dir(), Metrics::default())
+            TantivyIndex::open(Path::new(&index_dir), &dictionary_dir(), Metrics::default())
                 .expect("the search index"),
         )
     });
@@ -410,7 +410,7 @@ fn write_index(
 
 pub async fn with_scratch<F, Fut>(poems: &[Value], poets: &[Value], body: F)
 where
-    F: FnOnce(Tantivy) -> Fut,
+    F: FnOnce(TantivyIndex) -> Fut,
     Fut: Future<Output = ()>,
 {
     let root = tempfile::tempdir().expect("a scratch directory");
@@ -436,14 +436,14 @@ where
             .map(|doc| poet_document(&poet_fields, &scratch_poet(doc), &analysis, &stems))
             .collect(),
     );
-    let search = Tantivy::open(root.path(), &dictionary_dir(), Metrics::default())
+    let search = TantivyIndex::open(root.path(), &dictionary_dir(), Metrics::default())
         .expect("the scratch search index");
     body(search).await;
 }
 
 pub async fn with_poems<F, Fut>(docs: &[Value], body: F)
 where
-    F: FnOnce(Tantivy) -> Fut,
+    F: FnOnce(TantivyIndex) -> Fut,
     Fut: Future<Output = ()>,
 {
     with_scratch(docs, &[], body).await;
@@ -451,7 +451,7 @@ where
 
 pub async fn with_poets<F, Fut>(docs: &[Value], body: F)
 where
-    F: FnOnce(Tantivy) -> Fut,
+    F: FnOnce(TantivyIndex) -> Fut,
     Fut: Future<Output = ()>,
 {
     with_scratch(&[], docs, body).await;

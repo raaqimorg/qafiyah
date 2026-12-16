@@ -19,7 +19,7 @@ export const sharedEntries: readonly SharedEntry[] = [
 export const repeatedEntries: readonly SharedEntry[] = [
   {
     note: 'a repeated website search is answered from the nginx cache',
-    url: `${WEB}/api/v1/search?q=${encodeURIComponent('قفا نبك')}&types=poems`,
+    url: `${WEB}/api/v1/search?query=${encodeURIComponent('قفا نبك')}&sections=poems`,
   },
 ];
 

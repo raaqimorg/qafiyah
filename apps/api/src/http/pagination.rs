@@ -5,7 +5,7 @@ use serde::{Deserialize, Deserializer, Serialize, de};
 use utoipa::openapi::RefOr;
 use utoipa::openapi::schema::{ObjectBuilder, Schema, Type};
 
-use crate::search::types::SEARCH_RESULT_WINDOW;
+use crate::search::types::MAX_SEARCH_RESULT_COUNT;
 
 pub const MAX_CURSOR_LENGTH: usize = 512;
 
@@ -215,7 +215,7 @@ pub struct OffsetCursor<const PAGE_SIZE: u32>(u32);
 impl<const PAGE_SIZE: u32> OffsetCursor<PAGE_SIZE> {
     pub fn parse(raw: &str) -> Result<Self, String> {
         decode_offset_cursor(raw)
-            .filter(|offset| offset.saturating_add(PAGE_SIZE) <= SEARCH_RESULT_WINDOW)
+            .filter(|offset| offset.saturating_add(PAGE_SIZE) <= MAX_SEARCH_RESULT_COUNT)
             .map(Self)
             .ok_or_else(|| NOT_A_CURSOR.to_string())
     }
@@ -443,9 +443,9 @@ mod tests {
 
     #[test]
     fn a_search_cursor_stays_inside_the_result_window() {
-        let last = encode_offset_cursor(SEARCH_RESULT_WINDOW - 20);
+        let last = encode_offset_cursor(MAX_SEARCH_RESULT_COUNT - 20);
         assert_eq!(OffsetCursor::<20>::parse(&last).unwrap().offset(), 9980);
-        let past = encode_offset_cursor(SEARCH_RESULT_WINDOW - 19);
+        let past = encode_offset_cursor(MAX_SEARCH_RESULT_COUNT - 19);
         assert_eq!(OffsetCursor::<20>::parse(&past).unwrap_err(), NOT_A_CURSOR);
         let poems = encode_cursor(Cursor::After(1));
         assert!(OffsetCursor::<20>::parse(&poems).is_err());

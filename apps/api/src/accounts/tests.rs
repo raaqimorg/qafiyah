@@ -8,7 +8,7 @@ use serde_json::json;
 use crate::accounts::users::service::UserRepository;
 use crate::accounts::users::types::{Identity, Profile, UpsertError};
 use crate::database::StoreError;
-use crate::test_support::{FakeSearch, app_with, request, send, state};
+use crate::test_support::{FakeSearchIndex, app_with, request, send, state};
 
 fn keyed_with(method: &str, path: &str, key: &str, body: &str) -> Request<Body> {
     Request::builder()
@@ -33,7 +33,7 @@ const ACCOUNT_ROUTES: [(&str, &str); 8] = [
 
 #[tokio::test]
 async fn without_the_internal_key_every_account_route_is_unauthorized_at_its_full_path() {
-    let index = FakeSearch::empty();
+    let search_index = FakeSearchIndex::empty();
     let keys = [
         None,
         Some(""),
@@ -57,7 +57,11 @@ async fn without_the_internal_key_every_account_route_is_unauthorized_at_its_ful
                 builder = builder.header("x-api-key", key);
             }
             let body = Body::from(json!({ "user_id": 1, "key_id": 1 }).to_string());
-            let sent = send(app_with(&index), builder.body(body).expect("a request")).await;
+            let sent = send(
+                app_with(&search_index),
+                builder.body(body).expect("a request"),
+            )
+            .await;
             assert_eq!(
                 sent.status,
                 StatusCode::UNAUTHORIZED,
@@ -76,7 +80,7 @@ async fn without_the_internal_key_every_account_route_is_unauthorized_at_its_ful
 
 #[tokio::test]
 async fn the_internal_key_in_a_query_string_or_another_header_is_not_accepted() {
-    let index = FakeSearch::empty();
+    let search_index = FakeSearchIndex::empty();
     for (method, path) in ACCOUNT_ROUTES {
         for request in [
             Request::builder()
@@ -89,7 +93,7 @@ async fn the_internal_key_in_a_query_string_or_another_header_is_not_accepted() 
                 .header("authorization", "Bearer internal")
                 .body(Body::empty()),
         ] {
-            let sent = send(app_with(&index), request.expect("a request")).await;
+            let sent = send(app_with(&search_index), request.expect("a request")).await;
             assert_eq!(sent.status, StatusCode::UNAUTHORIZED, "{method} {path}");
         }
     }
@@ -97,9 +101,9 @@ async fn the_internal_key_in_a_query_string_or_another_header_is_not_accepted() 
 
 #[tokio::test]
 async fn with_the_internal_key_the_guard_lets_the_request_through_and_forbids_storing_it() {
-    let index = FakeSearch::empty();
+    let search_index = FakeSearchIndex::empty();
     let sent = send(
-        app_with(&index),
+        app_with(&search_index),
         keyed_with(
             "POST",
             "/account/sessions/resolve",
@@ -115,9 +119,9 @@ async fn with_the_internal_key_the_guard_lets_the_request_through_and_forbids_st
 
 #[tokio::test]
 async fn account_routes_carry_no_rate_limit_headers_and_no_etag() {
-    let index = FakeSearch::empty();
+    let search_index = FakeSearchIndex::empty();
     let sent = send(
-        app_with(&index),
+        app_with(&search_index),
         keyed_with(
             "POST",
             "/account/sessions/revoke",
@@ -134,8 +138,8 @@ async fn account_routes_carry_no_rate_limit_headers_and_no_etag() {
 
 #[tokio::test]
 async fn an_unknown_account_path_is_a_plain_404_that_reveals_nothing() {
-    let index = FakeSearch::empty();
-    let sent = send(app_with(&index), request("GET", "/account/nope")).await;
+    let search_index = FakeSearchIndex::empty();
+    let sent = send(app_with(&search_index), request("GET", "/account/nope")).await;
     assert_eq!(sent.status, StatusCode::NOT_FOUND);
     assert_eq!(sent.json()["detail"], "No route matches GET /account/nope");
     assert_eq!(sent.header("cache-control"), Some("no-store"));
@@ -143,8 +147,8 @@ async fn an_unknown_account_path_is_a_plain_404_that_reveals_nothing() {
 
 #[tokio::test]
 async fn the_wildcard_cors_origin_is_stamped_on_account_responses_pinned_not_endorsed() {
-    let index = FakeSearch::empty();
-    let sent = send(app_with(&index), request("GET", "/account/nope")).await;
+    let search_index = FakeSearchIndex::empty();
+    let sent = send(app_with(&search_index), request("GET", "/account/nope")).await;
     assert_eq!(sent.header("access-control-allow-origin"), Some("*"));
 }
 
@@ -162,8 +166,8 @@ impl UserRepository for EmailTaken {
 
 #[tokio::test]
 async fn an_email_that_belongs_to_another_account_is_a_409_conflict() {
-    let index = FakeSearch::empty();
-    let mut state = state(&index);
+    let search_index = FakeSearchIndex::empty();
+    let mut state = state(&search_index);
     state.users = Arc::new(EmailTaken);
     let identity = json!({
         "provider": "github",

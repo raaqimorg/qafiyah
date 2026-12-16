@@ -2,16 +2,16 @@ use std::sync::Arc;
 
 use axum::http::StatusCode;
 
-use crate::test_support::{FakeSearch, app_with, request, send};
+use crate::test_support::{FakeSearchIndex, app_with, request, send};
 
-async fn index() -> Arc<FakeSearch> {
-    FakeSearch::empty()
+async fn search_index() -> Arc<FakeSearchIndex> {
+    FakeSearchIndex::empty()
 }
 
 #[tokio::test]
 async fn an_unknown_root_path_is_answered_with_problem_details() {
-    let index = index().await;
-    let sent = send(app_with(&index), request("GET", "/nope")).await;
+    let search_index = search_index().await;
+    let sent = send(app_with(&search_index), request("GET", "/nope")).await;
     assert_eq!(sent.status, StatusCode::NOT_FOUND);
     assert_eq!(
         sent.header("content-type"),
@@ -26,8 +26,8 @@ async fn an_unknown_root_path_is_answered_with_problem_details() {
 
 #[tokio::test]
 async fn an_unknown_v1_path_reports_the_full_path() {
-    let index = index().await;
-    let sent = send(app_with(&index), request("GET", "/v1/nope")).await;
+    let search_index = search_index().await;
+    let sent = send(app_with(&search_index), request("GET", "/v1/nope")).await;
     assert_eq!(sent.status, StatusCode::NOT_FOUND);
     let body = sent.json();
     assert_eq!(body["instance"], "/v1/nope");
@@ -36,24 +36,24 @@ async fn an_unknown_v1_path_reports_the_full_path() {
 
 #[tokio::test]
 async fn the_v1_root_redirects_to_the_reference() {
-    let index = index().await;
-    let sent = send(app_with(&index), request("GET", "/v1")).await;
+    let search_index = search_index().await;
+    let sent = send(app_with(&search_index), request("GET", "/v1")).await;
     assert_eq!(sent.status, StatusCode::FOUND);
     assert_eq!(sent.header("location"), Some("/v1/docs"));
 }
 
 #[tokio::test]
 async fn a_head_request_on_a_json_route_carries_the_get_headers() {
-    let index = index().await;
-    let sent = send(app_with(&index), request("HEAD", "/v1/openapi.json")).await;
+    let search_index = search_index().await;
+    let sent = send(app_with(&search_index), request("HEAD", "/v1/openapi.json")).await;
     assert_eq!(sent.status, StatusCode::OK);
     assert!(sent.header("etag").is_some());
 }
 
 #[tokio::test]
 async fn a_post_to_a_contract_route_is_answered_with_problem_details() {
-    let index = index().await;
-    let sent = send(app_with(&index), request("POST", "/v1/meters")).await;
+    let search_index = search_index().await;
+    let sent = send(app_with(&search_index), request("POST", "/v1/meters")).await;
     assert_eq!(sent.status, StatusCode::METHOD_NOT_ALLOWED);
     assert_eq!(
         sent.header("content-type"),
@@ -66,8 +66,8 @@ async fn a_post_to_a_contract_route_is_answered_with_problem_details() {
 
 #[tokio::test]
 async fn an_unparseable_path_segment_is_answered_with_problem_details() {
-    let index = index().await;
-    let sent = send(app_with(&index), request("GET", "/v1/poems/%FF%FE")).await;
+    let search_index = search_index().await;
+    let sent = send(app_with(&search_index), request("GET", "/v1/poems/%FF%FE")).await;
     assert_eq!(sent.status, StatusCode::BAD_REQUEST);
     assert_eq!(
         sent.header("content-type"),
@@ -80,7 +80,7 @@ async fn an_unparseable_path_segment_is_answered_with_problem_details() {
 
 #[tokio::test]
 async fn every_contract_path_is_routed() {
-    let index = index().await;
+    let search_index = search_index().await;
     let mut sends = tokio::task::JoinSet::new();
     for path in [
         "/v1/meters",
@@ -108,7 +108,7 @@ async fn every_contract_path_is_routed() {
         "/v1/openapi.json",
         "/v1/docs",
     ] {
-        let app = app_with(&index);
+        let app = app_with(&search_index);
         sends.spawn(async move { (path, send(app, request("GET", path)).await) });
     }
     while let Some(joined) = sends.join_next().await {

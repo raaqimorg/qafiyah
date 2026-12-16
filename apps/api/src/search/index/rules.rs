@@ -44,7 +44,7 @@ pub(crate) const NAMED_COLLECTION_AND_POET_WORDS: &str = "-1";
 
 pub(crate) const CLASSICAL_ERA_WEIGHT: f64 = 1.1;
 
-pub(crate) const ALTERNATE_READING_WEIGHT: f64 = 0.5;
+pub(crate) const VARIANT_WEIGHT: f64 = 0.5;
 
 pub(crate) const TYPED_HAMZA_WEIGHT: f64 = 32.0;
 

@@ -17,12 +17,12 @@ Search runs on Tantivy, inside the API. Until version 34 it ran on Elasticsearch
 
 A search sees the old documents until the commit, so a reindex has no visible effect on it before it is done. Poems and poets are **separate indices**.
 
-The poems index holds every reading that is not hidden: the primaries and their alternate readings (recensions, see `docs/domain.md`). Each document has `primaryId` (the id of its primary, or its own id for a primary) and `isPrimary`.
+The poems index holds every poem that is not hidden: the primaries and their variants (see `docs/domain.md`). Each document has `primaryId` (the id of its primary, or its own id for a primary) and `isPrimary`.
 
-- A ranked or exact poem search matches every reading, and collapses the results on `primaryId`. So each poem appears once, as its reading with the best score. A line that exists only in an alternate reading still finds the poem.
-- The score of an alternate reading counts half (`ALTERNATE_READING_WEIGHT`). So the primary represents its poem, unless an alternate matches at least twice as well. Without this, the shorter reading would usually win on length alone.
-- The result links to the page of that reading.
-- Totals count poems, not readings. They come from a `cardinality` aggregation on `primaryId`. This is an estimate, close to exact below its `precision_threshold` of 10,000, which is also the cap on totals. A total at that cap is a minimum, not a count. The website shows it as `أكثر من ١٠٬٠٠٠` (more than 10,000).
+- A ranked or exact poem search matches every variant, and collapses the results on `primaryId`. So each poem appears once, as its variant with the best score. A verse that exists only in a variant still finds the poem.
+- The score of a variant counts half (`VARIANT_WEIGHT`). So the primary represents its poem, unless a variant matches at least twice as well. Without this, the shorter variant would usually win on length alone.
+- The result links to the page of that variant.
+- Totals count poems, not variants. They come from a `cardinality` aggregation on `primaryId`. This is an estimate, close to exact below its `precision_threshold` of 10,000, which is also the cap on totals. A total at that cap is a minimum, not a count. The website shows it as `أكثر من ١٠٬٠٠٠` (more than 10,000).
 - Browsing with no text lists only primaries (`isPrimary: true`).
 
 The live index must have every field that the API reads, such as `primaryId` for the collapse. The name of each index directory holds a hash of its schema and its analysis (`crates/search/src/schema.rs`). The indexer rebuilds when it is forced, or when a directory of the current hash is missing or empty. A deploy installs a prebuilt index or runs the indexer before it rolls the API, so a new API never opens an index that is older than its schema.
@@ -234,8 +234,8 @@ The spacing by powers of two is wide on purpose. Many weak content matches toget
 - So for a famous line that later poets quote, often as their title, the poem that the line comes from comes first. Of 76 famous verses, the original went from first in 46 to first in 67, and from the top 3 in 60 to the top 3 in 74.
 - The group is a `dis_max` of two parts, with `tie_breaker` 0.01, so the ladder still orders poems of one rank:
   - a `function_score` (`score_mode: first`, `boost_mode: replace`) that gives each verbatim poem a constant for its era: `VERBATIM_FLOOR`, plus `VERBATIM_ERA_STEP` for each rank, far above any tier score.
-  - the tier ladder, times the alternate reading weight and popularity (below).
-- The half weight of an alternate reading applies only to the ladder, never to the era constant. So a classical line that survives only in an alternate reading keeps the rank of its era. It does not fall below every later poem that quotes it. Both readings of one poem share the constant, and the ladder still lets the primary represent the poem.
+  - the tier ladder, times the variant weight and popularity (below).
+- The half weight of a variant applies only to the ladder, never to the era constant. So a classical verse that survives only in a variant keeps the rank of its era. It does not fall below every later poem that quotes it. Both variants of one poem share the constant, and the ladder still lets the primary represent the poem.
 - One or two words would put thousands of poems in the group, so they keep the plain ladder.
 - Only words that hold a letter or a digit count. So a lone `؟` or `...` does not make a two-word query into a three-word query.
 - The later eras share a rank, because in practice their split does not follow time. Modern poets who quote a contemporary poet are filed under the earlier era. And an unknown era is not a time.
@@ -265,7 +265,7 @@ The spacing by powers of two is wide on purpose. Many weak content matches toget
 - Every other poem's score stays the same. So a classical poem passes a later one only when its score was already within about 9% of it.
 - It never changes which poems match.
 - A search with an era filter, and a search with `exact=true`, get no boost.
-- The browse with an empty `q` and no era filter uses the same weight (see below). There it becomes a strict order, because every browsed poem has the same score.
+- The browse with an empty `query` and no era filter uses the same weight (see below). There it becomes a strict order, because every browsed poem has the same score.
 - The list is the same eight eras as the related-poems pool (`tmp_pool` in `scripts/db/sql/refresh-poem-relations.sql`). Change both together.
 
 **Popularity.** A ranked poem search of one or two words also multiplies the score of a poem by `1 + POPULARITY_WEIGHT × v / (v + POPULARITY_PIVOT)`, where `v` is the poem's `viewers`: the people who opened its page (`docs/domain.md`, "Popularity"). The weight is 2 and the pivot is 20. This is the saturation curve of Elasticsearch's `rank_feature`, as one `script_score` function.
@@ -273,7 +273,7 @@ The spacing by powers of two is wide on purpose. Many weak content matches toget
 - A poem nobody viewed keeps its score. One viewed by 20 people gets 2 times, and the most viewed get close to 3 times. A tier is 8 times the one below, so popularity orders poems within a tier and never lifts a poem over a better match.
 - `viewers` is a plain `integer`, not a `rank_feature` field. A `rank_feature` query can only add to a score, and an added amount would swamp the low tiers and vanish in the high ones.
 - A verbatim search (three words or more), and `exact=true` from three words, apply it only to the ladder inside the verbatim group, never to the era constant. There the ladder counts at 0.01, so popularity orders poems within one era rank and never moves one across ranks: the highest ladder score seen (about 25 million) times 3 times 0.01 stays below `VERBATIM_ERA_STEP`. Modern poems that answer a famous poem often take its first line as their title, and the exact title tier put them above the original in the same era rank. The originals have the viewers: al-Shabbi's `إذا الشعب يوما أراد الحياة` 82 against 4, and Shawqi's `قم للمعلم` 43 against 0. On the ranking test set, 17 cases moved up: every `verse` case is now first (from 91%), `typo` went from 56% to 67% first, and `partial` from 25% to 75%. One weak descriptive search (`مالك بن الريب يرثي نفسه`) moved from 4th to 8th.
-- A browse with an empty `q` gets no such function.
+- A browse with an empty `query` gets no such function.
 - On the ranking test set it found 3 more targets and put 4 more in the top 10 (weight 1). Weight 2 lifted one more (`meta-qasida-khayl` from 8th to 4th). Weight 4 changed nothing more. No case got worse, the poet checks stayed at 300 of 300 and 39 of 40, and p95 latency stayed at about 50 ms.
 
 **Poets** use a flatter, independent ladder over the name and the nickname: exact 12 (name only), phrase 6, stemmed 3, prefix or autocomplete 2, and fuzzy 1 (`fuzziness: AUTO:4,7`, name only).
@@ -319,11 +319,11 @@ Equal scores get an explicit tiebreak, so the order does not depend on Lucene's 
 
 Facets:
 
-- Poems filter by poet, era, meter, theme, rhyme, verse form (`poemTypeSlug`), and collection.
+- Poems filter by poet, era, meter, theme, rhyme, poem type (`poemTypeSlug`), and collection.
 - Poets filter by era only.
-- A poem-only facet with `types=poets` is a 400, not a request that silently does nothing.
+- A poem-only filter with `sections=poets` is a 400, not a request that silently does nothing.
 
-**An empty `q`** becomes `match_all`, with no highlighting.
+**An empty `query`** becomes `match_all`, with no highlighting.
 
 - For poems with an era filter, it sorts by `id desc`.
 - With no era filter, it is wrapped in the classical-era `function_score`, and sorts by `_score desc`, then `id desc`. Every browsed poem has the same score, so every classical poem comes first, then the rest, each group with the newest id first.
@@ -339,10 +339,10 @@ Facets:
 
 - 20 results on each page, and page 500 at most.
 - `track_total_hits` is 10,000.
-- `q` has at most 100 characters. These are characters, so a classical verse copied with its diacritics fits: 99.7% of them do.
+- `query` has at most 100 characters. These are characters, so a classical verse copied with its diacritics fits: 99.7% of them do.
 - A facet takes at most 100 slugs.
 
-The API normalizes the query before it searches, `q` on `/search` and `query` on `/poets`:
+The API normalizes `query` before it searches, on `/search` and on `/poets`:
 
 1. Unicode NFKC. Letters pasted from a PDF in presentation forms become plain letters, and a decomposed hamza is composed.
 2. Every run of whitespace becomes one space, and the ends are trimmed.

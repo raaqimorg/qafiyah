@@ -11,7 +11,7 @@ use crate::poems::types::PoemRef;
 use crate::poets::types::PoetRef;
 use crate::state::AppState;
 use crate::taxonomies::types::Term;
-use crate::test_support::{FakeSearch, request, send, state};
+use crate::test_support::{FakeSearchIndex, request, send, state};
 
 struct FakeFeelingRepository {
     with_verses: bool,
@@ -91,11 +91,11 @@ impl FeelingRepository for FakeFeelingRepository {
     }
 }
 
-async fn with_feelings(with_verses: bool) -> (Arc<FakeSearch>, AppState) {
-    let index = FakeSearch::empty();
-    let mut state = state(&index);
+async fn with_feelings(with_verses: bool) -> (Arc<FakeSearchIndex>, AppState) {
+    let search_index = FakeSearchIndex::empty();
+    let mut state = state(&search_index);
     state.feelings = Arc::new(FakeFeelingRepository { with_verses });
-    (index, state)
+    (search_index, state)
 }
 
 #[tokio::test]

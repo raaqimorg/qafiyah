@@ -18,15 +18,15 @@ pub(crate) fn poet_query(
     b: &Builder<'_>,
     f: &PoetFields,
     q: &str,
-    exact: bool,
+    is_exact: bool,
     eras: &[String],
-    english: bool,
+    searches_english: bool,
 ) -> Clause {
-    let arabic = arabic_query(b, f, q, exact, eras);
-    if !english || q.is_empty() {
+    let arabic = arabic_query(b, f, q, is_exact, eras);
+    if !searches_english || q.is_empty() {
         return arabic;
     }
-    any(vec![arabic, english_query(b, f, q, exact, eras)])
+    any(vec![arabic, english_query(b, f, q, is_exact, eras)])
 }
 
 fn era_filters(f: &PoetFields, eras: &[String]) -> Vec<Clause> {

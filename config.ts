@@ -10,13 +10,13 @@ export const POEM_SLUGS_PER_PAGE = 45_000;
 export const POET_SLUGS_PER_PAGE = 45_000;
 export const SEARCH_POETS_PER_PAGE = 20;
 
-export const SEARCH_RESULT_WINDOW = 10_000;
+export const MAX_SEARCH_RESULT_COUNT = 10_000;
 
 export const MAX_FILTER_VALUE_COUNT = 100;
-export const MAX_QUERY_LENGTH = 100;
+export const MAX_SEARCH_QUERY_LENGTH = 100;
 
-export const SEARCH_TYPE_VALUES = ['poems', 'poets'] as const;
-export type SearchType = (typeof SEARCH_TYPE_VALUES)[number];
+export const SEARCH_SECTIONS = ['poems', 'poets'] as const;
+export type SearchSection = (typeof SEARCH_SECTIONS)[number];
 
 export const DEFAULT_LOCALE = 'ar';
 

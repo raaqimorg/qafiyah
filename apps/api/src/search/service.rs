@@ -5,7 +5,8 @@ use crate::database::StoreError;
 use crate::http::pagination::Page;
 use crate::js;
 use crate::poets::types::{PoetCursorKey, PoetListParams, PoetSearchResult, PoetSummary};
-use crate::search::types::{PoemHit, PoemSearchParams, PoetSearchParams, SearchResults};
+use crate::search::index::highlight::{MARK_CLOSE, MARK_OPEN};
+use crate::search::types::{PoemSearchParams, PoemSearchResult, PoetSearchParams, SearchResults};
 
 pub const SEARCH_POEMS_PER_PAGE: u32 = 20;
 pub const SEARCH_POETS_PER_PAGE: u32 = 20;
@@ -15,23 +16,19 @@ pub trait SearchIndex: Send + Sync {
     async fn search_poems(
         &self,
         params: &PoemSearchParams,
-    ) -> Result<(Vec<PoemHit>, u32), StoreError>;
+    ) -> Result<SearchResults<Vec<PoemSearchResult>>, StoreError>;
     async fn search_poets(
         &self,
         params: &PoetSearchParams,
-    ) -> Result<(Vec<PoetSearchResult>, u32), StoreError>;
+    ) -> Result<SearchResults<Vec<PoetSearchResult>>, StoreError>;
     async fn list_poets(
         &self,
         params: &PoetListParams,
     ) -> Result<SearchResults<Page<PoetSummary, PoetCursorKey>>, StoreError>;
 }
 
-const MARK_OPEN: &str = "<mark>";
-
-const MARK_CLOSE: &str = "</mark>";
-
-fn longest_mark_span(hemistich: Option<&&str>) -> usize {
-    let Some(text) = hemistich else {
+fn longest_mark_span(part: Option<&&str>) -> usize {
+    let Some(text) = part else {
         return 0;
     };
     let mut longest = 0;
@@ -54,7 +51,7 @@ fn longest_mark_span(hemistich: Option<&&str>) -> usize {
     longest
 }
 
-fn leading_row(content: &str) -> String {
+fn leading_verse(content: &str) -> String {
     content.split('\n').next().unwrap_or_default().to_string()
 }
 
@@ -66,12 +63,13 @@ fn ends_inside_mark(text: &str) -> bool {
     }
 }
 
-fn balanced_rows(highlighted: &str) -> Vec<String> {
+fn balanced_verses(highlighted: &str) -> Vec<String> {
     let mut open = false;
     highlighted
         .split('\n')
-        .map(|row| {
-            row.split('*')
+        .map(|verse| {
+            verse
+                .split('*')
                 .map(|part| {
                     let mut balanced = if open {
                         format!("{MARK_OPEN}{part}")
@@ -94,18 +92,18 @@ pub fn poem_snippet(highlight: Option<&str>, content: &str) -> String {
     if let Some(highlighted) = highlight {
         let mut best = None;
         let mut best_span = 0;
-        for row in balanced_rows(highlighted) {
-            let span = longest_mark_span(Some(&row.as_str()));
+        for verse in balanced_verses(highlighted) {
+            let span = longest_mark_span(Some(&verse.as_str()));
             if span > best_span {
                 best_span = span;
-                best = Some(row);
+                best = Some(verse);
             }
         }
-        if let Some(row) = best {
-            return row;
+        if let Some(verse) = best {
+            return verse;
         }
     }
-    leading_row(content)
+    leading_verse(content)
 }
 
 pub fn normalize_query(raw: &str) -> String {
@@ -117,7 +115,7 @@ mod tests {
     use super::*;
 
     #[test]
-    fn the_snippet_is_the_row_with_the_longest_mark() {
+    fn the_snippet_is_the_verse_with_the_longest_mark() {
         let highlighted = "one*two <mark>ab</mark>\nthree*four <mark>abcd</mark>";
         assert_eq!(
             poem_snippet(Some(highlighted), "ignored"),
@@ -130,16 +128,16 @@ mod tests {
     }
 
     #[test]
-    fn with_no_highlight_the_snippet_is_the_first_row() {
+    fn with_no_highlight_the_snippet_is_the_first_verse() {
         assert_eq!(poem_snippet(None, "a*b\nc\nd*e"), "a*b");
         assert_eq!(poem_snippet(None, "c\nd*e"), "c");
         assert_eq!(poem_snippet(Some("a*b\nc*d"), "x*y\nz"), "x*y");
     }
 
     #[test]
-    fn a_mark_never_leaks_into_the_next_row() {
+    fn a_mark_never_leaks_into_the_next_verse() {
         assert_eq!(
-            balanced_rows("a <mark>b\nc</mark> d"),
+            balanced_verses("a <mark>b\nc</mark> d"),
             ["a <mark>b</mark>", "<mark>c</mark> d"]
         );
         assert_eq!(
@@ -149,9 +147,9 @@ mod tests {
     }
 
     #[test]
-    fn a_mark_that_opens_after_a_closed_one_is_carried_into_the_next_half() {
+    fn a_mark_that_opens_after_a_closed_one_is_carried_into_the_next_part() {
         assert_eq!(
-            balanced_rows("<mark>a</mark> b <mark>c*d</mark> e"),
+            balanced_verses("<mark>a</mark> b <mark>c*d</mark> e"),
             ["<mark>a</mark> b <mark>c</mark>*<mark>d</mark> e"]
         );
     }
@@ -167,7 +165,7 @@ mod tests {
     }
 
     #[test]
-    fn balances_a_mark_that_spans_the_two_halves_of_a_verse() {
+    fn balances_a_mark_that_spans_the_two_parts_of_a_verse() {
         let highlighted =
             "طلمباتُ الطريق الزراعي*ما تزال في مكانها\n«<mark>يا ليلُ،*الصَبُّ</mark> متى غدُه؟";
         assert_eq!(
@@ -177,7 +175,7 @@ mod tests {
     }
 
     #[test]
-    fn picks_the_row_holding_the_longer_part_of_a_mark_that_spans_two_rows() {
+    fn picks_the_verse_holding_the_longer_piece_of_a_mark_that_spans_two_verses() {
         let highlighted = "a*b <mark>cd\nefg</mark>*h";
         assert_eq!(
             poem_snippet(Some(highlighted), "ignored*fallback"),
@@ -207,8 +205,8 @@ mod tests {
 
     #[test]
     fn plain_vocalized_and_digit_queries_pass_through_unchanged() {
-        for q in ["قفا نبك من ذكرى", "قِفَا نَبْكِ", "١٩٤٨"] {
-            assert_eq!(normalize_query(q), q);
+        for query in ["قفا نبك من ذكرى", "قِفَا نَبْكِ", "١٩٤٨"] {
+            assert_eq!(normalize_query(query), query);
         }
     }
 }

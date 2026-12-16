@@ -5,12 +5,12 @@ use axum::http::StatusCode;
 use crate::site::handlers::{
     FAVICON_CACHE_CONTROL, LLMS_CACHE_CONTROL, ROBOTS_CACHE_CONTROL, SECURITY_CACHE_CONTROL,
 };
-use crate::test_support::{FakeSearch, app_with, request, send};
+use crate::test_support::{FakeSearchIndex, app_with, request, send};
 
 const TEMPLATE_TOKENS: [&str; 5] = ["{NAME}", "{BASE}", "{SITE}", "{API}", "{EMAIL}"];
 
-async fn index() -> Arc<FakeSearch> {
-    FakeSearch::empty()
+async fn search_index() -> Arc<FakeSearchIndex> {
+    FakeSearchIndex::empty()
 }
 
 fn fully_rendered(body: &str) -> bool {
@@ -19,8 +19,8 @@ fn fully_rendered(body: &str) -> bool {
 
 #[tokio::test]
 async fn the_llms_index_is_rendered_from_its_template() {
-    let index = index().await;
-    let sent = send(app_with(&index), request("GET", "/llms.txt")).await;
+    let search_index = search_index().await;
+    let sent = send(app_with(&search_index), request("GET", "/llms.txt")).await;
     assert_eq!(sent.status, StatusCode::OK);
     assert_eq!(
         sent.header("content-type"),
@@ -34,8 +34,8 @@ async fn the_llms_index_is_rendered_from_its_template() {
 
 #[tokio::test]
 async fn the_robots_policy_is_rendered_from_its_template() {
-    let index = index().await;
-    let sent = send(app_with(&index), request("GET", "/robots.txt")).await;
+    let search_index = search_index().await;
+    let sent = send(app_with(&search_index), request("GET", "/robots.txt")).await;
     assert_eq!(sent.status, StatusCode::OK);
     assert_eq!(
         sent.header("content-type"),
@@ -50,9 +50,9 @@ async fn the_robots_policy_is_rendered_from_its_template() {
 
 #[tokio::test]
 async fn the_security_txt_names_the_security_mailbox() {
-    let index = index().await;
+    let search_index = search_index().await;
     let sent = send(
-        app_with(&index),
+        app_with(&search_index),
         request("GET", "/.well-known/security.txt"),
     )
     .await;
@@ -72,8 +72,8 @@ async fn the_security_txt_names_the_security_mailbox() {
 
 #[tokio::test]
 async fn the_favicon_is_an_inline_svg() {
-    let index = index().await;
-    let sent = send(app_with(&index), request("GET", "/favicon.ico")).await;
+    let search_index = search_index().await;
+    let sent = send(app_with(&search_index), request("GET", "/favicon.ico")).await;
     assert_eq!(sent.status, StatusCode::OK);
     assert_eq!(sent.header("content-type"), Some("image/svg+xml"));
     assert_eq!(sent.header("cache-control"), Some(FAVICON_CACHE_CONTROL));
@@ -82,8 +82,8 @@ async fn the_favicon_is_an_inline_svg() {
 
 #[tokio::test]
 async fn the_root_redirects_to_the_reference() {
-    let index = index().await;
-    let sent = send(app_with(&index), request("GET", "/")).await;
+    let search_index = search_index().await;
+    let sent = send(app_with(&search_index), request("GET", "/")).await;
     assert_eq!(sent.status, StatusCode::FOUND);
     assert_eq!(sent.header("location"), Some("/v1/docs"));
     assert!(sent.header("cache-control").is_none());
@@ -91,8 +91,8 @@ async fn the_root_redirects_to_the_reference() {
 
 #[tokio::test]
 async fn the_reference_page_is_html_and_never_cached_by_the_api_layer() {
-    let index = index().await;
-    let sent = send(app_with(&index), request("GET", "/v1/docs")).await;
+    let search_index = search_index().await;
+    let sent = send(app_with(&search_index), request("GET", "/v1/docs")).await;
     assert_eq!(sent.status, StatusCode::OK);
     assert!(
         sent.header("content-type")
@@ -104,8 +104,8 @@ async fn the_reference_page_is_html_and_never_cached_by_the_api_layer() {
 
 #[tokio::test]
 async fn the_openapi_document_is_served_as_json() {
-    let index = index().await;
-    let sent = send(app_with(&index), request("GET", "/v1/openapi.json")).await;
+    let search_index = search_index().await;
+    let sent = send(app_with(&search_index), request("GET", "/v1/openapi.json")).await;
     assert_eq!(sent.status, StatusCode::OK);
     assert_eq!(sent.header("content-type"), Some("application/json"));
     assert_eq!(sent.json()["paths"].as_object().expect("paths").len(), 30);

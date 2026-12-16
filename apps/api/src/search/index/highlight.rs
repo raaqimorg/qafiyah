@@ -1,8 +1,8 @@
 use qafiyah_search::TextField;
 
-const OPEN: &str = "<mark>";
+pub(crate) const MARK_OPEN: &str = "<mark>";
 
-const CLOSE: &str = "</mark>";
+pub(crate) const MARK_CLOSE: &str = "</mark>";
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum Rule {
@@ -155,9 +155,9 @@ pub(crate) fn highlight(content: &str, marks: &[Mark], doc: &dyn DocTerms) -> Op
     let mut at = 0;
     for (start, end) in spans {
         out.push_str(content.get(at..start)?);
-        out.push_str(OPEN);
+        out.push_str(MARK_OPEN);
         out.push_str(content.get(start..end)?);
-        out.push_str(CLOSE);
+        out.push_str(MARK_CLOSE);
         at = end;
     }
     out.push_str(content.get(at..)?);
@@ -214,7 +214,7 @@ mod tests {
     }
 
     #[test]
-    fn a_phrase_is_marked_as_one_span_even_across_a_line() {
+    fn a_phrase_is_marked_as_one_span_even_across_a_verse() {
         let (_, f) = poems_schema();
         assert_eq!(
             marked(

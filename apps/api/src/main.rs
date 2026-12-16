@@ -96,7 +96,7 @@ async fn serve(config: Config) {
 
     let metrics = qafiyah_api::observability::metrics::Metrics::default();
     metrics.set_mcp_hourly_limit(config.mcp.requests);
-    let search = match qafiyah_api::search::index::Tantivy::open(
+    let search = match qafiyah_api::search::index::TantivyIndex::open(
         std::path::Path::new(&config.search_index_dir),
         std::path::Path::new(&config.search_dictionary_dir),
         metrics.clone(),

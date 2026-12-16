@@ -6,7 +6,7 @@ use axum::http::StatusCode;
 use crate::database::StoreError;
 use crate::http::pagination::{Cursor, Page};
 use crate::state::AppState;
-use crate::test_support::{FakeSearch, request, send, state};
+use crate::test_support::{FakeSearchIndex, request, send, state};
 use crate::word_endings::repository::WordEndingRepository;
 use crate::word_endings::types::{WordEndingSummary, WordEndingWord};
 
@@ -87,9 +87,9 @@ impl WordEndingRepository for FakeWordEndingRepository {
     }
 }
 
-async fn with_endings(full: bool) -> (Arc<FakeSearch>, AppState) {
-    let index = FakeSearch::empty();
-    let mut state = state(&index);
+async fn with_endings(full: bool) -> (Arc<FakeSearchIndex>, AppState) {
+    let search_index = FakeSearchIndex::empty();
+    let mut state = state(&search_index);
     let rows = if full {
         vec![
             ("ة", "aaaa", 13),
@@ -101,7 +101,7 @@ async fn with_endings(full: bool) -> (Arc<FakeSearch>, AppState) {
         Vec::new()
     };
     state.word_endings = Arc::new(FakeWordEndingRepository { rows });
-    (index, state)
+    (search_index, state)
 }
 
 #[tokio::test]

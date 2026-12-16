@@ -13,7 +13,7 @@ use crate::poets::repository::PoetRepository;
 use crate::poets::types::{Poet, PoetRef, PoetSitemapEntry};
 use crate::state::AppState;
 use crate::taxonomies::types::Term;
-use crate::test_support::{FakeSearch, request, send, state};
+use crate::test_support::{FakeSearchIndex, request, send, state};
 
 #[derive(Default)]
 struct FakePoemRepository {
@@ -138,11 +138,11 @@ impl PoetRepository for FakePoetRepository {
     }
 }
 
-async fn with_repository(poems: FakePoemRepository) -> (Arc<FakeSearch>, AppState) {
-    let index = FakeSearch::empty();
-    let mut state = state(&index);
+async fn with_repository(poems: FakePoemRepository) -> (Arc<FakeSearchIndex>, AppState) {
+    let search_index = FakeSearchIndex::empty();
+    let mut state = state(&search_index);
     state.poems = Arc::new(poems);
-    (index, state)
+    (search_index, state)
 }
 
 #[tokio::test]
@@ -220,8 +220,8 @@ async fn facets_for_a_hidden_poet_are_a_404() {
 
 #[tokio::test]
 async fn a_former_poet_slug_redirects_to_the_kept_poet() {
-    let index = FakeSearch::empty();
-    let mut state = state(&index);
+    let search_index = FakeSearchIndex::empty();
+    let mut state = state(&search_index);
     state.poets = Arc::new(FakePoetRepository { kept: Some("Abcd") });
     let sent = send(crate::app(state), request("GET", "/v1/poets/yoFB")).await;
     assert_eq!(sent.status, StatusCode::MOVED_PERMANENTLY);
@@ -230,8 +230,8 @@ async fn a_former_poet_slug_redirects_to_the_kept_poet() {
 
 #[tokio::test]
 async fn a_former_poet_slug_keeps_the_requested_locale_in_its_redirect() {
-    let index = FakeSearch::empty();
-    let mut state = state(&index);
+    let search_index = FakeSearchIndex::empty();
+    let mut state = state(&search_index);
     state.poets = Arc::new(FakePoetRepository { kept: Some("Abcd") });
     let sent = send(
         crate::app(state),

@@ -7,7 +7,7 @@ use crate::feelings::types::FeelingVerse;
 use crate::poems::service::parse_verses;
 use crate::poems::types::{Facets, Poem, PoemOriginal, PoemSummary, PoemTranslation};
 use crate::poets::types::{Poet, PoetRef, PoetSearchResult, PoetSummary};
-use crate::search::types::PoemHit;
+use crate::search::types::PoemSearchResult;
 use crate::taxonomies::types::{Taxonomy, Term, TermStats};
 use crate::translations::types::{EndingText, PoemText, TermText, TextRequest, Texts};
 
@@ -232,34 +232,34 @@ pub async fn translate_poet_summaries(
     Ok(items)
 }
 
-pub async fn search_hits(
+pub async fn translate_search_results(
     repo: &dyn TranslationRepository,
     locale: &str,
-    mut poems: Vec<PoemHit>,
+    mut poems: Vec<PoemSearchResult>,
     mut poets: Vec<PoetSearchResult>,
-) -> Result<(Vec<PoemHit>, Vec<PoetSearchResult>), StoreError> {
+) -> Result<(Vec<PoemSearchResult>, Vec<PoetSearchResult>), StoreError> {
     let request = TextRequest {
-        poems: poems.iter().map(|hit| hit.slug.clone()).collect(),
+        poems: poems.iter().map(|result| result.slug.clone()).collect(),
         poets: poems
             .iter()
-            .map(|hit| hit.poet.slug.clone())
-            .chain(poets.iter().map(|hit| hit.slug.clone()))
+            .map(|result| result.poet.slug.clone())
+            .chain(poets.iter().map(|result| result.slug.clone()))
             .collect(),
         terms: vec![Taxonomy::Meter, Taxonomy::Era],
         ..TextRequest::default()
     };
     let texts = repo.texts(locale, &request).await?;
-    for hit in &mut poems {
-        texts.poem_title(&hit.slug, &mut hit.title);
-        texts.poet(&mut hit.poet);
-        texts.term(Taxonomy::Meter, &mut hit.meter);
-        texts.term(Taxonomy::Era, &mut hit.era);
+    for result in &mut poems {
+        texts.poem_title(&result.slug, &mut result.title);
+        texts.poet(&mut result.poet);
+        texts.term(Taxonomy::Meter, &mut result.meter);
+        texts.term(Taxonomy::Era, &mut result.era);
     }
-    for hit in &mut poets {
-        if let Some(text) = texts.poets.get(&hit.slug) {
-            hit.name.clone_from(&text.name);
+    for result in &mut poets {
+        if let Some(text) = texts.poets.get(&result.slug) {
+            result.name.clone_from(&text.name);
         }
-        texts.term(Taxonomy::Era, &mut hit.era);
+        texts.term(Taxonomy::Era, &mut result.era);
     }
     Ok((poems, poets))
 }

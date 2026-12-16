@@ -1,6 +1,6 @@
 ---
 import { sanitizeArabicInput } from '@/lib/arabic';
-import { MAX_QUERY_LENGTH } from '@qafiyah/config';
+import { MAX_SEARCH_QUERY_LENGTH } from '@qafiyah/config';
 
 import type { EraSlug } from '@/lib/api/brands';
 import ListPageBody from '@/components/list-page-body.astro';
@@ -30,7 +30,7 @@ const rawEra = (Astro.url.searchParams.get('era') ?? '').trim();
 const typedQuery = Astro.url.searchParams.get('q') ?? '';
 const rawQuery = (arabicOnly ? sanitizeArabicInput(typedQuery) : typedQuery)
   .trim()
-  .slice(0, MAX_QUERY_LENGTH);
+  .slice(0, MAX_SEARCH_QUERY_LENGTH);
 const queryFilter = rawQuery || undefined;
 const eraParam = rawEra || undefined;
 const canonical = poetsUrl({ era: eraParam, q: queryFilter, cursor });
@@ -118,7 +118,7 @@ const chips = [
             spellcheck="false"
             name="q"
             value={queryFilter ?? ''}
-            maxlength={MAX_QUERY_LENGTH}
+            maxlength={MAX_SEARCH_QUERY_LENGTH}
             placeholder={messages.poets.searchByName}
             dir={LOCALES[locale].dir}
             class={cn(inputVariants({ variant: 'underline' }), SEARCH_FIELD.input)}

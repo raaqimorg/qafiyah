@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { searchQueryKey, searchQueryParams } from './search-query';
 
 const base = {
-  q: 'حب',
+  query: 'حب',
   eras: [],
   meters: [],
   rhymes: [],
@@ -17,10 +17,10 @@ const base = {
 describe('searchQueryParams', () => {
   it('sends only the requested section and its cursor', () => {
     expect(
-      searchQueryParams({ ...base, type: 'poems', cursor: 'c', eras: ['jahili'] })
+      searchQueryParams({ ...base, section: 'poems', cursor: 'c', eras: ['jahili'] })
     ).toStrictEqual({
-      q: 'حب',
-      types: ['poems'],
+      query: 'حب',
+      sections: ['poems'],
       poemsCursor: 'c',
       era: ['jahili'],
       meter: [],
@@ -29,25 +29,25 @@ describe('searchQueryParams', () => {
       poemType: [],
       collection: [],
       poet: [],
-      exact: 'false',
+      exact: false,
     });
   });
 
-  it('sends the verse form filter for poems', () => {
+  it('sends the poem type filter for poems', () => {
     expect(
-      searchQueryParams({ ...base, type: 'poems', poemTypes: ['hurr'] }).poemType
+      searchQueryParams({ ...base, section: 'poems', poemTypes: ['hurr'] }).poemType
     ).toStrictEqual(['hurr']);
   });
 
   it('pages the poets section on its own param', () => {
-    const params = searchQueryParams({ ...base, type: 'poets', cursor: 'c' });
+    const params = searchQueryParams({ ...base, section: 'poets', cursor: 'c' });
     expect(params.poetsCursor).toBe('c');
     expect(params).not.toHaveProperty('poemsCursor');
-    expect(params.types).toStrictEqual(['poets']);
+    expect(params.sections).toStrictEqual(['poets']);
   });
 
   it('sends no cursor for the first page', () => {
-    const params = searchQueryParams({ ...base, type: 'poems' });
+    const params = searchQueryParams({ ...base, section: 'poems' });
     expect(params).not.toHaveProperty('poemsCursor');
     expect(params).not.toHaveProperty('poetsCursor');
   });
@@ -55,7 +55,7 @@ describe('searchQueryParams', () => {
   it('blanks the poem-only facets for a poets request, which the API rejects', () => {
     const params = searchQueryParams({
       ...base,
-      type: 'poets',
+      section: 'poets',
       meters: ['altawil'],
       rhymes: ['meem'],
       themes: ['alnasib'],
@@ -72,34 +72,34 @@ describe('searchQueryParams', () => {
   });
 
   it('sends no locale for Arabic, so the root search stays Arabic only', () => {
-    expect(searchQueryParams({ ...base, type: 'poems' })).not.toHaveProperty('locale');
+    expect(searchQueryParams({ ...base, section: 'poems' })).not.toHaveProperty('locale');
   });
 
   it('sends the locale of a translated page, so search also covers its language', () => {
-    expect(searchQueryParams({ ...base, type: 'poems', locale: 'en' }).locale).toBe('en');
+    expect(searchQueryParams({ ...base, section: 'poems', locale: 'en' }).locale).toBe('en');
   });
 
-  it('passes exact through as the literal the API declares', () => {
-    expect(searchQueryParams({ ...base, type: 'poems', exact: true }).exact).toBe('true');
+  it('passes exact through as the boolean the API declares', () => {
+    expect(searchQueryParams({ ...base, section: 'poems', exact: true }).exact).toBe(true);
   });
 });
 
 describe('searchQueryKey', () => {
   it('keys poems and poets separately', () => {
-    expect(searchQueryKey({ ...base, type: 'poems' })).not.toStrictEqual(
-      searchQueryKey({ ...base, type: 'poets' })
+    expect(searchQueryKey({ ...base, section: 'poems' })).not.toStrictEqual(
+      searchQueryKey({ ...base, section: 'poets' })
     );
   });
 
   it('keys each language separately', () => {
-    expect(searchQueryKey({ ...base, type: 'poems' })).not.toStrictEqual(
-      searchQueryKey({ ...base, type: 'poems', locale: 'en' })
+    expect(searchQueryKey({ ...base, section: 'poems' })).not.toStrictEqual(
+      searchQueryKey({ ...base, section: 'poems', locale: 'en' })
     );
   });
 
   it('does not vary with the cursor, which useInfiniteQuery manages', () => {
-    expect(searchQueryKey({ ...base, type: 'poems' })).toStrictEqual(
-      searchQueryKey({ ...base, type: 'poems', cursor: 'c' })
+    expect(searchQueryKey({ ...base, section: 'poems' })).toStrictEqual(
+      searchQueryKey({ ...base, section: 'poems', cursor: 'c' })
     );
   });
 });

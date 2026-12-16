@@ -7,7 +7,7 @@ const resolve = (path: string | undefined, search = '') =>
 
 describe('resolveProxyPath', () => {
   it('allows the endpoints the browser needs', () => {
-    expect(resolve('search', 'q=x')).toBe('search');
+    expect(resolve('search', 'query=x')).toBe('search');
     expect(resolve('poems/random')).toBe('poems/random');
     expect(resolve('poems', 'poet=imHZ')).toBe('poems');
     expect(resolve('poems/facets', 'poet=imHZ')).toBe('poems/facets');

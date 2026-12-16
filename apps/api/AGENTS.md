@@ -17,25 +17,25 @@ The features are `poems`, `poets`, `taxonomies`, `feelings`, `word_endings`, `tr
 The database and the search index are behind traits, so the dependencies point inward. The handlers call the service. The service declares what it needs as repository traits. The `repository.rs` files and `search/index/` implement them.
 
 - The services are pure, with no I/O.
-  - The domain types use domain words (`PoemHit`, `PoetListParams`, and so on), with no `serde` or `utoipa`, unless the type is also the public type (`Poem`, `PoemSummary`, `Term`). The filter and facet types are domain types too.
+  - The domain types use domain words (`PoemSearchParams`, `PoetListParams`, and so on), with no `serde` or `utoipa`, unless the type is also the public type (`Poem`, `PoemSummary`, `Term`). The filter and facet types are domain types too.
   - The services hold the rules: verse parsing and the assembly of a poem's detail, the visibility and order of facets, the random poem share text, and snippet selection.
   - They hold the traits `TranslationRepository` and `SearchIndex`. `PoemRepository`, `PoetRepository`, `FeelingRepository`, and `WordEndingRepository` are in the `repository.rs` of their feature, next to `PgPoemRepository`, `PgPoetRepository`, `PgFeelingRepository`, and `PgWordEndingRepository`.
   - A function that applies rules takes its repository as an argument (`poems::service::find_poem_by_slug(state.poems.as_ref(), slug)`). A plain read calls the repository directly.
   - The services know nothing about HTTP. They return their own errors: `PoemError`, and `StoreError` (`database.rs`), the failure that every repository and the search index return. `http/error.rs` maps them to problem responses.
-- The public JSON and OpenAPI types (`Poem`, `PoemSummary`, `Poet`, `PoetSummary`, `TermStats`, `PoemResult`, `PoetSearchResult`, and `PoetRef`) are in the `types.rs` of their feature, next to their domain types. Where a domain type and a public type have the same shape, one type is both (`Poem`, `PoemSummary`, `PoemRef`, `Poet`, `PoetSummary`, `PoetSearchResult`, `PoetRef`, `Term`, `Feeling`, `FeelingVerse`, `WordEndingSummary`, `WordEndingWord`). The others are built from their domain type with `From`.
+- The public JSON and OpenAPI types (`Poem`, `PoemSummary`, `Poet`, `PoetSummary`, `TermStats`, `PoemSearchResult`, `PoetSearchResult`, and `PoetRef`) are in the `types.rs` of their feature, next to their domain types. Where a domain type and a public type have the same shape, one type is both (`Poem`, `PoemSummary`, `PoemRef`, `Poet`, `PoetSummary`, `PoemSearchResult`, `PoetSearchResult`, `PoetRef`, `Term`, `Feeling`, `FeelingVerse`, `WordEndingSummary`, `WordEndingWord`). The others are built from their domain type with `From`.
   - Their fields carry `///` descriptions. This is the one kind of doc comment that the conventions allow, because utoipa publishes them as the OpenAPI field descriptions.
-  - Handlers convert at the edge (`PoemResult::from(hit)`). The committed `generated/openapi/openapi.json` is the check that a rename did not change the contract by accident.
+  - Handlers convert at the edge. The committed `generated/openapi/openapi.json` is the check that a rename did not change the contract by accident.
   - `Taxonomy`, `Term`, and `TermStats` are in `taxonomies/types.rs`. `Term` is both the domain type and the public type, because the two have the same shape. `PoemFilters` (the filter values of a poem list or search) and `Facets` (the poem count of each filter value) are in `poems/types.rs`. `PoetRef`, `PoetCursorKey`, and `PoetListParams` are in `poets/types.rs`.
 - `http/` holds what every feature shares:
   - `error.rs`: `AppError` and `ProblemDetails`, the one problem details shape that both the responses and the OpenAPI document use.
   - `response.rs`: the response wrappers (`PageResponse`, `ListResponse`, `ItemResponse`) and the redirect responses.
-  - `extract.rs`: `SafeQuery<T>` and `SafePath<T>`, and the shared value types (`FourLetterSlug`, `TransliteratedSlug`, `SearchText`, `PoetFilter`, `TermFilter`, `NoParams`).
+  - `extract.rs`: `SafeQuery<T>` and `SafePath<T>`, and the shared value types (`FourLetterSlug`, `TransliteratedSlug`, `SearchQuery`, `PoetFilter`, `TermFilter`, `NoParams`).
   - `pagination.rs`: `Cursor`, `Page`, the cursor text, and the cursor parameters (`PageCursor<K>`, `OffsetCursor<PAGE_SIZE>`, `SlugPageParams`).
   - `cors.rs`, `cache.rs`, and `client_ip.rs`.
 - The request side:
   - `SafeQuery<T>` (`serde_html_form` and `serde_path_to_error`) decodes every query into one `#[derive(Deserialize, utoipa::IntoParams)]` struct for each endpoint. That struct also generates the endpoint's spec parameters.
-  - Each value type pairs its check with its schema. A feature's own parameter types are in its `types.rs` (`RandomPoemOption`, `SearchTypeParam`, `ExactFlag`, `LocaleParam`, `LocaleParams`, `PoetCursor`).
-  - Lists page by cursor. `http/pagination.rs` holds `Cursor` (after or before a key) and `Page`, a page with its `next_cursor` and `previous_cursor` keys, and writes a cursor as base64url JSON. The search sections use an offset cursor (`{"offset"}`), because search ranks by score. `search/types.rs` holds `SEARCH_RESULT_WINDOW`, `SearchResults` (what a search found, with its total count), and `PageResponse::at_offset`.
+  - Each value type pairs its check with its schema. A feature's own parameter types are in its `types.rs` (`RandomPoemOption`, `SearchSection`, `LocaleParam`, `LocaleParams`, `PoetCursor`).
+  - Lists page by cursor. `http/pagination.rs` holds `Cursor` (after or before a key) and `Page`, a page with its `next_cursor` and `previous_cursor` keys, and writes a cursor as base64url JSON. The search sections use an offset cursor (`{"offset"}`), because search ranks by score. `search/types.rs` holds `MAX_SEARCH_RESULT_COUNT`, `SearchResults` (what a search found, with its total count), and `PageResponse::at_offset`.
   - Unknown parameters are refused (`deny_unknown_fields`, and `NoParams` on operations that take none). The `detail` of every 400 names the parameter.
   - Derive `utoipa::IntoParams` and implement `utoipa::PartialSchema` by their full path. Do not import the traits. utoipa's macros write those paths with the span of the field, and `unused_qualifications` refuses them when the trait is imported.
 - `accounts/` does the same for the separate `qafiyah_accounts` database, with one folder for each part: `users/`, `sessions/`, `api_keys/`, and `usage/`.
@@ -52,15 +52,15 @@ The database and the search index are behind traits, so the dependencies point i
   - Adapters return `database::StoreError`, never `AppError`. "Not found" is `None`.
   - A pool that times out or cannot reach Postgres gives `StoreError::Unavailable` (503 with `Retry-After`). Any other failure is `Database` (500).
   - `PgPool::get` tries again to open a refused connection for up to 2 seconds (`PG_CONNECT_RETRY_SECONDS`), before that 503. The reseed's database swap refuses new connections for about a tenth of a second, and a request waits through it (#330). deadpool alone returns the first refusal.
-- `search/index/` is the search adapter. `Tantivy` opens the two indexes that `apps/search-indexer` builds, from `SEARCH_INDEX_DIR`, and implements `SearchIndex`. The API does not start without them.
+- `search/index/` is the search adapter. `TantivyIndex` opens the two indexes that `apps/search-indexer` builds, from `SEARCH_INDEX_DIR`, and implements `SearchIndex`. The API does not start without them.
   - `rules.rs` holds the tuning constants: the relevance tiers, the poet boosts, and the request words.
-  - `query.rs` builds the queries, `poems.rs` and `poets.rs` run them, and `highlight.rs` picks the snippet.
+  - `query.rs` builds the queries, `poems.rs` and `poets.rs` run them, and `highlight.rs` marks the matched words (`MARK_OPEN` and `MARK_CLOSE`). `search/service.rs` picks the snippet.
   - Each search runs on a blocking thread, at most one for each CPU.
 - `state.rs`: `AppState` holds every repository as `Arc<dyn Trait>`. `AppState::new` takes the Postgres pools and the search index. A test can replace any field with a fake.
 - `lib.rs::app` connects each feature's handlers to the OpenAPI contract.
 - A constant is in the module that uses it. A constant that several features use is in the shared module closest to its meaning (`config.rs`, `lib.rs`, or a file in `http/`).
 - `observability/metrics.rs`: the outermost layer records every request into the native histogram `http_server_request_duration_seconds`, by method, status, and the matched route template (or `unmatched`).
-  - `search::index::Tantivy` records every search into `db_client_operation_duration_seconds`, by index.
+  - `search::index::TantivyIndex` records every search into `db_client_operation_duration_seconds`, by index.
   - `Metrics` is in `AppState`, so each test reads its own.
   - When `METRICS_PORT` is set, `main.rs` serves `observability::metrics::router` on that port, in the Prometheus protobuf format. Only compose sets it, to 9464, which is not published. The public router never serves `/metrics`.
   - What reads the metrics is in `apps/observability/AGENTS.md`.
@@ -68,14 +68,14 @@ The database and the search index are behind traits, so the dependencies point i
   - `subscriber` builds the one JSON subscriber. `main.rs` writes it to stdout, and the tests to a buffer.
   - `trace` is `tower-http`'s `TraceLayer`, with a `request` span for each request. The span has the method, the route, the path, the request id, and every field that a handler records with `tracing::Span::current().record`. All fields are declared at the start, because tracing drops an undeclared field without a message.
   - A closing `request` event gets its level from the production rule: `error` for 5xx, `warn` over 2 seconds, and `debug` for the rest.
-  - `record_results` records a result count, and logs `info` "found nothing" at zero.
+  - `record_result_count` records a result count, and logs `info` "found nothing" at zero.
   - `tower-http`'s request-id layers set and return `x-request-id`. They keep an id that comes with the request, which the edge gateway sets.
   - `subscriber` has two layers, each with its own filter. The JSON lines use the log directives. The trace layer (`observability/tracing.rs`) takes `qafiyah_api` spans and the `otel` target. So the Postgres and search spans go to traces, never into a log line.
 - `observability/tracing.rs` sends traces over OTLP when `OTEL_EXPORTER_OTLP_TRACES_ENDPOINT` is set. Only compose sets it. If the endpoint is not a valid URL, the API logs a warning and sends no traces.
   - The request span continues an incoming `traceparent`, records its `trace_id`, and is marked failed on a 5xx.
   - `database.rs` sets a diesel `Instrumentation` on each connection, with a span for each query. The span holds no SQL, because diesel's query text includes the bound values.
   - `PgPool::get` gives each connection a new `Instrumentation` when it leaves the pool. A request that is cancelled mid-query (a client that hangs up, or a failed `try_join!`) gets no end event for that query. With the old spans kept, every later query span on that connection would end one query late.
-  - `search::index::Tantivy` puts each search in a span.
+  - `search::index::TantivyIndex` puts each search in a span.
   - The batch exporter sends from its own thread, off the request path. When Tempo is down, it drops spans, and requests go on.
 - `accounts/api_keys/static_keys.rs` and `rate_limit/` decide each caller's limits. `rate_limit/buckets.rs` picks the buckets of a caller, `rate_limit/limiter.rs` counts them, and `rate_limit/layer.rs` is the middleware. `API_KEY_INTERNAL` and `API_KEY_FULL` skip them. `API_KEY_MCP`, the key of the MCP server (`apps/mcp`), does not: its calls count against the caller's address that the MCP server forwards (`MCP_ADDRESS_REQUESTS`, 600 an hour), and against an hourly and a per-second total of all MCP calls (`MCP_REQUESTS` and `MCP_BURST`). Every other key comes from the accounts database. `docs/deployment/environments.md` ("Rate limiting and API keys") has the numbers, and `docs/exceptions.md` has the reasons.
 - The layers:
@@ -101,7 +101,7 @@ There are three tiers, cheapest first.
 **HTTP tests** drive the assembled `app()` in the process, with `tower::ServiceExt::oneshot`. Each feature keeps its own in `<feature>/tests.rs`. The tests of what every route shares (routing, CORS, caching, errors, and parsing) are in `http/tests/`, and the tests of logs, metrics, and traces are in `observability/tests/`. They use `test_support.rs` for these things:
 
 - lazy database pools that fail on first use. `poems/tests.rs` uses in-memory repository fakes instead, which test a handler's behavior without a database.
-- `FakeSearch`, a fake search index that records every query it is asked
+- `FakeSearchIndex`, a search index fake that records every search it is asked and answers nothing, one poem and one poet, or a failure
 - request helpers, and a deterministic `Rng`
 
 So a 503 from one of those routes proves that the request tried to use the database, and a 400 proves that it did not.

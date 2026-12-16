@@ -54,7 +54,7 @@ pub(crate) async fn list(
     )
     .await?;
     let count = u32::try_from(data.len()).unwrap_or(u32::MAX);
-    crate::observability::logging::record_results(u64::from(count));
+    crate::observability::logging::record_result_count(u64::from(count));
     Ok(with_language(&served, Json(ListResponse { data })))
 }
 
@@ -118,7 +118,7 @@ pub(crate) async fn list_verses(
     )
     .await?;
     let total_count = feeling.verse_count.cast_unsigned();
-    crate::observability::logging::record_results(u64::from(total_count));
+    crate::observability::logging::record_result_count(u64::from(total_count));
     Ok(with_language(
         &served,
         Json(PageResponse::new(verses, total_count, |verse| verse)),

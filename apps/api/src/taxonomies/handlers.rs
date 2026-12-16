@@ -46,7 +46,7 @@ fn translate_term(
 
 fn build_list_response<T: serde::Serialize>(served: &Served, rows: Vec<T>) -> Response {
     let count = u32::try_from(rows.len()).unwrap_or(u32::MAX);
-    crate::observability::logging::record_results(u64::from(count));
+    crate::observability::logging::record_result_count(u64::from(count));
     with_language(served, Json(ListResponse { data: rows }))
 }
 

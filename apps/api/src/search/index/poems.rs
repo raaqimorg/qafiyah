@@ -1,6 +1,6 @@
 use std::ops::Bound;
 
-use qafiyah_search::{Analyzer, PoemFields, TextField};
+use qafiyah_search::{Analyzer, ENGLISH, PoemFields, TextField};
 use tantivy::Term;
 use tantivy::query::{BooleanQuery, ConstScoreQuery, Occur, RangeQuery, TermQuery};
 use tantivy::schema::IndexRecordOption;
@@ -11,19 +11,18 @@ use super::query::{
     one_of, scored, tier,
 };
 use super::rules::{
-    ALL_BUT_ONE, ALTERNATE_READING_WEIGHT, CLASSICAL_ERA_WEIGHT, FUZZY_WORD_MIN_LETTERS,
-    NAMED_COLLECTION_AND_POET_WORDS, NAMED_COLLECTION_WORDS, ONE_WORD_POET_MIN_POEMS,
-    POPULARITY_PIVOT, POPULARITY_WEIGHT, RECALL_FLOOR, RESPACED_SHARE, STANDALONE_HAMZA,
-    TYPED_HAMZA_WEIGHT, VERBATIM_ERA_STEP, VERBATIM_FLOOR, VERBATIM_MIN_WORDS,
-    VERBATIM_TIE_BREAKER, WHOLE_POET_NAME_MIN_WORDS, WORD_PAIRS_MIN_WORDS,
-    WORD_PAIRS_ONE_WRONG_WORD_BREAKS, asked_topic, folded, hamza_words, tier as tiers,
-    without_request_words, word_count,
+    ALL_BUT_ONE, CLASSICAL_ERA_WEIGHT, FUZZY_WORD_MIN_LETTERS, NAMED_COLLECTION_AND_POET_WORDS,
+    NAMED_COLLECTION_WORDS, ONE_WORD_POET_MIN_POEMS, POPULARITY_PIVOT, POPULARITY_WEIGHT,
+    RECALL_FLOOR, RESPACED_SHARE, STANDALONE_HAMZA, TYPED_HAMZA_WEIGHT, VARIANT_WEIGHT,
+    VERBATIM_ERA_STEP, VERBATIM_FLOOR, VERBATIM_MIN_WORDS, VERBATIM_TIE_BREAKER,
+    WHOLE_POET_NAME_MIN_WORDS, WORD_PAIRS_MIN_WORDS, WORD_PAIRS_ONE_WRONG_WORD_BREAKS, asked_topic,
+    folded, hamza_words, tier as tiers, without_request_words, word_count,
 };
 use crate::search::types::PoemSearchParams;
 
 const SPACINGS: [Analyzer; 2] = [Analyzer::ParticlesSplit, Analyzer::ParticlesJoined];
 
-struct Spec {
+struct PoemFieldSpec {
     surface: TextField,
     stemmed: TextField,
     poet_surface: Option<(TextField, TextField)>,
@@ -31,30 +30,30 @@ struct Spec {
     exact: Option<(TextField, TextField)>,
 }
 
-pub(crate) struct Plan {
+pub(crate) struct PoemQueryPlan {
     pub query: Clause,
     pub has_text: bool,
     pub favor_classical: bool,
     pub marks: Vec<Mark>,
 }
 
-pub(crate) struct Poems<'a> {
+pub(crate) struct PoemQuery<'a> {
     pub b: &'a Builder<'a>,
     pub f: &'a PoemFields,
 }
 
-impl Poems<'_> {
-    fn specs(&self) -> [Spec; 2] {
+impl PoemQuery<'_> {
+    fn specs(&self) -> [PoemFieldSpec; 2] {
         let f = self.f;
         [
-            Spec {
+            PoemFieldSpec {
                 surface: f.title,
                 stemmed: f.title_stemmed,
                 poet_surface: None,
                 weight: 4,
                 exact: Some((f.title_exact, f.title_spelled)),
             },
-            Spec {
+            PoemFieldSpec {
                 surface: f.content,
                 stemmed: f.content_stemmed,
                 poet_surface: Some((f.poet_name, f.poet_name_stemmed)),
@@ -178,7 +177,14 @@ impl Poems<'_> {
         any(admitted)
     }
 
-    fn words_of(&self, spec: &Spec, stemmed: bool, q: &str, words: Words, boost: i64) -> Clause {
+    fn words_of(
+        &self,
+        spec: &PoemFieldSpec,
+        stemmed: bool,
+        q: &str,
+        words: Words,
+        boost: i64,
+    ) -> Clause {
         let field = if stemmed { spec.stemmed } else { spec.surface };
         match spec.poet_surface {
             Some((poet, poet_stemmed)) => {
@@ -289,7 +295,7 @@ impl Poems<'_> {
                 scored(
                     ladder,
                     vec![
-                        Factor::AlternateReading(ALTERNATE_READING_WEIGHT),
+                        Factor::Variant(VARIANT_WEIGHT),
                         Factor::Popularity {
                             weight: POPULARITY_WEIGHT,
                             pivot: POPULARITY_PIVOT,
@@ -319,9 +325,9 @@ impl Poems<'_> {
         .collect()
     }
 
-    fn marks(&self, q: &str, exact: bool) -> Vec<Mark> {
+    fn marks(&self, q: &str, is_exact: bool) -> Vec<Mark> {
         let f = self.f;
-        if exact {
+        if is_exact {
             return vec![Mark::phrase(
                 f.content_hamza,
                 self.b.tokens(Analyzer::HamzaKept, q),
@@ -350,9 +356,9 @@ impl Poems<'_> {
         marks
     }
 
-    fn english(&self, q: &str, exact: bool) -> Clause {
+    fn english_clause(&self, q: &str, is_exact: bool) -> Clause {
         let f = self.f;
-        if exact {
+        if is_exact {
             return best_of(
                 vec![
                     self.b.phrase(f.title_en, q, 1.0),
@@ -387,14 +393,14 @@ impl Poems<'_> {
         )
     }
 
-    pub(crate) fn plan(&self, params: &PoemSearchParams) -> Plan {
-        let has_text = !params.q.is_empty();
-        let searched = if params.exact {
-            params.q.clone()
+    pub(crate) fn plan(&self, params: &PoemSearchParams) -> PoemQueryPlan {
+        let has_text = !params.query.is_empty();
+        let searched = if params.is_exact {
+            params.query.clone()
         } else {
-            without_request_words(&params.q)
+            without_request_words(&params.query)
         };
-        let asked = searched != params.q;
+        let asked = searched != params.query;
         let topic = asked_topic(&searched).filter(|_| asked);
         let q = topic.unwrap_or(searched.as_str());
         let filters = self.filters(params);
@@ -414,7 +420,7 @@ impl Poems<'_> {
             } else {
                 browse
             }
-        } else if params.exact {
+        } else if params.is_exact {
             let exact = best_of(
                 vec![
                     self.b.phrase(self.f.title_hamza, q, 1.0),
@@ -427,7 +433,7 @@ impl Poems<'_> {
             } else {
                 scored(
                     with_filter(exact, filters),
-                    vec![Factor::AlternateReading(ALTERNATE_READING_WEIGHT)],
+                    vec![Factor::Variant(VARIANT_WEIGHT)],
                     Vec::new(),
                 )
             }
@@ -492,7 +498,7 @@ impl Poems<'_> {
                 self.typed_hamza(q).into_iter().collect()
             };
             if !verbatim {
-                factors.push(Factor::AlternateReading(ALTERNATE_READING_WEIGHT));
+                factors.push(Factor::Variant(VARIANT_WEIGHT));
                 factors.push(Factor::Popularity {
                     weight: POPULARITY_WEIGHT,
                     pivot: POPULARITY_PIVOT,
@@ -500,20 +506,23 @@ impl Poems<'_> {
             }
             scored(ranked, factors, matching)
         };
-        let query = if has_text && params.english {
+        let query = if has_text && params.locale.as_deref() == Some(ENGLISH) {
             any(vec![
                 query,
-                with_filter(self.english(&params.q, params.exact), self.filters(params)),
+                with_filter(
+                    self.english_clause(&params.query, params.is_exact),
+                    self.filters(params),
+                ),
             ])
         } else {
             query
         };
-        Plan {
+        PoemQueryPlan {
             query,
             has_text,
             favor_classical,
             marks: if has_text {
-                self.marks(q, params.exact)
+                self.marks(q, params.is_exact)
             } else {
                 Vec::new()
             },

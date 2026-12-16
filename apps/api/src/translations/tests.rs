@@ -5,7 +5,7 @@ use axum::http::StatusCode;
 
 use crate::database::StoreError;
 use crate::state::AppState;
-use crate::test_support::{FakeSearch, request, send, state};
+use crate::test_support::{FakeSearchIndex, request, send, state};
 use crate::translations::service::TranslationRepository;
 use crate::translations::types::{TextRequest, Texts};
 
@@ -33,7 +33,7 @@ impl TranslationRepository for Translations {
 }
 
 fn with_translations(full: bool) -> AppState {
-    let mut state = state(&FakeSearch::empty());
+    let mut state = state(&FakeSearchIndex::empty());
     state.translations = Arc::new(Translations { full });
     state
 }

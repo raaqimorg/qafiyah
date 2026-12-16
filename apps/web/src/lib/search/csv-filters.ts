@@ -1,11 +1,11 @@
 import { sanitizeArabicInput, sanitizeArabicOrLatinInput, stripInputNoise } from '@/lib/arabic';
-import { DEFAULT_LOCALE, MAX_QUERY_LENGTH } from '@qafiyah/config';
+import { DEFAULT_LOCALE, MAX_SEARCH_QUERY_LENGTH } from '@qafiyah/config';
 
 import type { Messages } from '@/lib/i18n/messages/types';
 
 export function validateText(input: string, messages: Messages): string | null {
-  if (input.length > MAX_QUERY_LENGTH) {
-    return messages.search.maxLengthErrorTemplate.replace('{n}', String(MAX_QUERY_LENGTH));
+  if (input.length > MAX_SEARCH_QUERY_LENGTH) {
+    return messages.search.maxLengthErrorTemplate.replace('{n}', String(MAX_SEARCH_QUERY_LENGTH));
   }
   return null;
 }

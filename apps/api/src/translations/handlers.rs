@@ -74,7 +74,9 @@ pub(crate) async fn list(
         .into_iter()
         .map(|locale| LocaleItem { locale })
         .collect();
-    crate::observability::logging::record_results(u64::try_from(data.len()).unwrap_or(u64::MAX));
+    crate::observability::logging::record_result_count(
+        u64::try_from(data.len()).unwrap_or(u64::MAX),
+    );
     Ok(Json(ListResponse { data }))
 }
 
