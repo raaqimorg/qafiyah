@@ -92,6 +92,13 @@ describe('FeelingVerseItem', () => {
     expect(html).toContain('data-failed-label="');
     expect(html).not.toContain('data-copy-verse');
   });
+
+  it('swaps the copy icon for a cross when the copy fails, so color is not the only signal', () => {
+    const html = render(verse({}));
+    expect(html).toContain('lucide-x');
+    expect(html).toMatch(/group-data-failed:opacity-0/);
+    expect(html).toMatch(/lucide-x[^"]*"[^>]*|class="[^"]*group-data-failed:opacity-100[^"]*"/);
+  });
 });
 
 describe('copy script', () => {

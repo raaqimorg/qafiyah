@@ -1,4 +1,4 @@
-import { Check, Copy } from 'lucide-react';
+import { Check, Copy, X } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
 import { cardVariants } from '@/components/ui/card';
@@ -75,12 +75,13 @@ export function FeelingVerseItem({
         >
           <Icon
             icon={Copy}
-            className="transition-opacity duration-base group-data-copied:opacity-0 group-data-copied:duration-0 group-data-failed:text-danger"
+            className="transition-opacity duration-base group-data-copied:opacity-0 group-data-copied:duration-0 group-data-failed:opacity-0 group-data-failed:duration-0"
           />
           <Icon
             icon={Check}
             className="absolute text-brand opacity-0 group-data-copied:animate-copy-check motion-reduce:group-data-copied:animate-none motion-reduce:group-data-copied:opacity-100"
           />
+          <Icon icon={X} className="absolute text-danger opacity-0 group-data-failed:opacity-100" />
         </Button>
       </div>
     </li>
