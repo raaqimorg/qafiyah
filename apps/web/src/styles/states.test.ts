@@ -75,7 +75,7 @@ describe('disabled state', () => {
     expect(classes).toContain('aria-disabled:pointer-events-none');
     expect(classes).toContain('aria-disabled:opacity-50');
     expect(read('components/poem/poem-toolbar.tsx')).not.toContain('STEP_BUTTON');
-    expect(read('components/prev-next.tsx')).toMatch(/DISABLED_CLASS = cn\([\s\S]*?opacity-50/);
+    expect(read('components/previous-next.tsx')).toMatch(/DISABLED_CLASS = cn\([\s\S]*?opacity-50/);
   });
 });
 

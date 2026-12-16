@@ -4,7 +4,7 @@ import { PAGE_SPACE } from '@/lib/constants/design-tokens';
 import { cn } from '@/lib/utils';
 import { poemSlugSchema } from '@/lib/api/brands';
 import * as v from 'valibot';
-import { PrevNext } from '@/components/prev-next';
+import { PreviousNext } from '@/components/previous-next';
 import { PoemDisplay } from '@/components/poem/poem-display';
 import { textLinkVariants } from '@/components/ui/text-link';
 import Layout from '@/layouts/layout.astro';
@@ -123,7 +123,7 @@ const relatedItems = (poem.relatedPoems ?? []).map((item) => ({
         </p>
       )}
       {!layout.adjacentPoems.hidden && (
-        <PrevNext
+        <PreviousNext
           label={messages.poem.adjacentNav}
           previous={{
             href: layout.adjacentPoems.previousHref,

@@ -8,13 +8,12 @@ import { apiBrowser } from '@/lib/api/browser-client';
 import { searchQueryKey, searchQueryParams } from '@/lib/api/search-query';
 import { useMessages } from '@/lib/i18n/messages-context';
 import { localeQuery } from '@/lib/i18n/page';
+import { createCsvFilterSetter, splitCsvIds } from '@/lib/search/csv-filters';
 import {
-  createCsvFilterSetter,
   queryInputError,
   sanitizeQueryInput,
-  splitCsvIds,
   submitSearchText,
-} from '@/lib/search/csv-filters';
+} from '@/lib/search/search-query-input';
 
 import { broadeningFor } from './broader-search';
 import { useSearchCompletedEvent } from './search-completed-event';

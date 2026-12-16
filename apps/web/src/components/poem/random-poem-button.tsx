@@ -4,9 +4,9 @@ import { Loader2 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { match } from 'ts-pattern';
 
+import { isPlainClick } from '@/components/is-plain-click';
 import { Icon } from '@/components/ui/icon';
 import { textLinkVariants } from '@/components/ui/text-link';
-import { isPlainClick } from '@/components/use-list-navigation';
 import { captureEvent } from '@/lib/analytics/capture-event';
 import { fetchRandomPoemSlugWithRetry } from '@/lib/api/random-poem';
 import { WEB_API_PROXY_PREFIX } from '@/lib/constants/config';

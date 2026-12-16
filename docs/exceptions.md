@@ -724,7 +724,7 @@ Paths are relative to `apps/web/src/` unless they start at the repo root.
 ### Truncated text uses `truncate-ink`, not `truncate`
 
 - **What:** text that ends in an ellipsis uses the `truncate-ink` utility in `styles/globals.css`, not Tailwind's `truncate`. It clips only sideways, and its inline padding, cancelled by an equal negative margin, moves the clip edge 4 px out on each side. List and search result titles use `line-clamp-ink-2`, which wraps to two lines before the ellipsis and keeps the same inline padding.
-- **Where:** `styles/globals.css`, `components/ui-extended/list-card.tsx`, `components/ui-extended/select.tsx`, `components/prev-next.tsx`, `components/feelings/feeling-verse-item.tsx`, `pages/account/index.astro`
+- **Where:** `styles/globals.css`, `components/ui-extended/list-card.tsx`, `components/ui-extended/select.tsx`, `components/previous-next.tsx`, `components/feelings/feeling-verse-card.tsx`, `pages/account/index.astro`
 - **Why:** Arabic glyphs draw past their own box, and `truncate` clips at the box edge.
   - The tails of a final `ر`, `ز`, and `و` reach past the end of the word, up to 0.125 em in Thmanyah. Text that fits its box lost the tip of its last letter.
   - The hamza in Amiri, and the dots under `ي` and the tails of `و` and `م` in Thmanyah and Scheherazade New, reach above and below the line box. Chrome cut up to 3 px, so a final `ي` lost its dots and read as `ى`.
@@ -739,7 +739,7 @@ Paths are relative to `apps/web/src/` unless they start at the repo root.
   - It keeps them in the URL with nuqs (`history: 'push'`).
   - When a fetch fails, it falls back to a full page load of the same URL.
   - It sends a PostHog `$pageview` itself on each change, and on back or forward.
-- **Where:** `components/poet/poet-poems.tsx`, `components/poet/poet-poem-filters.tsx`, `components/use-list-navigation.ts`, `lib/list-query-client.ts`, `lib/poet-search-params.ts`, `lib/api/proxy-allowlist.ts`, `pages/poets/[slug].astro`
+- **Where:** `components/poet/poet-poems.tsx`, `components/poet/poet-poem-filters.tsx`, `components/is-plain-click.ts`, `components/use-pageview-capture.ts`, `lib/list-query-client.ts`, `lib/poet-search-params.ts`, `lib/api/proxy-allowlist.ts`, `pages/poets/[slug].astro`
 - **Why:** a change of meter, rhyme, or theme keeps the reader's scroll position and focus, which a full page load would reset.
   - It needs the proxy to forward `poems` and `poems/facets`. The proxy does that only for a request that names exactly one poet. So the browser reaches one poet's poems at the visitor rate limit, and never the whole poem list.
   - Pageviews are sent by hand, because PostHog's `defaults: '2026-05-30'` turns on `capture_pageview: 'history_change'`. That compares only the path, so a change of only the query is not captured.

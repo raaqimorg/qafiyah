@@ -28,7 +28,7 @@ describe('page spacing', () => {
 
   it('lets the parent gap own the space between siblings', () => {
     const banned: [string, string[]][] = [
-      ['components/prev-next.tsx', ['className="mt-8"']],
+      ['components/previous-next.tsx', ['className="mt-8"']],
       ['pages/poets/index.astro', ['contentGap=']],
       ['pages/feelings/[slug].astro', ['gap-4 pt-8']],
       ['pages/login.astro', ["'mb-2'"]],
@@ -39,7 +39,7 @@ describe('page spacing', () => {
         'components/search/sections.tsx',
         ['space-y-3', 'text-micro text-text-muted focus:outline-none'],
       ],
-      ['components/feelings/feeling-verse-item.tsx', ['py-5']],
+      ['components/feelings/feeling-verse-card.tsx', ['py-5']],
       ['pages/500.astro', ['gap-5']],
       ['pages/poets/[slug].astro', ['flex-col gap-3']],
       [

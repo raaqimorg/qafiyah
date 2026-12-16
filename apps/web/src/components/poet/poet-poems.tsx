@@ -5,11 +5,12 @@ import { NuqsAdapter } from 'nuqs/adapters/react';
 import { useEffect, useState } from 'react';
 
 import { CardList } from '@/components/card-list';
+import { isPlainClick } from '@/components/is-plain-click';
 import { IslandErrorBoundary } from '@/components/island-error-boundary';
 import { PoetPoemFilters } from '@/components/poet/poet-poem-filters';
-import { Pagination } from '@/components/prev-next';
+import { Pagination } from '@/components/previous-next';
 import { StateMessage } from '@/components/ui-extended/state-message';
-import { isPlainClick, usePageviews } from '@/components/use-list-navigation';
+import { usePageviewCapture } from '@/components/use-pageview-capture';
 import { apiBrowser } from '@/lib/api/browser-client';
 import { MessagesProvider, useMessages } from '@/lib/i18n/messages-context';
 import { localeQuery, localized } from '@/lib/i18n/page';
@@ -110,7 +111,7 @@ function PoetPoemsList({ poetSlug, facets: serverFacets }: Props) {
   const { locale } = messages;
   const [params, setParams] = useQueryStates(poetSearchParsers, { history: 'push' });
   const queryClient = useQueryClient();
-  const capturePageview = usePageviews();
+  const capturePageview = usePageviewCapture();
   const state = toListState(params);
   const pageUrl = localized(locale, poetUrl(poetSlug, { ...state.filters, cursor: state.cursor }));
 

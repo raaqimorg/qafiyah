@@ -4,12 +4,12 @@ import { describe, expect, it } from 'vitest';
 import { derivePagination } from '@/lib/pagination';
 
 import { CARD_LIST_CLASS } from './card-list';
-import { Pagination, PrevNext } from './prev-next';
+import { Pagination, PreviousNext } from './previous-next';
 
-type Side = Parameters<typeof PrevNext>[0]['previous'];
+type Side = Parameters<typeof PreviousNext>[0]['previous'];
 
 function render(previous: Side, next: Side): string {
-  return renderToStaticMarkup(<PrevNext label="التنقل" previous={previous} next={next} />);
+  return renderToStaticMarkup(<PreviousNext label="التنقل" previous={previous} next={next} />);
 }
 
 const PAGE_PREV = { href: '/meters/altawil?cursor=p', label: 'السابق' };
@@ -19,10 +19,10 @@ function tag(html: string, rel: string): string {
   return html.match(new RegExp(`<a[^>]*rel="${rel}"[^>]*>`))?.[0] ?? '';
 }
 
-describe('PrevNext', () => {
+describe('PreviousNext', () => {
   it('spaces the two sides with the column gap of the two-column card list', () => {
     const html = renderToStaticMarkup(
-      <PrevNext
+      <PreviousNext
         label="l"
         previous={{ href: '/a', label: 'p', title: 'a' }}
         next={{ href: '/b', label: 'n', title: 'b' }}
@@ -180,7 +180,7 @@ describe('Pagination', () => {
   });
 });
 
-describe('PrevNext boxes', () => {
+describe('PreviousNext boxes', () => {
   it('draws the link and the disabled side with the same boxed card border', () => {
     const html = render({ ...PAGE_PREV, href: undefined, emptyTitle: 'x' }, PAGE_NEXT);
     const disabled =

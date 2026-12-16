@@ -5,7 +5,7 @@ import { cardVariants } from '@/components/ui/card';
 import { Icon } from '@/components/ui/icon';
 import { SITE_URL } from '@/lib/constants/config';
 import { formatPoemText } from '@/lib/constants/copy';
-import { jumpTerm } from '@/lib/feelings/jump-term';
+import { getVerseHighlightText } from '@/lib/feelings/verse-highlight-text';
 import { localized, messagesFor } from '@/lib/i18n/page';
 import { poemUrl } from '@/lib/urls';
 import { cn } from '@/lib/utils';
@@ -21,7 +21,7 @@ export function verseCopyText(
   return `${formatPoemText([verse.parts], verse.poet.name)}\n${SITE_URL}${localized(locale, poemUrl(verse.poem.slug))}`;
 }
 
-export function FeelingVerseItem({
+export function FeelingVerseCard({
   verse,
   locale,
 }: {
@@ -41,7 +41,7 @@ export function FeelingVerseItem({
     >
       <p className="text-micro text-brand">{verse.feeling.name}</p>
       <a
-        href={localized(locale, poemUrl(verse.poem.slug, [jumpTerm(verse.parts)]))}
+        href={localized(locale, poemUrl(verse.poem.slug, [getVerseHighlightText(verse.parts)]))}
         className={cn(
           'stretched-link flex w-fit max-w-full min-w-verse flex-col gap-0.5 font-poem text-verse text-text'
         )}

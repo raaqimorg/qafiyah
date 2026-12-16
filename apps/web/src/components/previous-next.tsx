@@ -33,7 +33,7 @@ const DISABLED_CLASS = cn(
   'pointer-events-none text-text-subtle opacity-50'
 );
 
-function PrevNextSide({
+function PreviousNextSide({
   side,
   rel,
   titled,
@@ -72,7 +72,7 @@ function PrevNextSide({
   );
 }
 
-export function PrevNext({ label, previous, next, onLinkClick, className }: Props) {
+export function PreviousNext({ label, previous, next, onLinkClick, className }: Props) {
   if (previous.href === undefined && next.href === undefined) return null;
   const titled = [previous, next].some(
     (side) => side.title !== undefined || side.emptyTitle !== undefined
@@ -87,8 +87,8 @@ export function PrevNext({ label, previous, next, onLinkClick, className }: Prop
         className
       )}
     >
-      <PrevNextSide side={previous} rel="prev" titled={titled} onLinkClick={onLinkClick} />
-      <PrevNextSide side={next} rel="next" titled={titled} onLinkClick={onLinkClick} />
+      <PreviousNextSide side={previous} rel="prev" titled={titled} onLinkClick={onLinkClick} />
+      <PreviousNextSide side={next} rel="next" titled={titled} onLinkClick={onLinkClick} />
     </nav>
   );
 }
@@ -104,7 +104,7 @@ export function Pagination({
 }) {
   const { chrome } = useMessages(locale);
   return (
-    <PrevNext
+    <PreviousNext
       label={chrome.pagination}
       previous={{ href: prevUrl, label: chrome.previousPage }}
       next={{ href: nextUrl, label: chrome.nextPage }}

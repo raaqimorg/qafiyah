@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest';
 
 import { SITE_URL } from '@/lib/constants/config';
 
-import { FeelingVerseItem, verseCopyText } from './feeling-verse-item';
+import { FeelingVerseCard, verseCopyText } from './feeling-verse-card';
 
 import type { FeelingVerse } from '@/lib/server/feelings';
 
@@ -21,9 +21,9 @@ const verse = (overrides: Partial<FeelingVerse>): FeelingVerse => ({
 });
 
 const render = (row: FeelingVerse) =>
-  renderToStaticMarkup(<FeelingVerseItem verse={row} locale="ar" />);
+  renderToStaticMarkup(<FeelingVerseCard verse={row} locale="ar" />);
 
-describe('FeelingVerseItem', () => {
+describe('FeelingVerseCard', () => {
   it('draws the verse as the shared row card, with a press fill', () => {
     const card = /<li class="([^"]*)"/.exec(render(verse({})))?.[1] ?? '';
     expect(card.split(' ')).toEqual(
@@ -75,7 +75,7 @@ describe('FeelingVerseItem', () => {
 
   it('indents the second half of an English verse on phones and staggers it like Arabic from tablet up', () => {
     const html = renderToStaticMarkup(
-      <FeelingVerseItem
+      <FeelingVerseCard
         verse={verse({ parts: ['If only you had stayed,', 'or on a sharp edge.'] })}
         locale="en"
       />

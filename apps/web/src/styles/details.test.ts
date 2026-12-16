@@ -75,7 +75,7 @@ describe('component details', () => {
   });
 
   it('draws the copy icon at one size', () => {
-    expect(read('components/feelings/feeling-verse-item.tsx')).not.toMatch(
+    expect(read('components/feelings/feeling-verse-card.tsx')).not.toMatch(
       /icon=\{Copy\}\s*size="sm"/
     );
   });
