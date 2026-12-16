@@ -11,7 +11,7 @@ use crate::contract::locales::{NameTranslation, OriginalName};
 use crate::contract::poets::{PoetSlugEntry, PoetStats};
 use crate::contract::search::PoetListItem;
 use crate::domain::localize;
-use crate::domain::search::{self, PoetListParams};
+use crate::domain::search::PoetListParams;
 use crate::envelope::{ItemEnvelope, PageEnvelope};
 use crate::error::{AppError, Resource};
 use crate::extract::{SafePath, SafeQuery, invalid_path_slug, invalid_query_parameter};
@@ -64,7 +64,7 @@ pub(crate) async fn list(
     let served = served(&state, params.locale.as_ref()).await?;
     let q = params
         .q
-        .map(|text| search::normalize_query(text.as_str()))
+        .map(|text| text.as_str().to_owned())
         .unwrap_or_default();
     let cursor = params.cursor.map(PageCursor::into_inner);
     if cursor

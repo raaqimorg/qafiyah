@@ -10,9 +10,10 @@ use axum::response::Response;
 use crate::accounts::keys::Caller;
 use crate::client_ip;
 use crate::constants::{
-    API_KEY_HEADER, BURST_WINDOW_SECONDS, IPV6_BLOCK_MULTIPLIER, RATE_LIMIT_LIMIT_HEADER,
-    RATE_LIMIT_MAX_TRACKED, RATE_LIMIT_REMAINING_HEADER, RATE_LIMIT_RESET_HEADER,
-    RATE_LIMIT_SWEEP_SECONDS, SECONDS_PER_HOUR, VISITOR_REQUESTS, WINDOW_SECONDS,
+    API_KEY_HEADER, BURST_WINDOW_SECONDS, IPV6_BLOCK_MULTIPLIER, KEY_LOOKUP_REQUESTS,
+    RATE_LIMIT_LIMIT_HEADER, RATE_LIMIT_MAX_TRACKED, RATE_LIMIT_REMAINING_HEADER,
+    RATE_LIMIT_RESET_HEADER, RATE_LIMIT_SWEEP_SECONDS, SECONDS_PER_HOUR, VISITOR_REQUESTS,
+    WINDOW_SECONDS,
 };
 use crate::error::AppError;
 use crate::state::AppState;
@@ -22,6 +23,10 @@ pub enum Bucket {
     User(i64),
     UserBurst(i64),
     KeyedIp(IpAddr),
+    KeyedBlock(Ipv6Addr),
+    KeyLookup(IpAddr),
+    KeyLookupBlock(Ipv6Addr),
+    KeyLookupUnknown,
     Ip(IpAddr),
     Ipv6Block(Ipv6Addr),
     Visitor(IpAddr),
@@ -38,7 +43,7 @@ impl Bucket {
     fn is_per_address(self) -> bool {
         matches!(
             self,
-            Self::Ip(_) | Self::KeyedIp(_) | Self::Visitor(_) | Self::McpIp(_)
+            Self::Ip(_) | Self::KeyedIp(_) | Self::KeyLookup(_) | Self::Visitor(_) | Self::McpIp(_)
         )
     }
 }
@@ -195,6 +200,30 @@ fn limits_for(caller: Option<Caller>, address: Option<IpAddr>, anon: u32) -> Vec
             ceiling,
             window: WINDOW_SECONDS,
         });
+        if let IpAddr::V6(v6) = address {
+            limits.push(Limit {
+                bucket: Bucket::KeyedBlock(slash_48(v6)),
+                ceiling: ceiling.saturating_mul(IPV6_BLOCK_MULTIPLIER),
+                window: WINDOW_SECONDS,
+            });
+        }
+    }
+    limits
+}
+
+fn key_lookup_limits(address: Option<IpAddr>) -> Vec<Limit> {
+    let address = address.map(bucket_address);
+    let mut limits = vec![Limit {
+        bucket: address.map_or(Bucket::KeyLookupUnknown, Bucket::KeyLookup),
+        ceiling: KEY_LOOKUP_REQUESTS,
+        window: WINDOW_SECONDS,
+    }];
+    if let Some(IpAddr::V6(v6)) = address {
+        limits.push(Limit {
+            bucket: Bucket::KeyLookupBlock(slash_48(v6)),
+            ceiling: KEY_LOOKUP_REQUESTS.saturating_mul(IPV6_BLOCK_MULTIPLIER),
+            window: WINDOW_SECONDS,
+        });
     }
     limits
 }
@@ -234,11 +263,10 @@ impl Limiter {
                     .div_euclid(limit.window)
                     .saturating_add(1)
                     .saturating_mul(limit.window);
-                let count = windows
-                    .get(&limit.bucket)
-                    .filter(|window| window.expires == expires)
-                    .map_or(0, |window| window.count);
-                (expires, count)
+                match windows.get(&limit.bucket) {
+                    Some(window) if window.expires >= expires => (window.expires, window.count),
+                    _ => (expires, 0),
+                }
             })
             .collect();
         let allowed = limits
@@ -355,14 +383,26 @@ pub async fn layer(State(state): State<AppState>, request: Request, next: Next) 
     let mcp = state.keys.is_mcp(key);
     let caller = match key {
         Some(key) if !mcp && visitor.is_none() && crate::accounts::keys::is_well_formed(key) => {
-            state
-                .key_cache
-                .resolve(state.api_keys.as_ref(), key, now)
-                .await
-                .unwrap_or(None)
+            let cached = state.key_cache.get(key, now);
+            let address = client_ip::resolve_from(request.headers(), peer, &state.trusted_proxies);
+            if cached.is_some()
+                || state
+                    .limiter
+                    .check_all(&key_lookup_limits(address), now)
+                    .allowed
+            {
+                state
+                    .key_cache
+                    .resolve(state.api_keys.as_ref(), key, now)
+                    .await
+                    .unwrap_or(None)
+            } else {
+                None
+            }
         }
         _ => None,
     };
+    let now = now_seconds();
 
     let limits = if mcp {
         mcp_limits(
@@ -715,6 +755,41 @@ mod tests {
         assert_eq!(limits[1].ceiling, 10);
         assert_eq!(limits[2].ceiling, 1_500);
         assert_eq!(limits[2].bucket, Bucket::KeyedIp(address));
+    }
+
+    #[test]
+    fn a_keyed_ipv6_caller_also_gets_a_slash_48_ceiling() {
+        let address: IpAddr = "2001:db8:1:2::9".parse().expect("an address");
+        let limits = limits_for(Some(caller(Some(1_500))), Some(address), 60);
+        assert_eq!(limits.len(), 4);
+        assert_eq!(
+            limits[3].bucket,
+            Bucket::KeyedBlock("2001:db8:1::".parse().expect("an address"))
+        );
+        assert_eq!(limits[3].ceiling, 1_500 * IPV6_BLOCK_MULTIPLIER);
+    }
+
+    #[test]
+    fn uncached_key_lookups_stop_at_the_address_budget() {
+        let limiter = Limiter::default();
+        let address = Some(IpAddr::from([192, 0, 2, 7]));
+        for _ in 0..KEY_LOOKUP_REQUESTS {
+            assert!(limiter.check_all(&key_lookup_limits(address), 0).allowed);
+        }
+        assert!(!limiter.check_all(&key_lookup_limits(address), 0).allowed);
+        let other = Some(IpAddr::from([192, 0, 2, 8]));
+        assert!(limiter.check_all(&key_lookup_limits(other), 0).allowed);
+    }
+
+    #[test]
+    fn a_late_request_counts_against_the_newer_window_instead_of_replacing_it() {
+        let limiter = Limiter::default();
+        let limits = one(ip(1), 2);
+        assert!(limiter.check_all(&limits, HOUR).allowed);
+        assert!(limiter.check_all(&limits, HOUR - 1).allowed);
+        let refused = limiter.check_all(&limits, HOUR);
+        assert!(!refused.allowed);
+        assert_eq!(refused.sustained.reset, 2 * HOUR);
     }
 
     #[test]

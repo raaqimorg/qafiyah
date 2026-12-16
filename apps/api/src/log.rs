@@ -16,6 +16,7 @@ use crate::traces;
 
 const SLOW_REQUEST: Duration = Duration::from_secs(2);
 const UNMATCHED_ROUTE: &str = "unmatched";
+const LOGGED_PATH_BYTES: usize = 512;
 const PRODUCTION: &str = "production";
 
 fn skipped(path: &str) -> bool {
@@ -68,12 +69,18 @@ pub fn init(
 #[derive(Clone, Copy, Debug, Default)]
 pub struct RequestSpan;
 
+fn logged_path(path: &str) -> &str {
+    path.get(..path.floor_char_boundary(LOGGED_PATH_BYTES))
+        .unwrap_or_default()
+}
+
 impl<B> MakeSpan<B> for RequestSpan {
     fn make_span(&mut self, request: &Request<B>) -> Span {
         let path = request.uri().path();
         if skipped(path) {
             return Span::none();
         }
+        let path = logged_path(path);
         let route = request
             .extensions()
             .get::<MatchedPath>()
@@ -160,6 +167,15 @@ pub fn record_results(total: u64) {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn a_long_path_is_cut_to_its_logged_length_on_a_letter_boundary() {
+        let long = format!("/{}", "ش".repeat(1000));
+        let logged = logged_path(&long);
+        assert!(logged.len() <= LOGGED_PATH_BYTES);
+        assert!(long.starts_with(logged));
+        assert_eq!(logged_path("/v1/poems"), "/v1/poems");
+    }
+
     use super::*;
 
     #[test]

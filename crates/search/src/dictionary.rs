@@ -1,4 +1,5 @@
 use std::num::NonZeroUsize;
+use std::panic::{self, AssertUnwindSafe};
 use std::path::Path;
 use std::sync::mpsc::{self, Receiver, Sender};
 use std::sync::{Arc, Mutex};
@@ -45,7 +46,8 @@ fn serve(affixes: &str, words: &str, jobs: &Arc<Mutex<Receiver<Job>>>) {
         let Ok((word, answer)) = job else {
             return;
         };
-        if answer.send(longest(hunspell.stem(&word))).is_err() {
+        let stems = panic::catch_unwind(AssertUnwindSafe(|| hunspell.stem(&word)));
+        if answer.send(stems.ok().and_then(longest)).is_err() {
             continue;
         }
     }
@@ -95,6 +97,9 @@ impl Dictionary {
 
 impl DictionaryStems for Dictionary {
     fn longest_stem(&self, word: &str) -> Option<String> {
+        if word.contains('\0') {
+            return None;
+        }
         if let Some(found) = self
             .cache
             .lock()
@@ -108,5 +113,29 @@ impl DictionaryStems for Dictionary {
             cache.put(word.to_owned(), stem.clone());
         }
         stem
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn one_thread() -> Dictionary {
+        let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("hunspell/ar");
+        Dictionary::open(&dir, 1, 10).expect("the Ayaspell dictionary")
+    }
+
+    #[test]
+    fn a_word_with_a_nul_byte_has_no_stem() {
+        assert_eq!(one_thread().longest_stem("كتاب\0"), None);
+    }
+
+    #[test]
+    fn a_panic_inside_hunspell_leaves_the_thread_serving() {
+        let dictionary = one_thread();
+        let before = dictionary.ask("الكتاب");
+        assert!(before.is_some());
+        assert_eq!(dictionary.ask("كتاب\0"), None);
+        assert_eq!(dictionary.ask("الكتاب"), before);
     }
 }
