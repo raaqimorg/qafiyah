@@ -165,6 +165,7 @@ TLS ends at Cloudflare. So the configuration is plain HTTP by design, and `$sche
 
 - The redirect from www to the apex is its own `server` block, with `https://qafiyah.com` written into it.
 - Redirects on the same host (trailing slashes) stay relative (`absolute_redirect off`). So the browser keeps https, and never sees an `http://` Location or the internal port `:8080`.
+- A path with `//`, a backslash, an encoded slash or backslash, or a dot segment gets 400. nginx keys its cache and its limits on the normalized path, so it refuses any path that Astro could read differently.
 - The baseline security headers are `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, and `X-Frame-Options: DENY`.
   - They are in `apps/web/nginx-security-headers.conf`. They reach browsers unchanged only while Cloudflare's **Add security headers** Managed Transform stays off (above).
   - The file is included at server scope. It is included again in every `location` that sets its own headers, because nginx then drops the inherited `add_header`.
@@ -201,7 +202,7 @@ It runs as a non-root reverse proxy on `127.0.0.1:80`. It inspects every request
 
 ### Rollout: DetectionOnly to On
 
-CRS can block **Arabic search input** by mistake, because unusual encodings or punctuation can trip the SQL injection or XSS rules. So the WAF ships with **`MODSEC_RULE_ENGINE=DetectionOnly`**. In this mode, it evaluates the rules and **logs** the requests that it would block, but lets every request through. Run it this way against real traffic first, then enforce it. `.claude/skills/deploy/SKILL.md` has the ordered steps to change to `On`, and the bypass and rollback.
+CRS can block **Arabic search input** by mistake, because unusual encodings or punctuation can trip the SQL injection or XSS rules. So the WAF ships with **`MODSEC_RULE_ENGINE=DetectionOnly`**. In this mode, it evaluates the rules and **logs** the requests that it would block, but lets every request through. Run it this way against real traffic first, then enforce it. Its audit log keeps parts A, H, and Z only (`MODSEC_AUDIT_LOG_PARTS`), so request headers such as cookies and API keys never reach Loki. `.claude/skills/deploy/SKILL.md` has the ordered steps to change to `On`, and the bypass and rollback.
 
 > **Check before enforcement (2026-06-18): `On` is considered safe.**
 >
@@ -232,7 +233,7 @@ Prometheus, Loki, Alloy, Grafana, postgres_exporter, blackbox_exporter, and the 
   - A change to it in `secrets/prod.enc.env` takes effect on the next deploy.
 - **Disk:**
   - Prometheus keeps 15 days or 1 GB in the `qafiyah-prometheus-data` volume, whichever is smaller. A wipe loses only history. Do it only when someone asks: `docker compose rm -sf prometheus && docker volume rm qafiyah-prometheus-data`, then `docker compose up -d prometheus`.
-  - Loki keeps 7 days of logs in `qafiyah-loki-data`. Alloy limits each service to 10 lines a second, beyond a burst of 2,000. So a flood of requests keeps Loki under about 1 GB.
+  - Loki keeps 7 days of logs in `qafiyah-loki-data`. Alloy limits each service to 10 lines a second, beyond a burst of 2,000. Loki cuts each line at 16 KB. So a flood of requests keeps Loki under about 1 GB.
   - Alloy keeps only its read positions, in `qafiyah-alloy-data`.
 
 ### Accounts database backups

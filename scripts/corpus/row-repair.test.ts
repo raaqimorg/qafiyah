@@ -8,6 +8,7 @@ import {
   applySplits,
   buildApplySql,
   csvLine,
+  csvText,
   parseAnswers,
   planPoem,
   scoreMeasure,
@@ -679,5 +680,17 @@ describe('scoreMeasure', () => {
 describe('csvLine', () => {
   it('quotes a field that holds a comma, a quote, or a newline', () => {
     expect(csvLine(['a', 'b,c', 'say "hi"'])).toBe('a,"b,c","say ""hi"""');
+  });
+
+  it('keeps a field that starts like a formula from running in a spreadsheet', () => {
+    expect(csvLine(['=1+1', ' @x', '-a', '+b', 'ok'])).toBe("'=1+1,' @x,'-a,'+b,ok");
+  });
+});
+
+describe('csvText', () => {
+  it('reads back a field that csvLine guarded', () => {
+    for (const text of ['=1+1', '-a', 'plain', "'quoted"]) {
+      expect(csvText(csvLine([text]))).toBe(text);
+    }
   });
 });

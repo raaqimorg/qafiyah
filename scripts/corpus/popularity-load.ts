@@ -43,6 +43,26 @@ export function pageViewersRows(body: unknown): PageViewers[] {
   });
 }
 
+export type ViewerJump = {
+  readonly slug: string;
+  readonly before: number;
+  readonly after: number;
+};
+
+const JUMP_FACTOR = 10;
+const JUMP_FLOOR = 50;
+
+export function sharpJumps(
+  previous: ReadonlyMap<string, number>,
+  rows: readonly PageViewers[]
+): ViewerJump[] {
+  return rows.flatMap((row) => {
+    const before = previous.get(row.slug) ?? 0;
+    const sharp = row.viewers >= JUMP_FLOOR && row.viewers > JUMP_FACTOR * Math.max(before, 1);
+    return sharp ? [{ slug: row.slug, before, after: row.viewers }] : [];
+  });
+}
+
 export function loadSql(rows: readonly PageViewers[]): string {
   const data = rows.map((row) => `${row.slug},${row.viewers}\n`).join('');
   return [
