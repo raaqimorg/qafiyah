@@ -248,6 +248,7 @@ Prometheus, Loki, Alloy, Grafana, postgres_exporter, blackbox_exporter, and the 
   - Grafana alerts the Telegram group when the last success is more than 26 hours old. The metric exists only after the first successful run, so run one backup by hand after you install the timer.
 - The recipient is an age public key whose private half is never on the VPS. It is a maintainer's key, never the VPS's own sops key. So the VPS can write backups, but cannot read them.
 - An R2 lifecycle rule on the bucket controls retention (it deletes `accounts/` objects after 30 days). The script does not.
+- An R2 bucket lock rule keeps each `accounts/` object for 30 days, so nobody can delete or replace a recent backup.
 - The bucket is **not** `qafiyah-assets`, which is public at `cdn.qafiyah.com`. The backup bucket has no public binding and no custom domain.
 - The upload uses an R2 API token with object read and write on the backup bucket only. It is not the deploy token, and it cannot reach `qafiyah-assets`. This limit keeps a compromised VPS away from the public asset bucket.
 - The required environment is `ACCOUNTS_BACKUP_BUCKET`, `ACCOUNTS_BACKUP_RECIPIENT`, `ACCOUNTS_BACKUP_R2_ENDPOINT` (`https://<account-id>.r2.cloudflarestorage.com`), `ACCOUNTS_BACKUP_R2_ACCESS_KEY_ID`, and `ACCOUNTS_BACKUP_R2_SECRET_ACCESS_KEY`. The host also needs `age`, which is installed with sops (see `docs/deployment/secrets.md`).

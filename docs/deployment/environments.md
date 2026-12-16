@@ -201,6 +201,7 @@ These steps set up its password and backups on a new server:
 2. **Create a private R2 bucket for backups, and a token that only it accepts.**
    - Do not use `qafiyah-assets`, which is public at `cdn.qafiyah.com`. The new bucket gets no public binding and no custom domain.
    - Add a lifecycle rule that deletes `accounts/` objects after 30 days.
+   - Add a bucket lock rule on `accounts/` with an age of 30 days, so a leaked token cannot delete or replace a recent backup.
    - Create an R2 API token with object read and write on that bucket only, not the deploy token. Then a compromised VPS cannot reach the public asset bucket. The token gives an access key ID, a secret access key, and the S3 endpoint.
 3. **Set the `ACCOUNTS_BACKUP_*` values in `secrets/prod.enc.env`, then install the timer.** See "Accounts database backups" in `docs/deployment/services.md`. It lists the variables, the two install commands, and how to restore.
 
