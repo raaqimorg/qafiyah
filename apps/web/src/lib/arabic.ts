@@ -64,6 +64,14 @@ export function formatArabicCount({
 
 const NOT_ARABIC_DIGIT_OR_SPACE_REGEX = /[^؀-ۿݐ-ݿࢠ-ࣿ0-9\s]/g;
 
+const NOT_ARABIC_LATIN_DIGIT_OR_SPACE_REGEX = /[^؀-ۿݐ-ݿࢠ-ࣿ\p{Script=Latin}0-9\s'’-]/gu;
+
+const ARABIC_LETTER_REGEX = /[\u0621-\u064A]/;
+
+export function hasArabicLetters(text: string): boolean {
+  return ARABIC_LETTER_REGEX.test(text);
+}
+
 export const NOT_BASIC_ARABIC_DIGIT_OR_SPACE_REGEX = /[^؀-ۿ0-9\s]/g;
 
 const WHITESPACE_RUN_REGEX = /\s+/g;
@@ -71,13 +79,21 @@ const LEADING_WHITESPACE_REGEX = /^\s+/;
 
 const INVISIBLE_FORMATTING_REGEX = /[\u200B-\u200F\u202A-\u202E\u2066-\u2069\u061C]/g;
 
-export function sanitizeArabicInput(raw: string): string {
+function sanitizeInput(raw: string, notAllowed: RegExp): string {
   return raw
     .normalize('NFKC')
     .replaceAll(INVISIBLE_FORMATTING_REGEX, '')
-    .replaceAll(NOT_ARABIC_DIGIT_OR_SPACE_REGEX, ' ')
+    .replaceAll(notAllowed, ' ')
     .replaceAll(WHITESPACE_RUN_REGEX, ' ')
     .replace(LEADING_WHITESPACE_REGEX, '');
+}
+
+export function sanitizeArabicInput(raw: string): string {
+  return sanitizeInput(raw, NOT_ARABIC_DIGIT_OR_SPACE_REGEX);
+}
+
+export function sanitizeArabicOrLatinInput(raw: string): string {
+  return sanitizeInput(raw, NOT_ARABIC_LATIN_DIGIT_OR_SPACE_REGEX);
 }
 
 export function stripInputNoise(raw: string): string {

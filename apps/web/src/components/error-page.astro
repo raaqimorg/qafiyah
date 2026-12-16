@@ -1,0 +1,20 @@
+---
+import Layout from '@/layouts/layout.astro';
+
+type Props = {
+  readonly code: string;
+  readonly message: string;
+};
+
+const { code, message } = Astro.props;
+---
+
+<Layout title={`${code} | ${message}`} description={message} robotsIndex={false}>
+  <div class="mx-auto flex h-full w-full min-w-0 flex-col items-center justify-center gap-12 text-center">
+    <div class="flex flex-col items-center justify-center gap-2">
+      <p class="text-error-code wrap-anywhere text-text-subtle">{code}</p>
+      <h1 class="text-display wrap-anywhere text-text-muted">{message}</h1>
+    </div>
+    <slot />
+  </div>
+</Layout>

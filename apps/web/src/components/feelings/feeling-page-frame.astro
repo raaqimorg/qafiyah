@@ -1,0 +1,18 @@
+---
+import { PAGE_SPACE } from '@/lib/constants/design-tokens';
+import { cn } from '@/lib/utils';
+import { LOCALES, type Locale } from '@qafiyah/config';
+
+interface Props {
+  locale: Locale;
+}
+
+const { locale } = Astro.props;
+---
+
+<div
+  class={cn(PAGE_SPACE.page, 'mx-auto flex w-full max-w-(--container-reading) flex-col gap-6')}
+  dir={LOCALES[locale].dir}
+>
+  <slot />
+</div>

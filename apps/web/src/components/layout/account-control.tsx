@@ -1,23 +1,32 @@
 import * as React from 'react';
 
+import { avatarVariants } from '@/components/ui/avatar';
+import { textLinkVariants } from '@/components/ui/text-link';
 import { browserStorage } from '@/lib/browser-storage';
 import { VIEWER_STORAGE_KEY } from '@/lib/constants/config';
+import { localized, messagesFor } from '@/lib/i18n/page';
 import { cn } from '@/lib/utils';
 import { initialOf, stateFromSnapshot, type ViewerState } from '@/lib/viewer-cache';
 import { hasViewerHint, loadViewer } from '@/lib/viewer-session';
 
-const AVATAR =
-  'bg-surface-sunken text-text-muted inline-flex shrink-0 items-center justify-center overflow-hidden rounded-full bg-cover bg-center leading-none';
-
-const SLOT = 'hidden h-8 w-28 items-center justify-end in-data-viewer:inline-flex';
-const NAV_ITEM =
-  'text-text-muted hover:bg-surface-hover hover:text-text -my-1 -me-2 inline-flex items-center gap-2 rounded-md px-2 py-1 whitespace-nowrap transition-colors duration-200 focus-ring';
+const SLOT = 'hidden items-center lg:min-w-28 justify-end in-data-viewer:inline-flex';
+const NAV_ITEM = cn(textLinkVariants({ variant: 'nav' }), 'gap-2 px-1.5 whitespace-nowrap xl:px-1');
+const LABEL = 'sr-only lg:not-sr-only';
+const COMPACT_LINK = cn(
+  avatarVariants({ size: 'fill' }),
+  "relative focus-ring after:absolute after:-inset-3 after:content-[''] xxs:after:-inset-2.5"
+);
 const COMPACT_SLOT =
   'hidden size-5 items-center justify-center xxs:size-6 in-data-viewer:inline-flex';
 
+import type { Locale } from '@qafiyah/config';
+
 type Props = {
   readonly compact?: boolean;
+  readonly locale?: Locale | undefined;
 };
+
+type AccountLink = { readonly href: string; readonly label: string };
 
 function readSnapshot(): string {
   if (!hasViewerHint()) return 'anonymous';
@@ -30,7 +39,11 @@ function readSnapshot(): string {
 
 const subscribeToNothing = () => () => {};
 
-export function AccountControl({ compact = false }: Props) {
+export function AccountControl({ compact = false, locale = 'ar' }: Props) {
+  const link: AccountLink = {
+    href: localized(locale, '/account'),
+    label: messagesFor(locale).chrome.account,
+  };
   const snapshot = React.useSyncExternalStore(subscribeToNothing, readSnapshot, () => null);
   const [fetched, setFetched] = React.useState<ViewerState | undefined>(undefined);
 
@@ -54,61 +67,73 @@ export function AccountControl({ compact = false }: Props) {
   const state = fetched ?? stateFromSnapshot(browserStorage, snapshot);
   if (state.kind === 'anonymous') return null;
 
-  return <span className={compact ? COMPACT_SLOT : SLOT}>{renderState(state, compact)}</span>;
+  return <span className={compact ? COMPACT_SLOT : SLOT}>{renderState(state, compact, link)}</span>;
 }
 
-function renderKnownViewer(compact: boolean): React.ReactNode {
+function renderKnownViewer(compact: boolean, link: AccountLink): React.ReactNode {
   const shown = 'hidden in-data-[viewer=signed-in]:inline-flex';
-  const avatar = cn(AVATAR, 'bg-(image:--viewer-avatar) before:content-(--viewer-initial)');
+  const avatar = 'bg-(image:--viewer-avatar) before:content-(--viewer-initial)';
   if (compact) {
     return (
       <a
-        href="/account"
+        href={link.href}
         rel="nofollow"
-        aria-label="حسابي"
-        className={cn(shown, avatar, 'size-full text-xs focus-ring')}
+        aria-label={link.label}
+        className={cn(shown, COMPACT_LINK, avatar)}
       />
     );
   }
   return (
-    <a href="/account" rel="nofollow" className={cn(NAV_ITEM, shown)}>
-      <span aria-hidden="true" className={cn(avatar, 'size-5 text-xxs')} />
-      حسابي
+    <a href={link.href} rel="nofollow" className={cn(NAV_ITEM, shown)}>
+      <span aria-hidden="true" className={cn(avatarVariants({ size: 'sm' }), avatar)} />
+      <span className={LABEL}>{link.label}</span>
     </a>
   );
 }
 
-function renderSkeleton(compact: boolean, onlyWhileLoading: boolean): React.ReactNode {
+function renderSkeleton(
+  compact: boolean,
+  onlyWhileLoading: boolean,
+  label: string
+): React.ReactNode {
   const shown = onlyWhileLoading ? 'hidden in-data-[viewer=loading]:inline-flex' : 'inline-flex';
   if (compact) {
     return (
       <span
         aria-hidden="true"
-        className={cn(shown, 'size-full animate-pulse rounded-full bg-surface-sunken')}
+        className={cn(shown, 'size-full rounded-full bg-surface-sunken motion-safe:animate-pulse')}
       />
     );
   }
   return (
-    <span aria-hidden="true" className={cn(shown, '-me-2 items-center gap-2 px-2 py-1')}>
-      <span className="size-5 animate-pulse rounded-full bg-surface-sunken" />
-      <span className="h-4 w-10 animate-pulse rounded bg-surface-sunken" />
+    <span aria-hidden="true" className={cn(NAV_ITEM, shown, 'pointer-events-none no-underline')}>
+      <span
+        className={cn(
+          avatarVariants({ size: 'sm' }),
+          'bg-surface-sunken motion-safe:animate-pulse'
+        )}
+      />
+      <span className="hidden rounded-sm bg-surface-sunken text-transparent motion-safe:animate-pulse lg:inline">
+        {label}
+      </span>
     </span>
   );
 }
 
 function renderState(
   state: Exclude<ViewerState, { readonly kind: 'anonymous' }>,
-  compact: boolean
+  compact: boolean,
+  link: AccountLink
 ): React.ReactNode {
   if (state.kind === 'pending') {
     return (
       <>
-        {renderKnownViewer(compact)}
-        {renderSkeleton(compact, true)}
+        {renderKnownViewer(compact, link)}
+        {renderSkeleton(compact, true, link.label)}
       </>
     );
   }
-  if (state.kind === 'loading') return renderSkeleton(compact, false);
+  if (state.kind === 'loading') return renderSkeleton(compact, false, link.label);
 
   const { avatarData } = state.viewer;
   const avatarStyle = avatarData === null ? undefined : { backgroundImage: `url("${avatarData}")` };
@@ -117,10 +142,10 @@ function renderState(
   if (compact) {
     return (
       <a
-        href="/account"
+        href={link.href}
         rel="nofollow"
-        aria-label="حسابي"
-        className={cn(AVATAR, 'size-full text-xs focus-ring')}
+        aria-label={link.label}
+        className={COMPACT_LINK}
         style={avatarStyle}
       >
         {initial}
@@ -129,11 +154,11 @@ function renderState(
   }
 
   return (
-    <a href="/account" rel="nofollow" className={NAV_ITEM}>
-      <span aria-hidden="true" className={cn(AVATAR, 'size-5 text-xxs')} style={avatarStyle}>
+    <a href={link.href} rel="nofollow" className={NAV_ITEM}>
+      <span aria-hidden="true" className={avatarVariants({ size: 'sm' })} style={avatarStyle}>
         {initial}
       </span>
-      حسابي
+      <span className={LABEL}>{link.label}</span>
     </a>
   );
 }

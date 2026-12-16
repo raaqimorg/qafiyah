@@ -1,7 +1,5 @@
-import { formatArabicCount } from '@/lib/arabic';
 import { SITE_URL } from '@/lib/constants/config';
-import { SITE_NAME_AR } from '@/lib/constants/site-meta';
-import { VERSES_NOUN_FORMS } from '@/lib/constants/taxonomy-data';
+import { localized, messagesFor } from '@/lib/i18n/page';
 import {
   type BreadcrumbItem,
   buildBreadcrumbList,
@@ -20,12 +18,7 @@ import { feelingUrl, poemUrl } from '@/lib/urls';
 
 import type { Feeling } from '@/lib/feelings/feeling-tree';
 import type { FeelingVerseRow } from '@/lib/server/feelings';
-
-const FEELINGS_CRUMB = 'المشاعر';
-const INDEX_DESCRIPTION =
-  'لا تعرف كيف تعبّر عن شعورك؟ اختر ما يقرب منه في شجرة المشاعر، واقرأ من الشعر ما يشبهه.';
-const ERAS_SPAN = 'من الشعر الجاهلي إلى الأندلسي';
-const ARCHIVE_TAIL = `ضمن أرشيف ${SITE_NAME_AR} الشامل للشعر العربي.`;
+import type { Locale } from '@qafiyah/config';
 
 type FeelingSummary = Pick<Feeling, 'slug' | 'name' | 'verseCount'>;
 
@@ -35,37 +28,43 @@ export type FeelingsSeo<T> = {
   readonly jsonLd: readonly [CollectionPageDoc<T>, BreadcrumbListDoc];
 };
 
-const versesLabel = (count: number): string =>
-  formatArabicCount({ count, nounForms: VERSES_NOUN_FORMS });
-
-const indexCrumb: BreadcrumbItem = { name: FEELINGS_CRUMB, path: feelingUrl() };
+function leadCrumbs(locale: Locale): readonly BreadcrumbItem[] {
+  const messages = messagesFor(locale);
+  return [
+    { name: messages.siteName, path: localized(locale, '/') },
+    { name: messages.chrome.nav.feelings, path: localized(locale, feelingUrl()) },
+  ];
+}
 
 export function buildFeelingsIndexSeo(
-  feelings: readonly FeelingSummary[]
+  feelings: readonly FeelingSummary[],
+  locale: Locale
 ): FeelingsSeo<CollectionRef> {
+  const messages = messagesFor(locale);
+  const text = messages.feelings;
   const collectionJsonLd = collectionPageNode({
-    name: 'شجرة المشاعر',
-    url: `${SITE_URL}${feelingUrl()}`,
-    description: 'المشاعر في شجرة المشاعر، مع أبيات الشعر العربي التي تعبّر عن كل منها',
+    name: text.tree,
+    url: `${SITE_URL}${localized(locale, feelingUrl())}`,
+    description: text.indexJsonLdDescription,
     isPartOf: websiteRef(),
     mainEntity: buildItemList(
       feelings.map((feeling) =>
         buildThingRef({
           '@type': 'Collection',
           name: feeling.name,
-          url: `${SITE_URL}${feelingUrl(feeling.slug)}`,
-          description: `أبيات في ${feeling.name} (${versesLabel(feeling.verseCount)})`,
+          url: `${SITE_URL}${localized(locale, feelingUrl(feeling.slug))}`,
+          description: text.itemDescription(
+            feeling.name,
+            messages.count('verses', feeling.verseCount)
+          ),
         })
       )
     ),
   });
   return {
-    title: withBrand('شجرة المشاعر في الشعر العربي'),
-    description: INDEX_DESCRIPTION,
-    jsonLd: [
-      collectionJsonLd,
-      buildBreadcrumbList([{ name: SITE_NAME_AR, path: '/' }, indexCrumb]),
-    ],
+    title: withBrand(text.indexTitle, messages.siteName),
+    description: text.indexDescription,
+    jsonLd: [collectionJsonLd, buildBreadcrumbList(leadCrumbs(locale))],
   };
 }
 
@@ -86,16 +85,17 @@ export function buildFeelingSeo(input: {
   readonly parents: readonly FeelingSummary[];
   readonly verses: readonly FeelingVerseRow[];
   readonly cursor: string | undefined;
+  readonly locale: Locale;
 }): FeelingsSeo<CreativeWorkRef> {
-  const { feeling, parents, verses, cursor } = input;
-  const lead = `أبيات في ${feeling.name}`;
-  const count = versesLabel(feeling.verseCount);
-  const poets = knownPoetNames(verses, 2);
-  const poetsClause = poets.length === 0 ? '' : `، من شعرائها ${poets.join(' و')}`;
+  const { feeling, parents, verses, cursor, locale } = input;
+  const messages = messagesFor(locale);
+  const text = messages.feelings;
+  const lead = text.heading(feeling.name);
+  const count = messages.count('verses', feeling.verseCount);
 
   const collectionJsonLd = collectionPageNode({
     name: lead,
-    url: `${SITE_URL}${feelingUrl(feeling.slug, cursor)}`,
+    url: `${SITE_URL}${localized(locale, feelingUrl(feeling.slug, cursor))}`,
     description: `${lead} (${count})`,
     isPartOf: websiteRef(),
     mainEntity: buildItemList(
@@ -103,21 +103,23 @@ export function buildFeelingSeo(input: {
         buildThingRef({
           '@type': 'CreativeWork',
           name: poem.title,
-          url: `${SITE_URL}${poemUrl(poem.slug)}`,
+          url: `${SITE_URL}${localized(locale, poemUrl(poem.slug))}`,
         })
       )
     ),
   });
 
   const crumbItems: readonly BreadcrumbItem[] = [
-    { name: SITE_NAME_AR, path: '/' },
-    indexCrumb,
-    ...[...parents, feeling].map((step) => ({ name: step.name, path: feelingUrl(step.slug) })),
+    ...leadCrumbs(locale),
+    ...[...parents, feeling].map((step) => ({
+      name: step.name,
+      path: localized(locale, feelingUrl(step.slug)),
+    })),
   ];
 
   return {
-    title: withBrand(lead),
-    description: `تصفح ${count} في ${feeling.name} ${ERAS_SPAN}${poetsClause}، ${ARCHIVE_TAIL}`,
+    title: withBrand(lead, messages.siteName),
+    description: text.description(feeling.name, count, knownPoetNames(verses, 2)),
     jsonLd: [collectionJsonLd, buildBreadcrumbList(crumbItems)],
   };
 }

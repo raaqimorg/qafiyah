@@ -18,6 +18,7 @@ export const pageProbes: readonly Probe[] = [
   { url: `${WEB}/words/${WORD_ENDING_FIXTURE.slug}`, expect: 'ok', note: 'word ending detail' },
   { url: `${WEB}/collections/almuallaqat`, expect: 'ok', note: 'collection detail' },
   { url: `${WEB}/poets/${FIXTURE_POET.slug}`, expect: 'ok', note: 'poet detail' },
+  { url: `${WEB}/terms`, expect: 'ok', note: 'terms of use' },
 ];
 
 const AFTER_TOP_POET = cursorOf({ after: { poemsCount: 1_000_000, nameSort: '', id: 0 } });

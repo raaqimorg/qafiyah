@@ -25,7 +25,7 @@ export const proxyProbes: readonly Probe[] = [
     surfaces: ALL,
   },
   {
-    url: `${WEB}/api/v1/search?q=&types=poets&eraSlugs=jahili&exact=false`,
+    url: `${WEB}/api/v1/search?q=&types=poets&era=jahili&exact=false`,
     note: 'proxy era-only search in the form the search island sends',
     expect: 'ok',
     checks: [expectJsonObject, expectOnlyEra('poets', 'jahili')],

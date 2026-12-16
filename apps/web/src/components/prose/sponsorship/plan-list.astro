@@ -1,0 +1,58 @@
+---
+import { HEADING, PROSE } from '@/lib/constants/design-tokens';
+import { cardVariants } from '@/components/ui/card';
+import { badgeVariants } from '@/components/ui/badge';
+import { SPONSORSHIP_PLANS } from '@/lib/constants/sponsorship';
+import { bestPricePerDay, fullPricePerDay } from '@/lib/constants/sponsorship-figures';
+import { cn } from '@/lib/utils';
+
+type Price = { readonly amount: string; readonly unit?: string };
+
+interface Props {
+  period: (days: number) => string;
+  price: (priceUsd: number) => Price;
+  perDay: (pricePerDay: number) => string;
+  bestValue: string;
+  save: (saving: number) => string;
+}
+
+const { period, price, perDay, bestValue: bestValueLabel, save } = Astro.props;
+---
+
+<ul role="list" class="grid gap-3 md:grid-cols-3">
+  {SPONSORSHIP_PLANS.map((plan) => {
+    const pricePerDay = plan.priceUsd / plan.days;
+    const bestValue = pricePerDay === bestPricePerDay;
+    const saving = 1 - pricePerDay / fullPricePerDay;
+    const { amount, unit } = price(plan.priceUsd);
+    return (
+      <li
+        class={cn(
+          cardVariants({ variant: 'panel' }),
+          'flex flex-col gap-3 p-4 sm:p-5',
+          bestValue && 'border-brand ring-1 ring-brand forced-colors:border-2'
+        )}
+      >
+        <div class="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
+          <h3 class={HEADING.panel}>{period(plan.days)}</h3>
+          {bestValue && <span class={badgeVariants({ variant: 'brand' })}>{bestValueLabel}</span>}
+        </div>
+        <div class="flex flex-col gap-1">
+          <p class="flex flex-wrap items-baseline gap-x-1.5">
+            <span class="text-title text-text wrap-anywhere">{amount}</span>
+            {unit && <span class={PROSE.note}>{unit}</span>}
+          </p>
+          <p class="text-micro text-text-subtle wrap-anywhere">
+            {perDay(pricePerDay)}
+            {bestValue && (
+              <>
+                {' · '}
+                <span class="text-brand">{save(saving)}</span>
+              </>
+            )}
+          </p>
+        </div>
+      </li>
+    );
+  })}
+</ul>

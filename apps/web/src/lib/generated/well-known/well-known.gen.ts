@@ -17,16 +17,23 @@ Disallow: /auth/
 Disallow: /login
 Disallow: /api/
 Disallow: /poems/random
+Disallow: /en/account
+Disallow: /en/login
+Disallow: /en/poems/random
 
 User-agent: archive.org_bot
 User-agent: ia_archiver
 Allow: /
 Disallow: /sponsorship
+Disallow: /en/sponsorship
 Disallow: /account
 Disallow: /auth/
 Disallow: /login
 Disallow: /api/
 Disallow: /poems/random
+Disallow: /en/account
+Disallow: /en/login
+Disallow: /en/poems/random
 
 Sitemap: {SITE}/sitemap-index.xml
 `;
@@ -41,6 +48,7 @@ export const LLMS_WEB_TEMPLATE = `# قافية (Qafiyah)
 - [Meters]({SITE}/meters): Classical Arabic meters (al-ʿarūḍ)
 - [Rhymes]({SITE}/rhymes): Rhyme letters (qāfiyah)
 - [Themes]({SITE}/themes): Thematic categories
+- [Collections]({SITE}/collections): Diwans and foundational anthologies that poems belong to
 - [Feelings]({SITE}/feelings): The Feelings Wheel in Arabic, with the classical verses that express each feeling
 - [Words by ending]({SITE}/words): The words of the catalog's poems by their last one to four letters, the words that end verses most often first
 
@@ -56,6 +64,7 @@ export const LLMS_WEB_TEMPLATE = `# قافية (Qafiyah)
 ## More
 
 - [About]({SITE}/about): Project background, who maintains it, and how to contribute
+- [Terms]({SITE}/terms): Terms of use for the site and its data
 - [Source code]({API}/v1/go/github): MIT-licensed code, on GitHub
 - [Sitemap]({SITE}/sitemap-index.xml): Full URL index
 `;

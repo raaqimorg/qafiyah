@@ -28,12 +28,40 @@ const poems = [
 ] as unknown as TaxonomyTermLoad['page']['data'];
 
 describe('buildTaxonomyTermView', () => {
+  it('renders the English twin with English text and /en links', () => {
+    const { layout, body } = buildTaxonomyTermView(
+      'meters',
+      {
+        term: { name: 'Tawil', slug: 'altaweel', poemsCount: 12 },
+        cursor: undefined,
+        page: pageOf(poems, { next: 'n' }),
+      },
+      'en'
+    );
+
+    expect(layout.title).toBe('The Tawil meter: its poems and poets | Qafiyah');
+    expect(layout.canonical).toBe('/en/meters/altaweel');
+    expect(body.heading).toBe('Poems in the Tawil meter (12 poems)');
+    expect(body.items[0]?.href).toBe('/en/poems/p1');
+    expect(body.pagination.nextUrl).toBe('/en/meters/altaweel?cursor=n');
+    expect(body).not.toHaveProperty('crumbItems');
+    expect(layout.crumbItems?.map((item) => item.path)).toEqual([
+      '/en',
+      '/en/meters',
+      '/en/meters/altaweel',
+    ]);
+  });
+
   it('renders the meters term page strings, with the poet as the card subtitle', () => {
-    const { layout, body } = buildTaxonomyTermView('meters', {
-      term: { name: 'الطويل', slug: 'altaweel', poemsCount: 12 },
-      cursor: undefined,
-      page: pageOf(poems, { next: 'n' }),
-    });
+    const { layout, body } = buildTaxonomyTermView(
+      'meters',
+      {
+        term: { name: 'الطويل', slug: 'altaweel', poemsCount: 12 },
+        cursor: undefined,
+        page: pageOf(poems, { next: 'n' }),
+      },
+      'ar'
+    );
 
     expect(layout.title).toBe('بحر الطويل: قصائده وشعراؤه | قافية');
     expect(layout.description).toBe(
@@ -49,11 +77,15 @@ describe('buildTaxonomyTermView', () => {
   });
 
   it('renders the rhymes heading without a prefix and uses the meter as the card subtitle', () => {
-    const { body, layout } = buildTaxonomyTermView('rhymes', {
-      term: { name: 'الراء', slug: 'r', poemsCount: 5 },
-      cursor: 'c',
-      page: pageOf(poems, { next: 'n', prev: 'p' }),
-    });
+    const { body, layout } = buildTaxonomyTermView(
+      'rhymes',
+      {
+        term: { name: 'الراء', slug: 'r', poemsCount: 5 },
+        cursor: 'c',
+        page: pageOf(poems, { next: 'n', prev: 'p' }),
+      },
+      'ar'
+    );
 
     expect(body.heading).toBe('الراء (٥ قصائد)');
     expect(body.items[0]?.subtitle).toBe('الكامل');
@@ -63,11 +95,15 @@ describe('buildTaxonomyTermView', () => {
   });
 
   it('names the sample poem with its poet as the subject, so the name keeps its form', () => {
-    const { layout } = buildTaxonomyTermView('rhymes', {
-      term: { name: 'الراء', slug: 'r', poemsCount: 5 },
-      cursor: undefined,
-      page: pageOf(poems),
-    });
+    const { layout } = buildTaxonomyTermView(
+      'rhymes',
+      {
+        term: { name: 'الراء', slug: 'r', poemsCount: 5 },
+        cursor: undefined,
+        page: pageOf(poems),
+      },
+      'ar'
+    );
 
     expect(layout.description).toContain('منها «البردة» نظمها المتنبي');
   });
@@ -94,11 +130,15 @@ describe('buildTaxonomyTermView', () => {
       },
     ] as unknown as TaxonomyTermLoad['page']['data'];
 
-    const { layout } = buildTaxonomyTermView('meters', {
-      term: { name: 'الطويل', slug: 'altaweel', poemsCount: 2 },
-      cursor: undefined,
-      page: pageOf(poemsWithUnknownPoet),
-    });
+    const { layout } = buildTaxonomyTermView(
+      'meters',
+      {
+        term: { name: 'الطويل', slug: 'altaweel', poemsCount: 2 },
+        cursor: undefined,
+        page: pageOf(poemsWithUnknownPoet),
+      },
+      'ar'
+    );
 
     expect(layout.description).not.toContain('غير معروف');
     expect(layout.description).not.toContain('مجهول');
@@ -108,11 +148,15 @@ describe('buildTaxonomyTermView', () => {
   it.each(['meters', 'rhymes', 'themes', 'collections'] as const)(
     '%s term description clears the 60-char SEO minimum even with the shortest name, a single poem, and no sample poet',
     (section) => {
-      const { layout } = buildTaxonomyTermView(section, {
-        term: { name: 'ب', slug: 'x', poemsCount: 1 },
-        cursor: undefined,
-        page: pageOf([]),
-      });
+      const { layout } = buildTaxonomyTermView(
+        section,
+        {
+          term: { name: 'ب', slug: 'x', poemsCount: 1 },
+          cursor: undefined,
+          page: pageOf([]),
+        },
+        'ar'
+      );
       expect(layout.description.length).toBeGreaterThanOrEqual(60);
     }
   );
@@ -120,34 +164,48 @@ describe('buildTaxonomyTermView', () => {
 
 describe('buildTaxonomyIndexView', () => {
   it('shows only the poems count in the meters subtitle', () => {
-    const { body } = buildTaxonomyIndexView('meters', [
-      { name: 'الطويل', slug: 'altaweel', poemsCount: 12, poetsCount: 3 },
-    ]);
+    const { body } = buildTaxonomyIndexView(
+      'meters',
+      [{ name: 'الطويل', slug: 'altaweel', poemsCount: 12, poetsCount: 3 }],
+      [],
+      'ar'
+    );
     expect(body.heading).toBe('جميع البحور (بحر)');
     expect(body.items[0]?.subtitle).toBe('١٢ قصيدة');
     expect(body.emptyVariant).toBe('error');
   });
 
   it('shows only the poems count in the rhymes subtitle', () => {
-    const { body } = buildTaxonomyIndexView('rhymes', [
-      { name: 'الراء', slug: 'r', poemsCount: 5, poetsCount: 2 },
-    ]);
+    const { body } = buildTaxonomyIndexView(
+      'rhymes',
+      [{ name: 'الراء', slug: 'r', poemsCount: 5, poetsCount: 2 }],
+      [],
+      'ar'
+    );
     expect(body.items[0]?.subtitle).toBe('٥ قصائد');
   });
 
   it('never lists the unknown-meter sentinel among the top meters (regression: it has the most poems of any meter)', () => {
-    const { layout } = buildTaxonomyIndexView('meters', [
-      { name: 'غير معروف', slug: 'ghayrmaruf', poemsCount: 199829 },
-      { name: 'الطويل', slug: 'altaweel', poemsCount: 44303 },
-    ]);
+    const { layout } = buildTaxonomyIndexView(
+      'meters',
+      [
+        { name: 'غير معروف', slug: 'ghayrmaruf', poemsCount: 199829 },
+        { name: 'الطويل', slug: 'altaweel', poemsCount: 44303 },
+      ],
+      [],
+      'ar'
+    );
     expect(layout.description).not.toContain('غير معروف');
     expect(layout.description).toContain('الطويل');
   });
 
   it('collections index description clears the 60-char SEO minimum even with a single, short collection', () => {
-    const { layout } = buildTaxonomyIndexView('collections', [
-      { name: 'ب', slug: 'x', poemsCount: 1 },
-    ]);
+    const { layout } = buildTaxonomyIndexView(
+      'collections',
+      [{ name: 'ب', slug: 'x', poemsCount: 1 }],
+      [],
+      'ar'
+    );
     expect(layout.description.length).toBeGreaterThanOrEqual(60);
   });
 });

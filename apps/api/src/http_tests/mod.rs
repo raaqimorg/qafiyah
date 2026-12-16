@@ -13,6 +13,7 @@ mod routing;
 mod search;
 mod site;
 mod traces;
+mod translations;
 mod word_endings;
 
 use std::sync::Arc;

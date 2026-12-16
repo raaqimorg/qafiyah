@@ -60,50 +60,50 @@ export const searchOkProbes: readonly Probe[] = [
     expect: 'ok',
     note: 'multi-word literal phrase',
   },
-  { url: searchUrl({ q: QUERY_AR, eraSlugs: ['jahili'] }), expect: 'ok', note: 'era filter' },
+  { url: searchUrl({ q: QUERY_AR, era: ['jahili'] }), expect: 'ok', note: 'era filter' },
   {
-    url: searchUrl({ q: QUERY_AR, eraSlugs: ['jahili', 'abbasi', 'umawi'] }),
+    url: searchUrl({ q: QUERY_AR, era: ['jahili', 'abbasi', 'umawi'] }),
     expect: 'ok',
     note: 'multiple eras',
   },
   {
-    url: searchUrl({ q: QUERY_AR, types: ['poems'], meterSlugs: ['albasit'] }),
+    url: searchUrl({ q: QUERY_AR, types: ['poems'], meter: ['albasit'] }),
     expect: 'ok',
     note: 'meter filter',
   },
   {
-    url: searchUrl({ q: QUERY_AR, types: ['poems'], rhymeSlugs: ['meem'] }),
+    url: searchUrl({ q: QUERY_AR, types: ['poems'], rhyme: ['meem'] }),
     expect: 'ok',
     note: 'rhyme filter',
   },
   {
-    url: searchUrl({ q: QUERY_AR, types: ['poems'], themeSlugs: ['almadih'] }),
+    url: searchUrl({ q: QUERY_AR, types: ['poems'], theme: ['almadih'] }),
     expect: 'ok',
     note: 'theme filter',
   },
   {
-    url: searchUrl({ q: QUERY_AR, types: ['poems'], collectionSlugs: ['almuallaqat'] }),
+    url: searchUrl({ q: QUERY_AR, types: ['poems'], collection: ['almuallaqat'] }),
     expect: 'ok',
     note: 'collection filter',
   },
   {
-    url: searchUrl({ q: QUERY_AR, types: ['poems'], poemTypeSlugs: ['amudi'] }),
+    url: searchUrl({ q: QUERY_AR, types: ['poems'], poemType: ['amudi'] }),
     expect: 'ok',
     note: 'verse form filter',
   },
   {
-    url: searchUrl({ types: ['poems'], eraSlugs: ['jahili'], meterSlugs: ['albasit'] }),
+    url: searchUrl({ types: ['poems'], era: ['jahili'], meter: ['albasit'] }),
     expect: 'ok',
     note: 'filter-only, empty query',
   },
   {
-    url: searchUrl({ q: '', types: ['poems'], eraSlugs: ['jahili'] }),
+    url: searchUrl({ q: '', types: ['poems'], era: ['jahili'] }),
     expect: 'ok',
     checks: [expectOnlyEra('poems', 'jahili')],
     note: 'era-only browse lists poems of that era',
   },
   {
-    url: searchUrl({ q: '', types: ['poets'], eraSlugs: ['jahili'] }),
+    url: searchUrl({ q: '', types: ['poets'], era: ['jahili'] }),
     expect: 'ok',
     checks: [expectOnlyEra('poets', 'jahili')],
     note: 'era-only browse lists poets of that era',
@@ -113,10 +113,10 @@ export const searchOkProbes: readonly Probe[] = [
       q: QUERY_AR,
       types: ['poems'],
       exact: 'true',
-      eraSlugs: ['abbasi'],
-      meterSlugs: ['albasit'],
-      rhymeSlugs: ['meem'],
-      themeSlugs: ['almadih'],
+      era: ['abbasi'],
+      meter: ['albasit'],
+      rhyme: ['meem'],
+      theme: ['almadih'],
       poemsCursor: offsetCursor(SEARCH_POEMS_PER_PAGE),
     }),
     expect: 'ok',
@@ -160,22 +160,22 @@ export const searchOkProbes: readonly Probe[] = [
   },
   { url: SEARCH, expect: 'ok', note: 'no params at all → defaults, both sections browse' },
   {
-    url: searchUrl({ q: QUERY_AR, types: ['poems'], poetSlugs: [FIXTURE_POET.slug] }),
+    url: searchUrl({ q: QUERY_AR, types: ['poems'], poet: [FIXTURE_POET.slug] }),
     expect: 'ok',
     note: 'poems filtered by poet',
   },
   {
-    url: searchUrl({ q: POET_QUERY_AR, types: ['poets'], meterSlugs: ['albasit'] }),
+    url: searchUrl({ q: POET_QUERY_AR, types: ['poets'], meter: ['albasit'] }),
     expect: 'client-error',
     note: 'poem-only filter with poets type is rejected',
   },
   {
-    url: searchUrl({ types: ['poets', 'poems'], rhymeSlugs: ['meem'] }),
+    url: searchUrl({ types: ['poets', 'poems'], rhyme: ['meem'] }),
     expect: 'client-error',
     note: 'poem-only filter with both types (incl. poets) is rejected',
   },
   {
-    url: searchUrl({ q: POET_QUERY_AR, types: ['poets'], poemTypeSlugs: ['hurr'] }),
+    url: searchUrl({ q: POET_QUERY_AR, types: ['poets'], poemType: ['hurr'] }),
     expect: 'client-error',
     note: 'verse form filter with poets type is rejected',
   },
@@ -188,7 +188,7 @@ export const searchOkProbes: readonly Probe[] = [
   {
     url: searchUrl({
       q: QUERY_AR,
-      eraSlugs: Array.from({ length: MAX_FILTER_SLUGS }, () => 'jahili'),
+      era: Array.from({ length: MAX_FILTER_SLUGS }, () => 'jahili'),
     }),
     expect: 'ok',
     note: 'filter slugs at MAX_FILTER_SLUGS boundary',
@@ -216,7 +216,7 @@ export const searchSemanticEdgeProbes: readonly Probe[] = [
     note: 'valid poetsCursor present but section excluded',
   },
   {
-    url: searchUrl({ q: QUERY_AR, eraSlugs: ['jahili', 'jahili'] }),
+    url: searchUrl({ q: QUERY_AR, era: ['jahili', 'jahili'] }),
     expect: 'ok',
     note: 'duplicate era slugs tolerated',
   },
@@ -273,7 +273,7 @@ export const searchEncodingProbes: readonly Probe[] = [
 
 export const searchArrayDecoderProbes: readonly Probe[] = [
   {
-    url: rawSearchWithQuery('eraSlugs%5B1000000%5D=jahili'),
+    url: rawSearchWithQuery('era%5B1000000%5D=jahili'),
     expect: 'healthy',
     note: 'huge sparse index (no array-blowup OOM)',
   },
@@ -293,18 +293,18 @@ export const searchArrayDecoderProbes: readonly Probe[] = [
     note: 'gap → sparse length may exceed maxLength',
   },
   {
-    url: rawSearchWithQuery('eraSlugs%5Bx%5D=jahili'),
+    url: rawSearchWithQuery('era%5Bx%5D=jahili'),
     expect: 'healthy',
     note: 'non-numeric index',
   },
-  { url: rawSearchWithQuery('eraSlugs%5B-1%5D=jahili'), expect: 'healthy', note: 'negative index' },
+  { url: rawSearchWithQuery('era%5B-1%5D=jahili'), expect: 'healthy', note: 'negative index' },
   {
-    url: rawSearchWithQuery('eraSlugs%5B%5D=jahili'),
+    url: rawSearchWithQuery('era%5B%5D=jahili'),
     expect: 'healthy',
     note: 'empty PHP-style brackets',
   },
   {
-    url: rawSearchWithQuery('eraSlugs%5B0%5D%5B0%5D=jahili'),
+    url: rawSearchWithQuery('era%5B0%5D%5B0%5D=jahili'),
     expect: 'healthy',
     note: 'nested brackets (object-in-array)',
   },
@@ -351,28 +351,28 @@ export const searchCursorShapeProbes: readonly Probe[] = [
 
 export const searchAbsentSlugProbes: readonly Probe[] = [
   {
-    url: searchUrl({ q: QUERY_AR, types: ['poems'], meterSlugs: ['zzzzz'] }),
+    url: searchUrl({ q: QUERY_AR, types: ['poems'], meter: ['zzzzz'] }),
     expect: 'ok',
     note: 'well-formed nonexistent slug → empty, not 4xx',
   },
-  { url: searchUrl({ q: QUERY_AR, eraSlugs: ['a'] }), expect: 'ok', note: 'single-letter slug' },
+  { url: searchUrl({ q: QUERY_AR, era: ['a'] }), expect: 'ok', note: 'single-letter slug' },
   {
-    url: searchUrl({ q: QUERY_AR, eraSlugs: ['a--b'] }),
+    url: searchUrl({ q: QUERY_AR, era: ['a--b'] }),
     expect: 'ok',
     note: 'double hyphen allowed by regex',
   },
   {
-    url: searchUrl({ q: QUERY_AR, eraSlugs: ['jahili-'] }),
+    url: searchUrl({ q: QUERY_AR, era: ['jahili-'] }),
     expect: 'ok',
     note: 'trailing hyphen allowed by regex',
   },
   {
-    url: searchUrl({ q: QUERY_AR, themeSlugs: [''] }),
+    url: searchUrl({ q: QUERY_AR, theme: [''] }),
     expect: 'client-error',
     note: 'empty-string slug fails ^[a-z]',
   },
   {
-    url: searchUrl({ q: QUERY_AR, eraSlugs: ['jahili', 'JAHILI'] }),
+    url: searchUrl({ q: QUERY_AR, era: ['jahili', 'JAHILI'] }),
     expect: 'client-error',
     note: 'one bad slug fails the whole array',
   },
@@ -427,12 +427,12 @@ export const searchRejectProbes: readonly Probe[] = [
     note: 'a repeated type is harmless',
   },
   {
-    url: searchUrl({ q: QUERY_AR, eraSlugs: ['JAHILI'] }),
+    url: searchUrl({ q: QUERY_AR, era: ['JAHILI'] }),
     expect: 'client-error',
     note: 'uppercase slug rejected',
   },
   {
-    url: searchUrl({ q: QUERY_AR, meterSlugs: ['meter1'] }),
+    url: searchUrl({ q: QUERY_AR, meter: ['meter1'] }),
     expect: 'client-error',
     note: 'slug with digit rejected',
   },
@@ -453,13 +453,13 @@ export const searchRejectProbes: readonly Probe[] = [
   {
     url: searchUrl({
       q: QUERY_AR,
-      eraSlugs: Array.from({ length: MAX_FILTER_SLUGS + 1 }, () => 'jahili'),
+      era: Array.from({ length: MAX_FILTER_SLUGS + 1 }, () => 'jahili'),
     }),
     expect: 'client-error',
     note: 'filter slugs past MAX_FILTER_SLUGS',
   },
   {
-    url: searchUrl({ q: QUERY_AR, eraSlugs: ['-jahili'] }),
+    url: searchUrl({ q: QUERY_AR, era: ['-jahili'] }),
     expect: 'client-error',
     note: 'slug with leading hyphen rejected',
   },

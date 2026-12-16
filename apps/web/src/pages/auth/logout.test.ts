@@ -41,4 +41,13 @@ describe('POST /auth/logout', () => {
     expect(response.status).toBe(302);
     expect(deletedUrl).toBe('http://api.test/account/sessions/sess-1');
   });
+
+  it('sends an English page back to the English home page', async () => {
+    vi.stubGlobal('fetch', vi.fn());
+    const { POST } = await load();
+    const response = await POST(
+      fakeContext({ method: 'POST', body: new URLSearchParams({ locale: 'en' }) })
+    );
+    expect(response.headers.get('location')).toBe('/en');
+  });
 });

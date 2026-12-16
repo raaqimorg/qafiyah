@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+
 import { getContainerRenderer } from '@astrojs/react/container-renderer';
 import { experimental_AstroContainer as AstroContainer } from 'astro/container';
 import { loadRenderers } from 'astro:container';
@@ -8,10 +10,12 @@ import type { SSRManifest } from 'astro';
 vi.mock('@/lib/server/client', () => ({ apiServer: { GET: vi.fn() } }));
 vi.mock('@/lib/server/cache', () => ({ CACHE_HTML: 'cache-html', CACHE_NONE: 'cache-none' }));
 vi.mock('@/lib/observability/report-error', () => ({ reportError: vi.fn() }));
+vi.mock('@/lib/server/published-locales', () => ({ publishedLocales: vi.fn() }));
 
 import { reportError } from '@/lib/observability/report-error';
 import { apiServer } from '@/lib/server/client';
-import { failure, ok } from '@/test/api-results';
+import { publishedLocales } from '@/lib/server/published-locales';
+import { failure, ok, okIn } from '@/test/api-results';
 
 import PoetPage from './[slug].astro';
 
@@ -42,9 +46,10 @@ const FACETS = {
   },
 };
 
-function answer(facets: ReturnType<typeof ok> | ReturnType<typeof failure>) {
+function answer(facets: ReturnType<typeof okIn> | ReturnType<typeof failure>) {
+  vi.mocked(publishedLocales).mockResolvedValue([]);
   get.mockImplementation((path: string) => {
-    if (path === '/poets/{slug}') return ok({ data: POET });
+    if (path === '/poets/{slug}') return okIn({ data: POET }, 'ar');
     if (path === '/poems') return ok(POEMS);
     return facets;
   });
@@ -68,7 +73,7 @@ beforeEach(() => {
 
 describe('GET /poets/[slug]', () => {
   it('looks up a slug with Arabic letters, instead of failing on a redirect to it', async () => {
-    answer(ok(FACETS));
+    answer(okIn(FACETS, 'ar'));
     const response = await render(
       `https://qafiyah.com/poets/${encodeURIComponent('الفرزدق')}`,
       'الفرزدق'
@@ -78,11 +83,57 @@ describe('GET /poets/[slug]', () => {
     expect(response.headers.get('location')).toBe('/poets/oNbs');
   });
 
+  it('draws the avatar placeholder as a still background with no running animation', async () => {
+    vi.mocked(publishedLocales).mockResolvedValue([]);
+    get.mockImplementation((path: string) => {
+      if (path === '/poets/{slug}') return okIn({ data: { ...POET, hasAvatar: true } }, 'ar');
+      if (path === '/poems') return ok(POEMS);
+      return okIn(FACETS, 'ar');
+    });
+    const html = await (await render('https://qafiyah.com/poets/oNbs')).text();
+    expect(html).toMatch(/<img [^>]*class="[^"]*bg-surface-sunken/);
+    expect(html).toMatch(/<img [^>]*alt=""/);
+    expect(html).not.toMatch(/["\s]animate-pulse/);
+  });
+
+  it('lets the poet header wrap and the name break, so a narrow screen keeps the name readable', async () => {
+    vi.mocked(publishedLocales).mockResolvedValue([]);
+    get.mockImplementation((path: string) => {
+      if (path === '/poets/{slug}') return okIn({ data: { ...POET, hasAvatar: true } }, 'ar');
+      if (path === '/poems') return ok(POEMS);
+      return okIn(FACETS, 'ar');
+    });
+    const html = await (await render('https://qafiyah.com/poets/oNbs')).text();
+    expect(html).toMatch(/<div class="[^"]*\bflex-wrap\b[^"]*">\s*<img /);
+    expect(html).toMatch(/<h1 class="[^"]*\bwrap-anywhere\b/);
+    expect(html).toMatch(/<div class="[^"]*\bbasis-56\b[^"]*">\s*<div class="flex items-start/);
+  });
+
+  it('styles the bio show-more toggle as a quiet note, not in the brand color', async () => {
+    vi.mocked(publishedLocales).mockResolvedValue([]);
+    get.mockImplementation((path: string) => {
+      if (path === '/poets/{slug}')
+        return okIn({ data: { ...POET, bio: 'كلمة '.repeat(200) } }, 'ar');
+      if (path === '/poems') return ok(POEMS);
+      return okIn(FACETS, 'ar');
+    });
+    const html = await (await render('https://qafiyah.com/poets/oNbs')).text();
+    const toggle =
+      /<button[^>]*id="poet-bio-toggle"[^>]*class="([^"]*)"|<button[^>]*class="([^"]*)"[^>]*id="poet-bio-toggle"/.exec(
+        html
+      );
+    const classes = (toggle?.[1] ?? toggle?.[2] ?? '').split(' ');
+    expect(classes).toContain('text-text-subtle');
+    expect(classes).not.toContain('text-brand');
+  });
+
   it('shows the filters and caches the page when the facets load', async () => {
-    answer(ok(FACETS));
+    answer(okIn(FACETS, 'ar'));
     const response = await render('https://qafiyah.com/poets/oNbs');
     expect(response.headers.get('cache-control')).toBe('cache-html');
-    expect(await response.text()).toContain('role="combobox"');
+    expect(await response.text()).toMatch(
+      /<button(?=[^>]*data-filters-toggle)(?=[^>]*aria-controls="poet-filters")/
+    );
   });
 
   it('renders the poems without the filters, reports, and skips caching when the facets fail', async () => {
@@ -91,13 +142,13 @@ describe('GET /poets/[slug]', () => {
     expect(response.status).toBe(200);
     expect(response.headers.get('cache-control')).toBe('cache-none');
     const html = await response.text();
-    expect(html).not.toContain('role="combobox"');
+    expect(html).not.toContain('data-filters-toggle');
     expect(html).toContain('لم أر خيلا');
     expect(reportError).toHaveBeenCalledOnce();
   });
 
   it('server-renders a filtered URL with its poems, match count, and clear link, without indexing it', async () => {
-    answer(ok(FACETS));
+    answer(okIn(FACETS, 'ar'));
     const response = await render('https://qafiyah.com/poets/oNbs?meter=altawil');
     const html = await response.text();
     expect(html).toContain('لم أر خيلا');
@@ -113,5 +164,19 @@ describe('GET /poets/[slug]', () => {
     expect(response.status).toBe(301);
     expect(response.headers.get('location')).toBe('/poets/oNbs?meter=altawil&meter=alwafir');
     expect(get).not.toHaveBeenCalled();
+  });
+
+  it('links the same filtered view in English from the footer, and prints no hreflang on the noindex page', async () => {
+    answer(okIn(FACETS, 'ar'));
+    vi.mocked(publishedLocales).mockResolvedValue(['en']);
+    const html = await (await render('https://qafiyah.com/poets/oNbs?meter=altawil')).text();
+    expect(html).toMatch(/<astro-island[^>]*footer[^>]*\/en\/poets\/oNbs\?meter=altawil/);
+    expect(html).not.toContain('<link rel="alternate"');
+  });
+
+  it('centers the share button on the title line with the wrapper alone, without a nudge', () => {
+    const source = readFileSync(new URL('./[slug].astro', import.meta.url), 'utf8');
+    expect(source).toContain('h-(--title-leading)');
+    expect(source).not.toContain('translate-y-0.5');
   });
 });

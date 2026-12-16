@@ -1,20 +1,24 @@
 use axum::Json;
 use axum::extract::State;
-use axum::response::{IntoResponse, Response};
+use axum::response::Response;
+use qafiyah_search::ENGLISH;
 use serde::Deserialize;
 
 use crate::constants::{
     API_V1_PREFIX, POEMS_PER_PAGE, READ_CACHE_CONTROL, SITEMAP_POETS_PER_SHARD,
 };
+use crate::contract::locales::{NameTranslation, OriginalName};
 use crate::contract::poets::{PoetSlugEntry, PoetStats};
 use crate::contract::search::PoetListItem;
+use crate::domain::localize;
 use crate::domain::search::{self, PoetListParams};
 use crate::envelope::{ItemEnvelope, PageEnvelope};
 use crate::error::{AppError, Resource};
 use crate::extract::{SafePath, SafeQuery, invalid_path_slug, invalid_query_parameter};
+use crate::i18n::{LocaleParam, Served, served, with_language};
 use crate::openapi::{ListErrors, LookupErrors};
 use crate::params::{
-    FourLetterSlug, NOT_A_CURSOR, NoParams, PageCursor, PoetCursor, SearchText, SlugsParams,
+    FourLetterSlug, LocaleParams, NOT_A_CURSOR, PageCursor, PoetCursor, SearchText, SlugsParams,
     TransliteratedSlug,
 };
 use crate::routes::permanent_redirect;
@@ -36,6 +40,9 @@ pub(crate) struct PoetsParams {
     /// Search poet names and nicknames, up to 100 characters. A poet is listed when every word matches the name or the nickname as a stem, or every word is the start of a word of them (two letters or more), or every word is within a typo of a word of the name. A typo is not allowed in a word of up to three letters; one is allowed from four letters and two from seven, and the first letter must be right.
     #[param(inline, example = "زهير بن أبي سلمى")]
     q: Option<SearchText>,
+    /// A language from GET /locales, for the names in that language. With `en`, `q` also searches the English names. Arabic when left out, `ar`, or a language that GET /locales does not list. The `Content-Language` header names the language returned.
+    #[param(inline, example = "en")]
+    locale: Option<LocaleParam>,
 }
 
 #[utoipa::path(
@@ -53,7 +60,8 @@ pub(crate) struct PoetsParams {
 pub(crate) async fn list(
     State(state): State<AppState>,
     SafeQuery(params): SafeQuery<PoetsParams>,
-) -> Result<Json<PageEnvelope<PoetListItem>>, AppError> {
+) -> Result<Response, AppError> {
+    let served = served(&state, params.locale.as_ref()).await?;
     let q = params
         .q
         .map(|text| search::normalize_query(text.as_str()))
@@ -65,7 +73,7 @@ pub(crate) async fn list(
     {
         return Err(invalid_query_parameter("cursor", NOT_A_CURSOR));
     }
-    let (poets, total) = state
+    let (mut poets, total) = state
         .search
         .list_poets(&PoetListParams {
             q,
@@ -76,10 +84,18 @@ pub(crate) async fn list(
                 .collect(),
             cursor,
             page_size: POEMS_PER_PAGE,
+            english: served.locale() == Some(ENGLISH),
         })
         .await?;
+    if let Some(locale) = served.locale() {
+        poets.items =
+            localize::poet_listings(state.translations.as_ref(), locale, poets.items).await?;
+    }
     crate::log::record_results(u64::from(total));
-    Ok(Json(PageEnvelope::new(poets, total, PoetListItem::from)))
+    Ok(with_language(
+        &served,
+        Json(PageEnvelope::new(poets, total, PoetListItem::from)),
+    ))
 }
 
 #[utoipa::path(
@@ -121,17 +137,18 @@ pub(crate) async fn list_slugs(
     description = "A poet by slug, with nickname, biography, era, poem count, and whether an avatar image exists. A slug that was merged into another poet answers 301 to the surviving poet.",
     params(
         ("slug" = String, Path, description = "The poet's `slug`, from a list or search response.", pattern = "^[a-zA-Z]{4}$", example = "PAKT"),
+        LocaleParams,
     ),
     responses(
         (status = 200, description = "The requested poet.", body = ItemEnvelope<PoetStats>),
-        (status = 301, description = "The slug belongs to a poet merged into another; `Location` names the surviving poet.", headers(("Location" = String, description = "Path of the surviving poet"))),
+        (status = 301, description = "The slug belongs to a poet merged into another; `Location` names the surviving poet, with the same `locale`.", headers(("Location" = String, description = "Path of the surviving poet"))),
         LookupErrors,
     ),
 )]
 pub(crate) async fn detail(
     State(state): State<AppState>,
     SafePath(raw): SafePath<String>,
-    _: SafeQuery<NoParams>,
+    SafeQuery(params): SafeQuery<LocaleParams>,
 ) -> Result<Response, AppError> {
     let slug = FourLetterSlug::parse(&raw).map_err(|reason| invalid_path_slug(&reason))?;
     let slug = slug.as_str();
@@ -142,12 +159,24 @@ pub(crate) async fn detail(
         };
         tracing::Span::current().record("alias_of", survivor.as_str());
         return Ok(permanent_redirect(
-            &format!("{API_V1_PREFIX}/poets/{survivor}"),
+            &format!("{API_V1_PREFIX}/poets/{survivor}{}", params.query()),
             READ_CACHE_CONTROL,
         ));
     };
-    Ok(Json(ItemEnvelope {
-        data: PoetStats::from(poet),
-    })
-    .into_response())
+    let mut served = served(&state, params.locale.as_ref()).await?;
+    let (poet, original) = match served.locale() {
+        Some(locale) => localize::poet(state.translations.as_ref(), locale, poet).await?,
+        None => (poet, None),
+    };
+    let mut data = PoetStats::from(poet);
+    match (original, served.locale()) {
+        (Some(name), Some(locale)) => {
+            data.translation = Some(NameTranslation {
+                locale: locale.to_string(),
+                original: OriginalName { name },
+            });
+        }
+        _ => served = Served::Arabic,
+    }
+    Ok(with_language(&served, Json(ItemEnvelope { data })))
 }

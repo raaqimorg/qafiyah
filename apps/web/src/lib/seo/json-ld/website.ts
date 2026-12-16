@@ -1,12 +1,9 @@
 import * as v from 'valibot';
 
 import { SITE_URL } from '@/lib/constants/config';
-import {
-  POEM_LANGUAGE,
-  SITE_DESCRIPTION,
-  SITE_NAME_AR,
-  SITE_TAGLINE_AR,
-} from '@/lib/constants/site-meta';
+import { SITE_NAME_AR, SITE_NAME_EN, SITE_TAGLINE_AR } from '@/lib/constants/site-meta';
+import { localized, messagesFor } from '@/lib/i18n/page';
+import { DEFAULT_LOCALE, LOCALES, type Locale } from '@qafiyah/config';
 
 import { absoluteUrl, parseNode, withContext, type JsonLdDocument } from './document';
 import { organizationRef, organizationSchema } from './organization';
@@ -29,7 +26,7 @@ export const websiteRefSchema = v.object({
 const websiteNodeSchema = v.intersect([
   websiteRefSchema,
   v.object({
-    alternateName: v.pipe(v.string(), v.minLength(1)),
+    alternateName: v.array(v.pipe(v.string(), v.minLength(1))),
     description: v.pipe(v.string(), v.minLength(1)),
     inLanguage: v.pipe(v.string(), v.minLength(1)),
     publisher: organizationSchema,
@@ -54,16 +51,17 @@ export function websiteRef(): WebSiteRefNode {
   return parseNode(websiteRefSchema, buildWebsiteRefFields(), 'websiteRef');
 }
 
-export function websiteNode(): WebSiteDoc {
+export function websiteNode(locale: Locale = DEFAULT_LOCALE): WebSiteDoc {
+  const messages = messagesFor(locale);
   const fields: WebSiteNode = {
     ...buildWebsiteRefFields(),
-    alternateName: SITE_TAGLINE_AR,
-    description: SITE_DESCRIPTION,
-    inLanguage: POEM_LANGUAGE,
+    alternateName: [SITE_TAGLINE_AR, SITE_NAME_EN],
+    description: messages.homeDescription,
+    inLanguage: LOCALES[locale].htmlLang,
     publisher: organizationRef(),
     potentialAction: {
       '@type': 'SearchAction',
-      target: `${SITE_URL}/?q={search_term_string}`,
+      target: `${SITE_URL}${localized(locale, '/')}?q={search_term_string}`,
       'query-input': 'required name=search_term_string',
     },
   };

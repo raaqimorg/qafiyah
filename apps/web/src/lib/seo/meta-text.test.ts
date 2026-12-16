@@ -1,10 +1,37 @@
 import { describe, expect, it } from 'vitest';
 
-import { excerptAtWordBoundary, sanitizeMetaText, truncateMetaText, withBrand } from './meta-text';
+import {
+  excerptAtWordBoundary,
+  knownTermName,
+  sanitizeMetaText,
+  truncateMetaText,
+  withBrand,
+} from './meta-text';
+
+describe('knownTermName', () => {
+  it('gives the name of a known term', () => {
+    expect(knownTermName({ name: 'الطويل', slug: 'altawil' })).toBe('الطويل');
+  });
+
+  it('gives nothing for the unknown term or a missing one', () => {
+    expect(knownTermName({ name: 'غير معروف', slug: 'ghayrmaruf' })).toBeUndefined();
+    expect(knownTermName(undefined)).toBeUndefined();
+  });
+});
 
 describe('sanitizeMetaText', () => {
   it('strips quotes and backslashes and collapses whitespace', () => {
     expect(sanitizeMetaText('شاعرة "سورية"  معاصرة\\')).toBe('شاعرة سورية معاصرة');
+  });
+
+  it('keeps an apostrophe inside a Latin word, as in English names', () => {
+    expect(sanitizeMetaText("Mu'allaqa of Imru' al-Qais, don't")).toBe(
+      "Mu'allaqa of Imru' al-Qais, don't"
+    );
+  });
+
+  it('still strips an apostrophe that follows no Latin letter', () => {
+    expect(sanitizeMetaText("'quoted' نص' x")).toBe("quoted' نص x");
   });
 
   it('trims surrounding whitespace', () => {

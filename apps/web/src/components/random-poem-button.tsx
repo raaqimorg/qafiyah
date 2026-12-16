@@ -4,12 +4,18 @@ import { Loader2 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { match } from 'ts-pattern';
 
+import { Icon } from '@/components/ui/icon';
+import { textLinkVariants } from '@/components/ui/text-link';
+import { isPlainClick } from '@/components/use-list-navigation';
 import { captureEvent } from '@/lib/analytics/capture-event';
 import { fetchRandomPoemSlugWithRetry } from '@/lib/api/random-poem';
 import { WEB_API_PROXY_PREFIX } from '@/lib/constants/config';
+import { localized, messagesFor } from '@/lib/i18n/page';
 import { reportError } from '@/lib/observability/report-error';
 import { poemUrl } from '@/lib/urls';
+import { cn } from '@/lib/utils';
 
+import type { Locale } from '@qafiyah/config';
 import type { MouseEvent } from 'react';
 
 const RANDOM_POEM_HREF = '/poems/random';
@@ -19,7 +25,7 @@ type RandomPoemStatus =
   | { readonly kind: 'loading' }
   | { readonly kind: 'error' };
 
-export function RandomPoemButton() {
+export function RandomPoemButton({ locale = 'ar' }: { readonly locale?: Locale | undefined }) {
   const [status, setStatus] = useState<RandomPoemStatus>({ kind: 'idle' });
 
   useEffect(() => {
@@ -31,9 +37,7 @@ export function RandomPoemButton() {
   }, []);
 
   const handleClick = async (event: MouseEvent<HTMLAnchorElement>) => {
-    if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) {
-      return;
-    }
+    if (!isPlainClick(event)) return;
     event.preventDefault();
     if (status.kind === 'loading') return;
     captureEvent('random_poem_requested');
@@ -48,30 +52,54 @@ export function RandomPoemButton() {
       setStatus({ kind: 'error' });
       return;
     }
-    window.location.href = poemUrl(result.value);
+    window.location.href = localized(locale, poemUrl(result.value));
   };
 
-  const isLoading = status.kind === 'loading';
-
   return (
-    <a
-      href={RANDOM_POEM_HREF}
+    <RandomPoemLink
+      locale={locale}
+      status={status}
       onClick={(event) => {
         void handleClick(event);
       }}
-      aria-busy={isLoading}
-      aria-label="قصيدة عشوائية"
-      className="ms-auto -me-1 inline-flex min-h-11 items-center justify-center rounded-md px-1 whitespace-nowrap focus-ring transition-colors hover:text-text"
-    >
-      {match(status)
-        .with({ kind: 'error' }, () => (
-          <span className="text-danger">تعذّر التحميل، اضغط لإعادة المحاولة</span>
-        ))
-        .with({ kind: 'loading' }, () => (
-          <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-        ))
-        .with({ kind: 'idle' }, () => <span>قصيدة عشوائية</span>)
-        .exhaustive()}
-    </a>
+    />
+  );
+}
+
+type RandomPoemLinkProps = {
+  readonly locale: Locale;
+  readonly status: RandomPoemStatus;
+  readonly onClick: (event: MouseEvent<HTMLAnchorElement>) => void;
+};
+
+export function RandomPoemLink({ locale, status, onClick }: RandomPoemLinkProps) {
+  const chrome = messagesFor(locale).chrome;
+  return (
+    <>
+      <a
+        href={localized(locale, RANDOM_POEM_HREF)}
+        onClick={onClick}
+        className={cn(
+          textLinkVariants({ variant: 'nav' }),
+          '-ms-2 px-2 whitespace-nowrap sm:-ms-3 sm:px-3'
+        )}
+      >
+        {match(status)
+          .with({ kind: 'error' }, () => (
+            <span className="text-danger">{chrome.randomPoemFailed}</span>
+          ))
+          .with({ kind: 'loading' }, () => (
+            <>
+              <Icon icon={Loader2} size="sm" className="motion-safe:animate-spin" />
+              <span className="sr-only">{chrome.randomPoem}</span>
+            </>
+          ))
+          .with({ kind: 'idle' }, () => <span>{chrome.randomPoem}</span>)
+          .exhaustive()}
+      </a>
+      <span role="status" className="sr-only">
+        {status.kind === 'error' ? chrome.randomPoemFailed : ''}
+      </span>
+    </>
   );
 }

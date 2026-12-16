@@ -43,28 +43,29 @@ async function freshModules(options: { readonly stored: string | null; readonly 
   return { ...actions, ...store, page };
 }
 
-describe('toggleTheme', () => {
+describe('setTheme', () => {
   afterEach(() => {
     vi.unstubAllGlobals();
   });
 
-  it('switches a light page to dark', async () => {
-    const { toggleTheme, getSettings, page } = await freshModules({ stored: null, dark: false });
-    toggleTheme();
+  it('turns a light page dark and saves the choice', async () => {
+    const { setTheme, getSettings, page } = await freshModules({ stored: null, dark: false });
+    setTheme('dark');
     expect(getSettings().theme).toBe('dark');
     expect(page.documentElement.classList.contains('dark')).toBe(true);
   });
 
-  it('switches a dark page to light', async () => {
-    const { toggleTheme, getSettings, page } = await freshModules({ stored: 'dark', dark: true });
-    toggleTheme();
+  it('turns a dark page light', async () => {
+    const { setTheme, getSettings, page } = await freshModules({ stored: 'dark', dark: true });
+    setTheme('light');
     expect(getSettings().theme).toBe('light');
     expect(page.documentElement.classList.contains('dark')).toBe(false);
   });
 
-  it('follows the page, not a theme that another tab saved since it loaded', async () => {
-    const { toggleTheme, page } = await freshModules({ stored: 'dark', dark: false });
-    toggleTheme();
-    expect(page.documentElement.classList.contains('dark')).toBe(true);
+  it('follows the system setting when set to system', async () => {
+    const { setTheme, getSettings, page } = await freshModules({ stored: 'dark', dark: true });
+    setTheme('system');
+    expect(getSettings().theme).toBe('system');
+    expect(page.documentElement.classList.contains('dark')).toBe(false);
   });
 });

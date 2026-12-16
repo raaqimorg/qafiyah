@@ -1,13 +1,14 @@
-export const SITE_NAME_AR = 'قافية';
+import type { NavSection } from '@/lib/i18n/messages/types';
 
-export const SITE_LANGUAGE = 'ar';
+export const SITE_NAME_AR = 'قافية';
+export const SITE_NAME_EN = 'Qafiyah';
 
 const OPEN_GRAPH_URL_PATH = '/open-graph.png';
 export const SITE_LOGO_PATH = '/organization-logo.png';
 export const SITE_WORDMARK_PATH = '/logo.svg';
 
 export const SITE_TAGLINE_AR = 'مرجع الشعر العربي';
-export const SITE_TITLE = `${SITE_NAME_AR} | ${SITE_TAGLINE_AR}`;
+const SITE_TITLE = `${SITE_NAME_AR} | ${SITE_TAGLINE_AR}`;
 
 export type SocialImage = {
   readonly url: string;
@@ -37,25 +38,24 @@ export const POET_AVATAR_MIME_TYPE = 'image/webp';
 
 export const SITE_DESCRIPTION =
   'نعنى بجمع شعر العرب، فحفظه من حفظ كتاب الله، كما قال ابن عباس: الشعر ديوان العرب، فإذا خفي علينا الحرف من القرآن، رجعنا إلى ديوانهم فالتمسناه فيه';
-export const SITE_THEME_COLOR_HEX = '#fbfaf9';
-export const SITE_THEME_COLOR_DARK_HEX = '#0e0c0c';
+export const SITE_THEME_COLOR_HEX = '#f8f6f3';
+export const SITE_THEME_COLOR_DARK_HEX = '#0c0b09';
 export const SCHEMA_ORG_CONTEXT = 'https://schema.org';
 
 type NavLink = {
-  readonly name: string;
+  readonly section: NavSection;
   readonly href: string;
-  readonly isExternal: boolean;
 };
 
 export const NAV_LINKS = [
-  { name: 'الرئيسة', href: '/', isExternal: false },
-  { name: 'الشعراء', href: '/poets', isExternal: false },
-  { name: 'المشاعر', href: '/feelings', isExternal: false },
-  { name: 'الأغراض', href: '/themes', isExternal: false },
-  { name: 'البحور', href: '/meters', isExternal: false },
-  { name: 'القوافي', href: '/rhymes', isExternal: false },
-  { name: 'الكلمات', href: '/words', isExternal: false },
-  { name: 'الدواوين', href: '/collections', isExternal: false },
+  { section: 'home', href: '/' },
+  { section: 'poets', href: '/poets' },
+  { section: 'feelings', href: '/feelings' },
+  { section: 'themes', href: '/themes' },
+  { section: 'meters', href: '/meters' },
+  { section: 'rhymes', href: '/rhymes' },
+  { section: 'words', href: '/words' },
+  { section: 'collections', href: '/collections' },
 ] as const satisfies readonly NavLink[];
 
 export const TWITTER_HANDLE = '@qafiyahx';

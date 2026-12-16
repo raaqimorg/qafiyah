@@ -90,8 +90,8 @@ export const differentials: readonly Differential[] = [
   {
     note: 'unfiltered vs era-filtered poems (the era filter filters)',
     a: searchUrl({ q: QUERY_AR, types: ['poems'] }),
-    b: searchUrl({ q: QUERY_AR, types: ['poems'], eraSlugs: ['abbasi'] }),
-    because: 'identical bytes mean eraSlugs never reached the ES query',
+    b: searchUrl({ q: QUERY_AR, types: ['poems'], era: ['abbasi'] }),
+    because: 'identical bytes mean era never reached the ES query',
   },
   {
     note: 'exact=true vs exact=false on a phrase (the exact param is wired)',

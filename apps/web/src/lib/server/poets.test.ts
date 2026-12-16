@@ -6,7 +6,7 @@ vi.mock('./client', () => ({
   apiServer: { GET: vi.fn() },
 }));
 
-import { failure, ok } from '@/test/api-results';
+import { failure, ok, okIn } from '@/test/api-results';
 
 import { apiServer } from './client';
 import { getPoet, getPoetFacets, getPoetSlugsPage, getPoetsPage, movedPoetPath } from './poets';
@@ -72,10 +72,12 @@ describe('getPoetSlugsPage', () => {
 
 describe('getPoet', () => {
   it('returns the unwrapped poet on success', async () => {
-    get.mockResolvedValue(ok({ data: POET }));
+    get.mockResolvedValue(okIn({ data: POET }, 'ar'));
     const result = await getPoet('poet-x' as PoetSlug);
     expect(result).toEqual(POET);
-    expect(get).toHaveBeenCalledWith('/poets/{slug}', { params: { path: { slug: 'poet-x' } } });
+    expect(get).toHaveBeenCalledWith('/poets/{slug}', {
+      params: { path: { slug: 'poet-x' }, query: {} },
+    });
   });
 
   it('returns null on a 404', async () => {
@@ -97,7 +99,7 @@ describe('getPoetFacets', () => {
   };
 
   it('sends the poet and each selected list as query params', async () => {
-    get.mockResolvedValue(ok({ data: FACETS }));
+    get.mockResolvedValue(okIn({ data: FACETS }, 'ar'));
     const result = await getPoetFacets('poet-x' as PoetSlug, {
       meter: ['altawil'],
       rhyme: ['meem', 'lam'],

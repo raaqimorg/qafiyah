@@ -8,6 +8,7 @@ The Arabic analysis and the index schema that the search index uses. The analysi
 - `src/arabic.rs` ports Lucene's Arabic normalizer, light stemmer, and stop list.
 - `src/dictionary.rs` stems through the Ayaspell dictionary in `hunspell/ar/` with the C++ Hunspell library, on its own threads, with Lucene's `longest_only` choice.
 - A synonym group writes the word, then the group's other members in rule order, at the same position, as Elasticsearch did. The API scores those stacked words as one synonym term, and a phrase over them as Lucene's multi-phrase.
+- Three English analyzers read the English fields: `english_stemmed` lowercases and stems with the Snowball English stemmer of the `frostem` crate, `english_plain` only lowercases, and `english_autocomplete` adds edge n-grams for poet names. All three turn digits of any script into 0-9 (`decimal_digit`), as the Arabic analyzers do, so `٣٣` finds an English `33`.
 - Poet name fields store their length in positions (`*_length`), because Lucene leaves stacked words out of a field's length.
 
 ## Tests

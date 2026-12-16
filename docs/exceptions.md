@@ -106,14 +106,6 @@ These departures are not approved yet. A full scan found them on 2026-09-24. The
 - **Normal approach:** declare every variable in `env.schema` in `astro.config.mjs` and import from `astro:env/server` or `astro:env/client`.
 - **Status:** Needs review
 
-### The search filters use a hand-built multi-select combobox
-
-- **What:** `Select` is a 302-line homemade ARIA combobox.
-- **Where:** `apps/web/src/components/ui-extended/select.tsx`, `apps/web/src/components/search/filters.tsx`, `apps/web/src/components/poet-poem-filters.tsx`
-- **Why it's unusual:** Option ids (`option-${index}`) repeat across instances. The single-select, `clearValue`, and `disabled` modes are never used.
-- **Normal approach:** a maintained primitive (shadcn Popover with cmdk, Headless UI `Listbox multiple`, or React Aria), or a checkbox group in a `<fieldset>` with a `<legend>`.
-- **Status:** Needs review
-
 ### The API reports errors to Sentry by hand
 
 - **What:** the error layer calls `sentry::capture_error` with tags for the contract code, method, and path. Logging and request ids are `tracing` and `tower-http` (#195), but nothing ties a Sentry event to the request's `x-request-id` or its log lines.
@@ -212,7 +204,7 @@ These departures are not approved yet. A full scan found them on 2026-09-24. The
 
 ### The whole poem hydrates as a React island for the reading toolbar and a private `#h=` fragment
 
-- **What:** `PoemDisplay` renders the title, byline, and every verse as a `client:idle` island. The client-side needs are the reading toolbar (font size, spacing, and tashkeel, which reset on every load, the theme toggle, the copy poem button, and the share sheet), the link on copied selections, the share button on selected verses, and highlighting from a homemade `#h=term1,term2` fragment.
+- **What:** `PoemDisplay` renders the title, byline, and every verse as a `client:idle` island. The client-side needs are the reading toolbar (font size, spacing, and tashkeel, which reset on every load, the copy poem button, and the share sheet), the link on copied selections, the share button on selected verses, and highlighting from a homemade `#h=term1,term2` fragment.
 - **Where:** `apps/web/src/pages/poems/[slug].astro`, `apps/web/src/components/poem-display.tsx`, `apps/web/src/components/poem-toolbar.tsx`, `apps/web/src/lib/urls.ts`, `apps/web/src/lib/highlight.ts`
 - **Why it's unusual:** the verses ship twice, as HTML and as serialized props. The scale is applied twice: an inline `fontSize` on every hemistich, and a `--poem-scale` variable.
 - **Normal approach:** render the poem statically in Astro, and keep a small island for the toolbar. Highlight with Text Fragments (`#:~:text=`), or with a small script that uses the CSS Custom Highlight API.
@@ -222,7 +214,7 @@ These departures are not approved yet. A full scan found them on 2026-09-24. The
 
 - **What:** `index.astro` duplicates the search UI as a static, inert `#search-shell` overlay, and the `client:only` island removes it on mount with `document.querySelector('#search-shell')?.remove()`.
 - **Where:** `apps/web/src/pages/index.astro`, `apps/web/src/components/search/search-with-providers.tsx`
-- **Why it's unusual:** the markup, classes, and icons of the shell must be kept the same as `search-container.tsx` and `search-input.tsx` by hand. The icons are drawn again with `icon.astro`, not lucide. It is also unusual for an island to reach outside its own root to delete page DOM.
+- **Why it's unusual:** the markup, classes, and icons of the shell must be kept the same as `search-container.tsx` and `search-input.tsx` by hand. It is also unusual for an island to reach outside its own root to delete page DOM.
 - **Normal approach:** Astro's `<div slot="fallback">` inside the `client:only` component, which Astro swaps out on load, or server-render the island with `client:load`.
 - **Status:** Needs review
 
@@ -252,10 +244,10 @@ These departures are not approved yet. A full scan found them on 2026-09-24. The
 
 ### The settings store is built for more than two values
 
-- **What:** a module cache persists through a versioned, forward-compatible schema, with migration of legacy keys. All of this holds only `theme` and `fontFamily`.
+- **What:** a module cache persists through a versioned, forward-compatible schema, with migration of legacy keys. All of this holds only `theme`.
 - **Where:** `apps/web/src/lib/settings/settings-store.ts`, `apps/web/src/lib/settings/settings-storage.ts`, `apps/web/src/lib/settings/settings-schema.ts`
 - **Why it's unusual:** a whole schema layer (a version field, a fallback for each field, and the keeping of unknown keys) guards two values. `applyTheme` also repeats `settings-init.astro`'s apply logic, while the approved entry covers only the parse duplication.
-- **Normal approach:** read and write the `theme` and `fontFamily` keys in `localStorage` directly.
+- **Normal approach:** read and write the `theme` key in `localStorage` directly.
 - **Status:** Needs review
 
 ### Outbound links go through the API's `/v1/go/*` redirector
@@ -308,7 +300,7 @@ These departures are not approved yet. A full scan found them on 2026-09-24. The
 
 ### The footer is one React island
 
-- **What:** `<Footer client:idle />` hydrates the whole footer, static links included, only to host `RandomPoemButton`.
+- **What:** `<Footer client:idle />` hydrates the whole footer, static links included, only to host `RandomPoemButton`, the theme menu, and the links menu. The links menu renders its content in place and always mounted (Radix `forceMount`), hidden by CSS while closed, so every link stays in the server HTML.
 - **Where:** `apps/web/src/layouts/layout.astro`, `apps/web/src/components/footer.tsx`
 - **Why it's unusual:** static markup ships as JavaScript on every page. Because the footer wraps itself in `IslandErrorBoundary fallback={null}`, a crash in the button removes the entire footer.
 - **Normal approach:** a `footer.astro` with one small island.
@@ -330,14 +322,6 @@ These departures are not approved yet. A full scan found them on 2026-09-24. The
 - **Normal approach:** one island styled responsively.
 - **Status:** Needs review
 
-### The home page carries text hidden from everyone but crawlers
-
-- **What:** `SITE_DESCRIPTION` renders in a `<p>` that is `sr-only`, `opacity-0`, `aria-hidden="true"`, and `tabindex="-1"` at once.
-- **Where:** `apps/web/src/pages/index.astro`
-- **Why it's unusual:** `sr-only` plus `aria-hidden` hides the text from sighted users and assistive technology alike, which search engines treat as hidden-text spam. `text-opacity-0` is a Tailwind v3 class with no effect in v4.
-- **Normal approach:** show the description visibly, or rely on the `<meta name="description">` that is already set.
-- **Status:** Needs review
-
 ### Filter URL state re-implements nuqs's array parser
 
 - **What:** the five filter params are stored as plain strings, then split and joined by hand with `splitCsvIds` and `createCsvFilterSetter`.
@@ -357,7 +341,7 @@ These departures are not approved yet. A full scan found them on 2026-09-24. The
 ### `lib/seo` fetches data and holds page copy
 
 - **What:** the SEO layer loads taxonomy data. It holds page headings and empty-state text in config tables whose values are functions. The sitemap imports its data loading from there.
-- **Where:** `apps/web/src/lib/seo/taxonomy-pages.ts`, `apps/web/src/lib/seo/taxonomy-copy.ts`, `apps/web/src/pages/sitemap/taxonomies.xml.ts`, and the taxonomy `[slug].astro` pages
+- **Where:** `apps/web/src/lib/seo/taxonomy-pages.ts`, `apps/web/src/lib/seo/taxonomy-copy.ts`, `apps/web/src/pages/sitemap/taxonomies.xml.ts`, and `apps/web/src/pages/[taxonomy]/[slug].astro`
 - **Why it's unusual:** metadata builders that reach into `lib/server` couple SEO to data access, and what a taxonomy page renders is spread over three files.
 - **Normal approach:** pages (or `lib/server`) fetch the data, and `lib/seo` only turns the data it is given into a title, description, and JSON-LD.
 - **Status:** Needs review
@@ -420,32 +404,24 @@ These departures are not approved yet. A full scan found them on 2026-09-24. The
 
 ### Next.js scaffolding is left in an Astro app
 
-- **What:** 15 files start with `'use client'`. `components.json` declares `"rsc": true`, with `ui` and `hooks` aliases that point at directories that do not exist. `vitest.config.ts` declares the tsconfig aliases again by hand.
-- **Where:** `apps/web/components.json`, `apps/web/vitest.config.ts`, and the `'use client'` files under `apps/web/src/`
-- **Why it's unusual:** the directive means nothing in Astro, and suggests React Server Components to a new maintainer. `shadcn add` would write components to the wrong place, with RSC markers.
-- **Normal approach:** `rsc: false` with aliases that match the tree, no directives, and Astro's `getViteConfig()` for vitest.
-- **Status:** Needs review
-
-### Two icon systems
-
-- **What:** React code uses `lucide-react`, while Astro code uses `icon.astro`, a hand-kept map of raw SVG paths (copies of Lucide icons) injected with `set:html`.
-- **Where:** `apps/web/src/components/ui/icon.astro`
-- **Why it's unusual:** the copies can drift from the library, and the home page placeholder has to redraw the island's icons by hand.
-- **Normal approach:** `@lucide/astro` (or `astro-icon` with the Lucide set) in `.astro` files.
+- **What:** 14 files start with `'use client'`. `vitest.config.ts` declares the tsconfig aliases again by hand.
+- **Where:** `apps/web/vitest.config.ts`, and the `'use client'` files under `apps/web/src/`
+- **Why it's unusual:** the directive means nothing in Astro, and suggests React Server Components to a new maintainer.
+- **Normal approach:** no directives, and Astro's `getViteConfig()` for vitest.
 - **Status:** Needs review
 
 ### Styling does the same things several ways
 
-- **What:** inline `style` objects repeat Tailwind classes on the same element, and two scrollbar-hiding mechanisms coexist. `design-tokens.ts` maps names to identical class strings, with a test asserting the mapping. `dir="rtl"` is set on inner elements under an `<html dir="rtl">`.
-- **Where:** `apps/web/src/components/ui-extended/select.tsx`, `apps/web/src/components/search/highlighted-text.tsx`, `apps/web/src/styles/globals.css` (`.search-results-scroll`), `apps/web/src/pages/poets/index.astro` (`scrollbar-none`), `apps/web/src/lib/constants/design-tokens.ts`, `apps/web/src/layouts/layout.astro`
+- **What:** inline `style` objects repeat Tailwind classes on the same element. `design-tokens.ts` maps names to identical class strings, with a test asserting the mapping. `dir="rtl"` is set on inner elements under an `<html dir="rtl">`.
+- **Where:** `apps/web/src/components/ui-extended/select.tsx`, `apps/web/src/components/search/highlighted-text.tsx`, `apps/web/src/lib/constants/design-tokens.ts`, `apps/web/src/layouts/layout.astro`
 - **Why it's unusual:** with several ways to do each of these things, a reader cannot tell which is the convention.
-- **Normal approach:** Tailwind utilities and `@theme` tokens used directly, one scrollbar utility, and `dir` only on the root.
+- **Normal approach:** Tailwind utilities and `@theme` tokens used directly, and `dir` only on the root.
 - **Status:** Needs review
 
 ### Not every island has the approved error boundary
 
-- **What:** the approved entry says every React island renders inside `IslandErrorBoundary`, but `PoemDisplay` and `AccountControl` hydrate without one.
-- **Where:** `apps/web/src/pages/poems/[slug].astro`, `apps/web/src/components/layout/nav.astro`, `apps/web/src/components/island-error-boundary.tsx`
+- **What:** the approved entry says every React island renders inside `IslandErrorBoundary`, but `PoemDisplay`, `AccountControl`, and `ShareButton` hydrate without one.
+- **Where:** `apps/web/src/pages/poems/[slug].astro`, `apps/web/src/pages/poets/[slug].astro`, `apps/web/src/components/layout/nav.astro`, `apps/web/src/components/island-error-boundary.tsx`
 - **Why it's unusual:** the approved rule and the code disagree, so one of them is wrong.
 - **Normal approach:** wrap those islands, or narrow the approved entry.
 - **Status:** Needs review
@@ -623,7 +599,7 @@ Paths are relative to `apps/web/src/` unless they start at the repo root.
 ### Copied poem selections end with the poem's link, and selected verses offer a share button
 
 - **What:** copying any text inside the poem copies the selected lines, one on each line with a blank line between verses, then a blank line, the poet, and the poem's link. When the selection stops changing for a moment, a share button fades in under the last selected verse, and it moves as the selection changes. It opens the share sheet with the selected verse lines, the poet, and the poem's link. A selection that runs past the poem shares only its verse lines. A selection of more than 500 characters shows no button. The copy poem button in the toolbar is separate. It copies the whole poem in the same layout, the poet, and the link.
-- **Where:** `components/poem-display.tsx`, `components/poem-copy.ts`, `components/quote-share-button.tsx`, `components/share-sheet.tsx`, `lib/constants/copy.ts`, `lib/constants/config.ts` (`SHARE_QUOTE_MAX_LENGTH`, `SHARE_BUTTON_DELAY_MS`)
+- **Where:** `components/poem-display.tsx`, `components/poem-copy.ts`, `components/quote-share-button.tsx`, `components/share.tsx`, `lib/constants/copy.ts`, `lib/constants/config.ts` (`SHARE_QUOTE_MAX_LENGTH`, `SHARE_BUTTON_DELAY_MS`)
 - **Why:** issue #304 requests attribution so copied verses keep a link to their source. Most readers select and copy a few lines, and do not use the button. The link is the plain poem URL, with no highlight fragment. Issue #381 adds the share button:
   - The button is positioned inside the poem, so it scrolls with the page. A `ResizeObserver` on the verses places it again when the font size, the spacing, or the window changes the layout.
   - Telegram refuses a share link of more than about 4,000 characters. That is about 700 Arabic letters with tashkeel, so the cap is 500.
@@ -719,7 +695,7 @@ Paths are relative to `apps/web/src/` unless they start at the repo root.
 
 ### `settings-init.astro` duplicates `parseSettings`
 
-- **What:** the inline theme and font-family read logic is a hand-kept-in-sync duplicate of `settings-schema.ts::parseSettings`; change one, mirror the other.
+- **What:** the inline theme read logic is a hand-kept-in-sync duplicate of `settings-schema.ts::parseSettings`; change one, mirror the other.
 - **Where:** `components/layout/settings-init.astro`, `lib/settings/settings-schema.ts`
 - **Why:** it runs `is:inline`, before hydration, so it can't import TS modules.
 - **Normal approach:** import the shared function.
@@ -759,29 +735,24 @@ Paths are relative to `apps/web/src/` unless they start at the repo root.
 
 ### Taxonomy selects keep the API's order
 
-- **What:** `Select` is given `sortOptions={false}` everywhere taxonomy options render.
+- **What:** `Select` lists the options in the order the caller passes, and the order stays until someone types in its search box, when cmdk ranks the matches.
 - **Where:** `components/ui-extended/select.tsx`
 - **Why:** each list's order (e.g. eras' chronological order) comes from the API's own `ORDER BY`, not alphabetical.
 - **Normal approach:** the component's default sort.
 - **Date:** 2026-06-18
 
-### The bundled Amiri fonts are patched to draw `٬` as the ASCII comma
+### The KFGQPC Naskh faces ship whole, not subset
 
-- **What:** both Amiri `.woff2` files map U+066C (the Arabic thousands separator) to the glyph of the ASCII comma `,` (U+002C). They do not use Amiri's own `٬` glyph, or the Arabic comma `،` (U+060C).
-- **Where:** `apps/web/src/assets/fonts/Amiri-Regular-400.woff2`, `apps/web/src/assets/fonts/Amiri-Bold-700.woff2`
-- **Why:** `Intl.NumberFormat('ar-SA')` groups with U+066C. Amiri draws it as a small raised mark that looks like an apostrophe between digits.
-  - Amiri has no alternate glyph for it that CSS could select.
-  - Swapping the character in code would put a Latin comma into the text that copy and paste and screen readers see.
-  - Amiri is OFL 1.1 with no Reserved Font Name, so the patched files keep the name.
-  - Thmanyah has no `٬` glyph. Scheherazade New reserves its name, so a patched file would need a new name. So in those two fonts, the `Qafiyah Thousands Separator` family in `astro.config.mjs` takes only U+066C (`unicodeRange`) from the patched Amiri files. It uses the same files as Amiri, so the build serves one copy of each, and the browser reuses the Amiri file that every page preloads.
-  - Replacing or downloading the fonts again drops the patch. Apply it again with fontTools: for each file, `f = TTFont(path)`. In every `f['cmap'].tables` entry that has U+066C, set `table.cmap[0x066C] = table.cmap[0x2C]`. Then `f.save(path)`.
-- **Normal approach:** ship the font files unmodified.
-- **Date:** 2026-09-24
+- **What:** Arabic poem text (titles, verses, feeling verses, search snippets) is set in KFGQPC Uthman Taha Naskh, regular and bold, from the King Fahd Glorious Quran Printing Complex (qurancomplex.gov.sa/fonts). The two files in `apps/web/src/assets/fonts/` are the Complex's TTFs converted to WOFF2 with `woff2_compress`. Every glyph is kept. The conversion drops the `DSIG` signature, which it voids, and rewrites the `head` table's checksum and flags, as the WOFF2 format requires. Every other table is kept. `NOTICE` carries their license. The owner asked for them.
+- **Where:** `apps/web/src/assets/fonts/kfgqpc-naskh-regular.woff2`, `apps/web/src/assets/fonts/kfgqpc-naskh-bold.woff2`, `apps/web/src/styles/globals.css`, `apps/web/src/layouts/layout.astro`
+- **Why:** the Complex's license forbids adding or removing glyphs, so there is no subset. The Complex confirmed that it allows converting the format. Its letters are smaller than its size says, so its `@font-face` takes `size-adjust: 112%`, at every size it is used. Astro's font config has no `size-adjust`, so the two faces are plain `@font-face` rules in `globals.css`, not entries in `astro.config.mjs`, and the layout preloads the regular file with a `<link>` on Arabic pages.
+- **Normal approach:** a subset WOFF2, as `@fontsource` gives IBM Plex Sans Arabic and Source Serif 4.
+- **Date:** 2026-12-13
 
 ### Truncated text uses `truncate-ink`, not `truncate`
 
-- **What:** text that ends in an ellipsis uses the `truncate-ink` utility in `styles/globals.css`, not Tailwind's `truncate`. It clips only sideways, and its inline padding, cancelled by an equal negative margin, moves the clip edge 4 px out on each side.
-- **Where:** `styles/globals.css`, `components/ui-extended/list-card.tsx`, `components/ui-extended/select.tsx`, `components/adjacent-poems.astro`, `components/breadcrumbs.astro`, `pages/account/index.astro`
+- **What:** text that ends in an ellipsis uses the `truncate-ink` utility in `styles/globals.css`, not Tailwind's `truncate`. It clips only sideways, and its inline padding, cancelled by an equal negative margin, moves the clip edge 4 px out on each side. List and search result titles use `line-clamp-ink-2`, which wraps to two lines before the ellipsis and keeps the same inline padding.
+- **Where:** `styles/globals.css`, `components/ui-extended/list-card.tsx`, `components/ui-extended/select.tsx`, `components/prev-next.tsx`, `components/feelings/feeling-verse-item.tsx`, `pages/account/index.astro`
 - **Why:** Arabic glyphs draw past their own box, and `truncate` clips at the box edge.
   - The tails of a final `ر`, `ز`, and `و` reach past the end of the word, up to 0.125 em in Thmanyah. Text that fits its box lost the tip of its last letter.
   - The hamza in Amiri, and the dots under `ي` and the tails of `و` and `م` in Thmanyah and Scheherazade New, reach above and below the line box. Chrome cut up to 3 px, so a final `ي` lost its dots and read as `ى`.
@@ -814,35 +785,54 @@ Paths are relative to `apps/web/src/` unless they start at the repo root.
 
 ### The `/feelings` tree has its own SVG layout
 
-- **What:** `layoutUpright` places each feeling with its own constants, and estimates each label's width from its character count. The server renders the tree, and each label is an SVG `<text>` inside an SVG `<a>` to the feeling's page. The page draws a wide tree and a narrow tree, and a CSS container query shows one of them. Each tree sits at the top of a frame as tall as the tree, so no empty band sits above or below it.
-- **Where:** `lib/feelings/upright-layout.ts`, `components/feelings/feeling-wheel.tsx`
-- **Why:** issue #263 asks for a tree that grows up from one root, and CSS cannot draw its curved branches. The server cannot measure text, so the label widths are estimates. At both widths, the tests check that every label stays inside the frame, and that the frame ends just under the lowest label. Both trees are in the HTML because the server cannot know the screen width.
+- **What:** the page draws two trees, and a CSS container query shows one of them. Both trees are in the HTML because the server cannot know the screen width.
+  - From 560 px wide with a mouse or trackpad, the upright tree: `layoutUpright` places each feeling with its own constants, and estimates each label's width from its character count. Each label is an SVG `<text>` inside an SVG `<a>` to the feeling's page. The tree sits at the top of a frame as tall as the tree, so no empty band sits above or below it.
+  - Below 560 px, and on every touch screen, the column tree: `layoutColumns` puts each level in its own column, like Finder's column view, and centres a feeling's children on its row. Each label is an HTML link in a 44 px row at the 16 px label size (`text-label`), placed with logical insets so Arabic mirrors. A thin SVG under the links draws a spine in each column, a tick to each feeling, and the route to the chosen one. English labels hyphenate (`hyphens: auto`), and a word with no hyphenation breaks at the edge.
+  - Below 23 rem of tree width (a screen under about 400 px), a stacked list: a nested `<ul>` that opens only along the chosen path, with each level indented under a line. Its rows grow when a name wraps, so a long name never has to fit a third of a phone. It has no SVG and no morph animation.
+- **Where:** `lib/feelings/upright-layout.ts`, `lib/feelings/column-layout.ts`, `components/feelings/feeling-wheel.tsx`
+- **Why:** issue #263 asks for a tree that grows up from one root, and CSS cannot draw its curved branches. The server cannot measure text, so the label widths are estimates, and the tests check that every label stays inside the frame and that the frame ends just under the lowest label. On a phone, the upright tree had to shrink to 45%, so its labels drew at 11.7 px. The column tree keeps the labels at their real size, and the page grows taller instead (484 px at most). A touch tablet gets the column tree too, because the upright tree shrinks there and its English labels cannot all reach 44 px without overlapping (CSS `pointer: coarse`).
 - **Normal approach:** a row of buttons for each level, laid out by CSS.
 - **Date:** 2026-10-11
 
 ### The `/feelings` pages morph in place
 
 - **What:** the feelings pages turn on Astro's `<ClientRouter />`. Between two feelings pages, an `astro:before-swap` listener swaps the head as Astro does, then morphs `#main` with idiomorph.
-  - Each tree node has a stable `id`, so the morph keeps it. Its CSS fade and the zoom `transform` then animate to the new page.
+  - Each tree node has a stable `id`, so the morph keeps it. Its CSS fade and the zoom `transform` (or, in the column tree, its row position) then animate to the new page.
   - Only a node that the morph adds draws or fades in: idiomorph's `afterNodeAdded` marks it `data-entering`. A full load or a reload shows the whole tree at once.
   - A node that leaves fades out for 300 ms, then is removed.
   - `<ClientRouter />` sets `history.scrollRestoration` to `manual` and restores the scroll position with its own script, after the first paint. So a reload of a scrolled feelings page showed the top for a moment. `pagehide` sets it back to `auto`, so the browser restores a reload before it paints, and `pageshow` sets it to `manual` again for the router.
   - The server still renders every page. A link to any other page loads it in full. An `astro:before-preparation` listener stops the router before it fetches that page. Without it, the server renders that page twice: once for the router's fetch, and once for the full load.
   - `prefetch: false` in `astro.config.mjs` stops `<ClientRouter />` from prefetching every link on hover. Each prefetch renders a page and calls the API.
-  - The morph does not run the new page's scripts. So a script that a feelings page needs goes on both pages, like the verse copy button's (`components/feelings/verse-copy.astro`).
-- **Where:** `components/feelings/feeling-navigation.astro`, `components/feelings/verse-copy.astro`, `lib/feelings/morph-feeling-page.ts`, `components/feelings/feeling-wheel.tsx`, the `head` slot in `layouts/layout.astro`
+  - The morph does not run the new page's scripts. So a script that a feelings page needs goes on both pages, like the copy button script's (`components/copy-button-script.astro`).
+- **Where:** `components/feelings/feeling-navigation.astro`, `components/copy-button-script.astro`, `lib/feelings/morph-feeling-page.ts`, `components/feelings/feeling-wheel.tsx`, the `head` slot in `layouts/layout.astro`
 - **Why:** a full page load shows the tree already at the new feeling, so the move between feelings is a jump. The morph keeps the tree on screen and animates its zoom and fades. So the reader sees where they moved. Astro's own swap replaces the whole body, and a view transition cannot animate elements inside an SVG.
   - PostHog's `capture_pageview: 'history_change'` compares only the path, so a change of only `?cursor=` is not a pageview.
 - **Normal approach:** links that load each page in full, or Astro's `<ClientRouter />` with its default swap.
 - **Date:** 2026-10-15
 
-### The sponsor banner's border beam runs nonstop and ignores reduce motion
+### The sponsor banner's border beam runs nonstop with no pause control
 
-- **What:** a light circles the sponsor banner's border in a loop on every page. It is a chain of 16 soft dots that follow the border with `offset-path`, one lap every 14 seconds, each dot fainter than the one ahead. Browsers without `offset-path: rect()` get a short SVG dash that traces the border instead. It runs when the reader's system asks for reduced motion, and it has no pause control.
-- **Where:** the `sponsor-beam` utility and its keyframes in `styles/globals.css`, `components/layout/sponsor-beam.astro`, `components/layout/sponsor-banner.astro`
+- **What:** a light circles the sponsor banner's border in a loop on every page. It is a chain of 16 soft dots that follow the border with `offset-path`, one lap every 14 seconds, each dot fainter than the one ahead. Browsers without `offset-path: rect()` get a short SVG dash that traces the border instead. It has no pause control. When the reader's system asks for reduced motion, the beam stops and the dot chain is hidden.
+- **Where:** the `sponsor-beam` utility and its keyframes in `styles/globals.css`, `components/layout/sponsor-banner.astro`
 - **Why:** the maintainer wants the sponsor spot to stand out for every visitor, so the sponsor gets the attention that the slot promises.
-- **Normal approach:** emphasis by color and contrast, or motion that stops within 5 seconds (WCAG 2.2.2) and is off under `prefers-reduced-motion` (WCAG 2.3.3).
+- **Normal approach:** emphasis by color and contrast, or motion that stops within 5 seconds (WCAG 2.2.2).
 - **Date:** 2026-12-05
+
+### A middleware serves translated pages with the Arabic page files, not Astro's i18n routing
+
+- **What:** `routeLocale` rewrites `/en/x` to `/x` and sets `Astro.locals.locale`, so both languages render the same page file. It does so only for a locale that `GET /v1/locales` lists, so an unpublished locale is a 404.
+- **Where:** `apps/web/src/lib/server/route-locale.ts`, `apps/web/src/lib/i18n/locales.ts`, `apps/web/src/lib/i18n/page.ts`
+- **Why:** Astro's `i18n` config owns every route. It rewrites links, adds redirects, and wants a folder of pages for each locale. Arabic URLs must not change at all, a translated page must exist only when its rows exist, and both languages must share one layout and one set of pages.
+- **Normal approach:** Astro's built-in `i18n` routing with `prefixDefaultLocale: false`.
+- **Date:** 2026-12-13
+
+### Arabic pages ask the API for their translations and ignore a failure
+
+- **What:** the pages call `GET /v1/locales` for the published locales and keep the answer in memory for five minutes. A failure reports to Sentry, keeps the last answer, and blocks a new fetch for a minute, so an outage costs one call and one report a minute. With no answer at all, an Arabic page renders without alternates and is sent with `no-store`, so no cache keeps it, and a translated page answers 503.
+- **Where:** `apps/web/src/lib/server/published-locales.ts`, `apps/web/src/lib/server/route-locale.ts`
+- **Why:** hreflang links must appear on the Arabic page as soon as a translation exists, and a translation problem must never break an Arabic page.
+- **Normal approach:** one fetch that fails the page, or alternates that ship in the page's own API response.
+- **Date:** 2026-12-12
 
 ## Search indexer (`apps/search-indexer`)
 
@@ -874,7 +864,7 @@ Paths are relative to `apps/web/src/` unless they start at the repo root.
 
 ### Dynamic shape regexes exclude sibling static routes
 
-- **What:** a dynamic shape's regex excludes any sibling static route at the same path depth (e.g. `poems/[slug]` excludes `poems/random`, which is really `poems/random.ts`, a redirect endpoint, not a poem).
+- **What:** each dynamic segment in a shape's regex excludes the static files and folders beside it in the same folder (e.g. `poems/[slug]` excludes `poems/random`, which is really `poems/random.ts`, a redirect endpoint, not a poem, and `[taxonomy]` excludes `about` and `poets`).
 - **Where:** `apps/inspector/src/`
 - **Why:** without it the crawler can mistake a same-depth static route for an instance of the dynamic one.
 - **Normal approach:** match a dynamic segment with a plain wildcard.
@@ -945,6 +935,14 @@ Paths are relative to `apps/web/src/` unless they start at the repo root.
 - **Where:** `scripts/corpus/list-words.ts`, `scripts/db/sql/word-endings.sql`, and `docs/domain.md` ("Word ending")
 - **Why:** the merge needs the dictionary stems and takes about a minute over the whole corpus, too slow for a request. Slugs must be minted in one place, the database that makes the dump, so a restore creates the empty tables and never runs the refresh. `poem_popularity` and `feeling_verses` work the same way.
 - **Normal approach:** a materialized view, or tables filled by a scheduled job on the production database.
+- **Date:** 2026-12-12
+
+### `word_glosses` has no foreign key, and each table repeats the locale check
+
+- **What:** `word_glosses.word` references no table, and every translation table carries the same `CHECK` on `locale`, `<> 'ar'` included.
+- **Where:** `scripts/db/sql/translations.sql`
+- **Why:** a word may appear under several endings, and `word_ending_words` has no unique key on the word alone. The tables have no shared locale table, so each one guards its own column.
+- **Normal approach:** a `locales` table that every translation row references, and a foreign key from each gloss to its word.
 - **Date:** 2026-12-12
 
 ## Static checks (`docs/development.md`)

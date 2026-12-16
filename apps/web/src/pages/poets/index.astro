@@ -4,35 +4,48 @@ import { MAX_QUERY_LENGTH } from '@qafiyah/config';
 
 import type { EraSlug } from '@/lib/api/brands';
 import ListPageBody from '@/components/list-page-body.astro';
-import Icon from '@/components/ui/icon.astro';
-import { SEARCH_TEXTS } from '@/lib/constants/copy';
+import { Icon } from '@/components/ui/icon';
+import { Search, X } from 'lucide-react';
+import { Button, buttonVariants } from '@/components/ui/button';
+import { SEARCH_FIELD } from '@/components/ui-extended/search-input';
+import { inputVariants } from '@/components/ui/input';
 import Layout from '@/layouts/layout.astro';
 import { buildPoetsIndexView } from '@/lib/seo/poets-page';
 import { CACHE_HTML } from '@/lib/server/cache';
+import { publishedLocales } from '@/lib/server/published-locales';
+import { buildAlternates } from '@/lib/i18n/alternates';
+import { localized, messagesFor, pageLocale } from '@/lib/i18n/page';
+import { DEFAULT_LOCALE, LOCALES } from '@qafiyah/config';
 import { getPoetsPage } from '@/lib/server/poets';
 import { allEras } from '@/lib/server/taxonomies';
 import { reachedFirstPage, readCursor } from '@/lib/pagination';
 import { isCanonical, poetsUrl } from '@/lib/urls';
+import { cn } from '@/lib/utils';
 
+const locale = pageLocale(Astro.locals);
+const messages = messagesFor(locale);
+const arabicOnly = locale === DEFAULT_LOCALE;
 const cursor = readCursor(Astro.url);
 const rawEra = (Astro.url.searchParams.get('era') ?? '').trim();
-const rawQuery = sanitizeArabicInput(Astro.url.searchParams.get('q') ?? '')
+const typedQuery = Astro.url.searchParams.get('q') ?? '';
+const rawQuery = (arabicOnly ? sanitizeArabicInput(typedQuery) : typedQuery)
   .trim()
   .slice(0, MAX_QUERY_LENGTH);
 const queryFilter = rawQuery || undefined;
 const eraParam = rawEra || undefined;
 const canonical = poetsUrl({ era: eraParam, q: queryFilter, cursor });
-if (!isCanonical(Astro.url, canonical)) return Astro.redirect(canonical, 301);
+if (!isCanonical(Astro.url, canonical)) return Astro.redirect(localized(locale, canonical), 301);
 
-const [eras, data] = await Promise.all([
-  allEras(),
-  getPoetsPage(cursor, { era: eraParam as EraSlug | undefined, q: queryFilter }),
+const [eras, data, locales] = await Promise.all([
+  allEras(locale),
+  getPoetsPage(cursor, { era: eraParam as EraSlug | undefined, q: queryFilter }, locale),
+  publishedLocales(),
 ]);
 const activeEra = rawEra ? eras.find((era) => era.slug === rawEra) : undefined;
 if (rawEra && !activeEra) return Astro.rewrite('/404');
 if (!data) return Astro.rewrite('/404');
 if (reachedFirstPage(cursor, data)) {
-  return Astro.redirect(poetsUrl({ era: eraParam, q: queryFilter }), 301);
+  return Astro.redirect(localized(locale, poetsUrl({ era: eraParam, q: queryFilter })), 301);
 }
 Astro.response.headers.set('Cache-Control', CACHE_HTML);
 
@@ -47,19 +60,17 @@ const {
   heading,
   emptyText,
   items,
-} = buildPoetsIndexView({ page: data, cursor, activeEra, queryFilter, eraParam });
-
-const chipBase =
-  'focus-ring shrink-0 whitespace-nowrap rounded-md border px-4 py-2.5 text-base md:px-6 md:text-lg transition-colors duration-200 hover:cursor-pointer';
-const chipActive =
-  'border-transparent bg-accent text-surface forced-colors:bg-[Highlight] forced-colors:text-[HighlightText] forced-colors:forced-color-adjust-none';
-const chipIdle = 'border-border bg-transparent text-text-muted hover:bg-surface-hover';
+} = buildPoetsIndexView({ page: data, cursor, activeEra, queryFilter, eraParam, locale });
 
 const chips = [
-  { label: 'الكل', href: poetsUrl({ q: queryFilter }), isActive: !activeEra },
+  {
+    label: messages.search.allPlaceholder,
+    href: localized(locale, poetsUrl({ q: queryFilter })),
+    isActive: !activeEra,
+  },
   ...eras.map((era) => ({
     label: era.name,
-    href: poetsUrl({ era: era.slug, q: queryFilter }),
+    href: localized(locale, poetsUrl({ era: era.slug, q: queryFilter })),
     isActive: era.slug === activeEra?.slug,
   })),
 ];
@@ -68,86 +79,98 @@ const chips = [
 <Layout
   title={title}
   description={description}
-  canonical={canonical}
+  canonical={localized(locale, canonical)}
+  alternates={buildAlternates(canonical, locales)}
   robotsIndex={!isFiltered}
   prevUrl={pag.prevUrl}
   nextUrl={pag.nextUrl}
   jsonLd={cursor === undefined ? [collectionJsonLd] : [collectionJsonLd, crumbsJsonLd]}
   crumbItems={cursor === undefined ? undefined : crumbItems}
 >
-  <ListPageBody
-    heading={heading}
-    items={items}
-    emptyText={emptyText}
-    pagination={pag}
-    contentGap="gap-6 xs:gap-8 sm:gap-10"
-  >
+  <ListPageBody heading={heading} items={items} emptyText={emptyText} pagination={pag}>
     <form
       method="GET"
-      action="/poets"
+      action={localized(locale, '/poets')}
       role="search"
+      aria-label={messages.search.search}
+      data-any-script={arabicOnly ? undefined : ''}
       class="flex w-full flex-col gap-6 xs:gap-8 sm:gap-10"
     >
       {activeEra && <input type="hidden" name="era" value={activeEra.slug} />}
       <div class="w-full">
-        <div class="mb-1 flex h-4 items-center">
-          <p
-            id="poets-search-error"
-            role="alert"
-            hidden
-            class="text-start text-xs text-danger md:text-base"
-          >
-            {SEARCH_TEXTS.arabicOnlyError}
+        <div class={SEARCH_FIELD.errorRow}>
+          <p id="poets-search-error" role="alert" hidden class={SEARCH_FIELD.error}>
+            {messages.search.arabicOnlyError}
           </p>
         </div>
         <div class="relative w-full">
+          <label for="poets-search" class="sr-only">
+            {messages.poets.searchByName}
+          </label>
           <input
+            id="poets-search"
             type="search"
+            inputmode="search"
+            enterkeyhint="search"
+            autocomplete="off"
+            autocorrect="off"
+            autocapitalize="off"
+            spellcheck="false"
             name="q"
             value={queryFilter ?? ''}
             maxlength={MAX_QUERY_LENGTH}
-            placeholder="ابحث عن شاعر بالاسم"
-            dir="rtl"
-            class="h-12 w-full rounded-none border-0 border-b border-border bg-transparent ps-3 pe-12 text-start text-base text-text shadow-none transition-colors outline-hidden placeholder:text-text-subtle hover:border-text-subtle focus-visible:border-text md:text-lg"
+            placeholder={messages.poets.searchByName}
+            dir={LOCALES[locale].dir}
+            class={cn(inputVariants({ variant: 'underline' }), SEARCH_FIELD.input)}
           />
+          <Button
+            size="icon"
+            variant="plain"
+            type="submit"
+            aria-label={messages.search.search}
+            className={SEARCH_FIELD.start}
+          >
+            <Icon icon={Search} />
+          </Button>
           {queryFilter && (
             <a
-              href={poetsUrl({ era: eraParam })}
-              aria-label="مسح البحث"
-              class="absolute top-1/2 inset-e-1 flex min-h-11 min-w-11 -translate-y-1/2 items-center justify-center rounded-lg text-text-subtle focus-ring transition-colors hover:text-text"
+              href={localized(locale, poetsUrl({ era: eraParam }))}
+              aria-label={messages.poets.clearSearch}
+              class={cn(buttonVariants({ variant: 'plain', size: 'icon' }), SEARCH_FIELD.end)}
             >
-              <Icon name="circle-x" class="h-5 w-5" />
+              <Icon icon={X} size="sm" />
             </a>
           )}
         </div>
       </div>
-      <div class="-mx-1 flex w-[calc(100%+0.5rem)] scrollbar-none gap-2 overflow-x-auto px-1 py-1 sm:mx-0 sm:w-full sm:flex-wrap sm:overflow-x-visible sm:px-0">
-        {chips.map((chip) => (
-          <a
-            href={chip.href}
-            aria-current={chip.isActive ? 'page' : undefined}
-            class:list={[chipBase, chip.isActive ? chipActive : chipIdle]}
-          >
-            {chip.label}
-          </a>
-        ))}
-      </div>
+      <nav aria-label={messages.search.erasLabel}>
+        <ul
+          data-era-chips
+          class="-mx-1 flex scrollbar-none gap-2 overflow-x-auto px-1 py-1 sm:mx-0 sm:flex-wrap sm:overflow-x-visible sm:px-0"
+        >
+          {chips.map((chip) => (
+            <li>
+              <a
+                href={chip.href}
+                aria-current={chip.isActive ? 'page' : undefined}
+                class={buttonVariants({ variant: 'chip' })}
+              >
+                {chip.label}
+              </a>
+            </li>
+          ))}
+        </ul>
+      </nav>
     </form>
   </ListPageBody>
 </Layout>
 
-<style>
-  input[type='search']::-webkit-search-cancel-button {
-    -webkit-appearance: none;
-    appearance: none;
-    display: none;
-  }
-</style>
-
 <script>
   import { sanitizeArabicInput, stripInputNoise } from '@/lib/arabic';
 
-  const input = document.querySelector('form[role="search"] input[name="q"]');
+  const input = document.querySelector(
+    'form[role="search"]:not([data-any-script]) input[name="q"]'
+  );
   const error = document.querySelector('#poets-search-error');
   if (input instanceof HTMLInputElement && error instanceof HTMLElement) {
     input.addEventListener('input', () => {
@@ -155,6 +178,18 @@ const chips = [
       const cleaned = sanitizeArabicInput(raw);
       if (cleaned !== raw) input.value = cleaned;
       error.hidden = stripInputNoise(raw) === cleaned;
+      if (error.hidden) {
+        input.removeAttribute('aria-describedby');
+        input.removeAttribute('aria-invalid');
+      } else {
+        input.setAttribute('aria-describedby', 'poets-search-error');
+        input.setAttribute('aria-invalid', 'true');
+      }
     });
+  }
+
+  const selectedChip = document.querySelector('[data-era-chips] [aria-current="page"]');
+  if (selectedChip instanceof HTMLElement) {
+    selectedChip.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   }
 </script>

@@ -130,4 +130,31 @@ describe('GET /auth/callback/[provider]', () => {
     expect(setCookies).toContain('qaf_oauth_state=;');
     expect(setCookies).toContain('Max-Age=0');
   });
+
+  it('returns an English sign in to the English account page', async () => {
+    stubFetch();
+    const { GET } = await load();
+    const state = await mintState('test-secret', 'nonce');
+    const response = await GET(
+      fakeContext({
+        url: `https://qafiyah.com/auth/callback/google?code=c&state=${state}`,
+        cookies: { qaf_oauth_state: state, qaf_oauth_locale: 'en' },
+        params: { provider: PROVIDER },
+      })
+    );
+    expect(response.headers.get('location')).toBe('/en/account');
+    expect(response.headers.get('set-cookie')).toContain('qaf_oauth_locale=;');
+  });
+
+  it('returns a failed English sign in to the English sign in page', async () => {
+    const { GET } = await load();
+    const response = await GET(
+      fakeContext({
+        url: 'https://qafiyah.com/auth/callback/google?state=s',
+        cookies: { qaf_oauth_state: 's', qaf_oauth_locale: 'en' },
+        params: { provider: PROVIDER },
+      })
+    );
+    expect(response.headers.get('location')).toBe('/en/login?error=1');
+  });
 });

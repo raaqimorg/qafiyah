@@ -1,0 +1,8 @@
+---
+import ProsePage from '@/components/prose/prose-page.astro';
+import { CACHE_HTML } from '@/lib/server/cache';
+
+Astro.response.headers.set('Cache-Control', CACHE_HTML);
+---
+
+<ProsePage page="terms" />

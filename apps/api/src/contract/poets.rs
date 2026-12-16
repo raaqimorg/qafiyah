@@ -1,6 +1,8 @@
 use serde::Serialize;
 use utoipa::ToSchema;
 
+use crate::contract::locales::NameTranslation;
+
 use crate::contract::EraRef;
 use crate::domain::poets::{PoetProfile, PoetSlug};
 
@@ -29,6 +31,9 @@ pub struct PoetStats {
     /// Whether the poet has an avatar image, served at `https://cdn.qafiyah.com/poets/{slug}/avatar.webp`.
     #[schema(example = true)]
     pub has_avatar: bool,
+    /// Present only when the text is a translation: the language and the Arabic original.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub translation: Option<NameTranslation>,
 }
 
 #[derive(Serialize, ToSchema)]
@@ -52,6 +57,7 @@ impl From<PoetProfile> for PoetStats {
             era: poet.era.into(),
             poems_count: poet.poems_count,
             has_avatar: poet.has_avatar,
+            translation: None,
         }
     }
 }

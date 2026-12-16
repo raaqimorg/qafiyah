@@ -31,8 +31,7 @@ describe('buildPoemLayout', () => {
   it('keywords are the poem facets, not every word of the poem', () => {
     const layout = buildPoemLayout(basePoem, 'brda' as Parameters<typeof buildPoemLayout>[1]);
     const [article] = layout.jsonLd;
-    expect(article.keywords).toBe('المديح, الطويل, الراء, العباسي, المتنبي');
-    expect(article.keywords).not.toContain('صدر');
+    expect(article).toHaveProperty('keywords', 'المديح, الطويل, الراء, العباسي, المتنبي');
   });
 
   it('puts the poem body in text, one verse per line', () => {
@@ -75,7 +74,7 @@ describe('buildPoemLayout', () => {
     };
     const layout = buildPoemLayout(poem, 'brda' as Parameters<typeof buildPoemLayout>[1]);
     const [article] = layout.jsonLd;
-    expect(article.keywords).toBe('الطويل, الراء, العباسي, المتنبي');
+    expect(article).toHaveProperty('keywords', 'الطويل, الراء, العباسي, المتنبي');
   });
 
   it('points a recension canonical URL at its primary poem', () => {
@@ -104,7 +103,7 @@ describe('buildPoemLayout', () => {
     };
     const layout = buildPoemLayout(poem, 'brda' as Parameters<typeof buildPoemLayout>[1]);
     const [article] = layout.jsonLd;
-    expect(article.keywords).toBe('المديح, الطويل, الراء, العباسي');
+    expect(article).toHaveProperty('keywords', 'المديح, الطويل, الراء, العباسي');
   });
 
   it('titles a muallaqa by its traditional name in search while share cards keep the poem title', () => {
@@ -117,6 +116,50 @@ describe('buildPoemLayout', () => {
     expect(layout.title).toBe('معلقة امرئ القيس | قافية');
     expect(layout.ogTitle).toBe('قفا نبك من ذكرى حبيب ومنزل - امرؤ القيس | قافية');
     expect(layout.twitterTitle).toBe(layout.ogTitle);
+  });
+
+  it("titles an English muallaqa as the Mu'allaqa of its poet while share cards keep the poem title", () => {
+    const poem = {
+      ...basePoem,
+      title: 'Stop, my friends, and let us weep',
+      poet: { name: "Imru' al-Qais", slug: 'imru' },
+    } as Parameters<typeof buildPoemLayout>[0];
+    const layout = buildPoemLayout(poem, 'rHUD' as Parameters<typeof buildPoemLayout>[1], [], 'en');
+    expect(layout.title).toBe("Mu'allaqa of Imru' al-Qais | Qafiyah");
+    expect(layout.ogTitle).toBe("Stop, my friends, and let us weep - Imru' al-Qais | Qafiyah");
+  });
+
+  it('shortens a long English opening in the title on a word boundary while share cards keep it whole', () => {
+    const poem = {
+      ...basePoem,
+      title: 'Turn me toward the ruined campsite, where the sweet-smelling trees still grow',
+      poet: { name: 'Muhammad ibn Hamza', slug: 'mhmd' },
+    } as Parameters<typeof buildPoemLayout>[0];
+    const layout = buildPoemLayout(poem, 'brda' as Parameters<typeof buildPoemLayout>[1], [], 'en');
+    expect(layout.title).toBe(
+      'Turn me toward the ruined campsite, where… - Muhammad ibn Hamza | Qafiyah'
+    );
+    expect(layout.ogTitle).toBe(
+      'Turn me toward the ruined campsite, where the sweet-smelling trees still grow - Muhammad ibn Hamza | Qafiyah'
+    );
+  });
+
+  it('keeps a short English opening and every Arabic opening whole in the title', () => {
+    const short = {
+      ...basePoem,
+      title: 'How long, O branch of the arak tree',
+      poet: { name: 'Salim Anhuri', slug: 'slm' },
+    } as Parameters<typeof buildPoemLayout>[0];
+    expect(
+      buildPoemLayout(short, 'brda' as Parameters<typeof buildPoemLayout>[1], [], 'en').title
+    ).toBe('How long, O branch of the arak tree - Salim Anhuri | Qafiyah');
+    const arabic = {
+      ...basePoem,
+      title: 'قفا نبك من ذكرى حبيب ومنزل بسقط اللوى بين الدخول فحومل',
+    };
+    expect(buildPoemLayout(arabic, 'brda' as Parameters<typeof buildPoemLayout>[1]).title).toBe(
+      'قفا نبك من ذكرى حبيب ومنزل بسقط اللوى بين الدخول فحومل - المتنبي | قافية'
+    );
   });
 
   it('ends the title with the brand suffix', () => {
@@ -177,5 +220,20 @@ describe('buildPoemLayout', () => {
   it('hides adjacent-poems entirely when the poet has only one poem', () => {
     const layout = buildPoemLayout(basePoem, 'brda' as Parameters<typeof buildPoemLayout>[1]);
     expect(layout.adjacentPoems.hidden).toBe(true);
+  });
+
+  it('drops the straight quote marks of a title from the page title, the heading text and the adjacent titles', () => {
+    const quoted = {
+      ...basePoem,
+      title: '"البردة"',
+      prev: { title: '"السابقة"', slug: 'prev1' },
+      next: { title: '"التالية"', slug: 'next1' },
+    } as unknown as Parameters<typeof buildPoemLayout>[0];
+    const layout = buildPoemLayout(quoted, 'brda' as Parameters<typeof buildPoemLayout>[1]);
+    expect(layout.title).toBe('البردة - المتنبي | قافية');
+    expect(layout.jsonLd[0].name).toBe('البردة');
+    expect(layout.crumbItems.at(-1)?.name).toBe('البردة');
+    expect(layout.adjacentPoems.prevTitle).toBe('السابقة');
+    expect(layout.adjacentPoems.nextTitle).toBe('التالية');
   });
 });

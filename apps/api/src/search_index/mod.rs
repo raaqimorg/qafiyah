@@ -12,8 +12,8 @@ use std::time::Instant;
 
 use async_trait::async_trait;
 use qafiyah_search::{
-    Analysis, Dictionary, IndexName, PoemFields, PoemSource, PoetFields, PoetSource, TextField,
-    decode_spans, open_for_search, poems_schema, poets_schema, schema_hash,
+    Analysis, Analyzer, Dictionary, IndexName, PoemFields, PoemSource, PoetFields, PoetSource,
+    TextField, decode_spans, open_for_search, poems_schema, poets_schema, schema_hash,
 };
 use tantivy::DocSet;
 use tantivy::collector::{Collector, SegmentCollector};
@@ -27,7 +27,7 @@ use tantivy::{
 use tokio::sync::Semaphore;
 use tracing::Instrument;
 
-use self::highlight::{DocTerms, highlight};
+use self::highlight::{DocTerms, Mark, highlight};
 use self::poems::Poems;
 use self::poets::poet_query;
 use self::query::{Builder, DocCounts, from_score};
@@ -290,6 +290,7 @@ struct StoredTerms<'a> {
     normalized: Vec<(usize, usize)>,
     stemmed: Vec<(usize, usize)>,
     hamza: Vec<(usize, usize)>,
+    english: Vec<(usize, usize)>,
 }
 
 impl<'a> StoredTerms<'a> {
@@ -313,6 +314,7 @@ impl<'a> StoredTerms<'a> {
             normalized: spans(fields.content_spans),
             stemmed: spans(fields.content_stemmed_spans),
             hamza: spans(fields.content_hamza_spans),
+            english: spans(fields.content_en_spans),
         }
     }
 }
@@ -345,6 +347,8 @@ impl DocTerms for StoredTerms<'_> {
             &self.stemmed
         } else if field.field == self.fields.content_hamza.field && !self.hamza.is_empty() {
             &self.hamza
+        } else if field.field == self.fields.content_en.field {
+            &self.english
         } else {
             &self.normalized
         }
@@ -441,20 +445,36 @@ impl Engine {
                 total,
             )
         };
+        let english_marks = [Mark::any(
+            self.poems.fields.content_en,
+            builder.tokens(Analyzer::English, &params.q),
+        )];
         let hits = page(&rows, params.offset, params.page_size)
             .into_iter()
             .map(|(score, address)| {
                 let document: TantivyDocument =
                     searcher.doc(address).map_err(|error| error.to_string())?;
                 let poem: PoemSource = source_of(&document, self.poems.fields.source)?;
-                let marked = if plan.has_text {
-                    let stored = StoredTerms::of(&searcher, address, &document, &self.poems.fields);
-                    highlight(&poem.content, &plan.marks, &stored)
+                let stored = (plan.has_text || params.english)
+                    .then(|| StoredTerms::of(&searcher, address, &document, &self.poems.fields));
+                let marked = stored
+                    .as_ref()
+                    .filter(|_| plan.has_text)
+                    .and_then(|stored| highlight(&poem.content, &plan.marks, stored));
+                let snippet = if params.english && !poem.content_en.is_empty() {
+                    let english = stored
+                        .as_ref()
+                        .and_then(|stored| highlight(&poem.content_en, &english_marks, stored));
+                    if english.is_some() || marked.is_none() {
+                        poem_snippet(english.as_deref(), &poem.content_en)
+                    } else {
+                        poem_snippet(marked.as_deref(), &poem.content)
+                    }
                 } else {
-                    None
+                    poem_snippet(marked.as_deref(), &poem.content)
                 };
                 Ok(PoemHit {
-                    snippet: poem_snippet(marked.as_deref(), &poem.content),
+                    snippet,
                     relevance: from_score(score),
                     title: poem.title_display,
                     slug: poem.slug,
@@ -483,11 +503,12 @@ impl Engine {
         q: &str,
         exact: bool,
         era_slugs: &[String],
+        english: bool,
     ) -> Result<(Searcher, Vec<PoetRow>), String> {
         let searcher = self.poets.reader.searcher();
         let counts = self.poets.counts(&searcher);
         let builder = self.builder(&searcher, &counts, &self.poets.fields.lengths);
-        let query = poet_query(&builder, &self.poets.fields, q, exact, era_slugs);
+        let query = poet_query(&builder, &self.poets.fields, q, exact, era_slugs, english);
         let found = searcher
             .search(query.as_ref(), &Everything)
             .map_err(|error| error.to_string())?;
@@ -502,7 +523,8 @@ impl Engine {
     }
 
     fn search_poets(&self, params: &PoetSearchParams) -> Result<Page<PoetHit>, String> {
-        let (_, mut rows) = self.poets_found(&params.q, params.exact, &params.era_slugs)?;
+        let (_, mut rows) =
+            self.poets_found(&params.q, params.exact, &params.era_slugs, params.english)?;
         if params.q.is_empty() {
             rows.sort_by_key(|row| std::cmp::Reverse(row.poet.id));
         } else {
@@ -533,7 +555,9 @@ impl Engine {
         &self,
         params: &PoetListParams,
     ) -> Result<(Slice<PoetListing, PoetPosition>, u32), String> {
-        let (_, rows) = self.poets_found(&params.q, false, &params.era_slugs)?;
+        let (_, mut rows) =
+            self.poets_found(&params.q, false, &params.era_slugs, params.english)?;
+        rows.retain(|row| row.poet.poems_count > 0);
         let total = u32::try_from(rows.len()).unwrap_or(u32::MAX);
         let has_text = !params.q.is_empty();
         let before = params
@@ -607,6 +631,7 @@ fn owned_poems(params: &PoemSearchParams) -> PoemSearchParams {
         poem_type_slugs: params.poem_type_slugs.clone(),
         collection_slugs: params.collection_slugs.clone(),
         exact: params.exact,
+        english: params.english,
     }
 }
 
@@ -617,6 +642,7 @@ fn owned_poets(params: &PoetSearchParams) -> PoetSearchParams {
         era_slugs: params.era_slugs.clone(),
         page_size: params.page_size,
         exact: params.exact,
+        english: params.english,
     }
 }
 
@@ -626,6 +652,7 @@ fn owned_list(params: &PoetListParams) -> PoetListParams {
         era_slugs: params.era_slugs.clone(),
         cursor: params.cursor.clone(),
         page_size: params.page_size,
+        english: params.english,
     }
 }
 
@@ -688,11 +715,7 @@ mod tests {
             Mark::phrase(
                 fields.content,
                 analysis
-                    .analyze(
-                        qafiyah_search::Analyzer::Normalized,
-                        "ذكرى حبيب",
-                        &NoDictionary,
-                    )
+                    .analyze(Analyzer::Normalized, "ذكرى حبيب", &NoDictionary)
                     .into_iter()
                     .map(|token| (token.position, token.text))
                     .collect(),
@@ -733,7 +756,7 @@ mod tests {
         let document: TantivyDocument = searcher.doc(address).expect("a document");
         let stored = StoredTerms::of(&searcher, address, &document, &fields);
         let later = analysis
-            .analyze(qafiyah_search::Analyzer::Normalized, "ذكرى", &NoDictionary)
+            .analyze(Analyzer::Normalized, "ذكرى", &NoDictionary)
             .into_iter()
             .map(|token| token.text)
             .next()

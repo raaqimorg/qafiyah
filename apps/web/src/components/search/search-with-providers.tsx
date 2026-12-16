@@ -7,10 +7,10 @@ import {
   QueryClientProvider,
 } from '@tanstack/react-query';
 import { NuqsAdapter } from 'nuqs/adapters/react';
-import { useEffect, useState } from 'react';
+import { useLayoutEffect, useState } from 'react';
 
 import { IslandErrorBoundary } from '@/components/island-error-boundary';
-import { ErrorState } from '@/components/ui-extended/error-state';
+import { StateMessage } from '@/components/ui-extended/state-message';
 import {
   REACT_QUERY_GC_TIME_MS,
   REACT_QUERY_RETRY_COUNT,
@@ -19,18 +19,23 @@ import {
   SEARCH_RETRY_BASE_DELAY_MS,
   SEARCH_RETRY_MAX_DELAY_MS,
 } from '@/lib/constants/config';
+import { MessagesProvider, useMessages } from '@/lib/i18n/messages-context';
 import { isTransientNetworkError } from '@/lib/observability/is-transient-network-error';
 import { reportError } from '@/lib/observability/report-error';
 
 import { SearchContainer } from './search-container';
 
 import type { SearchFilterOptions } from '@/lib/constants/taxonomy-data';
+import type { Locale } from '@qafiyah/config';
 
 export function SearchWithProviders({
   filterOptions,
+  locale,
 }: {
   readonly filterOptions: SearchFilterOptions;
+  readonly locale?: Locale;
 }) {
+  const { errors } = useMessages(locale);
   const [queryClient] = useState(
     () =>
       new QueryClient({
@@ -64,20 +69,29 @@ export function SearchWithProviders({
       })
   );
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     document.querySelector('#search-shell')?.remove();
   }, []);
 
   return (
-    <QueryClientProvider client={queryClient}>
-      <IslandErrorBoundary
-        feature="search"
-        fallback={<ErrorState onRetry={() => window.location.reload()} />}
-      >
-        <NuqsAdapter>
-          <SearchContainer filterOptions={filterOptions} />
-        </NuqsAdapter>
-      </IslandErrorBoundary>
-    </QueryClientProvider>
+    <MessagesProvider locale={locale}>
+      <QueryClientProvider client={queryClient}>
+        <IslandErrorBoundary
+          feature="search"
+          fallback={
+            <StateMessage
+              variant="error"
+              text={errors.unexpected}
+              locale={locale}
+              action={{ label: errors.retry, onAction: () => window.location.reload() }}
+            />
+          }
+        >
+          <NuqsAdapter>
+            <SearchContainer filterOptions={filterOptions} />
+          </NuqsAdapter>
+        </IslandErrorBoundary>
+      </QueryClientProvider>
+    </MessagesProvider>
   );
 }

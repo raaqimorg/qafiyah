@@ -1,7 +1,5 @@
-import { formatArabicCount } from '@/lib/arabic';
 import { SITE_URL } from '@/lib/constants/config';
-import { SITE_NAME_AR } from '@/lib/constants/site-meta';
-import { WORDS_NOUN_FORMS } from '@/lib/constants/taxonomy-data';
+import { localized, messagesFor } from '@/lib/i18n/page';
 import {
   type BreadcrumbItem,
   buildBreadcrumbList,
@@ -13,51 +11,11 @@ import { buildThingRef, type CollectionPageRef } from '@/lib/seo/json-ld/thing-r
 import { websiteRef } from '@/lib/seo/json-ld/website';
 import { sanitizeMetaText, withBrand } from '@/lib/seo/meta-text';
 import { wordEndingUrl } from '@/lib/urls';
+import { DEFAULT_LOCALE } from '@qafiyah/config';
 
 import type { WordEnding, WordEndingRow, WordEndingWordsPage } from '@/lib/server/word-endings';
+import type { Locale } from '@qafiyah/config';
 
-export const LETTER_NAMES: Readonly<Record<string, string>> = {
-  ء: 'الهمزة',
-  آ: 'الألف الممدودة',
-  أ: 'الهمزة على الألف',
-  ؤ: 'الهمزة على الواو',
-  إ: 'الهمزة تحت الألف',
-  ئ: 'الهمزة على الياء',
-  ا: 'الألف',
-  ب: 'الباء',
-  ة: 'التاء المربوطة',
-  ت: 'التاء',
-  ث: 'الثاء',
-  ج: 'الجيم',
-  ح: 'الحاء',
-  خ: 'الخاء',
-  د: 'الدال',
-  ذ: 'الذال',
-  ر: 'الراء',
-  ز: 'الزاي',
-  س: 'السين',
-  ش: 'الشين',
-  ص: 'الصاد',
-  ض: 'الضاد',
-  ط: 'الطاء',
-  ظ: 'الظاء',
-  ع: 'العين',
-  غ: 'الغين',
-  ف: 'الفاء',
-  ق: 'القاف',
-  ك: 'الكاف',
-  ل: 'اللام',
-  م: 'الميم',
-  ن: 'النون',
-  ه: 'الهاء',
-  و: 'الواو',
-  ى: 'الألف المقصورة',
-  ي: 'الياء',
-};
-
-const INDEX_HEADING = 'كلمات تنتهي بحرف';
-const INDEX_DESCRIPTION =
-  'كلمات الشعر العربي مرتبة بحسب حروفها الأخيرة: اختر حرفا لتتصفح الكلمات التي تنتهي به، ثم ضيق البحث إلى حرفين وثلاثة وأربعة.';
 const FIRST_WORDS = 5;
 
 export type WordEndingsSeo = {
@@ -68,46 +26,66 @@ export type WordEndingsSeo = {
 
 export type WordEndingSeo = WordEndingsSeo & { readonly crumbItems: readonly BreadcrumbItem[] };
 
-const homeCrumb: BreadcrumbItem = { name: SITE_NAME_AR, path: '/' };
-const indexCrumb: BreadcrumbItem = { name: 'الكلمات', path: wordEndingUrl() };
+type EndingText = Pick<WordEndingRow, 'ending'> & {
+  readonly translation?: { readonly label?: string | null | undefined } | null | undefined;
+};
 
-export function wordEndingLabel(ending: string): string {
-  const letter = LETTER_NAMES[ending];
-  return letter === undefined ? ending : `${letter} (${ending})`;
+const translatedLabel = (row: EndingText): string | undefined =>
+  row.translation?.label ?? undefined;
+
+export function readableLonger<T extends EndingText>(
+  longer: readonly T[],
+  locale: Locale
+): readonly T[] {
+  return longer.filter((item) => locale === DEFAULT_LOCALE || (item.translation ?? null) !== null);
 }
 
-export function wordEndingHeading(ending: string): string {
-  const letter = LETTER_NAMES[ending];
-  return letter === undefined
-    ? `كلمات تنتهي بـ ${ending}`
-    : `كلمات تنتهي بحرف ${letter} (${ending})`;
+export function wordEndingLabel(row: EndingText, locale: Locale): string {
+  return messagesFor(locale).wordEndings.label(row.ending, translatedLabel(row));
 }
 
-const wordsLabel = (count: number): string =>
-  formatArabicCount({ count, nounForms: WORDS_NOUN_FORMS });
+export function wordEndingHeading(row: EndingText, locale: Locale): string {
+  return messagesFor(locale).wordEndings.heading(row.ending, translatedLabel(row));
+}
 
-const endingRefs = (endings: readonly WordEndingRow[]): readonly CollectionPageRef[] =>
+function leadCrumbs(locale: Locale): readonly BreadcrumbItem[] {
+  const messages = messagesFor(locale);
+  return [
+    { name: messages.siteName, path: localized(locale, '/') },
+    { name: messages.chrome.nav.words, path: localized(locale, wordEndingUrl()) },
+  ];
+}
+
+const endingRefs = (
+  endings: readonly (EndingText & Pick<WordEndingRow, 'slug'>)[],
+  locale: Locale
+): readonly CollectionPageRef[] =>
   endings.map((item) =>
     buildThingRef({
       '@type': 'CollectionPage',
-      name: wordEndingHeading(item.ending),
-      url: `${SITE_URL}${wordEndingUrl(item.slug)}`,
+      name: wordEndingHeading(item, locale),
+      url: `${SITE_URL}${localized(locale, wordEndingUrl(item.slug))}`,
     })
   );
 
-export function buildWordEndingsIndexSeo(endings: readonly WordEndingRow[]): WordEndingsSeo {
+export function buildWordEndingsIndexSeo(
+  endings: readonly WordEndingRow[],
+  locale: Locale
+): WordEndingsSeo {
+  const messages = messagesFor(locale);
+  const text = messages.wordEndings;
   return {
-    title: withBrand(INDEX_HEADING),
-    description: INDEX_DESCRIPTION,
+    title: withBrand(text.indexHeading, messages.siteName),
+    description: text.indexDescription,
     jsonLd: [
       collectionPageNode({
-        name: INDEX_HEADING,
-        url: `${SITE_URL}${wordEndingUrl()}`,
-        description: INDEX_DESCRIPTION,
+        name: text.indexHeading,
+        url: `${SITE_URL}${localized(locale, wordEndingUrl())}`,
+        description: text.indexDescription,
         isPartOf: websiteRef(),
-        mainEntity: buildItemList(endingRefs(endings)),
+        mainEntity: buildItemList(endingRefs(endings, locale)),
       }),
-      buildBreadcrumbList([homeCrumb, indexCrumb]),
+      buildBreadcrumbList(leadCrumbs(locale)),
     ],
   };
 }
@@ -116,30 +94,31 @@ export function buildWordEndingSeo(input: {
   readonly ending: WordEnding;
   readonly words: readonly WordEndingWordsPage['data'][number][];
   readonly cursor: string | undefined;
+  readonly locale: Locale;
 }): WordEndingSeo {
-  const { ending, words, cursor } = input;
-  const heading = wordEndingHeading(ending.ending);
-  const count = wordsLabel(ending.wordsCount);
+  const { ending, words, cursor, locale } = input;
+  const messages = messagesFor(locale);
+  const heading = wordEndingHeading(ending, locale);
+  const count = messages.count('words', ending.wordsCount);
   const firstWords = words.slice(0, FIRST_WORDS).map((word) => sanitizeMetaText(word.word));
   const crumbItems: readonly BreadcrumbItem[] = [
-    homeCrumb,
-    indexCrumb,
+    ...leadCrumbs(locale),
     ...[...ending.shorter, ending].map((step) => ({
       name: step.ending,
-      path: wordEndingUrl(step.slug),
+      path: localized(locale, wordEndingUrl(step.slug)),
     })),
   ];
   return {
-    title: withBrand(heading),
-    description: `${heading}: ${count} من كلمات الشعر العربي مرتبة بحسب ورودها في أواخر الأبيات، منها ${firstWords.join('، ')}.`,
+    title: withBrand(heading, messages.siteName),
+    description: messages.wordEndings.description(heading, count, firstWords),
     crumbItems,
     jsonLd: [
       collectionPageNode({
         name: heading,
-        url: `${SITE_URL}${wordEndingUrl(ending.slug, cursor)}`,
+        url: `${SITE_URL}${localized(locale, wordEndingUrl(ending.slug, cursor))}`,
         description: `${heading} (${count})`,
         isPartOf: websiteRef(),
-        mainEntity: buildItemList(endingRefs(ending.longer)),
+        mainEntity: buildItemList(endingRefs(readableLonger(ending.longer, locale), locale)),
       }),
       buildBreadcrumbList(crumbItems),
     ],

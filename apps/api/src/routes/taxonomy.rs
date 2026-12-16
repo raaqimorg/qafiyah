@@ -1,13 +1,21 @@
 use axum::Json;
 use axum::extract::State;
 
+use std::collections::HashMap;
+
+use axum::response::Response;
+
+use crate::contract::locales::{OriginalName, TermTranslation};
 use crate::contract::taxonomy::{CountedStats, PoemCountStats};
+use crate::domain::localize;
 use crate::domain::taxonomy::{Counted, PoemCounted};
+use crate::domain::translations::{TermKind, TermText};
 use crate::envelope::{ItemEnvelope, ListEnvelope};
 use crate::error::{AppError, Resource};
 use crate::extract::{SafePath, SafeQuery, invalid_path_slug};
+use crate::i18n::{LocaleParam, Served, served, with_language};
 use crate::openapi::{ListErrors, LookupErrors};
-use crate::params::{NoParams, TransliteratedSlug};
+use crate::params::{LocaleParams, TransliteratedSlug};
 use crate::state::AppState;
 
 trait Kind: Copy {
@@ -51,76 +59,147 @@ impl Kind for PoemCounted {
     }
 }
 
-fn listed<T>(rows: Vec<T>) -> Json<ListEnvelope<T>> {
+fn term_kind_of_counted(kind: Counted) -> TermKind {
+    match kind {
+        Counted::Meters => TermKind::Meters,
+        Counted::Rhymes => TermKind::Rhymes,
+        Counted::Eras => TermKind::Eras,
+        Counted::PoemTypes => TermKind::PoemTypes,
+    }
+}
+
+fn term_kind_of_poem_counted(kind: PoemCounted) -> TermKind {
+    match kind {
+        PoemCounted::Themes => TermKind::Themes,
+        PoemCounted::Collections => TermKind::Collections,
+    }
+}
+
+async fn texts(
+    state: &AppState,
+    served: &Served,
+    kind: TermKind,
+) -> Result<HashMap<String, TermText>, AppError> {
+    Ok(match served.locale() {
+        Some(locale) => localize::terms(state.translations.as_ref(), locale, kind).await?,
+        None => HashMap::new(),
+    })
+}
+
+fn translate(
+    texts: &HashMap<String, TermText>,
+    served: &Served,
+    slug: &str,
+    name: &mut String,
+) -> Option<TermTranslation> {
+    let (text, locale) = (texts.get(slug)?, served.locale()?);
+    let original = std::mem::replace(name, text.name.clone());
+    Some(TermTranslation {
+        locale: locale.to_string(),
+        description: text.description.clone(),
+        original: OriginalName { name: original },
+    })
+}
+
+fn listed<T: serde::Serialize>(served: &Served, rows: Vec<T>) -> Response {
     let count = u32::try_from(rows.len()).unwrap_or(u32::MAX);
     crate::log::record_results(u64::from(count));
-    Json(ListEnvelope { data: rows })
+    with_language(served, Json(ListEnvelope { data: rows }))
+}
+
+fn found<T: serde::Serialize>(mut served: Served, data: T, translated: bool) -> Response {
+    if !translated {
+        served = Served::Arabic;
+    }
+    with_language(&served, Json(ItemEnvelope { data }))
+}
+
+fn slug_of(raw: &str) -> Result<TransliteratedSlug, AppError> {
+    TransliteratedSlug::parse(raw).map_err(|reason| invalid_path_slug(&reason))
 }
 
 async fn list_counted_kind(
     State(state): State<AppState>,
     kind: Counted,
-) -> Result<Json<ListEnvelope<CountedStats>>, AppError> {
-    Ok(listed(
-        state
-            .taxonomy
-            .list_counted(kind)
-            .await?
-            .into_iter()
-            .map(CountedStats::from)
-            .collect(),
-    ))
+    locale: Option<LocaleParam>,
+) -> Result<Response, AppError> {
+    let served = served(&state, locale.as_ref()).await?;
+    let texts = texts(&state, &served, term_kind_of_counted(kind)).await?;
+    let mut rows: Vec<CountedStats> = state
+        .taxonomy
+        .list_counted(kind)
+        .await?
+        .into_iter()
+        .map(CountedStats::from)
+        .collect();
+    for row in &mut rows {
+        row.translation = translate(&texts, &served, &row.slug, &mut row.name);
+    }
+    Ok(listed(&served, rows))
 }
 
 async fn get_counted_kind(
     State(state): State<AppState>,
     SafePath(raw): SafePath<String>,
     kind: Counted,
-) -> Result<Json<ItemEnvelope<CountedStats>>, AppError> {
-    let slug = TransliteratedSlug::parse(&raw).map_err(|reason| invalid_path_slug(&reason))?;
+    locale: Option<LocaleParam>,
+) -> Result<Response, AppError> {
+    let slug = slug_of(&raw)?;
     let slug = slug.as_str();
     tracing::Span::current().record(kind.log_field(), slug);
-    Ok(Json(ItemEnvelope {
-        data: state
-            .taxonomy
-            .get_counted(kind, slug)
-            .await?
-            .map(CountedStats::from)
-            .ok_or(AppError::NotFound(kind.resource()))?,
-    }))
+    let served = served(&state, locale.as_ref()).await?;
+    let mut data = state
+        .taxonomy
+        .get_counted(kind, slug)
+        .await?
+        .map(CountedStats::from)
+        .ok_or(AppError::NotFound(kind.resource()))?;
+    let texts = texts(&state, &served, term_kind_of_counted(kind)).await?;
+    data.translation = translate(&texts, &served, slug, &mut data.name);
+    let translated = data.translation.is_some();
+    Ok(found(served, data, translated))
 }
 
 async fn list_poem_counted_kind(
     State(state): State<AppState>,
     kind: PoemCounted,
-) -> Result<Json<ListEnvelope<PoemCountStats>>, AppError> {
-    Ok(listed(
-        state
-            .taxonomy
-            .list_by_poem_count(kind)
-            .await?
-            .into_iter()
-            .map(PoemCountStats::from)
-            .collect(),
-    ))
+    locale: Option<LocaleParam>,
+) -> Result<Response, AppError> {
+    let served = served(&state, locale.as_ref()).await?;
+    let texts = texts(&state, &served, term_kind_of_poem_counted(kind)).await?;
+    let mut rows: Vec<PoemCountStats> = state
+        .taxonomy
+        .list_by_poem_count(kind)
+        .await?
+        .into_iter()
+        .map(PoemCountStats::from)
+        .collect();
+    for row in &mut rows {
+        row.translation = translate(&texts, &served, &row.slug, &mut row.name);
+    }
+    Ok(listed(&served, rows))
 }
 
 async fn get_poem_counted_kind(
     State(state): State<AppState>,
     SafePath(raw): SafePath<String>,
     kind: PoemCounted,
-) -> Result<Json<ItemEnvelope<PoemCountStats>>, AppError> {
-    let slug = TransliteratedSlug::parse(&raw).map_err(|reason| invalid_path_slug(&reason))?;
+    locale: Option<LocaleParam>,
+) -> Result<Response, AppError> {
+    let slug = slug_of(&raw)?;
     let slug = slug.as_str();
     tracing::Span::current().record(kind.log_field(), slug);
-    Ok(Json(ItemEnvelope {
-        data: state
-            .taxonomy
-            .get_by_poem_count(kind, slug)
-            .await?
-            .map(PoemCountStats::from)
-            .ok_or(AppError::NotFound(kind.resource()))?,
-    }))
+    let served = served(&state, locale.as_ref()).await?;
+    let mut data = state
+        .taxonomy
+        .get_by_poem_count(kind, slug)
+        .await?
+        .map(PoemCountStats::from)
+        .ok_or(AppError::NotFound(kind.resource()))?;
+    let texts = texts(&state, &served, term_kind_of_poem_counted(kind)).await?;
+    data.translation = translate(&texts, &served, slug, &mut data.name);
+    let translated = data.translation.is_some();
+    Ok(found(served, data, translated))
 }
 
 #[utoipa::path(
@@ -129,6 +208,7 @@ async fn get_poem_counted_kind(
     tag = "meters",
     operation_id = "meters.list",
     description = "Every prosodic meter (al-buhur) with its poem and poet counts, in name order. Counts include primary readings only.",
+    params(LocaleParams),
     responses(
         (status = 200, description = "All meters.", body = ListEnvelope<CountedStats>),
         ListErrors,
@@ -136,9 +216,9 @@ async fn get_poem_counted_kind(
 )]
 pub(crate) async fn list_meters(
     state: State<AppState>,
-    _: SafeQuery<NoParams>,
-) -> Result<Json<ListEnvelope<CountedStats>>, AppError> {
-    list_counted_kind(state, Counted::Meters).await
+    SafeQuery(params): SafeQuery<LocaleParams>,
+) -> Result<Response, AppError> {
+    list_counted_kind(state, Counted::Meters, params.locale).await
 }
 
 #[utoipa::path(
@@ -149,6 +229,7 @@ pub(crate) async fn list_meters(
     description = "A meter by slug, with its poem and poet counts.",
     params(
         ("slug" = String, Path, description = "The term's `slug`, from its list.", pattern = "^[a-z][a-z-]*$", example = "altawil"),
+        LocaleParams,
     ),
     responses(
         (status = 200, description = "The requested meter.", body = ItemEnvelope<CountedStats>),
@@ -158,9 +239,9 @@ pub(crate) async fn list_meters(
 pub(crate) async fn get_meter(
     state: State<AppState>,
     path: SafePath<String>,
-    _: SafeQuery<NoParams>,
-) -> Result<Json<ItemEnvelope<CountedStats>>, AppError> {
-    get_counted_kind(state, path, Counted::Meters).await
+    SafeQuery(params): SafeQuery<LocaleParams>,
+) -> Result<Response, AppError> {
+    get_counted_kind(state, path, Counted::Meters, params.locale).await
 }
 
 #[utoipa::path(
@@ -169,6 +250,7 @@ pub(crate) async fn get_meter(
     tag = "rhymes",
     operation_id = "rhymes.list",
     description = "Every rhyme letter (al-qawafi) with its poem and poet counts, in a fixed letter order with the alif, hamza, and ta marbuta forms first. Counts include primary readings only.",
+    params(LocaleParams),
     responses(
         (status = 200, description = "All rhymes.", body = ListEnvelope<CountedStats>),
         ListErrors,
@@ -176,9 +258,9 @@ pub(crate) async fn get_meter(
 )]
 pub(crate) async fn list_rhymes(
     state: State<AppState>,
-    _: SafeQuery<NoParams>,
-) -> Result<Json<ListEnvelope<CountedStats>>, AppError> {
-    list_counted_kind(state, Counted::Rhymes).await
+    SafeQuery(params): SafeQuery<LocaleParams>,
+) -> Result<Response, AppError> {
+    list_counted_kind(state, Counted::Rhymes, params.locale).await
 }
 
 #[utoipa::path(
@@ -189,6 +271,7 @@ pub(crate) async fn list_rhymes(
     description = "A rhyme letter by slug, with its poem and poet counts.",
     params(
         ("slug" = String, Path, description = "The term's `slug`, from its list.", pattern = "^[a-z][a-z-]*$", example = "meem"),
+        LocaleParams,
     ),
     responses(
         (status = 200, description = "The requested rhyme.", body = ItemEnvelope<CountedStats>),
@@ -198,9 +281,9 @@ pub(crate) async fn list_rhymes(
 pub(crate) async fn get_rhyme(
     state: State<AppState>,
     path: SafePath<String>,
-    _: SafeQuery<NoParams>,
-) -> Result<Json<ItemEnvelope<CountedStats>>, AppError> {
-    get_counted_kind(state, path, Counted::Rhymes).await
+    SafeQuery(params): SafeQuery<LocaleParams>,
+) -> Result<Response, AppError> {
+    get_counted_kind(state, path, Counted::Rhymes, params.locale).await
 }
 
 #[utoipa::path(
@@ -209,6 +292,7 @@ pub(crate) async fn get_rhyme(
     tag = "eras",
     operation_id = "eras.list",
     description = "Every literary era (al-usur al-adabiyya) with its poem and poet counts, oldest first, with the unknown era last. Counts include primary readings only.",
+    params(LocaleParams),
     responses(
         (status = 200, description = "All eras.", body = ListEnvelope<CountedStats>),
         ListErrors,
@@ -216,9 +300,9 @@ pub(crate) async fn get_rhyme(
 )]
 pub(crate) async fn list_eras(
     state: State<AppState>,
-    _: SafeQuery<NoParams>,
-) -> Result<Json<ListEnvelope<CountedStats>>, AppError> {
-    list_counted_kind(state, Counted::Eras).await
+    SafeQuery(params): SafeQuery<LocaleParams>,
+) -> Result<Response, AppError> {
+    list_counted_kind(state, Counted::Eras, params.locale).await
 }
 
 #[utoipa::path(
@@ -229,6 +313,7 @@ pub(crate) async fn list_eras(
     description = "An era by slug, with its poem and poet counts.",
     params(
         ("slug" = String, Path, description = "The term's `slug`, from its list.", pattern = "^[a-z][a-z-]*$", example = "jahili"),
+        LocaleParams,
     ),
     responses(
         (status = 200, description = "The requested era.", body = ItemEnvelope<CountedStats>),
@@ -238,9 +323,9 @@ pub(crate) async fn list_eras(
 pub(crate) async fn get_era(
     state: State<AppState>,
     path: SafePath<String>,
-    _: SafeQuery<NoParams>,
-) -> Result<Json<ItemEnvelope<CountedStats>>, AppError> {
-    get_counted_kind(state, path, Counted::Eras).await
+    SafeQuery(params): SafeQuery<LocaleParams>,
+) -> Result<Response, AppError> {
+    get_counted_kind(state, path, Counted::Eras, params.locale).await
 }
 
 #[utoipa::path(
@@ -249,6 +334,7 @@ pub(crate) async fn get_era(
     tag = "themes",
     operation_id = "themes.list",
     description = "Every theme (al-aghrad) with its poem count. Counts include primary readings only.",
+    params(LocaleParams),
     responses(
         (status = 200, description = "All themes.", body = ListEnvelope<PoemCountStats>),
         ListErrors,
@@ -256,9 +342,9 @@ pub(crate) async fn get_era(
 )]
 pub(crate) async fn list_themes(
     state: State<AppState>,
-    _: SafeQuery<NoParams>,
-) -> Result<Json<ListEnvelope<PoemCountStats>>, AppError> {
-    list_poem_counted_kind(state, PoemCounted::Themes).await
+    SafeQuery(params): SafeQuery<LocaleParams>,
+) -> Result<Response, AppError> {
+    list_poem_counted_kind(state, PoemCounted::Themes, params.locale).await
 }
 
 #[utoipa::path(
@@ -269,6 +355,7 @@ pub(crate) async fn list_themes(
     description = "A theme by slug, with its poem count.",
     params(
         ("slug" = String, Path, description = "The term's `slug`, from its list.", pattern = "^[a-z][a-z-]*$", example = "alhikma"),
+        LocaleParams,
     ),
     responses(
         (status = 200, description = "The requested theme.", body = ItemEnvelope<PoemCountStats>),
@@ -278,9 +365,9 @@ pub(crate) async fn list_themes(
 pub(crate) async fn get_theme(
     state: State<AppState>,
     path: SafePath<String>,
-    _: SafeQuery<NoParams>,
-) -> Result<Json<ItemEnvelope<PoemCountStats>>, AppError> {
-    get_poem_counted_kind(state, path, PoemCounted::Themes).await
+    SafeQuery(params): SafeQuery<LocaleParams>,
+) -> Result<Response, AppError> {
+    get_poem_counted_kind(state, path, PoemCounted::Themes, params.locale).await
 }
 
 #[utoipa::path(
@@ -289,6 +376,7 @@ pub(crate) async fn get_theme(
     tag = "collections",
     operation_id = "collections.list",
     description = "Every curated collection (al-dawawin) with its poem count. Counts include primary readings only.",
+    params(LocaleParams),
     responses(
         (status = 200, description = "All collections.", body = ListEnvelope<PoemCountStats>),
         ListErrors,
@@ -296,9 +384,9 @@ pub(crate) async fn get_theme(
 )]
 pub(crate) async fn list_collections(
     state: State<AppState>,
-    _: SafeQuery<NoParams>,
-) -> Result<Json<ListEnvelope<PoemCountStats>>, AppError> {
-    list_poem_counted_kind(state, PoemCounted::Collections).await
+    SafeQuery(params): SafeQuery<LocaleParams>,
+) -> Result<Response, AppError> {
+    list_poem_counted_kind(state, PoemCounted::Collections, params.locale).await
 }
 
 #[utoipa::path(
@@ -309,6 +397,7 @@ pub(crate) async fn list_collections(
     description = "A collection by slug, with its poem count.",
     params(
         ("slug" = String, Path, description = "The term's `slug`, from its list.", pattern = "^[a-z][a-z-]*$", example = "almuallaqat"),
+        LocaleParams,
     ),
     responses(
         (status = 200, description = "The requested collection.", body = ItemEnvelope<PoemCountStats>),
@@ -318,9 +407,9 @@ pub(crate) async fn list_collections(
 pub(crate) async fn get_collection(
     state: State<AppState>,
     path: SafePath<String>,
-    _: SafeQuery<NoParams>,
-) -> Result<Json<ItemEnvelope<PoemCountStats>>, AppError> {
-    get_poem_counted_kind(state, path, PoemCounted::Collections).await
+    SafeQuery(params): SafeQuery<LocaleParams>,
+) -> Result<Response, AppError> {
+    get_poem_counted_kind(state, path, PoemCounted::Collections, params.locale).await
 }
 
 #[utoipa::path(
@@ -329,6 +418,7 @@ pub(crate) async fn get_collection(
     tag = "poem-types",
     operation_id = "poemTypes.list",
     description = "Every verse form (anwa' al-qasida) with its poem and poet counts, most poems first. Counts include primary readings only.",
+    params(LocaleParams),
     responses(
         (status = 200, description = "All verse forms.", body = ListEnvelope<CountedStats>),
         ListErrors,
@@ -336,9 +426,9 @@ pub(crate) async fn get_collection(
 )]
 pub(crate) async fn list_poem_types(
     state: State<AppState>,
-    _: SafeQuery<NoParams>,
-) -> Result<Json<ListEnvelope<CountedStats>>, AppError> {
-    list_counted_kind(state, Counted::PoemTypes).await
+    SafeQuery(params): SafeQuery<LocaleParams>,
+) -> Result<Response, AppError> {
+    list_counted_kind(state, Counted::PoemTypes, params.locale).await
 }
 
 #[utoipa::path(
@@ -349,6 +439,7 @@ pub(crate) async fn list_poem_types(
     description = "A verse form by slug, with its poem and poet counts.",
     params(
         ("slug" = String, Path, description = "The term's `slug`, from its list.", pattern = "^[a-z][a-z-]*$", example = "amudi"),
+        LocaleParams,
     ),
     responses(
         (status = 200, description = "The requested verse form.", body = ItemEnvelope<CountedStats>),
@@ -358,7 +449,7 @@ pub(crate) async fn list_poem_types(
 pub(crate) async fn get_poem_type(
     state: State<AppState>,
     path: SafePath<String>,
-    _: SafeQuery<NoParams>,
-) -> Result<Json<ItemEnvelope<CountedStats>>, AppError> {
-    get_counted_kind(state, path, Counted::PoemTypes).await
+    SafeQuery(params): SafeQuery<LocaleParams>,
+) -> Result<Response, AppError> {
+    get_counted_kind(state, path, Counted::PoemTypes, params.locale).await
 }

@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'bun:test';
+import { join } from 'node:path';
 
-import { buildReportForShapes } from './index';
+import { discoverRouteShapes } from './route-discovery';
+
+import { PREFERRED_SAMPLES, SHAPE_ORDER, buildReportForShapes } from './index';
 
 import type { RouteShape } from './route-discovery';
 
@@ -57,9 +60,8 @@ describe('buildReportForShapes', () => {
   it('orders sections to match the site nav, not crawl-discovery order', async () => {
     const shapes: RouteShape[] = [
       { shape: '404', isDynamic: false, staticPath: '/404', pattern: null },
-      { shape: 'collections', isDynamic: false, staticPath: '/collections', pattern: null },
       { shape: '/', isDynamic: false, staticPath: '/', pattern: null },
-      { shape: 'meters', isDynamic: false, staticPath: '/meters', pattern: null },
+      { shape: '[taxonomy]', isDynamic: false, staticPath: '/meters', pattern: null },
       { shape: 'poets', isDynamic: false, staticPath: '/poets', pattern: null },
       {
         shape: 'poets/[slug]',
@@ -81,7 +83,7 @@ describe('buildReportForShapes', () => {
     };
     const fetchHtml = async (path: string): Promise<string> => pages[path] ?? '';
     const html = await buildReportForShapes(shapes, fetchHtml, 'http://localhost:4321');
-    const order = ['/', 'poets', 'poets/[slug]', 'poems/[slug]', 'meters', 'collections', '404'];
+    const order = ['/', 'poets', 'poets/[slug]', 'poems/[slug]', '[taxonomy]', '404'];
     const positions = order.map((shape) => html.indexOf(`<h2>${shape}`));
     expect(positions.every((position) => position !== -1)).toBe(true);
     expect(positions).toEqual([...positions].sort((a, b) => a - b));
@@ -108,5 +110,14 @@ describe('buildReportForShapes', () => {
     const positions = order.map((shape) => html.indexOf(`<h2>${shape}`));
     expect(positions.every((position) => position !== -1)).toBe(true);
     expect(positions).toEqual([...positions].sort((a, b) => a - b));
+  });
+
+  it('names only shapes that the pages folder really has, so no page type drops out unseen', () => {
+    const real = new Set(
+      discoverRouteShapes(join(import.meta.dir, '../../..')).map((s) => s.shape)
+    );
+    for (const shape of [...SHAPE_ORDER, ...Object.keys(PREFERRED_SAMPLES)]) {
+      expect(real.has(shape)).toBe(true);
+    }
   });
 });

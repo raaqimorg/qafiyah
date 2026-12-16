@@ -63,7 +63,7 @@ The difference between these types is structural, with one exception. `nabati` a
 `poem_type` has no listing page on the website. These parts use it:
 
 - The API lists it with counts (`GET /v1/poem-types`, from `poem_type_stats`).
-- Search filters poems by it (`poemTypeSlugs`).
+- Search filters poems by it (`poemType`).
 - The poem detail endpoint returns it as `poemType` (`{ name, slug }`).
 - The poem page on the website reads it for the layout.
   - An `amudi` or `nabati` poem shows each two-part entry as two offset lines. The sadr is against the right, and the ajuz is against the left, of a column sized in `em`.
@@ -224,6 +224,10 @@ A word ending page (`/words/{slug}`) lists the corpus words that end with the sa
   - `word_ending_slugs (ending, slug)`: the permanent slug of each ending. The refresh only adds rows, so a URL never moves to another ending.
   - `word_endings (ending, slug, parent, words_count)` and `word_ending_words (ending, rank, word, uses, final_uses)`: the pages that exist now, and their ranked words. `refresh_word_endings()` rebuilds both from `words`. An ending that falls below 10 words loses its page, and its slug answers 404.
 - **Rebuild:** run `bun run corpus:list-words` (about a minute), apply `reports/corpus/words/words.sql` to the dev database, and ship the tables in the next dump (the `local-db-edit` skill). Run it only on a database that holds the newest dump, because it mints the slugs. A restore creates empty tables on an older dump, and never runs the refresh.
+
+## Translation
+
+A translation is a set of rows in the translation tables (`scripts/db/sql/translations.sql`) for one locale. The Arabic text stays the original, and the translated page links back to it. A published locale translates every shown poem, poet, and term. A word ending keeps its Arabic words, and a translation adds a label, a description, and an optional gloss for each word. The search index holds the English text of poems and poets next to the Arabic (`docs/search.md`). The rules for when a page exists are in `docs/i18n.md`.
 
 ## Tashkeel
 

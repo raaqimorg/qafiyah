@@ -160,7 +160,7 @@ async fn the_poets_section_keeps_its_cursor_era_and_exact_flag() {
         app_with(&es),
         request(
             "GET",
-            "/v1/search?q=x&types=poets&poetsCursor=eyJvZmZzZXQiOjQwfQ&eraSlugs=abbasi&exact=true",
+            "/v1/search?q=x&types=poets&poetsCursor=eyJvZmZzZXQiOjQwfQ&era=abbasi&exact=true",
         ),
     )
     .await;

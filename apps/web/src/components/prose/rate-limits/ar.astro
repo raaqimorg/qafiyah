@@ -1,0 +1,51 @@
+---
+import { countedNoun, formatArabicNumber } from '@/lib/arabic';
+import { badgeVariants } from '@/components/ui/badge';
+import {
+  FREE_BURST_PER_SECOND,
+  FREE_CEILING_PER_ADDRESS,
+  RATE_LIMIT_PLANS,
+} from '@/lib/constants/developer-docs';
+import { INLINE_LINK, LIST_ROW } from '@/lib/constants/design-tokens';
+import { REQUESTS_NOUN_FORMS } from '@/lib/constants/taxonomy-data';
+import { cn } from '@/lib/utils';
+import { API_EMAIL } from '@qafiyah/config';
+
+type Props = {
+  readonly class?: string;
+  readonly plan?: string | undefined;
+};
+
+const { class: textClass, plan } = Astro.props;
+
+const TIERS = { anonymous: 'بلا مفتاح', free: 'مفتاح مجاني' } as const;
+---
+
+<ul role="list" class="flex flex-col">
+  {RATE_LIMIT_PLANS.map((limit) => (
+    <li class={cn(textClass, LIST_ROW, 'flex-wrap')}>
+      <span class="flex flex-wrap items-center gap-2 text-text">
+        {TIERS[limit.plan]}
+        {limit.plan === plan && <span class={badgeVariants()}>خطتك</span>}
+      </span>
+      <span class="text-text-muted">
+        {formatArabicNumber(limit.requests)} {countedNoun(limit.requests, REQUESTS_NOUN_FORMS)} في
+        الساعة
+      </span>
+    </li>
+  ))}
+</ul>
+<p class={textClass}>
+  ولا يتجاوز المفتاح المجاني {formatArabicNumber(FREE_BURST_PER_SECOND)}{' '}
+  {countedNoun(FREE_BURST_PER_SECOND, REQUESTS_NOUN_FORMS)} في الثانية، ولا{' '}
+  {formatArabicNumber(FREE_CEILING_PER_ADDRESS)}{' '}
+  {countedNoun(FREE_CEILING_PER_ADDRESS, REQUESTS_NOUN_FORMS)} في الساعة من العنوان الواحد.
+</p>
+<p class={textClass}>
+  تحمل الاستجابات الخاضعة لحدود الاستخدام ترويسة <code dir="ltr">x-ratelimit-remaining</code> لتعرف
+  ما تبقى لك. ولطلب حدود أعلى راسلنا على{' '}
+  <a href={`mailto:${API_EMAIL}`} class={INLINE_LINK}>
+    البريد
+  </a>
+  .
+</p>

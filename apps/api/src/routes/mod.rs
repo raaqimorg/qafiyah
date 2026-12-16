@@ -1,6 +1,7 @@
 pub mod account;
 pub mod feelings;
 pub mod go;
+pub mod locales;
 pub mod poems;
 pub mod poets;
 pub mod search;

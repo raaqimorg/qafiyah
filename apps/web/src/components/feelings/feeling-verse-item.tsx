@@ -1,72 +1,89 @@
-import { Check, Copy } from 'lucide-react';
+import { Check, Copy, X } from 'lucide-react';
 
+import { Button } from '@/components/ui/button';
+import { cardVariants } from '@/components/ui/card';
+import { Icon } from '@/components/ui/icon';
 import { SITE_URL } from '@/lib/constants/config';
-import { FEELING_TEXTS, formatPoemText } from '@/lib/constants/copy';
-import { TYPE } from '@/lib/constants/design-tokens';
+import { formatPoemText } from '@/lib/constants/copy';
 import { jumpTerm } from '@/lib/feelings/jump-term';
+import { localized, messagesFor } from '@/lib/i18n/page';
 import { poemUrl } from '@/lib/urls';
 import { cn } from '@/lib/utils';
+import { LOCALES } from '@qafiyah/config';
 
 import type { FeelingVerseRow } from '@/lib/server/feelings';
+import type { Locale } from '@qafiyah/config';
 
-export function verseCopyText(verse: Pick<FeelingVerseRow, 'parts' | 'poet' | 'poem'>): string {
-  return `${formatPoemText([verse.parts], verse.poet.name)}\n${SITE_URL}${poemUrl(verse.poem.slug)}`;
+export function verseCopyText(
+  verse: Pick<FeelingVerseRow, 'parts' | 'poet' | 'poem'>,
+  locale: Locale
+): string {
+  return `${formatPoemText([verse.parts], verse.poet.name)}\n${SITE_URL}${localized(locale, poemUrl(verse.poem.slug))}`;
 }
 
-export function FeelingVerseItem({ verse }: { readonly verse: FeelingVerseRow }) {
+export function FeelingVerseItem({
+  verse,
+  locale,
+}: {
+  readonly verse: FeelingVerseRow;
+  readonly locale: Locale;
+}) {
+  const messages = messagesFor(locale);
+  const text = messages.feelingVerse;
   const halves = verse.parts.length === 2;
+  const staggered = halves && LOCALES[locale].dir === 'rtl';
   return (
-    <li className="group/card relative -mx-2 grid grid-cols-[auto_minmax(0,1fr)] grid-rows-[1fr_auto] gap-4 border-b border-border px-2 py-5 transition-colors duration-300 hover:bg-surface-hover">
-      <p className={cn(TYPE.micro, 'self-start justify-self-center pt-1 text-highlight')}>
-        {verse.feeling.name}
-      </p>
+    <li
+      className={cn(
+        cardVariants({ variant: 'row', interactive: 'pointer' }),
+        'group/card relative gap-3'
+      )}
+    >
+      <p className="text-micro text-brand">{verse.feeling.name}</p>
       <a
-        href={poemUrl(verse.poem.slug, [jumpTerm(verse.parts)])}
+        href={localized(locale, poemUrl(verse.poem.slug, [jumpTerm(verse.parts)]))}
         className={cn(
-          TYPE.caption,
-          'flex w-fit max-w-full min-w-[min(16em,100%)] flex-col gap-0.5 text-text outline-hidden after:absolute after:inset-0 focus-visible:after:ring-1 focus-visible:after:ring-text sm:text-body'
+          'stretched-link flex w-fit max-w-full min-w-verse flex-col gap-0.5 font-poem text-verse text-text'
         )}
       >
         {verse.parts.map((part, partIndex) => (
           <span
             // oxlint-disable-next-line react/no-array-index-key -- parts keep their order within the stored row and can repeat
             key={`${partIndex}|${part}`}
-            lang="ar"
+            lang={locale}
             className={cn(
-              halves && (partIndex === 0 ? 'text-start lg:pe-12' : 'text-end lg:ps-12')
+              staggered && (partIndex === 0 ? 'text-start lg:pe-12' : 'text-end lg:ps-12'),
+              halves &&
+                !staggered &&
+                (partIndex === 0 ? 'text-start lg:pe-12' : 'ps-6 md:ps-0 md:text-end lg:ps-12')
             )}
           >
             {part}
           </span>
         ))}
       </a>
-      <button
-        type="button"
-        data-copy-verse={verseCopyText(verse)}
-        data-copied-label={FEELING_TEXTS.verseCopied}
-        aria-label={FEELING_TEXTS.copyVerse}
-        title={FEELING_TEXTS.copyVerse}
-        className="group relative z-10 flex size-8.5 shrink-0 items-center justify-center justify-self-center rounded-md text-text-subtle focus-ring transition-colors group-hover/card:text-text-muted hover:text-text"
-      >
-        <Copy
-          aria-hidden="true"
-          size={16}
-          className="h-4 w-4 transition-opacity duration-300 group-data-copied:opacity-0 group-data-copied:duration-0"
-        />
-        <Check
-          aria-hidden="true"
-          size={16}
-          className="absolute h-4 w-4 text-highlight opacity-0 group-data-copied:animate-copy-check motion-reduce:group-data-copied:animate-none motion-reduce:group-data-copied:opacity-100"
-        />
-      </button>
-      <p
-        className={cn(
-          TYPE.micro,
-          'max-w-full min-w-0 self-center justify-self-end truncate text-text-muted'
-        )}
-      >
-        {verse.poet.name}
-      </p>
+      <div className="flex items-center justify-between gap-4">
+        <p className="truncate-ink min-w-0 text-micro text-text-muted">{verse.poet.name}</p>
+        <Button
+          size="icon"
+          variant="subtle"
+          data-copy={verseCopyText(verse, locale)}
+          data-copied-label={text.verseCopied}
+          data-failed-label={messages.toolbar.copyFailed}
+          aria-label={text.copyVerse}
+          className="group relative z-10 -me-2.5 group-hover/card:text-text-muted"
+        >
+          <Icon
+            icon={Copy}
+            className="transition-opacity duration-base group-data-copied:opacity-0 group-data-copied:duration-0 group-data-failed:opacity-0 group-data-failed:duration-0"
+          />
+          <Icon
+            icon={Check}
+            className="absolute text-brand opacity-0 group-data-copied:animate-copy-check motion-reduce:group-data-copied:animate-none motion-reduce:group-data-copied:opacity-100"
+          />
+          <Icon icon={X} className="absolute text-danger opacity-0 group-data-failed:opacity-100" />
+        </Button>
+      </div>
     </li>
   );
 }

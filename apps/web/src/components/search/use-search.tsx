@@ -2,32 +2,37 @@
 
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import { parseAsBoolean, useQueryState } from 'nuqs';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 import { apiBrowser } from '@/lib/api/browser-client';
 import { searchQueryKey, searchQueryParams } from '@/lib/api/search-query';
-import { sanitizeArabicInput, stripInputNoise } from '@/lib/arabic';
-import { SEARCH_TEXTS } from '@/lib/constants/copy';
+import { useMessages } from '@/lib/i18n/messages-context';
+import { localeQuery } from '@/lib/i18n/page';
 import {
   createCsvFilterSetter,
+  queryInputError,
+  sanitizeQueryInput,
   splitCsvIds,
   submitSearchText,
-  validateText,
 } from '@/lib/search/csv-filters';
 
 import { broadeningFor } from './broader-search';
 import { useSearchCompletedEvent } from './search-completed-event';
+import { getSearchPageTitle } from './search-format';
 import { deriveSearchStatus, deriveSectionStatus } from './search-status';
 
 import type { PoemSearchResult, PoetSearchResult, SearchResponse } from '@/lib/api/result-types';
 import type { SearchQueryInput, SearchQueryParams } from '@/lib/api/search-query';
+import type { Locale } from '@qafiyah/config';
 import type React from 'react';
 
 const INFINITE_SCROLL_THRESHOLD = 0.1;
 const SEARCH_RESULTS_STALE_TIME_MS = 5 * 60 * 1000;
 
 async function requestSearch(
-  query: SearchQueryParams | { readonly q: string; readonly exact: 'false' }
+  query:
+    | SearchQueryParams
+    | { readonly q: string; readonly exact: 'false'; readonly locale?: Locale }
 ): Promise<SearchResponse> {
   const { data, error, response } = await apiBrowser.GET('/search', { params: { query } });
   if (data === undefined) {
@@ -42,8 +47,8 @@ function fetchSearch(input: SearchQueryInput): Promise<SearchResponse> {
   return requestSearch(searchQueryParams(input));
 }
 
-async function fetchBroaderTotal(q: string): Promise<number> {
-  const data = await requestSearch({ q, exact: 'false' });
+async function fetchBroaderTotal(q: string, locale: Locale): Promise<number> {
+  const data = await requestSearch({ q, exact: 'false', ...localeQuery(locale) });
   return (data.poems?.total ?? 0) + (data.poets?.total ?? 0);
 }
 
@@ -87,6 +92,7 @@ type PoetsSectionViewModel = {
 };
 
 export function useSearch() {
+  const messages = useMessages();
   const [query, setQuery] = useQueryState('q', { defaultValue: '' });
   const [eraIds, setEraIds] = useQueryState('era_slugs', { defaultValue: '' });
   const [meterIds, setMeterIds] = useQueryState('meter_slugs', { defaultValue: '' });
@@ -99,12 +105,15 @@ export function useSearch() {
   const [exact, setExact] = useQueryState('exact', parseAsBoolean.withDefault(false));
   const [inputValue, setInputValue] = useState(query);
   const [syncedQuery, setSyncedQuery] = useState(query);
-  const [validationError, setValidationError] = useState<string | null>(null);
+  const [validationError, setValidationError] = useState<string | null>(() =>
+    query === '' ? null : queryInputError(query, messages)
+  );
   const [filtersVisible, setFiltersVisible] = useState(false);
 
   if (query !== syncedQuery) {
     setSyncedQuery(query);
     setInputValue(query);
+    setValidationError(query === '' ? null : queryInputError(query, messages));
   }
 
   const wantPoems = true;
@@ -126,9 +135,16 @@ export function useSearch() {
     selectedCollections.length > 0;
   const hasPoetFilters = selectedEras.length > 0;
   const hasCommittedQuery = query.trim().length > 0;
+
+  const homeTitle = useRef<string | null>(null);
+  useEffect(() => {
+    homeTitle.current ??= document.title;
+    document.title = hasCommittedQuery ? getSearchPageTitle(query, messages) : homeTitle.current;
+  }, [hasCommittedQuery, query, messages]);
   const hasInputText = inputValue.trim().length > 0;
-  const canSearchPoems = hasCommittedQuery || hasFilters;
-  const canSearchPoets = hasCommittedQuery || hasPoetFilters;
+  const committedQueryIsValid = query === '' || queryInputError(query, messages) === null;
+  const canSearchPoems = committedQueryIsValid && (hasCommittedQuery || hasFilters);
+  const canSearchPoets = committedQueryIsValid && (hasCommittedQuery || hasPoetFilters);
 
   const searchInput = (
     type: SearchQueryInput['type'],
@@ -144,6 +160,7 @@ export function useSearch() {
     poemTypes: selectedPoemTypes,
     collections: selectedCollections,
     exact,
+    locale: messages.locale,
   });
 
   const poemsInfiniteQuery = useInfiniteQuery({
@@ -199,8 +216,8 @@ export function useSearch() {
       ? broadeningFor({ hasCommittedQuery, hasFilters, isExact: exact })
       : null;
   const broaderQuery = useQuery({
-    queryKey: ['search', 'broader', query],
-    queryFn: () => fetchBroaderTotal(query),
+    queryKey: ['search', 'broader', query, messages.locale],
+    queryFn: () => fetchBroaderTotal(query, messages.locale),
     enabled: broadening !== null,
     staleTime: SEARCH_RESULTS_STALE_TIME_MS,
     refetchOnWindowFocus: false,
@@ -235,18 +252,13 @@ export function useSearch() {
 
   const handleInputChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     const raw = event.target.value;
-    const sanitized = sanitizeArabicInput(raw);
-    setInputValue(sanitized);
-    if (stripInputNoise(raw) !== sanitized) {
-      setValidationError(SEARCH_TEXTS.arabicOnlyError);
-      return;
-    }
-    setValidationError(validateText(sanitized));
+    setInputValue(sanitizeQueryInput(raw, messages));
+    setValidationError(queryInputError(raw, messages));
   };
 
   const handleSearch = () => {
     const trimmed = inputValue.trim();
-    const { error, submits } = submitSearchText(trimmed, validationError);
+    const { error, submits } = submitSearchText(trimmed, validationError, messages);
     setValidationError(error);
     if (!submits) return;
     if (filtersVisible) setFiltersVisible(false);
@@ -334,6 +346,7 @@ export function useSearch() {
       wantPoems,
       wantPoets,
       exactEnabled: exact,
+      isRetrying: poemsInfiniteQuery.failureCount > 0 || poetsInfiniteQuery.failureCount > 0,
     },
     selection: {
       eras: selectedEras,

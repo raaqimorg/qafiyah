@@ -6,7 +6,7 @@ vi.mock('./client', () => ({
   apiServer: { GET: vi.fn() },
 }));
 
-import { failure, ok } from '@/test/api-results';
+import { failure, ok, okIn } from '@/test/api-results';
 
 import { apiServer } from './client';
 import { getPoem, listPoems, movedPoemPath } from './poems';
@@ -40,10 +40,12 @@ describe('getPoem', () => {
   });
 
   it('returns the unwrapped poem on success', async () => {
-    get.mockResolvedValue(ok({ data: POEM }));
+    get.mockResolvedValue(okIn({ data: POEM }, 'ar'));
     const result = await getPoem('a-poem' as PoemSlug);
     expect(result).toEqual(POEM);
-    expect(get).toHaveBeenCalledWith('/poems/{slug}', { params: { path: { slug: 'a-poem' } } });
+    expect(get).toHaveBeenCalledWith('/poems/{slug}', {
+      params: { path: { slug: 'a-poem' }, query: {} },
+    });
   });
 
   it('returns null on a 404', async () => {
@@ -75,7 +77,7 @@ describe('listPoems', () => {
   it('returns the page with its cursors on success', async () => {
     const page = { data: [POEM_ROW], total: 31, next: 'n', prev: 'p' };
     get.mockResolvedValue(ok(page));
-    expect(await listPoems({ poetSlugs: ['poet-x' as PoetSlug] }, 'c')).toEqual(page);
+    expect(await listPoems({ poet: ['poet-x' as PoetSlug] }, 'c')).toEqual(page);
     expect(get).toHaveBeenCalledWith('/poems', {
       params: {
         query: {

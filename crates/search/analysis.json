@@ -219,6 +219,10 @@
         "ذو, ذي, ذا",
         "امرو, امري, امرا, امر"
       ]
+    },
+    "english_stemmer_filter": {
+      "type": "stemmer",
+      "language": "english"
     }
   },
   "analyzer": {
@@ -304,6 +308,21 @@
         "name_equivalents",
         "edge_ngram_2"
       ]
+    },
+    "english_stemmed": {
+      "type": "custom",
+      "tokenizer": "standard",
+      "filter": ["lowercase", "decimal_digit", "english_stemmer_filter"]
+    },
+    "english_plain": {
+      "type": "custom",
+      "tokenizer": "standard",
+      "filter": ["lowercase", "decimal_digit"]
+    },
+    "english_autocomplete": {
+      "type": "custom",
+      "tokenizer": "standard",
+      "filter": ["lowercase", "decimal_digit", "edge_ngram_2"]
     }
   },
   "normalizer": {

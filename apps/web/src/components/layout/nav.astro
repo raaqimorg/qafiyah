@@ -1,13 +1,26 @@
 ---
+import { buttonVariants } from '@/components/ui/button';
 import { AccountControl } from '@/components/layout/account-control';
 import Logo from '@/components/layout/logo.astro';
-import Icon from '@/components/ui/icon.astro';
+import { Icon } from '@/components/ui/icon';
+import { textLinkVariants } from '@/components/ui/text-link';
+import { Menu, X } from 'lucide-react';
 import { NAV_LINKS } from '@/lib/constants/site-meta';
+import { islandLocale, localized, messagesFor, pageLocale } from '@/lib/i18n/page';
+import { LOGO_LINK } from '@/lib/constants/design-tokens';
 import { cn } from '@/lib/utils';
 
-const MENU_ICON_SIZE = 'size-6';
-
 const path = Astro.url.pathname;
+const locale = pageLocale(Astro.locals);
+const chrome = messagesFor(locale).chrome;
+const links = NAV_LINKS.map((link) => ({
+  ...link,
+  name: chrome.nav[link.section],
+  localHref: localized(locale, link.href),
+}));
+
+const menuLinks = [...links];
+menuLinks.reverse();
 
 const isActiveLink = (href: string): boolean => {
   if (href === '/') return path === '/';
@@ -15,63 +28,54 @@ const isActiveLink = (href: string): boolean => {
   if (!firstSegment) return false;
   return path === `/${firstSegment}` || path.startsWith(`/${firstSegment}/`);
 };
+const DESKTOP_LINK = cn(textLinkVariants({ variant: 'nav' }), 'px-1.5 hover:underline xl:px-1');
+const MENU_LINK = cn(textLinkVariants({ variant: 'menu' }), 'py-2.5 wrap-anywhere short:py-1');
 ---
 
 <nav
-  class="sticky top-0 z-10 -mx-(--gutter) bg-surface px-(--gutter) py-2"
-  aria-label="القائمة الرئيسية"
+  class="sticky top-0 z-30 -mx-(--gutter) bg-surface px-(--gutter) py-2"
+  aria-label={chrome.mainMenu}
 >
   <div class="w-full">
-    <div class="flex items-center justify-between gap-8">
+    <div class="flex items-center justify-between gap-4">
       <a
-        href="/"
-        class="-ms-0.5 flex min-h-11 min-w-11 items-center justify-center rounded-md transition-opacity hover:opacity-80 focus-ring md:ms-0"
-        aria-label="قافية - الرئيسة"
+        href={localized(locale, '/')}
+        class={cn(
+          LOGO_LINK,
+          '-ms-0.5 flex min-h-control-md min-w-control-md items-center justify-center md:ms-0'
+        )}
+        aria-label={chrome.homeLabel}
       >
-        <Logo class={cn('size-10', 'md:size-12', 'xl:size-14')} />
+        <Logo class="size-10 md:size-12 xl:size-14" />
       </a>
-      <div class="flex items-center gap-3 sm:hidden">
-        <AccountControl client:load compact />
+      <div class="flex items-center gap-3 md:hidden">
+        <AccountControl client:load compact {...islandLocale(locale)} />
         <button
           id="qaf-menu-toggle"
           type="button"
-          class="group -me-2.5 inline-flex min-h-11 min-w-11 items-center justify-center rounded-md px-1 text-text-subtle opacity-75 focus-ring transition duration-200 hover:text-text hover:opacity-100"
-          aria-label="القائمة"
+          class={cn(buttonVariants({ variant: 'subtle', size: 'icon' }), 'group -me-2.5')}
+          aria-label={chrome.menu}
           aria-controls="qaf-mobile-menu"
           aria-expanded="false"
         >
-          <Icon
-            name="menu"
-            class={cn(MENU_ICON_SIZE, 'group-aria-expanded:hidden')}
-            strokeWidth={1.5}
-          />
-          <Icon
-            name="menu-close"
-            class={cn(MENU_ICON_SIZE, 'hidden group-aria-expanded:block')}
-            strokeWidth={1.5}
-          />
+          <Icon icon={Menu} size="lg" className="group-aria-expanded:hidden" />
+          <Icon icon={X} size="lg" className="hidden group-aria-expanded:block" />
         </button>
       </div>
-      <ul class="hidden text-sm leading-[1.5] sm:-me-2 sm:flex sm:min-h-8 sm:flex-row md:-me-1.5 md:gap-0.5 md:text-base xl:-me-1 xl:gap-2 xl:text-lg">
-        {NAV_LINKS.map((link) => (
+      <ul class="hidden md:-me-1.5 md:flex md:min-h-8 md:flex-row md:flex-wrap md:justify-end md:gap-0.5 md:text-caption xl:-me-1 xl:gap-2 xl:text-body">
+        {links.map((link) => (
           <li>
             <a
-              href={link.href}
-              target={link.isExternal ? '_blank' : undefined}
-              rel={link.isExternal ? 'noopener noreferrer' : undefined}
+              href={link.localHref}
               aria-current={isActiveLink(link.href) ? 'page' : undefined}
-              class:list={[
-                'inline-flex min-h-11 min-w-11 items-center justify-center rounded-sm px-2 text-text-muted focus-ring transition-colors duration-200 hover:text-text hover:underline md:px-1.5 xl:px-1',
-                isActiveLink(link.href) &&
-                  'text-text underline decoration-highlight decoration-2 underline-offset-4',
-              ]}
+              class={DESKTOP_LINK}
             >
               {link.name}
             </a>
           </li>
         ))}
         <li class="hidden items-center in-data-viewer:flex">
-          <AccountControl client:load />
+          <AccountControl client:load {...islandLocale(locale)} />
         </li>
       </ul>
     </div>
@@ -79,27 +83,23 @@ const isActiveLink = (href: string): boolean => {
   <div
     id="qaf-mobile-menu"
     hidden
-    class="fixed inset-0 -z-10 flex flex-col bg-surface px-(--gutter) pt-30 pb-16 sm:hidden motion-safe:transition-transform motion-safe:duration-300 motion-safe:ease-in-out motion-safe:starting:translate-x-full"
+    class="fixed inset-0 -z-10 flex flex-col bg-surface px-(--gutter) pt-(--menu-top) pb-16 short:pb-6 md:hidden motion-safe:transition-transform motion-safe:duration-base motion-safe:ease-in-out motion-safe:starting:translate-x-full motion-safe:rtl:starting:-translate-x-full"
   >
-    <ul class="mt-auto flex min-h-0 flex-col items-end overflow-auto overscroll-contain px-2 text-2xl leading-[1.45] xxs:text-3xl">
-      {[...NAV_LINKS].reverse().map((link) => (
-        <li class="w-full border-b border-border text-start">
-          <a
-            href={link.href}
-            target={link.isExternal ? '_blank' : undefined}
-            rel={link.isExternal ? 'noopener noreferrer' : undefined}
-            aria-current={isActiveLink(link.href) ? 'page' : undefined}
-            class:list={[
-              'block rounded-sm py-5 text-text-muted focus-ring hover:text-text',
-              isActiveLink(link.href) &&
-                'text-text underline decoration-highlight decoration-2 underline-offset-4',
-            ]}
-          >
-            {link.name}
-          </a>
-        </li>
-      ))}
-    </ul>
+    <div class="mt-auto flex min-h-0 flex-col items-end overflow-auto overscroll-contain px-2 text-large">
+      <ul class="flex w-full flex-col">
+        {menuLinks.map((link) => (
+          <li class="w-full border-b border-border text-start">
+            <a
+              href={link.localHref}
+              aria-current={isActiveLink(link.href) ? 'page' : undefined}
+              class={MENU_LINK}
+            >
+              {link.name}
+            </a>
+          </li>
+        ))}
+      </ul>
+    </div>
   </div>
 </nav>
 
@@ -109,10 +109,21 @@ const isActiveLink = (href: string): boolean => {
   const nav = menu?.closest('nav');
   if (toggle && menu && nav) {
     const setOpen = (isOpen: boolean) => {
+      menu.style.setProperty(
+        '--menu-top',
+        `${Math.ceil(nav.getBoundingClientRect().bottom) + 16}px`
+      );
       menu.hidden = !isOpen;
       toggle.setAttribute('aria-expanded', String(isOpen));
+      document.documentElement.toggleAttribute('data-menu-open', isOpen);
       for (const element of document.body.children) {
-        if (element !== nav && element instanceof HTMLElement) element.inert = isOpen;
+        if (
+          element !== nav &&
+          !element.matches('[data-sponsor-banner]') &&
+          element instanceof HTMLElement
+        ) {
+          element.inert = isOpen;
+        }
       }
     };
     toggle.addEventListener('click', () =>
@@ -126,8 +137,11 @@ const isActiveLink = (href: string): boolean => {
       setOpen(false);
       toggle.focus();
     });
-    matchMedia('(width >= 40rem)').addEventListener('change', (event) => {
-      if (event.matches) setOpen(false);
+    matchMedia('(width >= 48rem)').addEventListener('change', (event) => {
+      if (!event.matches || menu.hidden) return;
+      const hadFocus = nav.contains(document.activeElement);
+      setOpen(false);
+      if (hadFocus) document.querySelector<HTMLElement>('#main')?.focus();
     });
   }
 </script>

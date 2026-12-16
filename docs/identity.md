@@ -42,6 +42,8 @@ The code and the documentation are under the [MIT](../LICENSE) license.
 - X (Twitter): https://x.com/qafiyahx
 - Telegram: https://t.me/qafiyahx
 - Contact: mail@qafiyah.com
+- Copyright and rights claims: copyright@qafiyah.com
+- Questions about the terms: legal@qafiyah.com
 - Support (problems with the site or the data): issues@qafiyah.com
 - API questions: api@qafiyah.com
 - Sponsorship: sponsors@qafiyah.com

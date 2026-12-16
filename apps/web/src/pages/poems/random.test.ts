@@ -35,6 +35,18 @@ describe('GET /poems/random', () => {
     expect(response.headers.get('cache-control')).toBe('no-store');
   });
 
+  it('redirects an English request to the English poem', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => new Response('abcd', { status: 200 }))
+    );
+    const { GET } = await load();
+    const response = await GET(
+      fakeContext({ url: 'https://qafiyah.com/poems/random', locals: { locale: 'en' } })
+    );
+    expect(response.headers.get('location')).toBe('/en/poems/abcd');
+  });
+
   it('renders the 500 page in place when the API keeps failing', async () => {
     vi.stubGlobal(
       'fetch',

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'bun:test';
+import { join } from 'node:path';
 
-import { shapesFromPageFiles } from './route-discovery';
+import { discoverRouteShapes, shapesFromPageFiles } from './route-discovery';
 
 describe('shapesFromPageFiles', () => {
   it('maps root index.astro to the "/" shape', () => {
@@ -94,5 +95,34 @@ describe('shapesFromPageFiles', () => {
     expect(shapes.map((s) => s.shape)).toContain('/');
     expect(shapes.map((s) => s.shape)).toContain('404');
     expect(shapes.map((s) => s.shape)).toContain('poems/[slug]');
+  });
+
+  it('keeps a dynamic directory from matching its static siblings, files and folders alike', () => {
+    const files = [
+      'about.astro',
+      'poets/index.astro',
+      'poets/[slug].astro',
+      'words/[slug].astro',
+      'api/v1/poems.ts',
+      '[taxonomy]/index.astro',
+      '[taxonomy]/[slug].astro',
+    ];
+    const shapes = shapesFromPageFiles(files);
+    const index = shapes.find((s) => s.shape === '[taxonomy]');
+    const term = shapes.find((s) => s.shape === '[taxonomy]/[slug]');
+    expect(index?.pattern?.test('/meters')).toBe(true);
+    expect(index?.pattern?.test('/about')).toBe(false);
+    expect(index?.pattern?.test('/poets')).toBe(false);
+    expect(index?.pattern?.test('/api')).toBe(false);
+    expect(term?.pattern?.test('/meters/tawil')).toBe(true);
+    expect(term?.pattern?.test('/poets/GuRy')).toBe(false);
+    expect(term?.pattern?.test('/words/qalb')).toBe(false);
+  });
+
+  it('reads the real pages folder, so the test sees the routes the site serves', () => {
+    const shapes = discoverRouteShapes(join(import.meta.dir, '../../..'));
+    const term = shapes.find((s) => s.shape === '[taxonomy]/[slug]');
+    expect(term?.pattern?.test('/themes/love')).toBe(true);
+    expect(term?.pattern?.test('/poets/GuRy')).toBe(false);
   });
 });

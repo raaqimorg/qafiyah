@@ -3,13 +3,15 @@ import { ResultAsync } from 'neverthrow';
 import type { MeterSlug, PoetSlug, RhymeSlug, ThemeSlug } from '@/lib/api/brands';
 import ListPageBody from '@/components/list-page-body.astro';
 import { PoetPoems } from '@/components/poet-poems';
-import { ShareButton } from '@/components/share-button';
+import { ShareButton } from '@/components/share';
+import { textLinkVariants } from '@/components/ui/text-link';
+import { cn } from '@/lib/utils';
 import Layout from '@/layouts/layout.astro';
-import { SHARE_TEXTS } from '@/lib/constants/copy';
-import { TYPE } from '@/lib/constants/design-tokens';
+import { HEADING, PROSE } from '@/lib/constants/design-tokens';
 import { buildPoetLayout } from '@/lib/seo/poets-page';
 import { reachedFirstPage, readCursor } from '@/lib/pagination';
 import {
+  canonicalPoetFilters,
   everyPoetFilterListed,
   hasPoetFilters,
   type PoetFilterSelection,
@@ -19,42 +21,51 @@ import { reportError } from '@/lib/observability/report-error';
 import { CACHE_HTML, CACHE_NONE } from '@/lib/server/cache';
 import { listPoems } from '@/lib/server/poems';
 import { getPoet, getPoetFacets, movedPoetPath } from '@/lib/server/poets';
+import { publishedLocales } from '@/lib/server/published-locales';
+import { buildAlternates } from '@/lib/i18n/alternates';
+import { islandLocale, localized, messagesFor, pageLocale } from '@/lib/i18n/page';
 import { isCanonical, poetUrl } from '@/lib/urls';
 import { CDN_URL } from '@qafiyah/config';
 
+const locale = pageLocale(Astro.locals);
+const messages = messagesFor(locale);
 const cursor = readCursor(Astro.url);
 const { meter, rhyme, theme } = loadPoetSearchParams(Astro.url.searchParams);
-const filters: PoetFilterSelection = { meter, rhyme, theme };
+const filters: PoetFilterSelection = canonicalPoetFilters({ meter, rhyme, theme });
 const { slug: slugParam } = Astro.params;
 const poetSlug = slugParam as PoetSlug | undefined;
 const canonical = poetSlug ? poetUrl(poetSlug, { ...filters, cursor }) : null;
 if (canonical !== null && !isCanonical(Astro.url, canonical)) {
-  return Astro.redirect(canonical, 301);
+  return Astro.redirect(localized(locale, canonical), 301);
 }
-const [poet, list, facetsResult] = poetSlug
+const [poet, list, facetsResult, poetLocales] = poetSlug
   ? await Promise.all([
-      getPoet(poetSlug),
+      getPoet(poetSlug, locale),
       listPoems(
         {
-          poetSlugs: [poetSlug],
-          meterSlugs: filters.meter as readonly MeterSlug[],
-          rhymeSlugs: filters.rhyme as readonly RhymeSlug[],
-          themeSlugs: filters.theme as readonly ThemeSlug[],
+          poet: [poetSlug],
+          meter: filters.meter as readonly MeterSlug[],
+          rhyme: filters.rhyme as readonly RhymeSlug[],
+          theme: filters.theme as readonly ThemeSlug[],
         },
-        cursor
+        cursor,
+        locale
       ),
-      ResultAsync.fromPromise(getPoetFacets(poetSlug, filters), (error) => error),
+      ResultAsync.fromPromise(getPoetFacets(poetSlug, filters, locale), (error) => error),
+      publishedLocales(),
     ])
-  : [null, null, null];
+  : [null, null, null, []];
 if (!poet) return Astro.rewrite('/404');
 const moved = movedPoetPath(slugParam as string, poet, { ...filters, cursor });
 if (moved) {
-  const redirect = Astro.redirect(moved, 301);
+  const redirect = Astro.redirect(localized(locale, moved), 301);
   redirect.headers.set('Cache-Control', CACHE_HTML);
   return redirect;
 }
 if (!list || !facetsResult) return Astro.rewrite('/404');
-if (reachedFirstPage(cursor, list)) return Astro.redirect(poetUrl(poet.slug, filters), 301);
+if (reachedFirstPage(cursor, list)) {
+  return Astro.redirect(localized(locale, poetUrl(poet.slug, filters)), 301);
+}
 const facets = facetsResult.match(
   (value) => value,
   (error) => {
@@ -72,12 +83,11 @@ Astro.response.headers.set('Cache-Control', facets === undefined ? CACHE_NONE : 
 const slug = poet.slug;
 const isFiltered = hasPoetFilters(filters);
 
-const BIO_CLASS = `${TYPE.body} text-text-muted leading-[1.8]`;
+const BIO_CLASS = PROSE.paragraph;
 const BIO_ID = 'poet-bio';
 const BIO_TOGGLE_ID = 'poet-bio-toggle';
 const BIO_CLAMP_CLASS = 'line-clamp-5 xs:line-clamp-3 data-expanded:line-clamp-none';
-const TOGGLE_CLASS =
-  'group self-start rounded-sm text-text underline underline-offset-4 transition-colors hover:text-text-muted focus-ring';
+const TOGGLE_CLASS = cn(textLinkVariants({ variant: 'subtle' }), 'group self-start');
 
 const {
   title,
@@ -92,13 +102,14 @@ const {
   worksJsonLd,
   crumbItems,
   crumbsJsonLd,
-} = buildPoetLayout({ poet, page: list, filters });
+} = buildPoetLayout({ poet, page: list, filters, locale });
 ---
 
 <Layout
   title={title}
   description={description}
-  canonical={poetUrl(slug, { ...filters, cursor })}
+  canonical={localized(locale, poetUrl(slug, { ...filters, cursor }))}
+  alternates={buildAlternates(poetUrl(slug, { ...filters, cursor }), poetLocales)}
   robotsIndex={!isFiltered}
   prevUrl={pag.prevUrl}
   nextUrl={pag.nextUrl}
@@ -113,42 +124,39 @@ const {
   crumbItems={crumbItems}
 >
   <ListPageBody heading={heading}>
-    <div slot="header" class="flex w-full items-center gap-4 xs:gap-5">
+    <div slot="header" class="flex w-full flex-wrap items-center gap-4 xs:gap-5">
       {avatarUrl && (
-        <div class="relative size-24 shrink-0">
-          <div class="absolute inset-0 animate-pulse rounded-lg bg-surface-sunken" />
-          <img
-            src={avatarUrl}
-            alt={heading}
-            width="96"
-            height="96"
-            decoding="async"
-            fetchpriority="high"
-            class="absolute inset-0 size-24 rounded-lg object-cover object-top"
-          />
-        </div>
+        <img
+          src={avatarUrl}
+          alt=""
+          width="96"
+          height="96"
+          decoding="async"
+          fetchpriority="high"
+          class="size-24 shrink-0 rounded-lg bg-surface-sunken object-cover object-top"
+        />
       )}
-      <div class="flex min-w-0 flex-col gap-2">
+      <div class="flex min-w-0 flex-1 basis-56 flex-col gap-2">
         <div class="flex items-start">
-          <h1 class={`${TYPE.title} min-w-0 text-text`}>{heading}</h1>
+          <h1 class={cn(HEADING.page, 'min-w-0 wrap-anywhere')}>{heading}</h1>
           <div class="flex h-(--title-leading) shrink-0 items-center">
             <ShareButton
               client:idle
-              title={SHARE_TEXTS.poetTitle}
+              {...islandLocale(locale)}
+              title={messages.share.poetTitle}
               body={heading}
-              path={poetUrl(slug)}
-              className="translate-y-0.5 md:[&_svg]:size-6"
+              path={localized(locale, poetUrl(slug))}
             />
           </div>
         </div>
-        <p class={`${TYPE.caption} text-text-subtle`}>{subtitle}</p>
+        <p class="text-caption text-text-subtle">{subtitle}</p>
       </div>
     </div>
-    <div class="flex w-full max-w-3xl flex-col gap-3">
+    <div class="flex w-full max-w-(--container-reading) flex-col gap-4">
       {bio?.kind === 'full' && <p class={BIO_CLASS}>{bio.text}</p>}
       {bio?.kind === 'collapsed' && (
         <>
-          <p id={BIO_ID} class={`${BIO_CLASS} ${BIO_CLAMP_CLASS}`}>
+          <p id={BIO_ID} class={cn(BIO_CLASS, BIO_CLAMP_CLASS)}>
             {bio.text}
           </p>
           <button
@@ -158,14 +166,15 @@ const {
             aria-expanded="false"
             aria-controls={BIO_ID}
           >
-            <span class="group-aria-expanded:hidden">عرض المزيد</span>
-            <span class="hidden group-aria-expanded:inline">طي</span>
+            <span class="group-aria-expanded:hidden">{messages.poets.showMore}</span>
+            <span class="hidden group-aria-expanded:inline">{messages.poets.collapse}</span>
           </button>
         </>
       )}
     </div>
     <PoetPoems
       client:load
+      {...islandLocale(locale)}
       poetSlug={slug}
       serverSearch={Astro.url.search}
       poems={list}

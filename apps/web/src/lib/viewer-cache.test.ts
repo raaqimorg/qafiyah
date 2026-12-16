@@ -11,6 +11,18 @@ function storage(entries: Readonly<Record<string, string>> = {}) {
 }
 
 describe('readCachedViewer', () => {
+  it('drops a cached avatar that is not a plain base64 image, since it goes into a CSS url()', () => {
+    const s = storage({
+      [VIEWER_STORAGE_KEY]: JSON.stringify({
+        displayName: 'x',
+        avatarUrl: 'https://x.test/a.png',
+        avatarData: 'data:image/png;base64,AA") , url("https://evil.test/x',
+        avatarFailedAt: null,
+      }),
+    });
+    expect(readCachedViewer(s)?.avatarData).toBeNull();
+  });
+
   it('reads and normalizes a valid cached viewer', () => {
     const s = storage({
       [VIEWER_STORAGE_KEY]: JSON.stringify({
@@ -67,14 +79,16 @@ describe('isReady', () => {
 
 describe('initialOf', () => {
   it('returns the uppercase first letter of the display name', () => {
-    expect(
-      initialOf({ displayName: 'ahmed', avatarUrl: null, avatarData: null, avatarFailedAt: null })
-    ).toBe('A');
+    expect(initialOf({ displayName: 'ahmed' })).toBe('A');
+  });
+  it('falls back to the given text when the display name is missing or blank', () => {
+    const viewer = { displayName: null, avatarUrl: null, avatarData: null, avatarFailedAt: null };
+    expect(initialOf(viewer, 'zed@example.com')).toBe('Z');
+    expect(initialOf({ ...viewer, displayName: '   ' }, 'zed@example.com')).toBe('Z');
+    expect(initialOf({ ...viewer, displayName: 'ahmed' }, 'zed@example.com')).toBe('A');
   });
   it('returns an empty string with no display name', () => {
-    expect(
-      initialOf({ displayName: null, avatarUrl: null, avatarData: null, avatarFailedAt: null })
-    ).toBe('');
+    expect(initialOf({ displayName: null })).toBe('');
   });
 });
 

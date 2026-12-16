@@ -1,19 +1,20 @@
 import { QueryClientProvider, useQuery, useQueryClient } from '@tanstack/react-query';
+import { BookOpen } from 'lucide-react';
 import { useQueryStates } from 'nuqs';
 import { NuqsAdapter } from 'nuqs/adapters/react';
 import { useEffect, useState } from 'react';
 
 import { CardList } from '@/components/card-list';
 import { IslandErrorBoundary } from '@/components/island-error-boundary';
-import { Pagination } from '@/components/pagination';
 import { PoetPoemFilters } from '@/components/poet-poem-filters';
-import { ErrorState } from '@/components/ui-extended/error-state';
-import { isPlainClick, moveToPageTop, usePageviews } from '@/components/use-list-navigation';
+import { Pagination } from '@/components/prev-next';
+import { StateMessage } from '@/components/ui-extended/state-message';
+import { isPlainClick, usePageviews } from '@/components/use-list-navigation';
 import { apiBrowser } from '@/lib/api/browser-client';
-import { formatArabicCount } from '@/lib/arabic';
-import { TYPE } from '@/lib/constants/design-tokens';
-import { POEMS_NOUN_FORMS } from '@/lib/constants/taxonomy-data';
+import { MessagesProvider, useMessages } from '@/lib/i18n/messages-context';
+import { localeQuery, localized } from '@/lib/i18n/page';
 import { createListQueryClient } from '@/lib/list-query-client';
+import { scrollToList } from '@/lib/list-scroll';
 import { derivePagination, reachedFirstPage } from '@/lib/pagination';
 import { canonicalPoetFilters, hasPoetFilters, type PoetFilterSelection } from '@/lib/poet-filters';
 import {
@@ -27,6 +28,7 @@ import { poetPoemItems } from '@/lib/seo/poets-page';
 import { poetUrl } from '@/lib/urls';
 
 import type { PoemsPage, PoetFacets } from '@/lib/api/result-types';
+import type { Locale } from '@qafiyah/config';
 import type { QueryClient } from '@tanstack/react-query';
 import type React from 'react';
 
@@ -34,6 +36,8 @@ type PoetListState = {
   readonly filters: PoetFilterSelection;
   readonly cursor: string | undefined;
 };
+
+const POEM_LIST_ID = 'poet-poems';
 
 function toListState({ meter, rhyme, theme, cursor }: PoetSearchValues): PoetListState {
   return { filters: { meter, rhyme, theme }, cursor: cursor ?? undefined };
@@ -44,6 +48,7 @@ type Props = {
   readonly serverSearch: string;
   readonly poems: PoemsPage;
   readonly facets: PoetFacets | undefined;
+  readonly locale?: Locale | undefined;
 };
 
 const poemsKey = (slug: string, { filters, cursor }: PoetListState) =>
@@ -51,7 +56,11 @@ const poemsKey = (slug: string, { filters, cursor }: PoetListState) =>
 const facetsKey = (slug: string, { filters }: PoetListState) =>
   ['poet-facets', slug, filters] as const;
 
-async function fetchPoems(slug: string, { filters, cursor }: PoetListState): Promise<PoemsPage> {
+async function fetchPoems(
+  slug: string,
+  { filters, cursor }: PoetListState,
+  locale: Locale
+): Promise<PoemsPage> {
   const { data, response } = await apiBrowser.GET('/poems', {
     params: {
       query: {
@@ -60,6 +69,7 @@ async function fetchPoems(slug: string, { filters, cursor }: PoetListState): Pro
         rhyme: [...filters.rhyme],
         theme: [...filters.theme],
         ...(cursor === undefined ? {} : { cursor }),
+        ...localeQuery(locale),
       },
     },
   });
@@ -67,7 +77,11 @@ async function fetchPoems(slug: string, { filters, cursor }: PoetListState): Pro
   return data;
 }
 
-async function fetchFacets(slug: string, { filters }: PoetListState): Promise<PoetFacets> {
+async function fetchFacets(
+  slug: string,
+  { filters }: PoetListState,
+  locale: Locale
+): Promise<PoetFacets> {
   const { data, response } = await apiBrowser.GET('/poems/facets', {
     params: {
       query: {
@@ -75,6 +89,7 @@ async function fetchFacets(slug: string, { filters }: PoetListState): Promise<Po
         meter: [...filters.meter],
         rhyme: [...filters.rhyme],
         theme: [...filters.theme],
+        ...localeQuery(locale),
       },
     },
   });
@@ -91,11 +106,13 @@ function canFilter(facets: PoetFacets | undefined, isFiltered: boolean): facets 
 }
 
 function PoetPoemsList({ poetSlug, facets: serverFacets }: Props) {
+  const messages = useMessages();
+  const { locale } = messages;
   const [params, setParams] = useQueryStates(poetSearchParsers, { history: 'push' });
   const queryClient = useQueryClient();
   const capturePageview = usePageviews();
   const state = toListState(params);
-  const pageUrl = poetUrl(poetSlug, { ...state.filters, cursor: state.cursor });
+  const pageUrl = localized(locale, poetUrl(poetSlug, { ...state.filters, cursor: state.cursor }));
 
   const show = async (requested: PoetSearchValues): Promise<boolean> => {
     const filters = canonicalPoetFilters(requested);
@@ -122,7 +139,9 @@ function PoetPoemsList({ poetSlug, facets: serverFacets }: Props) {
   };
 
   const followPageLink = async (event: React.MouseEvent<HTMLAnchorElement>) => {
-    if (await followLink(event)) moveToPageTop();
+    if (!(await followLink(event))) return;
+    const list = document.querySelector<HTMLElement>(`#${POEM_LIST_ID}`);
+    if (list !== null) scrollToList(list);
   };
 
   const handlePageLinkClick = (event: React.MouseEvent<HTMLAnchorElement>) => {
@@ -131,12 +150,12 @@ function PoetPoemsList({ poetSlug, facets: serverFacets }: Props) {
 
   const poemsQuery = useQuery({
     queryKey: poemsKey(poetSlug, state),
-    queryFn: () => fetchPoems(poetSlug, state),
+    queryFn: () => fetchPoems(poetSlug, state, locale),
     meta: { pageUrl },
   });
   const facetsQuery = useQuery({
     queryKey: facetsKey(poetSlug, state),
-    queryFn: () => fetchFacets(poetSlug, state),
+    queryFn: () => fetchFacets(poetSlug, state, locale),
     meta: { pageUrl },
     enabled: serverFacets !== undefined,
   });
@@ -158,10 +177,12 @@ function PoetPoemsList({ poetSlug, facets: serverFacets }: Props) {
   const isFiltered = hasPoetFilters(state.filters);
   const facets = facetsQuery.data;
   const isBusy = poemsQuery.isPlaceholderData || facetsQuery.isPlaceholderData;
-  const pag = derivePagination(poems, (cursor) => poetUrl(poetSlug, { ...state.filters, cursor }));
+  const pag = derivePagination(poems, (cursor) =>
+    localized(locale, poetUrl(poetSlug, { ...state.filters, cursor }))
+  );
 
-  const countText = formatArabicCount({ count: poems.total, nounForms: POEMS_NOUN_FORMS });
-  const emptyText = isFiltered ? 'لا توجد قصائد مطابقة.' : 'لا توجد قصائد لهذا الشاعر.';
+  const countText = messages.count('poems', poems.total);
+  const emptyText = isFiltered ? messages.poets.noMatchingPoems : messages.poets.noPoems;
 
   const handleApply = (next: PoetFilterSelection) => {
     void show({
@@ -179,19 +200,25 @@ function PoetPoemsList({ poetSlug, facets: serverFacets }: Props) {
           <PoetPoemFilters
             facets={facets}
             selected={state.filters}
-            clearHref={poetUrl(poetSlug)}
+            clearHref={localized(locale, poetUrl(poetSlug))}
             onApply={handleApply}
             onClearClick={handleLinkClick}
           />
           {isFiltered && poems.total > 0 && (
-            <p className={`${TYPE.caption} text-text-subtle`}>{countText}</p>
+            <p className="text-micro text-text-subtle">{countText}</p>
           )}
         </div>
       )}
       <p role="status" className="sr-only">
         {poems.total > 0 ? countText : emptyText}
       </p>
-      <CardList items={poetPoemItems(poems.data)} emptyText={emptyText} isBusy={isBusy} />
+      <CardList
+        items={poetPoemItems(poems.data, locale)}
+        emptyText={emptyText}
+        emptyIcon={isFiltered ? undefined : BookOpen}
+        isBusy={isBusy}
+        id={POEM_LIST_ID}
+      />
       <Pagination {...pag} onLinkClick={handlePageLinkClick} />
     </>
   );
@@ -205,18 +232,35 @@ function seededClient({ poetSlug, serverSearch, poems, facets }: Props): QueryCl
   return client;
 }
 
+function PoetPoemsFailure({ locale }: { readonly locale: Props['locale'] }) {
+  const { errors } = useMessages();
+  return (
+    <StateMessage
+      variant="error"
+      text={errors.unexpected}
+      locale={locale}
+      action={{ label: errors.retry, onAction: () => window.location.reload() }}
+    />
+  );
+}
+
 export function PoetPoems(props: Props) {
   const [queryClient] = useState(() => seededClient(props));
   return (
-    <IslandErrorBoundary
-      feature="poet-poems"
-      fallback={<ErrorState onRetry={() => window.location.reload()} />}
-    >
-      <QueryClientProvider client={queryClient}>
-        <NuqsAdapter serverSearch={props.serverSearch} processUrlSearchParams={canonicalPoetSearch}>
-          <PoetPoemsList {...props} />
-        </NuqsAdapter>
-      </QueryClientProvider>
-    </IslandErrorBoundary>
+    <MessagesProvider locale={props.locale}>
+      <IslandErrorBoundary
+        feature="poet-poems"
+        fallback={<PoetPoemsFailure locale={props.locale} />}
+      >
+        <QueryClientProvider client={queryClient}>
+          <NuqsAdapter
+            serverSearch={props.serverSearch}
+            processUrlSearchParams={canonicalPoetSearch}
+          >
+            <PoetPoemsList {...props} />
+          </NuqsAdapter>
+        </QueryClientProvider>
+      </IslandErrorBoundary>
+    </MessagesProvider>
   );
 }

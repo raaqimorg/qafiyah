@@ -18,7 +18,7 @@ The `/feelings` page helps a reader who can't name what they feel. It draws the 
   - A page lists the verses of the feeling's whole branch, 30 a page, in rank order. It reads the ranks of the page directly, so the last page is as fast as the first.
 - The web renders the wheel on the server (`components/feelings/feeling-wheel.tsx`). Every label is a link.
   - The pages call the API while they render. The browser gets HTML, and fetches no JSON.
-  - `lib/feelings/upright-layout.ts` places each label. `docs/exceptions.md` ("The `/feelings` tree has its own SVG layout") explains why the layout is custom.
+  - `lib/feelings/upright-layout.ts` places each label of the upright tree, and `lib/feelings/column-layout.ts` places each row of the column tree that phones and touch screens get. Below about 400 px the column tree gives way to a stacked list in `components/feelings/feeling-wheel.tsx`. `docs/exceptions.md` ("The `/feelings` tree has its own SVG layout") explains why the layout is custom.
   - A click from one feelings page to another morphs the page in place, so the tree animates to the new feeling. `docs/exceptions.md` ("The `/feelings` pages morph in place") explains how.
   - Each verse is a row: its two halves, then a copy button, the poet, the era, and the verse's own feeling. The whole row links to its poem, and the poem page scrolls to the verse.
 

@@ -26,6 +26,20 @@
         ],
         "description": "Every curated collection (al-dawawin) with its poem count. Counts include primary readings only.",
         "operationId": "collections.list",
+        "parameters": [
+          {
+            "name": "locale",
+            "in": "query",
+            "description": "A language from GET /locales, for the text in that language. Arabic when left out, `ar`, or a language that GET /locales does not list. The `Content-Language` header names the language returned.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "example": "en",
+              "pattern": "^[a-z]{2,3}(-[a-z0-9]{2,8})?$"
+            },
+            "example": "en"
+          }
+        ],
         "responses": {
           "200": {
             "description": "All collections.",
@@ -244,6 +258,18 @@
               "pattern": "^[a-z][a-z-]*$"
             },
             "example": "almuallaqat"
+          },
+          {
+            "name": "locale",
+            "in": "query",
+            "description": "A language from GET /locales, for the text in that language. Arabic when left out, `ar`, or a language that GET /locales does not list. The `Content-Language` header names the language returned.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "example": "en",
+              "pattern": "^[a-z]{2,3}(-[a-z0-9]{2,8})?$"
+            },
+            "example": "en"
           }
         ],
         "responses": {
@@ -483,6 +509,20 @@
         ],
         "description": "Every literary era (al-usur al-adabiyya) with its poem and poet counts, oldest first, with the unknown era last. Counts include primary readings only.",
         "operationId": "eras.list",
+        "parameters": [
+          {
+            "name": "locale",
+            "in": "query",
+            "description": "A language from GET /locales, for the text in that language. Arabic when left out, `ar`, or a language that GET /locales does not list. The `Content-Language` header names the language returned.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "example": "en",
+              "pattern": "^[a-z]{2,3}(-[a-z0-9]{2,8})?$"
+            },
+            "example": "en"
+          }
+        ],
         "responses": {
           "200": {
             "description": "All eras.",
@@ -701,6 +741,18 @@
               "pattern": "^[a-z][a-z-]*$"
             },
             "example": "jahili"
+          },
+          {
+            "name": "locale",
+            "in": "query",
+            "description": "A language from GET /locales, for the text in that language. Arabic when left out, `ar`, or a language that GET /locales does not list. The `Content-Language` header names the language returned.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "example": "en",
+              "pattern": "^[a-z]{2,3}(-[a-z0-9]{2,8})?$"
+            },
+            "example": "en"
           }
         ],
         "responses": {
@@ -940,6 +992,20 @@
         ],
         "description": "The feelings of the Feelings Wheel in Arabic that have verses, as a flat list in tree order: each core feeling, then its children, each followed by its own children. Each item counts the verses of its whole branch.",
         "operationId": "feelings.list",
+        "parameters": [
+          {
+            "name": "locale",
+            "in": "query",
+            "description": "A language from GET /locales, for the text in that language. Arabic when left out, `ar`, or a language that GET /locales does not list. The `Content-Language` header names the language returned.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "example": "en",
+              "pattern": "^[a-z]{2,3}(-[a-z0-9]{2,8})?$"
+            },
+            "example": "en"
+          }
+        ],
         "responses": {
           "200": {
             "description": "Every feeling with verses.",
@@ -1158,6 +1224,18 @@
               "pattern": "^[a-z][a-z-]*$"
             },
             "example": "alhuzn"
+          },
+          {
+            "name": "locale",
+            "in": "query",
+            "description": "A language from GET /locales, for the text in that language. Arabic when left out, `ar`, or a language that GET /locales does not list. The `Content-Language` header names the language returned.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "example": "en",
+              "pattern": "^[a-z]{2,3}(-[a-z0-9]{2,8})?$"
+            },
+            "example": "en"
           }
         ],
         "responses": {
@@ -1420,6 +1498,18 @@
               "pattern": "^[A-Za-z0-9_-]+$"
             },
             "example": "eyJhZnRlciI6MX0"
+          },
+          {
+            "name": "locale",
+            "in": "query",
+            "description": "A language from GET /locales, for the verses and names in that language. Arabic when left out, `ar`, or a language that GET /locales does not list. The `Content-Language` header names the language returned.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "example": "en",
+              "pattern": "^[a-z]{2,3}(-[a-z0-9]{2,8})?$"
+            },
+            "example": "en"
           }
         ],
         "responses": {
@@ -1652,6 +1742,213 @@
         }
       }
     },
+    "/locales": {
+      "get": {
+        "tags": [
+          "locales"
+        ],
+        "description": "The languages, other than Arabic, that every poem, poet, term, and feeling is translated into. Pass one as `locale` to a read route to get its text in that language. Empty until the first translation is added.",
+        "operationId": "locales.list",
+        "responses": {
+          "200": {
+            "description": "Every published language.",
+            "headers": {
+              "ETag": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Send back in If-None-Match to get 304 while the data is unchanged"
+              },
+              "x-ratelimit-limit": {
+                "schema": {
+                  "type": "integer"
+                },
+                "description": "Requests allowed per hour"
+              },
+              "x-ratelimit-remaining": {
+                "schema": {
+                  "type": "integer"
+                },
+                "description": "Requests left in the current hour"
+              },
+              "x-ratelimit-reset": {
+                "schema": {
+                  "type": "integer"
+                },
+                "description": "Unix seconds at which the window resets"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ListEnvelope_LocaleItem"
+                }
+              }
+            }
+          },
+          "304": {
+            "description": "Not modified: the If-None-Match ETag still matches, so the body is empty.",
+            "headers": {
+              "x-ratelimit-limit": {
+                "schema": {
+                  "type": "integer"
+                },
+                "description": "Requests allowed per hour"
+              },
+              "x-ratelimit-remaining": {
+                "schema": {
+                  "type": "integer"
+                },
+                "description": "Requests left in the current hour"
+              },
+              "x-ratelimit-reset": {
+                "schema": {
+                  "type": "integer"
+                },
+                "description": "Unix seconds at which the window resets"
+              }
+            }
+          },
+          "400": {
+            "description": "A query or path parameter is invalid or unknown; `detail` names it",
+            "headers": {
+              "x-ratelimit-limit": {
+                "schema": {
+                  "type": "integer"
+                },
+                "description": "Requests allowed per hour"
+              },
+              "x-ratelimit-remaining": {
+                "schema": {
+                  "type": "integer"
+                },
+                "description": "Requests left in the current hour"
+              },
+              "x-ratelimit-reset": {
+                "schema": {
+                  "type": "integer"
+                },
+                "description": "Unix seconds at which the window resets"
+              }
+            },
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests",
+            "headers": {
+              "retry-after": {
+                "schema": {
+                  "type": "integer",
+                  "format": "int64"
+                },
+                "description": "Seconds until the window resets"
+              },
+              "x-ratelimit-limit": {
+                "schema": {
+                  "type": "integer",
+                  "format": "int64"
+                },
+                "description": "Requests allowed per hour"
+              },
+              "x-ratelimit-remaining": {
+                "schema": {
+                  "type": "integer",
+                  "format": "int64"
+                },
+                "description": "Requests left in the current hour"
+              },
+              "x-ratelimit-reset": {
+                "schema": {
+                  "type": "integer",
+                  "format": "int64"
+                },
+                "description": "Unix seconds at which the window resets"
+              }
+            },
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal server error",
+            "headers": {
+              "x-ratelimit-limit": {
+                "schema": {
+                  "type": "integer"
+                },
+                "description": "Requests allowed per hour"
+              },
+              "x-ratelimit-remaining": {
+                "schema": {
+                  "type": "integer"
+                },
+                "description": "Requests left in the current hour"
+              },
+              "x-ratelimit-reset": {
+                "schema": {
+                  "type": "integer"
+                },
+                "description": "Unix seconds at which the window resets"
+              }
+            },
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Temporarily unavailable: the database or search index did not answer in time",
+            "headers": {
+              "retry-after": {
+                "schema": {
+                  "type": "integer",
+                  "format": "int64"
+                },
+                "description": "Seconds to wait before retrying"
+              },
+              "x-ratelimit-limit": {
+                "schema": {
+                  "type": "integer"
+                },
+                "description": "Requests allowed per hour"
+              },
+              "x-ratelimit-remaining": {
+                "schema": {
+                  "type": "integer"
+                },
+                "description": "Requests left in the current hour"
+              },
+              "x-ratelimit-reset": {
+                "schema": {
+                  "type": "integer"
+                },
+                "description": "Unix seconds at which the window resets"
+              }
+            },
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/meters": {
       "get": {
         "tags": [
@@ -1659,6 +1956,20 @@
         ],
         "description": "Every prosodic meter (al-buhur) with its poem and poet counts, in name order. Counts include primary readings only.",
         "operationId": "meters.list",
+        "parameters": [
+          {
+            "name": "locale",
+            "in": "query",
+            "description": "A language from GET /locales, for the text in that language. Arabic when left out, `ar`, or a language that GET /locales does not list. The `Content-Language` header names the language returned.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "example": "en",
+              "pattern": "^[a-z]{2,3}(-[a-z0-9]{2,8})?$"
+            },
+            "example": "en"
+          }
+        ],
         "responses": {
           "200": {
             "description": "All meters.",
@@ -1877,6 +2188,18 @@
               "pattern": "^[a-z][a-z-]*$"
             },
             "example": "altawil"
+          },
+          {
+            "name": "locale",
+            "in": "query",
+            "description": "A language from GET /locales, for the text in that language. Arabic when left out, `ar`, or a language that GET /locales does not list. The `Content-Language` header names the language returned.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "example": "en",
+              "pattern": "^[a-z]{2,3}(-[a-z0-9]{2,8})?$"
+            },
+            "example": "en"
           }
         ],
         "responses": {
@@ -2116,6 +2439,20 @@
         ],
         "description": "Every verse form (anwa' al-qasida) with its poem and poet counts, most poems first. Counts include primary readings only.",
         "operationId": "poemTypes.list",
+        "parameters": [
+          {
+            "name": "locale",
+            "in": "query",
+            "description": "A language from GET /locales, for the text in that language. Arabic when left out, `ar`, or a language that GET /locales does not list. The `Content-Language` header names the language returned.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "example": "en",
+              "pattern": "^[a-z]{2,3}(-[a-z0-9]{2,8})?$"
+            },
+            "example": "en"
+          }
+        ],
         "responses": {
           "200": {
             "description": "All verse forms.",
@@ -2334,6 +2671,18 @@
               "pattern": "^[a-z][a-z-]*$"
             },
             "example": "amudi"
+          },
+          {
+            "name": "locale",
+            "in": "query",
+            "description": "A language from GET /locales, for the text in that language. Arabic when left out, `ar`, or a language that GET /locales does not list. The `Content-Language` header names the language returned.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "example": "en",
+              "pattern": "^[a-z]{2,3}(-[a-z0-9]{2,8})?$"
+            },
+            "example": "en"
           }
         ],
         "responses": {
@@ -2687,6 +3036,18 @@
             "example": [
               "almuallaqat"
             ]
+          },
+          {
+            "name": "locale",
+            "in": "query",
+            "description": "A language from GET /locales, for the titles and names in that language. Arabic when left out, `ar`, or a language that GET /locales does not list. The `Content-Language` header names the language returned.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "example": "en",
+              "pattern": "^[a-z]{2,3}(-[a-z0-9]{2,8})?$"
+            },
+            "example": "en"
           }
         ],
         "responses": {
@@ -3165,6 +3526,18 @@
             "example": [
               "alhikma"
             ]
+          },
+          {
+            "name": "locale",
+            "in": "query",
+            "description": "A language from GET /locales, for the names in that language. Arabic when left out, `ar`, or a language that GET /locales does not list. The `Content-Language` header names the language returned.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "example": "en",
+              "pattern": "^[a-z]{2,3}(-[a-z0-9]{2,8})?$"
+            },
+            "example": "en"
           }
         ],
         "responses": {
@@ -3827,6 +4200,18 @@
               "pattern": "^[a-zA-Z]{4}$"
             },
             "example": "gnNg"
+          },
+          {
+            "name": "locale",
+            "in": "query",
+            "description": "A language from GET /locales, for the text in that language. Arabic when left out, `ar`, or a language that GET /locales does not list. The `Content-Language` header names the language returned.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "example": "en",
+              "pattern": "^[a-z]{2,3}(-[a-z0-9]{2,8})?$"
+            },
+            "example": "en"
           }
         ],
         "responses": {
@@ -3867,7 +4252,7 @@
             }
           },
           "301": {
-            "description": "The slug belongs to a poem merged into another; `Location` names the surviving poem.",
+            "description": "The slug belongs to a poem merged into another; `Location` names the surviving poem, with the same `locale`.",
             "headers": {
               "Location": {
                 "schema": {
@@ -4130,6 +4515,18 @@
               "maxLength": 100
             },
             "example": "زهير بن أبي سلمى"
+          },
+          {
+            "name": "locale",
+            "in": "query",
+            "description": "A language from GET /locales, for the names in that language. With `en`, `q` also searches the English names. Arabic when left out, `ar`, or a language that GET /locales does not list. The `Content-Language` header names the language returned.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "example": "en",
+              "pattern": "^[a-z]{2,3}(-[a-z0-9]{2,8})?$"
+            },
+            "example": "en"
           }
         ],
         "responses": {
@@ -4571,6 +4968,18 @@
               "pattern": "^[a-zA-Z]{4}$"
             },
             "example": "PAKT"
+          },
+          {
+            "name": "locale",
+            "in": "query",
+            "description": "A language from GET /locales, for the text in that language. Arabic when left out, `ar`, or a language that GET /locales does not list. The `Content-Language` header names the language returned.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "example": "en",
+              "pattern": "^[a-z]{2,3}(-[a-z0-9]{2,8})?$"
+            },
+            "example": "en"
           }
         ],
         "responses": {
@@ -4611,7 +5020,7 @@
             }
           },
           "301": {
-            "description": "The slug belongs to a poet merged into another; `Location` names the surviving poet.",
+            "description": "The slug belongs to a poet merged into another; `Location` names the surviving poet, with the same `locale`.",
             "headers": {
               "Location": {
                 "schema": {
@@ -4839,6 +5248,20 @@
         ],
         "description": "Every rhyme letter (al-qawafi) with its poem and poet counts, in a fixed letter order with the alif, hamza, and ta marbuta forms first. Counts include primary readings only.",
         "operationId": "rhymes.list",
+        "parameters": [
+          {
+            "name": "locale",
+            "in": "query",
+            "description": "A language from GET /locales, for the text in that language. Arabic when left out, `ar`, or a language that GET /locales does not list. The `Content-Language` header names the language returned.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "example": "en",
+              "pattern": "^[a-z]{2,3}(-[a-z0-9]{2,8})?$"
+            },
+            "example": "en"
+          }
+        ],
         "responses": {
           "200": {
             "description": "All rhymes.",
@@ -5057,6 +5480,18 @@
               "pattern": "^[a-z][a-z-]*$"
             },
             "example": "meem"
+          },
+          {
+            "name": "locale",
+            "in": "query",
+            "description": "A language from GET /locales, for the text in that language. Arabic when left out, `ar`, or a language that GET /locales does not list. The `Content-Language` header names the language returned.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "example": "en",
+              "pattern": "^[a-z]{2,3}(-[a-z0-9]{2,8})?$"
+            },
+            "example": "en"
           }
         ],
         "responses": {
@@ -5300,7 +5735,7 @@
           {
             "name": "q",
             "in": "query",
-            "description": "Search query in Arabic, up to 100 characters. It is normalized (Unicode NFKC, whitespace collapsed and trimmed) and echoed back as `q`. A query of three words or more puts poems holding the words as a phrase above every other result, the oldest classical era first. When empty, the sections are browsed (see above).",
+            "description": "Search query, up to 100 characters. In Arabic, or also in English when `locale=en`. It is normalized (Unicode NFKC, whitespace collapsed and trimmed) and echoed back as `q`. A query of three words or more puts poems holding the words as a phrase above every other result, the oldest classical era first. When empty, the sections are browsed (see above).",
             "required": false,
             "schema": {
               "type": "string",
@@ -5348,7 +5783,7 @@
             "example": "eyJvZmZzZXQiOjIwfQ"
           },
           {
-            "name": "poetSlugs",
+            "name": "poet",
             "in": "query",
             "description": "Narrow the poems section to these poets. The poets section ignores it. Repeatable. Values are `slug` from GET /poets.",
             "required": false,
@@ -5365,7 +5800,7 @@
             ]
           },
           {
-            "name": "eraSlugs",
+            "name": "era",
             "in": "query",
             "description": "Narrow both sections to these eras. Repeatable. Values are `slug` from GET /eras.",
             "required": false,
@@ -5382,7 +5817,7 @@
             ]
           },
           {
-            "name": "meterSlugs",
+            "name": "meter",
             "in": "query",
             "description": "Narrow the poems section to these meters. Poems only: needs `types=poems`. Repeatable. Values are `slug` from GET /meters.",
             "required": false,
@@ -5399,7 +5834,7 @@
             ]
           },
           {
-            "name": "rhymeSlugs",
+            "name": "rhyme",
             "in": "query",
             "description": "Narrow the poems section to these rhymes. Poems only: needs `types=poems`. Repeatable. Values are `slug` from GET /rhymes.",
             "required": false,
@@ -5416,7 +5851,7 @@
             ]
           },
           {
-            "name": "themeSlugs",
+            "name": "theme",
             "in": "query",
             "description": "Narrow the poems section to these themes. Poems only: needs `types=poems`. Repeatable. Values are `slug` from GET /themes.",
             "required": false,
@@ -5433,7 +5868,7 @@
             ]
           },
           {
-            "name": "poemTypeSlugs",
+            "name": "poemType",
             "in": "query",
             "description": "Narrow the poems section to these verse forms (amudi, hurr, and the rest). Poems only: needs `types=poems`. Repeatable. Values are `slug` from GET /poem-types.",
             "required": false,
@@ -5450,7 +5885,7 @@
             ]
           },
           {
-            "name": "collectionSlugs",
+            "name": "collection",
             "in": "query",
             "description": "Narrow the poems section to these collections. Poems only: needs `types=poems`. Repeatable. Values are `slug` from GET /collections.",
             "required": false,
@@ -5475,6 +5910,18 @@
               "$ref": "#/components/schemas/ExactFlag"
             },
             "example": "false"
+          },
+          {
+            "name": "locale",
+            "in": "query",
+            "description": "A language from GET /locales. With `en`, `q` also searches the English titles, verses, and poet names, and the results carry their English names, with English snippets when the English text matched. Arabic when left out, `ar`, or a language that GET /locales does not list. The `Content-Language` header names the language returned.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "example": "en",
+              "pattern": "^[a-z]{2,3}(-[a-z0-9]{2,8})?$"
+            },
+            "example": "en"
           }
         ],
         "responses": {
@@ -5684,6 +6131,20 @@
         ],
         "description": "Every theme (al-aghrad) with its poem count. Counts include primary readings only.",
         "operationId": "themes.list",
+        "parameters": [
+          {
+            "name": "locale",
+            "in": "query",
+            "description": "A language from GET /locales, for the text in that language. Arabic when left out, `ar`, or a language that GET /locales does not list. The `Content-Language` header names the language returned.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "example": "en",
+              "pattern": "^[a-z]{2,3}(-[a-z0-9]{2,8})?$"
+            },
+            "example": "en"
+          }
+        ],
         "responses": {
           "200": {
             "description": "All themes.",
@@ -5902,6 +6363,18 @@
               "pattern": "^[a-z][a-z-]*$"
             },
             "example": "alhikma"
+          },
+          {
+            "name": "locale",
+            "in": "query",
+            "description": "A language from GET /locales, for the text in that language. Arabic when left out, `ar`, or a language that GET /locales does not list. The `Content-Language` header names the language returned.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "example": "en",
+              "pattern": "^[a-z]{2,3}(-[a-z0-9]{2,8})?$"
+            },
+            "example": "en"
           }
         ],
         "responses": {
@@ -6141,6 +6614,20 @@
         ],
         "description": "The one-letter endings of the words in the catalog's poems, most words first. Each ending leads to the longer endings inside it.",
         "operationId": "words.list",
+        "parameters": [
+          {
+            "name": "locale",
+            "in": "query",
+            "description": "A language from GET /locales, for the text in that language. Arabic when left out, `ar`, or a language that GET /locales does not list. The `Content-Language` header names the language returned.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "example": "en",
+              "pattern": "^[a-z]{2,3}(-[a-z0-9]{2,8})?$"
+            },
+            "example": "en"
+          }
+        ],
         "responses": {
           "200": {
             "description": "Every one-letter ending.",
@@ -6566,6 +7053,18 @@
               "pattern": "^[a-zA-Z]{4}$"
             },
             "example": "zHmY"
+          },
+          {
+            "name": "locale",
+            "in": "query",
+            "description": "A language from GET /locales, for the text in that language. Arabic when left out, `ar`, or a language that GET /locales does not list. The `Content-Language` header names the language returned.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "example": "en",
+              "pattern": "^[a-z]{2,3}(-[a-z0-9]{2,8})?$"
+            },
+            "example": "en"
           }
         ],
         "responses": {
@@ -6828,6 +7327,18 @@
               "pattern": "^[A-Za-z0-9_-]+$"
             },
             "example": "eyJhZnRlciI6MX0"
+          },
+          {
+            "name": "locale",
+            "in": "query",
+            "description": "A language from GET /locales, for each word's meaning in that language. The words stay Arabic. The `Content-Language` header names the language returned.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "example": "en",
+              "pattern": "^[a-z]{2,3}(-[a-z0-9]{2,8})?$"
+            },
+            "example": "en"
           }
         ],
         "responses": {
@@ -7094,6 +7605,42 @@
             "description": "The term's slug.",
             "example": "altawil",
             "pattern": "^[a-z][a-z-]*$"
+          },
+          "translation": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/TermTranslation",
+                "description": "Present only when the text is a translation: the language and the Arabic original."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        }
+      },
+      "EndingTranslation": {
+        "type": "object",
+        "required": [
+          "locale",
+          "description"
+        ],
+        "properties": {
+          "description": {
+            "type": "string",
+            "description": "A short explanation in that language."
+          },
+          "label": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "A short name for the ending in that language."
+          },
+          "locale": {
+            "type": "string",
+            "description": "The language of the text, as passed in `locale`.",
+            "example": "en"
           }
         }
       },
@@ -7151,6 +7698,17 @@
             "description": "The feeling's slug, for `GET /feelings/{slug}`.",
             "example": "alhuzn",
             "pattern": "^[a-z][a-z-]*$"
+          },
+          "translation": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/TermTranslation",
+                "description": "Present only when the text is a translation: the language and the Arabic original."
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "verseCount": {
             "type": "integer",
@@ -7272,6 +7830,17 @@
                 "description": "The term's slug.",
                 "example": "altawil",
                 "pattern": "^[a-z][a-z-]*$"
+              },
+              "translation": {
+                "oneOf": [
+                  {
+                    "$ref": "#/components/schemas/TermTranslation",
+                    "description": "Present only when the text is a translation: the language and the Arabic original."
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
               }
             }
           }
@@ -7311,6 +7880,17 @@
                 "description": "The feeling's slug, for `GET /feelings/{slug}`.",
                 "example": "alhuzn",
                 "pattern": "^[a-z][a-z-]*$"
+              },
+              "translation": {
+                "oneOf": [
+                  {
+                    "$ref": "#/components/schemas/TermTranslation",
+                    "description": "Present only when the text is a translation: the language and the Arabic original."
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
               },
               "verseCount": {
                 "type": "integer",
@@ -7361,6 +7941,17 @@
                 "description": "The term's slug.",
                 "example": "alhikma",
                 "pattern": "^[a-z][a-z-]*$"
+              },
+              "translation": {
+                "oneOf": [
+                  {
+                    "$ref": "#/components/schemas/TermTranslation",
+                    "description": "Present only when the text is a translation: the language and the Arabic original."
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
               }
             }
           }
@@ -7465,6 +8056,17 @@
                 "type": "string",
                 "description": "The poem's title, without diacritics. Most poems are titled by their opening half-line.",
                 "example": "أمن أم أوفى دمنة لم تكلم"
+              },
+              "translation": {
+                "oneOf": [
+                  {
+                    "$ref": "#/components/schemas/PoemTranslationInfo",
+                    "description": "Present only when the text is a translation: the language, the translator, and the Arabic original."
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
               },
               "verseCount": {
                 "type": "integer",
@@ -7577,6 +8179,17 @@
                 "description": "The poet's four-letter, case-sensitive slug, for `GET /poets/{slug}`.",
                 "example": "PAKT",
                 "pattern": "^[a-zA-Z]{4}$"
+              },
+              "translation": {
+                "oneOf": [
+                  {
+                    "$ref": "#/components/schemas/NameTranslation",
+                    "description": "Present only when the text is a translation: the language and the Arabic original."
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
               }
             }
           }
@@ -7647,6 +8260,17 @@
                 "example": "zHmY",
                 "pattern": "^[a-zA-Z]{4}$"
               },
+              "translation": {
+                "oneOf": [
+                  {
+                    "$ref": "#/components/schemas/EndingTranslation",
+                    "description": "Present only when the text is a translation: the language, a label, and a description."
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
               "wordsCount": {
                 "type": "integer",
                 "format": "int32",
@@ -7698,6 +8322,17 @@
                   "description": "The term's slug.",
                   "example": "altawil",
                   "pattern": "^[a-z][a-z-]*$"
+                },
+                "translation": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/TermTranslation",
+                      "description": "Present only when the text is a translation: the language and the Arabic original."
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
                 }
               }
             },
@@ -7742,6 +8377,17 @@
                   "example": "alhuzn",
                   "pattern": "^[a-z][a-z-]*$"
                 },
+                "translation": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/TermTranslation",
+                      "description": "Present only when the text is a translation: the language and the Arabic original."
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
                 "verseCount": {
                   "type": "integer",
                   "format": "int32",
@@ -7755,6 +8401,32 @@
                   ],
                   "description": "The word on the Feelings Wheel that this feeling translates. Absent for a feeling that the wheel does not have.",
                   "example": "Sad"
+                }
+              }
+            },
+            "description": "The items."
+          }
+        }
+      },
+      "ListEnvelope_LocaleItem": {
+        "type": "object",
+        "description": "Every item of a short list under `data`.",
+        "required": [
+          "data"
+        ],
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "locale"
+              ],
+              "properties": {
+                "locale": {
+                  "type": "string",
+                  "description": "A language code to pass as `locale`.",
+                  "example": "en"
                 }
               }
             },
@@ -7795,6 +8467,17 @@
                   "description": "The term's slug.",
                   "example": "alhikma",
                   "pattern": "^[a-z][a-z-]*$"
+                },
+                "translation": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/TermTranslation",
+                      "description": "Present only when the text is a translation: the language and the Arabic original."
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
                 }
               }
             },
@@ -7829,6 +8512,17 @@
                   "description": "The ending's slug, for `GET /words/{slug}`.",
                   "example": "zHmY",
                   "pattern": "^[a-zA-Z]{4}$"
+                },
+                "translation": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/EndingTranslation",
+                      "description": "Present only when the text is a translation: the language, a label, and a description."
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
                 },
                 "wordsCount": {
                   "type": "integer",
@@ -7870,6 +8564,19 @@
           }
         }
       },
+      "LocaleItem": {
+        "type": "object",
+        "required": [
+          "locale"
+        ],
+        "properties": {
+          "locale": {
+            "type": "string",
+            "description": "A language code to pass as `locale`.",
+            "example": "en"
+          }
+        }
+      },
       "MeterRef": {
         "type": "object",
         "required": [
@@ -7887,6 +8594,37 @@
             "description": "The meter's slug, for `GET /meters/{slug}`.",
             "example": "altawil",
             "pattern": "^[a-z][a-z-]*$"
+          }
+        }
+      },
+      "NameTranslation": {
+        "type": "object",
+        "required": [
+          "locale",
+          "original"
+        ],
+        "properties": {
+          "locale": {
+            "type": "string",
+            "description": "The language of the text, as passed in `locale`.",
+            "example": "en"
+          },
+          "original": {
+            "$ref": "#/components/schemas/OriginalName",
+            "description": "The Arabic original."
+          }
+        }
+      },
+      "OriginalName": {
+        "type": "object",
+        "required": [
+          "name"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "The name in Arabic.",
+            "example": "الطويل"
           }
         }
       },
@@ -8407,6 +9145,13 @@
                   "example": 3534,
                   "minimum": 0
                 },
+                "gloss": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "description": "The word's meaning in the language passed in `locale`, when one is known."
+                },
                 "uses": {
                   "type": "integer",
                   "format": "int32",
@@ -8472,6 +9217,17 @@
             "description": "The term's slug.",
             "example": "alhikma",
             "pattern": "^[a-z][a-z-]*$"
+          },
+          "translation": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/TermTranslation",
+                "description": "Present only when the text is a translation: the language and the Arabic original."
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         }
       },
@@ -8567,6 +9323,17 @@
             "type": "string",
             "description": "The poem's title, without diacritics. Most poems are titled by their opening half-line.",
             "example": "أمن أم أوفى دمنة لم تكلم"
+          },
+          "translation": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/PoemTranslationInfo",
+                "description": "Present only when the text is a translation: the language, the translator, and the Arabic original."
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "verseCount": {
             "type": "integer",
@@ -8678,6 +9445,25 @@
           }
         }
       },
+      "PoemOriginal": {
+        "type": "object",
+        "required": [
+          "title",
+          "poetName"
+        ],
+        "properties": {
+          "poetName": {
+            "type": "string",
+            "description": "The poet's name in Arabic.",
+            "example": "امرؤ القيس"
+          },
+          "title": {
+            "type": "string",
+            "description": "The poem's title in Arabic.",
+            "example": "قفا نبك"
+          }
+        }
+      },
       "PoemRecensionRef": {
         "type": "object",
         "required": [
@@ -8707,6 +9493,38 @@
             "format": "int32",
             "description": "Number of verses as stored in this reading, counted like `verseCount` on a poem.",
             "example": 68
+          }
+        }
+      },
+      "PoemTranslationInfo": {
+        "type": "object",
+        "required": [
+          "locale",
+          "original"
+        ],
+        "properties": {
+          "locale": {
+            "type": "string",
+            "description": "The language of the text, as passed in `locale`.",
+            "example": "en"
+          },
+          "original": {
+            "$ref": "#/components/schemas/PoemOriginal",
+            "description": "The Arabic original."
+          },
+          "source": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Where the translation comes from."
+          },
+          "translator": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Who or what made the translation."
           }
         }
       },
@@ -8858,6 +9676,17 @@
             "description": "The poet's four-letter, case-sensitive slug, for `GET /poets/{slug}`.",
             "example": "PAKT",
             "pattern": "^[a-zA-Z]{4}$"
+          },
+          "translation": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/NameTranslation",
+                "description": "Present only when the text is a translation: the language and the Arabic original."
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         }
       },
@@ -8976,6 +9805,31 @@
           "poets"
         ]
       },
+      "TermTranslation": {
+        "type": "object",
+        "required": [
+          "locale",
+          "original"
+        ],
+        "properties": {
+          "description": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "A short explanation in that language."
+          },
+          "locale": {
+            "type": "string",
+            "description": "The language of the text, as passed in `locale`.",
+            "example": "en"
+          },
+          "original": {
+            "$ref": "#/components/schemas/OriginalName",
+            "description": "The Arabic original."
+          }
+        }
+      },
       "ThemeRef": {
         "type": "object",
         "required": [
@@ -9050,6 +9904,17 @@
             "example": "zHmY",
             "pattern": "^[a-zA-Z]{4}$"
           },
+          "translation": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/EndingTranslation",
+                "description": "Present only when the text is a translation: the language, a label, and a description."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "wordsCount": {
             "type": "integer",
             "format": "int32",
@@ -9077,6 +9942,17 @@
             "description": "The ending's slug, for `GET /words/{slug}`.",
             "example": "zHmY",
             "pattern": "^[a-zA-Z]{4}$"
+          },
+          "translation": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/EndingTranslation",
+                "description": "Present only when the text is a translation: the language, a label, and a description."
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "wordsCount": {
             "type": "integer",
@@ -9115,6 +9991,13 @@
             "description": "Number of times the word is the last word of a verse.",
             "example": 3534,
             "minimum": 0
+          },
+          "gloss": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The word's meaning in the language passed in `locale`, when one is known."
           },
           "uses": {
             "type": "integer",
@@ -9190,6 +10073,10 @@
     {
       "name": "poem-types",
       "description": "Verse forms (anwa' al-qasida): classical amudi verse, free verse, and the rest."
+    },
+    {
+      "name": "locales",
+      "description": "The languages, other than Arabic, that the catalog is translated into. Pass one as `locale` to a read route."
     }
   ]
 }

@@ -1,34 +1,63 @@
 ---
-import type { PoemSlug } from '@/lib/api/brands';
-import AdjacentPoems from '@/components/adjacent-poems.astro';
+import { CardListSection } from '@/components/card-list';
+import { PAGE_SPACE } from '@/lib/constants/design-tokens';
+import { cn } from '@/lib/utils';
+import { poemSlugSchema } from '@/lib/api/brands';
+import * as v from 'valibot';
+import { PrevNext } from '@/components/prev-next';
 import { PoemDisplay } from '@/components/poem-display';
-import Recensions from '@/components/recensions.astro';
-import RelatedPoems from '@/components/related-poems.astro';
+import { textLinkVariants } from '@/components/ui/text-link';
 import Layout from '@/layouts/layout.astro';
+import { islandLocale, localized, messagesFor, pageLocale } from '@/lib/i18n/page';
+import { cleanPoemTitle } from '@/lib/poem-title';
+import { knownTermName } from '@/lib/seo/meta-text';
 import { buildPoemLayout } from '@/lib/seo/poem-page';
 import { CACHE_HTML } from '@/lib/server/cache';
 import { getPoem, movedPoemPath } from '@/lib/server/poems';
+import { publishedLocales } from '@/lib/server/published-locales';
 import { poemUrl } from '@/lib/urls';
+import { DEFAULT_LOCALE } from '@qafiyah/config';
 
-const { slug } = Astro.params;
-const detail = slug ? await getPoem(slug as PoemSlug) : null;
+const parsedSlug = v.safeParse(poemSlugSchema, Astro.params['slug']);
+if (!parsedSlug.success) return Astro.rewrite('/404');
+const slug = parsedSlug.output;
+const locale = pageLocale(Astro.locals);
+const [detail, translationLocales] = await Promise.all([getPoem(slug, locale), publishedLocales()]);
 if (!detail) return Astro.rewrite('/404');
-const moved = movedPoemPath(slug as string, detail);
+const moved = movedPoemPath(slug, detail);
 if (moved) {
-  const redirect = Astro.redirect(moved, 301);
+  const redirect = Astro.redirect(localized(locale, moved), 301);
   redirect.headers.set('Cache-Control', CACHE_HTML);
   return redirect;
 }
 
 Astro.response.headers.set('Cache-Control', CACHE_HTML);
 const poem = detail;
-const layout = buildPoemLayout(detail, slug as PoemSlug);
+const layout = buildPoemLayout(detail, slug, translationLocales, locale);
+const messages = messagesFor(locale);
+const recensionItems =
+  locale === DEFAULT_LOCALE
+    ? poem.recensions.map((item) => ({
+        title: item.title,
+        subtitle: [messages.count('verses', item.verseCount), item.source]
+          .filter(Boolean)
+          .join(messages.poem.listSeparator),
+        href: poemUrl(item.slug),
+      }))
+    : [];
+const relatedItems = (poem.relatedPoems ?? []).map((item) => ({
+  title: item.title,
+  subtitle: item.poet.name,
+  era: knownTermName(item.era),
+  href: localized(locale, poemUrl(item.slug)),
+}));
 ---
 
 <Layout
   title={layout.title}
   description={layout.description}
   canonical={layout.canonical}
+  alternates={layout.alternates}
   prevUrl={layout.adjacentPoems.prevHref}
   nextUrl={layout.adjacentPoems.nextHref}
   ogType="article"
@@ -42,23 +71,30 @@ const layout = buildPoemLayout(detail, slug as PoemSlug);
   jsonLd={layout.jsonLd}
   crumbItems={layout.crumbItems}
 >
-  <div class="w-full">
-    <div class="pt-8 xs:pt-10">
+  {(poem.recensionOf || (poem.source && locale === DEFAULT_LOCALE)) && (
+    <p slot="crumb-note" class="text-micro text-text-subtle">
       {poem.recensionOf && (
-        <p class="text-text-subtle">
-          هذه رواية أخرى لقصيدة{' '}
-          <a class="underline" href={poemUrl(poem.recensionOf.slug)}>
+        <>
+          {messages.poem.recensionOf}{' '}
+          <a
+            class={textLinkVariants({ variant: 'subtle' })}
+            href={localized(locale, poemUrl(poem.recensionOf.slug))}
+          >
             {poem.recensionOf.title}
           </a>
-        </p>
+        </>
       )}
-      {poem.source && <p class="text-text-subtle">{poem.source}</p>}
-    </div>
-    <div class="my-14 flex w-full flex-col items-center gap-10 xs:my-20 lg:my-28">
-      <div class="flex w-full max-w-5xl flex-col items-center gap-10">
+      {poem.recensionOf && poem.source && locale === DEFAULT_LOCALE && messages.poem.listSeparator}
+      {poem.source && locale === DEFAULT_LOCALE && poem.source}
+    </p>
+  )}
+  <div class="w-full">
+    <div class={cn(PAGE_SPACE.browse, 'flex w-full flex-col items-center gap-10')}>
+      <div class="flex w-full max-w-(--container-reading) flex-col items-center gap-10">
         <PoemDisplay
           client:idle
-          title={poem.title}
+          {...islandLocale(locale)}
+          title={cleanPoemTitle(poem.title)}
           poet={poem.poet}
           era={poem.era}
           meter={poem.meter}
@@ -66,18 +102,46 @@ const layout = buildPoemLayout(detail, slug as PoemSlug);
           verses={poem.verses}
           verseCount={poem.verseCount}
           poemType={poem.poemType}
-          sharePath={poemUrl(slug as string)}
+          sharePath={localized(locale, poemUrl(slug))}
         />
       </div>
-      <AdjacentPoems
-        prevHref={layout.adjacentPoems.prevHref}
-        prevTitle={layout.adjacentPoems.prevTitle}
-        nextHref={layout.adjacentPoems.nextHref}
-        nextTitle={layout.adjacentPoems.nextTitle}
-        hidden={layout.adjacentPoems.hidden}
+      {poem.translation && (
+        <p class="w-full text-micro text-text-subtle">
+          {poem.translation.translator
+            ? messages.poem.translatedBy(poem.translation.translator)
+            : messages.poem.machineTranslated}{' '}
+          <a
+            href={poemUrl(poem.slug)}
+            hreflang="ar"
+            class={textLinkVariants({ variant: 'subtle' })}
+          >
+            {messages.poem.readOriginal}
+          </a>
+        </p>
+      )}
+      {!layout.adjacentPoems.hidden && (
+        <PrevNext
+          label={messages.poem.adjacentNav}
+          previous={{
+            href: layout.adjacentPoems.prevHref,
+            label: messages.poem.previous,
+            title: layout.adjacentPoems.prevTitle,
+            emptyTitle: messages.poem.noPrevious,
+          }}
+          next={{
+            href: layout.adjacentPoems.nextHref,
+            label: messages.poem.next,
+            title: layout.adjacentPoems.nextTitle,
+            emptyTitle: messages.poem.noNext,
+          }}
+        />
+      )}
+      <CardListSection heading={messages.poem.recensions} items={recensionItems} />
+      <CardListSection
+        heading={messages.poem.related}
+        items={relatedItems}
+        emptyText={messages.poem.noRelated}
       />
-      <Recensions recensions={poem.recensions} />
-      <RelatedPoems relatedPoems={poem.relatedPoems} />
     </div>
   </div>
 </Layout>

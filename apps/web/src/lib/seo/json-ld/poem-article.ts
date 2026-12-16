@@ -27,6 +27,7 @@ const poemArticleSchema = v.object({
   text: v.pipe(v.string(), v.minLength(1)),
   keywords: v.string(),
   publisher: organizationSchema,
+  workTranslation: v.optional(v.array(v.object({ '@id': absoluteUrl }))),
 });
 
 type PoemArticleNode = v.InferOutput<typeof poemArticleSchema>;
@@ -42,7 +43,9 @@ export function buildPoemArticle(input: {
   readonly description: string;
   readonly text: string;
   readonly keywords: string;
+  readonly translationUrls?: readonly string[] | undefined;
 }): PoemArticleDoc {
+  const translations = input.translationUrls ?? [];
   return withContext(
     parseNode(
       poemArticleSchema,
@@ -60,6 +63,11 @@ export function buildPoemArticle(input: {
         text: input.text,
         keywords: input.keywords,
         publisher: organizationRef(),
+        ...(translations.length === 0
+          ? {}
+          : {
+              workTranslation: translations.map((url) => ({ '@id': nodeId(url, 'creativework') })),
+            }),
       },
       'buildPoemArticle'
     )

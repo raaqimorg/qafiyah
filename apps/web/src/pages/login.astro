@@ -1,82 +1,82 @@
 ---
 import { buttonVariants } from '@/components/ui/button';
+import { textLinkVariants } from '@/components/ui/text-link';
+import { noticeVariants } from '@/components/ui/notice';
 import Logo from '@/components/layout/logo.astro';
-import BrandIcon from '@/components/ui/brand-icon.astro';
+import { BRAND_MARKS } from '@/components/ui/brand-marks';
+import { Icon } from '@/components/ui/icon';
 import Layout from '@/layouts/layout.astro';
 import { CACHE_NONE } from '@/lib/server/cache';
+import { localized, messagesFor, pageLocale } from '@/lib/i18n/page';
 import { providerConfigured } from '@/lib/server/env';
 import { resolveViewer } from '@/lib/server/session';
 import { withBrand } from '@/lib/seo/meta-text';
+import { LOGO_LINK } from '@/lib/constants/design-tokens';
 import { cn } from '@/lib/utils';
+import { DEFAULT_LOCALE } from '@qafiyah/config';
 
 export const prerender = false;
 
+const locale = pageLocale(Astro.locals);
+const messages = messagesFor(locale);
+const text = messages.account;
 const viewer = await resolveViewer(Astro.request.headers.get('cookie'));
 if (viewer !== undefined) {
   return new Response(null, {
     status: 302,
-    headers: { Location: '/account', 'Cache-Control': CACHE_NONE },
+    headers: { Location: localized(locale, '/account'), 'Cache-Control': CACHE_NONE },
   });
 }
 
 Astro.response.headers.set('Cache-Control', CACHE_NONE);
 
-const TITLE = withBrand('تسجيل الدخول');
-const DESCRIPTION = 'سجّل الدخول إلى حسابك في قافية.';
+const TITLE = withBrand(messages.pages.login.title, messages.siteName);
+const DESCRIPTION = messages.pages.login.description;
+const authQuery = locale === DEFAULT_LOCALE ? '' : `?locale=${locale}`;
 const failed = Astro.url.searchParams.has('error');
 
 const PROVIDER_CLASS = cn(
-  buttonVariants({ variant: 'outline' }),
-  'h-11 w-full gap-3 rounded-lg text-sm font-medium'
+  buttonVariants({ variant: 'outline', size: 'lg', wrap: true }),
+  'w-full gap-3'
 );
 ---
 
 <Layout title={TITLE} description={DESCRIPTION} robotsIndex={false} bare>
-  <div class="mx-auto flex w-full max-w-sm flex-col gap-8">
+  <div class="mx-auto flex w-full max-w-(--container-form) flex-col gap-8">
     <header class="flex flex-col items-center gap-2 text-center">
-      <a
-        href="/"
-        class="mb-2 rounded-md opacity-80 focus-ring transition-opacity hover:opacity-100"
-        aria-label="قافية - الرئيسة"
-      >
+      <a href={localized(locale, '/')} class={LOGO_LINK} aria-label={messages.chrome.homeLabel}>
         <Logo class="size-12" />
       </a>
-      <h1 class="sr-only">تسجيل الدخول</h1>
-      <p class="text-base text-text-muted">سجل دخول باستعمال إحدى الطرق التالية</p>
+      <h1 class="sr-only">{messages.pages.login.title}</h1>
+      <p class="text-caption text-text-muted">{text.chooseMethod}</p>
     </header>
 
     {failed && (
-      <p
-        role="alert"
-        class="rounded-lg border border-danger px-4 py-3 text-center text-sm text-danger"
-      >
-        تعذّر تسجيل الدخول. حاول مرة أخرى.
+      <p role="alert" class={noticeVariants({ tone: 'danger' })}>
+        {text.signInFailed}
       </p>
     )}
 
     <div class="flex flex-col gap-3">
       {providerConfigured('google') && (
-        <a class={PROVIDER_CLASS} href="/auth/google" rel="nofollow">
-          <BrandIcon name="google" size={18} />
-          المتابعة باستعمال قوقل
+        <a class={PROVIDER_CLASS} href={`/auth/google${authQuery}`} rel="nofollow">
+          <Icon icon={BRAND_MARKS.google} />
+          {text.continueWithGoogle}
         </a>
       )}
       {providerConfigured('github') && (
-        <a class={PROVIDER_CLASS} href="/auth/github" rel="nofollow">
-          <BrandIcon name="github" size={18} />
-          المتابعة باستعمال قتهب
+        <a class={PROVIDER_CLASS} href={`/auth/github${authQuery}`} rel="nofollow">
+          <Icon icon={BRAND_MARKS.github} />
+          {text.continueWithGithub}
         </a>
       )}
     </div>
 
     <a
-      class={cn(
-        buttonVariants({ variant: 'ghost' }),
-        'mx-auto min-h-11 text-sm text-text-muted hover:text-text'
-      )}
-      href="/"
+      class={cn(textLinkVariants({ variant: 'nav' }), 'mx-auto text-caption')}
+      href={localized(locale, '/')}
     >
-      العودة إلى الصفحة الرئيسة
+      {text.backHome}
     </a>
   </div>
 </Layout>

@@ -1,14 +1,18 @@
 use axum::Json;
 use axum::extract::State;
+use axum::response::Response;
+use qafiyah_search::ENGLISH;
 use serde::{Deserialize, Serialize};
 use utoipa::ToSchema;
 
 use crate::constants::{SEARCH_POEMS_PER_PAGE, SEARCH_POETS_PER_PAGE};
 use crate::contract::search::{PoemResult, PoetResult};
+use crate::domain::localize;
 use crate::domain::search::{self, PoemSearchParams, PoetSearchParams};
 use crate::envelope::PageEnvelope;
 use crate::error::{AppError, RouteProblem};
 use crate::extract::SafeQuery;
+use crate::i18n::{LocaleParam, served, with_language};
 use crate::openapi::ListErrors;
 use crate::params::{ExactFlag, PoetSlugs, SearchCursor, SearchText, SearchTypeParam, TermSlugs};
 use crate::state::AppState;
@@ -31,7 +35,7 @@ pub(crate) struct SearchResponse {
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 #[into_params(parameter_in = Query)]
 pub(crate) struct SearchParams {
-    /// Search query in Arabic, up to 100 characters. It is normalized (Unicode NFKC, whitespace collapsed and trimmed) and echoed back as `q`. A query of three words or more puts poems holding the words as a phrase above every other result, the oldest classical era first. When empty, the sections are browsed (see above).
+    /// Search query, up to 100 characters. In Arabic, or also in English when `locale=en`. It is normalized (Unicode NFKC, whitespace collapsed and trimmed) and echoed back as `q`. A query of three words or more puts poems holding the words as a phrase above every other result, the oldest classical era first. When empty, the sections are browsed (see above).
     #[param(inline, example = "أمن أم أوفى")]
     q: Option<SearchText>,
     /// Sections to include: `poems`, `poets`, or both, which is the default. Repeat it to send both. Send `types=poems` alone to use any poem-only filter.
@@ -44,36 +48,39 @@ pub(crate) struct SearchParams {
     #[param(inline, example = "eyJvZmZzZXQiOjIwfQ")]
     poets_cursor: Option<SearchCursor<{ SEARCH_POETS_PER_PAGE }>>,
     /// Narrow the poems section to these poets. The poets section ignores it. Repeatable. Values are `slug` from GET /poets.
-    #[serde(default)]
+    #[serde(default, alias = "poetSlugs")]
     #[param(inline, example = json!(["PAKT"]))]
-    poet_slugs: PoetSlugs,
+    poet: PoetSlugs,
     /// Narrow both sections to these eras. Repeatable. Values are `slug` from GET /eras.
-    #[serde(default)]
+    #[serde(default, alias = "eraSlugs")]
     #[param(inline, example = json!(["jahili"]))]
-    era_slugs: TermSlugs,
+    era: TermSlugs,
     /// Narrow the poems section to these meters. Poems only: needs `types=poems`. Repeatable. Values are `slug` from GET /meters.
-    #[serde(default)]
+    #[serde(default, alias = "meterSlugs")]
     #[param(inline, example = json!(["altawil"]))]
-    meter_slugs: TermSlugs,
+    meter: TermSlugs,
     /// Narrow the poems section to these rhymes. Poems only: needs `types=poems`. Repeatable. Values are `slug` from GET /rhymes.
-    #[serde(default)]
+    #[serde(default, alias = "rhymeSlugs")]
     #[param(inline, example = json!(["meem"]))]
-    rhyme_slugs: TermSlugs,
+    rhyme: TermSlugs,
     /// Narrow the poems section to these themes. Poems only: needs `types=poems`. Repeatable. Values are `slug` from GET /themes.
-    #[serde(default)]
+    #[serde(default, alias = "themeSlugs")]
     #[param(inline, example = json!(["alhikma"]))]
-    theme_slugs: TermSlugs,
+    theme: TermSlugs,
     /// Narrow the poems section to these verse forms (amudi, hurr, and the rest). Poems only: needs `types=poems`. Repeatable. Values are `slug` from GET /poem-types.
-    #[serde(default)]
+    #[serde(default, alias = "poemTypeSlugs")]
     #[param(inline, example = json!(["amudi"]))]
-    poem_type_slugs: TermSlugs,
+    poem_type: TermSlugs,
     /// Narrow the poems section to these collections. Poems only: needs `types=poems`. Repeatable. Values are `slug` from GET /collections.
-    #[serde(default)]
+    #[serde(default, alias = "collectionSlugs")]
     #[param(inline, example = json!(["almuallaqat"]))]
-    collection_slugs: TermSlugs,
+    collection: TermSlugs,
     /// When true, match the literal phrase only (poem title or text, and poet name or nickname), with no stemming, fuzzy, or autocomplete expansion (Arabic letter normalization still applies, except that a standalone hamza in a poem phrase must match as typed). Applies to both result sets.
     #[param(example = "false")]
     exact: Option<ExactFlag>,
+    /// A language from GET /locales. With `en`, `q` also searches the English titles, verses, and poet names, and the results carry their English names, with English snippets when the English text matched. Arabic when left out, `ar`, or a language that GET /locales does not list. The `Content-Language` header names the language returned.
+    #[param(inline, example = "en")]
+    locale: Option<LocaleParam>,
 }
 
 #[utoipa::path(
@@ -91,7 +98,9 @@ pub(crate) struct SearchParams {
 pub(crate) async fn search(
     State(state): State<AppState>,
     SafeQuery(params): SafeQuery<SearchParams>,
-) -> Result<Json<SearchResponse>, AppError> {
+) -> Result<Response, AppError> {
+    let served = served(&state, params.locale.as_ref()).await?;
+    let english = served.locale() == Some(ENGLISH);
     let q = params
         .q
         .map(|text| search::normalize_query(text.as_str()))
@@ -107,11 +116,11 @@ pub(crate) async fn search(
     let exact = params.exact == Some(ExactFlag::True);
 
     let poem_only = [
-        ("meterSlugs", params.meter_slugs.is_empty()),
-        ("rhymeSlugs", params.rhyme_slugs.is_empty()),
-        ("themeSlugs", params.theme_slugs.is_empty()),
-        ("poemTypeSlugs", params.poem_type_slugs.is_empty()),
-        ("collectionSlugs", params.collection_slugs.is_empty()),
+        ("meter", params.meter.is_empty()),
+        ("rhyme", params.rhyme.is_empty()),
+        ("theme", params.theme.is_empty()),
+        ("poemType", params.poem_type.is_empty()),
+        ("collection", params.collection.is_empty()),
     ];
     if want_poets && let Some((name, _)) = poem_only.iter().find(|(_, empty)| !empty) {
         return Err(RouteProblem::bad_request(&format!(
@@ -120,19 +129,20 @@ pub(crate) async fn search(
         .into());
     }
 
-    let era_slugs = params.era_slugs.into_strings();
+    let era_slugs = params.era.into_strings();
     let poem_params = PoemSearchParams {
         q: q.clone(),
         offset: poems_offset,
         page_size: SEARCH_POEMS_PER_PAGE,
-        poet_slugs: params.poet_slugs.into_strings(),
+        poet_slugs: params.poet.into_strings(),
         era_slugs: era_slugs.clone(),
-        meter_slugs: params.meter_slugs.into_strings(),
-        theme_slugs: params.theme_slugs.into_strings(),
-        rhyme_slugs: params.rhyme_slugs.into_strings(),
-        poem_type_slugs: params.poem_type_slugs.into_strings(),
-        collection_slugs: params.collection_slugs.into_strings(),
+        meter_slugs: params.meter.into_strings(),
+        theme_slugs: params.theme.into_strings(),
+        rhyme_slugs: params.rhyme.into_strings(),
+        poem_type_slugs: params.poem_type.into_strings(),
+        collection_slugs: params.collection.into_strings(),
         exact,
+        english,
     };
     let poet_params = PoetSearchParams {
         q: q.clone(),
@@ -140,6 +150,7 @@ pub(crate) async fn search(
         page_size: SEARCH_POETS_PER_PAGE,
         era_slugs,
         exact,
+        english,
     };
     let poems = async {
         if !want_poems {
@@ -153,7 +164,28 @@ pub(crate) async fn search(
         }
         state.search.search_poets(&poet_params).await.map(Some)
     };
-    let (poems, poets) = tokio::try_join!(poems, poets)?;
+    let (mut poems, mut poets) = tokio::try_join!(poems, poets)?;
+    if let Some(locale) = served.locale() {
+        let (poem_hits, poet_hits) = localize::search_hits(
+            state.translations.as_ref(),
+            locale,
+            poems
+                .as_mut()
+                .map(|page| std::mem::take(&mut page.hits))
+                .unwrap_or_default(),
+            poets
+                .as_mut()
+                .map(|page| std::mem::take(&mut page.hits))
+                .unwrap_or_default(),
+        )
+        .await?;
+        if let Some(page) = poems.as_mut() {
+            page.hits = poem_hits;
+        }
+        if let Some(page) = poets.as_mut() {
+            page.hits = poet_hits;
+        }
+    }
 
     if !q.is_empty() {
         tracing::Span::current().record("query_text", q.as_str());
@@ -173,23 +205,26 @@ pub(crate) async fn search(
     let found = u64::from(poems.as_ref().map_or(0, |page| page.total))
         .saturating_add(u64::from(poets.as_ref().map_or(0, |page| page.total)));
     crate::log::record_results(found);
-    Ok(Json(SearchResponse {
-        q,
-        poems: poems.map(|page| {
-            PageEnvelope::at_offset(
-                page.hits.into_iter().map(PoemResult::from).collect(),
-                page.total,
-                poems_offset,
-                SEARCH_POEMS_PER_PAGE,
-            )
+    Ok(with_language(
+        &served,
+        Json(SearchResponse {
+            q,
+            poems: poems.map(|page| {
+                PageEnvelope::at_offset(
+                    page.hits.into_iter().map(PoemResult::from).collect(),
+                    page.total,
+                    poems_offset,
+                    SEARCH_POEMS_PER_PAGE,
+                )
+            }),
+            poets: poets.map(|page| {
+                PageEnvelope::at_offset(
+                    page.hits.into_iter().map(PoetResult::from).collect(),
+                    page.total,
+                    poets_offset,
+                    SEARCH_POETS_PER_PAGE,
+                )
+            }),
         }),
-        poets: poets.map(|page| {
-            PageEnvelope::at_offset(
-                page.hits.into_iter().map(PoetResult::from).collect(),
-                page.total,
-                poets_offset,
-                SEARCH_POETS_PER_PAGE,
-            )
-        }),
-    }))
+    ))
 }

@@ -1,19 +1,31 @@
 import { Idiomorph } from 'idiomorph';
 
+import { localeRoute } from '@/lib/i18n/locales';
 import { feelingUrl } from '@/lib/urls';
 
 const LEAVE_MS = 300;
 
-const isFeelingPath = (url: URL): boolean =>
-  url.pathname === feelingUrl() || url.pathname.startsWith(`${feelingUrl()}/`);
+const isTreeNode = (node: Node): node is HTMLElement | SVGElement =>
+  (node instanceof HTMLElement || node instanceof SVGElement) &&
+  Object.hasOwn(node.dataset, 'feelingNode');
 
-export const isFeelingNavigation = (from: URL, to: URL): boolean =>
-  isFeelingPath(from) && isFeelingPath(to);
+const isFeelingPath = (path: string): boolean =>
+  path === feelingUrl() || path.startsWith(`${feelingUrl()}/`);
+
+export const isFeelingNavigation = (from: URL, to: URL): boolean => {
+  const fromRoute = localeRoute(from.pathname);
+  const toRoute = localeRoute(to.pathname);
+  return (
+    fromRoute?.locale === toRoute?.locale &&
+    isFeelingPath(fromRoute?.path ?? from.pathname) &&
+    isFeelingPath(toRoute?.path ?? to.pathname)
+  );
+};
 
 function fadeOutBeforeRemoving(node: Node): boolean {
-  if (!(node instanceof SVGElement) || !Object.hasOwn(node.dataset, 'feelingNode')) return true;
+  if (!isTreeNode(node)) return true;
   node.removeAttribute('id');
-  node.setAttribute('aria-hidden', 'true');
+  if (node instanceof HTMLElement) node.inert = true;
   node.style.setProperty('--leave-ms', `${LEAVE_MS}ms`);
   node.dataset['leaving'] = '';
   setTimeout(() => node.remove(), LEAVE_MS);
@@ -21,7 +33,7 @@ function fadeOutBeforeRemoving(node: Node): boolean {
 }
 
 function markEntering(node: Node): void {
-  if (node instanceof SVGElement) node.dataset['entering'] = '';
+  if (node instanceof HTMLElement || node instanceof SVGElement) node.dataset['entering'] = '';
 }
 
 function mainOf(page: ParentNode): Element {
@@ -31,7 +43,16 @@ function mainOf(page: ParentNode): Element {
 }
 
 export function morphMain(current: ParentNode, next: ParentNode): void {
-  void Idiomorph.morph(mainOf(current), mainOf(next), {
-    callbacks: { beforeNodeRemoved: fadeOutBeforeRemoving, afterNodeAdded: markEntering },
+  const main = mainOf(current);
+  const focus = { left: false };
+  void Idiomorph.morph(main, mainOf(next), {
+    callbacks: {
+      beforeNodeRemoved: (node) => {
+        if (node.contains(document.activeElement)) focus.left = true;
+        return fadeOutBeforeRemoving(node);
+      },
+      afterNodeAdded: markEntering,
+    },
   });
+  if (focus.left && main instanceof HTMLElement) main.focus({ preventScroll: true });
 }
