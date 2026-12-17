@@ -1,4 +1,4 @@
 #!/usr/bin/env sh
-set -e
+set -eu
 
 ./scripts/check/forbidden-terms.sh commit-msg "$1"

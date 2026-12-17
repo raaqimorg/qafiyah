@@ -29,7 +29,7 @@ type Fix = { readonly darwin: string; readonly linux: string };
 type Requirement = { readonly version: Version; readonly label: string };
 
 const GIB = 1024 ** 3;
-const BASH_WITH_MAPFILE: Requirement = { version: [4, 0, 0], label: '4' };
+const STRICT_BASH: Requirement = { version: [4, 4, 0], label: '4.4' };
 const COMPOSE_WITH_OVERRIDE_TAG: Requirement = { version: [2, 24, 4], label: '2.24.4' };
 const DOCKER_MEMORY_FOR_THE_STACK_BYTES = 3.5 * GIB;
 
@@ -212,7 +212,7 @@ const runGroup = (env: DoctorEnv): Effect.Effect<readonly CheckOutcome[]> =>
           name: 'Bash',
           command: ['bash', '--version'],
           fix: FIX.bash,
-          minimum: BASH_WITH_MAPFILE,
+          minimum: STRICT_BASH,
         }),
         checkDocker(env),
         checkRust(env),

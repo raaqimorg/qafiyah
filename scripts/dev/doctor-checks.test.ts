@@ -71,7 +71,7 @@ describe('runChecks', () => {
       outputs: { 'bash --version': 'GNU bash, version 3.2.57(1)-release (arm64-apple-darwin25)' },
     });
     expect(bash.status).toBe('fail');
-    expect(bash.detail).toBe('3.2.57 (needs 4)');
+    expect(bash.detail).toBe('3.2.57 (needs 4.4)');
     expect(bash.fix).toContain('brew install bash');
   });
 

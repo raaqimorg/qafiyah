@@ -25,7 +25,7 @@ runScript(
     const files = yield* Effect.filter(tracked, isShellScript);
     yield* runExternalLinter({
       tool: 'shellcheck',
-      args: ['--severity=warning'],
+      args: [],
       files,
       installHint: 'brew install shellcheck, or apt-get install shellcheck',
     });

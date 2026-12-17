@@ -1,6 +1,8 @@
 #!/bin/sh
+set -u
 for name in STATIC_API_KEY_INTERNAL OAUTH_STATE_SECRET; do
-  if [ -z "$(printenv "$name")" ]; then
+  value="$(printenv "$name" || true)"
+  if [ -z "$value" ]; then
     echo "[web] $name is empty, refusing to start" >&2
     exit 1
   fi
@@ -33,6 +35,7 @@ done
 nginx -g 'daemon off;' &
 nginx_pid=$!
 
+# shellcheck disable=SC2329 # the TERM and INT trap below calls term
 term() {
   kill -QUIT "$nginx_pid" 2>/dev/null
   wait "$nginx_pid" 2>/dev/null

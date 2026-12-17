@@ -1,5 +1,7 @@
 #!/usr/bin/env bash
-set -euo pipefail
+set -Eeuo pipefail
+shopt -s inherit_errexit
+trap 'echo "${BASH_SOURCE[0]}:${LINENO}: ${BASH_COMMAND} failed with exit $?" >&2' ERR
 
 source ./scripts/lib/remote.sh
 
@@ -55,7 +57,9 @@ echo "→ Deploying origin/main to ${REMOTE_HOST} (zero-downtime) ..."
   echo 'verified_images=()'
   echo "${verified}"
   cat <<'REMOTE'
-set -euo pipefail
+set -Eeuo pipefail
+shopt -s inherit_errexit
+trap 'echo "${BASH_SOURCE[0]}:${LINENO}: ${BASH_COMMAND} failed with exit $?" >&2' ERR
 cd "$REMOTE_DIR"
 
 git fetch --depth 1 origin "$target_sha"

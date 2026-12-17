@@ -1,5 +1,7 @@
 #!/usr/bin/env bash
-set -euo pipefail
+set -Eeuo pipefail
+shopt -s inherit_errexit
+trap 'echo "${BASH_SOURCE[0]}:${LINENO}: ${BASH_COMMAND} failed with exit $?" >&2' ERR
 
 folder="${1:-}"
 
@@ -13,7 +15,8 @@ next="${live}_next"
 previous="${live}_previous"
 
 db_bytes="$(admin_psql -c "SELECT pg_database_size('${live}')")"
-read -r disk_kb free_kb < <(docker compose exec -T db df -Pk /var/lib/postgresql | awk 'NR == 2 { print $2, $4 }')
+disk="$(docker compose exec -T db df -Pk /var/lib/postgresql | awk 'NR == 2 { print $2, $4 }')"
+read -r disk_kb free_kb <<<"${disk}"
 needed_kb=$((db_bytes / 1024 + disk_kb / 10))
 if ((free_kb < needed_kb)); then
   echo "✗ a restore beside ${live} needs $((needed_kb / 1048576)) GB free (its size, plus 10% of the disk), and the disk has $((free_kb / 1048576)) GB" >&2

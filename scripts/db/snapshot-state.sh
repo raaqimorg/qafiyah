@@ -1,5 +1,7 @@
 #!/usr/bin/env bash
-set -euo pipefail
+set -Eeuo pipefail
+shopt -s inherit_errexit
+trap 'echo "${BASH_SOURCE[0]}:${LINENO}: ${BASH_COMMAND} failed with exit $?" >&2' ERR
 cd "$(dirname "$0")/../.."
 
 if [[ $# -lt 2 ]]; then
@@ -26,19 +28,21 @@ exec_db pg_dump -U "${user}" -d "${db}" \
   grep -Ev '^\\(un)?restrict ' >"${out_dir}/schema.sql"
 
 for table in "${tables[@]}"; do
-  mapfile -t order_cols < <(exec_db psql -U "${user}" -d "${db}" -Atc "
+  columns="$(exec_db psql -U "${user}" -d "${db}" -Atc "
     SELECT a.attname
     FROM pg_index i
     JOIN pg_attribute a ON a.attrelid = i.indrelid AND a.attnum = ANY(i.indkey)
     WHERE i.indrelid = '${table}'::regclass AND i.indisprimary
     ORDER BY array_position(i.indkey, a.attnum);
-  ")
+  ")"
+  mapfile -t order_cols < <(printf '%s' "${columns}")
   if [[ ${#order_cols[@]} -eq 0 ]]; then
-    mapfile -t order_cols < <(exec_db psql -U "${user}" -d "${db}" -Atc "
+    columns="$(exec_db psql -U "${user}" -d "${db}" -Atc "
       SELECT column_name FROM information_schema.columns
       WHERE table_schema = 'public' AND table_name = '${table}'
       ORDER BY ordinal_position;
-    ")
+    ")"
+    mapfile -t order_cols < <(printf '%s' "${columns}")
   fi
   order_by=$(
     IFS=,
