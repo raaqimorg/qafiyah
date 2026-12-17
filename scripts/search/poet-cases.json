@@ -2,2041 +2,2041 @@
   {
     "id": "name-TzVz",
     "group": "poet-whole-name",
-    "q": "سكينة جوهر",
-    "poet": "TzVz"
+    "query": "سكينة جوهر",
+    "expectedPoetSlug": "TzVz"
   },
   {
     "id": "name-ACTi",
     "group": "poet-whole-name",
-    "q": "أحمد السقاف",
-    "poet": "ACTi"
+    "query": "أحمد السقاف",
+    "expectedPoetSlug": "ACTi"
   },
   {
     "id": "name-Mwpz",
     "group": "poet-whole-name",
-    "q": "عزة الجندي",
-    "poet": "Mwpz"
+    "query": "عزة الجندي",
+    "expectedPoetSlug": "Mwpz"
   },
   {
     "id": "name-Qalt",
     "group": "poet-whole-name",
-    "q": "همام الفزاري",
-    "poet": "Qalt"
+    "query": "همام الفزاري",
+    "expectedPoetSlug": "Qalt"
   },
   {
     "id": "name-pFat",
     "group": "poet-whole-name",
-    "q": "موسى الكرباسي",
-    "poet": "pFat"
+    "query": "موسى الكرباسي",
+    "expectedPoetSlug": "pFat"
   },
   {
     "id": "name-EmLg",
     "group": "poet-whole-name",
-    "q": "عبد الرحمن إسماعيل",
-    "poet": "EmLg"
+    "query": "عبد الرحمن إسماعيل",
+    "expectedPoetSlug": "EmLg"
   },
   {
     "id": "name-AxIL",
     "group": "poet-whole-name",
-    "q": "عبيد مدني",
-    "poet": "AxIL"
+    "query": "عبيد مدني",
+    "expectedPoetSlug": "AxIL"
   },
   {
     "id": "name-Cmqz",
     "group": "poet-whole-name",
-    "q": "كثير بن كثير السهمي",
-    "poet": "Cmqz"
+    "query": "كثير بن كثير السهمي",
+    "expectedPoetSlug": "Cmqz"
   },
   {
     "id": "name-uoRp",
     "group": "poet-whole-name",
-    "q": "إبراهيم محمد فرغلي",
-    "poet": "uoRp"
+    "query": "إبراهيم محمد فرغلي",
+    "expectedPoetSlug": "uoRp"
   },
   {
     "id": "name-WpXl",
     "group": "poet-whole-name",
-    "q": "المؤمل بن إميل المحاربي",
-    "poet": "WpXl"
+    "query": "المؤمل بن إميل المحاربي",
+    "expectedPoetSlug": "WpXl"
   },
   {
     "id": "name-rTkL",
     "group": "poet-whole-name",
-    "q": "عمرة بنت رواحة الأنصارية",
-    "poet": "rTkL"
+    "query": "عمرة بنت رواحة الأنصارية",
+    "expectedPoetSlug": "rTkL"
   },
   {
     "id": "name-OOSX",
     "group": "poet-whole-name",
-    "q": "متولي أحمد كيوان",
-    "poet": "OOSX"
+    "query": "متولي أحمد كيوان",
+    "expectedPoetSlug": "OOSX"
   },
   {
     "id": "name-hReq",
     "group": "poet-whole-name",
-    "q": "علي الخزاعي",
-    "poet": "hReq"
+    "query": "علي الخزاعي",
+    "expectedPoetSlug": "hReq"
   },
   {
     "id": "name-rDCn",
     "group": "poet-whole-name",
-    "q": "يوسف الرفاعي",
-    "poet": "rDCn"
+    "query": "يوسف الرفاعي",
+    "expectedPoetSlug": "rDCn"
   },
   {
     "id": "name-HVqB",
     "group": "poet-whole-name",
-    "q": "عبيد الله البلدي",
-    "poet": "HVqB"
+    "query": "عبيد الله البلدي",
+    "expectedPoetSlug": "HVqB"
   },
   {
     "id": "name-MYIR",
     "group": "poet-whole-name",
-    "q": "عبد الحسين الدارمي",
-    "poet": "MYIR"
+    "query": "عبد الحسين الدارمي",
+    "expectedPoetSlug": "MYIR"
   },
   {
     "id": "name-aHPY",
     "group": "poet-whole-name",
-    "q": "أبو عبد الله البوعبدلي",
-    "poet": "aHPY"
+    "query": "أبو عبد الله البوعبدلي",
+    "expectedPoetSlug": "aHPY"
   },
   {
     "id": "name-HBjN",
     "group": "poet-whole-name",
-    "q": "عبد اللطيف الخشن",
-    "poet": "HBjN"
+    "query": "عبد اللطيف الخشن",
+    "expectedPoetSlug": "HBjN"
   },
   {
     "id": "name-GbkP",
     "group": "poet-whole-name",
-    "q": "أحمد موافي",
-    "poet": "GbkP"
+    "query": "أحمد موافي",
+    "expectedPoetSlug": "GbkP"
   },
   {
     "id": "name-axpP",
     "group": "poet-whole-name",
-    "q": "علي بن علي اليماني",
-    "poet": "axpP"
+    "query": "علي بن علي اليماني",
+    "expectedPoetSlug": "axpP"
   },
   {
     "id": "name-PcHa",
     "group": "poet-whole-name",
-    "q": "أبو الضلع السندي",
-    "poet": "PcHa"
+    "query": "أبو الضلع السندي",
+    "expectedPoetSlug": "PcHa"
   },
   {
     "id": "name-reQi",
     "group": "poet-whole-name",
-    "q": "أبو حفص الزكرمي العروضي",
-    "poet": "reQi"
+    "query": "أبو حفص الزكرمي العروضي",
+    "expectedPoetSlug": "reQi"
   },
   {
     "id": "name-KtnO",
     "group": "poet-whole-name",
-    "q": "علي بن عواض الحارثي",
-    "poet": "KtnO"
+    "query": "علي بن عواض الحارثي",
+    "expectedPoetSlug": "KtnO"
   },
   {
     "id": "name-yjSB",
     "group": "poet-whole-name",
-    "q": "أبو علي البستي",
-    "poet": "yjSB"
+    "query": "أبو علي البستي",
+    "expectedPoetSlug": "yjSB"
   },
   {
     "id": "name-EtWY",
     "group": "poet-whole-name",
-    "q": "سيف بن سليمان",
-    "poet": "EtWY"
+    "query": "سيف بن سليمان",
+    "expectedPoetSlug": "EtWY"
   },
   {
     "id": "name-LtJl",
     "group": "poet-whole-name",
-    "q": "التراد بن عبد القادر",
-    "poet": "LtJl"
+    "query": "التراد بن عبد القادر",
+    "expectedPoetSlug": "LtJl"
   },
   {
     "id": "name-bjhp",
     "group": "poet-whole-name",
-    "q": "مليل بن الدهقانة التغلبي",
-    "poet": "bjhp"
+    "query": "مليل بن الدهقانة التغلبي",
+    "expectedPoetSlug": "bjhp"
   },
   {
     "id": "name-YspE",
     "group": "poet-whole-name",
-    "q": "عبد الحسين الطريحي",
-    "poet": "YspE"
+    "query": "عبد الحسين الطريحي",
+    "expectedPoetSlug": "YspE"
   },
   {
     "id": "name-XGyu",
     "group": "poet-whole-name",
-    "q": "شيخ الشرف العبيدلي",
-    "poet": "XGyu"
+    "query": "شيخ الشرف العبيدلي",
+    "expectedPoetSlug": "XGyu"
   },
   {
     "id": "name-PEOi",
     "group": "poet-whole-name",
-    "q": "محمد زكريا البرديسي",
-    "poet": "PEOi"
+    "query": "محمد زكريا البرديسي",
+    "expectedPoetSlug": "PEOi"
   },
   {
     "id": "name-OTlT",
     "group": "poet-whole-name",
-    "q": "ليلى علوش",
-    "poet": "OTlT"
+    "query": "ليلى علوش",
+    "expectedPoetSlug": "OTlT"
   },
   {
     "id": "name-ZkVi",
     "group": "poet-whole-name",
-    "q": "العنبر بن عمرو بن تميم",
-    "poet": "ZkVi"
+    "query": "العنبر بن عمرو بن تميم",
+    "expectedPoetSlug": "ZkVi"
   },
   {
     "id": "name-fqdl",
     "group": "poet-whole-name",
-    "q": "صادق القاضي",
-    "poet": "fqdl"
+    "query": "صادق القاضي",
+    "expectedPoetSlug": "fqdl"
   },
   {
     "id": "name-gwmk",
     "group": "poet-whole-name",
-    "q": "الشيماء بنت الحارث السعدية",
-    "poet": "gwmk"
+    "query": "الشيماء بنت الحارث السعدية",
+    "expectedPoetSlug": "gwmk"
   },
   {
     "id": "name-beJh",
     "group": "poet-whole-name",
-    "q": "عباس الملا علي",
-    "poet": "beJh"
+    "query": "عباس الملا علي",
+    "expectedPoetSlug": "beJh"
   },
   {
     "id": "name-zKIN",
     "group": "poet-whole-name",
-    "q": "عبد الله اليازجي",
-    "poet": "zKIN"
+    "query": "عبد الله اليازجي",
+    "expectedPoetSlug": "zKIN"
   },
   {
     "id": "name-xTal",
     "group": "poet-whole-name",
-    "q": "محمد إحسان",
-    "poet": "xTal"
+    "query": "محمد إحسان",
+    "expectedPoetSlug": "xTal"
   },
   {
     "id": "name-yBRk",
     "group": "poet-whole-name",
-    "q": "أحمد بن علية",
-    "poet": "yBRk"
+    "query": "أحمد بن علية",
+    "expectedPoetSlug": "yBRk"
   },
   {
     "id": "name-cCiz",
     "group": "poet-whole-name",
-    "q": "جنى شامي",
-    "poet": "cCiz"
+    "query": "جنى شامي",
+    "expectedPoetSlug": "cCiz"
   },
   {
     "id": "name-ORTT",
     "group": "poet-whole-name",
-    "q": "عبد الله السالم",
-    "poet": "ORTT"
+    "query": "عبد الله السالم",
+    "expectedPoetSlug": "ORTT"
   },
   {
     "id": "name-GxRU",
     "group": "poet-whole-name",
-    "q": "الضحاك الشيباني",
-    "poet": "GxRU"
+    "query": "الضحاك الشيباني",
+    "expectedPoetSlug": "GxRU"
   },
   {
     "id": "name-jVEY",
     "group": "poet-whole-name",
-    "q": "مصعب السلولي",
-    "poet": "jVEY"
+    "query": "مصعب السلولي",
+    "expectedPoetSlug": "jVEY"
   },
   {
     "id": "name-Rsaz",
     "group": "poet-whole-name",
-    "q": "إبراهيم الضحياني",
-    "poet": "Rsaz"
+    "query": "إبراهيم الضحياني",
+    "expectedPoetSlug": "Rsaz"
   },
   {
     "id": "name-lxBZ",
     "group": "poet-whole-name",
-    "q": "عماد أبو أحمد",
-    "poet": "lxBZ"
+    "query": "عماد أبو أحمد",
+    "expectedPoetSlug": "lxBZ"
   },
   {
     "id": "name-gdIc",
     "group": "poet-whole-name",
-    "q": "فهد العنزي",
-    "poet": "gdIc"
+    "query": "فهد العنزي",
+    "expectedPoetSlug": "gdIc"
   },
   {
     "id": "name-pAqa",
     "group": "poet-whole-name",
-    "q": "عبيد فرحان السعدي",
-    "poet": "pAqa"
+    "query": "عبيد فرحان السعدي",
+    "expectedPoetSlug": "pAqa"
   },
   {
     "id": "name-VwUy",
     "group": "poet-whole-name",
-    "q": "المقدام بن جساس الدبيري",
-    "poet": "VwUy"
+    "query": "المقدام بن جساس الدبيري",
+    "expectedPoetSlug": "VwUy"
   },
   {
     "id": "name-tjKs",
     "group": "poet-whole-name",
-    "q": "صفية صالح بكاكرة",
-    "poet": "tjKs"
+    "query": "صفية صالح بكاكرة",
+    "expectedPoetSlug": "tjKs"
   },
   {
     "id": "name-sqLz",
     "group": "poet-whole-name",
-    "q": "يوسف بن أبي الفتح",
-    "poet": "sqLz"
+    "query": "يوسف بن أبي الفتح",
+    "expectedPoetSlug": "sqLz"
   },
   {
     "id": "name-wKBz",
     "group": "poet-whole-name",
-    "q": "عمرو بن المشمرج اليشكري",
-    "poet": "wKBz"
+    "query": "عمرو بن المشمرج اليشكري",
+    "expectedPoetSlug": "wKBz"
   },
   {
     "id": "name-VNri",
     "group": "poet-whole-name",
-    "q": "خضر إبراهيم الخطيب",
-    "poet": "VNri"
+    "query": "خضر إبراهيم الخطيب",
+    "expectedPoetSlug": "VNri"
   },
   {
     "id": "name-qPFg",
     "group": "poet-whole-name",
-    "q": "مالك بن جناب",
-    "poet": "qPFg"
+    "query": "مالك بن جناب",
+    "expectedPoetSlug": "qPFg"
   },
   {
     "id": "name-DsNT",
     "group": "poet-whole-name",
-    "q": "علي عبد العزيز",
-    "poet": "DsNT"
+    "query": "علي عبد العزيز",
+    "expectedPoetSlug": "DsNT"
   },
   {
     "id": "name-HLaN",
     "group": "poet-whole-name",
-    "q": "محمد رضوان أحمد",
-    "poet": "HLaN"
+    "query": "محمد رضوان أحمد",
+    "expectedPoetSlug": "HLaN"
   },
   {
     "id": "name-HUzd",
     "group": "poet-whole-name",
-    "q": "ابن المعلم الهرثي",
-    "poet": "HUzd"
+    "query": "ابن المعلم الهرثي",
+    "expectedPoetSlug": "HUzd"
   },
   {
     "id": "name-JZSp",
     "group": "poet-whole-name",
-    "q": "أحمد شكري سالم",
-    "poet": "JZSp"
+    "query": "أحمد شكري سالم",
+    "expectedPoetSlug": "JZSp"
   },
   {
     "id": "name-ROwt",
     "group": "poet-whole-name",
-    "q": "أبو المجشر الضبي",
-    "poet": "ROwt"
+    "query": "أبو المجشر الضبي",
+    "expectedPoetSlug": "ROwt"
   },
   {
     "id": "name-aJET",
     "group": "poet-whole-name",
-    "q": "جميل سلطان",
-    "poet": "aJET"
+    "query": "جميل سلطان",
+    "expectedPoetSlug": "aJET"
   },
   {
     "id": "name-Ielo",
     "group": "poet-whole-name",
-    "q": "محمد جواد الحلي",
-    "poet": "Ielo"
+    "query": "محمد جواد الحلي",
+    "expectedPoetSlug": "Ielo"
   },
   {
     "id": "name-AIgC",
     "group": "poet-whole-name",
-    "q": "الدهخدا أبو الحسن القصري",
-    "poet": "AIgC"
+    "query": "الدهخدا أبو الحسن القصري",
+    "expectedPoetSlug": "AIgC"
   },
   {
     "id": "name-FjPJ",
     "group": "poet-whole-name",
-    "q": "توفيق إبراهيم",
-    "poet": "FjPJ"
+    "query": "توفيق إبراهيم",
+    "expectedPoetSlug": "FjPJ"
   },
   {
     "id": "name-lyfx",
     "group": "poet-whole-name",
-    "q": "أحمد بن شقرون",
-    "poet": "lyfx"
+    "query": "أحمد بن شقرون",
+    "expectedPoetSlug": "lyfx"
   },
   {
     "id": "name-mREw",
     "group": "poet-whole-name",
-    "q": "أمل طنانة",
-    "poet": "mREw"
+    "query": "أمل طنانة",
+    "expectedPoetSlug": "mREw"
   },
   {
     "id": "name-UZtn",
     "group": "poet-whole-name",
-    "q": "ابن النوت المعري",
-    "poet": "UZtn"
+    "query": "ابن النوت المعري",
+    "expectedPoetSlug": "UZtn"
   },
   {
     "id": "name-uEmM",
     "group": "poet-whole-name",
-    "q": "حمود صباح آل خليفة",
-    "poet": "uEmM"
+    "query": "حمود صباح آل خليفة",
+    "expectedPoetSlug": "uEmM"
   },
   {
     "id": "name-AzME",
     "group": "poet-whole-name",
-    "q": "نهى نبيل",
-    "poet": "AzME"
+    "query": "نهى نبيل",
+    "expectedPoetSlug": "AzME"
   },
   {
     "id": "name-FFrt",
     "group": "poet-whole-name",
-    "q": "هيثم العمري",
-    "poet": "FFrt"
+    "query": "هيثم العمري",
+    "expectedPoetSlug": "FFrt"
   },
   {
     "id": "name-XkGu",
     "group": "poet-whole-name",
-    "q": "أبو القاسم ابن أسد العامري",
-    "poet": "XkGu"
+    "query": "أبو القاسم ابن أسد العامري",
+    "expectedPoetSlug": "XkGu"
   },
   {
     "id": "name-Mdfw",
     "group": "poet-whole-name",
-    "q": "محمد بن لعبون",
-    "poet": "Mdfw"
+    "query": "محمد بن لعبون",
+    "expectedPoetSlug": "Mdfw"
   },
   {
     "id": "name-WoYk",
     "group": "poet-whole-name",
-    "q": "محمد طلعت المنباوي",
-    "poet": "WoYk"
+    "query": "محمد طلعت المنباوي",
+    "expectedPoetSlug": "WoYk"
   },
   {
     "id": "name-snOs",
     "group": "poet-whole-name",
-    "q": "عائشة محمد الزعابي",
-    "poet": "snOs"
+    "query": "عائشة محمد الزعابي",
+    "expectedPoetSlug": "snOs"
   },
   {
     "id": "name-VrSO",
     "group": "poet-whole-name",
-    "q": "رجل من بني ضبة",
-    "poet": "VrSO"
+    "query": "رجل من بني ضبة",
+    "expectedPoetSlug": "VrSO"
   },
   {
     "id": "name-QTSD",
     "group": "poet-whole-name",
-    "q": "ولاء عواد",
-    "poet": "QTSD"
+    "query": "ولاء عواد",
+    "expectedPoetSlug": "QTSD"
   },
   {
     "id": "name-ooNi",
     "group": "poet-whole-name",
-    "q": "سلمان الحاتم",
-    "poet": "ooNi"
+    "query": "سلمان الحاتم",
+    "expectedPoetSlug": "ooNi"
   },
   {
     "id": "name-iLYa",
     "group": "poet-whole-name",
-    "q": "سليمان ذو الدمنة",
-    "poet": "iLYa"
+    "query": "سليمان ذو الدمنة",
+    "expectedPoetSlug": "iLYa"
   },
   {
     "id": "name-LPam",
     "group": "poet-whole-name",
-    "q": "عبد الغفار الحبوبي",
-    "poet": "LPam"
+    "query": "عبد الغفار الحبوبي",
+    "expectedPoetSlug": "LPam"
   },
   {
     "id": "name-SKIN",
     "group": "poet-whole-name",
-    "q": "محمد أقنين بن غراب",
-    "poet": "SKIN"
+    "query": "محمد أقنين بن غراب",
+    "expectedPoetSlug": "SKIN"
   },
   {
     "id": "name-HDVt",
     "group": "poet-whole-name",
-    "q": "محمد الأمين الجكني",
-    "poet": "HDVt"
+    "query": "محمد الأمين الجكني",
+    "expectedPoetSlug": "HDVt"
   },
   {
     "id": "name-MqLO",
     "group": "poet-whole-name",
-    "q": "محمد رضا الأزري",
-    "poet": "MqLO"
+    "query": "محمد رضا الأزري",
+    "expectedPoetSlug": "MqLO"
   },
   {
     "id": "name-Uqvq",
     "group": "poet-whole-name",
-    "q": "محمد عبد الحميد السميعي",
-    "poet": "Uqvq"
+    "query": "محمد عبد الحميد السميعي",
+    "expectedPoetSlug": "Uqvq"
   },
   {
     "id": "name-Gtek",
     "group": "poet-whole-name",
-    "q": "عائشة الباعونية",
-    "poet": "Gtek"
+    "query": "عائشة الباعونية",
+    "expectedPoetSlug": "Gtek"
   },
   {
     "id": "name-vzzZ",
     "group": "poet-whole-name",
-    "q": "شريف الربيعي",
-    "poet": "vzzZ"
+    "query": "شريف الربيعي",
+    "expectedPoetSlug": "vzzZ"
   },
   {
     "id": "name-cHZT",
     "group": "poet-whole-name",
-    "q": "ميخائيل البحري",
-    "poet": "cHZT"
+    "query": "ميخائيل البحري",
+    "expectedPoetSlug": "cHZT"
   },
   {
     "id": "name-NHyA",
     "group": "poet-whole-name",
-    "q": "أحمد البشير أبو حجر",
-    "poet": "NHyA"
+    "query": "أحمد البشير أبو حجر",
+    "expectedPoetSlug": "NHyA"
   },
   {
     "id": "name-geCI",
     "group": "poet-whole-name",
-    "q": "حمد الغيداني",
-    "poet": "geCI"
+    "query": "حمد الغيداني",
+    "expectedPoetSlug": "geCI"
   },
   {
     "id": "name-GVSs",
     "group": "poet-whole-name",
-    "q": "ابن ياسين الشاطبي",
-    "poet": "GVSs"
+    "query": "ابن ياسين الشاطبي",
+    "expectedPoetSlug": "GVSs"
   },
   {
     "id": "name-DZgK",
     "group": "poet-whole-name",
-    "q": "ولدان فائق بن إسلام",
-    "poet": "DZgK"
+    "query": "ولدان فائق بن إسلام",
+    "expectedPoetSlug": "DZgK"
   },
   {
     "id": "name-YndB",
     "group": "poet-whole-name",
-    "q": "محمود مشوح",
-    "poet": "YndB"
+    "query": "محمود مشوح",
+    "expectedPoetSlug": "YndB"
   },
   {
     "id": "name-MCgj",
     "group": "poet-whole-name",
-    "q": "معقر بن حمار البارقي",
-    "poet": "MCgj"
+    "query": "معقر بن حمار البارقي",
+    "expectedPoetSlug": "MCgj"
   },
   {
     "id": "name-EyfN",
     "group": "poet-whole-name",
-    "q": "مراد أبي نادر",
-    "poet": "EyfN"
+    "query": "مراد أبي نادر",
+    "expectedPoetSlug": "EyfN"
   },
   {
     "id": "name-xneW",
     "group": "poet-whole-name",
-    "q": "عبد التواب محمد",
-    "poet": "xneW"
+    "query": "عبد التواب محمد",
+    "expectedPoetSlug": "xneW"
   },
   {
     "id": "name-XgGc",
     "group": "poet-whole-name",
-    "q": "طلا محمد البشاوري",
-    "poet": "XgGc"
+    "query": "طلا محمد البشاوري",
+    "expectedPoetSlug": "XgGc"
   },
   {
     "id": "name-Kkak",
     "group": "poet-whole-name",
-    "q": "أبو حامد الغرناطي",
-    "poet": "Kkak"
+    "query": "أبو حامد الغرناطي",
+    "expectedPoetSlug": "Kkak"
   },
   {
     "id": "name-uahq",
     "group": "poet-whole-name",
-    "q": "ابن سيد المالقي",
-    "poet": "uahq"
+    "query": "ابن سيد المالقي",
+    "expectedPoetSlug": "uahq"
   },
   {
     "id": "name-RxyZ",
     "group": "poet-whole-name",
-    "q": "فيكتور البستاني",
-    "poet": "RxyZ"
+    "query": "فيكتور البستاني",
+    "expectedPoetSlug": "RxyZ"
   },
   {
     "id": "name-bRld",
     "group": "poet-whole-name",
-    "q": "عمرو بن عوف الهمداني",
-    "poet": "bRld"
+    "query": "عمرو بن عوف الهمداني",
+    "expectedPoetSlug": "bRld"
   },
   {
     "id": "name-lUkG",
     "group": "poet-whole-name",
-    "q": "سامي النملي",
-    "poet": "lUkG"
+    "query": "سامي النملي",
+    "expectedPoetSlug": "lUkG"
   },
   {
     "id": "name-LnUc",
     "group": "poet-whole-name",
-    "q": "حسن سليمان همت",
-    "poet": "LnUc"
+    "query": "حسن سليمان همت",
+    "expectedPoetSlug": "LnUc"
   },
   {
     "id": "name-SMtY",
     "group": "poet-whole-name",
-    "q": "جناد بن واصل الأسدي",
-    "poet": "SMtY"
+    "query": "جناد بن واصل الأسدي",
+    "expectedPoetSlug": "SMtY"
   },
   {
     "id": "name-Noet",
     "group": "poet-whole-name",
-    "q": "عبد النبي البوري",
-    "poet": "Noet"
+    "query": "عبد النبي البوري",
+    "expectedPoetSlug": "Noet"
   },
   {
     "id": "name-Owdd",
     "group": "poet-whole-name",
-    "q": "ابن أرتبيل",
-    "poet": "Owdd"
+    "query": "ابن أرتبيل",
+    "expectedPoetSlug": "Owdd"
   },
   {
     "id": "name-htJq",
     "group": "poet-whole-name",
-    "q": "علي الطالقاني",
-    "poet": "htJq"
+    "query": "علي الطالقاني",
+    "expectedPoetSlug": "htJq"
   },
   {
     "id": "name-iciw",
     "group": "poet-whole-name",
-    "q": "حمد سعد المسرع",
-    "poet": "iciw"
+    "query": "حمد سعد المسرع",
+    "expectedPoetSlug": "iciw"
   },
   {
     "id": "name-eBhW",
     "group": "poet-whole-name",
-    "q": "الطيب السماني",
-    "poet": "eBhW"
+    "query": "الطيب السماني",
+    "expectedPoetSlug": "eBhW"
   },
   {
     "id": "name-EZlL",
     "group": "poet-whole-name",
-    "q": "بيير ريفردي",
-    "poet": "EZlL"
+    "query": "بيير ريفردي",
+    "expectedPoetSlug": "EZlL"
   },
   {
     "id": "name-TcZe",
     "group": "poet-whole-name",
-    "q": "أبي بن هريم",
-    "poet": "TcZe"
+    "query": "أبي بن هريم",
+    "expectedPoetSlug": "TcZe"
   },
   {
     "id": "name-kQkl",
     "group": "poet-whole-name",
-    "q": "فاضل زكي",
-    "poet": "kQkl"
+    "query": "فاضل زكي",
+    "expectedPoetSlug": "kQkl"
   },
   {
     "id": "name-UKVN",
     "group": "poet-whole-name",
-    "q": "حمادي نوح",
-    "poet": "UKVN"
+    "query": "حمادي نوح",
+    "expectedPoetSlug": "UKVN"
   },
   {
     "id": "name-DwGQ",
     "group": "poet-whole-name",
-    "q": "عبد الرحمن الشملان",
-    "poet": "DwGQ"
+    "query": "عبد الرحمن الشملان",
+    "expectedPoetSlug": "DwGQ"
   },
   {
     "id": "name-cFmf",
     "group": "poet-whole-name",
-    "q": "محمد بن قرف المالكي",
-    "poet": "cFmf"
+    "query": "محمد بن قرف المالكي",
+    "expectedPoetSlug": "cFmf"
   },
   {
     "id": "name-dLKP",
     "group": "poet-whole-name",
-    "q": "جليل حبوش",
-    "poet": "dLKP"
+    "query": "جليل حبوش",
+    "expectedPoetSlug": "dLKP"
   },
   {
     "id": "name-LaLg",
     "group": "poet-whole-name",
-    "q": "يوسف ميخائيل",
-    "poet": "LaLg"
+    "query": "يوسف ميخائيل",
+    "expectedPoetSlug": "LaLg"
   },
   {
     "id": "name-KMhg",
     "group": "poet-whole-name",
-    "q": "رشيد الغلامي",
-    "poet": "KMhg"
+    "query": "رشيد الغلامي",
+    "expectedPoetSlug": "KMhg"
   },
   {
     "id": "name-EcYl",
     "group": "poet-whole-name",
-    "q": "إبراهيم بن علي العجمي",
-    "poet": "EcYl"
+    "query": "إبراهيم بن علي العجمي",
+    "expectedPoetSlug": "EcYl"
   },
   {
     "id": "name-NWfY",
     "group": "poet-whole-name",
-    "q": "فاطمة الشيدي",
-    "poet": "NWfY"
+    "query": "فاطمة الشيدي",
+    "expectedPoetSlug": "NWfY"
   },
   {
     "id": "name-oAdR",
     "group": "poet-whole-name",
-    "q": "مطلق الذيابي",
-    "poet": "oAdR"
+    "query": "مطلق الذيابي",
+    "expectedPoetSlug": "oAdR"
   },
   {
     "id": "name-tmXn",
     "group": "poet-whole-name",
-    "q": "امحمد بن أحمد يوره",
-    "poet": "tmXn"
+    "query": "امحمد بن أحمد يوره",
+    "expectedPoetSlug": "tmXn"
   },
   {
     "id": "name-HuYN",
     "group": "poet-whole-name",
-    "q": "أبو علي الزوزني الكاتب",
-    "poet": "HuYN"
+    "query": "أبو علي الزوزني الكاتب",
+    "expectedPoetSlug": "HuYN"
   },
   {
     "id": "name-ekyz",
     "group": "poet-whole-name",
-    "q": "بهيج بن سرور بن عطي العبيدي القشيري",
-    "poet": "ekyz"
+    "query": "بهيج بن سرور بن عطي العبيدي القشيري",
+    "expectedPoetSlug": "ekyz"
   },
   {
     "id": "name-nYwS",
     "group": "poet-whole-name",
-    "q": "عبد الله بن الشاه",
-    "poet": "nYwS"
+    "query": "عبد الله بن الشاه",
+    "expectedPoetSlug": "nYwS"
   },
   {
     "id": "name-JmKq",
     "group": "poet-whole-name",
-    "q": "رتيبة عبد المجيد",
-    "poet": "JmKq"
+    "query": "رتيبة عبد المجيد",
+    "expectedPoetSlug": "JmKq"
   },
   {
     "id": "name-kdRM",
     "group": "poet-whole-name",
-    "q": "أحمد البهنساوي",
-    "poet": "kdRM"
+    "query": "أحمد البهنساوي",
+    "expectedPoetSlug": "kdRM"
   },
   {
     "id": "name-rDtT",
     "group": "poet-whole-name",
-    "q": "محسن الجواهري",
-    "poet": "rDtT"
+    "query": "محسن الجواهري",
+    "expectedPoetSlug": "rDtT"
   },
   {
     "id": "name-cQWY",
     "group": "poet-whole-name",
-    "q": "العفيف اليماني",
-    "poet": "cQWY"
+    "query": "العفيف اليماني",
+    "expectedPoetSlug": "cQWY"
   },
   {
     "id": "name-VDVN",
     "group": "poet-whole-name",
-    "q": "محمد هبة الله التاجي",
-    "poet": "VDVN"
+    "query": "محمد هبة الله التاجي",
+    "expectedPoetSlug": "VDVN"
   },
   {
     "id": "name-kOTR",
     "group": "poet-whole-name",
-    "q": "محمد مهدي القزويني",
-    "poet": "kOTR"
+    "query": "محمد مهدي القزويني",
+    "expectedPoetSlug": "kOTR"
   },
   {
     "id": "name-fFvL",
     "group": "poet-whole-name",
-    "q": "عبد المجيد الشاوي",
-    "poet": "fFvL"
+    "query": "عبد المجيد الشاوي",
+    "expectedPoetSlug": "fFvL"
   },
   {
     "id": "name-TkHQ",
     "group": "poet-whole-name",
-    "q": "أنطونيوس قندلفت",
-    "poet": "TkHQ"
+    "query": "أنطونيوس قندلفت",
+    "expectedPoetSlug": "TkHQ"
   },
   {
     "id": "name-fRBA",
     "group": "poet-whole-name",
-    "q": "أخطور ولد أحمد الجكني",
-    "poet": "fRBA"
+    "query": "أخطور ولد أحمد الجكني",
+    "expectedPoetSlug": "fRBA"
   },
   {
     "id": "name-jKkd",
     "group": "poet-whole-name",
-    "q": "سالم الباسط",
-    "poet": "jKkd"
+    "query": "سالم الباسط",
+    "expectedPoetSlug": "jKkd"
   },
   {
     "id": "name-QpIJ",
     "group": "poet-whole-name",
-    "q": "قردة بن نفاثة السلولي",
-    "poet": "QpIJ"
+    "query": "قردة بن نفاثة السلولي",
+    "expectedPoetSlug": "QpIJ"
   },
   {
     "id": "name-koFp",
     "group": "poet-whole-name",
-    "q": "قطري بن الفجاءة",
-    "poet": "koFp"
+    "query": "قطري بن الفجاءة",
+    "expectedPoetSlug": "koFp"
   },
   {
     "id": "name-lHxI",
     "group": "poet-whole-name",
-    "q": "روحية القليني",
-    "poet": "lHxI"
+    "query": "روحية القليني",
+    "expectedPoetSlug": "lHxI"
   },
   {
     "id": "name-ModZ",
     "group": "poet-whole-name",
-    "q": "أبو عبد الله الشبلي",
-    "poet": "ModZ"
+    "query": "أبو عبد الله الشبلي",
+    "expectedPoetSlug": "ModZ"
   },
   {
     "id": "name-xDsv",
     "group": "poet-whole-name",
-    "q": "مازن أكثم سليمان",
-    "poet": "xDsv"
+    "query": "مازن أكثم سليمان",
+    "expectedPoetSlug": "xDsv"
   },
   {
     "id": "name-dkhz",
     "group": "poet-whole-name",
-    "q": "يعقوب جواد",
-    "poet": "dkhz"
+    "query": "يعقوب جواد",
+    "expectedPoetSlug": "dkhz"
   },
   {
     "id": "name-fHgn",
     "group": "poet-whole-name",
-    "q": "سعد الدين عبد الرازق",
-    "poet": "fHgn"
+    "query": "سعد الدين عبد الرازق",
+    "expectedPoetSlug": "fHgn"
   },
   {
     "id": "name-jfGc",
     "group": "poet-whole-name",
-    "q": "خالد علي البرة",
-    "poet": "jfGc"
+    "query": "خالد علي البرة",
+    "expectedPoetSlug": "jfGc"
   },
   {
     "id": "name-vPwo",
     "group": "poet-whole-name",
-    "q": "هارون هاشم رشيد",
-    "poet": "vPwo"
+    "query": "هارون هاشم رشيد",
+    "expectedPoetSlug": "vPwo"
   },
   {
     "id": "name-bTrt",
     "group": "poet-whole-name",
-    "q": "علي منا البحيري",
-    "poet": "bTrt"
+    "query": "علي منا البحيري",
+    "expectedPoetSlug": "bTrt"
   },
   {
     "id": "name-SeWs",
     "group": "poet-whole-name",
-    "q": "عبد الوهاب أبو زيد",
-    "poet": "SeWs"
+    "query": "عبد الوهاب أبو زيد",
+    "expectedPoetSlug": "SeWs"
   },
   {
     "id": "name-Rikv",
     "group": "poet-whole-name",
-    "q": "عبد الله حمير القحطاني",
-    "poet": "Rikv"
+    "query": "عبد الله حمير القحطاني",
+    "expectedPoetSlug": "Rikv"
   },
   {
     "id": "name-oYDl",
     "group": "poet-whole-name",
-    "q": "مصطفى علي",
-    "poet": "oYDl"
+    "query": "مصطفى علي",
+    "expectedPoetSlug": "oYDl"
   },
   {
     "id": "name-BQiQ",
     "group": "poet-whole-name",
-    "q": "نعوم تركماني",
-    "poet": "BQiQ"
+    "query": "نعوم تركماني",
+    "expectedPoetSlug": "BQiQ"
   },
   {
     "id": "name-jtSF",
     "group": "poet-whole-name",
-    "q": "الراضي ابن المعتمد بن عباد",
-    "poet": "jtSF"
+    "query": "الراضي ابن المعتمد بن عباد",
+    "expectedPoetSlug": "jtSF"
   },
   {
     "id": "name-htpG",
     "group": "poet-whole-name",
-    "q": "أبو الهيذام",
-    "poet": "htpG"
+    "query": "أبو الهيذام",
+    "expectedPoetSlug": "htpG"
   },
   {
     "id": "name-wEhV",
     "group": "poet-whole-name",
-    "q": "عبد الله علي شهاب الدين",
-    "poet": "wEhV"
+    "query": "عبد الله علي شهاب الدين",
+    "expectedPoetSlug": "wEhV"
   },
   {
     "id": "name-IKua",
     "group": "poet-whole-name",
-    "q": "ابن شكيل",
-    "poet": "IKua"
+    "query": "ابن شكيل",
+    "expectedPoetSlug": "IKua"
   },
   {
     "id": "name-ktOs",
     "group": "poet-whole-name",
-    "q": "حرمة بن عبد الجليل",
-    "poet": "ktOs"
+    "query": "حرمة بن عبد الجليل",
+    "expectedPoetSlug": "ktOs"
   },
   {
     "id": "name-jrEg",
     "group": "poet-whole-name",
-    "q": "عباس قاسم شرف",
-    "poet": "jrEg"
+    "query": "عباس قاسم شرف",
+    "expectedPoetSlug": "jrEg"
   },
   {
     "id": "name-pxmr",
     "group": "poet-whole-name",
-    "q": "محمد عبد القادر شعبان",
-    "poet": "pxmr"
+    "query": "محمد عبد القادر شعبان",
+    "expectedPoetSlug": "pxmr"
   },
   {
     "id": "name-RUdM",
     "group": "poet-whole-name",
-    "q": "محمد المحرزي",
-    "poet": "RUdM"
+    "query": "محمد المحرزي",
+    "expectedPoetSlug": "RUdM"
   },
   {
     "id": "name-lrts",
     "group": "poet-whole-name",
-    "q": "عبد العزيز الشعيبي",
-    "poet": "lrts"
+    "query": "عبد العزيز الشعيبي",
+    "expectedPoetSlug": "lrts"
   },
   {
     "id": "name-sNxl",
     "group": "poet-whole-name",
-    "q": "صباح حسني",
-    "poet": "sNxl"
+    "query": "صباح حسني",
+    "expectedPoetSlug": "sNxl"
   },
   {
     "id": "name-UJTb",
     "group": "poet-whole-name",
-    "q": "مولود بن أحمد الجويد",
-    "poet": "UJTb"
+    "query": "مولود بن أحمد الجويد",
+    "expectedPoetSlug": "UJTb"
   },
   {
     "id": "name-RqUf",
     "group": "poet-whole-name",
-    "q": "نظلة الحكيم",
-    "poet": "RqUf"
+    "query": "نظلة الحكيم",
+    "expectedPoetSlug": "RqUf"
   },
   {
     "id": "name-eqzU",
     "group": "poet-whole-name",
-    "q": "محمد فرج الحميري",
-    "poet": "eqzU"
+    "query": "محمد فرج الحميري",
+    "expectedPoetSlug": "eqzU"
   },
   {
     "id": "name-dxFv",
     "group": "poet-whole-name",
-    "q": "يزيد خالد البوسعيدي",
-    "poet": "dxFv"
+    "query": "يزيد خالد البوسعيدي",
+    "expectedPoetSlug": "dxFv"
   },
   {
     "id": "name-DUgG",
     "group": "poet-whole-name",
-    "q": "علي الريض",
-    "poet": "DUgG"
+    "query": "علي الريض",
+    "expectedPoetSlug": "DUgG"
   },
   {
     "id": "name-kOoC",
     "group": "poet-whole-name",
-    "q": "إبراهيم القاضي",
-    "poet": "kOoC"
+    "query": "إبراهيم القاضي",
+    "expectedPoetSlug": "kOoC"
   },
   {
     "id": "name-PiTJ",
     "group": "poet-whole-name",
-    "q": "محمد محمود محاسنة",
-    "poet": "PiTJ"
+    "query": "محمد محمود محاسنة",
+    "expectedPoetSlug": "PiTJ"
   },
   {
     "id": "name-nYuZ",
     "group": "poet-whole-name",
-    "q": "تشارنو محمد جولدي",
-    "poet": "nYuZ"
+    "query": "تشارنو محمد جولدي",
+    "expectedPoetSlug": "nYuZ"
   },
   {
     "id": "name-pukL",
     "group": "poet-whole-name",
-    "q": "الحبيب هباج",
-    "poet": "pukL"
+    "query": "الحبيب هباج",
+    "expectedPoetSlug": "pukL"
   },
   {
     "id": "name-aIDb",
     "group": "poet-whole-name",
-    "q": "سليمان بن وهب",
-    "poet": "aIDb"
+    "query": "سليمان بن وهب",
+    "expectedPoetSlug": "aIDb"
   },
   {
     "id": "name-HNNS",
     "group": "poet-whole-name",
-    "q": "عثمان عادل عمر",
-    "poet": "HNNS"
+    "query": "عثمان عادل عمر",
+    "expectedPoetSlug": "HNNS"
   },
   {
     "id": "name-VTww",
     "group": "poet-whole-name",
-    "q": "أحمد حفني",
-    "poet": "VTww"
+    "query": "أحمد حفني",
+    "expectedPoetSlug": "VTww"
   },
   {
     "id": "name-iiAO",
     "group": "poet-whole-name",
-    "q": "عبد السلام أمين",
-    "poet": "iiAO"
+    "query": "عبد السلام أمين",
+    "expectedPoetSlug": "iiAO"
   },
   {
     "id": "name-FaZH",
     "group": "poet-whole-name",
-    "q": "الشاذلي فرحاتي",
-    "poet": "FaZH"
+    "query": "الشاذلي فرحاتي",
+    "expectedPoetSlug": "FaZH"
   },
   {
     "id": "name-icZE",
     "group": "poet-whole-name",
-    "q": "بكار بن داود المرواني",
-    "poet": "icZE"
+    "query": "بكار بن داود المرواني",
+    "expectedPoetSlug": "icZE"
   },
   {
     "id": "name-LlJV",
     "group": "poet-whole-name",
-    "q": "كامل محمد أبو العينين",
-    "poet": "LlJV"
+    "query": "كامل محمد أبو العينين",
+    "expectedPoetSlug": "LlJV"
   },
   {
     "id": "name-cGJG",
     "group": "poet-whole-name",
-    "q": "خالد القناص",
-    "poet": "cGJG"
+    "query": "خالد القناص",
+    "expectedPoetSlug": "cGJG"
   },
   {
     "id": "name-nWmV",
     "group": "poet-whole-name",
-    "q": "ضياء الدين فضل الله",
-    "poet": "nWmV"
+    "query": "ضياء الدين فضل الله",
+    "expectedPoetSlug": "nWmV"
   },
   {
     "id": "name-cKQe",
     "group": "poet-whole-name",
-    "q": "أبو العباس اللخمي الصقلي",
-    "poet": "cKQe"
+    "query": "أبو العباس اللخمي الصقلي",
+    "expectedPoetSlug": "cKQe"
   },
   {
     "id": "name-mBiU",
     "group": "poet-whole-name",
-    "q": "عبد الرحمن الزميتي",
-    "poet": "mBiU"
+    "query": "عبد الرحمن الزميتي",
+    "expectedPoetSlug": "mBiU"
   },
   {
     "id": "name-VlzV",
     "group": "poet-whole-name",
-    "q": "ابن نغرلة اليهودي",
-    "poet": "VlzV"
+    "query": "ابن نغرلة اليهودي",
+    "expectedPoetSlug": "VlzV"
   },
   {
     "id": "name-SSpq",
     "group": "poet-whole-name",
-    "q": "سبيع بن الخطيم التيمي",
-    "poet": "SSpq"
+    "query": "سبيع بن الخطيم التيمي",
+    "expectedPoetSlug": "SSpq"
   },
   {
     "id": "name-LTmx",
     "group": "poet-whole-name",
-    "q": "عبد الجليل شلبي",
-    "poet": "LTmx"
+    "query": "عبد الجليل شلبي",
+    "expectedPoetSlug": "LTmx"
   },
   {
     "id": "name-gxvr",
     "group": "poet-whole-name",
-    "q": "كلاب بن مرة القرشي",
-    "poet": "gxvr"
+    "query": "كلاب بن مرة القرشي",
+    "expectedPoetSlug": "gxvr"
   },
   {
     "id": "name-dviP",
     "group": "poet-whole-name",
-    "q": "بطرس معلوف",
-    "poet": "dviP"
+    "query": "بطرس معلوف",
+    "expectedPoetSlug": "dviP"
   },
   {
     "id": "name-MqxR",
     "group": "poet-whole-name",
-    "q": "محمد السعيد الزاهري",
-    "poet": "MqxR"
+    "query": "محمد السعيد الزاهري",
+    "expectedPoetSlug": "MqxR"
   },
   {
     "id": "name-QmpN",
     "group": "poet-whole-name",
-    "q": "سعيد عبد الله الحبشي",
-    "poet": "QmpN"
+    "query": "سعيد عبد الله الحبشي",
+    "expectedPoetSlug": "QmpN"
   },
   {
     "id": "name-RULe",
     "group": "poet-whole-name",
-    "q": "غازي لغماري",
-    "poet": "RULe"
+    "query": "غازي لغماري",
+    "expectedPoetSlug": "RULe"
   },
   {
     "id": "name-laMO",
     "group": "poet-whole-name",
-    "q": "خليل المعاضيدي",
-    "poet": "laMO"
+    "query": "خليل المعاضيدي",
+    "expectedPoetSlug": "laMO"
   },
   {
     "id": "name-zenj",
     "group": "poet-whole-name",
-    "q": "عبد الرحمن بارود",
-    "poet": "zenj"
+    "query": "عبد الرحمن بارود",
+    "expectedPoetSlug": "zenj"
   },
   {
     "id": "name-ieJC",
     "group": "poet-whole-name",
-    "q": "صالح المحيميد",
-    "poet": "ieJC"
+    "query": "صالح المحيميد",
+    "expectedPoetSlug": "ieJC"
   },
   {
     "id": "name-VfgO",
     "group": "poet-whole-name",
-    "q": "أبو سعد الهمذاني النيرماني",
-    "poet": "VfgO"
+    "query": "أبو سعد الهمذاني النيرماني",
+    "expectedPoetSlug": "VfgO"
   },
   {
     "id": "name-wpOy",
     "group": "poet-whole-name",
-    "q": "الحجاري صاحب المسهب",
-    "poet": "wpOy"
+    "query": "الحجاري صاحب المسهب",
+    "expectedPoetSlug": "wpOy"
   },
   {
     "id": "name-fjnr",
     "group": "poet-whole-name",
-    "q": "ناصر الحسيني الحلي",
-    "poet": "fjnr"
+    "query": "ناصر الحسيني الحلي",
+    "expectedPoetSlug": "fjnr"
   },
   {
     "id": "name-Dsce",
     "group": "poet-whole-name",
-    "q": "أحمد علي المغربي",
-    "poet": "Dsce"
+    "query": "أحمد علي المغربي",
+    "expectedPoetSlug": "Dsce"
   },
   {
     "id": "name-slqC",
     "group": "poet-whole-name",
-    "q": "ظهور حسن",
-    "poet": "slqC"
+    "query": "ظهور حسن",
+    "expectedPoetSlug": "slqC"
   },
   {
     "id": "name-ToEc",
     "group": "poet-whole-name",
-    "q": "يوحنا حداد",
-    "poet": "ToEc"
+    "query": "يوحنا حداد",
+    "expectedPoetSlug": "ToEc"
   },
   {
     "id": "name-hAmM",
     "group": "poet-whole-name",
-    "q": "خالد المعولي",
-    "poet": "hAmM"
+    "query": "خالد المعولي",
+    "expectedPoetSlug": "hAmM"
   },
   {
     "id": "name-Cpwe",
     "group": "poet-whole-name",
-    "q": "أبو حامد الزوزني",
-    "poet": "Cpwe"
+    "query": "أبو حامد الزوزني",
+    "expectedPoetSlug": "Cpwe"
   },
   {
     "id": "name-RhTy",
     "group": "poet-whole-name",
-    "q": "الحمراء بنت ضمرة التميمية",
-    "poet": "RhTy"
+    "query": "الحمراء بنت ضمرة التميمية",
+    "expectedPoetSlug": "RhTy"
   },
   {
     "id": "name-oKUh",
     "group": "poet-whole-name",
-    "q": "ابن الحمامة",
-    "poet": "oKUh"
+    "query": "ابن الحمامة",
+    "expectedPoetSlug": "oKUh"
   },
   {
     "id": "name-YHdL",
     "group": "poet-whole-name",
-    "q": "إسحاق محمد الخليفة",
-    "poet": "YHdL"
+    "query": "إسحاق محمد الخليفة",
+    "expectedPoetSlug": "YHdL"
   },
   {
     "id": "name-QiWW",
     "group": "poet-whole-name",
-    "q": "محمد بن عمرو الرباطي",
-    "poet": "QiWW"
+    "query": "محمد بن عمرو الرباطي",
+    "expectedPoetSlug": "QiWW"
   },
   {
     "id": "name-wWjM",
     "group": "poet-whole-name",
-    "q": "إسماعيل الخطيب",
-    "poet": "wWjM"
+    "query": "إسماعيل الخطيب",
+    "expectedPoetSlug": "wWjM"
   },
   {
     "id": "name-PtWW",
     "group": "poet-whole-name",
-    "q": "محيي الدين القزويني",
-    "poet": "PtWW"
+    "query": "محيي الدين القزويني",
+    "expectedPoetSlug": "PtWW"
   },
   {
     "id": "name-PaEA",
     "group": "poet-whole-name",
-    "q": "حسين الحرباوي",
-    "poet": "PaEA"
+    "query": "حسين الحرباوي",
+    "expectedPoetSlug": "PaEA"
   },
   {
     "id": "name-ZJaq",
     "group": "poet-whole-name",
-    "q": "أحمد الستري",
-    "poet": "ZJaq"
+    "query": "أحمد الستري",
+    "expectedPoetSlug": "ZJaq"
   },
   {
     "id": "name-XodD",
     "group": "poet-whole-name",
-    "q": "إبراهيم محمد البغدادي",
-    "poet": "XodD"
+    "query": "إبراهيم محمد البغدادي",
+    "expectedPoetSlug": "XodD"
   },
   {
     "id": "name-UWuL",
     "group": "poet-whole-name",
-    "q": "خضير بن سماك الأزدي",
-    "poet": "UWuL"
+    "query": "خضير بن سماك الأزدي",
+    "expectedPoetSlug": "UWuL"
   },
   {
     "id": "name-gedi",
     "group": "poet-whole-name",
-    "q": "محمود الخفيف",
-    "poet": "gedi"
+    "query": "محمود الخفيف",
+    "expectedPoetSlug": "gedi"
   },
   {
     "id": "name-rSML",
     "group": "poet-whole-name",
-    "q": "يقوى الفاضلي",
-    "poet": "rSML"
+    "query": "يقوى الفاضلي",
+    "expectedPoetSlug": "rSML"
   },
   {
     "id": "name-zfwg",
     "group": "poet-whole-name",
-    "q": "نادية حسين",
-    "poet": "zfwg"
+    "query": "نادية حسين",
+    "expectedPoetSlug": "zfwg"
   },
   {
     "id": "name-UxYj",
     "group": "poet-whole-name",
-    "q": "سليمان عمير الرواحي",
-    "poet": "UxYj"
+    "query": "سليمان عمير الرواحي",
+    "expectedPoetSlug": "UxYj"
   },
   {
     "id": "name-YxCF",
     "group": "poet-whole-name",
-    "q": "حامد محمد المنذري",
-    "poet": "YxCF"
+    "query": "حامد محمد المنذري",
+    "expectedPoetSlug": "YxCF"
   },
   {
     "id": "name-gDGJ",
     "group": "poet-whole-name",
-    "q": "أبو القاسم المنيشي",
-    "poet": "gDGJ"
+    "query": "أبو القاسم المنيشي",
+    "expectedPoetSlug": "gDGJ"
   },
   {
     "id": "name-lgoT",
     "group": "poet-whole-name",
-    "q": "صالح عبد الشافي",
-    "poet": "lgoT"
+    "query": "صالح عبد الشافي",
+    "expectedPoetSlug": "lgoT"
   },
   {
     "id": "name-ihzo",
     "group": "poet-whole-name",
-    "q": "رؤوف جمال",
-    "poet": "ihzo"
+    "query": "رؤوف جمال",
+    "expectedPoetSlug": "ihzo"
   },
   {
     "id": "name-xKSw",
     "group": "poet-whole-name",
-    "q": "عثمان جخت",
-    "poet": "xKSw"
+    "query": "عثمان جخت",
+    "expectedPoetSlug": "xKSw"
   },
   {
     "id": "name-QckV",
     "group": "poet-whole-name",
-    "q": "ميشيل أديب",
-    "poet": "QckV"
+    "query": "ميشيل أديب",
+    "expectedPoetSlug": "QckV"
   },
   {
     "id": "name-FNDM",
     "group": "poet-whole-name",
-    "q": "زينب أحمد كامل",
-    "poet": "FNDM"
+    "query": "زينب أحمد كامل",
+    "expectedPoetSlug": "FNDM"
   },
   {
     "id": "name-VYWt",
     "group": "poet-whole-name",
-    "q": "محمود نجم الدين",
-    "poet": "VYWt"
+    "query": "محمود نجم الدين",
+    "expectedPoetSlug": "VYWt"
   },
   {
     "id": "name-XNkg",
     "group": "poet-whole-name",
-    "q": "نورة الدوسري",
-    "poet": "XNkg"
+    "query": "نورة الدوسري",
+    "expectedPoetSlug": "XNkg"
   },
   {
     "id": "name-vhTY",
     "group": "poet-whole-name",
-    "q": "إبراهيم عزة الأمين",
-    "poet": "vhTY"
+    "query": "إبراهيم عزة الأمين",
+    "expectedPoetSlug": "vhTY"
   },
   {
     "id": "name-vfYV",
     "group": "poet-whole-name",
-    "q": "عبد المنعم الفرطوسي",
-    "poet": "vfYV"
+    "query": "عبد المنعم الفرطوسي",
+    "expectedPoetSlug": "vfYV"
   },
   {
     "id": "name-tLni",
     "group": "poet-whole-name",
-    "q": "صالح القرني",
-    "poet": "tLni"
+    "query": "صالح القرني",
+    "expectedPoetSlug": "tLni"
   },
   {
     "id": "name-ViRA",
     "group": "poet-whole-name",
-    "q": "حسن أعظم",
-    "poet": "ViRA"
+    "query": "حسن أعظم",
+    "expectedPoetSlug": "ViRA"
   },
   {
     "id": "name-hyJH",
     "group": "poet-whole-name",
-    "q": "شفيق القيماقچي",
-    "poet": "hyJH"
+    "query": "شفيق القيماقچي",
+    "expectedPoetSlug": "hyJH"
   },
   {
     "id": "name-cKFO",
     "group": "poet-whole-name",
-    "q": "حسين عبد الله الحبشي",
-    "poet": "cKFO"
+    "query": "حسين عبد الله الحبشي",
+    "expectedPoetSlug": "cKFO"
   },
   {
     "id": "name-vurQ",
     "group": "poet-whole-name",
-    "q": "مرداس بن حشيش التغلبي",
-    "poet": "vurQ"
+    "query": "مرداس بن حشيش التغلبي",
+    "expectedPoetSlug": "vurQ"
   },
   {
     "id": "name-niiy",
     "group": "poet-whole-name",
-    "q": "فضالة بن شريك الأسدي",
-    "poet": "niiy"
+    "query": "فضالة بن شريك الأسدي",
+    "expectedPoetSlug": "niiy"
   },
   {
     "id": "name-VNGD",
     "group": "poet-whole-name",
-    "q": "محمد الطيب الرياحي",
-    "poet": "VNGD"
+    "query": "محمد الطيب الرياحي",
+    "expectedPoetSlug": "VNGD"
   },
   {
     "id": "name-DYSE",
     "group": "poet-whole-name",
-    "q": "موسى إسماعيل الفقي",
-    "poet": "DYSE"
+    "query": "موسى إسماعيل الفقي",
+    "expectedPoetSlug": "DYSE"
   },
   {
     "id": "name-GsBy",
     "group": "poet-whole-name",
-    "q": "خالد سالم",
-    "poet": "GsBy"
+    "query": "خالد سالم",
+    "expectedPoetSlug": "GsBy"
   },
   {
     "id": "name-lqPS",
     "group": "poet-whole-name",
-    "q": "علي محمود صقر",
-    "poet": "lqPS"
+    "query": "علي محمود صقر",
+    "expectedPoetSlug": "lqPS"
   },
   {
     "id": "name-xmrr",
     "group": "poet-whole-name",
-    "q": "أحمد محمد الحاج",
-    "poet": "xmrr"
+    "query": "أحمد محمد الحاج",
+    "expectedPoetSlug": "xmrr"
   },
   {
     "id": "name-vLxC",
     "group": "poet-whole-name",
-    "q": "عادل أرسلان",
-    "poet": "vLxC"
+    "query": "عادل أرسلان",
+    "expectedPoetSlug": "vLxC"
   },
   {
     "id": "name-hHnK",
     "group": "poet-whole-name",
-    "q": "معدان بن جواس الكندي",
-    "poet": "hHnK"
+    "query": "معدان بن جواس الكندي",
+    "expectedPoetSlug": "hHnK"
   },
   {
     "id": "name-JbQG",
     "group": "poet-whole-name",
-    "q": "علي بن علي بن حسان",
-    "poet": "JbQG"
+    "query": "علي بن علي بن حسان",
+    "expectedPoetSlug": "JbQG"
   },
   {
     "id": "name-yInt",
     "group": "poet-whole-name",
-    "q": "جمعة المخمري أبو جابر",
-    "poet": "yInt"
+    "query": "جمعة المخمري أبو جابر",
+    "expectedPoetSlug": "yInt"
   },
   {
     "id": "name-cfpZ",
     "group": "poet-whole-name",
-    "q": "أسعد ملحم",
-    "poet": "cfpZ"
+    "query": "أسعد ملحم",
+    "expectedPoetSlug": "cfpZ"
   },
   {
     "id": "name-SCsL",
     "group": "poet-whole-name",
-    "q": "أحمد أبو هشيمة",
-    "poet": "SCsL"
+    "query": "أحمد أبو هشيمة",
+    "expectedPoetSlug": "SCsL"
   },
   {
     "id": "name-AcmU",
     "group": "poet-whole-name",
-    "q": "أحمد شهيد",
-    "poet": "AcmU"
+    "query": "أحمد شهيد",
+    "expectedPoetSlug": "AcmU"
   },
   {
     "id": "name-KcRS",
     "group": "poet-whole-name",
-    "q": "عبد الوهاب نيازي",
-    "poet": "KcRS"
+    "query": "عبد الوهاب نيازي",
+    "expectedPoetSlug": "KcRS"
   },
   {
     "id": "name-vEPu",
     "group": "poet-whole-name",
-    "q": "أحمد بن علي المنيني",
-    "poet": "vEPu"
+    "query": "أحمد بن علي المنيني",
+    "expectedPoetSlug": "vEPu"
   },
   {
     "id": "name-iZSq",
     "group": "poet-whole-name",
-    "q": "محسن فرج",
-    "poet": "iZSq"
+    "query": "محسن فرج",
+    "expectedPoetSlug": "iZSq"
   },
   {
     "id": "name-GTJI",
     "group": "poet-whole-name",
-    "q": "إبراهيم الشتري",
-    "poet": "GTJI"
+    "query": "إبراهيم الشتري",
+    "expectedPoetSlug": "GTJI"
   },
   {
     "id": "name-Jjpy",
     "group": "poet-whole-name",
-    "q": "أبو الجهم",
-    "poet": "Jjpy"
+    "query": "أبو الجهم",
+    "expectedPoetSlug": "Jjpy"
   },
   {
     "id": "name-sFbJ",
     "group": "poet-whole-name",
-    "q": "هالة إدريس",
-    "poet": "sFbJ"
+    "query": "هالة إدريس",
+    "expectedPoetSlug": "sFbJ"
   },
   {
     "id": "name-Hmjw",
     "group": "poet-whole-name",
-    "q": "قريش العذمي الشهري",
-    "poet": "Hmjw"
+    "query": "قريش العذمي الشهري",
+    "expectedPoetSlug": "Hmjw"
   },
   {
     "id": "name-TBDr",
     "group": "poet-whole-name",
-    "q": "خالد الخطيب",
-    "poet": "TBDr"
+    "query": "خالد الخطيب",
+    "expectedPoetSlug": "TBDr"
   },
   {
     "id": "name-uSjj",
     "group": "poet-whole-name",
-    "q": "يزيد بن حمان السكوني",
-    "poet": "uSjj"
+    "query": "يزيد بن حمان السكوني",
+    "expectedPoetSlug": "uSjj"
   },
   {
     "id": "name-tfXF",
     "group": "poet-whole-name",
-    "q": "أبو عاصم الفصيلي الهروي",
-    "poet": "tfXF"
+    "query": "أبو عاصم الفصيلي الهروي",
+    "expectedPoetSlug": "tfXF"
   },
   {
     "id": "name-NERq",
     "group": "poet-whole-name",
-    "q": "عبد اللطيف البحيري",
-    "poet": "NERq"
+    "query": "عبد اللطيف البحيري",
+    "expectedPoetSlug": "NERq"
   },
   {
     "id": "name-QxHW",
     "group": "poet-whole-name",
-    "q": "الأمير أحمد ابن الناصر الكوكباني",
-    "poet": "QxHW"
+    "query": "الأمير أحمد ابن الناصر الكوكباني",
+    "expectedPoetSlug": "QxHW"
   },
   {
     "id": "name-fvmE",
     "group": "poet-whole-name",
-    "q": "أديب القاضي",
-    "poet": "fvmE"
+    "query": "أديب القاضي",
+    "expectedPoetSlug": "fvmE"
   },
   {
     "id": "name-AWII",
     "group": "poet-whole-name",
-    "q": "محمد عبده الإسنوي",
-    "poet": "AWII"
+    "query": "محمد عبده الإسنوي",
+    "expectedPoetSlug": "AWII"
   },
   {
     "id": "name-ATiH",
     "group": "poet-whole-name",
-    "q": "مهنا بن خلفان بن عثمان الخروصي",
-    "poet": "ATiH"
+    "query": "مهنا بن خلفان بن عثمان الخروصي",
+    "expectedPoetSlug": "ATiH"
   },
   {
     "id": "name-XBPT",
     "group": "poet-whole-name",
-    "q": "جساس بن مرة",
-    "poet": "XBPT"
+    "query": "جساس بن مرة",
+    "expectedPoetSlug": "XBPT"
   },
   {
     "id": "name-wunm",
     "group": "poet-whole-name",
-    "q": "الحسن الحازمي",
-    "poet": "wunm"
+    "query": "الحسن الحازمي",
+    "expectedPoetSlug": "wunm"
   },
   {
     "id": "name-rEnX",
     "group": "poet-whole-name",
-    "q": "أحمد بن فهد الأحسائي",
-    "poet": "rEnX"
+    "query": "أحمد بن فهد الأحسائي",
+    "expectedPoetSlug": "rEnX"
   },
   {
     "id": "name-oEnX",
     "group": "poet-whole-name",
-    "q": "أبوه ولد عبد الله الجكني",
-    "poet": "oEnX"
+    "query": "أبوه ولد عبد الله الجكني",
+    "expectedPoetSlug": "oEnX"
   },
   {
     "id": "name-BFCB",
     "group": "poet-whole-name",
-    "q": "محمد الرسموكي",
-    "poet": "BFCB"
+    "query": "محمد الرسموكي",
+    "expectedPoetSlug": "BFCB"
   },
   {
     "id": "name-NzUW",
     "group": "poet-whole-name",
-    "q": "محمد التهامي",
-    "poet": "NzUW"
+    "query": "محمد التهامي",
+    "expectedPoetSlug": "NzUW"
   },
   {
     "id": "name-ejWp",
     "group": "poet-whole-name",
-    "q": "محمد نجيب مروة",
-    "poet": "ejWp"
+    "query": "محمد نجيب مروة",
+    "expectedPoetSlug": "ejWp"
   },
   {
     "id": "name-DOfI",
     "group": "poet-whole-name",
-    "q": "ابن حربون",
-    "poet": "DOfI"
+    "query": "ابن حربون",
+    "expectedPoetSlug": "DOfI"
   },
   {
     "id": "name-NGpd",
     "group": "poet-whole-name",
-    "q": "عبد الله بن حنبل",
-    "poet": "NGpd"
+    "query": "عبد الله بن حنبل",
+    "expectedPoetSlug": "NGpd"
   },
   {
     "id": "name-OTPI",
     "group": "poet-whole-name",
-    "q": "القحطاني الأندلسي",
-    "poet": "OTPI"
+    "query": "القحطاني الأندلسي",
+    "expectedPoetSlug": "OTPI"
   },
   {
     "id": "name-Uxjx",
     "group": "poet-whole-name",
-    "q": "محمد محمد خليفة",
-    "poet": "Uxjx"
+    "query": "محمد محمد خليفة",
+    "expectedPoetSlug": "Uxjx"
   },
   {
     "id": "name-CeJP",
     "group": "poet-whole-name",
-    "q": "محمد النخلي",
-    "poet": "CeJP"
+    "query": "محمد النخلي",
+    "expectedPoetSlug": "CeJP"
   },
   {
     "id": "name-YcKY",
     "group": "poet-whole-name",
-    "q": "محمد بن عبد الله أباه",
-    "poet": "YcKY"
+    "query": "محمد بن عبد الله أباه",
+    "expectedPoetSlug": "YcKY"
   },
   {
     "id": "name-SEmJ",
     "group": "poet-whole-name",
-    "q": "كامل الفقي",
-    "poet": "SEmJ"
+    "query": "كامل الفقي",
+    "expectedPoetSlug": "SEmJ"
   },
   {
     "id": "name-Pbyb",
     "group": "poet-whole-name",
-    "q": "عبد الله غابش الحبشي",
-    "poet": "Pbyb"
+    "query": "عبد الله غابش الحبشي",
+    "expectedPoetSlug": "Pbyb"
   },
   {
     "id": "name-OmmW",
     "group": "poet-whole-name",
-    "q": "محمد النجار",
-    "poet": "OmmW"
+    "query": "محمد النجار",
+    "expectedPoetSlug": "OmmW"
   },
   {
     "id": "name-lWmW",
     "group": "poet-whole-name",
-    "q": "نصر الدولة ابن مروان",
-    "poet": "lWmW"
+    "query": "نصر الدولة ابن مروان",
+    "expectedPoetSlug": "lWmW"
   },
   {
     "id": "name-YJmK",
     "group": "poet-whole-name",
-    "q": "أحمد بن مسعود الخزرجي",
-    "poet": "YJmK"
+    "query": "أحمد بن مسعود الخزرجي",
+    "expectedPoetSlug": "YJmK"
   },
   {
     "id": "name-sQTZ",
     "group": "poet-whole-name",
-    "q": "أشرف كبارة",
-    "poet": "sQTZ"
+    "query": "أشرف كبارة",
+    "expectedPoetSlug": "sQTZ"
   },
   {
     "id": "name-vTUe",
     "group": "poet-whole-name",
-    "q": "عبد الحسين الأعسم",
-    "poet": "vTUe"
+    "query": "عبد الحسين الأعسم",
+    "expectedPoetSlug": "vTUe"
   },
   {
     "id": "name-LCht",
     "group": "poet-whole-name",
-    "q": "يوسف عوزر",
-    "poet": "LCht"
+    "query": "يوسف عوزر",
+    "expectedPoetSlug": "LCht"
   },
   {
     "id": "name-reuN",
     "group": "poet-whole-name",
-    "q": "تركي تقي الدين",
-    "poet": "reuN"
+    "query": "تركي تقي الدين",
+    "expectedPoetSlug": "reuN"
   },
   {
     "id": "name-vPat",
     "group": "poet-whole-name",
-    "q": "مضر آل سليمان",
-    "poet": "vPat"
+    "query": "مضر آل سليمان",
+    "expectedPoetSlug": "vPat"
   },
   {
     "id": "name-YtWK",
     "group": "poet-whole-name",
-    "q": "وفيقة البدراني",
-    "poet": "YtWK"
+    "query": "وفيقة البدراني",
+    "expectedPoetSlug": "YtWK"
   },
   {
     "id": "name-iXVV",
     "group": "poet-whole-name",
-    "q": "عبد الحكيم الجهني",
-    "poet": "iXVV"
+    "query": "عبد الحكيم الجهني",
+    "expectedPoetSlug": "iXVV"
   },
   {
     "id": "name-FtAE",
     "group": "poet-whole-name",
-    "q": "قدور الحلوي",
-    "poet": "FtAE"
+    "query": "قدور الحلوي",
+    "expectedPoetSlug": "FtAE"
   },
   {
     "id": "name-HdfJ",
     "group": "poet-whole-name",
-    "q": "ناجية بنت ضمضم المرية",
-    "poet": "HdfJ"
+    "query": "ناجية بنت ضمضم المرية",
+    "expectedPoetSlug": "HdfJ"
   },
   {
     "id": "name-wXUu",
     "group": "poet-whole-name",
-    "q": "سرحان عدوي المجدي",
-    "poet": "wXUu"
+    "query": "سرحان عدوي المجدي",
+    "expectedPoetSlug": "wXUu"
   },
   {
     "id": "name-aNSC",
     "group": "poet-whole-name",
-    "q": "جواد أمين الورد",
-    "poet": "aNSC"
+    "query": "جواد أمين الورد",
+    "expectedPoetSlug": "aNSC"
   },
   {
     "id": "name-ZLkt",
     "group": "poet-whole-name",
-    "q": "الغطمش الضبي",
-    "poet": "ZLkt"
+    "query": "الغطمش الضبي",
+    "expectedPoetSlug": "ZLkt"
   },
   {
     "id": "name-Ursp",
     "group": "poet-whole-name",
-    "q": "سليم أيوب تحومي",
-    "poet": "Ursp"
+    "query": "سليم أيوب تحومي",
+    "expectedPoetSlug": "Ursp"
   },
   {
     "id": "name-wlrb",
     "group": "poet-whole-name",
-    "q": "محمد لطفي جمعة",
-    "poet": "wlrb"
+    "query": "محمد لطفي جمعة",
+    "expectedPoetSlug": "wlrb"
   },
   {
     "id": "name-NEHQ",
     "group": "poet-whole-name",
-    "q": "منير الراسبي",
-    "poet": "NEHQ"
+    "query": "منير الراسبي",
+    "expectedPoetSlug": "NEHQ"
   },
   {
     "id": "name-xoRy",
     "group": "poet-whole-name",
-    "q": "محمود البشبيشي",
-    "poet": "xoRy"
+    "query": "محمود البشبيشي",
+    "expectedPoetSlug": "xoRy"
   },
   {
     "id": "name-PvXV",
     "group": "poet-whole-name",
-    "q": "جابر خليفة أحمد",
-    "poet": "PvXV"
+    "query": "جابر خليفة أحمد",
+    "expectedPoetSlug": "PvXV"
   },
   {
     "id": "name-pPPW",
     "group": "poet-whole-name",
-    "q": "محمد الجسر",
-    "poet": "pPPW"
+    "query": "محمد الجسر",
+    "expectedPoetSlug": "pPPW"
   },
   {
     "id": "name-ZQlm",
     "group": "poet-whole-name",
-    "q": "سعيد الصلتي",
-    "poet": "ZQlm"
+    "query": "سعيد الصلتي",
+    "expectedPoetSlug": "ZQlm"
   },
   {
     "id": "name-aBbZ",
     "group": "poet-whole-name",
-    "q": "عبد الرحيم بن توفيق العقيبي",
-    "poet": "aBbZ"
+    "query": "عبد الرحيم بن توفيق العقيبي",
+    "expectedPoetSlug": "aBbZ"
   },
   {
     "id": "name-xrgf",
     "group": "poet-whole-name",
-    "q": "رمضان الغنام",
-    "poet": "xrgf"
+    "query": "رمضان الغنام",
+    "expectedPoetSlug": "xrgf"
   },
   {
     "id": "name-xtfn",
     "group": "poet-whole-name",
-    "q": "الطالب مختار بن گلاه",
-    "poet": "xtfn"
+    "query": "الطالب مختار بن گلاه",
+    "expectedPoetSlug": "xtfn"
   },
   {
     "id": "name-VDXY",
     "group": "poet-whole-name",
-    "q": "سالم بن وابصة الأسدي",
-    "poet": "VDXY"
+    "query": "سالم بن وابصة الأسدي",
+    "expectedPoetSlug": "VDXY"
   },
   {
     "id": "name-ezgW",
     "group": "poet-whole-name",
-    "q": "شرف الدين محمد البوصيري",
-    "poet": "ezgW"
+    "query": "شرف الدين محمد البوصيري",
+    "expectedPoetSlug": "ezgW"
   },
   {
     "id": "name-WxZu",
     "group": "poet-whole-name",
-    "q": "محمد سليمان يونس",
-    "poet": "WxZu"
+    "query": "محمد سليمان يونس",
+    "expectedPoetSlug": "WxZu"
   },
   {
     "id": "name-MqcC",
     "group": "poet-whole-name",
-    "q": "إبراهيم فران",
-    "poet": "MqcC"
+    "query": "إبراهيم فران",
+    "expectedPoetSlug": "MqcC"
   },
   {
     "id": "name-kfnn",
     "group": "poet-whole-name",
-    "q": "عبد الله محسن الجابري",
-    "poet": "kfnn"
+    "query": "عبد الله محسن الجابري",
+    "expectedPoetSlug": "kfnn"
   },
   {
     "id": "name-pCFo",
     "group": "poet-whole-name",
-    "q": "عبد الهادي الوفائي",
-    "poet": "pCFo"
+    "query": "عبد الهادي الوفائي",
+    "expectedPoetSlug": "pCFo"
   },
   {
     "id": "name-tWWJ",
     "group": "poet-whole-name",
-    "q": "عبد الله نصر",
-    "poet": "tWWJ"
+    "query": "عبد الله نصر",
+    "expectedPoetSlug": "tWWJ"
   },
   {
     "id": "name-Shbb",
     "group": "poet-whole-name",
-    "q": "يزيد بن دارة",
-    "poet": "Shbb"
+    "query": "يزيد بن دارة",
+    "expectedPoetSlug": "Shbb"
   },
   {
     "id": "name-FFtG",
     "group": "poet-whole-name",
-    "q": "أحمد عبد الرحمن عيسى",
-    "poet": "FFtG"
+    "query": "أحمد عبد الرحمن عيسى",
+    "expectedPoetSlug": "FFtG"
   },
   {
     "id": "nick-WVqe",
     "group": "poet-nickname",
-    "q": "أبو بكر الخالدي",
-    "poet": "WVqe"
+    "query": "أبو بكر الخالدي",
+    "expectedPoetSlug": "WVqe"
   },
   {
     "id": "nick-yKUN",
     "group": "poet-nickname",
-    "q": "البردوني",
-    "poet": "yKUN"
+    "query": "البردوني",
+    "expectedPoetSlug": "yKUN"
   },
   {
     "id": "nick-axpP",
     "group": "poet-nickname",
-    "q": "علم الاجتهاد وعمدة النقاد",
-    "poet": "axpP"
+    "query": "علم الاجتهاد وعمدة النقاد",
+    "expectedPoetSlug": "axpP"
   },
   {
     "id": "nick-upKg",
     "group": "poet-nickname",
-    "q": "ابن شرشير",
-    "poet": "upKg"
+    "query": "ابن شرشير",
+    "expectedPoetSlug": "upKg"
   },
   {
     "id": "nick-XGyu",
     "group": "poet-nickname",
-    "q": "شيخ الشرف",
-    "poet": "XGyu"
+    "query": "شيخ الشرف",
+    "expectedPoetSlug": "XGyu"
   },
   {
     "id": "nick-ZkVi",
     "group": "poet-nickname",
-    "q": "الخضم",
-    "poet": "ZkVi"
+    "query": "الخضم",
+    "expectedPoetSlug": "ZkVi"
   },
   {
     "id": "nick-Rsaz",
     "group": "poet-nickname",
-    "q": "المحب الطبري",
-    "poet": "Rsaz"
+    "query": "المحب الطبري",
+    "expectedPoetSlug": "Rsaz"
   },
   {
     "id": "nick-pAqa",
     "group": "poet-nickname",
-    "q": "البحر الأسود",
-    "poet": "pAqa"
+    "query": "البحر الأسود",
+    "expectedPoetSlug": "pAqa"
   },
   {
     "id": "nick-wKBz",
     "group": "poet-nickname",
-    "q": "أبو المشمرج",
-    "poet": "wKBz"
+    "query": "أبو المشمرج",
+    "expectedPoetSlug": "wKBz"
   },
   {
     "id": "nick-qPFg",
     "group": "poet-nickname",
-    "q": "الأصم الكلبي",
-    "poet": "qPFg"
+    "query": "الأصم الكلبي",
+    "expectedPoetSlug": "qPFg"
   },
   {
     "id": "nick-HUzd",
     "group": "poet-nickname",
-    "q": "نجم الدين أبو الغنائم ابن المعلم",
-    "poet": "HUzd"
+    "query": "نجم الدين أبو الغنائم ابن المعلم",
+    "expectedPoetSlug": "HUzd"
   },
   {
     "id": "nick-FFrt",
     "group": "poet-nickname",
-    "q": "حطاب العرب",
-    "poet": "FFrt"
+    "query": "حطاب العرب",
+    "expectedPoetSlug": "FFrt"
   },
   {
     "id": "nick-Qffa",
     "group": "poet-nickname",
-    "q": "ابن حازم القرطاجني أبو الحسن",
-    "poet": "Qffa"
+    "query": "ابن حازم القرطاجني أبو الحسن",
+    "expectedPoetSlug": "Qffa"
   },
   {
     "id": "nick-iLYa",
     "group": "poet-nickname",
-    "q": "ذو الدمنة",
-    "poet": "iLYa"
+    "query": "ذو الدمنة",
+    "expectedPoetSlug": "iLYa"
   },
   {
     "id": "nick-iNUk",
     "group": "poet-nickname",
-    "q": "الملك الضليل وبذي القروح",
-    "poet": "iNUk"
+    "query": "الملك الضليل وبذي القروح",
+    "expectedPoetSlug": "iNUk"
   },
   {
     "id": "nick-MqLO",
     "group": "poet-nickname",
-    "q": "الأزري",
-    "poet": "MqLO"
+    "query": "الأزري",
+    "expectedPoetSlug": "MqLO"
   },
   {
     "id": "nick-Gtek",
     "group": "poet-nickname",
-    "q": "أم عبد الوهاب",
-    "poet": "Gtek"
+    "query": "أم عبد الوهاب",
+    "expectedPoetSlug": "Gtek"
   },
   {
     "id": "nick-MCgj",
     "group": "poet-nickname",
-    "q": "معقر",
-    "poet": "MCgj"
+    "query": "معقر",
+    "expectedPoetSlug": "MCgj"
   },
   {
     "id": "nick-LaLg",
     "group": "poet-nickname",
-    "q": "القمص",
-    "poet": "LaLg"
+    "query": "القمص",
+    "expectedPoetSlug": "LaLg"
   },
   {
     "id": "nick-KMhg",
     "group": "poet-nickname",
-    "q": "شاعر الاطلس",
-    "poet": "KMhg"
+    "query": "شاعر الاطلس",
+    "expectedPoetSlug": "KMhg"
   },
   {
     "id": "nick-nYwS",
     "group": "poet-nickname",
-    "q": "الشاه",
-    "poet": "nYwS"
+    "query": "الشاه",
+    "expectedPoetSlug": "nYwS"
   },
   {
     "id": "nick-cQWY",
     "group": "poet-nickname",
-    "q": "العفيف",
-    "poet": "cQWY"
+    "query": "العفيف",
+    "expectedPoetSlug": "cQWY"
   },
   {
     "id": "nick-koFp",
     "group": "poet-nickname",
-    "q": "أبو نعامة",
-    "poet": "koFp"
+    "query": "أبو نعامة",
+    "expectedPoetSlug": "koFp"
   },
   {
     "id": "nick-HWUV",
     "group": "poet-nickname",
-    "q": "ابن الفقيسي",
-    "poet": "HWUV"
+    "query": "ابن الفقيسي",
+    "expectedPoetSlug": "HWUV"
   },
   {
     "id": "nick-jfGc",
     "group": "poet-nickname",
-    "q": "خالد برة",
-    "poet": "jfGc"
+    "query": "خالد برة",
+    "expectedPoetSlug": "jfGc"
   },
   {
     "id": "nick-jtSF",
     "group": "poet-nickname",
-    "q": "أبو خالد",
-    "poet": "jtSF"
+    "query": "أبو خالد",
+    "expectedPoetSlug": "jtSF"
   },
   {
     "id": "nick-ktOs",
     "group": "poet-nickname",
-    "q": "حرمة الله وحرمة الرحمن",
-    "poet": "ktOs"
+    "query": "حرمة الله وحرمة الرحمن",
+    "expectedPoetSlug": "ktOs"
   },
   {
     "id": "nick-dVWf",
     "group": "poet-nickname",
-    "q": "أبو الطيب شرف الدين ابن الحلاوي",
-    "poet": "dVWf"
+    "query": "أبو الطيب شرف الدين ابن الحلاوي",
+    "expectedPoetSlug": "dVWf"
   },
   {
     "id": "nick-UJTb",
     "group": "poet-nickname",
-    "q": "أحمد الجويد",
-    "poet": "UJTb"
+    "query": "أحمد الجويد",
+    "expectedPoetSlug": "UJTb"
   },
   {
     "id": "nick-gxvr",
     "group": "poet-nickname",
-    "q": "ذا الغرة",
-    "poet": "gxvr"
+    "query": "ذا الغرة",
+    "expectedPoetSlug": "gxvr"
   },
   {
     "id": "nick-jnCW",
     "group": "poet-nickname",
-    "q": "مؤيد الدولة",
-    "poet": "jnCW"
+    "query": "مؤيد الدولة",
+    "expectedPoetSlug": "jnCW"
   },
   {
     "id": "nick-gDGJ",
     "group": "poet-nickname",
-    "q": "عصى الأعمى",
-    "poet": "gDGJ"
+    "query": "عصى الأعمى",
+    "expectedPoetSlug": "gDGJ"
   },
   {
     "id": "nick-hyJH",
     "group": "poet-nickname",
-    "q": "القيماقچي",
-    "poet": "hyJH"
+    "query": "القيماقچي",
+    "expectedPoetSlug": "hyJH"
   },
   {
     "id": "nick-lqPS",
     "group": "poet-nickname",
-    "q": "شاعر الإلهيات",
-    "poet": "lqPS"
+    "query": "شاعر الإلهيات",
+    "expectedPoetSlug": "lqPS"
   },
   {
     "id": "nick-vLxC",
     "group": "poet-nickname",
-    "q": "أمير السيف والقلم",
-    "poet": "vLxC"
+    "query": "أمير السيف والقلم",
+    "expectedPoetSlug": "vLxC"
   },
   {
     "id": "nick-KcRS",
     "group": "poet-nickname",
-    "q": "عبدالوهاب نيازي",
-    "poet": "KcRS"
+    "query": "عبدالوهاب نيازي",
+    "expectedPoetSlug": "KcRS"
   },
   {
     "id": "nick-tfXF",
     "group": "poet-nickname",
-    "q": "أبو عاصم",
-    "poet": "tfXF"
+    "query": "أبو عاصم",
+    "expectedPoetSlug": "tfXF"
   },
   {
     "id": "nick-XBPT",
     "group": "poet-nickname",
-    "q": "حامي الديار المناع الجار",
-    "poet": "XBPT"
+    "query": "حامي الديار المناع الجار",
+    "expectedPoetSlug": "XBPT"
   },
   {
     "id": "nick-rEnX",
     "group": "poet-nickname",
-    "q": "شهاب الدين، ابن فهد",
-    "poet": "rEnX"
+    "query": "شهاب الدين، ابن فهد",
+    "expectedPoetSlug": "rEnX"
   },
   {
     "id": "nick-CeJP",
     "group": "poet-nickname",
-    "q": "الشيخ النخلي",
-    "poet": "CeJP"
+    "query": "الشيخ النخلي",
+    "expectedPoetSlug": "CeJP"
   }
 ]

@@ -63,16 +63,16 @@ export const QUERY_AR = 'حب';
 export const POET_QUERY_AR = 'المتنبي';
 export const PHRASE_AR = 'ما بين';
 
-export const HARAKAT_AR = 'ح\u064Fب\u0651';
+export const DIACRITICS_AR = 'ح\u064Fب\u0651';
 export const TATWEEL_AR = `حب${'\u0640'.repeat(8)}`;
 export const ZWNJ_AR = 'م\u200Cن';
 export const BIDI_OVERRIDE = '\u202Eحب\u202C';
 export const BOM_PREFIXED = '\uFEFFحب';
 export const PRESENTATION_FORM = '\uFEFBحب';
 export const NUL_QUERY = '\u0000حب';
-export const HARAKAT_ONLY = '\u064B\u064C\u064D';
-export const EMOJI_AT_LIMIT = '\u{1F600}'.repeat(MAX_SEARCH_QUERY_LENGTH / 2);
-export const EMOJI_OVER_UTF16 = '\u{1F600}'.repeat(MAX_SEARCH_QUERY_LENGTH / 2 + 1);
+export const DIACRITICS_ONLY = '\u064B\u064C\u064D';
+export const EMOJI_AT_LIMIT = '\u{1F600}'.repeat(MAX_SEARCH_QUERY_LENGTH);
+export const EMOJI_OVER_LIMIT = '\u{1F600}'.repeat(MAX_SEARCH_QUERY_LENGTH + 1);
 export const COMBINING_OVERFLOW = `ح${'\u0651'.repeat(MAX_SEARCH_QUERY_LENGTH + 1)}`;
 
 export const expectJsonObject: BodyCheck = (body, res) => {

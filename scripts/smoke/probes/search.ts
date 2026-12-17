@@ -13,10 +13,10 @@ import {
   BIDI_OVERRIDE,
   BOM_PREFIXED,
   COMBINING_OVERFLOW,
+  DIACRITICS_AR,
+  DIACRITICS_ONLY,
   EMOJI_AT_LIMIT,
-  EMOJI_OVER_UTF16,
-  HARAKAT_AR,
-  HARAKAT_ONLY,
+  EMOJI_OVER_LIMIT,
   NUL_QUERY,
   offsetCursor,
   PHRASE_AR,
@@ -236,20 +236,24 @@ export const searchSemanticEdgeProbes: readonly Probe[] = [
 ];
 
 export const searchUnicodeProbes: readonly Probe[] = [
-  { url: searchUrl({ query: HARAKAT_AR }), expect: 'ok', note: 'fully-voweled query (harakat)' },
+  {
+    url: searchUrl({ query: DIACRITICS_AR }),
+    expect: 'ok',
+    note: 'fully-voweled query (diacritics)',
+  },
   { url: searchUrl({ query: TATWEEL_AR }), expect: 'ok', note: 'kashida/tatweel elongation' },
   { url: searchUrl({ query: ZWNJ_AR }), expect: 'ok', note: 'zero-width non-joiner inside word' },
   { url: searchUrl({ query: 'حب123abcXYZ' }), expect: 'ok', note: 'mixed Arabic/Latin/digit' },
   { url: searchUrl({ query: EMOJI_AT_LIMIT }), expect: 'ok', note: 'astral emoji exactly at cap' },
   {
-    url: searchUrl({ query: HARAKAT_ONLY }),
+    url: searchUrl({ query: DIACRITICS_ONLY }),
     expect: 'healthy',
     note: 'combining marks with no base letters',
   },
   {
-    url: searchUrl({ query: EMOJI_OVER_UTF16 }),
-    expect: 'healthy',
-    note: 'astral emoji 1 past UTF-16 cap (reveals length metric)',
+    url: searchUrl({ query: EMOJI_OVER_LIMIT }),
+    expect: 'client-error',
+    note: 'emoji one past the character cap',
   },
   {
     url: searchUrl({ query: COMBINING_OVERFLOW }),
