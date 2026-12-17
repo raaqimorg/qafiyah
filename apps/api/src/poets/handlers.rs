@@ -6,7 +6,7 @@ use serde::Deserialize;
 use crate::http::cache::READ_CACHE_CONTROL;
 use crate::http::error::{AppError, Resource};
 use crate::http::extract::{
-    FourLetterSlug, SafePath, SafeQuery, SearchQuery, TransliteratedSlug, invalid_path_slug,
+    FourLetterSlug, SafePath, SafeQuery, SearchQuery, TermFilter, invalid_path_slug,
     invalid_query_parameter,
 };
 use crate::http::pagination::{NOT_A_CURSOR, PageCursor, SlugPageParams};
@@ -35,9 +35,10 @@ pub(crate) struct PoetsParams {
         example = "eyJhZnRlciI6eyJzY29yZSI6MS41LCJwb2VtQ291bnQiOjEwMCwibmFtZVNvcnQiOiLYstmH2YrYsSIsImlkIjoxfX0"
     )]
     cursor: Option<PoetCursor>,
-    /// Narrow to the poets of one era. A single `slug` from GET /eras: unlike `GET /poems`, this filter takes one value.
-    #[param(inline, example = "jahili")]
-    era: Option<TransliteratedSlug>,
+    /// Narrow to the poets of these eras. Repeatable. Values are `slug` from GET /eras.
+    #[serde(default)]
+    #[param(inline, example = json!(["jahili"]))]
+    era: TermFilter,
     /// Search poet names and nicknames, up to 100 characters. A poet is listed when every word matches the name or the nickname as a stem, or every word is the start of a word of them (two letters or more), or every word is within a typo of a word of the name. A typo is not allowed in a word of up to three letters; one is allowed from four letters and two from seven, and the first letter must be right.
     #[param(inline, example = "زهير بن أبي سلمى")]
     query: Option<SearchQuery>,
@@ -51,7 +52,7 @@ pub(crate) struct PoetsParams {
     path = "/poets",
     tag = "poets",
     operation_id = "poets.list",
-    description = "A page of 30 poets with their poem counts, most poems first, then by name. Narrow to one era, or search names with `query`, which orders by relevance and keeps the same order for ties. Pass the page's `nextCursor` or `previousCursor` as `cursor` for the page after or before it, with the same `era` and `query`.",
+    description = "A page of 30 poets with their poem counts, most poems first, then by name. Narrow to one era or several, or search names with `query`, which orders by relevance and keeps the same order for ties. Pass the page's `nextCursor` or `previousCursor` as `cursor` for the page after or before it, with the same `era` and `query`.",
     params(PoetsParams),
     responses(
         (status = 200, description = "A page of poets, with the cursors of the pages around it.", body = PageResponse<PoetSummary>),
@@ -79,11 +80,7 @@ pub(crate) async fn list(
         state.translations.as_ref(),
         &PoetListParams {
             query,
-            eras: params
-                .era
-                .map(TransliteratedSlug::into_inner)
-                .into_iter()
-                .collect(),
+            eras: params.era.into_slugs(),
             cursor,
             page_size: POETS_PER_PAGE,
             locale: response_locale.locale().map(str::to_string),

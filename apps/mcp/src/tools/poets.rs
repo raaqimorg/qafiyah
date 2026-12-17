@@ -9,7 +9,7 @@ use serde_json::Value;
 
 use super::results::{Subject, add_url_at, add_urls_to_poets, poet_url};
 use super::slugs::{FOUR_LETTER_PATTERN, is_four_letter_slug};
-use super::{McpServer, QueryParams, add_param, parse_and_shape};
+use super::{McpServer, QueryParams, add_param, add_repeated_param, parse_and_shape};
 use crate::observability::metrics::Tool;
 
 #[derive(Debug, Deserialize, JsonSchema)]
@@ -22,8 +22,9 @@ pub struct ListPoetsInput {
     )]
     pub cursor: Option<String>,
     #[serde(default)]
-    #[schemars(with = "String", description = "An era slug to filter by.")]
-    pub era: Option<String>,
+    #[serde(rename = "era")]
+    #[schemars(description = "Era slugs to filter by.")]
+    pub eras: Vec<String>,
     #[serde(default)]
     #[schemars(with = "String", description = "Part of the poet's name, in Arabic.")]
     pub query: Option<String>,
@@ -51,7 +52,7 @@ pub fn shape_poet(response: &mut Value) {
 impl McpServer {
     #[tool(
         name = "list_poets",
-        description = "List poets in Qafiyah's catalog, optionally by era slug or by part of the name in Arabic. Get valid era slugs from list_terms first. Give each poet's url.",
+        description = "List poets in Qafiyah's catalog, optionally by era slugs or by part of the name in Arabic. Get valid era slugs from list_terms first. Give each poet's url.",
         annotations(title = "List poets", read_only_hint = true)
     )]
     pub(super) async fn list_poets(
@@ -61,7 +62,7 @@ impl McpServer {
     ) -> Result<CallToolResult, ErrorData> {
         let mut query_params = QueryParams::new();
         add_param(&mut query_params, "cursor", input.cursor);
-        add_param(&mut query_params, "era", input.era);
+        add_repeated_param(&mut query_params, "era", &input.eras);
         add_param(&mut query_params, "query", input.query);
         Ok(self
             .call_api(
@@ -114,7 +115,7 @@ mod tests {
         let list = serving(json!({ "data": [{ "slug": "Wxyz" }] })).await;
         let input = ListPoetsInput {
             cursor: None,
-            era: Some("abbasi".into()),
+            eras: vec!["abbasi".into(), "jahili".into()],
             query: Some("x".into()),
         };
         let result = server(&list)
@@ -127,7 +128,7 @@ mod tests {
         );
         assert_eq!(
             only_request(&list).await.path_and_query,
-            "/v1/poets?era=abbasi&query=x"
+            "/v1/poets?era=abbasi&era=jahili&query=x"
         );
 
         let one = serving(json!({ "data": { "slug": "Wxyz" } })).await;

@@ -4478,7 +4478,7 @@
         "tags": [
           "poets"
         ],
-        "description": "A page of 30 poets with their poem counts, most poems first, then by name. Narrow to one era, or search names with `query`, which orders by relevance and keeps the same order for ties. Pass the page's `nextCursor` or `previousCursor` as `cursor` for the page after or before it, with the same `era` and `query`.",
+        "description": "A page of 30 poets with their poem counts, most poems first, then by name. Narrow to one era or several, or search names with `query`, which orders by relevance and keeps the same order for ties. Pass the page's `nextCursor` or `previousCursor` as `cursor` for the page after or before it, with the same `era` and `query`.",
         "operationId": "poets.list",
         "parameters": [
           {
@@ -4496,14 +4496,19 @@
           {
             "name": "era",
             "in": "query",
-            "description": "Narrow to the poets of one era. A single `slug` from GET /eras: unlike `GET /poems`, this filter takes one value.",
+            "description": "Narrow to the poets of these eras. Repeatable. Values are `slug` from GET /eras.",
             "required": false,
             "schema": {
-              "type": "string",
-              "maxLength": 64,
-              "pattern": "^[a-z][a-z-]*$"
+              "type": "array",
+              "items": {
+                "$ref": "#/components/schemas/TransliteratedSlug"
+              },
+              "default": [],
+              "maxItems": 100
             },
-            "example": "jahili"
+            "example": [
+              "jahili"
+            ]
           },
           {
             "name": "query",

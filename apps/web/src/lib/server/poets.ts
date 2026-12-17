@@ -24,7 +24,7 @@ export async function listPoets(
       params: {
         query: {
           ...(cursor === undefined ? {} : { cursor }),
-          ...(params?.era !== undefined && params.era !== '' ? { era: params.era } : {}),
+          ...(params?.era !== undefined && params.era !== '' ? { era: [params.era] } : {}),
           ...(params?.query !== undefined && params.query !== '' ? { query: params.query } : {}),
           ...localeParam(locale),
         },

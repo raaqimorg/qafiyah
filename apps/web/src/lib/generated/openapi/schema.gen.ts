@@ -315,7 +315,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description A page of 30 poets with their poem counts, most poems first, then by name. Narrow to one era, or search names with `query`, which orders by relevance and keeps the same order for ties. Pass the page's `nextCursor` or `previousCursor` as `cursor` for the page after or before it, with the same `era` and `query`. */
+        /** @description A page of 30 poets with their poem counts, most poems first, then by name. Narrow to one era or several, or search names with `query`, which orders by relevance and keeps the same order for ties. Pass the page's `nextCursor` or `previousCursor` as `cursor` for the page after or before it, with the same `era` and `query`. */
         get: operations["poets.list"];
         put?: never;
         post?: never;
@@ -3858,10 +3858,12 @@ export interface operations {
                  */
                 cursor?: string;
                 /**
-                 * @description Narrow to the poets of one era. A single `slug` from GET /eras: unlike `GET /poems`, this filter takes one value.
-                 * @example jahili
+                 * @description Narrow to the poets of these eras. Repeatable. Values are `slug` from GET /eras.
+                 * @example [
+                 *       "jahili"
+                 *     ]
                  */
-                era?: string;
+                era?: components["schemas"]["TransliteratedSlug"][];
                 /**
                  * @description Search poet names and nicknames, up to 100 characters. A poet is listed when every word matches the name or the nickname as a stem, or every word is the start of a word of them (two letters or more), or every word is within a typo of a word of the name. A typo is not allowed in a word of up to three letters; one is allowed from four letters and two from seven, and the first letter must be right.
                  * @example زهير بن أبي سلمى

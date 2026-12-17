@@ -326,8 +326,8 @@ mod tests {
             }
         }
         assert_eq!(
-            filters, 16,
-            "expected sixteen filter params, found {filters}"
+            filters, 17,
+            "expected seventeen filter params, found {filters}"
         );
     }
 

@@ -391,6 +391,35 @@ async fn poets_are_listed_by_count_readable_by_slug_and_streamed_for_sitemaps() 
     assert_eq!(named.status, StatusCode::OK);
 }
 
+#[tokio::test]
+async fn the_poets_list_matches_any_of_several_eras_and_none_for_an_unknown_era() {
+    let Some(h) = h().await else { return };
+    let eras = h.get("/v1/eras").await.json();
+    let slugs: Vec<&str> = eras["data"]
+        .as_array()
+        .expect("eras")
+        .iter()
+        .filter_map(|era| era["slug"].as_str())
+        .take(2)
+        .collect();
+    let [first, second] = slugs.as_slice() else {
+        panic!("this dump has fewer than two eras");
+    };
+    let first_only = h.get(&format!("/v1/poets?era={first}")).await;
+    assert_eq!(first_only.status, StatusCode::OK, "{}", first_only.body);
+    let second_only = h.get(&format!("/v1/poets?era={second}")).await;
+    assert_eq!(second_only.status, StatusCode::OK, "{}", second_only.body);
+    let both = h.get(&format!("/v1/poets?era={first}&era={second}")).await;
+    assert_eq!(both.status, StatusCode::OK, "{}", both.body);
+    assert_eq!(
+        total_count(&both.json()),
+        total_count(&first_only.json()) + total_count(&second_only.json())
+    );
+    let unknown = h.get("/v1/poets?era=nosuchera").await;
+    assert_eq!(unknown.status, StatusCode::OK, "{}", unknown.body);
+    assert_eq!(total_count(&unknown.json()), 0);
+}
+
 #[expect(
     clippy::expect_used,
     reason = "a malformed facet list is a failed test"

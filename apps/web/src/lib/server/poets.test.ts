@@ -32,7 +32,7 @@ describe('listPoets', () => {
     );
     await listPoets('c', { era: 'jahili' as EraSlug, query: 'متنبي' });
     expect(get).toHaveBeenCalledWith('/poets', {
-      params: { query: { cursor: 'c', era: 'jahili', query: 'متنبي' } },
+      params: { query: { cursor: 'c', era: ['jahili'], query: 'متنبي' } },
     });
   });
 

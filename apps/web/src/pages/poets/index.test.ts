@@ -68,7 +68,7 @@ describe('GET /poets', () => {
   it('sends the canonical URL itself on to the API', async () => {
     await render('https://qafiyah.com/poets?era=abbasi&cursor=c').catch(() => undefined);
     expect(get).toHaveBeenCalledWith('/poets', {
-      params: { query: { cursor: 'c', era: 'abbasi' } },
+      params: { query: { cursor: 'c', era: ['abbasi'] } },
     });
   });
 

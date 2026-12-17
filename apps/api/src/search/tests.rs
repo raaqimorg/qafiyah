@@ -75,6 +75,25 @@ async fn the_poets_list_asks_for_one_era_and_a_page_and_counts_them_all() {
 }
 
 #[tokio::test]
+async fn the_poets_list_asks_for_every_era_that_the_era_filter_repeats() {
+    let search_index = FakeSearchIndex::one_poem_and_one_poet();
+    let sent = send_request(
+        app_with(&search_index),
+        request("GET", "/v1/poets?era=abbasi&era=jahili"),
+    )
+    .await;
+    assert_eq!(sent.status, StatusCode::OK, "{}", sent.body);
+    let asked = search_index.asked();
+    let [Asked::PoetList(params)] = asked.as_slice() else {
+        panic!("one poets list: {asked:?}");
+    };
+    assert_eq!(
+        params.eras,
+        vec!["abbasi".to_string(), "jahili".to_string()]
+    );
+}
+
+#[tokio::test]
 async fn a_poets_list_cursor_continues_after_its_poet() {
     let search_index = FakeSearchIndex::one_poem_and_one_poet();
     let sent = send_request(
