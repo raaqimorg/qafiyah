@@ -119,6 +119,13 @@ mod tests {
     }
 
     #[test]
+    fn the_reference_page_loads_the_document_under_the_api_prefix() {
+        let url = quoted_after(REFERENCE_HTML, "url: '");
+        assert_eq!(url, format!("{API_V1_PREFIX}/openapi.json"));
+        assert!(url.starts_with(API_V1_PREFIX));
+    }
+
+    #[test]
     fn the_reference_page_loads_the_scalar_script_that_the_api_serves() {
         let src = quoted_after(REFERENCE_HTML, "<script src=\"");
         assert!(src.starts_with(API_V1_PREFIX));
