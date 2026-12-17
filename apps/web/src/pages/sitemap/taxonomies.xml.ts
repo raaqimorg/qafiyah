@@ -4,7 +4,7 @@ import { loadTaxonomyIndex } from '@/lib/seo/taxonomy-pages';
 import { CACHE_SITEMAP } from '@/lib/server/cache';
 import { allFeelings } from '@/lib/server/feelings';
 import { urlsetXml } from '@/lib/server/sitemap';
-import { feelingUrl, taxonomyIndexUrl, taxonomyUrl } from '@/lib/urls';
+import { feelingsUrl, feelingUrl, taxonomyIndexUrl, taxonomyUrl } from '@/lib/urls';
 import { DEFAULT_LOCALE } from '@qafiyah/config';
 
 import type { APIRoute } from 'astro';
@@ -23,7 +23,7 @@ export const GET: APIRoute = async () => {
     allFeelings(),
   ]);
   const feelingUrls = [
-    `${SITE_URL}${feelingUrl()}`,
+    `${SITE_URL}${feelingsUrl()}`,
     ...feelings.map((feeling) => `${SITE_URL}${feelingUrl(feeling.slug)}`),
   ];
   return new Response(urlsetXml([...bySection.flat(), ...feelingUrls]), {

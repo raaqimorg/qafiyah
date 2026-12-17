@@ -11,7 +11,7 @@ import { buildItemList } from '@/lib/seo/json-ld/item-list';
 import { buildThingRef, type CollectionPageRef } from '@/lib/seo/json-ld/thing-ref';
 import { websiteRef } from '@/lib/seo/json-ld/website';
 import { sanitizeMetaText, withBrand } from '@/lib/seo/meta-text';
-import { wordEndingUrl } from '@/lib/urls';
+import { wordEndingsUrl, wordEndingUrl } from '@/lib/urls';
 import { DEFAULT_LOCALE } from '@qafiyah/config';
 
 import type { WordEnding, WordEndingSummary, WordEndingWordsPage } from '@/lib/server/word-endings';
@@ -53,7 +53,7 @@ function leadCrumbs(locale: Locale): readonly BreadcrumbItem[] {
   const messages = messagesFor(locale);
   return [
     { name: messages.siteName, path: pathForLocale(locale, '/') },
-    { name: messages.layout.nav.words, path: pathForLocale(locale, wordEndingUrl()) },
+    { name: messages.layout.nav.words, path: pathForLocale(locale, wordEndingsUrl()) },
   ];
 }
 
@@ -81,7 +81,7 @@ export function buildWordEndingsIndexSeo(
     jsonLd: [
       collectionPageNode({
         name: text.indexHeading,
-        url: `${SITE_URL}${pathForLocale(locale, wordEndingUrl())}`,
+        url: `${SITE_URL}${pathForLocale(locale, wordEndingsUrl())}`,
         description: text.indexDescription,
         isPartOf: websiteRef(),
         mainEntity: buildItemList(endingRefs(endings, locale)),

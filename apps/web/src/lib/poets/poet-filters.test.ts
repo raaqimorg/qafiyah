@@ -2,10 +2,10 @@ import { describe, expect, it } from 'vitest';
 
 import {
   canonicalPoetFilters,
-  everyPoetFilterListed,
+  areAllPoetFiltersListed,
   hasPoetFilters,
   NO_POET_FILTERS,
-  samePoetFilters,
+  areSamePoetFilters,
 } from './poet-filters';
 
 const FACETS = {
@@ -37,28 +37,28 @@ describe('hasPoetFilters', () => {
   });
 });
 
-describe('everyPoetFilterListed', () => {
+describe('areAllPoetFiltersListed', () => {
   it('accepts a selection whose every value the facets list', () => {
     const selection = { meter: ['altawil', 'alkamil'], rhyme: [], theme: ['alnasib'] };
-    expect(everyPoetFilterListed(selection, FACETS)).toBe(true);
+    expect(areAllPoetFiltersListed(selection, FACETS)).toBe(true);
   });
 
   it('rejects a selection with a value the facets do not list', () => {
     const selection = { meter: ['altawil'], rhyme: ['lam'], theme: [] };
-    expect(everyPoetFilterListed(selection, FACETS)).toBe(false);
+    expect(areAllPoetFiltersListed(selection, FACETS)).toBe(false);
   });
 });
 
-describe('samePoetFilters', () => {
+describe('areSamePoetFilters', () => {
   it('ignores the order of values within a list', () => {
     const a = { meter: ['altawil', 'alkamil'], rhyme: [], theme: [] };
     const b = { meter: ['alkamil', 'altawil'], rhyme: [], theme: [] };
-    expect(samePoetFilters(a, b)).toBe(true);
+    expect(areSamePoetFilters(a, b)).toBe(true);
   });
 
   it('tells a changed list apart', () => {
     const a = { meter: ['altawil'], rhyme: [], theme: [] };
-    expect(samePoetFilters(a, { ...a, meter: [] })).toBe(false);
-    expect(samePoetFilters(a, { ...a, theme: ['alnasib'] })).toBe(false);
+    expect(areSamePoetFilters(a, { ...a, meter: [] })).toBe(false);
+    expect(areSamePoetFilters(a, { ...a, theme: ['alnasib'] })).toBe(false);
   });
 });

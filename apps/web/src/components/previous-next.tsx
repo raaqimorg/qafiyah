@@ -95,7 +95,7 @@ export function PreviousNext({ label, previous, next, onLinkClick, className }: 
 
 export function Pagination({
   nextUrl,
-  prevUrl,
+  previousUrl,
   onLinkClick,
   locale,
 }: PaginationView & {
@@ -106,7 +106,7 @@ export function Pagination({
   return (
     <PreviousNext
       label={layout.pagination}
-      previous={{ href: prevUrl, label: layout.previousPage }}
+      previous={{ href: previousUrl, label: layout.previousPage }}
       next={{ href: nextUrl, label: layout.nextPage }}
       onLinkClick={onLinkClick}
     />

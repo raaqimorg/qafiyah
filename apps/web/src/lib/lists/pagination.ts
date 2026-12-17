@@ -10,19 +10,19 @@ type Cursors = {
 
 export type PaginationView = {
   readonly nextUrl: string | undefined;
-  readonly prevUrl: string | undefined;
+  readonly previousUrl: string | undefined;
 };
 
 export function derivePagination(
   page: Cursors,
-  makeUrl: (cursor: string) => string
+  buildUrl: (cursor: string) => string
 ): PaginationView {
   return {
-    nextUrl: page.nextCursor === null ? undefined : makeUrl(page.nextCursor),
-    prevUrl: page.previousCursor === null ? undefined : makeUrl(page.previousCursor),
+    nextUrl: page.nextCursor === null ? undefined : buildUrl(page.nextCursor),
+    previousUrl: page.previousCursor === null ? undefined : buildUrl(page.previousCursor),
   };
 }
 
-export function reachedFirstPage(cursor: string | undefined, page: Cursors): boolean {
+export function hasReachedFirstPage(cursor: string | undefined, page: Cursors): boolean {
   return cursor !== undefined && page.previousCursor === null;
 }

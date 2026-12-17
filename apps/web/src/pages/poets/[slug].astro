@@ -9,10 +9,10 @@ import { cn } from '@/lib/class-names';
 import Layout from '@/layouts/layout.astro';
 import { HEADING, PROSE } from '@/styles/design-tokens';
 import { buildPoetLayout } from '@/lib/seo/poets-page';
-import { reachedFirstPage, readCursor } from '@/lib/lists/pagination';
+import { hasReachedFirstPage, readCursor } from '@/lib/lists/pagination';
 import {
   canonicalPoetFilters,
-  everyPoetFilterListed,
+  areAllPoetFiltersListed,
   hasPoetFilters,
   type PoetFilterSelection,
 } from '@/lib/poets/poet-filters';
@@ -65,7 +65,7 @@ if (moved) {
   return redirect;
 }
 if (!list || !facetsResult) return Astro.rewrite('/404');
-if (reachedFirstPage(cursor, list)) {
+if (hasReachedFirstPage(cursor, list)) {
   return Astro.redirect(pathForLocale(locale, poetUrl(poet.slug, filters)), 301);
 }
 const facets = facetsResult.match(
@@ -78,7 +78,7 @@ const facets = facetsResult.match(
     return undefined;
   }
 );
-if (facets === null || (facets !== undefined && !everyPoetFilterListed(filters, facets))) {
+if (facets === null || (facets !== undefined && !areAllPoetFiltersListed(filters, facets))) {
   return Astro.rewrite('/404');
 }
 Astro.response.headers.set('Cache-Control', facets === undefined ? CACHE_NONE : CACHE_HTML);
@@ -113,7 +113,7 @@ const {
   canonical={pathForLocale(locale, poetUrl(slug, { ...filters, cursor }))}
   alternates={buildAlternates(poetUrl(slug, { ...filters, cursor }), poetLocales)}
   robotsIndex={!isFiltered}
-  prevUrl={pag.prevUrl}
+  previousUrl={pag.previousUrl}
   nextUrl={pag.nextUrl}
   ogType="profile"
   ogTitle={title}

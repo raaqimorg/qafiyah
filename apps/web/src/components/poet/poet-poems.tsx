@@ -16,7 +16,7 @@ import { localeParam, pathForLocale } from '@/lib/i18n/locales';
 import { MessagesProvider, useMessages } from '@/lib/i18n/messages-context';
 import { createListQueryClient } from '@/lib/lists/list-query-client';
 import { scrollToList } from '@/lib/lists/list-scroll';
-import { derivePagination, reachedFirstPage } from '@/lib/lists/pagination';
+import { derivePagination, hasReachedFirstPage } from '@/lib/lists/pagination';
 import {
   canonicalPoetFilters,
   hasPoetFilters,
@@ -170,7 +170,7 @@ function PoetPoemsList({ poetSlug, facets: serverFacets }: Props) {
 
   const poems = poemsQuery.data;
   const firstPage =
-    poems !== undefined && !poemsQuery.isPlaceholderData && reachedFirstPage(state.cursor, poems)
+    poems !== undefined && !poemsQuery.isPlaceholderData && hasReachedFirstPage(state.cursor, poems)
       ? poems
       : undefined;
   const { filters } = state;

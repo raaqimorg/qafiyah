@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { stripTashkeel } from '@/lib/arabic';
+import { stripDiacritics } from '@/lib/arabic';
 
 import {
   buildHighlightRegex,
@@ -9,16 +9,16 @@ import {
   MAX_HIGHLIGHT_TERM_LENGTH,
   MAX_HIGHLIGHT_TERMS,
   parseHighlightTerms,
-  safeDecode,
+  decodeUriComponentOrKeep,
 } from './highlight';
 
-describe('safeDecode', () => {
+describe('decodeUriComponentOrKeep', () => {
   it('decodes a percent-encoded term', () => {
-    expect(safeDecode('%D9%8A%D8%A7')).toBe('يا');
+    expect(decodeUriComponentOrKeep('%D9%8A%D8%A7')).toBe('يا');
   });
 
   it('returns the raw value when the encoding is malformed', () => {
-    expect(safeDecode('%zz')).toBe('%zz');
+    expect(decodeUriComponentOrKeep('%zz')).toBe('%zz');
   });
 });
 
@@ -78,23 +78,23 @@ describe('highlightSegments', () => {
   it('marks only the matched spans', () => {
     const regex = buildHighlightRegex(['حب']) as RegExp;
     expect(highlightSegments('قلب حب القلب', regex)).toEqual([
-      { text: 'قلب ', highlighted: false },
-      { text: 'حب', highlighted: true },
-      { text: ' القلب', highlighted: false },
+      { text: 'قلب ', isHighlighted: false },
+      { text: 'حب', isHighlighted: true },
+      { text: ' القلب', isHighlighted: false },
     ]);
   });
 
   it('returns a single unhighlighted segment when nothing matches', () => {
     const regex = buildHighlightRegex(['غائب']) as RegExp;
-    expect(highlightSegments('نص', regex)).toEqual([{ text: 'نص', highlighted: false }]);
+    expect(highlightSegments('نص', regex)).toEqual([{ text: 'نص', isHighlighted: false }]);
   });
 
   it('still finds a vocalized search term once the verse and the term both lose their tashkeel', () => {
     const verse = 'وَإِذا الشَّدائِدُ مَرَّةً أَشْجَتْكُمُ';
-    const regex = buildHighlightRegex([stripTashkeel('الشَّدائِدُ مَرَّةً')]) as RegExp;
-    expect(highlightSegments(stripTashkeel(verse), regex)).toContainEqual({
+    const regex = buildHighlightRegex([stripDiacritics('الشَّدائِدُ مَرَّةً')]) as RegExp;
+    expect(highlightSegments(stripDiacritics(verse), regex)).toContainEqual({
       text: 'الشدائد مرة',
-      highlighted: true,
+      isHighlighted: true,
     });
   });
 });

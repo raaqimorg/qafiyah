@@ -6,7 +6,14 @@ import { allFeelings } from '@/lib/server/feelings';
 import { localeEntry } from '@/lib/server/locale-sitemap';
 import { publishedLocales } from '@/lib/server/published-locales';
 import { urlsetXml, type SitemapEntry } from '@/lib/server/sitemap';
-import { feelingUrl, poetsUrl, taxonomyIndexUrl, taxonomyUrl, wordEndingUrl } from '@/lib/urls';
+import {
+  feelingsUrl,
+  feelingUrl,
+  poetsUrl,
+  taxonomyIndexUrl,
+  taxonomyUrl,
+  wordEndingsUrl,
+} from '@/lib/urls';
 
 import type { APIRoute } from 'astro';
 
@@ -27,8 +34,8 @@ export const GET: APIRoute = async ({ params }) => {
     entry('/privacy'),
     entry('/terms'),
     entry(poetsUrl()),
-    entry(feelingUrl()),
-    entry(wordEndingUrl()),
+    entry(feelingsUrl()),
+    entry(wordEndingsUrl()),
     ...BROWSABLE_TAXONOMIES.flatMap((section, index) => [
       entry(taxonomyIndexUrl(section)),
       ...(terms[index] ?? []).map((term) => entry(taxonomyUrl(section, term.slug))),

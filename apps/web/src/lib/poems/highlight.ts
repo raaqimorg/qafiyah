@@ -1,7 +1,7 @@
 export const MAX_HIGHLIGHT_TERMS = 32;
 export const MAX_HIGHLIGHT_TERM_LENGTH = 64;
 
-export function safeDecode(value: string): string {
+export function decodeUriComponentOrKeep(value: string): string {
   try {
     return decodeURIComponent(value);
   } catch {
@@ -30,23 +30,23 @@ export function parseHighlightTerms(hash: string): readonly string[] {
     .slice('#h='.length)
     .split(',')
     .slice(0, MAX_HIGHLIGHT_TERMS)
-    .map((part) => safeDecode(part).trim())
+    .map((part) => decodeUriComponentOrKeep(part).trim())
     .filter((term) => term.length > 0 && term.length <= MAX_HIGHLIGHT_TERM_LENGTH);
 }
 
-export type HighlightSegment = { readonly text: string; readonly highlighted: boolean };
+export type HighlightSegment = { readonly text: string; readonly isHighlighted: boolean };
 
 export function highlightSegments(text: string, regex: RegExp): readonly HighlightSegment[] {
   const matches = [...text.matchAll(regex)];
-  if (matches.length === 0) return [{ text, highlighted: false }];
+  if (matches.length === 0) return [{ text, isHighlighted: false }];
   const parts: HighlightSegment[] = [];
   let start = 0;
   for (const match of matches) {
     const at = match.index;
-    if (at > start) parts.push({ text: text.slice(start, at), highlighted: false });
-    parts.push({ text: match[0], highlighted: true });
+    if (at > start) parts.push({ text: text.slice(start, at), isHighlighted: false });
+    parts.push({ text: match[0], isHighlighted: true });
     start = at + match[0].length;
   }
-  if (start < text.length) parts.push({ text: text.slice(start), highlighted: false });
+  if (start < text.length) parts.push({ text: text.slice(start), isHighlighted: false });
   return parts;
 }

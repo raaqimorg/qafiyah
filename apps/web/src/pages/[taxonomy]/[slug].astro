@@ -2,7 +2,7 @@
 import ListPageBody from '@/components/list-page-body.astro';
 import Layout from '@/layouts/layout.astro';
 import { pathForLocale, pageLocale } from '@/lib/i18n/locales';
-import { reachedFirstPage, readCursor } from '@/lib/lists/pagination';
+import { hasReachedFirstPage, readCursor } from '@/lib/lists/pagination';
 import { CACHE_HTML } from '@/lib/server/cache';
 import { buildTaxonomyTermView, loadTaxonomyTerm } from '@/lib/seo/taxonomy-pages';
 import { isCanonical, isPathSegment, taxonomyUrl } from '@/lib/urls';
@@ -17,7 +17,7 @@ if (!isCanonical(Astro.url, canonical))
   return Astro.redirect(pathForLocale(locale, canonical), 301);
 const load = await loadTaxonomyTerm(taxonomy, slug, cursor, locale);
 if (!load) return Astro.rewrite('/404');
-if (reachedFirstPage(cursor, load.page)) {
+if (hasReachedFirstPage(cursor, load.page)) {
   return Astro.redirect(pathForLocale(locale, taxonomyUrl(taxonomy, slug)), 301);
 }
 Astro.response.headers.set('Cache-Control', CACHE_HTML);

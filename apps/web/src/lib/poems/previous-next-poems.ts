@@ -2,28 +2,28 @@ import { pathForLocale } from '@/lib/i18n/locales';
 import { poemUrl } from '@/lib/urls';
 import { DEFAULT_LOCALE, type Locale } from '@qafiyah/config';
 
-type AdjacentPoemRef = {
+type PoemRef = {
   readonly title: string;
   readonly slug: string;
 };
 
-type AdjacentPoemsSource = {
-  readonly previousPoem?: AdjacentPoemRef | undefined;
-  readonly nextPoem?: AdjacentPoemRef | undefined;
+type PreviousNextSource = {
+  readonly previousPoem?: PoemRef | undefined;
+  readonly nextPoem?: PoemRef | undefined;
 };
 
-export type AdjacentPoemsView = {
+export type PreviousNextPoems = {
   readonly previousHref: string | undefined;
   readonly previousTitle: string | undefined;
   readonly nextHref: string | undefined;
   readonly nextTitle: string | undefined;
-  readonly hidden: boolean;
+  readonly isEmpty: boolean;
 };
 
-export function deriveAdjacentPoems(
-  poem: AdjacentPoemsSource,
+export function derivePreviousNextPoems(
+  poem: PreviousNextSource,
   locale: Locale = DEFAULT_LOCALE
-): AdjacentPoemsView {
+): PreviousNextPoems {
   return {
     previousHref: poem.previousPoem
       ? pathForLocale(locale, poemUrl(poem.previousPoem.slug))
@@ -31,6 +31,6 @@ export function deriveAdjacentPoems(
     previousTitle: poem.previousPoem?.title,
     nextHref: poem.nextPoem ? pathForLocale(locale, poemUrl(poem.nextPoem.slug)) : undefined,
     nextTitle: poem.nextPoem?.title,
-    hidden: poem.previousPoem === undefined && poem.nextPoem === undefined,
+    isEmpty: poem.previousPoem === undefined && poem.nextPoem === undefined,
   };
 }

@@ -125,7 +125,7 @@ describe('buildPoetLayout', () => {
       filters: { meter: ['altawil'], rhyme: [], theme: ['alnasib'] },
     });
     expect(layout.pag.nextUrl).toBe('/poets/CCMr?meter=altawil&theme=alnasib&cursor=n');
-    expect(layout.pag.prevUrl).toBe('/poets/CCMr?meter=altawil&theme=alnasib&cursor=p');
+    expect(layout.pag.previousUrl).toBe('/poets/CCMr?meter=altawil&theme=alnasib&cursor=p');
     expect(layout.crumbItems.at(-1)?.path).toBe('/poets/CCMr');
   });
 

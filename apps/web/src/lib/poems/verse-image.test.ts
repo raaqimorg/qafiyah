@@ -1,16 +1,16 @@
 import { describe, expect, it } from 'vitest';
 
-import { layoutVerseCard } from './verse-image';
+import { layoutVerseImage } from './verse-image';
 
 const measure = (line: string, fontSize: number) => line.length * fontSize * 0.5;
 
 function layout(text: string, devicePixelRatio = 1) {
-  const result = layoutVerseCard(text, measure, devicePixelRatio);
+  const result = layoutVerseImage(text, measure, devicePixelRatio);
   if (result === null) throw new Error('the text does not fit on a card');
   return result;
 }
 
-describe('layoutVerseCard', () => {
+describe('layoutVerseImage', () => {
   it('uses the largest font size when every line fits', () => {
     const card = layout('قصير\nقصير');
     expect(card.fontSize).toBe(54);
@@ -59,6 +59,6 @@ describe('layoutVerseCard', () => {
 
   it('gives no card when the text is too tall even at the smallest font', () => {
     const text = Array.from({ length: 60 }, () => 'أ').join('\n');
-    expect(layoutVerseCard(text, measure, 1)).toBeNull();
+    expect(layoutVerseImage(text, measure, 1)).toBeNull();
   });
 });

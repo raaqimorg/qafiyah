@@ -8,7 +8,7 @@ import { ClientRouter } from 'astro:transitions';
   import { swapFunctions } from 'astro:transitions/client';
 
   import { isFeelingNavigation, morphMain } from '@/lib/feelings/morph-feeling-page';
-  import { needsScroll, scrollToList } from '@/lib/lists/list-scroll';
+  import { isListOutOfView, scrollToList } from '@/lib/lists/list-scroll';
 
   let followedLink: HTMLAnchorElement | null = null;
 
@@ -24,7 +24,7 @@ import { ClientRouter } from 'astro:transitions';
     const link = followedLink;
     followedLink = null;
     const verses = document.querySelector<HTMLElement>('#feeling-verses');
-    if (link === null || verses === null || !needsScroll(verses, innerHeight)) return;
+    if (link === null || verses === null || !isListOutOfView(verses, innerHeight)) return;
     const pageChange = link.rel === 'next' || link.rel === 'prev';
     if (pageChange || 'leaf' in verses.dataset) scrollToList(verses);
   });

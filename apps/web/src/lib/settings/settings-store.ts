@@ -1,4 +1,4 @@
-import { browserStorage } from '@/lib/browser/storage';
+import { getLocalStorage } from '@/lib/browser/storage';
 import { SITE_THEME_COLOR_DARK_HEX, SITE_THEME_COLOR_HEX } from '@/lib/seo/site';
 
 import { DEFAULT_SETTINGS, type Settings, type Theme } from './settings-schema';
@@ -9,7 +9,7 @@ let cache: Settings | null = null;
 export function getSettings(): Settings {
   if (typeof window === 'undefined') return DEFAULT_SETTINGS;
   if (cache === null) {
-    const storage = browserStorage();
+    const storage = getLocalStorage();
     cache = storage === undefined ? DEFAULT_SETTINGS : readStoredSettings(storage);
   }
   return cache;
@@ -17,7 +17,7 @@ export function getSettings(): Settings {
 
 export function updateSettings(patch: Partial<Settings>): void {
   cache = { ...getSettings(), ...patch };
-  const storage = browserStorage();
+  const storage = getLocalStorage();
   if (storage !== undefined) writeStoredSettings(storage, patch);
   if (patch.theme !== undefined) applyTheme(patch.theme);
 }

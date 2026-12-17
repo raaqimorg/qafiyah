@@ -21,7 +21,7 @@ import { captureEvent } from '@/lib/analytics/capture-event';
 import { cn } from '@/lib/class-names';
 import { MessagesProvider, useMessages } from '@/lib/i18n/messages-context';
 import { reportError } from '@/lib/observability/report-error';
-import { drawVerseCard, type VerseCardText } from '@/lib/poems/verse-image';
+import { drawVerseImage, type VerseImageText } from '@/lib/poems/verse-image';
 import { shareIntent, type ShareNetwork } from '@/lib/urls';
 import { HEADING } from '@/styles/design-tokens';
 import { LOCALES, type Locale } from '@qafiyah/config';
@@ -36,7 +36,7 @@ const SHARE_NETWORKS = [
 const SHARE_ROW_LAYOUT = 'w-full justify-start gap-3 px-2 text-text-muted hover:text-text';
 const SHARE_ROW = cn(buttonVariants({ variant: 'subtle', size: 'lg' }), SHARE_ROW_LAYOUT);
 
-export type ImageCard =
+export type VerseImageState =
   | { readonly kind: 'drawing' }
   | { readonly kind: 'ready'; readonly file: File }
   | { readonly kind: 'too-long' }
@@ -44,14 +44,15 @@ export type ImageCard =
 
 const DOWNLOAD_URL_LIFETIME_MILLISECONDS = 40_000;
 
-function useVerseCard(
-  image: VerseCardText | undefined,
+function useVerseImage(
+  image: VerseImageText | undefined,
   fileName: string,
   direction: CanvasDirection
-): ImageCard {
-  const [drawn, setDrawn] = useState<{ readonly key: string; readonly card: ImageCard } | null>(
-    null
-  );
+): VerseImageState {
+  const [drawn, setDrawn] = useState<{
+    readonly key: string;
+    readonly verseImage: VerseImageState;
+  } | null>(null);
   const text = image?.text;
   const poet = image?.poet;
   const font = image?.font;
@@ -59,24 +60,27 @@ function useVerseCard(
   useEffect(() => {
     if (text === undefined || poet === undefined || font === undefined) return;
     let isCurrent = true;
-    void drawVerseCard({ text, poet, font }, fileName, direction).match(
+    void drawVerseImage({ text, poet, font }, fileName, direction).match(
       (file) => {
         if (!isCurrent) return;
-        setDrawn({ key, card: file === null ? { kind: 'too-long' } : { kind: 'ready', file } });
+        setDrawn({
+          key,
+          verseImage: file === null ? { kind: 'too-long' } : { kind: 'ready', file },
+        });
       },
       (error) => {
-        reportError('drawVerseCard failed', error, {
+        reportError('drawVerseImage failed', error, {
           feature: 'share-image',
           tags: { surface: 'client' },
         });
-        if (isCurrent) setDrawn({ key, card: { kind: 'failed' } });
+        if (isCurrent) setDrawn({ key, verseImage: { kind: 'failed' } });
       }
     );
     return () => {
       isCurrent = false;
     };
   }, [key, text, poet, font, fileName, direction]);
-  return drawn?.key === key ? drawn.card : { kind: 'drawing' };
+  return drawn?.key === key ? drawn.verseImage : { kind: 'drawing' };
 }
 
 function downloadFile(file: File) {
@@ -101,9 +105,9 @@ async function shareFile(file: File) {
   }
 }
 
-export function ShareImageRow({ card }: { readonly card: ImageCard }) {
+export function ShareImageRow({ verseImage }: { readonly verseImage: VerseImageState }) {
   const messages = useMessages();
-  const isFailed = card.kind === 'failed';
+  const isFailed = verseImage.kind === 'failed';
   const failure = isFailed ? messages.share.imageFailed : '';
   return (
     <>
@@ -112,12 +116,12 @@ export function ShareImageRow({ card }: { readonly card: ImageCard }) {
         variant="subtle"
         size="lg"
         onClick={() => {
-          if (card.kind !== 'ready') return;
+          if (verseImage.kind !== 'ready') return;
           captureEvent('shared', { network: 'image' });
-          void shareFile(card.file);
+          void shareFile(verseImage.file);
         }}
-        aria-disabled={card.kind !== 'ready'}
-        aria-busy={card.kind === 'drawing'}
+        aria-disabled={verseImage.kind !== 'ready'}
+        aria-busy={verseImage.kind === 'drawing'}
         aria-label={isFailed ? undefined : messages.share.image}
         className={SHARE_ROW_LAYOUT}
       >
@@ -136,14 +140,14 @@ type ShareSheetProps = {
   readonly title: string;
   readonly text: string;
   readonly path: string;
-  readonly image?: VerseCardText;
+  readonly image?: VerseImageText;
 };
 
 export function ShareSheet({ ref, title, text, path, image }: ShareSheetProps) {
   const messages = useMessages();
   const titleId = useId();
   const url = `${SITE_URL}${path}`;
-  const card = useVerseCard(image, messages.share.imageFile, LOCALES[messages.locale].dir);
+  const verseImage = useVerseImage(image, messages.share.imageFile, LOCALES[messages.locale].dir);
 
   return (
     // oxlint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- a click on the backdrop closes the dialog, because Safari lacks closedby, and Escape already closes it from the keyboard
@@ -176,15 +180,15 @@ export function ShareSheet({ ref, title, text, path, image }: ShareSheetProps) {
           </form>
         </div>
         <ul className="flex flex-col px-3 py-2">
-          {image !== undefined && card.kind !== 'too-long' && (
+          {image !== undefined && verseImage.kind !== 'too-long' && (
             <li>
-              <ShareImageRow card={card} />
+              <ShareImageRow verseImage={verseImage} />
             </li>
           )}
           {SHARE_NETWORKS.map((network) => (
             <li key={network}>
               <a
-                href={shareIntent(network, { body: text, url })}
+                href={shareIntent(network, { text, url })}
                 {...NEW_TAB_LINK}
                 aria-label={messages.share[network]}
                 className={SHARE_ROW}

@@ -6,7 +6,7 @@ vi.mock('./client', () => ({
   apiServer: { GET: vi.fn() },
 }));
 
-import { failure, ok, okIn } from '@/test/api-results';
+import { failure, ok, okInLocale } from '@/test/api-results';
 
 import { apiServer } from './client';
 import { getPoem, listPoems, movedPoemPath } from './poems';
@@ -40,7 +40,7 @@ describe('getPoem', () => {
   });
 
   it('returns the unwrapped poem on success', async () => {
-    get.mockResolvedValue(okIn({ data: POEM }, 'ar'));
+    get.mockResolvedValue(okInLocale({ data: POEM }, 'ar'));
     const result = await getPoem('a-poem' as PoemSlug);
     expect(result).toEqual(POEM);
     expect(get).toHaveBeenCalledWith('/poems/{slug}', {

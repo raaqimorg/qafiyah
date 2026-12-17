@@ -8,7 +8,7 @@ import { Pagination } from '@/components/previous-next';
 import Layout from '@/layouts/layout.astro';
 import { HEADING } from '@/styles/design-tokens';
 import { buildFeelingTree, findFeelingPath, type FeelingNode } from '@/lib/feelings/feeling-tree';
-import { derivePagination, reachedFirstPage, readCursor } from '@/lib/lists/pagination';
+import { derivePagination, hasReachedFirstPage, readCursor } from '@/lib/lists/pagination';
 import { CACHE_HTML } from '@/lib/server/cache';
 import { publishedLocales } from '@/lib/server/published-locales';
 import { buildAlternates } from '@/lib/i18n/alternates';
@@ -42,7 +42,7 @@ for (const [depth, index] of path.entries()) {
 }
 const feeling = chain.at(-1);
 if (!feeling) return Astro.rewrite('/404');
-if (reachedFirstPage(cursor, found)) {
+if (hasReachedFirstPage(cursor, found)) {
   return Astro.redirect(pathForLocale(locale, feelingUrl(slug)), 301);
 }
 const pagination = derivePagination(found, (c) => pathForLocale(locale, feelingUrl(slug, c)));
@@ -63,7 +63,7 @@ Astro.response.headers.set('Cache-Control', CACHE_HTML);
   alternates={buildAlternates(canonical, translationLocales)}
   canonical={pathForLocale(locale, canonical)}
   jsonLd={seo.jsonLd}
-  prevUrl={pagination.prevUrl}
+  previousUrl={pagination.previousUrl}
   nextUrl={pagination.nextUrl}
 >
   <FeelingNavigation slot="head" />

@@ -55,7 +55,7 @@ export function sanitizeArabicOrLatinInput(raw: string): string {
   return sanitizeInput(raw, NOT_ARABIC_LATIN_DIGIT_OR_SPACE_REGEX);
 }
 
-export function stripInputNoise(raw: string): string {
+export function normalizeInput(raw: string): string {
   return raw
     .normalize('NFKC')
     .replaceAll(INVISIBLE_FORMATTING_REGEX, '')
@@ -63,8 +63,8 @@ export function stripInputNoise(raw: string): string {
     .replace(LEADING_WHITESPACE_REGEX, '');
 }
 
-const TASHKEEL_REGEX = /[ؐ-ًؚ-ٰٟۖ-ۭـ]/g;
+const DIACRITICS_REGEX = /[ؐ-ًؚ-ٰٟۖ-ۭـ]/g;
 
-export function stripTashkeel(text: string): string {
-  return text.replaceAll(TASHKEEL_REGEX, '');
+export function stripDiacritics(text: string): string {
+  return text.replaceAll(DIACRITICS_REGEX, '');
 }

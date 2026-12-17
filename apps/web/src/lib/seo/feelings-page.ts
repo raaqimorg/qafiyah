@@ -15,7 +15,7 @@ import {
 } from '@/lib/seo/json-ld/thing-ref';
 import { websiteRef } from '@/lib/seo/json-ld/website';
 import { sanitizeMetaText, withBrand } from '@/lib/seo/meta-text';
-import { feelingUrl, poemUrl } from '@/lib/urls';
+import { feelingsUrl, feelingUrl, poemUrl } from '@/lib/urls';
 
 import type { FeelingNode } from '@/lib/feelings/feeling-tree';
 import type { FeelingVerse } from '@/lib/server/feelings';
@@ -33,7 +33,7 @@ function leadCrumbs(locale: Locale): readonly BreadcrumbItem[] {
   const messages = messagesFor(locale);
   return [
     { name: messages.siteName, path: pathForLocale(locale, '/') },
-    { name: messages.layout.nav.feelings, path: pathForLocale(locale, feelingUrl()) },
+    { name: messages.layout.nav.feelings, path: pathForLocale(locale, feelingsUrl()) },
   ];
 }
 
@@ -45,7 +45,7 @@ export function buildFeelingsIndexSeo(
   const text = messages.feelings;
   const collectionJsonLd = collectionPageNode({
     name: text.tree,
-    url: `${SITE_URL}${pathForLocale(locale, feelingUrl())}`,
+    url: `${SITE_URL}${pathForLocale(locale, feelingsUrl())}`,
     description: text.indexJsonLdDescription,
     isPartOf: websiteRef(),
     mainEntity: buildItemList(

@@ -5,8 +5,8 @@ import {
   NOT_BASIC_ARABIC_DIGIT_OR_SPACE_REGEX,
   sanitizeArabicInput,
   sanitizeArabicOrLatinInput,
-  stripInputNoise,
-  stripTashkeel,
+  normalizeInput,
+  stripDiacritics,
   toArabicDigits,
 } from './arabic';
 
@@ -33,7 +33,7 @@ describe('toArabicDigits', () => {
     expect(toArabicDigits('abc')).toBe('abc');
   });
 
-  it('falls back to original digit when not in ARABIC_DIGITS_MAP (edge case)', () => {
+  it('falls back to original digit when not in DIGIT_LOOKUP (edge case)', () => {
     expect(toArabicDigits('0123456789').length).toBe(10);
   });
 
@@ -99,37 +99,37 @@ describe('sanitizeArabicInput', () => {
   });
 });
 
-describe('stripInputNoise', () => {
+describe('normalizeInput', () => {
   it('drops invisible bidi marks so they match sanitizeArabicInput output', () => {
     const pasted = '‏يا صديقي‎ الحبيب‪';
-    expect(stripInputNoise(pasted)).toBe(sanitizeArabicInput(pasted));
+    expect(normalizeInput(pasted)).toBe(sanitizeArabicInput(pasted));
   });
 
   it('still collapses whitespace runs without treating them as foreign input', () => {
-    expect(stripInputNoise('يا   صديقي')).toBe('يا صديقي');
+    expect(normalizeInput('يا   صديقي')).toBe('يا صديقي');
   });
 
   it('drops leading whitespace the same way sanitizeArabicInput does', () => {
-    expect(stripInputNoise('  يا صديقي')).toBe(sanitizeArabicInput('  يا صديقي'));
+    expect(normalizeInput('  يا صديقي')).toBe(sanitizeArabicInput('  يا صديقي'));
   });
 
   it('treats PDF letters as Arabic so they raise no foreign-input error', () => {
     const pasted = '\uFECB\uFEE8\uFE98\uFEAE\uFE93';
-    expect(stripInputNoise(pasted)).toBe(sanitizeArabicInput(pasted));
+    expect(normalizeInput(pasted)).toBe(sanitizeArabicInput(pasted));
   });
 });
 
-describe('stripTashkeel', () => {
+describe('stripDiacritics', () => {
   it('removes harakat and tatweel but keeps the letters', () => {
-    expect(stripTashkeel('المُتَنَبِّي')).toBe('المتنبي');
+    expect(stripDiacritics('المُتَنَبِّي')).toBe('المتنبي');
   });
 
   it('removes the tatweel elongation mark', () => {
-    expect(stripTashkeel('كتــاب')).toBe('كتاب');
+    expect(stripDiacritics('كتــاب')).toBe('كتاب');
   });
 
   it('leaves unvocalized text unchanged', () => {
-    expect(stripTashkeel('قافية')).toBe('قافية');
+    expect(stripDiacritics('قافية')).toBe('قافية');
   });
 });
 

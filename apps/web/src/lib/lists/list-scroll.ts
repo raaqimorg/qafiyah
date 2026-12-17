@@ -1,8 +1,8 @@
-const LOWER_PART = 0.85;
+const LOWER_VIEWPORT_FRACTION = 0.85;
 
-export function needsScroll(list: HTMLElement, viewportHeight: number): boolean {
+export function isListOutOfView(list: HTMLElement, viewportHeight: number): boolean {
   const { top } = list.getBoundingClientRect();
-  return top < 0 || top > viewportHeight * LOWER_PART;
+  return top < 0 || top > viewportHeight * LOWER_VIEWPORT_FRACTION;
 }
 
 export function scrollToList(list: HTMLElement): void {

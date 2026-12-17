@@ -1,10 +1,10 @@
 import { SITE_URL } from '@/env';
-import { stripTashkeel } from '@/lib/arabic';
+import { stripDiacritics } from '@/lib/arabic';
 import { buildAlternates, type Alternate } from '@/lib/i18n/alternates';
 import { knownTranslatedLocales, localePath, pathForLocale } from '@/lib/i18n/locales';
 import { messagesFor } from '@/lib/i18n/messages';
-import { deriveAdjacentPoems, type AdjacentPoemsView } from '@/lib/poems/adjacent-poems';
 import { cleanPoemTitle } from '@/lib/poems/poem-title';
+import { derivePreviousNextPoems, type PreviousNextPoems } from '@/lib/poems/previous-next-poems';
 import {
   type BreadcrumbItem,
   buildBreadcrumbList,
@@ -71,7 +71,7 @@ type PoemLayoutProps = {
   readonly articleSection: string;
   readonly crumbItems: readonly BreadcrumbItem[];
   readonly alternates: readonly Alternate[];
-  readonly adjacentPoems: AdjacentPoemsView;
+  readonly previousNextPoems: PreviousNextPoems;
   readonly jsonLd: readonly [PoemArticleDoc | TranslatedPoemDoc, BreadcrumbListDoc];
 };
 
@@ -176,7 +176,7 @@ export function buildPoemLayout(
   const messages = messagesFor(locale);
   const displayTitle = cleanPoemTitle(poem.title);
   const poetName = poem.poet.name;
-  const opening = stripTashkeel(poem.verses[0]?.[0] ?? '').replace(TRAILING_PUNCTUATION, '');
+  const opening = stripDiacritics(poem.verses[0]?.[0] ?? '').replace(TRAILING_PUNCTUATION, '');
   const description = truncateMetaText(
     sanitizeMetaText(
       messages.poem.metaDescription({
@@ -199,12 +199,15 @@ export function buildPoemLayout(
   const canonical = pathForLocale(locale, poemUrl(canonicalSlug));
   const pageUrl = `${SITE_URL}${canonical}`;
   const crumbItems = buildCrumbItems(poem, canonicalSlug, messages);
-  const adjacent = deriveAdjacentPoems(poem, locale);
-  const adjacentPoems = {
-    ...adjacent,
+  const previousNext = derivePreviousNextPoems(poem, locale);
+  const previousNextPoems = {
+    ...previousNext,
     previousTitle:
-      adjacent.previousTitle === undefined ? undefined : cleanPoemTitle(adjacent.previousTitle),
-    nextTitle: adjacent.nextTitle === undefined ? undefined : cleanPoemTitle(adjacent.nextTitle),
+      previousNext.previousTitle === undefined
+        ? undefined
+        : cleanPoemTitle(previousNext.previousTitle),
+    nextTitle:
+      previousNext.nextTitle === undefined ? undefined : cleanPoemTitle(previousNext.nextTitle),
   };
   const locales = canonicalSlug === slug ? translationLocales : [];
   const translationUrls = knownTranslatedLocales(locales).map(
@@ -223,7 +226,7 @@ export function buildPoemLayout(
     articleSection: poem.era.name,
     crumbItems,
     alternates: buildAlternates(poemUrl(canonicalSlug), locales),
-    adjacentPoems,
+    previousNextPoems,
     jsonLd:
       locale === DEFAULT_LOCALE
         ? buildJsonLd(poem, pageUrl, description, crumbItems, translationUrls)

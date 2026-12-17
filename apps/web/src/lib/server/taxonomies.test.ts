@@ -6,7 +6,7 @@ vi.mock('./client', () => ({
   apiServer: { GET: vi.fn() },
 }));
 
-import { failure, ok, okIn } from '@/test/api-results';
+import { failure, ok, okInLocale } from '@/test/api-results';
 
 import { apiServer } from './client';
 import { allEras, getMeter, getRhyme, getTheme } from './taxonomies';
@@ -32,7 +32,7 @@ describe('allEras', () => {
 
 describe('getMeter', () => {
   it('returns the unwrapped meter on success', async () => {
-    get.mockResolvedValue(okIn({ data: METER }, 'ar'));
+    get.mockResolvedValue(okInLocale({ data: METER }, 'ar'));
     expect(await getMeter('altawil' as MeterSlug)).toEqual(METER);
     expect(get).toHaveBeenCalledWith('/meters/{slug}', {
       params: { path: { slug: 'altawil' }, query: {} },
@@ -40,12 +40,12 @@ describe('getMeter', () => {
   });
 
   it('asks for the English meter and returns it only when the API answers in English', async () => {
-    get.mockResolvedValue(okIn({ data: METER }, 'en'));
+    get.mockResolvedValue(okInLocale({ data: METER }, 'en'));
     expect(await getMeter('altawil' as MeterSlug, 'en')).toEqual(METER);
     expect(get).toHaveBeenCalledWith('/meters/{slug}', {
       params: { path: { slug: 'altawil' }, query: { locale: 'en' } },
     });
-    get.mockResolvedValue(okIn({ data: METER }, 'ar'));
+    get.mockResolvedValue(okInLocale({ data: METER }, 'ar'));
     expect(await getMeter('altawil' as MeterSlug, 'en')).toBeNull();
   });
 
@@ -62,7 +62,7 @@ describe('getMeter', () => {
 
 describe('getRhyme and getTheme', () => {
   it('delegate to the matching endpoint', async () => {
-    get.mockResolvedValue(okIn({ data: METER }, 'ar'));
+    get.mockResolvedValue(okInLocale({ data: METER }, 'ar'));
     await getRhyme('meem' as never);
     expect(get).toHaveBeenCalledWith('/rhymes/{slug}', {
       params: { path: { slug: 'meem' }, query: {} },

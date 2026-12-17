@@ -2,7 +2,7 @@ import { SITE_URL } from '@/env';
 import { CACHE_SITEMAP } from '@/lib/server/cache';
 import { urlsetXml, type SitemapEntry } from '@/lib/server/sitemap';
 import { wordEndingSlugs } from '@/lib/server/word-endings';
-import { wordEndingUrl } from '@/lib/urls';
+import { wordEndingsUrl, wordEndingUrl } from '@/lib/urls';
 
 import type { APIRoute } from 'astro';
 
@@ -12,7 +12,7 @@ export const GET: APIRoute = async () => {
     slugs.length === 0
       ? []
       : [
-          { loc: `${SITE_URL}${wordEndingUrl()}` },
+          { loc: `${SITE_URL}${wordEndingsUrl()}` },
           ...slugs.map((slug) => ({ loc: `${SITE_URL}${wordEndingUrl(slug)}` })),
         ];
   return new Response(urlsetXml(entries), {

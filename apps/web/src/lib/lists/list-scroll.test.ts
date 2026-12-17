@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 
-import { needsScroll, scrollToList } from './list-scroll';
+import { isListOutOfView, scrollToList } from './list-scroll';
 
 function fakeList(top: number) {
   return {
@@ -19,13 +19,13 @@ describe('scrollToList', () => {
   });
 });
 
-describe('needsScroll', () => {
+describe('isListOutOfView', () => {
   it('scrolls when the list starts above the screen or below its lower part', () => {
-    expect(needsScroll(fakeList(-10) as unknown as HTMLElement, 800)).toBe(true);
-    expect(needsScroll(fakeList(760) as unknown as HTMLElement, 800)).toBe(true);
+    expect(isListOutOfView(fakeList(-10) as unknown as HTMLElement, 800)).toBe(true);
+    expect(isListOutOfView(fakeList(760) as unknown as HTMLElement, 800)).toBe(true);
   });
 
   it('leaves the page alone when the list start is already on screen', () => {
-    expect(needsScroll(fakeList(300) as unknown as HTMLElement, 800)).toBe(false);
+    expect(isListOutOfView(fakeList(300) as unknown as HTMLElement, 800)).toBe(false);
   });
 });

@@ -217,12 +217,12 @@ describe('buildPoemLayout', () => {
     expect(layout.socialImage).toBeUndefined();
   });
 
-  it('hides adjacent-poems entirely when the poet has only one poem', () => {
+  it('hides the previous and next poems entirely when the poet has only one poem', () => {
     const layout = buildPoemLayout(basePoem, 'brda' as Parameters<typeof buildPoemLayout>[1]);
-    expect(layout.adjacentPoems.hidden).toBe(true);
+    expect(layout.previousNextPoems.isEmpty).toBe(true);
   });
 
-  it('drops the straight quote marks of a title from the page title, the heading text and the adjacent titles', () => {
+  it('drops the straight quote marks of a title from the page title, the heading text and the previous and next titles', () => {
     const quoted = {
       ...basePoem,
       title: '"البردة"',
@@ -233,7 +233,7 @@ describe('buildPoemLayout', () => {
     expect(layout.title).toBe('البردة - المتنبي | قافية');
     expect(layout.jsonLd[0].name).toBe('البردة');
     expect(layout.crumbItems.at(-1)?.name).toBe('البردة');
-    expect(layout.adjacentPoems.previousTitle).toBe('السابقة');
-    expect(layout.adjacentPoems.nextTitle).toBe('التالية');
+    expect(layout.previousNextPoems.previousTitle).toBe('السابقة');
+    expect(layout.previousNextPoems.nextTitle).toBe('التالية');
   });
 });

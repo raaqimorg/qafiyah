@@ -1,4 +1,4 @@
-export function browserStorage(): Storage | undefined {
+export function getLocalStorage(): Storage | undefined {
   try {
     return window.localStorage;
   } catch {

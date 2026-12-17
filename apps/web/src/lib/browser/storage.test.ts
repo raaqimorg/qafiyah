@@ -1,8 +1,8 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { browserStorage } from './storage';
+import { getLocalStorage } from './storage';
 
-describe('browserStorage', () => {
+describe('getLocalStorage', () => {
   afterEach(() => {
     vi.unstubAllGlobals();
   });
@@ -10,7 +10,7 @@ describe('browserStorage', () => {
   it('returns the window storage when the browser allows it', () => {
     const storage = { getItem: () => null };
     vi.stubGlobal('window', { localStorage: storage });
-    expect(browserStorage()).toBe(storage);
+    expect(getLocalStorage()).toBe(storage);
   });
 
   it('returns nothing when reading localStorage throws a SecurityError', () => {
@@ -19,10 +19,10 @@ describe('browserStorage', () => {
         throw new DOMException('Access is denied for this document.', 'SecurityError');
       },
     });
-    expect(browserStorage()).toBeUndefined();
+    expect(getLocalStorage()).toBeUndefined();
   });
 
   it('returns nothing on the server, where there is no window', () => {
-    expect(browserStorage()).toBeUndefined();
+    expect(getLocalStorage()).toBeUndefined();
   });
 });

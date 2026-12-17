@@ -4,7 +4,7 @@ import {
   readCachedUser,
 } from '@/lib/account/cached-user';
 import { SIGNED_IN_HINT_COOKIE, signedInHintCookie } from '@/lib/account/signed-in-hint';
-import { browserStorage } from '@/lib/browser/storage';
+import { getLocalStorage } from '@/lib/browser/storage';
 
 import type { ViewerPayload } from '@/lib/server/viewer-response';
 
@@ -64,7 +64,7 @@ function pickAvatar(user: CachedUser): Pick<CachedUser, 'avatarData' | 'avatarFa
 
 async function loadAvatar(payload: ViewerPayload): Promise<CachedUser> {
   if (payload.avatarUrl === null) return { ...payload, avatarData: null, avatarFailedAt: null };
-  const storage = browserStorage();
+  const storage = getLocalStorage();
   const previous = storage === undefined ? undefined : readCachedUser(storage);
   if (previous !== undefined && previous.avatarUrl === payload.avatarUrl) {
     if (previous.avatarData !== null) return { ...payload, ...pickAvatar(previous) };

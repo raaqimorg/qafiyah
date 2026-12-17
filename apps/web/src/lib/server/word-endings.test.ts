@@ -4,7 +4,7 @@ vi.mock('./client', () => ({
   apiServer: { GET: vi.fn() },
 }));
 
-import { failure, ok, okIn } from '@/test/api-results';
+import { failure, ok, okInLocale } from '@/test/api-results';
 
 import { apiServer } from './client';
 import { oneLetterEndings, wordEnding, wordEndingSlugs, wordEndingWords } from './word-endings';
@@ -36,7 +36,7 @@ describe('wordEndingSlugs', () => {
 
 describe('wordEnding', () => {
   it('returns the ending of a slug', async () => {
-    get.mockResolvedValue(okIn({ data: DETAIL }, 'ar'));
+    get.mockResolvedValue(okInLocale({ data: DETAIL }, 'ar'));
     expect(await wordEnding('zHmY')).toEqual(DETAIL);
     expect(get).toHaveBeenCalledWith('/word-endings/{slug}', {
       params: { path: { slug: 'zHmY' }, query: {} },
@@ -44,12 +44,12 @@ describe('wordEnding', () => {
   });
 
   it('returns null when the API answers an English request in Arabic', async () => {
-    get.mockResolvedValue(okIn({ data: DETAIL }, 'ar'));
+    get.mockResolvedValue(okInLocale({ data: DETAIL }, 'ar'));
     expect(await wordEnding('zHmY', 'en')).toBeNull();
   });
 
   it('returns the English ending when the API answers in English', async () => {
-    get.mockResolvedValue(okIn({ data: DETAIL }, 'en'));
+    get.mockResolvedValue(okInLocale({ data: DETAIL }, 'en'));
     expect(await wordEnding('zHmY', 'en')).toEqual(DETAIL);
   });
 

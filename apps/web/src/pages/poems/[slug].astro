@@ -59,8 +59,8 @@ const relatedItems = (poem.relatedPoems ?? []).map((item) => ({
   description={layout.description}
   canonical={layout.canonical}
   alternates={layout.alternates}
-  prevUrl={layout.adjacentPoems.previousHref}
-  nextUrl={layout.adjacentPoems.nextHref}
+  previousUrl={layout.previousNextPoems.previousHref}
+  nextUrl={layout.previousNextPoems.nextHref}
   ogType="article"
   ogTitle={layout.ogTitle}
   ogDescription={layout.ogDescription}
@@ -123,19 +123,19 @@ const relatedItems = (poem.relatedPoems ?? []).map((item) => ({
           </a>
         </p>
       )}
-      {!layout.adjacentPoems.hidden && (
+      {!layout.previousNextPoems.isEmpty && (
         <PreviousNext
           label={messages.poem.previousNextNav}
           previous={{
-            href: layout.adjacentPoems.previousHref,
+            href: layout.previousNextPoems.previousHref,
             label: messages.poem.previous,
-            title: layout.adjacentPoems.previousTitle,
+            title: layout.previousNextPoems.previousTitle,
             emptyTitle: messages.poem.noPrevious,
           }}
           next={{
-            href: layout.adjacentPoems.nextHref,
+            href: layout.previousNextPoems.nextHref,
             label: messages.poem.next,
-            title: layout.adjacentPoems.nextTitle,
+            title: layout.previousNextPoems.nextTitle,
             emptyTitle: messages.poem.noNext,
           }}
         />

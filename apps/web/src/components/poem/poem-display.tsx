@@ -23,7 +23,7 @@ import { PoemToolbar } from '@/components/poem/poem-toolbar';
 import { SelectedVersesShareButton, ShareSheet, ShareTrigger } from '@/components/share';
 import { textLinkVariants } from '@/components/ui/text-link';
 import { SITE_URL } from '@/env';
-import { stripTashkeel } from '@/lib/arabic';
+import { stripDiacritics } from '@/lib/arabic';
 import { cn } from '@/lib/class-names';
 import { pathForLocale } from '@/lib/i18n/locales';
 import { MessagesProvider, useMessages } from '@/lib/i18n/messages-context';
@@ -68,12 +68,12 @@ function useHighlightTerms(): readonly string[] {
 
 function highlightVerse(text: string, regex: RegExp): ReactNode {
   const segments = highlightSegments(text, regex);
-  if (segments.length === 1 && segments[0]?.highlighted !== true) return text;
+  if (segments.length === 1 && segments[0]?.isHighlighted !== true) return text;
   return (
     <>
       {segments.map((segment, index) => {
         const key = `${segment.text}-${index}`;
-        return segment.highlighted ? (
+        return segment.isHighlighted ? (
           <mark key={key} data-highlight="" className={HIGHLIGHT_MARK}>
             {segment.text}
           </mark>
@@ -197,14 +197,16 @@ function PoemBody({
   const [areDiacriticsShown, setAreDiacriticsShown] = useState(true);
   const shownVerses = useMemo(
     () =>
-      areDiacriticsShown ? verses : verses.map((verse) => verse.map((part) => stripTashkeel(part))),
+      areDiacriticsShown
+        ? verses
+        : verses.map((verse) => verse.map((part) => stripDiacritics(part))),
     [verses, areDiacriticsShown]
   );
   const highlightTerms = useHighlightTerms();
   const highlightRegex = useMemo(
     () =>
       buildHighlightRegex(
-        areDiacriticsShown ? highlightTerms : highlightTerms.map((term) => stripTashkeel(term))
+        areDiacriticsShown ? highlightTerms : highlightTerms.map((term) => stripDiacritics(term))
       ),
     [highlightTerms, areDiacriticsShown]
   );
@@ -328,7 +330,7 @@ function PoemBody({
                   )}
                 >
                   {verse.map((part, partIndex) => {
-                    const text = areDiacriticsShown ? part : stripTashkeel(part);
+                    const text = areDiacriticsShown ? part : stripDiacritics(part);
                     return (
                       <p
                         // oxlint-disable-next-line react/no-array-index-key -- parts keep their order within the stored row and can repeat

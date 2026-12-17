@@ -23,7 +23,7 @@ export interface Props {
   articleAuthor?: string | undefined;
   articleSection?: string | undefined;
   robotsIndex?: boolean | undefined;
-  prevUrl?: string | undefined;
+  previousUrl?: string | undefined;
   nextUrl?: string | undefined;
   jsonLd?: AnyJsonLdDoc | readonly AnyJsonLdDoc[] | undefined;
   preconnect?: readonly string[] | undefined;
@@ -48,7 +48,7 @@ const {
   articleAuthor,
   articleSection,
   robotsIndex = true,
-  prevUrl,
+  previousUrl,
   nextUrl,
   jsonLd,
   preconnect = [],
@@ -104,7 +104,7 @@ const isArticle = ogType === 'article';
   alternates.map((alternate) => (
     <link rel="alternate" hreflang={alternate.hreflang} href={absolutize(alternate.href)} />
   ))}
-{prevUrl && <link rel="prev" href={absolutize(prevUrl)} />}
+{previousUrl && <link rel="prev" href={absolutize(previousUrl)} />}
 {nextUrl && <link rel="next" href={absolutize(nextUrl)} />}
 
 <meta property="og:type" content={ogType} />

@@ -8,7 +8,7 @@ vi.mock('@/lib/server/cache', () => ({ CACHE_HTML: 'cache-html', CACHE_NONE: 'ca
 vi.mock('@/lib/observability/report-error', () => ({ reportError: vi.fn() }));
 
 import { apiServer } from '@/lib/server/client';
-import { failure, ok, okIn } from '@/test/api-results';
+import { failure, ok, okInLocale } from '@/test/api-results';
 
 import TaxonomyTermPage from './[taxonomy]/[slug].astro';
 
@@ -69,7 +69,7 @@ describe.each(SECTIONS)('GET /%s/[slug]', (section) => {
             nextCursor: 'n',
             previousCursor: null,
           })
-        : okIn({ data: { name: 'الطويل', slug: 'altawil', poemCount: 31 } }, 'ar')
+        : okInLocale({ data: { name: 'الطويل', slug: 'altawil', poemCount: 31 } }, 'ar')
     );
     const response = await render(section, `${base}?cursor=b`);
     expect(response.status).toBe(301);

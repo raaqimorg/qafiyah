@@ -3,7 +3,7 @@ import { err, errAsync, ok, okAsync, type Result, ResultAsync } from 'neverthrow
 import { SITE_WORDMARK_PATH } from '@/lib/seo/site';
 import { PRODUCTION_DOMAIN } from '@qafiyah/config';
 
-export type VerseCardText = {
+export type VerseImageText = {
   readonly text: string;
   readonly poet: string;
   readonly font: string;
@@ -11,7 +11,7 @@ export type VerseCardText = {
 
 type MeasureLine = (line: string, fontSize: number) => number;
 
-type VerseCardLayout = {
+type VerseImageLayout = {
   readonly fontSize: number;
   readonly lines: readonly string[];
   readonly height: number;
@@ -21,8 +21,8 @@ type VerseCardLayout = {
 const WIDTH = 1080;
 const PADDING = 88;
 const CONTENT_WIDTH = WIDTH - PADDING * 2;
-const MAX_FONT = 54;
-const MIN_FONT = 28;
+const MAX_FONT_SIZE = 54;
+const MIN_FONT_SIZE = 28;
 const LINE_RATIO = 1.65;
 const FOOTER_FONT = 30;
 const MAX_PIXEL_RATIO = 2;
@@ -47,7 +47,7 @@ function wrapLine(line: string, fontSize: number, measure: MeasureLine): readonl
   return wrapped;
 }
 
-function cardHeight(lines: readonly string[], fontSize: number): number {
+function imageHeight(lines: readonly string[], fontSize: number): number {
   const lineHeight = fontSize * LINE_RATIO;
   const bodyHeight = lines.reduce(
     (sum, line) => sum + (line === '' ? lineHeight / 2 : lineHeight),
@@ -58,21 +58,22 @@ function cardHeight(lines: readonly string[], fontSize: number): number {
   );
 }
 
-export function layoutVerseCard(
+export function layoutVerseImage(
   text: string,
   measure: MeasureLine,
   devicePixelRatio: number
-): VerseCardLayout | null {
+): VerseImageLayout | null {
   const source = text.split('\n');
   const pixelRatio = Math.min(devicePixelRatio, MAX_PIXEL_RATIO);
-  for (let fontSize = MAX_FONT; fontSize >= MIN_FONT; fontSize -= 1) {
+  for (let fontSize = MAX_FONT_SIZE; fontSize >= MIN_FONT_SIZE; fontSize -= 1) {
     const fitsWidth =
-      fontSize === MIN_FONT || source.every((line) => measure(line, fontSize) <= CONTENT_WIDTH);
+      fontSize === MIN_FONT_SIZE ||
+      source.every((line) => measure(line, fontSize) <= CONTENT_WIDTH);
     if (!fitsWidth) continue;
     const lines = source.flatMap((line) =>
       line === '' ? [''] : wrapLine(line, fontSize, measure)
     );
-    const height = cardHeight(lines, fontSize);
+    const height = imageHeight(lines, fontSize);
     if (height <= MAX_HEIGHT) return { fontSize, lines, height, pixelRatio };
   }
   return null;
@@ -124,10 +125,10 @@ function drawLogo(
   return ok(undefined);
 }
 
-function drawCard(
+function drawImage(
   canvas: HTMLCanvasElement,
   logo: HTMLImageElement,
-  { text, poet, font }: VerseCardText,
+  { text, poet, font }: VerseImageText,
   direction: CanvasDirection
 ): ResultAsync<Blob | null, Error> {
   const ctx = canvas.getContext('2d');
@@ -136,7 +137,7 @@ function drawCard(
     ctx.font = `${fontSize}px ${font}`;
     return ctx.measureText(line).width;
   };
-  const layout = layoutVerseCard(text, measure, window.devicePixelRatio);
+  const layout = layoutVerseImage(text, measure, window.devicePixelRatio);
   if (layout === null) return okAsync(null);
   const { fontSize, lines, height, pixelRatio } = layout;
   canvas.width = Math.floor(WIDTH * pixelRatio);
@@ -170,14 +171,14 @@ function drawCard(
   return canvasBlob(canvas);
 }
 
-export function drawVerseCard(
-  card: VerseCardText,
+export function drawVerseImage(
+  card: VerseImageText,
   fileName: string,
   direction: CanvasDirection
 ): ResultAsync<File | null, Error> {
   return ResultAsync.fromSafePromise(document.fonts.ready)
     .andThen(loadLogo)
-    .andThen((logo) => drawCard(document.createElement('canvas'), logo, card, direction))
+    .andThen((logo) => drawImage(document.createElement('canvas'), logo, card, direction))
     .map((blob) =>
       blob === null ? null : new File([blob], `${fileName}.png`, { type: 'image/png' })
     );

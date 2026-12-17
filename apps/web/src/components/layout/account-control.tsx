@@ -9,7 +9,7 @@ import {
   type UserState,
 } from '@/lib/account/cached-user';
 import { hasSignedInHint, loadCurrentUser } from '@/lib/account/current-user';
-import { browserStorage } from '@/lib/browser/storage';
+import { getLocalStorage } from '@/lib/browser/storage';
 import { cn } from '@/lib/class-names';
 import { pathForLocale } from '@/lib/i18n/locales';
 import { messagesFor } from '@/lib/i18n/messages';
@@ -69,7 +69,7 @@ export function AccountControl({ compact = false, locale = 'ar' }: Props) {
     };
   }, []);
 
-  const state = fetched ?? stateFromHint(browserStorage, snapshot);
+  const state = fetched ?? stateFromHint(getLocalStorage, snapshot);
   if (state.kind === 'anonymous') return null;
 
   return <span className={compact ? COMPACT_SLOT : SLOT}>{renderState(state, compact, link)}</span>;

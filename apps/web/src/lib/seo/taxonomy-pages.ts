@@ -55,7 +55,7 @@ type LayoutView = {
   readonly title: string;
   readonly description: string;
   readonly canonical: string;
-  readonly prevUrl?: string | undefined;
+  readonly previousUrl?: string | undefined;
   readonly nextUrl?: string | undefined;
   readonly alternates: readonly Alternate[];
   readonly jsonLd: readonly [CollectionPageDoc<CreativeWorkRef | CollectionRef>, BreadcrumbListDoc];
@@ -138,7 +138,7 @@ export function buildTaxonomyTermView(
       firstAttributedSample(poems)
     ),
     canonical: at(taxonomyUrl(section, slug, cursor)),
-    prevUrl: pag.prevUrl,
+    previousUrl: pag.previousUrl,
     nextUrl: pag.nextUrl,
     alternates: buildAlternates(taxonomyUrl(section, slug, cursor), load.locales ?? []),
     jsonLd: [collectionJsonLd, buildBreadcrumbList(crumbItems)],

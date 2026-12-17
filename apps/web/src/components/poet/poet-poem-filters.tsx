@@ -10,7 +10,7 @@ import {
   POET_FACET_LIST,
   type PoetFilterKey,
   type PoetFilterSelection,
-  samePoetFilters,
+  areSamePoetFilters,
 } from '@/lib/poets/poet-filters';
 import { toSelectOptions } from '@/lib/search/filter-options';
 import { SEARCH_TOOLS } from '@/styles/design-tokens';
@@ -49,7 +49,7 @@ export function PoetPoemFilters({ facets, selected, clearHref, onApply, onClearC
   const shown = draft ?? selected;
 
   const applyFilters = (next: PoetFilterSelection) => {
-    if (!samePoetFilters(next, selected)) onApply(next);
+    if (!areSamePoetFilters(next, selected)) onApply(next);
   };
 
   const handleChange = (key: PoetFilterKey, value: string[]) => {

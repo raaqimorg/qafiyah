@@ -1,7 +1,7 @@
 import { Idiomorph } from 'idiomorph';
 
 import { localeRoute } from '@/lib/i18n/locales';
-import { feelingUrl } from '@/lib/urls';
+import { feelingsUrl } from '@/lib/urls';
 
 const LEAVE_DURATION_MILLISECONDS = 300;
 
@@ -10,7 +10,7 @@ const isFeelingNode = (node: Node): node is HTMLElement | SVGElement =>
   Object.hasOwn(node.dataset, 'feelingNode');
 
 const isFeelingPath = (path: string): boolean =>
-  path === feelingUrl() || path.startsWith(`${feelingUrl()}/`);
+  path === feelingsUrl() || path.startsWith(`${feelingsUrl()}/`);
 
 export const isFeelingNavigation = (from: URL, to: URL): boolean => {
   const fromRoute = localeRoute(from.pathname);

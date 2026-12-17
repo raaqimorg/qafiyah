@@ -12,7 +12,7 @@ import { pathForLocale, pageLocale } from '@/lib/i18n/locales';
 import { messagesFor } from '@/lib/i18n/messages';
 import { allFeelings } from '@/lib/server/feelings';
 import { buildFeelingsIndexSeo } from '@/lib/seo/feelings-page';
-import { feelingUrl } from '@/lib/urls';
+import { feelingsUrl } from '@/lib/urls';
 
 const locale = pageLocale(Astro.locals);
 const [feelings, locales] = await Promise.all([allFeelings(locale), publishedLocales()]);
@@ -24,8 +24,8 @@ Astro.response.headers.set('Cache-Control', CACHE_HTML);
 <Layout
   title={seo.title}
   description={seo.description}
-  canonical={pathForLocale(locale, feelingUrl())}
-  alternates={buildAlternates(feelingUrl(), locales)}
+  canonical={pathForLocale(locale, feelingsUrl())}
+  alternates={buildAlternates(feelingsUrl(), locales)}
   jsonLd={seo.jsonLd}
 >
   <FeelingNavigation slot="head" />

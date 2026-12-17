@@ -3,7 +3,12 @@ import { describe, expect, it } from 'vitest';
 
 import { MessagesProvider } from '@/lib/i18n/messages-context';
 
-import { SelectedVersesShareButton, ShareButton, ShareImageRow, type ImageCard } from './share';
+import {
+  SelectedVersesShareButton,
+  ShareButton,
+  ShareImageRow,
+  type VerseImageState,
+} from './share';
 
 const html = renderToStaticMarkup(<ShareButton title="Share" text="Body" path="/poems/Abcd" />);
 
@@ -45,10 +50,10 @@ describe('SelectedVersesShareButton', () => {
 });
 
 describe('ShareImageRow', () => {
-  const render = (card: ImageCard) =>
+  const render = (verseImage: VerseImageState) =>
     renderToStaticMarkup(
       <MessagesProvider locale="en">
-        <ShareImageRow card={card} />
+        <ShareImageRow verseImage={verseImage} />
       </MessagesProvider>
     );
 

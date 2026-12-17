@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest';
 
-import { claimTiming, methodLabel, timeRequest, type RequestAttributes } from './request-timing';
+import {
+  claimRequestTiming,
+  methodLabel,
+  timeRequest,
+  type RequestAttributes,
+} from './request-timing';
 
 function clock(...readings: number[]): () => number {
   let i = 0;
@@ -109,16 +114,16 @@ describe('timeRequest', () => {
   });
 });
 
-describe('claimTiming', () => {
+describe('claimRequestTiming', () => {
   it('lets only the first pass through a request time it, so a rewrite is not timed twice', () => {
-    const locals: { requestTimed?: boolean } = {};
-    expect(claimTiming(locals)).toBe(true);
-    expect(claimTiming(locals)).toBe(false);
-    expect(claimTiming(locals)).toBe(false);
+    const locals: { isRequestTimed?: boolean } = {};
+    expect(claimRequestTiming(locals)).toBe(true);
+    expect(claimRequestTiming(locals)).toBe(false);
+    expect(claimRequestTiming(locals)).toBe(false);
   });
 
   it('gives each request its own claim', () => {
-    expect(claimTiming({})).toBe(true);
-    expect(claimTiming({})).toBe(true);
+    expect(claimRequestTiming({})).toBe(true);
+    expect(claimRequestTiming({})).toBe(true);
   });
 });

@@ -6,12 +6,12 @@ export type PoetFilterSelection = Readonly<Record<PoetFilterKey, readonly string
 
 export const NO_POET_FILTERS: PoetFilterSelection = { meter: [], rhyme: [], theme: [] };
 
-type Listed = { readonly slug: string };
+type WithSlug = { readonly slug: string };
 
 type PoetFacetLists = {
-  readonly meters: readonly Listed[];
-  readonly rhymes: readonly Listed[];
-  readonly themes: readonly Listed[];
+  readonly meters: readonly WithSlug[];
+  readonly rhymes: readonly WithSlug[];
+  readonly themes: readonly WithSlug[];
 };
 
 export const POET_FACET_LIST = {
@@ -36,7 +36,7 @@ export function hasPoetFilters(selection: PoetFilterSelection): boolean {
   return POET_FILTER_KEYS.some((key) => selection[key].length > 0);
 }
 
-export function everyPoetFilterListed(
+export function areAllPoetFiltersListed(
   selection: PoetFilterSelection,
   facets: PoetFacetLists
 ): boolean {
@@ -47,7 +47,7 @@ export function everyPoetFilterListed(
   );
 }
 
-export function samePoetFilters(a: PoetFilterSelection, b: PoetFilterSelection): boolean {
+export function areSamePoetFilters(a: PoetFilterSelection, b: PoetFilterSelection): boolean {
   return POET_FILTER_KEYS.every(
     (key) => a[key].length === b[key].length && a[key].every((slug) => b[key].includes(slug))
   );

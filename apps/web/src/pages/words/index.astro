@@ -8,11 +8,11 @@ import { pathForLocale, pageLocale } from '@/lib/i18n/locales';
 import { messagesFor } from '@/lib/i18n/messages';
 import { oneLetterEndings } from '@/lib/server/word-endings';
 import { buildWordEndingsIndexSeo, wordEndingLabel } from '@/lib/seo/word-endings-page';
-import { isCanonical, wordEndingUrl } from '@/lib/urls';
+import { isCanonical, wordEndingsUrl, wordEndingUrl } from '@/lib/urls';
 
 const locale = pageLocale(Astro.locals);
 const messages = messagesFor(locale);
-const canonical = wordEndingUrl();
+const canonical = wordEndingsUrl();
 if (!isCanonical(Astro.url, canonical))
   return Astro.redirect(pathForLocale(locale, canonical), 301);
 const [endings, locales] = await Promise.all([oneLetterEndings(locale), publishedLocales()]);

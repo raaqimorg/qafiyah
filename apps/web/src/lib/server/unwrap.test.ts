@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { isTransientNetworkError } from '@/lib/observability/is-transient-network-error';
 import { SSR_NETWORK_RETRY_COUNT } from '@/lib/server/unwrap';
-import { failure, ok, okIn } from '@/test/api-results';
+import { failure, ok, okInLocale } from '@/test/api-results';
 
 import { getInLanguageOrNull, getOrNull, getPageInLanguageOrNull, unwrap } from './unwrap';
 
@@ -43,13 +43,17 @@ describe('getOrNull', () => {
 describe('getInLanguageOrNull', () => {
   it('returns the inner data when the answer is in the language', async () => {
     expect(
-      await getInLanguageOrNull('en', () => Promise.resolve(okIn({ data: { name: 'x' } }, 'en')))
+      await getInLanguageOrNull('en', () =>
+        Promise.resolve(okInLocale({ data: { name: 'x' } }, 'en'))
+      )
     ).toEqual({ name: 'x' });
   });
 
   it('returns null when the answer falls back to Arabic', async () => {
     expect(
-      await getInLanguageOrNull('en', () => Promise.resolve(okIn({ data: { name: 'x' } }, 'ar')))
+      await getInLanguageOrNull('en', () =>
+        Promise.resolve(okInLocale({ data: { name: 'x' } }, 'ar'))
+      )
     ).toBeNull();
   });
 
@@ -67,7 +71,7 @@ describe('getInLanguageOrNull', () => {
 describe('getPageInLanguageOrNull', () => {
   const page = (language: string) =>
     Promise.resolve(
-      okIn({ data: [1], nextCursor: null, previousCursor: null, totalCount: 1 }, language)
+      okInLocale({ data: [1], nextCursor: null, previousCursor: null, totalCount: 1 }, language)
     );
 
   it('returns the page when the answer is in the language', async () => {

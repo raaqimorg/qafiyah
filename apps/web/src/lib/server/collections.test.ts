@@ -6,7 +6,7 @@ vi.mock('./client', () => ({
   apiServer: { GET: vi.fn() },
 }));
 
-import { failure, ok, okIn } from '@/test/api-results';
+import { failure, ok, okInLocale } from '@/test/api-results';
 
 import { apiServer } from './client';
 import { allCollections, getCollection } from './collections';
@@ -31,7 +31,7 @@ describe('allCollections', () => {
 
 describe('getCollection', () => {
   it('returns the unwrapped collection on success', async () => {
-    get.mockResolvedValue(okIn({ data: COLLECTION }, 'ar'));
+    get.mockResolvedValue(okInLocale({ data: COLLECTION }, 'ar'));
     const collection = await getCollection('almuallaqat' as CollectionSlug);
     expect(collection).toEqual(COLLECTION);
     expect(get).toHaveBeenCalledWith('/collections/{slug}', {

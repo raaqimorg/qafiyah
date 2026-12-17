@@ -68,7 +68,7 @@ export function buildPoetsIndexView(input: {
   const isFiltered = Boolean(activeEra ?? queryFilter);
 
   const pag = derivePagination(page, (c) =>
-    at(poetsUrl({ era: eraParam, q: queryFilter, cursor: c }))
+    at(poetsUrl({ era: eraParam, query: queryFilter, cursor: c }))
   );
 
   const poetsLabel = messages.count('poets', page.totalCount);

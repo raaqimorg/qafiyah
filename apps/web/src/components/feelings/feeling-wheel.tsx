@@ -13,7 +13,7 @@ import {
 } from '@/lib/feelings/upright-layout';
 import { pathForLocale } from '@/lib/i18n/locales';
 import { messagesFor } from '@/lib/i18n/messages';
-import { feelingUrl } from '@/lib/urls';
+import { feelingsUrl, feelingUrl } from '@/lib/urls';
 import { LOCALES, type Locale } from '@qafiyah/config';
 
 import type { FeelingNode } from '@/lib/feelings/feeling-tree';
@@ -133,7 +133,7 @@ function FeelingTree({ layout, path, locale }: FeelingTreeProps) {
               )}
             />
           ))}
-          <a href={pathForLocale(locale, feelingUrl())} className={LINK_CLASS}>
+          <a href={pathForLocale(locale, feelingsUrl())} className={LINK_CLASS}>
             <HitArea
               box={[
                 { x: -TRUNK_HIT_HALF_WIDTH, y: TRUNK_LABEL_Y - TRUNK_FONT_SIZE },
@@ -331,7 +331,7 @@ function ColumnTree({ tree, path, locale }: FeelingWheelProps) {
         ))}
       </svg>
       <a
-        href={pathForLocale(locale, feelingUrl())}
+        href={pathForLocale(locale, feelingsUrl())}
         style={{ insetInlineStart: 0, top: 0 }}
         className={cn(TRUNK_LINK_CLASS, 'absolute')}
       >
@@ -411,7 +411,7 @@ function StackedTree({ tree, path, locale }: FeelingWheelProps) {
   const wheelLabel = messagesFor(locale).feelings.tree;
   return (
     <nav id="feeling-frame-stacked" aria-label={wheelLabel} className="@min-feeling-columns:hidden">
-      <a href={pathForLocale(locale, feelingUrl())} className={TRUNK_LINK_CLASS}>
+      <a href={pathForLocale(locale, feelingsUrl())} className={TRUNK_LINK_CLASS}>
         {wheelLabel}
       </a>
       <StackedList feelings={tree} parentPath={[]} path={path} locale={locale} />
