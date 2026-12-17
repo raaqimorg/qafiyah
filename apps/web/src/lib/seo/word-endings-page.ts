@@ -14,7 +14,7 @@ import { sanitizeMetaText, withBrand } from '@/lib/seo/meta-text';
 import { wordEndingsUrl, wordEndingUrl } from '@/lib/urls';
 import { DEFAULT_LOCALE } from '@qafiyah/config';
 
-import type { WordEnding, WordEndingSummary, WordEndingWordsPage } from '@/lib/server/word-endings';
+import type { WordEnding, WordEndingSummary, WordEndingWord } from '@/lib/api/schema-types';
 import type { Locale } from '@qafiyah/config';
 
 const FIRST_WORDS = 5;
@@ -27,25 +27,23 @@ export type WordEndingsSeo = {
 
 export type WordEndingSeo = WordEndingsSeo & { readonly crumbItems: readonly BreadcrumbItem[] };
 
-type EndingText = Pick<WordEndingSummary, 'ending'> & {
-  readonly translation?: { readonly label?: string | null | undefined } | null | undefined;
-};
+type LabeledWordEnding = Pick<WordEndingSummary, 'ending' | 'translation'>;
 
-const translatedLabel = (row: EndingText): string | undefined =>
+const translatedLabel = (row: LabeledWordEnding): string | undefined =>
   row.translation?.label ?? undefined;
 
-export function readableLonger<T extends EndingText>(
+export function readableLonger<T extends LabeledWordEnding>(
   longer: readonly T[],
   locale: Locale
 ): readonly T[] {
   return longer.filter((item) => locale === DEFAULT_LOCALE || (item.translation ?? null) !== null);
 }
 
-export function wordEndingLabel(row: EndingText, locale: Locale): string {
+export function wordEndingLabel(row: LabeledWordEnding, locale: Locale): string {
   return messagesFor(locale).wordEndings.label(row.ending, translatedLabel(row));
 }
 
-export function wordEndingHeading(row: EndingText, locale: Locale): string {
+export function wordEndingHeading(row: LabeledWordEnding, locale: Locale): string {
   return messagesFor(locale).wordEndings.heading(row.ending, translatedLabel(row));
 }
 
@@ -58,7 +56,7 @@ function leadCrumbs(locale: Locale): readonly BreadcrumbItem[] {
 }
 
 const endingRefs = (
-  endings: readonly (EndingText & Pick<WordEndingSummary, 'slug'>)[],
+  endings: readonly (LabeledWordEnding & Pick<WordEndingSummary, 'slug'>)[],
   locale: Locale
 ): readonly CollectionPageRef[] =>
   endings.map((item) =>
@@ -93,7 +91,7 @@ export function buildWordEndingsIndexSeo(
 
 export function buildWordEndingSeo(input: {
   readonly ending: WordEnding;
-  readonly words: readonly WordEndingWordsPage['data'][number][];
+  readonly words: readonly WordEndingWord[];
   readonly cursor: string | undefined;
   readonly locale: Locale;
 }): WordEndingSeo {

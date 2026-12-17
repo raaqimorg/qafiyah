@@ -5,7 +5,7 @@ import { MessagesProvider } from '@/lib/i18n/messages-context';
 
 import { SearchSection } from './sections';
 
-import type { PoemSearchResult } from '@/lib/api/result-types';
+import type { PoemSearchResult } from '@/lib/api/schema-types';
 
 const ITEM = {
   type: 'poem',

@@ -5,18 +5,15 @@ import { DEFAULT_LOCALE, type Locale } from '@qafiyah/config';
 import { apiFailure, getInLanguageOrNull, isNotFoundStatus, safeCall } from './call-api';
 import { apiServer } from './client';
 
-import type { Ok } from './types';
 import type { EraSlug, PoetSlug } from '@/lib/api/brands';
+import type { Facets, Poet, PoetSitemapEntry, PoetSummaryPage } from '@/lib/api/schema-types';
 import type { PoetFilterSelection } from '@/lib/poets/poet-filters';
-
-export type PoetsList = Ok<'/poets'>;
-export type Poet = Ok<'/poets/{slug}'>['data'];
 
 export async function getPoetsPage(
   cursor: string | undefined,
   opts?: { readonly era?: EraSlug | undefined; readonly query?: string | undefined },
   locale: Locale = DEFAULT_LOCALE
-): Promise<PoetsList | null> {
+): Promise<PoetSummaryPage | null> {
   const result = await safeCall(() =>
     apiServer.GET('/poets', {
       params: {
@@ -37,8 +34,6 @@ export async function getPoetsPage(
   return result.data;
 }
 
-export type PoetSitemapEntry = Ok<'/poets/slugs'>['data'][number];
-
 export async function getPoetSlugsPage(
   cursor: string | undefined
 ): Promise<{ slugs: readonly PoetSitemapEntry[]; nextCursor: string | null } | null> {
@@ -57,13 +52,11 @@ export const getPoet = (slug: PoetSlug, locale: Locale = DEFAULT_LOCALE): Promis
     apiServer.GET('/poets/{slug}', { params: { path: { slug }, query: localeParam(locale) } })
   );
 
-export type PoetFacets = Ok<'/poems/facets'>['data'];
-
 export const getPoetFacets = (
   slug: PoetSlug,
   selection: PoetFilterSelection,
   locale: Locale = DEFAULT_LOCALE
-): Promise<PoetFacets | null> =>
+): Promise<Facets | null> =>
   getInLanguageOrNull(locale, () =>
     apiServer.GET('/poems/facets', {
       params: {

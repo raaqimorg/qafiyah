@@ -15,7 +15,7 @@ import {
 import { toSelectOptions } from '@/lib/search/filter-options';
 import { SEARCH_TOOLS } from '@/styles/design-tokens';
 
-import type { PoetFacets } from '@/lib/api/result-types';
+import type { Facets } from '@/lib/api/schema-types';
 import type { CountNoun, Messages } from '@/lib/i18n/messages/types';
 import type React from 'react';
 
@@ -32,7 +32,7 @@ const FILTERS: readonly FilterField[] = [
 ];
 
 type Props = {
-  readonly facets: PoetFacets;
+  readonly facets: Facets;
   readonly selected: PoetFilterSelection;
   readonly clearHref: string;
   readonly onApply: (next: PoetFilterSelection) => void;

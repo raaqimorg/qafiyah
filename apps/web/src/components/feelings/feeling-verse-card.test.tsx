@@ -8,7 +8,7 @@ import { SITE_URL } from '@/env';
 
 import { FeelingVerseCard, verseCopyText } from './feeling-verse-card';
 
-import type { FeelingVerse } from '@/lib/server/feelings';
+import type { FeelingVerse } from '@/lib/api/schema-types';
 
 const verse = (overrides: Partial<FeelingVerse>): FeelingVerse => ({
   parts: ['وَرَدَ الفِراقُ عَلَيَّ يُتلِفُ مُهجَتي', 'يا بَرحَ قَلبي بِالفِراقِ الوارِدِ'],

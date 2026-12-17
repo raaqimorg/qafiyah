@@ -4,11 +4,7 @@ import { DEFAULT_LOCALE, type Locale } from '@qafiyah/config';
 import { apiFailure, getInLanguageOrNull, isNotFoundStatus, safeCall, unwrap } from './call-api';
 import { apiServer } from './client';
 
-import type { Ok } from './types';
-
-export type WordEndingSummary = Ok<'/word-endings'>['data'][number];
-export type WordEnding = Ok<'/word-endings/{slug}'>['data'];
-export type WordEndingWordsPage = Ok<'/word-endings/{slug}/words'>;
+import type { WordEnding, WordEndingSummary, WordEndingWordPage } from '@/lib/api/schema-types';
 
 export const oneLetterEndings = (
   locale: Locale = DEFAULT_LOCALE
@@ -34,7 +30,7 @@ export async function wordEndingWords(
   slug: string,
   cursor: string | undefined,
   locale: Locale = DEFAULT_LOCALE
-): Promise<WordEndingWordsPage | null> {
+): Promise<WordEndingWordPage | null> {
   const result = await safeCall(() =>
     apiServer.GET('/word-endings/{slug}/words', {
       params: {

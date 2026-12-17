@@ -4,7 +4,7 @@ vi.mock('@/lib/server/client', () => ({ apiServer: {} }));
 
 import { buildPoetLayout, buildPoetsIndexView } from './poets-page';
 
-import type { PoemsList } from '@/lib/server/poems';
+import type { PoemSummaryPage } from '@/lib/api/schema-types';
 
 const basePoet = {
   name: 'إباء إسماعيل',
@@ -40,7 +40,7 @@ describe('buildPoetLayout', () => {
       { title: 'أمل', slug: 'p1', meter: { name: 'الكامل' } },
       { title: 'غربة', slug: 'p2', meter: { name: 'الكامل' } },
       { title: 'وطن', slug: 'p3', meter: { name: 'الكامل' } },
-    ] as unknown as PoemsList['data'];
+    ] as unknown as PoemSummaryPage['data'];
     const layout = buildPoetLayout({
       poet: basePoet,
       page: pageOf(poems),
@@ -54,7 +54,7 @@ describe('buildPoetLayout', () => {
     const poet = { ...basePoet, poemCount: 1 };
     const poems = [
       { title: 'أمل', slug: 'p1', meter: { name: 'الكامل' } },
-    ] as unknown as PoemsList['data'];
+    ] as unknown as PoemSummaryPage['data'];
     const layout = buildPoetLayout({ poet, page: pageOf(poems) });
     expect(layout.description).toBe(
       'ديوان إباء إسماعيل على قافية. شاعر من العصر المعاصر، له قصيدة: «أمل».'
@@ -67,7 +67,7 @@ describe('buildPoetLayout', () => {
       { title: long, slug: 'p1', meter: { name: 'الكامل' } },
       { title: long, slug: 'p2', meter: { name: 'الكامل' } },
       { title: long, slug: 'p3', meter: { name: 'الكامل' } },
-    ] as unknown as PoemsList['data'];
+    ] as unknown as PoemSummaryPage['data'];
     const layout = buildPoetLayout({
       poet: basePoet,
       page: pageOf(poems),

@@ -13,7 +13,7 @@ import { HEADING } from '@/styles/design-tokens';
 
 import { PoemCard, PoetCard } from './result-cards';
 
-import type { PoemSearchResult, PoetSearchResult } from '@/lib/api/result-types';
+import type { PoemSearchResult, PoetSearchResult } from '@/lib/api/schema-types';
 import type React from 'react';
 import type { Ref } from 'react';
 

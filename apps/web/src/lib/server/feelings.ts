@@ -4,11 +4,7 @@ import { DEFAULT_LOCALE, type Locale } from '@qafiyah/config';
 import { apiFailure, isNotFoundStatus, safeCall, unwrap } from './call-api';
 import { apiServer } from './client';
 
-import type { Ok } from './types';
-
-export type Feeling = Ok<'/feelings'>['data'][number];
-export type FeelingVersesPage = Ok<'/feelings/{slug}/verses'>;
-export type FeelingVerse = FeelingVersesPage['data'][number];
+import type { Feeling, FeelingVersePage } from '@/lib/api/schema-types';
 
 export const allFeelings = (locale: Locale = DEFAULT_LOCALE): Promise<readonly Feeling[]> =>
   unwrap(() => apiServer.GET('/feelings', { params: { query: localeParam(locale) } }));
@@ -17,7 +13,7 @@ export async function feelingVerses(
   slug: string,
   cursor: string | undefined,
   locale: Locale = DEFAULT_LOCALE
-): Promise<FeelingVersesPage | null> {
+): Promise<FeelingVersePage | null> {
   const result = await safeCall(() =>
     apiServer.GET('/feelings/{slug}/verses', {
       params: {

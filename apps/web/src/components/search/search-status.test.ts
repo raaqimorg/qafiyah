@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { deriveSearchStatus, deriveSectionStatus, type SectionStatus } from './search-status';
 
-import type { PoemSearchResult } from '@/lib/api/result-types';
+import type { PoemSearchResult } from '@/lib/api/schema-types';
 
 const results = [{ type: 'poem' }] as unknown as readonly PoemSearchResult[];
 

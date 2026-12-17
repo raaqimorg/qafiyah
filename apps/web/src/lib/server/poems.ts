@@ -6,7 +6,6 @@ import { apiFailure, getInLanguageOrNull, isNotFoundStatus, safeCall, unwrap } f
 import { apiServer } from './client';
 import { nthSlugPage, shardCount } from './sitemap/slug-pages';
 
-import type { Ok } from './types';
 import type {
   CollectionSlug,
   EraSlug,
@@ -16,8 +15,7 @@ import type {
   RhymeSlug,
   ThemeSlug,
 } from '@/lib/api/brands';
-
-export type Poem = Ok<'/poems/{slug}'>['data'];
+import type { Poem, PoemSummaryPage } from '@/lib/api/schema-types';
 
 export type PoemFilters = {
   readonly poet?: readonly PoetSlug[];
@@ -27,8 +25,6 @@ export type PoemFilters = {
   readonly rhyme?: readonly RhymeSlug[];
   readonly collection?: readonly CollectionSlug[];
 };
-
-export type PoemsList = Ok<'/poems'>;
 
 export const getPoemCount = async (): Promise<number> =>
   (await unwrap(() => apiServer.GET('/poems/count'))).totalCount;
@@ -66,7 +62,7 @@ export async function listPoems(
   filters: PoemFilters,
   cursor: string | undefined,
   locale: Locale = DEFAULT_LOCALE
-): Promise<PoemsList | null> {
+): Promise<PoemSummaryPage | null> {
   const result = await safeCall(() =>
     apiServer.GET('/poems', {
       params: {

@@ -32,7 +32,7 @@ import {
 import { poetPoemItems } from '@/lib/seo/poets-page';
 import { poetUrl } from '@/lib/urls';
 
-import type { PoemsPage, PoetFacets } from '@/lib/api/result-types';
+import type { PoemSummaryPage, Facets } from '@/lib/api/schema-types';
 import type { Locale } from '@qafiyah/config';
 import type { QueryClient } from '@tanstack/react-query';
 import type React from 'react';
@@ -51,8 +51,8 @@ function toListState({ meter, rhyme, theme, cursor }: PoetSearchValues): PoetLis
 type Props = {
   readonly poetSlug: string;
   readonly serverSearch: string;
-  readonly poems: PoemsPage;
-  readonly facets: PoetFacets | undefined;
+  readonly poems: PoemSummaryPage;
+  readonly facets: Facets | undefined;
   readonly locale?: Locale | undefined;
 };
 
@@ -65,7 +65,7 @@ async function fetchPoems(
   slug: string,
   { filters, cursor }: PoetListState,
   locale: Locale
-): Promise<PoemsPage> {
+): Promise<PoemSummaryPage> {
   const { data, response } = await apiBrowser.GET('/poems', {
     params: {
       query: {
@@ -86,7 +86,7 @@ async function fetchFacets(
   slug: string,
   { filters }: PoetListState,
   locale: Locale
-): Promise<PoetFacets> {
+): Promise<Facets> {
   const { data, response } = await apiBrowser.GET('/poems/facets', {
     params: {
       query: {
@@ -102,7 +102,7 @@ async function fetchFacets(
   return data.data;
 }
 
-function canFilter(facets: PoetFacets | undefined, isFiltered: boolean): facets is PoetFacets {
+function canFilter(facets: Facets | undefined, isFiltered: boolean): facets is Facets {
   return (
     facets !== undefined &&
     (isFiltered ||

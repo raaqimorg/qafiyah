@@ -1,6 +1,4 @@
-import type { components } from '@/lib/generated/openapi/schema.gen';
-
-type Feeling = components['schemas']['Feeling'];
+import type { Feeling } from '@/lib/api/schema-types';
 
 export type FeelingNode = {
   readonly slug: string;
@@ -9,9 +7,7 @@ export type FeelingNode = {
   readonly children: readonly FeelingNode[];
 };
 
-export function buildFeelingTree(
-  feelings: readonly Pick<Feeling, 'slug' | 'name' | 'verseCount' | 'parentSlug'>[]
-): readonly FeelingNode[] {
+export function buildFeelingTree(feelings: readonly Feeling[]): readonly FeelingNode[] {
   const childrenOf = (parent: string | null): readonly FeelingNode[] =>
     feelings
       .filter((feeling) => (feeling.parentSlug ?? null) === parent)

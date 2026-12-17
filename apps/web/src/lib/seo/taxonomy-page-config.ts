@@ -9,25 +9,16 @@ import {
 } from '@/lib/server/taxonomies';
 
 import type { CollectionSlug, MeterSlug, RhymeSlug, ThemeSlug } from '@/lib/api/brands';
+import type { PoemSummary, TermStats } from '@/lib/api/schema-types';
 import type { BrowsableTaxonomy } from '@/lib/browsable-taxonomies';
 import type { CountNoun } from '@/lib/i18n/messages/types';
 import type { PoemFilters } from '@/lib/server/poems';
-import type { Ok } from '@/lib/server/types';
 import type { Locale } from '@qafiyah/config';
 
-type PoemRow = Ok<'/poems'>['data'][number];
-
-export type TermData = {
-  readonly name: string;
-  readonly slug: string;
-  readonly poemCount: number;
-};
-export type IndexTermData = TermData & { readonly poetCount?: number };
-
 export type TermPageConfig = {
-  readonly get: (slug: string, locale: Locale) => Promise<TermData | null>;
+  readonly get: (slug: string, locale: Locale) => Promise<TermStats | null>;
   readonly makeFilters: (slug: string) => PoemFilters;
-  readonly secondary: (poem: PoemRow) => string;
+  readonly secondary: (poem: PoemSummary) => string;
 };
 
 // oxlint-disable typescript/no-unsafe-type-assertion -- the route validates each slug before the lookup builds its brand
@@ -55,8 +46,8 @@ export const TERM_PAGE_CONFIG: Record<BrowsableTaxonomy, TermPageConfig> = {
 };
 
 export type IndexPageConfig = {
-  readonly all: (locale: Locale) => Promise<readonly IndexTermData[]>;
-  readonly filter?: (term: IndexTermData) => boolean;
+  readonly all: (locale: Locale) => Promise<readonly TermStats[]>;
+  readonly filter?: (term: TermStats) => boolean;
   readonly countNoun: CountNoun;
 };
 

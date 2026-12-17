@@ -20,7 +20,7 @@ import { useSearchCompletedEvent } from './search-completed-event';
 import { getSearchPageTitle } from './search-format';
 import { deriveSearchStatus, deriveSectionStatus } from './search-status';
 
-import type { PoemSearchResult, PoetSearchResult, SearchResponse } from '@/lib/api/result-types';
+import type { PoemSearchResult, PoetSearchResult, SearchResponse } from '@/lib/api/schema-types';
 import type { SearchQueryInput, SearchQueryParams } from '@/lib/search/search-request';
 import type { Locale } from '@qafiyah/config';
 import type React from 'react';

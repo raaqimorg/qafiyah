@@ -8,7 +8,7 @@ import { MessagesProvider } from '@/lib/i18n/messages-context';
 
 import { PoemCard, PoetCard } from './result-cards';
 
-import type { PoemSearchResult, PoetSearchResult } from '@/lib/api/result-types';
+import type { PoemSearchResult, PoetSearchResult } from '@/lib/api/schema-types';
 
 const ITEM = {
   title: 'عنوان',

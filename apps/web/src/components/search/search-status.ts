@@ -1,6 +1,6 @@
 import { match } from 'ts-pattern';
 
-import type { PoemSearchResult, PoetSearchResult } from '@/lib/api/result-types';
+import type { PoemSearchResult, PoetSearchResult } from '@/lib/api/schema-types';
 
 export type SectionStatus =
   | { readonly kind: 'idle' }

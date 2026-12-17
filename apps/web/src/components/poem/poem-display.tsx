@@ -36,7 +36,7 @@ import { poetsUrl, poetUrl, taxonomyUrl } from '@/lib/urls';
 import { HIGHLIGHT_MARK } from '@/styles/design-tokens';
 import { LOCALES, type Locale } from '@qafiyah/config';
 
-import type { Poem } from '@/lib/api/result-types';
+import type { Poem } from '@/lib/api/schema-types';
 import type { ClipboardEvent } from 'react';
 
 const SELECTED_VERSES_SHARE_MAX_LENGTH = 500;

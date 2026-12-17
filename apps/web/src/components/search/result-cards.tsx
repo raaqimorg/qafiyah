@@ -14,7 +14,7 @@ import { poemUrl, poetUrl } from '@/lib/urls';
 
 import { HighlightedText } from './highlighted-text';
 
-import type { PoemSearchResult, PoetSearchResult } from '@/lib/api/result-types';
+import type { PoemSearchResult, PoetSearchResult } from '@/lib/api/schema-types';
 
 const POEM_CARD_CLASS = cn(
   cardVariants({ variant: 'row', interactive: 'pointer' }),

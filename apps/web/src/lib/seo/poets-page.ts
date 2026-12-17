@@ -25,13 +25,14 @@ import { poetAvatarImage } from '@/lib/seo/social-images';
 import { poemUrl, poetsUrl, poetUrl } from '@/lib/urls';
 import { DEFAULT_LOCALE, type Locale } from '@qafiyah/config';
 
+import type {
+  Poet,
+  PoemSummary,
+  PoemSummaryPage,
+  PoetSummaryPage,
+  TermStats,
+} from '@/lib/api/schema-types';
 import type { Messages } from '@/lib/i18n/messages/types';
-import type { PoemsList } from '@/lib/server/poems';
-import type { Poet, PoetsList } from '@/lib/server/poets';
-import type { Ok } from '@/lib/server/types';
-
-type EraOption = Ok<'/eras'>['data'][number];
-type PoemRow = Ok<'/poems'>['data'][number];
 
 const POET_DESCRIPTION_TARGET_LENGTH = 160;
 const BIOGRAPHY_COLLAPSE_FLOOR = 380;
@@ -53,9 +54,9 @@ export type PoetsIndexView = {
 };
 
 export function buildPoetsIndexView(input: {
-  readonly page: PoetsList;
+  readonly page: PoetSummaryPage;
   readonly cursor: string | undefined;
-  readonly activeEra: EraOption | undefined;
+  readonly activeEra: TermStats | undefined;
   readonly queryFilter: string | undefined;
   readonly eraParam: string | undefined;
   readonly locale?: Locale | undefined;
@@ -160,7 +161,7 @@ function pickAdditiveNickname(poet: Poet): string | undefined {
   return poet.name.includes(nickname) ? undefined : nickname;
 }
 
-function buildWorksJsonLd(poet: Poet, listedPoems: readonly PoemRow[], messages: Messages) {
+function buildWorksJsonLd(poet: Poet, listedPoems: readonly PoemSummary[], messages: Messages) {
   return withContext(
     buildItemList<CreativeWorkRef>(
       listedPoems.map((poem) =>
@@ -180,7 +181,7 @@ function describePoetWithoutBiography(
   lead: string,
   summary: string,
   poemCount: number,
-  poems: readonly PoemRow[],
+  poems: readonly PoemSummary[],
   messages: Messages
 ): string {
   const titles = poems.slice(0, 2).map((poem) => sanitizeMetaText(poem.title));
@@ -196,7 +197,7 @@ function describePoetWithoutBiography(
 
 export function buildPoetLayout(input: {
   readonly poet: Poet;
-  readonly page: PoemsList;
+  readonly page: PoemSummaryPage;
   readonly filters?: PoetFilterSelection | undefined;
   readonly locale?: Locale | undefined;
 }): PoetLayoutView {
@@ -273,7 +274,7 @@ export function buildPoetLayout(input: {
 }
 
 export function poetPoemItems(
-  poems: readonly Pick<PoemRow, 'title' | 'slug' | 'meter'>[],
+  poems: readonly Pick<PoemSummary, 'title' | 'slug' | 'meter'>[],
   locale: Locale = DEFAULT_LOCALE
 ): readonly ListCardItem[] {
   return poems.map((poem) => ({

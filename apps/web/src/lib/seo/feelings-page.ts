@@ -17,8 +17,8 @@ import { websiteRef } from '@/lib/seo/json-ld/website';
 import { sanitizeMetaText, withBrand } from '@/lib/seo/meta-text';
 import { feelingsUrl, feelingUrl, poemUrl } from '@/lib/urls';
 
+import type { FeelingVerse } from '@/lib/api/schema-types';
 import type { FeelingNode } from '@/lib/feelings/feeling-tree';
-import type { FeelingVerse } from '@/lib/server/feelings';
 import type { Locale } from '@qafiyah/config';
 
 type FeelingSummary = Pick<FeelingNode, 'slug' | 'name' | 'verseCount'>;

@@ -18,23 +18,16 @@ import {
 } from '@/lib/seo/json-ld/thing-ref';
 import { websiteRef } from '@/lib/seo/json-ld/website';
 import { UNKNOWN_TERM_SLUG, withBrand } from '@/lib/seo/meta-text';
-import { listPoems, type PoemsList } from '@/lib/server/poems';
+import { listPoems } from '@/lib/server/poems';
 import { publishedLocales } from '@/lib/server/published-locales';
 import { poemUrl, taxonomyIndexUrl, taxonomyUrl } from '@/lib/urls';
 
-import {
-  INDEX_PAGE_CONFIG,
-  TERM_PAGE_CONFIG,
-  type IndexTermData,
-  type TermData,
-} from './taxonomy-page-config';
+import { INDEX_PAGE_CONFIG, TERM_PAGE_CONFIG } from './taxonomy-page-config';
 
-import type { Ok } from '@/lib/server/types';
+import type { PoemSummary, PoemSummaryPage, TermStats } from '@/lib/api/schema-types';
 import type { Locale } from '@qafiyah/config';
 
-type PoemRow = Ok<'/poems'>['data'][number];
-
-function distinctPoetNames(poems: readonly PoemRow[], count: number): readonly string[] {
+function distinctPoetNames(poems: readonly PoemSummary[], count: number): readonly string[] {
   const seen = new Set<string>();
   for (const poem of poems) {
     if (poem.poet.isAnonymous) continue;
@@ -44,7 +37,7 @@ function distinctPoetNames(poems: readonly PoemRow[], count: number): readonly s
   return [...seen];
 }
 
-function firstAttributedSample(poems: readonly PoemRow[]) {
+function firstAttributedSample(poems: readonly PoemSummary[]) {
   const poem = poems.find((row) => !row.poet.isAnonymous);
   return poem ? { title: poem.title, poet: poem.poet.name } : undefined;
 }
@@ -63,9 +56,9 @@ type LayoutView = {
 };
 
 export type TaxonomyTermLoad = {
-  readonly term: TermData;
+  readonly term: TermStats;
   readonly cursor: string | undefined;
-  readonly page: PoemsList;
+  readonly page: PoemSummaryPage;
   readonly locales?: readonly string[] | undefined;
 };
 
@@ -159,7 +152,7 @@ export function buildTaxonomyTermView(
 export async function loadTaxonomyIndex(
   section: BrowsableTaxonomy,
   locale: Locale
-): Promise<readonly IndexTermData[]> {
+): Promise<readonly TermStats[]> {
   const cfg = INDEX_PAGE_CONFIG[section];
   const terms = await cfg.all(locale);
   const predicate = cfg.filter;
@@ -168,7 +161,7 @@ export async function loadTaxonomyIndex(
 
 export function buildTaxonomyIndexView(
   section: BrowsableTaxonomy,
-  terms: readonly IndexTermData[],
+  terms: readonly TermStats[],
   locales: readonly string[],
   locale: Locale
 ) {

@@ -6,13 +6,11 @@ import {
 } from '@/lib/seo/site';
 import { poetAvatarUrl } from '@/lib/urls';
 
-type AvatarOwner = {
-  readonly slug: string;
-  readonly name: string;
-  readonly hasAvatar: boolean;
-};
+import type { PoetRef } from '@/lib/api/schema-types';
 
-export function poetAvatarImage(poet: AvatarOwner): SocialImage | undefined {
+export function poetAvatarImage(
+  poet: Pick<PoetRef, 'slug' | 'name' | 'hasAvatar'>
+): SocialImage | undefined {
   return poet.hasAvatar
     ? { url: poetAvatarUrl(poet.slug), alt: poet.name, mimeType: POET_AVATAR_MIME_TYPE }
     : undefined;

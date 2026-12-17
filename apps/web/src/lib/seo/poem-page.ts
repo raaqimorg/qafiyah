@@ -27,7 +27,7 @@ import { poemUrl, poetsUrl, poetUrl } from '@/lib/urls';
 import { DEFAULT_LOCALE, LOCALES, type Locale } from '@qafiyah/config';
 
 import type { PoemSlug } from '@/lib/api/brands';
-import type { Poem } from '@/lib/api/result-types';
+import type { Poem } from '@/lib/api/schema-types';
 import type { Messages } from '@/lib/i18n/messages/types';
 
 const HEMISTICH_SEPARATOR = ' - ';

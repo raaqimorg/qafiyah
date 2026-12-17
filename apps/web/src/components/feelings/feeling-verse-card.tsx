@@ -12,7 +12,7 @@ import { formatPoemText } from '@/lib/poems/poem-text';
 import { poemUrl } from '@/lib/urls';
 import { LOCALES } from '@qafiyah/config';
 
-import type { FeelingVerse } from '@/lib/server/feelings';
+import type { FeelingVerse } from '@/lib/api/schema-types';
 import type { Locale } from '@qafiyah/config';
 
 export function verseCopyText(

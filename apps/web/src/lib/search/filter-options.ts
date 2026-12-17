@@ -1,13 +1,13 @@
+import type { TermStats } from '@/lib/api/schema-types';
+
 export type SelectOption = {
   readonly value: string;
   readonly label: string;
   readonly poemCount?: number;
 };
 
-type TermRow = { readonly name: string; readonly slug: string; readonly poemCount: number };
-
-export const toSelectOptions = (rows: readonly TermRow[]): readonly SelectOption[] =>
-  rows.map((row) => ({ value: row.slug, label: row.name, poemCount: row.poemCount }));
+export const toSelectOptions = (terms: readonly TermStats[]): readonly SelectOption[] =>
+  terms.map((term) => ({ value: term.slug, label: term.name, poemCount: term.poemCount }));
 
 export type SearchFilterOptions = {
   readonly eras: readonly SelectOption[];
