@@ -34,3 +34,9 @@ export type PoetSlug = v.InferOutput<typeof poetSlugSchema>;
 
 export const poemSlugSchema = fourLetter('PoemSlug', 'poem slug must be exactly 4 letters');
 export type PoemSlug = v.InferOutput<typeof poemSlugSchema>;
+
+export const wordEndingSlugSchema = fourLetter(
+  'WordEndingSlug',
+  'word ending slug must be exactly 4 letters'
+);
+export type WordEndingSlug = v.InferOutput<typeof wordEndingSlugSchema>;

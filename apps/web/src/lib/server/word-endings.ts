@@ -4,6 +4,7 @@ import { DEFAULT_LOCALE, type Locale } from '@qafiyah/config';
 import { apiFailure, findInLocale, isNotFoundStatus, callApi, unwrap } from './call-api';
 import { apiServer } from './client';
 
+import type { WordEndingSlug } from '@/lib/api/brands';
 import type { WordEnding, WordEndingSummary, WordEndingWordPage } from '@/lib/api/schema-types';
 
 export const listWordEndings = (
@@ -17,7 +18,7 @@ export async function listWordEndingSlugs(): Promise<readonly string[]> {
 }
 
 export const findWordEnding = (
-  slug: string,
+  slug: WordEndingSlug,
   locale: Locale = DEFAULT_LOCALE
 ): Promise<WordEnding | null> =>
   findInLocale(locale, () =>
@@ -27,7 +28,7 @@ export const findWordEnding = (
   );
 
 export async function listWordEndingWords(
-  slug: string,
+  slug: WordEndingSlug,
   cursor: string | undefined,
   locale: Locale = DEFAULT_LOCALE
 ): Promise<WordEndingWordPage | null> {

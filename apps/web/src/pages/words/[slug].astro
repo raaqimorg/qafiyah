@@ -4,6 +4,8 @@ import { CARD_LIST_CLASS, CardList } from '@/components/card-list';
 import { ListCard } from '@/components/ui-extended/list-card';
 import { Pagination } from '@/components/previous-next';
 import Layout from '@/layouts/layout.astro';
+import { wordEndingSlugSchema } from '@/lib/api/brands';
+import * as v from 'valibot';
 import { HEADING } from '@/styles/design-tokens';
 import { derivePagination, hasReachedFirstPage, readCursor } from '@/lib/lists/pagination';
 import { CACHE_HTML } from '@/lib/server/cache';
@@ -21,13 +23,12 @@ import {
 import { isCanonical, searchUrl, wordEndingUrl } from '@/lib/urls';
 import { DEFAULT_LOCALE } from '@qafiyah/config';
 
-const WORD_ENDING_SLUG_REGEX = /^[A-Za-z]{4}$/;
-
 const locale = pageLocale(Astro.locals);
 const messages = messagesFor(locale);
 const cursor = readCursor(Astro.url);
-const { slug } = Astro.params;
-if (slug === undefined || !WORD_ENDING_SLUG_REGEX.test(slug)) return Astro.rewrite('/404');
+const parsedSlug = v.safeParse(wordEndingSlugSchema, Astro.params['slug']);
+if (!parsedSlug.success) return Astro.rewrite('/404');
+const slug = parsedSlug.output;
 const canonical = wordEndingUrl(slug, cursor);
 if (!isCanonical(Astro.url, canonical))
   return Astro.redirect(pathForLocale(locale, canonical), 301);
