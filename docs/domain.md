@@ -12,6 +12,7 @@ Forms at each boundary:
 - Rust: types in `PascalCase` (`Poem`), functions and modules in `snake_case`.
 - Routes: `kebab-case`, plural (`/v1/word-endings`).
 - JSON fields, query parameters, and TypeScript: `camelCase` (`variantOf`).
+- Website URLs are public and keep their names. The search text is `?q=` on the website and `query` in the API. The word ending pages are at `/words`. See `docs/exceptions.md` ("Public website URLs keep their names").
 
 ### Domain
 

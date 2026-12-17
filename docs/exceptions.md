@@ -798,6 +798,14 @@ Paths are relative to `apps/web/src/` unless they start at the repo root.
 - **Normal approach:** one fetch that fails the page, or alternates that ship in the page's own API response.
 - **Date:** 2026-12-12
 
+### Public website URLs keep their names
+
+- **What:** the word ending pages are at `/words`, `/words/{slug}`, and `/en/words...`, where the vocabulary word is "word ending". The home search reads `q`, `exact`, `era_slugs`, `meter_slugs`, `rhyme_slugs`, `theme_slugs`, `poem_type_slugs`, and `collection_slugs`, in `snake_case`, where the API says `query` and repeats singular `camelCase` filters.
+- **Where:** `apps/web/src/pages/words/`, `apps/web/src/components/search/use-search.tsx`, `apps/web/src/lib/urls.ts`
+- **Why:** these URLs are public. Search engines, bookmarks, and shared links hold them, and a rename would break them or need redirects for no gain to a reader.
+- **Normal approach:** URL paths and parameters use the vocabulary words (`/word-endings`, `?query=`) and one case.
+- **Date:** 2026-12-17
+
 ## Search indexer (`apps/search-indexer`)
 
 ### A Compose init job that builds only a missing index
