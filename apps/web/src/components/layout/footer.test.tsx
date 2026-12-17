@@ -12,11 +12,14 @@ describe('Footer', () => {
     expect(html).toMatch(/<nav[^>]*aria-label="[^"]+"/);
   });
 
-  it('puts the links behind a Links menu button on phones', () => {
+  it('puts the theme and the links behind one More menu button', () => {
     const html = renderToStaticMarkup(<Footer locale="en" />);
-    const button =
-      /<button[^>]*aria-haspopup="dialog"[^>]*>[\s\S]*?<\/button>/.exec(html)?.[0] ?? '';
-    expect(button).toContain('Links');
+    const buttons = [
+      ...html.matchAll(/<button[^>]*aria-haspopup="(?:menu|dialog)"[^>]*>[\s\S]*?<\/button>/g),
+    ];
+    expect(buttons).toHaveLength(1);
+    const button = buttons[0]?.[0] ?? '';
+    expect(button).toContain('More');
     expect(button).toContain('aria-expanded="false"');
     expect(button).toContain('aria-haspopup="dialog"');
   });
@@ -52,33 +55,39 @@ describe('Footer', () => {
     expect(html).toMatch(/data-state="closed"[^>]*class="[^"]*data-\[state=closed\]:hidden/);
   });
 
-  it('opens the color scheme menu first and the links menu second, at every width', () => {
+  it('starts the menu with the color scheme as one segmented choice, then the links', () => {
     const html = renderToStaticMarkup(<Footer locale="en" />);
-    const triggers = [
-      ...html.matchAll(/<button[^>]*aria-haspopup="(menu|dialog)"[^>]*>([\s\S]*?)<\/button>/g),
+    const picker = /<div[^>]*role="radiogroup"[^>]*aria-label="Theme"[^>]*>([\s\S]*?)<\/div>/.exec(
+      html
+    );
+    const radios = [
+      ...(picker?.[1] ?? '').matchAll(/<button[^>]*role="radio"[^>]*>([^<]+)<\/button>/g),
     ];
-    expect(triggers.map((m) => m[1])).toEqual(['menu', 'dialog']);
-    expect(triggers[0]?.[2]).toContain('Theme');
-    expect(triggers[1]?.[2]).toContain('Links');
+    expect(radios.map((m) => m[1])).toEqual(['System', 'Light', 'Dark']);
+    expect(html.indexOf('role="radiogroup"')).toBeLessThan(html.indexOf('<nav'));
     expect(html.match(/<nav[ >]/g)).toHaveLength(1);
     expect(html).not.toMatch(/\blg:(flex|hidden)\b/);
   });
 
-  it('labels the color scheme menu with text alone, like the links menu', () => {
+  it('labels the color scheme choices with text alone, like an iOS segmented control', () => {
     const html = renderToStaticMarkup(<Footer locale="en" />);
     expect(html).not.toMatch(/lucide-(sun|moon)/);
   });
 
-  it('lists the other language first in the links menu, named in the page language', () => {
+  it('offers the other language right after About, with a generic label', () => {
     const html = renderToStaticMarkup(
       <FooterLinkList links={footerLinks('en', [{ locale: 'ar', href: '/poems/rHUD' }])} />
     );
     expect(html).toMatch(
-      /^<div><ul[^>]*><li><a href="\/poems\/rHUD" hreflang="ar"[^>]*><svg[\s\S]*?<\/svg><span>Arabic<\/span><\/a>/i
+      /href="\/en\/about"[\s\S]*?<\/li><li><a href="\/poems\/rHUD" hreflang="ar"[^>]*><svg[\s\S]*?<\/svg><span>Switch language<\/span><\/a>/i
     );
+    const ar = renderToStaticMarkup(
+      <FooterLinkList links={footerLinks('ar', [{ locale: 'en', href: '/en/poems/rHUD' }])} />
+    );
+    expect(ar).toContain('<span>تغيير اللغة</span>');
   });
 
-  it('lists no language when the page has no translation', () => {
+  it('offers no language when the page has no translation', () => {
     const html = renderToStaticMarkup(<FooterLinkList links={footerLinks('en')} />);
     expect(html).not.toMatch(/hreflang/i);
   });
@@ -104,27 +113,24 @@ describe('Footer', () => {
     expect(html.match(/target="_blank"[^>]*aria-describedby=/g)?.length).toBe(3);
   });
 
-  it('points the menu button chevrons up, the way both menus open', () => {
+  it('points the menu button chevron up, the way the menu opens', () => {
     const html = renderToStaticMarkup(<Footer locale="en" />);
-    expect(html.match(/lucide-chevron-up\b/g)?.length).toBe(2);
+    expect(html.match(/lucide-chevron-up\b/g)?.length).toBe(1);
     expect(html).not.toContain('lucide-chevron-down');
   });
 
-  it('puts the random poem link at the start and the two menus at the end', () => {
+  it('puts the random poem link at the start and the menu at the end', () => {
     const html = renderToStaticMarkup(<Footer locale="en" />);
     expect(html.indexOf('href="/en/poems/random"')).toBeLessThan(html.indexOf('<button'));
   });
 
-  it('opens the color scheme menu without locking the page scroll, in the page direction, with no item icons', () => {
+  it('opens the menu above its button, at the end, in the page direction', () => {
     const source = readFileSync(fileURLToPath(new URL('./footer.tsx', import.meta.url)), 'utf8');
-    expect(source).toMatch(/<DropdownMenu\s[^>]*modal=\{false\}/);
-    expect(source).toMatch(/<DropdownMenu\s[^>]*dir=\{LOCALES\[locale\]\.dir\}/);
-    expect(source).not.toMatch(/<DropdownMenuRadioItem[^>]*>\s*<Icon/);
-    expect(source).toMatch(/<DropdownMenuContent arrow side="top" align="end"/);
+    expect(source).toMatch(/<ToggleGroup\.Root\s[^>]*dir=\{LOCALES\[locale\]\.dir\}/);
     expect(source).toMatch(/<PopoverContent\s+(inline\s+)?(arrow\s+)?side="top"\s+align="end"/);
   });
 
-  it('groups the links menu into languages, social links, site pages, and legal pages, with a divider between groups', () => {
+  it('groups the links into social links, site pages, and legal pages, with a divider between groups', () => {
     const html = renderToStaticMarkup(
       <FooterLinkList links={footerLinks('en', [{ locale: 'ar', href: '/poems/rHUD' }])} />
     );
@@ -133,12 +139,11 @@ describe('Footer', () => {
       names: [...(m[2] ?? '').matchAll(/<span>([^<]+)<\/span>/g)].map((n) => n[1]),
     }));
     expect(groups.map((group) => group.names)).toEqual([
-      ['Arabic'],
       ['X', 'Telegram', 'GitHub'],
-      ['About', 'Sponsorship', 'Developers'],
+      ['About', 'Switch language', 'Sponsorship', 'Developers'],
       ['Privacy', 'Terms'],
     ]);
-    expect(groups.map((group) => group.divider)).toEqual([false, true, true, true]);
+    expect(groups.map((group) => group.divider)).toEqual([false, true, true]);
   });
 
   it('starts with the social group when the page has no translation', () => {
@@ -156,9 +161,8 @@ describe('Footer', () => {
     for (const anchor of anchors) expect(anchor).toMatch(/^<svg[^>]*aria-hidden="true"/);
   });
 
-  it('points both footer menus at their button with an arrow', () => {
+  it('points the menu at its button with an arrow', () => {
     const source = readFileSync(fileURLToPath(new URL('./footer.tsx', import.meta.url)), 'utf8');
-    expect(source).toMatch(/<DropdownMenuContent[^>]*\barrow\b/);
     expect(source).toMatch(/<PopoverContent[^>]*\barrow\b/);
     const html = renderToStaticMarkup(<Footer locale="en" />);
     expect(html).toContain('data-slot="popover-arrow"');

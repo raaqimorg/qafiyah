@@ -104,10 +104,10 @@ describe('Nav', () => {
     expect(navSource).toContain("matchMedia('(width >= 48rem)')");
   });
 
-  it('sizes the mobile menu rows so every link fits on a phone screen', async () => {
+  it('sizes the mobile menu text like a list title, so rows keep room around it', async () => {
     const html = await renderNav('/');
     const menu = html.slice(html.indexOf('id="qaf-mobile-menu"'));
-    expect(menu).toMatch(/<div class="[^"]*text-large/);
+    expect(menu).toMatch(/<div class="[^"]*text-heading/);
     expect(menu).not.toContain('xxs:text-3xl');
     expect(menu).not.toContain('py-5');
   });
@@ -125,7 +125,7 @@ describe('Nav', () => {
     const html = await renderNav('/');
     const menu = html.slice(html.indexOf('id="qaf-mobile-menu"'));
     expect(menu).toMatch(/id="qaf-mobile-menu"[^>]*class="[^"]*short:pb-6/);
-    expect(menu).toMatch(/<a [^>]*class="[^"]*short:py-1(?!\.)/);
+    expect(menu).toMatch(/<a [^>]*class="[^"]*short:py-2(?!\.)/);
   });
 
   it('styles the current page link through aria-current, not a second class list', async () => {

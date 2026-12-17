@@ -20,7 +20,12 @@ import {
   selectedVerses,
 } from '@/components/poem/poem-copy';
 import { PoemToolbar } from '@/components/poem/poem-toolbar';
-import { SelectedVersesShareButton, ShareSheet, ShareTrigger } from '@/components/share';
+import {
+  openShareSheet,
+  SelectedVersesShareButton,
+  ShareSheet,
+  ShareTrigger,
+} from '@/components/share';
 import { textLinkVariants } from '@/components/ui/text-link';
 import { SITE_URL } from '@/env';
 import { stripDiacritics } from '@/lib/arabic';
@@ -291,7 +296,7 @@ function PoemBody({
             onSpacingScaleChange={setSpacingScale}
             onToggleDiacritics={() => setAreDiacriticsShown((shown) => !shown)}
           >
-            <ShareTrigger onOpen={() => poemSheetRef.current?.showModal()} />
+            <ShareTrigger onOpen={() => openShareSheet(poemSheetRef.current)} />
           </PoemToolbar>
         </div>
       </header>
@@ -319,12 +324,16 @@ function PoemBody({
           >
             {verses.map((verse, index) => {
               const hasTwoParts = hasTwoPartVerses && verse.length === 2;
+              const flushStart = LOCALES[messages.locale].dir === 'ltr';
               return (
                 <div
                   // oxlint-disable-next-line react/no-array-index-key -- rows keep their stored order and a refrain repeats the same text
                   key={`${index}|${verse.join('|')}`}
                   className={cn(
-                    'flex w-full flex-col items-center justify-center text-center',
+                    'flex w-full flex-col',
+                    flushStart
+                      ? 'items-stretch text-start'
+                      : 'items-center justify-center text-center',
                     PART_GAP,
                     hasTwoPartVerses && 'items-stretch'
                   )}
@@ -339,8 +348,10 @@ function PoemBody({
                         lang={messages.locale}
                         dir={LOCALES[messages.locale].dir}
                         className={cn(
-                          hasTwoParts &&
-                            (partIndex === 0 ? 'text-start sm:pe-12' : 'text-end sm:ps-12')
+                          flushStart
+                            ? cn('-indent-6', hasTwoParts && partIndex === 1 ? 'ps-12' : 'ps-6')
+                            : hasTwoParts &&
+                                (partIndex === 0 ? 'text-start sm:pe-12' : 'text-end sm:ps-12')
                         )}
                       >
                         {highlightRegex ? highlightVerse(text, highlightRegex) : text}
@@ -355,7 +366,7 @@ function PoemBody({
         {selectedVersesTop !== null && (
           <SelectedVersesShareButton
             top={selectedVersesTop}
-            onShare={() => selectedVersesSheetRef.current?.showModal()}
+            onShare={() => openShareSheet(selectedVersesSheetRef.current)}
           />
         )}
         {selectedVersesText !== null && (

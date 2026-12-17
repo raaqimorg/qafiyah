@@ -112,7 +112,6 @@ export type NavSection =
 export type LayoutMessages = {
   readonly skipToContent: string;
   readonly mainMenu: string;
-  readonly locales: Readonly<Record<Locale, string>>;
   readonly homeLabel: string;
   readonly menu: string;
   readonly nav: Readonly<Record<NavSection, string>>;
@@ -133,7 +132,7 @@ export type LayoutMessages = {
   readonly randomPoemFailed: string;
   readonly footer: {
     readonly label: string;
-    readonly links: string;
+    readonly more: string;
     readonly colorScheme: string;
     readonly colorSchemeSystem: string;
     readonly colorSchemeLight: string;
@@ -142,6 +141,7 @@ export type LayoutMessages = {
     readonly telegram: string;
     readonly github: string;
     readonly about: string;
+    readonly switchLanguage: string;
     readonly sponsorship: string;
     readonly developers: string;
     readonly privacy: string;

@@ -304,6 +304,7 @@ export function useSearch() {
   const handleClearInput = () => {
     setInputValue('');
     setValidationError(null);
+    if (query !== '') void setQuery(null, { history: 'push' });
   };
 
   const hasQueryToShow = searchStatus.kind !== 'loading' && hasInputText;
