@@ -8,7 +8,10 @@ use serde::Deserialize;
 use serde_json::Value;
 
 use super::results::{SiteUrl, add_urls_to_poems, add_urls_to_poets};
-use super::{McpServer, QueryParams, add_param, add_repeated_param, parse_and_shape};
+use super::{
+    LOCALE_DESCRIPTION, LOCALE_PATTERN, McpServer, QueryParams, add_param, add_repeated_param,
+    parse_and_shape,
+};
 use crate::observability::metrics::Tool;
 
 #[derive(Debug, Deserialize, JsonSchema)]
@@ -85,6 +88,13 @@ pub struct SearchInput {
         description = "Match the exact words, not related forms."
     )]
     pub exact: Option<bool>,
+    #[serde(default)]
+    #[schemars(
+        with = "String",
+        description = LOCALE_DESCRIPTION,
+        regex(pattern = LOCALE_PATTERN)
+    )]
+    pub locale: Option<String>,
 }
 
 pub fn shape_search(response: &mut Value, site: &SiteUrl) {
@@ -123,6 +133,7 @@ impl McpServer {
             "exact",
             input.exact.map(|exact| exact.to_string()),
         );
+        add_param(&mut query_params, "locale", input.locale);
         Ok(self
             .call_api(
                 Tool::Search,
@@ -165,6 +176,7 @@ mod tests {
             poem_types: vec![],
             collections: vec![],
             exact: Some(true),
+            locale: None,
         };
         let result = server(&fake)
             .search(Parameters(input), request_parts())
