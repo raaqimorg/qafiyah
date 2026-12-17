@@ -11,6 +11,8 @@ pub const ENGLISH_LOCALE: &str = "en";
 const RAW_TOKENIZER: &str = "raw";
 const INDEX_HASH_LENGTH: usize = 16;
 
+const INDEX_VERSION: u32 = 1;
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Analyzed {
     Text(Analyzer),
@@ -235,11 +237,7 @@ pub fn index_hash(schema: &Schema) -> String {
     hasher.update(serde_json::to_vec(schema).unwrap_or_default());
     hasher.update(include_bytes!("../analysis.json"));
     hasher.update(include_bytes!("../arabic-stopwords.txt"));
-    hasher.update(env!("CARGO_PKG_VERSION").as_bytes());
-    hasher.update(include_bytes!("document.rs"));
-    hasher.update(include_bytes!("analysis.rs"));
-    hasher.update(include_bytes!("arabic.rs"));
-    hasher.update(include_bytes!("folding.rs"));
+    hasher.update(INDEX_VERSION.to_be_bytes());
     let digest = hasher.finalize();
     digest
         .iter()
@@ -248,4 +246,37 @@ pub fn index_hash(schema: &Schema) -> String {
         .chars()
         .take(INDEX_HASH_LENGTH)
         .collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const INDEXED_SOURCE_SHA256: &str =
+        "e94521f9a675f59a17ce904f57f8f130aef667b8d44d7ed4b259fc1c7880a32f";
+
+    #[test]
+    fn a_change_to_the_indexed_code_bumps_the_index_version_or_updates_this_checksum() {
+        let mut hasher = Sha256::new();
+        for source in [
+            include_bytes!("document.rs").as_slice(),
+            include_bytes!("analysis.rs"),
+            include_bytes!("arabic.rs"),
+            include_bytes!("folding.rs"),
+            include_bytes!("dictionary.rs"),
+            include_bytes!("../hunspell/ar/ar.aff"),
+            include_bytes!("../hunspell/ar/ar.dic"),
+        ] {
+            hasher.update(source);
+        }
+        let checksum: String = hasher
+            .finalize()
+            .iter()
+            .map(|byte| format!("{byte:02x}"))
+            .collect();
+        assert_eq!(
+            checksum, INDEXED_SOURCE_SHA256,
+            "The code that builds index documents or analyzes text changed. If the change can change what the index holds, add 1 to INDEX_VERSION, so the next deploy reindexes. Either way, set INDEXED_SOURCE_SHA256 to {checksum}."
+        );
+    }
 }
