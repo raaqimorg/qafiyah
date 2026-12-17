@@ -58,7 +58,7 @@ This directory is configuration only: the Prometheus, Loki, Tempo, Alloy, and Gr
 | `container_*`                                            | cAdvisor in Alloy                                                                              | each container's memory (working set and RSS) and CPU, its limits, and its start time (restarts)                                                                                                                                                                               |
 | `node_*`                                                 | node exporter in Alloy                                                                         | the host's CPU, memory, swap, and disk                                                                                                                                                                                                                                         |
 | `qafiyah_accounts_backup_last_success_timestamp_seconds` | `scripts/accounts/backup.sh`, through the node exporter's text-file collector                  | the Unix time of the last successful accounts backup; absent until the first one                                                                                                                                                                                               |
-| `{service="web"}` nginx lines                            | the website's nginx (`apps/web/nginx.conf`, `log_format json`) via Alloy into Loki             | one JSON line per request nginx answered: host, uri, status, `request_time`, `upstream_time`, `cache`, and the `request_id` that the edge gateway set                                                                                                                          |
+| `{service="web"}` nginx lines                            | the website's nginx (`apps/web/nginx.conf`, `log_format json`) via Alloy into Loki             | one JSON line per request nginx answered: host, uri, status, `request_time`, `upstream_time`, `cache`, and the `request_id` that the gateway set                                                                                                                               |
 | `{service="api"}` lines                                  | `apps/api/src/observability/logging.rs` via Alloy into Loki                                    | `tracing` JSON; in production only `error` and `warn` lines (a 5xx, a request over 2 s, a failed query or search) and `info` "found nothing" lines, each with its request span (`span_route`, `span_request_id`, `span_trace_id`, `span_query`, and the other recorded fields) |
 | traces in Tempo                                          | `apps/api/src/observability/tracing.rs` and `apps/mcp/src/observability/tracing.rs`, over OTLP | one trace for each API request: a server span named by method and route, a child span for each Postgres query and each search. An MCP tool call starts its own trace, and its API request joins it                                                                             |
 | `slo:*`                                                  | `rules.yml` in Prometheus                                                                      | the request rate, the rate of bad requests, and the objective of each SLO, over 5 minutes and 1 hour                                                                                                                                                                           |
@@ -77,7 +77,7 @@ The one-shot `db-monitor-role` job (`scripts/db/monitor-role.sh`) makes sure tha
 
 ## Traces and request ids
 
-- The edge gateway sets `X-Request-ID` on every request, and removes any `traceparent` and `tracestate` that a client sent. So a client cannot choose a request id, or join many requests into one trace.
+- The gateway sets `X-Request-ID` on every request, and removes any `traceparent` and `tracestate` that a client sent. So a client cannot choose a request id, or join many requests into one trace.
 - The website's nginx logs that id, and passes it to the API. The API keeps it, logs it, and returns it as `x-request-id`.
 - The API continues a trace when a `traceparent` comes with the request, and starts one otherwise. It records the trace id on its request span, so its log lines carry it.
 - The MCP server starts a trace for each tool call, and sends its `traceparent` to the API.
@@ -146,7 +146,7 @@ Grafana alerting sends every alert to the Telegram group "Qafiyah Alerts", throu
 - The website's JSON access log reaches Loki.
 - Every query in every dashboard evaluates against Prometheus or Loki.
 - Every alert rule is provisioned, and its query evaluates against Prometheus.
-- The website's nginx log carries the request id from the edge.
+- The website's nginx log carries the request id from the gateway.
 - The SLO rules record their objectives and the API traffic.
 - API traces reach Tempo with their Postgres and search spans, and an MCP tool call shares one trace with its API request.
 
@@ -158,7 +158,7 @@ Grafana alerting sends every alert to the Telegram group "Qafiyah Alerts", throu
 
 ## Known limits
 
-- The website numbers on the Latency dashboard do not include pages that nginx answers from its cache, or static files. Those never reach Astro. The Edge dashboard covers every request that nginx answered. Neither includes the time of the edge gateway or of Cloudflare.
+- The website numbers on the Latency dashboard do not include pages that nginx answers from its cache, or static files. Those never reach Astro. The Edge dashboard covers every request that nginx answered. Neither includes the time of the gateway or of Cloudflare.
 - nginx measures time in milliseconds, so a cache hit often reads 0.
 - Counts over a window are estimates, from Prometheus `increase()` and Loki `count_over_time`. `increase()` extrapolates to the edges of the window, so a short burst can read a few percent high.
 - Prometheus 3.15 still marks `created-timestamp-zero-ingestion` as experimental.

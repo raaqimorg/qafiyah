@@ -1,6 +1,6 @@
 import {
   DEV_API_PORT,
-  DEV_EDGE_PORT,
+  DEV_GATEWAY_PORT,
   DEV_GRAFANA_PORT,
   DEV_MCP_PORT,
   DEV_WEB_PORT,
@@ -24,7 +24,7 @@ export type Surface = {
   readonly web: string;
   readonly api: string;
   readonly mcp: string;
-  readonly edgePort: number;
+  readonly gatewayPort: number;
   readonly grafana: string | null;
   readonly manageServer: boolean;
   readonly prodOnly: boolean;
@@ -51,7 +51,7 @@ export function resolveSurface(): Surface {
       web: `http://localhost:${DEV_WEB_PORT}`,
       api: `http://localhost:${DEV_API_PORT}`,
       mcp: `http://localhost:${DEV_MCP_PORT}`,
-      edgePort: DEV_EDGE_PORT,
+      gatewayPort: DEV_GATEWAY_PORT,
       grafana: null,
       manageServer: true,
       prodOnly: false,
@@ -60,10 +60,10 @@ export function resolveSurface(): Surface {
   if (requested === 'stack') {
     return {
       name: 'stack',
-      web: `http://localhost:${DEV_EDGE_PORT}`,
-      api: `http://localhost:${DEV_EDGE_PORT}`,
-      mcp: `http://localhost:${DEV_EDGE_PORT}`,
-      edgePort: DEV_EDGE_PORT,
+      web: `http://localhost:${DEV_GATEWAY_PORT}`,
+      api: `http://localhost:${DEV_GATEWAY_PORT}`,
+      mcp: `http://localhost:${DEV_GATEWAY_PORT}`,
+      gatewayPort: DEV_GATEWAY_PORT,
       grafana: `http://localhost:${DEV_GRAFANA_PORT}`,
       manageServer: true,
       prodOnly: false,
@@ -75,7 +75,7 @@ export function resolveSurface(): Surface {
       web: PRODUCTION_SITE_URL,
       api: PRODUCTION_API_URL,
       mcp: `https://mcp.${PRODUCTION_DOMAIN}`,
-      edgePort: 443,
+      gatewayPort: 443,
       grafana: null,
       manageServer: false,
       prodOnly: true,

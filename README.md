@@ -78,8 +78,8 @@ A request enters through Cloudflare, passes the web application firewall, and re
 flowchart LR
     browser["Browser"] --> cf["Cloudflare edge + Tunnel"]
     assistant["AI assistant"] --> cf
-    cf --> edge["edge-gateway<br/>nginx + ModSecurity CRS"]
-    edge -->|"qafiyah.com<br/>api.qafiyah.com<br/>mcp.qafiyah.com"| web["web<br/>nginx + Astro SSR + React islands"]
+    cf --> gateway["gateway<br/>nginx + ModSecurity CRS"]
+    gateway -->|"qafiyah.com<br/>api.qafiyah.com<br/>mcp.qafiyah.com"| web["web<br/>nginx + Astro SSR + React islands"]
     web -->|"api.qafiyah.com<br/>+ SSR /v1 fetch"| api["api<br/>Rust, axum"]
     web -->|"mcp.qafiyah.com"| mcp["mcp<br/>Rust, axum, rmcp"]
     mcp --> api
@@ -98,7 +98,7 @@ flowchart LR
 | [`crates/search`](crates/search/AGENTS.md)             | Index schema and Arabic analysis shared by the two above                                             |
 | [`crates/corpus`](crates/corpus/AGENTS.md)             | Diesel schema of the corpus database, shared by the API and the indexer                              |
 | [`apps/mcp`](apps/mcp/AGENTS.md)                       | MCP server for AI assistants, nine read-only tools over the API                                      |
-| [`apps/edge-gateway`](apps/edge-gateway/AGENTS.md)     | Web application firewall in front of everything, configuration only                                  |
+| [`apps/gateway`](apps/gateway/AGENTS.md)               | Web application firewall in front of everything, configuration only                                  |
 | [`scripts/`](scripts/AGENTS.md)                        | Repo tooling and the CI gate, one `bun run` name per entry point                                     |
 
 Search reads Arabic the way people do. Hamza forms, alif maqsura, and ta marbuta fold to their base letters. Matching ignores diacritics, and the display keeps them. An exact title always ranks above scattered matches. For the full account, see [`docs/search.md`](docs/search.md).

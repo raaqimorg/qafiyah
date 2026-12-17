@@ -16,7 +16,7 @@ workspace "Qafiyah" "The architecture of qafiyah.com, an Arabic poetry catalog, 
         assistants = softwareSystem "AI assistants" "Claude, ChatGPT, Cursor, and other MCP clients, which search and quote the catalog for their users." "External"
 
         qafiyah = softwareSystem "Qafiyah" "The Arabic poetry catalog at qafiyah.com, its public API at api.qafiyah.com, and its MCP server at mcp.qafiyah.com." {
-            edge = container "Edge gateway" "Inspects every request and passes it to the website." "nginx, ModSecurity, OWASP CRS"
+            gateway = container "Gateway" "Inspects every request and passes it to the website." "nginx, ModSecurity, OWASP CRS"
             web = container "Website" "Renders and caches pages, signs developers in, routes api.qafiyah.com to the API and mcp.qafiyah.com to the MCP server, and proxies the browser's API calls." "Astro SSR, nginx, React" {
                 nginx = component "nginx" "Routes by Host, caches pages and searches, and serves static files." "nginx"
                 pages = component "Pages" "Server-renders every page, and rewrites to /404 when the API has nothing." "Astro"
@@ -68,8 +68,8 @@ workspace "Qafiyah" "The architecture of qafiyah.com, an Arabic poetry catalog, 
         qafiyah -> github "Signs developers in with" "OAuth 2.0"
         qafiyah -> github "Fetches main from, at each deploy" "git over HTTPS"
 
-        cloudflare -> qafiyah.edge "Forwards qafiyah.com, api.qafiyah.com, and mcp.qafiyah.com to" "HTTP over the Cloudflare Tunnel"
-        qafiyah.edge -> qafiyah.web "Passes inspected requests to" "HTTP, edge network"
+        cloudflare -> qafiyah.gateway "Forwards qafiyah.com, api.qafiyah.com, and mcp.qafiyah.com to" "HTTP over the Cloudflare Tunnel"
+        qafiyah.gateway -> qafiyah.web "Passes inspected requests to" "HTTP, gateway network"
         qafiyah.web -> qafiyah.api "Fetches page data and makes account calls, and routes api.qafiyah.com to" "HTTP/JSON, backend network"
         qafiyah.web -> qafiyah.mcp "Routes mcp.qafiyah.com to" "HTTP, backend network"
         qafiyah.mcp -> qafiyah.api "Calls the catalog with the MCP key and the client IP address" "HTTP/JSON, backend network"
@@ -106,14 +106,14 @@ workspace "Qafiyah" "The architecture of qafiyah.com, an Arabic poetry catalog, 
         qafiyah.grafana -> qafiyah.tempo "Queries" "TraceQL over HTTP, observability network"
         qafiyah.monitorRole -> qafiyah.corpus "Creates the qafiyah_monitor role in" "SQL, default network"
 
-        qafiyah.edge -> qafiyah.web.nginx "Passes inspected requests to" "HTTP, edge network"
+        qafiyah.gateway -> qafiyah.web.nginx "Passes inspected requests to" "HTTP, gateway network"
         qafiyah.web.nginx -> qafiyah.web.pages "Forwards page requests it has not cached to" "HTTP"
         qafiyah.web.nginx -> qafiyah.web.proxy "Forwards /api/v1 calls it has not cached to" "HTTP"
         qafiyah.web.nginx -> qafiyah.api "Routes api.qafiyah.com to" "HTTP, backend network"
         qafiyah.web.pages -> qafiyah.web.catalog "Fetches page data through" "TypeScript"
         qafiyah.web.pages -> qafiyah.web.identity "Signs developers in and loads accounts through" "TypeScript"
         qafiyah.web.pages -> qafiyah.web.islands "Ships to the browser" "HTML, JavaScript"
-        qafiyah.web.islands -> qafiyah.web.proxy "Calls /api/v1 on, through Cloudflare, the edge gateway, and nginx" "HTTPS"
+        qafiyah.web.islands -> qafiyah.web.proxy "Calls /api/v1 on, through Cloudflare, the gateway, and nginx" "HTTPS"
         qafiyah.web.timing -> qafiyah.web.pages "Wraps every request to" "Astro middleware"
         qafiyah.web.catalog -> qafiyah.api "Calls /v1 with the internal key on" "HTTP/JSON, backend network"
         qafiyah.web.proxy -> qafiyah.api "Forwards allowlisted calls with the internal key to" "HTTP/JSON, backend network"
@@ -151,8 +151,8 @@ workspace "Qafiyah" "The architecture of qafiyah.com, an Arabic poetry catalog, 
             vps = deploymentNode "VPS" "One small Linux server; nothing listens on a public port." "Linux" {
                 cloudflared = infrastructureNode "cloudflared" "Dials out to Cloudflare and forwards each host to 127.0.0.1." "systemd service"
                 sshd = infrastructureNode "sshd" "SSH on 127.0.0.1:22, reached only through the tunnel." "systemd service"
-                compose = deploymentNode "Docker Compose project qafiyah" "Fifteen containers on five networks: edge, backend, default, observability, and metrics." "Docker Compose" {
-                    edgeInstance = containerInstance qafiyah.edge
+                compose = deploymentNode "Docker Compose project qafiyah" "Fifteen containers on five networks: gateway, backend, default, observability, and metrics." "Docker Compose" {
+                    gatewayInstance = containerInstance qafiyah.gateway
                     containerInstance qafiyah.web
                     containerInstance qafiyah.api
                     containerInstance qafiyah.mcp
@@ -173,7 +173,7 @@ workspace "Qafiyah" "The architecture of qafiyah.com, an Arabic poetry catalog, 
                 }
             }
             production.cf.cloudflareEdge -> production.vps.cloudflared "Carries requests through the tunnel, which the VPS dials out to open" "Cloudflare Tunnel"
-            production.vps.cloudflared -> production.vps.compose.edgeInstance "Forwards qafiyah.com and api.qafiyah.com to" "HTTP, 127.0.0.1:80"
+            production.vps.cloudflared -> production.vps.compose.gatewayInstance "Forwards qafiyah.com and api.qafiyah.com to" "HTTP, 127.0.0.1:80"
             production.vps.cloudflared -> production.vps.sshd "Forwards ssh.qafiyah.com to" "SSH, 127.0.0.1:22"
         }
     }
@@ -216,8 +216,8 @@ workspace "Qafiyah" "The architecture of qafiyah.com, an Arabic poetry catalog, 
         dynamic qafiyah "search" "A website search." {
             title "Qafiyah: a website search"
             reader -> cloudflare "Types a query, and the search island requests /api/v1/search"
-            cloudflare -> qafiyah.edge "Forwards it, unless its cache has the same search from the last five minutes"
-            qafiyah.edge -> qafiyah.web "Passes it after the WAF checks"
+            cloudflare -> qafiyah.gateway "Forwards it, unless its cache has the same search from the last five minutes"
+            qafiyah.gateway -> qafiyah.web "Passes it after the WAF checks"
             qafiyah.web -> qafiyah.api "On an nginx cache miss, the proxy forwards it with the internal key"
             qafiyah.api -> qafiyah.search "Runs the ranked poem query"
             autoLayout lr
@@ -226,13 +226,13 @@ workspace "Qafiyah" "The architecture of qafiyah.com, an Arabic poetry catalog, 
         dynamic qafiyah "poet-filters" "A poet page, then a change of filter." {
             title "Qafiyah: a poet page and its filters"
             reader -> cloudflare "Opens /poets/{slug}"
-            cloudflare -> qafiyah.edge "Forwards it, unless its page cache has it"
-            qafiyah.edge -> qafiyah.web "Passes it after the WAF checks"
+            cloudflare -> qafiyah.gateway "Forwards it, unless its page cache has it"
+            qafiyah.gateway -> qafiyah.web "Passes it after the WAF checks"
             qafiyah.web -> qafiyah.api "Renders the page from the poet, its first poems, and their facets"
             qafiyah.api -> qafiyah.corpus "Reads them"
             reader -> cloudflare "Picks a meter, and the poet island requests /api/v1/poems for this poet"
-            cloudflare -> qafiyah.edge "Forwards it uncached"
-            qafiyah.edge -> qafiyah.web "Passes it after the WAF checks"
+            cloudflare -> qafiyah.gateway "Forwards it uncached"
+            qafiyah.gateway -> qafiyah.web "Passes it after the WAF checks"
             qafiyah.web -> qafiyah.api "The proxy forwards it, because it names exactly one poet"
             qafiyah.api -> qafiyah.corpus "Reads the filtered poems and facets"
             autoLayout lr

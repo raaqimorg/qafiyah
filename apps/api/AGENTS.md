@@ -69,7 +69,7 @@ The database and the search index are behind traits, so the dependencies point i
   - `trace` is `tower-http`'s `TraceLayer`, with a `request` span for each request. The span has the method, the route, the path, the request id, and every field that a handler records with `tracing::Span::current().record`. All fields are declared at the start, because tracing drops an undeclared field without a message.
   - A closing `request` event gets its level from the production rule: `error` for 5xx, `warn` over 2 seconds, and `debug` for the rest.
   - `record_result_count` records a result count, and logs `info` "found nothing" at zero.
-  - `tower-http`'s request-id layers set and return `x-request-id`. They keep an id that comes with the request, which the edge gateway sets.
+  - `tower-http`'s request-id layers set and return `x-request-id`. They keep an id that comes with the request, which the gateway sets.
   - `subscriber` has two layers, each with its own filter. The JSON lines use the log directives. The trace layer (`observability/tracing.rs`) takes `qafiyah_api` spans and the `otel` target. So the Postgres and search spans go to traces, never into a log line.
 - `observability/tracing.rs` sends traces over OTLP when `OTEL_EXPORTER_OTLP_TRACES_ENDPOINT` is set. Only compose sets it. If the endpoint is not a valid URL, the API logs a warning and sends no traces.
   - The request span continues an incoming `traceparent`, records its `trace_id`, and is marked failed on a 5xx.

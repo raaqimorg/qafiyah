@@ -33,12 +33,12 @@ services:
     build:
       context: .
       dockerfile: apps/web/Dockerfile
-  edge-gateway:
-    container_name: qafiyah-dev-edge-gateway
+  gateway:
+    container_name: qafiyah-dev-gateway
     environment:
       SET_REAL_IP_FROM: 172.29.0.1
     ports: !override
-      - "127.0.0.1:${DEV_EDGE_PORT:-8090}:8080"
+      - "127.0.0.1:${DEV_GATEWAY_PORT:-8090}:8080"
   search-indexer:
     container_name: qafiyah-dev-search-indexer
     user: ${DEV_UID}:${DEV_GID}
@@ -81,7 +81,7 @@ volumes:
     name: qafiyah-dev-web-assets
 
 networks:
-  edge:
+  gateway:
     ipam:
       config:
         - subnet: 172.29.0.0/24

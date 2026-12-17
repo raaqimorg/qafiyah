@@ -19,7 +19,7 @@
 "🏗️ infra":
   - changed-files:
       - any-glob-to-any-file:
-          - apps/edge-gateway/**
+          - apps/gateway/**
           - docker-compose.yml
           - docs/deployment/**
           - scripts/deploy/**

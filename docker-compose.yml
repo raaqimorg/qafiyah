@@ -172,17 +172,17 @@ services:
     volumes:
       - web_assets:/var/lib/web-assets
     networks:
-      edge:
+      gateway:
         aliases:
-          - web-edge
+          - web-gateway
       backend:
       metrics:
     expose:
       - "8080"
 
-  edge-gateway:
+  gateway:
     image: owasp/modsecurity-crs:4.29.0-nginx-alpine-202609301109
-    container_name: qafiyah-edge-gateway
+    container_name: qafiyah-gateway
     restart: unless-stopped
     <<: *default-logging
     mem_limit: 256m
@@ -194,9 +194,9 @@ services:
       web:
         condition: service_healthy
     volumes:
-      - ./apps/edge-gateway/proxy_backend.conf.template:/etc/nginx/templates/includes/proxy_backend.conf.template:ro
+      - ./apps/gateway/proxy_backend.conf.template:/etc/nginx/templates/includes/proxy_backend.conf.template:ro
     environment:
-      BACKEND: http://web-edge:8080
+      BACKEND: http://web-gateway:8080
       PORT: "8080"
       SERVER_NAME: qafiyah.com
       NGINX_ALWAYS_TLS_REDIRECT: "off"
@@ -209,7 +209,7 @@ services:
       MODSEC_REQ_BODY_NOFILES_LIMIT: "16384"
       MODSEC_REQ_BODY_LIMIT: "65536"
     networks:
-      - edge
+      - gateway
     ports:
       - "127.0.0.1:80:8080"
 
@@ -481,7 +481,7 @@ volumes:
 
 networks:
   default:
-  edge:
+  gateway:
     ipam:
       config:
         - subnet: 172.28.0.0/24

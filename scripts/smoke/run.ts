@@ -624,7 +624,7 @@ async function main() {
   let conformanceCode = 0;
   if (SURFACE.name === 'stack') {
     console.log(
-      `\n${cyan('\u2014')} ${bold('openapi conformance')} ${cyan('\u2014')} ${dim('(skipped: covered by api-contract through the edge)')}`
+      `\n${cyan('\u2014')} ${bold('openapi conformance')} ${cyan('\u2014')} ${dim('(skipped: covered by api-contract through the gateway)')}`
     );
   } else {
     console.log(`\n${cyan('\u2014')} ${bold('openapi conformance')} ${cyan('\u2014')}`);

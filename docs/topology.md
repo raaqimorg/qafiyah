@@ -14,11 +14,11 @@ Readers, API developers, and AI assistants reach Qafiyah through Cloudflare. Ass
 
 ## Containers
 
-![Containers: the edge gateway, website, API, MCP server, databases, search index, search indexer, and avatar store](architecture/generated/structurizr/containers.gen.svg)
+![Containers: the gateway, website, API, MCP server, databases, search index, search indexer, and avatar store](architecture/generated/structurizr/containers.gen.svg)
 
 Everything except the avatar store runs in one `docker compose` project on the VPS. The project has six networks:
 
-- `edge`: the edge gateway and the website.
+- `gateway`: the gateway and the website.
 - `backend`: the website, the API, and the MCP server.
 - `default`: the API, Postgres, the search indexer, the monitor-role job, the two exporters, and Prometheus.
 - `observability`: Prometheus, Grafana, Loki, Tempo, and Alloy.
@@ -53,7 +53,7 @@ The observability stack is private. Grafana listens on loopback. To reach it, ru
 
 ### A website search
 
-![A website search, from the search island through Cloudflare, the edge gateway, the website, and the API to the search index](architecture/generated/structurizr/search.gen.svg)
+![A website search, from the search island through Cloudflare, the gateway, the website, and the API to the search index](architecture/generated/structurizr/search.gen.svg)
 
 Cloudflare never caches `/api/`. So the website's nginx is the one shared cache for searches.
 
@@ -107,12 +107,12 @@ There are three independent stores, with different roles:
 | `apps/search-indexer` | Rust                                               | `crates/search`, `crates/corpus` |
 | `apps/mcp`            | Rust                                               | nothing                          |
 | `apps/web`            | TypeScript (Astro + React)                         | `config.ts`                      |
-| `apps/edge-gateway`   | nginx config                                       | nothing                          |
+| `apps/gateway`        | nginx config                                       | nothing                          |
 | `apps/observability`  | Prometheus, Loki, Tempo, Alloy, and Grafana config | nothing                          |
 
 - Turborepo runs the TypeScript workspace (`apps/*`).
 - A separate Cargo workspace covers the Rust side (`apps/api`, `apps/search-indexer`, `apps/mcp`, `crates/search`, `crates/corpus`).
-- `apps/edge-gateway` is configuration only, with no build step: an nginx image and a template override.
+- `apps/gateway` is configuration only, with no build step: an nginx image and a template override.
 - `apps/observability` is also configuration only: the Prometheus, Loki, Tempo, Alloy, and Grafana images, with their configuration and dashboards.
 
 The conventions are in `docs/code-conventions.md`, `docs/typescript-conventions.md`, and `docs/rust-conventions.md`. `README.md` ("How it works") lists the `AGENTS.md` of each component.

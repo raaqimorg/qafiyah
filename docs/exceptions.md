@@ -70,14 +70,14 @@ These departures are not approved yet. A full scan found them on 2026-09-24. The
 
 - **What:** the web image runs nginx and Bun side by side under a shell loop that polls every 5 seconds. That nginx also carries the `api.qafiyah.com` server block (routing, the `/account` 404, and the API CSP), and the `mcp.qafiyah.com` server block (only `/mcp`, with its own request rate and connection limits).
 - **Where:** `apps/web/Dockerfile`, `apps/web/docker-entrypoint.sh`, `apps/web/nginx.conf`, `apps/web/nginx-csp-api.conf`, `docker-compose.yml` (`web` networks and `depends_on`), `docs/deployment/architecture.md`, `docs/topology.md`
-- **Why it's unusual:** requests pass through Cloudflare, the edge-gateway nginx, the web nginx, then Bun or the API. A change to the edge behavior of the API needs a new web image. A crash of the Astro process also takes `api.qafiyah.com` and `mcp.qafiyah.com` down. The `while kill -0 ...; sleep 5` loop is a homemade supervisor. `web` also waits for `db` (`depends_on`), but it never talks to Postgres.
-- **Normal approach:** one process for each container. Route each hostname to its own service at the existing edge gateway (or with cloudflared ingress rules), and remove the `db` dependency of `web`.
+- **Why it's unusual:** requests pass through Cloudflare, the gateway nginx, the web nginx, then Bun or the API. A change to the proxy behavior of the API needs a new web image. A crash of the Astro process also takes `api.qafiyah.com` and `mcp.qafiyah.com` down. The `while kill -0 ...; sleep 5` loop is a homemade supervisor. `web` also waits for `db` (`depends_on`), but it never talks to Postgres.
+- **Normal approach:** one process for each container. Route each hostname to its own service at the existing gateway (or with cloudflared ingress rules), and remove the `db` dependency of `web`.
 - **Status:** Needs review
 
 ### A self-hosted WAF that has only ever logged
 
-- **What:** edge-gateway runs ModSecurity with OWASP CRS behind Cloudflare, and it has been in `DetectionOnly` since 2026-06-17.
-- **Where:** `docker-compose.yml` (`edge-gateway`, `MODSEC_RULE_ENGINE`), `apps/edge-gateway/`, `docs/deployment/services.md`, `.claude/skills/deploy/SKILL.md`
+- **What:** gateway runs ModSecurity with OWASP CRS behind Cloudflare, and it has been in `DetectionOnly` since 2026-06-17.
+- **Where:** `docker-compose.yml` (`gateway`, `MODSEC_RULE_ENGINE`), `apps/gateway/`, `docs/deployment/services.md`, `.claude/skills/deploy/SKILL.md`
 - **Why it's unusual:** it is an extra nginx hop that blocks nothing. `services.md` records enforcement as validated safe on 2026-06-18, but it stays off. Each image upgrade needs the vendor template copied and patched again by hand.
 - **Normal approach:** Cloudflare's managed WAF rules and rate limiting, which are already in the path, with one reverse proxy at the origin.
 - **Status:** Needs review
@@ -504,7 +504,7 @@ The API is not only a thin database connector. The crate has no doc comments bey
 
 ### `/account/*` is protected three ways
 
-- **What:** denied at the edge, guarded by `STATIC_API_KEY_INTERNAL` alone, and merged outside both the `cached` and `limited` routers, with `no-store` on every response.
+- **What:** denied by the web nginx, guarded by `STATIC_API_KEY_INTERNAL` alone, and merged outside both the `cached` and `limited` routers, with `no-store` on every response.
 - **Where:** `apps/web/nginx.conf` (404 for `^~ /account` on `api.qafiyah.com`), `apps/api/src/features/accounts/handlers.rs::require_internal_api_key`, `apps/api/src/features/accounts/api_keys/static_api_keys.rs::StaticApiKeys::is_internal`
 - **Why:** `require_internal_api_key` accepts only what `StaticApiKeys::is_internal` matches. So neither a user's own API key nor `STATIC_API_KEY_FULL` opens it. This is true although `STATIC_API_KEY_FULL` skips the limiter on `/v1`, and a user's key raises its quota there. Staying outside `cached` means that `http::cache::add_etag` never puts `private, max-age=300` on a session payload. Any one of the three would usually be enough. The point is that a mistake in one is survivable, because a shared-cache hit is served without ever reaching the origin.
 - **Normal approach:** a single auth middleware on the routes.
@@ -683,7 +683,7 @@ Paths are relative to `apps/web/src/` unless they start at the repo root.
 
 ### HTML caching is asymmetric
 
-- **What:** `htmlCacheControl` keeps the browser's cache short and nginx's edge cache long.
+- **What:** `htmlCacheControl` keeps the browser's cache short and nginx's page cache long.
 - **Where:** `lib/server/cache.ts`, `apps/web/astro.config.mjs`
 - **Why:** a deploy can't purge browser caches but wipes nginx's and purges Cloudflare's. `build.inlineStylesheets: 'always'` means CSS ships inside that same HTML, so this cache also gates how fast style changes reach visitors.
 - **Normal approach:** one `max-age` for browser and proxy.

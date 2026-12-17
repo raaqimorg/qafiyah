@@ -83,7 +83,7 @@ jobs:
                 - "!scripts/docs/**"
               - "!apps/web/**"
               - "!apps/mcp/**"
-              - "!apps/edge-gateway/**"
+              - "!apps/gateway/**"
               - "!apps/observability/**"
               - "!scripts/smoke/**"
             origin:

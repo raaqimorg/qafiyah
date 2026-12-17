@@ -4,7 +4,7 @@ import {
   API_KEY_HEADER,
   API_V1_PREFIX,
   DEV_API_PORT,
-  DEV_EDGE_PORT,
+  DEV_GATEWAY_PORT,
   PRODUCTION_API_URL,
 } from '@qafiyah/config';
 
@@ -13,7 +13,7 @@ const DRAIN_CEILING = 10_000;
 const DRAIN_INTERVAL_MS = 120;
 const DRAIN_RETRIES = 3;
 const BURST_RETRY_SECONDS = 5;
-const EDGE_PROBE_TIMEOUT_MS = 1000;
+const GATEWAY_PROBE_TIMEOUT_MS = 1000;
 const PROBE_PATH = `${API_V1_PREFIX}/meters`;
 
 const LIMIT_HEADER = 'x-ratelimit-limit';
@@ -47,12 +47,12 @@ const sleep = (ms: number) =>
     setTimeout(resolve, ms);
   });
 
-const EDGE_URL = `http://localhost:${DEV_EDGE_PORT}`;
+const GATEWAY_URL = `http://localhost:${DEV_GATEWAY_PORT}`;
 const DIRECT_API_URL = `http://localhost:${DEV_API_PORT}`;
 
 async function isReachable(url: string): Promise<boolean> {
   try {
-    await fetch(url, { signal: AbortSignal.timeout(EDGE_PROBE_TIMEOUT_MS) });
+    await fetch(url, { signal: AbortSignal.timeout(GATEWAY_PROBE_TIMEOUT_MS) });
     return true;
   } catch {
     return false;
@@ -62,7 +62,7 @@ async function isReachable(url: string): Promise<boolean> {
 async function resolveBaseUrl(): Promise<string> {
   const configured = process.env['QUOTA_API_URL'];
   if (configured !== undefined) return configured;
-  return (await isReachable(EDGE_URL)) ? EDGE_URL : DIRECT_API_URL;
+  return (await isReachable(GATEWAY_URL)) ? GATEWAY_URL : DIRECT_API_URL;
 }
 
 const BASE_URL = await resolveBaseUrl();
@@ -140,7 +140,7 @@ async function main(): Promise<void> {
   console.log(bold('\nquota probe'));
   console.log(`  target   ${BASE_URL}${PROBE_PATH}`);
   if (BASE_URL === DIRECT_API_URL) {
-    console.log(dim(`           edge gateway not running, probing the api directly`));
+    console.log(dim(`           gateway not running, probing the api directly`));
   }
   if (targetsLoopback()) console.log(`  host     ${API_HOST}`);
   console.log(
@@ -152,7 +152,7 @@ async function main(): Promise<void> {
     console.error(
       red('  no x-ratelimit headers came back.\n') +
         dim(
-          '  Is the stack up (bun run dev), and does QUOTA_API_URL point at the edge or the api?\n' +
+          '  Is the stack up (bun run dev), and does QUOTA_API_URL point at the gateway or the api?\n' +
             '  A response from the website rather than the api means the Host header was dropped.\n'
         )
     );
