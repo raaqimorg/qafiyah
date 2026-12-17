@@ -175,7 +175,7 @@ A poet has these fields:
 
 - A nickname that repeats the `name` exactly adds no information, so it is stored as NULL.
 - A nickname that is a _part_ of the name is still stored. An example is الحياوي for عبد الحسين الحياوي. This is true for 1,353 poets in the 0039 snapshot.
-- The website shows a nickname only when the name does not contain it (`pickAdditiveNickname`, `apps/web/src/lib/seo/poets-page.ts`).
+- The website shows a nickname only when the name does not contain it (`findAdditionalNickname`, `apps/web/src/lib/seo/poets-page.ts`).
 
 ## Meter (بحر, bahr)
 
@@ -220,7 +220,7 @@ Theme and rhyme have no such row:
 
 Collection is simply optional (`poems.collection_id` can be null).
 
-The slug of the unknown meter and the unknown era is `ghayrmaruf`. Poet slugs are always four random letters. So a test for `poets.slug = 'ghayrmaruf'` matches nothing, and gives no error. The website finds the unknown rows of meter and era by that slug (`UNKNOWN_TERM_SLUG`, `apps/web/src/lib/seo/meta-text.ts`).
+The slug of the unknown meter and the unknown era is `ghayrmaruf`. Poet slugs are always four random letters. So a test for `poets.slug = 'ghayrmaruf'` matches nothing, and gives no error. The website finds the unknown rows of meter and era by that slug (`UNKNOWN_SLUG`, `apps/web/src/lib/seo/meta-text.ts`).
 
 Poets do not have a single unknown row. They have one anonymous poet for each era:
 
