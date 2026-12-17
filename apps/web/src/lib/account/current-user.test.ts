@@ -50,14 +50,14 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-describe('loadViewer', () => {
+describe('loadCurrentUser', () => {
   test('sends one /api/me request however many controls ask', async () => {
     fakeBrowser('');
     const fetch = respondWith(new Response(null, { status: 204 }));
-    const { loadViewer } = await freshSession();
+    const { loadCurrentUser } = await freshSession();
 
-    const [first, second] = await Promise.all([loadViewer(), loadViewer()]);
-    await loadViewer();
+    const [first, second] = await Promise.all([loadCurrentUser(), loadCurrentUser()]);
+    await loadCurrentUser();
 
     expect(fetch).toHaveBeenCalledTimes(1);
     expect(fetch).toHaveBeenCalledWith('/api/me', { credentials: 'same-origin' });
@@ -65,13 +65,13 @@ describe('loadViewer', () => {
     expect(first).toEqual({ kind: 'anonymous' });
   });
 
-  test('a signed-out answer clears the hint, the viewer attribute, and the cached viewer', async () => {
+  test('a signed-out answer clears the hint, the user attribute, and the cached user', async () => {
     const { document, storage, store } = fakeBrowser(`${SIGNED_IN_HINT_COOKIE}=1`, CACHED);
     document.documentElement.dataset['user'] = 'signed-in';
     respondWith(new Response(null, { status: 204 }));
-    const { loadViewer } = await freshSession();
+    const { loadCurrentUser } = await freshSession();
 
-    expect(await loadViewer()).toEqual({ kind: 'anonymous' });
+    expect(await loadCurrentUser()).toEqual({ kind: 'anonymous' });
     expect(document.cookie).toBe(
       `${SIGNED_IN_HINT_COOKIE}=; Path=/; Secure; SameSite=Lax; Max-Age=0`
     );
@@ -80,16 +80,16 @@ describe('loadViewer', () => {
     expect(store.has(CACHED_USER_STORAGE_KEY)).toBe(false);
   });
 
-  test('a signed-in answer sets the hint and caches the viewer once for both controls', async () => {
+  test('a signed-in answer sets the hint and caches the user once for both controls', async () => {
     const { document, storage, store } = fakeBrowser('');
     respondWith(new Response(SIGNED_IN, { status: 200 }));
-    const { loadViewer } = await freshSession();
+    const { loadCurrentUser } = await freshSession();
 
-    const [first] = await Promise.all([loadViewer(), loadViewer()]);
+    const [first] = await Promise.all([loadCurrentUser(), loadCurrentUser()]);
 
     expect(first).toEqual({
       kind: 'signed-in',
-      viewer: { displayName: 'أحمد', avatarUrl: null, avatarData: null, avatarFailedAt: null },
+      user: { displayName: 'أحمد', avatarUrl: null, avatarData: null, avatarFailedAt: null },
     });
     expect(document.cookie).toContain(`${SIGNED_IN_HINT_COOKIE}=1;`);
     expect(document.documentElement.dataset['user']).toBe('signed-in');
@@ -105,23 +105,23 @@ describe('loadViewer', () => {
       }),
       new Response(null, { status: 404 })
     );
-    const { loadViewer } = await freshSession();
+    const { loadCurrentUser } = await freshSession();
 
-    const [first] = await Promise.all([loadViewer(), loadViewer()]);
+    const [first] = await Promise.all([loadCurrentUser(), loadCurrentUser()]);
 
     expect(fetch).toHaveBeenCalledTimes(2);
     expect(first).toMatchObject({
       kind: 'signed-in',
-      viewer: { avatarUrl: 'https://avatars.test/a', avatarData: null },
+      user: { avatarUrl: 'https://avatars.test/a', avatarData: null },
     });
   });
 
-  test('a failed request leaves the hint and the cached viewer alone', async () => {
+  test('a failed request leaves the hint and the cached user alone', async () => {
     const { document, storage } = fakeBrowser(`${SIGNED_IN_HINT_COOKIE}=1`, CACHED);
     respondWith(new TypeError('Failed to fetch'));
-    const { loadViewer } = await freshSession();
+    const { loadCurrentUser } = await freshSession();
 
-    expect(await loadViewer()).toEqual({ kind: 'failed' });
+    expect(await loadCurrentUser()).toEqual({ kind: 'failed' });
     expect(document.cookie).toBe(`${SIGNED_IN_HINT_COOKIE}=1`);
     expect(storage.setItem).not.toHaveBeenCalled();
     expect(storage.removeItem).not.toHaveBeenCalled();
@@ -130,9 +130,9 @@ describe('loadViewer', () => {
   test('an error page that is not JSON counts as failed', async () => {
     const { document, storage } = fakeBrowser(`${SIGNED_IN_HINT_COOKIE}=1`, CACHED);
     respondWith(new Response('<html>Bad gateway</html>', { status: 502 }));
-    const { loadViewer } = await freshSession();
+    const { loadCurrentUser } = await freshSession();
 
-    expect(await loadViewer()).toEqual({ kind: 'failed' });
+    expect(await loadCurrentUser()).toEqual({ kind: 'failed' });
     expect(document.cookie).toBe(`${SIGNED_IN_HINT_COOKIE}=1`);
     expect(storage.removeItem).not.toHaveBeenCalled();
   });

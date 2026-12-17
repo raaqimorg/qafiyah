@@ -1,10 +1,10 @@
 ---
-import { SITE_THEME_COLOR_HEX, TWITTER_HANDLE, TWITTER_ID, type SocialImage } from '@/lib/seo/site';
+import { SITE_THEME_COLOR_HEX, X_USER_ID, type SocialImage } from '@/lib/seo/site';
 import { SITE_URL } from '@/env';
 import type { Alternate } from '@/lib/i18n/alternates';
 import { messagesFor } from '@/lib/i18n/messages';
 import { pageLocale } from '@/lib/i18n/locales';
-import { LOCALES } from '@qafiyah/config';
+import { LOCALES, X_HANDLE } from '@qafiyah/config';
 import { serializeJsonLd, type AnyJsonLdDoc } from '@/lib/seo/serialize-json-ld';
 import { resolveSocialImages } from '@/lib/seo/social-images';
 
@@ -131,9 +131,9 @@ const isArticle = ogType === 'article';
 {isArticle && articleSection && <meta property="article:section" content={articleSection} />}
 
 <meta name="twitter:card" content="summary" />
-<meta name="twitter:site" content={TWITTER_HANDLE} />
-<meta name="twitter:creator" content={TWITTER_HANDLE} />
-<meta name="twitter:creator:id" content={TWITTER_ID} />
+<meta name="twitter:site" content={`@${X_HANDLE}`} />
+<meta name="twitter:creator" content={`@${X_HANDLE}`} />
+<meta name="twitter:creator:id" content={X_USER_ID} />
 <meta name="twitter:title" content={resolvedTwitterTitle} />
 <meta name="twitter:description" content={resolvedTwitterDescription} />
 <meta name="twitter:image" content={resolvedTwitterImageUrl} />

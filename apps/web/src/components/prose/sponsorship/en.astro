@@ -4,12 +4,12 @@ import { NEW_TAB_LINK, NewTabIcon } from '@/components/ui/new-tab';
 import { textLinkVariants } from '@/components/ui/text-link';
 import { cn } from '@/lib/class-names';
 import { BANNER_IMAGE_SIZE, GITHUB_SPONSORS_URL } from '@/lib/sponsorship/sponsor';
-import { lastWeek, roundedDown, updatedAt } from '@/lib/sponsorship/figures';
+import { LAST_WEEKLY_CLICKS, roundedDown, UPDATED_AT } from '@/lib/sponsorship/figures';
 import SPONSORSHIP_STATS from '@/lib/sponsorship/stats.json';
 import { SPONSORS_EMAIL } from '@qafiyah/config';
 
 import BannerPreview from './banner-preview.astro';
-import PlanList from './plan-list.astro';
+import PackageList from './package-list.astro';
 import StatsPanel from './stats-panel.astro';
 
 const BOOKING_URL = `mailto:${SPONSORS_EMAIL}?subject=${encodeURIComponent('Sponsoring Qafiyah')}`;
@@ -64,7 +64,7 @@ const SOURCES = [
       <h2 id="sponsorship-stats" class={HEADING.section}>
         Qafiyah in {statsPeriod}
       </h2>
-      <p class={PROSE.note}>{date.format(updatedAt)}</p>
+      <p class={PROSE.note}>{date.format(UPDATED_AT)}</p>
     </div>
     <p class={PROSE.caption}>
       Approximate figures from the sources listed below. Past figures do not indicate future
@@ -74,7 +74,7 @@ const SOURCES = [
   <StatsPanel
     stats={STATS}
     growthTitle="Weekly visits from Google search"
-    chartLabel={`Visits from Google search over the last ${counted(google.weeklyClicks.value.length, 'week', 'weeks')}, the latest ${compact.format(lastWeek)}`}
+    chartLabel={`Visits from Google search over the last ${counted(google.weeklyClicks.value.length, 'week', 'weeks')}, the latest ${compact.format(LAST_WEEKLY_CLICKS)}`}
     visits={(count) => counted(count, 'visit', 'visits')}
     chartStart="Three months ago"
     chartEnd="This week"
@@ -101,7 +101,7 @@ const SOURCES = [
   <h2 id="sponsorship-plans" class={HEADING.section}>
     Plans
   </h2>
-  <PlanList
+  <PackageList
     period={(days) => counted(days, 'day', 'days')}
     price={(priceUsd) => ({ amount: wholeDollars.format(priceUsd) })}
     perDay={(pricePerDay) => `${dollars.format(pricePerDay)} a day`}

@@ -1,6 +1,5 @@
-import { viewerHintCookie } from '@/lib/account/signed-in-hint';
-import { findTranslatedLocale } from '@/lib/i18n/locales';
-import { pathForLocale } from '@/lib/i18n/locales';
+import { signedInHintCookie } from '@/lib/account/signed-in-hint';
+import { findTranslatedLocale, pathForLocale } from '@/lib/i18n/locales';
 import { accountFetch } from '@/lib/server/account-client';
 import { CACHE_NONE } from '@/lib/server/cache';
 import { clearNewKeyCookies } from '@/lib/server/new-key-cookie';
@@ -35,7 +34,7 @@ export const POST: APIRoute = async ({ request }) => {
     'Set-Cookie',
     `${SESSION_COOKIE}=; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=0`
   );
-  headers.append('Set-Cookie', viewerHintCookie(false));
+  headers.append('Set-Cookie', signedInHintCookie(false));
   for (const cookie of clearNewKeyCookies()) headers.append('Set-Cookie', cookie);
   return new Response(null, { status: 302, headers });
 };

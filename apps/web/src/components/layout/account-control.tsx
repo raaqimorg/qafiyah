@@ -2,9 +2,13 @@ import * as React from 'react';
 
 import { avatarVariants } from '@/components/ui/avatar';
 import { textLinkVariants } from '@/components/ui/text-link';
-import { CACHED_USER_STORAGE_KEY } from '@/lib/account/cached-user';
-import { initialOf, stateFromSnapshot, type ViewerState } from '@/lib/account/cached-user';
-import { hasViewerHint, loadViewer } from '@/lib/account/current-user';
+import {
+  CACHED_USER_STORAGE_KEY,
+  getInitial,
+  stateFromHint,
+  type UserState,
+} from '@/lib/account/cached-user';
+import { hasSignedInHint, loadCurrentUser } from '@/lib/account/current-user';
 import { browserStorage } from '@/lib/browser/storage';
 import { cn } from '@/lib/class-names';
 import { pathForLocale } from '@/lib/i18n/locales';
@@ -30,7 +34,7 @@ type Props = {
 type AccountLink = { readonly href: string; readonly label: string };
 
 function readSnapshot(): string {
-  if (!hasViewerHint()) return 'anonymous';
+  if (!hasSignedInHint()) return 'anonymous';
   try {
     return localStorage.getItem(CACHED_USER_STORAGE_KEY) ?? 'loading';
   } catch {
@@ -46,15 +50,15 @@ export function AccountControl({ compact = false, locale = 'ar' }: Props) {
     label: messagesFor(locale).layout.account,
   };
   const snapshot = React.useSyncExternalStore(subscribeToNothing, readSnapshot, () => null);
-  const [fetched, setFetched] = React.useState<ViewerState | undefined>(undefined);
+  const [fetched, setFetched] = React.useState<UserState | undefined>(undefined);
 
   React.useEffect(() => {
     let active = true;
     const load = async () => {
-      const result = await loadViewer();
+      const result = await loadCurrentUser();
       if (!active) return;
       if (result.kind === 'failed') {
-        if (!hasViewerHint()) setFetched({ kind: 'anonymous' });
+        if (!hasSignedInHint()) setFetched({ kind: 'anonymous' });
         return;
       }
       setFetched(result);
@@ -65,13 +69,13 @@ export function AccountControl({ compact = false, locale = 'ar' }: Props) {
     };
   }, []);
 
-  const state = fetched ?? stateFromSnapshot(browserStorage, snapshot);
+  const state = fetched ?? stateFromHint(browserStorage, snapshot);
   if (state.kind === 'anonymous') return null;
 
   return <span className={compact ? COMPACT_SLOT : SLOT}>{renderState(state, compact, link)}</span>;
 }
 
-function renderKnownViewer(compact: boolean, link: AccountLink): React.ReactNode {
+function renderKnownUser(compact: boolean, link: AccountLink): React.ReactNode {
   const shown = 'hidden in-data-[user=signed-in]:inline-flex';
   const avatar = 'bg-(image:--user-avatar) before:content-(--user-initial)';
   if (compact) {
@@ -122,23 +126,23 @@ function renderSkeleton(
 }
 
 function renderState(
-  state: Exclude<ViewerState, { readonly kind: 'anonymous' }>,
+  state: Exclude<UserState, { readonly kind: 'anonymous' }>,
   compact: boolean,
   link: AccountLink
 ): React.ReactNode {
   if (state.kind === 'pending') {
     return (
       <>
-        {renderKnownViewer(compact, link)}
+        {renderKnownUser(compact, link)}
         {renderSkeleton(compact, true, link.label)}
       </>
     );
   }
   if (state.kind === 'loading') return renderSkeleton(compact, false, link.label);
 
-  const { avatarData } = state.viewer;
+  const { avatarData } = state.user;
   const avatarStyle = avatarData === null ? undefined : { backgroundImage: `url("${avatarData}")` };
-  const initial = avatarData === null ? initialOf(state.viewer) : null;
+  const initial = avatarData === null ? getInitial(state.user) : null;
 
   if (compact) {
     return (

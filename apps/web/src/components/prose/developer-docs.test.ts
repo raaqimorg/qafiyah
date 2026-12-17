@@ -7,11 +7,11 @@ import {
   API_DOCS_URL,
   API_EXAMPLE_COMMAND,
   CLAUDE_CODE_COMMAND,
-  FREE_BURST_PER_SECOND,
-  FREE_CEILING_PER_ADDRESS,
+  FREE_PER_SECOND_REQUEST_LIMIT,
+  FREE_HOURLY_IP_REQUEST_LIMIT,
   LLMS_URL,
   OPENAPI_URL,
-  RATE_LIMIT_PLANS,
+  PLAN_REQUEST_LIMITS,
 } from './developer-docs';
 
 describe('developer docs constants', () => {
@@ -31,11 +31,11 @@ describe('developer docs constants', () => {
   });
 
   it('holds the rate limits', () => {
-    expect(RATE_LIMIT_PLANS).toEqual([
-      { plan: 'anonymous', requests: 60 },
-      { plan: 'free', requests: 500 },
+    expect(PLAN_REQUEST_LIMITS).toEqual([
+      { plan: 'anonymous', hourlyRequestLimit: 60 },
+      { plan: 'free', hourlyRequestLimit: 500 },
     ]);
-    expect(FREE_BURST_PER_SECOND).toBe(10);
-    expect(FREE_CEILING_PER_ADDRESS).toBe(1500);
+    expect(FREE_PER_SECOND_REQUEST_LIMIT).toBe(10);
+    expect(FREE_HOURLY_IP_REQUEST_LIMIT).toBe(1500);
   });
 });

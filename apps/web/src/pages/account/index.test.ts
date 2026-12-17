@@ -22,7 +22,7 @@ describe('account page', () => {
   });
 
   it('takes the avatar initial from the shared function, with the email as the fallback', () => {
-    expect(source).toContain('initialOf(viewer, viewer.email)');
+    expect(source).toContain('getInitial(viewer, viewer.email)');
     expect(source).not.toContain('.trim().charAt(0)');
   });
 

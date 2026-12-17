@@ -1,14 +1,14 @@
 ---
 import { pathForLocale, pageLocale } from '@/lib/i18n/locales';
 import { messagesFor } from '@/lib/i18n/messages';
-import { BANNER_IMAGE_SIZE, type Sponsor, type TextSponsor } from '@/lib/sponsorship/sponsor';
+import { BANNER_IMAGE_SIZE, type ImageSponsor, type TextSponsor } from '@/lib/sponsorship/sponsor';
 import { DEFAULT_LOCALE } from '@qafiyah/config';
 import { NEW_TAB_LINK, NewTabIcon } from '@/components/ui/new-tab';
 import { cardVariants } from '@/components/ui/card';
 import { cn } from '@/lib/class-names';
 
 interface Props {
-  sponsor?: Sponsor | TextSponsor | undefined;
+  sponsor?: ImageSponsor | TextSponsor | undefined;
   class?: string | undefined;
 }
 

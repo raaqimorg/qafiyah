@@ -19,7 +19,7 @@ import { accountFetch } from '@/lib/server/account-client';
 import { CACHE_NONE } from '@/lib/server/cache';
 import { clearNewKeyCookie, readNewKeyCookie } from '@/lib/server/new-key-cookie';
 import { resolveViewer } from '@/lib/server/session';
-import { initialOf } from '@/lib/account/cached-user';
+import { getInitial } from '@/lib/account/cached-user';
 import { withBrand } from '@/lib/seo/meta-text';
 import { publishedLocales } from '@/lib/server/published-locales';
 import { HEADING, LIST_ROW, PAGE_SPACE, PROSE } from '@/styles/design-tokens';
@@ -79,7 +79,7 @@ const TITLE = withBrand(messages.pages.account.title, messages.siteName);
   <div class={cn(PAGE_SPACE.page, 'flex w-full flex-col gap-12')}>
     <header class="ph-no-capture flex flex-wrap items-center gap-x-4 gap-y-3">
       <span aria-hidden="true" class={cn(avatarVariants({ size: 'lg' }), 'relative')}>
-        {initialOf(viewer, viewer.email)}
+        {getInitial(viewer, viewer.email)}
         {viewer.avatarUrl && (
           <img
             src={viewer.avatarUrl}

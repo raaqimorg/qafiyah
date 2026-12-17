@@ -18,7 +18,7 @@ import { otherLocales } from '@/lib/i18n/alternates';
 import { localeParam, pageLocale } from '@/lib/i18n/locales';
 import { messagesFor } from '@/lib/i18n/messages';
 import { DEFAULT_LOCALE, LOCALES } from '@qafiyah/config';
-import { SPONSOR } from '@/lib/sponsorship/sponsor';
+import { CURRENT_SPONSOR } from '@/lib/sponsorship/sponsor';
 import { cn } from '@/lib/class-names';
 import type { BreadcrumbItem } from '@/lib/seo/json-ld/breadcrumb-list';
 import naskhUrl from '@/assets/fonts/kfgqpc-naskh-regular.woff2?url';
@@ -83,7 +83,7 @@ const layout = messagesFor(locale).layout;
         {layout.skipToContent}
       </a>
       <SponsorBanner
-        sponsor={SPONSOR}
+        sponsor={CURRENT_SPONSOR}
         class="pt-2 pb-px in-data-menu-open:relative in-data-menu-open:z-40"
       />
       <Nav />

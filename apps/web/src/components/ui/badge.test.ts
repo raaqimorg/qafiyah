@@ -84,7 +84,7 @@ describe('Badge', () => {
     const source = readFileSync(new URL('./badge.tsx', import.meta.url), 'utf8');
     expect(source).toContain("Omit<React.HTMLAttributes<HTMLSpanElement>, 'className'>");
     const plans = readFileSync(
-      new URL('../prose/sponsorship/plan-list.astro', import.meta.url),
+      new URL('../prose/sponsorship/package-list.astro', import.meta.url),
       'utf8'
     );
     expect(plans).not.toMatch(/cn\(badgeVariants/);

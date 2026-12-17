@@ -44,7 +44,7 @@ export const FACEBOOK_SHARE_URL = 'https://www.facebook.com/sharer/sharer.php';
 export const WHATSAPP_SHARE_URL = 'https://wa.me/';
 export const TELEGRAM_SHARE_URL = 'https://t.me/share/url';
 
-const X_HANDLE = 'qafiyahx';
+export const X_HANDLE = 'qafiyahx';
 export const X_PROFILE_URL = `https://x.com/${X_HANDLE}`;
 
 const TELEGRAM_HANDLE = 'qafiyahx';
@@ -68,7 +68,7 @@ export const API_V1_PREFIX = '/v1';
 export const API_RANDOM_POEM_PATH = `${API_V1_PREFIX}/poems/random`;
 export const API_KEY_HEADER = 'x-api-key';
 export const CLOUDFLARE_CONNECTING_IP_HEADER = 'cf-connecting-ip';
-export const VISITOR_ADDRESS_HEADER = 'x-real-ip';
+export const CLIENT_IP_HEADER = 'x-real-ip';
 export const MAX_ACTIVE_API_KEYS_PER_USER = 2;
 
 export const DEV_WEB_PORT = 4321;

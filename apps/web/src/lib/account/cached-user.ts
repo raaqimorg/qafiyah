@@ -2,20 +2,20 @@ export const CACHED_USER_STORAGE_KEY = 'qafiyah-viewer';
 
 const AVATAR_DATA = /^data:image\/[a-z]+;base64,[A-Za-z0-9+/=]+$/;
 
-export type Viewer = {
+export type CachedUser = {
   readonly displayName: string | null;
   readonly avatarUrl: string | null;
   readonly avatarData: string | null;
   readonly avatarFailedAt: number | null;
 };
 
-export type ViewerState =
+export type UserState =
   | { readonly kind: 'pending' }
   | { readonly kind: 'anonymous' }
   | { readonly kind: 'loading' }
-  | { readonly kind: 'signed-in'; readonly viewer: Viewer };
+  | { readonly kind: 'signed-in'; readonly user: CachedUser };
 
-export function readCachedViewer(storage: Pick<Storage, 'getItem'>): Viewer | undefined {
+export function readCachedUser(storage: Pick<Storage, 'getItem'>): CachedUser | undefined {
   try {
     const raw = storage.getItem(CACHED_USER_STORAGE_KEY);
     if (raw === null) return undefined;
@@ -38,23 +38,23 @@ export function readCachedViewer(storage: Pick<Storage, 'getItem'>): Viewer | un
   }
 }
 
-export function isReady(viewer: Viewer): boolean {
-  return viewer.avatarUrl === null || viewer.avatarData !== null || viewer.avatarFailedAt !== null;
+export function isAvatarReady(user: CachedUser): boolean {
+  return user.avatarUrl === null || user.avatarData !== null || user.avatarFailedAt !== null;
 }
 
-export function initialOf(viewer: Pick<Viewer, 'displayName'>, fallback = ''): string {
-  const name = viewer.displayName?.trim() ?? '';
+export function getInitial(user: Pick<CachedUser, 'displayName'>, fallback = ''): string {
+  const name = user.displayName?.trim() ?? '';
   return (name === '' ? fallback.trim() : name).charAt(0).toUpperCase();
 }
 
-export function stateFromSnapshot(
+export function stateFromHint(
   getStorage: () => Pick<Storage, 'getItem'> | undefined,
-  snapshot: string | null
-): ViewerState {
-  if (snapshot === null) return { kind: 'pending' };
-  if (snapshot === 'anonymous') return { kind: 'anonymous' };
+  hint: string | null
+): UserState {
+  if (hint === null) return { kind: 'pending' };
+  if (hint === 'anonymous') return { kind: 'anonymous' };
   const storage = getStorage();
-  const viewer = storage === undefined ? undefined : readCachedViewer(storage);
-  if (viewer === undefined || !isReady(viewer)) return { kind: 'loading' };
-  return { kind: 'signed-in', viewer };
+  const user = storage === undefined ? undefined : readCachedUser(storage);
+  if (user === undefined || !isAvatarReady(user)) return { kind: 'loading' };
+  return { kind: 'signed-in', user };
 }

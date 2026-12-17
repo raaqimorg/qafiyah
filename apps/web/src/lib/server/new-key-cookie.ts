@@ -1,5 +1,4 @@
-import { TRANSLATED_LOCALES } from '@/lib/i18n/locales';
-import { pathForLocale } from '@/lib/i18n/locales';
+import { TRANSLATED_LOCALES, pathForLocale } from '@/lib/i18n/locales';
 import { DEFAULT_LOCALE, type Locale } from '@qafiyah/config';
 
 export const NEW_KEY_COOKIE = 'qaf_new_key';

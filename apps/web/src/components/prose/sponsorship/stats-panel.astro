@@ -3,7 +3,7 @@ import { HEADING, PROSE } from '@/styles/design-tokens';
 import { NEW_TAB_LINK, NewTabIcon } from '@/components/ui/new-tab';
 import { textLinkVariants } from '@/components/ui/text-link';
 import { cardVariants } from '@/components/ui/card';
-import { countryShares, peakWeek } from '@/lib/sponsorship/figures';
+import { countryShares, PEAK_WEEKLY_CLICKS } from '@/lib/sponsorship/figures';
 import SPONSORSHIP_STATS from '@/lib/sponsorship/stats.json';
 import { cn } from '@/lib/class-names';
 
@@ -74,7 +74,7 @@ const topShare = countries[0]?.share ?? 1;
               'flex-1 rounded-t-sm forced-colors:bg-system-text forced-colors:forced-color-adjust-none',
               index === weeks.length - 1 ? 'bg-brand' : 'bg-brand-muted'
             )}
-            style={`height: ${(clicks / peakWeek) * 100}%`}
+            style={`height: ${(clicks / PEAK_WEEKLY_CLICKS) * 100}%`}
             title={visits(clicks)}
           />
         ))}

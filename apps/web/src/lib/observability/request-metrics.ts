@@ -9,7 +9,7 @@ import {
 import type { RecordDuration } from './request-timing';
 
 const REQUEST_DURATION = 'http.server.request.duration';
-const EXPORT_INTERVAL_MS = 15_000;
+const EXPORT_INTERVAL_MILLISECONDS = 15_000;
 
 export function requestDurationRecorder(
   endpoint: string,
@@ -30,7 +30,7 @@ export function requestDurationRecorder(
     readers: [
       new PeriodicExportingMetricReader({
         exporter: new OTLPMetricExporter({ url: endpoint }),
-        exportIntervalMillis: EXPORT_INTERVAL_MS,
+        exportIntervalMillis: EXPORT_INTERVAL_MILLISECONDS,
       }),
     ],
   });

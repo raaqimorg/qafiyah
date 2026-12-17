@@ -2,8 +2,8 @@
 import { HEADING, PROSE } from '@/styles/design-tokens';
 import { cardVariants } from '@/components/ui/card';
 import { badgeVariants } from '@/components/ui/badge';
-import { SPONSORSHIP_PLANS } from '@/lib/sponsorship/packages';
-import { bestPricePerDay, fullPricePerDay } from '@/lib/sponsorship/figures';
+import { SPONSORSHIP_PACKAGES } from '@/lib/sponsorship/packages';
+import { BEST_PRICE_PER_DAY, FULL_PRICE_PER_DAY } from '@/lib/sponsorship/figures';
 import { cn } from '@/lib/class-names';
 
 type Price = { readonly amount: string; readonly unit?: string };
@@ -20,11 +20,11 @@ const { period, price, perDay, bestValue: bestValueLabel, save } = Astro.props;
 ---
 
 <ul role="list" class="grid gap-3 md:grid-cols-3">
-  {SPONSORSHIP_PLANS.map((plan) => {
-    const pricePerDay = plan.priceUsd / plan.days;
-    const bestValue = pricePerDay === bestPricePerDay;
-    const saving = 1 - pricePerDay / fullPricePerDay;
-    const { amount, unit } = price(plan.priceUsd);
+  {SPONSORSHIP_PACKAGES.map((sponsorshipPackage) => {
+    const pricePerDay = sponsorshipPackage.priceUsd / sponsorshipPackage.days;
+    const bestValue = pricePerDay === BEST_PRICE_PER_DAY;
+    const saving = 1 - pricePerDay / FULL_PRICE_PER_DAY;
+    const { amount, unit } = price(sponsorshipPackage.priceUsd);
     return (
       <li
         class={cn(
@@ -34,7 +34,7 @@ const { period, price, perDay, bestValue: bestValueLabel, save } = Astro.props;
         )}
       >
         <div class="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
-          <h3 class={HEADING.panel}>{period(plan.days)}</h3>
+          <h3 class={HEADING.panel}>{period(sponsorshipPackage.days)}</h3>
           {bestValue && <span class={badgeVariants({ variant: 'brand' })}>{bestValueLabel}</span>}
         </div>
         <div class="flex flex-col gap-1">

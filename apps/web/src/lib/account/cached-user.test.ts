@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { CACHED_USER_STORAGE_KEY } from '@/lib/account/cached-user';
 
-import { initialOf, isReady, readCachedViewer, stateFromSnapshot } from './cached-user';
+import { getInitial, isAvatarReady, readCachedUser, stateFromHint } from './cached-user';
 
 function storage(entries: Readonly<Record<string, string>> = {}) {
   return {
@@ -10,7 +10,7 @@ function storage(entries: Readonly<Record<string, string>> = {}) {
   } as Pick<Storage, 'getItem'>;
 }
 
-describe('readCachedViewer', () => {
+describe('readCachedUser', () => {
   it('drops a cached avatar that is not a plain base64 image, since it goes into a CSS url()', () => {
     const s = storage({
       [CACHED_USER_STORAGE_KEY]: JSON.stringify({
@@ -20,10 +20,10 @@ describe('readCachedViewer', () => {
         avatarFailedAt: null,
       }),
     });
-    expect(readCachedViewer(s)?.avatarData).toBeNull();
+    expect(readCachedUser(s)?.avatarData).toBeNull();
   });
 
-  it('reads and normalizes a valid cached viewer', () => {
+  it('reads and normalizes a valid cached user', () => {
     const s = storage({
       [CACHED_USER_STORAGE_KEY]: JSON.stringify({
         displayName: 'أحمد',
@@ -32,7 +32,7 @@ describe('readCachedViewer', () => {
         avatarFailedAt: null,
       }),
     });
-    expect(readCachedViewer(s)).toEqual({
+    expect(readCachedUser(s)).toEqual({
       displayName: 'أحمد',
       avatarUrl: 'https://x.test/a.png',
       avatarData: 'data:image/webp;base64,AAAA',
@@ -41,9 +41,9 @@ describe('readCachedViewer', () => {
   });
 
   it('returns undefined for missing, corrupt, or non-object data', () => {
-    expect(readCachedViewer(storage())).toBeUndefined();
-    expect(readCachedViewer(storage({ [CACHED_USER_STORAGE_KEY]: '{corrupt' }))).toBeUndefined();
-    expect(readCachedViewer(storage({ [CACHED_USER_STORAGE_KEY]: '"a string"' }))).toBeUndefined();
+    expect(readCachedUser(storage())).toBeUndefined();
+    expect(readCachedUser(storage({ [CACHED_USER_STORAGE_KEY]: '{corrupt' }))).toBeUndefined();
+    expect(readCachedUser(storage({ [CACHED_USER_STORAGE_KEY]: '"a string"' }))).toBeUndefined();
   });
 
   it('rejects an avatarData that is not a data image', () => {
@@ -53,51 +53,53 @@ describe('readCachedViewer', () => {
         avatarData: 'javascript:alert(1)',
       }),
     });
-    expect(readCachedViewer(s)?.avatarData).toBeNull();
+    expect(readCachedUser(s)?.avatarData).toBeNull();
   });
 });
 
-describe('isReady', () => {
+describe('isAvatarReady', () => {
   const base = { displayName: null, avatarUrl: null, avatarData: null, avatarFailedAt: null };
   it('is ready immediately when there is no avatar to fetch', () => {
-    expect(isReady(base)).toBe(true);
+    expect(isAvatarReady(base)).toBe(true);
   });
   it('is not ready while an avatar is still pending', () => {
-    expect(isReady({ ...base, avatarUrl: 'https://x.test/a.png' })).toBe(false);
+    expect(isAvatarReady({ ...base, avatarUrl: 'https://x.test/a.png' })).toBe(false);
   });
   it('is ready once the avatar data or a failure is cached', () => {
     expect(
-      isReady({
+      isAvatarReady({
         ...base,
         avatarUrl: 'https://x.test/a.png',
         avatarData: 'data:image/webp;base64,AAAA',
       })
     ).toBe(true);
-    expect(isReady({ ...base, avatarUrl: 'https://x.test/a.png', avatarFailedAt: 123 })).toBe(true);
+    expect(isAvatarReady({ ...base, avatarUrl: 'https://x.test/a.png', avatarFailedAt: 123 })).toBe(
+      true
+    );
   });
 });
 
-describe('initialOf', () => {
+describe('getInitial', () => {
   it('returns the uppercase first letter of the display name', () => {
-    expect(initialOf({ displayName: 'ahmed' })).toBe('A');
+    expect(getInitial({ displayName: 'ahmed' })).toBe('A');
   });
   it('falls back to the given text when the display name is missing or blank', () => {
-    const viewer = { displayName: null, avatarUrl: null, avatarData: null, avatarFailedAt: null };
-    expect(initialOf(viewer, 'zed@example.com')).toBe('Z');
-    expect(initialOf({ ...viewer, displayName: '   ' }, 'zed@example.com')).toBe('Z');
-    expect(initialOf({ ...viewer, displayName: 'ahmed' }, 'zed@example.com')).toBe('A');
+    const user = { displayName: null, avatarUrl: null, avatarData: null, avatarFailedAt: null };
+    expect(getInitial(user, 'zed@example.com')).toBe('Z');
+    expect(getInitial({ ...user, displayName: '   ' }, 'zed@example.com')).toBe('Z');
+    expect(getInitial({ ...user, displayName: 'ahmed' }, 'zed@example.com')).toBe('A');
   });
   it('returns an empty string with no display name', () => {
-    expect(initialOf({ displayName: null })).toBe('');
+    expect(getInitial({ displayName: null })).toBe('');
   });
 });
 
-describe('stateFromSnapshot', () => {
+describe('stateFromHint', () => {
   it('maps null to pending and anonymous to anonymous', () => {
-    expect(stateFromSnapshot(() => storage(), null)).toEqual({ kind: 'pending' });
-    expect(stateFromSnapshot(() => storage(), 'anonymous')).toEqual({ kind: 'anonymous' });
+    expect(stateFromHint(() => storage(), null)).toEqual({ kind: 'pending' });
+    expect(stateFromHint(() => storage(), 'anonymous')).toEqual({ kind: 'anonymous' });
   });
-  it('maps a ready cached viewer to signed-in', () => {
+  it('maps a ready cached user to signed-in', () => {
     const s = storage({
       [CACHED_USER_STORAGE_KEY]: JSON.stringify({
         displayName: 'أ',
@@ -106,13 +108,13 @@ describe('stateFromSnapshot', () => {
         avatarFailedAt: null,
       }),
     });
-    const state = stateFromSnapshot(() => s, 'signed-in');
+    const state = stateFromHint(() => s, 'signed-in');
     expect(state.kind).toBe('signed-in');
   });
-  it('maps an absent or unready viewer to loading', () => {
-    expect(stateFromSnapshot(() => storage(), 'anything')).toEqual({ kind: 'loading' });
+  it('maps an absent or unready user to loading', () => {
+    expect(stateFromHint(() => storage(), 'anything')).toEqual({ kind: 'loading' });
   });
   it('maps storage the browser blocks to loading instead of throwing', () => {
-    expect(stateFromSnapshot(() => undefined, 'loading')).toEqual({ kind: 'loading' });
+    expect(stateFromHint(() => undefined, 'loading')).toEqual({ kind: 'loading' });
   });
 });

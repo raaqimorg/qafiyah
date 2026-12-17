@@ -1,5 +1,4 @@
-import { SESSION_MAX_AGE_SECONDS } from '@/lib/account/signed-in-hint';
-import { viewerHintCookie } from '@/lib/account/signed-in-hint';
+import { SESSION_MAX_AGE_SECONDS, signedInHintCookie } from '@/lib/account/signed-in-hint';
 import { pathForLocale } from '@/lib/i18n/locales';
 import { accountFetch } from '@/lib/server/account-client';
 import { CACHE_NONE } from '@/lib/server/cache';
@@ -78,7 +77,7 @@ export const GET: APIRoute = async ({ params, request, url }) => {
     'Set-Cookie',
     `${SESSION_COOKIE}=${session.value.id}; ${sessionCookieAttributes(SESSION_MAX_AGE_SECONDS)}`
   );
-  headers.append('Set-Cookie', viewerHintCookie(true));
+  headers.append('Set-Cookie', signedInHintCookie(true));
   clearAuthCookies(headers, locale);
   return new Response(null, { status: 302, headers });
 };

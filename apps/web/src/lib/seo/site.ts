@@ -1,3 +1,5 @@
+import { DEFAULT_LOCALE } from '@qafiyah/config';
+
 export const SITE_NAME_AR = 'قافية';
 export const SITE_NAME_EN = 'Qafiyah';
 
@@ -40,10 +42,6 @@ export const SITE_THEME_COLOR_HEX = '#f8f6f3';
 export const SITE_THEME_COLOR_DARK_HEX = '#0c0b09';
 export const SCHEMA_ORG_CONTEXT = 'https://schema.org';
 
-export const TWITTER_HANDLE = '@qafiyahx';
-export const TWITTER_ID = '2063826482560974848';
-export const X_HANDLE_URL = 'https://x.com/qafiyahx';
-export const GITHUB_REPO_URL = 'https://github.com/raaqimorg/qafiyah';
-export const TELEGRAM_HANDLE_URL = 'https://t.me/qafiyahx';
+export const X_USER_ID = '2063826482560974848';
 
-export const POEM_LANGUAGE = 'ar';
+export const ORIGINAL_POEM_LOCALE = DEFAULT_LOCALE;

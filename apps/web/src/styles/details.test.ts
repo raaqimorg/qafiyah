@@ -13,7 +13,7 @@ describe('sponsorship charts and plans in forced colors', () => {
   it('keeps the bars and the best-value plan visible', () => {
     const stats = read('components/prose/sponsorship/stats-panel.astro');
     expect(stats.match(/forced-colors:bg-system-text/g)?.length ?? 0).toBeGreaterThanOrEqual(2);
-    expect(read('components/prose/sponsorship/plan-list.astro')).toContain(
+    expect(read('components/prose/sponsorship/package-list.astro')).toContain(
       'forced-colors:border-2'
     );
   });

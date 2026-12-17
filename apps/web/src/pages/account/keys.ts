@@ -1,5 +1,4 @@
-import { findTranslatedLocale } from '@/lib/i18n/locales';
-import { pathForLocale } from '@/lib/i18n/locales';
+import { findTranslatedLocale, pathForLocale } from '@/lib/i18n/locales';
 import { accountFetch } from '@/lib/server/account-client';
 import { CACHE_NONE } from '@/lib/server/cache';
 import { setNewKeyCookie } from '@/lib/server/new-key-cookie';

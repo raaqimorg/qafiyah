@@ -18,7 +18,7 @@ export type SearchFilterOptions = {
   readonly collections: readonly SelectOption[];
 };
 
-const STANDARD_METERS_ORDER: readonly string[] = [
+const STANDARD_METER_SLUGS: readonly string[] = [
   'altawil',
   'almadid',
   'albasit',
@@ -38,7 +38,7 @@ const STANDARD_METERS_ORDER: readonly string[] = [
   'alkhabab',
 ];
 
-const meterRank = (slug: string): number => STANDARD_METERS_ORDER.indexOf(slug);
+const meterRank = (slug: string): number => STANDARD_METER_SLUGS.indexOf(slug);
 
 export function sortMeterOptions(options: readonly SelectOption[]): readonly SelectOption[] {
   const standard = options

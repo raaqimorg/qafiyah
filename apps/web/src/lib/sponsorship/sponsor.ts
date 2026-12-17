@@ -1,6 +1,6 @@
 import type { TranslatedLocale } from '@/lib/i18n/locales';
 
-export type Sponsor = {
+export type ImageSponsor = {
   readonly name: string;
   readonly image: string;
   readonly url: string;
@@ -24,7 +24,7 @@ export const BANNER_IMAGE_SIZE = { width: 992, height: 40 } as const;
 
 const WIRDY_LOGO = `<g fill="currentColor"><circle cx="32.00" cy="10.50" r="6.4"/><circle cx="42.75" cy="13.38" r="6.4"/><circle cx="50.62" cy="21.25" r="6.4"/><circle cx="53.50" cy="32.00" r="6.4"/><circle cx="50.62" cy="42.75" r="6.4"/><circle cx="42.75" cy="50.62" r="6.4"/><circle cx="32.00" cy="53.50" r="6.4"/><circle cx="21.25" cy="50.62" r="6.4"/><circle cx="13.38" cy="42.75" r="6.4"/><circle cx="10.50" cy="32.00" r="6.4"/><circle cx="13.38" cy="21.25" r="6.4"/><circle cx="21.25" cy="13.38" r="6.4"/></g><circle cx="32" cy="32" r="12.5" fill="currentColor" fill-opacity="0.4"/>`;
 
-export const SPONSOR: Sponsor | TextSponsor | undefined = {
+export const CURRENT_SPONSOR: ImageSponsor | TextSponsor | undefined = {
   name: 'وِردي',
   line: 'أذكار صحيحة مخرّجة',
   action: 'زوروه',
@@ -35,7 +35,7 @@ export const SPONSOR: Sponsor | TextSponsor | undefined = {
   },
 };
 
-export const EXAMPLE_SPONSORS: readonly Sponsor[] = [
+export const EXAMPLE_SPONSORS: readonly ImageSponsor[] = [
   {
     name: 'دار المثال للنشر',
     image: '/sponsorship/examples/publisher.png',

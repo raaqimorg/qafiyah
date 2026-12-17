@@ -1,8 +1,7 @@
 import { SITE_URL } from '@/env';
 import { stripTashkeel } from '@/lib/arabic';
 import { buildAlternates, type Alternate } from '@/lib/i18n/alternates';
-import { knownTranslatedLocales, localePath } from '@/lib/i18n/locales';
-import { pathForLocale } from '@/lib/i18n/locales';
+import { knownTranslatedLocales, localePath, pathForLocale } from '@/lib/i18n/locales';
 import { messagesFor } from '@/lib/i18n/messages';
 import { deriveAdjacentPoems, type AdjacentPoemsView } from '@/lib/poems/adjacent-poems';
 import { cleanPoemTitle } from '@/lib/poems/poem-title';
@@ -22,7 +21,7 @@ import {
   knownTermName,
   withBrand,
 } from '@/lib/seo/meta-text';
-import { POEM_LANGUAGE, type SocialImage } from '@/lib/seo/site';
+import { ORIGINAL_POEM_LOCALE, type SocialImage } from '@/lib/seo/site';
 import { poetAvatarImage } from '@/lib/seo/social-images';
 import { poemUrl, poetsUrl, poetUrl } from '@/lib/urls';
 import { DEFAULT_LOCALE, LOCALES, type Locale } from '@qafiyah/config';
@@ -146,7 +145,7 @@ function buildJsonLd(
     name: sanitizeMetaText(displayTitle),
     headline: sanitizeMetaText(`${displayTitle} - ${poetName}`),
     author: buildThingRef({ '@type': 'Person', name: poetName, url: poetHref }),
-    inLanguage: POEM_LANGUAGE,
+    inLanguage: ORIGINAL_POEM_LOCALE,
     url: pageUrl,
     isPartOf: [
       websiteRef(),

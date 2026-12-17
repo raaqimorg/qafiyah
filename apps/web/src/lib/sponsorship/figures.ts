@@ -1,14 +1,16 @@
-import { SPONSORSHIP_PLANS } from '@/lib/sponsorship/packages';
+import { SPONSORSHIP_PACKAGES } from '@/lib/sponsorship/packages';
 import SPONSORSHIP_STATS from '@/lib/sponsorship/stats.json';
 
 const { google, posthog } = SPONSORSHIP_STATS;
 
-const pricesPerDay = SPONSORSHIP_PLANS.map((plan) => plan.priceUsd / plan.days);
-export const fullPricePerDay = Math.max(...pricesPerDay);
-export const bestPricePerDay = Math.min(...pricesPerDay);
-export const peakWeek = Math.max(...google.weeklyClicks.value);
-export const lastWeek = google.weeklyClicks.value.at(-1) ?? 0;
-export const updatedAt = new Date(SPONSORSHIP_STATS.updatedAt);
+const pricesPerDay = SPONSORSHIP_PACKAGES.map(
+  (sponsorshipPackage) => sponsorshipPackage.priceUsd / sponsorshipPackage.days
+);
+export const FULL_PRICE_PER_DAY = Math.max(...pricesPerDay);
+export const BEST_PRICE_PER_DAY = Math.min(...pricesPerDay);
+export const PEAK_WEEKLY_CLICKS = Math.max(...google.weeklyClicks.value);
+export const LAST_WEEKLY_CLICKS = google.weeklyClicks.value.at(-1) ?? 0;
+export const UPDATED_AT = new Date(SPONSORSHIP_STATS.updatedAt);
 
 export function roundedDown(count: number): number {
   const step = 10 ** (Math.floor(Math.log10(count)) - 1);

@@ -1,13 +1,8 @@
 import * as v from 'valibot';
 
 import { SITE_URL } from '@/env';
-import {
-  GITHUB_REPO_URL,
-  SITE_LOGO_PATH,
-  SITE_NAME_AR,
-  TELEGRAM_HANDLE_URL,
-  X_HANDLE_URL,
-} from '@/lib/seo/site';
+import { SITE_LOGO_PATH, SITE_NAME_AR } from '@/lib/seo/site';
+import { GITHUB_URL, TELEGRAM_URL, X_PROFILE_URL } from '@qafiyah/config';
 
 import { absoluteUrl, parseNode, withContext, type JsonLdDocument } from './document';
 
@@ -44,7 +39,7 @@ function buildOrganizationFields(): OrganizationNode {
       width: 512,
       height: 512,
     },
-    sameAs: [X_HANDLE_URL, GITHUB_REPO_URL, TELEGRAM_HANDLE_URL],
+    sameAs: [X_PROFILE_URL, GITHUB_URL, TELEGRAM_URL],
   };
 }
 

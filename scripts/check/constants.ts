@@ -33,7 +33,7 @@ import {
   POEM_SLUGS_PER_PAGE,
   POET_SLUGS_PER_PAGE,
   TELEGRAM_URL,
-  VISITOR_ADDRESS_HEADER,
+  CLIENT_IP_HEADER,
   X_SHARE_INTENT_URL,
   X_PROFILE_URL,
 } from '@qafiyah/config';
@@ -137,8 +137,8 @@ const PINNED: readonly { constant: string; value: string; files: readonly string
     files: ['apps/web/astro.config.mjs'],
   },
   {
-    constant: 'VISITOR_ADDRESS_HEADER',
-    value: `proxy_set_header ${VISITOR_ADDRESS_HEADER} $remote_addr;`,
+    constant: 'CLIENT_IP_HEADER',
+    value: `proxy_set_header ${CLIENT_IP_HEADER} $remote_addr;`,
     files: ['apps/web/nginx.conf'],
   },
 ];

@@ -5,7 +5,7 @@ import {
   API_KEY_HEADER,
   API_V1_PREFIX,
   CLOUDFLARE_CONNECTING_IP_HEADER,
-  VISITOR_ADDRESS_HEADER,
+  CLIENT_IP_HEADER,
 } from '@qafiyah/config';
 
 const PROXY_TIMEOUT_MS = 8000;
@@ -32,7 +32,7 @@ export async function proxyRequest({ params, request, url }: ProxyContext): Prom
   if (STATIC_API_KEY_INTERNAL) headers.set(API_KEY_HEADER, STATIC_API_KEY_INTERNAL);
   const ifNoneMatch = request.headers.get('if-none-match');
   if (ifNoneMatch !== null) headers.set('if-none-match', ifNoneMatch);
-  const visitor = request.headers.get(VISITOR_ADDRESS_HEADER);
+  const visitor = request.headers.get(CLIENT_IP_HEADER);
   if (visitor !== null) headers.set(CLOUDFLARE_CONNECTING_IP_HEADER, visitor);
 
   const target = `${INTERNAL_API_URL}${API_V1_PREFIX}/${path}${url.search}`;
