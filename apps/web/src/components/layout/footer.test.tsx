@@ -52,7 +52,7 @@ describe('Footer', () => {
     expect(html).toMatch(/data-state="closed"[^>]*class="[^"]*data-\[state=closed\]:hidden/);
   });
 
-  it('opens the theme menu first and the links menu second, at every width', () => {
+  it('opens the color scheme menu first and the links menu second, at every width', () => {
     const html = renderToStaticMarkup(<Footer locale="en" />);
     const triggers = [
       ...html.matchAll(/<button[^>]*aria-haspopup="(menu|dialog)"[^>]*>([\s\S]*?)<\/button>/g),
@@ -64,7 +64,7 @@ describe('Footer', () => {
     expect(html).not.toMatch(/\blg:(flex|hidden)\b/);
   });
 
-  it('labels the theme menu with text alone, like the links menu', () => {
+  it('labels the color scheme menu with text alone, like the links menu', () => {
     const html = renderToStaticMarkup(<Footer locale="en" />);
     expect(html).not.toMatch(/lucide-(sun|moon)/);
   });
@@ -115,7 +115,7 @@ describe('Footer', () => {
     expect(html.indexOf('href="/en/poems/random"')).toBeLessThan(html.indexOf('<button'));
   });
 
-  it('opens the theme menu without locking the page scroll, in the page direction, with no item icons', () => {
+  it('opens the color scheme menu without locking the page scroll, in the page direction, with no item icons', () => {
     const source = readFileSync(fileURLToPath(new URL('./footer.tsx', import.meta.url)), 'utf8');
     expect(source).toMatch(/<DropdownMenu\s[^>]*modal=\{false\}/);
     expect(source).toMatch(/<DropdownMenu\s[^>]*dir=\{LOCALES\[locale\]\.dir\}/);

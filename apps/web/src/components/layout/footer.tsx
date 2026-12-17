@@ -26,12 +26,12 @@ import { textLinkVariants } from '@/components/ui/text-link';
 import { cn } from '@/lib/class-names';
 import { pathForLocale } from '@/lib/i18n/locales';
 import { messagesFor } from '@/lib/i18n/messages';
+import { setColorScheme } from '@/lib/settings/color-scheme-actions';
 import { getSettings } from '@/lib/settings/settings-store';
-import { setTheme } from '@/lib/settings/theme-actions';
 import { GITHUB_URL, LOCALES, TELEGRAM_URL, X_PROFILE_URL, type Locale } from '@qafiyah/config';
 
 import type { OtherLocale } from '@/lib/i18n/alternates';
-import type { Theme } from '@/lib/settings/settings-schema';
+import type { ColorScheme } from '@/lib/settings/settings-schema';
 import type { ComponentType } from 'react';
 
 const FOOTER_LINK = cn(textLinkVariants({ variant: 'nav' }), 'px-2 sm:px-3');
@@ -202,26 +202,26 @@ function LinksMenu({
 
 const NO_OTHER_LOCALES: readonly OtherLocale[] = [];
 
-const THEMES = ['system', 'light', 'dark'] as const satisfies readonly Theme[];
+const COLOR_SCHEMES = ['system', 'light', 'dark'] as const satisfies readonly ColorScheme[];
 
-function ThemeMenu({ locale }: { readonly locale: Locale }) {
+function ColorSchemeMenu({ locale }: { readonly locale: Locale }) {
   const footer = messagesFor(locale).layout.footer;
-  const [theme, setThemeState] = useState<Theme>('system');
-  const names: Record<Theme, string> = {
-    system: footer.themeSystem,
-    light: footer.themeLight,
-    dark: footer.themeDark,
+  const [colorScheme, setColorSchemeState] = useState<ColorScheme>('system');
+  const names: Record<ColorScheme, string> = {
+    system: footer.colorSchemeSystem,
+    light: footer.colorSchemeLight,
+    dark: footer.colorSchemeDark,
   };
   return (
     <DropdownMenu
       modal={false}
       dir={LOCALES[locale].dir}
       onOpenChange={(open) => {
-        if (open) setThemeState(getSettings().theme);
+        if (open) setColorSchemeState(getSettings().colorScheme);
       }}
     >
       <DropdownMenuTrigger className={cn(FOOTER_LINK, 'group gap-1.5')}>
-        <span>{footer.theme}</span>
+        <span>{footer.colorScheme}</span>
         <Icon
           icon={ChevronUp}
           size="sm"
@@ -230,15 +230,15 @@ function ThemeMenu({ locale }: { readonly locale: Locale }) {
       </DropdownMenuTrigger>
       <DropdownMenuContent arrow side="top" align="end" className="w-44">
         <DropdownMenuRadioGroup
-          value={theme}
+          value={colorScheme}
           onValueChange={(value) => {
-            const picked = THEMES.find((item) => item === value);
+            const picked = COLOR_SCHEMES.find((item) => item === value);
             if (picked === undefined) return;
-            setThemeState(picked);
-            setTheme(picked);
+            setColorSchemeState(picked);
+            setColorScheme(picked);
           }}
         >
-          {THEMES.map((item) => (
+          {COLOR_SCHEMES.map((item) => (
             <DropdownMenuRadioItem key={item} value={item}>
               {names[item]}
             </DropdownMenuRadioItem>
@@ -270,7 +270,7 @@ export function Footer({
       >
         <RandomPoemButton locale={locale} />
         <div className="ms-auto flex items-center gap-2">
-          <ThemeMenu locale={locale} />
+          <ColorSchemeMenu locale={locale} />
           <nav aria-label={footer.label}>
             <LinksMenu label={footer.links} links={links} />
           </nav>

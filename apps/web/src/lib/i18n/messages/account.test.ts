@@ -23,7 +23,7 @@ describe('account messages', () => {
   });
 
   it('names the key in the revoke dialog title in both languages', () => {
-    expect(en.account.revokeApiKeyTitle('qf_ab12')).toBe('Revoke key qf_ab12?');
+    expect(en.account.revokeApiKeyTitle('qf_ab12')).toBe('Revoke API key qf_ab12?');
     expect(ar.account.revokeApiKeyTitle('qf_ab12')).toContain('qf_ab12');
     expect(en.account.revokeWarning).not.toBe('');
     expect(ar.account.revokeWarning).not.toBe('');
@@ -31,7 +31,7 @@ describe('account messages', () => {
   });
 
   it('names each revoke button with the key prefix in both languages', () => {
-    expect(en.account.revokeApiKey('qf_ab12')).toBe('Revoke key qf_ab12');
+    expect(en.account.revokeApiKey('qf_ab12')).toBe('Revoke API key qf_ab12');
     expect(ar.account.revokeApiKey('qf_ab12')).toContain('qf_ab12');
     expect(ar.account.revokeApiKey('qf_ab12')).toContain(ar.account.revoke);
   });

@@ -4,17 +4,17 @@ export const SETTINGS_STORAGE_KEY = 'qafiyah:settings';
 
 export const SETTINGS_VERSION = 1;
 
-export type Theme = 'system' | 'light' | 'dark';
+export type ColorScheme = 'system' | 'light' | 'dark';
 
 export type Settings = {
-  readonly theme: Theme;
+  readonly colorScheme: ColorScheme;
 };
 
 export const DEFAULT_SETTINGS: Settings = {
-  theme: 'system',
+  colorScheme: 'system',
 };
 
-const themeSchema = v.picklist(['system', 'light', 'dark']);
+const colorSchemeSchema = v.picklist(['system', 'light', 'dark']);
 
 type StoredRecord = Record<string, unknown>;
 
@@ -44,7 +44,7 @@ export function parseSettings(raw: string | null): Settings {
   if (stored === null) return DEFAULT_SETTINGS;
 
   return {
-    theme: pick(themeSchema, stored['theme'], DEFAULT_SETTINGS.theme),
+    colorScheme: pick(colorSchemeSchema, stored['theme'], DEFAULT_SETTINGS.colorScheme),
   };
 }
 
@@ -54,7 +54,7 @@ export function serializeSettings(raw: string | null, patch: Partial<Settings>):
 
   return JSON.stringify({
     ...stored,
-    ...patch,
+    ...(patch.colorScheme === undefined ? {} : { theme: patch.colorScheme }),
     v: Math.max(storedVersion, SETTINGS_VERSION),
   });
 }

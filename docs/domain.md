@@ -78,6 +78,7 @@ Forms at each boundary:
 | anonymous client         | An API caller with no key.                                                                                                              | anon                                               |
 | API key                  | A key that a user creates. The keys that a deployment sets are static API keys.                                                         | keys (alone)                                       |
 | plan                     | The set of request limits that a user's API keys share, from the `plans` table.                                                         | tier, `PlanView`                                   |
+| color scheme             | The light, dark, or system look that a visitor picks. The UI label is "Theme", and the stored key is `theme`.                           | theme (for light and dark)                         |
 | request limit            | A rate limit with its unit: hourly, per second, or hourly for one IP address.                                                           | requests, burst, ceiling (alone)                   |
 | short link               | An outbound redirect such as `/go/x`.                                                                                                   | go (as a module)                                   |
 | gateway                  | The nginx service in front of the web and the API.                                                                                      | edge (for anything but Cloudflare)                 |

@@ -82,7 +82,7 @@ describe('PoemToolbar', () => {
     expect(toolbar).not.toContain('max-w-48');
   });
 
-  it('leaves the theme switch to the footer', () => {
+  it('leaves the color scheme switch to the footer', () => {
     expect(render({})).not.toContain('تبديل المظهر');
   });
 

@@ -135,10 +135,10 @@ export type LayoutMessages = {
   readonly footer: {
     readonly label: string;
     readonly links: string;
-    readonly theme: string;
-    readonly themeSystem: string;
-    readonly themeLight: string;
-    readonly themeDark: string;
+    readonly colorScheme: string;
+    readonly colorSchemeSystem: string;
+    readonly colorSchemeLight: string;
+    readonly colorSchemeDark: string;
     readonly x: string;
     readonly telegram: string;
     readonly github: string;

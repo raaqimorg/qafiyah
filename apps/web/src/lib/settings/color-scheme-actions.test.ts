@@ -1,8 +1,10 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-function storageWith(theme: string | null): Pick<Storage, 'getItem' | 'setItem'> {
+function storageWith(colorScheme: string | null): Pick<Storage, 'getItem' | 'setItem'> {
   const values = new Map<string, string>();
-  if (theme !== null) values.set('qafiyah:settings', JSON.stringify({ v: 1, theme }));
+  if (colorScheme !== null) {
+    values.set('qafiyah:settings', JSON.stringify({ v: 1, theme: colorScheme }));
+  }
   return {
     getItem: (key) => values.get(key) ?? null,
     setItem: (key, value) => {
@@ -38,34 +40,40 @@ async function freshModules(options: { readonly stored: string | null; readonly 
   });
   const page = pageShowing(options.dark);
   vi.stubGlobal('document', page);
-  const actions = await import('./theme-actions');
+  const actions = await import('./color-scheme-actions');
   const store = await import('./settings-store');
   return { ...actions, ...store, page };
 }
 
-describe('setTheme', () => {
+describe('setColorScheme', () => {
   afterEach(() => {
     vi.unstubAllGlobals();
   });
 
   it('turns a light page dark and saves the choice', async () => {
-    const { setTheme, getSettings, page } = await freshModules({ stored: null, dark: false });
-    setTheme('dark');
-    expect(getSettings().theme).toBe('dark');
+    const { setColorScheme, getSettings, page } = await freshModules({ stored: null, dark: false });
+    setColorScheme('dark');
+    expect(getSettings().colorScheme).toBe('dark');
     expect(page.documentElement.classList.contains('dark')).toBe(true);
   });
 
   it('turns a dark page light', async () => {
-    const { setTheme, getSettings, page } = await freshModules({ stored: 'dark', dark: true });
-    setTheme('light');
-    expect(getSettings().theme).toBe('light');
+    const { setColorScheme, getSettings, page } = await freshModules({
+      stored: 'dark',
+      dark: true,
+    });
+    setColorScheme('light');
+    expect(getSettings().colorScheme).toBe('light');
     expect(page.documentElement.classList.contains('dark')).toBe(false);
   });
 
   it('follows the system setting when set to system', async () => {
-    const { setTheme, getSettings, page } = await freshModules({ stored: 'dark', dark: true });
-    setTheme('system');
-    expect(getSettings().theme).toBe('system');
+    const { setColorScheme, getSettings, page } = await freshModules({
+      stored: 'dark',
+      dark: true,
+    });
+    setColorScheme('system');
+    expect(getSettings().colorScheme).toBe('system');
     expect(page.documentElement.classList.contains('dark')).toBe(false);
   });
 });

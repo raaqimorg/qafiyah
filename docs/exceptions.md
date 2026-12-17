@@ -244,9 +244,9 @@ These departures are not approved yet. A full scan found them on 2026-09-24. The
 
 ### The settings store is built for more than two values
 
-- **What:** a module cache persists through a versioned, forward-compatible schema. All of this holds only `theme`.
+- **What:** a module cache persists through a versioned, forward-compatible schema. All of this holds only the color scheme (stored under the key `theme`).
 - **Where:** `apps/web/src/lib/settings/settings-store.ts`, `apps/web/src/lib/settings/settings-storage.ts`, `apps/web/src/lib/settings/settings-schema.ts`
-- **Why it's unusual:** a whole schema layer (a version field, a fallback for each field, and the keeping of unknown keys) guards two values. `applyTheme` also repeats `settings-init.astro`'s apply logic, while the approved entry covers only the parse duplication.
+- **Why it's unusual:** a whole schema layer (a version field, a fallback for each field, and the keeping of unknown keys) guards two values. `applyColorScheme` also repeats `settings-init.astro`'s apply logic, while the approved entry covers only the parse duplication.
 - **Normal approach:** read and write the `theme` key in `localStorage` directly.
 - **Status:** Needs review
 
