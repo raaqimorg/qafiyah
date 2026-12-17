@@ -85,7 +85,7 @@ The rate limiting rule is a flood guard far above what a visitor sends:
 - A client address that sends more than 100 counted requests in 10 seconds is blocked for 10 seconds with Cloudflare's own `429` (error 1015).
 - It does not count `/_astro/*`, `/cdn-cgi/*`, or `/poets/*/avatar.webp`, which Cloudflare serves from its cache. So a page costs about 3 counted requests: the document, and `/api/me` twice.
 - On 2026-10-09, a first visit sent 26 requests, and 20 of them were `/_astro/` files. Before the exclusion, four visitors behind one address could trip the rule.
-- 100 is about twice what a fast reader sends, and equals the free API plan's burst for 10 seconds. A premium or enterprise key at its full burst can trip it.
+- 100 is about twice what a fast reader sends, and equals the free plan's per second request limit for 10 seconds. A premium or enterprise key at its full per second request limit can trip it.
 - On the Free plan, the rule can match only the path and the verified bot flag. So it cannot tell `qafiyah.com` from `api.qafiyah.com`.
 - Verified bots are exempt, and each Cloudflare data center keeps its own count. A request that a custom rule blocked does not count.
 - A full `bun run smoke:prod` from one address can trip it.
@@ -101,7 +101,7 @@ The rate limiting rule is a flood guard far above what a visitor sends:
 **The API** applies the hourly buckets above to callers of `api.qafiyah.com`:
 
 - The website's server-side calls carry `STATIC_API_KEY_INTERNAL` and skip the buckets.
-- The MCP server's calls carry `STATIC_API_KEY_MCP`, and count in buckets of their own ("Environment keys" below).
+- The MCP server's calls carry `STATIC_API_KEY_MCP`, and count in buckets of their own ("Static API keys" below).
 - The website's browser proxy also sends the visitor's address as `CF-Connecting-IP`, from the `X-Real-IP` that nginx sets. This covers `/api/v1/search`, `/api/v1/poems/random`, and, for a request that names exactly one poet, `/api/v1/poems` and `/api/v1/poems/facets`.
 - The API counts those requests for each visitor: `VISITOR_HOURLY_REQUEST_LIMIT` (3,600, nginx's steady rate) an hour for each /64 or IPv4 address, and ten times that for each /48. These buckets are separate from those of anonymous callers.
 - Only an address that the web container forwards counts. Page renders forward none, so they stay unlimited.
@@ -109,9 +109,9 @@ The rate limiting rule is a flood guard far above what a visitor sends:
 - Locally, `bun run dev` has no nginx to set the address, so its proxy stays unlimited. In the Docker stack, every local request reaches nginx as one address. nginx already holds that address to 60 a minute, which is the same 3,600 an hour.
 - A refused search is a `429` marked `no-store`. The proxy passes it through, and nginx does not cache it.
 
-### Environment keys (they skip the limiter)
+### Static API keys
 
-The API's environment holds three keys, each generated with `openssl rand -hex 32`. The API checks them before it reads the accounts database:
+The API's environment holds three static API keys, each generated with `openssl rand -hex 32`. The API checks them before it reads the accounts database:
 
 - `STATIC_API_KEY_INTERNAL` (secret): unlimited, and the only key that opens `/account`. The web server-side renderer and the same-origin search proxy send it. A proxied request that carries a visitor's address counts against that visitor (above).
 - `STATIC_API_KEY_FULL` (secret): unlimited on `/v1` only. It is for trusted server clients, smoke tests, and admin tooling. It does **not** open `/account`, so a leak costs corpus reads, never account administration.

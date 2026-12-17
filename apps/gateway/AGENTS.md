@@ -2,7 +2,7 @@
 
 This directory is configuration only, with no code and no build. The production gateway is the stock OWASP ModSecurity CRS nginx image, pinned by tag in `docker-compose.yml`. It inspects every request on `127.0.0.1:80`, and proxies it to the web container.
 
-- How it is tuned, and why it still runs in `DetectionOnly`: `docs/deployment/services.md` ("Web Application Firewall").
+- How it is tuned, and why it still runs in `DetectionOnly`: `docs/deployment/services.md` ("Gateway").
 - Where it is in the traffic path, and how the zero-downtime rollout depends on it: `docs/deployment/architecture.md`.
 
 `proxy_backend.conf.template` is the one configuration file here. It is an exact copy of the image's `includes/proxy_backend.conf.template`, and `docker-compose.yml` mounts it over the original. It has five changes:

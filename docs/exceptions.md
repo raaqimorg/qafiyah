@@ -462,10 +462,10 @@ The API is not only a thin database connector. The crate has no doc comments bey
   - When the map still fills with live windows, the per-address buckets (`AnonymousIp`, `UserIp`, `ApiKeyLookupIp`, `VisitorIp`, `McpIp`) are dropped first. So users' request limits and the /48 caps survive. Only a map that is still full after that is cleared.
   - IPv4 has no aggregate bucket, so its per-address counts do reset on such a drop. To force one takes the allowed requests of about 14 new /48s, and uses up those /48s for the rest of the hour.
 - **Where:** `apps/api/src/rate_limit/`
-- **Why:** a keyed caller has three limits:
+- **Why:** a caller with an API key has three limits:
   - the plan's `hourly_request_limit` for each `SECONDS_PER_HOUR`, counted on `users.id`
   - the plan's `per_second_request_limit` for each `PER_SECOND_WINDOW_SECONDS`, counted on the same user
-  - the plan's `hourly_ip_request_limit`, counted on the client address, and ten times that on the /48 of an IPv6 address. It is left out when the plan has no ceiling (only `free` has one). It is also left out when the address cannot be resolved, so that such callers do not all fall into one bucket.
+  - the plan's `hourly_ip_request_limit`, counted on the client address, and ten times that on the /48 of an IPv6 address. It is left out when the plan has no hourly IP request limit (only `free` has one). It is also left out when the address cannot be resolved, so that such callers do not all fall into one bucket.
 
   The clock is read again after the key lookup. A request that still carries an older time counts against the newer window, and never replaces it.
 
@@ -490,7 +490,7 @@ The API is not only a thin database connector. The crate has no doc comments bey
   - The MCP key (`STATIC_API_KEY_MCP`) is neither internal nor unlimited. It never touches the accounts database either, and the account routes refuse it. Its calls count against the client IP address that the MCP server forwards, and against an hourly and a per-second total for all MCP calls (`MCP_HOURLY_REQUEST_LIMIT` and `MCP_PER_SECOND_REQUEST_LIMIT`). The address limit is `MCP_HOURLY_IP_REQUEST_LIMIT` (600) an hour for each /64 or IPv4 address, and ten times that for each /48, in buckets of their own, with one shared bucket when there is no address.
   - With the default limits, one address can spend at most 3% of the hourly total. But 34 IPv4 addresses, or 4 IPv6 /48s, can spend all of it. MCP then refuses every caller until the next hour starts. The `MCP hourly request limit` alert reports this, and the response is a Cloudflare block of the top IP addresses (`apps/observability/AGENTS.md`).
 - **Where:** `apps/api/src/features/accounts/api_keys/static_api_keys.rs`, `apps/api/src/rate_limit/`, `apps/api/src/http/client_ip.rs`, `apps/api/src/config.rs`
-- **Why:** an accounts outage harms the portal, not the website. During such an outage, a keyed caller falls back to the anonymous bucket, and is not refused. This matches the crawler policy that the API serves from `well-known/robots.api.txt`. The visitor limit exists because the proxy's only other limit for each visitor, nginx's `limit_req`, counts the exact address. So an IPv6 visitor could rotate inside a /64 without a limit. Only a forwarded address counts, never the connection's own. So the site's server-side renders stay unlimited, and crawlers are never limited.
+- **Why:** an accounts outage harms the portal, not the website. During such an outage, a caller with an API key falls back to the anonymous bucket, and is not refused. This matches the crawler policy that the API serves from `well-known/robots.api.txt`. The visitor limit exists because the proxy's only other limit for each visitor, nginx's `limit_req`, counts the exact address. So an IPv6 visitor could rotate inside a /64 without a limit. Only a forwarded address counts, never the connection's own. So the site's server-side renders stay unlimited, and crawlers are never limited.
 - **Normal approach:** resolve every key, internal ones included, through the same accounts lookup and plan limits.
 - **Date:** 2026-06-30, visitor limit 2026-09-28
 

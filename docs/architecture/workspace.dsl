@@ -151,7 +151,7 @@ workspace "Qafiyah" "The architecture of qafiyah.com, an Arabic poetry catalog, 
             vps = deploymentNode "VPS" "One small Linux server; nothing listens on a public port." "Linux" {
                 cloudflared = infrastructureNode "cloudflared" "Dials out to Cloudflare and forwards each host to 127.0.0.1." "systemd service"
                 sshd = infrastructureNode "sshd" "SSH on 127.0.0.1:22, reached only through the tunnel." "systemd service"
-                compose = deploymentNode "Docker Compose project qafiyah" "Fifteen containers on five networks: gateway, backend, default, observability, and metrics." "Docker Compose" {
+                compose = deploymentNode "Docker Compose project qafiyah" "Fourteen containers on six networks: gateway, backend, default, observability, metrics, and traces." "Docker Compose" {
                     gatewayInstance = containerInstance qafiyah.gateway
                     containerInstance qafiyah.web
                     containerInstance qafiyah.api
