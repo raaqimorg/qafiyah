@@ -32,7 +32,7 @@ describe('GET /auth/[provider]', () => {
   });
 
   it('redirects to the provider with a signed state and a scoped state cookie', async () => {
-    process.env['SESSION_STATE_SECRET'] = 'test-secret';
+    process.env['OAUTH_STATE_SECRET'] = 'test-secret';
     process.env['OAUTH_GOOGLE_CLIENT_ID'] = 'gid';
     process.env['OAUTH_GOOGLE_CLIENT_SECRET'] = 'gsecret';
     const { GET } = await load();
@@ -53,7 +53,7 @@ describe('GET /auth/[provider]', () => {
   });
 
   it('keeps the page language in a scoped cookie for the way back', async () => {
-    process.env['SESSION_STATE_SECRET'] = 'test-secret';
+    process.env['OAUTH_STATE_SECRET'] = 'test-secret';
     process.env['OAUTH_GOOGLE_CLIENT_ID'] = 'gid';
     process.env['OAUTH_GOOGLE_CLIENT_SECRET'] = 'gsecret';
     const { GET } = await load();
@@ -75,7 +75,7 @@ describe('GET /auth/[provider]', () => {
   });
 
   it('clears the language of an abandoned English sign-in when an Arabic one starts', async () => {
-    process.env['SESSION_STATE_SECRET'] = 'test-secret';
+    process.env['OAUTH_STATE_SECRET'] = 'test-secret';
     process.env['OAUTH_GOOGLE_CLIENT_ID'] = 'gid';
     process.env['OAUTH_GOOGLE_CLIENT_SECRET'] = 'gsecret';
     const { GET } = await load();

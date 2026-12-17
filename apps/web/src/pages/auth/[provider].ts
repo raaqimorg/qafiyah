@@ -14,7 +14,7 @@ import {
 } from '@/lib/server/account/oauth/providers';
 import { mintState } from '@/lib/server/account/oauth/state';
 import { CACHE_NO_STORE } from '@/lib/server/cache';
-import { SESSION_STATE_SECRET } from '@/lib/server/env';
+import { OAUTH_STATE_SECRET } from '@/lib/server/env';
 
 import type { APIRoute } from 'astro';
 
@@ -27,7 +27,7 @@ export const GET: APIRoute = async ({ params, url }) => {
   }
 
   const nonce = crypto.randomUUID();
-  const state = await mintState(SESSION_STATE_SECRET, nonce);
+  const state = await mintState(OAUTH_STATE_SECRET, nonce);
   const target = authorizeUrl(
     provider,
     state,

@@ -37,7 +37,7 @@ export const KEY_SPECS: Readonly<Record<string, KeySpec>> = {
   OAUTH_GOOGLE_CLIENT_SECRET: { presence: prodRequired, format: 'text', isSecret: true },
   OAUTH_GITHUB_CLIENT_ID: { presence: prodRequired, format: 'text', isSecret: false },
   OAUTH_GITHUB_CLIENT_SECRET: { presence: prodRequired, format: 'text', isSecret: true },
-  SESSION_STATE_SECRET: { presence: prodRequired, format: 'hex64', isSecret: true },
+  OAUTH_STATE_SECRET: { presence: prodRequired, format: 'hex64', isSecret: true },
   ACCOUNTS_BACKUP_BUCKET: { presence: prodRequired, format: 'text', isSecret: false },
   ACCOUNTS_BACKUP_RECIPIENT: { presence: prodRequired, format: 'text', isSecret: false },
   ACCOUNTS_BACKUP_R2_ENDPOINT: { presence: prodRequired, format: 'url', isSecret: false },

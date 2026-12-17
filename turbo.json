@@ -32,7 +32,7 @@
         "OAUTH_GOOGLE_CLIENT_SECRET",
         "OAUTH_GITHUB_CLIENT_ID",
         "OAUTH_GITHUB_CLIENT_SECRET",
-        "SESSION_STATE_SECRET"
+        "OAUTH_STATE_SECRET"
       ]
     }
   },

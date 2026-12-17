@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { mintState } from '@/lib/server/account/oauth/state';
 import { fakeContext } from '@/test/context';
 
-process.env['SESSION_STATE_SECRET'] = 'test-secret';
+process.env['OAUTH_STATE_SECRET'] = 'test-secret';
 process.env['INTERNAL_API_URL'] = 'http://api.test';
 process.env['STATIC_API_KEY_INTERNAL'] = 'internal-key';
 process.env['OAUTH_GOOGLE_CLIENT_ID'] = 'gid';

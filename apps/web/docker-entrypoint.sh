@@ -1,5 +1,5 @@
 #!/bin/sh
-for name in STATIC_API_KEY_INTERNAL SESSION_STATE_SECRET; do
+for name in STATIC_API_KEY_INTERNAL OAUTH_STATE_SECRET; do
   if [ -z "$(printenv "$name")" ]; then
     echo "[web] $name is empty, refusing to start" >&2
     exit 1

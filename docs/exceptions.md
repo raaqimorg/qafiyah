@@ -84,7 +84,7 @@ These departures are not approved yet. A full scan found them on 2026-09-24. The
 
 ### OAuth is a hand-written client with a redundant signed state
 
-- **What:** the authorize URLs, token exchange, and userinfo calls are hand-written. The state is HMAC-signed with `SESSION_STATE_SECRET` on top of the cookie comparison, signatures are compared with a homemade constant-time loop, and there is no PKCE.
+- **What:** the authorize URLs, token exchange, and userinfo calls are hand-written. The state is HMAC-signed with `OAUTH_STATE_SECRET` on top of the cookie comparison, signatures are compared with a homemade constant-time loop, and there is no PKCE.
 - **Where:** `apps/web/src/lib/server/account/oauth/` (`state.ts`, `providers.ts`, `exchange.ts`), `apps/web/src/pages/auth/[provider].ts`, `apps/web/src/pages/auth/callback/[provider].ts`, `apps/web/docker-entrypoint.sh`
 - **Why it's unusual:** the whole standard CSRF defense is a comparison of a random state in an HttpOnly cookie with the query parameter. The signature binds nothing (no expiry, provider, or session). Anyone can get a validly signed state by visiting `/auth/google`. So the secret adds a required variable, and no security. The name suggests sessions, but the secret only signs the OAuth state. The approved "Web owns identity" entry covers where OAuth lives, not a client written by hand.
 - **Normal approach:** Arctic (`Google`, `GitHub`, `generateState`, `generateCodeVerifier`, `validateAuthorizationCode`) with the state and PKCE verifier in short-lived HttpOnly cookies, keeping the existing `email_verified` checks.
@@ -607,7 +607,7 @@ Paths are relative to `apps/web/src/` unless they start at the repo root.
 
 ### New server-side env vars go in `turbo.json`'s `dev.passThroughEnv`
 
-- **What:** every server-side env var is listed in `dev.passThroughEnv` (today `STATIC_API_KEY_INTERNAL`, the four OAuth variables, and `SESSION_STATE_SECRET`).
+- **What:** every server-side env var is listed in `dev.passThroughEnv` (today `STATIC_API_KEY_INTERNAL`, the four OAuth variables, and `OAUTH_STATE_SECRET`).
 - **Where:** `turbo.json`, `lib/server/env.ts`
 - **Why:** Turborepo gives the dev task an explicit allowlist. So anything missing from it reads as `''` in `env.ts`, and the feature silently behaves as if unconfigured.
 - **Normal approach:** the dev server inherits the whole environment.

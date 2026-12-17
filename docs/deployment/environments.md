@@ -139,7 +139,7 @@ Only a plan with an `ip_ceiling` counts by address, and only `free` has one. So 
 
 To change a plan, run `update plans set requests = 1000 where slug = 'free';`. To move a user, run `update users set plan = 'premium' where email = '...';`. Each change takes up to 60 seconds to apply, because `accounts/api_keys/cache.rs` keeps resolved keys for `API_KEY_CACHE_LIFETIME_SECONDS`.
 
-`ENVIRONMENT` matters more than it seems. If it is ever not exactly `production`, the limiter stops working without a message. So `secrets:check` requires it to be exactly `production` in `secrets/prod.enc.env`. An empty internal key would put the site's own server-side renderer in the anonymous bucket of 60 an hour. So in production, the API does not start without `STATIC_API_KEY_INTERNAL` and `STATIC_API_KEY_FULL`, and the web container does not start without `STATIC_API_KEY_INTERNAL` and `SESSION_STATE_SECRET`.
+`ENVIRONMENT` matters more than it seems. If it is ever not exactly `production`, the limiter stops working without a message. So `secrets:check` requires it to be exactly `production` in `secrets/prod.enc.env`. An empty internal key would put the site's own server-side renderer in the anonymous bucket of 60 an hour. So in production, the API does not start without `STATIC_API_KEY_INTERNAL` and `STATIC_API_KEY_FULL`, and the web container does not start without `STATIC_API_KEY_INTERNAL` and `OAUTH_STATE_SECRET`.
 
 The client address comes from `X-Forwarded-For`, where Cloudflare adds the visitor as the last entry (see `services.md`). The web container's nginx reads it and sends it again as `CF-Connecting-IP` over the dedicated `backend` network. The API accepts that header only from a peer in `TRUSTED_PROXIES`, which each Compose file sets to that environment's `backend` subnet (`client_ip.rs`). The API refuses to start in production without it. So a container on the default bridge is counted by its own address, not by a forged header.
 
@@ -173,7 +173,7 @@ OAUTH_GOOGLE_CLIENT_ID
 OAUTH_GOOGLE_CLIENT_SECRET
 OAUTH_GITHUB_CLIENT_ID
 OAUTH_GITHUB_CLIENT_SECRET
-SESSION_STATE_SECRET
+OAUTH_STATE_SECRET
 ```
 
 Register these exact redirect URIs with each provider. Otherwise, the provider refuses the callback before it reaches us:
@@ -185,7 +185,7 @@ https://qafiyah.com/auth/callback/github
 
 `apps/web/src/lib/server/account/oauth/providers.ts` fixes the scopes: `openid email profile` for Google, and `read:user user:email` for GitHub. GitHub's `user:email` is required. Without it, `/user/emails` returns 403, and the verified-email check that prevents account takeover cannot run.
 
-`SESSION_STATE_SECRET` is `openssl rand -hex 32`. It protects only the short-lived OAuth state cookie. So a new value cancels the sign-ins in progress, and nothing else. Sessions are rows in `qafiyah_accounts.sessions`, and a new value does not affect them.
+`OAUTH_STATE_SECRET` is `openssl rand -hex 32`. It protects only the short-lived OAuth state cookie. So a new value cancels the sign-ins in progress, and nothing else. Sessions are rows in `qafiyah_accounts.sessions`, and a new value does not affect them.
 
 The account portal also depends on `STATIC_API_KEY_INTERNAL`: `lib/server/account/client.ts` sends it to reach `/account/*`. If it is empty, every visitor appears signed out.
 

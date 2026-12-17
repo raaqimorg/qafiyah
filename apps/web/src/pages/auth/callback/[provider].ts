@@ -13,7 +13,7 @@ import { redirectUriFor, findProvider } from '@/lib/server/account/oauth/provide
 import { verifyState } from '@/lib/server/account/oauth/state';
 import { SESSION_COOKIE, sessionCookieAttributes } from '@/lib/server/account/session';
 import { CACHE_NO_STORE } from '@/lib/server/cache';
-import { SESSION_STATE_SECRET } from '@/lib/server/env';
+import { OAUTH_STATE_SECRET } from '@/lib/server/env';
 import { DEFAULT_LOCALE, type Locale } from '@qafiyah/config';
 
 import type { APIRoute } from 'astro';
@@ -44,7 +44,7 @@ export const GET: APIRoute = async ({ params, request, url }) => {
 
   if (provider === undefined || code === null || state === null) return fail(locale);
   if (cookieState === undefined || cookieState !== state) return fail(locale);
-  if (!(await verifyState(SESSION_STATE_SECRET, state))) return fail(locale);
+  if (!(await verifyState(OAUTH_STATE_SECRET, state))) return fail(locale);
 
   const identity = await exchangeCode(provider, code, redirectUriFor(provider, url));
   if (identity === undefined) return fail(locale);

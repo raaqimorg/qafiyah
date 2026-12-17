@@ -21,7 +21,7 @@ const VALID_PROD = [
   'OAUTH_GOOGLE_CLIENT_SECRET=google-secret',
   'OAUTH_GITHUB_CLIENT_ID=github-id',
   'OAUTH_GITHUB_CLIENT_SECRET=github-secret',
-  `SESSION_STATE_SECRET=${HEX_C}`,
+  `OAUTH_STATE_SECRET=${HEX_C}`,
   'ACCOUNTS_BACKUP_BUCKET=qafiyah-accounts-backups',
   'ACCOUNTS_BACKUP_RECIPIENT=age1qyqszqgpqyqszqgpqyqszqgpqyqszqgpqyqszqgpqyqszqgpqyqs3290gq',
   'ACCOUNTS_BACKUP_R2_ENDPOINT=https://0123456789abcdef.r2.cloudflarestorage.com',
@@ -62,10 +62,8 @@ describe('checkDecryptedValues', () => {
   });
 
   test('a required prod key that is missing or empty is reported', () => {
-    const text = withLine(VALID_PROD, 'SESSION_STATE_SECRET', '');
-    expect(checkDecryptedValues('prod', text)).toContain(
-      'SESSION_STATE_SECRET is required in prod'
-    );
+    const text = withLine(VALID_PROD, 'OAUTH_STATE_SECRET', '');
+    expect(checkDecryptedValues('prod', text)).toContain('OAUTH_STATE_SECRET is required in prod');
   });
 
   test('prod requires the data bucket keys', () => {
