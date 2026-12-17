@@ -17,10 +17,11 @@ import {
 } from './http';
 import { observabilityChecks } from './observability';
 import { conditionals, differentials } from './probes/http-shape';
-import { repeatedEntries, searchBursts, sharedEntries } from './probes/page-cache';
-import { hammers } from './probes/rate-limit';
+import { repeatedSearches, searchBursts, strayQueryPages } from './probes/page-cache';
+import { anonymousBursts } from './probes/rate-limit';
 import { SUITES } from './suites';
 import { latencyTargets } from './suites/latency';
+import { ALL_SURFACES } from './surfaces';
 import {
   API,
   API_KEY,
@@ -38,8 +39,9 @@ import {
   WEB,
 } from './target';
 
+import type { CachedPageProbe } from './probes/page-cache';
 import type { Host, SurfaceName } from './surfaces';
-import type { Check, Expectation, Probe } from './types';
+import type { Check, Expectation, Probe, RequestBurst } from './types';
 
 const ROOT = `${import.meta.dir}/../..`;
 
@@ -58,9 +60,9 @@ const bold = paint('1');
 
 function probeSurfaces(probe: Probe): readonly SurfaceName[] {
   if (probe.surfaces) return probe.surfaces;
-  if (probe.originOnly) return ['origin'];
+  if (probe.devOnly) return ['dev'];
   if (probe.prodOnly) return ['prod'];
-  return ['origin', 'stack', 'prod'];
+  return ALL_SURFACES;
 }
 
 function probeHost(probe: Probe): Host {
@@ -70,7 +72,7 @@ function probeHost(probe: Probe): Host {
 }
 
 function probeKeyHeaders(probe: Probe): Readonly<Record<string, string>> {
-  if (probe.unkeyed) return {};
+  if (probe.anonymousClient) return {};
   if (probe.apiKey !== undefined) return { [API_KEY_HEADER]: probe.apiKey };
   if (SURFACE.name === 'stack') {
     if (probeHost(probe) === 'api' && API_KEY) return { [API_KEY_HEADER]: API_KEY };
@@ -276,15 +278,15 @@ async function runServedFromCache(note: string, url: string, then: string): Prom
   return pass(note, then, ms);
 }
 
-function runSharedEntry(entry: (typeof sharedEntries)[number]): Promise<Outcome> {
-  return runServedFromCache(entry.note, entry.url, `${entry.url}?smoke=${crypto.randomUUID()}`);
+function runStrayQueryPage(page: CachedPageProbe): Promise<Outcome> {
+  return runServedFromCache(page.note, page.url, `${page.url}?smoke=${crypto.randomUUID()}`);
 }
 
-function runRepeatedEntry(entry: (typeof repeatedEntries)[number]): Promise<Outcome> {
-  return runServedFromCache(entry.note, entry.url, entry.url);
+function runRepeatedSearch(search: CachedPageProbe): Promise<Outcome> {
+  return runServedFromCache(search.note, search.url, search.url);
 }
 
-async function runBurst(burst: (typeof searchBursts)[number]): Promise<Outcome> {
+async function runSearchBurst(burst: RequestBurst): Promise<Outcome> {
   const started = performance.now();
   const results = await Promise.all(
     Array.from({ length: burst.count }, () =>
@@ -314,44 +316,44 @@ async function runBurst(burst: (typeof searchBursts)[number]): Promise<Outcome> 
   return pass(burst.note, burst.url, ms);
 }
 
-async function runHammer(hammer: (typeof hammers)[number]): Promise<Outcome> {
+async function runAnonymousBurst(burst: RequestBurst): Promise<Outcome> {
   const started = performance.now();
   const results = await Promise.all(
-    Array.from({ length: hammer.count }, () => fetchWire(hammer.url, REQUEST_TIMEOUT_MS))
+    Array.from({ length: burst.count }, () => fetchWire(burst.url, REQUEST_TIMEOUT_MS))
   );
   const ms = performance.now() - started;
   let lowestRemaining = Number.POSITIVE_INFINITY;
   let limit: number | undefined;
   for (const [index, result] of results.entries()) {
-    const label = `request ${index + 1}/${hammer.count}`;
+    const label = `request ${index + 1}/${burst.count}`;
     if (result.isErr())
       return fail(
-        hammer.note,
-        hammer.url,
+        burst.note,
+        burst.url,
         ms,
         `${label} ${result.error.kind}: ${result.error.message}`
       );
     const { status, body, res } = result.value;
-    if (status >= 500) return fail(hammer.note, hammer.url, ms, `${label} returned ${status}`);
+    if (status >= 500) return fail(burst.note, burst.url, ms, `${label} returned ${status}`);
     const validated = expectRateLimited(body, res);
-    if (validated.isErr()) return fail(hammer.note, hammer.url, ms, `${label} ${validated.error}`);
+    if (validated.isErr()) return fail(burst.note, burst.url, ms, `${label} ${validated.error}`);
     const remaining = Number(res.headers.get('X-RateLimit-Remaining'));
     const declared = Number(res.headers.get('X-RateLimit-Limit'));
     if (!Number.isInteger(remaining) || !Number.isInteger(declared)) {
-      return fail(hammer.note, hammer.url, ms, `${label} has no usable X-RateLimit headers`);
+      return fail(burst.note, burst.url, ms, `${label} has no usable X-RateLimit headers`);
     }
     limit = declared;
     lowestRemaining = Math.min(lowestRemaining, remaining);
   }
-  if (limit === undefined || lowestRemaining > limit - hammer.count) {
+  if (limit === undefined || lowestRemaining > limit - burst.count) {
     return fail(
-      hammer.note,
-      hammer.url,
+      burst.note,
+      burst.url,
       ms,
-      `quota did not decrement: lowest remaining ${lowestRemaining} of limit ${String(limit)}`
+      `the request limit counter did not decrement: lowest remaining ${lowestRemaining} of limit ${String(limit)}`
     );
   }
-  return pass(hammer.note, hammer.url, ms);
+  return pass(burst.note, burst.url, ms);
 }
 
 let cleanedUp = false;
@@ -402,7 +404,7 @@ async function runningServices(): Promise<readonly string[]> {
 type StartedSurface = { readonly stop: () => Promise<void>; readonly ownsProcesses: boolean };
 
 async function startSurface(): Promise<StartedSurface> {
-  if (SURFACE.name === 'origin') {
+  if (SURFACE.name === 'dev') {
     if (
       (await answers(`${WEB}/`)) &&
       (await answers(`${API}/`)) &&
@@ -497,7 +499,7 @@ async function main() {
     void teardown().then(() => process.exit(130));
   });
 
-  if (SURFACE.name === 'origin') {
+  if (SURFACE.name === 'dev') {
     process.stdout.write('Started smoking...');
     const [webReady, apiReady, mcpReady] = await Promise.all([
       waitForServer(`${WEB}/`),
@@ -558,24 +560,24 @@ async function main() {
     console.log(
       `\n${cyan('[')} ${bold('page cache (a stray query string shares the entry)')} ${cyan(']')}`
     );
-    for (const entry of sharedEntries) record(await runSharedEntry(entry));
+    for (const page of strayQueryPages) record(await runStrayQueryPage(page));
     console.log(`\n${cyan('[')} ${bold('search cache (a repeated search is a hit)')} ${cyan(']')}`);
-    for (const entry of repeatedEntries) record(await runRepeatedEntry(entry));
+    for (const search of repeatedSearches) record(await runRepeatedSearch(search));
     console.log(`\n${cyan('[')} ${bold('poet search limit (burst)')} ${cyan(']')}`);
-    for (const burst of searchBursts) record(await runBurst(burst));
+    for (const burst of searchBursts) record(await runSearchBurst(burst));
   } else {
-    for (const entry of [...sharedEntries, ...repeatedEntries])
-      record(skip(entry.note, entry.url, 'stack-only; it reads the origin nginx cache status'));
+    for (const probe of [...strayQueryPages, ...repeatedSearches])
+      record(skip(probe.note, probe.url, 'stack-only; it reads the origin nginx cache status'));
     for (const burst of searchBursts)
       record(skip(burst.note, burst.url, 'stack-only; never burst a live site'));
   }
 
   if (SURFACE.name === 'prod') {
-    console.log(`\n${cyan('[')} ${bold('unkeyed anti-scraping (hammer)')} ${cyan(']')}`);
-    for (const hammer of hammers) record(await runHammer(hammer));
+    console.log(`\n${cyan('[')} ${bold('anonymous client request limit (burst)')} ${cyan(']')}`);
+    for (const burst of anonymousBursts) record(await runAnonymousBurst(burst));
   } else {
-    for (const hammer of hammers)
-      record(skip(hammer.note, hammer.url, 'prod-only; enforcement is off elsewhere'));
+    for (const burst of anonymousBursts)
+      record(skip(burst.note, burst.url, 'prod-only; enforcement is off elsewhere'));
   }
 
   console.log(
@@ -636,7 +638,7 @@ async function main() {
   }
 
   let fuzzCode = 0;
-  if (SURFACE.name === 'origin' && conformanceCode === 0) {
+  if (SURFACE.name === 'dev' && conformanceCode === 0) {
     console.log(`\n${cyan('\u2014')} ${bold('openapi fuzz')} ${cyan('\u2014')}`);
     const fuzz = Bun.spawn(['bun', 'scripts/api/conformance.ts', 'dev', '--fuzz'], {
       cwd: ROOT,

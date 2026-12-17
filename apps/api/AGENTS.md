@@ -115,7 +115,7 @@ So a 503 from one of those routes proves that the request tried to use the datab
 - Every search rule is tested there by what a search returns: recall, ranking and its tie-breaks, the classical-era and typed-hamza boosts, variants, browse order, facets, and poet order.
 - Each accounts test runs inside `Harness::isolated`, which deletes its user even when the test panics.
 
-Request examples are only in the `example` of each parameter, never in description text. `bun run api:conformance`, which the origin smoke run calls, sends them through Schemathesis. It fails unless every operation answers 2xx. So an example must exist in the 100-poem sample, and in the full dump. The same run then calls `bun run api:fuzz`, which sends generated input to every operation. So each parameter's schema must state the bounds that its parser checks (for example, the `minimum` and `maximum` of a page).
+Request examples are only in the `example` of each parameter, never in description text. `bun run api:conformance`, which the dev smoke run calls, sends them through Schemathesis. It fails unless every operation answers 2xx. So an example must exist in the 100-poem sample, and in the full dump. The same run then calls `bun run api:fuzz`, which sends generated input to every operation. So each parameter's schema must state the bounds that its parser checks (for example, the `minimum` and `maximum` of a page).
 
 Before a pull request that changes the API, run three checks that CI leaves out because they are slow or need judgment (`scripts/AGENTS.md`, "api/"):
 

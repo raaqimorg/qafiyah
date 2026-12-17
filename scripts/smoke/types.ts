@@ -21,11 +21,17 @@ export type Probe = {
   readonly check?: BodyCheck;
   readonly checks?: readonly Check[];
   readonly host?: Host;
-  readonly originOnly?: boolean;
+  readonly devOnly?: boolean;
   readonly prodOnly?: boolean;
   readonly surfaces?: readonly SurfaceName[];
-  readonly unkeyed?: boolean;
+  readonly anonymousClient?: boolean;
   readonly apiKey?: string | undefined;
+};
+
+export type RequestBurst = {
+  readonly note: string;
+  readonly url: string;
+  readonly count: number;
 };
 
 export type Suite = {

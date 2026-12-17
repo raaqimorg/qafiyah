@@ -1,9 +1,8 @@
 import { isStatus } from '../checks/status';
+import { ALL_SURFACES, GATEWAY_SURFACES } from '../surfaces';
 import { API, WEB } from '../target';
 
 import type { Probe } from '../types';
-
-const ALL = ['origin', 'stack', 'prod'] as const;
 
 export const healthProbes: readonly Probe[] = [
   {
@@ -11,13 +10,13 @@ export const healthProbes: readonly Probe[] = [
     note: 'api healthz is 200',
     host: 'api',
     checks: [isStatus(200)],
-    surfaces: ALL,
+    surfaces: ALL_SURFACES,
   },
   {
     url: `${WEB}/healthz`,
     note: 'web healthz through nginx',
     host: 'web',
     checks: [isStatus(200)],
-    surfaces: ['stack', 'prod'],
+    surfaces: GATEWAY_SURFACES,
   },
 ];

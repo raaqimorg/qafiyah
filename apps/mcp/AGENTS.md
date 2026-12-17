@@ -51,5 +51,5 @@ Under `ENVIRONMENT=production`, the app refuses to start without `STATIC_API_KEY
 - The tests in `lib.rs` drive the assembled app over HTTP: `initialize`, `tools/list`, a client on an older protocol version with no session, the `Host` and `Origin` checks, 405, 413, and the deadline.
 - `no_input_schema_uses_a_type_array` keeps every input schema in single types, which clients with a single-type schema dialect need.
 - `every_input_property_and_value_is_camel_case` fails when a tool input has a property name or an enum value with `_`. Every input struct sets `#[serde(rename_all = "camelCase")]`. Tool names stay `snake_case`.
-- The `mcp` smoke suite (`scripts/smoke/suites/mcp.ts`) runs on the origin, stack, and prod surfaces.
+- The `mcp` smoke suite (`scripts/smoke/suites/mcp.ts`) runs on the dev, stack, and prod surfaces.
 - To check with the official MCP Inspector, run `npx @modelcontextprotocol/inspector --cli http://localhost:8788/mcp --transport http --method tools/list --strict`.

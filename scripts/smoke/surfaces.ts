@@ -9,7 +9,11 @@ import {
   PRODUCTION_SITE_URL,
 } from '@qafiyah/config';
 
-export type SurfaceName = 'origin' | 'stack' | 'prod';
+export type SurfaceName = 'dev' | 'stack' | 'prod';
+
+export const ALL_SURFACES: readonly SurfaceName[] = ['dev', 'stack', 'prod'];
+
+export const GATEWAY_SURFACES: readonly SurfaceName[] = ['stack', 'prod'];
 
 export type Host = 'web' | 'api' | 'mcp';
 
@@ -42,12 +46,12 @@ export function hostHeader(host: Host): string {
 
 export function resolveSurface(): Surface {
   const positional = process.argv[2];
-  const raw = (positional ?? process.env['SMOKE_TARGET'] ?? 'origin').toLowerCase();
+  const raw = (positional ?? process.env['SMOKE_SURFACE'] ?? 'dev').toLowerCase();
   const requested = raw.startsWith('--') ? raw.slice(2) : raw;
 
-  if (requested === 'origin' || requested === 'dev' || requested === 'local') {
+  if (requested === 'dev') {
     return {
-      name: 'origin',
+      name: 'dev',
       web: `http://localhost:${DEV_WEB_PORT}`,
       api: `http://localhost:${DEV_API_PORT}`,
       mcp: `http://localhost:${DEV_MCP_PORT}`,
@@ -69,7 +73,7 @@ export function resolveSurface(): Surface {
       prodOnly: false,
     };
   }
-  if (requested === 'prod' || requested === 'production') {
+  if (requested === 'prod') {
     return {
       name: 'prod',
       web: PRODUCTION_SITE_URL,
@@ -81,6 +85,6 @@ export function resolveSurface(): Surface {
       prodOnly: true,
     };
   }
-  console.error(`Unknown smoke surface "${requested}", expected "origin", "stack", or "prod".`);
+  console.error(`Unknown smoke surface "${requested}", expected "dev", "stack", or "prod".`);
   process.exit(2);
 }

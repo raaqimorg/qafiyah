@@ -1,5 +1,5 @@
 name: Bug report
-description: Something in the site, the API, or the local dev setup behaves incorrectly
+description: Something in the site, the API, the MCP server, or the local dev setup behaves incorrectly
 labels: ["🐛 bug"]
 body:
   - type: markdown
@@ -13,6 +13,7 @@ body:
       options:
         - Website (qafiyah.com)
         - API (api.qafiyah.com)
+        - MCP server (mcp.qafiyah.com)
         - Search results
         - Poem or poet data (wrong text, wrong attribution)
         - Local development setup

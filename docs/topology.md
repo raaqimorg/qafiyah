@@ -124,7 +124,7 @@ The conventions are in `docs/code-conventions.md`, `docs/typescript-conventions.
 - `bun run ci --no-docker` always runs. It covers the static checks, the types and repo checks, the TypeScript and Rust tests, clippy, and the contract snapshots.
 - Each Docker phase runs as its own job, only when the change touches something that the phase uses:
   - `db`: the database-backed tests.
-  - `origin`: the dev smoke, with its Schemathesis run of every documented API example.
+  - `dev`: the dev smoke, with its Schemathesis run of every documented API example.
   - `stack`: the stack smoke. It runs only on pull requests into `main` (so on the release pull request), and on a manual run. A push to `main` skips it: the deploy accepts the release pull request's run for the same files. It mirrors a deploy, and only a release deploys.
 - A `changes` job compares the changed files with a skip list for each phase, with `dorny/paths-filter`.
   - A push that touches only these files runs the gate alone: docs, agent guides, repo templates, lint configuration that only the gate reads, or the encrypted secrets.
