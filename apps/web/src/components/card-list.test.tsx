@@ -94,6 +94,22 @@ describe('CardListSection', () => {
     expect(html).toContain('جاهلي');
   });
 
+  it('keeps a collapsed section closed behind its heading until the reader opens it', () => {
+    const html = renderToStaticMarkup(
+      <CardListSection heading="روايات أخرى" items={[ITEM]} collapsed />
+    );
+    expect(html).toMatch(/^<details class="group[^"]*">/);
+    expect(html).not.toMatch(/<details[^>]* open/);
+    expect(html).toMatch(/<summary[^>]*><h2[^>]*>روايات أخرى<\/h2>/);
+    expect(html).toContain('group-open:rotate-180');
+    expect(html).toContain('href="/poems/pxyk"');
+  });
+
+  it('leaves a section open when it is not collapsed', () => {
+    const html = renderToStaticMarkup(<CardListSection heading="قصائد" items={[ITEM]} />);
+    expect(html).not.toContain('<details');
+  });
+
   it('renders nothing for an empty list with no empty text', () => {
     expect(renderToStaticMarkup(<CardListSection heading="روايات أخرى" items={[]} />)).toBe('');
   });
