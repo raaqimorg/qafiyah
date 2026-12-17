@@ -1,3 +1,5 @@
+import { Result } from 'effect';
+
 import type { Tag } from './feeling-replies';
 
 const MARKS = /[ؐ-ًؚ-ٰٟـ]/g;
@@ -28,7 +30,7 @@ export function feelingRows(
   verses: readonly VerseRow[],
   results: ReadonlyMap<string, readonly Tag[]>,
   feelings: ReadonlySet<string>
-): { rows: FeelingRow[]; unclassified: number } {
+): Result.Result<{ rows: FeelingRow[]; unclassified: number }, string> {
   const rows: FeelingRow[] = [];
   let unclassified = 0;
   for (const verse of verses) {
@@ -39,13 +41,13 @@ export function feelingRows(
     }
     const seen = new Set<string>();
     for (const [slug, strength] of tags) {
-      if (!feelings.has(slug)) throw new Error(`the tree has no feeling ${slug}`);
+      if (!feelings.has(slug)) return Result.fail(`the tree has no feeling ${slug}`);
       if (seen.has(slug)) continue;
       seen.add(slug);
       rows.push({ poemId: verse.poemId, position: verse.position, slug, strength });
     }
   }
-  return { rows, unclassified };
+  return Result.succeed({ rows, unclassified });
 }
 
 export function loadSql(rows: readonly FeelingRow[]): string {

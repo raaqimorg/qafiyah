@@ -15,6 +15,12 @@ const decodeUnknownJson = Schema.decodeUnknownResult(Schema.fromJsonString(Schem
 export const parseJson = (text: string): Result.Result<unknown, string> =>
   Result.mapError(decodeUnknownJson(text), (issue) => issue.message);
 
+const CODE_FENCE_START = /^```[a-z]*\n?/;
+const CODE_FENCE_END = /\n?```$/;
+
+export const parseModelReply = (text: string): Result.Result<unknown, string> =>
+  parseJson(text.trim().replace(CODE_FENCE_START, '').replace(CODE_FENCE_END, ''));
+
 export const parseJsonObject = (
   text: string
 ): Result.Result<Readonly<Record<string, unknown>>, string> =>

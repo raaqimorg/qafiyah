@@ -5,7 +5,7 @@ import { Effect, FileSystem } from 'effect';
 import { CheckFailed } from '../lib/errors';
 import { ROOT } from '../lib/root';
 import { runScript } from '../lib/run-script';
-import { listTrackedFiles } from '../lib/tracked-files';
+import { listUnignoredFiles } from '../lib/tracked-files';
 
 import { findViolations } from './effect-rules';
 
@@ -17,8 +17,8 @@ const RULE = [
 runScript(
   Effect.gen(function* () {
     const fs = yield* FileSystem.FileSystem;
-    const files = (yield* listTrackedFiles).filter(
-      (path) => path.startsWith('scripts/') && path.endsWith('.ts')
+    const files = (yield* listUnignoredFiles).filter(
+      (path) => path.startsWith('scripts/') && path.endsWith('.ts') && !path.endsWith('.d.ts')
     );
     const lines = yield* Effect.forEach(files, (path) =>
       fs

@@ -1,24 +1,30 @@
+import { Result } from 'effect';
+
 import type { WordCount } from './word-bases';
 
 const COUNT = /^\d+$/;
 
-export function parseWordCounts(tsv: string): WordCount[] {
-  return tsv
-    .split('\n')
-    .filter((line) => line !== '')
-    .map((line) => {
-      const [word, useCount, finalUseCount, ...rest] = line.split('\t');
-      if (
-        word === undefined ||
-        useCount === undefined ||
-        finalUseCount === undefined ||
-        rest.length > 0
-      )
-        throw new TypeError(`a word row needs three columns: ${line}`);
-      if (!COUNT.test(useCount) || !COUNT.test(finalUseCount))
-        throw new TypeError(`a word row needs whole counts: ${line}`);
-      return { word, useCount: Number(useCount), finalUseCount: Number(finalUseCount) };
-    });
+function parseWordCount(line: string): Result.Result<WordCount, string> {
+  const [word, useCount, finalUseCount, ...rest] = line.split('\t');
+  if (
+    word === undefined ||
+    useCount === undefined ||
+    finalUseCount === undefined ||
+    rest.length > 0
+  )
+    return Result.fail(`a word row needs three columns: ${line}`);
+  if (!COUNT.test(useCount) || !COUNT.test(finalUseCount))
+    return Result.fail(`a word row needs whole counts: ${line}`);
+  return Result.succeed({ word, useCount: Number(useCount), finalUseCount: Number(finalUseCount) });
+}
+
+export function parseWordCounts(tsv: string): Result.Result<WordCount[], string> {
+  return Result.all(
+    tsv
+      .split('\n')
+      .filter((line) => line !== '')
+      .map((line) => parseWordCount(line))
+  );
 }
 
 export function wordsLoadSql(words: readonly WordCount[]): string {

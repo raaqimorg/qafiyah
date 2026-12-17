@@ -64,7 +64,7 @@ export const run = Effect.fn('run')(function* (
   }
 });
 
-export type Captured = {
+type Captured = {
   readonly exitCode: number;
   readonly stdout: string;
   readonly stderr: string;

@@ -14,7 +14,7 @@ export const yellow = paint(33);
 export const cyan = paint(36);
 export const magenta = paint(35);
 
-export const formatMs = (ms: number) => `${(ms / 1000).toFixed(1)}s`;
+const formatMs = (ms: number) => `${(ms / 1000).toFixed(1)}s`;
 
 const SPINNER = ['⠋', '⠙', '⠹', '⠸', '⠼', '⠴', '⠦', '⠧', '⠇', '⠏'];
 const SPINNER_MS = 100;
@@ -32,7 +32,7 @@ export const say = (text: string) =>
     if (Option.isSome(live)) yield* live.value;
   });
 
-export type Stage = {
+type Stage = {
   readonly detail: (text: string) => Effect.Effect<void>;
   readonly end: Effect.Effect<void>;
   readonly clear: Effect.Effect<void>;

@@ -1,3 +1,7 @@
+import { Result } from 'effect';
+
+import { parseModelReply } from '../lib/json';
+
 export type SourcePoet = {
   readonly slug: string;
   readonly name: string;
@@ -23,18 +27,7 @@ function isRecord(value: unknown): value is Readonly<Record<string, unknown>> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
-function parseJson(text: string): unknown {
-  try {
-    return JSON.parse(
-      text
-        .trim()
-        .replace(/^```[a-z]*\n?/, '')
-        .replace(/\n?```$/, '')
-    );
-  } catch {
-    return null;
-  }
-}
+const parseJson = (text: string): unknown => Result.getOrNull(parseModelReply(text));
 
 function field(record: Readonly<Record<string, unknown>>, key: string): string {
   const value = record[key];

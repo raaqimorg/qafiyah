@@ -33,6 +33,7 @@ const CHECKS: Task[] = [
   { name: 'knip', cmd: ['bun', 'run', 'knip'] },
   { name: 'boundaries', cmd: ['bun', 'run', 'check:boundaries'] },
   { name: 'naming', cmd: ['bun', 'run', 'check:naming'] },
+  { name: 'effect', cmd: ['bun', 'run', 'check:effect'] },
   { name: 'no-parent-imports', cmd: ['bun', 'run', 'check:no-parent-imports'] },
   { name: 'constants', cmd: ['bun', 'run', 'check:constants'] },
   { name: 'secrets', cmd: ['bun', 'run', 'secrets:check'] },

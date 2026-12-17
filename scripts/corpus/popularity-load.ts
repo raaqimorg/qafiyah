@@ -1,3 +1,5 @@
+import { Result } from 'effect';
+
 import { PRODUCTION_DOMAIN } from '@qafiyah/config';
 
 const SLUG = /^[A-Za-z]{4}$/;
@@ -7,9 +9,14 @@ export type PageViewerCount = {
   readonly viewerCount: number;
 };
 
-export function pageViewerCountQuery(afterSlug: string, days: number, limit: number): string {
-  if (afterSlug !== '' && !SLUG.test(afterSlug)) throw new Error(`not a poem slug: ${afterSlug}`);
-  return `
+export function pageViewerCountQuery(
+  afterSlug: string,
+  days: number,
+  limit: number
+): Result.Result<string, string> {
+  if (afterSlug !== '' && !SLUG.test(afterSlug))
+    return Result.fail(`not a poem slug: ${afterSlug}`);
+  return Result.succeed(`
 SELECT slug, count(DISTINCT person_id) AS viewer_count
 FROM (
     SELECT
@@ -24,23 +31,24 @@ FROM (
 WHERE slug > '${afterSlug}'
 GROUP BY slug
 ORDER BY slug
-LIMIT ${limit}`;
+LIMIT ${limit}`);
 }
 
-export function pageViewerCountRows(body: unknown): PageViewerCount[] {
+function pageViewerCountRow(row: unknown): Result.Result<PageViewerCount, string> {
+  if (!Array.isArray(row)) return Result.fail('a result row is not a list');
+  const [slug, viewerCount]: unknown[] = row;
+  if (typeof slug !== 'string' || !SLUG.test(slug)) return Result.fail('a result row has no slug');
+  if (typeof viewerCount !== 'number' || !Number.isInteger(viewerCount) || viewerCount < 1)
+    return Result.fail(`the slug ${slug} has no viewer count`);
+  return Result.succeed({ slug, viewerCount });
+}
+
+export function pageViewerCountRows(body: unknown): Result.Result<PageViewerCount[], string> {
   if (typeof body !== 'object' || body === null || !('results' in body))
-    throw new TypeError('the query answer has no results');
+    return Result.fail('the query answer has no results');
   const { results } = body;
-  if (!Array.isArray(results)) throw new TypeError('the query results are not a list');
-  return results.map((row: unknown) => {
-    if (!Array.isArray(row)) throw new TypeError('a result row is not a list');
-    const [slug, viewerCount]: unknown[] = row;
-    if (typeof slug !== 'string' || !SLUG.test(slug))
-      throw new TypeError('a result row has no slug');
-    if (typeof viewerCount !== 'number' || !Number.isInteger(viewerCount) || viewerCount < 1)
-      throw new TypeError(`the slug ${slug} has no viewer count`);
-    return { slug, viewerCount };
-  });
+  if (!Array.isArray(results)) return Result.fail('the query results are not a list');
+  return Result.all(results.map((row: unknown) => pageViewerCountRow(row)));
 }
 
 export type ViewerJump = {

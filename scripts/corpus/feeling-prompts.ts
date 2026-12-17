@@ -1,3 +1,5 @@
+import { Result } from 'effect';
+
 export type Feeling = {
   readonly slug: string;
   readonly name: string;
@@ -46,12 +48,13 @@ export function classifyMessages(
 export function verifyMessages(
   feelings: readonly Feeling[],
   pairs: readonly (readonly [verse: string, slug: string])[]
-): Messages {
+): Result.Result<Messages, string> {
   const bySlug = new Map(feelings.map((feeling) => [feeling.slug, feeling]));
-  const items = pairs.map(([verse, slug], index) => {
+  const items: string[] = [];
+  for (const [index, [verse, slug]] of pairs.entries()) {
     const feeling = bySlug.get(slug);
-    if (feeling === undefined) throw new Error(`unknown feeling: ${slug}`);
-    return `${index + 1}. Feeling: ${described(feeling)}\n   Verse: ${verse}`;
-  });
-  return { system: VERIFY_INSTRUCTIONS, user: items.join('\n') };
+    if (feeling === undefined) return Result.fail(`unknown feeling: ${slug}`);
+    items.push(`${index + 1}. Feeling: ${described(feeling)}\n   Verse: ${verse}`);
+  }
+  return Result.succeed({ system: VERIFY_INSTRUCTIONS, user: items.join('\n') });
 }

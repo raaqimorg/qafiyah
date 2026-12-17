@@ -34,7 +34,7 @@ const RULE_UIDS = [
 const WAIT_MS = 90_000;
 const POLL_MS = 3_000;
 
-export type ObservabilityResult = {
+type ObservabilityResult = {
   readonly note: string;
   readonly url: string;
   readonly ms: number;

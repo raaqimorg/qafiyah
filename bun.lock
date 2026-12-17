@@ -14,7 +14,6 @@
         "knip": "^6.55.0",
         "libpg-query": "18.3.0",
         "lint-staged": "17.7.0",
-        "neverthrow": "^8.2.0",
         "openapi-typescript": "7.13.0",
         "oxfmt": "0.82.0",
         "oxlint": "1.97.0",

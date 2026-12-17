@@ -1,3 +1,7 @@
+import { Result } from 'effect';
+
+import { parseModelReply } from '../lib/json';
+
 type WordMeaning = {
   readonly word: string;
   readonly meaning: string;
@@ -15,18 +19,7 @@ function isRecord(value: unknown): value is Readonly<Record<string, unknown>> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
-function parseJson(text: string): unknown {
-  try {
-    return JSON.parse(
-      text
-        .trim()
-        .replace(/^```[a-z]*\n?/, '')
-        .replace(/\n?```$/, '')
-    );
-  } catch {
-    return null;
-  }
-}
+const parseJson = (text: string): unknown => Result.getOrNull(parseModelReply(text));
 
 export function parseMeaningReply(words: readonly string[], text: string): MeaningReply {
   const reply = parseJson(text);
