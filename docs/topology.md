@@ -10,7 +10,7 @@ The diagrams follow the [C4 model](https://c4model.com). They all come from one 
 
 ![System context: readers, API developers, and the maintainer, and the external systems Qafiyah depends on](architecture/generated/structurizr/context.gen.svg)
 
-Readers, API developers, and AI assistants reach Qafiyah through Cloudflare. Assistants call the MCP server at `mcp.qafiyah.com`. Poet avatars come directly from the part of Qafiyah that Cloudflare hosts (`cdn.qafiyah.com`). Browser error reports go directly to Sentry. Page views go to PostHog through its managed proxy (`ix.qafiyah.com`). Developers sign in with Google or GitHub.
+Readers, API developers, and AI assistants reach Qafiyah through Cloudflare. Assistants call the MCP server at `mcp.qafiyah.com`. Poet avatars come directly from the part of Qafiyah that Cloudflare hosts (`cdn.qafiyah.com`). Browser error reports go directly to Sentry. Page views and events go to Google Analytics. Developers sign in with Google or GitHub.
 
 ## Containers
 
@@ -30,7 +30,6 @@ The website shares no network with Postgres. The API trusts forwarded visitor ad
 Two hosts never touch the VPS, the WAF, or the Compose stack:
 
 - `cdn.qafiyah.com` serves poet avatar images directly from R2 (`poets/<slug>/avatar.webp`). See `data/avatars/README.md`.
-- `ix.qafiyah.com` is PostHog's own managed reverse proxy, set up on the Cloudflare side. This repo has no code for it.
 
 ## Production deployment
 
@@ -150,9 +149,8 @@ Two other workflows run on pull requests:
 | ---------- | ------------------------------------------------------------------------------------ | -------------------------------------------- |
 | Cloudflare | DNS, TLS, Tunnel (ingress), R2 (object storage), cache, custom, and rate limit rules | all subdomains, `cdn.`                       |
 | Sentry     | Error and session tracking for the API and the website                               | directly from the servers and the browser    |
-| PostHog    | Product analytics                                                                    | `ix.qafiyah.com` (Cloudflare-managed)        |
 | GitHub     | Source hosting, Actions CI, secret scanning, developer sign-in                       | `.github/workflows/`; OAuth from the website |
-| Google     | Developer sign-in                                                                    | OAuth from the website                       |
+| Google     | Analytics (GA4) and developer sign-in                                                | the Google tag; OAuth from the website       |
 
 ## See also
 

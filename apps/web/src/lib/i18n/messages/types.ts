@@ -146,6 +146,14 @@ export type LayoutMessages = {
     readonly developers: string;
     readonly privacy: string;
     readonly terms: string;
+    readonly cookieSettings: string;
+  };
+  readonly consent: {
+    readonly label: string;
+    readonly text: string;
+    readonly privacy: string;
+    readonly accept: string;
+    readonly decline: string;
   };
 };
 

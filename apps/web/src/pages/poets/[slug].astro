@@ -186,6 +186,8 @@ const {
 </Layout>
 
 <script>
+  import { trackEvent } from '@/lib/analytics/track-event';
+
   const toggle = document.querySelector<HTMLButtonElement>('#poet-biography-toggle');
   const biography = document.querySelector<HTMLElement>('#poet-biography');
   if (toggle && biography) {
@@ -193,6 +195,7 @@ const {
       const expanded = toggle.getAttribute('aria-expanded') !== 'true';
       toggle.setAttribute('aria-expanded', String(expanded));
       biography.toggleAttribute('data-expanded', expanded);
+      trackEvent('poet_biography_toggle', { expanded });
     });
   }
 </script>

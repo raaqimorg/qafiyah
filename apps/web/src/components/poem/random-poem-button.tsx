@@ -7,7 +7,7 @@ import { match } from 'ts-pattern';
 import { isPlainClick } from '@/components/is-plain-click';
 import { Icon } from '@/components/ui/icon';
 import { textLinkVariants } from '@/components/ui/text-link';
-import { captureEvent } from '@/lib/analytics/capture-event';
+import { trackEvent } from '@/lib/analytics/track-event';
 import { WEB_API_PROXY_PREFIX } from '@/lib/api/browser-client';
 import { fetchRandomPoemSlug } from '@/lib/api/random-poem';
 import { cn } from '@/lib/class-names';
@@ -41,7 +41,7 @@ export function RandomPoemButton({ locale = 'ar' }: { readonly locale?: Locale |
     if (!isPlainClick(event)) return;
     event.preventDefault();
     if (status.kind === 'loading') return;
-    captureEvent('random_poem_requested');
+    trackEvent('random_poem');
     setStatus({ kind: 'loading' });
     const result = await fetchRandomPoemSlug(WEB_API_PROXY_PREFIX);
     if (result.isErr()) {

@@ -1,11 +1,12 @@
 ---
 import { Font } from 'astro:assets';
 import Breadcrumbs from '@/components/layout/breadcrumbs.astro';
+import { ConsentBanner } from '@/components/layout/consent-banner';
 import { Footer } from '@/components/layout/footer';
 import InAppBrowserInit from '@/components/layout/in-app-browser-init.astro';
 import ModuleReloadRecovery from '@/components/layout/module-reload-recovery.astro';
 import Nav from '@/components/layout/nav.astro';
-import PostHog from '@/components/layout/posthog.astro';
+import GoogleAnalytics from '@/components/layout/google-analytics.astro';
 import SEO, { type Props as SeoProps } from '@/components/layout/seo.astro';
 import SettingsInit from '@/components/layout/settings-init.astro';
 import SponsorBanner from '@/components/layout/sponsor-banner.astro';
@@ -13,7 +14,6 @@ import UserInit from '@/components/layout/user-init.astro';
 import LayoutDebug from '@/components/layout/layout-debug.astro';
 import { NEW_TAB_NOTE_ID } from '@/components/ui/new-tab';
 import { IS_DEV, IS_RELEASE } from '@/env';
-import { POSTHOG_HOST } from '@/lib/analytics/posthog';
 import { otherLocales } from '@/lib/i18n/alternates';
 import { localeParam, pageLocale } from '@/lib/i18n/locales';
 import { messagesFor } from '@/lib/i18n/messages';
@@ -57,8 +57,7 @@ const layout = messagesFor(locale).layout;
       cssVariable="--font-source-serif"
       preload={locale !== DEFAULT_LOCALE && [{ weight: 400 }]}
     />
-    {IS_RELEASE && <PostHog />}
-    {IS_RELEASE && <link rel="preconnect" href={POSTHOG_HOST} crossorigin />}
+    {IS_RELEASE && <GoogleAnalytics />}
     <SettingsInit />
     <UserInit />
     <InAppBrowserInit />
@@ -105,6 +104,7 @@ const layout = messagesFor(locale).layout;
         locales={otherLocales(seo.alternates ?? [], locale)}
         {...localeParam(locale)}
       />
+      <ConsentBanner client:idle {...localeParam(locale)} />
       <span id={NEW_TAB_NOTE_ID} hidden>
         {layout.opensInNewTab}
       </span>

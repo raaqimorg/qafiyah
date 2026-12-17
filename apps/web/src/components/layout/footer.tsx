@@ -1,6 +1,7 @@
 import {
   ChevronUp,
   CodeXml,
+  Cookie,
   FileText,
   HeartHandshake,
   Info,
@@ -17,6 +18,8 @@ import { Icon, type IconGlyphProps } from '@/components/ui/icon';
 import { NEW_TAB_LINK } from '@/components/ui/new-tab';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { textLinkVariants } from '@/components/ui/text-link';
+import { openConsentBanner } from '@/lib/analytics/consent-choice';
+import { trackEvent } from '@/lib/analytics/track-event';
 import { cn } from '@/lib/class-names';
 import { pathForLocale } from '@/lib/i18n/locales';
 import { messagesFor } from '@/lib/i18n/messages';
@@ -29,6 +32,10 @@ import type { ColorScheme } from '@/lib/settings/settings-schema';
 import type { ComponentType } from 'react';
 
 const FOOTER_LINK = cn(textLinkVariants({ variant: 'nav' }), 'px-2 sm:px-3');
+const MENU_ROW = cn(
+  FOOTER_LINK,
+  'flex w-full justify-start gap-2.5 rounded-sm px-3 hover:bg-surface-hover active:bg-surface-pressed'
+);
 
 type FooterLinkGroup = 'social' | 'site' | 'legal';
 
@@ -108,6 +115,14 @@ export function footerLinks(
   ];
 }
 
+function trackMenuLink(link: FooterLink) {
+  if (link.language === undefined) {
+    trackEvent('menu_link_click', { link_group: link.group, link_url: link.href });
+  } else {
+    trackEvent('language_switch', { to_locale: link.language });
+  }
+}
+
 function LinkAnchor({
   link,
   className,
@@ -120,6 +135,7 @@ function LinkAnchor({
       href={link.href}
       hrefLang={link.language}
       {...(link.external ? NEW_TAB_LINK : {})}
+      onClick={() => trackMenuLink(link)}
       className={className}
     >
       <Icon icon={link.icon} size="sm" />
@@ -148,13 +164,7 @@ export function FooterLinkList({ links }: { readonly links: readonly FooterLink[
         >
           {group.map((link) => (
             <li key={link.href}>
-              <LinkAnchor
-                link={link}
-                className={cn(
-                  FOOTER_LINK,
-                  'flex w-full justify-start gap-2.5 rounded-sm px-3 hover:bg-surface-hover active:bg-surface-pressed'
-                )}
-              />
+              <LinkAnchor link={link} className={MENU_ROW} />
             </li>
           ))}
         </ul>
@@ -216,10 +226,13 @@ function FooterMenu({
 }) {
   const footer = messagesFor(locale).layout.footer;
   const [colorScheme, setColorSchemeState] = useState<ColorScheme>('system');
+  const [isOpen, setIsOpen] = useState(false);
   return (
     <Popover
+      open={isOpen}
       onOpenChange={(open) => {
         if (open) setColorSchemeState(getSettings().colorScheme);
+        setIsOpen(open);
       }}
     >
       <PopoverTrigger className={cn(FOOTER_LINK, 'group -me-2 gap-1 sm:-me-3')}>
@@ -250,6 +263,18 @@ function FooterMenu({
         </div>
         <nav aria-label={footer.label} className="mt-1 border-t border-border pt-1">
           <FooterLinkList links={links} />
+          <button
+            type="button"
+            className={MENU_ROW}
+            onClick={() => {
+              setIsOpen(false);
+              trackEvent('menu_link_click', { link_group: 'legal', link_url: 'cookie-settings' });
+              openConsentBanner();
+            }}
+          >
+            <Icon icon={Cookie} size="sm" />
+            <span>{footer.cookieSettings}</span>
+          </button>
         </nav>
       </PopoverContent>
     </Popover>
