@@ -32,7 +32,7 @@ describe('GET /auth/[provider]', () => {
   });
 
   it('redirects to the provider with a signed state and a scoped state cookie', async () => {
-    process.env['SESSION_STATE_SECRET'] = 'test-secret';
+    process.env['OAUTH_STATE_SECRET'] = 'test-secret';
     process.env['OAUTH_GOOGLE_CLIENT_ID'] = 'gid';
     process.env['OAUTH_GOOGLE_CLIENT_SECRET'] = 'gsecret';
     const { GET } = await load();
@@ -46,14 +46,14 @@ describe('GET /auth/[provider]', () => {
     expect(target.searchParams.get('client_id')).toBe('gid');
     expect(target.searchParams.get('state')).toMatch(/\./);
     const cookie = response.headers.get('set-cookie') ?? '';
-    expect(cookie).toContain('qaf_oauth_state=');
+    expect(cookie).toContain('qafiyah_oauth_state=');
     expect(cookie).toContain('Path=/auth');
     expect(cookie).toContain('HttpOnly');
     expect(cookie).toContain('SameSite=Lax');
   });
 
   it('keeps the page language in a scoped cookie for the way back', async () => {
-    process.env['SESSION_STATE_SECRET'] = 'test-secret';
+    process.env['OAUTH_STATE_SECRET'] = 'test-secret';
     process.env['OAUTH_GOOGLE_CLIENT_ID'] = 'gid';
     process.env['OAUTH_GOOGLE_CLIENT_SECRET'] = 'gsecret';
     const { GET } = await load();
@@ -63,19 +63,19 @@ describe('GET /auth/[provider]', () => {
         params: { provider: 'google' },
       })
     );
-    expect(english.headers.get('set-cookie')).toContain('qaf_oauth_locale=en; Path=/auth');
+    expect(english.headers.get('set-cookie')).toContain('qafiyah_oauth_locale=en; Path=/auth');
     const unknown = await GET(
       fakeContext({
         url: 'https://qafiyah.com/auth/google?locale=xx',
         params: { provider: 'google' },
       })
     );
-    expect(unknown.headers.get('set-cookie')).toContain('qaf_oauth_locale=; Path=/auth');
+    expect(unknown.headers.get('set-cookie')).toContain('qafiyah_oauth_locale=; Path=/auth');
     expect(unknown.headers.get('set-cookie')).toContain('Max-Age=0');
   });
 
   it('clears the language of an abandoned English sign-in when an Arabic one starts', async () => {
-    process.env['SESSION_STATE_SECRET'] = 'test-secret';
+    process.env['OAUTH_STATE_SECRET'] = 'test-secret';
     process.env['OAUTH_GOOGLE_CLIENT_ID'] = 'gid';
     process.env['OAUTH_GOOGLE_CLIENT_SECRET'] = 'gsecret';
     const { GET } = await load();
@@ -86,7 +86,7 @@ describe('GET /auth/[provider]', () => {
       })
     );
     expect(arabic.headers.get('set-cookie')).toContain(
-      'qaf_oauth_locale=; Path=/auth; HttpOnly; Secure; SameSite=Lax; Max-Age=0'
+      'qafiyah_oauth_locale=; Path=/auth; HttpOnly; Secure; SameSite=Lax; Max-Age=0'
     );
   });
 });

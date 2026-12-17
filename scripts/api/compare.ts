@@ -25,7 +25,7 @@ type Target = {
 
 type Page = {
   readonly data: readonly Record<string, unknown>[];
-  readonly next?: string | null;
+  readonly nextCursor?: string | null;
 };
 
 const TAXONOMIES = ['meters', 'rhymes', 'eras', 'themes', 'collections', 'poem-types'] as const;
@@ -46,7 +46,7 @@ const A = flag('--a');
 const B = flag('--b');
 const RUNS = Number(flag('--runs') ?? '10');
 const OUT = flag('--out');
-const KEY = process.env['API_KEY_INTERNAL'] ?? '';
+const KEY = process.env['STATIC_API_KEY_INTERNAL'] ?? '';
 
 if (A === undefined || B === undefined || !Number.isInteger(RUNS) || RUNS < 1) {
   console.error('usage: api:compare --a <base url> --b <base url> [--runs 10] [--out file.json]');
@@ -80,7 +80,7 @@ async function page(path: string): Promise<Page> {
 const cursorOf = (value: object): string =>
   Buffer.from(JSON.stringify(value)).toString('base64url');
 const LAST_BY_ID = cursorOf({ before: 2_147_483_647 });
-const LAST_POETS = cursorOf({ before: { poemsCount: -1, nameSort: '', id: 0 } });
+const LAST_POETS = cursorOf({ before: { poemCount: -1, nameSort: '', id: 0 } });
 
 function withCursor(path: string, cursor: string | null | undefined): string[] {
   if (!cursor) return [];
@@ -106,12 +106,12 @@ async function specialSlugs(): Promise<Target[]> {
   for (const slug of await column(
     'SELECT slug FROM public.poems WHERE recension_of_id IS NOT NULL AND NOT is_hidden ORDER BY id LIMIT 10'
   )) {
-    found.push({ path: `/v1/poems/${slug}`, group: 'poem detail, a recension' });
+    found.push({ path: `/v1/poems/${slug}`, group: 'poem detail, a variant' });
   }
   for (const slug of await column(
     'SELECT p.slug FROM public.poems p WHERE EXISTS (SELECT 1 FROM public.poems r WHERE r.recension_of_id = p.id) AND NOT p.is_hidden ORDER BY p.id LIMIT 10'
   )) {
-    found.push({ path: `/v1/poems/${slug}`, group: 'poem detail, has recensions' });
+    found.push({ path: `/v1/poems/${slug}`, group: 'poem detail, has variants' });
   }
   for (const slug of await column(
     'SELECT p.slug FROM public.poems p WHERE EXISTS (SELECT 1 FROM public.poem_relations r WHERE r.poem_id = p.id) AND NOT p.is_hidden ORDER BY p.id LIMIT 10'
@@ -140,7 +140,8 @@ async function specialSlugs(): Promise<Target[]> {
     };
     const meter = meters.data?.meters?.[0]?.slug;
     const filtered = `/v1/poems?poet=${slug}&meter=${meter}`;
-    const second = meter === undefined ? [] : withCursor(filtered, (await page(filtered)).next);
+    const second =
+      meter === undefined ? [] : withCursor(filtered, (await page(filtered)).nextCursor);
     found.push(
       { path: `/v1/poems?poet=${slug}`, group: 'poems list: largest poets' },
       { path: `/v1/poems/facets?poet=${slug}`, group: 'poem facets: largest poets' }
@@ -180,12 +181,12 @@ async function targets(): Promise<Target[]> {
   }
 
   const poems = await page('/v1/poems');
-  const secondPoems = await page(withCursor('/v1/poems', poems.next)[0] ?? '/v1/poems');
+  const secondPoems = await page(withCursor('/v1/poems', poems.nextCursor)[0] ?? '/v1/poems');
   add(
     'poems list, no filter',
     '/v1/poems',
-    ...withCursor('/v1/poems', poems.next),
-    ...withCursor('/v1/poems', secondPoems.next),
+    ...withCursor('/v1/poems', poems.nextCursor),
+    ...withCursor('/v1/poems', secondPoems.nextCursor),
     ...withCursor('/v1/poems', LAST_BY_ID)
   );
   add('poems count', '/v1/poems/count');
@@ -193,7 +194,7 @@ async function targets(): Promise<Target[]> {
   add(
     'poem slugs',
     '/v1/poems/slugs',
-    ...withCursor('/v1/poems/slugs', slugs.next),
+    ...withCursor('/v1/poems/slugs', slugs.nextCursor),
     ...withCursor('/v1/poems/slugs', LAST_BY_ID)
   );
   add('poems list, bad input', '/v1/poems?cursor=0', '/v1/poems?meter=BAD', '/v1/poems?page=2');
@@ -202,7 +203,7 @@ async function targets(): Promise<Target[]> {
     for (const term of terms) {
       const path = `/v1/poems?${param}=${term}`;
       add('poems list, one value, first page', path);
-      add('poems list, one value, second page', ...withCursor(path, (await page(path)).next));
+      add('poems list, one value, second page', ...withCursor(path, (await page(path)).nextCursor));
       add('poems list, one value, last page', ...withCursor(path, LAST_BY_ID));
     }
     const [first, second, third] = terms;
@@ -235,7 +236,7 @@ async function targets(): Promise<Target[]> {
   add(
     'poets list',
     '/v1/poets',
-    ...withCursor('/v1/poets', poets.next),
+    ...withCursor('/v1/poets', poets.nextCursor),
     ...withCursor('/v1/poets', LAST_POETS)
   );
   for (const era of slugsOf((await page('/v1/eras')).data, 20))
@@ -259,13 +260,13 @@ async function targets(): Promise<Target[]> {
   add('poem unknown', '/v1/poems/zzzz');
   add(
     'search',
-    '/v1/search?q=%D8%AD%D8%A8',
-    '/v1/search?q=&types=poets&era=jahili',
-    '/v1/search?q=&types=poems&era=jahili'
+    '/v1/search?query=%D8%AD%D8%A8',
+    '/v1/search?query=&sections=poets&era=jahili',
+    '/v1/search?query=&sections=poems&era=jahili'
   );
   out.push(
     { path: '/v1/poems/random', group: 'random poem', statusOnly: true },
-    { path: '/v1/poems/random?option=lines', group: 'random poem', statusOnly: true },
+    { path: '/v1/poems/random?option=shareText', group: 'random poem', statusOnly: true },
     ...(await specialSlugs())
   );
   const seen = new Set<string>();
@@ -282,30 +283,32 @@ async function accountFlow(base: string, tag: string): Promise<Captured[]> {
     });
   const user = await json('POST', '/account/users', {
     provider: 'github',
-    provider_uid: email,
+    providerUid: email,
     email,
-    display_name: 'Compare',
-    avatar_url: null,
+    displayName: 'Compare',
+    avatarUrl: null,
   });
   const userId = (JSON.parse(user.body) as { id: number }).id;
-  const noKeys = await send(base, `/account/users/${userId}/keys`);
-  const created = await json('POST', '/account/keys', { user_id: userId, label: 'compare' });
-  const listed = await send(base, `/account/users/${userId}/keys`);
-  const keyId = (JSON.parse(listed.body) as { keys: { id: number }[] }).keys[0]?.id ?? 0;
-  const revoked = await json('POST', '/account/keys/revoke', { user_id: userId, key_id: keyId });
-  const afterRevoke = await send(base, `/account/users/${userId}/keys`);
-  const session = await json('POST', '/account/sessions', { user_id: userId });
+  const noKeys = await send(base, `/account/users/${userId}/api-keys`);
+  const created = await json('POST', '/account/api-keys', { userId, label: 'compare' });
+  const listed = await send(base, `/account/users/${userId}/api-keys`);
+  const keyId = (JSON.parse(listed.body) as { apiKeys: { id: number }[] }).apiKeys[0]?.id ?? 0;
+  const revoked = await send(base, `/account/api-keys/${keyId}?userId=${userId}`, {
+    method: 'DELETE',
+  });
+  const afterRevoke = await send(base, `/account/users/${userId}/api-keys`);
+  const session = await json('POST', '/account/sessions', { userId });
   const sessionId = (JSON.parse(session.body) as { id: string }).id;
   const resolved = await json('POST', '/account/sessions/resolve', { id: sessionId });
   const deleted = await json('POST', '/account/sessions/revoke', { id: sessionId });
   const gone = await json('POST', '/account/sessions/resolve', { id: sessionId });
-  const deletedAll = await json('DELETE', '/account/sessions', { user_id: userId });
+  const deletedAll = await json('DELETE', '/account/sessions', { userId });
   const recased = await json('POST', '/account/users', {
     provider: 'github',
-    provider_uid: email,
+    providerUid: email,
     email: email.toUpperCase(),
-    display_name: null,
-    avatar_url: null,
+    displayName: null,
+    avatarUrl: null,
   });
   const steps = [
     user,

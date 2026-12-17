@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 import { textLinkVariants } from '@/components/ui/text-link';
-import { HEADING, PROSE } from '@/lib/constants/design-tokens';
+import { HEADING, PROSE } from '@/styles/design-tokens';
 
 const css = readFileSync(join(import.meta.dirname, 'globals.css'), 'utf8');
 const block = css.slice(css.indexOf('@utility prose-body {'));

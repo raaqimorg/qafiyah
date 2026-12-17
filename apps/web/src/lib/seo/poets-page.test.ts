@@ -4,23 +4,28 @@ vi.mock('@/lib/server/client', () => ({ apiServer: {} }));
 
 import { buildPoetLayout, buildPoetsIndexView } from './poets-page';
 
-import type { PoemsList } from '@/lib/server/poems';
+import type { PoemSummaryPage } from '@/lib/api/schema-types';
 
 const basePoet = {
   name: 'إباء إسماعيل',
   slug: 'CCMr',
-  poemsCount: 65,
+  poemCount: 65,
   era: { name: 'معاصر', slug: 'muasir' },
 } as unknown as Parameters<typeof buildPoetLayout>[0]['poet'];
 
-function pageOf<T>(data: T[], cursors: { next?: string; prev?: string } = {}) {
-  return { data, total: data.length, next: cursors.next ?? null, prev: cursors.prev ?? null };
+function pageOf<T>(data: T[], cursors: { nextCursor?: string; previousCursor?: string } = {}) {
+  return {
+    data,
+    totalCount: data.length,
+    nextCursor: cursors.nextCursor ?? null,
+    previousCursor: cursors.previousCursor ?? null,
+  };
 }
 
 const words = (count: number): string => Array.from({ length: count }, () => 'كلمة').join(' ');
 
 describe('buildPoetLayout', () => {
-  it('falls back to era and poem count when the poet has no bio', () => {
+  it('falls back to era and poem count when the poet has no biography', () => {
     const layout = buildPoetLayout({
       poet: basePoet,
       page: pageOf([]),
@@ -30,12 +35,12 @@ describe('buildPoetLayout', () => {
     );
   });
 
-  it('names two of the poems when the poet has no bio', () => {
+  it('names two of the poems when the poet has no biography', () => {
     const poems = [
       { title: 'أمل', slug: 'p1', meter: { name: 'الكامل' } },
       { title: 'غربة', slug: 'p2', meter: { name: 'الكامل' } },
       { title: 'وطن', slug: 'p3', meter: { name: 'الكامل' } },
-    ] as unknown as PoemsList['data'];
+    ] as unknown as PoemSummaryPage['data'];
     const layout = buildPoetLayout({
       poet: basePoet,
       page: pageOf(poems),
@@ -46,10 +51,10 @@ describe('buildPoetLayout', () => {
   });
 
   it('lists the poems after a colon when they are all the poet has', () => {
-    const poet = { ...basePoet, poemsCount: 1 };
+    const poet = { ...basePoet, poemCount: 1 };
     const poems = [
       { title: 'أمل', slug: 'p1', meter: { name: 'الكامل' } },
-    ] as unknown as PoemsList['data'];
+    ] as unknown as PoemSummaryPage['data'];
     const layout = buildPoetLayout({ poet, page: pageOf(poems) });
     expect(layout.description).toBe(
       'ديوان إباء إسماعيل على قافية. شاعر من العصر المعاصر، له قصيدة: «أمل».'
@@ -62,7 +67,7 @@ describe('buildPoetLayout', () => {
       { title: long, slug: 'p1', meter: { name: 'الكامل' } },
       { title: long, slug: 'p2', meter: { name: 'الكامل' } },
       { title: long, slug: 'p3', meter: { name: 'الكامل' } },
-    ] as unknown as PoemsList['data'];
+    ] as unknown as PoemSummaryPage['data'];
     const layout = buildPoetLayout({
       poet: basePoet,
       page: pageOf(poems),
@@ -72,60 +77,60 @@ describe('buildPoetLayout', () => {
     );
   });
 
-  it('uses the bio when present', () => {
-    const poet = { ...basePoet, bio: 'شاعرة سورية معاصرة.' };
+  it('uses the biography when present', () => {
+    const poet = { ...basePoet, biography: 'شاعرة سورية معاصرة.' };
     const layout = buildPoetLayout({ poet, page: pageOf([]) });
     expect(layout.description).toBe('ديوان إباء إسماعيل على قافية. شاعرة سورية معاصرة.');
   });
 
-  it('returns the bio unsanitized for display while the meta description stays sanitized', () => {
-    const poet = { ...basePoet, bio: 'شاعرة "سورية"  معاصرة.' };
+  it('returns the biography unsanitized for display while the meta description stays sanitized', () => {
+    const poet = { ...basePoet, biography: 'شاعرة "سورية"  معاصرة.' };
     const layout = buildPoetLayout({ poet, page: pageOf([]) });
-    expect(layout.bio).toEqual({ kind: 'full', text: 'شاعرة "سورية"  معاصرة.' });
+    expect(layout.biography).toEqual({ kind: 'full', text: 'شاعرة "سورية"  معاصرة.' });
     expect(layout.description).toBe('ديوان إباء إسماعيل على قافية. شاعرة سورية معاصرة.');
   });
 
-  it('collapses a long bio and keeps its whole text', () => {
+  it('collapses a long biography and keeps its whole text', () => {
     const text = words(200);
     const layout = buildPoetLayout({
-      poet: { ...basePoet, bio: text },
+      poet: { ...basePoet, biography: text },
       page: pageOf([]),
     });
-    expect(layout.bio).toEqual({ kind: 'collapsed', text });
+    expect(layout.biography).toEqual({ kind: 'collapsed', text });
   });
 
-  it('shows a bio of up to 380 characters in full', () => {
+  it('shows a biography of up to 380 characters in full', () => {
     const text = words(70);
     expect(text.length).toBeGreaterThan(300);
     expect(text.length).toBeLessThanOrEqual(380);
     const layout = buildPoetLayout({
-      poet: { ...basePoet, bio: text },
+      poet: { ...basePoet, biography: text },
       page: pageOf([]),
     });
-    expect(layout.bio).toEqual({ kind: 'full', text });
+    expect(layout.biography).toEqual({ kind: 'full', text });
   });
 
-  it('has no bio when the poet has none', () => {
+  it('has no biography when the poet has none', () => {
     const layout = buildPoetLayout({
       poet: basePoet,
       page: pageOf([]),
     });
-    expect(layout.bio).toBeUndefined();
+    expect(layout.biography).toBeUndefined();
   });
 
   it('keeps the poem filters in the pagination links but not in the canonical crumb', () => {
     const layout = buildPoetLayout({
       poet: basePoet,
-      page: pageOf([], { next: 'n', prev: 'p' }),
+      page: pageOf([], { nextCursor: 'n', previousCursor: 'p' }),
       filters: { meter: ['altawil'], rhyme: [], theme: ['alnasib'] },
     });
-    expect(layout.pag.nextUrl).toBe('/poets/CCMr?meter=altawil&theme=alnasib&cursor=n');
-    expect(layout.pag.prevUrl).toBe('/poets/CCMr?meter=altawil&theme=alnasib&cursor=p');
+    expect(layout.pagination.nextUrl).toBe('/poets/CCMr?meter=altawil&theme=alnasib&cursor=n');
+    expect(layout.pagination.previousUrl).toBe('/poets/CCMr?meter=altawil&theme=alnasib&cursor=p');
     expect(layout.crumbItems.at(-1)?.path).toBe('/poets/CCMr');
   });
 
   it('gives every page of the poet the same title', () => {
-    const layout = buildPoetLayout({ poet: basePoet, page: pageOf([], { prev: 'p' }) });
+    const layout = buildPoetLayout({ poet: basePoet, page: pageOf([], { previousCursor: 'p' }) });
     expect(layout.title).toBe('ديوان إباء إسماعيل | قافية');
   });
 
@@ -229,7 +234,7 @@ describe('buildPoetLayout', () => {
 const INDEX_POET = {
   name: 'المتنبي',
   slug: 'mtnb',
-  poemsCount: 12,
+  poemCount: 12,
 };
 
 describe('buildPoetsIndexView', () => {
@@ -237,9 +242,9 @@ describe('buildPoetsIndexView', () => {
     const view = buildPoetsIndexView({
       page: pageOf([INDEX_POET]),
       cursor: undefined,
-      activeEra: undefined,
-      queryFilter: undefined,
-      eraParam: undefined,
+      era: undefined,
+      query: undefined,
+      eraSlug: undefined,
     });
     expect(view.heading).toContain('جميع الشعراء');
     expect(view.isFiltered).toBe(false);
@@ -251,9 +256,9 @@ describe('buildPoetsIndexView', () => {
     const view = buildPoetsIndexView({
       page: pageOf([INDEX_POET]),
       cursor: undefined,
-      activeEra: { name: 'العباسي', slug: 'abbasi', poemsCount: 10, poetsCount: 1 },
-      queryFilter: undefined,
-      eraParam: 'abbasi',
+      era: { name: 'العباسي', slug: 'abbasi', poemCount: 10, poetCount: 1 },
+      query: undefined,
+      eraSlug: 'abbasi',
     });
     expect(view.heading).toContain('العباسي');
     expect(view.isFiltered).toBe(true);
@@ -263,9 +268,9 @@ describe('buildPoetsIndexView', () => {
     const unfiltered = buildPoetsIndexView({
       page: pageOf([]),
       cursor: undefined,
-      activeEra: undefined,
-      queryFilter: undefined,
-      eraParam: undefined,
+      era: undefined,
+      query: undefined,
+      eraSlug: undefined,
     });
     expect(unfiltered.emptyText).toBe('لا يوجد المزيد من الشعراء');
   });

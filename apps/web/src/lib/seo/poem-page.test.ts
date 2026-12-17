@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { SITE_URL } from '@/lib/constants/config';
+import { SITE_URL } from '@/env';
 
 import { buildPoemLayout } from './poem-page';
 
@@ -17,7 +17,7 @@ const basePoem = {
   meter: { name: 'الطويل', slug: 'altawil' },
   rhyme: { name: 'الراء', slug: 'r' },
   theme: { name: 'المديح', slug: 'almadih' },
-  recensions: [],
+  variants: [],
 } as unknown as Parameters<typeof buildPoemLayout>[0];
 
 describe('buildPoemLayout', () => {
@@ -77,14 +77,14 @@ describe('buildPoemLayout', () => {
     expect(article).toHaveProperty('keywords', 'الطويل, الراء, العباسي, المتنبي');
   });
 
-  it('points a recension canonical URL at its primary poem', () => {
-    const poem = { ...basePoem, recensionOf: { slug: 'PRIM', title: 'الأصل' } };
+  it('points a variant canonical URL at its primary poem', () => {
+    const poem = { ...basePoem, variantOf: { slug: 'PRIM', title: 'الأصل' } };
     const layout = buildPoemLayout(poem, 'brda' as Parameters<typeof buildPoemLayout>[1]);
     expect(layout.canonical).toBe('/poems/PRIM');
   });
 
-  it('gives a recension JSON-LD the same URL as its canonical', () => {
-    const poem = { ...basePoem, recensionOf: { slug: 'PRIM', title: 'الأصل' } };
+  it('gives a variant JSON-LD the same URL as its canonical', () => {
+    const poem = { ...basePoem, variantOf: { slug: 'PRIM', title: 'الأصل' } };
     const layout = buildPoemLayout(poem, 'brda' as Parameters<typeof buildPoemLayout>[1]);
     const [article, breadcrumbs] = layout.jsonLd;
     expect(article.url).toBe(`${SITE_URL}/poems/PRIM`);
@@ -217,23 +217,23 @@ describe('buildPoemLayout', () => {
     expect(layout.socialImage).toBeUndefined();
   });
 
-  it('hides adjacent-poems entirely when the poet has only one poem', () => {
+  it('hides the previous and next poems entirely when the poet has only one poem', () => {
     const layout = buildPoemLayout(basePoem, 'brda' as Parameters<typeof buildPoemLayout>[1]);
-    expect(layout.adjacentPoems.hidden).toBe(true);
+    expect(layout.previousNextPoems.isEmpty).toBe(true);
   });
 
-  it('drops the straight quote marks of a title from the page title, the heading text and the adjacent titles', () => {
+  it('drops the straight quote marks of a title from the page title, the heading text and the previous and next titles', () => {
     const quoted = {
       ...basePoem,
       title: '"البردة"',
-      prev: { title: '"السابقة"', slug: 'prev1' },
-      next: { title: '"التالية"', slug: 'next1' },
+      previousPoem: { title: '"السابقة"', slug: 'prev1' },
+      nextPoem: { title: '"التالية"', slug: 'next1' },
     } as unknown as Parameters<typeof buildPoemLayout>[0];
     const layout = buildPoemLayout(quoted, 'brda' as Parameters<typeof buildPoemLayout>[1]);
     expect(layout.title).toBe('البردة - المتنبي | قافية');
     expect(layout.jsonLd[0].name).toBe('البردة');
     expect(layout.crumbItems.at(-1)?.name).toBe('البردة');
-    expect(layout.adjacentPoems.prevTitle).toBe('السابقة');
-    expect(layout.adjacentPoems.nextTitle).toBe('التالية');
+    expect(layout.previousNextPoems.previousTitle).toBe('السابقة');
+    expect(layout.previousNextPoems.nextTitle).toBe('التالية');
   });
 });

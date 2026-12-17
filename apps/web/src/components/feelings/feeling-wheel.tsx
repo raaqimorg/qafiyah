@@ -1,4 +1,5 @@
 import { textLinkVariants } from '@/components/ui/text-link';
+import { cn } from '@/lib/class-names';
 import { layoutColumns, type Column, type ColumnLayout } from '@/lib/feelings/column-layout';
 import {
   FONT_SIZE_BY_DEPTH,
@@ -10,12 +11,12 @@ import {
   type Point,
   type UprightLayout,
 } from '@/lib/feelings/upright-layout';
-import { localized, messagesFor } from '@/lib/i18n/page';
-import { feelingUrl } from '@/lib/urls';
-import { cn } from '@/lib/utils';
+import { pathForLocale } from '@/lib/i18n/locales';
+import { messagesFor } from '@/lib/i18n/messages';
+import { feelingsUrl, feelingUrl } from '@/lib/urls';
 import { LOCALES, type Locale } from '@qafiyah/config';
 
-import type { Feeling } from '@/lib/feelings/feeling-tree';
+import type { FeelingNode } from '@/lib/feelings/feeling-tree';
 
 type Status = 'chosen' | 'next' | 'sibling' | 'near' | 'far' | 'resting';
 
@@ -38,7 +39,7 @@ const EDGE_CLASS = {
 } as const satisfies Record<Status, string>;
 
 const LEAVING_CLASS =
-  'data-leaving:pointer-events-none data-leaving:opacity-0 data-leaving:duration-(--leave-ms) data-leaving:ease-out';
+  'data-leaving:pointer-events-none data-leaving:opacity-0 data-leaving:duration-(--leave-duration) data-leaving:ease-out';
 
 const TRUNK_FONT_SIZE = 26;
 const TRUNK_HIT_HALF_WIDTH = 90;
@@ -83,7 +84,7 @@ type FeelingTreeProps = {
 const wideId = (part: string, key: string): string => `feeling-wide-${part}-${key}`;
 
 function FeelingTree({ layout, path, locale }: FeelingTreeProps) {
-  const trunkLabel = messagesFor(locale).feelings.tree;
+  const wheelLabel = messagesFor(locale).feelings.tree;
   const { viewBox } = layout;
   return (
     <div
@@ -96,7 +97,7 @@ function FeelingTree({ layout, path, locale }: FeelingTreeProps) {
         viewBox={`${viewBox.x} ${viewBox.y} ${viewBox.w} ${viewBox.h}`}
         direction={LOCALES[locale].dir}
         role="group"
-        aria-label={trunkLabel}
+        aria-label={wheelLabel}
         className="block h-auto w-full select-none"
       >
         <g
@@ -114,7 +115,7 @@ function FeelingTree({ layout, path, locale }: FeelingTreeProps) {
             strokeLinecap="round"
             className="stroke-brand stroke-2"
           />
-          {layout.items.map((item) => (
+          {layout.feelings.map((item) => (
             <path
               key={item.key}
               id={wideId('edge', item.key)}
@@ -132,7 +133,7 @@ function FeelingTree({ layout, path, locale }: FeelingTreeProps) {
               )}
             />
           ))}
-          <a href={localized(locale, feelingUrl())} className={LINK_CLASS}>
+          <a href={pathForLocale(locale, feelingsUrl())} className={LINK_CLASS}>
             <HitArea
               box={[
                 { x: -TRUNK_HIT_HALF_WIDTH, y: TRUNK_LABEL_Y - TRUNK_FONT_SIZE },
@@ -147,15 +148,15 @@ function FeelingTree({ layout, path, locale }: FeelingTreeProps) {
               fontSize={TRUNK_FONT_SIZE}
               className="cursor-pointer fill-text-muted hover:fill-text"
             >
-              {trunkLabel}
+              {wheelLabel}
             </text>
           </a>
-          {layout.items.map((item) => (
+          {layout.feelings.map((item) => (
             <a
               key={item.key}
               id={wideId('label', item.key)}
               data-feeling-node=""
-              href={localized(locale, feelingUrl(item.slug))}
+              href={pathForLocale(locale, feelingUrl(item.slug))}
               aria-current={
                 item.path.length === path.length && startsWith(path, item.path) ? 'page' : undefined
               }
@@ -233,7 +234,7 @@ type Spine = {
 
 function spinesOf(layout: ColumnLayout, path: readonly number[]): readonly Spine[] {
   return ([0, 1, 2] as const).flatMap((column) => {
-    const items = layout.items.filter((item) => item.column === column);
+    const items = layout.feelings.filter((item) => item.column === column);
     const first = items[0];
     const last = items.at(-1);
     if (first === undefined || last === undefined) return [];
@@ -277,12 +278,12 @@ function Line({
 const narrowId = (part: string, key: string | number): string => `feeling-narrow-${part}-${key}`;
 
 function ColumnTree({ tree, path, locale }: FeelingWheelProps) {
-  const trunkLabel = messagesFor(locale).feelings.tree;
+  const wheelLabel = messagesFor(locale).feelings.tree;
   const layout = layoutColumns(tree, path);
   return (
     <nav
       id="feeling-frame-narrow"
-      aria-label={trunkLabel}
+      aria-label={wheelLabel}
       style={{ height: rowTop(layout.rows) }}
       className="relative hidden motion-safe:transition-[height] motion-safe:duration-slow @min-feeling-columns:block @min-feeling-wide:pointer-fine:hidden"
     >
@@ -320,7 +321,7 @@ function ColumnTree({ tree, path, locale }: FeelingWheelProps) {
             </g>
           );
         })}
-        {layout.items.map((item) => (
+        {layout.feelings.map((item) => (
           <Line
             key={item.key}
             id={narrowId('edge', item.key)}
@@ -330,18 +331,18 @@ function ColumnTree({ tree, path, locale }: FeelingWheelProps) {
         ))}
       </svg>
       <a
-        href={localized(locale, feelingUrl())}
+        href={pathForLocale(locale, feelingsUrl())}
         style={{ insetInlineStart: 0, top: 0 }}
         className={cn(TRUNK_LINK_CLASS, 'absolute')}
       >
-        {trunkLabel}
+        {wheelLabel}
       </a>
-      {layout.items.map((item) => (
+      {layout.feelings.map((item) => (
         <a
           key={item.key}
           id={narrowId('label', item.key)}
           data-feeling-node=""
-          href={localized(locale, feelingUrl(item.slug))}
+          href={pathForLocale(locale, feelingUrl(item.slug))}
           aria-current={
             item.path.length === path.length && startsWith(path, item.path) ? 'page' : undefined
           }
@@ -370,7 +371,7 @@ function StackedList({
   path,
   locale,
 }: {
-  readonly feelings: readonly Feeling[];
+  readonly feelings: readonly FeelingNode[];
   readonly parentPath: readonly number[];
   readonly path: readonly number[];
   readonly locale: Locale;
@@ -385,7 +386,7 @@ function StackedList({
         return (
           <li key={feeling.slug}>
             <a
-              href={localized(locale, feelingUrl(feeling.slug))}
+              href={pathForLocale(locale, feelingUrl(feeling.slug))}
               aria-current={isCurrent ? 'page' : undefined}
               className={cn(STACKED_LINK_CLASS, COLUMN_LABEL_CLASS[status])}
             >
@@ -407,11 +408,11 @@ function StackedList({
 }
 
 function StackedTree({ tree, path, locale }: FeelingWheelProps) {
-  const trunkLabel = messagesFor(locale).feelings.tree;
+  const wheelLabel = messagesFor(locale).feelings.tree;
   return (
-    <nav id="feeling-frame-stacked" aria-label={trunkLabel} className="@min-feeling-columns:hidden">
-      <a href={localized(locale, feelingUrl())} className={TRUNK_LINK_CLASS}>
-        {trunkLabel}
+    <nav id="feeling-frame-stacked" aria-label={wheelLabel} className="@min-feeling-columns:hidden">
+      <a href={pathForLocale(locale, feelingsUrl())} className={TRUNK_LINK_CLASS}>
+        {wheelLabel}
       </a>
       <StackedList feelings={tree} parentPath={[]} path={path} locale={locale} />
     </nav>
@@ -419,7 +420,7 @@ function StackedTree({ tree, path, locale }: FeelingWheelProps) {
 }
 
 type FeelingWheelProps = {
-  readonly tree: readonly Feeling[];
+  readonly tree: readonly FeelingNode[];
   readonly path: readonly number[];
   readonly locale: Locale;
 };

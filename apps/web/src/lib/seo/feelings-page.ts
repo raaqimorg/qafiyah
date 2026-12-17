@@ -1,7 +1,8 @@
-import { SITE_URL } from '@/lib/constants/config';
-import { localized, messagesFor } from '@/lib/i18n/page';
+import { SITE_URL } from '@/env';
+import { pathForLocale } from '@/lib/i18n/locales';
+import { messagesFor } from '@/lib/i18n/messages';
 import {
-  type BreadcrumbItem,
+  type Breadcrumb,
   buildBreadcrumbList,
   type BreadcrumbListDoc,
 } from '@/lib/seo/json-ld/breadcrumb-list';
@@ -14,13 +15,13 @@ import {
 } from '@/lib/seo/json-ld/thing-ref';
 import { websiteRef } from '@/lib/seo/json-ld/website';
 import { sanitizeMetaText, withBrand } from '@/lib/seo/meta-text';
-import { feelingUrl, poemUrl } from '@/lib/urls';
+import { feelingsUrl, feelingUrl, poemUrl } from '@/lib/urls';
 
-import type { Feeling } from '@/lib/feelings/feeling-tree';
-import type { FeelingVerseRow } from '@/lib/server/feelings';
+import type { FeelingVerse } from '@/lib/api/schema-types';
+import type { FeelingNode } from '@/lib/feelings/feeling-tree';
 import type { Locale } from '@qafiyah/config';
 
-type FeelingSummary = Pick<Feeling, 'slug' | 'name' | 'verseCount'>;
+type FeelingSummary = Pick<FeelingNode, 'slug' | 'name' | 'verseCount'>;
 
 export type FeelingsSeo<T> = {
   readonly title: string;
@@ -28,11 +29,11 @@ export type FeelingsSeo<T> = {
   readonly jsonLd: readonly [CollectionPageDoc<T>, BreadcrumbListDoc];
 };
 
-function leadCrumbs(locale: Locale): readonly BreadcrumbItem[] {
+function leadCrumbs(locale: Locale): readonly Breadcrumb[] {
   const messages = messagesFor(locale);
   return [
-    { name: messages.siteName, path: localized(locale, '/') },
-    { name: messages.chrome.nav.feelings, path: localized(locale, feelingUrl()) },
+    { name: messages.siteName, path: pathForLocale(locale, '/') },
+    { name: messages.layout.nav.feelings, path: pathForLocale(locale, feelingsUrl()) },
   ];
 }
 
@@ -44,7 +45,7 @@ export function buildFeelingsIndexSeo(
   const text = messages.feelings;
   const collectionJsonLd = collectionPageNode({
     name: text.tree,
-    url: `${SITE_URL}${localized(locale, feelingUrl())}`,
+    url: `${SITE_URL}${pathForLocale(locale, feelingsUrl())}`,
     description: text.indexJsonLdDescription,
     isPartOf: websiteRef(),
     mainEntity: buildItemList(
@@ -52,7 +53,7 @@ export function buildFeelingsIndexSeo(
         buildThingRef({
           '@type': 'Collection',
           name: feeling.name,
-          url: `${SITE_URL}${localized(locale, feelingUrl(feeling.slug))}`,
+          url: `${SITE_URL}${pathForLocale(locale, feelingUrl(feeling.slug))}`,
           description: text.itemDescription(
             feeling.name,
             messages.count('verses', feeling.verseCount)
@@ -68,14 +69,14 @@ export function buildFeelingsIndexSeo(
   };
 }
 
-function knownPoetNames(verses: readonly FeelingVerseRow[], count: number): readonly string[] {
+function knownPoetNames(verses: readonly FeelingVerse[], count: number): readonly string[] {
   const names = verses
     .filter((verse) => !verse.poet.isAnonymous)
     .map((verse) => sanitizeMetaText(verse.poet.name));
   return [...new Set(names)].slice(0, count);
 }
 
-function uniquePoems(verses: readonly FeelingVerseRow[]): readonly FeelingVerseRow['poem'][] {
+function uniquePoems(verses: readonly FeelingVerse[]): readonly FeelingVerse['poem'][] {
   const bySlug = new Map(verses.map((verse) => [verse.poem.slug, verse.poem]));
   return [...bySlug.values()];
 }
@@ -83,7 +84,7 @@ function uniquePoems(verses: readonly FeelingVerseRow[]): readonly FeelingVerseR
 export function buildFeelingSeo(input: {
   readonly feeling: FeelingSummary;
   readonly parents: readonly FeelingSummary[];
-  readonly verses: readonly FeelingVerseRow[];
+  readonly verses: readonly FeelingVerse[];
   readonly cursor: string | undefined;
   readonly locale: Locale;
 }): FeelingsSeo<CreativeWorkRef> {
@@ -95,7 +96,7 @@ export function buildFeelingSeo(input: {
 
   const collectionJsonLd = collectionPageNode({
     name: lead,
-    url: `${SITE_URL}${localized(locale, feelingUrl(feeling.slug, cursor))}`,
+    url: `${SITE_URL}${pathForLocale(locale, feelingUrl(feeling.slug, cursor))}`,
     description: `${lead} (${count})`,
     isPartOf: websiteRef(),
     mainEntity: buildItemList(
@@ -103,17 +104,17 @@ export function buildFeelingSeo(input: {
         buildThingRef({
           '@type': 'CreativeWork',
           name: poem.title,
-          url: `${SITE_URL}${localized(locale, poemUrl(poem.slug))}`,
+          url: `${SITE_URL}${pathForLocale(locale, poemUrl(poem.slug))}`,
         })
       )
     ),
   });
 
-  const crumbItems: readonly BreadcrumbItem[] = [
+  const crumbItems: readonly Breadcrumb[] = [
     ...leadCrumbs(locale),
     ...[...parents, feeling].map((step) => ({
       name: step.name,
-      path: localized(locale, feelingUrl(step.slug)),
+      path: pathForLocale(locale, feelingUrl(step.slug)),
     })),
   ];
 

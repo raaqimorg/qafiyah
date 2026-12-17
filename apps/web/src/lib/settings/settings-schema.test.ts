@@ -9,39 +9,39 @@ import {
 
 describe('parseSettings', () => {
   it('returns defaults when nothing is stored', () => {
-    expect(parseSettings(null, null)).toEqual(DEFAULT_SETTINGS);
+    expect(parseSettings(null)).toEqual(DEFAULT_SETTINGS);
   });
 
   it('returns defaults for unparseable or non-object JSON', () => {
-    expect(parseSettings('{not json', null)).toEqual(DEFAULT_SETTINGS);
-    expect(parseSettings('"a string"', null)).toEqual(DEFAULT_SETTINGS);
-    expect(parseSettings('[1,2,3]', null)).toEqual(DEFAULT_SETTINGS);
-    expect(parseSettings('null', null)).toEqual(DEFAULT_SETTINGS);
+    expect(parseSettings('{not json')).toEqual(DEFAULT_SETTINGS);
+    expect(parseSettings('"a string"')).toEqual(DEFAULT_SETTINGS);
+    expect(parseSettings('[1,2,3]')).toEqual(DEFAULT_SETTINGS);
+    expect(parseSettings('null')).toEqual(DEFAULT_SETTINGS);
   });
 
   it('round-trips stored values', () => {
     const raw = JSON.stringify({ v: SETTINGS_VERSION, theme: 'dark' });
-    expect(parseSettings(raw, null)).toEqual({ theme: 'dark' });
+    expect(parseSettings(raw)).toEqual({ colorScheme: 'dark' });
   });
 
-  it('falls back to the default for an unknown theme', () => {
+  it('falls back to the default for an unknown color scheme', () => {
     const raw = JSON.stringify({ v: SETTINGS_VERSION, theme: 'chartreuse' });
-    expect(parseSettings(raw, null)).toEqual(DEFAULT_SETTINGS);
+    expect(parseSettings(raw)).toEqual(DEFAULT_SETTINGS);
   });
 
   it('ignores the font family that older builds saved', () => {
     const raw = JSON.stringify({ v: SETTINGS_VERSION, theme: 'dark', fontFamily: 'thmanyah' });
-    expect(parseSettings(raw, null)).toEqual({ ...DEFAULT_SETTINGS, theme: 'dark' });
+    expect(parseSettings(raw)).toEqual({ ...DEFAULT_SETTINGS, colorScheme: 'dark' });
   });
 
   it('fills in fields that are absent entirely, so new settings can be added later', () => {
     const raw = JSON.stringify({ v: SETTINGS_VERSION });
-    expect(parseSettings(raw, null)).toEqual(DEFAULT_SETTINGS);
+    expect(parseSettings(raw)).toEqual(DEFAULT_SETTINGS);
   });
 
   it('ignores the font size and spacing that older builds saved', () => {
     const raw = JSON.stringify({ v: SETTINGS_VERSION, theme: 'dark', poemFontScale: 1.3 });
-    expect(parseSettings(raw, null)).toEqual({ ...DEFAULT_SETTINGS, theme: 'dark' });
+    expect(parseSettings(raw)).toEqual({ ...DEFAULT_SETTINGS, colorScheme: 'dark' });
   });
 
   it('still reads known fields written by a newer version', () => {
@@ -50,34 +50,19 @@ describe('parseSettings', () => {
       theme: 'dark',
       somethingWeHaveNeverHeardOf: { nested: true },
     });
-    expect(parseSettings(raw, null)).toEqual({ ...DEFAULT_SETTINGS, theme: 'dark' });
-  });
-
-  it('migrates the legacy theme key when no settings object exists yet', () => {
-    expect(parseSettings(null, 'dark')).toEqual({ ...DEFAULT_SETTINGS, theme: 'dark' });
-    expect(parseSettings(null, 'light')).toEqual({ ...DEFAULT_SETTINGS, theme: 'light' });
-    expect(parseSettings(null, 'nonsense')).toEqual(DEFAULT_SETTINGS);
-  });
-
-  it('falls back to the legacy key when the stored value is unreadable', () => {
-    expect(parseSettings('{corrupt', 'dark').theme).toBe('dark');
-  });
-
-  it('prefers the settings object over the legacy key once it exists', () => {
-    const raw = JSON.stringify({ v: SETTINGS_VERSION, theme: 'light' });
-    expect(parseSettings(raw, 'dark').theme).toBe('light');
+    expect(parseSettings(raw)).toEqual({ ...DEFAULT_SETTINGS, colorScheme: 'dark' });
   });
 });
 
 describe('serializeSettings', () => {
   it('writes a versioned object', () => {
-    const out = JSON.parse(serializeSettings(null, { theme: 'dark' }));
+    const out = JSON.parse(serializeSettings(null, { colorScheme: 'dark' }));
     expect(out).toEqual({ v: SETTINGS_VERSION, theme: 'dark' });
   });
 
   it('merges into existing values instead of replacing them', () => {
     const existing = JSON.stringify({ v: SETTINGS_VERSION, theme: 'dark', poemFontScale: 1.2 });
-    const out = JSON.parse(serializeSettings(existing, { theme: 'light' }));
+    const out = JSON.parse(serializeSettings(existing, { colorScheme: 'light' }));
     expect(out).toEqual({ v: SETTINGS_VERSION, theme: 'light', poemFontScale: 1.2 });
   });
 
@@ -87,19 +72,19 @@ describe('serializeSettings', () => {
       theme: 'dark',
       futureSetting: 'keep me',
     });
-    const out = JSON.parse(serializeSettings(existing, { theme: 'light' }));
+    const out = JSON.parse(serializeSettings(existing, { colorScheme: 'light' }));
     expect(out.futureSetting).toBe('keep me');
     expect(out.theme).toBe('light');
   });
 
   it('never downgrades a newer version marker', () => {
     const existing = JSON.stringify({ v: SETTINGS_VERSION + 3, theme: 'dark' });
-    const out = JSON.parse(serializeSettings(existing, { theme: 'light' }));
+    const out = JSON.parse(serializeSettings(existing, { colorScheme: 'light' }));
     expect(out.v).toBe(SETTINGS_VERSION + 3);
   });
 
   it('recovers from corrupt existing data without throwing', () => {
-    const out = JSON.parse(serializeSettings('{corrupt', { theme: 'dark' }));
+    const out = JSON.parse(serializeSettings('{corrupt', { colorScheme: 'dark' }));
     expect(out).toEqual({ v: SETTINGS_VERSION, theme: 'dark' });
   });
 });

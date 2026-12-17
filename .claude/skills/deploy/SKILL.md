@@ -94,10 +94,10 @@ The dump folder name is required, so a rollback is the same command with an olde
 
 1. Release the version that holds the code for the new dump into `main` (step 0), and let CI and the Images run pass.
 2. Run `bun run db:reseed <dump-folder>`. Between the database swap and the end of its API rollout (about a minute), the old API serves the new data. If the old API cannot read the new schema, its queries fail for that minute.
-3. Run `bun run deploy` to roll out `web`. It also replaces `api` with the same build. No separate reindex is necessary, because the reseed already rebuilt search with the new indexer.
+3. Run `bun run deploy` to roll out `web`. It also replaces `api` with the same build. No separate reindex is necessary, because the reseed already reindexed with the new indexer.
 4. Verify with `bun run api:conformance prod`. The home page's search filters read their options and counts from the API, so they follow the new dump automatically.
 
-## 4. Rebuild only the search index (no data change)
+## 4. Reindex only (no data change)
 
 ```bash
 bun run reindex:prod

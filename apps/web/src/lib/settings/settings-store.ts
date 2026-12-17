@@ -1,7 +1,7 @@
-import { browserStorage } from '@/lib/browser-storage';
-import { SITE_THEME_COLOR_DARK_HEX, SITE_THEME_COLOR_HEX } from '@/lib/constants/site-meta';
+import { getLocalStorage } from '@/lib/browser/storage';
+import { SITE_THEME_COLOR_DARK_HEX, SITE_THEME_COLOR_HEX } from '@/lib/seo/site';
 
-import { DEFAULT_SETTINGS, type Settings, type Theme } from './settings-schema';
+import { DEFAULT_SETTINGS, type ColorScheme, type Settings } from './settings-schema';
 import { readStoredSettings, resolveIsDark, writeStoredSettings } from './settings-storage';
 
 let cache: Settings | null = null;
@@ -9,7 +9,7 @@ let cache: Settings | null = null;
 export function getSettings(): Settings {
   if (typeof window === 'undefined') return DEFAULT_SETTINGS;
   if (cache === null) {
-    const storage = browserStorage();
+    const storage = getLocalStorage();
     cache = storage === undefined ? DEFAULT_SETTINGS : readStoredSettings(storage);
   }
   return cache;
@@ -17,14 +17,14 @@ export function getSettings(): Settings {
 
 export function updateSettings(patch: Partial<Settings>): void {
   cache = { ...getSettings(), ...patch };
-  const storage = browserStorage();
+  const storage = getLocalStorage();
   if (storage !== undefined) writeStoredSettings(storage, patch);
-  if (patch.theme !== undefined) applyTheme(patch.theme);
+  if (patch.colorScheme !== undefined) applyColorScheme(patch.colorScheme);
 }
 
-function applyTheme(theme: Theme): void {
+function applyColorScheme(colorScheme: ColorScheme): void {
   if (typeof document === 'undefined') return;
-  const isDark = resolveIsDark(theme, (query) => window.matchMedia(query));
+  const isDark = resolveIsDark(colorScheme, (query) => window.matchMedia(query));
   const root = document.documentElement;
   root.classList.toggle('dark', isDark);
   root.style.colorScheme = isDark ? 'dark' : 'light';

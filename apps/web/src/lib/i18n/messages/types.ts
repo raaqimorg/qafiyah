@@ -1,12 +1,5 @@
 import type { Broadening } from '@/components/search/broader-search';
-import type {
-  ERROR_TEXTS,
-  FEELING_TEXTS,
-  POEM_TOOLBAR_TEXTS,
-  SEARCH_TEXTS,
-  SHARE_NETWORK_NAMES,
-  SHARE_TEXTS,
-} from '@/lib/constants/copy';
+import type { BrowsableTaxonomy } from '@/lib/browsable-taxonomies';
 import type { Locale } from '@qafiyah/config';
 
 type PoemMeta = {
@@ -18,9 +11,80 @@ type PoemMeta = {
   readonly opening: string;
 };
 
-type TextsLike<T> = { readonly [K in keyof T]: string };
+type ErrorMessages = {
+  readonly unexpected: string;
+  readonly loadFailed: string;
+  readonly retry: string;
+  readonly goHome: string;
+  readonly supportPrefix: string;
+};
 
-export type CountKind =
+type SearchMessages = {
+  readonly search: string;
+  readonly filtersTitle: string;
+  readonly erasLabel: string;
+  readonly metersLabel: string;
+  readonly poemTypesLabel: string;
+  readonly themesLabel: string;
+  readonly collectionsLabel: string;
+  readonly rhymesLabel: string;
+  readonly allPlaceholder: string;
+  readonly noFilteredResults: string;
+  readonly unsupportedQueryError: string;
+  readonly poemsSearchPlaceholder: string;
+  readonly maxLengthErrorTemplate: string;
+  readonly poemsSectionTitle: string;
+  readonly poetsSectionTitle: string;
+  readonly loadMorePoems: string;
+  readonly exactLabel: string;
+  readonly searching: string;
+  readonly stillTrying: string;
+};
+
+type FeelingVerseMessages = {
+  readonly copy: string;
+  readonly copied: string;
+};
+
+type ToolbarMessages = {
+  readonly label: string;
+  readonly fontSizeDecrease: string;
+  readonly fontSizeIncrease: string;
+  readonly spacingDecrease: string;
+  readonly spacingIncrease: string;
+  readonly hideDiacritics: string;
+  readonly copyPoem: string;
+  readonly poemCopied: string;
+  readonly copyFailed: string;
+  readonly fontSizeStatus: string;
+  readonly spacingStatus: string;
+};
+
+type ShareMessages = {
+  readonly open: string;
+  readonly close: string;
+  readonly poemTitle: string;
+  readonly poetTitle: string;
+  readonly selectedVerses: string;
+  readonly selectedVersesTitle: string;
+  readonly x: string;
+  readonly facebook: string;
+  readonly whatsapp: string;
+  readonly telegram: string;
+  readonly image: string;
+  readonly imageFile: string;
+  readonly imageFailed: string;
+};
+
+type ShareNetworkMessages = {
+  readonly x: string;
+  readonly whatsapp: string;
+  readonly facebook: string;
+  readonly telegram: string;
+  readonly image: string;
+};
+
+export type CountNoun =
   | 'eras'
   | 'poemTypes'
   | 'meters'
@@ -45,10 +109,10 @@ export type NavSection =
   | 'words'
   | 'collections';
 
-export type Chrome = {
+export type LayoutMessages = {
   readonly skipToContent: string;
   readonly mainMenu: string;
-  readonly languages: Readonly<Record<Locale, string>>;
+  readonly locales: Readonly<Record<Locale, string>>;
   readonly homeLabel: string;
   readonly menu: string;
   readonly nav: Readonly<Record<NavSection, string>>;
@@ -70,10 +134,10 @@ export type Chrome = {
   readonly footer: {
     readonly label: string;
     readonly links: string;
-    readonly theme: string;
-    readonly themeSystem: string;
-    readonly themeLight: string;
-    readonly themeDark: string;
+    readonly colorScheme: string;
+    readonly colorSchemeSystem: string;
+    readonly colorSchemeLight: string;
+    readonly colorSchemeDark: string;
     readonly x: string;
     readonly telegram: string;
     readonly github: string;
@@ -85,7 +149,7 @@ export type Chrome = {
   };
 };
 
-type PoetsText = {
+type PoetsMessages = {
   readonly indexTitle: string;
   readonly indexDescription: string;
   readonly indexListName: string;
@@ -95,13 +159,13 @@ type PoetsText = {
   readonly headingAll: (count: string) => string;
   readonly emptyFiltered: string;
   readonly empty: string;
-  readonly diwan: (poet: string) => string;
+  readonly poetTitle: (poet: string) => string;
   readonly descriptionLead: (poet: string) => string;
-  readonly summary: (era: string | undefined, poems: string) => string;
-  readonly samples: (titles: readonly string[], all: boolean) => string;
-  readonly personDescription: (poet: string, poems: string) => string;
-  readonly worksName: (poet: string) => string;
-  readonly workDescription: (title: string, meter: string) => string;
+  readonly poetSummary: (era: string | undefined, poems: string) => string;
+  readonly exampleTitles: (titles: readonly string[], isAll: boolean) => string;
+  readonly jsonLdPoetDescription: (poet: string, poems: string) => string;
+  readonly jsonLdPoemListName: (poet: string) => string;
+  readonly jsonLdPoemDescription: (title: string, meter: string) => string;
   readonly showMore: string;
   readonly collapse: string;
   readonly searchByName: string;
@@ -110,60 +174,64 @@ type PoetsText = {
   readonly noPoems: string;
 };
 
-export type TermSample = { readonly title: string; readonly poet: string };
+export type TermExample = { readonly title: string; readonly poet: string };
 type IndexTerm = {
   readonly name: string;
   readonly slug: string;
-  readonly poemsCount: number;
+  readonly poemCount: number;
 };
 
-export type TermPageText = {
+export type TermPageMessages = {
   readonly titleLead: (name: string) => string;
   readonly description: (
     name: string,
-    poemsLabel: string,
+    poemCountLabel: string,
     poets: readonly string[],
-    sample: TermSample | undefined
+    example: TermExample | undefined
   ) => string;
   readonly jsonLdName: (name: string) => string;
-  readonly jsonLdDescLead: (name: string) => string;
-  readonly heading: (name: string, poemsLabel: string) => string;
+  readonly jsonLdDescriptionLead: (name: string) => string;
+  readonly heading: (name: string, poemCountLabel: string) => string;
   readonly emptyText: string;
   readonly indexTitle: string;
-  readonly indexDescription: (terms: readonly IndexTerm[], termsLabel: string) => string;
+  readonly indexDescription: (terms: readonly IndexTerm[], termCountLabel: string) => string;
   readonly indexJsonLdName: string;
-  readonly indexJsonLdList: (termsLabel: string) => string;
-  readonly indexJsonLdItem: (name: string, poemsLabel: string) => string;
-  readonly indexHeading: (termsLabel: string) => string;
+  readonly indexJsonLdList: (termCountLabel: string) => string;
+  readonly indexJsonLdItem: (name: string, poemCountLabel: string) => string;
+  readonly indexHeading: (termCountLabel: string) => string;
 };
 
-export type FeelingsText = {
+export type FeelingsMessages = {
   readonly tree: string;
   readonly indexTitle: string;
   readonly indexDescription: string;
   readonly indexJsonLdDescription: string;
   readonly heading: (feeling: string) => string;
-  readonly itemDescription: (feeling: string, versesLabel: string) => string;
-  readonly description: (feeling: string, versesLabel: string, poets: readonly string[]) => string;
+  readonly itemDescription: (feeling: string, verseCountLabel: string) => string;
+  readonly description: (
+    feeling: string,
+    verseCountLabel: string,
+    poets: readonly string[]
+  ) => string;
 };
 
-export type WordEndingsText = {
+export type WordEndingsMessages = {
   readonly indexHeading: string;
   readonly indexDescription: string;
-  readonly label: (ending: string, translated: string | undefined) => string;
-  readonly heading: (ending: string, translated: string | undefined) => string;
+  readonly label: (wordEnding: string, translation: string | undefined) => string;
+  readonly heading: (wordEnding: string, translation: string | undefined) => string;
   readonly description: (
     heading: string,
-    wordsLabel: string,
+    wordCountLabel: string,
     firstWords: readonly string[]
   ) => string;
-  readonly longer: string;
+  readonly longerWordEndings: string;
 };
 
-export type SearchResultsText = {
+export type SearchResultsMessages = {
   readonly noResultsFor: (query: string) => string;
   readonly pageTitle: (query: string) => string;
-  readonly found: (resultsLabel: string, capped: boolean) => string;
+  readonly found: (resultCountLabel: string, isCapped: boolean) => string;
   readonly without: Readonly<Record<Broadening, string>>;
   readonly broaden: Readonly<Record<Broadening, string>>;
   readonly needsJavaScript: string;
@@ -172,14 +240,14 @@ export type SearchResultsText = {
 
 type PageText = { readonly title: string; readonly description: string };
 
-export type PagesText = Readonly<
+export type PagesMessages = Readonly<
   Record<
     'about' | 'privacy' | 'terms' | 'developers' | 'sponsorship' | 'login' | 'account',
     PageText
   >
 >;
 
-export type AccountText = {
+export type AccountMessages = {
   readonly chooseMethod: string;
   readonly signInFailed: string;
   readonly signInEmailTaken: string;
@@ -189,63 +257,61 @@ export type AccountText = {
   readonly signOut: string;
   readonly signOutEverywhere: string;
   readonly actionFailed: string;
-  readonly keysTitle: string;
-  readonly usageThisHour: (used: number, requests: number) => string;
+  readonly apiKeysTitle: string;
+  readonly hourlyUsage: (count: number, limit: number) => string;
   readonly planName: (slug: string) => string;
-  readonly copyKeyNow: string;
+  readonly copyApiKeyNow: string;
   readonly copy: string;
   readonly copied: string;
-  readonly noKeys: string;
+  readonly noApiKeys: string;
   readonly revoke: string;
-  readonly revokeKey: (prefix: string) => string;
-  readonly revokeTitle: (prefix: string) => string;
+  readonly revokeApiKey: (prefix: string) => string;
+  readonly revokeApiKeyTitle: (prefix: string) => string;
   readonly revokeWarning: string;
   readonly cancel: string;
-  readonly newKeyLabel: string;
-  readonly createKey: string;
+  readonly newApiKeyLabel: string;
+  readonly createApiKey: string;
   readonly howToUse: string;
   readonly howToUseLead: string;
   readonly fullDocs: string;
   readonly usageLimits: string;
 };
 
-export type TermSection = 'meters' | 'rhymes' | 'themes' | 'collections';
-
 export type Messages = {
   readonly locale: Locale;
-  readonly chrome: Chrome;
-  readonly poets: PoetsText;
-  readonly terms: Readonly<Record<TermSection, TermPageText>>;
-  readonly feelings: FeelingsText;
-  readonly wordEndings: WordEndingsText;
-  readonly searchResults: SearchResultsText;
-  readonly pages: PagesText;
-  readonly account: AccountText;
-  readonly count: (kind: CountKind, count: number) => string;
+  readonly layout: LayoutMessages;
+  readonly poets: PoetsMessages;
+  readonly taxonomies: Readonly<Record<BrowsableTaxonomy, TermPageMessages>>;
+  readonly feelings: FeelingsMessages;
+  readonly wordEndings: WordEndingsMessages;
+  readonly searchResults: SearchResultsMessages;
+  readonly pages: PagesMessages;
+  readonly account: AccountMessages;
+  readonly count: (noun: CountNoun, count: number) => string;
   readonly number: (value: number) => string;
-  readonly errors: TextsLike<typeof ERROR_TEXTS>;
-  readonly search: TextsLike<typeof SEARCH_TEXTS>;
-  readonly feelingVerse: TextsLike<typeof FEELING_TEXTS>;
-  readonly toolbar: TextsLike<typeof POEM_TOOLBAR_TEXTS>;
-  readonly share: TextsLike<typeof SHARE_TEXTS>;
-  readonly shareNetworks: TextsLike<typeof SHARE_NETWORK_NAMES>;
-  readonly notFound: { readonly code: string; readonly message: string };
-  readonly serverError: { readonly code: string; readonly message: string };
+  readonly errors: ErrorMessages;
+  readonly search: SearchMessages;
+  readonly feelingVerse: FeelingVerseMessages;
+  readonly toolbar: ToolbarMessages;
+  readonly share: ShareMessages;
+  readonly shareNetworks: ShareNetworkMessages;
+  readonly notFound: { readonly status: string; readonly message: string };
+  readonly serverError: { readonly status: string; readonly message: string };
   readonly siteName: string;
   readonly tagline: string;
   readonly homeDescription: string;
   readonly poem: {
-    readonly adjacentNav: string;
+    readonly previousNextNav: string;
     readonly next: string;
     readonly noNext: string;
     readonly previous: string;
     readonly noPrevious: string;
-    readonly recensions: string;
+    readonly variants: string;
     readonly related: string;
     readonly noRelated: string;
-    readonly recensionOf: string;
+    readonly variantOf: string;
     readonly meterLabel: string;
-    readonly lengthLabel: string;
+    readonly verseCountLabel: string;
     readonly themeLabel: string;
     readonly muallaqaTitle: (poet: string) => string;
     readonly listSeparator: string;

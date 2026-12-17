@@ -2,7 +2,7 @@ import { Popover as PopoverPrimitive } from 'radix-ui';
 
 import { cardVariants } from '@/components/ui/card';
 import { OVERLAY_ARROW, OverlayArrowMark } from '@/components/ui/overlay-arrow';
-import { cn } from '@/lib/utils';
+import { cn } from '@/lib/class-names';
 
 import type * as React from 'react';
 

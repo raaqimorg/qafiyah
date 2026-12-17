@@ -1,16 +1,16 @@
 import { Idiomorph } from 'idiomorph';
 
 import { localeRoute } from '@/lib/i18n/locales';
-import { feelingUrl } from '@/lib/urls';
+import { feelingsUrl } from '@/lib/urls';
 
-const LEAVE_MS = 300;
+const LEAVE_DURATION_MILLISECONDS = 300;
 
-const isTreeNode = (node: Node): node is HTMLElement | SVGElement =>
+const isFeelingNode = (node: Node): node is HTMLElement | SVGElement =>
   (node instanceof HTMLElement || node instanceof SVGElement) &&
   Object.hasOwn(node.dataset, 'feelingNode');
 
 const isFeelingPath = (path: string): boolean =>
-  path === feelingUrl() || path.startsWith(`${feelingUrl()}/`);
+  path === feelingsUrl() || path.startsWith(`${feelingsUrl()}/`);
 
 export const isFeelingNavigation = (from: URL, to: URL): boolean => {
   const fromRoute = localeRoute(from.pathname);
@@ -23,12 +23,12 @@ export const isFeelingNavigation = (from: URL, to: URL): boolean => {
 };
 
 function fadeOutBeforeRemoving(node: Node): boolean {
-  if (!isTreeNode(node)) return true;
+  if (!isFeelingNode(node)) return true;
   node.removeAttribute('id');
   if (node instanceof HTMLElement) node.inert = true;
-  node.style.setProperty('--leave-ms', `${LEAVE_MS}ms`);
+  node.style.setProperty('--leave-duration', `${LEAVE_DURATION_MILLISECONDS}ms`);
   node.dataset['leaving'] = '';
-  setTimeout(() => node.remove(), LEAVE_MS);
+  setTimeout(() => node.remove(), LEAVE_DURATION_MILLISECONDS);
   return false;
 }
 

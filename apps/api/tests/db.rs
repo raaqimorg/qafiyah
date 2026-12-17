@@ -8,8 +8,8 @@
 mod db {
     pub(crate) mod accounts;
     pub(crate) mod contract;
-    pub(crate) mod locales;
     pub(crate) mod search;
+    pub(crate) mod translations;
 }
 
 use std::path::{Path, PathBuf};
@@ -24,42 +24,41 @@ use diesel::query_builder::{BoxedSqlQuery, SqlQuery};
 use diesel::sql_types::{BigInt, Bool, Text};
 use diesel::{ExpressionMethods, OptionalExtension, QueryDsl, QueryableByName};
 use diesel_async::RunQueryDsl;
+use qafiyah_api::database::accounts_schema::users;
+use qafiyah_api::database::lower;
+use qafiyah_api::features::accounts::api_keys::static_api_keys::StaticApiKeys;
+use qafiyah_api::features::search::index::TantivyIndex;
+use qafiyah_api::observability::metrics::Metrics;
+use qafiyah_api::rate_limit::buckets::McpRequestLimits;
+use qafiyah_api::state::AppState;
+use qafiyah_search::{
+    Analysis, Dictionary, IndexName, IndexedPoem, IndexedPoet, StoredPoem, StoredPoet, index_hash,
+    index_path, poem_document, poems_schema, poet_document, poets_schema,
+};
 use serde_json::Value;
 use tokio::sync::OnceCell;
 use tower::ServiceExt;
 
-use qafiyah_api::auth::Keys;
-use qafiyah_api::db::accounts_schema::users;
-use qafiyah_api::db::lower;
-use qafiyah_api::metrics::Metrics;
-use qafiyah_api::rate_limit::McpLimits;
-use qafiyah_api::search_index::Tantivy;
-use qafiyah_api::state::AppState;
-use qafiyah_search::{
-    Analysis, Dictionary, IndexName, Poem, PoemSource, Poet, PoetSource, index_path, poem_document,
-    poems_schema, poet_document, poets_schema, schema_hash,
-};
-
-pub const INTERNAL: &str = "internal-test-key";
+pub const INTERNAL_STATIC_API_KEY: &str = "internal-test-key";
 const CHECK_STATEMENT_TIMEOUT: &str = "SET statement_timeout = '60s'";
-pub const FULL: &str = "full-test-key";
+pub const FULL_STATIC_API_KEY: &str = "full-test-key";
 
 #[derive(Clone)]
 pub struct Harness {
     pub app: Router,
-    pub pg: qafiyah_api::db::PgPool,
-    pub checks: qafiyah_api::db::PgPool,
-    pub accounts: qafiyah_api::db::PgPool,
+    pub corpus: qafiyah_api::database::PgPool,
+    pub checks: qafiyah_api::database::PgPool,
+    pub accounts: qafiyah_api::database::PgPool,
     pub state: AppState,
 }
 
-pub struct Sent {
+pub struct TestResponse {
     pub status: StatusCode,
     pub headers: HeaderMap,
     pub body: String,
 }
 
-impl Sent {
+impl TestResponse {
     pub fn json(&self) -> Value {
         serde_json::from_str(&self.body).unwrap_or_else(|_| panic!("not JSON: {}", self.body))
     }
@@ -72,21 +71,21 @@ impl Sent {
 pub async fn harness() -> Option<Harness> {
     let (Ok(pg_url), Ok(accounts_url), Ok(index_dir)) = (
         std::env::var("QAFIYAH_TEST_DATABASE_URL"),
-        std::env::var("QAFIYAH_TEST_DATABASE_URL_ACCOUNTS"),
+        std::env::var("QAFIYAH_TEST_ACCOUNTS_DATABASE_URL"),
         std::env::var("QAFIYAH_TEST_SEARCH_INDEX_DIR"),
     ) else {
         eprintln!("skipping: QAFIYAH_TEST_* variables are not set");
         return None;
     };
-    let pg = qafiyah_api::db::pool(
+    let corpus = qafiyah_api::database::pool(
         &pg_url,
         4,
         Duration::from_secs(10),
-        qafiyah_api::db::corpus_setup(),
+        qafiyah_api::database::corpus_setup(),
         Duration::ZERO,
     )
     .expect("the corpus database");
-    let checks = qafiyah_api::db::pool(
+    let checks = qafiyah_api::database::pool(
         &pg_url,
         4,
         Duration::from_secs(10),
@@ -97,43 +96,46 @@ pub async fn harness() -> Option<Harness> {
     static MIGRATED: OnceCell<()> = OnceCell::const_new();
     MIGRATED
         .get_or_init(async || {
-            qafiyah_api::db::migrate(&accounts_url)
+            qafiyah_api::database::migrate(&accounts_url)
                 .await
                 .expect("migrations apply");
         })
         .await;
-    let accounts = qafiyah_api::db::pool(
+    let accounts = qafiyah_api::database::pool(
         &accounts_url,
         4,
         Duration::from_secs(10),
-        qafiyah_api::db::accounts_setup(),
+        qafiyah_api::database::accounts_setup(),
         Duration::ZERO,
     )
     .expect("the accounts database");
-    static SEARCH: std::sync::OnceLock<std::sync::Arc<Tantivy>> = std::sync::OnceLock::new();
+    static SEARCH: std::sync::OnceLock<std::sync::Arc<TantivyIndex>> = std::sync::OnceLock::new();
     let search = SEARCH.get_or_init(|| {
         std::sync::Arc::new(
-            Tantivy::open(Path::new(&index_dir), &dictionary_dir(), Metrics::default())
+            TantivyIndex::open(Path::new(&index_dir), &dictionary_dir(), Metrics::default())
                 .expect("the search index"),
         )
     });
     let metrics = Metrics::default();
     let state = AppState::new(
-        pg.clone(),
+        corpus.clone(),
         accounts.clone(),
         search.clone(),
-        Keys::new(Some(INTERNAL.into()), Some(FULL.into())),
+        StaticApiKeys::new(
+            Some(INTERNAL_STATIC_API_KEY.into()),
+            Some(FULL_STATIC_API_KEY.into()),
+        ),
         1_000_000,
-        McpLimits {
-            requests: 1_000_000,
-            burst: 1_000_000,
-            address_requests: 1_000_000,
+        McpRequestLimits {
+            hourly_request_limit: 1_000_000,
+            per_second_request_limit: 1_000_000,
+            hourly_ip_request_limit: 1_000_000,
         },
         metrics,
     );
     Some(Harness {
         app: qafiyah_api::app(state.clone()),
-        pg,
+        corpus,
         checks,
         accounts,
         state,
@@ -230,7 +232,7 @@ impl Harness {
         path: &str,
         key: Option<&str>,
         json: Option<Value>,
-    ) -> Sent {
+    ) -> TestResponse {
         let mut builder = Request::builder().method(method).uri(path);
         if let Some(key) = key {
             builder = builder.header("x-api-key", key);
@@ -253,15 +255,16 @@ impl Harness {
         let bytes = to_bytes(response.into_body(), 64 * 1024 * 1024)
             .await
             .expect("a body");
-        Sent {
+        TestResponse {
             status,
             headers,
             body: String::from_utf8_lossy(&bytes).into_owned(),
         }
     }
 
-    pub async fn get(&self, path: &str) -> Sent {
-        self.call("GET", path, Some(FULL), None).await
+    pub async fn get(&self, path: &str) -> TestResponse {
+        self.call("GET", path, Some(FULL_STATIC_API_KEY), None)
+            .await
     }
 
     pub async fn delete_user(&self, email: &str) {
@@ -319,10 +322,10 @@ fn number(doc: &Value, key: &str) -> i64 {
     doc.get(key).and_then(Value::as_i64).unwrap_or_default()
 }
 
-fn scratch_poem(doc: &Value) -> Poem {
+fn scratch_poem(doc: &Value) -> IndexedPoem {
     let title = text(doc, "title");
     let poet_name = text(doc, "poetName");
-    Poem {
+    IndexedPoem {
         id: number(doc, "id"),
         poet_name: poet_name.clone(),
         theme_slug: text(doc, "themeSlug"),
@@ -330,7 +333,7 @@ fn scratch_poem(doc: &Value) -> Poem {
         poem_type_slug: text(doc, "poemTypeSlug"),
         collection_slug: text(doc, "collectionSlug"),
         collection_name: text(doc, "collectionName"),
-        poet_poems_count: number(doc, "poetPoemsCount"),
+        poet_poem_count: number(doc, "poetPoemCount"),
         primary_id: doc
             .get("primaryId")
             .and_then(Value::as_i64)
@@ -339,17 +342,17 @@ fn scratch_poem(doc: &Value) -> Poem {
             .get("isPrimary")
             .and_then(Value::as_bool)
             .unwrap_or(true),
-        viewers: doc.get("viewers").and_then(Value::as_i64),
-        source: PoemSource {
+        viewer_count: doc.get("viewerCount").and_then(Value::as_i64),
+        stored: StoredPoem {
             slug: text(doc, "slug"),
-            title_display: doc
-                .get("titleDisplay")
+            title: doc
+                .get("storedTitle")
                 .and_then(Value::as_str)
                 .map_or_else(|| title.clone(), str::to_string),
             content: text(doc, "content"),
             content_en: text(doc, "contentEn"),
-            poet_name_display: doc
-                .get("poetNameDisplay")
+            poet_name: doc
+                .get("storedPoetName")
                 .and_then(Value::as_str)
                 .map_or(poet_name, str::to_string),
             poet_slug: text(doc, "poetSlug"),
@@ -366,23 +369,23 @@ fn scratch_poem(doc: &Value) -> Poem {
     }
 }
 
-fn scratch_poet(doc: &Value) -> Poet {
+fn scratch_poet(doc: &Value) -> IndexedPoet {
     let name = text(doc, "name");
-    Poet {
+    IndexedPoet {
         nickname: text(doc, "nickname"),
         name_en: text(doc, "nameEn"),
         nickname_en: text(doc, "nicknameEn"),
-        source: PoetSource {
+        stored: StoredPoet {
             id: number(doc, "id"),
             slug: text(doc, "slug"),
-            name_display: doc
-                .get("nameDisplay")
+            name: doc
+                .get("storedName")
                 .and_then(Value::as_str)
                 .map_or_else(|| name.clone(), str::to_string),
             name_sort: text(doc, "nameSort"),
             era_name: text(doc, "eraName"),
             era_slug: text(doc, "eraSlug"),
-            poems_count: number(doc, "poemsCount"),
+            poem_count: number(doc, "poemCount"),
         },
         name,
     }
@@ -398,7 +401,7 @@ fn write_index(
     schema: tantivy::schema::Schema,
     documents: Vec<tantivy::TantivyDocument>,
 ) {
-    let path = index_path(root, name, &schema_hash(&schema));
+    let path = index_path(root, name, &index_hash(&schema));
     std::fs::create_dir_all(&path).expect("the scratch index directory");
     let index = tantivy::Index::create_in_dir(&path, schema).expect("a scratch index");
     let mut writer: tantivy::IndexWriter =
@@ -411,7 +414,7 @@ fn write_index(
 
 pub async fn with_scratch<F, Fut>(poems: &[Value], poets: &[Value], body: F)
 where
-    F: FnOnce(Tantivy) -> Fut,
+    F: FnOnce(TantivyIndex) -> Fut,
     Fut: Future<Output = ()>,
 {
     let root = tempfile::tempdir().expect("a scratch directory");
@@ -437,14 +440,14 @@ where
             .map(|doc| poet_document(&poet_fields, &scratch_poet(doc), &analysis, &stems))
             .collect(),
     );
-    let search = Tantivy::open(root.path(), &dictionary_dir(), Metrics::default())
+    let search = TantivyIndex::open(root.path(), &dictionary_dir(), Metrics::default())
         .expect("the scratch search index");
     body(search).await;
 }
 
 pub async fn with_poems<F, Fut>(docs: &[Value], body: F)
 where
-    F: FnOnce(Tantivy) -> Fut,
+    F: FnOnce(TantivyIndex) -> Fut,
     Fut: Future<Output = ()>,
 {
     with_scratch(docs, &[], body).await;
@@ -452,7 +455,7 @@ where
 
 pub async fn with_poets<F, Fut>(docs: &[Value], body: F)
 where
-    F: FnOnce(Tantivy) -> Fut,
+    F: FnOnce(TantivyIndex) -> Fut,
     Fut: Future<Output = ()>,
 {
     with_scratch(&[], docs, body).await;

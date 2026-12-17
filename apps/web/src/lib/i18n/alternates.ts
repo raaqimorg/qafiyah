@@ -6,16 +6,16 @@ export type Alternate = { readonly hreflang: string; readonly href: string };
 
 const X_DEFAULT = 'x-default';
 
-export type OtherLanguage = { readonly locale: Locale; readonly href: string };
+export type OtherLocale = { readonly locale: Locale; readonly href: string };
 
 function isLocale(value: string): value is Locale {
   return Object.hasOwn(LOCALES, value);
 }
 
-export function otherLanguages(
+export function otherLocales(
   alternates: readonly Alternate[],
   current: Locale
-): readonly OtherLanguage[] {
+): readonly OtherLocale[] {
   return alternates.flatMap(({ hreflang, href }) =>
     isLocale(hreflang) && hreflang !== current ? [{ locale: hreflang, href }] : []
   );

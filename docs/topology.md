@@ -25,7 +25,7 @@ Everything except the avatar store runs in one `docker compose` project on the V
 - `metrics`: the website, the MCP server, Prometheus, and the blackbox exporter. It carries the website's metrics push, the MCP server's metrics, and their health probes.
 - `traces`: the API, the MCP server, and Tempo. It carries their traces, and keeps the website away from Tempo.
 
-The website shares no network with Postgres. The API trusts forwarded visitor addresses only from `backend`, and only the website, the API, and the MCP server are on that network. The MCP server forwards a caller's address only when it came from the website's nginx (`TRUSTED_PROXIES`).
+The website shares no network with Postgres. The API trusts forwarded visitor addresses only from `backend`, and only the website, the API, and the MCP server are on that network. The MCP server forwards a client IP address only when it came from the website's nginx (`TRUSTED_PROXIES`).
 
 Three hosts never touch the VPS, the WAF, or the Compose stack:
 
@@ -90,7 +90,7 @@ This diagram comes from the "Shape" section of `apps/web/AGENTS.md`.
 There are three independent stores, with different roles:
 
 - **Postgres** is the source of truth for poems, poets, and every taxonomy table.
-- **The search index** is derived from Postgres. `search-indexer` rebuilds it fully, and the deploy installs a prebuilt copy from R2 when one matches (`data/index/`). Nothing backs it up directly. `bun run reindex` or `bun run reindex:prod` makes it again from Postgres when necessary.
+- **The search index** is derived from Postgres. `search-indexer` reindexes it fully, and the deploy installs a prebuilt copy from R2 when one matches (`data/index/`). Nothing backs it up directly. `bun run reindex` or `bun run reindex:prod` makes it again from Postgres when necessary.
 - **R2** is object storage for poet avatar images. It is independent of Postgres: `poet.has_avatar` refers to an image, but Postgres does not store it.
 
 `data/` holds the READMEs of the data that is hard to make again. The snapshots themselves live in the private R2 bucket `qafiyah-data`, and `bun run data:pull` downloads them:
@@ -106,11 +106,11 @@ There are three independent stores, with different roles:
 | `apps/api`            | Rust                                               | `crates/search`, `crates/corpus` |
 | `apps/search-indexer` | Rust                                               | `crates/search`, `crates/corpus` |
 | `apps/mcp`            | Rust                                               | nothing                          |
-| `apps/web`            | TypeScript (Astro + React)                         | `packages/tsconfig`, `config.ts` |
+| `apps/web`            | TypeScript (Astro + React)                         | `config.ts`                      |
 | `apps/edge-gateway`   | nginx config                                       | nothing                          |
 | `apps/observability`  | Prometheus, Loki, Tempo, Alloy, and Grafana config | nothing                          |
 
-- Turborepo runs the TypeScript workspace (`apps/*` and `packages/*`).
+- Turborepo runs the TypeScript workspace (`apps/*`).
 - A separate Cargo workspace covers the Rust side (`apps/api`, `apps/search-indexer`, `apps/mcp`, `crates/search`, `crates/corpus`).
 - `apps/edge-gateway` is configuration only, with no build step: an nginx image and a template override.
 - `apps/observability` is also configuration only: the Prometheus, Loki, Tempo, Alloy, and Grafana images, with their configuration and dashboards.

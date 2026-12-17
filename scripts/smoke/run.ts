@@ -29,11 +29,11 @@ import {
   hostHeader,
   MCP,
   SEARCH,
-  STACK_API_KEY_FULL,
-  STACK_API_KEY_INTERNAL,
-  STACK_API_KEY_MCP,
+  STACK_STATIC_API_KEY_FULL,
+  STACK_STATIC_API_KEY_INTERNAL,
+  STACK_STATIC_API_KEY_MCP,
   STACK_GRAFANA_PASSWORD,
-  STACK_SESSION_STATE_SECRET,
+  STACK_OAUTH_STATE_SECRET,
   SURFACE,
   WEB,
 } from './target';
@@ -203,9 +203,9 @@ function smokeInit(url: string): RequestInit | undefined {
 }
 
 const WARM_SEARCHES = [
-  'q=سلام&types=poems',
-  'q=المتنبي&types=poets',
-  'q=بحر&types=poems&exact=true',
+  'query=سلام&sections=poems',
+  'query=المتنبي&sections=poets',
+  'query=بحر&sections=poems&exact=true',
 ];
 
 async function warmSearch(): Promise<void> {
@@ -419,11 +419,12 @@ async function startSurface(): Promise<StartedSurface> {
     const env = {
       ...process.env,
       ENVIRONMENT: 'production',
-      ANON_REQUESTS: '40',
-      API_KEY_INTERNAL: process.env['API_KEY_INTERNAL'] ?? STACK_API_KEY_INTERNAL,
-      API_KEY_FULL: process.env['API_KEY_FULL'] ?? STACK_API_KEY_FULL,
-      API_KEY_MCP: process.env['API_KEY_MCP'] ?? STACK_API_KEY_MCP,
-      SESSION_STATE_SECRET: process.env['SESSION_STATE_SECRET'] ?? STACK_SESSION_STATE_SECRET,
+      ANONYMOUS_HOURLY_REQUEST_LIMIT: '40',
+      STATIC_API_KEY_INTERNAL:
+        process.env['STATIC_API_KEY_INTERNAL'] ?? STACK_STATIC_API_KEY_INTERNAL,
+      STATIC_API_KEY_FULL: process.env['STATIC_API_KEY_FULL'] ?? STACK_STATIC_API_KEY_FULL,
+      STATIC_API_KEY_MCP: process.env['STATIC_API_KEY_MCP'] ?? STACK_STATIC_API_KEY_MCP,
+      OAUTH_STATE_SECRET: process.env['OAUTH_STATE_SECRET'] ?? STACK_OAUTH_STATE_SECRET,
       GRAFANA_ADMIN_PASSWORD: process.env['GRAFANA_ADMIN_PASSWORD'] ?? STACK_GRAFANA_PASSWORD,
     };
     const running = await runningServices();

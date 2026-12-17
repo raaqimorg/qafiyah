@@ -6,33 +6,33 @@ vi.mock('./client', () => ({
   apiServer: { GET: vi.fn() },
 }));
 
-import { failure, ok, okIn } from '@/test/api-results';
+import { failure, ok, okInLocale } from '@/test/api-results';
 
 import { apiServer } from './client';
-import { allCollections, getCollection } from './collections';
+import { listCollections, findCollection } from './collections';
 
 const get = apiServer.GET as unknown as ReturnType<typeof vi.fn>;
 
-const COLLECTION = { name: 'المعلقات', slug: 'almuallaqat' as CollectionSlug, poemsCount: 10 };
+const COLLECTION = { name: 'المعلقات', slug: 'almuallaqat' as CollectionSlug, poemCount: 10 };
 
 beforeEach(() => {
   get.mockReset();
 });
 
-describe('allCollections', () => {
-  it('returns the list data', async () => {
+describe('listCollections', () => {
+  it('returns the list', async () => {
     get.mockResolvedValue(ok({ data: [COLLECTION] }));
-    const collections = await allCollections();
+    const collections = await listCollections();
     expect(collections).toHaveLength(1);
     expect(collections[0]?.name).toBe('المعلقات');
     expect(get).toHaveBeenCalledWith('/collections', { params: { query: {} } });
   });
 });
 
-describe('getCollection', () => {
+describe('findCollection', () => {
   it('returns the unwrapped collection on success', async () => {
-    get.mockResolvedValue(okIn({ data: COLLECTION }, 'ar'));
-    const collection = await getCollection('almuallaqat' as CollectionSlug);
+    get.mockResolvedValue(okInLocale({ data: COLLECTION }, 'ar'));
+    const collection = await findCollection('almuallaqat' as CollectionSlug);
     expect(collection).toEqual(COLLECTION);
     expect(get).toHaveBeenCalledWith('/collections/{slug}', {
       params: { path: { slug: 'almuallaqat' }, query: {} },
@@ -41,6 +41,6 @@ describe('getCollection', () => {
 
   it('returns null on a 404', async () => {
     get.mockResolvedValue(failure(404));
-    expect(await getCollection('missing' as CollectionSlug)).toBeNull();
+    expect(await findCollection('missing' as CollectionSlug)).toBeNull();
   });
 });

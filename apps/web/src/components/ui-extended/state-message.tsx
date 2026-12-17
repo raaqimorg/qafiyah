@@ -3,9 +3,9 @@ import { Frown, Loader2, SearchIcon, type LucideIcon } from 'lucide-react';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { Icon } from '@/components/ui/icon';
 import { textLinkVariants } from '@/components/ui/text-link';
-import { SUPPORT_EMAIL } from '@/lib/constants/config';
+import { cn } from '@/lib/class-names';
 import { useMessages } from '@/lib/i18n/messages-context';
-import { cn } from '@/lib/utils';
+import { SUPPORT_EMAIL } from '@qafiyah/config';
 
 import type { Locale } from '@qafiyah/config';
 import type { ReactNode } from 'react';

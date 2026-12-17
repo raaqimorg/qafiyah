@@ -38,7 +38,7 @@ describe('readStoredSettings', () => {
     const s = memory({
       [SETTINGS_STORAGE_KEY]: JSON.stringify({ v: 1, theme: 'dark' }),
     });
-    expect(readStoredSettings(s)).toEqual({ theme: 'dark' });
+    expect(readStoredSettings(s)).toEqual({ colorScheme: 'dark' });
   });
 });
 
@@ -48,7 +48,7 @@ describe('resolveIsDark', () => {
     expect(resolveIsDark('light', () => ({ matches: true }))).toBe(false);
   });
 
-  it('defers to the system preference for system theme', () => {
+  it('defers to the system preference for the system color scheme', () => {
     expect(resolveIsDark('system', () => ({ matches: true }))).toBe(true);
     expect(resolveIsDark('system', () => ({ matches: false }))).toBe(false);
   });

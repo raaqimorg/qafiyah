@@ -4,36 +4,36 @@ import { LIST_CARD_TITLE_CLASS } from '@/components/ui-extended/list-card';
 import { Badge } from '@/components/ui/badge';
 import { cardVariants } from '@/components/ui/card';
 import { textLinkVariants } from '@/components/ui/text-link';
+import { cn } from '@/lib/class-names';
+import { pathForLocale } from '@/lib/i18n/locales';
 import { useMessages } from '@/lib/i18n/messages-context';
-import { localized } from '@/lib/i18n/page';
-import { cleanPoemTitle } from '@/lib/poem-title';
-import { highlightedTerms } from '@/lib/search/highlighted-terms';
-import { knownTermName } from '@/lib/seo/meta-text';
+import { cleanPoemTitle } from '@/lib/poems/poem-title';
+import { highlightedWords } from '@/lib/search/highlighted-words';
+import { knownTermName } from '@/lib/seo/known-term-name';
 import { poemUrl, poetUrl } from '@/lib/urls';
-import { cn } from '@/lib/utils';
 
 import { HighlightedText } from './highlighted-text';
 
-import type { PoemSearchResult, PoetSearchResult } from '@/lib/api/result-types';
+import type { PoemSearchResult, PoetSearchResult } from '@/lib/api/schema-types';
 
-const cardClassname = cn(
+const POEM_CARD_CLASS = cn(
   cardVariants({ variant: 'row', interactive: 'pointer' }),
   'group overflow-hidden'
 );
 
-const poetCardClassname = cn(
+const POET_CARD_CLASS = cn(
   cardVariants({ variant: 'boxed', interactive: true }),
   'group flex flex-row items-center justify-between gap-2 overflow-hidden p-3'
 );
 
-export function PoemCard({ item, number }: { item: PoemSearchResult; number: number }) {
-  const { title, slug, snippet, poet, meter, era } = item;
+export function PoemCard({ result, position }: { result: PoemSearchResult; position: number }) {
+  const { title, slug, snippet, poet, meter, era } = result;
   const { locale, number: formatNumber } = useMessages();
-  const href = localized(locale, poemUrl(slug, highlightedTerms(snippet)));
+  const href = pathForLocale(locale, poemUrl(slug, highlightedWords(snippet)));
   return (
     // oxlint-disable-next-line jsx-a11y/no-static-element-interactions -- the title anchor is the accessible link; the card click is a pointer convenience
     <div
-      className={cardClassname}
+      className={POEM_CARD_CLASS}
       onClick={(event) => {
         if (event.target instanceof Element && event.target.closest('a')) return;
         const selection = window.getSelection();
@@ -56,7 +56,7 @@ export function PoemCard({ item, number }: { item: PoemSearchResult; number: num
             </a>
 
             <a
-              href={localized(locale, poetUrl(poet.slug))}
+              href={pathForLocale(locale, poetUrl(poet.slug))}
               className={cn(
                 textLinkVariants({ variant: 'quiet', tone: 'muted' }),
                 'w-fit text-micro underline-offset-4 transition-colors md:text-caption'
@@ -69,7 +69,7 @@ export function PoemCard({ item, number }: { item: PoemSearchResult; number: num
             aria-hidden="true"
             className="shrink-0 text-xxs text-text-subtle tabular-nums group-active:text-text-muted"
           >
-            #{formatNumber(number)}
+            #{formatNumber(position)}
           </span>
         </div>
 
@@ -88,11 +88,11 @@ export function PoemCard({ item, number }: { item: PoemSearchResult; number: num
   );
 }
 
-export function PoetCard({ item }: { item: PoetSearchResult }) {
-  const { name, slug, era } = item;
+export function PoetCard({ result }: { result: PoetSearchResult }) {
+  const { name, slug, era } = result;
   const { locale } = useMessages();
   return (
-    <a href={localized(locale, poetUrl(slug))} className={poetCardClassname}>
+    <a href={pathForLocale(locale, poetUrl(slug))} className={POET_CARD_CLASS}>
       <span className="flex-1 text-caption whitespace-nowrap text-text transition-colors group-hover:underline group-hover:underline-offset-4 md:text-body">
         {name}
       </span>

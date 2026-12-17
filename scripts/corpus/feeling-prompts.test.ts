@@ -3,8 +3,8 @@ import { describe, expect, it } from 'bun:test';
 import { classifyMessages, verifyMessages } from './feeling-prompts';
 
 const feelings = [
-  { slug: 'alhuzn', name: 'الحزن', wheelTerm: 'Sad', description: 'ضيق النفس وانكسارها' },
-  { slug: 'alshawq', name: 'الشوق', wheelTerm: 'Longing', description: 'نزوع النفس إلى غائب' },
+  { slug: 'alhuzn', name: 'الحزن', wheelName: 'Sad', description: 'ضيق النفس وانكسارها' },
+  { slug: 'alshawq', name: 'الشوق', wheelName: 'Longing', description: 'نزوع النفس إلى غائب' },
 ];
 
 describe('classifyMessages', () => {

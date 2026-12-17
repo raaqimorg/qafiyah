@@ -41,7 +41,7 @@ const SMALL = buildFeelingTree([
 describe('layoutColumns', () => {
   it('puts the core feelings in the first column, one row each, in order', () => {
     const layout = layoutColumns(SMALL, []);
-    expect(layout.items.map((item) => [item.slug, item.column, item.row])).toEqual([
+    expect(layout.feelings.map((item) => [item.slug, item.column, item.row])).toEqual([
       ['a', 0, 0],
       ['b', 0, 1],
       ['c', 0, 2],
@@ -51,7 +51,7 @@ describe('layoutColumns', () => {
 
   it('opens the chosen feeling into the next column, centred on its row', () => {
     const layout = layoutColumns(SMALL, [2]);
-    const subs = layout.items.filter((item) => item.column === 1);
+    const subs = layout.feelings.filter((item) => item.column === 1);
     expect(subs.map((item) => [item.slug, item.row])).toEqual([
       ['c1', 1.5],
       ['c2', 2.5],
@@ -61,7 +61,7 @@ describe('layoutColumns', () => {
 
   it('opens the chosen sub-feeling into the third column', () => {
     const layout = layoutColumns(SMALL, [2, 1]);
-    expect(layout.items.filter((item) => item.column === 2).map((item) => item.slug)).toEqual([
+    expect(layout.feelings.filter((item) => item.column === 2).map((item) => item.slug)).toEqual([
       'c2x',
     ]);
   });
@@ -69,21 +69,21 @@ describe('layoutColumns', () => {
   it('links each opened feeling to its parent, and each core feeling to the trunk', () => {
     const layout = layoutColumns(SMALL, [2, 1]);
     const parentOf = Object.fromEntries(
-      layout.items.map((item) => [item.slug, item.parent?.row ?? null])
+      layout.feelings.map((item) => [item.slug, item.parent?.row ?? null])
     );
     expect(parentOf).toEqual({ a: null, b: null, c: null, c1: 2, c2: 2, c2x: 2.5 });
   });
 
   it('never starts a column above the first row', () => {
     const above = PATHS.filter((path) =>
-      layoutColumns(SEED_TREE, path).items.some((item) => item.row < 0)
+      layoutColumns(SEED_TREE, path).feelings.some((item) => item.row < 0)
     ).map((path) => path.join('-'));
     expect(above).toEqual([]);
   });
 
   it('keeps every label of every seed page in its own row', () => {
     const shared = PATHS.filter((path) => {
-      const slots = layoutColumns(SEED_TREE, path).items.map(
+      const slots = layoutColumns(SEED_TREE, path).feelings.map(
         (item) => `${item.column}:${item.row}`
       );
       return new Set(slots).size !== slots.length;
@@ -98,6 +98,6 @@ describe('layoutColumns', () => {
 
   it('places the same feelings as the wide tree, keyed by their path', () => {
     const layout = layoutColumns(SEED_TREE, [1, 0]);
-    expect(layout.items.every((item) => item.key === item.path.join('-'))).toBe(true);
+    expect(layout.feelings.every((item) => item.key === item.path.join('-'))).toBe(true);
   });
 });

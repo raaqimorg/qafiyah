@@ -1,9 +1,9 @@
-import { resolveViewer } from '@/lib/server/session';
-import { viewerResponse } from '@/lib/server/viewer-response';
+import { currentUserResponse } from '@/lib/server/account/current-user-response';
+import { findUserBySession } from '@/lib/server/account/session';
 
 import type { APIRoute } from 'astro';
 
 export const prerender = false;
 
 export const GET: APIRoute = async ({ request }) =>
-  viewerResponse(await resolveViewer(request.headers.get('cookie')));
+  currentUserResponse(await findUserBySession(request.headers.get('cookie')));

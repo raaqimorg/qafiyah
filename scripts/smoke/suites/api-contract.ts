@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 
-import { SEARCH_RESULT_WINDOW } from '@qafiyah/config';
+import { MAX_SEARCH_RESULT_COUNT } from '@qafiyah/config';
 
 import { ROOT } from '../../lib/root';
 import { offsetCursor } from '../checks';
@@ -45,7 +45,7 @@ export const apiContractProbes: readonly Probe[] = [
   list('/rhymes', 'rhymes list'),
   list('/themes', 'themes list'),
   list('/feelings', 'feelings list'),
-  list('/words', 'word endings list'),
+  list('/word-endings', 'word endings list'),
   list('/collections', 'collections list'),
   list('/poem-types', 'verse forms list'),
   {
@@ -61,11 +61,11 @@ export const apiContractProbes: readonly Probe[] = [
     surfaces: ALL,
   },
   {
-    url: `${API}/v1/search?q=%D8%AD%D8%A8&poemsCursor=${offsetCursor(SEARCH_RESULT_WINDOW)}`,
+    url: `${API}/v1/search?query=%D8%AD%D8%A8&poemsCursor=${offsetCursor(MAX_SEARCH_RESULT_COUNT)}`,
     note: 'search cursor past window is 400',
     checks: [expectProblemJson('BAD_REQUEST')],
     surfaces: ALL,
   },
-  documented('/poems/random?option=lines', 'README example: a random verse'),
+  documented('/poems/random?option=shareText', 'README example: a random share text'),
   ...llmsLinks.map((path) => documented(path, `llms.txt link ${path}`)),
 ];

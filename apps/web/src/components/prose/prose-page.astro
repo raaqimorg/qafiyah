@@ -1,14 +1,15 @@
 ---
 import { getEntry, render } from 'astro:content';
 
-import { PROSE } from '@/lib/constants/design-tokens';
+import { PROSE } from '@/styles/design-tokens';
 import Layout from '@/layouts/layout.astro';
 import { buildAlternates } from '@/lib/i18n/alternates';
-import { localized, messagesFor, pageLocale } from '@/lib/i18n/page';
-import { publishedLocales } from '@/lib/server/published-locales';
+import { pathForLocale, pageLocale } from '@/lib/i18n/locales';
+import { messagesFor } from '@/lib/i18n/messages';
+import { listPublishedLocales } from '@/lib/server/published-locales';
 import { withBrand } from '@/lib/seo/meta-text';
 import type { AnyJsonLdDoc } from '@/lib/seo/serialize-json-ld';
-import { cn } from '@/lib/utils';
+import { cn } from '@/lib/class-names';
 import { LOCALES } from '@qafiyah/config';
 
 type Props = {
@@ -21,7 +22,7 @@ const locale = pageLocale(Astro.locals);
 const messages = messagesFor(locale);
 const text = messages.pages[page];
 const path = `/${page}`;
-const locales = await publishedLocales();
+const locales = await listPublishedLocales();
 const entry = await getEntry('pages', `${page}/${locale}`);
 if (entry === undefined) throw new Error(`Missing content: ${page}/${locale}`);
 const { Content } = await render(entry);
@@ -30,7 +31,7 @@ const { Content } = await render(entry);
 <Layout
   title={withBrand(text.title, messages.siteName)}
   description={text.description}
-  canonical={localized(locale, path)}
+  canonical={pathForLocale(locale, path)}
   alternates={buildAlternates(path, locales)}
   jsonLd={jsonLd}
 >

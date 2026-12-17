@@ -1,16 +1,16 @@
 #!/usr/bin/env bun
 
-import { foldArabic, type RelevanceCase } from './relevance-score';
+import { foldArabicLetters, type RelevanceCase } from './relevance-score';
 
 export type PoetRow = {
   readonly slug: string;
   readonly name: string;
   readonly nickname: string | null;
-  readonly poems: number;
-  readonly order: string;
+  readonly poemCount: number;
+  readonly sortKey: string;
 };
 
-const MINOR_POET_POEMS = 30;
+const MINOR_POET_MAX_POEM_COUNT = 30;
 const NAME_CASES = 300;
 const NICKNAME_CASES = 40;
 const OUTPUT_PATH = `${import.meta.dir}/poet-cases.json`;
@@ -26,32 +26,34 @@ export function poetCases(
   nameCount: number,
   nicknameCount: number
 ): { readonly names: RelevanceCase[]; readonly nicknames: RelevanceCase[] } {
-  const ordered = [...poets].sort((a, b) => a.order.localeCompare(b.order));
-  const names = counted(ordered.map((poet) => foldArabic(poet.name)));
+  const ordered = [...poets].sort((a, b) => a.sortKey.localeCompare(b.sortKey));
+  const names = counted(ordered.map((poet) => foldArabicLetters(poet.name)));
   const nicknames = counted(
-    ordered.flatMap((poet) => (poet.nickname === null ? [] : [foldArabic(poet.nickname)]))
+    ordered.flatMap((poet) => (poet.nickname === null ? [] : [foldArabicLetters(poet.nickname)]))
   );
   const nameCases = ordered
     .filter((poet) => {
-      const folded = foldArabic(poet.name);
+      const folded = foldArabicLetters(poet.name);
       return (
-        poet.poems < MINOR_POET_POEMS && folded.split(' ').length >= 2 && names.get(folded) === 1
+        poet.poemCount < MINOR_POET_MAX_POEM_COUNT &&
+        folded.split(' ').length >= 2 &&
+        names.get(folded) === 1
       );
     })
     .slice(0, nameCount)
     .map((poet) => ({
       id: `name-${poet.slug}`,
       group: 'poet-whole-name',
-      q: poet.name,
-      poet: poet.slug,
+      query: poet.name,
+      expectedPoetSlug: poet.slug,
     }));
   const nicknameCases = ordered
     .filter((poet) => {
       if (poet.nickname === null) return false;
-      const folded = foldArabic(poet.nickname);
+      const folded = foldArabicLetters(poet.nickname);
       return (
         folded !== '' &&
-        folded !== foldArabic(poet.name) &&
+        folded !== foldArabicLetters(poet.name) &&
         nicknames.get(folded) === 1 &&
         !names.has(folded)
       );
@@ -60,15 +62,15 @@ export function poetCases(
     .map((poet) => ({
       id: `nick-${poet.slug}`,
       group: 'poet-nickname',
-      q: poet.nickname ?? '',
-      poet: poet.slug,
+      query: poet.nickname ?? '',
+      expectedPoetSlug: poet.slug,
     }));
   return { names: nameCases, nicknames: nicknameCases };
 }
 
 const POETS_SQL = `
 select coalesce(json_agg(row), '[]') from (
-  select p.slug, p.name, p.nickname, coalesce(s.poems_count, 0) as poems, md5(p.slug) as "order"
+  select p.slug, p.name, p.nickname, coalesce(s.poems_count, 0) as "poemCount", md5(p.slug) as "sortKey"
   from poets p left join poet_stats s on s.id = p.id
   where not p.is_hidden
 ) row`;

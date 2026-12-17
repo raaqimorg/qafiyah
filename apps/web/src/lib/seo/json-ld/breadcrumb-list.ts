@@ -1,10 +1,10 @@
 import * as v from 'valibot';
 
-import { SITE_URL } from '@/lib/constants/config';
+import { SITE_URL } from '@/env';
 
 import { absoluteUrl, parseNode, withContext, type JsonLdDocument } from './document';
 
-export type BreadcrumbItem = {
+export type Breadcrumb = {
   readonly name: string;
   readonly path: string;
 };
@@ -28,7 +28,7 @@ function absolutize(path: string): string {
   return path.startsWith('http') ? path : `${SITE_URL}${path}`;
 }
 
-export function buildBreadcrumbList(items: readonly BreadcrumbItem[]): BreadcrumbListDoc {
+export function buildBreadcrumbList(items: readonly Breadcrumb[]): BreadcrumbListDoc {
   return withContext(
     parseNode(
       breadcrumbListSchema,

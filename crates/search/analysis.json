@@ -89,7 +89,7 @@
         "­ => "
       ]
     },
-    "harakat_removal": {
+    "core_diacritics_removal": {
       "type": "pattern_replace",
       "pattern": "[ً-ْ]",
       "replacement": ""
@@ -118,7 +118,7 @@
         "­ => "
       ]
     },
-    "invisible_marks": {
+    "other_diacritics_and_bidi_removal": {
       "type": "pattern_replace",
       "pattern": "[ؐ-ؚٓ-ٟۖ-ۭ‪-‮⁦-⁩]",
       "replacement": ""
@@ -155,11 +155,11 @@
     }
   },
   "filter": {
-    "arabic_stop_filter": {
+    "arabic_stopwords": {
       "type": "stop",
       "stopwords": "_arabic_"
     },
-    "arabic_stemmer_filter": {
+    "arabic_light_stemmer": {
       "type": "stemmer",
       "language": "arabic"
     },
@@ -179,7 +179,7 @@
       "pattern": "ئ",
       "replacement": "ي"
     },
-    "lone_hamza_removal": {
+    "standalone_hamza_removal": {
       "type": "pattern_replace",
       "pattern": "ء",
       "replacement": ""
@@ -205,12 +205,12 @@
         "ولكن, فلكن => لكن"
       ]
     },
-    "edge_ngram_2": {
+    "edge_ngram_2_to_20": {
       "type": "edge_ngram",
       "min_gram": 2,
       "max_gram": 20
     },
-    "name_equivalents": {
+    "name_synonyms": {
       "type": "synonym",
       "synonyms": [
         "ابن, بن",
@@ -220,7 +220,7 @@
         "امرو, امري, امرا, امر"
       ]
     },
-    "english_stemmer_filter": {
+    "english_stemmer": {
       "type": "stemmer",
       "language": "english"
     }
@@ -228,25 +228,33 @@
   "analyzer": {
     "arabic_normalized": {
       "type": "custom",
-      "char_filter": ["arabic_letter_folding", "invisible_marks"],
+      "char_filter": ["arabic_letter_folding", "other_diacritics_and_bidi_removal"],
       "tokenizer": "standard",
       "filter": ["lowercase", "decimal_digit", "arabic_normalization"]
     },
     "arabic_particles_split": {
       "type": "custom",
-      "char_filter": ["arabic_letter_folding", "invisible_marks", "joined_particle_split"],
+      "char_filter": [
+        "arabic_letter_folding",
+        "other_diacritics_and_bidi_removal",
+        "joined_particle_split"
+      ],
       "tokenizer": "standard",
       "filter": ["lowercase", "decimal_digit", "arabic_normalization"]
     },
     "arabic_particles_joined": {
       "type": "custom",
-      "char_filter": ["arabic_letter_folding", "invisible_marks", "spaced_particle_join"],
+      "char_filter": [
+        "arabic_letter_folding",
+        "other_diacritics_and_bidi_removal",
+        "spaced_particle_join"
+      ],
       "tokenizer": "standard",
       "filter": ["lowercase", "decimal_digit", "arabic_normalization"]
     },
     "arabic_stemmed": {
       "type": "custom",
-      "char_filter": ["arabic_letter_variants", "invisible_marks"],
+      "char_filter": ["arabic_letter_variants", "other_diacritics_and_bidi_removal"],
       "tokenizer": "standard",
       "filter": [
         "lowercase",
@@ -255,16 +263,16 @@
         "arabic_normalization",
         "waw_hamza_folding",
         "ya_hamza_folding",
-        "lone_hamza_removal",
+        "standalone_hamza_removal",
         "conjunction_function_words",
-        "arabic_stop_filter",
-        "arabic_stemmer_filter",
+        "arabic_stopwords",
+        "arabic_light_stemmer",
         "remove_duplicates"
       ]
     },
     "arabic_hamza_kept": {
       "type": "custom",
-      "char_filter": ["arabic_letter_folding_keep_hamza", "invisible_marks"],
+      "char_filter": ["arabic_letter_folding_keep_hamza", "other_diacritics_and_bidi_removal"],
       "tokenizer": "standard",
       "filter": ["lowercase", "decimal_digit", "arabic_normalization"]
     },
@@ -272,47 +280,59 @@
       "type": "custom",
       "char_filter": [
         "arabic_letter_folding_keep_hamza_forms",
-        "invisible_marks",
-        "harakat_removal"
+        "other_diacritics_and_bidi_removal",
+        "core_diacritics_removal"
       ],
       "tokenizer": "standard",
       "filter": ["lowercase", "decimal_digit"]
     },
     "arabic_name_normalized": {
       "type": "custom",
-      "char_filter": ["arabic_letter_folding", "invisible_marks", "name_compound_split"],
+      "char_filter": [
+        "arabic_letter_folding",
+        "other_diacritics_and_bidi_removal",
+        "name_compound_split"
+      ],
       "tokenizer": "standard",
-      "filter": ["lowercase", "decimal_digit", "arabic_normalization", "name_equivalents"]
+      "filter": ["lowercase", "decimal_digit", "arabic_normalization", "name_synonyms"]
     },
     "arabic_name_stemmed": {
       "type": "custom",
-      "char_filter": ["arabic_letter_folding", "invisible_marks", "name_compound_split"],
+      "char_filter": [
+        "arabic_letter_folding",
+        "other_diacritics_and_bidi_removal",
+        "name_compound_split"
+      ],
       "tokenizer": "standard",
       "filter": [
         "lowercase",
         "decimal_digit",
         "arabic_normalization",
-        "name_equivalents",
-        "arabic_stop_filter",
-        "arabic_stemmer_filter"
+        "name_synonyms",
+        "arabic_stopwords",
+        "arabic_light_stemmer"
       ]
     },
-    "autocomplete_name": {
+    "arabic_name_autocomplete": {
       "type": "custom",
-      "char_filter": ["arabic_letter_folding", "invisible_marks", "name_compound_split"],
+      "char_filter": [
+        "arabic_letter_folding",
+        "other_diacritics_and_bidi_removal",
+        "name_compound_split"
+      ],
       "tokenizer": "standard",
       "filter": [
         "lowercase",
         "decimal_digit",
         "arabic_normalization",
-        "name_equivalents",
-        "edge_ngram_2"
+        "name_synonyms",
+        "edge_ngram_2_to_20"
       ]
     },
     "english_stemmed": {
       "type": "custom",
       "tokenizer": "standard",
-      "filter": ["lowercase", "decimal_digit", "english_stemmer_filter"]
+      "filter": ["lowercase", "decimal_digit", "english_stemmer"]
     },
     "english_plain": {
       "type": "custom",
@@ -322,7 +342,7 @@
     "english_autocomplete": {
       "type": "custom",
       "tokenizer": "standard",
-      "filter": ["lowercase", "decimal_digit", "edge_ngram_2"]
+      "filter": ["lowercase", "decimal_digit", "edge_ngram_2_to_20"]
     }
   },
   "normalizer": {
@@ -330,7 +350,7 @@
       "type": "custom",
       "char_filter": [
         "arabic_letter_folding_keep_hamza",
-        "invisible_marks",
+        "other_diacritics_and_bidi_removal",
         "punctuation_as_space",
         "trimmed_spaces",
         "joined_particle_split"
@@ -341,7 +361,7 @@
       "type": "custom",
       "char_filter": [
         "arabic_letter_folding_keep_hamza",
-        "invisible_marks",
+        "other_diacritics_and_bidi_removal",
         "punctuation_as_space",
         "spaces_removed"
       ],

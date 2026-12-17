@@ -1,16 +1,12 @@
 ---
-import {
-  SITE_THEME_COLOR_HEX,
-  TWITTER_HANDLE,
-  TWITTER_ID,
-  type SocialImage,
-} from '@/lib/constants/site-meta';
-import { SITE_URL } from '@/lib/constants/config';
+import { SITE_THEME_COLOR_HEX, X_USER_ID, type SocialImage } from '@/lib/seo/site';
+import { SITE_URL } from '@/env';
 import type { Alternate } from '@/lib/i18n/alternates';
-import { messagesFor, pageLocale } from '@/lib/i18n/page';
-import { LOCALES } from '@qafiyah/config';
+import { messagesFor } from '@/lib/i18n/messages';
+import { pageLocale } from '@/lib/i18n/locales';
+import { LOCALES, X_HANDLE } from '@qafiyah/config';
 import { serializeJsonLd, type AnyJsonLdDoc } from '@/lib/seo/serialize-json-ld';
-import { resolveSocialImages } from '@/lib/seo/social-images';
+import { chooseSocialImages } from '@/lib/seo/social-images';
 
 type OgType = 'website' | 'article' | 'profile' | 'book';
 
@@ -27,7 +23,7 @@ export interface Props {
   articleAuthor?: string | undefined;
   articleSection?: string | undefined;
   robotsIndex?: boolean | undefined;
-  prevUrl?: string | undefined;
+  previousUrl?: string | undefined;
   nextUrl?: string | undefined;
   jsonLd?: AnyJsonLdDoc | readonly AnyJsonLdDoc[] | undefined;
   preconnect?: readonly string[] | undefined;
@@ -52,7 +48,7 @@ const {
   articleAuthor,
   articleSection,
   robotsIndex = true,
-  prevUrl,
+  previousUrl,
   nextUrl,
   jsonLd,
   preconnect = [],
@@ -63,7 +59,7 @@ const absolutize = (value: string): string =>
   value.startsWith('http') ? value : `${SITE_URL}${value}`;
 
 const canonicalUrl = absolutize(canonical);
-const images = resolveSocialImages(socialImage);
+const images = chooseSocialImages(socialImage);
 const ogImage =
   socialImage === undefined ? { ...images.openGraph, alt: siteTitle } : images.openGraph;
 const twitterImage =
@@ -108,7 +104,7 @@ const isArticle = ogType === 'article';
   alternates.map((alternate) => (
     <link rel="alternate" hreflang={alternate.hreflang} href={absolutize(alternate.href)} />
   ))}
-{prevUrl && <link rel="prev" href={absolutize(prevUrl)} />}
+{previousUrl && <link rel="prev" href={absolutize(previousUrl)} />}
 {nextUrl && <link rel="next" href={absolutize(nextUrl)} />}
 
 <meta property="og:type" content={ogType} />
@@ -135,9 +131,9 @@ const isArticle = ogType === 'article';
 {isArticle && articleSection && <meta property="article:section" content={articleSection} />}
 
 <meta name="twitter:card" content="summary" />
-<meta name="twitter:site" content={TWITTER_HANDLE} />
-<meta name="twitter:creator" content={TWITTER_HANDLE} />
-<meta name="twitter:creator:id" content={TWITTER_ID} />
+<meta name="twitter:site" content={`@${X_HANDLE}`} />
+<meta name="twitter:creator" content={`@${X_HANDLE}`} />
+<meta name="twitter:creator:id" content={X_USER_ID} />
 <meta name="twitter:title" content={resolvedTwitterTitle} />
 <meta name="twitter:description" content={resolvedTwitterDescription} />
 <meta name="twitter:image" content={resolvedTwitterImageUrl} />

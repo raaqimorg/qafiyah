@@ -5,15 +5,15 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 beforeEach(() => {
   vi.resetModules();
-  vi.doUnmock('@/lib/constants/config');
+  vi.doUnmock('@/env');
 });
 
 const POSTHOG_SCRIPT = /<script[^>]+src="[^"]*posthog[^"]*"/;
 
 async function renderLayout(isRelease: boolean, bare = false): Promise<string> {
-  vi.doMock('@/lib/constants/config', async (importOriginal) => ({
-    ...(await importOriginal<typeof import('@/lib/constants/config')>()),
-    isRelease,
+  vi.doMock('@/env', async (importOriginal) => ({
+    ...(await importOriginal<typeof import('@/env')>()),
+    IS_RELEASE: isRelease,
   }));
   const { default: Layout } = await import('./layout.astro');
   const container = await AstroContainer.create({

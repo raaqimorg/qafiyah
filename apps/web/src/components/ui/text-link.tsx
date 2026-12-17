@@ -1,6 +1,6 @@
 import { cva, type VariantProps } from 'class-variance-authority';
 
-import { cn } from '@/lib/utils';
+import { cn } from '@/lib/class-names';
 
 const TOUCH_HIT_AREA =
   "wrap-anywhere pointer-coarse:before:absolute pointer-coarse:before:left-1/2 pointer-coarse:before:w-full pointer-coarse:before:min-w-control-md pointer-coarse:before:-translate-x-1/2 pointer-coarse:before:-inset-y-3.5 pointer-coarse:before:content-['']";

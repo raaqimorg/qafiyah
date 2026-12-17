@@ -31,7 +31,7 @@ describe('sponsorship prose files', () => {
   });
 
   it('wraps the plan heading row, the price line, and the daily rate', () => {
-    const plans = read(join(HERE, 'plan-list.astro'));
+    const plans = read(join(HERE, 'package-list.astro'));
     expect(plans).toMatch(/<div class="flex flex-wrap items-center justify-between/);
     expect(plans).toMatch(/<p class="flex flex-wrap items-baseline/);
     expect(plans).toMatch(/<p class="[^"]*wrap-anywhere[^"]*">\s*\{perDay/);
@@ -44,6 +44,6 @@ describe('sponsorship prose files', () => {
   });
 
   it('keeps the best value badge inside its card', () => {
-    expect(read(join(HERE, 'plan-list.astro'))).toContain("badgeVariants({ variant: 'brand' })");
+    expect(read(join(HERE, 'package-list.astro'))).toContain("badgeVariants({ variant: 'brand' })");
   });
 });

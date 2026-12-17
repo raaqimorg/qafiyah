@@ -1,9 +1,15 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 
-import { messagesFor } from '@/lib/i18n/page';
+import { messagesFor } from '@/lib/i18n/messages';
 
-import { ExactToggle, FilterBadges, Filters, FiltersButton, showsExactToggle } from './filters';
+import {
+  ExactToggle,
+  FilterBadges,
+  FiltersButton,
+  isExactToggleShown,
+  SearchFilters,
+} from './filters';
 
 const EMPTY = { selected: [], options: [], onChange: () => {} };
 const ALL = {
@@ -15,19 +21,13 @@ const ALL = {
   collections: EMPTY,
 };
 
-describe('Filters', () => {
+describe('SearchFilters', () => {
   const text = messagesFor('ar').search;
   const labels = (html: string) =>
     [...html.matchAll(/<p id="[^"]*" class="[^"]*">([^<]*)<\/p>/g)].map((match) => match[1]);
 
-  it('offers only the era filter when the search is not for poems', () => {
-    expect(labels(renderToStaticMarkup(<Filters filters={ALL} wantPoems={false} />))).toEqual([
-      text.erasLabel,
-    ]);
-  });
-
   it('offers era, meter, poem type, theme, rhyme, and collection filters for poems, in that order', () => {
-    expect(labels(renderToStaticMarkup(<Filters filters={ALL} wantPoems />))).toEqual([
+    expect(labels(renderToStaticMarkup(<SearchFilters filters={ALL} />))).toEqual([
       text.erasLabel,
       text.metersLabel,
       text.poemTypesLabel,
@@ -40,23 +40,21 @@ describe('Filters', () => {
 
 describe('FiltersButton', () => {
   it('tells screen readers whether the filters are open', () => {
-    const closed = renderToStaticMarkup(
-      <FiltersButton filtersVisible={false} onToggle={() => {}} />
-    );
-    const open = renderToStaticMarkup(<FiltersButton filtersVisible onToggle={() => {}} />);
+    const closed = renderToStaticMarkup(<FiltersButton isPanelOpen={false} onToggle={() => {}} />);
+    const open = renderToStaticMarkup(<FiltersButton isPanelOpen onToggle={() => {}} />);
     expect(closed).toContain('aria-expanded="false"');
     expect(open).toContain('aria-expanded="true"');
     expect(open).toContain('aria-controls="search-filters"');
   });
 
   it('shows its name as text next to the funnel, so it is not an icon-only button', () => {
-    const html = renderToStaticMarkup(<FiltersButton filtersVisible={false} onToggle={() => {}} />);
+    const html = renderToStaticMarkup(<FiltersButton isPanelOpen={false} onToggle={() => {}} />);
     expect(html).toMatch(/<\/svg><span>الفلاتر<\/span><svg/);
     expect(html).not.toContain('aria-label');
   });
 
   it('matches the 48 px height of the search row as a toggle button', () => {
-    const html = renderToStaticMarkup(<FiltersButton filtersVisible={false} onToggle={() => {}} />);
+    const html = renderToStaticMarkup(<FiltersButton isPanelOpen={false} onToggle={() => {}} />);
     expect(html).toContain('min-h-control-lg');
     expect(html).toContain('aria-expanded:border-text');
     expect(html).not.toContain('h-12');
@@ -67,8 +65,8 @@ describe('FiltersButton', () => {
 describe('tool buttons at large text', () => {
   it('lets the filters and exact buttons wrap their label inside the row', () => {
     for (const html of [
-      renderToStaticMarkup(<FiltersButton filtersVisible={false} onToggle={() => {}} />),
-      renderToStaticMarkup(<ExactToggle enabled onToggle={() => {}} />),
+      renderToStaticMarkup(<FiltersButton isPanelOpen={false} onToggle={() => {}} />),
+      renderToStaticMarkup(<ExactToggle isExact onToggle={() => {}} />),
     ]) {
       const classes = (/class="([^"]*)"/.exec(html)?.[1] ?? '').split(' ');
       expect(classes).toEqual(
@@ -80,27 +78,27 @@ describe('tool buttons at large text', () => {
   });
 });
 
-describe('showsExactToggle', () => {
+describe('isExactToggleShown', () => {
   it('offers exact match once there is a search, filters are open, or it is on, and nothing otherwise', () => {
-    const none = { filtersVisible: false, exactEnabled: false, hasCommittedQuery: false };
-    expect(showsExactToggle(none)).toBe(false);
-    expect(showsExactToggle({ ...none, hasCommittedQuery: true })).toBe(true);
-    expect(showsExactToggle({ ...none, filtersVisible: true })).toBe(true);
-    expect(showsExactToggle({ ...none, exactEnabled: true })).toBe(true);
+    const none = { isFilterPanelOpen: false, isExact: false, hasCommittedQuery: false };
+    expect(isExactToggleShown(none)).toBe(false);
+    expect(isExactToggleShown({ ...none, hasCommittedQuery: true })).toBe(true);
+    expect(isExactToggleShown({ ...none, isFilterPanelOpen: true })).toBe(true);
+    expect(isExactToggleShown({ ...none, isExact: true })).toBe(true);
   });
 });
 
 describe('ExactToggle', () => {
   it('renders as a pressed toggle button at the search row height', () => {
-    const html = renderToStaticMarkup(<ExactToggle enabled onToggle={() => {}} />);
+    const html = renderToStaticMarkup(<ExactToggle isExact onToggle={() => {}} />);
     expect(html).toContain('aria-pressed="true"');
     expect(html).toContain('min-h-control-lg');
     expect(html).not.toContain('h-12');
   });
 
   it('keeps one name, the visible label, in both states and shows the state with aria-pressed', () => {
-    const on = renderToStaticMarkup(<ExactToggle enabled onToggle={() => {}} />);
-    const off = renderToStaticMarkup(<ExactToggle enabled={false} onToggle={() => {}} />);
+    const on = renderToStaticMarkup(<ExactToggle isExact onToggle={() => {}} />);
+    const off = renderToStaticMarkup(<ExactToggle isExact={false} onToggle={() => {}} />);
     expect(on).not.toContain('aria-label');
     expect(off).not.toContain('aria-label');
     expect(off).toContain('aria-pressed="false"');
@@ -154,7 +152,7 @@ describe('filter sources', () => {
   };
 
   it('defines the filter grid and the filter select once, for the search and poet filters', async () => {
-    const poet = await read('../poet-poem-filters.tsx');
+    const poet = await read('../poet/poet-poem-filters.tsx');
     const search = await read('./filters.tsx');
     expect(search.match(/grid-cols-2/g)).toHaveLength(1);
     expect(poet).not.toContain('grid-cols-2');
@@ -166,7 +164,7 @@ describe('filter sources', () => {
   });
 
   it('lines the filters panel up with the edges of the search field', () => {
-    const html = renderToStaticMarkup(<Filters filters={ALL} wantPoems />);
+    const html = renderToStaticMarkup(<SearchFilters filters={ALL} />);
     const section =
       /<section id="search-filters"[^>]*class="([^"]*)"/.exec(html)?.[1]?.split(' ') ?? [];
     expect(section).not.toContain('px-1');

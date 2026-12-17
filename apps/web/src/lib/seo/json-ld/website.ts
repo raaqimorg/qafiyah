@@ -1,8 +1,9 @@
 import * as v from 'valibot';
 
-import { SITE_URL } from '@/lib/constants/config';
-import { SITE_NAME_AR, SITE_NAME_EN, SITE_TAGLINE_AR } from '@/lib/constants/site-meta';
-import { localized, messagesFor } from '@/lib/i18n/page';
+import { SITE_URL } from '@/env';
+import { pathForLocale } from '@/lib/i18n/locales';
+import { messagesFor } from '@/lib/i18n/messages';
+import { SITE_NAME_AR, SITE_NAME_EN, SITE_TAGLINE_AR } from '@/lib/seo/site';
 import { DEFAULT_LOCALE, LOCALES, type Locale } from '@qafiyah/config';
 
 import { absoluteUrl, parseNode, withContext, type JsonLdDocument } from './document';
@@ -61,7 +62,7 @@ export function websiteNode(locale: Locale = DEFAULT_LOCALE): WebSiteDoc {
     publisher: organizationRef(),
     potentialAction: {
       '@type': 'SearchAction',
-      target: `${SITE_URL}${localized(locale, '/')}?q={search_term_string}`,
+      target: `${SITE_URL}${pathForLocale(locale, '/')}?q={search_term_string}`,
       'query-input': 'required name=search_term_string',
     },
   };

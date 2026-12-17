@@ -1,4 +1,4 @@
-import { proxyRequest } from '@/lib/api/proxy-handler';
+import { proxyRequest } from '@/lib/api/proxy/handler';
 
 import type { APIRoute } from 'astro';
 

@@ -2,12 +2,12 @@ import { describe, expect, test } from 'bun:test';
 
 import { poetCases } from './poet-cases';
 
-const poet = (slug: string, name: string, nickname: string | null, poems = 3) => ({
+const poet = (slug: string, name: string, nickname: string | null, poemCount = 3) => ({
   slug,
   name,
   nickname,
-  poems,
-  order: slug,
+  poemCount,
+  sortKey: slug,
 });
 
 describe('poetCases', () => {
@@ -19,7 +19,7 @@ describe('poetCases', () => {
       poet('d', 'سالم بن سعيد', null, 40),
       poet('e', 'سالم بن مبارك', null),
     ];
-    expect(poetCases(poets, 5, 0).names.map((entry) => entry.poet)).toEqual(['e']);
+    expect(poetCases(poets, 5, 0).names.map((entry) => entry.expectedPoetSlug)).toEqual(['e']);
   });
 
   test('takes nicknames that differ from the name and that no poet has as a name or a nickname', () => {
@@ -32,14 +32,14 @@ describe('poetCases', () => {
       poet('f', 'سعد ماجد', 'الحكيم'),
     ];
     expect(poetCases(poets, 0, 5).nicknames).toEqual([
-      { id: 'nick-f', group: 'poet-nickname', q: 'الحكيم', poet: 'f' },
+      { id: 'nick-f', group: 'poet-nickname', query: 'الحكيم', expectedPoetSlug: 'f' },
     ]);
   });
 
   test('orders by the given order key and stops at the counts', () => {
     const poets = [poet('b', 'سعد ماجد', null), poet('a', 'خالد سعد', null)];
     expect(poetCases(poets, 1, 0).names).toEqual([
-      { id: 'name-a', group: 'poet-whole-name', q: 'خالد سعد', poet: 'a' },
+      { id: 'name-a', group: 'poet-whole-name', query: 'خالد سعد', expectedPoetSlug: 'a' },
     ]);
   });
 });

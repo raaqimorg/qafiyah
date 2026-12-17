@@ -75,7 +75,7 @@ describe('error pages', () => {
 
   it('leaves link colors to the link variants, with no color class beside them', async () => {
     const { readFileSync } = await import('node:fs');
-    for (const file of ['./500.astro', './login.astro', '../components/breadcrumbs.astro']) {
+    for (const file of ['./500.astro', './login.astro', '../components/layout/breadcrumbs.astro']) {
       const source = readFileSync(new URL(file, import.meta.url), 'utf8');
       expect(source).not.toMatch(/'text-text-muted'\s*\)/);
       expect(source).not.toContain('hover:text-text-muted');
@@ -93,7 +93,7 @@ describe('error pages', () => {
   it('keeps the breadcrumb list free of a repeated direction and a repeated icon color', async () => {
     const { readFileSync } = await import('node:fs');
     const source = readFileSync(
-      new URL('../components/breadcrumbs.astro', import.meta.url),
+      new URL('../components/layout/breadcrumbs.astro', import.meta.url),
       'utf8'
     );
     expect(source).not.toContain('dir={');

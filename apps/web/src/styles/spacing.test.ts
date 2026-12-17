@@ -3,7 +3,7 @@ import { join } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
 
-import { PAGE_SPACE } from '@/lib/constants/design-tokens';
+import { PAGE_SPACE } from '@/styles/design-tokens';
 
 const SRC = join(import.meta.dirname, '..');
 const read = (file: string): string => readFileSync(join(SRC, file), 'utf8');
@@ -28,7 +28,7 @@ describe('page spacing', () => {
 
   it('lets the parent gap own the space between siblings', () => {
     const banned: [string, string[]][] = [
-      ['components/prev-next.tsx', ['className="mt-8"']],
+      ['components/previous-next.tsx', ['className="mt-8"']],
       ['pages/poets/index.astro', ['contentGap=']],
       ['pages/feelings/[slug].astro', ['gap-4 pt-8']],
       ['pages/login.astro', ["'mb-2'"]],
@@ -39,7 +39,7 @@ describe('page spacing', () => {
         'components/search/sections.tsx',
         ['space-y-3', 'text-micro text-text-muted focus:outline-none'],
       ],
-      ['components/feelings/feeling-verse-item.tsx', ['py-5']],
+      ['components/feelings/feeling-verse-card.tsx', ['py-5']],
       ['pages/500.astro', ['gap-5']],
       ['pages/poets/[slug].astro', ['flex-col gap-3']],
       [
@@ -53,9 +53,9 @@ describe('page spacing', () => {
     expect(offenders).toEqual([]);
   });
 
-  it('renders the poem source note only when the poem has a recension or an Arabic source', () => {
+  it('renders the poem source note only when the poem is a variant or has an Arabic variant source', () => {
     expect(read('pages/poems/[slug].astro')).toMatch(
-      /\{\(poem\.recensionOf \|\| \(poem\.source && locale === DEFAULT_LOCALE\)\) && \(/
+      /\{\(poem\.variantOf \|\| \(poem\.variantSource && locale === DEFAULT_LOCALE\)\) && \(/
     );
   });
 
@@ -65,10 +65,10 @@ describe('page spacing', () => {
 });
 
 describe('poem spacing', () => {
-  it('scales the gap between the halves of a verse with the poem spacing', () => {
+  it('scales the gap between the parts of a verse with the poem spacing', () => {
     const css = read('styles/globals.css');
-    expect(css).toContain('--spacing-halves-gap: calc(1rem * var(--poem-spacing));');
-    expect(css).toContain('--spacing-halves-gap-wide: calc(1.25rem * var(--poem-spacing));');
+    expect(css).toContain('--spacing-part-gap: calc(1rem * var(--poem-spacing));');
+    expect(css).toContain('--spacing-part-gap-wide: calc(1.25rem * var(--poem-spacing));');
     expect(css).not.toContain('--poem-halves-spacing');
   });
 });

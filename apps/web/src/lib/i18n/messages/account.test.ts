@@ -5,8 +5,8 @@ import { en } from './en';
 
 describe('account messages', () => {
   it('writes the Arabic hourly usage in Arabic-Indic digits', () => {
-    expect(ar.account.usageThisHour(0, 500)).toBe('٠ من ٥٠٠ طلب هذه الساعة');
-    expect(ar.account.usageThisHour(1234, 1500)).not.toMatch(/[0-9]/);
+    expect(ar.account.hourlyUsage(0, 500)).toBe('٠ من ٥٠٠ طلب هذه الساعة');
+    expect(ar.account.hourlyUsage(1234, 1500)).not.toMatch(/[0-9]/);
   });
 
   it('names every plan in each language instead of showing its slug', () => {
@@ -23,16 +23,16 @@ describe('account messages', () => {
   });
 
   it('names the key in the revoke dialog title in both languages', () => {
-    expect(en.account.revokeTitle('qf_ab12')).toBe('Revoke key qf_ab12?');
-    expect(ar.account.revokeTitle('qf_ab12')).toContain('qf_ab12');
+    expect(en.account.revokeApiKeyTitle('qf_ab12')).toBe('Revoke API key qf_ab12?');
+    expect(ar.account.revokeApiKeyTitle('qf_ab12')).toContain('qf_ab12');
     expect(en.account.revokeWarning).not.toBe('');
     expect(ar.account.revokeWarning).not.toBe('');
     expect(ar.account.cancel).not.toBe(en.account.cancel);
   });
 
   it('names each revoke button with the key prefix in both languages', () => {
-    expect(en.account.revokeKey('qf_ab12')).toBe('Revoke key qf_ab12');
-    expect(ar.account.revokeKey('qf_ab12')).toContain('qf_ab12');
-    expect(ar.account.revokeKey('qf_ab12')).toContain(ar.account.revoke);
+    expect(en.account.revokeApiKey('qf_ab12')).toBe('Revoke API key qf_ab12');
+    expect(ar.account.revokeApiKey('qf_ab12')).toContain('qf_ab12');
+    expect(ar.account.revokeApiKey('qf_ab12')).toContain(ar.account.revoke);
   });
 });

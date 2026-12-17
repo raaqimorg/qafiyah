@@ -12,19 +12,21 @@ import { NEW_TAB_LINK, NewTabIcon } from '@/components/ui/new-tab';
 import { textLinkVariants } from '@/components/ui/text-link';
 import Layout from '@/layouts/layout.astro';
 import { buildAlternates } from '@/lib/i18n/alternates';
-import { API_DOCS_URL } from '@/lib/constants/developer-docs';
-import { localized, messagesFor, pageLocale } from '@/lib/i18n/page';
-import { accountFetch } from '@/lib/server/account-client';
-import { CACHE_NONE } from '@/lib/server/cache';
-import { clearNewKeyCookie, readNewKeyCookie } from '@/lib/server/new-key-cookie';
-import { resolveViewer } from '@/lib/server/session';
-import { initialOf } from '@/lib/viewer-cache';
+import { API_DOCS_URL } from '@/components/prose/developer-docs';
+import { pathForLocale, pageLocale } from '@/lib/i18n/locales';
+import { messagesFor } from '@/lib/i18n/messages';
+import { accountFetch } from '@/lib/server/account/client';
+import { CACHE_NO_STORE } from '@/lib/server/cache';
+import { clearNewApiKeyCookie, readNewApiKeyCookie } from '@/lib/server/account/new-api-key-cookie';
+import { findUserBySession } from '@/lib/server/account/session';
+import type { AccountSummary } from '@/lib/server/account/types';
+import { getInitial } from '@/lib/account/cached-user';
 import { withBrand } from '@/lib/seo/meta-text';
-import { publishedLocales } from '@/lib/server/published-locales';
-import { HEADING, LIST_ROW, PAGE_SPACE, PROSE } from '@/lib/constants/design-tokens';
-import { cn } from '@/lib/utils';
+import { listPublishedLocales } from '@/lib/server/published-locales';
+import { HEADING, LIST_ROW, PAGE_SPACE, PROSE } from '@/styles/design-tokens';
+import { cn } from '@/lib/class-names';
 import { cardVariants } from '@/components/ui/card';
-import { DEFAULT_LOCALE, MAX_ACTIVE_KEYS_PER_USER } from '@qafiyah/config';
+import { DEFAULT_LOCALE, MAX_ACTIVE_API_KEYS_PER_USER } from '@qafiyah/config';
 
 export const prerender = false;
 
@@ -32,38 +34,27 @@ const API_EXAMPLE = { ar: ApiExampleAr, en: ApiExampleEn } as const;
 const RATE_LIMITS = { ar: RateLimitsAr, en: RateLimitsEn } as const;
 
 const locale = pageLocale(Astro.locals);
-const locales = await publishedLocales();
+const locales = await listPublishedLocales();
 const messages = messagesFor(locale);
 const text = messages.account;
 const ApiExample = API_EXAMPLE[locale];
 const RateLimits = RATE_LIMITS[locale];
-const viewer = await resolveViewer(Astro.request.headers.get('cookie'));
-if (viewer === undefined) {
+const user = await findUserBySession(Astro.request.headers.get('cookie'));
+if (user === undefined) {
   return new Response(null, {
     status: 302,
-    headers: { Location: localized(locale, '/login'), 'Cache-Control': CACHE_NONE },
+    headers: { Location: pathForLocale(locale, '/login'), 'Cache-Control': CACHE_NO_STORE },
   });
 }
 
-Astro.response.headers.set('Cache-Control', CACHE_NONE);
+Astro.response.headers.set('Cache-Control', CACHE_NO_STORE);
 
-type KeySummary = {
-  readonly id: number;
-  readonly prefix: string;
-};
-
-type AccountView = {
-  readonly plan: string;
-  readonly requests: number;
-  readonly used: number;
-  readonly keys: readonly KeySummary[];
-};
-
-const accountResult = await accountFetch<AccountView>(`/users/${viewer.id}/keys`);
-const account = accountResult.ok ? accountResult.value : undefined;
-const keys = account?.keys ?? [];
-const created = readNewKeyCookie(Astro.request.headers.get('cookie'), viewer.id);
-if (created !== undefined) Astro.response.headers.append('Set-Cookie', clearNewKeyCookie(locale));
+const summaryResult = await accountFetch<AccountSummary>(`/users/${user.id}/api-keys`);
+const summary = summaryResult.ok ? summaryResult.value : undefined;
+const apiKeys = summary?.apiKeys ?? [];
+const newApiKey = readNewApiKeyCookie(Astro.request.headers.get('cookie'), user.id);
+if (newApiKey !== undefined)
+  Astro.response.headers.append('Set-Cookie', clearNewApiKeyCookie(locale));
 const failed = Astro.url.searchParams.has('error');
 const TITLE = withBrand(messages.pages.account.title, messages.siteName);
 ---
@@ -74,14 +65,14 @@ const TITLE = withBrand(messages.pages.account.title, messages.siteName);
   robotsIndex={false}
   alternates={buildAlternates('/account', locales)}
 >
-  {created && <CopyButtonScript slot="head" />}
+  {newApiKey && <CopyButtonScript slot="head" />}
   <div class={cn(PAGE_SPACE.page, 'flex w-full flex-col gap-12')}>
     <header class="ph-no-capture flex flex-wrap items-center gap-x-4 gap-y-3">
       <span aria-hidden="true" class={cn(avatarVariants({ size: 'lg' }), 'relative')}>
-        {initialOf(viewer, viewer.email)}
-        {viewer.avatarUrl && (
+        {getInitial(user, user.email)}
+        {user.avatarUrl && (
           <img
-            src={viewer.avatarUrl}
+            src={user.avatarUrl}
             alt=""
             width={48}
             height={48}
@@ -92,10 +83,10 @@ const TITLE = withBrand(messages.pages.account.title, messages.siteName);
         )}
       </span>
       <div class="flex min-w-0 flex-1 basis-40 flex-col">
-        <h1 class={cn(HEADING.group, 'wrap-anywhere')}>{viewer.displayName ?? viewer.email}</h1>
-        {viewer.displayName && (
+        <h1 class={cn(HEADING.group, 'wrap-anywhere')}>{user.displayName ?? user.email}</h1>
+        {user.displayName && (
           <p class="text-caption wrap-anywhere text-text-muted rtl:text-end" dir="ltr">
-            {viewer.email}
+            {user.email}
           </p>
         )}
       </div>
@@ -130,35 +121,35 @@ const TITLE = withBrand(messages.pages.account.title, messages.siteName);
       <div class="flex flex-col gap-1">
         <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
           <h2 id="api-keys-title" class={HEADING.section}>
-            {text.keysTitle}
+            {text.apiKeysTitle}
           </h2>
-          {account !== undefined && (
-            <span class={badgeVariants()}>{text.planName(account.plan)}</span>
+          {summary !== undefined && (
+            <span class={badgeVariants()}>{text.planName(summary.plan)}</span>
           )}
         </div>
-        {account !== undefined && (
+        {summary !== undefined && (
           <p class="text-micro text-text-muted">
-            {text.usageThisHour(account.used, account.requests)}
+            {text.hourlyUsage(summary.hourlyRequestCount, summary.hourlyRequestLimit)}
           </p>
         )}
       </div>
 
-      {created && (
+      {newApiKey && (
         <div class={cn(noticeVariants({ tone: 'brand' }), 'ph-no-capture flex flex-col gap-3')}>
-          <p>{text.copyKeyNow}</p>
+          <p>{text.copyApiKeyNow}</p>
           <div class="flex flex-wrap items-center gap-2">
             <code
               class={cn(PROSE.code, 'min-w-0 flex-1 basis-48')}
               tabindex="0"
               role="region"
-              aria-label={text.newKeyLabel}
+              aria-label={text.newApiKeyLabel}
               dir="ltr"
             >
-              {created}
+              {newApiKey}
             </code>
             <button
               type="button"
-              data-copy={created}
+              data-copy={newApiKey}
               data-copied-label={text.copied}
               data-failed-label={text.actionFailed}
               class={cn(buttonVariants({ variant: 'outline', size: 'sm' }), 'shrink-0')}
@@ -169,42 +160,42 @@ const TITLE = withBrand(messages.pages.account.title, messages.siteName);
         </div>
       )}
 
-      {keys.length === 0 ? (
-        <p class="text-caption text-text-muted">{text.noKeys}</p>
+      {apiKeys.length === 0 ? (
+        <p class="text-caption text-text-muted">{text.noApiKeys}</p>
       ) : (
         <ul class="flex flex-col">
-          {keys.map((key) => (
+          {apiKeys.map((apiKey) => (
             <li class={cn(LIST_ROW, 'flex-wrap first:pt-0')}>
               <code class="min-w-0 wrap-anywhere font-mono text-micro text-text" dir="ltr">
-                {key.prefix}…
+                {apiKey.prefix}…
               </code>
               <button
                 type="button"
-                data-opens-dialog={`revoke-${key.id}`}
-                aria-label={text.revokeKey(key.prefix)}
+                data-opens-dialog={`revoke-${apiKey.id}`}
+                aria-label={text.revokeApiKey(apiKey.prefix)}
                 class={cn(textLinkVariants({ variant: 'quiet', tone: 'danger' }), 'text-caption')}
               >
                 {text.revoke}
               </button>
               <dialog
-                id={`revoke-${key.id}`}
-                aria-labelledby={`revoke-${key.id}-title`}
+                id={`revoke-${apiKey.id}`}
+                aria-labelledby={`revoke-${apiKey.id}-title`}
                 class={cn(
                   cardVariants({ variant: 'dialog' }),
                   'm-auto w-(--container-form) max-w-[calc(100%-2*var(--gutter))] rounded-lg border border-border p-5'
                 )}
               >
-                <h2 id={`revoke-${key.id}-title`} class={HEADING.section}>
-                  {text.revokeTitle(key.prefix)}
+                <h2 id={`revoke-${apiKey.id}-title`} class={HEADING.section}>
+                  {text.revokeApiKeyTitle(apiKey.prefix)}
                 </h2>
                 <p class="mt-2 text-caption text-text-muted">{text.revokeWarning}</p>
                 <form
                   method="POST"
-                  action="/account/keys"
+                  action="/account/api-keys"
                   class="mt-5 flex flex-wrap justify-end gap-3"
                 >
                   <input type="hidden" name="action" value="revoke" />
-                  <input type="hidden" name="key_id" value={key.id} />
+                  <input type="hidden" name="apiKeyId" value={apiKey.id} />
                   {locale !== DEFAULT_LOCALE && (
                     <input type="hidden" name="locale" value={locale} />
                   )}
@@ -230,12 +221,12 @@ const TITLE = withBrand(messages.pages.account.title, messages.siteName);
         </ul>
       )}
 
-      {keys.length < MAX_ACTIVE_KEYS_PER_USER && (
-        <form method="POST" action="/account/keys" class="w-fit">
+      {apiKeys.length < MAX_ACTIVE_API_KEYS_PER_USER && (
+        <form method="POST" action="/account/api-keys" class="w-fit">
           <input type="hidden" name="action" value="create" />
           {locale !== DEFAULT_LOCALE && <input type="hidden" name="locale" value={locale} />}
           <button class={buttonVariants({ variant: 'outline', size: 'sm' })} type="submit">
-            {text.createKey}
+            {text.createApiKey}
           </button>
         </form>
       )}
@@ -260,7 +251,7 @@ const TITLE = withBrand(messages.pages.account.title, messages.siteName);
       <h2 id="api-limits-title" class={HEADING.section}>
         {text.usageLimits}
       </h2>
-      <RateLimits class={PROSE.paragraph} plan={account?.plan} />
+      <RateLimits class={PROSE.paragraph} plan={summary?.plan} />
     </section>
   </div>
 </Layout>

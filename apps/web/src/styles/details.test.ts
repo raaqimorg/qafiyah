@@ -13,7 +13,7 @@ describe('sponsorship charts and plans in forced colors', () => {
   it('keeps the bars and the best-value plan visible', () => {
     const stats = read('components/prose/sponsorship/stats-panel.astro');
     expect(stats.match(/forced-colors:bg-system-text/g)?.length ?? 0).toBeGreaterThanOrEqual(2);
-    expect(read('components/prose/sponsorship/plan-list.astro')).toContain(
+    expect(read('components/prose/sponsorship/package-list.astro')).toContain(
       'forced-colors:border-2'
     );
   });
@@ -28,7 +28,7 @@ describe('sponsorship charts and plans in forced colors', () => {
 describe('readable small text', () => {
   it('sets the search error and the copy failure at micro or larger', () => {
     expect(read('components/ui-extended/search-input.tsx')).not.toMatch(/error: '[^']*text-xxs/);
-    expect(read('components/poem-toolbar.tsx')).not.toContain('text-xxs');
+    expect(read('components/poem/poem-toolbar.tsx')).not.toContain('text-xxs');
   });
 });
 
@@ -68,12 +68,14 @@ describe('component details', () => {
 
   it('points each disclosure chevron the way its panel opens, and turns it when open', () => {
     expect(read('components/search/filters.tsx')).not.toContain('ChevronUp');
-    expect(read('components/footer.tsx')).not.toContain('ChevronDown');
-    expect(read('components/footer.tsx').match(/group-aria-expanded:rotate-180/g)).toHaveLength(2);
+    expect(read('components/layout/footer.tsx')).not.toContain('ChevronDown');
+    expect(
+      read('components/layout/footer.tsx').match(/group-aria-expanded:rotate-180/g)
+    ).toHaveLength(2);
   });
 
   it('draws the copy icon at one size', () => {
-    expect(read('components/feelings/feeling-verse-item.tsx')).not.toMatch(
+    expect(read('components/feelings/feeling-verse-card.tsx')).not.toMatch(
       /icon=\{Copy\}\s*size="sm"/
     );
   });

@@ -5,7 +5,7 @@ The `/feelings` page helps a reader who can't name what they feel. It draws the 
 ## Shape
 
 - `scripts/db/sql/feelings.sql` creates two tables, and writes the tree at every database init.
-  - `feelings` holds 129 feelings: 7 core feelings, 41 middle feelings, and 81 outer feelings. Each has a stable `slug`, its Arabic name, and the wheel's English term.
+  - `feelings` holds 129 feelings: 7 core feelings, 41 middle feelings, and 81 outer feelings. Each has a stable `slug`, its Arabic name, and its wheel name (the wheel's English word).
   - `feeling_verses` holds one row for each verse and feeling: `(poem_id, position, feeling_id, strength)`. A verse holds up to three feelings.
   - `strength` is 3 for a strong, explicit feeling, and 2 for a clear one.
 - `refresh_taxonomy_stats()` fills two tables from `feeling_verses` (`docs/domain.md`, "Taxonomy counts"):
@@ -20,7 +20,7 @@ The `/feelings` page helps a reader who can't name what they feel. It draws the 
   - The pages call the API while they render. The browser gets HTML, and fetches no JSON.
   - `lib/feelings/upright-layout.ts` places each label of the upright tree, and `lib/feelings/column-layout.ts` places each row of the column tree that phones and touch screens get. Below about 400 px the column tree gives way to a stacked list in `components/feelings/feeling-wheel.tsx`. `docs/exceptions.md` ("The `/feelings` tree has its own SVG layout") explains why the layout is custom.
   - A click from one feelings page to another morphs the page in place, so the tree animates to the new feeling. `docs/exceptions.md` ("The `/feelings` pages morph in place") explains how.
-  - Each verse is a row: its two halves, then a copy button, the poet, the era, and the verse's own feeling. The whole row links to its poem, and the poem page scrolls to the verse.
+  - Each verse is a row: its two parts, then a copy button, the poet, the era, and the verse's own feeling. The whole row links to its poem, and the poem page scrolls to the verse.
 
 ## How the verses were classified
 

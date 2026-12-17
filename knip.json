@@ -2,5 +2,5 @@
   "$schema": "https://unpkg.com/knip@6/schema.json",
   "ignoreBinaries": ["rustfmt", "shellcheck"],
   "ignoreDependencies": ["@fontsource/ibm-plex-sans-arabic", "@fontsource/source-serif-4"],
-  "ignore": ["apps/web/src/lib/generated/openapi/schema.gen.ts"]
+  "ignore": ["apps/web/src/lib/generated/openapi/schema.gen.ts", "apps/api/vendor/**"]
 }

@@ -5,36 +5,37 @@ import { parseAsBoolean, useQueryState } from 'nuqs';
 import { useEffect, useRef, useState } from 'react';
 
 import { apiBrowser } from '@/lib/api/browser-client';
-import { searchQueryKey, searchQueryParams } from '@/lib/api/search-query';
+import { localeParam } from '@/lib/i18n/locales';
 import { useMessages } from '@/lib/i18n/messages-context';
-import { localeQuery } from '@/lib/i18n/page';
+import { createCsvFilterSetter, splitCsvSlugs } from '@/lib/search/csv-filters';
 import {
-  createCsvFilterSetter,
   queryInputError,
   sanitizeQueryInput,
-  splitCsvIds,
   submitSearchText,
-} from '@/lib/search/csv-filters';
+} from '@/lib/search/search-query-input';
+import { searchQueryKey, searchRequestParams } from '@/lib/search/search-request';
 
 import { broadeningFor } from './broader-search';
 import { useSearchCompletedEvent } from './search-completed-event';
 import { getSearchPageTitle } from './search-format';
 import { deriveSearchStatus, deriveSectionStatus } from './search-status';
 
-import type { PoemSearchResult, PoetSearchResult, SearchResponse } from '@/lib/api/result-types';
-import type { SearchQueryInput, SearchQueryParams } from '@/lib/api/search-query';
+import type { PoemSearchResult, PoetSearchResult, SearchResponse } from '@/lib/api/schema-types';
+import type { SearchInput, SearchRequestParams } from '@/lib/search/search-request';
 import type { Locale } from '@qafiyah/config';
 import type React from 'react';
 
 const INFINITE_SCROLL_THRESHOLD = 0.1;
-const SEARCH_RESULTS_STALE_TIME_MS = 5 * 60 * 1000;
+const SEARCH_RESULTS_STALE_TIME_MILLISECONDS = 5 * 60 * 1000;
 
 async function requestSearch(
-  query:
-    | SearchQueryParams
-    | { readonly q: string; readonly exact: 'false'; readonly locale?: Locale }
+  params:
+    | SearchRequestParams
+    | { readonly query: string; readonly exact: false; readonly locale?: Locale }
 ): Promise<SearchResponse> {
-  const { data, error, response } = await apiBrowser.GET('/search', { params: { query } });
+  const { data, error, response } = await apiBrowser.GET('/search', {
+    params: { query: params },
+  });
   if (data === undefined) {
     throw error instanceof Error
       ? error
@@ -43,13 +44,13 @@ async function requestSearch(
   return data;
 }
 
-function fetchSearch(input: SearchQueryInput): Promise<SearchResponse> {
-  return requestSearch(searchQueryParams(input));
+function fetchSearch(input: SearchInput): Promise<SearchResponse> {
+  return requestSearch(searchRequestParams(input));
 }
 
-async function fetchBroaderTotal(q: string, locale: Locale): Promise<number> {
-  const data = await requestSearch({ q, exact: 'false', ...localeQuery(locale) });
-  return (data.poems?.total ?? 0) + (data.poets?.total ?? 0);
+async function fetchBroaderTotal(query: string, locale: Locale): Promise<number> {
+  const data = await requestSearch({ query, exact: false, ...localeParam(locale) });
+  return (data.poems?.totalCount ?? 0) + (data.poets?.totalCount ?? 0);
 }
 
 function useInfiniteScroll(
@@ -76,30 +77,30 @@ function useInfiniteScroll(
   return { loadMoreRef: setSentinel };
 }
 
-type PoemsSectionViewModel = {
-  readonly items: readonly PoemSearchResult[];
+type PoemsSearchSection = {
+  readonly results: readonly PoemSearchResult[];
   readonly total: number;
-  readonly isFetchingMore: boolean;
+  readonly isFetchingNextPage: boolean;
   readonly onLoadMore: () => void;
   readonly hasNextPage: boolean;
 };
 
-type PoetsSectionViewModel = {
-  readonly items: readonly PoetSearchResult[];
+type PoetsSearchSection = {
+  readonly results: readonly PoetSearchResult[];
   readonly total: number;
-  readonly isFetchingMore: boolean;
+  readonly isFetchingNextPage: boolean;
   readonly loadMoreRef: React.Ref<HTMLDivElement>;
 };
 
 export function useSearch() {
   const messages = useMessages();
   const [query, setQuery] = useQueryState('q', { defaultValue: '' });
-  const [eraIds, setEraIds] = useQueryState('era_slugs', { defaultValue: '' });
-  const [meterIds, setMeterIds] = useQueryState('meter_slugs', { defaultValue: '' });
-  const [rhymeIds, setRhymeIds] = useQueryState('rhyme_slugs', { defaultValue: '' });
-  const [themeIds, setThemeIds] = useQueryState('theme_slugs', { defaultValue: '' });
-  const [poemTypeIds, setPoemTypeIds] = useQueryState('poem_type_slugs', { defaultValue: '' });
-  const [collectionIds, setCollectionIds] = useQueryState('collection_slugs', {
+  const [eraSlugs, setEraSlugs] = useQueryState('era_slugs', { defaultValue: '' });
+  const [meterSlugs, setMeterSlugs] = useQueryState('meter_slugs', { defaultValue: '' });
+  const [rhymeSlugs, setRhymeSlugs] = useQueryState('rhyme_slugs', { defaultValue: '' });
+  const [themeSlugs, setThemeSlugs] = useQueryState('theme_slugs', { defaultValue: '' });
+  const [poemTypeSlugs, setPoemTypeSlugs] = useQueryState('poem_type_slugs', { defaultValue: '' });
+  const [collectionSlugs, setCollectionSlugs] = useQueryState('collection_slugs', {
     defaultValue: '',
   });
   const [exact, setExact] = useQueryState('exact', parseAsBoolean.withDefault(false));
@@ -108,7 +109,7 @@ export function useSearch() {
   const [validationError, setValidationError] = useState<string | null>(() =>
     query === '' ? null : queryInputError(query, messages)
   );
-  const [filtersVisible, setFiltersVisible] = useState(false);
+  const [isFilterPanelOpen, setIsFilterPanelOpen] = useState(false);
 
   if (query !== syncedQuery) {
     setSyncedQuery(query);
@@ -116,15 +117,12 @@ export function useSearch() {
     setValidationError(query === '' ? null : queryInputError(query, messages));
   }
 
-  const wantPoems = true;
-  const wantPoets = true;
-
-  const selectedEras = splitCsvIds(eraIds);
-  const selectedRhymes = splitCsvIds(rhymeIds);
-  const selectedMeters = splitCsvIds(meterIds);
-  const selectedThemes = splitCsvIds(themeIds);
-  const selectedPoemTypes = splitCsvIds(poemTypeIds);
-  const selectedCollections = splitCsvIds(collectionIds);
+  const selectedEras = splitCsvSlugs(eraSlugs);
+  const selectedRhymes = splitCsvSlugs(rhymeSlugs);
+  const selectedMeters = splitCsvSlugs(meterSlugs);
+  const selectedThemes = splitCsvSlugs(themeSlugs);
+  const selectedPoemTypes = splitCsvSlugs(poemTypeSlugs);
+  const selectedCollections = splitCsvSlugs(collectionSlugs);
 
   const hasFilters =
     selectedEras.length > 0 ||
@@ -147,11 +145,11 @@ export function useSearch() {
   const canSearchPoets = committedQueryIsValid && (hasCommittedQuery || hasPoetFilters);
 
   const searchInput = (
-    type: SearchQueryInput['type'],
+    section: SearchInput['section'],
     cursor: string | undefined
-  ): SearchQueryInput => ({
-    q: query,
-    type,
+  ): SearchInput => ({
+    query,
+    section,
     cursor,
     eras: selectedEras,
     meters: selectedMeters,
@@ -167,9 +165,9 @@ export function useSearch() {
     queryKey: searchQueryKey(searchInput('poems', undefined)),
     queryFn: ({ pageParam }) => fetchSearch(searchInput('poems', pageParam)),
     initialPageParam: undefined as string | undefined,
-    getNextPageParam: (lastPage: SearchResponse) => lastPage.poems?.next ?? undefined,
-    enabled: canSearchPoems && wantPoems,
-    staleTime: SEARCH_RESULTS_STALE_TIME_MS,
+    getNextPageParam: (lastPage: SearchResponse) => lastPage.poems?.nextCursor ?? undefined,
+    enabled: canSearchPoems,
+    staleTime: SEARCH_RESULTS_STALE_TIME_MILLISECONDS,
     refetchOnWindowFocus: false,
   });
 
@@ -177,33 +175,33 @@ export function useSearch() {
     queryKey: searchQueryKey(searchInput('poets', undefined)),
     queryFn: ({ pageParam }) => fetchSearch(searchInput('poets', pageParam)),
     initialPageParam: undefined as string | undefined,
-    getNextPageParam: (lastPage: SearchResponse) => lastPage.poets?.next ?? undefined,
-    enabled: canSearchPoets && wantPoets,
-    staleTime: SEARCH_RESULTS_STALE_TIME_MS,
+    getNextPageParam: (lastPage: SearchResponse) => lastPage.poets?.nextCursor ?? undefined,
+    enabled: canSearchPoets,
+    staleTime: SEARCH_RESULTS_STALE_TIME_MILLISECONDS,
     refetchOnWindowFocus: false,
   });
 
-  const poemItems: readonly PoemSearchResult[] =
+  const poemResults: readonly PoemSearchResult[] =
     poemsInfiniteQuery.data?.pages.flatMap((p) => p.poems?.data ?? []) ?? [];
-  const poemsTotal = poemsInfiniteQuery.data?.pages[0]?.poems?.total ?? 0;
+  const poemsTotal = poemsInfiniteQuery.data?.pages[0]?.poems?.totalCount ?? 0;
 
-  const poetItems: readonly PoetSearchResult[] =
+  const poetResults: readonly PoetSearchResult[] =
     poetsInfiniteQuery.data?.pages.flatMap((p) => p.poets?.data ?? []) ?? [];
-  const poetsTotal = poetsInfiniteQuery.data?.pages[0]?.poets?.total ?? 0;
+  const poetsTotal = poetsInfiniteQuery.data?.pages[0]?.poets?.totalCount ?? 0;
 
   const poemsStatus = deriveSectionStatus({
-    canSearch: canSearchPoems && wantPoems,
+    canSearch: canSearchPoems,
     isError: poemsInfiniteQuery.isError,
     isFetchingNextPage: poemsInfiniteQuery.isFetchingNextPage,
     isSuccess: poemsInfiniteQuery.isSuccess,
-    items: poemItems,
+    results: poemResults,
   });
   const poetsStatus = deriveSectionStatus({
-    canSearch: canSearchPoets && wantPoets,
+    canSearch: canSearchPoets,
     isError: poetsInfiniteQuery.isError,
     isFetchingNextPage: poetsInfiniteQuery.isFetchingNextPage,
     isSuccess: poetsInfiniteQuery.isSuccess,
-    items: poetItems,
+    results: poetResults,
   });
 
   const searchStatus = deriveSearchStatus([
@@ -219,14 +217,14 @@ export function useSearch() {
     queryKey: ['search', 'broader', query, messages.locale],
     queryFn: () => fetchBroaderTotal(query, messages.locale),
     enabled: broadening !== null,
-    staleTime: SEARCH_RESULTS_STALE_TIME_MS,
+    staleTime: SEARCH_RESULTS_STALE_TIME_MILLISECONDS,
     refetchOnWindowFocus: false,
   });
   const broaderTotal = broaderQuery.data ?? 0;
 
-  const settled = searchStatus.kind === 'results' || searchStatus.kind === 'empty';
-  const partlyFailed = poemsStatus.kind === 'error' || poetsStatus.kind === 'error';
-  useSearchCompletedEvent(settled && !partlyFailed, {
+  const isSettled = searchStatus.kind === 'results' || searchStatus.kind === 'empty';
+  const hasPartialFailure = poemsStatus.kind === 'error' || poetsStatus.kind === 'error';
+  useSearchCompletedEvent(isSettled && !hasPartialFailure, {
     query,
     exact,
     eras: selectedEras,
@@ -235,8 +233,8 @@ export function useSearch() {
     themes: selectedThemes,
     poemTypes: selectedPoemTypes,
     collections: selectedCollections,
-    poemResults: poemsTotal,
-    poetResults: poetsTotal,
+    poemResultCount: poemsTotal,
+    poetResultCount: poetsTotal,
   });
 
   const { loadMoreRef: poetsLoadMoreRef } = useInfiniteScroll(
@@ -245,12 +243,12 @@ export function useSearch() {
     poetsInfiniteQuery.isFetchingNextPage
   );
 
-  const handleErasChange = createCsvFilterSetter(setEraIds);
-  const handleMetersChange = createCsvFilterSetter(setMeterIds);
-  const handleRhymesChange = createCsvFilterSetter(setRhymeIds);
-  const handleThemesChange = createCsvFilterSetter(setThemeIds);
-  const handlePoemTypesChange = createCsvFilterSetter(setPoemTypeIds);
-  const handleCollectionsChange = createCsvFilterSetter(setCollectionIds);
+  const handleErasChange = createCsvFilterSetter(setEraSlugs);
+  const handleMetersChange = createCsvFilterSetter(setMeterSlugs);
+  const handleRhymesChange = createCsvFilterSetter(setRhymeSlugs);
+  const handleThemesChange = createCsvFilterSetter(setThemeSlugs);
+  const handlePoemTypesChange = createCsvFilterSetter(setPoemTypeSlugs);
+  const handleCollectionsChange = createCsvFilterSetter(setCollectionSlugs);
 
   const handleInputChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     const raw = event.target.value;
@@ -263,7 +261,7 @@ export function useSearch() {
     const { error, submits } = submitSearchText(trimmed, validationError, messages);
     setValidationError(error);
     if (!submits) return;
-    if (filtersVisible) setFiltersVisible(false);
+    if (isFilterPanelOpen) setIsFilterPanelOpen(false);
     if (trimmed !== query.trim()) void setQuery(trimmed, { history: 'push' });
   };
 
@@ -281,7 +279,7 @@ export function useSearch() {
   };
 
   const handleToggleFilters = () => {
-    setFiltersVisible(!filtersVisible);
+    setIsFilterPanelOpen(!isFilterPanelOpen);
   };
 
   const handleToggleExact = () => {
@@ -289,12 +287,12 @@ export function useSearch() {
   };
 
   const handleBroadenSearch = () => {
-    void setEraIds(null);
-    void setMeterIds(null);
-    void setRhymeIds(null);
-    void setThemeIds(null);
-    void setPoemTypeIds(null);
-    void setCollectionIds(null);
+    void setEraSlugs(null);
+    void setMeterSlugs(null);
+    void setRhymeSlugs(null);
+    void setThemeSlugs(null);
+    void setPoemTypeSlugs(null);
+    void setCollectionSlugs(null);
     void setExact(false);
   };
 
@@ -310,20 +308,20 @@ export function useSearch() {
 
   const hasQueryToShow = searchStatus.kind !== 'loading' && hasInputText;
 
-  const poems: PoemsSectionViewModel = {
-    items: poemItems,
+  const poems: PoemsSearchSection = {
+    results: poemResults,
     total: poemsTotal,
-    isFetchingMore: poemsInfiniteQuery.isFetchingNextPage,
+    isFetchingNextPage: poemsInfiniteQuery.isFetchingNextPage,
     onLoadMore: () => {
       void poemsInfiniteQuery.fetchNextPage();
     },
     hasNextPage: poemsInfiniteQuery.hasNextPage,
   };
 
-  const poets: PoetsSectionViewModel = {
-    items: poetItems,
+  const poets: PoetsSearchSection = {
+    results: poetResults,
     total: poetsTotal,
-    isFetchingMore: poetsInfiniteQuery.isFetchingNextPage,
+    isFetchingNextPage: poetsInfiniteQuery.isFetchingNextPage,
     loadMoreRef: poetsLoadMoreRef,
   };
 
@@ -340,14 +338,12 @@ export function useSearch() {
     },
     broader: broadening !== null && broaderTotal > 0 ? { broadening, total: broaderTotal } : null,
     flags: {
-      filtersVisible,
+      isFilterPanelOpen,
       hasQueryToShow,
       hasCommittedQuery,
       hasInputText,
       hasFilters,
-      wantPoems,
-      wantPoets,
-      exactEnabled: exact,
+      isExact: exact,
       isRetrying: poemsInfiniteQuery.failureCount > 0 || poetsInfiniteQuery.failureCount > 0,
     },
     selection: {

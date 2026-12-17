@@ -1,8 +1,8 @@
 import { ArabicRuns } from '@/components/ui-extended/arabic-runs';
 import { Badge } from '@/components/ui/badge';
 import { cardVariants } from '@/components/ui/card';
-import { cleanPoemTitle } from '@/lib/poem-title';
-import { cn } from '@/lib/utils';
+import { cn } from '@/lib/class-names';
+import { cleanPoemTitle } from '@/lib/poems/poem-title';
 
 import type { ReactNode } from 'react';
 

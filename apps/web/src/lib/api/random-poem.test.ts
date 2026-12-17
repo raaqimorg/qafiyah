@@ -2,11 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { failedBody } from '@/test/fetch';
 
-import {
-  buildRandomPoemUrl,
-  fetchRandomPoemSlugWithRetry,
-  fetchRandomPoemText,
-} from './random-poem';
+import { buildRandomPoemUrl, fetchRandomPoemSlug, fetchRandomPoemText } from './random-poem';
 
 const BASE = 'https://api.test';
 
@@ -42,59 +38,52 @@ afterEach(() => {
 });
 
 describe('buildRandomPoemUrl', () => {
-  it('encodes the option in the query string', () => {
-    expect(buildRandomPoemUrl(BASE, 'slug')).toBe(`${BASE}/v1/poems/random?option=slug`);
-    expect(buildRandomPoemUrl(BASE, 'lines')).toBe(`${BASE}/v1/poems/random?option=lines`);
+  it('asks for the slug in the query string', () => {
+    expect(buildRandomPoemUrl(BASE)).toBe(`${BASE}/v1/poems/random?option=slug`);
   });
 });
 
 describe('fetchRandomPoemText outcomes', () => {
   it('returns the trimmed body on a 2xx response', async () => {
     stubFetch(async () => new Response('  abcd \n', { status: 200 }));
-    const result = await fetchRandomPoemText(BASE, 'slug');
+    const result = await fetchRandomPoemText(BASE);
     expect(result.isOk()).toBe(true);
     expect(result._unsafeUnwrap()).toBe('abcd');
   });
 
-  it('passes the requested option through to the URL', async () => {
-    const mock = stubFetch(async () => new Response('abcd', { status: 200 }));
-    await fetchRandomPoemText(BASE, 'lines');
-    expect(mock.mock.calls[0]?.[0]).toBe(`${BASE}/v1/poems/random?option=lines`);
-  });
-
   it('forwards custom headers to fetch when provided', async () => {
     const mock = stubFetch(async () => new Response('abcd', { status: 200 }));
-    await fetchRandomPoemText(BASE, 'slug', undefined, { 'x-api-key': 'k' });
+    await fetchRandomPoemText(BASE, undefined, { 'x-api-key': 'k' });
     expect(mock.mock.calls[0]?.[1]?.headers).toEqual({ 'x-api-key': 'k' });
   });
 
   it('omits the headers key entirely when none are provided', async () => {
     const mock = stubFetch(async () => new Response('abcd', { status: 200 }));
-    await fetchRandomPoemText(BASE, 'slug');
+    await fetchRandomPoemText(BASE);
     expect(mock.mock.calls[0]?.[1]?.headers).toBeUndefined();
   });
 
   it('maps 429 to rate_limited', async () => {
     stubFetch(async () => new Response('slow down', { status: 429 }));
-    const error = (await fetchRandomPoemText(BASE, 'slug'))._unsafeUnwrapErr();
+    const error = (await fetchRandomPoemText(BASE))._unsafeUnwrapErr();
     expect(error.kind).toBe('rate_limited');
   });
 
   it('maps other non-2xx to http_error with the status', async () => {
     stubFetch(async () => new Response('boom', { status: 503 }));
-    const error = (await fetchRandomPoemText(BASE, 'slug'))._unsafeUnwrapErr();
+    const error = (await fetchRandomPoemText(BASE))._unsafeUnwrapErr();
     expect(error).toMatchObject({ kind: 'http_error', status: 503 });
   });
 
   it('maps a 2xx with a blank body to empty_response', async () => {
     stubFetch(async () => new Response('   \n  ', { status: 200 }));
-    const error = (await fetchRandomPoemText(BASE, 'slug'))._unsafeUnwrapErr();
+    const error = (await fetchRandomPoemText(BASE))._unsafeUnwrapErr();
     expect(error.kind).toBe('empty_response');
   });
 
   it('maps a thrown fetch (offline/DNS) to network', async () => {
     stubFetch(() => Promise.reject(new TypeError('Failed to fetch')));
-    const error = (await fetchRandomPoemText(BASE, 'slug'))._unsafeUnwrapErr();
+    const error = (await fetchRandomPoemText(BASE))._unsafeUnwrapErr();
     expect(error).toMatchObject({ kind: 'network', message: 'Failed to fetch' });
   });
 
@@ -104,7 +93,7 @@ describe('fetchRandomPoemText outcomes', () => {
     new DOMException('The operation timed out', 'TimeoutError'),
   ])('maps a failed response body to network and preserves $name', async (cause) => {
     stubFetch(async () => failedBody(cause));
-    const error = (await fetchRandomPoemText(BASE, 'slug'))._unsafeUnwrapErr();
+    const error = (await fetchRandomPoemText(BASE))._unsafeUnwrapErr();
     expect(error).toEqual({
       kind: 'network',
       url: `${BASE}/v1/poems/random?option=slug`,
@@ -115,10 +104,10 @@ describe('fetchRandomPoemText outcomes', () => {
 
   it('maps a non-Error body rejection to a network error without a name', async () => {
     stubFetch(async () => failedBody('Connection closed'));
-    const error = (await fetchRandomPoemText(BASE, 'lines'))._unsafeUnwrapErr();
+    const error = (await fetchRandomPoemText(BASE))._unsafeUnwrapErr();
     expect(error).toEqual({
       kind: 'network',
-      url: `${BASE}/v1/poems/random?option=lines`,
+      url: `${BASE}/v1/poems/random?option=slug`,
       message: 'Connection closed',
     });
   });
@@ -128,22 +117,24 @@ describe('fetchRandomPoemText timeout', () => {
   it('aborts a hung request via the default-style signal and reports network', async () => {
     stubFetch((_url, init) => hangUntilAborted(init));
     const started = Date.now();
-    const error = (
-      await fetchRandomPoemText(BASE, 'slug', AbortSignal.timeout(40))
-    )._unsafeUnwrapErr();
+    const error = (await fetchRandomPoemText(BASE, AbortSignal.timeout(40)))._unsafeUnwrapErr();
     expect(error.kind).toBe('network');
     expect(Date.now() - started).toBeGreaterThanOrEqual(35);
   });
 
   it('aborts immediately when handed an already-aborted signal', async () => {
     const mock = stubFetch((_url, init) => hangUntilAborted(init));
-    const error = (await fetchRandomPoemText(BASE, 'slug', AbortSignal.abort()))._unsafeUnwrapErr();
+    const error = (await fetchRandomPoemText(BASE, AbortSignal.abort()))._unsafeUnwrapErr();
     expect(error.kind).toBe('network');
     expect(mock).toHaveBeenCalledTimes(1);
   });
 });
 
-const FAST = { attemptTimeoutMs: 1000, totalBudgetMs: 10_000, backoffBaseMs: 5 } as const;
+const FAST = {
+  attemptTimeoutMilliseconds: 1000,
+  totalBudgetMilliseconds: 10_000,
+  backoffBaseMilliseconds: 5,
+} as const;
 
 const ok =
   (slug = 'abcd'): Step =>
@@ -182,10 +173,10 @@ function stubFetchSteps(steps: readonly Step[]) {
   return { mock, at };
 }
 
-describe('fetchRandomPoemSlugWithRetry retry logic', () => {
+describe('fetchRandomPoemSlug retry logic', () => {
   it('resolves on the first success without retrying', async () => {
     const { mock } = stubFetchSteps([ok('abcd')]);
-    const result = await fetchRandomPoemSlugWithRetry(BASE, FAST);
+    const result = await fetchRandomPoemSlug(BASE, FAST);
     expect(result.isOk()).toBe(true);
     expect(result._unsafeUnwrap()).toBe('abcd');
     expect(mock).toHaveBeenCalledTimes(1);
@@ -193,14 +184,14 @@ describe('fetchRandomPoemSlugWithRetry retry logic', () => {
 
   it('retries after failures and returns the eventual success', async () => {
     const { mock } = stubFetchSteps([withStatus(500), withStatus(503), ok('wxyz')]);
-    const result = await fetchRandomPoemSlugWithRetry(BASE, FAST);
+    const result = await fetchRandomPoemSlug(BASE, FAST);
     expect(result._unsafeUnwrap()).toBe('wxyz');
     expect(mock).toHaveBeenCalledTimes(3);
   });
 
-  it('gives up after `attempts` failures and returns the last error', async () => {
+  it('gives up after `attemptCount` failures and returns the last error', async () => {
     const { mock } = stubFetchSteps([withStatus(500)]);
-    const result = await fetchRandomPoemSlugWithRetry(BASE, { ...FAST, attempts: 3 });
+    const result = await fetchRandomPoemSlug(BASE, { ...FAST, attemptCount: 3 });
     expect(result._unsafeUnwrapErr()).toMatchObject({ kind: 'http_error', status: 500 });
     expect(mock).toHaveBeenCalledTimes(3);
   });
@@ -210,7 +201,7 @@ describe('fetchRandomPoemSlugWithRetry retry logic', () => {
       async () => failedBody(new TypeError('First connection closed')),
       async () => failedBody(new TypeError('Last connection closed')),
     ]);
-    const result = await fetchRandomPoemSlugWithRetry(BASE, { ...FAST, attempts: 3 });
+    const result = await fetchRandomPoemSlug(BASE, { ...FAST, attemptCount: 3 });
     expect(result._unsafeUnwrapErr()).toMatchObject({
       kind: 'network',
       message: 'Last connection closed',
@@ -220,14 +211,14 @@ describe('fetchRandomPoemSlugWithRetry retry logic', () => {
 
   it('stops issuing requests the moment one succeeds', async () => {
     const { mock } = stubFetchSteps([withStatus(500), withStatus(500), ok('abcd')]);
-    const result = await fetchRandomPoemSlugWithRetry(BASE, { ...FAST, attempts: 10 });
+    const result = await fetchRandomPoemSlug(BASE, { ...FAST, attemptCount: 10 });
     expect(result.isOk()).toBe(true);
     expect(mock).toHaveBeenCalledTimes(3);
   });
 
   it('surfaces invalid_slug when the body is not a 4-letter slug', async () => {
     stubFetchSteps([ok('toolong')]);
-    const result = await fetchRandomPoemSlugWithRetry(BASE, { ...FAST, attempts: 1 });
+    const result = await fetchRandomPoemSlug(BASE, { ...FAST, attemptCount: 1 });
     expect(result._unsafeUnwrapErr()).toMatchObject({ kind: 'invalid_slug', raw: 'toolong' });
   });
 
@@ -242,21 +233,21 @@ describe('fetchRandomPoemSlugWithRetry retry logic', () => {
 
   it.each(retryableFailures)('retries after a %s failure', async (_kind, failingStep) => {
     const { mock } = stubFetchSteps([failingStep, ok('abcd')]);
-    const result = await fetchRandomPoemSlugWithRetry(BASE, FAST);
+    const result = await fetchRandomPoemSlug(BASE, FAST);
     expect(result.isOk()).toBe(true);
     expect(mock).toHaveBeenCalledTimes(2);
   });
 });
 
-describe('fetchRandomPoemSlugWithRetry backoff', () => {
+describe('fetchRandomPoemSlug backoff', () => {
   it('spaces retries with exponential backoff', async () => {
     useFakeClock();
     const { at } = stubFetchSteps([withStatus(500)]);
-    const pending = fetchRandomPoemSlugWithRetry(BASE, {
-      attempts: 4,
-      backoffBaseMs: 40,
-      attemptTimeoutMs: 1000,
-      totalBudgetMs: 10_000,
+    const pending = fetchRandomPoemSlug(BASE, {
+      attemptCount: 4,
+      backoffBaseMilliseconds: 40,
+      attemptTimeoutMilliseconds: 1000,
+      totalBudgetMilliseconds: 10_000,
     });
     await vi.runAllTimersAsync();
     await pending;
@@ -264,14 +255,14 @@ describe('fetchRandomPoemSlugWithRetry backoff', () => {
   });
 });
 
-describe('fetchRandomPoemSlugWithRetry timeout and budget', () => {
+describe('fetchRandomPoemSlug timeout and budget', () => {
   it('times out without AbortSignal.timeout, which Safari 15 lacks', async () => {
     useFakeClock();
     vi.spyOn(AbortSignal, 'timeout').mockImplementation(() => {
       throw new TypeError('AbortSignal.timeout is not a function');
     });
     const { mock } = stubFetchSteps([hang(), ok('abcd')]);
-    const pending = fetchRandomPoemSlugWithRetry(BASE, FAST);
+    const pending = fetchRandomPoemSlug(BASE, FAST);
     await vi.runAllTimersAsync();
     expect((await pending)._unsafeUnwrap()).toBe('abcd');
     expect(mock).toHaveBeenCalledTimes(2);
@@ -280,11 +271,11 @@ describe('fetchRandomPoemSlugWithRetry timeout and budget', () => {
   it('times out a single hung attempt and maps it to a network error', async () => {
     const startedAt = Date.now();
     const { mock } = stubFetchSteps([hang()]);
-    const result = await fetchRandomPoemSlugWithRetry(BASE, {
-      attempts: 1,
-      attemptTimeoutMs: 40,
-      totalBudgetMs: 10_000,
-      backoffBaseMs: 5,
+    const result = await fetchRandomPoemSlug(BASE, {
+      attemptCount: 1,
+      attemptTimeoutMilliseconds: 40,
+      totalBudgetMilliseconds: 10_000,
+      backoffBaseMilliseconds: 5,
     });
     expect(result._unsafeUnwrapErr().kind).toBe('network');
     expect(mock).toHaveBeenCalledTimes(1);
@@ -293,11 +284,11 @@ describe('fetchRandomPoemSlugWithRetry timeout and budget', () => {
 
   it('keeps retrying hung attempts up to the limit when the budget allows', async () => {
     const { mock } = stubFetchSteps([hang()]);
-    const result = await fetchRandomPoemSlugWithRetry(BASE, {
-      attempts: 3,
-      attemptTimeoutMs: 30,
-      totalBudgetMs: 10_000,
-      backoffBaseMs: 5,
+    const result = await fetchRandomPoemSlug(BASE, {
+      attemptCount: 3,
+      attemptTimeoutMilliseconds: 30,
+      totalBudgetMilliseconds: 10_000,
+      backoffBaseMilliseconds: 5,
     });
     expect(result._unsafeUnwrapErr().kind).toBe('network');
     expect(mock).toHaveBeenCalledTimes(3);
@@ -307,11 +298,11 @@ describe('fetchRandomPoemSlugWithRetry timeout and budget', () => {
     useFakeClock();
     const startedAt = Date.now();
     const { mock } = stubFetchSteps([hang()]);
-    const pending = fetchRandomPoemSlugWithRetry(BASE, {
-      attempts: 50,
-      attemptTimeoutMs: 20,
-      totalBudgetMs: 200,
-      backoffBaseMs: 5,
+    const pending = fetchRandomPoemSlug(BASE, {
+      attemptCount: 50,
+      attemptTimeoutMilliseconds: 20,
+      totalBudgetMilliseconds: 200,
+      backoffBaseMilliseconds: 5,
     });
     await vi.runAllTimersAsync();
     const result = await pending;
@@ -324,11 +315,11 @@ describe('fetchRandomPoemSlugWithRetry timeout and budget', () => {
     useFakeClock();
     const startedAt = Date.now();
     const { mock } = stubFetchSteps([hang()]);
-    const pending = fetchRandomPoemSlugWithRetry(BASE, {
-      attempts: 3,
-      attemptTimeoutMs: 5000,
-      totalBudgetMs: 100,
-      backoffBaseMs: 5,
+    const pending = fetchRandomPoemSlug(BASE, {
+      attemptCount: 3,
+      attemptTimeoutMilliseconds: 5000,
+      totalBudgetMilliseconds: 100,
+      backoffBaseMilliseconds: 5,
     });
     await vi.runAllTimersAsync();
     const result = await pending;
@@ -342,7 +333,7 @@ describe('fetchRandomPoemSlugWithRetry timeout and budget', () => {
     Reflect.deleteProperty(AbortSignal, 'any');
     try {
       stubFetchSteps([ok('abcd')]);
-      const result = await fetchRandomPoemSlugWithRetry(BASE, FAST);
+      const result = await fetchRandomPoemSlug(BASE, FAST);
       expect(result._unsafeUnwrap()).toBe('abcd');
     } finally {
       if (any) Object.defineProperty(AbortSignal, 'any', any);

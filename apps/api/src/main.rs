@@ -7,19 +7,19 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use qafiyah_api::config::Config;
-use qafiyah_api::constants::{
+use qafiyah_api::database::{
     PG_ACCOUNTS_POOL_MAX_CONNECTIONS, PG_ACQUIRE_TIMEOUT_SECONDS, PG_CONNECT_RETRY_SECONDS,
     PG_POOL_MAX_CONNECTIONS,
 };
-use qafiyah_api::sentry;
+use qafiyah_api::observability::sentry;
 use qafiyah_api::state::AppState;
 
 #[global_allocator]
 static ALLOCATOR: mimalloc::MiMalloc = mimalloc::MiMalloc;
 
 fn main() {
-    let traces = qafiyah_api::traces::from_env();
-    if qafiyah_api::log::init(
+    let traces = qafiyah_api::observability::tracing::from_env();
+    if qafiyah_api::observability::logging::init(
         &std::env::var("ENVIRONMENT").unwrap_or_default(),
         traces.as_ref().ok().and_then(Option::as_ref),
     )
@@ -39,7 +39,7 @@ fn main() {
         }
     };
 
-    let reporting = sentry::Config::from_env(config.environment.clone());
+    let reporting = sentry::SentryConfig::from_env(config.environment.clone());
     let _guard = sentry::init(&reporting);
 
     let runtime = match tokio::runtime::Builder::new_multi_thread()
@@ -61,30 +61,30 @@ fn main() {
 }
 
 async fn serve(config: Config) {
-    let pg = match qafiyah_api::db::pool(
+    let corpus = match qafiyah_api::database::pool(
         &config.database_url,
         PG_POOL_MAX_CONNECTIONS,
         Duration::from_secs(PG_ACQUIRE_TIMEOUT_SECONDS),
-        qafiyah_api::db::corpus_setup(),
+        qafiyah_api::database::corpus_setup(),
         Duration::from_secs(PG_CONNECT_RETRY_SECONDS),
     ) {
         Ok(pool) => pool,
         Err(e) => {
-            tracing::error!(stage = "boot_db", error = %e);
+            tracing::error!(stage = "boot_database", error = %e);
             std::process::exit(1);
         }
     };
 
-    if let Err(e) = qafiyah_api::db::migrate(&config.database_url_accounts).await {
+    if let Err(e) = qafiyah_api::database::migrate(&config.accounts_database_url).await {
         tracing::error!(stage = "migrate", error = %e);
         std::process::exit(1);
     }
 
-    let accounts = match qafiyah_api::db::pool(
-        &config.database_url_accounts,
+    let accounts = match qafiyah_api::database::pool(
+        &config.accounts_database_url,
         PG_ACCOUNTS_POOL_MAX_CONNECTIONS,
         Duration::from_secs(PG_ACQUIRE_TIMEOUT_SECONDS),
-        qafiyah_api::db::accounts_setup(),
+        qafiyah_api::database::accounts_setup(),
         Duration::from_secs(PG_CONNECT_RETRY_SECONDS),
     ) {
         Ok(pool) => pool,
@@ -94,11 +94,11 @@ async fn serve(config: Config) {
         }
     };
 
-    let metrics = qafiyah_api::metrics::Metrics::default();
-    metrics.set_mcp_hourly_limit(config.mcp.requests);
-    let search = match qafiyah_api::search_index::Tantivy::open(
-        std::path::Path::new(&config.search_index_dir),
-        std::path::Path::new(&config.search_dictionary_dir),
+    let metrics = qafiyah_api::observability::metrics::Metrics::default();
+    metrics.set_mcp_hourly_request_limit(config.mcp_request_limits.hourly_request_limit);
+    let search = match qafiyah_api::features::search::index::TantivyIndex::open(
+        std::path::Path::new(&config.search_index_directory),
+        std::path::Path::new(&config.search_dictionary_directory),
         metrics.clone(),
     ) {
         Ok(search) => Arc::new(search),
@@ -127,7 +127,7 @@ async fn serve(config: Config) {
         tokio::spawn(
             axum::serve(
                 metrics_listener,
-                qafiyah_api::metrics::router(metrics.clone()),
+                qafiyah_api::observability::metrics::router(metrics.clone()),
             )
             .into_future(),
         );
@@ -136,19 +136,21 @@ async fn serve(config: Config) {
     tracing::info!(stage = "ready", port = config.port);
 
     let state = AppState::new(
-        pg,
+        corpus,
         accounts.clone(),
         search,
-        config.keys,
-        config.anon_requests,
-        config.mcp,
+        config.static_api_keys,
+        config.anonymous_hourly_request_limit,
+        config.mcp_request_limits,
         metrics,
     )
     .with_trusted_proxies(config.trusted_proxies);
-    qafiyah_api::rate_limit::sweeper(state.limiter.clone());
-    qafiyah_api::accounts::usage::flusher(
+    qafiyah_api::rate_limit::layer::spawn_window_sweeper(state.limiter.clone());
+    qafiyah_api::features::accounts::usage::service::spawn_usage_flusher(
         state.usage.clone(),
-        Arc::new(qafiyah_api::db::usage::PgUsage::new(accounts)),
+        Arc::new(
+            qafiyah_api::features::accounts::usage::repository::PgUsageRepository::new(accounts),
+        ),
     );
 
     let app = qafiyah_api::app(state);

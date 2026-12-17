@@ -12,7 +12,7 @@ const isHtml = (res: Response): boolean => (res.headers.get('content-type') ?? '
 
 export const securityProbes: readonly Probe[] = [
   {
-    url: `${SEARCH}?q=${encodeURIComponent(CRLF_PAYLOAD)}`,
+    url: `${SEARCH}?query=${encodeURIComponent(CRLF_PAYLOAD)}`,
     expect: 'healthy',
     note: 'CRLF in query must not split response headers',
     check: (_body, res) =>

@@ -1,0 +1,453 @@
+use base64::Engine;
+use base64::engine::general_purpose::URL_SAFE_NO_PAD;
+use serde::de::DeserializeOwned;
+use serde::{Deserialize, Deserializer, Serialize, de};
+use utoipa::openapi::RefOr;
+use utoipa::openapi::schema::{ObjectBuilder, Schema, Type};
+
+use crate::features::search::types::MAX_SEARCH_RESULT_COUNT;
+
+pub const MAX_CURSOR_LENGTH: usize = 512;
+
+#[derive(Debug, Clone, PartialEq)]
+pub enum Cursor<K> {
+    After(K),
+    Before(K),
+}
+
+impl<K> Cursor<K> {
+    pub fn key(&self) -> &K {
+        match self {
+            Self::After(key) | Self::Before(key) => key,
+        }
+    }
+
+    pub fn is_before(&self) -> bool {
+        matches!(self, Self::Before(_))
+    }
+}
+
+#[derive(Debug, PartialEq)]
+pub struct Page<T, K> {
+    pub items: Vec<T>,
+    pub next_cursor: Option<Cursor<K>>,
+    pub previous_cursor: Option<Cursor<K>>,
+}
+
+impl<T, K> Page<T, K> {
+    pub fn empty() -> Self {
+        Self {
+            items: Vec::new(),
+            next_cursor: None,
+            previous_cursor: None,
+        }
+    }
+
+    pub fn map<U>(self, convert: impl FnMut(T) -> U) -> Page<U, K> {
+        Page {
+            items: self.items.into_iter().map(convert).collect(),
+            next_cursor: self.next_cursor,
+            previous_cursor: self.previous_cursor,
+        }
+    }
+}
+
+pub fn fetch_limit(page_size: u32) -> i64 {
+    i64::from(page_size).saturating_add(1)
+}
+
+pub fn rank_window(cursor: Option<&Cursor<i32>>, page_size: u32) -> (i32, i32) {
+    let span = i32::try_from(fetch_limit(page_size)).unwrap_or(i32::MAX);
+    match cursor {
+        Some(Cursor::Before(rank)) => (rank.saturating_sub(span).max(1), rank.saturating_sub(1)),
+        Some(Cursor::After(rank)) => (rank.saturating_add(1), rank.saturating_add(span)),
+        None => (1, span),
+    }
+}
+
+pub fn build_page<T, K>(
+    mut rows: Vec<T>,
+    cursor: Option<&Cursor<K>>,
+    page_size: u32,
+    key: impl Fn(&T) -> K,
+) -> Page<T, K> {
+    let page_size = usize::try_from(page_size).unwrap_or(usize::MAX);
+    let more = rows.len() > page_size;
+    rows.truncate(page_size);
+    let backward = cursor.is_some_and(Cursor::is_before);
+    if backward {
+        rows.reverse();
+    }
+    let first = rows.first().map(&key);
+    let last = rows.last().map(&key);
+    let (next_cursor, previous_cursor) = match cursor {
+        None => (last.filter(|_| more).map(Cursor::After), None),
+        Some(Cursor::After(_)) => (
+            last.filter(|_| more).map(Cursor::After),
+            first.map(Cursor::Before),
+        ),
+        Some(Cursor::Before(_)) => (
+            last.map(Cursor::After),
+            first.filter(|_| more).map(Cursor::Before),
+        ),
+    };
+    Page {
+        items: rows,
+        next_cursor,
+        previous_cursor,
+    }
+}
+
+pub trait CursorKey: Sized {
+    type Wire: Serialize + DeserializeOwned;
+
+    fn into_wire(self) -> Self::Wire;
+    fn from_wire(wire: Self::Wire) -> Self;
+}
+
+impl CursorKey for i32 {
+    type Wire = Self;
+
+    fn into_wire(self) -> Self {
+        self
+    }
+
+    fn from_wire(wire: Self) -> Self {
+        wire
+    }
+}
+
+#[derive(Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+enum Wire<W> {
+    After(W),
+    Before(W),
+}
+
+#[derive(Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Offset {
+    offset: u32,
+}
+
+fn to_text<T: Serialize>(value: &T) -> String {
+    URL_SAFE_NO_PAD.encode(serde_json::to_vec(value).unwrap_or_default())
+}
+
+fn from_text<T: DeserializeOwned>(raw: &str) -> Option<T> {
+    let bytes = URL_SAFE_NO_PAD.decode(raw).ok()?;
+    serde_json::from_slice(&bytes).ok()
+}
+
+pub fn encode_cursor<K: CursorKey>(cursor: Cursor<K>) -> String {
+    to_text(&match cursor {
+        Cursor::After(key) => Wire::After(key.into_wire()),
+        Cursor::Before(key) => Wire::Before(key.into_wire()),
+    })
+}
+
+pub fn decode_cursor<K: CursorKey>(raw: &str) -> Option<Cursor<K>> {
+    Some(match from_text::<Wire<K::Wire>>(raw)? {
+        Wire::After(wire) => Cursor::After(K::from_wire(wire)),
+        Wire::Before(wire) => Cursor::Before(K::from_wire(wire)),
+    })
+}
+
+pub fn encode_offset_cursor(offset: u32) -> String {
+    to_text(&Offset { offset })
+}
+
+pub fn decode_offset_cursor(raw: &str) -> Option<u32> {
+    from_text::<Offset>(raw).map(|wire| wire.offset)
+}
+
+pub const NOT_A_CURSOR: &str =
+    "must be the `nextCursor` or `previousCursor` value of a page of this list";
+
+fn cursor_schema() -> RefOr<Schema> {
+    ObjectBuilder::new()
+        .schema_type(Type::String)
+        .max_length(Some(MAX_CURSOR_LENGTH))
+        .pattern(Some("^[A-Za-z0-9_-]+$"))
+        .into()
+}
+
+fn cursor_text<'de, D: Deserializer<'de>>(deserializer: D) -> Result<String, D::Error> {
+    let raw = String::deserialize(deserializer)?;
+    if raw.len() > MAX_CURSOR_LENGTH {
+        return Err(de::Error::custom(NOT_A_CURSOR));
+    }
+    Ok(raw)
+}
+
+#[derive(Debug)]
+pub struct PageCursor<K>(Cursor<K>);
+
+impl<K: CursorKey> PageCursor<K> {
+    pub fn parse(raw: &str) -> Result<Self, String> {
+        decode_cursor(raw)
+            .map(Self)
+            .ok_or_else(|| NOT_A_CURSOR.to_string())
+    }
+
+    pub fn into_inner(self) -> Cursor<K> {
+        self.0
+    }
+}
+
+impl<'de, K: CursorKey> Deserialize<'de> for PageCursor<K> {
+    fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        Self::parse(&cursor_text(deserializer)?).map_err(de::Error::custom)
+    }
+}
+
+impl<K> utoipa::PartialSchema for PageCursor<K> {
+    fn schema() -> RefOr<Schema> {
+        cursor_schema()
+    }
+}
+
+pub type IdCursor = PageCursor<i32>;
+
+#[derive(Debug, Clone, Copy)]
+pub struct OffsetCursor<const PAGE_SIZE: u32>(u32);
+
+impl<const PAGE_SIZE: u32> OffsetCursor<PAGE_SIZE> {
+    pub fn parse(raw: &str) -> Result<Self, String> {
+        decode_offset_cursor(raw)
+            .filter(|offset| offset.saturating_add(PAGE_SIZE) <= MAX_SEARCH_RESULT_COUNT)
+            .map(Self)
+            .ok_or_else(|| NOT_A_CURSOR.to_string())
+    }
+
+    pub fn offset(self) -> u32 {
+        self.0
+    }
+}
+
+impl<'de, const PAGE_SIZE: u32> Deserialize<'de> for OffsetCursor<PAGE_SIZE> {
+    fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        Self::parse(&cursor_text(deserializer)?).map_err(de::Error::custom)
+    }
+}
+
+impl<const PAGE_SIZE: u32> utoipa::PartialSchema for OffsetCursor<PAGE_SIZE> {
+    fn schema() -> RefOr<Schema> {
+        cursor_schema()
+    }
+}
+
+#[derive(Debug, Deserialize, utoipa::IntoParams)]
+#[serde(deny_unknown_fields)]
+#[into_params(parameter_in = Query)]
+pub struct SlugPageParams {
+    /// The `nextCursor` or `previousCursor` value of a page of slugs. Leave it out for the first page.
+    #[param(inline, example = "eyJhZnRlciI6MX0")]
+    pub cursor: Option<IdCursor>,
+}
+
+#[cfg(test)]
+mod tests {
+
+    use super::*;
+    use crate::features::poets::types::PoetCursorKey;
+
+    fn page(rows: &[i32], cursor: Option<Cursor<i32>>) -> Page<i32, i32> {
+        build_page(rows.to_vec(), cursor.as_ref(), 3, |row| *row)
+    }
+
+    #[test]
+    fn a_rank_window_starts_at_rank_one_and_fetches_one_extra_row() {
+        assert_eq!(rank_window(None, 3), (1, 4));
+    }
+
+    #[test]
+    fn a_rank_window_after_a_rank_starts_on_the_next_rank() {
+        assert_eq!(rank_window(Some(&Cursor::After(4)), 3), (5, 8));
+    }
+
+    #[test]
+    fn a_rank_window_before_a_rank_never_goes_below_rank_one() {
+        assert_eq!(rank_window(Some(&Cursor::Before(3)), 3), (1, 2));
+    }
+
+    #[test]
+    fn the_first_page_points_forward_only_when_a_row_is_left_over() {
+        assert_eq!(
+            page(&[1, 2, 3, 4], None),
+            Page {
+                items: vec![1, 2, 3],
+                next_cursor: Some(Cursor::After(3)),
+                previous_cursor: None
+            }
+        );
+        assert_eq!(
+            page(&[1, 2, 3], None),
+            Page {
+                items: vec![1, 2, 3],
+                next_cursor: None,
+                previous_cursor: None
+            }
+        );
+    }
+
+    #[test]
+    fn a_page_after_a_cursor_points_back_to_its_first_row() {
+        assert_eq!(
+            page(&[4, 5, 6, 7], Some(Cursor::After(3))),
+            Page {
+                items: vec![4, 5, 6],
+                next_cursor: Some(Cursor::After(6)),
+                previous_cursor: Some(Cursor::Before(4))
+            }
+        );
+        assert_eq!(
+            page(&[7], Some(Cursor::After(6))),
+            Page {
+                items: vec![7],
+                next_cursor: None,
+                previous_cursor: Some(Cursor::Before(7))
+            }
+        );
+    }
+
+    #[test]
+    fn a_page_before_a_cursor_arrives_nearest_first_and_reads_in_list_order() {
+        assert_eq!(
+            page(&[6, 5, 4, 3], Some(Cursor::Before(7))),
+            Page {
+                items: vec![4, 5, 6],
+                next_cursor: Some(Cursor::After(6)),
+                previous_cursor: Some(Cursor::Before(4))
+            }
+        );
+        assert_eq!(
+            page(&[3, 2, 1], Some(Cursor::Before(4))),
+            Page {
+                items: vec![1, 2, 3],
+                next_cursor: Some(Cursor::After(3)),
+                previous_cursor: None
+            }
+        );
+    }
+
+    #[test]
+    fn an_empty_page_points_nowhere() {
+        for cursor in [None, Some(Cursor::After(9)), Some(Cursor::Before(1))] {
+            assert_eq!(
+                page(&[], cursor),
+                Page {
+                    items: vec![],
+                    next_cursor: None,
+                    previous_cursor: None
+                }
+            );
+        }
+    }
+
+    #[test]
+    fn walking_forward_then_back_visits_the_same_pages() {
+        let all: Vec<i32> = (1..=10).collect();
+        let fetch = |cursor: Option<&Cursor<i32>>| {
+            let rows: Vec<i32> = match cursor {
+                None => all.iter().copied().take(4).collect(),
+                Some(Cursor::After(k)) => all.iter().copied().filter(|r| r > k).take(4).collect(),
+                Some(Cursor::Before(k)) => all
+                    .iter()
+                    .rev()
+                    .copied()
+                    .filter(|r| r < k)
+                    .take(4)
+                    .collect(),
+            };
+            build_page(rows, cursor, 3, |row| *row)
+        };
+        let mut forward = vec![fetch(None)];
+        while let Some(next) = forward.last().and_then(|page| page.next_cursor.clone()) {
+            forward.push(fetch(Some(&next)));
+        }
+        let pages: Vec<Vec<i32>> = forward.iter().map(|page| page.items.clone()).collect();
+        assert_eq!(
+            pages,
+            [vec![1, 2, 3], vec![4, 5, 6], vec![7, 8, 9], vec![10]]
+        );
+        let mut back = vec![forward.last().expect("a last page").items.clone()];
+        let mut cursor = forward.last().and_then(|page| page.previous_cursor.clone());
+        while let Some(prev) = cursor {
+            let page = fetch(Some(&prev));
+            back.push(page.items.clone());
+            cursor = page.previous_cursor;
+        }
+        back.reverse();
+        assert_eq!(back, pages);
+    }
+
+    #[test]
+    fn a_cursor_is_url_safe_json_that_reads_back_as_itself() {
+        assert_eq!(encode_cursor(Cursor::After(1264)), "eyJhZnRlciI6MTI2NH0");
+        assert_eq!(
+            decode_cursor::<i32>("eyJhZnRlciI6MTI2NH0"),
+            Some(Cursor::After(1264))
+        );
+        assert_eq!(
+            decode_cursor(&encode_cursor(Cursor::Before(7))),
+            Some(Cursor::Before(7))
+        );
+        assert_eq!(decode_offset_cursor(&encode_offset_cursor(40)), Some(40));
+        let poet = PoetCursorKey {
+            score: Some(2.5),
+            poem_count: 12,
+            name_sort: "احمد".into(),
+            id: 7,
+        };
+        let raw = encode_cursor(Cursor::Before(poet.clone()));
+        assert!(
+            raw.bytes()
+                .all(|byte| byte.is_ascii_alphanumeric() || b"-_".contains(&byte))
+        );
+        assert_eq!(decode_cursor(&raw), Some(Cursor::Before(poet)));
+    }
+
+    #[test]
+    fn anything_but_a_cursor_of_the_right_kind_is_refused() {
+        for raw in ["", "1264", "eyJhZnRlciI6MTI2NH0=", "not base64!", "e30"] {
+            assert_eq!(decode_cursor::<i32>(raw), None, "{raw}");
+        }
+        assert_eq!(
+            decode_cursor::<i32>(&to_text(&serde_json::json!({ "after": "x" }))),
+            None
+        );
+        assert_eq!(
+            decode_cursor::<i32>(&to_text(&serde_json::json!({ "after": 1, "x": 2 }))),
+            None
+        );
+        assert_eq!(
+            decode_cursor::<PoetCursorKey>(&encode_cursor(Cursor::After(5))),
+            None
+        );
+        assert_eq!(decode_offset_cursor(&encode_cursor(Cursor::After(5))), None);
+        assert_eq!(decode_cursor::<i32>(&encode_offset_cursor(5)), None);
+    }
+
+    #[test]
+    fn a_cursor_parameter_reads_only_a_cursor_that_a_page_gave_out() {
+        let next = encode_cursor(Cursor::After(1264));
+        assert!(matches!(
+            PageCursor::<i32>::parse(&next).unwrap().into_inner(),
+            Cursor::After(1264)
+        ));
+        assert_eq!(PageCursor::<i32>::parse("2").unwrap_err(), NOT_A_CURSOR);
+        let long = "A".repeat(MAX_CURSOR_LENGTH + 1);
+        assert!(serde_html_form::from_str::<SlugPageParams>(&format!("cursor={long}")).is_err());
+    }
+
+    #[test]
+    fn a_search_cursor_stays_inside_the_result_window() {
+        let last = encode_offset_cursor(MAX_SEARCH_RESULT_COUNT - 20);
+        assert_eq!(OffsetCursor::<20>::parse(&last).unwrap().offset(), 9980);
+        let past = encode_offset_cursor(MAX_SEARCH_RESULT_COUNT - 19);
+        assert_eq!(OffsetCursor::<20>::parse(&past).unwrap_err(), NOT_A_CURSOR);
+        let poems = encode_cursor(Cursor::After(1));
+        assert!(OffsetCursor::<20>::parse(&poems).is_err());
+    }
+}

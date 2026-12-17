@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 
-import { DEFAULT_SOCIAL_IMAGE, LOGO_SOCIAL_IMAGE } from '@/lib/constants/site-meta';
+import { DEFAULT_SOCIAL_IMAGE, LOGO_SOCIAL_IMAGE } from '@/lib/seo/site';
 
-import { poetAvatarImage, resolveSocialImages } from './social-images';
+import { poetAvatarImage, chooseSocialImages } from './social-images';
 
 const poet = { name: 'مارية الرفاعي', slug: 'ZUqh' };
 
@@ -26,9 +26,9 @@ describe('poetAvatarImage', () => {
   });
 });
 
-describe('resolveSocialImages', () => {
+describe('chooseSocialImages', () => {
   it('shows the open graph banner outside twitter and the square logo on twitter by default', () => {
-    expect(resolveSocialImages(undefined)).toEqual({
+    expect(chooseSocialImages(undefined)).toEqual({
       openGraph: DEFAULT_SOCIAL_IMAGE,
       twitter: LOGO_SOCIAL_IMAGE,
     });
@@ -36,6 +36,6 @@ describe('resolveSocialImages', () => {
 
   it('uses a page image on both when the page has one', () => {
     const avatar = poetAvatarImage({ ...poet, hasAvatar: true });
-    expect(resolveSocialImages(avatar)).toEqual({ openGraph: avatar, twitter: avatar });
+    expect(chooseSocialImages(avatar)).toEqual({ openGraph: avatar, twitter: avatar });
   });
 });

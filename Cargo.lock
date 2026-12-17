@@ -2412,6 +2412,7 @@ dependencies = [
  "opentelemetry-http",
  "opentelemetry-otlp",
  "opentelemetry_sdk",
+ "percent-encoding",
  "prometheus-client",
  "prost",
  "qafiyah-corpus",

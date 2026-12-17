@@ -307,9 +307,8 @@ type Watched = { proc: Subprocess; ready: Promise<void>; streaming: Promise<void
 const SERVICE_FAILURE_STAGES = new Set([
   'env',
   'runtime',
-  'boot_db',
-  'boot_es',
-  'boot_api',
+  'boot_database',
+  'boot_api_client',
   'bind',
   'bind_metrics',
   'serve',
@@ -365,7 +364,7 @@ function startService(
       const status = readNumber(parsed, 'status_code');
       const method = readString(parsed, 'method');
       const path = readString(parsed, 'path');
-      const duration = readNumber(parsed, 'duration_ms');
+      const duration = readNumber(parsed, 'duration_milliseconds');
       say(`${prefix} │ ${red(String(status))} ${method} ${path} (${duration}ms)`);
       return;
     }
@@ -488,7 +487,6 @@ process.env['PG_READER_PASSWORD'] ??= 'qafiyah-dev-pg-reader';
 process.env['PG_ACCOUNTS_PASSWORD'] ??= 'qafiyah-dev-pg-accounts';
 process.env['PG_MONITOR_PASSWORD'] ??= 'qafiyah-dev-pg-monitor';
 process.env['GRAFANA_ADMIN_PASSWORD'] ??= 'qafiyah-dev-grafana';
-process.env['INTERNAL_API_KEY'] = process.env['API_KEY_INTERNAL'] ?? '';
 
 await prerequisitesStage();
 await dumpStage();
@@ -522,7 +520,7 @@ await ensureWebEnvFile();
 
 const urls = serviceUrls(process.env);
 process.env['DATABASE_URL'] = urls.database;
-process.env['DATABASE_URL_ACCOUNTS'] = urls.accounts;
+process.env['ACCOUNTS_DATABASE_URL'] = urls.accounts;
 process.env['SEARCH_INDEX_DIR'] = `${ROOT}/.dev/search-index`;
 process.env['SEARCH_DICTIONARY_DIR'] = `${ROOT}/crates/search/hunspell/ar`;
 

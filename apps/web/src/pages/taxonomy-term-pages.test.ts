@@ -4,11 +4,11 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { SSRManifest } from 'astro';
 
 vi.mock('@/lib/server/client', () => ({ apiServer: { GET: vi.fn() } }));
-vi.mock('@/lib/server/cache', () => ({ CACHE_HTML: 'cache-html', CACHE_NONE: 'cache-none' }));
+vi.mock('@/lib/server/cache', () => ({ CACHE_HTML: 'cache-html', CACHE_NO_STORE: 'cache-none' }));
 vi.mock('@/lib/observability/report-error', () => ({ reportError: vi.fn() }));
 
 import { apiServer } from '@/lib/server/client';
-import { failure, ok, okIn } from '@/test/api-results';
+import { failure, ok, okInLocale } from '@/test/api-results';
 
 import TaxonomyTermPage from './[taxonomy]/[slug].astro';
 
@@ -65,11 +65,11 @@ describe.each(SECTIONS)('GET /%s/[slug]', (section) => {
                 meter: { name: 'الطويل', slug: 'altawil' },
               },
             ],
-            total: 31,
-            next: 'n',
-            prev: null,
+            totalCount: 31,
+            nextCursor: 'n',
+            previousCursor: null,
           })
-        : okIn({ data: { name: 'الطويل', slug: 'altawil', poemsCount: 31 } }, 'ar')
+        : okInLocale({ data: { name: 'الطويل', slug: 'altawil', poemCount: 31 } }, 'ar')
     );
     const response = await render(section, `${base}?cursor=b`);
     expect(response.status).toBe(301);

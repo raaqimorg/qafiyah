@@ -85,7 +85,7 @@ process.exit(
     title: 'Cross-app imports detected:',
     lines: violations,
     rule: [
-      'Apps must not depend on sibling apps. Move shared code to packages/* or call across HTTP.',
+      'Apps must not depend on sibling apps. Move shared constants to the root config.ts, or call across HTTP.',
     ],
     ok: 'No cross-app imports.',
   })

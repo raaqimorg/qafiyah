@@ -2,50 +2,45 @@ use std::sync::Arc;
 
 use ipnet::IpNet;
 
-use crate::accounts::cache::KeyCache;
-use crate::accounts::keys::KeyRepository;
-use crate::accounts::sessions::SessionRepository;
-use crate::accounts::usage::UsageRecorder;
-use crate::accounts::users::UserRepository;
-use crate::auth::Keys;
-use crate::db::PgPool;
-use crate::db::feelings::PgFeelings;
-use crate::db::keys::PgKeys;
-use crate::db::poems::PgPoems;
-use crate::db::poets::PgPoets;
-use crate::db::sessions::PgSessions;
-use crate::db::taxonomy::PgTaxonomy;
-use crate::db::translations::PgTranslations;
-use crate::db::users::PgUsers;
-use crate::db::word_endings::PgWordEndings;
-use crate::domain::feelings::FeelingRepository;
-use crate::domain::poems::PoemRepository;
-use crate::domain::poets::PoetRepository;
-use crate::domain::search::SearchIndex;
-use crate::domain::taxonomy::TaxonomyRepository;
-use crate::domain::translations::TranslationRepository;
-use crate::domain::word_endings::WordEndingRepository;
-use crate::metrics::Metrics;
-use crate::rate_limit::{Limiter, McpLimits};
+use crate::database::PgPool;
+use crate::features::accounts::api_keys::cache::ApiKeyCache;
+use crate::features::accounts::api_keys::repository::ApiKeyRepository;
+use crate::features::accounts::api_keys::repository::PgApiKeyRepository;
+use crate::features::accounts::api_keys::static_api_keys::StaticApiKeys;
+use crate::features::accounts::sessions::repository::PgSessionRepository;
+use crate::features::accounts::sessions::repository::SessionRepository;
+use crate::features::accounts::usage::service::UsageRecorder;
+use crate::features::accounts::users::repository::PgUserRepository;
+use crate::features::accounts::users::repository::UserRepository;
+use crate::features::feelings::repository::{FeelingRepository, PgFeelingRepository};
+use crate::features::poems::repository::{PgPoemRepository, PoemRepository};
+use crate::features::poets::repository::{PgPoetRepository, PoetRepository};
+use crate::features::search::service::SearchIndex;
+use crate::features::taxonomies::repository::{PgTaxonomyRepository, TaxonomyRepository};
+use crate::features::translations::repository::{PgTranslationRepository, TranslationRepository};
+use crate::features::word_endings::repository::{PgWordEndingRepository, WordEndingRepository};
+use crate::observability::metrics::Metrics;
+use crate::rate_limit::buckets::McpRequestLimits;
+use crate::rate_limit::limiter::Limiter;
 
 #[derive(Clone)]
 pub struct AppState {
     pub poems: Arc<dyn PoemRepository>,
     pub poets: Arc<dyn PoetRepository>,
-    pub taxonomy: Arc<dyn TaxonomyRepository>,
+    pub taxonomies: Arc<dyn TaxonomyRepository>,
     pub feelings: Arc<dyn FeelingRepository>,
     pub word_endings: Arc<dyn WordEndingRepository>,
     pub translations: Arc<dyn TranslationRepository>,
     pub search: Arc<dyn SearchIndex>,
     pub users: Arc<dyn UserRepository>,
     pub sessions: Arc<dyn SessionRepository>,
-    pub api_keys: Arc<dyn KeyRepository>,
-    pub keys: Arc<Keys>,
+    pub api_keys: Arc<dyn ApiKeyRepository>,
+    pub static_api_keys: Arc<StaticApiKeys>,
     pub limiter: Arc<Limiter>,
-    pub key_cache: Arc<KeyCache>,
+    pub api_key_cache: Arc<ApiKeyCache>,
     pub usage: Arc<UsageRecorder>,
-    pub anon_requests: u32,
-    pub mcp: McpLimits,
+    pub anonymous_hourly_request_limit: u32,
+    pub mcp_request_limits: McpRequestLimits,
     pub trusted_proxies: Arc<[IpNet]>,
     pub metrics: Metrics,
 }
@@ -55,28 +50,28 @@ impl AppState {
         corpus: PgPool,
         accounts: PgPool,
         search: Arc<dyn SearchIndex>,
-        keys: Keys,
-        anon_requests: u32,
-        mcp: McpLimits,
+        static_api_keys: StaticApiKeys,
+        anonymous_hourly_request_limit: u32,
+        mcp_request_limits: McpRequestLimits,
         metrics: Metrics,
     ) -> Self {
         Self {
-            poems: Arc::new(PgPoems::new(corpus.clone())),
-            poets: Arc::new(PgPoets::new(corpus.clone())),
-            taxonomy: Arc::new(PgTaxonomy::new(corpus.clone())),
-            feelings: Arc::new(PgFeelings::new(corpus.clone())),
-            word_endings: Arc::new(PgWordEndings::new(corpus.clone())),
-            translations: Arc::new(PgTranslations::new(corpus)),
+            poems: Arc::new(PgPoemRepository::new(corpus.clone())),
+            poets: Arc::new(PgPoetRepository::new(corpus.clone())),
+            taxonomies: Arc::new(PgTaxonomyRepository::new(corpus.clone())),
+            feelings: Arc::new(PgFeelingRepository::new(corpus.clone())),
+            word_endings: Arc::new(PgWordEndingRepository::new(corpus.clone())),
+            translations: Arc::new(PgTranslationRepository::new(corpus)),
             search,
-            users: Arc::new(PgUsers::new(accounts.clone())),
-            sessions: Arc::new(PgSessions::new(accounts.clone())),
-            api_keys: Arc::new(PgKeys::new(accounts)),
-            keys: Arc::new(keys),
+            users: Arc::new(PgUserRepository::new(accounts.clone())),
+            sessions: Arc::new(PgSessionRepository::new(accounts.clone())),
+            api_keys: Arc::new(PgApiKeyRepository::new(accounts)),
+            static_api_keys: Arc::new(static_api_keys),
             limiter: Arc::new(Limiter::default()),
-            key_cache: Arc::new(KeyCache::default()),
+            api_key_cache: Arc::new(ApiKeyCache::default()),
             usage: Arc::new(UsageRecorder::default()),
-            anon_requests,
-            mcp,
+            anonymous_hourly_request_limit,
+            mcp_request_limits,
             trusted_proxies: Arc::default(),
             metrics,
         }

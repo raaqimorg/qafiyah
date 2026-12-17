@@ -1,76 +1,76 @@
 export type RelevanceCase = {
   readonly id: string;
   readonly group: string;
-  readonly q: string;
-  readonly poem?: { readonly poet: string; readonly title?: string };
-  readonly poet?: string;
-  readonly found?: boolean;
+  readonly query: string;
+  readonly expectedPoem?: { readonly poetSlug: string; readonly title?: string };
+  readonly expectedPoetSlug?: string;
+  readonly isFoundOnly?: boolean;
 };
 
-export type PoemHit = {
+export type PoemSearchResult = {
   readonly slug: string;
   readonly snippet: string;
   readonly title: string;
   readonly poet: { readonly slug: string };
 };
-export type PoetHit = { readonly slug: string };
+export type PoetSearchResult = { readonly slug: string };
 
 export type CaseResult = {
   readonly id: string;
   readonly group: string;
-  readonly q: string;
+  readonly query: string;
   readonly rank: number | null;
   readonly isFound: boolean;
-  readonly total: number;
-  readonly ms: number;
-  readonly poems: readonly string[];
-  readonly poets: readonly string[];
-  readonly poemsTotal: number;
-  readonly poetsTotal: number;
+  readonly totalCount: number;
+  readonly milliseconds: number;
+  readonly poemSlugs: readonly string[];
+  readonly poetSlugs: readonly string[];
+  readonly poemTotalCount: number;
+  readonly poetTotalCount: number;
   readonly snippets: readonly string[];
 };
 
 export type GroupSummary = {
   readonly group: string;
-  readonly cases: number;
-  readonly first: number;
-  readonly top3: number;
-  readonly top10: number;
+  readonly caseCount: number;
+  readonly firstCount: number;
+  readonly top3Count: number;
+  readonly top10Count: number;
   readonly reciprocalRank: number;
-  readonly found: number;
+  readonly foundCount: number;
 };
 
-const ARABIC_MARKS = /[ؐ-ًؚ-ٰٟۖ-ۭـ]/g;
+const DIACRITICS_AND_TATWEEL = /[ؐ-ًؚ-ٰٟۖ-ۭـ]/g;
 const LETTER_FOLDS: readonly (readonly [RegExp, string])[] = [
   [/[أإآٱ]/g, 'ا'],
   [/ى/g, 'ي'],
   [/ة/g, 'ه'],
 ];
 
-export function foldArabic(text: string): string {
-  let folded = text.normalize('NFKC').replaceAll(ARABIC_MARKS, '');
+export function foldArabicLetters(text: string): string {
+  let folded = text.normalize('NFKC').replaceAll(DIACRITICS_AND_TATWEEL, '');
   for (const [pattern, letter] of LETTER_FOLDS) folded = folded.replaceAll(pattern, letter);
   return folded.replaceAll(/\s+/g, ' ').trim();
 }
 
 export function rankOf(
   expected: RelevanceCase,
-  poems: readonly PoemHit[],
-  poets: readonly PoetHit[]
+  poems: readonly PoemSearchResult[],
+  poets: readonly PoetSearchResult[]
 ): number | null {
-  const index = expected.poem
+  const index = expected.expectedPoem
     ? poems.findIndex(
-        (hit) =>
-          hit.poet.slug === expected.poem?.poet &&
-          (expected.poem.title === undefined ||
-            foldArabic(hit.title) === foldArabic(expected.poem.title))
+        (result) =>
+          result.poet.slug === expected.expectedPoem?.poetSlug &&
+          (expected.expectedPoem.title === undefined ||
+            foldArabicLetters(result.title) === foldArabicLetters(expected.expectedPoem.title))
       )
-    : poets.findIndex((hit) => hit.slug === expected.poet);
+    : poets.findIndex((result) => result.slug === expected.expectedPoetSlug);
   return index < 0 ? null : index + 1;
 }
 
 function isRanked(expected: RelevanceCase): boolean {
-  return expected.poem !== undefined || expected.poet !== undefined;
+  return expected.expectedPoem !== undefined || expected.expectedPoetSlug !== undefined;
 }
 
 export function summarize(
@@ -92,24 +92,24 @@ export function summarize(
     );
     return {
       group,
-      cases: inGroup.length,
-      first: within(1),
-      top3: within(3),
-      top10: within(10),
+      caseCount: inGroup.length,
+      firstCount: within(1),
+      top3Count: within(3),
+      top10Count: within(10),
       reciprocalRank: ranked.length === 0 ? 0 : reciprocal / ranked.length,
-      found: inGroup.filter((result) => result.isFound).length,
+      foundCount: inGroup.filter((result) => result.isFound).length,
     };
   });
 }
 
 export function listed(
-  poems: readonly PoemHit[],
-  poets: readonly PoetHit[]
-): { readonly poems: string[]; readonly snippets: string[]; readonly poets: string[] } {
+  poems: readonly PoemSearchResult[],
+  poets: readonly PoetSearchResult[]
+): { readonly poemSlugs: string[]; readonly snippets: string[]; readonly poetSlugs: string[] } {
   return {
-    poems: poems.map((hit) => hit.slug),
-    snippets: poems.map((hit) => hit.snippet),
-    poets: poets.map((hit) => hit.slug),
+    poemSlugs: poems.map((result) => result.slug),
+    snippets: poems.map((result) => result.snippet),
+    poetSlugs: poets.map((result) => result.slug),
   };
 }
 

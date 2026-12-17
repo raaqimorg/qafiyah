@@ -1,13 +1,13 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-vi.mock('./published-locales', () => ({ loadPublishedLocales: vi.fn() }));
+vi.mock('./published-locales', () => ({ findPublishedLocales: vi.fn() }));
 
-import { loadPublishedLocales } from './published-locales';
+import { findPublishedLocales } from './published-locales';
 import { routeLocale } from './route-locale';
 
 import type { APIContext, MiddlewareNext } from 'astro';
 
-const load = vi.mocked(loadPublishedLocales);
+const load = vi.mocked(findPublishedLocales);
 
 function run(
   path: string,

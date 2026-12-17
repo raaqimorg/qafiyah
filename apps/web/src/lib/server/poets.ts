@@ -1,31 +1,32 @@
-import { localeQuery } from '@/lib/i18n/page';
+import { localeParam } from '@/lib/i18n/locales';
 import { poetUrl, type PoetUrlOptions } from '@/lib/urls';
 import { DEFAULT_LOCALE, type Locale } from '@qafiyah/config';
 
-import { isNotFoundStatus } from './api-error';
+import { apiFailure, findInLocale, isNotFoundStatus, callApi } from './call-api';
 import { apiServer } from './client';
-import { apiFailure, getInLanguageOrNull, safeCall } from './unwrap';
 
-import type { Ok } from './types';
 import type { EraSlug, PoetSlug } from '@/lib/api/brands';
-import type { PoetFilterSelection } from '@/lib/poet-filters';
+import type { Facets, Poet, PoetSitemapEntry, PoetSummaryPage } from '@/lib/api/schema-types';
+import type { PoetFilterSelection } from '@/lib/poets/poet-filters';
 
-export type PoetsList = Ok<'/poets'>;
-export type Poet = Ok<'/poets/{slug}'>['data'];
+export type PoetListParams = {
+  readonly era?: EraSlug | undefined;
+  readonly query?: string | undefined;
+};
 
-export async function getPoetsPage(
+export async function listPoets(
   cursor: string | undefined,
-  opts?: { readonly era?: EraSlug | undefined; readonly q?: string | undefined },
+  params?: PoetListParams,
   locale: Locale = DEFAULT_LOCALE
-): Promise<PoetsList | null> {
-  const result = await safeCall(() =>
+): Promise<PoetSummaryPage | null> {
+  const result = await callApi(() =>
     apiServer.GET('/poets', {
       params: {
         query: {
           ...(cursor === undefined ? {} : { cursor }),
-          ...(opts?.era !== undefined && opts.era !== '' ? { era: opts.era } : {}),
-          ...(opts?.q !== undefined && opts.q !== '' ? { q: opts.q } : {}),
-          ...localeQuery(locale),
+          ...(params?.era !== undefined && params.era !== '' ? { era: [params.era] } : {}),
+          ...(params?.query !== undefined && params.query !== '' ? { query: params.query } : {}),
+          ...localeParam(locale),
         },
       },
     })
@@ -38,34 +39,30 @@ export async function getPoetsPage(
   return result.data;
 }
 
-export type PoetSlugEntry = Ok<'/poets/slugs'>['data'][number];
-
-export async function getPoetSlugsPage(
+export async function listPoetSlugs(
   cursor: string | undefined
-): Promise<{ slugs: readonly PoetSlugEntry[]; next: string | null } | null> {
-  const result = await safeCall(() =>
+): Promise<{ slugs: readonly PoetSitemapEntry[]; nextCursor: string | null } | null> {
+  const result = await callApi(() =>
     apiServer.GET('/poets/slugs', { params: { query: cursor === undefined ? {} : { cursor } } })
   );
   if (result.data === undefined) {
     if (isNotFoundStatus(result.status)) return null;
     throw apiFailure(result);
   }
-  return { slugs: result.data.data, next: result.data.next };
+  return { slugs: result.data.data, nextCursor: result.data.nextCursor };
 }
 
-export const getPoet = (slug: PoetSlug, locale: Locale = DEFAULT_LOCALE): Promise<Poet | null> =>
-  getInLanguageOrNull(locale, () =>
-    apiServer.GET('/poets/{slug}', { params: { path: { slug }, query: localeQuery(locale) } })
+export const findPoet = (slug: PoetSlug, locale: Locale = DEFAULT_LOCALE): Promise<Poet | null> =>
+  findInLocale(locale, () =>
+    apiServer.GET('/poets/{slug}', { params: { path: { slug }, query: localeParam(locale) } })
   );
 
-export type PoetFacets = Ok<'/poems/facets'>['data'];
-
-export const getPoetFacets = (
+export const findPoetFacets = (
   slug: PoetSlug,
   selection: PoetFilterSelection,
   locale: Locale = DEFAULT_LOCALE
-): Promise<PoetFacets | null> =>
-  getInLanguageOrNull(locale, () =>
+): Promise<Facets | null> =>
+  findInLocale(locale, () =>
     apiServer.GET('/poems/facets', {
       params: {
         query: {
@@ -73,13 +70,13 @@ export const getPoetFacets = (
           meter: [...selection.meter],
           rhyme: [...selection.rhyme],
           theme: [...selection.theme],
-          ...localeQuery(locale),
+          ...localeParam(locale),
         },
       },
     })
   );
 
-export function movedPoetPath(
+export function findKeptPoetPath(
   requested: string,
   poet: Pick<Poet, 'slug'>,
   opts: PoetUrlOptions

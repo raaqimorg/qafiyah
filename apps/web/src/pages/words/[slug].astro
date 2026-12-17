@@ -2,48 +2,51 @@
 import ListPageBody from '@/components/list-page-body.astro';
 import { CARD_LIST_CLASS, CardList } from '@/components/card-list';
 import { ListCard } from '@/components/ui-extended/list-card';
-import { Pagination } from '@/components/prev-next';
+import { Pagination } from '@/components/previous-next';
 import Layout from '@/layouts/layout.astro';
-import { HEADING } from '@/lib/constants/design-tokens';
-import { derivePagination, reachedFirstPage, readCursor } from '@/lib/pagination';
+import { wordEndingSlugSchema } from '@/lib/api/brands';
+import * as v from 'valibot';
+import { HEADING } from '@/styles/design-tokens';
+import { derivePagination, hasReachedFirstPage, readCursor } from '@/lib/lists/pagination';
 import { CACHE_HTML } from '@/lib/server/cache';
-import { publishedLocales } from '@/lib/server/published-locales';
+import { listPublishedLocales } from '@/lib/server/published-locales';
 import { buildAlternates } from '@/lib/i18n/alternates';
-import { localized, messagesFor, pageLocale } from '@/lib/i18n/page';
-import { wordEnding, wordEndingWords } from '@/lib/server/word-endings';
+import { pathForLocale, pageLocale } from '@/lib/i18n/locales';
+import { messagesFor } from '@/lib/i18n/messages';
+import { findWordEnding, listWordEndingWords } from '@/lib/server/word-endings';
 import {
   buildWordEndingSeo,
-  readableLonger,
+  longerEndingsInLocale,
   wordEndingHeading,
   wordEndingLabel,
 } from '@/lib/seo/word-endings-page';
 import { isCanonical, searchUrl, wordEndingUrl } from '@/lib/urls';
 import { DEFAULT_LOCALE } from '@qafiyah/config';
 
-const SLUG = /^[A-Za-z]{4}$/;
-
 const locale = pageLocale(Astro.locals);
 const messages = messagesFor(locale);
 const cursor = readCursor(Astro.url);
-const { slug } = Astro.params;
-if (slug === undefined || !SLUG.test(slug)) return Astro.rewrite('/404');
+const parsedSlug = v.safeParse(wordEndingSlugSchema, Astro.params['slug']);
+if (!parsedSlug.success) return Astro.rewrite('/404');
+const slug = parsedSlug.output;
 const canonical = wordEndingUrl(slug, cursor);
-if (!isCanonical(Astro.url, canonical)) return Astro.redirect(localized(locale, canonical), 301);
-const [ending, found, translationLocales] = await Promise.all([
-  wordEnding(slug, locale),
-  wordEndingWords(slug, cursor, locale),
-  publishedLocales(),
+if (!isCanonical(Astro.url, canonical))
+  return Astro.redirect(pathForLocale(locale, canonical), 301);
+const [wordEnding, wordPage, locales] = await Promise.all([
+  findWordEnding(slug, locale),
+  listWordEndingWords(slug, cursor, locale),
+  listPublishedLocales(),
 ]);
-if (!ending || !found) return Astro.rewrite('/404');
-if (reachedFirstPage(cursor, found)) {
-  return Astro.redirect(localized(locale, wordEndingUrl(slug)), 301);
+if (!wordEnding || !wordPage) return Astro.rewrite('/404');
+if (hasReachedFirstPage(cursor, wordPage)) {
+  return Astro.redirect(pathForLocale(locale, wordEndingUrl(slug)), 301);
 }
-const pagination = derivePagination(found, (c) => localized(locale, wordEndingUrl(slug, c)));
-const seo = buildWordEndingSeo({ ending, words: found.data, cursor, locale });
-const longer = readableLonger(ending.longer, locale).map((item) => ({
-  title: wordEndingLabel(item, locale),
-  subtitle: messages.count('words', item.wordsCount),
-  href: localized(locale, wordEndingUrl(item.slug)),
+const pagination = derivePagination(wordPage, (c) => pathForLocale(locale, wordEndingUrl(slug, c)));
+const seo = buildWordEndingSeo({ wordEnding, words: wordPage.data, cursor, locale });
+const longerCards = longerEndingsInLocale(wordEnding.longer, locale).map((longerEnding) => ({
+  title: wordEndingLabel(longerEnding, locale),
+  subtitle: messages.count('words', longerEnding.wordCount),
+  href: pathForLocale(locale, wordEndingUrl(longerEnding.slug)),
 }));
 Astro.response.headers.set('Cache-Control', CACHE_HTML);
 ---
@@ -51,24 +54,24 @@ Astro.response.headers.set('Cache-Control', CACHE_HTML);
 <Layout
   title={seo.title}
   description={seo.description}
-  canonical={localized(locale, canonical)}
-  alternates={buildAlternates(canonical, ending.shorter.length === 0 ? translationLocales : [])}
+  canonical={pathForLocale(locale, canonical)}
+  alternates={buildAlternates(canonical, wordEnding.shorter.length === 0 ? locales : [])}
   jsonLd={seo.jsonLd}
-  prevUrl={pagination.prevUrl}
+  previousUrl={pagination.previousUrl}
   nextUrl={pagination.nextUrl}
   crumbItems={seo.crumbItems}
 >
-  <ListPageBody heading={wordEndingHeading(ending, locale)}>
-    <p class="text-micro text-text-subtle">{messages.count('words', ending.wordsCount)}</p>
+  <ListPageBody heading={wordEndingHeading(wordEnding, locale)}>
+    <p class="text-micro text-text-subtle">{messages.count('words', wordEnding.wordCount)}</p>
     <ol class={CARD_LIST_CLASS}>
-      {found.data.map((item) => (
+      {wordPage.data.map((item) => (
         <li>
           <ListCard
-            href={localized(locale, searchUrl(item.word))}
+            href={pathForLocale(locale, searchUrl(item.word))}
             rel="nofollow"
             title={item.word}
             titleLang={locale === DEFAULT_LOCALE ? undefined : DEFAULT_LOCALE}
-            subtitle={item.gloss || undefined}
+            subtitle={item.meaning || undefined}
             subtitleLang={locale}
             headingTag="none"
           />
@@ -76,10 +79,10 @@ Astro.response.headers.set('Cache-Control', CACHE_HTML);
       ))}
     </ol>
     <Pagination {...pagination} locale={locale} />
-    {longer.length > 0 && (
+    {longerCards.length > 0 && (
       <section class="flex w-full flex-col gap-4">
-        <h2 class={HEADING.label}>{messages.wordEndings.longer}</h2>
-        <CardList items={longer} emptyText="" />
+        <h2 class={HEADING.label}>{messages.wordEndings.longerWordEndings}</h2>
+        <CardList items={longerCards} emptyText="" />
       </section>
     )}
   </ListPageBody>

@@ -1,6 +1,6 @@
 <script>
-  const COPIED_MS = 2000;
-  const FAILED_MS = 5000;
+  const COPIED_MILLISECONDS = 2000;
+  const FAILED_MILLISECONDS = 5000;
   const timers = new Map<HTMLButtonElement, number>();
 
   const status = document.createElement('div');
@@ -25,8 +25,8 @@
     delete button.dataset['copied'];
     delete button.dataset['failed'];
     void button.offsetWidth;
-    const holdMs = ok ? COPIED_MS : FAILED_MS;
-    button.style.setProperty('--copy-hold', `${holdMs}ms`);
+    const holdMilliseconds = ok ? COPIED_MILLISECONDS : FAILED_MILLISECONDS;
+    button.style.setProperty('--copy-hold', `${holdMilliseconds}ms`);
     button.dataset[ok ? 'copied' : 'failed'] = '';
     const label = (ok ? button.dataset['copiedLabel'] : button.dataset['failedLabel']) ?? idleLabel;
     setLabel(button, label);
@@ -39,7 +39,7 @@
         setLabel(button, idleLabel);
         status.textContent = '';
         timers.delete(button);
-      }, holdMs)
+      }, holdMilliseconds)
     );
   }
 

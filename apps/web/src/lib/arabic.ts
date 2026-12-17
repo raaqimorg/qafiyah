@@ -1,12 +1,3 @@
-import { match } from 'ts-pattern';
-
-export type ArabicNounForms = {
-  readonly singular: string;
-  readonly accusative: string;
-  readonly dual: string;
-  readonly plural: string;
-};
-
 const DIGIT_LOOKUP: Readonly<Record<string, string>> = {
   '0': '٠',
   '1': '١',
@@ -28,38 +19,6 @@ const ARABIC_NUMBER_FORMAT = new Intl.NumberFormat('ar-SA');
 
 export function formatArabicNumber(value: number): string {
   return ARABIC_NUMBER_FORMAT.format(value);
-}
-
-const ARABIC_PLURAL_RULES = new Intl.PluralRules('ar');
-
-export function countedNoun(count: number, nounForms: ArabicNounForms): string {
-  return match(ARABIC_PLURAL_RULES.select(Math.abs(count)))
-    .with('few', () => nounForms.plural)
-    .with('many', () => nounForms.accusative)
-    .with('zero', 'one', 'two', 'other', () => nounForms.singular)
-    .exhaustive();
-}
-
-export function formatArabicCount({
-  count,
-  nounForms,
-}: {
-  readonly count: number;
-  readonly nounForms: ArabicNounForms;
-}): string {
-  const absoluteCount = Math.abs(count);
-
-  return match(ARABIC_PLURAL_RULES.select(absoluteCount))
-    .with('zero', () => `لا ${nounForms.singular}`)
-    .with('one', () => nounForms.singular)
-    .with('two', () => nounForms.dual)
-    .with(
-      'few',
-      'many',
-      'other',
-      () => `${formatArabicNumber(absoluteCount)} ${countedNoun(absoluteCount, nounForms)}`
-    )
-    .exhaustive();
 }
 
 const NOT_ARABIC_DIGIT_OR_SPACE_REGEX = /[^؀-ۿݐ-ݿࢠ-ࣿ0-9\s]/g;
@@ -96,7 +55,7 @@ export function sanitizeArabicOrLatinInput(raw: string): string {
   return sanitizeInput(raw, NOT_ARABIC_LATIN_DIGIT_OR_SPACE_REGEX);
 }
 
-export function stripInputNoise(raw: string): string {
+export function normalizeInput(raw: string): string {
   return raw
     .normalize('NFKC')
     .replaceAll(INVISIBLE_FORMATTING_REGEX, '')
@@ -104,8 +63,8 @@ export function stripInputNoise(raw: string): string {
     .replace(LEADING_WHITESPACE_REGEX, '');
 }
 
-const TASHKEEL_REGEX = /[ؐ-ًؚ-ٰٟۖ-ۭـ]/g;
+const DIACRITICS_REGEX = /[ؐ-ًؚ-ٰٟۖ-ۭـ]/g;
 
-export function stripTashkeel(text: string): string {
-  return text.replaceAll(TASHKEEL_REGEX, '');
+export function stripDiacritics(text: string): string {
+  return text.replaceAll(DIACRITICS_REGEX, '');
 }

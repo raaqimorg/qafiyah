@@ -1,22 +1,17 @@
 ---
-import {
-  type ArabicNounForms,
-  countedNoun,
-  formatArabicCount,
-  formatArabicNumber,
-} from '@/lib/arabic';
-import { HEADING, PROSE } from '@/lib/constants/design-tokens';
+import { formatArabicNumber } from '@/lib/arabic';
+import { type ArabicNounForms, countedNoun, formatArabicCount } from '@/lib/i18n/arabic-count';
+import { HEADING, PROSE } from '@/styles/design-tokens';
 import { NEW_TAB_LINK, NewTabIcon } from '@/components/ui/new-tab';
 import { textLinkVariants } from '@/components/ui/text-link';
-import { cn } from '@/lib/utils';
-import { GITHUB_SPONSORS_URL } from '@/lib/constants/site-meta';
-import { BANNER_IMAGE_SIZE } from '@/lib/constants/sponsorship';
-import { lastWeek, roundedDown, updatedAt } from '@/lib/constants/sponsorship-figures';
-import SPONSORSHIP_STATS from '@/lib/constants/sponsorship-stats.json';
+import { cn } from '@/lib/class-names';
+import { BANNER_IMAGE_SIZE, GITHUB_SPONSORS_URL } from '@/lib/sponsorship/sponsor';
+import { LAST_WEEKLY_CLICKS, roundedDown, UPDATED_AT } from '@/lib/sponsorship/figures';
+import SPONSORSHIP_STATS from '@/lib/sponsorship/stats.json';
 import { SPONSORS_EMAIL } from '@qafiyah/config';
 
 import BannerPreview from './banner-preview.astro';
-import PlanList from './plan-list.astro';
+import PackageList from './package-list.astro';
 import StatsPanel from './stats-panel.astro';
 
 const BOOKING_URL = `mailto:${SPONSORS_EMAIL}?subject=${encodeURIComponent('رعاية قافية')}`;
@@ -98,7 +93,7 @@ const SOURCES = [
         قافية في {statsPeriod}
       </h2>
       <p class={PROSE.note}>
-        {dayAndMonth.format(updatedAt)} {year.format(updatedAt)}
+        {dayAndMonth.format(UPDATED_AT)} {year.format(UPDATED_AT)}
       </p>
     </div>
     <p class={PROSE.caption}>
@@ -108,7 +103,7 @@ const SOURCES = [
   <StatsPanel
     stats={STATS}
     growthTitle="الزيارات الأسبوعية من بحث قوقل"
-    chartLabel={`الزيارات من بحث قوقل في آخر ${formatArabicCount({ count: google.weeklyClicks.value.length, nounForms: WEEK })}، وآخرها ${compact.format(lastWeek)}`}
+    chartLabel={`الزيارات من بحث قوقل في آخر ${formatArabicCount({ count: google.weeklyClicks.value.length, nounForms: WEEK })}، وآخرها ${compact.format(LAST_WEEKLY_CLICKS)}`}
     visits={(count) => formatArabicCount({ count, nounForms: VISIT })}
     chartStart="قبل ثلاثة أشهر"
     chartEnd="هذا الأسبوع"
@@ -135,7 +130,7 @@ const SOURCES = [
   <h2 id="sponsorship-plans" class={HEADING.section}>
     الخطط
   </h2>
-  <PlanList
+  <PackageList
     period={(days) => formatArabicCount({ count: days, nounForms: DAY })}
     price={(priceUsd) => ({
       amount: formatArabicNumber(priceUsd),

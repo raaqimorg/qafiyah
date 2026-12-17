@@ -1,13 +1,13 @@
 ---
 import { badgeVariants } from '@/components/ui/badge';
 import {
-  FREE_BURST_PER_SECOND,
-  FREE_CEILING_PER_ADDRESS,
-  RATE_LIMIT_PLANS,
-} from '@/lib/constants/developer-docs';
+  FREE_PER_SECOND_REQUEST_LIMIT,
+  FREE_HOURLY_IP_REQUEST_LIMIT,
+  PLAN_REQUEST_LIMITS,
+} from '@/components/prose/developer-docs';
 import { textLinkVariants } from '@/components/ui/text-link';
-import { LIST_ROW } from '@/lib/constants/design-tokens';
-import { cn } from '@/lib/utils';
+import { LIST_ROW } from '@/styles/design-tokens';
+import { cn } from '@/lib/class-names';
 import { API_EMAIL } from '@qafiyah/config';
 
 type Props = {
@@ -22,19 +22,21 @@ const number = new Intl.NumberFormat('en');
 ---
 
 <ul role="list" class="flex flex-col">
-  {RATE_LIMIT_PLANS.map((limit) => (
+  {PLAN_REQUEST_LIMITS.map((limit) => (
     <li class={cn(textClass, LIST_ROW, 'flex-wrap')}>
       <span class="flex flex-wrap items-center gap-2 text-text">
         {TIERS[limit.plan]}
         {limit.plan === plan && <span class={badgeVariants()}>Your plan</span>}
       </span>
-      <span class="text-text-muted">{number.format(limit.requests)} requests an hour</span>
+      <span class="text-text-muted">
+        {number.format(limit.hourlyRequestLimit)} requests an hour
+      </span>
     </li>
   ))}
 </ul>
 <p class={textClass}>
-  A free key makes no more than {FREE_BURST_PER_SECOND} requests a second, and no more than{' '}
-  {number.format(FREE_CEILING_PER_ADDRESS)} requests an hour from one address.
+  A free key makes no more than {FREE_PER_SECOND_REQUEST_LIMIT} requests a second, and no more than{' '}
+  {number.format(FREE_HOURLY_IP_REQUEST_LIMIT)} requests an hour from one address.
 </p>
 <p class={textClass}>
   Responses under the usage limits carry an <code>x-ratelimit-remaining</code> header that tells you

@@ -1,13 +1,13 @@
 use ipnet::IpNet;
 
-use crate::constants::DEV_MCP_PORT;
+pub const DEV_MCP_PORT: u16 = 8788;
 
-const PRODUCTION: &str = "production";
+pub const PRODUCTION_ENVIRONMENT: &str = "production";
 
 pub struct Config {
     pub environment: String,
-    pub api_url: String,
-    pub api_key: Option<String>,
+    pub internal_api_url: String,
+    pub static_api_key: Option<String>,
     pub trusted_proxies: Vec<IpNet>,
     pub allowed_hosts: Vec<String>,
     pub port: u16,
@@ -15,13 +15,13 @@ pub struct Config {
 }
 
 fn required_in_production(name: &str, missing: bool, environment: &str) -> Result<(), String> {
-    if environment == PRODUCTION && missing {
+    if environment == PRODUCTION_ENVIRONMENT && missing {
         return Err(format!("{name} is required when ENVIRONMENT=production"));
     }
     Ok(())
 }
 
-fn items(value: Option<&str>) -> impl Iterator<Item = &str> {
+fn split_list(value: Option<&str>) -> impl Iterator<Item = &str> {
     value
         .unwrap_or_default()
         .split(',')
@@ -29,7 +29,7 @@ fn items(value: Option<&str>) -> impl Iterator<Item = &str> {
         .filter(|item| !item.is_empty())
 }
 
-fn port(name: &str, value: Option<String>) -> Result<Option<u16>, String> {
+fn parse_port(name: &str, value: Option<String>) -> Result<Option<u16>, String> {
     value
         .map(|value| {
             value
@@ -46,11 +46,11 @@ impl Config {
 
     pub fn from_vars(lookup: impl Fn(&str) -> Option<String>) -> Result<Self, String> {
         let environment = lookup("ENVIRONMENT").unwrap_or_default();
-        let api_url = lookup("INTERNAL_API_URL")
+        let internal_api_url = lookup("INTERNAL_API_URL")
             .filter(|url| !url.is_empty())
             .ok_or_else(|| "INTERNAL_API_URL is required".to_string())?;
-        let api_key = lookup("API_KEY_MCP").filter(|key| !key.is_empty());
-        let trusted_proxies = items(lookup("TRUSTED_PROXIES").as_deref())
+        let static_api_key = lookup("STATIC_API_KEY_MCP").filter(|key| !key.is_empty());
+        let trusted_proxies = split_list(lookup("TRUSTED_PROXIES").as_deref())
             .map(|range| {
                 range.parse::<IpNet>().map_err(|_| {
                     format!(
@@ -59,18 +59,18 @@ impl Config {
                 })
             })
             .collect::<Result<Vec<_>, _>>()?;
-        let allowed_hosts: Vec<String> = items(lookup("MCP_ALLOWED_HOSTS").as_deref())
+        let allowed_hosts: Vec<String> = split_list(lookup("MCP_ALLOWED_HOSTS").as_deref())
             .map(str::to_string)
             .collect();
-        required_in_production("API_KEY_MCP", api_key.is_none(), &environment)?;
+        required_in_production("STATIC_API_KEY_MCP", static_api_key.is_none(), &environment)?;
         required_in_production("TRUSTED_PROXIES", trusted_proxies.is_empty(), &environment)?;
         required_in_production("MCP_ALLOWED_HOSTS", allowed_hosts.is_empty(), &environment)?;
         Ok(Self {
-            port: port("MCP_PORT", lookup("MCP_PORT"))?.unwrap_or(DEV_MCP_PORT),
-            metrics_port: port("METRICS_PORT", lookup("METRICS_PORT"))?,
+            port: parse_port("MCP_PORT", lookup("MCP_PORT"))?.unwrap_or(DEV_MCP_PORT),
+            metrics_port: parse_port("METRICS_PORT", lookup("METRICS_PORT"))?,
             environment,
-            api_url,
-            api_key,
+            internal_api_url,
+            static_api_key,
             trusted_proxies,
             allowed_hosts,
         })
@@ -80,7 +80,6 @@ impl Config {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::constants::DEV_MCP_PORT;
 
     fn vars<'a>(pairs: &'a [(&'a str, &'a str)]) -> impl Fn(&str) -> Option<String> + 'a {
         move |name| {
@@ -94,7 +93,7 @@ mod tests {
     const PRODUCTION_VARS: [(&str, &str); 5] = [
         ("ENVIRONMENT", "production"),
         ("INTERNAL_API_URL", "http://api-backend:8787"),
-        ("API_KEY_MCP", "m"),
+        ("STATIC_API_KEY_MCP", "m"),
         ("TRUSTED_PROXIES", "172.27.0.0/24"),
         ("MCP_ALLOWED_HOSTS", "mcp.qafiyah.com"),
     ];
@@ -102,7 +101,7 @@ mod tests {
     #[test]
     fn production_refuses_each_missing_setting() {
         assert!(Config::from_vars(vars(&PRODUCTION_VARS)).is_ok());
-        for missing in ["API_KEY_MCP", "TRUSTED_PROXIES", "MCP_ALLOWED_HOSTS"] {
+        for missing in ["STATIC_API_KEY_MCP", "TRUSTED_PROXIES", "MCP_ALLOWED_HOSTS"] {
             let pairs: Vec<(&str, &str)> = PRODUCTION_VARS
                 .into_iter()
                 .filter(|(name, _)| *name != missing)
@@ -115,7 +114,7 @@ mod tests {
                 .into_iter()
                 .map(|(name, value)| match name {
                     _ if name != missing => (name, value),
-                    "API_KEY_MCP" => (name, ""),
+                    "STATIC_API_KEY_MCP" => (name, ""),
                     _ => (name, " , "),
                 })
                 .collect();
@@ -131,7 +130,7 @@ mod tests {
         assert_eq!(config.metrics_port, None);
         assert!(config.trusted_proxies.is_empty());
         assert!(config.allowed_hosts.is_empty());
-        assert_eq!(config.api_key, None);
+        assert_eq!(config.static_api_key, None);
         assert_eq!(
             Config::from_vars(vars(&[])).err(),
             Some("INTERNAL_API_URL is required".into())

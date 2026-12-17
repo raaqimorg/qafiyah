@@ -1,7 +1,7 @@
 import { cva, type VariantProps } from 'class-variance-authority';
 import * as React from 'react';
 
-import { cn } from '@/lib/utils';
+import { cn } from '@/lib/class-names';
 
 const inputVariants = cva(
   'flex w-full bg-transparent text-caption text-ellipsis text-text transition-colors placeholder:text-text-subtle disabled:pointer-events-none disabled:opacity-50',

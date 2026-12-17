@@ -44,9 +44,9 @@
 "🔍 search":
   - changed-files:
       - any-glob-to-any-file:
-          - apps/api/src/search_index/**
-          - apps/api/src/domain/search.rs
-          - apps/api/src/routes/search.rs
+          - apps/api/src/features/search/index/**
+          - apps/api/src/features/search/service.rs
+          - apps/api/src/features/search/handlers.rs
           - crates/search/**
           - docs/search.md
 

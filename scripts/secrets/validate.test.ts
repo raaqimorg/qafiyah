@@ -14,14 +14,14 @@ const VALID_PROD = [
   'PG_MONITOR_PASSWORD=pg-monitor-password-10',
   'GRAFANA_ADMIN_PASSWORD=grafana-admin-password-12',
   'ENVIRONMENT=production',
-  `API_KEY_INTERNAL=${HEX_A}`,
-  `API_KEY_FULL=${HEX_B}`,
-  `API_KEY_MCP=${HEX_D}`,
+  `STATIC_API_KEY_INTERNAL=${HEX_A}`,
+  `STATIC_API_KEY_FULL=${HEX_B}`,
+  `STATIC_API_KEY_MCP=${HEX_D}`,
   'OAUTH_GOOGLE_CLIENT_ID=google-id',
   'OAUTH_GOOGLE_CLIENT_SECRET=google-secret',
   'OAUTH_GITHUB_CLIENT_ID=github-id',
   'OAUTH_GITHUB_CLIENT_SECRET=github-secret',
-  `SESSION_STATE_SECRET=${HEX_C}`,
+  `OAUTH_STATE_SECRET=${HEX_C}`,
   'ACCOUNTS_BACKUP_BUCKET=qafiyah-accounts-backups',
   'ACCOUNTS_BACKUP_RECIPIENT=age1qyqszqgpqyqszqgpqyqszqgpqyqszqgpqyqszqgpqyqszqgpqyqs3290gq',
   'ACCOUNTS_BACKUP_R2_ENDPOINT=https://0123456789abcdef.r2.cloudflarestorage.com',
@@ -48,9 +48,9 @@ describe('checkDecryptedValues', () => {
   });
 
   test('a key set twice is reported with both lines', () => {
-    const text = `${VALID_PROD}\nAPI_KEY_FULL=${HEX_B}`;
+    const text = `${VALID_PROD}\nSTATIC_API_KEY_FULL=${HEX_B}`;
     expect(checkDecryptedValues('prod', text)).toContain(
-      'API_KEY_FULL is set 2 times (lines 8, 28)'
+      'STATIC_API_KEY_FULL is set 2 times (lines 8, 28)'
     );
   });
 
@@ -62,10 +62,8 @@ describe('checkDecryptedValues', () => {
   });
 
   test('a required prod key that is missing or empty is reported', () => {
-    const text = withLine(VALID_PROD, 'SESSION_STATE_SECRET', '');
-    expect(checkDecryptedValues('prod', text)).toContain(
-      'SESSION_STATE_SECRET is required in prod'
-    );
+    const text = withLine(VALID_PROD, 'OAUTH_STATE_SECRET', '');
+    expect(checkDecryptedValues('prod', text)).toContain('OAUTH_STATE_SECRET is required in prod');
   });
 
   test('prod requires the data bucket keys', () => {
@@ -78,8 +76,10 @@ describe('checkDecryptedValues', () => {
   });
 
   test('a key forbidden in an environment is rejected there', () => {
-    const text = `${VALID_PROD}\nANON_REQUESTS=60`;
-    expect(checkDecryptedValues('prod', text)).toContain('ANON_REQUESTS must not be set in prod');
+    const text = `${VALID_PROD}\nANONYMOUS_HOURLY_REQUEST_LIMIT=60`;
+    expect(checkDecryptedValues('prod', text)).toContain(
+      'ANONYMOUS_HOURLY_REQUEST_LIMIT must not be set in prod'
+    );
   });
 
   test('the Telegram alert keys are required in prod', () => {
@@ -101,9 +101,9 @@ describe('checkDecryptedValues', () => {
   });
 
   test('a generated key that is not 64 hex characters is rejected', () => {
-    const text = withLine(VALID_PROD, 'API_KEY_INTERNAL', 'short');
+    const text = withLine(VALID_PROD, 'STATIC_API_KEY_INTERNAL', 'short');
     expect(checkDecryptedValues('prod', text)).toContain(
-      'API_KEY_INTERNAL must be 64 lowercase hex characters (openssl rand -hex 32)'
+      'STATIC_API_KEY_INTERNAL must be 64 lowercase hex characters (openssl rand -hex 32)'
     );
   });
 
@@ -116,9 +116,9 @@ describe('checkDecryptedValues', () => {
   });
 
   test('two secrets holding the same value are reported without the value', () => {
-    const text = withLine(VALID_PROD, 'API_KEY_FULL', HEX_A);
+    const text = withLine(VALID_PROD, 'STATIC_API_KEY_FULL', HEX_A);
     expect(checkDecryptedValues('prod', text)).toContain(
-      'API_KEY_INTERNAL and API_KEY_FULL hold the same value'
+      'STATIC_API_KEY_INTERNAL and STATIC_API_KEY_FULL hold the same value'
     );
   });
 
@@ -165,7 +165,7 @@ describe('checkEncryptedNames', () => {
 
   test('missing required keys are caught without decrypting', () => {
     expect(checkEncryptedNames('prod', 'sops_version=3.13.3')).toContain(
-      'API_KEY_INTERNAL is required in prod'
+      'STATIC_API_KEY_INTERNAL is required in prod'
     );
   });
 });

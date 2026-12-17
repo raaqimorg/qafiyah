@@ -5,7 +5,7 @@ export type Bucket = 0 | 1 | 2 | 3 | 4;
 export type CaseVerdict = {
   readonly id: string;
   readonly group: string;
-  readonly q: string;
+  readonly query: string;
   readonly rankBefore: number | null;
   readonly rankAfter: number | null;
   readonly outcome: 'win' | 'loss' | 'same';
@@ -56,8 +56,8 @@ export function isTotalClose(before: number, after: number): boolean {
 
 function keys(result: CaseResult): string[] {
   return [
-    ...result.poems.slice(0, TOP).map((slug) => `poem:${slug}`),
-    ...result.poets.slice(0, TOP).map((slug) => `poet:${slug}`),
+    ...result.poemSlugs.slice(0, TOP).map((slug) => `poem:${slug}`),
+    ...result.poetSlugs.slice(0, TOP).map((slug) => `poet:${slug}`),
   ];
 }
 
@@ -69,11 +69,11 @@ export function compareCase(before: CaseResult, after: CaseResult): CaseVerdict 
   if (isFoundLost || now > was) outcome = 'loss';
   else if (now < was) outcome = 'win';
   const snippetsAfter = new Map(
-    after.poems.slice(0, TOP).map((slug, at) => [slug, after.snippets[at]] as const)
+    after.poemSlugs.slice(0, TOP).map((slug, at) => [slug, after.snippets[at]] as const)
   );
   let sharedPoems = 0;
   let sameSnippets = 0;
-  before.poems.slice(0, TOP).forEach((slug, at) => {
+  before.poemSlugs.slice(0, TOP).forEach((slug, at) => {
     if (!snippetsAfter.has(slug)) return;
     sharedPoems += 1;
     if (snippetsAfter.get(slug) === before.snippets[at]) sameSnippets += 1;
@@ -81,14 +81,14 @@ export function compareCase(before: CaseResult, after: CaseResult): CaseVerdict 
   return {
     id: before.id,
     group: before.group,
-    q: before.q,
+    query: before.query,
     rankBefore: before.rank,
     rankAfter: after.rank,
     outcome,
     overlap: overlapAt10(keys(before), keys(after)),
     isTotalClose:
-      isTotalClose(before.poemsTotal, after.poemsTotal) &&
-      isTotalClose(before.poetsTotal, after.poetsTotal),
+      isTotalClose(before.poemTotalCount, after.poemTotalCount) &&
+      isTotalClose(before.poetTotalCount, after.poetTotalCount),
     isFirstLost: before.rank === 1 && after.rank !== 1,
     sharedPoems,
     sameSnippets,
