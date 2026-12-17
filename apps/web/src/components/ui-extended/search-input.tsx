@@ -12,7 +12,7 @@ import {
 import { Button } from '@/components/ui/button';
 import { Icon } from '@/components/ui/icon';
 import { Input } from '@/components/ui/input';
-import { searchTextDir } from '@/lib/i18n/locales';
+import { searchTextDirection } from '@/lib/i18n/locales';
 import { useMessages } from '@/lib/i18n/messages-context';
 import { MAX_SEARCH_QUERY_LENGTH } from '@qafiyah/config';
 
@@ -111,7 +111,7 @@ export function SearchInput({
           className={SEARCH_FIELD.input}
           aria-invalid={validationError === null ? undefined : true}
           aria-describedby={validationError === null ? undefined : errorId}
-          dir={searchTextDir(messages.locale)}
+          dir={searchTextDirection(messages.locale)}
         />
         <Button
           size="icon"

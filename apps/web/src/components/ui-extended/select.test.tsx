@@ -23,7 +23,7 @@ function renderSelect(value: readonly string[]): string {
         value={value}
         onChange={() => {}}
         placeholder="الكل"
-        placeholderCount="meters"
+        placeholderNoun="meters"
       />
     </MessagesProvider>
   );

@@ -1,4 +1,4 @@
-import { resolveLocale } from '@/lib/i18n/locales';
+import { findTranslatedLocale } from '@/lib/i18n/locales';
 import { CACHE_NONE } from '@/lib/server/cache';
 import { clientIdFor, providerConfigured, SESSION_STATE_SECRET } from '@/lib/server/env';
 import { authorizeUrl, resolveProvider } from '@/lib/server/oauth/providers';
@@ -32,7 +32,7 @@ export const GET: APIRoute = async ({ params, url }) => {
 
   const headers = new Headers({ Location: target, 'Cache-Control': CACHE_NONE });
   headers.append('Set-Cookie', `${STATE_COOKIE}=${state}; ${stateCookieAttributes()}`);
-  const locale = resolveLocale(url.searchParams.get('locale') ?? undefined);
+  const locale = findTranslatedLocale(url.searchParams.get('locale') ?? undefined);
   headers.append(
     'Set-Cookie',
     locale === null

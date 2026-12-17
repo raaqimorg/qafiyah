@@ -16,19 +16,19 @@ import { toSelectOptions } from '@/lib/search/filter-options';
 import { SEARCH_TOOLS } from '@/styles/design-tokens';
 
 import type { PoetFacets } from '@/lib/api/result-types';
-import type { CountKind, Messages } from '@/lib/i18n/messages/types';
+import type { CountNoun, Messages } from '@/lib/i18n/messages/types';
 import type React from 'react';
 
 type FilterField = {
   readonly key: PoetFilterKey;
   readonly label: keyof Messages['search'];
-  readonly count: CountKind;
+  readonly noun: CountNoun;
 };
 
 const FILTERS: readonly FilterField[] = [
-  { key: 'meter', label: 'metersLabel', count: 'meters' },
-  { key: 'theme', label: 'themesLabel', count: 'themes' },
-  { key: 'rhyme', label: 'rhymesLabel', count: 'rhymes' },
+  { key: 'meter', label: 'metersLabel', noun: 'meters' },
+  { key: 'theme', label: 'themesLabel', noun: 'themes' },
+  { key: 'rhyme', label: 'rhymesLabel', noun: 'rhymes' },
 ];
 
 type Props = {
@@ -95,8 +95,8 @@ export function PoetPoemFilters({ facets, selected, clearHref, onApply, onClearC
         />
         {!isPanelOpen && (
           <div className="flex flex-wrap justify-end gap-1">
-            {FILTERS.filter(({ key }) => selected[key].length > 0).map(({ key, count }) => (
-              <Badge key={key}>{messages.count(count, selected[key].length)}</Badge>
+            {FILTERS.filter(({ key }) => selected[key].length > 0).map(({ key, noun }) => (
+              <Badge key={key}>{messages.count(noun, selected[key].length)}</Badge>
             ))}
           </div>
         )}
@@ -104,11 +104,11 @@ export function PoetPoemFilters({ facets, selected, clearHref, onApply, onClearC
       {isPanelOpen && (
         <div id="poet-filters" className="w-full">
           <FilterGrid>
-            {FILTERS.map(({ key, label, count }) => (
+            {FILTERS.map(({ key, label, noun }) => (
               <FilterSelect
                 key={key}
                 label={messages.search[label]}
-                kind={count}
+                noun={noun}
                 options={toSelectOptions(facets[POET_FACET_LIST[key]])}
                 value={shown[key]}
                 onChange={(value) => handleChange(key, value)}
@@ -125,7 +125,7 @@ export function PoetPoemFilters({ facets, selected, clearHref, onApply, onClearC
           onClick={handleClearClick}
           className={cn(textLinkVariants({ variant: 'subtle' }), 'text-caption')}
         >
-          {messages.chrome.clearAll}
+          {messages.layout.clearAll}
         </a>
       )}
     </div>

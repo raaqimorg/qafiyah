@@ -69,9 +69,9 @@ export function FeelingVerseCard({
           size="icon"
           variant="subtle"
           data-copy={verseCopyText(verse, locale)}
-          data-copied-label={feelingVerseMessages.verseCopied}
+          data-copied-label={feelingVerseMessages.copied}
           data-failed-label={messages.toolbar.copyFailed}
-          aria-label={feelingVerseMessages.copyVerse}
+          aria-label={feelingVerseMessages.copy}
           className="group relative z-10 -me-2.5 group-hover/card:text-text-muted"
         >
           <Icon

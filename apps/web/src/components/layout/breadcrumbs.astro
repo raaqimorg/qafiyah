@@ -16,12 +16,12 @@ interface Props {
 
 const { items } = Astro.props;
 const locale = pageLocale(Astro.locals);
-const chrome = messagesFor(locale).chrome;
+const layout = messagesFor(locale).layout;
 const nameLang = (name: string): string | undefined =>
   locale !== DEFAULT_LOCALE && hasArabicLetters(name) ? DEFAULT_LOCALE : undefined;
 ---
 
-<nav aria-label={chrome.breadcrumbs} class="relative z-10 w-full text-micro text-text-subtle">
+<nav aria-label={layout.breadcrumbs} class="relative z-10 w-full text-micro text-text-subtle">
   <ol class="flex flex-row flex-wrap items-center justify-start gap-1.5">
     {items.map((item, i) => (
       <li class={cn('flex items-center gap-1.5', i === items.length - 1 && 'min-w-24 flex-auto')}>

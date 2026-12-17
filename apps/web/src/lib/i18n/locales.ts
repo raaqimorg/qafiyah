@@ -10,7 +10,7 @@ export const TRANSLATED_LOCALES: readonly TranslatedLocale[] = Object.keys(LOCAL
   isTranslatedLocale(key)
 );
 
-export function resolveLocale(param: string | undefined): TranslatedLocale | null {
+export function findTranslatedLocale(param: string | undefined): TranslatedLocale | null {
   return param !== undefined && isTranslatedLocale(param) ? param : null;
 }
 
@@ -18,7 +18,7 @@ export function knownTranslatedLocales(locales: readonly string[]): readonly Tra
   return TRANSLATED_LOCALES.filter((locale) => locales.includes(locale));
 }
 
-export function searchTextDir(locale: Locale): 'rtl' | 'auto' {
+export function searchTextDirection(locale: Locale): 'rtl' | 'auto' {
   return locale === DEFAULT_LOCALE ? 'rtl' : 'auto';
 }
 
@@ -29,8 +29,8 @@ export function localePath(locale: TranslatedLocale, path: string): string {
 
 export type LocaleRoute = { readonly locale: TranslatedLocale; readonly path: string };
 
-const NON_PAGE_PREFIXES = ['/api/', '/auth/', '/sitemap', '/.well-known/', '/_'] as const;
-const NON_PAGE_PATHS = [
+const UNTRANSLATED_PATH_PREFIXES = ['/api/', '/auth/', '/sitemap', '/.well-known/', '/_'] as const;
+const UNTRANSLATED_PATHS = [
   '/robots.txt',
   '/llms.txt',
   '/sitemap-index.xml',
@@ -39,20 +39,20 @@ const NON_PAGE_PATHS = [
   '/500',
 ] as const;
 
-export function isPage(path: string): boolean {
+export function isTranslatablePath(path: string): boolean {
   return (
-    !NON_PAGE_PREFIXES.some((prefix) => path.startsWith(prefix)) &&
-    !NON_PAGE_PATHS.some((page) => path === page)
+    !UNTRANSLATED_PATH_PREFIXES.some((prefix) => path.startsWith(prefix)) &&
+    !UNTRANSLATED_PATHS.some((page) => path === page)
   );
 }
 
 export function localeRoute(pathname: string): LocaleRoute | null {
   const [, first, ...rest] = pathname.split('/');
-  const locale = resolveLocale(first);
+  const locale = findTranslatedLocale(first);
   if (locale === null) return null;
   const path = `/${rest.join('/')}`;
   if (path.startsWith('//')) return null;
-  return isPage(path) ? { locale, path } : null;
+  return isTranslatablePath(path) ? { locale, path } : null;
 }
 
 export function pageLocale(locals: App.Locals): Locale {

@@ -23,7 +23,7 @@ export function getNoResultsText({
   readonly messages: Messages;
 }): NoResultsParts {
   if (!hasCommittedQuery) {
-    return { before: messages.search.noFilterResultsText, query: '', after: '', isArabic: false };
+    return { before: messages.search.noFilteredResults, query: '', after: '', isArabic: false };
   }
   const arabic = query.replace(NOT_BASIC_ARABIC_DIGIT_OR_SPACE_REGEX, '').trim();
   const cleaned = (arabic === '' ? query.trim() : arabic).slice(0, QUERY_DISPLAY_TRUNCATE_LENGTH);

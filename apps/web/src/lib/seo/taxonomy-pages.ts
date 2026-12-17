@@ -1,4 +1,5 @@
 import { SITE_URL } from '@/env';
+import { type BrowsableTaxonomy } from '@/lib/browsable-taxonomies';
 import { buildAlternates, type Alternate } from '@/lib/i18n/alternates';
 import { pathForLocale } from '@/lib/i18n/locales';
 import { messagesFor } from '@/lib/i18n/messages';
@@ -19,7 +20,7 @@ import { websiteRef } from '@/lib/seo/json-ld/website';
 import { UNKNOWN_TERM_SLUG, withBrand } from '@/lib/seo/meta-text';
 import { listPoems, type PoemsList } from '@/lib/server/poems';
 import { publishedLocales } from '@/lib/server/published-locales';
-import { poemUrl, type TaxonomySection, taxonomyIndexUrl, taxonomyUrl } from '@/lib/urls';
+import { poemUrl, taxonomyIndexUrl, taxonomyUrl } from '@/lib/urls';
 
 import {
   INDEX_PAGE_CONFIG,
@@ -69,7 +70,7 @@ export type TaxonomyTermLoad = {
 };
 
 export async function loadTaxonomyTerm(
-  section: TaxonomySection,
+  section: BrowsableTaxonomy,
   slug: string,
   cursor: string | undefined,
   locale: Locale
@@ -85,23 +86,23 @@ export async function loadTaxonomyTerm(
 }
 
 export function buildTaxonomyTermView(
-  section: TaxonomySection,
+  section: BrowsableTaxonomy,
   load: TaxonomyTermLoad,
   locale: Locale
 ) {
   const cfg = TERM_PAGE_CONFIG[section];
   const messages = messagesFor(locale);
-  const text = messages.terms[section];
+  const text = messages.taxonomies[section];
   const at = (path: string) => pathForLocale(locale, path);
   const { term, cursor, page } = load;
   const poems = page.data;
   const { slug, name } = term;
-  const poemsLabel = messages.count('poems', term.poemCount);
+  const poemCountLabel = messages.count('poems', term.poemCount);
 
   const collectionJsonLd = collectionPageNode<CreativeWorkRef>({
     name: text.jsonLdName(name),
     url: `${SITE_URL}${at(taxonomyUrl(section, slug, cursor))}`,
-    description: text.jsonLdDescLead(name),
+    description: text.jsonLdDescriptionLead(name),
     isPartOf: websiteRef(),
     mainEntity: buildItemList(
       poems.map((poem) =>
@@ -116,7 +117,7 @@ export function buildTaxonomyTermView(
 
   const crumbItems: readonly BreadcrumbItem[] = [
     { name: messages.siteName, path: at('/') },
-    { name: messages.chrome.nav[section], path: at(taxonomyIndexUrl(section)) },
+    { name: messages.layout.nav[section], path: at(taxonomyIndexUrl(section)) },
     { name, path: at(taxonomyUrl(section, slug)) },
   ];
 
@@ -132,7 +133,7 @@ export function buildTaxonomyTermView(
     title: withBrand(text.titleLead(name), messages.siteName),
     description: text.description(
       name,
-      poemsLabel,
+      poemCountLabel,
       distinctPoetNames(poems, 2),
       firstAttributedSample(poems)
     ),
@@ -147,7 +148,7 @@ export function buildTaxonomyTermView(
   return {
     layout,
     body: {
-      heading: text.heading(name, poemsLabel),
+      heading: text.heading(name, poemCountLabel),
       items,
       emptyText: text.emptyText,
       pagination: pag,
@@ -156,7 +157,7 @@ export function buildTaxonomyTermView(
 }
 
 export async function loadTaxonomyIndex(
-  section: TaxonomySection,
+  section: BrowsableTaxonomy,
   locale: Locale
 ): Promise<readonly IndexTermData[]> {
   const cfg = INDEX_PAGE_CONFIG[section];
@@ -166,22 +167,22 @@ export async function loadTaxonomyIndex(
 }
 
 export function buildTaxonomyIndexView(
-  section: TaxonomySection,
+  section: BrowsableTaxonomy,
   terms: readonly IndexTermData[],
   locales: readonly string[],
   locale: Locale
 ) {
   const cfg = INDEX_PAGE_CONFIG[section];
   const messages = messagesFor(locale);
-  const text = messages.terms[section];
+  const text = messages.taxonomies[section];
   const at = (path: string) => pathForLocale(locale, path);
-  const termsLabel = messages.count(cfg.countKind, terms.length);
+  const termCountLabel = messages.count(cfg.countNoun, terms.length);
   const known = terms.filter((term) => term.slug !== UNKNOWN_TERM_SLUG);
 
   const collectionJsonLd = collectionPageNode<CollectionRef>({
     name: text.indexJsonLdName,
     url: `${SITE_URL}${at(taxonomyIndexUrl(section))}`,
-    description: text.indexJsonLdList(termsLabel),
+    description: text.indexJsonLdList(termCountLabel),
     isPartOf: websiteRef(),
     mainEntity: buildItemList(
       terms.map((term) =>
@@ -197,7 +198,7 @@ export function buildTaxonomyIndexView(
 
   const crumbsJsonLd = buildBreadcrumbList([
     { name: messages.siteName, path: at('/') },
-    { name: messages.chrome.nav[section], path: at(taxonomyIndexUrl(section)) },
+    { name: messages.layout.nav[section], path: at(taxonomyIndexUrl(section)) },
   ]);
 
   const items: readonly ListCardItem[] = terms.map((term) => ({
@@ -208,7 +209,7 @@ export function buildTaxonomyIndexView(
 
   const layout: LayoutView = {
     title: withBrand(text.indexTitle, messages.siteName),
-    description: text.indexDescription(known, termsLabel),
+    description: text.indexDescription(known, termCountLabel),
     canonical: at(taxonomyIndexUrl(section)),
     alternates: buildAlternates(taxonomyIndexUrl(section), locales),
     jsonLd: [collectionJsonLd, crumbsJsonLd],
@@ -217,7 +218,7 @@ export function buildTaxonomyIndexView(
   return {
     layout,
     body: {
-      heading: text.indexHeading(termsLabel),
+      heading: text.indexHeading(termCountLabel),
       items,
       emptyText: messages.errors.loadFailed,
       emptyVariant: 'error' as const,

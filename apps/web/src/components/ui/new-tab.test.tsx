@@ -56,7 +56,7 @@ describe('new tab links', () => {
   it('writes the note once in the layout, hidden, in the page language', () => {
     const layout = readFileSync(join(SRC, 'layouts/layout.astro'), 'utf8');
     expect(
-      layout.match(/<span id=\{NEW_TAB_NOTE_ID\} hidden>\s*\{chrome\.opensInNewTab\}\s*<\/span>/g)
+      layout.match(/<span id=\{NEW_TAB_NOTE_ID\} hidden>\s*\{layout\.opensInNewTab\}\s*<\/span>/g)
     ).toHaveLength(2);
   });
 });

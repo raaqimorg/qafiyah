@@ -1,26 +1,28 @@
 import { describe, expect, it } from 'vitest';
 
-import { formatPoemQuote, formatPoemText } from './poem-text';
+import { formatSelectedVerses, formatPoemText } from './poem-text';
 
-describe('formatPoemQuote', () => {
+describe('formatSelectedVerses', () => {
   it('puts the plain poem link under the selected text after a blank line', () => {
-    expect(formatPoemQuote('صدر البيت\nعجز البيت', 'https://qafiyah.com/poems/rHUD')).toBe(
+    expect(formatSelectedVerses('صدر البيت\nعجز البيت', 'https://qafiyah.com/poems/rHUD')).toBe(
       'صدر البيت\nعجز البيت\n\nhttps://qafiyah.com/poems/rHUD'
     );
   });
 
   it('keeps the blank line between the selected verses', () => {
     expect(
-      formatPoemQuote('صدر الأول\nعجز الأول\n\nصدر الثاني', 'https://qafiyah.com/poems/rHUD')
+      formatSelectedVerses('صدر الأول\nعجز الأول\n\nصدر الثاني', 'https://qafiyah.com/poems/rHUD')
     ).toBe('صدر الأول\nعجز الأول\n\nصدر الثاني\n\nhttps://qafiyah.com/poems/rHUD');
   });
 
   it('puts the poet under the selected text for sharing', () => {
-    expect(formatPoemQuote('صدر البيت\nعجز البيت', 'شاعر')).toBe('صدر البيت\nعجز البيت\n\nشاعر');
+    expect(formatSelectedVerses('صدر البيت\nعجز البيت', 'شاعر')).toBe(
+      'صدر البيت\nعجز البيت\n\nشاعر'
+    );
   });
 
   it('trims the blank space a selection carries at its ends', () => {
-    expect(formatPoemQuote('\n صدر البيت \n', 'https://qafiyah.com/poems/rHUD')).toBe(
+    expect(formatSelectedVerses('\n صدر البيت \n', 'https://qafiyah.com/poems/rHUD')).toBe(
       'صدر البيت\n\nhttps://qafiyah.com/poems/rHUD'
     );
   });

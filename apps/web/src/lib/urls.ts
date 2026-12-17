@@ -8,13 +8,7 @@ import {
   X_SHARE_INTENT_URL,
 } from '@qafiyah/config';
 
-export const TAXONOMY_SECTIONS = ['meters', 'rhymes', 'themes', 'collections'] as const;
-
-export type TaxonomySection = (typeof TAXONOMY_SECTIONS)[number];
-
-export function isTaxonomySection(value: string | undefined): value is TaxonomySection {
-  return TAXONOMY_SECTIONS.some((section) => section === value);
-}
+import type { BrowsableTaxonomy } from '@/lib/browsable-taxonomies';
 
 const SHARE_NETWORK_VALUES = ['x', 'whatsapp', 'facebook', 'telegram'] as const;
 
@@ -63,12 +57,12 @@ function withCursor(path: string, cursor?: string): string {
     : `${path}?${new URLSearchParams({ cursor }).toString()}`;
 }
 
-export function taxonomyIndexUrl(section: TaxonomySection): string {
-  return `/${section}`;
+export function taxonomyIndexUrl(taxonomy: BrowsableTaxonomy): string {
+  return `/${taxonomy}`;
 }
 
-export function taxonomyUrl(section: TaxonomySection, slug: string, cursor?: string): string {
-  return withCursor(encodedPath(section, slug), cursor);
+export function taxonomyUrl(taxonomy: BrowsableTaxonomy, slug: string, cursor?: string): string {
+  return withCursor(encodedPath(taxonomy, slug), cursor);
 }
 
 export function feelingUrl(slug?: string, cursor?: string): string {

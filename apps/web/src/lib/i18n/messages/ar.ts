@@ -6,22 +6,22 @@ import { SITE_DESCRIPTION, SITE_NAME_AR, SITE_TAGLINE_AR } from '@/lib/seo/site'
 import { COUNT_NOUN_FORMS } from './ar-count-nouns';
 
 import type {
-  AccountText,
-  Chrome,
-  FeelingsText,
+  AccountMessages,
+  LayoutMessages,
+  FeelingsMessages,
   Messages,
-  PagesText,
-  SearchResultsText,
-  TermPageText,
-  TermSample,
-  TermSection,
-  WordEndingsText,
+  PagesMessages,
+  SearchResultsMessages,
+  TermPageMessages,
+  TermExample,
+  WordEndingsMessages,
 } from './types';
+import type { BrowsableTaxonomy } from '@/lib/browsable-taxonomies';
 
-const chrome = {
+const layout = {
   skipToContent: 'تخط إلى المحتوى',
   mainMenu: 'القائمة الرئيسية',
-  languages: { ar: 'العربية', en: 'الإنجليزية' },
+  locales: { ar: 'العربية', en: 'الإنجليزية' },
   homeLabel: 'قافية - الرئيسة',
   menu: 'القائمة',
   nav: {
@@ -65,89 +65,89 @@ const chrome = {
     privacy: 'الخصوصية',
     terms: 'الشروط',
   },
-} as const satisfies Chrome;
+} as const satisfies LayoutMessages;
 
 const ARCHIVE_TAIL = 'ضمن أرشيف قافية الشامل للشعر العربي.';
 
 const poetsPart = (poets: readonly string[]) =>
   poets.length > 0 ? `، من شعرائه ${poets.join(' و')}` : '';
-const samplePart = (sample: TermSample | undefined) =>
-  sample ? `، منها «${sample.title}» نظمها ${sample.poet}` : '';
+const examplePart = (example: TermExample | undefined) =>
+  example ? `، منها «${example.title}» نظمها ${example.poet}` : '';
 
-const terms = {
+const taxonomies = {
   meters: {
     titleLead: (name) => `بحر ${name}: قصائده وشعراؤه`,
-    description: (name, poemsLabel, poets) =>
-      `تصفح ${poemsLabel} على بحر ${name} على ${SITE_NAME_AR}${poetsPart(poets)}، ${ARCHIVE_TAIL}`,
+    description: (name, poemCountLabel, poets) =>
+      `تصفح ${poemCountLabel} على بحر ${name} على ${SITE_NAME_AR}${poetsPart(poets)}، ${ARCHIVE_TAIL}`,
     jsonLdName: (name) => `قصائد بحر ${name}`,
-    jsonLdDescLead: (name) => `مجموعة قصائد على بحر ${name}`,
-    heading: (name, poemsLabel) => `قصائد بحر ${name} (${poemsLabel})`,
+    jsonLdDescriptionLead: (name) => `مجموعة قصائد على بحر ${name}`,
+    heading: (name, poemCountLabel) => `قصائد بحر ${name} (${poemCountLabel})`,
     emptyText: 'لا توجد قصائد لهذا البحر.',
     indexTitle: 'بحور الشعر العربي',
-    indexDescription: (known, termsLabel) =>
-      `${termsLabel} في الشعر العربي، أبرزها ${[...known]
+    indexDescription: (known, termCountLabel) =>
+      `${termCountLabel} في الشعر العربي، أبرزها ${[...known]
         .sort((a, b) => b.poemCount - a.poemCount)
         .slice(0, 6)
         .map((term) => term.name)
         .join('، ')}.`,
     indexJsonLdName: 'البحور الشعرية',
-    indexJsonLdList: (termsLabel) =>
-      `قائمة بجميع البحور الشعرية في موقع ${SITE_NAME_AR} - ${termsLabel}`,
-    indexJsonLdItem: (name, poemsLabel) => `قصائد من بحر ${name} - ${poemsLabel}`,
-    indexHeading: (termsLabel) => `جميع البحور (${termsLabel})`,
+    indexJsonLdList: (termCountLabel) =>
+      `قائمة بجميع البحور الشعرية في موقع ${SITE_NAME_AR} - ${termCountLabel}`,
+    indexJsonLdItem: (name, poemCountLabel) => `قصائد من بحر ${name} - ${poemCountLabel}`,
+    indexHeading: (termCountLabel) => `جميع البحور (${termCountLabel})`,
   },
   rhymes: {
     titleLead: (name) => `قصائد على روي ${name}`,
-    description: (name, poemsLabel, _poets, sample) =>
-      `تصفح ${poemsLabel} قافيتها ${name} على ${SITE_NAME_AR}${samplePart(sample)}، ${ARCHIVE_TAIL}`,
+    description: (name, poemCountLabel, _poets, example) =>
+      `تصفح ${poemCountLabel} قافيتها ${name} على ${SITE_NAME_AR}${examplePart(example)}، ${ARCHIVE_TAIL}`,
     jsonLdName: (name) => `قصائد قافية ${name}`,
-    jsonLdDescLead: (name) => `مجموعة قصائد على قافية ${name}`,
-    heading: (name, poemsLabel) => `${name} (${poemsLabel})`,
+    jsonLdDescriptionLead: (name) => `مجموعة قصائد على قافية ${name}`,
+    heading: (name, poemCountLabel) => `${name} (${poemCountLabel})`,
     emptyText: 'لا توجد قصائد لهذه القافية.',
     indexTitle: 'قوافي الشعر العربي وحروف الروي',
-    indexDescription: (_known, termsLabel) =>
-      `قوافي الشعر العربي من الهمزة إلى الياء، ${termsLabel} موثق بعدد القصائد لكل حرف روي.`,
+    indexDescription: (_known, termCountLabel) =>
+      `قوافي الشعر العربي من الهمزة إلى الياء، ${termCountLabel} موثق بعدد القصائد لكل حرف روي.`,
     indexJsonLdName: 'القوافي الشعرية',
-    indexJsonLdList: (termsLabel) =>
-      `قائمة بجميع القوافي الشعرية في موقع ${SITE_NAME_AR} - ${termsLabel}`,
-    indexJsonLdItem: (name, poemsLabel) => `قصائد على قافية ${name} - ${poemsLabel}`,
-    indexHeading: (termsLabel) => `جميع القوافي (${termsLabel})`,
+    indexJsonLdList: (termCountLabel) =>
+      `قائمة بجميع القوافي الشعرية في موقع ${SITE_NAME_AR} - ${termCountLabel}`,
+    indexJsonLdItem: (name, poemCountLabel) => `قصائد على قافية ${name} - ${poemCountLabel}`,
+    indexHeading: (termCountLabel) => `جميع القوافي (${termCountLabel})`,
   },
   themes: {
     titleLead: (name) => `شعر ${name}`,
-    description: (name, poemsLabel, poets) =>
-      `تصفح ${poemsLabel} في غرض ${name} على ${SITE_NAME_AR}${poetsPart(poets)}، ${ARCHIVE_TAIL}`,
+    description: (name, poemCountLabel, poets) =>
+      `تصفح ${poemCountLabel} في غرض ${name} على ${SITE_NAME_AR}${poetsPart(poets)}، ${ARCHIVE_TAIL}`,
     jsonLdName: (name) => `قصائد غرض ${name}`,
-    jsonLdDescLead: (name) => `مجموعة قصائد من غرض ${name}`,
-    heading: (name, poemsLabel) => `قصائد ${name} (${poemsLabel})`,
+    jsonLdDescriptionLead: (name) => `مجموعة قصائد من غرض ${name}`,
+    heading: (name, poemCountLabel) => `قصائد ${name} (${poemCountLabel})`,
     emptyText: 'لا توجد قصائد لهذا الغرض.',
     indexTitle: 'أغراض الشعر العربي',
     indexDescription: (known) =>
       `أغراض الشعر العربي: ${known.map((term) => term.name).join('، ')}.`,
     indexJsonLdName: 'أغراض الشعر',
-    indexJsonLdList: (termsLabel) =>
-      `قائمة بجميع أغراض الشعر في موقع ${SITE_NAME_AR} - ${termsLabel}`,
-    indexJsonLdItem: (name, poemsLabel) => `قصائد من غرض ${name} - ${poemsLabel}`,
-    indexHeading: (termsLabel) => `جميع الأغراض (${termsLabel})`,
+    indexJsonLdList: (termCountLabel) =>
+      `قائمة بجميع أغراض الشعر في موقع ${SITE_NAME_AR} - ${termCountLabel}`,
+    indexJsonLdItem: (name, poemCountLabel) => `قصائد من غرض ${name} - ${poemCountLabel}`,
+    indexHeading: (termCountLabel) => `جميع الأغراض (${termCountLabel})`,
   },
   collections: {
     titleLead: (name) => `ديوان ${name}`,
-    description: (name, poemsLabel, _poets, sample) =>
-      `تصفح ${poemsLabel} في ديوان ${name} على ${SITE_NAME_AR}${samplePart(sample)}، ${ARCHIVE_TAIL}`,
+    description: (name, poemCountLabel, _poets, example) =>
+      `تصفح ${poemCountLabel} في ديوان ${name} على ${SITE_NAME_AR}${examplePart(example)}، ${ARCHIVE_TAIL}`,
     jsonLdName: (name) => `قصائد ديوان ${name}`,
-    jsonLdDescLead: (name) => `مجموعة قصائد من ديوان ${name}`,
-    heading: (name, poemsLabel) => `قصائد ${name} (${poemsLabel})`,
+    jsonLdDescriptionLead: (name) => `مجموعة قصائد من ديوان ${name}`,
+    heading: (name, poemCountLabel) => `قصائد ${name} (${poemCountLabel})`,
     emptyText: 'لا توجد قصائد في هذا الديوان.',
     indexTitle: 'دواوين الشعر العربي وأمهات الكتب',
     indexDescription: (known) =>
       `دواوين ومختارات الشعر العربي على ${SITE_NAME_AR}: ${known.map((term) => term.name).join('، ')}، موثقة بعدد القصائد لكل ديوان.`,
     indexJsonLdName: 'دواوين الشعر',
-    indexJsonLdList: (termsLabel) =>
-      `قائمة بجميع دواوين الشعر في موقع ${SITE_NAME_AR} - ${termsLabel}`,
-    indexJsonLdItem: (name, poemsLabel) => `قصائد من ديوان ${name} - ${poemsLabel}`,
-    indexHeading: (termsLabel) => `جميع الدواوين (${termsLabel})`,
+    indexJsonLdList: (termCountLabel) =>
+      `قائمة بجميع دواوين الشعر في موقع ${SITE_NAME_AR} - ${termCountLabel}`,
+    indexJsonLdItem: (name, poemCountLabel) => `قصائد من ديوان ${name} - ${poemCountLabel}`,
+    indexHeading: (termCountLabel) => `جميع الدواوين (${termCountLabel})`,
   },
-} as const satisfies Readonly<Record<TermSection, TermPageText>>;
+} as const satisfies Readonly<Record<BrowsableTaxonomy, TermPageMessages>>;
 
 const feelings = {
   tree: 'شجرة المشاعر',
@@ -156,37 +156,37 @@ const feelings = {
     'لا تعرف كيف تعبر عن شعورك؟ اختر ما يقرب منه في شجرة المشاعر، واقرأ من الشعر ما يشبهه.',
   indexJsonLdDescription: 'المشاعر في شجرة المشاعر، مع أبيات الشعر العربي التي تعبر عن كل منها',
   heading: (feeling) => `أبيات في ${feeling}`,
-  itemDescription: (feeling, versesLabel) => `أبيات في ${feeling} (${versesLabel})`,
-  description: (feeling, versesLabel, poets) =>
-    `تصفح ${versesLabel} في ${feeling} من الشعر الجاهلي إلى الأندلسي${
+  itemDescription: (feeling, verseCountLabel) => `أبيات في ${feeling} (${verseCountLabel})`,
+  description: (feeling, verseCountLabel, poets) =>
+    `تصفح ${verseCountLabel} في ${feeling} من الشعر الجاهلي إلى الأندلسي${
       poets.length === 0 ? '' : `، من شعرائها ${poets.join(' و')}`
     }، ضمن أرشيف ${SITE_NAME_AR} الشامل للشعر العربي.`,
-} as const satisfies FeelingsText;
+} as const satisfies FeelingsMessages;
 
 const wordEndings = {
   indexHeading: 'كلمات تنتهي بحرف',
   indexDescription:
     'كلمات الشعر العربي مرتبة بحسب حروفها الأخيرة: اختر حرفا لتتصفح الكلمات التي تنتهي به، ثم ضيق البحث إلى حرفين وثلاثة وأربعة.',
-  label: (ending) => {
-    const letter = LETTER_NAMES[ending];
-    return letter === undefined ? ending : `${letter} (${ending})`;
+  label: (wordEnding) => {
+    const letter = LETTER_NAMES[wordEnding];
+    return letter === undefined ? wordEnding : `${letter} (${wordEnding})`;
   },
-  heading: (ending) => {
-    const letter = LETTER_NAMES[ending];
+  heading: (wordEnding) => {
+    const letter = LETTER_NAMES[wordEnding];
     return letter === undefined
-      ? `كلمات تنتهي بـ ${ending}`
-      : `كلمات تنتهي بحرف ${letter} (${ending})`;
+      ? `كلمات تنتهي بـ ${wordEnding}`
+      : `كلمات تنتهي بحرف ${letter} (${wordEnding})`;
   },
-  description: (heading, wordsLabel, firstWords) =>
-    `${heading}: ${wordsLabel} من كلمات الشعر العربي مرتبة بحسب ورودها في أواخر الأبيات، منها ${firstWords.join('، ')}.`,
-  longer: 'نهايات أطول',
-} as const satisfies WordEndingsText;
+  description: (heading, wordCountLabel, firstWords) =>
+    `${heading}: ${wordCountLabel} من كلمات الشعر العربي مرتبة بحسب ورودها في أواخر الأبيات، منها ${firstWords.join('، ')}.`,
+  longerWordEndings: 'نهايات أطول',
+} as const satisfies WordEndingsMessages;
 
 const searchResults = {
   noResultsFor: (query) => `لا توجد نتائج لـ "${query}"`,
   pageTitle: (query) => `البحث عن "${query}"`,
-  found: (resultsLabel, capped) =>
-    capped ? `عثر على أكثر من ${resultsLabel}` : `عثر على ${resultsLabel}`,
+  found: (resultCountLabel, isCapped) =>
+    isCapped ? `عثر على أكثر من ${resultCountLabel}` : `عثر على ${resultCountLabel}`,
   without: {
     filters: 'دون الفلاتر',
     exact: 'دون التطابق الحرفي',
@@ -199,7 +199,7 @@ const searchResults = {
   },
   needsJavaScript: 'يتطلب البحث تفعيل الجافاسكربت في المتصفح.',
   browsePoets: 'تصفح الشعراء',
-} as const satisfies SearchResultsText;
+} as const satisfies SearchResultsMessages;
 
 const pages = {
   about: {
@@ -222,7 +222,7 @@ const pages = {
   sponsorship: { title: 'الرعاية', description: 'شريط الراعي أعلى كل صفحات قافية.' },
   login: { title: 'تسجيل الدخول', description: 'سجل الدخول إلى حسابك في قافية.' },
   account: { title: 'حسابي', description: 'إعدادات الحساب ومفاتيح الواجهة البرمجية.' },
-} as const satisfies PagesText;
+} as const satisfies PagesMessages;
 
 const account = {
   chooseMethod: 'سجل دخول باستعمال إحدى الطرق التالية',
@@ -234,37 +234,37 @@ const account = {
   signOut: 'تسجيل الخروج',
   signOutEverywhere: 'تسجيل الخروج من كل الأجهزة',
   actionFailed: 'تعذر إتمام العملية. حاول مرة أخرى.',
-  keysTitle: 'مفاتيح الواجهة البرمجية',
-  usageThisHour: (used, requests) =>
-    `${formatArabicNumber(used)} من ${formatArabicNumber(requests)} ${countedNoun(requests, COUNT_NOUN_FORMS.requests)} هذه الساعة`,
+  apiKeysTitle: 'مفاتيح الواجهة البرمجية',
+  hourlyUsage: (count, limit) =>
+    `${formatArabicNumber(count)} من ${formatArabicNumber(limit)} ${countedNoun(limit, COUNT_NOUN_FORMS.requests)} هذه الساعة`,
   planName: (slug) =>
     ({ free: 'مجاني', premium: 'مميز', enterprise: 'مؤسسات' } as Record<string, string>)[slug] ??
     slug,
-  copyKeyNow: 'انسخ مفتاحك الآن، فلن يظهر مرة أخرى.',
+  copyApiKeyNow: 'انسخ مفتاحك الآن، فلن يظهر مرة أخرى.',
   copy: 'نسخ',
   copied: 'تم النسخ',
-  noKeys: 'لا توجد مفاتيح بعد.',
+  noApiKeys: 'لا توجد مفاتيح بعد.',
   revoke: 'إلغاء',
-  revokeKey: (prefix) => `إلغاء المفتاح ${prefix}`,
-  revokeTitle: (prefix) => `إلغاء المفتاح \u2068${prefix}\u2069؟`,
+  revokeApiKey: (prefix) => `إلغاء المفتاح ${prefix}`,
+  revokeApiKeyTitle: (prefix) => `إلغاء المفتاح \u2068${prefix}\u2069؟`,
   revokeWarning: 'ستتوقف التطبيقات التي تستخدم هذا المفتاح عن العمل فورا، ولا يمكن التراجع عن ذلك.',
   cancel: 'تراجع',
-  newKeyLabel: 'مفتاحك الجديد',
-  createKey: 'إنشاء مفتاح',
+  newApiKeyLabel: 'مفتاحك الجديد',
+  createApiKey: 'إنشاء مفتاح',
   howToUse: 'طريقة الاستعمال',
   howToUseLead:
     'ترجع الواجهة JSON لكل ما في قافية: القصائد والشعراء والبحور والقوافي والأغراض والعصور والدواوين، والبحث. التفاصيل في',
   fullDocs: 'التوثيق الكامل',
   usageLimits: 'حدود الاستخدام',
-} as const satisfies AccountText;
+} as const satisfies AccountMessages;
 
 export const ar = {
   locale: 'ar',
   siteName: SITE_NAME_AR,
   tagline: SITE_TAGLINE_AR,
   homeDescription: SITE_DESCRIPTION,
-  chrome,
-  count: (kind, count) => formatArabicCount({ count, nounForms: COUNT_NOUN_FORMS[kind] }),
+  layout,
+  count: (noun, count) => formatArabicCount({ count, nounForms: COUNT_NOUN_FORMS[noun] }),
   number: formatArabicNumber,
   errors: {
     unexpected: 'عذرا، وقع خلل غير متوقع.',
@@ -274,7 +274,7 @@ export const ar = {
     supportPrefix: 'إن استمرت المشكلة، راسلنا على',
   },
   search: {
-    currentHeaderTitle: 'مرجع الشعر العربي',
+    homeTagline: 'مرجع الشعر العربي',
     search: 'ابحث',
     filtersTitle: 'الفلاتر',
     erasLabel: 'العصور',
@@ -284,8 +284,8 @@ export const ar = {
     collectionsLabel: 'الدواوين',
     rhymesLabel: 'القوافي',
     allPlaceholder: 'الكل',
-    noFilterResultsText: 'لا توجد نتائج بهذه الفلاتر',
-    arabicOnlyError: 'البحث بالعربية فقط',
+    noFilteredResults: 'لا توجد نتائج بهذه الفلاتر',
+    unsupportedQueryError: 'البحث بالعربية فقط',
     poemsSearchPlaceholder: 'ابحث في أكثر من ٦ ملايين بيت',
     maxLengthErrorTemplate: 'يجب ألا يتجاوز النص {n} حرفا',
     poemsSectionTitle: 'القصائد',
@@ -296,8 +296,8 @@ export const ar = {
     stillTrying: 'ما زلنا نحاول الوصول إلى النتائج',
   },
   feelingVerse: {
-    copyVerse: 'نسخ البيت',
-    verseCopied: 'تم نسخ البيت',
+    copy: 'نسخ البيت',
+    copied: 'تم نسخ البيت',
   },
   toolbar: {
     label: 'أدوات القراءة',
@@ -305,7 +305,7 @@ export const ar = {
     fontSizeIncrease: 'تكبير خط القصيدة',
     spacingDecrease: 'تضييق المسافة بين الأبيات',
     spacingIncrease: 'توسيع المسافة بين الأبيات',
-    hideTashkeel: 'إخفاء التشكيل',
+    hideDiacritics: 'إخفاء التشكيل',
     copyPoem: 'نسخ القصيدة',
     poemCopied: 'تم نسخ القصيدة',
     copyFailed: 'تعذر النسخ. حاول مرة أخرى أو انسخ النص يدويا.',
@@ -317,8 +317,8 @@ export const ar = {
     close: 'إغلاق نافذة المشاركة',
     poemTitle: 'مشاركة القصيدة',
     poetTitle: 'مشاركة صفحة الشاعر',
-    quote: 'مشاركة',
-    quoteTitle: 'مشاركة الأبيات',
+    selectedVerses: 'مشاركة',
+    selectedVersesTitle: 'مشاركة الأبيات',
     x: 'مشاركة على تويتر',
     facebook: 'مشاركة على فيسبوك',
     whatsapp: 'مشاركة على واتس',
@@ -335,7 +335,7 @@ export const ar = {
     image: 'صورة',
   },
   poem: {
-    adjacentNav: 'تصفح قصائد الشاعر',
+    previousNextNav: 'تصفح قصائد الشاعر',
     next: 'القصيدة التالية',
     noNext: 'لا توجد قصيدة تالية',
     previous: 'القصيدة السابقة',
@@ -345,7 +345,7 @@ export const ar = {
     noRelated: 'لا توجد قصائد مشابهة حاليا.',
     variantOf: 'هذه رواية أخرى لقصيدة',
     meterLabel: 'البحر',
-    lengthLabel: 'الطول',
+    verseCountLabel: 'الطول',
     themeLabel: 'الغرض',
     muallaqaTitle: (poet) => `معلقة ${poet}`,
     listSeparator: '، ',
@@ -353,17 +353,17 @@ export const ar = {
     machineTranslated: 'ترجمة آلية.',
     readOriginal: 'اقرأ القصيدة العربية الأصلية',
     metaDescription: ({ title, poet, verseCount, meter, rhyme, opening }) => {
-      const facets = [
+      const details = [
         meter === undefined ? undefined : `بحر ${meter}`,
         rhyme === undefined ? undefined : `روي ${rhyme}`,
-      ].filter((facet): facet is string => facet !== undefined);
-      const facetsPart = facets.length === 0 ? '' : ` على ${facets.join(' و')}`;
+      ].filter((detail): detail is string => detail !== undefined);
+      const detailsPart = details.length === 0 ? '' : ` على ${details.join(' و')}`;
       const verses = formatArabicCount({ count: verseCount, nounForms: COUNT_NOUN_FORMS.verses });
-      const structural = `قصيدة ${title} نظمها ${poet}، ${verses}${facetsPart}.`;
+      const structural = `قصيدة ${title} نظمها ${poet}، ${verses}${detailsPart}.`;
       return opening === '' ? structural : `${structural} مطلعها: ${opening}.`;
     },
   },
-  terms,
+  taxonomies,
   feelings,
   wordEndings,
   searchResults,
@@ -379,17 +379,18 @@ export const ar = {
     headingAll: (count) => `جميع الشعراء (${count})`,
     emptyFiltered: 'لا يوجد شعراء مطابقون',
     empty: 'لا يوجد المزيد من الشعراء',
-    diwan: (poet) => `ديوان ${poet}`,
+    poetTitle: (poet) => `ديوان ${poet}`,
     descriptionLead: (poet) => `ديوان ${poet} على ${SITE_NAME_AR}.`,
-    summary: (era, poems) => `شاعر ${era === undefined ? '' : `من العصر ال${era}، `}له ${poems}`,
-    samples: (titles, all) => {
+    poetSummary: (era, poems) =>
+      `شاعر ${era === undefined ? '' : `من العصر ال${era}، `}له ${poems}`,
+    exampleTitles: (titles, isAll) => {
       if (titles.length === 0) return '';
       const quoted = titles.map((title) => `«${title}»`);
-      return `${all ? ': ' : '، منها '}${quoted.join(' و')}`;
+      return `${isAll ? ': ' : '، منها '}${quoted.join(' و')}`;
     },
-    personDescription: (poet, poems) => `ديوان ${poet} (${poems})`,
-    worksName: (poet) => `قصائد ${poet}`,
-    workDescription: (title, meter) => `قصيدة (${title}) على ${meter}`,
+    jsonLdPoetDescription: (poet, poems) => `ديوان ${poet} (${poems})`,
+    jsonLdPoemListName: (poet) => `قصائد ${poet}`,
+    jsonLdPoemDescription: (title, meter) => `قصيدة (${title}) على ${meter}`,
     showMore: 'عرض المزيد',
     collapse: 'طي',
     searchByName: 'ابحث عن شاعر بالاسم',
@@ -397,6 +398,6 @@ export const ar = {
     noMatchingPoems: 'لا توجد قصائد مطابقة.',
     noPoems: 'لا توجد قصائد لهذا الشاعر.',
   },
-  notFound: { code: toArabicDigits(404), message: 'الصفحة غير موجودة' },
-  serverError: { code: toArabicDigits(500), message: 'حدث خطأ في الخادم' },
+  notFound: { status: toArabicDigits(404), message: 'الصفحة غير موجودة' },
+  serverError: { status: toArabicDigits(500), message: 'حدث خطأ في الخادم' },
 } as const satisfies Messages;

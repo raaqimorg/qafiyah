@@ -131,7 +131,7 @@ const TITLE = withBrand(messages.pages.account.title, messages.siteName);
       <div class="flex flex-col gap-1">
         <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
           <h2 id="api-keys-title" class={HEADING.section}>
-            {text.keysTitle}
+            {text.apiKeysTitle}
           </h2>
           {account !== undefined && (
             <span class={badgeVariants()}>{text.planName(account.plan)}</span>
@@ -139,20 +139,20 @@ const TITLE = withBrand(messages.pages.account.title, messages.siteName);
         </div>
         {account !== undefined && (
           <p class="text-micro text-text-muted">
-            {text.usageThisHour(account.hourlyRequestCount, account.hourlyRequestLimit)}
+            {text.hourlyUsage(account.hourlyRequestCount, account.hourlyRequestLimit)}
           </p>
         )}
       </div>
 
       {created && (
         <div class={cn(noticeVariants({ tone: 'brand' }), 'ph-no-capture flex flex-col gap-3')}>
-          <p>{text.copyKeyNow}</p>
+          <p>{text.copyApiKeyNow}</p>
           <div class="flex flex-wrap items-center gap-2">
             <code
               class={cn(PROSE.code, 'min-w-0 flex-1 basis-48')}
               tabindex="0"
               role="region"
-              aria-label={text.newKeyLabel}
+              aria-label={text.newApiKeyLabel}
               dir="ltr"
             >
               {created}
@@ -171,7 +171,7 @@ const TITLE = withBrand(messages.pages.account.title, messages.siteName);
       )}
 
       {keys.length === 0 ? (
-        <p class="text-caption text-text-muted">{text.noKeys}</p>
+        <p class="text-caption text-text-muted">{text.noApiKeys}</p>
       ) : (
         <ul class="flex flex-col">
           {keys.map((key) => (
@@ -182,7 +182,7 @@ const TITLE = withBrand(messages.pages.account.title, messages.siteName);
               <button
                 type="button"
                 data-opens-dialog={`revoke-${key.id}`}
-                aria-label={text.revokeKey(key.prefix)}
+                aria-label={text.revokeApiKey(key.prefix)}
                 class={cn(textLinkVariants({ variant: 'quiet', tone: 'danger' }), 'text-caption')}
               >
                 {text.revoke}
@@ -196,7 +196,7 @@ const TITLE = withBrand(messages.pages.account.title, messages.siteName);
                 )}
               >
                 <h2 id={`revoke-${key.id}-title`} class={HEADING.section}>
-                  {text.revokeTitle(key.prefix)}
+                  {text.revokeApiKeyTitle(key.prefix)}
                 </h2>
                 <p class="mt-2 text-caption text-text-muted">{text.revokeWarning}</p>
                 <form
@@ -236,7 +236,7 @@ const TITLE = withBrand(messages.pages.account.title, messages.siteName);
           <input type="hidden" name="action" value="create" />
           {locale !== DEFAULT_LOCALE && <input type="hidden" name="locale" value={locale} />}
           <button class={buttonVariants({ variant: 'outline', size: 'sm' })} type="submit">
-            {text.createKey}
+            {text.createApiKey}
           </button>
         </form>
       )}

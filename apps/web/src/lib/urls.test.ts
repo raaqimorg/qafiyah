@@ -4,7 +4,6 @@ import { serializePoetSearch } from '@/lib/poets/poet-search-params';
 
 import {
   feelingUrl,
-  isTaxonomySection,
   poemUrl,
   poetAvatarUrl,
   poetsUrl,
@@ -18,17 +17,6 @@ import {
   taxonomyIndexUrl,
   taxonomyUrl,
 } from './urls';
-
-describe('isTaxonomySection', () => {
-  it('accepts the four taxonomy sections and nothing else', () => {
-    for (const section of ['meters', 'rhymes', 'themes', 'collections']) {
-      expect(isTaxonomySection(section)).toBe(true);
-    }
-    for (const other of ['poets', 'words', 'feelings', 'meter', '', undefined]) {
-      expect(isTaxonomySection(other)).toBe(false);
-    }
-  });
-});
 
 describe('taxonomyIndexUrl', () => {
   it('returns the bare section URL', () => {

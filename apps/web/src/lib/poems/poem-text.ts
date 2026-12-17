@@ -1,5 +1,5 @@
-export function formatPoemQuote(text: string, signature: string): string {
-  return `${text.trim()}\n\n${signature}`;
+export function formatSelectedVerses(selection: string, signature: string): string {
+  return `${selection.trim()}\n\n${signature}`;
 }
 
 export function formatPoemText(verses: readonly (readonly string[])[], poetName: string): string {

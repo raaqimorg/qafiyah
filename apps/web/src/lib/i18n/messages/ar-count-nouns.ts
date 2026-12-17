@@ -1,4 +1,4 @@
-import type { CountKind } from './types';
+import type { CountNoun } from './types';
 import type { ArabicNounForms } from '@/lib/i18n/arabic-count';
 
 export const COUNT_NOUN_FORMS = {
@@ -80,4 +80,4 @@ export const COUNT_NOUN_FORMS = {
     dual: 'نتيجتان',
     plural: 'نتائج',
   },
-} as const satisfies Readonly<Record<CountKind, ArabicNounForms>>;
+} as const satisfies Readonly<Record<CountNoun, ArabicNounForms>>;

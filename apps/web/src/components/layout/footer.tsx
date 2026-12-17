@@ -30,7 +30,7 @@ import { getSettings } from '@/lib/settings/settings-store';
 import { setTheme } from '@/lib/settings/theme-actions';
 import { GITHUB_URL, LOCALES, TELEGRAM_URL, X_PROFILE_URL, type Locale } from '@qafiyah/config';
 
-import type { OtherLanguage } from '@/lib/i18n/alternates';
+import type { OtherLocale } from '@/lib/i18n/alternates';
 import type { Theme } from '@/lib/settings/settings-schema';
 import type { ComponentType } from 'react';
 
@@ -49,17 +49,17 @@ type FooterLink = {
 
 export function footerLinks(
   locale: Locale,
-  languages: readonly OtherLanguage[] = []
+  locales: readonly OtherLocale[] = []
 ): readonly FooterLink[] {
-  const { footer, languages: languageNames } = messagesFor(locale).chrome;
+  const { footer, locales: localeNames } = messagesFor(locale).layout;
   return [
-    ...languages.map((language) => ({
-      href: language.href,
-      name: languageNames[language.locale],
+    ...locales.map((other) => ({
+      href: other.href,
+      name: localeNames[other.locale],
       icon: Languages,
       group: 'language' as const,
       external: false,
-      language: language.locale,
+      language: other.locale,
     })),
     { href: X_PROFILE_URL, name: footer.x, icon: BRAND_MARKS.x, group: 'social', external: true },
     {
@@ -200,12 +200,12 @@ function LinksMenu({
   );
 }
 
-const NO_LANGUAGES: readonly OtherLanguage[] = [];
+const NO_OTHER_LOCALES: readonly OtherLocale[] = [];
 
 const THEMES = ['system', 'light', 'dark'] as const satisfies readonly Theme[];
 
 function ThemeMenu({ locale }: { readonly locale: Locale }) {
-  const footer = messagesFor(locale).chrome.footer;
+  const footer = messagesFor(locale).layout.footer;
   const [theme, setThemeState] = useState<Theme>('system');
   const names: Record<Theme, string> = {
     system: footer.themeSystem,
@@ -252,14 +252,14 @@ function ThemeMenu({ locale }: { readonly locale: Locale }) {
 export function Footer({
   className,
   locale = 'ar',
-  languages = NO_LANGUAGES,
+  locales = NO_OTHER_LOCALES,
 }: {
   className?: string;
   locale?: Locale | undefined;
-  languages?: readonly OtherLanguage[];
+  locales?: readonly OtherLocale[];
 }) {
-  const footer = messagesFor(locale).chrome.footer;
-  const links = footerLinks(locale, languages);
+  const footer = messagesFor(locale).layout.footer;
+  const links = footerLinks(locale, locales);
   return (
     <IslandErrorBoundary feature="footer" fallback={null}>
       <footer

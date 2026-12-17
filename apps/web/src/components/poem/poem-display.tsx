@@ -30,7 +30,7 @@ import { MessagesProvider, useMessages } from '@/lib/i18n/messages-context';
 import { buildHighlightRegex, highlightSegments, parseHighlightTerms } from '@/lib/poems/highlight';
 import { HURR_POEM_TYPE_SLUG, TWO_PART_POEM_TYPES } from '@/lib/poems/poem-layout';
 import { POEM_SCALE } from '@/lib/poems/poem-scale';
-import { formatPoemQuote, formatPoemText } from '@/lib/poems/poem-text';
+import { formatSelectedVerses, formatPoemText } from '@/lib/poems/poem-text';
 import { knownTermName } from '@/lib/seo/meta-text';
 import { poetsUrl, poetUrl, taxonomyUrl } from '@/lib/urls';
 import { HIGHLIGHT_MARK } from '@/styles/design-tokens';
@@ -136,7 +136,7 @@ function PoemBody({
     if (text === '') return;
     event.clipboardData.setData(
       'text/plain',
-      formatPoemQuote(text, `${poet.name}\n${SITE_URL}${poemPath}`)
+      formatSelectedVerses(text, `${poet.name}\n${SITE_URL}${poemPath}`)
     );
     event.preventDefault();
   };
@@ -226,7 +226,7 @@ function PoemBody({
             </a>
           ),
         },
-    { label: messages.poem.lengthLabel, value: messages.count('verses', verseCount) },
+    { label: messages.poem.verseCountLabel, value: messages.count('verses', verseCount) },
     knownTermName(theme) === undefined
       ? undefined
       : {
@@ -359,8 +359,8 @@ function PoemBody({
         {selectedVersesText !== null && (
           <ShareSheet
             ref={selectedVersesSheetRef}
-            title={messages.share.quoteTitle}
-            text={formatPoemQuote(selectedVersesText, poet.name)}
+            title={messages.share.selectedVersesTitle}
+            text={formatSelectedVerses(selectedVersesText, poet.name)}
             path={poemPath}
             image={{ text: selectedVersesText, poet: poet.name, font: selectedVersesFont }}
           />

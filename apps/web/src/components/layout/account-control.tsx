@@ -43,7 +43,7 @@ const subscribeToNothing = () => () => {};
 export function AccountControl({ compact = false, locale = 'ar' }: Props) {
   const link: AccountLink = {
     href: pathForLocale(locale, '/account'),
-    label: messagesFor(locale).chrome.account,
+    label: messagesFor(locale).layout.account,
   };
   const snapshot = React.useSyncExternalStore(subscribeToNothing, readSnapshot, () => null);
   const [fetched, setFetched] = React.useState<ViewerState | undefined>(undefined);

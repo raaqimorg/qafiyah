@@ -4,7 +4,7 @@ import { Fragment } from 'react';
 
 import { hasArabicLetters } from '@/lib/arabic';
 import { cn } from '@/lib/class-names';
-import { searchTextDir } from '@/lib/i18n/locales';
+import { searchTextDirection } from '@/lib/i18n/locales';
 import { useMessages } from '@/lib/i18n/messages-context';
 import { splitHighlightedRuns } from '@/lib/search/highlighted-words';
 import { HIGHLIGHT_MARK } from '@/styles/design-tokens';
@@ -48,7 +48,7 @@ export function HighlightedText({ text, className = '' }: Props) {
     <div
       className={cn('select-text', className)}
       lang={isArabicOnTranslatedPage ? DEFAULT_LOCALE : undefined}
-      dir={isArabicOnTranslatedPage ? 'rtl' : searchTextDir(messages.locale)}
+      dir={isArabicOnTranslatedPage ? 'rtl' : searchTextDirection(messages.locale)}
     >
       {renderedRuns}
     </div>

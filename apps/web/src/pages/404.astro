@@ -8,12 +8,12 @@ import { poetsUrl } from '@/lib/urls';
 
 const locale = pageLocale(Astro.locals);
 const messages = messagesFor(locale);
-const { code, message } = messages.notFound;
+const { status, message } = messages.notFound;
 Astro.response.status = 404;
 Astro.response.headers.set('Cache-Control', CACHE_NONE);
 ---
 
-<ErrorPage code={code} message={message}>
+<ErrorPage code={status} message={message}>
   <div class="flex flex-wrap items-center justify-center gap-3">
     <a href={pathForLocale(locale, '/')} class={buttonVariants({ wrap: true })}>
       {messages.errors.goHome}

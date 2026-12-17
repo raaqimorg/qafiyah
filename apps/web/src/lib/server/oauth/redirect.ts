@@ -1,5 +1,5 @@
 import { IS_DEV } from '@/env';
-import { resolveLocale } from '@/lib/i18n/locales';
+import { findTranslatedLocale } from '@/lib/i18n/locales';
 import { DEFAULT_LOCALE, type Locale, PRODUCTION_SITE_URL } from '@qafiyah/config';
 
 import type { ProviderName } from '@/lib/server/oauth/providers';
@@ -36,5 +36,5 @@ export function readStateCookie(cookieHeader: string | null): string | undefined
 }
 
 export function readLocaleCookie(cookieHeader: string | null): Locale {
-  return resolveLocale(readCookie(cookieHeader, LOCALE_COOKIE)) ?? DEFAULT_LOCALE;
+  return findTranslatedLocale(readCookie(cookieHeader, LOCALE_COOKIE)) ?? DEFAULT_LOCALE;
 }

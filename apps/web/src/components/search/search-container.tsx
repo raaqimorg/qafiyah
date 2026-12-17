@@ -21,7 +21,7 @@ import { buttonVariants } from '@/components/ui/button';
 import { Icon } from '@/components/ui/icon';
 import { inputVariants } from '@/components/ui/input';
 import { cn } from '@/lib/class-names';
-import { searchTextDir } from '@/lib/i18n/locales';
+import { searchTextDirection } from '@/lib/i18n/locales';
 import { useMessages } from '@/lib/i18n/messages-context';
 import { type SearchFilterOptions } from '@/lib/search/filter-options';
 import { HOME_SPACER, SEARCH_TOOLS } from '@/styles/design-tokens';
@@ -80,7 +80,7 @@ export function SearchShell({ messages }: { readonly messages: Messages }) {
       <div className="flex w-full flex-col gap-4 md:gap-6" dir={LOCALES[messages.locale].dir}>
         <div className="flex flex-col gap-10 md:gap-16">
           <h1 className="sr-only">{messages.siteName}</h1>
-          <p className={HOME_TITLE}>{text.currentHeaderTitle}</p>
+          <p className={HOME_TITLE}>{text.homeTagline}</p>
           <div className="flex flex-col gap-4">
             <div className="w-full">
               <div className={SEARCH_FIELD.errorRow}></div>
@@ -90,7 +90,7 @@ export function SearchShell({ messages }: { readonly messages: Messages }) {
                   placeholder={text.poemsSearchPlaceholder}
                   aria-label={text.poemsSearchPlaceholder}
                   maxLength={MAX_SEARCH_QUERY_LENGTH}
-                  dir={searchTextDir(messages.locale)}
+                  dir={searchTextDirection(messages.locale)}
                   readOnly
                   tabIndex={-1}
                   aria-hidden="true"
@@ -207,7 +207,7 @@ export function SearchContainer({
       <div className="flex w-full flex-col gap-4 md:gap-6" dir={LOCALES[messages.locale].dir}>
         <div className="flex flex-col gap-10 md:gap-16">
           <h1 className="sr-only">{messages.siteName}</h1>
-          <p className={HOME_TITLE}>{text.currentHeaderTitle}</p>
+          <p className={HOME_TITLE}>{text.homeTagline}</p>
           <div role="search" aria-label={text.search} className="flex flex-col gap-4">
             <SearchInput
               placeholder={text.poemsSearchPlaceholder}

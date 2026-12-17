@@ -74,7 +74,7 @@ type RandomPoemLinkProps = {
 };
 
 export function RandomPoemLink({ locale, status, onClick }: RandomPoemLinkProps) {
-  const chrome = messagesFor(locale).chrome;
+  const layout = messagesFor(locale).layout;
   return (
     <>
       <a
@@ -87,19 +87,19 @@ export function RandomPoemLink({ locale, status, onClick }: RandomPoemLinkProps)
       >
         {match(status)
           .with({ kind: 'error' }, () => (
-            <span className="text-danger">{chrome.randomPoemFailed}</span>
+            <span className="text-danger">{layout.randomPoemFailed}</span>
           ))
           .with({ kind: 'loading' }, () => (
             <>
               <Icon icon={Loader2} size="sm" className="motion-safe:animate-spin" />
-              <span className="sr-only">{chrome.randomPoem}</span>
+              <span className="sr-only">{layout.randomPoem}</span>
             </>
           ))
-          .with({ kind: 'idle' }, () => <span>{chrome.randomPoem}</span>)
+          .with({ kind: 'idle' }, () => <span>{layout.randomPoem}</span>)
           .exhaustive()}
       </a>
       <span role="status" className="sr-only">
-        {status.kind === 'error' ? chrome.randomPoemFailed : ''}
+        {status.kind === 'error' ? layout.randomPoemFailed : ''}
       </span>
     </>
   );

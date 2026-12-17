@@ -33,14 +33,14 @@ describe('ShareSheet', () => {
 
 describe('SelectedVersesShareButton', () => {
   it('floats a labelled share button at the given height that opens the sheet', () => {
-    const quote = renderToStaticMarkup(
+    const button = renderToStaticMarkup(
       <MessagesProvider locale="en">
         <SelectedVersesShareButton top={120} onShare={() => {}} />
       </MessagesProvider>
     );
-    expect(quote).toMatch(/<button[^>]*aria-haspopup="dialog"/);
-    expect(quote).toContain('top:120px');
-    expect(quote).toContain('absolute');
+    expect(button).toMatch(/<button[^>]*aria-haspopup="dialog"/);
+    expect(button).toContain('top:120px');
+    expect(button).toContain('absolute');
   });
 });
 

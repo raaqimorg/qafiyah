@@ -1,4 +1,4 @@
-import { resolveLocale } from '@/lib/i18n/locales';
+import { findTranslatedLocale } from '@/lib/i18n/locales';
 import { pathForLocale } from '@/lib/i18n/locales';
 import { accountFetch } from '@/lib/server/account-client';
 import { CACHE_NONE } from '@/lib/server/cache';
@@ -30,7 +30,8 @@ export const POST: APIRoute = async ({ request }) => {
 
   const form = await request.formData().catch(() => null);
   const field = form?.get('locale');
-  const locale = resolveLocale(typeof field === 'string' ? field : undefined) ?? DEFAULT_LOCALE;
+  const locale =
+    findTranslatedLocale(typeof field === 'string' ? field : undefined) ?? DEFAULT_LOCALE;
   if (form === null) return back(locale, '?error=1');
   const action = form.get('action');
 

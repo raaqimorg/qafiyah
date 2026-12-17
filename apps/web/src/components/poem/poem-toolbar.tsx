@@ -194,7 +194,7 @@ export function PoemToolbar({
               size="icon"
               variant="subtle"
               pressed={!areDiacriticsShown}
-              aria-label={messages.toolbar.hideTashkeel}
+              aria-label={messages.toolbar.hideDiacritics}
               onClick={onToggleDiacritics}
             >
               <Icon icon={Eraser} />

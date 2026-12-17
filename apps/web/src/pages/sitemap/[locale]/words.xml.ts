@@ -1,4 +1,4 @@
-import { resolveLocale } from '@/lib/i18n/locales';
+import { findTranslatedLocale } from '@/lib/i18n/locales';
 import { CACHE_SITEMAP } from '@/lib/server/cache';
 import { localeEntry } from '@/lib/server/locale-sitemap';
 import { publishedLocales } from '@/lib/server/published-locales';
@@ -9,7 +9,7 @@ import { wordEndingUrl } from '@/lib/urls';
 import type { APIRoute } from 'astro';
 
 export const GET: APIRoute = async ({ params }) => {
-  const locale = resolveLocale(params['locale']);
+  const locale = findTranslatedLocale(params['locale']);
   if (locale === null) return new Response('Not found', { status: 404 });
   const locales = await publishedLocales();
   if (!locales.includes(locale)) return new Response('Not found', { status: 404 });

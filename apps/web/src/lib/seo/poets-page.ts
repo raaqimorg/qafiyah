@@ -105,7 +105,7 @@ export function buildPoetsIndexView(input: {
 
   const crumbItems: readonly BreadcrumbItem[] = [
     { name: messages.siteName, path: at('/') },
-    { name: messages.chrome.nav.poets, path: at(poetsUrl()) },
+    { name: messages.layout.nav.poets, path: at(poetsUrl()) },
   ];
   const crumbsJsonLd = buildBreadcrumbList(crumbItems);
 
@@ -167,11 +167,11 @@ function buildWorksJsonLd(poet: Poet, listedPoems: readonly PoemRow[], messages:
         buildThingRef({
           '@type': 'CreativeWork',
           name: poem.title,
-          description: messages.poets.workDescription(poem.title, poem.meter.name),
+          description: messages.poets.jsonLdPoemDescription(poem.title, poem.meter.name),
           url: `${SITE_URL}${pathForLocale(messages.locale, poemUrl(poem.slug))}`,
         })
       ),
-      { name: messages.poets.worksName(poet.name) }
+      { name: messages.poets.jsonLdPoemListName(poet.name) }
     )
   );
 }
@@ -185,7 +185,7 @@ function describePoetWithoutBiography(
 ): string {
   const titles = poems.slice(0, 2).map((poem) => sanitizeMetaText(poem.title));
   const candidates = [titles, titles.slice(0, 1), []].map((shown) => {
-    const samples = messages.poets.samples(shown, poemCount <= shown.length);
+    const samples = messages.poets.exampleTitles(shown, poemCount <= shown.length);
     return `${lead} ${summary}${samples}.`;
   });
   const fitting = candidates.find((text) => text.length <= POET_DESCRIPTION_TARGET_LENGTH);
@@ -208,11 +208,11 @@ export function buildPoetLayout(input: {
   const slug = poet.slug;
   const pag = derivePagination(page, (c) => at(poetUrl(slug, { ...filters, cursor: c })));
 
-  const poemsLabel = messages.count('poems', poet.poemCount);
+  const poemCountLabel = messages.count('poems', poet.poemCount);
 
-  const title = withBrand(text.diwan(poet.name), messages.siteName);
+  const title = withBrand(text.poetTitle(poet.name), messages.siteName);
   const knownEra = knownTermName(poet.era);
-  const subtitle = [poemsLabel, knownEra, pickAdditiveNickname(poet)]
+  const subtitle = [poemCountLabel, knownEra, pickAdditiveNickname(poet)]
     .filter((part): part is string => part !== undefined)
     .join(` ${SUBTITLE_SEPARATOR} `);
   const socialImage = poetAvatarImage(poet);
@@ -227,7 +227,7 @@ export function buildPoetLayout(input: {
     metaBiography === undefined
       ? describePoetWithoutBiography(
           lead,
-          text.summary(knownEra, poemsLabel),
+          text.poetSummary(knownEra, poemCountLabel),
           poet.poemCount,
           poems,
           messages
@@ -237,11 +237,11 @@ export function buildPoetLayout(input: {
   const personJsonLd = personNode({
     name: poet.name,
     url: `${SITE_URL}${at(poetUrl(slug))}`,
-    description: text.personDescription(poet.name, poemsLabel),
+    description: text.jsonLdPoetDescription(poet.name, poemCountLabel),
     image: avatarUrl,
     mainEntityOfPage: buildThingRef({
       '@type': 'CollectionPage',
-      name: text.diwan(poet.name),
+      name: text.poetTitle(poet.name),
       url: `${SITE_URL}${at(poetUrl(slug))}`,
     }),
   });
@@ -251,7 +251,7 @@ export function buildPoetLayout(input: {
 
   const crumbItems: readonly BreadcrumbItem[] = [
     { name: messages.siteName, path: at('/') },
-    { name: messages.chrome.nav.poets, path: at(poetsUrl()) },
+    { name: messages.layout.nav.poets, path: at(poetsUrl()) },
     { name: poet.name, path: at(poetUrl(slug)) },
   ];
   const crumbsJsonLd = buildBreadcrumbList(crumbItems);

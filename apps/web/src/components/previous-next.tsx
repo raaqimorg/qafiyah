@@ -102,12 +102,12 @@ export function Pagination({
   readonly onLinkClick?: Props['onLinkClick'];
   readonly locale?: Locale | undefined;
 }) {
-  const { chrome } = useMessages(locale);
+  const { layout } = useMessages(locale);
   return (
     <PreviousNext
-      label={chrome.pagination}
-      previous={{ href: prevUrl, label: chrome.previousPage }}
-      next={{ href: nextUrl, label: chrome.nextPage }}
+      label={layout.pagination}
+      previous={{ href: prevUrl, label: layout.previousPage }}
+      next={{ href: nextUrl, label: layout.nextPage }}
       onLinkClick={onLinkClick}
     />
   );

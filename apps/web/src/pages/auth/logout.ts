@@ -1,5 +1,5 @@
 import { viewerHintCookie } from '@/lib/account/signed-in-hint';
-import { resolveLocale } from '@/lib/i18n/locales';
+import { findTranslatedLocale } from '@/lib/i18n/locales';
 import { pathForLocale } from '@/lib/i18n/locales';
 import { accountFetch } from '@/lib/server/account-client';
 import { CACHE_NONE } from '@/lib/server/cache';
@@ -25,7 +25,8 @@ export const POST: APIRoute = async ({ request }) => {
     await accountFetch('/sessions/revoke', { method: 'POST', body: JSON.stringify({ id }) });
   }
   const field = form?.get('locale');
-  const locale = resolveLocale(typeof field === 'string' ? field : undefined) ?? DEFAULT_LOCALE;
+  const locale =
+    findTranslatedLocale(typeof field === 'string' ? field : undefined) ?? DEFAULT_LOCALE;
   const headers = new Headers({
     Location: pathForLocale(locale, '/'),
     'Cache-Control': CACHE_NONE,

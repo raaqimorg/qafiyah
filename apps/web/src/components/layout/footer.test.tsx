@@ -37,7 +37,7 @@ describe('Footer', () => {
 
   it('prints every link, the other language included, in the server HTML while the menu is closed', () => {
     const html = renderToStaticMarkup(
-      <Footer locale="en" languages={[{ locale: 'ar', href: '/poems/rHUD' }]} />
+      <Footer locale="en" locales={[{ locale: 'ar', href: '/poems/rHUD' }]} />
     );
     for (const path of [
       '/en/about',

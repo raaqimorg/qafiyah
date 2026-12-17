@@ -16,7 +16,7 @@ import { textLinkVariants } from '@/components/ui/text-link';
 import { cn } from '@/lib/class-names';
 import { useMessages } from '@/lib/i18n/messages-context';
 
-import type { CountKind } from '@/lib/i18n/messages/types';
+import type { CountNoun } from '@/lib/i18n/messages/types';
 import type { SelectOption } from '@/lib/search/filter-options';
 
 export const ALL_OPTION_VALUE = '__all__';
@@ -67,7 +67,7 @@ type Props = {
   readonly value: readonly string[];
   readonly onChange: (value: string[]) => void;
   readonly placeholder: string;
-  readonly placeholderCount?: CountKind;
+  readonly placeholderNoun?: CountNoun;
   readonly className?: string;
   readonly allOptionLabel?: string;
   readonly showCounts?: boolean;
@@ -81,7 +81,7 @@ export function Select({
   value,
   onChange,
   placeholder,
-  placeholderCount,
+  placeholderNoun,
   className,
   allOptionLabel,
   showCounts = false,
@@ -109,7 +109,7 @@ export function Select({
   const shownValue = (): string => {
     if (value.length === 0) return placeholder;
     if (value.length === 1) return options.find((o) => o.value === value[0])?.label ?? placeholder;
-    return placeholderCount ? messages.count(placeholderCount, value.length) : String(value.length);
+    return placeholderNoun ? messages.count(placeholderNoun, value.length) : String(value.length);
   };
 
   return (
@@ -123,9 +123,9 @@ export function Select({
             type="button"
             onClick={() => onChange([])}
             className={cn(textLinkVariants({ variant: 'subtle' }), 'text-micro')}
-            aria-label={`${messages.chrome.clear} ${label}`}
+            aria-label={`${messages.layout.clear} ${label}`}
           >
-            {messages.chrome.clear}
+            {messages.layout.clear}
           </button>
         )}
       </div>
@@ -183,11 +183,11 @@ export function Select({
             }}
           >
             <CommandInput
-              placeholder={messages.chrome.searchIn(label)}
-              aria-label={messages.chrome.searchIn(label)}
+              placeholder={messages.layout.searchIn(label)}
+              aria-label={messages.layout.searchIn(label)}
             />
             <CommandList label={label} className="min-h-0">
-              <CommandEmpty>{messages.chrome.noMatches}</CommandEmpty>
+              <CommandEmpty>{messages.layout.noMatches}</CommandEmpty>
               {shownOptions.map((option) => {
                 const isChosen = isOptionChosen(option);
                 return (

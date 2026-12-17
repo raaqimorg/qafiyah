@@ -18,7 +18,7 @@ export function sanitizeQueryInput(raw: string, messages: Messages): string {
 
 export function queryInputError(raw: string, messages: Messages): string | null {
   const sanitized = sanitizeQueryInput(raw, messages);
-  if (stripInputNoise(raw) !== sanitized) return messages.search.arabicOnlyError;
+  if (stripInputNoise(raw) !== sanitized) return messages.search.unsupportedQueryError;
   return validateQueryLength(sanitized, messages);
 }
 

@@ -80,7 +80,7 @@ Astro.response.headers.set('Cache-Control', CACHE_HTML);
     <Pagination {...pagination} locale={locale} />
     {longer.length > 0 && (
       <section class="flex w-full flex-col gap-4">
-        <h2 class={HEADING.label}>{messages.wordEndings.longer}</h2>
+        <h2 class={HEADING.label}>{messages.wordEndings.longerWordEndings}</h2>
         <CardList items={longer} emptyText="" />
       </section>
     )}

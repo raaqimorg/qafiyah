@@ -10,14 +10,14 @@ import { retryUrl } from '@/lib/urls';
 
 const locale = pageLocale(Astro.locals);
 const messages = messagesFor(locale);
-const { code, message } = messages.serverError;
+const { status, message } = messages.serverError;
 Astro.response.status = 500;
 Astro.response.headers.set('Cache-Control', CACHE_NONE);
 
 const retryHref = retryUrl(Astro.originPathname, Astro.url);
 ---
 
-<ErrorPage code={code} message={message}>
+<ErrorPage code={status} message={message}>
   <div class="flex flex-col items-center gap-6">
     <div class="flex flex-wrap items-center justify-center gap-3">
       <a href={retryHref} class={buttonVariants({ wrap: true })}>

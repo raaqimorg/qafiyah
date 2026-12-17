@@ -22,7 +22,7 @@ const ACTION_CLASS = 'shrink-0 whitespace-nowrap text-text underline underline-o
 
 const { sponsor, class: className } = Astro.props;
 const locale = pageLocale(Astro.locals);
-const chrome = messagesFor(locale).chrome;
+const layout = messagesFor(locale).layout;
 const textSponsor = sponsor !== undefined && 'logo' in sponsor ? sponsor : undefined;
 const ownText =
   textSponsor === undefined || locale === DEFAULT_LOCALE
@@ -34,12 +34,12 @@ const separator = messagesFor(textLocale).poem.listSeparator;
 const sponsorLanguage = textLocale === locale ? {} : { lang: DEFAULT_LOCALE, dir: 'rtl' };
 ---
 
-<aside aria-label={chrome.sponsorAside} data-sponsor-banner class={className}>
+<aside aria-label={layout.sponsorAside} data-sponsor-banner class={className}>
   <div class="relative rounded-md">
     {sponsor === undefined ? (
       <a href={pathForLocale(locale, '/sponsorship')} class={TEXT_LINK_CLASS}>
-        <span class="min-w-0 truncate-ink">{chrome.sponsorSpace}</span>
-        <span class={ACTION_CLASS}>{chrome.sponsorLearnMore}</span>
+        <span class="min-w-0 truncate-ink">{layout.sponsorSpace}</span>
+        <span class={ACTION_CLASS}>{layout.sponsorLearnMore}</span>
       </a>
     ) : textSponsor !== undefined && text !== undefined ? (
       <a href={textSponsor.url} {...SPONSOR_LINK} {...sponsorLanguage} class={TEXT_LINK_CLASS}>

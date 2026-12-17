@@ -1,9 +1,10 @@
 import { SITE_URL } from '@/env';
+import { BROWSABLE_TAXONOMIES } from '@/lib/browsable-taxonomies';
 import { loadTaxonomyIndex } from '@/lib/seo/taxonomy-pages';
 import { CACHE_SITEMAP } from '@/lib/server/cache';
 import { allFeelings } from '@/lib/server/feelings';
 import { urlsetXml } from '@/lib/server/sitemap';
-import { feelingUrl, TAXONOMY_SECTIONS, taxonomyIndexUrl, taxonomyUrl } from '@/lib/urls';
+import { feelingUrl, taxonomyIndexUrl, taxonomyUrl } from '@/lib/urls';
 import { DEFAULT_LOCALE } from '@qafiyah/config';
 
 import type { APIRoute } from 'astro';
@@ -11,7 +12,7 @@ import type { APIRoute } from 'astro';
 export const GET: APIRoute = async () => {
   const [bySection, feelings] = await Promise.all([
     Promise.all(
-      TAXONOMY_SECTIONS.map(async (section) => {
+      BROWSABLE_TAXONOMIES.map(async (section) => {
         const terms = await loadTaxonomyIndex(section, DEFAULT_LOCALE);
         return [
           `${SITE_URL}${taxonomyIndexUrl(section)}`,

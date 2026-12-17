@@ -10,7 +10,7 @@ import { useMessages } from '@/lib/i18n/messages-context';
 import { type SelectOption } from '@/lib/search/filter-options';
 import { HEADING, SEARCH_TOOLS } from '@/styles/design-tokens';
 
-import type { CountKind, Messages } from '@/lib/i18n/messages/types';
+import type { CountNoun, Messages } from '@/lib/i18n/messages/types';
 import type React from 'react';
 
 type MultiFilter = {
@@ -38,7 +38,7 @@ export function FilterGrid({ children }: { readonly children: React.ReactNode })
 
 type FilterSelectProps = {
   readonly label: string;
-  readonly kind: CountKind;
+  readonly noun: CountNoun;
   readonly options: readonly SelectOption[];
   readonly value: readonly string[];
   readonly onChange: (value: string[]) => void;
@@ -48,7 +48,7 @@ type FilterSelectProps = {
 
 export function FilterSelect({
   label,
-  kind,
+  noun,
   options,
   value,
   onChange,
@@ -61,7 +61,7 @@ export function FilterSelect({
       label={label}
       options={options}
       value={value}
-      placeholderCount={kind}
+      placeholderNoun={noun}
       onChange={onChange}
       onOpenChange={onOpenChange}
       onEscape={onEscape}
@@ -93,7 +93,7 @@ export function SearchFilters({ filters }: Props) {
           <FilterSelect
             key={key}
             label={text[FILTER_LABELS[key]]}
-            kind={key}
+            noun={key}
             options={filters[key].options}
             value={filters[key].selected}
             onChange={filters[key].onChange}

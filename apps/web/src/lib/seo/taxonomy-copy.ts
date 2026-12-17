@@ -9,10 +9,10 @@ import {
 } from '@/lib/server/taxonomies';
 
 import type { CollectionSlug, MeterSlug, RhymeSlug, ThemeSlug } from '@/lib/api/brands';
-import type { CountKind } from '@/lib/i18n/messages/types';
+import type { BrowsableTaxonomy } from '@/lib/browsable-taxonomies';
+import type { CountNoun } from '@/lib/i18n/messages/types';
 import type { PoemFilters } from '@/lib/server/poems';
 import type { Ok } from '@/lib/server/types';
-import type { TaxonomySection } from '@/lib/urls';
 import type { Locale } from '@qafiyah/config';
 
 type PoemRow = Ok<'/poems'>['data'][number];
@@ -31,7 +31,7 @@ export type TermPageConfig = {
 };
 
 // oxlint-disable typescript/no-unsafe-type-assertion -- the route validates each slug before the lookup builds its brand
-export const TERM_PAGE_CONFIG: Record<TaxonomySection, TermPageConfig> = {
+export const TERM_PAGE_CONFIG: Record<BrowsableTaxonomy, TermPageConfig> = {
   meters: {
     get: (slug, locale) => getMeter(slug as MeterSlug, locale),
     makeFilters: (slug) => ({ meter: [slug as MeterSlug] }),
@@ -57,12 +57,12 @@ export const TERM_PAGE_CONFIG: Record<TaxonomySection, TermPageConfig> = {
 export type IndexPageConfig = {
   readonly all: (locale: Locale) => Promise<readonly IndexTermData[]>;
   readonly filter?: (term: IndexTermData) => boolean;
-  readonly countKind: CountKind;
+  readonly countNoun: CountNoun;
 };
 
-export const INDEX_PAGE_CONFIG: Record<TaxonomySection, IndexPageConfig> = {
-  meters: { all: allMeters, countKind: 'meters' },
-  rhymes: { all: allRhymes, filter: (term) => term.poemCount > 0, countKind: 'letters' },
-  themes: { all: allThemes, countKind: 'themes' },
-  collections: { all: allCollections, countKind: 'collections' },
+export const INDEX_PAGE_CONFIG: Record<BrowsableTaxonomy, IndexPageConfig> = {
+  meters: { all: allMeters, countNoun: 'meters' },
+  rhymes: { all: allRhymes, filter: (term) => term.poemCount > 0, countNoun: 'letters' },
+  themes: { all: allThemes, countNoun: 'themes' },
+  collections: { all: allCollections, countNoun: 'collections' },
 };

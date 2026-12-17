@@ -53,7 +53,7 @@ function leadCrumbs(locale: Locale): readonly BreadcrumbItem[] {
   const messages = messagesFor(locale);
   return [
     { name: messages.siteName, path: pathForLocale(locale, '/') },
-    { name: messages.chrome.nav.words, path: pathForLocale(locale, wordEndingUrl()) },
+    { name: messages.layout.nav.words, path: pathForLocale(locale, wordEndingUrl()) },
   ];
 }
 

@@ -41,7 +41,7 @@ describe('submitSearchText', () => {
 
 describe('queryInputError', () => {
   it('flags Latin text on an Arabic page, also when the query came from a link', () => {
-    expect(queryInputError('love', MESSAGES.ar)).toBe(MESSAGES.ar.search.arabicOnlyError);
+    expect(queryInputError('love', MESSAGES.ar)).toBe(MESSAGES.ar.search.unsupportedQueryError);
   });
 
   it('accepts Latin text on an English page', () => {

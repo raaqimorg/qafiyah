@@ -13,10 +13,10 @@ import { cn } from '@/lib/class-names';
 
 const path = Astro.url.pathname;
 const locale = pageLocale(Astro.locals);
-const chrome = messagesFor(locale).chrome;
+const layout = messagesFor(locale).layout;
 const links = NAV_LINKS.map((link) => ({
   ...link,
-  name: chrome.nav[link.section],
+  name: layout.nav[link.section],
   localHref: pathForLocale(locale, link.href),
 }));
 
@@ -35,7 +35,7 @@ const MENU_LINK = cn(textLinkVariants({ variant: 'menu' }), 'py-2.5 wrap-anywher
 
 <nav
   class="sticky top-0 z-30 -mx-(--gutter) bg-surface px-(--gutter) py-2"
-  aria-label={chrome.mainMenu}
+  aria-label={layout.mainMenu}
 >
   <div class="w-full">
     <div class="flex items-center justify-between gap-4">
@@ -45,7 +45,7 @@ const MENU_LINK = cn(textLinkVariants({ variant: 'menu' }), 'py-2.5 wrap-anywher
           LOGO_LINK,
           '-ms-0.5 flex min-h-control-md min-w-control-md items-center justify-center md:ms-0'
         )}
-        aria-label={chrome.homeLabel}
+        aria-label={layout.homeLabel}
       >
         <Logo class="size-10 md:size-12 xl:size-14" />
       </a>
@@ -55,7 +55,7 @@ const MENU_LINK = cn(textLinkVariants({ variant: 'menu' }), 'py-2.5 wrap-anywher
           id="qaf-menu-toggle"
           type="button"
           class={cn(buttonVariants({ variant: 'subtle', size: 'icon' }), 'group -me-2.5')}
-          aria-label={chrome.menu}
+          aria-label={layout.menu}
           aria-controls="qaf-mobile-menu"
           aria-expanded="false"
         >

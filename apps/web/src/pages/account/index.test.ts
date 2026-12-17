@@ -45,7 +45,7 @@ describe('account page', () => {
   });
 
   it('gives each revoke button a name with its key prefix', () => {
-    expect(source).toContain('aria-label={text.revokeKey(key.prefix)}');
+    expect(source).toContain('aria-label={text.revokeApiKey(key.prefix)}');
   });
 
   it('asks in a dialog before it revokes a key, opened by a click handler every browser runs', () => {
@@ -57,7 +57,7 @@ describe('account page', () => {
     const dialog =
       /<dialog\s[^>]*id=\{`revoke-\$\{key\.id\}`\}[\s\S]*?<\/dialog>/.exec(source)?.[0] ?? '';
     expect(dialog).toContain('aria-labelledby={`revoke-${key.id}-title`}');
-    expect(dialog).toContain('{text.revokeTitle(key.prefix)}');
+    expect(dialog).toContain('{text.revokeApiKeyTitle(key.prefix)}');
     expect(dialog).toContain('{text.revokeWarning}');
     expect(dialog).toContain('<input type="hidden" name="action" value="revoke" />');
   });
@@ -74,7 +74,7 @@ describe('account page', () => {
   });
 
   it('names the focusable new key as a region', () => {
-    expect(source).toMatch(/<code[^>]*role="region"[^>]*aria-label=\{text\.newKeyLabel\}/s);
+    expect(source).toMatch(/<code[^>]*role="region"[^>]*aria-label=\{text\.newApiKeyLabel\}/s);
   });
   it('lets the header wrap and shows the whole name and email instead of cutting them', () => {
     expect(source).toMatch(/<header class="[^"]*\bflex-wrap\b/);

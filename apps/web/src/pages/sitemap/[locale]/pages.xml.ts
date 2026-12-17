@@ -1,29 +1,23 @@
-import { resolveLocale } from '@/lib/i18n/locales';
+import { BROWSABLE_TAXONOMIES } from '@/lib/browsable-taxonomies';
+import { findTranslatedLocale } from '@/lib/i18n/locales';
 import { loadTaxonomyIndex } from '@/lib/seo/taxonomy-pages';
 import { CACHE_SITEMAP } from '@/lib/server/cache';
 import { allFeelings } from '@/lib/server/feelings';
 import { localeEntry } from '@/lib/server/locale-sitemap';
 import { publishedLocales } from '@/lib/server/published-locales';
 import { urlsetXml, type SitemapEntry } from '@/lib/server/sitemap';
-import {
-  feelingUrl,
-  poetsUrl,
-  TAXONOMY_SECTIONS,
-  taxonomyIndexUrl,
-  taxonomyUrl,
-  wordEndingUrl,
-} from '@/lib/urls';
+import { feelingUrl, poetsUrl, taxonomyIndexUrl, taxonomyUrl, wordEndingUrl } from '@/lib/urls';
 
 import type { APIRoute } from 'astro';
 
 export const GET: APIRoute = async ({ params }) => {
-  const locale = resolveLocale(params['locale']);
+  const locale = findTranslatedLocale(params['locale']);
   if (locale === null) return new Response('Not found', { status: 404 });
   const locales = await publishedLocales();
   if (!locales.includes(locale)) return new Response('Not found', { status: 404 });
   const [feelings, ...terms] = await Promise.all([
     allFeelings(),
-    ...TAXONOMY_SECTIONS.map((section) => loadTaxonomyIndex(section, locale)),
+    ...BROWSABLE_TAXONOMIES.map((section) => loadTaxonomyIndex(section, locale)),
   ]);
   const entry = (path: string): SitemapEntry => localeEntry(locale, path, locales);
   const entries: readonly SitemapEntry[] = [
@@ -35,7 +29,7 @@ export const GET: APIRoute = async ({ params }) => {
     entry(poetsUrl()),
     entry(feelingUrl()),
     entry(wordEndingUrl()),
-    ...TAXONOMY_SECTIONS.flatMap((section, index) => [
+    ...BROWSABLE_TAXONOMIES.flatMap((section, index) => [
       entry(taxonomyIndexUrl(section)),
       ...(terms[index] ?? []).map((term) => entry(taxonomyUrl(section, term.slug))),
     ]),

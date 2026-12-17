@@ -80,7 +80,7 @@ function buildCrumbItems(poem: Poem, slug: string, messages: Messages): readonly
   const at = (path: string): string => pathForLocale(messages.locale, path);
   return [
     { name: messages.siteName, path: at('/') },
-    { name: messages.chrome.nav.poets, path: at(poetsUrl()) },
+    { name: messages.layout.nav.poets, path: at(poetsUrl()) },
     { name: poem.poet.name, path: at(poetUrl(poem.poet.slug)) },
     { name: cleanPoemTitle(poem.title), path: at(poemUrl(slug)) },
   ];
