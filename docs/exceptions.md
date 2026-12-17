@@ -515,7 +515,7 @@ The API is not only a thin database connector. The crate has no doc comments bey
 - **What:** `accounts/users/service.rs::upsert_user` does not check verification; `exchange.ts` in web requires Google's `email_verified` to be true and GitHub's email to be both primary and verified.
 - **Where:** `apps/api/src/features/accounts/users/service.rs`, `apps/web/src/lib/server/account/oauth/exchange.ts`
 - **Why:** web owns OAuth, so it is the side that sees the provider's claims. Linking accounts by email without the check is an account-takeover vector.
-  - The upsert resolves by `(provider, provider_uid)` first, and updates the email of that account. So a change of email at the provider keeps the same account and its keys.
+  - The upsert resolves by `(provider, provider_user_id)` first, and updates the email of that account. So a change of email at the provider keeps the same account and its keys.
   - When the new email already belongs to a different account, the upsert is refused with a 409 `EMAIL_TAKEN`. It does not merge the accounts, and the keys of both accounts stay as they were.
 - **Normal approach:** an auth library that verifies and links accounts where the user row is written.
 - **Date:** 2026-09-21

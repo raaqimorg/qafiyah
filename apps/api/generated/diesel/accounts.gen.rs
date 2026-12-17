@@ -14,9 +14,9 @@ diesel::table! {
 }
 
 diesel::table! {
-    identities (provider, provider_uid) {
+    identities (provider, provider_user_id) {
         provider -> Text,
-        provider_uid -> Text,
+        provider_user_id -> Text,
         user_id -> Int8,
         created_at -> Timestamptz,
     }

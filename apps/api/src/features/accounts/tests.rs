@@ -173,7 +173,7 @@ async fn an_email_that_belongs_to_another_user_is_a_409_conflict() {
     state.users = Arc::new(EmailTaken);
     let identity = json!({
         "provider": "github",
-        "providerUid": "42",
+        "providerUserId": "42",
         "email": "taken@example.test",
         "displayName": null,
         "avatarUrl": null,

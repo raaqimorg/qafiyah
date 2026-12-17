@@ -39,7 +39,7 @@ describe('exchangeCode for google', () => {
     const { exchangeCode } = await import('./exchange');
     expect(await exchangeCode('google', 'code', 'https://q.test/cb')).toEqual({
       provider: 'google',
-      providerUid: 'g1',
+      providerUserId: 'g1',
       email: 'a@b.test',
       displayName: 'A B',
       avatarUrl: 'https://x.test/a.png',
@@ -69,7 +69,7 @@ describe('exchangeCode for github', () => {
     const { exchangeCode } = await import('./exchange');
     const identity = await exchangeCode('github', 'code', 'https://q.test/cb');
     expect(identity?.email).toBe('real@b.test');
-    expect(identity?.providerUid).toBe('42');
+    expect(identity?.providerUserId).toBe('42');
   });
 
   it('refuses when no primary verified email exists', async () => {

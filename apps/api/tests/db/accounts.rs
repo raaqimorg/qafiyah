@@ -13,7 +13,7 @@ use crate::{FULL_STATIC_API_KEY, INTERNAL_STATIC_API_KEY, harness, unique_email}
 fn identity(email: &str) -> users::types::Identity {
     users::types::Identity {
         provider: "google".into(),
-        provider_uid: format!("uid-{email}"),
+        provider_user_id: format!("uid-{email}"),
         email: email.into(),
         display_name: Some("Test User".into()),
         avatar_url: None,
@@ -31,7 +31,7 @@ async fn a_user_is_upserted_by_identity_and_another_provider_cannot_claim_its_em
                 Some(INTERNAL_STATIC_API_KEY),
                 Some(json!({
                     "provider": "google",
-                    "providerUid": format!("uid-{email}"),
+                    "providerUserId": format!("uid-{email}"),
                     "email": email.to_uppercase(),
                     "displayName": "First",
                     "avatarUrl": null
@@ -49,7 +49,7 @@ async fn a_user_is_upserted_by_identity_and_another_provider_cannot_claim_its_em
                 Some(INTERNAL_STATIC_API_KEY),
                 Some(json!({
                     "provider": "google",
-                    "providerUid": format!("uid-{email}"),
+                    "providerUserId": format!("uid-{email}"),
                     "email": email,
                     "displayName": null,
                     "avatarUrl": "https://example.test/a.png"
@@ -70,7 +70,7 @@ async fn a_user_is_upserted_by_identity_and_another_provider_cannot_claim_its_em
                 Some(INTERNAL_STATIC_API_KEY),
                 Some(json!({
                     "provider": "github",
-                    "providerUid": format!("gh-{email}"),
+                    "providerUserId": format!("gh-{email}"),
                     "email": email,
                     "displayName": null,
                     "avatarUrl": null
@@ -411,7 +411,7 @@ async fn the_same_provider_identity_with_a_new_email_keeps_its_user_and_api_keys
 
     let mut identity = users::types::Identity {
         provider: "google".into(),
-        provider_uid: uid,
+        provider_user_id: uid,
         email: first.clone(),
         display_name: Some("Test User".into()),
         avatar_url: None,
@@ -448,7 +448,7 @@ async fn the_same_provider_identity_with_a_new_email_keeps_its_user_and_api_keys
         h.state.users.as_ref(),
         &users::types::Identity {
             provider: "github".into(),
-            provider_uid: "gh-other".into(),
+            provider_user_id: "gh-other".into(),
             email: third.clone(),
             display_name: None,
             avatar_url: None,

@@ -29,3 +29,5 @@ alter index sessions_expiry rename to idx_sessions_expiry;
 alter index users_email_lower rename to idx_users_email_lower;
 -- squawk-ignore renaming-object -- no code names the constraints or the indexes
 alter index users_email rename to idx_users_email;
+-- squawk-ignore renaming-column -- the release rolls out the API that reads the new name, and the old replica fails its sign-ins for about a minute until it stops
+alter table identities rename column provider_uid to provider_user_id;

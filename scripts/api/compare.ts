@@ -287,7 +287,7 @@ async function accountFlow(base: string, tag: string): Promise<Captured[]> {
     });
   const user = await json('POST', '/account/users', {
     provider: 'github',
-    providerUid: email,
+    providerUserId: email,
     email,
     displayName: 'Compare',
     avatarUrl: null,
@@ -309,7 +309,7 @@ async function accountFlow(base: string, tag: string): Promise<Captured[]> {
   const deletedAll = await json('DELETE', '/account/sessions', { userId });
   const recased = await json('POST', '/account/users', {
     provider: 'github',
-    providerUid: email,
+    providerUserId: email,
     email: email.toUpperCase(),
     displayName: null,
     avatarUrl: null,
