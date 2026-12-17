@@ -290,8 +290,8 @@
     --icon-xl: 2.5rem;
     --gutter: 1rem;
     --poem-gutter: 0rem;
-    --verse-size: 1.25rem;
-    --poem-title-size: 1.625rem;
+    --verse-size: 1.375rem;
+    --poem-title-size: 1.75rem;
     --poem-byline-size: 1.125rem;
     --poem-meta-size: 0.875rem;
 
@@ -322,8 +322,8 @@
 
   :root:lang(en) {
     --poem-font: var(--font-source-serif);
-    --verse-size: 1rem;
-    --poem-title-size: 1.25rem;
+    --verse-size: 1.125rem;
+    --poem-title-size: 1.375rem;
   }
 
   :lang(ar) {
