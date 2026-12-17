@@ -126,7 +126,7 @@ These departures are not approved yet. A full scan found them on 2026-09-24. The
 
 - **What:** `scripts/smoke/` (about 2,600 lines) is its own test runner, with a probe DSL, suites, surfaces, verdicts, a concurrency pool, retries, latency budgets, and a reporter.
 - **Where:** `scripts/smoke/`
-- **Why it's unusual:** it gives up filtering, watch mode, standard reporters, and `test.each`, and the reinvented pieces drift. The "p95" over five samples is the maximum. `target.ts` can call `process.exit` at import time. `surfaces.ts` takes the first argument as the target. So, from a reading of the code, `bun run smoke:dev --suite search` fails as an unknown target.
+- **Why it's unusual:** it gives up filtering, watch mode, standard reporters, and `test.each`, and the reinvented pieces drift. The "p95" over five samples is the maximum.
 - **Normal approach:** `bun test` with `describe.each`/`test.each` over the probe tables (or Hurl for black-box HTTP). OpenAPI conformance already uses the standard tool, Schemathesis (`scripts/api/conformance.ts`).
 - **Status:** Needs review
 
@@ -378,12 +378,12 @@ These departures are not approved yet. A full scan found them on 2026-09-24. The
 - **Normal approach:** keep runbooks in `docs/deployment/` and have the skill point to them.
 - **Status:** Needs review
 
-### Scripts re-implement command-line basics, each in its own way
+### Scripts list files two ways
 
-- **What:** about 19 scripts parse `process.argv` by hand (one defines its own `parseArgs`). There are four ANSI colour helpers, three ways to spawn processes, and three ways to list files.
-- **Where:** `scripts/ci.ts`, `scripts/dev/run.ts`, `scripts/smoke/run.ts`, `scripts/smoke/surfaces.ts`, `scripts/dev/request-limit.ts`, `scripts/deploy/build-images.ts`, `scripts/lib/walk.ts`, `scripts/lib/tracked-files.ts`, `scripts/check/naming.ts`
-- **Why it's unusual:** `ci.ts` and `run.ts` each carry copies of `paint`, `ensureDockerRunning`, the turbo and astro banner filters, and `formatMs`. The copies have drifted: the colours of `request-limit.ts` ignore `NO_COLOR` and TTY. Hand-written parsing caused the smoke `--suite` bug noted above.
-- **Normal approach:** `parseArgs` and `styleText` from `node:util`, one spawn API, and `git ls-files` or `Bun.Glob` for file lists.
+- **What:** some checks walk the file tree (`lib/walk.ts`), and others ask git (`lib/tracked-files.ts`).
+- **Where:** `scripts/lib/walk.ts`, `scripts/lib/tracked-files.ts`, `scripts/check/boundaries.ts`, `scripts/check/constants.ts`, `scripts/check/naming.ts`, `scripts/check/no-parent-imports.ts`, `scripts/dev/link-agent-files.ts`
+- **Why it's unusual:** a walk sees files that git ignores unless its own ignore list skips them, so two checks can disagree about which files exist.
+- **Normal approach:** one file list, from `git ls-files`.
 - **Status:** Needs review
 
 ### Next.js scaffolding is left in an Astro app
@@ -838,6 +838,16 @@ Paths are relative to `apps/web/src/` unless they start at the repo root.
 - **Why:** there is nothing to roll back by hand.
 - **Normal approach:** a build into a new directory and a swap, listed here for its cleanup guarantees.
 - **Date:** 2026-06-26
+
+## Scripts (`scripts/`)
+
+### Scripts run on Effect
+
+- **What:** every TypeScript script runs on Effect 4. `effect/cli` parses the arguments, `effect/process` spawns, `effect/http` sends requests, Schema decodes every outside input, and each failure is a typed error. `check:effect` fails on a script that breaks these rules.
+- **Where:** `scripts/`, `scripts/lib/run-script.ts`, `scripts/lib/command.ts`, `scripts/check/effect.ts`, `scripts/check/effect-rules.ts`
+- **Why:** the maintainer wants each failure in the tooling typed and handled, and each child process and file handle scoped. So no script fails silently or leaves a process behind.
+- **Normal approach:** plain async TypeScript with `parseArgs` from `node:util`, `Bun.spawn`, `fetch`, and `neverthrow` for fallible logic.
+- **Date:** 2026-12-18
 
 ## Corpus database (`scripts/db`)
 

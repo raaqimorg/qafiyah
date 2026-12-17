@@ -2,10 +2,11 @@ import { Clock, Console, Deferred, Duration, Effect, Option, Stream } from 'effe
 import { ChildProcess, ChildProcessSpawner } from 'effect/process';
 
 import { CommandFailed } from '../lib/errors';
+import { cyan, green, red } from '../lib/paint';
 import { ROOT } from '../lib/root';
 
 import { textLines } from './progress';
-import { cyan, green, red, say, startStage, timeSince } from './terminal';
+import { say, startStage, timeSince } from './terminal';
 
 const SHUTDOWN_GRACE_MS = 5000;
 

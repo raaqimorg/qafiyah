@@ -9,6 +9,7 @@ import { API_KEY_HEADER } from '@qafiyah/config';
 
 import { capture, exitCodeOf, run } from '../lib/command';
 import { CheckFailed, UsageError } from '../lib/errors';
+import { bold, cyan, dim, green, red, yellow } from '../lib/paint';
 import { ROOT } from '../lib/root';
 import { runScript } from '../lib/run-script';
 
@@ -53,19 +54,6 @@ import type { Check, Expectation, Probe, RequestBurst, WireHead } from './types'
 
 const DEV_SERVER_LOG = '/tmp/dev-server.log';
 const SHUTDOWN_GRACE_MS = 5000;
-
-const NO_COLOR = (process.env['NO_COLOR'] ?? '') !== '';
-const USE_COLOR = process.stdout.isTTY && !NO_COLOR;
-const paint =
-  (code: string) =>
-  (s: string): string =>
-    USE_COLOR ? `\u001B[${code}m${s}\u001B[0m` : s;
-const green = paint('32');
-const red = paint('31');
-const yellow = paint('33');
-const cyan = paint('36');
-const dim = paint('2');
-const bold = paint('1');
 
 function probeSurfaces(probe: Probe): readonly SurfaceName[] {
   if (probe.surfaces) return probe.surfaces;

@@ -6,17 +6,8 @@ import { Command, Flag } from 'effect/cli';
 import { selectPhases, type Phase, type Task } from './ci/phases';
 import { capture } from './lib/command';
 import { CommandFailed, UsageError } from './lib/errors';
+import { bold, dim, ESC, formatMs, green, red, yellow } from './lib/paint';
 import { runScript } from './lib/run-script';
-
-const supportsColor = process.stdout.isTTY && process.env['NO_COLOR'] === undefined;
-const ESC = String.fromCodePoint(27);
-const paint = (code: number) => (text: string) =>
-  supportsColor ? `${ESC}[${code}m${text}${ESC}[0m` : text;
-const dim = paint(2);
-const bold = paint(1);
-const green = paint(32);
-const red = paint(31);
-const yellow = paint(33);
 
 const STATIC: Task[] = [
   { name: 'lint', cmd: ['bun', 'run', 'lint:check'] },
@@ -78,8 +69,6 @@ const PHASES: readonly Phase[] = [
     kind: 'docker',
   },
 ];
-
-const formatMs = (ms: number) => `${(ms / 1000).toFixed(1)}s`;
 
 const TURBO_PREFIXES = [
   'Attention:',

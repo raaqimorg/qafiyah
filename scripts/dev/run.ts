@@ -21,6 +21,7 @@ import { DEV_API_PORT, DEV_MCP_PORT } from '@qafiyah/config';
 import { capture } from '../lib/command';
 import { CommandFailed, UsageError } from '../lib/errors';
 import { parseJsonObject } from '../lib/json';
+import { bold, cyan, dim, green, magenta, red, yellow } from '../lib/paint';
 import { ROOT } from '../lib/root';
 import { runScript } from '../lib/run-script';
 
@@ -36,18 +37,7 @@ import {
 } from './progress';
 import { serviceUrls } from './service-urls';
 import { type Env, type LineHandler, spawnPiped, startWatched, waitReady } from './services';
-import {
-  bold,
-  cyan,
-  dim,
-  green,
-  magenta,
-  red,
-  say,
-  startStage,
-  timeSince,
-  yellow,
-} from './terminal';
+import { say, startStage, timeSince } from './terminal';
 
 import type { ChildProcessSpawner } from 'effect/process';
 

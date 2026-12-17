@@ -1,20 +1,8 @@
 import { Clock, Console, Duration, Effect, Fiber, Option, Ref, Schedule } from 'effect';
 
+import { bold, cyan, dim, ESC, formatMs } from '../lib/paint';
+
 import { elapsed, fit } from './progress';
-
-const supportsColor = process.stdout.isTTY && process.env['NO_COLOR'] === undefined;
-const ESC = String.fromCodePoint(27);
-const paint = (code: number) => (text: string) =>
-  supportsColor ? `${ESC}[${code}m${text}${ESC}[0m` : text;
-export const dim = paint(2);
-export const bold = paint(1);
-export const green = paint(32);
-export const red = paint(31);
-export const yellow = paint(33);
-export const cyan = paint(36);
-export const magenta = paint(35);
-
-const formatMs = (ms: number) => `${(ms / 1000).toFixed(1)}s`;
 
 const SPINNER = ['⠋', '⠙', '⠹', '⠸', '⠼', '⠴', '⠦', '⠧', '⠇', '⠏'];
 const SPINNER_MS = 100;

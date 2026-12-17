@@ -3,22 +3,13 @@
 import { Console, Effect } from 'effect';
 
 import { CheckFailed } from '../lib/errors';
+import { bold, dim, green, red, yellow } from '../lib/paint';
 import { runScript } from '../lib/run-script';
 
 import { checkPrerequisites } from './doctor-env';
 import { formatReport, hasFailure } from './doctor-report';
 
-const supportsColor = process.stdout.isTTY && process.env['NO_COLOR'] === undefined;
-const ESC = String.fromCodePoint(27);
-const paint = (code: number) => (text: string) =>
-  supportsColor ? `${ESC}[${code}m${text}${ESC}[0m` : text;
-const STYLE = {
-  green: paint(32),
-  red: paint(31),
-  yellow: paint(33),
-  dim: paint(2),
-  bold: paint(1),
-};
+const STYLE = { green, red, yellow, dim, bold };
 
 runScript(
   Effect.gen(function* () {
