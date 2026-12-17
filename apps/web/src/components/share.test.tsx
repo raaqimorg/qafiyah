@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { MessagesProvider } from '@/lib/i18n/messages-context';
 
 import {
+  openShareSheet,
   SelectedVersesShareButton,
   ShareButton,
   ShareImageRow,
@@ -27,6 +28,19 @@ describe('ShareSheet', () => {
     expect(dialog).toContain('shadow-overlay');
     expect(dialog).toContain('backdrop:bg-overlay');
     expect(dialog).not.toContain('rounded-t-3xl');
+  });
+
+  it('focuses the sheet itself on open, so the close button shows no focus ring', () => {
+    const dialog = /<dialog[^>]*>/.exec(html)?.[0] ?? '';
+    expect(dialog).toContain('tabindex="-1"');
+    expect(dialog).toMatch(/class="[^"]*\boutline-hidden\b/);
+    const calls: string[] = [];
+    const sheet = {
+      showModal: () => calls.push('showModal'),
+      focus: () => calls.push('focus'),
+    } as unknown as HTMLDialogElement;
+    openShareSheet(sheet);
+    expect(calls).toEqual(['showModal', 'focus']);
   });
 
   it('draws every network row as a 48 px subtle button', () => {

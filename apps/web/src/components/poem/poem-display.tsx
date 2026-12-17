@@ -20,7 +20,12 @@ import {
   selectedVerses,
 } from '@/components/poem/poem-copy';
 import { PoemToolbar } from '@/components/poem/poem-toolbar';
-import { SelectedVersesShareButton, ShareSheet, ShareTrigger } from '@/components/share';
+import {
+  openShareSheet,
+  SelectedVersesShareButton,
+  ShareSheet,
+  ShareTrigger,
+} from '@/components/share';
 import { textLinkVariants } from '@/components/ui/text-link';
 import { SITE_URL } from '@/env';
 import { stripDiacritics } from '@/lib/arabic';
@@ -291,7 +296,7 @@ function PoemBody({
             onSpacingScaleChange={setSpacingScale}
             onToggleDiacritics={() => setAreDiacriticsShown((shown) => !shown)}
           >
-            <ShareTrigger onOpen={() => poemSheetRef.current?.showModal()} />
+            <ShareTrigger onOpen={() => openShareSheet(poemSheetRef.current)} />
           </PoemToolbar>
         </div>
       </header>
@@ -361,7 +366,7 @@ function PoemBody({
         {selectedVersesTop !== null && (
           <SelectedVersesShareButton
             top={selectedVersesTop}
-            onShare={() => selectedVersesSheetRef.current?.showModal()}
+            onShare={() => openShareSheet(selectedVersesSheetRef.current)}
           />
         )}
         {selectedVersesText !== null && (
