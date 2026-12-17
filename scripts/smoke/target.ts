@@ -1,6 +1,9 @@
+import { Result } from 'effect';
+
 import { API_KEY_HEADER, API_V1_PREFIX } from '@qafiyah/config';
 
 import {
+  DEV_SURFACE,
   hostHeader,
   resolveSurface,
   STACK_STATIC_API_KEY_FULL,
@@ -19,7 +22,12 @@ export {
   STACK_OAUTH_STATE_SECRET,
 };
 
-export const SURFACE: Surface = resolveSurface();
+export const SURFACE_SELECTION = resolveSurface(
+  process.argv.slice(2),
+  process.env['SMOKE_SURFACE']
+);
+
+export const SURFACE: Surface = Result.getOrElse(SURFACE_SELECTION, () => DEV_SURFACE);
 
 export const WEB = SURFACE.web;
 export const API = SURFACE.api;
@@ -28,7 +36,7 @@ export const SEARCH = `${API}${API_V1_PREFIX}/search`;
 
 function resolveApiKey(): string | undefined {
   const fromProcess = process.env['SMOKE_API_KEY'] ?? process.env['STATIC_API_KEY_FULL'];
-  if (fromProcess) return fromProcess;
+  if (fromProcess !== undefined && fromProcess !== '') return fromProcess;
   if (SURFACE.name === 'stack') return STACK_STATIC_API_KEY_FULL;
   return undefined;
 }
@@ -37,7 +45,7 @@ export const API_KEY = resolveApiKey();
 
 function parseConcurrency(fallback: number): number {
   const raw = process.env['SMOKE_CONCURRENCY'];
-  const n = raw ? Number(raw) : Number.NaN;
+  const n = raw === undefined || raw === '' ? Number.NaN : Number(raw);
   return Number.isInteger(n) && n > 0 ? Math.min(n, 64) : fallback;
 }
 

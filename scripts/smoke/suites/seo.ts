@@ -1,5 +1,6 @@
-import { err, ok } from 'neverthrow';
+import { Result } from 'effect';
 
+import { parseJson } from '../../lib/json';
 import { WORD_ENDING_FIXTURE } from '../fixtures';
 import { ALL_SURFACES } from '../surfaces';
 import { WEB } from '../target';
@@ -28,9 +29,9 @@ function titleWithinLimit(): Check {
     name: 'title present and within limit',
     run: (body) => {
       const title = RX.title.exec(body)?.[1]?.trim();
-      if (!title) return err('missing <title>');
-      if (title.length > TITLE_MAX) return err(`title ${title.length} chars`);
-      return ok(undefined);
+      if (!title) return Result.fail('missing <title>');
+      if (title.length > TITLE_MAX) return Result.fail(`title ${title.length} chars`);
+      return Result.succeed(undefined);
     },
   };
 }
@@ -40,39 +41,40 @@ function descriptionInRange(): Check {
     name: 'description within range',
     run: (body) => {
       const desc = RX.desc.exec(body)?.[1]?.trim();
-      if (!desc) return err('missing <meta description>');
+      if (!desc) return Result.fail('missing <meta description>');
       if (desc.length < DESC_MIN || desc.length > DESC_MAX) {
-        return err(`description length ${desc.length} not in [${DESC_MIN},${DESC_MAX}]`);
+        return Result.fail(`description length ${desc.length} not in [${DESC_MIN},${DESC_MAX}]`);
       }
-      return ok(undefined);
+      return Result.succeed(undefined);
     },
   };
 }
 
 const hasCanonical: Check = {
   name: 'canonical present',
-  run: (body) => (RX.canonical.test(body) ? ok(undefined) : err('missing canonical')),
+  run: (body) =>
+    RX.canonical.test(body) ? Result.succeed(undefined) : Result.fail('missing canonical'),
 };
 
 const selfReferencingHreflang: Check = {
   name: 'self-referencing hreflang',
   run: (body) => {
     const hreflang = RX.hreflang.exec(body);
-    if (!hreflang) return err('missing self-referencing hreflang');
+    if (!hreflang) return Result.fail('missing self-referencing hreflang');
     const canonicalHref = RX.canonical.exec(body)?.[1]?.trim();
     if (hreflang[2]?.trim() !== canonicalHref) {
-      return err(`hreflang href "${hreflang[2]}" does not match canonical`);
+      return Result.fail(`hreflang href "${hreflang[2]}" does not match canonical`);
     }
-    return ok(undefined);
+    return Result.succeed(undefined);
   },
 };
 
 const hasOgTags: Check = {
   name: 'open graph tags present',
   run: (body) => {
-    if (!RX.ogImage.test(body)) return err('missing og:image');
-    if (!RX.ogType.test(body)) return err('missing og:type');
-    return ok(undefined);
+    if (!RX.ogImage.test(body)) return Result.fail('missing og:image');
+    if (!RX.ogType.test(body)) return Result.fail('missing og:type');
+    return Result.succeed(undefined);
   },
 };
 
@@ -82,8 +84,8 @@ function twitterCardIs(expected: string): Check {
     run: (body) => {
       const card = RX.twitterCard.exec(body)?.[1]?.trim();
       return card === expected
-        ? ok(undefined)
-        : err(`twitter:card is "${card ?? 'missing'}", wanted ${expected}`);
+        ? Result.succeed(undefined)
+        : Result.fail(`twitter:card is "${card ?? 'missing'}", wanted ${expected}`);
     },
   };
 }
@@ -92,21 +94,19 @@ const exactlyOneH1: Check = {
   name: 'exactly one h1',
   run: (body) => {
     const count = [...body.matchAll(RX.h1)].length;
-    return count === 1 ? ok(undefined) : err(`expected 1 <h1>, got ${count}`);
+    return count === 1 ? Result.succeed(undefined) : Result.fail(`expected 1 <h1>, got ${count}`);
   },
 };
 
 const jsonLdParses: Check = {
   name: 'json-ld parses',
   run: (body) => {
-    for (const match of body.matchAll(RX.ld)) {
-      try {
-        JSON.parse(match[1] ?? '');
-      } catch (cause) {
-        return err(`invalid JSON-LD (${cause instanceof Error ? cause.message : String(cause)})`);
-      }
-    }
-    return ok(undefined);
+    const invalid = [...body.matchAll(RX.ld)]
+      .map((match) => parseJson(match[1] ?? ''))
+      .find((parsed) => Result.isFailure(parsed));
+    return invalid !== undefined && Result.isFailure(invalid)
+      ? Result.fail(`invalid JSON-LD (${invalid.failure})`)
+      : Result.succeed(undefined);
   },
 };
 
@@ -116,20 +116,18 @@ function jsonLdHasTypes(expected: readonly string[]): Check {
     run: (body) => {
       const found = new Set<string>();
       for (const match of body.matchAll(RX.ld)) {
-        try {
-          const parsed: unknown = JSON.parse(match[1] ?? '');
-          if (parsed !== null && typeof parsed === 'object' && '@type' in parsed) {
-            const typeValue = (parsed as Record<string, unknown>)['@type'];
-            if (typeof typeValue === 'string') found.add(typeValue);
-          }
-        } catch {
-          return err('invalid JSON-LD');
+        const decoded = parseJson(match[1] ?? '');
+        if (Result.isFailure(decoded)) return Result.fail('invalid JSON-LD');
+        const parsed = decoded.success;
+        if (parsed !== null && typeof parsed === 'object' && '@type' in parsed) {
+          const typeValue = parsed['@type'];
+          if (typeof typeValue === 'string') found.add(typeValue);
         }
       }
       for (const type of expected) {
-        if (!found.has(type)) return err(`missing JSON-LD @type "${type}"`);
+        if (!found.has(type)) return Result.fail(`missing JSON-LD @type "${type}"`);
       }
-      return ok(undefined);
+      return Result.succeed(undefined);
     },
   };
 }
@@ -138,18 +136,31 @@ const POEM_SLUG = process.env['SEO_POEM_SLUG'];
 const ERA_SLUG = process.env['SEO_ERA_SLUG'];
 const POET_SLUG = process.env['SEO_POET_SLUG'];
 
-const EXPECTED_JSON_LD_TYPES: Record<string, readonly string[]> = {
+const isSet = (slug: string | undefined): slug is string => slug !== undefined && slug !== '';
+
+const OPTIONAL_PAGES: readonly (readonly [
+  string | undefined,
+  (slug: string) => string,
+  readonly string[],
+])[] = [
+  [ERA_SLUG, (slug) => `/poets?era=${slug}`, ['CollectionPage']],
+  [POET_SLUG, (slug) => `/poets/${slug}`, ['Person', 'ItemList', 'BreadcrumbList']],
+  [POEM_SLUG, (slug) => `/poems/${slug}`, ['CreativeWork', 'BreadcrumbList']],
+];
+
+const optionalPages = OPTIONAL_PAGES.flatMap(([slug, path, types]) =>
+  isSet(slug) ? [[path(slug), types] as const] : []
+);
+
+const EXPECTED_JSON_LD_TYPES: Readonly<Record<string, readonly string[]>> = {
   '/': ['WebSite', 'Organization'],
   '/poets': ['CollectionPage'],
   '/feelings': ['CollectionPage', 'BreadcrumbList'],
   '/feelings/alhuzn': ['CollectionPage', 'BreadcrumbList'],
   '/words': ['CollectionPage', 'BreadcrumbList'],
   [`/words/${WORD_ENDING_FIXTURE.slug}`]: ['CollectionPage', 'BreadcrumbList'],
+  ...Object.fromEntries(optionalPages),
 };
-if (ERA_SLUG) EXPECTED_JSON_LD_TYPES[`/poets?era=${ERA_SLUG}`] = ['CollectionPage'];
-if (POET_SLUG)
-  EXPECTED_JSON_LD_TYPES[`/poets/${POET_SLUG}`] = ['Person', 'ItemList', 'BreadcrumbList'];
-if (POEM_SLUG) EXPECTED_JSON_LD_TYPES[`/poems/${POEM_SLUG}`] = ['CreativeWork', 'BreadcrumbList'];
 
 const TWITTER_CARD = 'summary';
 
@@ -165,10 +176,8 @@ const paths = [
   `/words/${WORD_ENDING_FIXTURE.slug}`,
   '/poets',
   '/404',
+  ...optionalPages.map(([path]) => path),
 ];
-if (ERA_SLUG) paths.push(`/poets?era=${ERA_SLUG}`);
-if (POET_SLUG) paths.push(`/poets/${POET_SLUG}`);
-if (POEM_SLUG) paths.push(`/poems/${POEM_SLUG}`);
 
 function checksFor(path: string): readonly Check[] {
   const is404 = path === '/404';

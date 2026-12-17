@@ -67,14 +67,7 @@ describe('requireTool', () => {
   });
 });
 
-const alive = (pid: number): boolean => {
-  try {
-    process.kill(pid, 0);
-    return true;
-  } catch {
-    return false;
-  }
-};
+const alive = (pid: number): boolean => Bun.spawnSync(['kill', '-0', String(pid)]).exitCode === 0;
 
 describe('interruption', () => {
   test('stops the children a captured command started, not only the command itself', async () => {

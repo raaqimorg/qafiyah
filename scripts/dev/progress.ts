@@ -1,23 +1,25 @@
+import { Option, Schema, Stream } from 'effect';
+
 const count = (value: number) => value.toLocaleString('en-US');
+
+const IndexerProgress = Schema.fromJsonString(
+  Schema.Struct({
+    stage: Schema.Literal('progress'),
+    index_name: Schema.String,
+    indexed_count: Schema.Number,
+    total_count: Schema.Number,
+  })
+);
+
+const decodeIndexerProgress = Schema.decodeUnknownOption(IndexerProgress);
 
 export function indexerProgress(line: string): string | undefined {
   if (!line.startsWith('{')) return undefined;
-  let event: unknown;
-  try {
-    event = JSON.parse(line);
-  } catch {
-    return undefined;
-  }
-  if (event === null || typeof event !== 'object') return undefined;
-  const {
-    stage,
-    index_name: indexName,
-    indexed_count: indexedCount,
-    total_count: totalCount,
-  } = event as Record<string, unknown>;
-  if (stage !== 'progress' || typeof indexName !== 'string') return undefined;
-  if (typeof indexedCount !== 'number' || typeof totalCount !== 'number') return undefined;
-  return `${indexName} ${count(indexedCount)} / ${count(totalCount)}`;
+  return Option.match(decodeIndexerProgress(line), {
+    onNone: () => undefined,
+    onSome: (event) =>
+      `${event.index_name} ${count(event.indexed_count)} / ${count(event.total_count)}`,
+  });
 }
 
 const CONTAINER_STATE = /^\s*Container (\S+)\s+([A-Z][a-z]+)\s*$/;
@@ -78,17 +80,6 @@ export function elapsed(ms: number): string {
   return minutes === 0 ? `${seconds}s` : `${minutes}m${seconds % 60}s`;
 }
 
-export async function readLines(
-  stream: ReadableStream<Uint8Array>,
-  onLine: (line: string) => void
-): Promise<void> {
-  const decoder = new TextDecoder();
-  let pending = '';
-  for await (const chunk of stream) {
-    pending += decoder.decode(chunk, { stream: true });
-    const lines = pending.split('\n');
-    pending = lines.pop() ?? '';
-    for (const line of lines) onLine(line.replace(/\r$/, ''));
-  }
-  if (pending) onLine(pending.replace(/\r$/, ''));
-}
+export const textLines = <E, R>(
+  stream: Stream.Stream<Uint8Array, E, R>
+): Stream.Stream<string, E, R> => stream.pipe(Stream.decodeText(), Stream.splitLines);

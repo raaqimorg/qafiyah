@@ -1,5 +1,9 @@
 #!/usr/bin/env bun
 
+import { Clock, Config, Console, Duration, Effect, Option } from 'effect';
+import { Argument, Command, Flag } from 'effect/cli';
+import { HttpClient, type HttpClientError, HttpClientRequest } from 'effect/http';
+
 import {
   API_KEY_HEADER,
   API_V1_PREFIX,
@@ -7,6 +11,9 @@ import {
   DEV_GATEWAY_PORT,
   PRODUCTION_API_URL,
 } from '@qafiyah/config';
+
+import { CheckFailed } from '../lib/errors';
+import { runScript } from '../lib/run-script';
 
 const DEFAULT_REQUEST_COUNT = 10;
 const DRAIN_MAX_REQUESTS = 10_000;
@@ -25,7 +32,6 @@ const API_HOST = new URL(PRODUCTION_API_URL).host;
 type Args = {
   readonly key: string | undefined;
   readonly count: number;
-  readonly drain: boolean;
 };
 
 type Probe = {
@@ -42,74 +48,70 @@ const red = (s: string) => `\u001B[31m${s}\u001B[0m`;
 const green = (s: string) => `\u001B[32m${s}\u001B[0m`;
 const yellow = (s: string) => `\u001B[33m${s}\u001B[0m`;
 
-const sleep = (ms: number) =>
-  new Promise<void>((resolve) => {
-    setTimeout(resolve, ms);
-  });
-
 const GATEWAY_URL = `http://localhost:${DEV_GATEWAY_PORT}`;
 const DIRECT_API_URL = `http://localhost:${DEV_API_PORT}`;
 
-async function isReachable(url: string): Promise<boolean> {
-  try {
-    await fetch(url, { signal: AbortSignal.timeout(GATEWAY_PROBE_TIMEOUT_MS) });
+const isReachable = (url: string) =>
+  Effect.gen(function* () {
+    const client = yield* HttpClient.HttpClient;
+    yield* client.get(url);
     return true;
-  } catch {
-    return false;
-  }
-}
+  }).pipe(
+    Effect.timeoutOrElse({
+      duration: Duration.millis(GATEWAY_PROBE_TIMEOUT_MS),
+      orElse: () => Effect.succeed(false),
+    }),
+    Effect.orElseSucceed(() => false)
+  );
 
-async function resolveBaseUrl(): Promise<string> {
-  const configured = process.env['REQUEST_LIMIT_API_URL'];
-  if (configured !== undefined) return configured;
-  return (await isReachable(GATEWAY_URL)) ? GATEWAY_URL : DIRECT_API_URL;
-}
+const resolveBaseUrl = Effect.gen(function* () {
+  const configured = yield* Config.option(Config.String('REQUEST_LIMIT_API_URL'));
+  if (Option.isSome(configured)) return configured.value;
+  return (yield* isReachable(GATEWAY_URL)) ? GATEWAY_URL : DIRECT_API_URL;
+});
 
-const BASE_URL = await resolveBaseUrl();
-
-function targetsLoopback(): boolean {
-  const { hostname } = new URL(BASE_URL);
+const targetsLoopback = (baseUrl: string): boolean => {
+  const { hostname } = new URL(baseUrl);
   return hostname === 'localhost' || hostname === '127.0.0.1';
-}
+};
 
-function probeUrl(): string {
-  return `${BASE_URL}${PROBE_PATH}`;
-}
+const isCount = (value: string) => /^\d+$/u.test(value);
 
-function parseArgs(argv: readonly string[]): Args {
-  const rest = argv.filter((a) => a !== '--drain');
-  const drain = argv.includes('--drain');
-  const key = rest.find((a) => a.startsWith('qaf_') || (!a.startsWith('--') && !/^\d+$/u.test(a)));
-  const countArg = rest.find((a) => /^\d+$/u.test(a));
-  const count = countArg === undefined ? DEFAULT_REQUEST_COUNT : Number(countArg);
-  return { key, count, drain };
-}
+const parseArgs = (values: readonly string[]): Args => {
+  const key = values.find((value) => value.startsWith('qaf_') || !isCount(value));
+  const countArg = values.find((value) => isCount(value));
+  return { key, count: countArg === undefined ? DEFAULT_REQUEST_COUNT : Number(countArg) };
+};
 
-function numberHeader(response: Response, name: string): number | undefined {
-  const raw = response.headers.get(name);
-  if (raw === null) return undefined;
+const numberHeader = (headers: Readonly<Record<string, string | undefined>>, name: string) => {
+  const raw = headers[name];
+  if (raw === undefined) return undefined;
   const value = Number(raw);
   return Number.isFinite(value) ? value : undefined;
-}
+};
 
-async function hit(key: string | undefined): Promise<Probe> {
-  const headers = new Headers();
-  if (key !== undefined) headers.set(API_KEY_HEADER, key);
-  if (targetsLoopback()) headers.set('host', API_HOST);
-  const response = await fetch(probeUrl(), { headers });
-  await response.arrayBuffer();
-  return {
-    status: response.status,
-    limit: numberHeader(response, LIMIT_HEADER),
-    remaining: numberHeader(response, REMAINING_HEADER),
-    reset: numberHeader(response, RESET_HEADER),
-    retryAfter: numberHeader(response, 'retry-after'),
-  };
-}
+const hit = (baseUrl: string, key: string | undefined) =>
+  Effect.gen(function* () {
+    const client = yield* HttpClient.HttpClient;
+    const headers: Record<string, string> = {};
+    if (key !== undefined) headers[API_KEY_HEADER] = key;
+    if (targetsLoopback(baseUrl)) headers['host'] = API_HOST;
+    const response = yield* client.execute(
+      HttpClientRequest.get(`${baseUrl}${PROBE_PATH}`, { headers })
+    );
+    yield* response.arrayBuffer;
+    const probe: Probe = {
+      status: response.status,
+      limit: numberHeader(response.headers, LIMIT_HEADER),
+      remaining: numberHeader(response.headers, REMAINING_HEADER),
+      reset: numberHeader(response.headers, RESET_HEADER),
+      retryAfter: numberHeader(response.headers, 'retry-after'),
+    };
+    return probe;
+  });
 
-function isPerSecondLimit(probe: Probe): boolean {
-  return probe.retryAfter !== undefined && probe.retryAfter <= PER_SECOND_RETRY_SECONDS;
-}
+const isPerSecondLimit = (probe: Probe): boolean =>
+  probe.retryAfter !== undefined && probe.retryAfter <= PER_SECOND_RETRY_SECONDS;
 
 function line(index: number, total: number, probe: Probe): string {
   const n = dim(`${String(index).padStart(String(total).length)}/${total}`);
@@ -121,95 +123,118 @@ function line(index: number, total: number, probe: Probe): string {
   return `  ${n}  ${status}  remaining ${remaining}${retry}`;
 }
 
-async function drainHit(key: string | undefined): Promise<Probe> {
-  let probe = await hit(key);
-  for (
-    let attempt = 0;
-    attempt < DRAIN_RETRIES && probe.status === 429 && isPerSecondLimit(probe);
-    attempt += 1
-  ) {
-    await sleep((probe.retryAfter ?? 1) * 1000);
-    probe = await hit(key);
-  }
-  return probe;
-}
-
-async function main(): Promise<void> {
-  const { key, count, drain } = parseArgs(process.argv.slice(2));
-
-  console.log(bold('\nrequest limit probe'));
-  console.log(`  target   ${BASE_URL}${PROBE_PATH}`);
-  if (BASE_URL === DIRECT_API_URL) {
-    console.log(dim(`           gateway not running, probing the api directly`));
-  }
-  if (targetsLoopback()) console.log(`  host     ${API_HOST}`);
-  console.log(
-    `  caller   ${key === undefined ? 'anonymous (per-IP bucket)' : `${key.slice(0, 12)}…`}\n`
-  );
-
-  const first = await hit(key);
-  if (first.limit === undefined) {
-    console.error(
-      red('  no x-ratelimit headers came back.\n') +
-        dim(
-          '  Is the stack up (bun run dev), and does REQUEST_LIMIT_API_URL point at the gateway or the api?\n' +
-            '  A response from the website rather than the api means the Host header was dropped.\n'
+const drainHit = (baseUrl: string, key: string | undefined) => {
+  const attempt = (
+    probe: Probe,
+    count: number
+  ): Effect.Effect<Probe, HttpClientError.HttpClientError, HttpClient.HttpClient> =>
+    count < DRAIN_RETRIES && probe.status === 429 && isPerSecondLimit(probe)
+      ? Effect.sleep(Duration.seconds(probe.retryAfter ?? 1)).pipe(
+          Effect.andThen(hit(baseUrl, key)),
+          Effect.flatMap((next) => attempt(next, count + 1))
         )
+      : Effect.succeed(probe);
+  return hit(baseUrl, key).pipe(Effect.flatMap((first) => attempt(first, 0)));
+};
+
+const requestLimit = Command.make(
+  'request-limit',
+  {
+    values: Argument.String('key-or-count').pipe(
+      Argument.withDescription(
+        `An API key (default: anonymous) and a request count (default: ${DEFAULT_REQUEST_COUNT}), in any order`
+      ),
+      Argument.variadic()
+    ),
+    drain: Flag.Boolean('drain').pipe(
+      Flag.withDescription('Spend the whole hourly allowance, then send one more'),
+      Flag.withDefault(false)
+    ),
+  },
+  Effect.fn(function* ({ values, drain }) {
+    const { key, count } = parseArgs(values);
+    const baseUrl = yield* resolveBaseUrl;
+
+    yield* Console.log(bold('\nrequest limit probe'));
+    yield* Console.log(`  target   ${baseUrl}${PROBE_PATH}`);
+    if (baseUrl === DIRECT_API_URL) {
+      yield* Console.log(dim(`           gateway not running, probing the api directly`));
+    }
+    if (targetsLoopback(baseUrl)) yield* Console.log(`  host     ${API_HOST}`);
+    yield* Console.log(
+      `  caller   ${key === undefined ? 'anonymous (per-IP bucket)' : `${key.slice(0, 12)}…`}\n`
     );
-    process.exit(1);
-  }
 
-  console.log(`  limit    ${first.limit} per window`);
-  if (first.reset !== undefined) {
-    const seconds = Math.max(0, first.reset - Math.floor(Date.now() / 1000));
-    console.log(`  resets   in ${Math.floor(seconds / 60)}m ${seconds % 60}s\n`);
-  }
-
-  let planned = count;
-  if (drain) {
-    const remaining = first.remaining ?? 0;
-    if (remaining > DRAIN_MAX_REQUESTS) {
-      console.error(
-        red(`  refusing to drain ${remaining} requests.\n`) +
+    const first = yield* hit(baseUrl, key);
+    if (first.limit === undefined) {
+      return yield* new CheckFailed({
+        message:
+          red('  no x-ratelimit headers came back.\n') +
           dim(
-            '  Outside production the anonymous limit is effectively unlimited.\n' +
-              '  Pass a key, or restart the API with ANONYMOUS_HOURLY_REQUEST_LIMIT=20.\n'
-          )
+            '  Is the stack up (bun run dev), and does REQUEST_LIMIT_API_URL point at the gateway or the api?\n' +
+              '  A response from the website rather than the api means the Host header was dropped.\n'
+          ),
+      });
+    }
+
+    yield* Console.log(`  limit    ${first.limit} per window`);
+    if (first.reset !== undefined) {
+      const now = Math.floor((yield* Clock.currentTimeMillis) / 1000);
+      const seconds = Math.max(0, first.reset - now);
+      yield* Console.log(`  resets   in ${Math.floor(seconds / 60)}m ${seconds % 60}s\n`);
+    }
+
+    let planned = count;
+    if (drain) {
+      const remaining = first.remaining ?? 0;
+      if (remaining > DRAIN_MAX_REQUESTS) {
+        return yield* new CheckFailed({
+          message:
+            red(`  refusing to drain ${remaining} requests.\n`) +
+            dim(
+              '  Outside production the anonymous limit is effectively unlimited.\n' +
+                '  Pass a key, or restart the API with ANONYMOUS_HOURLY_REQUEST_LIMIT=20.\n'
+            ),
+        });
+      }
+      planned = remaining + 1;
+      yield* Console.log(
+        dim(`  draining ${remaining} remaining, pacing under the per second limit, then one more\n`)
       );
-      process.exit(1);
     }
-    planned = remaining + 1;
-    console.log(
-      dim(`  draining ${remaining} remaining, pacing under the per second limit, then one more\n`)
-    );
-  }
 
-  console.log(line(1, planned + 1, first));
-  let sawHourly = first.status === 429 && !isPerSecondLimit(first);
-  let sawPerSecondLimit = first.status === 429 && isPerSecondLimit(first);
+    yield* Console.log(line(1, planned + 1, first));
+    let sawHourly = first.status === 429 && !isPerSecondLimit(first);
+    let sawPerSecondLimit = first.status === 429 && isPerSecondLimit(first);
 
-  for (let i = 0; i < planned; i += 1) {
-    if (drain) await sleep(DRAIN_INTERVAL_MS);
-    const probe = drain ? await drainHit(key) : await hit(key);
-    console.log(line(i + 2, planned + 1, probe));
-    if (probe.status === 429) {
-      if (isPerSecondLimit(probe)) sawPerSecondLimit = true;
-      else sawHourly = true;
+    for (let i = 0; i < planned; i += 1) {
+      if (drain) yield* Effect.sleep(Duration.millis(DRAIN_INTERVAL_MS));
+      const probe = drain ? yield* drainHit(baseUrl, key) : yield* hit(baseUrl, key);
+      yield* Console.log(line(i + 2, planned + 1, probe));
+      if (probe.status === 429) {
+        if (isPerSecondLimit(probe)) sawPerSecondLimit = true;
+        else sawHourly = true;
+      }
     }
-  }
 
-  console.log('');
-  if (sawHourly) {
-    console.log(green('  the hourly request limit is enforced: a 429 was returned.\n'));
-  } else if (sawPerSecondLimit) {
-    console.log(
-      green('  the per second request limit is enforced: a 429 was returned within the second.\n') +
-        dim('  Pass --drain to spend the hourly allowance instead.\n')
+    yield* Console.log('');
+    if (sawHourly) {
+      return yield* Console.log(
+        green('  the hourly request limit is enforced: a 429 was returned.\n')
+      );
+    }
+    if (sawPerSecondLimit) {
+      return yield* Console.log(
+        green(
+          '  the per second request limit is enforced: a 429 was returned within the second.\n'
+        ) + dim('  Pass --drain to spend the hourly allowance instead.\n')
+      );
+    }
+    const last = yield* hit(baseUrl, key);
+    yield* Console.log(
+      dim(`  no 429 yet. ${last.remaining ?? '?'} of ${last.limit} left this window.\n`)
     );
-  } else {
-    const last = await hit(key);
-    console.log(dim(`  no 429 yet. ${last.remaining ?? '?'} of ${last.limit} left this window.\n`));
-  }
-}
+  })
+);
 
-await main();
+runScript(Command.run(requestLimit, { version: '1' }));

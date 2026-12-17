@@ -1,8 +1,10 @@
-import { err, ok, type Result } from 'neverthrow';
+import { Result } from 'effect';
 
 export const LATENCY_DISABLED = (process.env['SMOKE_LATENCY'] ?? '') === 'off';
 
-export function latencyCheck(elapsedMs: number, budgetMs: number): Result<void, string> {
-  if (LATENCY_DISABLED) return ok(undefined);
-  return elapsedMs <= budgetMs ? ok(undefined) : err(`took ${elapsedMs}ms, budget ${budgetMs}ms`);
+export function latencyCheck(elapsedMs: number, budgetMs: number): Result.Result<void, string> {
+  if (LATENCY_DISABLED) return Result.succeed(undefined);
+  return elapsedMs <= budgetMs
+    ? Result.succeed(undefined)
+    : Result.fail(`took ${elapsedMs}ms, budget ${budgetMs}ms`);
 }

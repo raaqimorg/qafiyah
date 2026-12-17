@@ -1,16 +1,19 @@
-import { err, ok } from 'neverthrow';
+import { Result } from 'effect';
 
 import type { Check } from '../types';
 
 export const isStatus = (wanted: number): Check => ({
   name: `status ${wanted}`,
   run: (_body, res) =>
-    res.status === wanted ? ok(undefined) : err(`expected ${wanted}, got ${res.status}`),
+    res.status === wanted
+      ? Result.succeed(undefined)
+      : Result.fail(`expected ${wanted}, got ${res.status}`),
 });
 
 export const isHealthy: Check = {
   name: 'non-5xx',
-  run: (_body, res) => (res.status < 500 ? ok(undefined) : err(`got ${res.status}`)),
+  run: (_body, res) =>
+    res.status < 500 ? Result.succeed(undefined) : Result.fail(`got ${res.status}`),
 };
 
 export const isNoStore: Check = {
@@ -18,7 +21,7 @@ export const isNoStore: Check = {
   run: (_body, res) => {
     const value = res.headers.get('cache-control') ?? '';
     return value.includes('no-store')
-      ? ok(undefined)
-      : err(`cache-control "${value}" is not no-store`);
+      ? Result.succeed(undefined)
+      : Result.fail(`cache-control "${value}" is not no-store`);
   },
 };

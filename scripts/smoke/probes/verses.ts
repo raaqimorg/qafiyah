@@ -1,21 +1,22 @@
-import { err, ok, type Result } from 'neverthrow';
+import { Result } from 'effect';
 
-import { parseJsonObject } from '../checks';
+import { parseJsonObject } from '../../lib/json';
 import { FIXTURE_POET, ONE_PART_VERSES_FIXTURE_POEM } from '../fixtures';
 import { POEM_DETAIL, WEB } from '../target';
 
 import type { BodyCheck, Probe } from '../types';
 
 function expectPartsPerVerse(parts: number): BodyCheck {
-  return (body): Result<void, string> => {
+  return (body): Result.Result<void, string> => {
     const parsed = parseJsonObject(body);
-    if (parsed.isErr()) return err(parsed.error);
-    const data = parsed.value['data'];
-    if (data === null || typeof data !== 'object') return err('response has no data object');
+    if (Result.isFailure(parsed)) return Result.fail(parsed.failure);
+    const data = parsed.success['data'];
+    if (data === null || typeof data !== 'object')
+      return Result.fail('response has no data object');
     const { verses, verseCount } = data as Record<string, unknown>;
-    if (!Array.isArray(verses)) return err('verses is not an array');
+    if (!Array.isArray(verses)) return Result.fail('verses is not an array');
     if (verseCount !== verses.length) {
-      return err(`verseCount ${String(verseCount)} differs from ${verses.length} verses`);
+      return Result.fail(`verseCount ${String(verseCount)} differs from ${verses.length} verses`);
     }
     const wrong = verses.findIndex(
       (verse) =>
@@ -23,20 +24,22 @@ function expectPartsPerVerse(parts: number): BodyCheck {
         verse.length !== parts ||
         verse.some((part) => typeof part !== 'string' || part.length === 0)
     );
-    return wrong === -1 ? ok(undefined) : err(`verse ${wrong} is not ${parts} non-empty parts`);
+    return wrong === -1
+      ? Result.succeed(undefined)
+      : Result.fail(`verse ${wrong} is not ${parts} non-empty parts`);
   };
 }
 
 function expectVerseLayout(twoParts: boolean): BodyCheck {
-  return (body): Result<void, string> => {
+  return (body): Result.Result<void, string> => {
     const start = body.indexOf('<article');
     const end = body.indexOf('</article>', start);
-    if (start < 0 || end < 0) return err('the page has no poem article');
+    if (start < 0 || end < 0) return Result.fail('the page has no poem article');
     const article = body.slice(start, end);
-    if (/<p[^>]*>\s*<\/p>/.test(article)) return err('the poem shows an empty verse');
+    if (/<p[^>]*>\s*<\/p>/.test(article)) return Result.fail('the poem shows an empty verse');
     const laidOutAsTwoParts = article.includes('text-start') && article.includes('text-end');
-    if (laidOutAsTwoParts === twoParts) return ok(undefined);
-    return err(
+    if (laidOutAsTwoParts === twoParts) return Result.succeed(undefined);
+    return Result.fail(
       twoParts
         ? 'verses are not laid out as two parts'
         : 'one-part verses are laid out as two parts'

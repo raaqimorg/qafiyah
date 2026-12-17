@@ -1,3 +1,5 @@
+import { Effect } from 'effect';
+
 import { isAtLeast, parseVersion, type Version } from './doctor-version';
 
 type Group = 'run' | 'commit' | 'optional';
@@ -20,7 +22,7 @@ export type DoctorEnv = {
   readonly which: (name: string) => boolean;
   readonly probe: (
     command: readonly string[]
-  ) => Promise<{ readonly code: number; readonly output: string } | undefined>;
+  ) => Effect.Effect<{ readonly code: number; readonly output: string } | undefined>;
 };
 
 type Fix = { readonly darwin: string; readonly linux: string };
@@ -87,20 +89,21 @@ type ToolSpec = {
   readonly minimum?: Requirement;
 };
 
-async function checkTool(env: DoctorEnv, spec: ToolSpec): Promise<CheckOutcome> {
-  const result = await env.probe(spec.command);
-  if (result?.code !== 0) {
-    return outcome(spec.group, spec.name, 'fail', 'not installed', fixFor(env, spec.fix));
-  }
-  const found = parseVersion(result.output);
-  const shown = found?.join('.') ?? 'installed';
-  if (spec.minimum === undefined) return outcome(spec.group, spec.name, 'ok', shown);
-  const meets = found !== undefined && isAtLeast(found, spec.minimum.version);
-  const detail = `${shown} (needs ${spec.minimum.label})`;
-  return meets
-    ? outcome(spec.group, spec.name, 'ok', detail)
-    : outcome(spec.group, spec.name, 'fail', detail, fixFor(env, spec.fix));
-}
+const checkTool = (env: DoctorEnv, spec: ToolSpec): Effect.Effect<CheckOutcome> =>
+  Effect.gen(function* () {
+    const result = yield* env.probe(spec.command);
+    if (result?.code !== 0) {
+      return outcome(spec.group, spec.name, 'fail', 'not installed', fixFor(env, spec.fix));
+    }
+    const found = parseVersion(result.output);
+    const shown = found?.join('.') ?? 'installed';
+    if (spec.minimum === undefined) return outcome(spec.group, spec.name, 'ok', shown);
+    const meets = found !== undefined && isAtLeast(found, spec.minimum.version);
+    const detail = `${shown} (needs ${spec.minimum.label})`;
+    return meets
+      ? outcome(spec.group, spec.name, 'ok', detail)
+      : outcome(spec.group, spec.name, 'fail', detail, fixFor(env, spec.fix));
+  });
 
 function checkBun(env: DoctorEnv): CheckOutcome {
   const label = env.bunMinimum?.replace(/^\D*/, '');
@@ -124,124 +127,143 @@ function checkDockerMemory(env: DoctorEnv, output: string): CheckOutcome {
     : outcome('run', 'Docker memory', 'fail', detail, fixFor(env, FIX.dockerMemory));
 }
 
-async function checkDocker(env: DoctorEnv): Promise<readonly CheckOutcome[]> {
-  const installed = await env.probe(['docker', '--version']);
-  if (installed?.code !== 0) {
+const checkDocker = (env: DoctorEnv): Effect.Effect<readonly CheckOutcome[]> =>
+  Effect.gen(function* () {
+    const installed = yield* env.probe(['docker', '--version']);
+    if (installed?.code !== 0) {
+      return [
+        outcome('run', 'Docker', 'fail', 'not installed', fixFor(env, FIX.dockerInstall)),
+        outcome('run', 'Docker Compose', 'skip', 'needs Docker'),
+        outcome('run', 'Docker memory', 'skip', 'needs Docker'),
+      ];
+    }
+    const [info, compose] = yield* Effect.all(
+      [
+        env.probe(['docker', 'info', '--format', '{{.MemTotal}}']),
+        checkTool(env, {
+          group: 'run',
+          name: 'Docker Compose',
+          command: ['docker', 'compose', 'version', '--short'],
+          fix: FIX.compose,
+          minimum: COMPOSE_WITH_OVERRIDE_TAG,
+        }),
+      ],
+      { concurrency: 'unbounded' }
+    );
+    if (info?.code !== 0) {
+      return [
+        outcome('run', 'Docker', 'fail', 'installed, not running', fixFor(env, FIX.dockerStart)),
+        compose,
+        outcome('run', 'Docker memory', 'skip', 'Docker is not running'),
+      ];
+    }
     return [
-      outcome('run', 'Docker', 'fail', 'not installed', fixFor(env, FIX.dockerInstall)),
-      outcome('run', 'Docker Compose', 'skip', 'needs Docker'),
-      outcome('run', 'Docker memory', 'skip', 'needs Docker'),
-    ];
-  }
-  const [info, compose] = await Promise.all([
-    env.probe(['docker', 'info', '--format', '{{.MemTotal}}']),
-    checkTool(env, {
-      group: 'run',
-      name: 'Docker Compose',
-      command: ['docker', 'compose', 'version', '--short'],
-      fix: FIX.compose,
-      minimum: COMPOSE_WITH_OVERRIDE_TAG,
-    }),
-  ]);
-  if (info?.code !== 0) {
-    return [
-      outcome('run', 'Docker', 'fail', 'installed, not running', fixFor(env, FIX.dockerStart)),
+      outcome('run', 'Docker', 'ok', shownVersion(installed.output)),
       compose,
-      outcome('run', 'Docker memory', 'skip', 'Docker is not running'),
+      checkDockerMemory(env, info.output),
     ];
-  }
-  return [
-    outcome('run', 'Docker', 'ok', shownVersion(installed.output)),
-    compose,
-    checkDockerMemory(env, info.output),
-  ];
-}
+  });
 
-async function checkToolchain(env: DoctorEnv): Promise<CheckOutcome> {
-  const channel = env.rustChannel;
-  if (channel === undefined) return outcome('run', 'Rust toolchain', 'skip', 'no pinned channel');
-  const list = await env.probe(['rustup', 'toolchain', 'list']);
-  const installed =
-    list?.output.split('\n').some((line) => line.startsWith(`${channel}-`) || line === channel) ===
-    true;
-  return installed
-    ? outcome('run', 'Rust toolchain', 'ok', channel)
-    : outcome(
-        'run',
-        'Rust toolchain',
-        'warn',
-        `${channel} not installed yet`,
-        'the first cargo build downloads it'
-      );
-}
+const checkToolchain = (env: DoctorEnv): Effect.Effect<CheckOutcome> =>
+  Effect.gen(function* () {
+    const channel = env.rustChannel;
+    if (channel === undefined) return outcome('run', 'Rust toolchain', 'skip', 'no pinned channel');
+    const list = yield* env.probe(['rustup', 'toolchain', 'list']);
+    const installed =
+      list?.output
+        .split('\n')
+        .some((line) => line.startsWith(`${channel}-`) || line === channel) === true;
+    return installed
+      ? outcome('run', 'Rust toolchain', 'ok', channel)
+      : outcome(
+          'run',
+          'Rust toolchain',
+          'warn',
+          `${channel} not installed yet`,
+          'the first cargo build downloads it'
+        );
+  });
 
-async function checkRust(env: DoctorEnv): Promise<readonly CheckOutcome[]> {
-  const rustup = await env.probe(['rustup', '--version']);
-  if (rustup?.code !== 0) {
-    const detail = env.which('cargo')
-      ? 'not installed, and cargo alone ignores rust-toolchain.toml'
-      : 'not installed';
+const checkRust = (env: DoctorEnv): Effect.Effect<readonly CheckOutcome[]> =>
+  Effect.gen(function* () {
+    const rustup = yield* env.probe(['rustup', '--version']);
+    if (rustup?.code !== 0) {
+      const detail = env.which('cargo')
+        ? 'not installed, and cargo alone ignores rust-toolchain.toml'
+        : 'not installed';
+      return [
+        outcome('run', 'rustup', 'fail', detail, fixFor(env, FIX.rustup)),
+        outcome('run', 'Rust toolchain', 'skip', 'needs rustup'),
+      ];
+    }
     return [
-      outcome('run', 'rustup', 'fail', detail, fixFor(env, FIX.rustup)),
-      outcome('run', 'Rust toolchain', 'skip', 'needs rustup'),
+      outcome('run', 'rustup', 'ok', shownVersion(rustup.output)),
+      yield* checkToolchain(env),
     ];
-  }
-  return [outcome('run', 'rustup', 'ok', shownVersion(rustup.output)), await checkToolchain(env)];
-}
+  });
 
-async function runGroup(env: DoctorEnv): Promise<readonly CheckOutcome[]> {
-  const [git, bash, docker, rust] = await Promise.all([
-    checkTool(env, { group: 'run', name: 'Git', command: ['git', '--version'], fix: FIX.git }),
-    checkTool(env, {
-      group: 'run',
-      name: 'Bash',
-      command: ['bash', '--version'],
-      fix: FIX.bash,
-      minimum: BASH_WITH_MAPFILE,
-    }),
-    checkDocker(env),
-    checkRust(env),
-  ]);
-  const install = env.hasNodeModules
-    ? outcome('run', 'bun install', 'ok', 'done')
-    : outcome('run', 'bun install', 'fail', 'not run yet', 'bun install');
-  return [checkBun(env), git, bash, ...docker, ...rust, install];
-}
+const runGroup = (env: DoctorEnv): Effect.Effect<readonly CheckOutcome[]> =>
+  Effect.gen(function* () {
+    const [git, bash, docker, rust] = yield* Effect.all(
+      [
+        checkTool(env, { group: 'run', name: 'Git', command: ['git', '--version'], fix: FIX.git }),
+        checkTool(env, {
+          group: 'run',
+          name: 'Bash',
+          command: ['bash', '--version'],
+          fix: FIX.bash,
+          minimum: BASH_WITH_MAPFILE,
+        }),
+        checkDocker(env),
+        checkRust(env),
+      ],
+      { concurrency: 'unbounded' }
+    );
+    const install = env.hasNodeModules
+      ? outcome('run', 'bun install', 'ok', 'done')
+      : outcome('run', 'bun install', 'fail', 'not run yet', 'bun install');
+    return [checkBun(env), git, bash, ...docker, ...rust, install];
+  });
 
-async function commitGroup(env: DoctorEnv): Promise<readonly CheckOutcome[]> {
-  return await Promise.all([
-    checkTool(env, {
-      group: 'commit',
-      name: 'ShellCheck',
-      command: ['shellcheck', '--version'],
-      fix: FIX.shellcheck,
-    }),
-    checkTool(env, {
-      group: 'commit',
-      name: 'actionlint',
-      command: ['actionlint', '--version'],
-      fix: FIX.actionlint,
-    }),
-    checkTool(env, {
-      group: 'commit',
-      name: 'hadolint',
-      command: ['hadolint', '--version'],
-      fix: FIX.hadolint,
-    }),
-  ]);
-}
+const commitGroup = (env: DoctorEnv): Effect.Effect<readonly CheckOutcome[]> =>
+  Effect.gen(function* () {
+    return yield* Effect.all(
+      [
+        checkTool(env, {
+          group: 'commit',
+          name: 'ShellCheck',
+          command: ['shellcheck', '--version'],
+          fix: FIX.shellcheck,
+        }),
+        checkTool(env, {
+          group: 'commit',
+          name: 'actionlint',
+          command: ['actionlint', '--version'],
+          fix: FIX.actionlint,
+        }),
+        checkTool(env, {
+          group: 'commit',
+          name: 'hadolint',
+          command: ['hadolint', '--version'],
+          fix: FIX.hadolint,
+        }),
+      ],
+      { concurrency: 'unbounded' }
+    );
+  });
 
-async function checkGitHubCli(env: DoctorEnv): Promise<CheckOutcome> {
-  const version = await env.probe(['gh', '--version']);
-  if (version?.code !== 0) {
-    return outcome('optional', 'GitHub CLI', 'skip', 'not installed', fixFor(env, FIX.gh));
-  }
-  const shown = shownVersion(version.output);
-  const auth = await env.probe(['gh', 'auth', 'status']);
-  return auth?.code === 0
-    ? outcome('optional', 'GitHub CLI', 'ok', shown)
-    : outcome('optional', 'GitHub CLI', 'warn', `${shown}, not logged in`, 'gh auth login');
-}
+const checkGitHubCli = (env: DoctorEnv): Effect.Effect<CheckOutcome> =>
+  Effect.gen(function* () {
+    const version = yield* env.probe(['gh', '--version']);
+    if (version?.code !== 0) {
+      return outcome('optional', 'GitHub CLI', 'skip', 'not installed', fixFor(env, FIX.gh));
+    }
+    const shown = shownVersion(version.output);
+    const auth = yield* env.probe(['gh', 'auth', 'status']);
+    return auth?.code === 0
+      ? outcome('optional', 'GitHub CLI', 'ok', shown)
+      : outcome('optional', 'GitHub CLI', 'warn', `${shown}, not logged in`, 'gh auth login');
+  });
 
 function checkMaintainerTool(env: DoctorEnv, name: string): CheckOutcome {
   return env.which(name)
@@ -255,24 +277,29 @@ function checkMaintainerTool(env: DoctorEnv, name: string): CheckOutcome {
       );
 }
 
-async function optionalGroup(env: DoctorEnv): Promise<readonly CheckOutcome[]> {
-  return [
-    await checkGitHubCli(env),
-    checkMaintainerTool(env, 'sops'),
-    checkMaintainerTool(env, 'age'),
-  ];
-}
+const optionalGroup = (env: DoctorEnv): Effect.Effect<readonly CheckOutcome[]> =>
+  Effect.gen(function* () {
+    return [
+      yield* checkGitHubCli(env),
+      checkMaintainerTool(env, 'sops'),
+      checkMaintainerTool(env, 'age'),
+    ];
+  });
 
-const GROUPS: Record<Group, (env: DoctorEnv) => Promise<readonly CheckOutcome[]>> = {
+const GROUPS: Record<Group, (env: DoctorEnv) => Effect.Effect<readonly CheckOutcome[]>> = {
   run: runGroup,
   commit: commitGroup,
   optional: optionalGroup,
 };
 
-export async function runChecks(
+export const runChecks = (
   env: DoctorEnv,
   groups: readonly Group[]
-): Promise<readonly CheckOutcome[]> {
-  const results = await Promise.all(groups.map((group) => GROUPS[group](env)));
-  return results.flat();
-}
+): Effect.Effect<readonly CheckOutcome[]> =>
+  Effect.gen(function* () {
+    const results = yield* Effect.all(
+      groups.map((group) => GROUPS[group](env)),
+      { concurrency: 'unbounded' }
+    );
+    return results.flat();
+  });

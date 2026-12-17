@@ -123,7 +123,10 @@ export function findViolations(path: string, text: string): readonly Violation[]
   const isTest = path.endsWith('.test.ts');
   const found: Violation[] = [];
   const visit = (node: ts.Node): void => {
-    const rule = nodeViolation(node);
+    const rule =
+      isTest && ts.isTryStatement(node) && node.catchClause === undefined
+        ? undefined
+        : nodeViolation(node);
     const testAllowed = rule !== undefined && !TEST_RULES.some((prefix) => rule.startsWith(prefix));
     if (rule !== undefined && !(isTest && testAllowed)) {
       found.push({

@@ -59,6 +59,11 @@ describe('findViolations', () => {
     );
   });
 
+  test('lets a test restore state in a finally block, but not catch an error', () => {
+    expect(rules('scripts/a.test.ts', 'try { a(); } finally { b(); }\n')).toEqual([]);
+    expect(rules('scripts/a.test.ts', 'try { a(); } catch { b(); }\n')).toEqual(['try']);
+  });
+
   test('lets a test use async, await, and files, but not throw', () => {
     const text = "test('a', async () => { await Bun.write('x', ''); });\nthrow new Error('x');\n";
     expect(rules('scripts/a.test.ts', text)).toEqual(['throw']);

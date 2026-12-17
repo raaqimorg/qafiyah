@@ -1,74 +1,82 @@
 #!/usr/bin/env bun
 
-import { mkdtempSync, rmSync } from 'node:fs';
-import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
+import { Console, Effect, FileSystem } from 'effect';
+import { Argument, Command, Flag } from 'effect/cli';
+
 import { serviceUrls } from '../dev/service-urls';
+import { capture, requireTool, run } from '../lib/command';
+import { UsageError } from '../lib/errors';
 import { ROOT } from '../lib/root';
+import { runScript } from '../lib/run-script';
 
-function run(cmd: string[], extra: Record<string, string> = {}): Promise<number> {
-  return Bun.spawn(cmd, {
-    cwd: ROOT,
-    env: { ...process.env, ...extra },
-    stdout: 'inherit',
-    stderr: 'inherit',
-  }).exited;
-}
+const mutateScope = (all: boolean, base: string, dir: string) =>
+  Effect.gen(function* () {
+    if (all) return ['--jobs', '4'];
+    const fs = yield* FileSystem.FileSystem;
+    const diff = yield* capture(['git', 'diff', base, '--', 'apps/api/src']);
+    if (diff.exitCode !== 0) {
+      return yield* new UsageError({
+        message: `cannot diff against ${base}: ${diff.stderr.trim()}`,
+      });
+    }
+    if (diff.stdout.length === 0) return null;
+    const file = join(dir, 'api.diff');
+    yield* fs.writeFileString(file, diff.stdout);
+    return ['--in-diff', file];
+  });
 
-const separator = process.argv.indexOf('--');
-const passthrough = separator === -1 ? [] : process.argv.slice(separator + 1);
-const all = process.argv.includes('--all');
-const base =
-  process.argv.find((arg) => arg.startsWith('--base='))?.slice('--base='.length) ?? 'origin/main';
-
-if (Bun.spawnSync(['cargo', 'mutants', '--version']).exitCode !== 0) {
-  console.error('cargo-mutants is not installed: cargo install cargo-mutants --locked');
-  process.exit(2);
-}
-
-const dir = mkdtempSync(join(tmpdir(), 'qafiyah-mutants-'));
-const scope: string[] = [];
-if (!all) {
-  const diff = Bun.spawnSync(['git', 'diff', base, '--', 'apps/api/src'], { cwd: ROOT });
-  if (diff.exitCode !== 0) {
-    console.error(`cannot diff against ${base}: ${diff.stderr.toString().trim()}`);
-    process.exit(2);
-  }
-  if (diff.stdout.length === 0) {
-    console.log(
-      `no change in apps/api/src since ${base}, nothing to mutate (--all mutates everything)`
-    );
-    process.exit(0);
-  }
-  await Bun.write(join(dir, 'api.diff'), diff.stdout);
-  scope.push('--in-diff', join(dir, 'api.diff'));
-}
-
-const stack = ['./scripts/dev/compose.sh', 'up', '-d', '--wait', 'db'];
-if ((await run(stack)) !== 0) process.exit(1);
-const indexer = ['./scripts/dev/compose.sh', 'run', '--rm', '--no-deps', 'search-indexer'];
-if ((await run(indexer)) !== 0) process.exit(1);
-
-const urls = serviceUrls(process.env);
-const code = await run(
-  [
-    'cargo',
-    'mutants',
-    '--package',
-    'qafiyah-api',
-    '--output',
-    'reports/mutants',
-    '--no-shuffle',
-    ...scope,
-    ...(all ? ['--jobs', '4'] : []),
-    ...passthrough,
-  ],
+const mutants = Command.make(
+  'mutants',
   {
-    QAFIYAH_TEST_DATABASE_URL: urls.corpusDatabase,
-    QAFIYAH_TEST_ACCOUNTS_DATABASE_URL: urls.accountsDatabase,
-    QAFIYAH_TEST_SEARCH_INDEX_DIR: `${ROOT}/.dev/search-index`,
-  }
+    all: Flag.Boolean('all').pipe(
+      Flag.withDescription('Mutate every line, not only the change'),
+      Flag.withDefault(false)
+    ),
+    base: Flag.String('base').pipe(
+      Flag.withDescription('The git ref whose diff picks the lines to mutate'),
+      Flag.withDefault('origin/main')
+    ),
+    passthrough: Argument.String('cargo-mutants-args').pipe(
+      Argument.withDescription('Arguments for cargo-mutants, after --'),
+      Argument.variadic()
+    ),
+  },
+  Effect.fn(function* ({ all, base, passthrough }) {
+    yield* requireTool('cargo-mutants', 'cargo install cargo-mutants --locked');
+    const fs = yield* FileSystem.FileSystem;
+    const dir = yield* fs.makeTempDirectoryScoped({ prefix: 'qafiyah-mutants-' });
+    const scope = yield* mutateScope(all, base, dir);
+    if (scope === null) {
+      return yield* Console.log(
+        `no change in apps/api/src since ${base}, nothing to mutate (--all mutates everything)`
+      );
+    }
+    yield* run(['./scripts/dev/compose.sh', 'up', '-d', '--wait', 'db']);
+    yield* run(['./scripts/dev/compose.sh', 'run', '--rm', '--no-deps', 'search-indexer']);
+    const urls = serviceUrls(process.env);
+    yield* run(
+      [
+        'cargo',
+        'mutants',
+        '--package',
+        'qafiyah-api',
+        '--output',
+        'reports/mutants',
+        '--no-shuffle',
+        ...scope,
+        ...passthrough,
+      ],
+      {
+        env: {
+          QAFIYAH_TEST_DATABASE_URL: urls.corpusDatabase,
+          QAFIYAH_TEST_ACCOUNTS_DATABASE_URL: urls.accountsDatabase,
+          QAFIYAH_TEST_SEARCH_INDEX_DIR: `${ROOT}/.dev/search-index`,
+        },
+      }
+    );
+  }, Effect.scoped)
 );
-rmSync(dir, { recursive: true, force: true });
-process.exit(code);
+
+runScript(Command.run(mutants, { version: '1' }));
