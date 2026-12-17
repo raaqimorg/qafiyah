@@ -46,7 +46,7 @@ const AVATAR_URL = 'https://avatars.test/a';
 const OLD_AVATAR = 'data:image/webp;base64,T0xE';
 const NEW_AVATAR = 'data:image/webp;base64,TkVX';
 const NOW = 1_800_000_000_000;
-const HOUR_MS = 60 * 60 * 1000;
+const HOUR_MILLISECONDS = 60 * 60 * 1000;
 
 function cachedAvatar(fetchedAt: number | null): string {
   return JSON.stringify({
@@ -187,7 +187,7 @@ describe('loadCurrentUser', () => {
 
 describe('the cached avatar', () => {
   test('is reused without a fetch while it is less than a day old', async () => {
-    avatarBrowser(cachedAvatar(NOW - 23 * HOUR_MS));
+    avatarBrowser(cachedAvatar(NOW - 23 * HOUR_MILLISECONDS));
     const fetch = respondWith(meWithAvatar());
     const { loadCurrentUser } = await freshSession();
 
@@ -198,7 +198,7 @@ describe('the cached avatar', () => {
   });
 
   test('is fetched again once it is a day old, so a new picture at the same URL shows', async () => {
-    const { store } = avatarBrowser(cachedAvatar(NOW - 25 * HOUR_MS));
+    const { store } = avatarBrowser(cachedAvatar(NOW - 25 * HOUR_MILLISECONDS));
     const fetch = respondWith(meWithAvatar(), new Response('image', { status: 200 }));
     const { loadCurrentUser } = await freshSession();
 
@@ -221,7 +221,7 @@ describe('the cached avatar', () => {
   });
 
   test('stays when the refetch fails, and the next try waits five minutes', async () => {
-    const fetchedAt = NOW - 25 * HOUR_MS;
+    const fetchedAt = NOW - 25 * HOUR_MILLISECONDS;
     avatarBrowser(cachedAvatar(fetchedAt));
     respondWith(meWithAvatar(), new Response(null, { status: 502 }));
     const { loadCurrentUser } = await freshSession();
