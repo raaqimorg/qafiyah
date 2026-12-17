@@ -7,7 +7,7 @@ use schemars::JsonSchema;
 use serde::Deserialize;
 
 use super::results::Subject;
-use super::{McpServer, QueryParams};
+use super::{LOCALE_DESCRIPTION, LOCALE_PATTERN, McpServer, QueryParams, add_param};
 use crate::observability::metrics::Tool;
 
 #[derive(Debug, Deserialize, JsonSchema)]
@@ -42,6 +42,13 @@ pub struct ListTermsInput {
         description = "Which taxonomy to list: eras, meters, rhymes, themes, poemTypes, or collections."
     )]
     pub taxonomy: Taxonomy,
+    #[serde(default)]
+    #[schemars(
+        with = "String",
+        description = LOCALE_DESCRIPTION,
+        regex(pattern = LOCALE_PATTERN)
+    )]
+    pub locale: Option<String>,
 }
 
 #[tool_router(router = taxonomies_router, vis = "pub(super)")]
@@ -56,13 +63,15 @@ impl McpServer {
         Parameters(input): Parameters<ListTermsInput>,
         Extension(request_parts): Extension<Parts>,
     ) -> Result<CallToolResult, ErrorData> {
+        let mut query_params = QueryParams::new();
+        add_param(&mut query_params, "locale", input.locale);
         Ok(self
             .call_api(
                 Tool::ListTerms,
                 Some(Subject::Term),
                 &request_parts,
                 &[input.taxonomy.as_path_segment()],
-                &QueryParams::new(),
+                &query_params,
                 |body, _| serde_json::from_str(body).ok(),
             )
             .await)
@@ -76,6 +85,7 @@ mod tests {
 
     use super::*;
     use crate::test_support::{body, only_request, request_parts, server, serving};
+    use crate::tools::feelings::ListFeelingsInput;
 
     #[tokio::test]
     async fn the_term_and_feeling_lists_call_their_paths_and_add_no_links() {
@@ -85,7 +95,13 @@ mod tests {
         ] {
             let fake = serving(json!({ "data": [{ "slug": "lam" }] })).await;
             let result = server(&fake)
-                .list_terms(Parameters(ListTermsInput { taxonomy }), request_parts())
+                .list_terms(
+                    Parameters(ListTermsInput {
+                        taxonomy,
+                        locale: None,
+                    }),
+                    request_parts(),
+                )
                 .await
                 .expect("a result");
             assert!(body(&result)["data"][0].get("url").is_none());
@@ -93,10 +109,18 @@ mod tests {
         }
         let fake = serving(json!({ "data": [{ "slug": "longing" }] })).await;
         let result = server(&fake)
-            .list_feelings(request_parts())
+            .list_feelings(
+                Parameters(ListFeelingsInput {
+                    locale: Some("en".into()),
+                }),
+                request_parts(),
+            )
             .await
             .expect("a result");
         assert!(body(&result)["data"][0].get("url").is_none());
-        assert_eq!(only_request(&fake).await.path_and_query, "/v1/feelings");
+        assert_eq!(
+            only_request(&fake).await.path_and_query,
+            "/v1/feelings?locale=en"
+        );
     }
 }

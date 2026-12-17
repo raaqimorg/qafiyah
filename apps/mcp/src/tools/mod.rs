@@ -30,6 +30,10 @@ const INSTRUCTIONS: &str = "Qafiyah (qafiyah.com) is an open catalog of Arabic p
 
 type QueryParams = Vec<(&'static str, String)>;
 
+pub const LOCALE_PATTERN: &str = "^[a-z]{2,3}(-[a-z0-9]{2,8})?$";
+
+const LOCALE_DESCRIPTION: &str = "A locale such as en, for translated titles, names, terms, and biographies. Verses stay in Arabic. Arabic when left out, or for a locale without a translation.";
+
 #[derive(Clone)]
 pub struct McpServer {
     api: ApiClient,
@@ -219,6 +223,7 @@ mod tests {
             .get_poem(
                 Parameters(PoemInput {
                     slug: "../../account/sessions".into(),
+                    locale: None,
                 }),
                 request_parts(),
             )
@@ -230,6 +235,7 @@ mod tests {
                 Parameters(ListFeelingVersesInput {
                     slug: "A/b".into(),
                     cursor: None,
+                    locale: None,
                 }),
                 request_parts(),
             )
@@ -251,6 +257,7 @@ mod tests {
             .get_poem(
                 Parameters(PoemInput {
                     slug: "Abcd".into(),
+                    locale: None,
                 }),
                 request_parts(),
             )
@@ -295,6 +302,7 @@ mod tests {
                 .get_poet(
                     Parameters(PoetInput {
                         slug: "Wxyz".into(),
+                        locale: None,
                     }),
                     request_parts(),
                 )
@@ -318,6 +326,7 @@ mod tests {
             .get_poem(
                 Parameters(PoemInput {
                     slug: "Abcd".into(),
+                    locale: None,
                 }),
                 request_parts(),
             )
@@ -326,6 +335,7 @@ mod tests {
             .get_poem(
                 Parameters(PoemInput {
                     slug: "bad!".into(),
+                    locale: None,
                 }),
                 request_parts(),
             )

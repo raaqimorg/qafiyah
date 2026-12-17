@@ -9,7 +9,10 @@ use serde_json::{Value, json};
 
 use super::results::{Page, SiteUrl, Subject, add_url, add_url_at, add_urls_to_poems, each_at};
 use super::slugs::{FOUR_LETTER_PATTERN, is_four_letter_slug};
-use super::{McpServer, QueryParams, add_param, add_repeated_param, parse_and_shape};
+use super::{
+    LOCALE_DESCRIPTION, LOCALE_PATTERN, McpServer, QueryParams, add_param, add_repeated_param,
+    parse_and_shape,
+};
 use crate::observability::metrics::Tool;
 
 pub const MAX_POEM_CHARACTER_COUNT: usize = 7_000;
@@ -47,6 +50,13 @@ pub struct ListPoemsInput {
     #[serde(rename = "collection")]
     #[schemars(description = "Collection slugs to filter by.")]
     pub collections: Vec<String>,
+    #[serde(default)]
+    #[schemars(
+        with = "String",
+        description = LOCALE_DESCRIPTION,
+        regex(pattern = LOCALE_PATTERN)
+    )]
+    pub locale: Option<String>,
 }
 
 #[derive(Debug, Deserialize, JsonSchema)]
@@ -57,6 +67,13 @@ pub struct PoemInput {
         regex(pattern = FOUR_LETTER_PATTERN)
     )]
     pub slug: String,
+    #[serde(default)]
+    #[schemars(
+        with = "String",
+        description = LOCALE_DESCRIPTION,
+        regex(pattern = LOCALE_PATTERN)
+    )]
+    pub locale: Option<String>,
 }
 
 pub fn shape_poems(response: &mut Value, site: &SiteUrl) {
@@ -150,6 +167,7 @@ impl McpServer {
         add_repeated_param(&mut query_params, "rhyme", &input.rhymes);
         add_repeated_param(&mut query_params, "theme", &input.themes);
         add_repeated_param(&mut query_params, "collection", &input.collections);
+        add_param(&mut query_params, "locale", input.locale);
         Ok(self
             .call_api(
                 Tool::ListPoems,
@@ -175,6 +193,8 @@ impl McpServer {
         if !is_four_letter_slug(&input.slug) {
             return Ok(self.reject_slug(Tool::GetPoem, &input.slug, Subject::Poem));
         }
+        let mut query_params = QueryParams::new();
+        add_param(&mut query_params, "locale", input.locale);
         let max_character_count = self.max_poem_character_count;
         Ok(self
             .call_api(
@@ -182,7 +202,7 @@ impl McpServer {
                 Some(Subject::Poem),
                 &request_parts,
                 &["poems", &input.slug],
-                &QueryParams::new(),
+                &query_params,
                 |body, site| {
                     parse_and_shape(body, |value| shape_poem(value, site, max_character_count))
                 },
@@ -239,6 +259,7 @@ mod tests {
             rhymes: vec!["alba".into()],
             themes: vec!["alhikma".into()],
             collections: vec![],
+            locale: Some("en".into()),
         };
         let result = server(&fake)
             .list_poems(Parameters(input), request_parts())
@@ -252,7 +273,7 @@ mod tests {
         );
         assert_eq!(
             only_request(&fake).await.path_and_query,
-            "/v1/poems?cursor=eyJhZnRlciI6MTI2NH0&era=jahili&era=abbasi&meter=altawil&rhyme=alba&theme=alhikma"
+            "/v1/poems?cursor=eyJhZnRlciI6MTI2NH0&era=jahili&era=abbasi&meter=altawil&rhyme=alba&theme=alhikma&locale=en"
         );
     }
 
@@ -274,6 +295,7 @@ mod tests {
             .get_poem(
                 Parameters(PoemInput {
                     slug: "Abcd".into(),
+                    locale: None,
                 }),
                 request_parts(),
             )
