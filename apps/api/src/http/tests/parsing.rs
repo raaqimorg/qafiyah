@@ -1,8 +1,8 @@
 use axum::http::StatusCode;
 
+use crate::features::search::types::MAX_SEARCH_RESULT_COUNT;
 use crate::http::pagination;
 use crate::http::pagination::Cursor;
-use crate::search::types::MAX_SEARCH_RESULT_COUNT;
 use crate::test_support::{Asked, FakeSearchIndex, app_with, request, send_request};
 
 #[tokio::test]

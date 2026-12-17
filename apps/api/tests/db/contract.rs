@@ -1,10 +1,10 @@
 use std::collections::HashSet;
 
 use axum::http::StatusCode;
+use qafiyah_api::features::poems::repository::{PgPoemRepository, PoemRepository};
+use qafiyah_api::features::taxonomies::repository::{PgTaxonomyRepository, TaxonomyRepository};
 use qafiyah_api::http::pagination;
 use qafiyah_api::http::pagination::Cursor;
-use qafiyah_api::poems::repository::{PgPoemRepository, PoemRepository};
-use qafiyah_api::taxonomies::repository::{PgTaxonomyRepository, TaxonomyRepository};
 use serde_json::Value;
 
 use crate::{Harness, harness};
@@ -1000,7 +1000,7 @@ async fn a_planner_sensitive_list_is_never_kept_as_a_prepared_statement() {
         std::time::Duration::ZERO,
     )
     .expect("a one-connection pool");
-    let filters = qafiyah_api::poems::types::PoemFilters {
+    let filters = qafiyah_api::features::poems::types::PoemFilters {
         meters: vec!["altawil".into(), "alkamil".into()],
         rhymes: vec!["meem".into(), "lam".into()],
         ..Default::default()
@@ -1010,7 +1010,7 @@ async fn a_planner_sensitive_list_is_never_kept_as_a_prepared_statement() {
         poems.list(&filters, None, 30).await.expect("a list");
     }
     PgTaxonomyRepository::new(pool.clone())
-        .list(qafiyah_api::taxonomies::types::Taxonomy::Meter)
+        .list(qafiyah_api::features::taxonomies::types::Taxonomy::Meter)
         .await
         .expect("the meters");
     let mut conn = pool.get().await.expect("the one connection");

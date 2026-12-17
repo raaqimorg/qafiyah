@@ -20,8 +20,8 @@ These departures are not approved yet. A full scan found them on 2026-09-24. The
 
 ### Search runs inside the API on Tantivy, with a port of the Elasticsearch analysis
 
-- **What:** the API searches a Tantivy index on disk in its own process. Elasticsearch, which served search until version 34, is gone. `crates/search` repeats the Elasticsearch analysis chain (character filters with Lucene's offset correction, the Hunspell stemmer with Lucene's longest-stem rule, the edge n-grams), and `apps/api/src/search/index` repeats each Elasticsearch query clause, including Lucene's per-field document count, the `cross_fields` blended frequency, and the 50-term fuzzy cap. The search indexer writes one index directory for each index hash.
-- **Where:** `crates/search`, `apps/api/src/search/index`, `apps/search-indexer/src/reindex.rs`
+- **What:** the API searches a Tantivy index on disk in its own process. Elasticsearch, which served search until version 34, is gone. `crates/search` repeats the Elasticsearch analysis chain (character filters with Lucene's offset correction, the Hunspell stemmer with Lucene's longest-stem rule, the edge n-grams), and `apps/api/src/features/search/index` repeats each Elasticsearch query clause, including Lucene's per-field document count, the `cross_fields` blended frequency, and the 50-term fuzzy cap. The search indexer writes one index directory for each index hash.
+- **Where:** `crates/search`, `apps/api/src/features/search/index`, `apps/search-indexer/src/reindex.rs`
 - **Why it's unusual:** apps like ours run a search server (Elasticsearch, OpenSearch, Meilisearch) and use its built-in analyzers and query DSL. Here the repo owns the analysis and the scoring. The guards in `apps/api/tests/db/search.rs` and the relevance runs (`search:relevance`, `search:diff`) hold a change to either to the rules in `docs/search.md`.
 - **Normal approach:** keep a search server. The local scale test on 2026-12-12 measured Elasticsearch at about 222 searches a second with 3 CPUs and 1.1 GiB, and Tantivy at about 285 with 4 CPUs and at most 512 MiB.
 - **Status:** Needs review
@@ -213,7 +213,7 @@ These departures are not approved yet. A full scan found them on 2026-09-24. The
 ### API errors render through several paths and four problem structs
 
 - **What:** handlers return a bare status with `ProblemDetails` in the response extensions, which `error::add_problem_details` re-renders. The limiter and the account guard call `render_at` directly, and `/account` JSON bodies fall back to axum's plain-text `Json` rejection.
-- **Where:** `apps/api/src/http/error.rs`, `apps/api/src/rate_limit/`, `apps/api/src/accounts/handlers.rs`, `apps/api/src/http/extract.rs`
+- **Where:** `apps/api/src/http/error.rs`, `apps/api/src/rate_limit/`, `apps/api/src/features/accounts/handlers.rs`, `apps/api/src/http/extract.rs`
 - **Why it's unusual:** handing a value from `IntoResponse` to a middleware through response extensions is a rare trick. Error output is inconsistent, since some rejections are not problem+json.
 - **Normal approach:** `ProblemDetails` (which already derives `Serialize` and `ToSchema`), returned by `impl IntoResponse for AppError`, with extractors wrapped through `#[from_request(via(axum::Json), rejection(AppError))]`.
 - **Status:** Needs review
@@ -229,7 +229,7 @@ These departures are not approved yet. A full scan found them on 2026-09-24. The
 ### OpenAPI constraints are patched in a post-processing pass
 
 - **What:** `openapi::finish` walks the generated document to set `maxItems` and `default` on facet arrays by string-matching `$ref`s, and rewrites error content types to `application/problem+json`.
-- **Where:** `apps/api/src/site/openapi.rs::finish_document`, `apps/api/src/search/handlers.rs`
+- **Where:** `apps/api/src/features/site/openapi.rs::finish_document`, `apps/api/src/features/search/handlers.rs`
 - **Why it's unusual:** utoipa supports `max_items` on params and `#[content("application/problem+json")]` on responses, and `search/handlers.rs` already sets `max_items = 2` inline for `sections`. The same constraint is expressed two ways, and the walk depends on schema names inside `$ref` strings.
 - **Normal approach:** attributes on each param (or an `IntoParams` struct) and on the error response variants.
 - **Status:** Needs review
@@ -245,7 +245,7 @@ These departures are not approved yet. A full scan found them on 2026-09-24. The
 ### Outbound links go through the API's `/v1/go/*` redirector
 
 - **What:** About page and footer links point to `api.qafiyah.com/v1/go/{x,github,telegram,raaqim}`, while the same destinations exist as web constants for JSON-LD `sameAs`.
-- **Where:** `apps/web/src/lib/urls.ts`, `apps/web/src/pages/about.astro`, `apps/web/src/components/layout/footer.tsx`, `config.ts`, `apps/api/src/short_links/handlers.rs`, `apps/api/src/lib.rs`
+- **Where:** `apps/web/src/lib/urls.ts`, `apps/web/src/pages/about.astro`, `apps/web/src/components/layout/footer.tsx`, `config.ts`, `apps/api/src/features/short_links/handlers.rs`, `apps/api/src/lib.rs`
 - **Why it's unusual:** each click is a round trip through the data API, and counts against the visitor's anonymous quota. So a spent quota gives a 429, not a redirect. There are also two sources of truth for the URLs.
 - **Normal approach:** link to the external URL directly from one web constant.
 - **Status:** Needs review
@@ -261,7 +261,7 @@ These departures are not approved yet. A full scan found them on 2026-09-24. The
 ### The API's tests use homemade snapshot, randomness, and skip tooling
 
 - **What:** an xorshift `Rng` drives the "never panics" loops, and DB tests return early, and so pass, when `QAFIYAH_TEST_*` is unset.
-- **Where:** `apps/api/src/test_support.rs`, `apps/api/tests/db.rs`, `apps/api/src/search/service.rs`
+- **Where:** `apps/api/src/test_support.rs`, `apps/api/tests/db.rs`, `apps/api/src/features/search/service.rs`
 - **Why it's unusual:** each piece is a homemade version of a standard crate. `rand` is already a dependency, and a skipped DB test shows up as a pass.
 - **Normal approach:** `insta::assert_json_snapshot!`, `proptest` (or a seeded `rand` RNG), and `#[ignore = "needs QAFIYAH_TEST_*"]`.
 - **Status:** Needs review
@@ -285,7 +285,7 @@ These departures are not approved yet. A full scan found them on 2026-09-24. The
 ### Poets are served from two stores with different count types
 
 - **What:** `GET /poets` reads the search index, while `GET /poets/{slug}` and `/poets/slugs` read Postgres.
-- **Where:** `apps/api/src/poets/handlers.rs`, `apps/api/src/search/index/poets.rs`, `apps/api/src/poets/repository.rs`, `apps/api/generated/openapi/openapi.json`
+- **Where:** `apps/api/src/features/poets/handlers.rs`, `apps/api/src/features/search/index/poets.rs`, `apps/api/src/features/poets/repository.rs`, `apps/api/generated/openapi/openapi.json`
 - **Why it's unusual:** the two reads can disagree on counts until a reindex. The contract also shows the same `poemCount` as `int64` in `PoetSummary`, and as `int32` in `Poet`.
 - **Normal approach:** one source per resource, or at least one type for the shared field.
 - **Status:** Needs review
@@ -413,7 +413,7 @@ These departures are not approved yet. A full scan found them on 2026-09-24. The
 ### Snippets highlight the whole poem and the API picks the verse
 
 - **What:** the poem search highlights the whole `content` field, as Elasticsearch did with `number_of_fragments: 0`. Then `search/service.rs` splits it into its stored rows (joined by a newline in the index). It balances the `<mark>` tags across hemistichs and rows again, and keeps the row with the longest marked run.
-- **Where:** `apps/api/src/search/index/highlight.rs`, `apps/api/src/search/index/poems.rs` (`marks`), `apps/api/src/search/service.rs` (`poem_snippet`, `balanced_rows`), `docs/search.md` ("Snippets")
+- **Where:** `apps/api/src/features/search/index/highlight.rs`, `apps/api/src/features/search/index/poems.rs` (`marks`), `apps/api/src/features/search/service.rs` (`poem_snippet`, `balanced_rows`), `docs/search.md` ("Snippets")
 - **Why it's unusual:** a search library's highlighter picks and ranks fragments. Here it marks the full text, and Rust makes the choice again. The measurements below were made on Elasticsearch:
   - Measured on 2026-10-02 over 180 queries on the dev index, whole-field highlighting costs the same as one fragment of 120 characters: a mean of 28.9 ms against 30.5 ms, and 5.9 ms with no highlighting.
   - While rows were joined by `*`, no fragmenter could cut on the row separator. Rows are now joined by a newline, which a sentence boundary scanner may cut on. So one fragment for each row is worth a measurement.
@@ -424,6 +424,14 @@ These departures are not approved yet. A full scan found them on 2026-09-24. The
 - **Status:** Needs review
 
 ## API (`apps/api`)
+
+### The API's feature modules sit under `src/features/`
+
+- **What:** the feature modules (`poems`, `poets`, `taxonomies`, `feelings`, `word_endings`, `translations`, `search`, `short_links`, `site`, `accounts`) are in `src/features/`, so their paths read `crate::features::poems`. The shared code (`http`, `rate_limit`, `observability`, `config`, `database`, `state`) stays at the top of `src/`.
+- **Where:** `apps/api/src/features/`, `apps/api/src/lib.rs`
+- **Why:** the maintainer wants the features apart from the shared code at a glance, in one folder.
+- **Normal approach:** a Rust crate puts each feature module directly under `src/`, so the crate root lists the features and the shared modules side by side.
+- **Date:** 2026-12-17
 
 The API is not only a thin database connector. The crate has no doc comments beyond the field descriptions of its public response types, so these entries are its module-level intent. Read them before you assume that something is accidental.
 
@@ -438,7 +446,7 @@ The API is not only a thin database connector. The crate has no doc comments bey
 ### API key lookups are cached, misses included
 
 - **What:** `accounts/` resolves an `x-api-key` to an `ApiKeyClient`. It joins `api_keys` to `users` to `plans` in the separate `qafiyah_accounts` database, behind a 60-second in-memory cache that also caches misses.
-- **Where:** `apps/api/src/accounts/api_keys/cache.rs`, `apps/api/src/accounts/api_keys/service.rs`
+- **Where:** `apps/api/src/features/accounts/api_keys/cache.rs`, `apps/api/src/features/accounts/api_keys/service.rs`
 - **Why:** caching misses stops key spraying from becoming a database amplifier.
   - Known keys and misses sit in two separate maps. At its ceiling, a map first drops its expired entries, then flushes completely instead of evicting. So a flood of unknown keys can flush only the misses, never a known key. Entries rebuild cheaply, and the ceiling only limits memory under spraying.
   - A key that is not in the cache costs a lookup, and lookups have their own budget: `API_KEY_LOOKUP_HOURLY_REQUEST_LIMIT` (300) an hour for each /64 or IPv4 address, and ten times that for each /48. Past it, the request is anonymous and the database is not queried.
@@ -481,7 +489,7 @@ The API is not only a thin database connector. The crate has no doc comments bey
   - The visitor limit is `VISITOR_HOURLY_REQUEST_LIMIT` an hour for each /64 or IPv4 address, and ten times that for each /48, in buckets separate from those of anonymous callers.
   - The MCP key (`STATIC_API_KEY_MCP`) is neither internal nor unlimited. It never touches the accounts database either, and the account routes refuse it. Its calls count against the client IP address that the MCP server forwards, and against an hourly and a per-second total for all MCP calls (`MCP_HOURLY_REQUEST_LIMIT` and `MCP_PER_SECOND_REQUEST_LIMIT`). The address limit is `MCP_HOURLY_IP_REQUEST_LIMIT` (600) an hour for each /64 or IPv4 address, and ten times that for each /48, in buckets of their own, with one shared bucket when there is no address.
   - With the default limits, one address can spend at most 3% of the hourly total. But 34 IPv4 addresses, or 4 IPv6 /48s, can spend all of it. MCP then refuses every caller until the next hour starts. The `MCP budget` alert reports this, and the response is a Cloudflare block of the top IP addresses (`apps/observability/AGENTS.md`).
-- **Where:** `apps/api/src/accounts/api_keys/static_api_keys.rs`, `apps/api/src/rate_limit/`, `apps/api/src/http/client_ip.rs`, `apps/api/src/config.rs`
+- **Where:** `apps/api/src/features/accounts/api_keys/static_api_keys.rs`, `apps/api/src/rate_limit/`, `apps/api/src/http/client_ip.rs`, `apps/api/src/config.rs`
 - **Why:** an accounts outage harms the portal, not the website. During such an outage, a keyed caller falls back to the anonymous bucket, and is not refused. This matches the crawler policy that the API serves from `well-known/robots.api.txt`. The visitor limit exists because the proxy's only other limit for each visitor, nginx's `limit_req`, counts the exact address. So an IPv6 visitor could rotate inside a /64 without a limit. Only a forwarded address counts, never the connection's own. So the site's server-side renders stay unlimited, and crawlers are never limited.
 - **Normal approach:** resolve every key, internal ones included, through the same accounts lookup and plan limits.
 - **Date:** 2026-06-30, visitor limit 2026-09-28
@@ -489,7 +497,7 @@ The API is not only a thin database connector. The crate has no doc comments bey
 ### Key revocation, plan changes, and usage are eventually consistent
 
 - **What:** resolved keys are kept for `API_KEY_CACHE_LIFETIME_SECONDS` (up to 60 seconds), with no invalidation across processes. The `usage_hourly` counters are in memory. They flush once a minute, and drop that minute when a flush fails.
-- **Where:** `apps/api/src/accounts/api_keys/cache.rs`, `apps/api/src/accounts/usage/service.rs`
+- **Where:** `apps/api/src/features/accounts/api_keys/cache.rs`, `apps/api/src/features/accounts/usage/service.rs`
 - **Why:** a revoked key keeps working until its entry expires in each replica; shortening the lifetime trades a larger database load for a smaller window. Usage is a reporting number, not billing, so a failed flush is not retried.
 - **Normal approach:** invalidate across processes through a shared cache, and write usage per request or retry failed writes.
 - **Date:** 2026-09-21
@@ -497,7 +505,7 @@ The API is not only a thin database connector. The crate has no doc comments bey
 ### `/account/*` is protected three ways
 
 - **What:** denied at the edge, guarded by `STATIC_API_KEY_INTERNAL` alone, and merged outside both the `cached` and `limited` routers, with `no-store` on every response.
-- **Where:** `apps/web/nginx.conf` (404 for `^~ /account` on `api.qafiyah.com`), `apps/api/src/accounts/handlers.rs::require_internal_api_key`, `apps/api/src/accounts/api_keys/static_api_keys.rs::StaticApiKeys::is_internal`
+- **Where:** `apps/web/nginx.conf` (404 for `^~ /account` on `api.qafiyah.com`), `apps/api/src/features/accounts/handlers.rs::require_internal_api_key`, `apps/api/src/features/accounts/api_keys/static_api_keys.rs::StaticApiKeys::is_internal`
 - **Why:** `require_internal_api_key` accepts only what `StaticApiKeys::is_internal` matches. So neither a user's own API key nor `STATIC_API_KEY_FULL` opens it. This is true although `STATIC_API_KEY_FULL` skips the limiter on `/v1`, and a user's key raises its quota there. Staying outside `cached` means that `http::cache::add_etag` never puts `private, max-age=300` on a session payload. Any one of the three would usually be enough. The point is that a mistake in one is survivable, because a shared-cache hit is served without ever reaching the origin.
 - **Normal approach:** a single auth middleware on the routes.
 - **Date:** 2026-09-21
@@ -505,7 +513,7 @@ The API is not only a thin database connector. The crate has no doc comments bey
 ### `users::service::upsert_user` trusts its caller about email verification
 
 - **What:** `accounts/users/service.rs::upsert_user` does not check verification; `exchange.ts` in web requires Google's `email_verified` to be true and GitHub's email to be both primary and verified.
-- **Where:** `apps/api/src/accounts/users/service.rs`, `apps/web/src/lib/server/account/oauth/exchange.ts`
+- **Where:** `apps/api/src/features/accounts/users/service.rs`, `apps/web/src/lib/server/account/oauth/exchange.ts`
 - **Why:** web owns OAuth, so it is the side that sees the provider's claims. Linking accounts by email without the check is an account-takeover vector.
   - The upsert resolves by `(provider, provider_uid)` first, and updates the email of that account. So a change of email at the provider keeps the same account and its keys.
   - When the new email already belongs to a different account, the upsert is refused with a 409 `EMAIL_TAKEN`. It does not merge the accounts, and the keys of both accounts stay as they were.
@@ -529,7 +537,7 @@ The API is not only a thin database connector. The crate has no doc comments bey
   - The list rows, the count of several combined filters, and the grouped counts of the facets are sent unnamed through `database::Uncached`. Every other query is a cached prepared statement.
   - The total is the sum of the filter's `*_stats` rows (added up in Rust) when there is one filter, and of `meter_stats` when there is none. It is `COUNT(*)` only when several filters combine.
   - The facets group the matching poems by the counted column, and attach names and slugs from the taxonomy table, read in name order.
-- **Where:** `apps/api/src/poems/repository.rs`, `apps/api/src/database.rs` (`Uncached`), `apps/api/src/taxonomies/repository.rs`, `scripts/db/sql/refresh-taxonomy-stats.sql`
+- **Where:** `apps/api/src/features/poems/repository.rs`, `apps/api/src/database.rs` (`Uncached`), `apps/api/src/features/taxonomies/repository.rs`, `scripts/db/sql/refresh-taxonomy-stats.sql`
 - **Why:** each special case is a measured planner win on the corpus.
   - Concrete ids let the planner read its statistics. With slug subqueries, a filter that matched no poem, or only a rare combination, walked every poem in id order: 113 to 145 ms before, 2 to 5 ms now (#127).
   - A scalar for one id lets Postgres walk the `(facet, id)` partial index in id order, and stop at the page. `= ANY` walks every poem, and `IN` joins and sorts every match. The last page of one theme takes 9.8 ms, against 44.9 ms with `= ANY` (#142). Its middle page takes 5.0 ms, against 22.7 ms with `IN`.
@@ -543,7 +551,7 @@ The API is not only a thin database connector. The crate has no doc comments bey
 ### Famous lines rank by an era group with constant scores
 
 - **What:** a poem search of three words or more puts the poems that hold the words as a phrase above every other result. It is a `dis_max`. Its verbatim side is a constant score for each era (101 to 109 million, with the oldest classical era highest). Its other side is the tier ladder. Exact search orders its hits in the same way.
-- **Where:** `apps/api/src/search/index/poems.rs` (`verbatim_first`), `docs/search.md` ("Relevance")
+- **Where:** `apps/api/src/features/search/index/poems.rs` (`verbatim_first`), `docs/search.md` ("Relevance")
 - **Why:** many later poems quote a famous line, often as their title, and BM25 ranks the short later quotation first. The catalog has no popularity or citation data, and the production database stays read-only for the API. So the era of the poem is the only signal of where a line comes from. Measured on 76 famous lines, the source poem was first in 46 before, and in 67 after (exact search: 43 and 72). The constants are far above every tier score, so the group is a strict band. They also show in the `relevance` field.
 - **Normal approach:** a popularity or canonical-source field fed to a `rank_feature` or a `function_score`.
 - **Date:** 2026-10-02
@@ -551,7 +559,7 @@ The API is not only a thin database connector. The crate has no doc comments bey
 ### Request words are dropped from a ranked search
 
 - **What:** before a ranked poem or poet search, the query builder drops a closed list of words that describe the request, not the poem (`قصيدة`, `قصائد`, `ابيات`, `شعر`, `ديوان`, `الشاعر`, `كلمات`, `شرح`, and a few spellings), when they lead the query, and `للشاعر` anywhere. It keeps them when nothing else is left, and in an exact search. A poem search also drops `عن` right after a dropped word (`قصيدة عن الأم` searches `الأم`), and then adds no poet clause. When a word was dropped, the poems of a poet whose name is the rest of the query rank above every text match.
-- **Where:** `apps/api/src/search/index/rules.rs` (`without_request_words`, `topic_after_about_word`, `tier::WHOLE_POET_NAME`)
+- **Where:** `apps/api/src/features/search/index/rules.rs` (`without_request_words`, `topic_after_about_word`, `tier::WHOLE_POET_NAME`)
 - **Why:** readers type the request the way they would ask a person (`قصائد محمود درويش`, `قصيدة بانت سعاد`). Every word counts toward the recall floor and the tiers, so a request word made a poem that held it rank first, and made a poet search list no one. The words are real poem words, so a stop filter would drop them from every query, and leave a query of one such word empty. Only 594 of 5.85 million verses begin with `شعر`, and fewer with the others, and the rest of such a line still matches as a phrase.
 - **Normal approach:** search the query as typed, or remove stopwords with the analyzer.
 - **Date:** 2026-12-05
@@ -870,7 +878,7 @@ Paths are relative to `apps/web/src/` unless they start at the repo root.
 ### Word ending pages use random slugs that never move
 
 - **What:** each word ending gets a random four-letter slug, as poems do, and `word_ending_slugs` keeps every slug it ever gave, so a URL never moves to another ending.
-- **Where:** `scripts/db/sql/word-endings.sql` (`refresh_word_endings()`), `apps/api/src/word_endings/handlers.rs`, and `apps/web/src/pages/words/[slug].astro`
+- **Where:** `scripts/db/sql/word-endings.sql` (`refresh_word_endings()`), `apps/api/src/features/word_endings/handlers.rs`, and `apps/web/src/pages/words/[slug].astro`
 - **Why:** the maintainer wants no Arabic letter in a URL, and rejected a transliteration. An ending that falls below 10 words loses its page but keeps its slug, so the slug answers 404 and never serves a different ending.
 - **Normal approach:** the term itself, or its transliteration, in the URL.
 - **Date:** 2026-12-12

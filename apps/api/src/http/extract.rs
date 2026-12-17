@@ -7,8 +7,8 @@ use utoipa::ToSchema;
 use utoipa::openapi::schema::{ArrayBuilder, ObjectBuilder, Schema, Type};
 use utoipa::openapi::{Ref, RefOr};
 
+use crate::features::search::service::normalize_query;
 use crate::http::error::{AppError, ProblemDetails};
-use crate::search::service::normalize_query;
 
 pub const MAX_FILTER_VALUE_COUNT: usize = 100;
 pub const MAX_SEARCH_QUERY_LENGTH: usize = 100;
@@ -297,11 +297,11 @@ mod tests {
 
     #[test]
     fn decoding_never_panics_on_arbitrary_query_strings() {
+        use crate::features::poems::handlers::{FacetsParams, PoemsParams, RandomParams};
+        use crate::features::poets::handlers::PoetsParams;
+        use crate::features::search::handlers::SearchParams;
         use crate::http::extract::NoParams;
         use crate::http::pagination::SlugPageParams;
-        use crate::poems::handlers::{FacetsParams, PoemsParams, RandomParams};
-        use crate::poets::handlers::PoetsParams;
-        use crate::search::handlers::SearchParams;
 
         let mut rng = crate::test_support::Rng::new(11);
         let alphabet = [

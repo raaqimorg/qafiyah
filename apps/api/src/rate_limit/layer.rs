@@ -6,7 +6,7 @@ use axum::http::{HeaderMap, HeaderValue, header};
 use axum::middleware::Next;
 use axum::response::Response;
 
-use crate::accounts::api_keys::service::{API_KEY_HEADER, is_well_formed_api_key};
+use crate::features::accounts::api_keys::service::{API_KEY_HEADER, is_well_formed_api_key};
 use crate::http::client_ip;
 use crate::http::error::AppError;
 use crate::rate_limit::buckets::{

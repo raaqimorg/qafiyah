@@ -2,26 +2,26 @@ use std::sync::Arc;
 
 use ipnet::IpNet;
 
-use crate::accounts::api_keys::cache::ApiKeyCache;
-use crate::accounts::api_keys::repository::ApiKeyRepository;
-use crate::accounts::api_keys::repository::PgApiKeyRepository;
-use crate::accounts::api_keys::static_api_keys::StaticApiKeys;
-use crate::accounts::sessions::repository::PgSessionRepository;
-use crate::accounts::sessions::repository::SessionRepository;
-use crate::accounts::usage::service::UsageRecorder;
-use crate::accounts::users::repository::PgUserRepository;
-use crate::accounts::users::repository::UserRepository;
 use crate::database::PgPool;
-use crate::feelings::repository::{FeelingRepository, PgFeelingRepository};
+use crate::features::accounts::api_keys::cache::ApiKeyCache;
+use crate::features::accounts::api_keys::repository::ApiKeyRepository;
+use crate::features::accounts::api_keys::repository::PgApiKeyRepository;
+use crate::features::accounts::api_keys::static_api_keys::StaticApiKeys;
+use crate::features::accounts::sessions::repository::PgSessionRepository;
+use crate::features::accounts::sessions::repository::SessionRepository;
+use crate::features::accounts::usage::service::UsageRecorder;
+use crate::features::accounts::users::repository::PgUserRepository;
+use crate::features::accounts::users::repository::UserRepository;
+use crate::features::feelings::repository::{FeelingRepository, PgFeelingRepository};
+use crate::features::poems::repository::{PgPoemRepository, PoemRepository};
+use crate::features::poets::repository::{PgPoetRepository, PoetRepository};
+use crate::features::search::service::SearchIndex;
+use crate::features::taxonomies::repository::{PgTaxonomyRepository, TaxonomyRepository};
+use crate::features::translations::repository::{PgTranslationRepository, TranslationRepository};
+use crate::features::word_endings::repository::{PgWordEndingRepository, WordEndingRepository};
 use crate::observability::metrics::Metrics;
-use crate::poems::repository::{PgPoemRepository, PoemRepository};
-use crate::poets::repository::{PgPoetRepository, PoetRepository};
 use crate::rate_limit::buckets::McpRequestLimits;
 use crate::rate_limit::limiter::Limiter;
-use crate::search::service::SearchIndex;
-use crate::taxonomies::repository::{PgTaxonomyRepository, TaxonomyRepository};
-use crate::translations::repository::{PgTranslationRepository, TranslationRepository};
-use crate::word_endings::repository::{PgWordEndingRepository, WordEndingRepository};
 
 #[derive(Clone)]
 pub struct AppState {

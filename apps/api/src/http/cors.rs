@@ -6,7 +6,7 @@ use axum::http::{HeaderValue, Method, StatusCode, header};
 use axum::middleware::Next;
 use axum::response::Response;
 
-use crate::accounts::api_keys::service::API_KEY_HEADER;
+use crate::features::accounts::api_keys::service::API_KEY_HEADER;
 use crate::rate_limit::layer::{
     RATE_LIMIT_LIMIT_HEADER, RATE_LIMIT_REMAINING_HEADER, RATE_LIMIT_RESET_HEADER,
 };

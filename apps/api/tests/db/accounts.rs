@@ -1,9 +1,11 @@
 use axum::http::StatusCode;
 use diesel::{ExpressionMethods, QueryDsl};
 use diesel_async::RunQueryDsl;
-use qafiyah_api::accounts::usage::repository::{PgUsageRepository, UsageCount, UsageRepository};
-use qafiyah_api::accounts::{api_keys, sessions, users};
 use qafiyah_api::database::accounts_schema::usage_hourly;
+use qafiyah_api::features::accounts::usage::repository::{
+    PgUsageRepository, UsageCount, UsageRepository,
+};
+use qafiyah_api::features::accounts::{api_keys, sessions, users};
 use serde_json::json;
 
 use crate::{FULL_STATIC_API_KEY, INTERNAL_STATIC_API_KEY, harness, unique_email};
@@ -310,7 +312,7 @@ async fn a_real_api_key_is_limited_by_its_plan_and_its_usage_is_flushed() {
         assert_eq!(sent.status, StatusCode::OK, "{}", sent.body);
         assert_eq!(sent.header("x-ratelimit-limit"), Some("500"));
         assert_eq!(sent.header("x-ratelimit-remaining"), Some("499"));
-        let recorder = qafiyah_api::accounts::usage::service::UsageRecorder::default();
+        let recorder = qafiyah_api::features::accounts::usage::service::UsageRecorder::default();
         let api_key_id = h
             .state
             .api_keys

@@ -5,7 +5,7 @@ use serde::{Deserialize, Deserializer, Serialize, de};
 use utoipa::openapi::RefOr;
 use utoipa::openapi::schema::{ObjectBuilder, Schema, Type};
 
-use crate::search::types::MAX_SEARCH_RESULT_COUNT;
+use crate::features::search::types::MAX_SEARCH_RESULT_COUNT;
 
 pub const MAX_CURSOR_LENGTH: usize = 512;
 
@@ -250,7 +250,7 @@ pub struct SlugPageParams {
 mod tests {
 
     use super::*;
-    use crate::poets::types::PoetCursorKey;
+    use crate::features::poets::types::PoetCursorKey;
 
     fn page(rows: &[i32], cursor: Option<Cursor<i32>>) -> Page<i32, i32> {
         build_page(rows.to_vec(), cursor.as_ref(), 3, |row| *row)

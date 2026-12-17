@@ -119,7 +119,7 @@ const PINNED: readonly { constant: string; value: string; files: readonly string
   {
     constant: 'API_RANDOM_POEM_PATH',
     value: `route("${API_RANDOM_POEM_PATH.slice(API_V1_PREFIX.length)}"`,
-    files: ['apps/api/src/poems/handlers.rs'],
+    files: ['apps/api/src/features/poems/handlers.rs'],
   },
   {
     constant: 'API_RANDOM_POEM_PATH',
@@ -169,26 +169,26 @@ const RUST_CONSTANTS: readonly {
     },
   },
   {
-    file: 'apps/api/src/poems/service.rs',
+    file: 'apps/api/src/features/poems/service.rs',
     values: {
       POEMS_PER_PAGE,
       MAX_SHARE_TEXT_LENGTH,
     },
   },
   {
-    file: 'apps/api/src/poems/handlers.rs',
+    file: 'apps/api/src/features/poems/handlers.rs',
     values: {
       POEM_SLUGS_PER_PAGE,
     },
   },
   {
-    file: 'apps/api/src/poets/handlers.rs',
+    file: 'apps/api/src/features/poets/handlers.rs',
     values: {
       POET_SLUGS_PER_PAGE,
     },
   },
   {
-    file: 'apps/api/src/poets/service.rs',
+    file: 'apps/api/src/features/poets/service.rs',
     values: {
       POETS_PER_PAGE,
     },
@@ -207,28 +207,28 @@ const RUST_CONSTANTS: readonly {
     },
   },
   {
-    file: 'apps/api/src/search/service.rs',
+    file: 'apps/api/src/features/search/service.rs',
     values: {
       SEARCH_POEMS_PER_PAGE,
       SEARCH_POETS_PER_PAGE,
     },
   },
   {
-    file: 'apps/api/src/search/types.rs',
+    file: 'apps/api/src/features/search/types.rs',
     values: {
       SEARCH_SECTIONS,
       MAX_SEARCH_RESULT_COUNT,
     },
   },
   {
-    file: 'apps/api/src/accounts/api_keys/service.rs',
+    file: 'apps/api/src/features/accounts/api_keys/service.rs',
     values: {
       API_KEY_HEADER,
       MAX_ACTIVE_API_KEYS_PER_USER,
     },
   },
   {
-    file: 'apps/api/src/short_links/handlers.rs',
+    file: 'apps/api/src/features/short_links/handlers.rs',
     values: {
       X_PROFILE_URL,
       TELEGRAM_URL,
@@ -238,7 +238,7 @@ const RUST_CONSTANTS: readonly {
     },
   },
   {
-    file: 'apps/api/src/site/handlers.rs',
+    file: 'apps/api/src/features/site/handlers.rs',
     values: {
       PRODUCTION_SITE_URL,
       PRODUCTION_API_URL,

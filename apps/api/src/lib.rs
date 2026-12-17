@@ -1,19 +1,10 @@
-pub mod accounts;
 pub mod config;
 pub mod database;
-pub mod feelings;
+pub mod features;
 pub mod http;
 pub mod observability;
-pub mod poems;
-pub mod poets;
 pub mod rate_limit;
-pub mod search;
-pub mod short_links;
-pub mod site;
 pub mod state;
-pub mod taxonomies;
-pub mod translations;
-pub mod word_endings;
 
 #[cfg(test)]
 pub mod test_support;
@@ -35,6 +26,10 @@ use tower_http::request_id::{MakeRequestUuid, PropagateRequestIdLayer, SetReques
 use utoipa_axum::router::OpenApiRouter;
 use utoipa_axum::routes;
 
+use crate::features::{
+    accounts, feelings, poems, poets, search, short_links, site, taxonomies, translations,
+    word_endings,
+};
 use crate::http::error::{AppError, ProblemDetails};
 use crate::state::AppState;
 

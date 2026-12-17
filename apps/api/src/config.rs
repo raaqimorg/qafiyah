@@ -1,6 +1,6 @@
 use ipnet::IpNet;
 
-use crate::accounts::api_keys::static_api_keys::StaticApiKeys;
+use crate::features::accounts::api_keys::static_api_keys::StaticApiKeys;
 use crate::rate_limit::buckets::McpRequestLimits;
 
 pub const DEFAULT_ANONYMOUS_HOURLY_REQUEST_LIMIT: u32 = 60;

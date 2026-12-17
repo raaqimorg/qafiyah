@@ -5,7 +5,7 @@ use axum::body::Body;
 use axum::extract::ConnectInfo;
 use axum::http::{HeaderValue, Request, StatusCode};
 
-use crate::accounts::api_keys::static_api_keys::StaticApiKeys;
+use crate::features::accounts::api_keys::static_api_keys::StaticApiKeys;
 use crate::rate_limit::buckets::{
     McpRequestLimits, SECONDS_PER_HOUR, VISITOR_HOURLY_REQUEST_LIMIT,
 };

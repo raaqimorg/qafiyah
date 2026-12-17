@@ -4,7 +4,7 @@ This is the read-only Rust and axum service over Postgres and an embedded Tantiv
 
 ## Shape
 
-The code is in feature folders. Each feature has the same files:
+The code is in feature folders under `src/features/`. The paths below that start with a feature name (`poems/types.rs`) are in that folder. The shared code stays at the top of `src/`: `http/`, `rate_limit/`, `observability/`, `config.rs`, `database.rs`, and `state.rs`. Each feature has the same files:
 
 - `handlers.rs`: the axum handlers, their query parameter structs, and the 404 resource of each taxonomy. Handlers stay thin.
 - `service.rs`: the rules, with no I/O, and the repository trait that the feature needs.

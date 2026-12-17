@@ -1,6 +1,6 @@
 use std::net::{IpAddr, Ipv6Addr};
 
-use crate::accounts::api_keys::types::ApiKeyClient;
+use crate::features::accounts::api_keys::types::ApiKeyClient;
 
 pub const SECONDS_PER_HOUR: i64 = 3600;
 pub const PER_SECOND_WINDOW_SECONDS: i64 = 1;

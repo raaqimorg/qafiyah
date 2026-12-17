@@ -24,12 +24,12 @@ use diesel::query_builder::{BoxedSqlQuery, SqlQuery};
 use diesel::sql_types::{BigInt, Bool, Text};
 use diesel::{ExpressionMethods, OptionalExtension, QueryDsl, QueryableByName};
 use diesel_async::RunQueryDsl;
-use qafiyah_api::accounts::api_keys::static_api_keys::StaticApiKeys;
 use qafiyah_api::database::accounts_schema::users;
 use qafiyah_api::database::lower;
+use qafiyah_api::features::accounts::api_keys::static_api_keys::StaticApiKeys;
+use qafiyah_api::features::search::index::TantivyIndex;
 use qafiyah_api::observability::metrics::Metrics;
 use qafiyah_api::rate_limit::buckets::McpRequestLimits;
-use qafiyah_api::search::index::TantivyIndex;
 use qafiyah_api::state::AppState;
 use qafiyah_search::{
     Analysis, Dictionary, IndexName, IndexedPoem, IndexedPoet, StoredPoem, StoredPoet, index_hash,

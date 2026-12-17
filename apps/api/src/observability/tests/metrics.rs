@@ -1,7 +1,7 @@
 use axum::body::Body;
 use axum::http::{Request, StatusCode};
 
-use crate::accounts::api_keys::static_api_keys::StaticApiKeys;
+use crate::features::accounts::api_keys::static_api_keys::StaticApiKeys;
 use crate::rate_limit::buckets::McpRequestLimits;
 use crate::test_support::{
     FakeSearchIndex, counter_value, gauge_value, histogram_count, request, scrape, send_request,
@@ -126,7 +126,7 @@ async fn every_search_is_timed_under_its_engine_and_index() {
             &families,
             SEARCH_DURATION,
             &[
-                ("db_system_name", crate::search::index::TANTIVY),
+                ("db_system_name", crate::features::search::index::TANTIVY),
                 ("db_collection_name", "poems"),
             ]
         ),

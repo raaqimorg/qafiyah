@@ -105,7 +105,7 @@ A poem's content is its ordered rows (`poem_verses` to `verses`), one row for ea
 
 - A row that holds a full verse separates its two hemistichs with `*`.
 - A row with no `*` is a single line: a free-verse line, the closing line of a stanza, or a half-line stored alone.
-- The API returns each row as one entry of its `*`-separated parts. It never pairs a row with the next row (`apps/api/src/poems/service.rs`, `parse_verses`).
+- The API returns each row as one entry of its `*`-separated parts. It never pairs a row with the next row (`apps/api/src/features/poems/service.rs`, `parse_verses`).
 
 For a عمودي poem, the `title` is its first hemistich, with these changes:
 
@@ -126,7 +126,7 @@ A poem's `verses` field holds one entry for each stored row:
 - one part for a single line
 - more parts only where the source stored them that way
 
-There is no separate "fragment" entity. The share text of the random poem is one stored verse that holds exactly two parts, plus the poet's name, with a maximum length for social sharing (`build_share_text`, `apps/api/src/poems/service.rs`). A poem with no such verse has no share text. So a share text is always a complete verse, never one part of it, and never parts of two.
+There is no separate "fragment" entity. The share text of the random poem is one stored verse that holds exactly two parts, plus the poet's name, with a maximum length for social sharing (`build_share_text`, `apps/api/src/features/poems/service.rs`). A poem with no such verse has no share text. So a share text is always a complete verse, never one part of it, and never parts of two.
 
 ## Poem type (نوع القصيدة, poem_type)
 
@@ -182,7 +182,7 @@ A poet has these fields:
 
 ## Meter (بحر, bahr)
 
-The meter is the metrical pattern of a poem. Classical Arabic poetry is quantitative: it is built from fixed patterns of syllable weight. An example is the slug `altawil` for الطويل. Meters apply to poems and to poets, and a meter page shows both counts (`apps/api/src/taxonomies/types.rs`).
+The meter is the metrical pattern of a poem. Classical Arabic poetry is quantitative: it is built from fixed patterns of syllable weight. An example is the slug `altawil` for الطويل. Meters apply to poems and to poets, and a meter page shows both counts (`apps/api/src/features/taxonomies/types.rs`).
 
 ## Rhyme (قافية, qafiyah)
 

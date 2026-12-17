@@ -132,7 +132,7 @@ impl Metrics {
     pub fn observe_search(&self, index: &str, seconds: f64) {
         self.searches
             .get_or_create(&SearchLabels {
-                db_system_name: crate::search::index::TANTIVY,
+                db_system_name: crate::features::search::index::TANTIVY,
                 db_collection_name: index.to_string(),
             })
             .observe(seconds);

@@ -96,7 +96,7 @@ async fn serve(config: Config) {
 
     let metrics = qafiyah_api::observability::metrics::Metrics::default();
     metrics.set_mcp_hourly_request_limit(config.mcp_request_limits.hourly_request_limit);
-    let search = match qafiyah_api::search::index::TantivyIndex::open(
+    let search = match qafiyah_api::features::search::index::TantivyIndex::open(
         std::path::Path::new(&config.search_index_directory),
         std::path::Path::new(&config.search_dictionary_directory),
         metrics.clone(),
@@ -146,9 +146,11 @@ async fn serve(config: Config) {
     )
     .with_trusted_proxies(config.trusted_proxies);
     qafiyah_api::rate_limit::layer::spawn_window_sweeper(state.limiter.clone());
-    qafiyah_api::accounts::usage::service::spawn_usage_flusher(
+    qafiyah_api::features::accounts::usage::service::spawn_usage_flusher(
         state.usage.clone(),
-        Arc::new(qafiyah_api::accounts::usage::repository::PgUsageRepository::new(accounts)),
+        Arc::new(
+            qafiyah_api::features::accounts::usage::repository::PgUsageRepository::new(accounts),
+        ),
     );
 
     let app = qafiyah_api::app(state);

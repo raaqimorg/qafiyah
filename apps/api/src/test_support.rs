@@ -13,23 +13,25 @@ use prost::Message;
 use serde_json::Value;
 use tower::ServiceExt;
 
-use crate::accounts::api_keys::static_api_keys::StaticApiKeys;
 use crate::config::{
     DEVELOPMENT_MCP_HOURLY_IP_REQUEST_LIMIT, DEVELOPMENT_MCP_HOURLY_REQUEST_LIMIT,
     DEVELOPMENT_MCP_PER_SECOND_REQUEST_LIMIT,
 };
 use crate::database::StoreError;
-use crate::http::pagination::{Page, build_page};
-use crate::observability::metrics::Metrics;
-use crate::poets::types::{PoetCursorKey, PoetListParams, PoetRef, PoetSearchResult, PoetSummary};
-use crate::rate_limit::buckets::McpRequestLimits;
-use crate::search::service::SearchIndex;
-use crate::search::types::{
+use crate::features::accounts::api_keys::static_api_keys::StaticApiKeys;
+use crate::features::poets::types::{
+    PoetCursorKey, PoetListParams, PoetRef, PoetSearchResult, PoetSummary,
+};
+use crate::features::search::service::SearchIndex;
+use crate::features::search::types::{
     PoemResultType, PoemSearchParams, PoemSearchResult, PoetResultType, PoetSearchParams,
     SearchResults,
 };
+use crate::features::taxonomies::types::Term;
+use crate::http::pagination::{Page, build_page};
+use crate::observability::metrics::Metrics;
+use crate::rate_limit::buckets::McpRequestLimits;
 use crate::state::AppState;
-use crate::taxonomies::types::Term;
 
 pub const UNREACHABLE_DATABASE_URL: &str = "postgres://nobody:nothing@127.0.0.1:1/nothing";
 

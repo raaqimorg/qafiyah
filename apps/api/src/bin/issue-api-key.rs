@@ -9,12 +9,12 @@
 
 use std::time::Duration;
 
-use qafiyah_api::accounts::api_keys::repository::PgApiKeyRepository;
-use qafiyah_api::accounts::api_keys::service::MAX_ACTIVE_API_KEYS_PER_USER;
-use qafiyah_api::accounts::api_keys::types::ApiKeyError;
-use qafiyah_api::accounts::users::repository::PgUserRepository;
-use qafiyah_api::accounts::{api_keys, users};
 use qafiyah_api::database::PG_ACQUIRE_TIMEOUT_SECONDS;
+use qafiyah_api::features::accounts::api_keys::repository::PgApiKeyRepository;
+use qafiyah_api::features::accounts::api_keys::service::MAX_ACTIVE_API_KEYS_PER_USER;
+use qafiyah_api::features::accounts::api_keys::types::ApiKeyError;
+use qafiyah_api::features::accounts::users::repository::PgUserRepository;
+use qafiyah_api::features::accounts::{api_keys, users};
 
 #[tokio::main]
 async fn main() {

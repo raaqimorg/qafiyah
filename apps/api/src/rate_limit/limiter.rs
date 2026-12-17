@@ -149,7 +149,7 @@ mod tests {
     use super::*;
     use std::net::{IpAddr, Ipv6Addr};
 
-    use crate::accounts::api_keys::types::ApiKeyClient;
+    use crate::features::accounts::api_keys::types::ApiKeyClient;
     use crate::rate_limit::buckets::{
         API_KEY_LOOKUP_HOURLY_REQUEST_LIMIT, IPV6_BLOCK_MULTIPLIER, McpRequestLimits,
         PER_SECOND_WINDOW_SECONDS, SECONDS_PER_HOUR, VISITOR_HOURLY_REQUEST_LIMIT,

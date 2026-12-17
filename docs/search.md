@@ -2,9 +2,9 @@
 
 This doc explains how full-text search works, and what the code does to Arabic text on the way in and out. For the domain terms used here (poem, poet, part, verse), see `docs/domain.md`. For the module layout, see `apps/api/AGENTS.md`. "Reindex" is the one word for a full rebuild of both indexes.
 
-There are **no explanatory comments in `apps/api/src/search/index/`**. The constant names carry the intent, and this doc is the missing commentary.
+There are **no explanatory comments in `apps/api/src/features/search/index/`**. The constant names carry the intent, and this doc is the missing commentary.
 
-Search runs on Tantivy, inside the API. Until version 34 it ran on Elasticsearch, and the rules below were made there. So this doc names them in Elasticsearch's terms: char filters, analyzers, query clauses, and highlight settings. `crates/search` runs the same analysis from `analysis.json`, which keeps Elasticsearch's format, and `apps/api/src/search/index/` builds the same queries and snippets. The guards in `apps/api/tests/db/search.rs` hold it to these rules.
+Search runs on Tantivy, inside the API. Until version 34 it ran on Elasticsearch, and the rules below were made there. So this doc names them in Elasticsearch's terms: char filters, analyzers, query clauses, and highlight settings. `crates/search` runs the same analysis from `analysis.json`, which keeps Elasticsearch's format, and `apps/api/src/features/search/index/` builds the same queries and snippets. The guards in `apps/api/tests/db/search.rs` hold it to these rules.
 
 ## Pipeline
 
@@ -351,7 +351,7 @@ The response echoes the normalized query. The 100-character limit counts the que
 
 ## Snippets
 
-The highlighter (`apps/api/src/search/index/highlight.rs`) marks the **whole** content field with `<mark>` tags, not fragments. It reads the marks from `content`, `content_stemmed`, and `content_hamza_kept`, so a stem hit still highlights the normalized form.
+The highlighter (`apps/api/src/features/search/index/highlight.rs`) marks the **whole** content field with `<mark>` tags, not fragments. It reads the marks from `content`, `content_stemmed`, and `content_hamza_kept`, so a stem hit still highlights the normalized form.
 
 Every request has its own `Mark` rules (a `highlight_query` in Elasticsearch), never the whole search query, because the highlighter matches them again against each hit.
 
