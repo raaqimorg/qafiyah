@@ -10,7 +10,7 @@ workspace "Qafiyah" "The architecture of qafiyah.com, an Arabic poetry catalog, 
 
         cloudflare = softwareSystem "Cloudflare" "DNS, TLS, page cache, custom and rate limit rules, and the tunnel into the VPS." "External"
         sentry = softwareSystem "Sentry" "Collects errors and browser sessions." "External"
-        posthog = softwareSystem "PostHog" "Product analytics, reached through its managed proxy at ix.qafiyah.com." "External"
+        analytics = softwareSystem "Google Analytics" "Page views and events, sent by the Google tag in the browser." "External"
         github = softwareSystem "GitHub" "Hosts the source, runs CI, and signs developers in." "External"
         google = softwareSystem "Google" "Signs developers in." "External"
         assistants = softwareSystem "AI assistants" "Claude, ChatGPT, Cursor, and other MCP clients, which search and quote the catalog for their users." "External"
@@ -57,7 +57,7 @@ workspace "Qafiyah" "The architecture of qafiyah.com, an Arabic poetry catalog, 
         reader -> cloudflare "Reads poems on qafiyah.com through" "HTTPS"
         reader -> qafiyah "Loads poet avatars from" "HTTPS, cdn.qafiyah.com"
         reader -> sentry "Sends browser errors and sessions to" "HTTPS"
-        reader -> posthog "Sends page views to" "HTTPS, ix.qafiyah.com"
+        reader -> analytics "Sends page views and events to" "HTTPS"
         developer -> cloudflare "Calls api.qafiyah.com and manages keys on qafiyah.com through" "HTTPS"
         assistants -> cloudflare "Call mcp.qafiyah.com through" "HTTPS, MCP"
         maintainer -> github "Pushes code to" "git over HTTPS"
