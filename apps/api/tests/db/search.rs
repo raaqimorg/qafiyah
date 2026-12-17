@@ -13,7 +13,7 @@ use crate::{Harness, harness, with_poems, with_poets};
 fn poem(id: i32, slug: &str, title: &str, content: &str) -> Value {
     json!({
         "id": id, "slug": slug, "title": title, "content": content,
-        "titleDisplay": title, "poetName": "شاعر", "poetNameDisplay": "شاعر",
+        "storedTitle": title, "poetName": "شاعر", "storedPoetName": "شاعر",
         "poetSlug": "Pppp", "poetHasAvatar": false, "poetIsAnonymous": false,
         "eraSlug": "hadith", "eraName": "حديث", "meterSlug": "altawil", "meterName": "الطويل",
         "themeSlug": "alnasib", "rhymeSlug": "meem", "poemTypeSlug": "amudi", "collectionSlug": "",
@@ -146,7 +146,7 @@ fn by_poet(doc: Value, name: &str) -> Value {
     let mut doc = doc;
     if let Some(fields) = doc.as_object_mut() {
         fields.insert("poetName".into(), json!(name));
-        fields.insert("poetNameDisplay".into(), json!(name));
+        fields.insert("storedPoetName".into(), json!(name));
     }
     doc
 }
@@ -1024,8 +1024,11 @@ async fn among_equal_matches_the_poem_more_people_viewed_ranks_first_but_never_a
     let verse = "طال الشوق في قلبي*ولم يبق لي صبر";
     let docs = [
         poem(1, "None", "قصيدة", verse),
-        shaped(poem(2, "Some", "قصيدة", verse), json!({ "viewers": 5 })),
-        shaped(poem(3, "Many", "قصيدة", verse), json!({ "viewers": 900 })),
+        shaped(poem(2, "Some", "قصيدة", verse), json!({ "viewerCount": 5 })),
+        shaped(
+            poem(3, "Many", "قصيدة", verse),
+            json!({ "viewerCount": 900 }),
+        ),
         poem(4, "Ttle", "الشوق", "طال الليل في قلبي*ولم يبق لي صبر"),
     ];
     with_poems(&docs, |search_index| async move {
@@ -1046,7 +1049,7 @@ async fn a_classical_poem_that_opens_with_a_short_search_ranks_with_poems_titled
                 "يا رب إن عظمت ذنوبي كثرة",
                 "يا رب إن عظمت ذنوبي كثرة*فلقد علمت بأن عفوك أعظم",
             ),
-            json!({ "eraSlug": "abbasi", "viewers": 115 }),
+            json!({ "eraSlug": "abbasi", "viewerCount": 115 }),
         ),
     ];
     with_poems(&docs, |search_index| async move {
@@ -1090,7 +1093,7 @@ async fn a_search_for_a_poets_whole_name_lists_that_poets_poems_above_poems_abou
                 "واحر قلباه",
                 "الخيل والليل والبيداء تعرفني*والسيف والرمح والقرطاس والقلم",
             ),
-            json!({ "poetName": "المتنبي", "poetPoemsCount": 317 }),
+            json!({ "poetName": "المتنبي", "poetPoemCount": 317 }),
         ),
         poem(2, "Abot", "إلى المتنبي", "سلام على المتنبي*شاعر العرب الأكبر"),
         shaped(
@@ -1115,7 +1118,7 @@ async fn a_search_for_a_poets_whole_name_lists_that_poets_poems_above_poems_abou
                 "يا ساكن القلب",
                 "يا ساكن القلب ما للقلب من سكن*إلا هواك",
             ),
-            json!({ "poetName": "شمس", "poetPoemsCount": 24 }),
+            json!({ "poetName": "شمس", "poetPoemCount": 24 }),
         ),
         poem(6, "Shti", "شمس", "شمس الضحى طلعت*فأشرق الوادي"),
     ];
@@ -1321,7 +1324,7 @@ async fn a_particle_typed_joined_to_its_word_finds_the_title_and_the_verse_writt
         poem(4, "Yasm", "ياسمين الشام", "ياسمين الشام فواح*على الدروب"),
         shaped(
             poem(5, "Smin", "يا سمين القوم", "يا سمين القوم مهلا*قد شبعنا"),
-            json!({ "viewers": 10 }),
+            json!({ "viewerCount": 10 }),
         ),
     ];
     with_poems(&docs, |search_index| async move {
@@ -1404,7 +1407,7 @@ async fn a_short_search_ranks_a_title_that_opens_with_its_words_above_one_that_o
                 "يا ليلى ما للهوى",
                 "يا ليلى ما للهوى*يا ليل طال السهر",
             ),
-            json!({ "viewers": 400 }),
+            json!({ "viewerCount": 400 }),
         ),
     ];
     with_poems(&docs, |search_index| async move {
@@ -1424,7 +1427,7 @@ async fn a_poets_name_typed_without_its_spaces_lists_that_poets_poems_first() {
                 "دع عنك لومي",
                 "دع عنك لومي فإن اللوم إغراء*وداوني بالتي كانت هي الداء",
             ),
-            json!({ "poetName": "أبو نواس", "poetPoemsCount": 1198 }),
+            json!({ "poetName": "أبو نواس", "poetPoemCount": 1198 }),
         ),
         poem(
             2,
@@ -1506,7 +1509,7 @@ async fn one_word_after_a_request_word_lists_a_prolific_poet_named_with_it_above
                 "نهج البردة",
                 "ريم على القاع بين البان والعلم*أحل سفك دمي في الأشهر الحرم",
             ),
-            json!({ "poetName": "أحمد شوقي", "poetPoemsCount": 804 }),
+            json!({ "poetName": "أحمد شوقي", "poetPoemCount": 804 }),
         ),
     ];
     with_poems(&docs, |search_index| async move {
@@ -1528,7 +1531,7 @@ async fn asking_for_a_poem_about_a_subject_searches_the_subject_alone() {
         poem(2, "Asks", "سؤال", "سألت عن الأم في الدار*فقالوا مضت منذ عام"),
         shaped(
             poem(3, "Nams", "غريب", "غريب على الخليج*يصيح بالخليج"),
-            json!({ "poetName": "الأم الحزينة", "viewers": 90 }),
+            json!({ "poetName": "الأم الحزينة", "viewerCount": 90 }),
         ),
     ];
     with_poems(&docs, |search_index| async move {
@@ -1616,8 +1619,8 @@ async fn a_word_in_a_title_outranks_the_same_word_in_a_verse() {
 
 fn poet(id: i32, slug: &str, name: &str, name_sort: &str, nickname: &str, poems: i32) -> Value {
     json!({
-        "id": id, "slug": slug, "name": name, "nickname": nickname, "nameDisplay": name,
-        "nameSort": name_sort, "poemsCount": poems, "eraSlug": "abbasi", "eraName": "عباسي",
+        "id": id, "slug": slug, "name": name, "nickname": nickname, "storedName": name,
+        "nameSort": name_sort, "poemCount": poems, "eraSlug": "abbasi", "eraName": "عباسي",
     })
 }
 

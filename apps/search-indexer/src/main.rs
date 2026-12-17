@@ -1,7 +1,7 @@
 mod arabic;
 mod corpus;
-mod docs;
 mod error;
+mod indexed;
 mod log;
 mod pg;
 mod reindex;
@@ -77,7 +77,7 @@ async fn run(env: &Env) -> Result<(), IndexerError> {
     let started = std::time::Instant::now();
     let threads = std::thread::available_parallelism().map_or(1, usize::from);
     let analysis = Analysis::load().map_err(IndexerError::Index)?;
-    let rules = qafiyah_search::folding_rules().map_err(IndexerError::Index)?;
+    let rules = qafiyah_search::letter_folding_rules().map_err(IndexerError::Index)?;
     let stems = Dictionary::open(
         std::path::Path::new(&env.dictionary_directory),
         threads,

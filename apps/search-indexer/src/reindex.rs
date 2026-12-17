@@ -1,8 +1,8 @@
 use std::path::Path;
 
 use qafiyah_search::{
-    Analysis, DictionaryStems, IndexName, Poem, PoemSource, Poet, PoetSource, index_hash,
-    index_path, poem_document, poems_schema, poet_document, poets_schema, stale_directories,
+    Analysis, DictionaryStems, IndexName, IndexedPoem, index_hash, index_path, poem_document,
+    poems_schema, poet_document, poets_schema, stale_directories,
 };
 use tantivy::directory::MmapDirectory;
 use tantivy::indexer::NoMergePolicy;
@@ -10,8 +10,8 @@ use tantivy::schema::Schema;
 use tantivy::{Index, IndexWriter, TantivyDocument};
 
 use crate::corpus::{Corpus, Progress};
-use crate::docs::{PoemDoc, PoetDoc, to_poem_doc, to_poet_doc};
 use crate::error::IndexerError;
+use crate::indexed::{to_indexed_poem, to_indexed_poet};
 
 const WRITER_MEMORY_BYTES: usize = 96 * 1024 * 1024;
 const WRITER_THREAD_MIN_BYTES: usize = 15_000_000;
@@ -41,57 +41,6 @@ pub(crate) struct Reindex<'a> {
 
 fn index_error(error: impl std::fmt::Display) -> IndexerError {
     IndexerError::Index(error.to_string())
-}
-
-fn poem(doc: PoemDoc) -> Poem {
-    Poem {
-        id: i64::from(doc.id),
-        title: doc.title,
-        poet_name: doc.poet_name,
-        theme_slug: doc.theme_slug,
-        rhyme_slug: doc.rhyme_slug,
-        poem_type_slug: doc.poem_type_slug,
-        collection_slug: doc.collection_slug,
-        collection_name: doc.collection_name,
-        poet_poems_count: doc.poet_poems_count,
-        primary_id: i64::from(doc.primary_id),
-        is_primary: doc.is_primary,
-        viewers: doc.viewers.map(i64::from),
-        title_en: doc.title_en,
-        poet_name_en: doc.poet_name_en,
-        source: PoemSource {
-            slug: doc.slug,
-            title_display: doc.title_display,
-            content: doc.content,
-            poet_name_display: doc.poet_name_display,
-            poet_slug: doc.poet_slug,
-            poet_has_avatar: doc.poet_has_avatar,
-            poet_is_anonymous: doc.poet_is_anonymous,
-            meter_name: doc.meter_name,
-            meter_slug: doc.meter_slug,
-            era_name: doc.era_name,
-            era_slug: doc.era_slug,
-            content_en: doc.content_en,
-        },
-    }
-}
-
-fn poet(doc: PoetDoc) -> Poet {
-    Poet {
-        name: doc.name,
-        nickname: doc.nickname,
-        name_en: doc.name_en,
-        nickname_en: doc.nickname_en,
-        source: PoetSource {
-            id: i64::from(doc.id),
-            slug: doc.slug,
-            name_display: doc.name_display,
-            name_sort: doc.name_sort,
-            era_name: doc.era_name,
-            era_slug: doc.era_slug,
-            poems_count: i64::from(doc.poems_count),
-        },
-    }
 }
 
 fn holds_documents(path: &Path) -> bool {
@@ -129,10 +78,7 @@ async fn write_poems(reindex: &Reindex<'_>, writer: &IndexWriter) -> Result<usiz
             break;
         };
         cursor = last.id;
-        let poems: Vec<Poem> = corpus_poems
-            .into_iter()
-            .map(|row| poem(to_poem_doc(row)))
-            .collect();
+        let poems: Vec<IndexedPoem> = corpus_poems.into_iter().map(to_indexed_poem).collect();
         let documents = in_parallel(&poems, reindex.threads, |poem| {
             poem_document(&fields, poem, reindex.analysis, reindex.stems)
         });
@@ -162,7 +108,7 @@ async fn write_poets(reindex: &Reindex<'_>, writer: &IndexWriter) -> Result<usiz
         };
         cursor = last.id;
         for corpus_poet in corpus_poets {
-            let poet = poet(to_poet_doc(corpus_poet, reindex.rules));
+            let poet = to_indexed_poet(corpus_poet, reindex.rules);
             writer
                 .add_document(poet_document(
                     &fields,
@@ -254,7 +200,7 @@ mod tests {
     use tantivy::query::AllQuery;
 
     use super::*;
-    use crate::docs::{CorpusPoem, CorpusPoet};
+    use crate::corpus::{CorpusPoem, CorpusPoet};
 
     struct MemoryCorpus {
         poems: Mutex<Vec<i32>>,
@@ -271,7 +217,7 @@ mod tests {
         }
     }
 
-    fn source(id: i32) -> CorpusPoem {
+    fn corpus_poem(id: i32) -> CorpusPoem {
         CorpusPoem {
             id,
             slug: format!("poem-{id}"),
@@ -290,10 +236,10 @@ mod tests {
             poem_type_slug: "amudi".into(),
             collection_slug: String::new(),
             collection_name: String::new(),
-            poet_poems_count: 1,
+            poet_poem_count: 1,
             primary_id: id,
             is_primary: true,
-            viewers: None,
+            viewer_count: None,
             title_en: String::new(),
             content_en: String::new(),
             poet_name_en: String::new(),
@@ -318,7 +264,7 @@ mod tests {
                 .into_iter()
                 .filter(|id| *id > after_id)
                 .take(usize::try_from(limit).expect("a small limit"))
-                .map(source)
+                .map(corpus_poem)
                 .collect())
         }
         async fn list_poets_after(
@@ -338,7 +284,7 @@ mod tests {
                     nickname: String::new(),
                     era_name: "Era".into(),
                     era_slug: "jahili".into(),
-                    poems_count: 1,
+                    poem_count: 1,
                     name_en: String::new(),
                     nickname_en: String::new(),
                 })
@@ -404,17 +350,17 @@ mod tests {
     #[tokio::test]
     async fn a_second_run_skips_and_a_forced_run_reindexes() {
         let root = tempfile::tempdir().expect("a directory");
-        let source = corpus(1..=4, 1..=2);
-        run_job(&source, root.path(), false)
+        let memory_corpus = corpus(1..=4, 1..=2);
+        run_job(&memory_corpus, root.path(), false)
             .await
             .expect("a first reindex");
         assert_eq!(
-            run_job(&source, root.path(), false).await,
+            run_job(&memory_corpus, root.path(), false).await,
             Ok(Outcome::Skipped)
         );
-        *source.poems.lock().expect("poems") = (1..=6).collect();
+        *memory_corpus.poems.lock().expect("poems") = (1..=6).collect();
         assert_eq!(
-            run_job(&source, root.path(), true).await,
+            run_job(&memory_corpus, root.path(), true).await,
             Ok(Outcome::Reindexed { poems: 6, poets: 2 })
         );
         assert_eq!(count(root.path(), IndexName::Poems, &poems_schema().0), 6);
@@ -423,8 +369,8 @@ mod tests {
     #[tokio::test]
     async fn a_search_during_a_reindex_sees_the_old_documents_until_the_commit() {
         let root = tempfile::tempdir().expect("a directory");
-        let source = corpus(1..=4, 1..=2);
-        run_job(&source, root.path(), false)
+        let memory_corpus = corpus(1..=4, 1..=2);
+        run_job(&memory_corpus, root.path(), false)
             .await
             .expect("a first reindex");
         let path = index_path(
@@ -439,8 +385,8 @@ mod tests {
             .try_into()
             .expect("a reader");
         let before = reader.searcher();
-        *source.poems.lock().expect("poems") = (1..=7).collect();
-        run_job(&source, root.path(), true)
+        *memory_corpus.poems.lock().expect("poems") = (1..=7).collect();
+        run_job(&memory_corpus, root.path(), true)
             .await
             .expect("a reindex");
         assert_eq!(before.search(&AllQuery, &Count).expect("a count"), 4);
@@ -457,12 +403,12 @@ mod tests {
     #[tokio::test]
     async fn a_failed_reindex_leaves_the_old_documents_searchable() {
         let root = tempfile::tempdir().expect("a directory");
-        let source = corpus(1..=4, 1..=2);
-        run_job(&source, root.path(), false)
+        let memory_corpus = corpus(1..=4, 1..=2);
+        run_job(&memory_corpus, root.path(), false)
             .await
             .expect("a first reindex");
-        *source.poems.lock().expect("poems") = vec![-1];
-        assert!(run_job(&source, root.path(), true).await.is_err());
+        *memory_corpus.poems.lock().expect("poems") = vec![-1];
+        assert!(run_job(&memory_corpus, root.path(), true).await.is_err());
         assert_eq!(count(root.path(), IndexName::Poems, &poems_schema().0), 4);
     }
 

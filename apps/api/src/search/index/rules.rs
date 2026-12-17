@@ -30,7 +30,7 @@ pub(crate) const ALL_BUT_ONE: &str = "2<-1";
 
 pub(crate) const WHOLE_POET_NAME_MIN_WORDS: usize = 2;
 
-pub(crate) const ONE_WORD_POET_MIN_POEMS: i64 = 100;
+pub(crate) const ONE_WORD_POET_MIN_POEM_COUNT: i64 = 100;
 
 pub(crate) const FUZZY_WORD_MIN_LETTERS: usize = 5;
 

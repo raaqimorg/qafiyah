@@ -32,8 +32,8 @@ use qafiyah_api::rate_limit::buckets::McpRequestLimits;
 use qafiyah_api::search::index::TantivyIndex;
 use qafiyah_api::state::AppState;
 use qafiyah_search::{
-    Analysis, Dictionary, IndexName, Poem, PoemSource, Poet, PoetSource, index_hash, index_path,
-    poem_document, poems_schema, poet_document, poets_schema,
+    Analysis, Dictionary, IndexName, IndexedPoem, IndexedPoet, StoredPoem, StoredPoet, index_hash,
+    index_path, poem_document, poems_schema, poet_document, poets_schema,
 };
 use serde_json::Value;
 use tokio::sync::OnceCell;
@@ -322,10 +322,10 @@ fn number(doc: &Value, key: &str) -> i64 {
     doc.get(key).and_then(Value::as_i64).unwrap_or_default()
 }
 
-fn scratch_poem(doc: &Value) -> Poem {
+fn scratch_poem(doc: &Value) -> IndexedPoem {
     let title = text(doc, "title");
     let poet_name = text(doc, "poetName");
-    Poem {
+    IndexedPoem {
         id: number(doc, "id"),
         poet_name: poet_name.clone(),
         theme_slug: text(doc, "themeSlug"),
@@ -333,7 +333,7 @@ fn scratch_poem(doc: &Value) -> Poem {
         poem_type_slug: text(doc, "poemTypeSlug"),
         collection_slug: text(doc, "collectionSlug"),
         collection_name: text(doc, "collectionName"),
-        poet_poems_count: number(doc, "poetPoemsCount"),
+        poet_poem_count: number(doc, "poetPoemCount"),
         primary_id: doc
             .get("primaryId")
             .and_then(Value::as_i64)
@@ -342,17 +342,17 @@ fn scratch_poem(doc: &Value) -> Poem {
             .get("isPrimary")
             .and_then(Value::as_bool)
             .unwrap_or(true),
-        viewers: doc.get("viewers").and_then(Value::as_i64),
-        source: PoemSource {
+        viewer_count: doc.get("viewerCount").and_then(Value::as_i64),
+        stored: StoredPoem {
             slug: text(doc, "slug"),
-            title_display: doc
-                .get("titleDisplay")
+            title: doc
+                .get("storedTitle")
                 .and_then(Value::as_str)
                 .map_or_else(|| title.clone(), str::to_string),
             content: text(doc, "content"),
             content_en: text(doc, "contentEn"),
-            poet_name_display: doc
-                .get("poetNameDisplay")
+            poet_name: doc
+                .get("storedPoetName")
                 .and_then(Value::as_str)
                 .map_or(poet_name, str::to_string),
             poet_slug: text(doc, "poetSlug"),
@@ -369,23 +369,23 @@ fn scratch_poem(doc: &Value) -> Poem {
     }
 }
 
-fn scratch_poet(doc: &Value) -> Poet {
+fn scratch_poet(doc: &Value) -> IndexedPoet {
     let name = text(doc, "name");
-    Poet {
+    IndexedPoet {
         nickname: text(doc, "nickname"),
         name_en: text(doc, "nameEn"),
         nickname_en: text(doc, "nicknameEn"),
-        source: PoetSource {
+        stored: StoredPoet {
             id: number(doc, "id"),
             slug: text(doc, "slug"),
-            name_display: doc
-                .get("nameDisplay")
+            name: doc
+                .get("storedName")
                 .and_then(Value::as_str)
                 .map_or_else(|| name.clone(), str::to_string),
             name_sort: text(doc, "nameSort"),
             era_name: text(doc, "eraName"),
             era_slug: text(doc, "eraSlug"),
-            poems_count: number(doc, "poemsCount"),
+            poem_count: number(doc, "poemCount"),
         },
         name,
     }

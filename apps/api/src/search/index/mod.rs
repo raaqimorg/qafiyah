@@ -81,9 +81,9 @@ use std::time::Instant;
 
 use async_trait::async_trait;
 use qafiyah_search::{
-    Analysis, Analyzer, Dictionary, ENGLISH_LOCALE, IndexName, PoemFields, PoemSource, PoetFields,
-    PoetSource, TextField, decode_spans, fast_fields, index_hash, open_for_search, poems_schema,
-    poets_schema,
+    Analysis, Analyzer, Dictionary, ENGLISH_LOCALE, IndexName, PoemFields, PoetFields,
+    PositionCount, StoredPoem, StoredPoet, TextField, decode_spans, fast_fields, index_hash,
+    open_for_search, poems_schema, poets_schema,
 };
 use tantivy::collector::{Collector, SegmentCollector};
 use tantivy::postings::Postings;
@@ -336,23 +336,23 @@ impl FastColumn {
     }
 }
 
-fn read_stored_source<S: serde::de::DeserializeOwned>(
+fn read_stored<S: serde::de::DeserializeOwned>(
     searcher: &Searcher,
     field: Field,
     address: DocAddress,
 ) -> Result<S, String> {
     let document: TantivyDocument = searcher.doc(address).map_err(|error| error.to_string())?;
-    read_stored_source_of(&document, field)
+    read_stored_from(&document, field)
 }
 
-fn read_stored_source_of<S: serde::de::DeserializeOwned>(
+fn read_stored_from<S: serde::de::DeserializeOwned>(
     document: &TantivyDocument,
     field: Field,
 ) -> Result<S, String> {
     let text = document
         .get_first(field)
         .and_then(|value| value.as_str())
-        .ok_or("a document has no source")?;
+        .ok_or("a document has no stored field")?;
     serde_json::from_str(text).map_err(|error| error.to_string())
 }
 
@@ -386,7 +386,7 @@ impl<'a> StoredTerms<'a> {
             fields,
             normalized: spans(fields.content_spans),
             stemmed: spans(fields.content_stemmed_spans),
-            hamza: spans(fields.content_hamza_spans),
+            hamza: spans(fields.content_hamza_kept_spans),
             english: spans(fields.content_en_spans),
         }
     }
@@ -418,7 +418,7 @@ impl DocTerms for StoredTerms<'_> {
     fn spans(&self, field: TextField) -> &[(usize, usize)] {
         if field.field == self.fields.content_stemmed.field && !self.stemmed.is_empty() {
             &self.stemmed
-        } else if field.field == self.fields.content_hamza.field && !self.hamza.is_empty() {
+        } else if field.field == self.fields.content_hamza_kept.field && !self.hamza.is_empty() {
             &self.hamza
         } else if field.field == self.fields.content_en.field {
             &self.english
@@ -449,14 +449,14 @@ impl Engine {
         &'a self,
         searcher: &'a Searcher,
         document_counts: &'a DocumentCounts,
-        lengths: &'a [(TextField, Field)],
+        position_counts: &'a [PositionCount],
     ) -> QueryBuilder<'a> {
         QueryBuilder {
             analysis: &self.analysis,
             stems: &self.stems,
             searcher,
             docs: document_counts,
-            lengths,
+            position_counts,
         }
     }
 
@@ -466,7 +466,11 @@ impl Engine {
     ) -> Result<SearchResults<Vec<PoemSearchResult>>, String> {
         let searcher = self.poems.reader.searcher();
         let document_counts = self.poems.document_counts(&searcher);
-        let builder = self.builder(&searcher, &document_counts, &self.poems.fields.lengths);
+        let builder = self.builder(
+            &searcher,
+            &document_counts,
+            &self.poems.fields.position_counts,
+        );
         let plan = PoemQuery {
             builder: &builder,
             fields: &self.poems.fields,
@@ -526,14 +530,14 @@ impl Engine {
         let searches_english = params.locale.as_deref() == Some(ENGLISH_LOCALE);
         let english_marks = [Mark::any(
             self.poems.fields.content_en,
-            builder.tokens(Analyzer::English, &params.query),
+            builder.tokens(Analyzer::EnglishStemmed, &params.query),
         )];
         let results = page(&ranked_matches, params.offset, params.page_size)
             .into_iter()
             .map(|(score, address)| {
                 let document: TantivyDocument =
                     searcher.doc(address).map_err(|error| error.to_string())?;
-                let poem: PoemSource = read_stored_source_of(&document, self.poems.fields.source)?;
+                let poem: StoredPoem = read_stored_from(&document, self.poems.fields.stored)?;
                 let stored = (plan.has_text || searches_english)
                     .then(|| StoredTerms::of(&searcher, address, &document, &self.poems.fields));
                 let marked = stored
@@ -556,10 +560,10 @@ impl Engine {
                     result_type: PoemResultType::Poem,
                     snippet,
                     relevance: to_relevance(score),
-                    title: poem.title_display,
+                    title: poem.title,
                     slug: poem.slug,
                     poet: PoetRef {
-                        name: poem.poet_name_display,
+                        name: poem.poet_name,
                         slug: poem.poet_slug,
                         has_avatar: poem.poet_has_avatar,
                         is_anonymous: poem.poet_is_anonymous,
@@ -590,7 +594,11 @@ impl Engine {
     ) -> Result<(Searcher, Vec<PoetIndexRow>), String> {
         let searcher = self.poets.reader.searcher();
         let document_counts = self.poets.document_counts(&searcher);
-        let builder = self.builder(&searcher, &document_counts, &self.poets.fields.lengths);
+        let builder = self.builder(
+            &searcher,
+            &document_counts,
+            &self.poets.fields.position_counts,
+        );
         let searches_english = locale == Some(ENGLISH_LOCALE);
         let clause = poet_query(
             &builder,
@@ -606,8 +614,7 @@ impl Engine {
         let rows = found
             .into_iter()
             .map(|(score, address)| {
-                let poet: PoetSource =
-                    read_stored_source(&searcher, self.poets.fields.source, address)?;
+                let poet: StoredPoet = read_stored(&searcher, self.poets.fields.stored, address)?;
                 Ok(PoetIndexRow { score, poet })
             })
             .collect::<Result<Vec<_>, String>>()?;
@@ -629,7 +636,7 @@ impl Engine {
         } else {
             rows.sort_by(|a, b| {
                 by_score(a.score, b.score)
-                    .then_with(|| b.poet.poems_count.cmp(&a.poet.poems_count))
+                    .then_with(|| b.poet.poem_count.cmp(&a.poet.poem_count))
                     .then_with(|| a.poet.name_sort.cmp(&b.poet.name_sort))
                     .then_with(|| a.poet.id.cmp(&b.poet.id))
             });
@@ -640,7 +647,7 @@ impl Engine {
             .map(|row| PoetSearchResult {
                 result_type: PoetResultType::Poet,
                 relevance: to_relevance(row.score),
-                name: row.poet.name_display,
+                name: row.poet.name,
                 slug: row.poet.slug,
                 era: Term {
                     name: row.poet.era_name,
@@ -660,7 +667,7 @@ impl Engine {
     ) -> Result<SearchResults<Page<PoetSummary, PoetCursorKey>>, String> {
         let (_, mut rows) =
             self.query_poet_rows(&params.query, false, &params.eras, params.locale.as_deref())?;
-        rows.retain(|row| row.poet.poems_count > 0);
+        rows.retain(|row| row.poet.poem_count > 0);
         let total_count = u32::try_from(rows.len()).unwrap_or(u32::MAX);
         let has_text = !params.query.is_empty();
         let before = params
@@ -669,7 +676,7 @@ impl Engine {
             .is_some_and(pagination::Cursor::is_before);
         let position = |row: &PoetIndexRow| PoetCursorKey {
             score: has_text.then(|| to_relevance(row.score)),
-            poem_count: row.poet.poems_count,
+            poem_count: row.poet.poem_count,
             name_sort: row.poet.name_sort.clone(),
             id: i32::try_from(row.poet.id).unwrap_or(i32::MAX),
         };
@@ -691,9 +698,9 @@ impl Engine {
                 (
                     position(row),
                     PoetSummary {
-                        name: row.poet.name_display.clone(),
+                        name: row.poet.name.clone(),
                         slug: row.poet.slug.clone(),
-                        poem_count: row.poet.poems_count,
+                        poem_count: row.poet.poem_count,
                     },
                 )
             })
@@ -721,7 +728,7 @@ impl Engine {
 #[derive(Clone)]
 struct PoetIndexRow {
     score: Score,
-    poet: PoetSource,
+    poet: StoredPoet,
 }
 
 #[async_trait]
@@ -756,7 +763,7 @@ impl SearchIndex for TantivyIndex {
 
 #[cfg(test)]
 mod tests {
-    use qafiyah_search::{NoDictionary, Poem, poem_document};
+    use qafiyah_search::{IndexedPoem, NoDictionary, poem_document};
     use tantivy::{Index, IndexWriter};
 
     use super::highlight::Mark;
@@ -769,13 +776,13 @@ mod tests {
         let analysis = Analysis::load().expect("analysis");
         let mut writer: IndexWriter = index.writer(15_000_000).expect("a writer");
         let content = "قِفا نَبكِ مِن ذِكرى\nحَبيبٍ وَمَنزِلِ نَبكِ";
-        let poem = Poem {
+        let poem = IndexedPoem {
             id: 1,
-            source: PoemSource {
+            stored: StoredPoem {
                 content: content.into(),
-                ..PoemSource::default()
+                ..StoredPoem::default()
             },
-            ..Poem::default()
+            ..IndexedPoem::default()
         };
         writer
             .add_document(poem_document(&fields, &poem, &analysis, &NoDictionary))
@@ -812,13 +819,13 @@ mod tests {
         let analysis = Analysis::load().expect("analysis");
         let mut writer: IndexWriter = index.writer(15_000_000).expect("a writer");
         for (id, content) in [(1, "قفا نبك"), (2, "من ذكرى حبيب")] {
-            let poem = Poem {
+            let poem = IndexedPoem {
                 id,
-                source: PoemSource {
+                stored: StoredPoem {
                     content: content.into(),
-                    ..PoemSource::default()
+                    ..StoredPoem::default()
                 },
-                ..Poem::default()
+                ..IndexedPoem::default()
             };
             writer
                 .add_document(poem_document(&fields, &poem, &analysis, &NoDictionary))

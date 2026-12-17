@@ -1,6 +1,6 @@
 #[cfg(test)]
 mod index_tests {
-    use qafiyah_search::{NoDictionary, Poem, PoemSource, poem_document, poems_schema};
+    use qafiyah_search::{IndexedPoem, NoDictionary, StoredPoem, poem_document, poems_schema};
     use tantivy::collector::Count;
     use tantivy::fieldnorm::FieldNormReader;
     use tantivy::{Index, IndexWriter};
@@ -14,11 +14,11 @@ mod index_tests {
         let analysis = Analysis::load().expect("analysis");
         let mut writer: IndexWriter = index.writer(15_000_000).expect("a writer");
         for id in 0..60_i64 {
-            let poem = Poem {
+            let poem = IndexedPoem {
                 id,
                 title: format!("يا رب {id}"),
-                source: PoemSource::default(),
-                ..Poem::default()
+                stored: StoredPoem::default(),
+                ..IndexedPoem::default()
             };
             writer
                 .add_document(poem_document(&fields, &poem, &analysis, &NoDictionary))
@@ -32,7 +32,7 @@ mod index_tests {
             stems: &NoDictionary,
             searcher: &searcher,
             docs: &docs,
-            lengths: &[],
+            position_counts: &[],
         };
         let starts = builder.prefix(fields.title_exact, "يا رب");
         assert_eq!(
@@ -47,13 +47,13 @@ mod index_tests {
         let index = Index::create_in_ram(schema);
         let analysis = Analysis::load().expect("analysis");
         let mut writer: IndexWriter = index.writer(15_000_000).expect("a writer");
-        let poem = Poem {
+        let poem = IndexedPoem {
             id: 1,
-            source: PoemSource {
+            stored: StoredPoem {
                 content: "فلا بد ان يستجيب القدر".into(),
-                ..PoemSource::default()
+                ..StoredPoem::default()
             },
-            ..Poem::default()
+            ..IndexedPoem::default()
         };
         writer
             .add_document(poem_document(&fields, &poem, &analysis, &NoDictionary))
@@ -66,7 +66,7 @@ mod index_tests {
             stems: &NoDictionary,
             searcher: &searcher,
             docs: &docs,
-            lengths: &[],
+            position_counts: &[],
         };
         let typed = builder.fuzzy_phrase(
             fields.content,
@@ -83,13 +83,13 @@ mod index_tests {
         let analysis = Analysis::load().expect("analysis");
         let mut writer: IndexWriter = index.writer(15_000_000).expect("a writer");
         for (id, text) in (1_i64..).zip(texts) {
-            let poem = Poem {
+            let poem = IndexedPoem {
                 id,
-                source: PoemSource {
+                stored: StoredPoem {
                     content: (*text).into(),
-                    ..PoemSource::default()
+                    ..StoredPoem::default()
                 },
-                ..Poem::default()
+                ..IndexedPoem::default()
             };
             writer
                 .add_document(poem_document(&fields, &poem, &analysis, &NoDictionary))
@@ -109,7 +109,7 @@ mod index_tests {
             stems: &NoDictionary,
             searcher: &searcher,
             docs: &docs,
-            lengths: &[],
+            position_counts: &[],
         };
         let count = |query: &str| {
             let phrase = builder.fuzzy_phrase(
@@ -135,7 +135,7 @@ mod index_tests {
             stems: &NoDictionary,
             searcher: &searcher,
             docs: &docs,
-            lengths: &[],
+            position_counts: &[],
         };
         let count = |query: &str, words: Words| {
             let clause = builder.match_words(fields.content, query, words, 1.0);
@@ -157,7 +157,7 @@ mod index_tests {
             stems: &NoDictionary,
             searcher: &searcher,
             docs: &docs,
-            lengths: &[],
+            position_counts: &[],
         };
         let longer = format!("{text} زيادة");
         let phrase = builder.phrase(fields.content, &longer, 1.0);
@@ -169,7 +169,7 @@ mod index_tests {
 
     #[test]
     fn a_name_term_is_scored_with_the_length_in_positions() {
-        use qafiyah_search::{Poet, PoetSource, poet_document, poets_schema};
+        use qafiyah_search::{IndexedPoet, StoredPoet, poet_document, poets_schema};
         use tantivy::collector::TopDocs;
         use tantivy::query::Bm25Weight;
 
@@ -178,12 +178,12 @@ mod index_tests {
         let analysis = Analysis::load().expect("analysis");
         let mut writer: IndexWriter = index.writer(15_000_000).expect("a writer");
         for name in ["قيس", "قيس بن الملوح العامري"] {
-            let poet = Poet {
+            let poet = IndexedPoet {
                 name: name.into(),
                 nickname: String::new(),
                 name_en: String::new(),
                 nickname_en: String::new(),
-                source: PoetSource::default(),
+                stored: StoredPoet::default(),
             };
             writer
                 .add_document(poet_document(&fields, &poet, &analysis, &NoDictionary))
@@ -197,7 +197,7 @@ mod index_tests {
             stems: &NoDictionary,
             searcher: &searcher,
             docs: &docs,
-            lengths: &fields.lengths,
+            position_counts: &fields.position_counts,
         };
         let query = builder.match_words(fields.name_autocomplete, "قيس", Words::Any, 1.0);
         let found = searcher
@@ -212,19 +212,19 @@ mod index_tests {
     }
 
     fn poets_index(names: &[&str]) -> (Index, qafiyah_search::PoetFields, Analysis) {
-        use qafiyah_search::{Poet, PoetSource, poet_document, poets_schema};
+        use qafiyah_search::{IndexedPoet, StoredPoet, poet_document, poets_schema};
 
         let (schema, fields) = poets_schema();
         let index = Index::create_in_ram(schema);
         let analysis = Analysis::load().expect("analysis");
         let mut writer: IndexWriter = index.writer(15_000_000).expect("a writer");
         for name in names {
-            let poet = Poet {
+            let poet = IndexedPoet {
                 name: (*name).into(),
                 nickname: String::new(),
                 name_en: String::new(),
                 nickname_en: String::new(),
-                source: PoetSource::default(),
+                stored: StoredPoet::default(),
             };
             writer
                 .add_document(poet_document(&fields, &poet, &analysis, &NoDictionary))
@@ -257,7 +257,7 @@ mod index_tests {
             stems: &NoDictionary,
             searcher: &searcher,
             docs: &docs,
-            lengths: &fields.lengths,
+            position_counts: &fields.position_counts,
         };
         let query = builder.match_words(fields.name, "ابن", Words::Any, 1.0);
         let field = fields.name.field;
@@ -290,7 +290,7 @@ mod index_tests {
             stems: &NoDictionary,
             searcher: &searcher,
             docs: &docs,
-            lengths: &fields.lengths,
+            position_counts: &fields.position_counts,
         };
         let query = builder.phrase(fields.name, "ابن زيدون", 1.0);
         let field = fields.name.field;
@@ -309,8 +309,8 @@ mod index_tests {
 use std::collections::HashMap;
 
 use qafiyah_search::{
-    Analysis, Analyzed, Analyzer, DictionaryStems, TextField, fast_fields, most_similar,
-    similar_terms,
+    Analysis, Analyzed, Analyzer, DictionaryStems, PositionCount, TextField, fast_fields,
+    most_similar, similar_terms,
 };
 use tantivy::columnar::Column;
 use tantivy::postings::Postings;
@@ -537,7 +537,7 @@ pub(crate) struct QueryBuilder<'a> {
     pub stems: &'a dyn DictionaryStems,
     pub searcher: &'a Searcher,
     pub docs: &'a DocumentCounts,
-    pub lengths: &'a [(TextField, Field)],
+    pub position_counts: &'a [PositionCount],
 }
 
 impl QueryBuilder<'_> {
@@ -554,7 +554,7 @@ impl QueryBuilder<'_> {
             Analyzed::Text(Analyzer::NameAutocomplete) => Some(Analyzer::NameNormalized),
             Analyzed::Text(Analyzer::EnglishAutocomplete) => Some(Analyzer::EnglishPlain),
             Analyzed::Text(analyzer) => Some(analyzer),
-            Analyzed::Whole(_) => None,
+            Analyzed::WholeValue(_) => None,
         }
     }
 
@@ -566,11 +566,11 @@ impl QueryBuilder<'_> {
         })
     }
 
-    fn length_of(&self, field: Field) -> Option<Field> {
-        self.lengths
+    fn position_count_field(&self, field: Field) -> Option<Field> {
+        self.position_counts
             .iter()
-            .find(|(text, _)| text.field == field)
-            .map(|(_, length)| *length)
+            .find(|position_count| position_count.text.field == field)
+            .map(|position_count| position_count.count)
     }
 
     fn alternatives_by_position(
@@ -613,13 +613,13 @@ impl QueryBuilder<'_> {
             .iter()
             .map(|text| Term::from_field_text(field, text))
             .collect();
-        let length = self.length_of(field);
-        let inner: Clause = match (terms.as_slice(), length) {
+        let position_count = self.position_count_field(field);
+        let inner: Clause = match (terms.as_slice(), position_count) {
             ([term], None) => Box::new(TermQuery::new(term.clone(), IndexRecordOption::WithFreqs)),
             _ => Box::new(Alternatives {
                 field,
                 slots: vec![(0, terms)],
-                length,
+                position_count,
             }),
         };
         self.statistics(field, inner, blend)
@@ -633,7 +633,7 @@ impl QueryBuilder<'_> {
         boost: f64,
     ) -> Clause {
         let Some(analyzer) = Self::search_analyzer(field) else {
-            return self.whole(field, query, boost);
+            return self.whole_value(field, query, boost);
         };
         let clauses: Vec<Clause> = self
             .distinct_alternatives(analyzer, query)
@@ -700,7 +700,7 @@ impl QueryBuilder<'_> {
     pub(crate) fn phrase(&self, field: TextField, query: &str, boost: f64) -> Clause {
         match Self::search_analyzer(field) {
             Some(analyzer) => self.phrase_as(field, analyzer, query, boost),
-            None => self.whole(field, query, boost),
+            None => self.whole_value(field, query, boost),
         }
     }
 
@@ -718,11 +718,11 @@ impl QueryBuilder<'_> {
             .collect();
         let first = slots.first().map_or(0, |(position, _)| *position);
         let stacked = slots.iter().any(|(_, texts)| texts.len() > 1);
-        let length = self.length_of(field.field);
+        let position_count = self.position_count_field(field.field);
         let inner: Clause = match slots.as_slice() {
             [] => return Box::new(EmptyQuery),
             [(_, texts)] => return boosted(self.term(field.field, texts, &[]), boost),
-            _ if stacked || length.is_some() => Box::new(Alternatives {
+            _ if stacked || position_count.is_some() => Box::new(Alternatives {
                 field: field.field,
                 slots: slots
                     .into_iter()
@@ -736,7 +736,7 @@ impl QueryBuilder<'_> {
                         )
                     })
                     .collect(),
-                length,
+                position_count,
             }),
             _ => Box::new(PhraseQuery::new_with_offset(
                 slots
@@ -755,8 +755,8 @@ impl QueryBuilder<'_> {
         boosted(self.statistics(field.field, inner, &[]), boost)
     }
 
-    pub(crate) fn whole(&self, field: TextField, query: &str, boost: f64) -> Clause {
-        let Analyzed::Whole(normalizer) = field.analyzed else {
+    pub(crate) fn whole_value(&self, field: TextField, query: &str, boost: f64) -> Clause {
+        let Analyzed::WholeValue(normalizer) = field.analyzed else {
             return self.match_words(field, query, Words::Any, boost);
         };
         let value = self.analysis.normalize(normalizer, query);
@@ -767,7 +767,7 @@ impl QueryBuilder<'_> {
     }
 
     pub(crate) fn prefix(&self, field: TextField, query: &str) -> Clause {
-        let Analyzed::Whole(normalizer) = field.analyzed else {
+        let Analyzed::WholeValue(normalizer) = field.analyzed else {
             return Box::new(EmptyQuery);
         };
         let value = self.analysis.normalize(normalizer, query);
@@ -1085,7 +1085,7 @@ impl Weight for MultiPhrase {
 struct Alternatives {
     field: Field,
     slots: Vec<(u32, Vec<Term>)>,
-    length: Option<Field>,
+    position_count: Option<Field>,
 }
 
 struct AlternativesWeight {
@@ -1127,7 +1127,7 @@ struct AlternativesScorer {
     doc: DocId,
     frequency: u32,
     bm25: Option<Bm25Weight>,
-    lengths: Option<Column<u64>>,
+    position_counts: Option<Column<u64>>,
     norms: tantivy::fieldnorm::FieldNormReader,
 }
 
@@ -1249,7 +1249,7 @@ impl Scorer for AlternativesScorer {
         let Some(bm25) = &self.bm25 else {
             return 1.0;
         };
-        let id = match &self.lengths {
+        let id = match &self.position_counts {
             Some(column) => length_id(column.first(self.doc).unwrap_or(0)),
             None => self.norms.fieldnorm_id(self.doc),
         };
@@ -1312,9 +1312,9 @@ impl Weight for AlternativesWeight {
             }
             slots.push((*offset, postings));
         }
-        let lengths = match self.query.length {
-            Some(length) => {
-                let name = reader.schema().get_field_name(length).to_owned();
+        let position_counts = match self.query.position_count {
+            Some(position_count) => {
+                let name = reader.schema().get_field_name(position_count).to_owned();
                 Some(reader.fast_fields().u64(&name)?)
             }
             None => None,
@@ -1325,7 +1325,7 @@ impl Weight for AlternativesWeight {
             doc: 0,
             frequency: 0,
             bm25: self.bm25.as_ref().map(|bm25| bm25.boost_by(boost)),
-            lengths,
+            position_counts,
             norms: reader.get_fieldnorms_reader(self.query.field)?,
         };
         scorer.find(0);
@@ -1401,7 +1401,7 @@ struct ScoredWeight {
 struct Columns {
     era_rank: Option<Column<u64>>,
     is_primary: Option<Column<bool>>,
-    viewers: Option<Column<i64>>,
+    viewer_count: Option<Column<i64>>,
     poem_count: Option<Column<i64>>,
 }
 
@@ -1411,8 +1411,8 @@ impl Columns {
         Self {
             era_rank: fast.u64(fast_fields::ERA_RANK).ok(),
             is_primary: fast.bool(fast_fields::IS_PRIMARY).ok(),
-            viewers: fast.i64(fast_fields::VIEWERS).ok(),
-            poem_count: fast.i64(fast_fields::POEMS_COUNT).ok(),
+            viewer_count: fast.i64(fast_fields::VIEWER_COUNT).ok(),
+            poem_count: fast.i64(fast_fields::POEM_COUNT).ok(),
         }
     }
 }
@@ -1509,14 +1509,14 @@ impl Scorer for ScoredScorer {
                     if primary == Some(false) { *weight } else { 1.0 }
                 }
                 Factor::Popularity { weight, pivot } => {
-                    let viewers = i64_to_f64(
+                    let viewer_count = i64_to_f64(
                         self.columns
-                            .viewers
+                            .viewer_count
                             .as_ref()
                             .and_then(|column| column.first(doc))
                             .unwrap_or(0),
                     );
-                    1.0 + weight * viewers / (viewers + pivot)
+                    1.0 + weight * viewer_count / (viewer_count + pivot)
                 }
                 Factor::PoetPopularity { factor } => {
                     let count = i64_to_f64(

@@ -12,8 +12,7 @@ use qafiyah_corpus::schema::{
 };
 use qafiyah_search::ENGLISH_LOCALE;
 
-use crate::corpus::Corpus;
-use crate::docs::{CorpusPoem, CorpusPoet};
+use crate::corpus::{Corpus, CorpusPoem, CorpusPoet};
 use crate::error::IndexerError;
 
 const CONNECT_TIMEOUT: Duration = Duration::from_secs(10);
@@ -55,11 +54,11 @@ struct PoemRow {
     #[diesel(select_expression = collections::name.nullable())]
     collection_name: Option<String>,
     #[diesel(select_expression = poet_stats::poems_count.nullable())]
-    poet_poems_count: Option<i64>,
+    poet_poem_count: Option<i64>,
     #[diesel(column_name = recension_of_id)]
     variant_of_id: Option<i32>,
     #[diesel(select_expression = poem_popularity::viewers.nullable())]
-    viewers: Option<i32>,
+    viewer_count: Option<i32>,
 }
 
 #[derive(Queryable, Selectable)]
@@ -74,7 +73,7 @@ struct PoetRow {
     #[diesel(select_expression = eras::slug)]
     era_slug: String,
     #[diesel(select_expression = poet_stats::poems_count.nullable())]
-    poems_count: Option<i64>,
+    poem_count: Option<i64>,
 }
 
 pub(crate) struct PgCorpus {
@@ -117,7 +116,7 @@ fn join_verses(verses: Vec<(i32, String)>) -> HashMap<i32, String> {
         .collect()
 }
 
-fn poem_sources(
+fn to_corpus_poems(
     rows: Vec<PoemRow>,
     verses: Vec<(i32, String)>,
     mut english_translation: EnglishTranslation,
@@ -155,8 +154,8 @@ fn poem_sources(
             poem_type_slug: row.poem_type_slug,
             collection_slug: row.collection_slug.unwrap_or_default(),
             collection_name: row.collection_name.unwrap_or_default(),
-            poet_poems_count: row.poet_poems_count.unwrap_or(0),
-            viewers: row.viewers,
+            poet_poem_count: row.poet_poem_count.unwrap_or(0),
+            viewer_count: row.viewer_count,
         })
         .collect()
 }
@@ -198,7 +197,7 @@ async fn stream_poem_batch(
     )
     .await?;
     let english_translation = list_english_translations(conn, &rows).await?;
-    Ok(poem_sources(rows, verses, english_translation))
+    Ok(to_corpus_poems(rows, verses, english_translation))
 }
 
 async fn list_english_translations(
@@ -301,7 +300,7 @@ async fn stream_poet_batch(
             Ok(CorpusPoet {
                 name_en,
                 nickname_en: nickname_en.unwrap_or_default(),
-                poems_count: i32::try_from(row.poems_count.unwrap_or(0)).map_err(|_| {
+                poem_count: i32::try_from(row.poem_count.unwrap_or(0)).map_err(|_| {
                     IndexerError::Postgres(format!(
                         "stream_poet_batch: poet {} poem count out of range",
                         row.id
@@ -364,9 +363,9 @@ mod tests {
             poem_type_slug: String::new(),
             collection_slug: None,
             collection_name: None,
-            poet_poems_count: None,
+            poet_poem_count: None,
             variant_of_id,
-            viewers: None,
+            viewer_count: None,
         }
     }
 
@@ -379,59 +378,68 @@ mod tests {
             verses: vec![(1, "first".into()), (1, "second".into())],
             poet_names: HashMap::from([(5, "Imru al-Qais".to_string())]),
         };
-        let sources = poem_sources(
+        let corpus_poems = to_corpus_poems(
             vec![translated, row(2, Some(1))],
             Vec::new(),
             english_translation,
         );
         assert_eq!(
             (
-                sources[0].title_en.as_str(),
-                sources[0].content_en.as_str(),
-                sources[0].poet_name_en.as_str()
+                corpus_poems[0].title_en.as_str(),
+                corpus_poems[0].content_en.as_str(),
+                corpus_poems[0].poet_name_en.as_str()
             ),
             ("Halt", "first\nsecond", "Imru al-Qais")
         );
         assert_eq!(
-            (sources[1].title_en.as_str(), sources[1].content_en.as_str()),
+            (
+                corpus_poems[1].title_en.as_str(),
+                corpus_poems[1].content_en.as_str()
+            ),
             ("", "")
         );
     }
 
     #[test]
     fn a_poem_with_no_verses_gets_an_empty_content_string() {
-        let sources = poem_sources(
+        let corpus_poems = to_corpus_poems(
             vec![row(1, None)],
             vec![(2, "other".into())],
             EnglishTranslation::default(),
         );
-        assert_eq!(sources[0].content, "");
+        assert_eq!(corpus_poems[0].content, "");
     }
 
     #[test]
     fn verses_join_with_a_newline_in_the_order_they_are_read_and_keep_empty_ones() {
         let verses = vec![(1, "a".into()), (1, String::new()), (1, "b".into())];
         assert_eq!(
-            poem_sources(vec![row(1, None)], verses, EnglishTranslation::default())[0].content,
+            to_corpus_poems(vec![row(1, None)], verses, EnglishTranslation::default())[0].content,
             "a\n\nb"
         );
     }
 
     #[test]
     fn a_variant_carries_the_id_of_its_primary() {
-        let sources = poem_sources(
+        let corpus_poems = to_corpus_poems(
             vec![row(1, None), row(2, Some(1))],
             Vec::new(),
             EnglishTranslation::default(),
         );
-        assert_eq!((sources[0].primary_id, sources[0].is_primary), (1, true));
-        assert_eq!((sources[1].primary_id, sources[1].is_primary), (1, false));
+        assert_eq!(
+            (corpus_poems[0].primary_id, corpus_poems[0].is_primary),
+            (1, true)
+        );
+        assert_eq!(
+            (corpus_poems[1].primary_id, corpus_poems[1].is_primary),
+            (1, false)
+        );
     }
 
     #[test]
     fn a_poem_outside_any_collection_gets_an_empty_collection_slug() {
         assert_eq!(
-            poem_sources(
+            to_corpus_poems(
                 vec![row(1, None)],
                 Vec::new(),
                 EnglishTranslation::default()
@@ -496,9 +504,12 @@ mod tests {
             .await
             .optional()
             .expect("a viewed poem lookup");
-        if let Some((id, viewers)) = viewed {
+        if let Some((id, viewer_count)) = viewed {
             let batch = corpus.list_poems_after(id - 1, 1).await.expect("a batch");
-            assert_eq!((batch[0].id, batch[0].viewers), (id, Some(viewers)));
+            assert_eq!(
+                (batch[0].id, batch[0].viewer_count),
+                (id, Some(viewer_count))
+            );
         }
     }
 

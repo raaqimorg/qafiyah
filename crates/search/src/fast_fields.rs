@@ -1,9 +1,9 @@
 pub const ID: &str = "id";
-pub const PRIMARY_ID: &str = "primaryId";
-pub const IS_PRIMARY: &str = "isPrimary";
-pub const VIEWERS: &str = "viewers";
-pub const ERA_RANK: &str = "eraRank";
-pub const POEMS_COUNT: &str = "poemsCount";
+pub const PRIMARY_ID: &str = "primary_id";
+pub const IS_PRIMARY: &str = "is_primary";
+pub const VIEWER_COUNT: &str = "viewer_count";
+pub const ERA_RANK: &str = "era_rank";
+pub const POEM_COUNT: &str = "poem_count";
 
 #[cfg(test)]
 mod tests {
@@ -30,8 +30,11 @@ mod tests {
         }
         assert!(matches!(field_type(&poems, PRIMARY_ID), FieldType::I64(_)));
         assert!(matches!(field_type(&poems, IS_PRIMARY), FieldType::Bool(_)));
-        assert!(matches!(field_type(&poems, VIEWERS), FieldType::I64(_)));
+        assert!(matches!(
+            field_type(&poems, VIEWER_COUNT),
+            FieldType::I64(_)
+        ));
         assert!(matches!(field_type(&poems, ERA_RANK), FieldType::U64(_)));
-        assert!(matches!(field_type(&poets, POEMS_COUNT), FieldType::I64(_)));
+        assert!(matches!(field_type(&poets, POEM_COUNT), FieldType::I64(_)));
     }
 }

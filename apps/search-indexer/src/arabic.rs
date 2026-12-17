@@ -56,7 +56,7 @@ mod tests {
     #[test]
     fn matches_the_shared_vectors() {
         let vectors: Vec<Vector> = serde_json::from_str(VECTORS_JSON).expect("vectors malformed");
-        let rules = qafiyah_search::folding_rules().expect("the folding rules");
+        let rules = qafiyah_search::letter_folding_rules().expect("the folding rules");
         assert!(vectors.len() >= 26, "expected the full vector set");
         for v in &vectors {
             assert_eq!(

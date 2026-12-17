@@ -196,7 +196,7 @@ mod tests {
 
     fn marked(content: &str, marks: &[Mark]) -> Option<String> {
         let analysis = Analysis::load().expect("analysis");
-        let spans = analysis.positions(qafiyah_search::Analyzer::Normalized, content);
+        let spans = analysis.token_spans(qafiyah_search::Analyzer::Normalized, content);
         let doc = AnalyzedText {
             analysis,
             content: content.to_string(),

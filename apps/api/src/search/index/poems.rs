@@ -12,7 +12,7 @@ use super::query::{
 };
 use super::rules::{
     ALL_BUT_ONE, CLASSICAL_ERA_WEIGHT, FUZZY_WORD_MIN_LETTERS, NAMED_COLLECTION_AND_POET_WORDS,
-    NAMED_COLLECTION_WORDS, ONE_WORD_POET_MIN_POEMS, POPULARITY_PIVOT, POPULARITY_WEIGHT,
+    NAMED_COLLECTION_WORDS, ONE_WORD_POET_MIN_POEM_COUNT, POPULARITY_PIVOT, POPULARITY_WEIGHT,
     RECALL_FLOOR, RESPACED_SHARE, STANDALONE_HAMZA, TYPED_HAMZA_WEIGHT, VARIANT_WEIGHT,
     VERBATIM_ERA_STEP, VERBATIM_FLOOR, VERBATIM_MIN_WORDS, VERBATIM_TIE_BREAKER,
     WHOLE_POET_NAME_MIN_WORDS, WORD_PAIRS_MIN_WORDS, WORD_PAIRS_ONE_WRONG_WORD_BREAKS, folded,
@@ -51,7 +51,7 @@ impl PoemQuery<'_> {
                 stemmed: fields.title_stemmed,
                 poet_normalized: None,
                 weight: 4,
-                whole_title: Some((fields.title_exact, fields.title_spelled)),
+                whole_title: Some((fields.title_exact, fields.title_hamza_spelled)),
             },
             PoemFieldSpec {
                 normalized: fields.content,
@@ -66,8 +66,8 @@ impl PoemQuery<'_> {
     fn poet_with_many_poems(&self) -> Clause {
         Box::new(RangeQuery::new(
             Bound::Included(Term::from_field_i64(
-                self.fields.poet_poems_count,
-                ONE_WORD_POET_MIN_POEMS,
+                self.fields.poet_poem_count,
+                ONE_WORD_POET_MIN_POEM_COUNT,
             )),
             Bound::Unbounded,
         ))
@@ -139,7 +139,7 @@ impl PoemQuery<'_> {
             self.builder
                 .match_words(self.fields.collection_name_stemmed, query, Words::Any, 1.0),
             self.builder.match_words(
-                self.fields.poet_name_name,
+                self.fields.poet_name_name_normalized,
                 query,
                 Words::AtLeast(NAMED_COLLECTION_AND_POET_WORDS),
                 1.0,
@@ -181,7 +181,8 @@ impl PoemQuery<'_> {
             ),
             self.named_collection(query),
             self.collection_poem(query),
-            self.builder.phrase(fields.poet_name_name, query, 1.0),
+            self.builder
+                .phrase(fields.poet_name_name_normalized, query, 1.0),
         ];
         admitted.extend(self.respaced_phrases(query));
         admitted.extend(self.word_pairs(query));
@@ -219,7 +220,7 @@ impl PoemQuery<'_> {
             let weight = spec.weight;
             if let Some((exact, spelled)) = spec.whole_title {
                 if verbatim {
-                    should.push(self.builder.whole(
+                    should.push(self.builder.whole_value(
                         exact,
                         query,
                         tier_score(tier::WHOLE_TITLE.saturating_mul(weight)),
@@ -241,7 +242,7 @@ impl PoemQuery<'_> {
                     let respaced = any(self.respaced_phrase_in(spec.normalized, query, 1.0));
                     let starts = self.builder.prefix(exact, query);
                     should.push(titled(
-                        self.builder.whole(exact, query, 1.0),
+                        self.builder.whole_value(exact, query, 1.0),
                         as_typed.box_clone(),
                         tier::TITLE_EXACT,
                     ));
@@ -294,12 +295,16 @@ impl PoemQuery<'_> {
             (
                 any(vec![
                     self.builder.cross_fields(
-                        &[self.fields.title_spelled, self.fields.content_spelled],
+                        &[
+                            self.fields.title_hamza_spelled,
+                            self.fields.content_hamza_spelled,
+                        ],
                         &words.join(" "),
                         Words::All,
                         1.0,
                     ),
-                    self.builder.phrase(self.fields.poet_name_name, query, 1.0),
+                    self.builder
+                        .phrase(self.fields.poet_name_name_normalized, query, 1.0),
                 ]),
                 TYPED_HAMZA_WEIGHT,
             )
@@ -351,13 +356,13 @@ impl PoemQuery<'_> {
         let fields = self.fields;
         if is_exact {
             return vec![Mark::phrase(
-                fields.content_hamza,
+                fields.content_hamza_kept,
                 self.builder.tokens(Analyzer::HamzaKept, query),
             )];
         }
         if query.contains(STANDALONE_HAMZA) {
             return vec![Mark::any(
-                fields.content_hamza,
+                fields.content_hamza_kept,
                 self.builder.tokens(Analyzer::HamzaKept, query),
             )];
         }
@@ -453,8 +458,9 @@ impl PoemQuery<'_> {
         } else if params.is_exact {
             let exact = best_of(
                 vec![
-                    self.builder.phrase(self.fields.title_hamza, text, 1.0),
-                    self.builder.phrase(self.fields.content_hamza, text, 1.0),
+                    self.builder.phrase(self.fields.title_hamza_kept, text, 1.0),
+                    self.builder
+                        .phrase(self.fields.content_hamza_kept, text, 1.0),
                 ],
                 0.0,
             );
@@ -496,7 +502,10 @@ impl PoemQuery<'_> {
             verbatim_group.extend(self.respaced_phrases(text));
             let asked_for_poet = asked && topic.is_none();
             let names_a_poet = word_count(text) >= WHOLE_POET_NAME_MIN_WORDS;
-            let poet_phrase = || self.builder.phrase(self.fields.poet_name_name, text, 1.0);
+            let poet_phrase = || {
+                self.builder
+                    .phrase(self.fields.poet_name_name_normalized, text, 1.0)
+            };
             if asked_for_poet && names_a_poet {
                 ranking.push(constant(poet_phrase(), tier::WHOLE_POET_NAME));
                 verbatim_group.push(poet_phrase());
@@ -508,7 +517,10 @@ impl PoemQuery<'_> {
                         tier::WHOLE_POET_NAME,
                     ));
                 }
-                let whole_name = || self.builder.whole(self.fields.poet_name_compact, text, 1.0);
+                let whole_name = || {
+                    self.builder
+                        .whole_value(self.fields.poet_name_compact, text, 1.0)
+                };
                 ranking.push(if names_a_poet {
                     constant(whole_name(), tier::WHOLE_POET_NAME)
                 } else {

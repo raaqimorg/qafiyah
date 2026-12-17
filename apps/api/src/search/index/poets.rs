@@ -144,11 +144,11 @@ fn arabic_query(
             Words::All,
         ),
         builder.fuzzy_all(fields.name, query, FUZZY_LOW, FUZZY_HIGH, prefix_letters),
-        builder.whole(fields.name_compact, query, 1.0),
+        builder.whole_value(fields.name_compact, query, 1.0),
     ]));
     let should = vec![
-        builder.whole(fields.name_exact, query, tier_score(poet_boost::EXACT)),
-        builder.whole(fields.name_compact, query, tier_score(poet_boost::EXACT)),
+        builder.whole_value(fields.name_exact, query, tier_score(poet_boost::EXACT)),
+        builder.whole_value(fields.name_compact, query, tier_score(poet_boost::EXACT)),
         builder.phrase(fields.name, query, tier_score(poet_boost::PHRASE)),
         builder.match_words(
             fields.name_autocomplete,

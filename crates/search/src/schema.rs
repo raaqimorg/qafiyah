@@ -14,7 +14,7 @@ const INDEX_HASH_LENGTH: usize = 16;
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Analyzed {
     Text(Analyzer),
-    Whole(Normalizer),
+    WholeValue(Normalizer),
 }
 
 #[derive(Clone, Copy, Debug)]
@@ -24,13 +24,19 @@ pub struct TextField {
 }
 
 #[derive(Clone, Copy, Debug)]
+pub struct PositionCount {
+    pub text: TextField,
+    pub count: Field,
+}
+
+#[derive(Clone, Copy, Debug)]
 pub struct PoemFields {
     pub id: Field,
     pub primary_id: Field,
     pub is_primary: Field,
-    pub viewers: Field,
+    pub viewer_count: Field,
     pub era_rank: Field,
-    pub poet_poems_count: Field,
+    pub poet_poem_count: Field,
     pub poet_slug: Field,
     pub era_slug: Field,
     pub meter_slug: Field,
@@ -39,17 +45,17 @@ pub struct PoemFields {
     pub poem_type_slug: Field,
     pub collection_slug: Field,
     pub title: TextField,
-    pub title_hamza: TextField,
-    pub title_spelled: TextField,
+    pub title_hamza_kept: TextField,
+    pub title_hamza_spelled: TextField,
     pub title_exact: TextField,
     pub title_stemmed: TextField,
     pub content: TextField,
-    pub content_hamza: TextField,
-    pub content_spelled: TextField,
+    pub content_hamza_kept: TextField,
+    pub content_hamza_spelled: TextField,
     pub content_stemmed: TextField,
     pub poet_name: TextField,
     pub poet_name_stemmed: TextField,
-    pub poet_name_name: TextField,
+    pub poet_name_name_normalized: TextField,
     pub poet_name_compact: TextField,
     pub collection_name: TextField,
     pub collection_name_stemmed: TextField,
@@ -58,16 +64,16 @@ pub struct PoemFields {
     pub poet_name_en: TextField,
     pub content_spans: Field,
     pub content_stemmed_spans: Field,
-    pub content_hamza_spans: Field,
+    pub content_hamza_kept_spans: Field,
     pub content_en_spans: Field,
-    pub lengths: [(TextField, Field); 1],
-    pub source: Field,
+    pub position_counts: [PositionCount; 1],
+    pub stored: Field,
 }
 
 #[derive(Clone, Copy, Debug)]
 pub struct PoetFields {
     pub id: Field,
-    pub poems_count: Field,
+    pub poem_count: Field,
     pub name_sort: Field,
     pub era_slug: Field,
     pub name: TextField,
@@ -81,8 +87,8 @@ pub struct PoetFields {
     pub name_en: TextField,
     pub name_en_autocomplete: TextField,
     pub nickname_en: TextField,
-    pub lengths: [(TextField, Field); 6],
-    pub source: Field,
+    pub position_counts: [PositionCount; 6],
+    pub stored: Field,
 }
 
 fn indexed_text() -> TextOptions {
@@ -100,10 +106,10 @@ fn text(builder: &mut SchemaBuilder, name: &str, analyzer: Analyzer) -> TextFiel
     }
 }
 
-fn whole(builder: &mut SchemaBuilder, name: &str, normalizer: Normalizer) -> TextField {
+fn whole_value(builder: &mut SchemaBuilder, name: &str, normalizer: Normalizer) -> TextField {
     TextField {
         field: builder.add_text_field(name, indexed_text()),
-        analyzed: Analyzed::Whole(normalizer),
+        analyzed: Analyzed::WholeValue(normalizer),
     }
 }
 
@@ -113,48 +119,56 @@ fn slug_field(builder: &mut SchemaBuilder, name: &str) -> Field {
 
 pub fn poems_schema() -> (Schema, PoemFields) {
     let mut builder = Schema::builder();
-    let poet_name_name = text(&mut builder, "poetName_name", Analyzer::NameNormalized);
+    let poet_name_name_normalized = text(
+        &mut builder,
+        "poet_name_name_normalized",
+        Analyzer::NameNormalized,
+    );
     let fields = PoemFields {
         id: builder.add_i64_field(fast_fields::ID, FAST | INDEXED),
         primary_id: builder.add_i64_field(fast_fields::PRIMARY_ID, FAST),
         is_primary: builder.add_bool_field(fast_fields::IS_PRIMARY, FAST | INDEXED),
-        viewers: builder.add_i64_field(fast_fields::VIEWERS, FAST),
+        viewer_count: builder.add_i64_field(fast_fields::VIEWER_COUNT, FAST),
         era_rank: builder.add_u64_field(fast_fields::ERA_RANK, FAST),
-        poet_poems_count: builder.add_i64_field("poetPoemsCount", FAST | INDEXED),
-        poet_slug: slug_field(&mut builder, "poetSlug"),
-        era_slug: slug_field(&mut builder, "eraSlug"),
-        meter_slug: slug_field(&mut builder, "meterSlug"),
-        theme_slug: slug_field(&mut builder, "themeSlug"),
-        rhyme_slug: slug_field(&mut builder, "rhymeSlug"),
-        poem_type_slug: slug_field(&mut builder, "poemTypeSlug"),
-        collection_slug: slug_field(&mut builder, "collectionSlug"),
+        poet_poem_count: builder.add_i64_field("poet_poem_count", FAST | INDEXED),
+        poet_slug: slug_field(&mut builder, "poet_slug"),
+        era_slug: slug_field(&mut builder, "era_slug"),
+        meter_slug: slug_field(&mut builder, "meter_slug"),
+        theme_slug: slug_field(&mut builder, "theme_slug"),
+        rhyme_slug: slug_field(&mut builder, "rhyme_slug"),
+        poem_type_slug: slug_field(&mut builder, "poem_type_slug"),
+        collection_slug: slug_field(&mut builder, "collection_slug"),
         title: text(&mut builder, "title", Analyzer::Normalized),
-        title_hamza: text(&mut builder, "title_hamza", Analyzer::HamzaKept),
-        title_spelled: text(&mut builder, "title_spelled", Analyzer::HamzaSpelled),
-        title_exact: whole(&mut builder, "title_exact", Normalizer::Exact),
+        title_hamza_kept: text(&mut builder, "title_hamza_kept", Analyzer::HamzaKept),
+        title_hamza_spelled: text(&mut builder, "title_hamza_spelled", Analyzer::HamzaSpelled),
+        title_exact: whole_value(&mut builder, "title_exact", Normalizer::Exact),
         title_stemmed: text(&mut builder, "title_stemmed", Analyzer::Stemmed),
         content: text(&mut builder, "content", Analyzer::Normalized),
-        content_hamza: text(&mut builder, "content_hamza", Analyzer::HamzaKept),
-        content_spelled: text(&mut builder, "content_spelled", Analyzer::HamzaSpelled),
+        content_hamza_kept: text(&mut builder, "content_hamza_kept", Analyzer::HamzaKept),
+        content_hamza_spelled: text(
+            &mut builder,
+            "content_hamza_spelled",
+            Analyzer::HamzaSpelled,
+        ),
         content_stemmed: text(&mut builder, "content_stemmed", Analyzer::Stemmed),
-        poet_name: text(&mut builder, "poetName", Analyzer::Normalized),
-        poet_name_stemmed: text(&mut builder, "poetName_stemmed", Analyzer::Stemmed),
-        poet_name_name,
-        poet_name_compact: whole(&mut builder, "poetName_compact", Normalizer::Compact),
-        collection_name: text(&mut builder, "collectionName", Analyzer::Normalized),
-        collection_name_stemmed: text(&mut builder, "collectionName_stemmed", Analyzer::Stemmed),
-        title_en: text(&mut builder, "title_en", Analyzer::English),
-        content_en: text(&mut builder, "content_en", Analyzer::English),
-        poet_name_en: text(&mut builder, "poetName_en", Analyzer::English),
-        content_spans: builder.add_bytes_field("contentSpans", STORED),
-        content_stemmed_spans: builder.add_bytes_field("contentStemmedSpans", STORED),
-        content_hamza_spans: builder.add_bytes_field("contentHamzaSpans", STORED),
-        content_en_spans: builder.add_bytes_field("contentEnSpans", STORED),
-        lengths: [(
-            poet_name_name,
-            builder.add_u64_field("poetName_name_length", FAST),
-        )],
-        source: builder.add_text_field("source", STORED),
+        poet_name: text(&mut builder, "poet_name", Analyzer::Normalized),
+        poet_name_stemmed: text(&mut builder, "poet_name_stemmed", Analyzer::Stemmed),
+        poet_name_name_normalized,
+        poet_name_compact: whole_value(&mut builder, "poet_name_compact", Normalizer::Compact),
+        collection_name: text(&mut builder, "collection_name", Analyzer::Normalized),
+        collection_name_stemmed: text(&mut builder, "collection_name_stemmed", Analyzer::Stemmed),
+        title_en: text(&mut builder, "title_en", Analyzer::EnglishStemmed),
+        content_en: text(&mut builder, "content_en", Analyzer::EnglishStemmed),
+        poet_name_en: text(&mut builder, "poet_name_en", Analyzer::EnglishStemmed),
+        content_spans: builder.add_bytes_field("content_spans", STORED),
+        content_stemmed_spans: builder.add_bytes_field("content_stemmed_spans", STORED),
+        content_hamza_kept_spans: builder.add_bytes_field("content_hamza_kept_spans", STORED),
+        content_en_spans: builder.add_bytes_field("content_en_spans", STORED),
+        position_counts: [PositionCount {
+            text: poet_name_name_normalized,
+            count: builder.add_u64_field("poet_name_name_normalized_position_count", FAST),
+        }],
+        stored: builder.add_text_field("stored", STORED),
     };
     (builder.build(), fields)
 }
@@ -175,37 +189,43 @@ pub fn poets_schema() -> (Schema, PoetFields) {
         "nickname_autocomplete",
         Analyzer::NameAutocomplete,
     );
-    let lengths = [
-        (name, "name_length"),
-        (name_stemmed, "name_stemmed_length"),
-        (name_autocomplete, "name_autocomplete_length"),
-        (nickname, "nickname_length"),
-        (nickname_stemmed, "nickname_stemmed_length"),
-        (nickname_autocomplete, "nickname_autocomplete_length"),
+    let position_counts = [
+        (name, "name_position_count"),
+        (name_stemmed, "name_stemmed_position_count"),
+        (name_autocomplete, "name_autocomplete_position_count"),
+        (nickname, "nickname_position_count"),
+        (nickname_stemmed, "nickname_stemmed_position_count"),
+        (
+            nickname_autocomplete,
+            "nickname_autocomplete_position_count",
+        ),
     ]
-    .map(|(field, length)| (field, builder.add_u64_field(length, FAST)));
+    .map(|(text, count)| PositionCount {
+        text,
+        count: builder.add_u64_field(count, FAST),
+    });
     let fields = PoetFields {
         id: builder.add_i64_field(fast_fields::ID, FAST | INDEXED),
-        poems_count: builder.add_i64_field(fast_fields::POEMS_COUNT, FAST),
-        name_sort: builder.add_text_field("nameSort", STRING | FAST),
-        era_slug: slug_field(&mut builder, "eraSlug"),
+        poem_count: builder.add_i64_field(fast_fields::POEM_COUNT, FAST),
+        name_sort: builder.add_text_field("name_sort", STRING | FAST),
+        era_slug: slug_field(&mut builder, "era_slug"),
         name,
-        name_exact: whole(&mut builder, "name_exact", Normalizer::Exact),
-        name_compact: whole(&mut builder, "name_compact", Normalizer::Compact),
+        name_exact: whole_value(&mut builder, "name_exact", Normalizer::Exact),
+        name_compact: whole_value(&mut builder, "name_compact", Normalizer::Compact),
         name_stemmed,
         name_autocomplete,
         nickname,
         nickname_stemmed,
         nickname_autocomplete,
-        name_en: text(&mut builder, "name_en", Analyzer::English),
+        name_en: text(&mut builder, "name_en", Analyzer::EnglishStemmed),
         name_en_autocomplete: text(
             &mut builder,
             "name_en_autocomplete",
             Analyzer::EnglishAutocomplete,
         ),
-        nickname_en: text(&mut builder, "nickname_en", Analyzer::English),
-        lengths,
-        source: builder.add_text_field("source", STORED),
+        nickname_en: text(&mut builder, "nickname_en", Analyzer::EnglishStemmed),
+        position_counts,
+        stored: builder.add_text_field("stored", STORED),
     };
     (builder.build(), fields)
 }

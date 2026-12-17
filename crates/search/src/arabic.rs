@@ -14,9 +14,9 @@ const DECIMAL_ZEROS: [u32; 37] = [
     0xFF10,
 ];
 
-pub(crate) fn normalize(word: &str) -> String {
+pub(crate) fn normalize_letters(word: &str) -> String {
     word.chars()
-        .filter_map(|letter| match letter {
+        .filter_map(|character| match character {
             '\u{0622}' | '\u{0623}' | '\u{0625}' => Some(ALEF),
             '\u{0649}' => Some(YEH),
             '\u{0629}' => Some(HEH),
@@ -28,19 +28,19 @@ pub(crate) fn normalize(word: &str) -> String {
 
 pub(crate) fn ascii_digits(word: &str) -> String {
     word.chars()
-        .map(|letter| {
-            let code = u32::from(letter);
+        .map(|character| {
+            let code = u32::from(character);
             DECIMAL_ZEROS
                 .iter()
                 .find(|zero| code >= **zero && code.saturating_sub(**zero) < 10)
                 .and_then(|zero| char::from_digit(code.saturating_sub(*zero), 10))
-                .unwrap_or(letter)
+                .unwrap_or(character)
         })
         .collect()
 }
 
-pub(crate) fn is_decimal_digit(letter: char) -> bool {
-    let code = u32::from(letter);
+pub(crate) fn is_decimal_digit(character: char) -> bool {
+    let code = u32::from(character);
     DECIMAL_ZEROS
         .iter()
         .any(|zero| code >= *zero && code.saturating_sub(*zero) < 10)
@@ -50,35 +50,35 @@ pub(crate) fn lowercase(word: &str) -> String {
     word.chars().flat_map(char::to_lowercase).collect()
 }
 
-fn starts_with_checked(letters: &[char], prefix: &[char]) -> bool {
+fn starts_with_checked(characters: &[char], prefix: &[char]) -> bool {
     let long_enough = if prefix.len() == 1 {
-        letters.len() >= 4
+        characters.len() >= 4
     } else {
-        letters.len() >= prefix.len().saturating_add(2)
+        characters.len() >= prefix.len().saturating_add(2)
     };
-    long_enough && letters.starts_with(prefix)
+    long_enough && characters.starts_with(prefix)
 }
 
-fn ends_with_checked(letters: &[char], suffix: &[char]) -> bool {
-    letters.len() >= suffix.len().saturating_add(2) && letters.ends_with(suffix)
+fn ends_with_checked(characters: &[char], suffix: &[char]) -> bool {
+    characters.len() >= suffix.len().saturating_add(2) && characters.ends_with(suffix)
 }
 
 pub(crate) fn light_stem(word: &str) -> String {
-    let mut letters: Vec<char> = word.chars().collect();
+    let mut characters: Vec<char> = word.chars().collect();
     for prefix in PREFIXES {
         let prefix: Vec<char> = prefix.chars().collect();
-        if starts_with_checked(&letters, &prefix) {
-            letters.drain(..prefix.len());
+        if starts_with_checked(&characters, &prefix) {
+            characters.drain(..prefix.len());
             break;
         }
     }
     for suffix in SUFFIXES {
         let suffix: Vec<char> = suffix.chars().collect();
-        if ends_with_checked(&letters, &suffix) {
-            letters.truncate(letters.len().saturating_sub(suffix.len()));
+        if ends_with_checked(&characters, &suffix) {
+            characters.truncate(characters.len().saturating_sub(suffix.len()));
         }
     }
-    letters.into_iter().collect()
+    characters.into_iter().collect()
 }
 
 pub(crate) fn stopwords() -> HashSet<String> {
@@ -104,8 +104,8 @@ mod tests {
 
     #[test]
     fn the_normalizer_folds_alef_yeh_and_teh_marbuta_and_drops_the_marks() {
-        assert_eq!(normalize("أَحْمَدُ"), "احمد");
-        assert_eq!(normalize("مدرسة على"), "مدرسه علي");
+        assert_eq!(normalize_letters("أَحْمَدُ"), "احمد");
+        assert_eq!(normalize_letters("مدرسة على"), "مدرسه علي");
     }
 
     #[test]
