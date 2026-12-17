@@ -2,18 +2,18 @@ import { CACHE_NONE } from '@/lib/server/cache';
 
 import type { User } from './types';
 
-export type ViewerPayload = {
+export type CurrentUser = {
   readonly displayName: string | null;
   readonly avatarUrl: string | null;
 };
 
-export function viewerResponse(viewer: User | undefined): Response {
-  if (viewer === undefined) {
+export function currentUserResponse(user: User | undefined): Response {
+  if (user === undefined) {
     return new Response(null, { status: 204, headers: { 'Cache-Control': CACHE_NONE } });
   }
-  const payload: ViewerPayload = {
-    displayName: viewer.displayName ?? viewer.email,
-    avatarUrl: viewer.avatarUrl,
+  const payload: CurrentUser = {
+    displayName: user.displayName ?? user.email,
+    avatarUrl: user.avatarUrl,
   };
   return new Response(JSON.stringify(payload), {
     status: 200,

@@ -17,7 +17,7 @@ export function readSessionId(cookieHeader: string | null): string | undefined {
   return undefined;
 }
 
-export async function resolveViewer(cookieHeader: string | null): Promise<User | undefined> {
+export async function findUserBySession(cookieHeader: string | null): Promise<User | undefined> {
   const id = readSessionId(cookieHeader);
   if (id === undefined) return undefined;
   const result = await accountFetch<User>('/sessions/resolve', {

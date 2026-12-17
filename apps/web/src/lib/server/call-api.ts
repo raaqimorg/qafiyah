@@ -24,9 +24,9 @@ type Attempt<D> = {
   readonly locale?: string | null;
 };
 
-const delay = (ms: number): Promise<void> =>
+const delay = (milliseconds: number): Promise<void> =>
   new Promise((resolve) => {
-    setTimeout(resolve, ms);
+    setTimeout(resolve, milliseconds);
   });
 
 async function attempt<D>(factory: () => Promise<FetchResult<D>>): Promise<Attempt<D>> {

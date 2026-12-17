@@ -8,7 +8,7 @@ import {
   CLIENT_IP_HEADER,
 } from '@qafiyah/config';
 
-const PROXY_TIMEOUT_MS = 8000;
+const PROXY_TIMEOUT_MILLISECONDS = 8000;
 const FORWARDED_RESPONSE_HEADERS = [
   'content-type',
   'cache-control',
@@ -38,7 +38,10 @@ export async function proxyRequest({ params, request, url }: ProxyContext): Prom
   const target = `${INTERNAL_API_URL}${API_V1_PREFIX}/${path}${url.search}`;
   let upstream: Response;
   try {
-    upstream = await fetch(target, { headers, signal: AbortSignal.timeout(PROXY_TIMEOUT_MS) });
+    upstream = await fetch(target, {
+      headers,
+      signal: AbortSignal.timeout(PROXY_TIMEOUT_MILLISECONDS),
+    });
   } catch {
     return new Response(null, { status: 502, headers: { 'Cache-Control': 'no-store' } });
   }

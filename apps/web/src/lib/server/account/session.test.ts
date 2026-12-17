@@ -1,6 +1,11 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { readSessionId, resolveViewer, SESSION_COOKIE, sessionCookieAttributes } from './session';
+import {
+  readSessionId,
+  findUserBySession,
+  SESSION_COOKIE,
+  sessionCookieAttributes,
+} from './session';
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -33,12 +38,12 @@ describe('sessionCookieAttributes', () => {
   });
 });
 
-describe('resolveViewer', () => {
+describe('findUserBySession', () => {
   it('returns undefined when there is no session cookie', async () => {
-    expect(await resolveViewer(null)).toBeUndefined();
+    expect(await findUserBySession(null)).toBeUndefined();
   });
 
-  it('fetches the profile and reads it as camelCase', async () => {
+  it('fetches the user and reads it as camelCase', async () => {
     vi.stubGlobal(
       'fetch',
       vi.fn(
@@ -54,8 +59,8 @@ describe('resolveViewer', () => {
           )
       )
     );
-    const profile = await resolveViewer(`${SESSION_COOKIE}=abc123`);
-    expect(profile).toEqual({
+    const user = await findUserBySession(`${SESSION_COOKIE}=abc123`);
+    expect(user).toEqual({
       id: 1,
       email: 'a@b.test',
       displayName: 'أ',
@@ -68,6 +73,6 @@ describe('resolveViewer', () => {
       'fetch',
       vi.fn(async () => new Response(null, { status: 404 }))
     );
-    expect(await resolveViewer(`${SESSION_COOKIE}=expired`)).toBeUndefined();
+    expect(await findUserBySession(`${SESSION_COOKIE}=expired`)).toBeUndefined();
   });
 });

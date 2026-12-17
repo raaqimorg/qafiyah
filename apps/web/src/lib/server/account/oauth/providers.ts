@@ -30,7 +30,7 @@ export const PROVIDERS: Readonly<Record<ProviderName, Provider>> = {
   },
 };
 
-export function resolveProvider(raw: string | undefined): ProviderName | undefined {
+export function findProvider(raw: string | undefined): ProviderName | undefined {
   return PROVIDER_NAMES.find((candidate) => candidate === raw);
 }
 

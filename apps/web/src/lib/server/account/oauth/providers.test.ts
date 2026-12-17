@@ -1,18 +1,18 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { authorizeUrl, PROVIDERS, resolveProvider } from './providers';
+import { authorizeUrl, PROVIDERS, findProvider } from './providers';
 
-describe('resolveProvider', () => {
+describe('findProvider', () => {
   it('accepts the two supported providers', () => {
-    expect(resolveProvider('google')).toBe('google');
-    expect(resolveProvider('github')).toBe('github');
+    expect(findProvider('google')).toBe('google');
+    expect(findProvider('github')).toBe('github');
   });
 
   it('refuses anything else', () => {
-    expect(resolveProvider('facebook')).toBeUndefined();
-    expect(resolveProvider('')).toBeUndefined();
-    expect(resolveProvider(undefined)).toBeUndefined();
-    expect(resolveProvider('../../etc')).toBeUndefined();
+    expect(findProvider('facebook')).toBeUndefined();
+    expect(findProvider('')).toBeUndefined();
+    expect(findProvider(undefined)).toBeUndefined();
+    expect(findProvider('../../etc')).toBeUndefined();
   });
 });
 

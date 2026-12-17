@@ -36,7 +36,7 @@ Astro.response.headers.set('Cache-Control', CACHE_HTML);
 </Layout>
 
 <script>
-  const SLIDE_MS = 4000;
+  const SLIDE_MILLISECONDS = 4000;
   const slides = document.querySelectorAll('[data-sponsor-examples] > aside');
   if (slides.length > 1 && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
     let current = 0;
@@ -44,6 +44,6 @@ Astro.response.headers.set('Cache-Control', CACHE_HTML);
       slides[current]?.classList.add('opacity-0', 'blur-sm');
       current = (current + 1) % slides.length;
       slides[current]?.classList.remove('opacity-0', 'blur-sm');
-    }, SLIDE_MS);
+    }, SLIDE_MILLISECONDS);
   }
 </script>

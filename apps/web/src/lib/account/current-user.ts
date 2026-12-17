@@ -6,7 +6,7 @@ import {
 import { SIGNED_IN_HINT_COOKIE, signedInHintCookie } from '@/lib/account/signed-in-hint';
 import { getLocalStorage } from '@/lib/browser/storage';
 
-import type { ViewerPayload } from '@/lib/server/account/current-user-response';
+import type { CurrentUser } from '@/lib/server/account/current-user-response';
 
 const AVATAR_SIZE_PIXELS = 48;
 const AVATAR_RETRY_MILLISECONDS = 5 * 60 * 1000;
@@ -62,7 +62,7 @@ function pickAvatar(user: CachedUser): Pick<CachedUser, 'avatarData' | 'avatarFa
   return { avatarData: user.avatarData, avatarFailedAt: user.avatarFailedAt };
 }
 
-async function loadAvatar(payload: ViewerPayload): Promise<CachedUser> {
+async function loadAvatar(payload: CurrentUser): Promise<CachedUser> {
   if (payload.avatarUrl === null) return { ...payload, avatarData: null, avatarFailedAt: null };
   const storage = getLocalStorage();
   const previous = storage === undefined ? undefined : readCachedUser(storage);
@@ -81,7 +81,7 @@ async function fetchCurrentUser(): Promise<CurrentUserLoad> {
   try {
     const response = await fetch('/api/me', { credentials: 'same-origin' });
     // oxlint-disable-next-line typescript/no-unsafe-assignment -- the /api/me response is the app's own typed contract
-    const payload: ViewerPayload | undefined =
+    const payload: CurrentUser | undefined =
       response.status === 204 ? undefined : await response.json();
     syncSignedInHint(payload !== undefined);
     if (payload === undefined) {

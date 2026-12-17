@@ -6,7 +6,7 @@ import {
   OAUTH_GOOGLE_CLIENT_SECRET,
 } from '@/lib/server/env';
 
-const EXCHANGE_TIMEOUT_MS = 8000;
+const EXCHANGE_TIMEOUT_MILLISECONDS = 8000;
 
 export type VerifiedIdentity = {
   readonly provider: ProviderName;
@@ -42,7 +42,7 @@ function credentials(provider: ProviderName): readonly [string, string] {
     : [OAUTH_GITHUB_CLIENT_ID, OAUTH_GITHUB_CLIENT_SECRET];
 }
 
-async function accessToken(
+async function fetchAccessToken(
   provider: ProviderName,
   code: string,
   redirectUri: string
@@ -60,7 +60,7 @@ async function accessToken(
       method: 'POST',
       headers: { accept: 'application/json', 'content-type': 'application/x-www-form-urlencoded' },
       body,
-      signal: AbortSignal.timeout(EXCHANGE_TIMEOUT_MS),
+      signal: AbortSignal.timeout(EXCHANGE_TIMEOUT_MILLISECONDS),
     });
     if (!response.ok) return undefined;
     // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the token endpoint's shape is the OAuth provider contract
@@ -71,11 +71,11 @@ async function accessToken(
   }
 }
 
-async function authed<T>(url: string, token: string): Promise<T | undefined> {
+async function fetchProviderJson<T>(url: string, token: string): Promise<T | undefined> {
   try {
     const response = await fetch(url, {
       headers: { accept: 'application/json', authorization: `Bearer ${token}` },
-      signal: AbortSignal.timeout(EXCHANGE_TIMEOUT_MS),
+      signal: AbortSignal.timeout(EXCHANGE_TIMEOUT_MILLISECONDS),
     });
     if (!response.ok) return undefined;
     // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the authed resource's shape is the OAuth provider contract
@@ -86,7 +86,10 @@ async function authed<T>(url: string, token: string): Promise<T | undefined> {
 }
 
 async function googleIdentity(token: string): Promise<VerifiedIdentity | undefined> {
-  const user = await authed<GoogleUser>('https://openidconnect.googleapis.com/v1/userinfo', token);
+  const user = await fetchProviderJson<GoogleUser>(
+    'https://openidconnect.googleapis.com/v1/userinfo',
+    token
+  );
   if (user?.sub === undefined || user.email === undefined) return undefined;
   if (user.email_verified !== true) return undefined;
   return {
@@ -99,9 +102,9 @@ async function googleIdentity(token: string): Promise<VerifiedIdentity | undefin
 }
 
 async function githubIdentity(token: string): Promise<VerifiedIdentity | undefined> {
-  const user = await authed<GitHubUser>('https://api.github.com/user', token);
+  const user = await fetchProviderJson<GitHubUser>('https://api.github.com/user', token);
   if (user?.id === undefined) return undefined;
-  const emails = await authed<unknown>('https://api.github.com/user/emails', token);
+  const emails = await fetchProviderJson<unknown>('https://api.github.com/user/emails', token);
   if (!Array.isArray(emails)) return undefined;
   const primary = (emails as readonly GitHubEmail[]).find(
     (entry) => entry.primary && entry.verified
@@ -121,7 +124,7 @@ export async function exchangeCode(
   code: string,
   redirectUri: string
 ): Promise<VerifiedIdentity | undefined> {
-  const token = await accessToken(provider, code, redirectUri);
+  const token = await fetchAccessToken(provider, code, redirectUri);
   if (token === undefined) return undefined;
   return provider === 'google' ? await googleIdentity(token) : await githubIdentity(token);
 }

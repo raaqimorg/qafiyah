@@ -2,14 +2,14 @@ import { SESSION_MAX_AGE_SECONDS, signedInHintCookie } from '@/lib/account/signe
 import { pathForLocale } from '@/lib/i18n/locales';
 import { accountFetch } from '@/lib/server/account/client';
 import {
-  EXPIRED_COOKIE_ATTRIBUTES,
-  LOCALE_COOKIE,
+  EXPIRED_OAUTH_COOKIE_ATTRIBUTES,
+  OAUTH_LOCALE_COOKIE,
   readLocaleCookie,
   readStateCookie,
-  STATE_COOKIE,
+  OAUTH_STATE_COOKIE,
 } from '@/lib/server/account/oauth/cookies';
 import { exchangeCode } from '@/lib/server/account/oauth/exchange';
-import { redirectUriFor, resolveProvider } from '@/lib/server/account/oauth/providers';
+import { redirectUriFor, findProvider } from '@/lib/server/account/oauth/providers';
 import { verifyState } from '@/lib/server/account/oauth/state';
 import { SESSION_COOKIE, sessionCookieAttributes } from '@/lib/server/account/session';
 import { CACHE_NONE } from '@/lib/server/cache';
@@ -21,9 +21,9 @@ import type { APIRoute } from 'astro';
 export const prerender = false;
 
 function clearAuthCookies(headers: Headers, locale: Locale): void {
-  headers.append('Set-Cookie', `${STATE_COOKIE}=; ${EXPIRED_COOKIE_ATTRIBUTES}`);
+  headers.append('Set-Cookie', `${OAUTH_STATE_COOKIE}=; ${EXPIRED_OAUTH_COOKIE_ATTRIBUTES}`);
   if (locale !== DEFAULT_LOCALE)
-    headers.append('Set-Cookie', `${LOCALE_COOKIE}=; ${EXPIRED_COOKIE_ATTRIBUTES}`);
+    headers.append('Set-Cookie', `${OAUTH_LOCALE_COOKIE}=; ${EXPIRED_OAUTH_COOKIE_ATTRIBUTES}`);
 }
 
 function fail(locale: Locale, reason = '1'): Response {
@@ -36,7 +36,7 @@ function fail(locale: Locale, reason = '1'): Response {
 }
 
 export const GET: APIRoute = async ({ params, request, url }) => {
-  const provider = resolveProvider(params['provider']);
+  const provider = findProvider(params['provider']);
   const code = url.searchParams.get('code');
   const state = url.searchParams.get('state');
   const cookieState = readStateCookie(request.headers.get('cookie'));
@@ -49,7 +49,7 @@ export const GET: APIRoute = async ({ params, request, url }) => {
   const identity = await exchangeCode(provider, code, redirectUriFor(provider, url));
   if (identity === undefined) return fail(locale);
 
-  const profile = await accountFetch<{ readonly id: number }>('/users', {
+  const userResult = await accountFetch<{ readonly id: number }>('/users', {
     method: 'POST',
     body: JSON.stringify({
       provider: identity.provider,
@@ -59,12 +59,12 @@ export const GET: APIRoute = async ({ params, request, url }) => {
       avatarUrl: identity.avatarUrl,
     }),
   });
-  if (!profile.ok && profile.status === 409) return fail(locale, 'taken');
-  if (!profile.ok || profile.value === undefined) return fail(locale);
+  if (!userResult.ok && userResult.status === 409) return fail(locale, 'taken');
+  if (!userResult.ok || userResult.value === undefined) return fail(locale);
 
   const session = await accountFetch<{ readonly id: string }>('/sessions', {
     method: 'POST',
-    body: JSON.stringify({ userId: profile.value.id }),
+    body: JSON.stringify({ userId: userResult.value.id }),
   });
   if (!session.ok || session.value === undefined) return fail(locale);
 

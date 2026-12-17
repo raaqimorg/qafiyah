@@ -26,7 +26,7 @@ describe('exchangeCode for google', () => {
     expect(await exchangeCode('google', 'code', 'https://q.test/cb')).toBeUndefined();
   });
 
-  it('accepts a verified email and normalizes the profile', async () => {
+  it('accepts a verified email and normalizes the identity', async () => {
     fetchMock.mockResolvedValueOnce(json({ access_token: 'tok' })).mockResolvedValueOnce(
       json({
         sub: 'g1',

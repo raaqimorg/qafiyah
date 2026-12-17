@@ -21,7 +21,7 @@ describe('GET /api/me', () => {
     expect(response.headers.get('cache-control')).toBe('no-store');
   });
 
-  it('returns the display profile when signed in', async () => {
+  it('returns the current user when signed in', async () => {
     vi.stubGlobal(
       'fetch',
       vi.fn(

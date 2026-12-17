@@ -101,7 +101,7 @@ describe('POST /account/keys', () => {
     const mock = signedInFetch();
     vi.stubGlobal('fetch', mock);
     const { POST } = await load();
-    const body = new URLSearchParams({ action: 'revoke', key_id: '5' });
+    const body = new URLSearchParams({ action: 'revoke', apiKeyId: '5' });
     const response = await POST(
       fakeContext({
         method: 'POST',
@@ -121,7 +121,7 @@ describe('POST /account/keys', () => {
   it('treats a 404 from revoke (already revoked) as success', async () => {
     vi.stubGlobal('fetch', signedInFetchWithRevokeStatus(404));
     const { POST } = await load();
-    const body = new URLSearchParams({ action: 'revoke', key_id: '5' });
+    const body = new URLSearchParams({ action: 'revoke', apiKeyId: '5' });
     const response = await POST(
       fakeContext({
         method: 'POST',
@@ -137,7 +137,7 @@ describe('POST /account/keys', () => {
   it('redirects with error when revoke fails', async () => {
     vi.stubGlobal('fetch', signedInFetchWithRevokeStatus(500));
     const { POST } = await load();
-    const body = new URLSearchParams({ action: 'revoke', key_id: '5' });
+    const body = new URLSearchParams({ action: 'revoke', apiKeyId: '5' });
     const response = await POST(
       fakeContext({
         method: 'POST',
@@ -150,7 +150,7 @@ describe('POST /account/keys', () => {
     expect(response.headers.get('location')).toBe('/account?error=1');
   });
 
-  it('redirects with error when key_id is missing or zero', async () => {
+  it('redirects with error when apiKeyId is missing or zero', async () => {
     vi.stubGlobal('fetch', signedInFetch());
     const { POST } = await load();
     const body = new URLSearchParams({ action: 'revoke' });
@@ -185,7 +185,7 @@ describe('POST /account/keys', () => {
   it('sends an English page back to the English account page', async () => {
     vi.stubGlobal('fetch', signedInFetch());
     const { POST } = await load();
-    const body = new URLSearchParams({ action: 'revoke', key_id: '5', locale: 'en' });
+    const body = new URLSearchParams({ action: 'revoke', apiKeyId: '5', locale: 'en' });
     const response = await POST(
       fakeContext({
         method: 'POST',

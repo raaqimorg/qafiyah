@@ -10,7 +10,7 @@ import { CACHE_NONE } from '@/lib/server/cache';
 import { pathForLocale, pageLocale } from '@/lib/i18n/locales';
 import { messagesFor } from '@/lib/i18n/messages';
 import { isProviderConfigured } from '@/lib/server/account/oauth/providers';
-import { resolveViewer } from '@/lib/server/account/session';
+import { findUserBySession } from '@/lib/server/account/session';
 import { withBrand } from '@/lib/seo/meta-text';
 import { LOGO_LINK } from '@/styles/design-tokens';
 import { cn } from '@/lib/class-names';
@@ -21,8 +21,8 @@ export const prerender = false;
 const locale = pageLocale(Astro.locals);
 const messages = messagesFor(locale);
 const text = messages.account;
-const viewer = await resolveViewer(Astro.request.headers.get('cookie'));
-if (viewer !== undefined) {
+const user = await findUserBySession(Astro.request.headers.get('cookie'));
+if (user !== undefined) {
   return new Response(null, {
     status: 302,
     headers: { Location: pathForLocale(locale, '/account'), 'Cache-Control': CACHE_NONE },

@@ -4,7 +4,7 @@ import { DEV_API_PORT } from '@qafiyah/config';
 
 const urlSchema = v.pipe(v.string(), v.url());
 
-export function resolveInternalApiUrl(raw: string | undefined): string {
+export function parseInternalApiUrl(raw: string | undefined): string {
   const candidate = raw ?? `http://localhost:${DEV_API_PORT}`;
   const parsed = v.safeParse(urlSchema, candidate);
   if (!parsed.success) {
@@ -13,7 +13,7 @@ export function resolveInternalApiUrl(raw: string | undefined): string {
   return parsed.output;
 }
 
-export const INTERNAL_API_URL = resolveInternalApiUrl(process.env['INTERNAL_API_URL']);
+export const INTERNAL_API_URL = parseInternalApiUrl(process.env['INTERNAL_API_URL']);
 
 export const STATIC_API_KEY_INTERNAL = process.env['STATIC_API_KEY_INTERNAL'] ?? '';
 
