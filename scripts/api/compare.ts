@@ -42,13 +42,18 @@ function flag(name: string): string | undefined {
   return index >= 0 ? process.argv[index + 1] : undefined;
 }
 
-const A = flag('--a');
-const B = flag('--b');
-const RUNS = Number(flag('--runs') ?? '10');
-const OUT = flag('--out');
-const KEY = process.env['STATIC_API_KEY_INTERNAL'] ?? '';
+const BASE_URL_A = flag('--a');
+const BASE_URL_B = flag('--b');
+const RUN_COUNT = Number(flag('--runs') ?? '10');
+const OUTPUT_FILE = flag('--out');
+const API_KEY = process.env['STATIC_API_KEY_INTERNAL'] ?? '';
 
-if (A === undefined || B === undefined || !Number.isInteger(RUNS) || RUNS < 1) {
+if (
+  BASE_URL_A === undefined ||
+  BASE_URL_B === undefined ||
+  !Number.isInteger(RUN_COUNT) ||
+  RUN_COUNT < 1
+) {
   console.error('usage: api:compare --a <base url> --b <base url> [--runs 10] [--out file.json]');
   process.exit(2);
 }
@@ -60,7 +65,7 @@ async function send(
 ): Promise<Captured & { ms: number }> {
   const started = performance.now();
   const headers = new Headers(init.headers);
-  headers.set('x-api-key', KEY);
+  headers.set('x-api-key', API_KEY);
   const response = await fetch(`${base}${path}`, { ...init, redirect: 'manual', headers });
   const body = await response.text();
   const ms = performance.now() - started;
@@ -73,7 +78,7 @@ async function send(
 }
 
 async function page(path: string): Promise<Page> {
-  const response = await fetch(`${A}${path}`, { headers: { 'x-api-key': KEY } });
+  const response = await fetch(`${BASE_URL_A}${path}`, { headers: { 'x-api-key': API_KEY } });
   return response.ok ? ((await response.json()) as Page) : { data: [] };
 }
 
@@ -91,7 +96,7 @@ const slugsOf = (rows: readonly Record<string, unknown>[], take: number): string
   rows.slice(0, take).map((row) => String(row['slug']));
 
 async function specialSlugs(): Promise<Target[]> {
-  const sql = new SQL(serviceUrls(process.env).database);
+  const sql = new SQL(serviceUrls(process.env).corpusDatabase);
   const column = async (query: string): Promise<string[]> => {
     const rows: readonly { readonly slug: string }[] = await sql.unsafe(query);
     return rows.map((row) => row.slug);
@@ -336,29 +341,29 @@ async function accountFlow(base: string, tag: string): Promise<Captured[]> {
 }
 
 const list = await targets();
-console.log(`${list.length} endpoints, ${RUNS} timed runs each on both builds`);
+console.log(`${list.length} endpoints, ${RUN_COUNT} timed runs each on both builds`);
 const differences: Difference[] = [];
 const timings: Timing[] = [];
 for (const target of list) {
-  const first = await send(A, target.path);
-  const second = await send(B, target.path);
+  const first = await send(BASE_URL_A, target.path);
+  const second = await send(BASE_URL_B, target.path);
   differences.push(...diffCaptured(target.path, first, second, target.statusOnly === true));
   const a: number[] = [];
   const b: number[] = [];
-  for (let run = 0; run < RUNS; run += 1) {
+  for (let run = 0; run < RUN_COUNT; run += 1) {
     if (run % 2 === 0) {
-      a.push((await send(A, target.path)).ms);
-      b.push((await send(B, target.path)).ms);
+      a.push((await send(BASE_URL_A, target.path)).ms);
+      b.push((await send(BASE_URL_B, target.path)).ms);
     } else {
-      b.push((await send(B, target.path)).ms);
-      a.push((await send(A, target.path)).ms);
+      b.push((await send(BASE_URL_B, target.path)).ms);
+      a.push((await send(BASE_URL_A, target.path)).ms);
     }
   }
   timings.push({ path: target.path, group: target.group, a, b });
 }
 
-const flowA = await accountFlow(A, 'a');
-const flowB = await accountFlow(B, 'b');
+const flowA = await accountFlow(BASE_URL_A, 'a');
+const flowB = await accountFlow(BASE_URL_B, 'b');
 flowA.forEach((step, index) => {
   const other = flowB[index];
   if (other !== undefined)
@@ -384,11 +389,15 @@ for (const group of groups) {
   );
 }
 console.log(`\nmedian per-endpoint B / A: ${percentile(ratios, 50).toFixed(2)}`);
-if (OUT !== undefined) {
+if (OUTPUT_FILE !== undefined) {
   await writeFile(
-    OUT,
-    JSON.stringify({ a: A, b: B, runs: RUNS, differences, groups, timings }, null, 1)
+    OUTPUT_FILE,
+    JSON.stringify(
+      { a: BASE_URL_A, b: BASE_URL_B, runs: RUN_COUNT, differences, groups, timings },
+      null,
+      1
+    )
   );
-  console.log(`wrote ${OUT}`);
+  console.log(`wrote ${OUTPUT_FILE}`);
 }
 process.exit(differences.length === 0 ? 0 : 1);

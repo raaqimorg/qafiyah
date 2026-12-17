@@ -5,10 +5,10 @@ import { serviceUrls } from './service-urls';
 describe('serviceUrls', () => {
   test('derives the two connection strings from the dev defaults and ports', () => {
     const urls = serviceUrls({});
-    expect(urls.database).toBe(
+    expect(urls.corpusDatabase).toBe(
       'postgresql://qafiyah_api:qafiyah-dev-pg-reader@localhost:5434/qafiyah'
     );
-    expect(urls.accounts).toBe(
+    expect(urls.accountsDatabase).toBe(
       'postgresql://qafiyah_accounts:qafiyah-dev-pg-accounts@localhost:5434/qafiyah_accounts'
     );
   });
@@ -19,7 +19,9 @@ describe('serviceUrls', () => {
       PG_ACCOUNTS_PASSWORD: 'a',
       POSTGRES_DB: 'db',
     });
-    expect(urls.database).toBe('postgresql://qafiyah_api:r@localhost:5434/db');
-    expect(urls.accounts).toBe('postgresql://qafiyah_accounts:a@localhost:5434/qafiyah_accounts');
+    expect(urls.corpusDatabase).toBe('postgresql://qafiyah_api:r@localhost:5434/db');
+    expect(urls.accountsDatabase).toBe(
+      'postgresql://qafiyah_accounts:a@localhost:5434/qafiyah_accounts'
+    );
   });
 });

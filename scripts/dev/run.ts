@@ -519,8 +519,8 @@ await runStage(
 await ensureWebEnvFile();
 
 const urls = serviceUrls(process.env);
-process.env['DATABASE_URL'] = urls.database;
-process.env['ACCOUNTS_DATABASE_URL'] = urls.accounts;
+process.env['DATABASE_URL'] = urls.corpusDatabase;
+process.env['ACCOUNTS_DATABASE_URL'] = urls.accountsDatabase;
 process.env['SEARCH_INDEX_DIR'] = `${ROOT}/.dev/search-index`;
 process.env['SEARCH_DICTIONARY_DIR'] = `${ROOT}/crates/search/hunspell/ar`;
 

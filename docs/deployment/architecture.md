@@ -126,7 +126,7 @@ The rollout is **fail-safe**. The old replica stops only after the new one is he
 
 **Rate limits are counted in each process, so a rollout briefly doubles them.** The limiter is an in-memory map in each `api` container (`apps/api/src/rate_limit/`).
 
-- While `rollout()` runs both the old and the new replica, each keeps its own windows. So every caller's real quota is up to twice the limit until the old replica stops.
+- While `rollout()` runs both the old and the new replica, each keeps its own windows. So every caller's real request limit is up to twice the configured value until the old replica stops.
 - The counts of the old replica are lost, not merged.
 - This is accepted, because the rollout window limits it and it corrects itself.
 - It becomes a real problem only if `api` ever runs with more than one replica all the time. That would multiply every plan's limit, with no error and no log line. The fix at that point is to move the limiter's state out of the process.

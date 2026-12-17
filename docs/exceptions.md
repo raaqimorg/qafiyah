@@ -246,7 +246,7 @@ These departures are not approved yet. A full scan found them on 2026-09-24. The
 
 - **What:** About page and footer links point to `api.qafiyah.com/v1/go/{x,github,telegram,raaqim}`, while the same destinations exist as web constants for JSON-LD `sameAs`.
 - **Where:** `apps/web/src/lib/urls.ts`, `apps/web/src/pages/about.astro`, `apps/web/src/components/layout/footer.tsx`, `config.ts`, `apps/api/src/features/short_links/handlers.rs`, `apps/api/src/lib.rs`
-- **Why it's unusual:** each click is a round trip through the data API, and counts against the visitor's anonymous quota. So a spent quota gives a 429, not a redirect. There are also two sources of truth for the URLs.
+- **Why it's unusual:** each click is a round trip through the data API, and counts against the visitor's anonymous request limit. So a spent request limit gives a 429, not a redirect. There are also two sources of truth for the URLs.
 - **Normal approach:** link to the external URL directly from one web constant.
 - **Status:** Needs review
 
@@ -266,10 +266,10 @@ These departures are not approved yet. A full scan found them on 2026-09-24. The
 - **Normal approach:** `insta::assert_json_snapshot!`, `proptest` (or a seeded `rand` RNG), and `#[ignore = "needs QAFIYAH_TEST_*"]`.
 - **Status:** Needs review
 
-### Text files and snapshots go through custom codegen and duplicate checks
+### Text files and the OpenAPI document go through custom codegen and duplicate checks
 
-- **What:** three `well-known/` templates are escaped into template literals in a generated TypeScript module with a drift check. The OpenAPI snapshot is checked both by a Rust test and by a `--check` script that runs a dump binary with `cargo run`.
-- **Where:** `scripts/well-known/generate.ts`, `apps/web/src/lib/generated/well-known/`, `apps/web/src/pages/robots.txt.ts`, `apps/web/src/pages/llms.txt.ts`, `apps/web/src/pages/.well-known/security.txt.ts`, `scripts/openapi/snapshot.ts`, `scripts/ci.ts`
+- **What:** three `well-known/` templates are escaped into template literals in a generated TypeScript module with a drift check. The committed OpenAPI document is checked both by a Rust test and by a `--check` script that runs the `openapi-dump` binary with `cargo run`.
+- **Where:** `scripts/well-known/generate.ts`, `apps/web/src/lib/generated/well-known/`, `apps/web/src/pages/robots.txt.ts`, `apps/web/src/pages/llms.txt.ts`, `apps/web/src/pages/.well-known/security.txt.ts`, `scripts/openapi/generate.ts`, `scripts/ci.ts`
 - **Why it's unusual:** Vite imports text files as strings with `?raw`, and the API side already uses `include_str!` for the same files. The contract phase recompiles and repeats a comparison that `cargo test` already makes.
 - **Normal approach:** a `?raw` import through an alias, and one snapshot mechanism (typically `insta`).
 - **Status:** Needs review
@@ -381,8 +381,8 @@ These departures are not approved yet. A full scan found them on 2026-09-24. The
 ### Scripts re-implement command-line basics, each in its own way
 
 - **What:** about 19 scripts parse `process.argv` by hand (one defines its own `parseArgs`). There are four ANSI colour helpers, three ways to spawn processes, and three ways to list files.
-- **Where:** `scripts/ci.ts`, `scripts/dev/run.ts`, `scripts/smoke/run.ts`, `scripts/smoke/surfaces.ts`, `scripts/dev/quota.ts`, `scripts/deploy/build-images.ts`, `scripts/lib/walk.ts`, `scripts/lib/tracked-files.ts`, `scripts/check/naming.ts`
-- **Why it's unusual:** `ci.ts` and `run.ts` each carry copies of `paint`, `ensureDockerRunning`, the turbo and astro banner filters, and `formatMs`. The copies have drifted: the colours of `quota.ts` ignore `NO_COLOR` and TTY. Hand-written parsing caused the smoke `--suite` bug noted above.
+- **Where:** `scripts/ci.ts`, `scripts/dev/run.ts`, `scripts/smoke/run.ts`, `scripts/smoke/surfaces.ts`, `scripts/dev/request-limit.ts`, `scripts/deploy/build-images.ts`, `scripts/lib/walk.ts`, `scripts/lib/tracked-files.ts`, `scripts/check/naming.ts`
+- **Why it's unusual:** `ci.ts` and `run.ts` each carry copies of `paint`, `ensureDockerRunning`, the turbo and astro banner filters, and `formatMs`. The copies have drifted: the colours of `request-limit.ts` ignore `NO_COLOR` and TTY. Hand-written parsing caused the smoke `--suite` bug noted above.
 - **Normal approach:** `parseArgs` and `styleText` from `node:util`, one spawn API, and `git ls-files` or `Bun.Glob` for file lists.
 - **Status:** Needs review
 
@@ -459,7 +459,7 @@ The API is not only a thin database connector. The crate has no doc comments bey
 
 - **What:** `Limiter::check_limits` evaluates every applicable limit together, and increments every bucket or none.
   - A refused request adds no bucket. So a caller who rotates addresses past a ceiling cannot grow the map toward its flush.
-  - When the map still fills with live windows, the per-address buckets (`AnonymousIp`, `UserIp`, `ApiKeyLookupIp`, `VisitorIp`, `McpIp`) are dropped first. So users' quotas and the /48 caps survive. Only a map that is still full after that is cleared.
+  - When the map still fills with live windows, the per-address buckets (`AnonymousIp`, `UserIp`, `ApiKeyLookupIp`, `VisitorIp`, `McpIp`) are dropped first. So users' request limits and the /48 caps survive. Only a map that is still full after that is cleared.
   - IPv4 has no aggregate bucket, so its per-address counts do reset on such a drop. To force one takes the allowed requests of about 14 new /48s, and uses up those /48s for the rest of the hour.
 - **Where:** `apps/api/src/rate_limit/`
 - **Why:** a keyed caller has three limits:
@@ -469,7 +469,7 @@ The API is not only a thin database connector. The crate has no doc comments bey
 
   The clock is read again after the key lookup. A request that still carries an older time counts against the newer window, and never replaces it.
 
-  Three separate `check` calls would let a refusal by address use up the caller's own hourly allowance without a message. So a refused request uses none of the limits that allowed it. The response headers describe the hourly limit that is closest to running out. They leave out the one-second burst, so they always mean requests per hour. `Retry-After` on a 429 follows the limit that refused. The quota is counted on the user, never on the key. So rotating keys, or holding several, gives no extra allowance.
+  Three separate `check` calls would let a refusal by address use up the caller's own hourly allowance without a message. So a refused request uses none of the limits that allowed it. The response headers describe the hourly limit that is closest to running out. They leave out the one-second burst, so they always mean requests per hour. `Retry-After` on a 429 follows the limit that refused. The request limit is counted on the user, never on the key. So rotating keys, or holding several, gives no extra allowance.
 
 - **Normal approach:** one limiter middleware per limit, each checked in turn.
 - **Date:** 2026-09-22
@@ -506,7 +506,7 @@ The API is not only a thin database connector. The crate has no doc comments bey
 
 - **What:** denied by the web nginx, guarded by `STATIC_API_KEY_INTERNAL` alone, and merged outside both the `cached` and `limited` routers, with `no-store` on every response.
 - **Where:** `apps/web/nginx.conf` (404 for `^~ /account` on `api.qafiyah.com`), `apps/api/src/features/accounts/handlers.rs::require_internal_api_key`, `apps/api/src/features/accounts/api_keys/static_api_keys.rs::StaticApiKeys::is_internal`
-- **Why:** `require_internal_api_key` accepts only what `StaticApiKeys::is_internal` matches. So neither a user's own API key nor `STATIC_API_KEY_FULL` opens it. This is true although `STATIC_API_KEY_FULL` skips the limiter on `/v1`, and a user's key raises its quota there. Staying outside `cached` means that `http::cache::add_etag` never puts `private, max-age=300` on a session payload. Any one of the three would usually be enough. The point is that a mistake in one is survivable, because a shared-cache hit is served without ever reaching the origin.
+- **Why:** `require_internal_api_key` accepts only what `StaticApiKeys::is_internal` matches. So neither a user's own API key nor `STATIC_API_KEY_FULL` opens it. This is true although `STATIC_API_KEY_FULL` skips the limiter on `/v1`, and a user's key raises its request limit there. Staying outside `cached` means that `http::cache::add_etag` never puts `private, max-age=300` on a session payload. Any one of the three would usually be enough. The point is that a mistake in one is survivable, because a shared-cache hit is served without ever reaching the origin.
 - **Normal approach:** a single auth middleware on the routes.
 - **Date:** 2026-09-21
 

@@ -10,9 +10,9 @@ describe('dumpChoice', () => {
     expect(dumpChoice(['bun', 'run.ts'])).toEqual({ kind: 'sample' });
   });
 
-  test('picks the snapshot folder after --dump', () => {
+  test('picks the full dump folder after --dump', () => {
     expect(dumpChoice(['bun', 'run.ts', '--dump', '0046_15_10_2026'])).toEqual({
-      kind: 'snapshot',
+      kind: 'full',
       folder: '0046_15_10_2026',
     });
   });

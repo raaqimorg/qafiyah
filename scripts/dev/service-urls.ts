@@ -7,17 +7,17 @@ const DEV_PASSWORD_DEFAULTS = {
 } as const;
 
 export function serviceUrls(env: Readonly<Record<string, string | undefined>>): {
-  readonly database: string;
-  readonly databaseOwner: string;
-  readonly accounts: string;
+  readonly corpusDatabase: string;
+  readonly corpusOwner: string;
+  readonly accountsDatabase: string;
 } {
   const reader = env['PG_READER_PASSWORD'] ?? DEV_PASSWORD_DEFAULTS.PG_READER_PASSWORD;
   const owner = env['POSTGRES_PASSWORD'] ?? DEV_PASSWORD_DEFAULTS.POSTGRES_PASSWORD;
   const accounts = env['PG_ACCOUNTS_PASSWORD'] ?? DEV_PASSWORD_DEFAULTS.PG_ACCOUNTS_PASSWORD;
-  const database = env['POSTGRES_DB'] ?? 'qafiyah';
+  const corpusDatabaseName = env['POSTGRES_DB'] ?? 'qafiyah';
   return {
-    database: `postgresql://qafiyah_api:${reader}@localhost:${DEV_POSTGRES_PORT}/${database}`,
-    databaseOwner: `postgresql://qafiyah:${owner}@localhost:${DEV_POSTGRES_PORT}/${database}`,
-    accounts: `postgresql://qafiyah_accounts:${accounts}@localhost:${DEV_POSTGRES_PORT}/qafiyah_accounts`,
+    corpusDatabase: `postgresql://qafiyah_api:${reader}@localhost:${DEV_POSTGRES_PORT}/${corpusDatabaseName}`,
+    corpusOwner: `postgresql://qafiyah:${owner}@localhost:${DEV_POSTGRES_PORT}/${corpusDatabaseName}`,
+    accountsDatabase: `postgresql://qafiyah_accounts:${accounts}@localhost:${DEV_POSTGRES_PORT}/qafiyah_accounts`,
   };
 }

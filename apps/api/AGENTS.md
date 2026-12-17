@@ -84,7 +84,7 @@ The database and the search index are behind traits, so the dependencies point i
   - `cache` also wraps the routes of the OpenAPI router, and only those.
   - `poems::handlers::random` and the `/go` redirect routes are merged outside the cache layer on purpose (see `lib.rs::app`). The random poem is still in the OpenAPI document, listed in the `paths` of `ApiDoc`.
 - `generated/`: nothing here is written by hand (see "Generated files" in `docs/code-conventions.md`).
-  - `openapi/openapi.json` is the output of `build_openapi_document()`. The drift test in `site/openapi.rs` checks against it. To generate it again, run `bun run openapi:snapshot`.
+  - `openapi/openapi.json` is the output of `build_openapi_document()`. The drift test in `site/openapi.rs` checks against it. To generate it again, run `bun run openapi:generate`.
   - Only `#[cfg(test)]` code includes this file, with `include_str!` at compile time. So if it moves or is missing, only `cargo test` is affected, never a release build.
   - `diesel/accounts.gen.rs` is the accounts Diesel schema that `database.rs` compiles in. The corpus schema is in `crates/corpus`. After a dump that changes the corpus schema, or after a new accounts migration, generate both again with `bun run db:schema`.
 - `vendor/scalar/`: the Scalar script of the docs page at `/v1/docs`, copied unchanged from `dist/browser/standalone.js` of the npm package `@scalar/api-reference`. The API embeds it and serves it at `/v1/docs/scalar-api-reference-<version>.js`, cached for a year.
