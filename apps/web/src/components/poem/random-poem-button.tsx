@@ -90,10 +90,11 @@ export function RandomPoemLink({ locale, status, onClick }: RandomPoemLinkProps)
             <span className="text-danger">{layout.randomPoemFailed}</span>
           ))
           .with({ kind: 'loading' }, () => (
-            <>
-              <Icon icon={Loader2} size="sm" className="motion-safe:animate-spin" />
+            <span className="relative inline-grid place-items-center">
+              <span className="invisible">{layout.randomPoem}</span>
+              <Icon icon={Loader2} size="sm" className="absolute motion-safe:animate-spin" />
               <span className="sr-only">{layout.randomPoem}</span>
-            </>
+            </span>
           ))
           .with({ kind: 'idle' }, () => <span>{layout.randomPoem}</span>)
           .exhaustive()}

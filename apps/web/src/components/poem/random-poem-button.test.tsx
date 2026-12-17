@@ -31,6 +31,10 @@ describe('RandomPoemLink', () => {
     expect(link('loading')).toMatch(/<span class="sr-only">Random poem<\/span>/);
   });
 
+  it('keeps the hidden label in place while loading, so the link keeps its width', () => {
+    expect(link('loading')).toMatch(/<span class="invisible">Random poem<\/span>/);
+  });
+
   it('drops aria-busy, which a link ignores', () => {
     expect(link('loading')).not.toContain('aria-busy');
   });
