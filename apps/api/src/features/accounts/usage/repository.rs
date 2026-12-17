@@ -56,8 +56,8 @@ impl UsageRepository for PgUsageRepository {
                     })?;
                     Ok((
                         usage_hourly::api_key_id.eq(count.api_key_id),
-                        usage_hourly::hour.eq(hour_start),
-                        usage_hourly::requests.eq(request_count),
+                        usage_hourly::hour_start_at.eq(hour_start),
+                        usage_hourly::request_count.eq(request_count),
                     ))
                 })
                 .collect::<Result<Vec<_>, StoreError>>()?;
@@ -65,12 +65,12 @@ impl UsageRepository for PgUsageRepository {
                 clippy::arithmetic_side_effects,
                 reason = "this addition builds SQL that Postgres evaluates"
             )]
-            let accumulated = usage_hourly::requests + excluded(usage_hourly::requests);
+            let accumulated = usage_hourly::request_count + excluded(usage_hourly::request_count);
             diesel::insert_into(usage_hourly::table)
                 .values(rows)
-                .on_conflict((usage_hourly::api_key_id, usage_hourly::hour))
+                .on_conflict((usage_hourly::api_key_id, usage_hourly::hour_start_at))
                 .do_update()
-                .set(usage_hourly::requests.eq(accumulated))
+                .set(usage_hourly::request_count.eq(accumulated))
                 .execute(&mut conn)
                 .await?;
 

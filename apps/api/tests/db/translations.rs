@@ -21,8 +21,8 @@ const TABLES: [&str; 13] = [
     "poem_type_translations",
     "feeling_translations",
     "word_ending_translations",
-    "word_glosses",
-    "translation_locales",
+    "word_meanings",
+    "published_locales",
 ];
 
 const TERMS: [(&str, &str); 6] = [
@@ -96,8 +96,8 @@ async fn fixture(h: &Harness) -> Fixture {
     let poem = h
         .text(
             "SELECT p.slug AS value FROM public.poems p JOIN public.poets a ON a.id = p.poet_id \
-             WHERE NOT p.is_hidden AND NOT a.is_hidden AND p.recension_of_id IS NULL \
-             AND EXISTS (SELECT 1 FROM public.poem_relations r WHERE r.poem_id = p.id) \
+             WHERE NOT p.is_hidden AND NOT a.is_hidden AND p.variant_of_id IS NULL \
+             AND EXISTS (SELECT 1 FROM public.related_poems r WHERE r.poem_id = p.id) \
              ORDER BY p.id LIMIT 1",
             &[],
         )
@@ -113,7 +113,7 @@ async fn fixture(h: &Harness) -> Fixture {
     let variant = h
         .pair(
             "SELECT p.slug AS first, r.slug AS second FROM public.poems r \
-             JOIN public.poems p ON p.id = r.recension_of_id \
+             JOIN public.poems p ON p.id = r.variant_of_id \
              WHERE NOT r.is_hidden AND NOT p.is_hidden ORDER BY r.id LIMIT 1",
             &[],
         )
@@ -130,8 +130,8 @@ async fn fixture(h: &Harness) -> Fixture {
     let (ending, longer) = h
         .pair(
             "SELECT p.slug AS first, c.slug AS second FROM public.word_endings p \
-             JOIN public.word_endings c ON c.parent = p.ending \
-             WHERE p.parent IS NULL ORDER BY p.words_count DESC, c.words_count DESC LIMIT 1",
+             JOIN public.word_endings c ON c.parent_ending = p.ending \
+             WHERE p.parent_ending IS NULL ORDER BY p.word_count DESC, c.word_count DESC LIMIT 1",
             &[],
         )
         .await
@@ -159,7 +159,7 @@ async fn fixture(h: &Harness) -> Fixture {
 async fn load(owner: &Owner, f: &Fixture) {
     owner
         .run(
-            "INSERT INTO public.translation_locales (locale) VALUES ($1)",
+            "INSERT INTO public.published_locales (locale) VALUES ($1)",
             &[LOCALE],
         )
         .await;
@@ -178,9 +178,9 @@ async fn load(owner: &Owner, f: &Fixture) {
         .run(
             "INSERT INTO public.poem_translations (poem_id, locale, title, translator) \
              SELECT p.id, $1, 'zy ' || p.slug, 'zy translator' FROM public.poems p \
-             WHERE p.recension_of_id IS NULL AND (p.slug IN ($2, $3, $5) \
+             WHERE p.variant_of_id IS NULL AND (p.slug IN ($2, $3, $5) \
              OR p.poet_id = (SELECT id FROM public.poets WHERE slug = $4) \
-             OR p.id IN (SELECT r.related_id FROM public.poem_relations r JOIN public.poems q ON q.id = r.poem_id WHERE q.slug = $2))",
+             OR p.id IN (SELECT r.related_poem_id FROM public.related_poems r JOIN public.poems q ON q.id = r.poem_id WHERE q.slug = $2))",
             &[LOCALE, &f.poem, primary_of(f), &f.poet, &f.feeling_poem],
         )
         .await;
@@ -194,8 +194,8 @@ async fn load(owner: &Owner, f: &Fixture) {
         .await;
     owner
         .run(
-            "INSERT INTO public.poet_translations (poet_id, locale, name, bio) \
-             SELECT a.id, $1, 'zy ' || a.slug, CASE WHEN a.bio IS NULL THEN NULL ELSE 'zy bio' END FROM public.poets a",
+            "INSERT INTO public.poet_translations (poet_id, locale, name, biography) \
+             SELECT a.id, $1, 'zy ' || a.slug, CASE WHEN a.biography IS NULL THEN NULL ELSE 'zy biography' END FROM public.poets a",
             &[LOCALE],
         )
         .await;
@@ -209,13 +209,13 @@ async fn load(owner: &Owner, f: &Fixture) {
     owner
         .run(
             "INSERT INTO public.word_ending_translations (ending, locale, label, description) \
-             SELECT ending, $1, 'zy label', 'zy about ' || slug FROM public.word_endings WHERE parent IS NULL",
+             SELECT ending, $1, 'zy label', 'zy about ' || slug FROM public.word_endings WHERE parent_ending IS NULL",
             &[LOCALE],
         )
         .await;
     owner
         .run(
-            "INSERT INTO public.word_glosses (word, locale, gloss) VALUES ($2, $1, 'zy meaning')",
+            "INSERT INTO public.word_meanings (word, locale, meaning) VALUES ($2, $1, 'zy meaning')",
             &[LOCALE, &f.word],
         )
         .await;
@@ -335,7 +335,7 @@ async fn check_poets_and_terms(h: &Harness, f: &Fixture) {
         arabic["data"]["name"]
     );
     let biography = if arabic["data"]["biography"].is_string() {
-        Value::from("zy bio")
+        Value::from("zy biography")
     } else {
         Value::Null
     };

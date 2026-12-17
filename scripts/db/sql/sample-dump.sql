@@ -22,11 +22,11 @@ FROM (
 ) ranked
 WHERE ranked.position <= :poem_count - (SELECT count(*) FROM sampled_poem_ids);
 
-UPDATE poems SET recension_of_id = NULL
-WHERE recension_of_id IS NOT NULL
-  AND NOT EXISTS (SELECT 1 FROM sampled_poem_ids s WHERE s.id = poems.recension_of_id);
+UPDATE poems SET variant_of_id = NULL
+WHERE variant_of_id IS NOT NULL
+  AND NOT EXISTS (SELECT 1 FROM sampled_poem_ids s WHERE s.id = poems.variant_of_id);
 
-DELETE FROM poem_aliases a WHERE NOT EXISTS (
+DELETE FROM poem_former_slugs a WHERE NOT EXISTS (
   SELECT 1 FROM sampled_poem_ids s WHERE s.id = a.poem_id
 );
 
@@ -38,7 +38,7 @@ DELETE FROM verses v WHERE NOT EXISTS (
   SELECT 1 FROM poem_verses pv WHERE pv.verse_id = v.id
 );
 
-DELETE FROM poet_aliases a WHERE NOT EXISTS (
+DELETE FROM poet_former_slugs a WHERE NOT EXISTS (
   SELECT 1 FROM poems p WHERE p.poet_id = a.poet_id
 );
 

@@ -2,7 +2,7 @@ use async_trait::async_trait;
 use diesel::prelude::*;
 use diesel_async::RunQueryDsl;
 
-use crate::database::corpus::{eras, poet_aliases, poet_stats, poets};
+use crate::database::corpus::{eras, poet_former_slugs, poet_stats, poets};
 use crate::database::{PgPool, StoreError, to_i32};
 use crate::features::poets::types::{Poet, PoetSitemapEntry};
 use crate::features::taxonomies::types::Term;
@@ -54,11 +54,11 @@ impl PoetRepository for PgPoetRepository {
                 poets::name,
                 poets::slug,
                 poets::nickname,
-                poets::bio,
+                poets::biography,
                 poets::has_avatar,
                 eras::name,
                 eras::slug,
-                poet_stats::poems_count.nullable(),
+                poet_stats::poem_count.nullable(),
             ))
             .first::<PoetRow>(&mut conn)
             .await
@@ -85,9 +85,9 @@ impl PoetRepository for PgPoetRepository {
 
     async fn find_by_former_slug(&self, slug: &str) -> Result<Option<String>, StoreError> {
         let mut conn = self.pool.get().await?;
-        Ok(poet_aliases::table
+        Ok(poet_former_slugs::table
             .inner_join(poets::table)
-            .filter(poet_aliases::slug.eq(slug))
+            .filter(poet_former_slugs::slug.eq(slug))
             .filter(poets::is_hidden.eq(false))
             .select(poets::slug)
             .first::<String>(&mut conn)
@@ -99,7 +99,7 @@ impl PoetRepository for PgPoetRepository {
         let mut conn = self.pool.get().await?;
         let total: i64 = poets::table
             .inner_join(poet_stats::table.on(poet_stats::id.eq(poets::id)))
-            .filter(poet_stats::poems_count.gt(0))
+            .filter(poet_stats::poem_count.gt(0))
             .count()
             .get_result(&mut conn)
             .await?;
@@ -114,7 +114,7 @@ impl PoetRepository for PgPoetRepository {
         let mut conn = self.pool.get().await?;
         let query = poets::table
             .inner_join(poet_stats::table.on(poet_stats::id.eq(poets::id)))
-            .filter(poet_stats::poems_count.gt(0))
+            .filter(poet_stats::poem_count.gt(0))
             .select((poets::id, poets::slug, poets::has_avatar))
             .limit(pagination::fetch_limit(page_size))
             .into_boxed();

@@ -74,8 +74,8 @@ impl TaxonomyRepository for PgTaxonomyRepository {
                 .select((
                     meter_stats::name,
                     meter_stats::slug,
-                    meter_stats::poems_count,
-                    meter_stats::poets_count,
+                    meter_stats::poem_count,
+                    meter_stats::poet_count,
                 ))
                 .order(meter_stats::name.asc())
                 .load::<TermStatsRow<i64>>(&mut conn)
@@ -87,8 +87,8 @@ impl TaxonomyRepository for PgTaxonomyRepository {
                 .select((
                     rhyme_stats::name,
                     rhyme_stats::slug,
-                    rhyme_stats::poems_count,
-                    rhyme_stats::poets_count,
+                    rhyme_stats::poem_count,
+                    rhyme_stats::poet_count,
                 ))
                 .order(rhyme_stats::id.asc())
                 .load::<TermStatsRow<i32>>(&mut conn)
@@ -100,8 +100,8 @@ impl TaxonomyRepository for PgTaxonomyRepository {
                 .select((
                     era_stats::name,
                     era_stats::slug,
-                    era_stats::poems_count,
-                    era_stats::poets_count,
+                    era_stats::poem_count,
+                    era_stats::poet_count,
                 ))
                 .order(era_stats::sort_order.asc())
                 .load::<TermStatsRow<i64>>(&mut conn)
@@ -113,11 +113,11 @@ impl TaxonomyRepository for PgTaxonomyRepository {
                 .select((
                     poem_type_stats::name,
                     poem_type_stats::slug,
-                    poem_type_stats::poems_count,
-                    poem_type_stats::poets_count,
+                    poem_type_stats::poem_count,
+                    poem_type_stats::poet_count,
                 ))
                 .order((
-                    poem_type_stats::poems_count.desc(),
+                    poem_type_stats::poem_count.desc(),
                     poem_type_stats::id.asc(),
                 ))
                 .load::<TermStatsRow<i64>>(&mut conn)
@@ -130,7 +130,7 @@ impl TaxonomyRepository for PgTaxonomyRepository {
                     .select((
                         theme_stats::name,
                         theme_stats::slug,
-                        theme_stats::poems_count,
+                        theme_stats::poem_count,
                     ))
                     .load::<TermCountRow>(&mut conn)
                     .await?,
@@ -140,7 +140,7 @@ impl TaxonomyRepository for PgTaxonomyRepository {
                     .select((
                         collection_stats::name,
                         collection_stats::slug,
-                        collection_stats::poems_count,
+                        collection_stats::poem_count,
                     ))
                     .load::<TermCountRow>(&mut conn)
                     .await?,
@@ -159,8 +159,8 @@ impl TaxonomyRepository for PgTaxonomyRepository {
                 .select((
                     meter_stats::name,
                     meter_stats::slug,
-                    meter_stats::poems_count,
-                    meter_stats::poets_count,
+                    meter_stats::poem_count,
+                    meter_stats::poet_count,
                 ))
                 .filter(meter_stats::slug.eq(slug))
                 .first::<TermStatsRow<i64>>(&mut conn)
@@ -171,8 +171,8 @@ impl TaxonomyRepository for PgTaxonomyRepository {
                 .select((
                     rhyme_stats::name,
                     rhyme_stats::slug,
-                    rhyme_stats::poems_count,
-                    rhyme_stats::poets_count,
+                    rhyme_stats::poem_count,
+                    rhyme_stats::poet_count,
                 ))
                 .filter(rhyme_stats::slug.eq(slug))
                 .first::<TermStatsRow<i32>>(&mut conn)
@@ -183,8 +183,8 @@ impl TaxonomyRepository for PgTaxonomyRepository {
                 .select((
                     era_stats::name,
                     era_stats::slug,
-                    era_stats::poems_count,
-                    era_stats::poets_count,
+                    era_stats::poem_count,
+                    era_stats::poet_count,
                 ))
                 .filter(era_stats::slug.eq(slug))
                 .first::<TermStatsRow<i64>>(&mut conn)
@@ -195,8 +195,8 @@ impl TaxonomyRepository for PgTaxonomyRepository {
                 .select((
                     poem_type_stats::name,
                     poem_type_stats::slug,
-                    poem_type_stats::poems_count,
-                    poem_type_stats::poets_count,
+                    poem_type_stats::poem_count,
+                    poem_type_stats::poet_count,
                 ))
                 .filter(poem_type_stats::slug.eq(slug))
                 .first::<TermStatsRow<i64>>(&mut conn)
@@ -207,7 +207,7 @@ impl TaxonomyRepository for PgTaxonomyRepository {
                 .select((
                     theme_stats::name,
                     theme_stats::slug,
-                    theme_stats::poems_count,
+                    theme_stats::poem_count,
                 ))
                 .filter(theme_stats::slug.eq(slug))
                 .first::<TermCountRow>(&mut conn)
@@ -218,7 +218,7 @@ impl TaxonomyRepository for PgTaxonomyRepository {
                 .select((
                     collection_stats::name,
                     collection_stats::slug,
-                    collection_stats::poems_count,
+                    collection_stats::poem_count,
                 ))
                 .filter(collection_stats::slug.eq(slug))
                 .first::<TermCountRow>(&mut conn)

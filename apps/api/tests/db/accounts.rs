@@ -340,7 +340,7 @@ async fn a_real_api_key_is_limited_by_its_plan_and_its_usage_is_flushed() {
         let mut conn = h.accounts.get().await.expect("an accounts connection");
         let used: i32 = usage_hourly::table
             .filter(usage_hourly::api_key_id.eq(api_key_id))
-            .select(usage_hourly::requests)
+            .select(usage_hourly::request_count)
             .first(&mut conn)
             .await
             .expect("a row");

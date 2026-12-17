@@ -1,24 +1,4 @@
-CREATE TABLE IF NOT EXISTS public.feelings (
-  id integer PRIMARY KEY,
-  parent_id integer REFERENCES public.feelings (id),
-  slug text NOT NULL UNIQUE CHECK (slug ~ '^[a-z][a-z-]*$'),
-  name text NOT NULL,
-  wheel_term text,
-  sort_order integer NOT NULL
-);
-
-CREATE TABLE IF NOT EXISTS public.feeling_verses (
-  poem_id integer NOT NULL,
-  position integer NOT NULL,
-  feeling_id integer NOT NULL REFERENCES public.feelings (id),
-  strength smallint NOT NULL CHECK (strength BETWEEN 1 AND 3),
-  PRIMARY KEY (poem_id, position, feeling_id),
-  FOREIGN KEY (poem_id, position) REFERENCES public.poem_verses (poem_id, position) ON UPDATE CASCADE ON DELETE CASCADE
-);
-
-CREATE INDEX IF NOT EXISTS idx_feeling_verses_feeling_strength ON public.feeling_verses (feeling_id, strength DESC);
-
-INSERT INTO public.feelings (id, parent_id, slug, name, wheel_term, sort_order) VALUES
+INSERT INTO public.feelings (id, parent_id, slug, name, wheel_name, sort_order) VALUES
   (1, NULL, 'alsurur', 'السرور', 'Happy', 1),
   (2, 1, 'almarah', 'المرح', 'Playful', 1),
   (3, 2, 'alsabwa', 'الصبوة', 'Aroused', 1),
@@ -152,5 +132,5 @@ ON CONFLICT (id) DO UPDATE SET
   parent_id = EXCLUDED.parent_id,
   slug = EXCLUDED.slug,
   name = EXCLUDED.name,
-  wheel_term = EXCLUDED.wheel_term,
+  wheel_name = EXCLUDED.wheel_name,
   sort_order = EXCLUDED.sort_order;

@@ -36,59 +36,56 @@ pg_restore --username "${POSTGRES_USER}" --dbname "${POSTGRES_DB}" \
 psql -v ON_ERROR_STOP=1 --username "${POSTGRES_USER}" --dbname "${POSTGRES_DB}" \
   -c 'CREATE EXTENSION IF NOT EXISTS pg_stat_statements;'
 
-echo "[db-init] ensuring refresh_poem_relations() exists..."
-psql -v ON_ERROR_STOP=1 --username "${POSTGRES_USER}" --dbname "${POSTGRES_DB}" \
-  -f /docker-entrypoint-initdb.d/sql/refresh-poem-relations.sql
+echo "[db-init] checking that the dump has the table and column names of dump 0052 or newer..."
+psql -v ON_ERROR_STOP=1 --username "${POSTGRES_USER}" --dbname "${POSTGRES_DB}" <<'SQL'
+DO $$
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM information_schema.columns
+    WHERE table_schema = 'public' AND table_name = 'poems' AND column_name = 'variant_of_id'
+  ) THEN
+    RAISE EXCEPTION 'the dump is older than 0052 and has the old table and column names; restore it with the code of version 38 or older';
+  END IF;
+END $$;
+SQL
 
-echo "[db-init] ensuring poem_aliases exists..."
+echo "[db-init] applying refresh_related_poems()..."
 psql -v ON_ERROR_STOP=1 --username "${POSTGRES_USER}" --dbname "${POSTGRES_DB}" \
-  -f /docker-entrypoint-initdb.d/sql/poem-aliases.sql
+  -f /docker-entrypoint-initdb.d/sql/refresh-related-poems.sql
 
-echo "[db-init] ensuring the feelings tree and feeling_verses exist..."
+echo "[db-init] applying fill_poem_slug()..."
+psql -v ON_ERROR_STOP=1 --username "${POSTGRES_USER}" --dbname "${POSTGRES_DB}" \
+  -f /docker-entrypoint-initdb.d/sql/poem-former-slugs.sql
+
+echo "[db-init] applying fill_poet_slug()..."
+psql -v ON_ERROR_STOP=1 --username "${POSTGRES_USER}" --dbname "${POSTGRES_DB}" \
+  -f /docker-entrypoint-initdb.d/sql/poet-former-slugs.sql
+
+echo "[db-init] applying the feelings tree rows..."
 psql -v ON_ERROR_STOP=1 --username "${POSTGRES_USER}" --dbname "${POSTGRES_DB}" \
   -f /docker-entrypoint-initdb.d/sql/feelings.sql
 
-echo "[db-init] ensuring poem_popularity exists..."
-psql -v ON_ERROR_STOP=1 --username "${POSTGRES_USER}" --dbname "${POSTGRES_DB}" \
-  -f /docker-entrypoint-initdb.d/sql/poem-popularity.sql
-
-echo "[db-init] ensuring merge_poem() exists..."
+echo "[db-init] applying merge_poem()..."
 psql -v ON_ERROR_STOP=1 --username "${POSTGRES_USER}" --dbname "${POSTGRES_DB}" \
   -f /docker-entrypoint-initdb.d/sql/merge-poem.sql
 
-echo "[db-init] ensuring poets.is_hidden and poems.is_hidden exist..."
-psql -v ON_ERROR_STOP=1 --username "${POSTGRES_USER}" --dbname "${POSTGRES_DB}" \
-  -f /docker-entrypoint-initdb.d/sql/hidden-poets.sql
-
-echo "[db-init] ensuring random_poem_pool and random_poem_json() exist..."
-psql -v ON_ERROR_STOP=1 --username "${POSTGRES_USER}" --dbname "${POSTGRES_DB}" \
-  -f /docker-entrypoint-initdb.d/sql/random-poem.sql
-
-echo "[db-init] ensuring poems.recension_of_id exists..."
-psql -v ON_ERROR_STOP=1 --username "${POSTGRES_USER}" --dbname "${POSTGRES_DB}" \
-  -f /docker-entrypoint-initdb.d/sql/poem-recensions.sql
-
-echo "[db-init] ensuring poet_aliases exists..."
-psql -v ON_ERROR_STOP=1 --username "${POSTGRES_USER}" --dbname "${POSTGRES_DB}" \
-  -f /docker-entrypoint-initdb.d/sql/poet-aliases.sql
-
-echo "[db-init] ensuring merge_poet() exists..."
+echo "[db-init] applying merge_poet() and reattribute_poem()..."
 psql -v ON_ERROR_STOP=1 --username "${POSTGRES_USER}" --dbname "${POSTGRES_DB}" \
   -f /docker-entrypoint-initdb.d/sql/merge-poet.sql
 
-echo "[db-init] ensuring poems.has_tashkeel exists (filled once when added)..."
+echo "[db-init] applying refresh_random_poem_pool() and pick_random_poem()..."
 psql -v ON_ERROR_STOP=1 --username "${POSTGRES_USER}" --dbname "${POSTGRES_DB}" \
-  -f /docker-entrypoint-initdb.d/sql/poem-tashkeel.sql
+  -f /docker-entrypoint-initdb.d/sql/random-poem.sql
 
-echo "[db-init] ensuring the word ending tables exist..."
+echo "[db-init] applying refresh_poem_diacritics()..."
+psql -v ON_ERROR_STOP=1 --username "${POSTGRES_USER}" --dbname "${POSTGRES_DB}" \
+  -f /docker-entrypoint-initdb.d/sql/poem-diacritics.sql
+
+echo "[db-init] applying the word ending functions..."
 psql -v ON_ERROR_STOP=1 --username "${POSTGRES_USER}" --dbname "${POSTGRES_DB}" \
   -f /docker-entrypoint-initdb.d/sql/word-endings.sql
 
-echo "[db-init] ensuring the translation tables exist..."
-psql -v ON_ERROR_STOP=1 --username "${POSTGRES_USER}" --dbname "${POSTGRES_DB}" \
-  -f /docker-entrypoint-initdb.d/sql/translations.sql
-
-echo "[db-init] ensuring the taxonomy stats tables exist and match the restored data..."
+echo "[db-init] refreshing the taxonomy stats tables from the restored data..."
 psql -v ON_ERROR_STOP=1 --username "${POSTGRES_USER}" --dbname "${POSTGRES_DB}" \
   -f /docker-entrypoint-initdb.d/sql/refresh-taxonomy-stats.sql
 psql -v ON_ERROR_STOP=1 --username "${POSTGRES_USER}" --dbname "${POSTGRES_DB}" \
@@ -112,19 +109,6 @@ ALTER ROLE qafiyah_api WITH LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOBYPASSRL
 REVOKE ALL ON SCHEMA public FROM qafiyah_api;
 GRANT USAGE ON SCHEMA public TO qafiyah_api;
 GRANT SELECT ON ALL TABLES IN SCHEMA public TO qafiyah_api;
-DO $do$
-DECLARE r record;
-BEGIN
-  FOR r IN
-    SELECT c.relname
-    FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
-    WHERE n.nspname = 'public' AND c.relkind = 'r' AND c.relrowsecurity
-  LOOP
-    EXECUTE format('DROP POLICY IF EXISTS qafiyah_api_read ON public.%I', r.relname);
-    EXECUTE format('CREATE POLICY qafiyah_api_read ON public.%I FOR SELECT TO qafiyah_api USING (true)', r.relname);
-  END LOOP;
-END
-$do$;
 SQL
   psql -v ON_ERROR_STOP=1 -v dbname="${POSTGRES_DB}" \
     --username "${POSTGRES_USER}" --dbname "${POSTGRES_DB}" <<'SQL'

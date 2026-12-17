@@ -10,8 +10,8 @@ use futures_util::future::try_join_all;
 use serde::Deserialize;
 
 use crate::database::corpus::{
-    collection_stats, collections, era_stats, eras, meter_stats, meters, poem_aliases,
-    poem_relations, poem_types, poem_verses, poems, poet_stats, poets, rhyme_stats, rhymes,
+    collection_stats, collections, era_stats, eras, meter_stats, meters, poem_former_slugs,
+    poem_types, poem_verses, poems, poet_stats, poets, related_poems, rhyme_stats, rhymes,
     theme_stats, themes, verses,
 };
 use crate::database::{PgPool, StoreError, Uncached, to_i32};
@@ -226,7 +226,7 @@ type Condition = Box<dyn BoxableExpression<poems::table, Pg, SqlType = Bool>>;
 
 fn is_primary_and_not_hidden() -> Condition {
     Box::new(
-        poems::recension_of_id
+        poems::variant_of_id
             .is_null()
             .and(poems::is_hidden.eq(false)),
     )
@@ -314,42 +314,42 @@ async fn count_poems_from_stats(
         Filter::Poet => sum_counts(
             poet_stats::table
                 .filter(poet_stats::id.eq_any(ids))
-                .select(poet_stats::poems_count)
+                .select(poet_stats::poem_count)
                 .load::<Option<i64>>(&mut conn)
                 .await?,
         ),
         Filter::Era => sum_counts(
             era_stats::table
                 .filter(era_stats::id.eq_any(ids))
-                .select(era_stats::poems_count)
+                .select(era_stats::poem_count)
                 .load::<Option<i64>>(&mut conn)
                 .await?,
         ),
         Filter::Meter => sum_counts(
             meter_stats::table
                 .filter(meter_stats::id.eq_any(ids))
-                .select(meter_stats::poems_count)
+                .select(meter_stats::poem_count)
                 .load::<Option<i64>>(&mut conn)
                 .await?,
         ),
         Filter::Theme => sum_counts(
             theme_stats::table
                 .filter(theme_stats::id.eq_any(ids))
-                .select(theme_stats::poems_count)
+                .select(theme_stats::poem_count)
                 .load::<Option<i64>>(&mut conn)
                 .await?,
         ),
         Filter::Rhyme => sum_counts(
             rhyme_stats::table
                 .filter(rhyme_stats::id.eq_any(ids))
-                .select(rhyme_stats::poems_count)
+                .select(rhyme_stats::poem_count)
                 .load::<Option<i32>>(&mut conn)
                 .await?,
         ),
         Filter::Collection => sum_counts(
             collection_stats::table
                 .filter(collection_stats::id.eq_any(ids))
-                .select(collection_stats::poems_count)
+                .select(collection_stats::poem_count)
                 .load::<Option<i64>>(&mut conn)
                 .await?,
         ),
@@ -363,7 +363,7 @@ async fn count_poems(
     match filters {
         [] => sum_counts(
             meter_stats::table
-                .select(meter_stats::poems_count)
+                .select(meter_stats::poem_count)
                 .load::<Option<i64>>(&mut conn)
                 .await?,
         ),
@@ -555,15 +555,15 @@ async fn list_variants(
         .filter(
             poems::id
                 .eq(primary_id)
-                .or(poems::recension_of_id.eq(primary_id)),
+                .or(poems::variant_of_id.eq(primary_id)),
         )
-        .order((poems::recension_of_id.is_not_null().asc(), poems::id.asc()))
+        .order((poems::variant_of_id.is_not_null().asc(), poems::id.asc()))
         .select((
             poems::id,
             poems::title,
             poems::slug,
             poems::verse_count,
-            poems::source,
+            poems::variant_source,
         ))
         .load(&mut conn)
         .await
@@ -573,13 +573,13 @@ async fn list_related_poems(
     mut conn: &AsyncPgConnection,
     id: i32,
 ) -> QueryResult<Vec<PoemSummary>> {
-    Ok(poem_relations::table
-        .inner_join(poems::table.on(poems::id.eq(poem_relations::related_id)))
+    Ok(related_poems::table
+        .inner_join(poems::table.on(poems::id.eq(related_poems::related_poem_id)))
         .inner_join(poets::table.on(poets::id.eq(poems::poet_id)))
         .inner_join(eras::table.on(eras::id.eq(poets::era_id)))
         .inner_join(meters::table.on(meters::id.eq(poems::meter_id)))
-        .filter(poem_relations::poem_id.eq(id))
-        .order(poem_relations::rank.asc())
+        .filter(related_poems::poem_id.eq(id))
+        .order(related_poems::rank.asc())
         .select((
             poems::title,
             poems::slug,
@@ -601,13 +601,12 @@ async fn list_related_poems(
 
 #[diesel::declare_sql_function]
 extern "SQL" {
-    fn random_poem_json() -> Nullable<Json>;
+    fn pick_random_poem() -> Nullable<Json>;
 }
 
 #[derive(Deserialize)]
-struct RandomPoemJson {
+struct PickedRandomPoem {
     poet_name: String,
-    #[serde(rename = "lines")]
     verses: Vec<String>,
     slug: String,
 }
@@ -618,7 +617,7 @@ impl PoemRepository for PgPoemRepository {
         let mut conn = self.pool.get().await?;
         sum_counts(
             meter_stats::table
-                .select(meter_stats::poems_count)
+                .select(meter_stats::poem_count)
                 .load::<Option<i64>>(&mut conn)
                 .await?,
         )
@@ -631,7 +630,7 @@ impl PoemRepository for PgPoemRepository {
     ) -> Result<Page<String, i32>, StoreError> {
         let mut conn = self.pool.get().await?;
         let query = poems::table
-            .filter(poems::recension_of_id.is_null())
+            .filter(poems::variant_of_id.is_null())
             .filter(poems::is_hidden.eq(false))
             .select((poems::id, poems::slug))
             .limit(pagination::fetch_limit(page_size))
@@ -703,7 +702,7 @@ impl PoemRepository for PgPoemRepository {
             .select((
                 poems::id,
                 poems::poet_id,
-                poems::recension_of_id,
+                poems::variant_of_id,
                 poems::title,
                 poems::verse_count,
                 poets::name,
@@ -720,7 +719,7 @@ impl PoemRepository for PgPoemRepository {
                 rhymes::slug,
                 poem_types::name,
                 poem_types::slug,
-                poems::source,
+                poems::variant_source,
             ))
             .first::<PoemRowTuple>(&mut main)
             .await
@@ -809,9 +808,9 @@ impl PoemRepository for PgPoemRepository {
 
     async fn find_by_former_slug(&self, slug: &str) -> Result<Option<String>, StoreError> {
         let mut conn = self.pool.get().await?;
-        Ok(poem_aliases::table
+        Ok(poem_former_slugs::table
             .inner_join(poems::table)
-            .filter(poem_aliases::slug.eq(slug))
+            .filter(poem_former_slugs::slug.eq(slug))
             .filter(poems::is_hidden.eq(false))
             .select(poems::slug)
             .first::<String>(&mut conn)
@@ -821,15 +820,15 @@ impl PoemRepository for PgPoemRepository {
 
     async fn find_random(&self) -> Result<Option<RandomPoemRow>, StoreError> {
         let mut conn = self.pool.get().await?;
-        diesel::select(random_poem_json())
+        diesel::select(pick_random_poem())
             .get_result::<Option<serde_json::Value>>(&mut conn)
             .await?
             .map(|payload| {
-                serde_json::from_value::<RandomPoemJson>(payload)
-                    .map(|json| RandomPoemRow {
-                        poet_name: json.poet_name,
-                        verses: json.verses,
-                        slug: json.slug,
+                serde_json::from_value::<PickedRandomPoem>(payload)
+                    .map(|picked| RandomPoemRow {
+                        poet_name: picked.poet_name,
+                        verses: picked.verses,
+                        slug: picked.slug,
                     })
                     .map_err(|error| StoreError::Database(error.to_string()))
             })

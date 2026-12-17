@@ -51,11 +51,11 @@ fn word_ending_from_row((ending, slug, word_count): WordEndingRow) -> WordEnding
 const WORD_ENDING_COLUMNS: (
     word_endings::ending,
     word_endings::slug,
-    word_endings::words_count,
+    word_endings::word_count,
 ) = (
     word_endings::ending,
     word_endings::slug,
-    word_endings::words_count,
+    word_endings::word_count,
 );
 
 #[async_trait]
@@ -93,11 +93,13 @@ impl WordEndingRepository for PgWordEndingRepository {
         let mut conn = self.pool.get().await?;
         let query = word_endings::table.select(WORD_ENDING_COLUMNS).into_boxed();
         let query = match parent_ending {
-            Some(parent_ending) => query.filter(word_endings::parent.eq(parent_ending.to_string())),
-            None => query.filter(word_endings::parent.is_null()),
+            Some(parent_ending) => {
+                query.filter(word_endings::parent_ending.eq(parent_ending.to_string()))
+            }
+            None => query.filter(word_endings::parent_ending.is_null()),
         };
         Ok(query
-            .order((word_endings::words_count.desc(), word_endings::ending.asc()))
+            .order((word_endings::word_count.desc(), word_endings::ending.asc()))
             .load::<WordEndingRow>(&mut conn)
             .await?
             .into_iter()
@@ -128,8 +130,8 @@ impl WordEndingRepository for PgWordEndingRepository {
             .select((
                 word_ending_words::rank,
                 word_ending_words::word,
-                word_ending_words::uses,
-                word_ending_words::final_uses,
+                word_ending_words::use_count,
+                word_ending_words::final_use_count,
             ))
             .into_boxed();
         let query = if cursor.is_some_and(Cursor::is_before) {
