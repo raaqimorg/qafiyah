@@ -34,10 +34,6 @@ pub struct ListPoemsInput {
     #[schemars(description = "Era slugs to filter by.")]
     pub eras: Vec<String>,
     #[serde(default)]
-    #[serde(rename = "theme")]
-    #[schemars(description = "Theme slugs to filter by.")]
-    pub themes: Vec<String>,
-    #[serde(default)]
     #[serde(rename = "meter")]
     #[schemars(description = "Meter slugs to filter by.")]
     pub meters: Vec<String>,
@@ -45,6 +41,10 @@ pub struct ListPoemsInput {
     #[serde(rename = "rhyme")]
     #[schemars(description = "Rhyme slugs to filter by.")]
     pub rhymes: Vec<String>,
+    #[serde(default)]
+    #[serde(rename = "theme")]
+    #[schemars(description = "Theme slugs to filter by.")]
+    pub themes: Vec<String>,
     #[serde(default)]
     #[serde(rename = "collection")]
     #[schemars(description = "Collection slugs to filter by.")]
@@ -145,9 +145,9 @@ impl McpServer {
         add_param(&mut query_params, "cursor", input.cursor);
         add_repeated_param(&mut query_params, "poet", &input.poets);
         add_repeated_param(&mut query_params, "era", &input.eras);
-        add_repeated_param(&mut query_params, "theme", &input.themes);
         add_repeated_param(&mut query_params, "meter", &input.meters);
         add_repeated_param(&mut query_params, "rhyme", &input.rhymes);
+        add_repeated_param(&mut query_params, "theme", &input.themes);
         add_repeated_param(&mut query_params, "collection", &input.collections);
         Ok(self
             .call_api(
@@ -231,9 +231,9 @@ mod tests {
             cursor: Some("eyJhZnRlciI6MTI2NH0".into()),
             poets: vec![],
             eras: vec!["jahili".into(), "abbasi".into()],
-            themes: vec![],
-            meters: vec![],
-            rhymes: vec![],
+            meters: vec!["altawil".into()],
+            rhymes: vec!["alba".into()],
+            themes: vec!["alhikma".into()],
             collections: vec![],
         };
         let result = server(&fake)
@@ -248,7 +248,7 @@ mod tests {
         );
         assert_eq!(
             only_request(&fake).await.path_and_query,
-            "/v1/poems?cursor=eyJhZnRlciI6MTI2NH0&era=jahili&era=abbasi"
+            "/v1/poems?cursor=eyJhZnRlciI6MTI2NH0&era=jahili&era=abbasi&meter=altawil&rhyme=alba&theme=alhikma"
         );
     }
 
