@@ -2,7 +2,10 @@
 
 import { basename } from 'node:path';
 
+import { Effect } from 'effect';
+
 import { runExternalLinter } from '../lib/external-linter';
+import { runScript } from '../lib/run-script';
 import { listTrackedFiles } from '../lib/tracked-files';
 
 const isDockerfile = (path: string): boolean => {
@@ -10,17 +13,14 @@ const isDockerfile = (path: string): boolean => {
   return name === 'Dockerfile' || name.startsWith('Dockerfile.') || name.endsWith('.Dockerfile');
 };
 
-const tracked = listTrackedFiles();
-if (tracked.isErr()) {
-  console.error(tracked.error);
-  process.exit(1);
-}
-
-process.exit(
-  runExternalLinter({
-    tool: 'hadolint',
-    args: [],
-    files: tracked.value.filter(isDockerfile),
-    installHint: 'brew install hadolint',
+runScript(
+  Effect.gen(function* () {
+    const tracked = yield* listTrackedFiles;
+    yield* runExternalLinter({
+      tool: 'hadolint',
+      args: [],
+      files: tracked.filter((path) => isDockerfile(path)),
+      installHint: 'brew install hadolint',
+    });
   })
 );

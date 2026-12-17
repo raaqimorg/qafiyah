@@ -1,92 +1,101 @@
 #!/usr/bin/env bun
 
-import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
 
+import { Effect, FileSystem, Schema } from 'effect';
+
 import { extractSpecifiers } from '../lib/imports';
+import { readJson } from '../lib/json';
 import { reportViolations } from '../lib/report';
 import { ROOT } from '../lib/root';
+import { runScript } from '../lib/run-script';
 import { walkFiles } from '../lib/walk';
 
-const APPS = readdirSync(join(ROOT, 'apps'))
-  .filter((entry) => existsSync(join(ROOT, 'apps', entry, 'package.json')))
-  .sort();
+const Dependencies = Schema.optionalKey(Schema.Record(Schema.String, Schema.String));
 
-type App = string;
+const PackageJson = Schema.Struct({
+  dependencies: Dependencies,
+  devDependencies: Dependencies,
+  peerDependencies: Dependencies,
+});
 
-function classifyCrossApp(spec: string, fromFile: string, ownApp: App): App | null {
-  for (const otherApp of APPS) {
-    if (otherApp === ownApp) continue;
-    if (spec === `@qafiyah/${otherApp}` || spec.startsWith(`@qafiyah/${otherApp}/`))
-      return otherApp;
-  }
+function classifyCrossApp(
+  apps: readonly string[],
+  spec: string,
+  fromFile: string,
+  ownApp: string
+): string | undefined {
+  const others = apps.filter((app) => app !== ownApp);
+  const byName = others.find(
+    (other) => spec === `@qafiyah/${other}` || spec.startsWith(`@qafiyah/${other}/`)
+  );
+  if (byName !== undefined) return byName;
   if (spec.startsWith('.')) {
     const resolved = resolve(dirname(fromFile), spec);
-    for (const otherApp of APPS) {
-      if (otherApp === ownApp) continue;
-      const siblingDir = join(ROOT, 'apps', otherApp);
-      if (resolved === siblingDir || resolved.startsWith(`${siblingDir}/`)) return otherApp;
-    }
-  } else {
-    for (const otherApp of APPS) {
-      if (otherApp === ownApp) continue;
-      if (spec.includes(`apps/${otherApp}/`) || spec.endsWith(`apps/${otherApp}`)) return otherApp;
-    }
+    return others.find((other) => {
+      const siblingDir = join(ROOT, 'apps', other);
+      return resolved === siblingDir || resolved.startsWith(`${siblingDir}/`);
+    });
   }
-  return null;
+  return others.find((other) => spec.includes(`apps/${other}/`) || spec.endsWith(`apps/${other}`));
 }
 
-function scanSources(): string[] {
-  const violations: string[] = [];
-  for (const app of APPS) {
-    const appDir = join(ROOT, 'apps', app);
-    for (const file of walkFiles(appDir)) {
-      const content = readFileSync(file, 'utf8');
-      for (const { spec } of extractSpecifiers(content)) {
-        const target = classifyCrossApp(spec, file, app);
-        if (target) {
-          violations.push(`${relative(ROOT, file)}: imports "${spec}" (apps/${target})`);
-        }
-      }
-    }
-  }
-  return violations;
-}
+const listApps = Effect.gen(function* () {
+  const fs = yield* FileSystem.FileSystem;
+  const entries = yield* fs.readDirectory(join(ROOT, 'apps'));
+  const apps = yield* Effect.filter(entries, (entry) =>
+    fs.exists(join(ROOT, 'apps', entry, 'package.json'))
+  );
+  return apps.toSorted();
+});
 
-function scanPackageJson(): string[] {
-  const violations: string[] = [];
-  for (const app of APPS) {
-    const pkgPath = join(ROOT, 'apps', app, 'package.json');
-    const pkg = JSON.parse(readFileSync(pkgPath, 'utf8')) as {
-      dependencies?: Record<string, string>;
-      devDependencies?: Record<string, string>;
-      peerDependencies?: Record<string, string>;
-    };
-    const deps = {
-      ...pkg.dependencies,
-      ...pkg.devDependencies,
-      ...pkg.peerDependencies,
-    };
-    for (const otherApp of APPS) {
-      if (otherApp === app) continue;
-      const name = `@qafiyah/${otherApp}`;
-      if (deps[name]) {
-        violations.push(`apps/${app}/package.json: declares dependency on ${name}`);
-      }
-    }
-  }
-  return violations;
-}
+const scanSources = (apps: readonly string[]) =>
+  Effect.gen(function* () {
+    const fs = yield* FileSystem.FileSystem;
+    const perApp = yield* Effect.forEach(apps, (app) =>
+      Effect.gen(function* () {
+        const files = yield* walkFiles(join(ROOT, 'apps', app));
+        const perFile = yield* Effect.forEach(files, (file) =>
+          fs.readFileString(file).pipe(
+            Effect.map((content) =>
+              [...extractSpecifiers(content)].flatMap(({ spec }) => {
+                const target = classifyCrossApp(apps, spec, file, app);
+                return target === undefined
+                  ? []
+                  : [`${relative(ROOT, file)}: imports "${spec}" (apps/${target})`];
+              })
+            )
+          )
+        );
+        return perFile.flat();
+      })
+    );
+    return perApp.flat();
+  });
 
-const violations = [...scanPackageJson(), ...scanSources()];
+const scanPackageJson = (apps: readonly string[]) =>
+  Effect.forEach(apps, (app) =>
+    readJson(PackageJson, join(ROOT, 'apps', app, 'package.json')).pipe(
+      Effect.map((pkg) => {
+        const deps = { ...pkg.dependencies, ...pkg.devDependencies, ...pkg.peerDependencies };
+        return apps
+          .filter((other) => other !== app && deps[`@qafiyah/${other}`] !== undefined)
+          .map((other) => `apps/${app}/package.json: declares dependency on @qafiyah/${other}`);
+      })
+    )
+  ).pipe(Effect.map((lines) => lines.flat()));
 
-process.exit(
-  reportViolations({
-    title: 'Cross-app imports detected:',
-    lines: violations,
-    rule: [
-      'Apps must not depend on sibling apps. Move shared constants to the root config.ts, or call across HTTP.',
-    ],
-    ok: 'No cross-app imports.',
+runScript(
+  Effect.gen(function* () {
+    const apps = yield* listApps;
+    const violations = [...(yield* scanPackageJson(apps)), ...(yield* scanSources(apps))];
+    yield* reportViolations({
+      title: 'Cross-app imports detected:',
+      lines: violations,
+      rule: [
+        'Apps must not depend on sibling apps. Move shared constants to the root config.ts, or call across HTTP.',
+      ],
+      ok: 'No cross-app imports.',
+    });
   })
 );

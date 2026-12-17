@@ -1,4 +1,7 @@
-import { ROOT } from './root';
+import { Console, Effect } from 'effect';
+
+import { requireTool, run } from './command';
+import { CheckFailed } from './errors';
 
 type ExternalLinter = {
   readonly tool: string;
@@ -7,22 +10,11 @@ type ExternalLinter = {
   readonly installHint: string;
 };
 
-export function runExternalLinter(linter: ExternalLinter): number {
-  if (!Bun.which(linter.tool)) {
-    console.error(`${linter.tool} is not installed (${linter.installHint})`);
-    return 1;
-  }
+export const runExternalLinter = Effect.fn('runExternalLinter')(function* (linter: ExternalLinter) {
+  yield* requireTool(linter.tool, linter.installHint);
   if (linter.files.length === 0) {
-    console.error(`${linter.tool}: no files to check`);
-    return 1;
+    return yield* new CheckFailed({ message: `${linter.tool}: no files to check` });
   }
-  const result = Bun.spawnSync([linter.tool, ...linter.args, ...linter.files], {
-    cwd: ROOT,
-    stdout: 'inherit',
-    stderr: 'inherit',
-  });
-  if (result.exitCode === 0) {
-    console.log(`${linter.tool} passed: ${linter.files.length} files.`);
-  }
-  return result.exitCode;
-}
+  yield* run([linter.tool, ...linter.args, ...linter.files]);
+  yield* Console.log(`${linter.tool} passed: ${linter.files.length} files.`);
+});

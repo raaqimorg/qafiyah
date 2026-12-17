@@ -1,3 +1,7 @@
+import { Console, Effect } from 'effect';
+
+import { CheckFailed } from './errors';
+
 type ReportInput = {
   readonly title: string;
   readonly lines: readonly string[];
@@ -5,13 +9,15 @@ type ReportInput = {
   readonly ok: string;
 };
 
-export function reportViolations(input: ReportInput): number {
-  if (input.lines.length === 0) {
-    console.log(input.ok);
-    return 0;
-  }
-  console.error(`${input.title}\n`);
-  for (const line of input.lines) console.error(`  ${line}`);
-  if (input.rule) console.error(['', ...input.rule, ''].join('\n'));
-  return 1;
-}
+export const reportViolations = (input: ReportInput): Effect.Effect<void, CheckFailed> =>
+  input.lines.length === 0
+    ? Console.log(input.ok)
+    : Effect.fail(
+        new CheckFailed({
+          message: [
+            `${input.title}\n`,
+            ...input.lines.map((line) => `  ${line}`),
+            ...(input.rule === undefined ? [] : ['', ...input.rule, '']),
+          ].join('\n'),
+        })
+      );

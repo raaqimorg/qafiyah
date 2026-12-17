@@ -1,8 +1,14 @@
 #!/usr/bin/env bun
 
+import { Effect, Schema } from 'effect';
+import { Command } from 'effect/cli';
 import openapiTS, { astToString } from 'openapi-typescript';
 
+import { checkFlag } from '../lib/cli';
+import { CommandFailed } from '../lib/errors';
 import { writeOrCheckGeneratedFile } from '../lib/generated-file';
+import { readJson } from '../lib/json';
+import { runScript } from '../lib/run-script';
 
 import type { OpenAPI3 } from 'openapi-typescript';
 
@@ -16,15 +22,34 @@ const HEADER = [
   '',
 ].join('\n');
 
-const spec = (await Bun.file(SPEC).json()) as OpenAPI3;
-const rendered = `${HEADER}${astToString(await openapiTS(spec))}`;
+const OpenApiDocument = Schema.Struct({
+  openapi: Schema.String,
+  paths: Schema.Record(Schema.String, Schema.Unknown),
+});
 
-process.exit(
-  await writeOrCheckGeneratedFile({
-    out: OUT,
-    rendered,
-    summary: `types for ${SPEC}`,
-    remedy: ['Run: bun run openapi:types, then review the diff.'],
-    check: process.argv.includes('--check'),
+const types = Command.make(
+  'openapi-types',
+  { check: checkFlag },
+  Effect.fn(function* ({ check }) {
+    const spec = yield* readJson(Schema.Unknown, SPEC);
+    yield* Schema.decodeUnknownEffect(OpenApiDocument)(spec);
+    const ast = yield* Effect.tryPromise({
+      try: () => openapiTS(spec as OpenAPI3),
+      catch: (error) =>
+        new CommandFailed({
+          message: `openapi-typescript failed: ${String(error)}`,
+          command: 'openapi-typescript',
+          exitCode: 1,
+        }),
+    });
+    yield* writeOrCheckGeneratedFile({
+      out: OUT,
+      rendered: `${HEADER}${astToString(ast)}`,
+      summary: `types for ${SPEC}`,
+      remedy: ['Run: bun run openapi:types, then review the diff.'],
+      check,
+    });
   })
 );
+
+runScript(Command.run(types, { version: '1' }));

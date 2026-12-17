@@ -1,23 +1,18 @@
-import { existsSync } from 'node:fs';
+import { Effect, FileSystem } from 'effect';
 
-import { err, ok, type Result } from 'neverthrow';
-
+import { output } from './command';
 import { ROOT } from './root';
 
-function listFiles(options: readonly string[]): Result<readonly string[], string> {
-  const listed = Bun.spawnSync(['git', 'ls-files', '-z', ...options], { cwd: ROOT });
-  if (listed.exitCode !== 0) {
-    return err(`git ls-files failed: ${listed.stderr.toString().trim()}`);
-  }
-  return ok(
-    listed.stdout
-      .toString()
-      .split('\0')
-      .filter((path) => path !== '' && existsSync(`${ROOT}/${path}`))
-  );
-}
+const listFiles = (options: readonly string[]) =>
+  Effect.gen(function* () {
+    const fs = yield* FileSystem.FileSystem;
+    const listed = yield* output(['git', 'ls-files', '-z', ...options]);
+    const paths = listed.split('\0').filter((path) => path !== '');
+    return yield* Effect.filter(paths, (path) =>
+      fs.exists(`${ROOT}/${path}`).pipe(Effect.orElseSucceed(() => false))
+    );
+  });
 
-export const listTrackedFiles = (): Result<readonly string[], string> => listFiles([]);
+export const listTrackedFiles = listFiles([]);
 
-export const listUnignoredFiles = (): Result<readonly string[], string> =>
-  listFiles(['--cached', '--others', '--exclude-standard']);
+export const listUnignoredFiles = listFiles(['--cached', '--others', '--exclude-standard']);

@@ -1,35 +1,41 @@
 #!/usr/bin/env bun
 
-import { readFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
+
+import { Effect, FileSystem } from 'effect';
 
 import { extractSpecifiers, lineAt } from '../lib/imports';
 import { reportViolations } from '../lib/report';
 import { ROOT } from '../lib/root';
+import { runScript } from '../lib/run-script';
 import { walkFiles } from '../lib/walk';
 
 const SCAN_ROOTS = ['apps'];
 
-type Violation = { file: string; line: number; spec: string };
-
-const violations: Violation[] = [];
-
-for (const scanRoot of SCAN_ROOTS) {
-  const dir = join(ROOT, scanRoot);
-  for (const file of walkFiles(dir)) {
-    const content = readFileSync(file, 'utf8');
-    for (const { spec, index } of extractSpecifiers(content)) {
-      if (!spec.startsWith('../')) continue;
-      violations.push({ file: relative(ROOT, file), line: lineAt(content, index), spec });
-    }
-  }
-}
-
-process.exit(
-  reportViolations({
-    title: 'Parent-relative imports detected:',
-    lines: violations.map((v) => `${v.file}:${v.line}  "${v.spec}"`),
-    rule: ['Rule: no "../" imports. Use sibling "./" imports or the "@/" alias in apps.'],
-    ok: 'No parent-relative imports.',
+runScript(
+  Effect.gen(function* () {
+    const fs = yield* FileSystem.FileSystem;
+    const files = (yield* Effect.forEach(SCAN_ROOTS, (scanRoot) =>
+      walkFiles(join(ROOT, scanRoot))
+    )).flat();
+    const lines = yield* Effect.forEach(files, (file) =>
+      fs
+        .readFileString(file)
+        .pipe(
+          Effect.map((content) =>
+            [...extractSpecifiers(content)]
+              .filter(({ spec }) => spec.startsWith('../'))
+              .map(
+                ({ spec, index }) => `${relative(ROOT, file)}:${lineAt(content, index)}  "${spec}"`
+              )
+          )
+        )
+    );
+    yield* reportViolations({
+      title: 'Parent-relative imports detected:',
+      lines: lines.flat(),
+      rule: ['Rule: no "../" imports. Use sibling "./" imports or the "@/" alias in apps.'],
+      ok: 'No parent-relative imports.',
+    });
   })
 );

@@ -1,12 +1,16 @@
 #!/usr/bin/env bun
 
-import { existsSync, readdirSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
+
+import { Effect, FileSystem } from 'effect';
 
 import { reportViolations } from '../lib/report';
 import { ROOT } from '../lib/root';
+import { runScript } from '../lib/run-script';
 import { listUnignoredFiles } from '../lib/tracked-files';
 import { IGNORED_DIRS as BUILD_DIRS, toPosixPath } from '../lib/walk';
+
+import type { PlatformError } from 'effect/PlatformError';
 
 const IGNORED_DIRS = new Set([
   ...BUILD_DIRS,
@@ -76,63 +80,64 @@ function isValidFile(name: string): boolean {
   return stripped.split('.').every((segment) => isValidSegment(segment));
 }
 
-const isRustModuleDir = (dir: string): boolean => existsSync(join(dir, 'mod.rs'));
-
 function isValidDir(name: string): boolean {
   const stripped = name.startsWith('.') ? name.slice(1) : name;
   return stripped.split('.').every((segment) => isValidSegment(segment));
 }
 
-const listed = listUnignoredFiles();
-if (listed.isErr()) {
-  console.error(listed.error);
-  process.exit(1);
-}
+const visibleSet = (paths: readonly string[]): ReadonlySet<string> =>
+  new Set(
+    paths.flatMap((path) => {
+      const parts = path.split('/');
+      return parts.map((_, index) => parts.slice(0, index + 1).join('/'));
+    })
+  );
 
-const visible = new Set<string>();
-for (const path of listed.value) {
-  const parts = path.split('/');
-  for (let end = 1; end <= parts.length; end++) visible.add(parts.slice(0, end).join('/'));
-}
+type Violation = { readonly kind: 'file' | 'dir'; readonly path: string };
 
-type Violation = { kind: 'file' | 'dir'; path: string };
+const walk = (
+  dir: string,
+  visible: ReadonlySet<string>
+): Effect.Effect<readonly Violation[], PlatformError, FileSystem.FileSystem> =>
+  Effect.gen(function* () {
+    const fs = yield* FileSystem.FileSystem;
+    const entries = (yield* fs.readDirectory(dir)).toSorted();
+    const nested = yield* Effect.forEach(entries, (entry) =>
+      Effect.gen(function* () {
+        const full = join(dir, entry);
+        const rel = toPosixPath(relative(ROOT, full));
+        if (!visible.has(rel)) return [];
+        const info = yield* fs.stat(full);
+        if (info.type === 'Directory') {
+          if (IGNORED_DIRS.has(entry) || IGNORED_REL_PATHS.has(rel)) return [];
+          const isRustModuleDir = yield* fs.exists(join(full, 'mod.rs'));
+          const own: readonly Violation[] =
+            !isValidDir(entry) && !isRustModuleDir ? [{ kind: 'dir', path: rel }] : [];
+          return [...own, ...(yield* walk(full, visible))];
+        }
+        if (!shouldValidateFile(entry) || isValidFile(entry)) return [];
+        return [{ kind: 'file', path: rel } satisfies Violation];
+      })
+    );
+    return nested.flat();
+  });
 
-const violations: Violation[] = [];
-
-function walk(dir: string): void {
-  for (const entry of readdirSync(dir)) {
-    const full = join(dir, entry);
-    const rel = toPosixPath(relative(ROOT, full));
-    if (!visible.has(rel)) continue;
-    const s = statSync(full);
-    if (s.isDirectory()) {
-      if (IGNORED_DIRS.has(entry)) continue;
-      if (IGNORED_REL_PATHS.has(rel)) continue;
-      if (!isValidDir(entry) && !isRustModuleDir(full)) {
-        violations.push({ kind: 'dir', path: rel });
-      }
-      walk(full);
-    } else {
-      if (!shouldValidateFile(entry)) continue;
-      if (!isValidFile(entry)) violations.push({ kind: 'file', path: rel });
-    }
-  }
-}
-
-walk(ROOT);
-
-process.exit(
-  reportViolations({
-    title: 'Naming convention violations:',
-    lines: violations.map((v) => `${v.kind.padEnd(4)} ${v.path}`),
-    rule: [
-      'Rule: every dot-separated segment of a name must be kebab-case',
-      '      ([a-z0-9]+ joined by single hyphens).',
-      'Allow-listed:',
-      '  - Astro brackets, e.g. [slug], [page], [...rest]',
-      '  - Numeric segments, e.g. 404.astro',
-      `  - Docs/special files: ${[...ALLOWED_BASENAMES].join(', ')}`,
-    ],
-    ok: 'All file and directory names conform.',
+runScript(
+  Effect.gen(function* () {
+    const visible = visibleSet(yield* listUnignoredFiles);
+    const violations = yield* walk(ROOT, visible);
+    yield* reportViolations({
+      title: 'Naming convention violations:',
+      lines: violations.map((v) => `${v.kind.padEnd(4)} ${v.path}`),
+      rule: [
+        'Rule: every dot-separated segment of a name must be kebab-case',
+        '      ([a-z0-9]+ joined by single hyphens).',
+        'Allow-listed:',
+        '  - Astro brackets, e.g. [slug], [page], [...rest]',
+        '  - Numeric segments, e.g. 404.astro',
+        `  - Docs/special files: ${[...ALLOWED_BASENAMES].join(', ')}`,
+      ],
+      ok: 'All file and directory names conform.',
+    });
   })
 );
