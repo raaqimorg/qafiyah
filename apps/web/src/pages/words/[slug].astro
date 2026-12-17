@@ -21,13 +21,13 @@ import {
 import { isCanonical, searchUrl, wordEndingUrl } from '@/lib/urls';
 import { DEFAULT_LOCALE } from '@qafiyah/config';
 
-const SLUG = /^[A-Za-z]{4}$/;
+const WORD_ENDING_SLUG_REGEX = /^[A-Za-z]{4}$/;
 
 const locale = pageLocale(Astro.locals);
 const messages = messagesFor(locale);
 const cursor = readCursor(Astro.url);
 const { slug } = Astro.params;
-if (slug === undefined || !SLUG.test(slug)) return Astro.rewrite('/404');
+if (slug === undefined || !WORD_ENDING_SLUG_REGEX.test(slug)) return Astro.rewrite('/404');
 const canonical = wordEndingUrl(slug, cursor);
 if (!isCanonical(Astro.url, canonical))
   return Astro.redirect(pathForLocale(locale, canonical), 301);

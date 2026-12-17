@@ -9,7 +9,7 @@ import { messagesFor } from '@/lib/i18n/messages';
 import { organizationNode } from '@/lib/seo/json-ld/organization';
 import { websiteNode } from '@/lib/seo/json-ld/website';
 import { reportError } from '@/lib/observability/report-error';
-import { CACHE_HTML, CACHE_NONE } from '@/lib/server/cache';
+import { CACHE_HTML, CACHE_NO_STORE } from '@/lib/server/cache';
 import {
   getSearchFilterOptions,
   NO_SEARCH_FILTER_OPTIONS,
@@ -30,7 +30,7 @@ const filterOptions = await getSearchFilterOptions(locale).match(
       feature: 'search',
       tags: { surface: 'server' },
     });
-    Astro.response.headers.set('Cache-Control', CACHE_NONE);
+    Astro.response.headers.set('Cache-Control', CACHE_NO_STORE);
     return NO_SEARCH_FILTER_OPTIONS;
   }
 );

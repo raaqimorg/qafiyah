@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest';
 
-import { normalizeProxyPath, resolveProxyPath } from './allowlist';
+import { normalizeProxyPath, findProxiedPath } from './allowlist';
 
 const resolve = (path: string | undefined, search = '') =>
-  resolveProxyPath(path, new URLSearchParams(search));
+  findProxiedPath(path, new URLSearchParams(search));
 
-describe('resolveProxyPath', () => {
+describe('findProxiedPath', () => {
   it('allows the endpoints the browser needs', () => {
     expect(resolve('search', 'query=x')).toBe('search');
     expect(resolve('poems/random')).toBe('poems/random');

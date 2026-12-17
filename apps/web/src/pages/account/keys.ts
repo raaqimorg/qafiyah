@@ -2,7 +2,7 @@ import { findTranslatedLocale, pathForLocale } from '@/lib/i18n/locales';
 import { accountFetch } from '@/lib/server/account/client';
 import { setNewApiKeyCookie } from '@/lib/server/account/new-api-key-cookie';
 import { findUserBySession } from '@/lib/server/account/session';
-import { CACHE_NONE } from '@/lib/server/cache';
+import { CACHE_NO_STORE } from '@/lib/server/cache';
 import { DEFAULT_LOCALE, type Locale } from '@qafiyah/config';
 
 import type { NewApiKey } from '@/lib/server/account/types';
@@ -13,7 +13,7 @@ export const prerender = false;
 function back(locale: Locale, query = '', setCookie?: string): Response {
   const headers = new Headers({
     Location: pathForLocale(locale, `/account${query}`),
-    'Cache-Control': CACHE_NONE,
+    'Cache-Control': CACHE_NO_STORE,
   });
   if (setCookie !== undefined) headers.set('Set-Cookie', setCookie);
   return new Response(null, { status: 302, headers });
@@ -24,7 +24,7 @@ export const POST: APIRoute = async ({ request }) => {
   if (user === undefined) {
     return new Response(null, {
       status: 302,
-      headers: { Location: '/login', 'Cache-Control': CACHE_NONE },
+      headers: { Location: '/login', 'Cache-Control': CACHE_NO_STORE },
     });
   }
 

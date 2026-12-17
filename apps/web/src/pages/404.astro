@@ -3,14 +3,14 @@ import { buttonVariants } from '@/components/ui/button';
 import ErrorPage from '@/components/layout/error-page.astro';
 import { pathForLocale, pageLocale } from '@/lib/i18n/locales';
 import { messagesFor } from '@/lib/i18n/messages';
-import { CACHE_NONE } from '@/lib/server/cache';
+import { CACHE_NO_STORE } from '@/lib/server/cache';
 import { poetsUrl } from '@/lib/urls';
 
 const locale = pageLocale(Astro.locals);
 const messages = messagesFor(locale);
 const { status, message } = messages.notFound;
 Astro.response.status = 404;
-Astro.response.headers.set('Cache-Control', CACHE_NONE);
+Astro.response.headers.set('Cache-Control', CACHE_NO_STORE);
 ---
 
 <ErrorPage code={status} message={message}>

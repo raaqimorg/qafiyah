@@ -12,7 +12,7 @@ import { exchangeCode } from '@/lib/server/account/oauth/exchange';
 import { redirectUriFor, findProvider } from '@/lib/server/account/oauth/providers';
 import { verifyState } from '@/lib/server/account/oauth/state';
 import { SESSION_COOKIE, sessionCookieAttributes } from '@/lib/server/account/session';
-import { CACHE_NONE } from '@/lib/server/cache';
+import { CACHE_NO_STORE } from '@/lib/server/cache';
 import { SESSION_STATE_SECRET } from '@/lib/server/env';
 import { DEFAULT_LOCALE, type Locale } from '@qafiyah/config';
 
@@ -29,7 +29,7 @@ function clearAuthCookies(headers: Headers, locale: Locale): void {
 function fail(locale: Locale, reason = '1'): Response {
   const headers = new Headers({
     Location: pathForLocale(locale, `/login?error=${reason}`),
-    'Cache-Control': CACHE_NONE,
+    'Cache-Control': CACHE_NO_STORE,
   });
   clearAuthCookies(headers, locale);
   return new Response(null, { status: 302, headers });
@@ -70,7 +70,7 @@ export const GET: APIRoute = async ({ params, request, url }) => {
 
   const headers = new Headers({
     Location: pathForLocale(locale, '/account'),
-    'Cache-Control': CACHE_NONE,
+    'Cache-Control': CACHE_NO_STORE,
   });
   headers.append(
     'Set-Cookie',

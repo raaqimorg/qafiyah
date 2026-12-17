@@ -5,14 +5,14 @@ import { SUPPORT_EMAIL } from '@qafiyah/config';
 import ErrorPage from '@/components/layout/error-page.astro';
 import { pathForLocale, pageLocale } from '@/lib/i18n/locales';
 import { messagesFor } from '@/lib/i18n/messages';
-import { CACHE_NONE } from '@/lib/server/cache';
+import { CACHE_NO_STORE } from '@/lib/server/cache';
 import { retryUrl } from '@/lib/urls';
 
 const locale = pageLocale(Astro.locals);
 const messages = messagesFor(locale);
 const { status, message } = messages.serverError;
 Astro.response.status = 500;
-Astro.response.headers.set('Cache-Control', CACHE_NONE);
+Astro.response.headers.set('Cache-Control', CACHE_NO_STORE);
 
 const retryHref = retryUrl(Astro.originPathname, Astro.url);
 ---

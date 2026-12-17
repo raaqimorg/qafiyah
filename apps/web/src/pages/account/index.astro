@@ -16,7 +16,7 @@ import { API_DOCS_URL } from '@/components/prose/developer-docs';
 import { pathForLocale, pageLocale } from '@/lib/i18n/locales';
 import { messagesFor } from '@/lib/i18n/messages';
 import { accountFetch } from '@/lib/server/account/client';
-import { CACHE_NONE } from '@/lib/server/cache';
+import { CACHE_NO_STORE } from '@/lib/server/cache';
 import { clearNewApiKeyCookie, readNewApiKeyCookie } from '@/lib/server/account/new-api-key-cookie';
 import { findUserBySession } from '@/lib/server/account/session';
 import type { AccountSummary } from '@/lib/server/account/types';
@@ -43,11 +43,11 @@ const user = await findUserBySession(Astro.request.headers.get('cookie'));
 if (user === undefined) {
   return new Response(null, {
     status: 302,
-    headers: { Location: pathForLocale(locale, '/login'), 'Cache-Control': CACHE_NONE },
+    headers: { Location: pathForLocale(locale, '/login'), 'Cache-Control': CACHE_NO_STORE },
   });
 }
 
-Astro.response.headers.set('Cache-Control', CACHE_NONE);
+Astro.response.headers.set('Cache-Control', CACHE_NO_STORE);
 
 const summaryResult = await accountFetch<AccountSummary>(`/users/${user.id}/api-keys`);
 const summary = summaryResult.ok ? summaryResult.value : undefined;

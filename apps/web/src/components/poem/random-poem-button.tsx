@@ -9,7 +9,7 @@ import { Icon } from '@/components/ui/icon';
 import { textLinkVariants } from '@/components/ui/text-link';
 import { captureEvent } from '@/lib/analytics/capture-event';
 import { WEB_API_PROXY_PREFIX } from '@/lib/api/browser-client';
-import { fetchRandomPoemSlugWithRetry } from '@/lib/api/random-poem';
+import { fetchRandomPoemSlug } from '@/lib/api/random-poem';
 import { cn } from '@/lib/class-names';
 import { pathForLocale } from '@/lib/i18n/locales';
 import { messagesFor } from '@/lib/i18n/messages';
@@ -43,7 +43,7 @@ export function RandomPoemButton({ locale = 'ar' }: { readonly locale?: Locale |
     if (status.kind === 'loading') return;
     captureEvent('random_poem_requested');
     setStatus({ kind: 'loading' });
-    const result = await fetchRandomPoemSlugWithRetry(WEB_API_PROXY_PREFIX);
+    const result = await fetchRandomPoemSlug(WEB_API_PROXY_PREFIX);
     if (result.isErr()) {
       console.error('fetchRandomPoemSlug failed', result.error);
       reportError('fetchRandomPoemSlug failed', result.error, {

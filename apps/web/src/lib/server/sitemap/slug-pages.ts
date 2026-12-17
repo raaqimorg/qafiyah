@@ -1,7 +1,7 @@
-const POSITIVE_INTEGER_RE = /^[1-9]\d*$/;
+const POSITIVE_INTEGER_REGEX = /^[1-9]\d*$/;
 
 export function parsePageParam(raw: string | undefined): number | null {
-  if (raw === undefined || !POSITIVE_INTEGER_RE.test(raw)) return null;
+  if (raw === undefined || !POSITIVE_INTEGER_REGEX.test(raw)) return null;
   const page = Number(raw);
   return Number.isInteger(page) && page >= 1 ? page : null;
 }

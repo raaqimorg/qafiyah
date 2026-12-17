@@ -6,7 +6,7 @@ import Logo from '@/components/layout/logo.astro';
 import { BRAND_MARKS } from '@/components/ui/brand-marks';
 import { Icon } from '@/components/ui/icon';
 import Layout from '@/layouts/layout.astro';
-import { CACHE_NONE } from '@/lib/server/cache';
+import { CACHE_NO_STORE } from '@/lib/server/cache';
 import { pathForLocale, pageLocale } from '@/lib/i18n/locales';
 import { messagesFor } from '@/lib/i18n/messages';
 import { isProviderConfigured } from '@/lib/server/account/oauth/providers';
@@ -25,11 +25,11 @@ const user = await findUserBySession(Astro.request.headers.get('cookie'));
 if (user !== undefined) {
   return new Response(null, {
     status: 302,
-    headers: { Location: pathForLocale(locale, '/account'), 'Cache-Control': CACHE_NONE },
+    headers: { Location: pathForLocale(locale, '/account'), 'Cache-Control': CACHE_NO_STORE },
   });
 }
 
-Astro.response.headers.set('Cache-Control', CACHE_NONE);
+Astro.response.headers.set('Cache-Control', CACHE_NO_STORE);
 
 const TITLE = withBrand(messages.pages.login.title, messages.siteName);
 const DESCRIPTION = messages.pages.login.description;

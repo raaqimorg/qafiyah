@@ -13,7 +13,7 @@ import {
   sanitizeQueryInput,
   submitSearchText,
 } from '@/lib/search/search-query-input';
-import { searchQueryKey, searchQueryParams } from '@/lib/search/search-request';
+import { searchQueryKey, searchRequestParams } from '@/lib/search/search-request';
 
 import { broadeningFor } from './broader-search';
 import { useSearchCompletedEvent } from './search-completed-event';
@@ -21,7 +21,7 @@ import { getSearchPageTitle } from './search-format';
 import { deriveSearchStatus, deriveSectionStatus } from './search-status';
 
 import type { PoemSearchResult, PoetSearchResult, SearchResponse } from '@/lib/api/schema-types';
-import type { SearchQueryInput, SearchQueryParams } from '@/lib/search/search-request';
+import type { SearchInput, SearchRequestParams } from '@/lib/search/search-request';
 import type { Locale } from '@qafiyah/config';
 import type React from 'react';
 
@@ -30,7 +30,7 @@ const SEARCH_RESULTS_STALE_TIME_MILLISECONDS = 5 * 60 * 1000;
 
 async function requestSearch(
   params:
-    | SearchQueryParams
+    | SearchRequestParams
     | { readonly query: string; readonly exact: false; readonly locale?: Locale }
 ): Promise<SearchResponse> {
   const { data, error, response } = await apiBrowser.GET('/search', {
@@ -44,8 +44,8 @@ async function requestSearch(
   return data;
 }
 
-function fetchSearch(input: SearchQueryInput): Promise<SearchResponse> {
-  return requestSearch(searchQueryParams(input));
+function fetchSearch(input: SearchInput): Promise<SearchResponse> {
+  return requestSearch(searchRequestParams(input));
 }
 
 async function fetchBroaderTotal(query: string, locale: Locale): Promise<number> {
@@ -145,9 +145,9 @@ export function useSearch() {
   const canSearchPoets = committedQueryIsValid && (hasCommittedQuery || hasPoetFilters);
 
   const searchInput = (
-    section: SearchQueryInput['section'],
+    section: SearchInput['section'],
     cursor: string | undefined
-  ): SearchQueryInput => ({
+  ): SearchInput => ({
     query,
     section,
     cursor,

@@ -1,4 +1,4 @@
-import { resolveProxyPath } from '@/lib/api/proxy/allowlist';
+import { findProxiedPath } from '@/lib/api/proxy/allowlist';
 import { CACHE_SEARCH } from '@/lib/server/cache';
 import { STATIC_API_KEY_INTERNAL, INTERNAL_API_URL } from '@/lib/server/env';
 import {
@@ -23,7 +23,7 @@ export type ProxyContext = {
 };
 
 export async function proxyRequest({ params, request, url }: ProxyContext): Promise<Response> {
-  const path = resolveProxyPath(params['path'], url.searchParams);
+  const path = findProxiedPath(params['path'], url.searchParams);
   if (path === undefined) {
     return new Response(null, { status: 404, headers: { 'Cache-Control': 'no-store' } });
   }
@@ -32,13 +32,13 @@ export async function proxyRequest({ params, request, url }: ProxyContext): Prom
   if (STATIC_API_KEY_INTERNAL) headers.set(API_KEY_HEADER, STATIC_API_KEY_INTERNAL);
   const ifNoneMatch = request.headers.get('if-none-match');
   if (ifNoneMatch !== null) headers.set('if-none-match', ifNoneMatch);
-  const visitor = request.headers.get(CLIENT_IP_HEADER);
-  if (visitor !== null) headers.set(CLOUDFLARE_CONNECTING_IP_HEADER, visitor);
+  const clientIp = request.headers.get(CLIENT_IP_HEADER);
+  if (clientIp !== null) headers.set(CLOUDFLARE_CONNECTING_IP_HEADER, clientIp);
 
-  const target = `${INTERNAL_API_URL}${API_V1_PREFIX}/${path}${url.search}`;
+  const apiUrl = `${INTERNAL_API_URL}${API_V1_PREFIX}/${path}${url.search}`;
   let upstream: Response;
   try {
-    upstream = await fetch(target, {
+    upstream = await fetch(apiUrl, {
       headers,
       signal: AbortSignal.timeout(PROXY_TIMEOUT_MILLISECONDS),
     });
@@ -46,14 +46,14 @@ export async function proxyRequest({ params, request, url }: ProxyContext): Prom
     return new Response(null, { status: 502, headers: { 'Cache-Control': 'no-store' } });
   }
 
-  const out = new Headers();
+  const responseHeaders = new Headers();
   for (const name of FORWARDED_RESPONSE_HEADERS) {
     const value = upstream.headers.get(name);
-    if (value !== null) out.set(name, value);
+    if (value !== null) responseHeaders.set(name, value);
   }
   if (path === 'search' && (upstream.ok || upstream.status === 304)) {
-    out.set('cache-control', CACHE_SEARCH);
+    responseHeaders.set('cache-control', CACHE_SEARCH);
   }
-  if (upstream.status === 304) return new Response(null, { status: 304, headers: out });
-  return new Response(upstream.body, { status: upstream.status, headers: out });
+  if (upstream.status === 304) return new Response(null, { status: 304, headers: responseHeaders });
+  return new Response(upstream.body, { status: upstream.status, headers: responseHeaders });
 }

@@ -1,4 +1,4 @@
-import { CACHE_NONE } from '@/lib/server/cache';
+import { CACHE_NO_STORE } from '@/lib/server/cache';
 
 import type { User } from './types';
 
@@ -9,7 +9,7 @@ export type CurrentUser = {
 
 export function currentUserResponse(user: User | undefined): Response {
   if (user === undefined) {
-    return new Response(null, { status: 204, headers: { 'Cache-Control': CACHE_NONE } });
+    return new Response(null, { status: 204, headers: { 'Cache-Control': CACHE_NO_STORE } });
   }
   const payload: CurrentUser = {
     displayName: user.displayName ?? user.email,
@@ -17,6 +17,6 @@ export function currentUserResponse(user: User | undefined): Response {
   };
   return new Response(JSON.stringify(payload), {
     status: 200,
-    headers: { 'content-type': 'application/json', 'Cache-Control': CACHE_NONE },
+    headers: { 'content-type': 'application/json', 'Cache-Control': CACHE_NO_STORE },
   });
 }

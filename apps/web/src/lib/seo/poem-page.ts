@@ -33,7 +33,7 @@ import type { Messages } from '@/lib/i18n/messages/types';
 const HEMISTICH_SEPARATOR = ' - ';
 const VERSE_SEPARATOR = '\n';
 const KEYWORD_SEPARATOR = ', ';
-const TRAILING_PUNCTUATION = /[\s.:،,؛;!?؟…]+$/u;
+const TRAILING_PUNCTUATION_REGEX = /[\s.:،,؛;!?؟…]+$/u;
 
 const MUALLAQA_SEARCH_TITLES: Readonly<Record<string, string>> = {
   rHUD: 'معلقة امرئ القيس',
@@ -176,7 +176,10 @@ export function buildPoemLayout(
   const messages = messagesFor(locale);
   const displayTitle = cleanPoemTitle(poem.title);
   const poetName = poem.poet.name;
-  const opening = stripDiacritics(poem.verses[0]?.[0] ?? '').replace(TRAILING_PUNCTUATION, '');
+  const opening = stripDiacritics(poem.verses[0]?.[0] ?? '').replace(
+    TRAILING_PUNCTUATION_REGEX,
+    ''
+  );
   const description = truncateMetaText(
     sanitizeMetaText(
       messages.poem.metaDescription({

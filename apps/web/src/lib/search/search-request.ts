@@ -2,7 +2,7 @@ import { localeParam } from '@/lib/i18n/locales';
 
 import type { Locale, SearchSection } from '@qafiyah/config';
 
-export type SearchQueryInput = {
+export type SearchInput = {
   readonly query: string;
   readonly section: SearchSection;
   readonly cursor?: string | undefined;
@@ -16,7 +16,7 @@ export type SearchQueryInput = {
   readonly locale: Locale;
 };
 
-export type SearchQueryParams = {
+export type SearchRequestParams = {
   readonly query: string;
   readonly sections: SearchSection[];
   readonly poemsCursor?: string;
@@ -32,7 +32,7 @@ export type SearchQueryParams = {
   readonly locale?: Locale;
 };
 
-export function searchQueryParams(input: SearchQueryInput): SearchQueryParams {
+export function searchRequestParams(input: SearchInput): SearchRequestParams {
   const poems = input.section === 'poems';
   const { cursor } = input;
   return {
@@ -52,7 +52,7 @@ export function searchQueryParams(input: SearchQueryInput): SearchQueryParams {
   };
 }
 
-export function searchQueryKey(input: SearchQueryInput): readonly unknown[] {
+export function searchQueryKey(input: SearchInput): readonly unknown[] {
   const { cursor: _cursor, ...rest } = input;
   return ['search', input.section, rest];
 }

@@ -3,7 +3,7 @@ import { findTranslatedLocale, pathForLocale } from '@/lib/i18n/locales';
 import { accountFetch } from '@/lib/server/account/client';
 import { clearNewApiKeyCookies } from '@/lib/server/account/new-api-key-cookie';
 import { readSessionId, findUserBySession, SESSION_COOKIE } from '@/lib/server/account/session';
-import { CACHE_NONE } from '@/lib/server/cache';
+import { CACHE_NO_STORE } from '@/lib/server/cache';
 import { DEFAULT_LOCALE } from '@qafiyah/config';
 
 import type { APIRoute } from 'astro';
@@ -31,7 +31,7 @@ export const POST: APIRoute = async ({ request }) => {
     findTranslatedLocale(typeof field === 'string' ? field : undefined) ?? DEFAULT_LOCALE;
   const headers = new Headers({
     Location: pathForLocale(locale, '/'),
-    'Cache-Control': CACHE_NONE,
+    'Cache-Control': CACHE_NO_STORE,
   });
   headers.append(
     'Set-Cookie',

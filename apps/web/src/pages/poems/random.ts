@@ -1,4 +1,4 @@
-import { fetchRandomPoemSlugWithRetry } from '@/lib/api/random-poem';
+import { fetchRandomPoemSlug } from '@/lib/api/random-poem';
 import { pathForLocale, pageLocale } from '@/lib/i18n/locales';
 import { reportError } from '@/lib/observability/report-error';
 import { STATIC_API_KEY_INTERNAL, INTERNAL_API_URL } from '@/lib/server/env';
@@ -10,7 +10,7 @@ import type { APIRoute } from 'astro';
 export const prerender = false;
 
 export const GET: APIRoute = async ({ locals, rewrite }) => {
-  const result = await fetchRandomPoemSlugWithRetry(
+  const result = await fetchRandomPoemSlug(
     INTERNAL_API_URL,
     STATIC_API_KEY_INTERNAL ? { headers: { [API_KEY_HEADER]: STATIC_API_KEY_INTERNAL } } : {}
   );

@@ -18,7 +18,7 @@ import {
 } from '@/lib/poets/poet-filters';
 import { loadPoetSearchParams } from '@/lib/poets/poet-search-params';
 import { reportError } from '@/lib/observability/report-error';
-import { CACHE_HTML, CACHE_NONE } from '@/lib/server/cache';
+import { CACHE_HTML, CACHE_NO_STORE } from '@/lib/server/cache';
 import { listPoems } from '@/lib/server/poems';
 import { findPoet, findPoetFacets, findKeptPoetPath } from '@/lib/server/poets';
 import { listPublishedLocales } from '@/lib/server/published-locales';
@@ -81,7 +81,7 @@ const facets = facetsResult.match(
 if (facets === null || (facets !== undefined && !areAllPoetFiltersListed(filters, facets))) {
   return Astro.rewrite('/404');
 }
-Astro.response.headers.set('Cache-Control', facets === undefined ? CACHE_NONE : CACHE_HTML);
+Astro.response.headers.set('Cache-Control', facets === undefined ? CACHE_NO_STORE : CACHE_HTML);
 const slug = poet.slug;
 const isFiltered = hasPoetFilters(filters);
 

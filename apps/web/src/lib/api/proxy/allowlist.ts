@@ -1,14 +1,14 @@
 type QueryRule = (query: URLSearchParams) => boolean;
 
-const anyQuery: QueryRule = () => true;
+const canTakeAnyQuery: QueryRule = () => true;
 
-const namesOnePoet: QueryRule = (query) => query.getAll('poet').length === 1;
+const hasOnePoet: QueryRule = (query) => query.getAll('poet').length === 1;
 
 const PROXIED_PATHS = {
-  search: anyQuery,
-  'poems/random': anyQuery,
-  poems: namesOnePoet,
-  'poems/facets': namesOnePoet,
+  search: canTakeAnyQuery,
+  'poems/random': canTakeAnyQuery,
+  poems: hasOnePoet,
+  'poems/facets': hasOnePoet,
 } as const satisfies Record<string, QueryRule>;
 
 type ProxiedPath = keyof typeof PROXIED_PATHS;
@@ -19,7 +19,7 @@ export function normalizeProxyPath(raw: string | undefined): string {
   return (raw ?? '').replace(/^\/+/u, '').replace(/\/+$/u, '');
 }
 
-export function resolveProxyPath(
+export function findProxiedPath(
   raw: string | undefined,
   query: URLSearchParams
 ): ProxiedPath | undefined {
