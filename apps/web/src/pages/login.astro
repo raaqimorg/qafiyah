@@ -9,8 +9,8 @@ import Layout from '@/layouts/layout.astro';
 import { CACHE_NONE } from '@/lib/server/cache';
 import { pathForLocale, pageLocale } from '@/lib/i18n/locales';
 import { messagesFor } from '@/lib/i18n/messages';
-import { providerConfigured } from '@/lib/server/env';
-import { resolveViewer } from '@/lib/server/session';
+import { isProviderConfigured } from '@/lib/server/account/oauth/providers';
+import { resolveViewer } from '@/lib/server/account/session';
 import { withBrand } from '@/lib/seo/meta-text';
 import { LOGO_LINK } from '@/styles/design-tokens';
 import { cn } from '@/lib/class-names';
@@ -59,13 +59,13 @@ const PROVIDER_CLASS = cn(
     )}
 
     <div class="flex flex-col gap-3">
-      {providerConfigured('google') && (
+      {isProviderConfigured('google') && (
         <a class={PROVIDER_CLASS} href={`/auth/google${authQuery}`} rel="nofollow">
           <Icon icon={BRAND_MARKS.google} />
           {text.continueWithGoogle}
         </a>
       )}
-      {providerConfigured('github') && (
+      {isProviderConfigured('github') && (
         <a class={PROVIDER_CLASS} href={`/auth/github${authQuery}`} rel="nofollow">
           <Icon icon={BRAND_MARKS.github} />
           {text.continueWithGithub}

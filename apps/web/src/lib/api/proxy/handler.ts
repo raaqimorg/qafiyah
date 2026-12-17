@@ -1,4 +1,4 @@
-import { resolveProxyPath } from '@/lib/api/proxy-allowlist';
+import { resolveProxyPath } from '@/lib/api/proxy/allowlist';
 import { CACHE_SEARCH } from '@/lib/server/cache';
 import { STATIC_API_KEY_INTERNAL, INTERNAL_API_URL } from '@/lib/server/env';
 import {

@@ -1,10 +1,16 @@
 import { describe, expect, it, vi } from 'vitest';
 
 import { isTransientNetworkError } from '@/lib/observability/is-transient-network-error';
-import { SSR_NETWORK_RETRY_COUNT } from '@/lib/server/unwrap';
+import { SSR_NETWORK_RETRY_COUNT } from '@/lib/server/call-api';
 import { failure, ok, okInLocale } from '@/test/api-results';
 
-import { getInLanguageOrNull, getOrNull, getPageInLanguageOrNull, unwrap } from './unwrap';
+import {
+  getInLanguageOrNull,
+  getOrNull,
+  getPageInLanguageOrNull,
+  isNotFoundStatus,
+  unwrap,
+} from './call-api';
 
 describe('unwrap', () => {
   it('returns the inner data on success', async () => {
@@ -147,5 +153,21 @@ describe('safeCall retry coverage', () => {
   it('classifies an abort and a timeout as transient in the shared predicate', () => {
     expect(isTransientNetworkError(new DOMException('x', 'AbortError'))).toBe(true);
     expect(isTransientNetworkError(new DOMException('x', 'TimeoutError'))).toBe(true);
+  });
+});
+
+describe('isNotFoundStatus', () => {
+  it('treats a missing resource (404) and a malformed slug (400) as not-found', () => {
+    expect(isNotFoundStatus(404)).toBe(true);
+    expect(isNotFoundStatus(400)).toBe(true);
+  });
+
+  it('does not swallow genuine server errors', () => {
+    expect(isNotFoundStatus(500)).toBe(false);
+    expect(isNotFoundStatus(503)).toBe(false);
+  });
+
+  it('does not treat a transport failure, which has no status, as not-found', () => {
+    expect(isNotFoundStatus(null)).toBe(false);
   });
 });

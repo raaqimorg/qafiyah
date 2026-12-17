@@ -1,10 +1,10 @@
+import { PROVIDERS, type ProviderName } from '@/lib/server/account/oauth/providers';
 import {
   OAUTH_GITHUB_CLIENT_ID,
   OAUTH_GITHUB_CLIENT_SECRET,
   OAUTH_GOOGLE_CLIENT_ID,
   OAUTH_GOOGLE_CLIENT_SECRET,
 } from '@/lib/server/env';
-import { PROVIDERS, type ProviderName } from '@/lib/server/oauth/providers';
 
 const EXCHANGE_TIMEOUT_MS = 8000;
 

@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { mintState } from '@/lib/server/oauth/state';
+import { mintState } from '@/lib/server/account/oauth/state';
 import { fakeContext } from '@/test/context';
 
 process.env['SESSION_STATE_SECRET'] = 'test-secret';

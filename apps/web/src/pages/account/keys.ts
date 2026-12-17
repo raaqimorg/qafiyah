@@ -1,10 +1,11 @@
 import { findTranslatedLocale, pathForLocale } from '@/lib/i18n/locales';
-import { accountFetch } from '@/lib/server/account-client';
+import { accountFetch } from '@/lib/server/account/client';
+import { setNewKeyCookie } from '@/lib/server/account/new-api-key-cookie';
+import { resolveViewer } from '@/lib/server/account/session';
 import { CACHE_NONE } from '@/lib/server/cache';
-import { setNewKeyCookie } from '@/lib/server/new-key-cookie';
-import { resolveViewer } from '@/lib/server/session';
 import { DEFAULT_LOCALE, type Locale } from '@qafiyah/config';
 
+import type { NewApiKey } from '@/lib/server/account/types';
 import type { APIRoute } from 'astro';
 
 export const prerender = false;
@@ -35,7 +36,7 @@ export const POST: APIRoute = async ({ request }) => {
   const action = form.get('action');
 
   if (action === 'create') {
-    const created = await accountFetch<{ readonly value: string }>('/api-keys', {
+    const created = await accountFetch<NewApiKey>('/api-keys', {
       method: 'POST',
       body: JSON.stringify({ userId: viewer.id, label: null }),
     });

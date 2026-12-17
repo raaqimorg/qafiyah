@@ -1,20 +1,9 @@
-import { IS_DEV } from '@/env';
 import { findTranslatedLocale } from '@/lib/i18n/locales';
-import { DEFAULT_LOCALE, type Locale, PRODUCTION_SITE_URL } from '@qafiyah/config';
-
-import type { ProviderName } from '@/lib/server/oauth/providers';
+import { DEFAULT_LOCALE, type Locale } from '@qafiyah/config';
 
 export const STATE_COOKIE = 'qaf_oauth_state';
 export const LOCALE_COOKIE = 'qaf_oauth_locale';
 const STATE_MAX_AGE_SECONDS = 600;
-
-function siteOrigin(requestUrl: URL): string {
-  return IS_DEV ? requestUrl.origin : PRODUCTION_SITE_URL;
-}
-
-export function redirectUriFor(provider: ProviderName, requestUrl: URL): string {
-  return `${siteOrigin(requestUrl)}/auth/callback/${provider}`;
-}
 
 export const EXPIRED_COOKIE_ATTRIBUTES = 'Path=/auth; HttpOnly; Secure; SameSite=Lax; Max-Age=0';
 

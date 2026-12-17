@@ -2,10 +2,9 @@ import { localeParam } from '@/lib/i18n/locales';
 import { poemUrl } from '@/lib/urls';
 import { DEFAULT_LOCALE, POEM_SLUGS_PER_PAGE, type Locale } from '@qafiyah/config';
 
-import { isNotFoundStatus } from './api-error';
+import { apiFailure, getInLanguageOrNull, isNotFoundStatus, safeCall, unwrap } from './call-api';
 import { apiServer } from './client';
-import { nthSlugPage, shardCount } from './sitemap';
-import { apiFailure, getInLanguageOrNull, safeCall, unwrap } from './unwrap';
+import { nthSlugPage, shardCount } from './sitemap/slug-pages';
 
 import type { Ok } from './types';
 import type {

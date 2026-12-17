@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { normalizeProxyPath, resolveProxyPath } from './proxy-allowlist';
+import { normalizeProxyPath, resolveProxyPath } from './allowlist';
 
 const resolve = (path: string | undefined, search = '') =>
   resolveProxyPath(path, new URLSearchParams(search));

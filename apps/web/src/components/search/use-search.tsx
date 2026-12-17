@@ -5,7 +5,6 @@ import { parseAsBoolean, useQueryState } from 'nuqs';
 import { useEffect, useRef, useState } from 'react';
 
 import { apiBrowser } from '@/lib/api/browser-client';
-import { searchQueryKey, searchQueryParams } from '@/lib/api/search-query';
 import { localeParam } from '@/lib/i18n/locales';
 import { useMessages } from '@/lib/i18n/messages-context';
 import { createCsvFilterSetter, splitCsvSlugs } from '@/lib/search/csv-filters';
@@ -14,6 +13,7 @@ import {
   sanitizeQueryInput,
   submitSearchText,
 } from '@/lib/search/search-query-input';
+import { searchQueryKey, searchQueryParams } from '@/lib/search/search-request';
 
 import { broadeningFor } from './broader-search';
 import { useSearchCompletedEvent } from './search-completed-event';
@@ -21,7 +21,7 @@ import { getSearchPageTitle } from './search-format';
 import { deriveSearchStatus, deriveSectionStatus } from './search-status';
 
 import type { PoemSearchResult, PoetSearchResult, SearchResponse } from '@/lib/api/result-types';
-import type { SearchQueryInput, SearchQueryParams } from '@/lib/api/search-query';
+import type { SearchQueryInput, SearchQueryParams } from '@/lib/search/search-request';
 import type { Locale } from '@qafiyah/config';
 import type React from 'react';
 

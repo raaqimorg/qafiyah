@@ -1,9 +1,9 @@
 import { signedInHintCookie } from '@/lib/account/signed-in-hint';
 import { findTranslatedLocale, pathForLocale } from '@/lib/i18n/locales';
-import { accountFetch } from '@/lib/server/account-client';
+import { accountFetch } from '@/lib/server/account/client';
+import { clearNewKeyCookies } from '@/lib/server/account/new-api-key-cookie';
+import { readSessionId, resolveViewer, SESSION_COOKIE } from '@/lib/server/account/session';
 import { CACHE_NONE } from '@/lib/server/cache';
-import { clearNewKeyCookies } from '@/lib/server/new-key-cookie';
-import { readSessionId, resolveViewer, SESSION_COOKIE } from '@/lib/server/session';
 import { DEFAULT_LOCALE } from '@qafiyah/config';
 
 import type { APIRoute } from 'astro';

@@ -27,7 +27,7 @@ import {
   TERM_PAGE_CONFIG,
   type IndexTermData,
   type TermData,
-} from './taxonomy-copy';
+} from './taxonomy-page-config';
 
 import type { Ok } from '@/lib/server/types';
 import type { Locale } from '@qafiyah/config';

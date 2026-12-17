@@ -1,6 +1,6 @@
 import { SITE_URL } from '@/env';
 import { CACHE_SITEMAP } from '@/lib/server/cache';
-import { urlsetXml, type SitemapEntry } from '@/lib/server/sitemap';
+import { urlsetXml, type SitemapEntry } from '@/lib/server/sitemap/xml';
 import { wordEndingSlugs } from '@/lib/server/word-endings';
 import { wordEndingsUrl, wordEndingUrl } from '@/lib/urls';
 

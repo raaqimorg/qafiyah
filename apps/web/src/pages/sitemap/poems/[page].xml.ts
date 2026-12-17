@@ -1,7 +1,8 @@
 import { SITE_URL } from '@/env';
 import { CACHE_SITEMAP } from '@/lib/server/cache';
 import { getPoemSlugShard } from '@/lib/server/poems';
-import { parsePageParam, urlsetXml } from '@/lib/server/sitemap';
+import { parsePageParam } from '@/lib/server/sitemap/slug-pages';
+import { urlsetXml } from '@/lib/server/sitemap/xml';
 import { poemUrl } from '@/lib/urls';
 
 import type { APIRoute } from 'astro';

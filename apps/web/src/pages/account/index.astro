@@ -15,10 +15,11 @@ import { buildAlternates } from '@/lib/i18n/alternates';
 import { API_DOCS_URL } from '@/components/prose/developer-docs';
 import { pathForLocale, pageLocale } from '@/lib/i18n/locales';
 import { messagesFor } from '@/lib/i18n/messages';
-import { accountFetch } from '@/lib/server/account-client';
+import { accountFetch } from '@/lib/server/account/client';
 import { CACHE_NONE } from '@/lib/server/cache';
-import { clearNewKeyCookie, readNewKeyCookie } from '@/lib/server/new-key-cookie';
-import { resolveViewer } from '@/lib/server/session';
+import { clearNewKeyCookie, readNewKeyCookie } from '@/lib/server/account/new-api-key-cookie';
+import { resolveViewer } from '@/lib/server/account/session';
+import type { AccountSummary } from '@/lib/server/account/types';
 import { getInitial } from '@/lib/account/cached-user';
 import { withBrand } from '@/lib/seo/meta-text';
 import { publishedLocales } from '@/lib/server/published-locales';
@@ -47,18 +48,6 @@ if (viewer === undefined) {
 }
 
 Astro.response.headers.set('Cache-Control', CACHE_NONE);
-
-type KeySummary = {
-  readonly id: number;
-  readonly prefix: string;
-};
-
-type AccountSummary = {
-  readonly plan: string;
-  readonly hourlyRequestLimit: number;
-  readonly hourlyRequestCount: number;
-  readonly apiKeys: readonly KeySummary[];
-};
 
 const accountResult = await accountFetch<AccountSummary>(`/users/${viewer.id}/api-keys`);
 const account = accountResult.ok ? accountResult.value : undefined;

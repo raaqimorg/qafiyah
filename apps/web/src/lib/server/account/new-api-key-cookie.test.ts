@@ -6,7 +6,7 @@ import {
   NEW_KEY_COOKIE,
   readNewKeyCookie,
   setNewKeyCookie,
-} from './new-key-cookie';
+} from './new-api-key-cookie';
 
 const KEY = 'qaf_aBcD1234aBcD1234aBcD1234aBcD1234';
 

@@ -1,20 +1,19 @@
 import { SESSION_MAX_AGE_SECONDS, signedInHintCookie } from '@/lib/account/signed-in-hint';
 import { pathForLocale } from '@/lib/i18n/locales';
-import { accountFetch } from '@/lib/server/account-client';
-import { CACHE_NONE } from '@/lib/server/cache';
-import { SESSION_STATE_SECRET } from '@/lib/server/env';
-import { exchangeCode } from '@/lib/server/oauth/exchange';
-import { resolveProvider } from '@/lib/server/oauth/providers';
+import { accountFetch } from '@/lib/server/account/client';
 import {
   EXPIRED_COOKIE_ATTRIBUTES,
   LOCALE_COOKIE,
   readLocaleCookie,
   readStateCookie,
-  redirectUriFor,
   STATE_COOKIE,
-} from '@/lib/server/oauth/redirect';
-import { verifyState } from '@/lib/server/oauth/state';
-import { SESSION_COOKIE, sessionCookieAttributes } from '@/lib/server/session';
+} from '@/lib/server/account/oauth/cookies';
+import { exchangeCode } from '@/lib/server/account/oauth/exchange';
+import { redirectUriFor, resolveProvider } from '@/lib/server/account/oauth/providers';
+import { verifyState } from '@/lib/server/account/oauth/state';
+import { SESSION_COOKIE, sessionCookieAttributes } from '@/lib/server/account/session';
+import { CACHE_NONE } from '@/lib/server/cache';
+import { SESSION_STATE_SECRET } from '@/lib/server/env';
 import { DEFAULT_LOCALE, type Locale } from '@qafiyah/config';
 
 import type { APIRoute } from 'astro';

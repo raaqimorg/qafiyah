@@ -3,7 +3,7 @@ import { BROWSABLE_TAXONOMIES } from '@/lib/browsable-taxonomies';
 import { loadTaxonomyIndex } from '@/lib/seo/taxonomy-pages';
 import { CACHE_SITEMAP } from '@/lib/server/cache';
 import { allFeelings } from '@/lib/server/feelings';
-import { urlsetXml } from '@/lib/server/sitemap';
+import { urlsetXml } from '@/lib/server/sitemap/xml';
 import { feelingsUrl, feelingUrl, taxonomyIndexUrl, taxonomyUrl } from '@/lib/urls';
 import { DEFAULT_LOCALE } from '@qafiyah/config';
 

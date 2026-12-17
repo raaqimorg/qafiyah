@@ -5,8 +5,8 @@ import {
 } from '@/lib/i18n/locales';
 import { reportError } from '@/lib/observability/report-error';
 
+import { safeCall } from './call-api';
 import { apiServer } from './client';
-import { safeCall } from './unwrap';
 
 const FRESH_MS = 5 * 60 * 1000;
 const RETRY_MS = 60 * 1000;

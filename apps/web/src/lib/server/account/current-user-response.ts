@@ -1,13 +1,13 @@
 import { CACHE_NONE } from '@/lib/server/cache';
 
-import type { Profile } from '@/lib/server/session';
+import type { User } from './types';
 
 export type ViewerPayload = {
   readonly displayName: string | null;
   readonly avatarUrl: string | null;
 };
 
-export function viewerResponse(viewer: Profile | undefined): Response {
+export function viewerResponse(viewer: User | undefined): Response {
   if (viewer === undefined) {
     return new Response(null, { status: 204, headers: { 'Cache-Control': CACHE_NONE } });
   }

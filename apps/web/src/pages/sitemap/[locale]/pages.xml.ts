@@ -3,9 +3,9 @@ import { findTranslatedLocale } from '@/lib/i18n/locales';
 import { loadTaxonomyIndex } from '@/lib/seo/taxonomy-pages';
 import { CACHE_SITEMAP } from '@/lib/server/cache';
 import { allFeelings } from '@/lib/server/feelings';
-import { localeEntry } from '@/lib/server/locale-sitemap';
 import { publishedLocales } from '@/lib/server/published-locales';
-import { urlsetXml, type SitemapEntry } from '@/lib/server/sitemap';
+import { localeEntry } from '@/lib/server/sitemap/locale-urls';
+import { urlsetXml, type SitemapEntry } from '@/lib/server/sitemap/xml';
 import {
   feelingsUrl,
   feelingUrl,

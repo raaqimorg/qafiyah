@@ -31,7 +31,7 @@ describe('accountFetch', () => {
       return json({ id: 1 });
     });
     vi.stubGlobal('fetch', mock);
-    const { accountFetch } = await import('./account-client');
+    const { accountFetch } = await import('./client');
     const result = await accountFetch<{ id: number }>('/users', { method: 'POST', body: '{}' });
     expect(result).toEqual({ ok: true, status: 200, value: { id: 1 } });
     expect(capturedUrl).toBe('http://api.test/account/users');
@@ -45,7 +45,7 @@ describe('accountFetch', () => {
       'fetch',
       vi.fn(async () => json({}, 500))
     );
-    const { accountFetch } = await import('./account-client');
+    const { accountFetch } = await import('./client');
     expect(await accountFetch('/users')).toEqual({ ok: false, status: 500 });
   });
 
@@ -54,7 +54,7 @@ describe('accountFetch', () => {
       'fetch',
       vi.fn(async () => new Response(null, { status: 204 }))
     );
-    const { accountFetch } = await import('./account-client');
+    const { accountFetch } = await import('./client');
     expect(await accountFetch('/sessions/revoke', { method: 'POST' })).toEqual({
       ok: true,
       status: 204,
@@ -67,7 +67,7 @@ describe('accountFetch', () => {
       'fetch',
       vi.fn(async () => new Response('not json', { status: 200 }))
     );
-    const { accountFetch } = await import('./account-client');
+    const { accountFetch } = await import('./client');
     expect(await accountFetch('/users')).toEqual({ ok: false, status: 200 });
   });
 
@@ -78,7 +78,7 @@ describe('accountFetch', () => {
         throw new Error('down');
       })
     );
-    const { accountFetch } = await import('./account-client');
+    const { accountFetch } = await import('./client');
     expect(await accountFetch('/users')).toEqual({ ok: false, status: null });
   });
 });

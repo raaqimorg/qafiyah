@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { searchQueryKey, searchQueryParams } from './search-query';
+import { searchQueryKey, searchQueryParams } from './search-request';
 
 const base = {
   query: 'حب',

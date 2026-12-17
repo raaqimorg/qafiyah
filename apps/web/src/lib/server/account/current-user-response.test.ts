@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { viewerResponse } from './viewer-response';
+import { viewerResponse } from './current-user-response';
 
 const VIEWER = {
   id: 1,

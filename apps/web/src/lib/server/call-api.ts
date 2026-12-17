@@ -1,11 +1,15 @@
 import { isTransientNetworkError } from '@/lib/observability/is-transient-network-error';
 import { DEFAULT_LOCALE } from '@qafiyah/config';
 
-import { isNotFoundStatus } from './api-error';
-
 export const SSR_NETWORK_RETRY_COUNT = 2;
 const SSR_RETRY_BASE_DELAY_MILLISECONDS = 50;
 const SSR_RETRY_MAX_DELAY_MILLISECONDS = 300;
+
+const NOT_FOUND_STATUSES: ReadonlySet<number> = new Set([400, 404]);
+
+export function isNotFoundStatus(status: number | null): boolean {
+  return status !== null && NOT_FOUND_STATUSES.has(status);
+}
 
 type FetchResult<D> = {
   readonly data?: D | undefined;

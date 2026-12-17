@@ -6,7 +6,7 @@ import {
 import { SIGNED_IN_HINT_COOKIE, signedInHintCookie } from '@/lib/account/signed-in-hint';
 import { getLocalStorage } from '@/lib/browser/storage';
 
-import type { ViewerPayload } from '@/lib/server/viewer-response';
+import type { ViewerPayload } from '@/lib/server/account/current-user-response';
 
 const AVATAR_SIZE_PIXELS = 48;
 const AVATAR_RETRY_MILLISECONDS = 5 * 60 * 1000;

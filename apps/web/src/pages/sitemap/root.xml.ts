@@ -1,6 +1,6 @@
 import { SITE_URL } from '@/env';
 import { CACHE_SITEMAP } from '@/lib/server/cache';
-import { urlsetXml } from '@/lib/server/sitemap';
+import { urlsetXml } from '@/lib/server/sitemap/xml';
 
 import type { APIRoute } from 'astro';
 

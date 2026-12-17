@@ -1,3 +1,12 @@
+import { IS_DEV } from '@/env';
+import {
+  OAUTH_GITHUB_CLIENT_ID,
+  OAUTH_GITHUB_CLIENT_SECRET,
+  OAUTH_GOOGLE_CLIENT_ID,
+  OAUTH_GOOGLE_CLIENT_SECRET,
+} from '@/lib/server/env';
+import { PRODUCTION_SITE_URL } from '@qafiyah/config';
+
 const PROVIDER_NAMES = ['google', 'github'] as const;
 
 export type ProviderName = (typeof PROVIDER_NAMES)[number];
@@ -23,6 +32,24 @@ export const PROVIDERS: Readonly<Record<ProviderName, Provider>> = {
 
 export function resolveProvider(raw: string | undefined): ProviderName | undefined {
   return PROVIDER_NAMES.find((candidate) => candidate === raw);
+}
+
+export function isProviderConfigured(provider: ProviderName): boolean {
+  return provider === 'google'
+    ? OAUTH_GOOGLE_CLIENT_ID !== '' && OAUTH_GOOGLE_CLIENT_SECRET !== ''
+    : OAUTH_GITHUB_CLIENT_ID !== '' && OAUTH_GITHUB_CLIENT_SECRET !== '';
+}
+
+export function getOAuthClientId(provider: ProviderName): string {
+  return provider === 'google' ? OAUTH_GOOGLE_CLIENT_ID : OAUTH_GITHUB_CLIENT_ID;
+}
+
+function siteOrigin(requestUrl: URL): string {
+  return IS_DEV ? requestUrl.origin : PRODUCTION_SITE_URL;
+}
+
+export function redirectUriFor(provider: ProviderName, requestUrl: URL): string {
+  return `${siteOrigin(requestUrl)}/auth/callback/${provider}`;
 }
 
 export function authorizeUrl(

@@ -2,7 +2,7 @@ import { SITE_URL } from '@/env';
 import { buildAlternates } from '@/lib/i18n/alternates';
 import { localePath, type TranslatedLocale } from '@/lib/i18n/locales';
 
-import type { SitemapEntry } from './sitemap';
+import type { SitemapEntry } from './xml';
 
 export function localeEntry(
   locale: TranslatedLocale,

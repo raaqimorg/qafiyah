@@ -1,5 +1,5 @@
-import { resolveViewer } from '@/lib/server/session';
-import { viewerResponse } from '@/lib/server/viewer-response';
+import { viewerResponse } from '@/lib/server/account/current-user-response';
+import { resolveViewer } from '@/lib/server/account/session';
 
 import type { APIRoute } from 'astro';
 

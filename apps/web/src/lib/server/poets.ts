@@ -2,9 +2,8 @@ import { localeParam } from '@/lib/i18n/locales';
 import { poetUrl, type PoetUrlOptions } from '@/lib/urls';
 import { DEFAULT_LOCALE, type Locale } from '@qafiyah/config';
 
-import { isNotFoundStatus } from './api-error';
+import { apiFailure, getInLanguageOrNull, isNotFoundStatus, safeCall } from './call-api';
 import { apiServer } from './client';
-import { apiFailure, getInLanguageOrNull, safeCall } from './unwrap';
 
 import type { Ok } from './types';
 import type { EraSlug, PoetSlug } from '@/lib/api/brands';

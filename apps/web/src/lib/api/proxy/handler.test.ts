@@ -23,28 +23,28 @@ describe('the api proxy', () => {
   });
 
   it('refuses a path that is not on the allowlist', async () => {
-    const { proxyRequest } = await import('./proxy-handler');
+    const { proxyRequest } = await import('./handler');
     const response = await proxyRequest(call('poems/slugs'));
     expect(response.status).toBe(404);
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
   it('refuses a poem list that names no poet', async () => {
-    const { proxyRequest } = await import('./proxy-handler');
+    const { proxyRequest } = await import('./handler');
     const response = await proxyRequest(call('poems', {}, '?meter=altawil&meter=alkamil'));
     expect(response.status).toBe(404);
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
   it("forwards one poet's poem list", async () => {
-    const { proxyRequest } = await import('./proxy-handler');
+    const { proxyRequest } = await import('./handler');
     await proxyRequest(call('poems', {}, '?poet=imHZ&meter=altawil'));
     const [target] = fetchMock.mock.calls[0] as [string];
     expect(target).toBe('http://api.test/v1/poems?poet=imHZ&meter=altawil');
   });
 
   it('forwards an allowlisted path with the internal key', async () => {
-    const { proxyRequest } = await import('./proxy-handler');
+    const { proxyRequest } = await import('./handler');
     await proxyRequest(call('search'));
     const [target, init] = fetchMock.mock.calls[0] as [string, RequestInit];
     expect(target).toBe('http://api.test/v1/search?query=x');
@@ -52,7 +52,7 @@ describe('the api proxy', () => {
   });
 
   it('never forwards a client-supplied api key', async () => {
-    const { proxyRequest } = await import('./proxy-handler');
+    const { proxyRequest } = await import('./handler');
     await proxyRequest(call('search', { 'x-api-key': 'attacker-key' }));
     const [, init] = fetchMock.mock.calls[0] as [string, RequestInit];
     expect((init.headers as Headers).get('x-api-key')).toBe('internal-key');
@@ -60,41 +60,41 @@ describe('the api proxy', () => {
 
   it('returns 502 when the api is unreachable', async () => {
     fetchMock.mockRejectedValue(new Error('connect ECONNREFUSED'));
-    const { proxyRequest } = await import('./proxy-handler');
+    const { proxyRequest } = await import('./handler');
     const response = await proxyRequest(call('search'));
     expect(response.status).toBe(502);
   });
 
   it('passes the query string through verbatim', async () => {
-    const { proxyRequest } = await import('./proxy-handler');
+    const { proxyRequest } = await import('./handler');
     await proxyRequest(call('search'));
     const [target] = fetchMock.mock.calls[0] as [string];
     expect(target).toBe('http://api.test/v1/search?query=x');
   });
 
   it('forwards an if-none-match header', async () => {
-    const { proxyRequest } = await import('./proxy-handler');
+    const { proxyRequest } = await import('./handler');
     await proxyRequest(call('search', { 'if-none-match': '"abc"' }));
     const [, init] = fetchMock.mock.calls[0] as [string, RequestInit];
     expect((init.headers as Headers).get('if-none-match')).toBe('"abc"');
   });
 
   it('forwards the visitor address nginx set as the address the api trusts', async () => {
-    const { proxyRequest } = await import('./proxy-handler');
+    const { proxyRequest } = await import('./handler');
     await proxyRequest(call('search', { 'x-real-ip': '2001:db8::7' }));
     const [, init] = fetchMock.mock.calls[0] as [string, RequestInit];
     expect((init.headers as Headers).get('cf-connecting-ip')).toBe('2001:db8::7');
   });
 
   it('forwards no visitor address when nginx set none', async () => {
-    const { proxyRequest } = await import('./proxy-handler');
+    const { proxyRequest } = await import('./handler');
     await proxyRequest(call('search'));
     const [, init] = fetchMock.mock.calls[0] as [string, RequestInit];
     expect((init.headers as Headers).has('cf-connecting-ip')).toBe(false);
   });
 
   it('never forwards a client-supplied cf-connecting-ip', async () => {
-    const { proxyRequest } = await import('./proxy-handler');
+    const { proxyRequest } = await import('./handler');
     await proxyRequest(call('search', { 'cf-connecting-ip': '198.51.100.9' }));
     await proxyRequest(
       call('search', { 'cf-connecting-ip': '198.51.100.9', 'x-real-ip': '2001:db8::7' })
@@ -119,7 +119,7 @@ describe('the api proxy', () => {
         },
       })
     );
-    const { proxyRequest } = await import('./proxy-handler');
+    const { proxyRequest } = await import('./handler');
     const response = await proxyRequest(call('poems/random'));
     expect(response.headers.get('content-type')).toBe('application/json');
     expect(response.headers.get('cache-control')).toBe('public');
@@ -129,7 +129,7 @@ describe('the api proxy', () => {
 
   it('marks a successful search public, since the proxy strips the per-caller headers', async () => {
     const readPolicy = 'max-age=300, stale-while-revalidate=86400';
-    const { proxyRequest } = await import('./proxy-handler');
+    const { proxyRequest } = await import('./handler');
     for (const status of [200, 304]) {
       fetchMock.mockResolvedValue(
         new Response(status === 304 ? null : '{}', {
@@ -143,7 +143,7 @@ describe('the api proxy', () => {
   });
 
   it('leaves a failed search and the random poem uncacheable', async () => {
-    const { proxyRequest } = await import('./proxy-handler');
+    const { proxyRequest } = await import('./handler');
     for (const status of [429, 503]) {
       fetchMock.mockResolvedValue(
         new Response('x', { status, headers: { 'cache-control': 'no-store' } })
@@ -159,7 +159,7 @@ describe('the api proxy', () => {
 
   it('returns a 304 with an empty body', async () => {
     fetchMock.mockResolvedValue(new Response(null, { status: 304 }));
-    const { proxyRequest } = await import('./proxy-handler');
+    const { proxyRequest } = await import('./handler');
     const response = await proxyRequest(call('search'));
     expect(response.status).toBe(304);
     expect(await response.text()).toBe('');
@@ -169,7 +169,7 @@ describe('the api proxy', () => {
     fetchMock.mockResolvedValue(
       new Response('x', { status: 429, headers: { 'retry-after': '30' } })
     );
-    const { proxyRequest } = await import('./proxy-handler');
+    const { proxyRequest } = await import('./handler');
     const limited = await proxyRequest(call('search'));
     expect(limited.status).toBe(429);
     expect(limited.headers.get('retry-after')).toBe('30');
@@ -186,7 +186,7 @@ describe('the api proxy with no internal key', () => {
   it('sends no api key header when the internal key is empty', async () => {
     vi.resetModules();
     process.env['STATIC_API_KEY_INTERNAL'] = '';
-    const { proxyRequest } = await import('./proxy-handler');
+    const { proxyRequest } = await import('./handler');
     await proxyRequest(call('search'));
     const [, init] = fetchMock.mock.calls[0] as [string, RequestInit];
     expect((init.headers as Headers).get('x-api-key')).toBeNull();

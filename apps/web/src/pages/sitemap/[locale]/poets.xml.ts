@@ -1,9 +1,10 @@
 import { findTranslatedLocale } from '@/lib/i18n/locales';
 import { CACHE_SITEMAP } from '@/lib/server/cache';
-import { localeEntry } from '@/lib/server/locale-sitemap';
 import { getPoetSlugsPage } from '@/lib/server/poets';
 import { publishedLocales } from '@/lib/server/published-locales';
-import { collectPagedSlugs, urlsetXml } from '@/lib/server/sitemap';
+import { localeEntry } from '@/lib/server/sitemap/locale-urls';
+import { collectPagedSlugs } from '@/lib/server/sitemap/slug-pages';
+import { urlsetXml } from '@/lib/server/sitemap/xml';
 import { poetAvatarUrl, poetUrl } from '@/lib/urls';
 
 import type { APIRoute } from 'astro';

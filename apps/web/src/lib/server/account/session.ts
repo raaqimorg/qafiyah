@@ -1,13 +1,8 @@
-import { accountFetch } from '@/lib/server/account-client';
+import { accountFetch } from '@/lib/server/account/client';
+
+import type { User } from './types';
 
 export const SESSION_COOKIE = 'qaf_session';
-
-export type Profile = {
-  readonly id: number;
-  readonly email: string;
-  readonly displayName: string | null;
-  readonly avatarUrl: string | null;
-};
 
 export function sessionCookieAttributes(maxAgeSeconds: number): string {
   return `Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=${maxAgeSeconds}`;
@@ -22,10 +17,10 @@ export function readSessionId(cookieHeader: string | null): string | undefined {
   return undefined;
 }
 
-export async function resolveViewer(cookieHeader: string | null): Promise<Profile | undefined> {
+export async function resolveViewer(cookieHeader: string | null): Promise<User | undefined> {
   const id = readSessionId(cookieHeader);
   if (id === undefined) return undefined;
-  const result = await accountFetch<Profile>('/sessions/resolve', {
+  const result = await accountFetch<User>('/sessions/resolve', {
     method: 'POST',
     body: JSON.stringify({ id }),
   });
