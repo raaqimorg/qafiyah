@@ -66,3 +66,27 @@ describe('requireTool', () => {
     });
   });
 });
+
+const alive = (pid: number): boolean => {
+  try {
+    process.kill(pid, 0);
+    return true;
+  } catch {
+    return false;
+  }
+};
+
+describe('interruption', () => {
+  test('stops the children a captured command started, not only the command itself', async () => {
+    const pidFile = `${import.meta.dir}/.interrupt-${crypto.randomUUID()}`;
+    const program = capture(['sh', '-c', `sleep 300 & echo $! > ${pidFile}; wait`]).pipe(
+      Effect.timeout('1 second')
+    );
+    await exec(program);
+    const child = Number((await Bun.file(pidFile).text()).trim());
+    await Bun.file(pidFile).delete();
+    const deadline = Date.now() + 5000;
+    while (alive(child) && Date.now() < deadline) await Bun.sleep(20);
+    expect(alive(child)).toBe(false);
+  });
+});

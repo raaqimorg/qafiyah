@@ -28,6 +28,7 @@ const build = (
       options.stdin === undefined ? stdio : Stream.make(new TextEncoder().encode(options.stdin)),
     stdout: stdio,
     stderr,
+    detached: stdio === 'pipe',
   });
 };
 

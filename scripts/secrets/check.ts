@@ -1,12 +1,15 @@
 #!/usr/bin/env bun
 
-import { existsSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 
-import { err, ok, type Result } from 'neverthrow';
+import { Console, Effect, FileSystem } from 'effect';
+import { Argument, Command } from 'effect/cli';
 
+import { capture, which } from '../lib/command';
+import { CheckFailed } from '../lib/errors';
 import { ROOT } from '../lib/root';
+import { runScript } from '../lib/run-script';
 
 import { SECRETS_ENVIRONMENTS, type SecretsEnvironment } from './schema';
 import { checkDecryptedValues, checkEncryptedNames } from './validate';
@@ -16,63 +19,73 @@ const AGE_KEY_PATHS = [
   join(homedir(), 'Library/Application Support/sops/age/keys.txt'),
 ];
 
-function isSecretsEnvironment(value: string): value is SecretsEnvironment {
-  return SECRETS_ENVIRONMENTS.some((env) => env === value);
-}
-
-function hasAgeKey(): boolean {
+const hasAgeKey = Effect.gen(function* () {
+  const fs = yield* FileSystem.FileSystem;
+  if ((process.env['SOPS_AGE_KEY'] ?? '') !== '') return true;
   const keyFile = process.env['SOPS_AGE_KEY_FILE'];
-  if (process.env['SOPS_AGE_KEY']) return true;
-  return keyFile ? existsSync(keyFile) : AGE_KEY_PATHS.some((path) => existsSync(path));
-}
+  if (keyFile !== undefined && keyFile !== '') return yield* fs.exists(keyFile);
+  const found = yield* Effect.filter(AGE_KEY_PATHS, (path) => fs.exists(path));
+  return found.length > 0;
+});
 
-async function decrypt(path: string): Promise<Result<string, string>> {
-  if (!Bun.which('sops'))
-    return err('sops is not installed (brew install sops), values were not checked');
-  const proc = Bun.spawn(
-    ['sops', 'decrypt', '--input-type', 'dotenv', '--output-type', 'dotenv', path],
-    { stdout: 'pipe', stderr: 'pipe' }
-  );
-  const [stdout, stderr, code] = await Promise.all([
-    new Response(proc.stdout).text(),
-    new Response(proc.stderr).text(),
-    proc.exited,
+const decryptProblems = Effect.fn('decryptProblems')(function* (
+  env: SecretsEnvironment,
+  path: string
+) {
+  if ((yield* which('sops'))._tag === 'None') {
+    return ['sops is not installed (brew install sops), values were not checked'];
+  }
+  const result = yield* capture([
+    'sops',
+    'decrypt',
+    '--input-type',
+    'dotenv',
+    '--output-type',
+    'dotenv',
+    path,
   ]);
-  return code === 0 ? ok(stdout) : err(`sops could not decrypt ${path}: ${stderr.trim()}`);
-}
+  if (result.exitCode !== 0) {
+    return [`sops could not decrypt ${path}: ${result.stderr.trim()}`];
+  }
+  return checkDecryptedValues(env, result.stdout);
+});
 
-async function checkEnvironment(
+const checkEnvironment = Effect.fn('checkEnvironment')(function* (
   env: SecretsEnvironment,
   canDecrypt: boolean
-): Promise<readonly string[] | undefined> {
+) {
+  const fs = yield* FileSystem.FileSystem;
   const path = join(ROOT, `secrets/${env}.enc.env`);
-  if (!existsSync(path)) return undefined;
-  const names = checkEncryptedNames(env, await Bun.file(path).text());
+  if (!(yield* fs.exists(path))) return [];
+  const names = checkEncryptedNames(env, yield* fs.readFileString(path));
   if (names.length > 0 || !canDecrypt) return names;
-  return (await decrypt(path)).match(
-    (text) => checkDecryptedValues(env, text),
-    (problem) => [problem]
-  );
-}
+  return yield* decryptProblems(env, path);
+});
 
-const requested = process.argv.slice(2);
-const invalid = requested.filter((arg) => !isSecretsEnvironment(arg));
-if (invalid.length > 0) {
-  console.error(`usage: check.ts [${SECRETS_ENVIRONMENTS.join('|')}]...`);
-  process.exit(1);
-}
-const environments =
-  requested.length > 0
-    ? requested.filter((arg) => isSecretsEnvironment(arg))
-    : SECRETS_ENVIRONMENTS;
+const check = Command.make(
+  'secrets-check',
+  {
+    environments: Argument.Literals('environment', SECRETS_ENVIRONMENTS).pipe(
+      Argument.withDescription('The environments to check (default: all)'),
+      Argument.variadic()
+    ),
+  },
+  Effect.fn(function* ({ environments }) {
+    const selected = environments.length > 0 ? environments : SECRETS_ENVIRONMENTS;
+    const canDecrypt = yield* hasAgeKey;
+    const reports = yield* Effect.forEach(selected, (env) =>
+      checkEnvironment(env, canDecrypt).pipe(
+        Effect.map((problems) =>
+          problems.length === 0
+            ? []
+            : [`secrets/${env}.enc.env:`, ...problems.map((problem) => `  ✗ ${problem}`)]
+        )
+      )
+    );
+    const lines = reports.flat();
+    if (lines.length > 0) return yield* new CheckFailed({ message: lines.join('\n') });
+    yield* Console.log(`secrets match the schema: ${selected.join(', ')}.`);
+  })
+);
 
-const canDecrypt = hasAgeKey();
-let failed = false;
-for (const env of environments) {
-  const problems = await checkEnvironment(env, canDecrypt);
-  if (problems === undefined || problems.length === 0) continue;
-  failed = true;
-  console.error(`secrets/${env}.enc.env:`);
-  for (const problem of problems) console.error(`  ✗ ${problem}`);
-}
-process.exit(failed ? 1 : 0);
+runScript(Command.run(check, { version: '1' }));

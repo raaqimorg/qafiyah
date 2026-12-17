@@ -13,6 +13,7 @@
     "check:boundaries": "bun scripts/check/boundaries.ts",
     "check:constants": "bun scripts/check/constants.ts",
     "check:dockerfiles": "bun scripts/check/dockerfiles.ts",
+    "check:effect": "bun scripts/check/effect.ts",
     "check:naming": "bun scripts/check/naming.ts",
     "check:no-parent-imports": "bun scripts/check/no-parent-imports.ts",
     "check:rust-toolchain": "bun scripts/check/rust-toolchain.ts",

@@ -1,25 +1,12 @@
 #!/usr/bin/env bun
 
+import { Clock, Console, Effect, Option, Result, Runtime, Schema } from 'effect';
+import { Command, Flag } from 'effect/cli';
+
 import { selectPhases, type Phase, type Task } from './ci/phases';
-import { killGroup, spawnGroup } from './ci/process-group';
-
-import type { Subprocess } from 'bun';
-
-const ROOT = `${import.meta.dir}/..`;
-
-const args = process.argv.slice(2);
-const noDocker = args.includes('--no-docker');
-const dockerOnly = args.includes('--docker-only');
-const concurrencyArg = args.indexOf('--concurrency');
-const requestedConcurrency =
-  concurrencyArg >= 0 ? Number(args[concurrencyArg + 1] ?? Number.NaN) : Number.NaN;
-if (concurrencyArg >= 0 && !(Number.isInteger(requestedConcurrency) && requestedConcurrency > 0)) {
-  console.error(`--concurrency needs a positive integer (got "${args[concurrencyArg + 1]}")`);
-  process.exit(2);
-}
-
-const phaseArg = args.indexOf('--phase');
-const requestedPhase = phaseArg >= 0 ? args[phaseArg + 1] : undefined;
+import { capture } from './lib/command';
+import { CommandFailed, UsageError } from './lib/errors';
+import { runScript } from './lib/run-script';
 
 const supportsColor = process.stdout.isTTY && process.env['NO_COLOR'] === undefined;
 const ESC = String.fromCodePoint(27);
@@ -93,37 +80,41 @@ const PHASES: readonly Phase[] = [
 
 const formatMs = (ms: number) => `${(ms / 1000).toFixed(1)}s`;
 
+const TURBO_PREFIXES = [
+  'Attention:',
+  'Turborepo',
+  '•',
+  'Follow @turborepo',
+  'codemod@latest',
+  'Tasks:',
+  'Cached:',
+  'Time:',
+  'cache bypass',
+  'cache miss',
+  'cache hit',
+  '$ ',
+];
+
 function isTurboBoilerplate(line: string): boolean {
   const trimmed = line.trim();
   if (trimmed === '') return true;
   if (/^─+$/.test(trimmed)) return true;
-  const prefixes = [
-    'Attention:',
-    'Turborepo',
-    '•',
-    'Follow @turborepo',
-    'codemod@latest',
-    'Tasks:',
-    'Cached:',
-    'Time:',
-    'cache bypass',
-    'cache miss',
-    'cache hit',
-    '$ ',
-  ];
-  return prefixes.some((prefix) => trimmed.startsWith(prefix));
+  return TURBO_PREFIXES.some((prefix) => trimmed.startsWith(prefix));
 }
+
+const ASTRO_NOISE = [
+  '[vite] connected.',
+  '[types] Generated',
+  'Enabling sessions with filesystem storage',
+  'watching for file changes',
+];
 
 function isAstroBoilerplate(content: string): boolean {
   const trimmed = content.trim();
   if (trimmed === '') return true;
   if (trimmed.startsWith('┃') || trimmed.startsWith('┏') || trimmed.startsWith('┗')) return true;
   if (/^astro\s+v[\d.]+ ready in/.test(trimmed)) return true;
-  if (trimmed.includes('[vite] connected.')) return true;
-  if (trimmed.includes('[types] Generated')) return true;
-  if (trimmed.includes('Enabling sessions with filesystem storage')) return true;
-  if (trimmed.includes('watching for file changes')) return true;
-  return false;
+  return ASTRO_NOISE.some((noise) => trimmed.includes(noise));
 }
 
 const ANSI_PATTERN = new RegExp(`${ESC}\\[[0-9;]*m`, 'g');
@@ -132,8 +123,7 @@ const stripAnsi = (text: string): string => text.replaceAll(ANSI_PATTERN, '');
 function isBunCliBoilerplate(line: string): boolean {
   const trimmed = stripAnsi(line).trim();
   if (/^bun \S+ v[\d.]+ \([0-9a-f]+\)$/.test(trimmed)) return true;
-  if (/^\[\d+(\.\d+)?ms\] "[^"]*"$/.test(trimmed)) return true;
-  return false;
+  return /^\[\d+(\.\d+)?ms\] "[^"]*"$/.test(trimmed);
 }
 
 const TASK_PREFIX = /^@[\w.-]+\/([\w.-]+):[\w-]+:\s?/;
@@ -142,182 +132,179 @@ function cleanTaskOutput(output: string): string {
   return output
     .split('\n')
     .filter((line) => !isTurboBoilerplate(line) && !isBunCliBoilerplate(line))
-    .map((line) => {
-      const match = line.match(TASK_PREFIX);
-      if (!match) return line;
+    .flatMap((line) => {
+      const match = TASK_PREFIX.exec(line);
+      if (match === null) return [line];
       const pkg = match[1] ?? '';
       const content = line.slice(match[0].length);
       if (
         isTurboBoilerplate(content) ||
         isAstroBoilerplate(content) ||
         isBunCliBoilerplate(content)
-      )
-        return undefined;
-      return `${dim(pkg)} │ ${content}`;
+      ) {
+        return [];
+      }
+      return [`${dim(pkg)} │ ${content}`];
     })
-    .filter((line): line is string => line !== undefined)
     .join('\n')
     .trim();
 }
 
-async function ensureDockerRunning(): Promise<void> {
-  process.stdout.write(`${bold('▶')} docker... `);
-  const dockerRunning = await Bun.spawn(['docker', 'info'], {
-    cwd: ROOT,
-    stdout: 'ignore',
-    stderr: 'ignore',
-  })
-    .exited.then((code) => code === 0)
-    .catch(() => false);
-  if (dockerRunning) {
-    console.log(green('✓'));
-    return;
-  }
-  console.log(red('✗'));
-  console.error(red('docker is not running, start Docker (OrbStack/Docker Desktop) and retry'));
-  process.exit(1);
+type TaskResult = {
+  readonly name: string;
+  readonly code: number;
+  readonly output: string;
+  readonly ms: number;
+};
+
+class TaskFailed extends Schema.TaggedError<TaskFailed>()('TaskFailed', {
+  message: Schema.String,
+  exitCode: Schema.Number,
+}) {
+  override readonly [Runtime.errorExitCode] = this.exitCode;
 }
 
-type Result = { name: string; code: number; output: string; ms: number };
-
-async function runSequential(tasks: Task[]): Promise<void> {
-  for (const task of tasks) {
-    const start = Date.now();
-    process.stdout.write(`${bold('▶')} ${task.name}... `);
-    const proc = Bun.spawn(task.cmd, { cwd: ROOT, stdout: 'pipe', stderr: 'pipe' });
-    const [stdout, stderr, code] = await Promise.all([
-      new Response(proc.stdout).text(),
-      new Response(proc.stderr).text(),
-      proc.exited,
-    ]);
-    const ms = Date.now() - start;
-    if (code !== 0) {
-      console.error(`\n${red('✗')} ${task.name} failed ${dim(`(${formatMs(ms)})`)}`);
-      const output = cleanTaskOutput([stdout, stderr].filter(Boolean).join('\n'));
-      if (output) console.error(output);
-      process.exit(code || 1);
-    }
-    console.log(`${green('✓')} ${dim(`(${formatMs(ms)})`)}`);
-  }
-}
-
-const running = new Map<string, Subprocess>();
-
-for (const [signal, code] of [
-  ['SIGINT', 130],
-  ['SIGTERM', 143],
-] as const) {
-  process.once(signal, () => {
-    for (const proc of running.values()) killGroup(proc.pid);
-    process.exit(code);
+const failTask = (result: TaskResult) =>
+  new TaskFailed({
+    message: [
+      `\n${red('✗')} ${result.name} failed ${dim(`(${formatMs(result.ms)})`)}`,
+      ...(result.output === '' ? [] : [result.output]),
+    ].join('\n'),
+    exitCode: result.code === 0 ? 1 : result.code,
   });
-}
 
-async function runOne(task: Task): Promise<Result> {
-  const start = Date.now();
-  const proc = spawnGroup(task.cmd, ROOT);
-  running.set(task.name, proc);
-  const [stdout, stderr, code] = await Promise.all([
-    new Response(proc.stdout).text(),
-    new Response(proc.stderr).text(),
-    proc.exited,
-  ]);
-  running.delete(task.name);
+const write = (text: string) => Effect.sync(() => process.stdout.write(text));
+
+const ensureDockerRunning = Effect.gen(function* () {
+  yield* write(`${bold('▶')} docker... `);
+  const code = yield* capture(['docker', 'info']).pipe(
+    Effect.map((result) => result.exitCode),
+    Effect.orElseSucceed(() => 1)
+  );
+  if (code === 0) return yield* Console.log(green('✓'));
+  yield* Console.log(red('✗'));
+  return yield* new CommandFailed({
+    message: red('docker is not running, start Docker (OrbStack/Docker Desktop) and retry'),
+    command: 'docker info',
+    exitCode: 1,
+  });
+});
+
+const timeTask = Effect.fn('timeTask')(function* (task: Task) {
+  const start = yield* Clock.currentTimeMillis;
+  const result = yield* capture(task.cmd);
+  const end = yield* Clock.currentTimeMillis;
   return {
     name: task.name,
-    code,
-    output: cleanTaskOutput([stdout, stderr].filter(Boolean).join('\n')),
-    ms: Date.now() - start,
-  };
-}
+    code: result.exitCode,
+    output: cleanTaskOutput(
+      [result.stdout, result.stderr].filter((text) => text !== '').join('\n')
+    ),
+    ms: end - start,
+  } satisfies TaskResult;
+});
 
-async function runParallel(tasks: Task[], limit: number): Promise<Result[]> {
-  const queue = [...tasks];
-  const inflight = new Map<Promise<Result>, Task>();
-  const warnings: Result[] = [];
-  let firstFailure: Result | null = null;
+const runSequential = (tasks: readonly Task[]) =>
+  Effect.forEach(
+    tasks,
+    (task) =>
+      Effect.gen(function* () {
+        yield* write(`${bold('▶')} ${task.name}... `);
+        const result = yield* timeTask(task);
+        if (result.code !== 0) return yield* failTask(result);
+        yield* Console.log(`${green('✓')} ${dim(`(${formatMs(result.ms)})`)}`);
+      }),
+    { discard: true }
+  );
 
-  const fill = (): void => {
-    while (inflight.size < limit && queue.length > 0) {
-      const task = queue.shift();
-      if (!task) break;
-      inflight.set(runOne(task), task);
+const runParallel = (tasks: readonly Task[], limit: number) =>
+  Effect.forEach(
+    tasks,
+    (task) =>
+      Effect.gen(function* () {
+        const result = yield* timeTask(task);
+        if (result.code !== 0 && task.advisory === true) {
+          yield* Console.log(
+            `${yellow('⚠')} ${result.name} ${dim(`(${formatMs(result.ms)}, non-blocking)`)}`
+          );
+          return Option.some(result);
+        }
+        if (result.code !== 0) return yield* failTask(result);
+        yield* Console.log(`${green('✓')} ${result.name} ${dim(`(${formatMs(result.ms)})`)}`);
+        return Option.none<TaskResult>();
+      }),
+    { concurrency: limit }
+  ).pipe(Effect.map((results) => results.flatMap((result) => Option.toArray(result))));
+
+const runPhase = (phase: Phase, concurrency: Option.Option<number>) =>
+  Effect.gen(function* () {
+    const label = { parallel: 'parallel', docker: 'docker (sequential)' }[phase.kind];
+    yield* Console.log(dim(`\n── ${phase.name} (${label}) ──`));
+    if (phase.kind === 'docker') {
+      yield* runSequential(phase.tasks);
+      return [];
     }
-  };
+    return yield* runParallel(
+      phase.tasks,
+      Option.getOrElse(concurrency, () => phase.tasks.length)
+    );
+  });
 
-  fill();
-  while (inflight.size > 0) {
-    const settled = await Promise.race(
-      [...inflight.keys()].map((promise) =>
-        promise.then((settledResult) => [promise, settledResult] as const)
+const ci = Command.make(
+  'ci',
+  {
+    noDocker: Flag.Boolean('no-docker').pipe(
+      Flag.withDescription('Skip the Docker phases'),
+      Flag.withDefault(false)
+    ),
+    dockerOnly: Flag.Boolean('docker-only').pipe(
+      Flag.withDescription('Run only the Docker phases'),
+      Flag.withDefault(false)
+    ),
+    phase: Flag.Literals(
+      'phase',
+      PHASES.map((phase) => phase.name)
+    ).pipe(Flag.withDescription('Run one phase'), Flag.optional),
+    concurrency: Flag.Int('concurrency').pipe(
+      Flag.withSchema(Schema.Int.pipe(Schema.check(Schema.isGreaterThan(0)))),
+      Flag.withDescription('How many tasks of a parallel phase run at once'),
+      Flag.optional
+    ),
+  },
+  Effect.fn(function* ({ noDocker, dockerOnly, phase, concurrency }) {
+    const totalStart = yield* Clock.currentTimeMillis;
+    const selection = selectPhases(PHASES, {
+      ...(Option.isSome(phase) ? { phase: phase.value } : {}),
+      noDocker,
+      dockerOnly,
+    });
+    if (Result.isFailure(selection)) {
+      return yield* new UsageError({ message: selection.failure });
+    }
+    const phases = selection.success;
+    if (phases.some((selected) => selected.kind === 'docker')) {
+      yield* Console.log(dim('── preflight ──'));
+      yield* ensureDockerRunning;
+    }
+    const warnings = (yield* Effect.forEach(phases, (selected) =>
+      runPhase(selected, concurrency)
+    )).flat();
+    yield* Effect.forEach(warnings, (warning) =>
+      Console.log(
+        [
+          `\n${yellow(`── ${warning.name} (advisory, did not fail ci) ──`)}`,
+          ...(warning.output === '' ? [] : [warning.output]),
+        ].join('\n')
       )
     );
-    const task = inflight.get(settled[0]);
-    inflight.delete(settled[0]);
-    const result = settled[1];
-    if (result.code !== 0 && task?.advisory) {
-      warnings.push(result);
-      console.log(`${yellow('⚠')} ${result.name} ${dim(`(${formatMs(result.ms)}, non-blocking)`)}`);
-    } else if (result.code === 0) {
-      console.log(`${green('✓')} ${result.name} ${dim(`(${formatMs(result.ms)})`)}`);
-    } else {
-      firstFailure = result;
-      for (const proc of running.values()) killGroup(proc.pid);
-      break;
-    }
-    fill();
-  }
-
-  if (firstFailure) {
-    await Promise.allSettled(inflight.keys());
-    console.error(
-      `\n${red('✗')} ${firstFailure.name} failed ${dim(`(${formatMs(firstFailure.ms)})`)}`
+    const warningSuffix = warnings.length > 0 ? `, ${warnings.length} advisory warning(s)` : '';
+    const skipped = noDocker ? ', docker tasks skipped' : '';
+    const only = dockerOnly ? ', docker tasks only' : '';
+    const elapsed = (yield* Clock.currentTimeMillis) - totalStart;
+    yield* Console.log(
+      `\n${green('✓')} ci passed ${dim(`(${formatMs(elapsed)}${warningSuffix}${skipped}${only})`)}`
     );
-    if (firstFailure.output) console.error(firstFailure.output);
-    process.exit(firstFailure.code || 1);
-  }
-
-  return warnings;
-}
-
-const totalStart = Date.now();
-const selection = selectPhases(PHASES, {
-  ...(requestedPhase === undefined ? {} : { phase: requestedPhase }),
-  noDocker,
-  dockerOnly,
-});
-if (selection.isErr()) {
-  console.error(selection.error);
-  process.exit(2);
-}
-const phases = selection.value;
-if (phases.some((phase) => phase.kind === 'docker')) {
-  console.log(dim('── preflight ──'));
-  await ensureDockerRunning();
-}
-
-const warnings: Result[] = [];
-for (const phase of phases) {
-  const label = { parallel: 'parallel', docker: 'docker (sequential)' }[phase.kind];
-  console.log(dim(`\n── ${phase.name} (${label}) ──`));
-  if (phase.kind === 'docker') {
-    await runSequential([...phase.tasks]);
-  } else {
-    const concurrency = Number.isInteger(requestedConcurrency)
-      ? requestedConcurrency
-      : phase.tasks.length;
-    const phaseWarnings = await runParallel([...phase.tasks], concurrency);
-    warnings.push(...phaseWarnings);
-  }
-}
-
-for (const warning of warnings) {
-  console.log(`\n${yellow(`── ${warning.name} (advisory, did not fail ci) ──`)}`);
-  if (warning.output) console.log(warning.output);
-}
-const warningSuffix = warnings.length > 0 ? `, ${warnings.length} advisory warning(s)` : '';
-const skipped = noDocker ? ', docker tasks skipped' : '';
-const only = dockerOnly ? ', docker tasks only' : '';
-console.log(
-  `\n${green('✓')} ci passed ${dim(`(${formatMs(Date.now() - totalStart)}${warningSuffix}${skipped}${only})`)}`
+  })
 );
+
+runScript(Command.run(ci, { version: '1' }));

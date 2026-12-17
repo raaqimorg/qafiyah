@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 
-import { poetCases } from './poet-cases';
+import { poetCases } from './poet-case-select';
 
 const poet = (slug: string, name: string, nickname: string | null, poemCount = 3) => ({
   slug,

@@ -271,6 +271,7 @@
         "no-console": "off",
         "unicorn/throw-new-error": "off",
         "max-classes-per-file": "off",
+        "no-redeclare": "off",
         "import/no-nodejs-modules": "off",
         "typescript/no-unsafe-type-assertion": "off",
         "typescript/no-unsafe-assignment": "off",
