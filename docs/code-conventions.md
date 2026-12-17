@@ -44,6 +44,7 @@ These conventions apply to every language in the repo. For rules that apply to o
   | MCP tool names                                   | `snake_case`           | `list_poems`, `get_random_poem`                     |
   | Postgres tables, columns, functions              | `snake_case`           | `poem_aliases`, `meter_id`                          |
   | Log fields, metric names and labels              | `snake_case`           | `duration_milliseconds`, `mcp_tool_calls_total`     |
+  | Search index fields and stored document keys     | `snake_case`           | `poet_poem_count`                                   |
   | Cookies                                          | `qafiyah_<snake_case>` | `qafiyah_session`, `qafiyah_signed_in`              |
   | Browser storage keys                             | `qafiyah:<kebab-case>` | `qafiyah:settings`, `qafiyah:current-user`          |
   | Analytics events and properties                  | `snake_case`           | `search_completed`, `poem_result_count`             |

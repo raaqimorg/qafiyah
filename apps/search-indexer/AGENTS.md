@@ -3,11 +3,11 @@
 This Rust binary builds the Tantivy search indexes that `apps/api` opens. It does these steps:
 
 1. It reads poems and poets from Postgres, with their English translations.
-2. It maps each row to a document.
+2. It maps each poem and poet to an indexed document.
 3. It writes the documents into the directory of each index (`poems-<hash>`, `poets-<hash>`), where the hash is the index hash from `crates/search`.
 4. It commits, merges the index to one segment, and deletes older index directories.
 
-A search keeps seeing the old documents until the commit, so a reindex has no visible effect on the API until it is done. `docs/search.md` explains what the documents contain and why (tashkeel stripping, the `*Display` fields, `nameSort`). The schema and the analysis rules are in `crates/search`.
+A search keeps seeing the old documents until the commit, so a reindex has no visible effect on the API until it is done. `docs/search.md` explains what the documents contain and why (diacritics stripping, the stored original text, `name_sort`). The schema and the analysis rules are in `crates/search`.
 
 ## Shape
 
@@ -16,13 +16,13 @@ A search keeps seeing the old documents until the commit, so a reindex has no vi
   - It skips the reindex when both index directories of the current index hash already hold documents, unless the reindex is forced. In that case, it never connects to Postgres.
   - Otherwise, it reindexes the poems, then the poets. It streams batches by an id cursor, and reports progress every 10,000 documents.
   - An empty corpus is an error, and a failed write rolls back, so the index keeps its old documents.
-- `corpus.rs` holds the `Corpus` trait that the job reads through, and `Progress`.
+- `corpus.rs` holds the corpus types (`CorpusPoem`, `CorpusPoet`), the `Corpus` trait that the job reads through, and `Progress`.
 - `pg.rs` is `PgCorpus`, the `Corpus` adapter. It does the batched streaming reads through Diesel, over the schema in `crates/corpus`.
   - A page of poems is two queries: the poems' rows, then their verses.
-  - Each poem's content is its stored rows joined by a newline. A full verse keeps the `*` between its hemistichs.
+  - Each poem's content is its verses joined by a newline. A full verse keeps the `*` between its two parts.
   - It reads the English title and verses of each poem (`poem_translations`, `poem_translation_verses`) and the English name and nickname of each poet (`poet_translations`). A row without a translation leaves the English fields empty.
-- `docs.rs` maps a row to a document (`to_poem_doc`, `to_poet_doc`).
-- `arabic.rs` does the tashkeel stripping, and the sort folding that comes from the letter-folding rules in `crates/search/analysis.json`. `arabic-text.vectors.json` is the fixture for the `matches_the_shared_vectors` test, which holds this crate's output to it.
+- `indexed.rs` maps a corpus poem or poet to its indexed document (`to_indexed_poem`, `to_indexed_poet`).
+- `arabic.rs` does the diacritics stripping, and the sort folding that comes from the letter-folding rules in `crates/search/analysis.json`. `arabic-text.vectors.json` is the fixture for the `matches_the_shared_vectors` test, which holds this crate's output to it.
 - `error.rs` is `IndexerError`. It says which side failed (the configuration, Postgres, or the search index), and keeps the message of each failure.
 - `log.rs` writes one-line structured log output.
 

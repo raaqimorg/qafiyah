@@ -84,6 +84,7 @@ Forms at each boundary:
 | short link               | An outbound redirect such as `/go/x`.                                                                                                   | go (as a module)                                   |
 | gateway                  | The nginx service in front of the web and the API.                                                                                      | edge (for anything but Cloudflare)                 |
 | snapshot                 | A versioned data set in R2.                                                                                                             | snapshot (for a file writer or a state diff)       |
+| reindex                  | Write every document of the corpus into a new index directory.                                                                          | rebuild                                            |
 
 ## Poem
 
@@ -373,7 +374,7 @@ The rows stay in the database, so unhiding the poet brings everything back. Hidi
 - `reattribute_poem` gives a moved poem the flag of its new poet.
 - `merge_poet` refuses to merge a hidden poet with a shown one.
 
-A change takes effect on the site with the next dump. The snapshot steps refresh the counts and the related poems, and the reseed rebuilds search.
+A change takes effect on the site with the next dump. The snapshot steps refresh the counts and the related poems, and the reseed reindexes search.
 
 ## Variant (رواية, riwaya)
 
