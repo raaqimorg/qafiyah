@@ -2,6 +2,10 @@ use ipnet::IpNet;
 
 pub const DEV_MCP_PORT: u16 = 8788;
 
+pub const DEV_WEB_PORT: u16 = 4321;
+
+pub const PRODUCTION_SITE_URL: &str = "https://qafiyah.com";
+
 pub const PRODUCTION_ENVIRONMENT: &str = "production";
 
 pub struct Config {
@@ -10,6 +14,7 @@ pub struct Config {
     pub static_api_key: Option<String>,
     pub trusted_proxies: Vec<IpNet>,
     pub allowed_hosts: Vec<String>,
+    pub site_url: String,
     pub port: u16,
     pub metrics_port: Option<u16>,
 }
@@ -65,7 +70,13 @@ impl Config {
         required_in_production("STATIC_API_KEY_MCP", static_api_key.is_none(), &environment)?;
         required_in_production("TRUSTED_PROXIES", trusted_proxies.is_empty(), &environment)?;
         required_in_production("MCP_ALLOWED_HOSTS", allowed_hosts.is_empty(), &environment)?;
+        let site_url = if environment == PRODUCTION_ENVIRONMENT {
+            PRODUCTION_SITE_URL.to_string()
+        } else {
+            format!("http://localhost:{DEV_WEB_PORT}")
+        };
         Ok(Self {
+            site_url,
             port: parse_port("MCP_PORT", lookup("MCP_PORT"))?.unwrap_or(DEV_MCP_PORT),
             metrics_port: parse_port("METRICS_PORT", lookup("METRICS_PORT"))?,
             environment,
@@ -97,6 +108,15 @@ mod tests {
         ("TRUSTED_PROXIES", "172.27.0.0/24"),
         ("MCP_ALLOWED_HOSTS", "mcp.qafiyah.com"),
     ];
+
+    #[test]
+    fn result_links_point_at_the_production_site_only_in_production() {
+        let production = Config::from_vars(vars(&PRODUCTION_VARS)).expect("a config");
+        assert_eq!(production.site_url, "https://qafiyah.com");
+        let dev = Config::from_vars(vars(&[("INTERNAL_API_URL", "http://localhost:8787")]))
+            .expect("a config");
+        assert_eq!(dev.site_url, "http://localhost:4321");
+    }
 
     #[test]
     fn production_refuses_each_missing_setting() {

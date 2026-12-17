@@ -63,7 +63,7 @@ impl McpServer {
                 &request_parts,
                 &[input.taxonomy.as_path_segment()],
                 &QueryParams::new(),
-                |body| serde_json::from_str(body).ok(),
+                |body, _| serde_json::from_str(body).ok(),
             )
             .await)
     }

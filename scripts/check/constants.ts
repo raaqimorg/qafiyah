@@ -255,6 +255,8 @@ const RUST_CONSTANTS: readonly {
     file: 'apps/mcp/src/config.rs',
     values: {
       DEV_MCP_PORT,
+      DEV_WEB_PORT,
+      PRODUCTION_SITE_URL,
     },
   },
   {
@@ -268,12 +270,6 @@ const RUST_CONSTANTS: readonly {
     file: 'apps/mcp/src/client_ip.rs',
     values: {
       CLOUDFLARE_CONNECTING_IP_HEADER,
-    },
-  },
-  {
-    file: 'apps/mcp/src/tools/results.rs',
-    values: {
-      PRODUCTION_SITE_URL,
     },
   },
 ];

@@ -17,8 +17,10 @@ use tokio::sync::Mutex;
 use tower::ServiceExt;
 
 use crate::api::ApiClient;
+use crate::config::PRODUCTION_SITE_URL;
 use crate::observability::metrics::Metrics;
 use crate::tools::McpServer;
+use crate::tools::results::SiteUrl;
 
 pub(crate) async fn scrape_metrics(metrics: &Metrics) -> Vec<MetricFamily> {
     let response = crate::observability::metrics::router(metrics.clone())
@@ -166,6 +168,7 @@ pub(crate) fn server_with(fake: &FakeApi, metrics: Metrics) -> McpServer {
             .expect("a client"),
         Arc::from(vec!["172.27.0.0/24".parse().expect("a network")]),
         metrics,
+        SiteUrl::new(PRODUCTION_SITE_URL),
         1_000,
     )
 }

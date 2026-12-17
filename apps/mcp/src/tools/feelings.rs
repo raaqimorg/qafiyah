@@ -7,7 +7,7 @@ use schemars::JsonSchema;
 use serde::Deserialize;
 use serde_json::Value;
 
-use super::results::{Subject, add_url_at, each_at, poem_url, poet_url};
+use super::results::{Page, SiteUrl, Subject, add_url_at, each_at};
 use super::slugs::{TRANSLITERATED_SLUG_PATTERN, is_transliterated_slug};
 use super::{McpServer, QueryParams, add_param, parse_and_shape};
 use crate::observability::metrics::Tool;
@@ -28,10 +28,10 @@ pub struct ListFeelingVersesInput {
     pub cursor: Option<String>,
 }
 
-pub fn shape_feeling_verses(response: &mut Value) {
+pub fn shape_feeling_verses(response: &mut Value, site: &SiteUrl) {
     for verse in each_at(response, "/data") {
-        add_url_at(verse, "/poem", poem_url);
-        add_url_at(verse, "/poet", poet_url);
+        add_url_at(verse, "/poem", site, Page::Poem);
+        add_url_at(verse, "/poet", site, Page::Poet);
     }
 }
 
@@ -53,7 +53,7 @@ impl McpServer {
                 &request_parts,
                 &["feelings"],
                 &QueryParams::new(),
-                |body| serde_json::from_str(body).ok(),
+                |body, _| serde_json::from_str(body).ok(),
             )
             .await)
     }
@@ -80,7 +80,7 @@ impl McpServer {
                 &request_parts,
                 &["feelings", &input.slug, "verses"],
                 &query_params,
-                |body| parse_and_shape(body, shape_feeling_verses),
+                |body, site| parse_and_shape(body, |value| shape_feeling_verses(value, site)),
             )
             .await)
     }

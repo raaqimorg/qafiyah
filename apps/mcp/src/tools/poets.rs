@@ -7,7 +7,7 @@ use schemars::JsonSchema;
 use serde::Deserialize;
 use serde_json::Value;
 
-use super::results::{Subject, add_url_at, add_urls_to_poets, poet_url};
+use super::results::{Page, SiteUrl, Subject, add_url_at, add_urls_to_poets};
 use super::slugs::{FOUR_LETTER_PATTERN, is_four_letter_slug};
 use super::{McpServer, QueryParams, add_param, add_repeated_param, parse_and_shape};
 use crate::observability::metrics::Tool;
@@ -40,12 +40,12 @@ pub struct PoetInput {
     pub slug: String,
 }
 
-pub fn shape_poets(response: &mut Value) {
-    add_urls_to_poets(response, "/data");
+pub fn shape_poets(response: &mut Value, site: &SiteUrl) {
+    add_urls_to_poets(response, "/data", site);
 }
 
-pub fn shape_poet(response: &mut Value) {
-    add_url_at(response, "/data", poet_url);
+pub fn shape_poet(response: &mut Value, site: &SiteUrl) {
+    add_url_at(response, "/data", site, Page::Poet);
 }
 
 #[tool_router(router = poets_router, vis = "pub(super)")]
@@ -71,7 +71,7 @@ impl McpServer {
                 &request_parts,
                 &["poets"],
                 &query_params,
-                |body| parse_and_shape(body, shape_poets),
+                |body, site| parse_and_shape(body, |value| shape_poets(value, site)),
             )
             .await)
     }
@@ -96,7 +96,7 @@ impl McpServer {
                 &request_parts,
                 &["poets", &input.slug],
                 &QueryParams::new(),
-                |body| parse_and_shape(body, shape_poet),
+                |body, site| parse_and_shape(body, |value| shape_poet(value, site)),
             )
             .await)
     }
