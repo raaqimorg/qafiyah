@@ -16,7 +16,7 @@ const parsedEnv = defineEnv({
   env: rawEnv,
 });
 
-export const env = {
+const env = {
   PUBLIC_API_URL: parsedEnv.PUBLIC_API_URL,
   PUBLIC_SENTRY_RELEASE: parsedEnv.PUBLIC_SENTRY_RELEASE,
   DEV: rawEnv['DEV'] === true,

@@ -5,7 +5,7 @@ export type User = {
   readonly avatarUrl: string | null;
 };
 
-export type ApiKeySummary = {
+type ApiKeySummary = {
   readonly id: number;
   readonly prefix: string;
   readonly label: string | null;

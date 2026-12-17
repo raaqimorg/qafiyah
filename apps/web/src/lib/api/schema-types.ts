@@ -5,7 +5,6 @@ type Schemas = components['schemas'];
 export type Poem = Schemas['Poem'];
 export type PoemSummary = Schemas['PoemSummary'];
 export type Poet = Schemas['Poet'];
-export type PoetSummary = Schemas['PoetSummary'];
 export type PoetRef = Schemas['PoetRef'];
 export type TermStats = Schemas['TermStats'];
 export type Facets = Schemas['Facets'];
