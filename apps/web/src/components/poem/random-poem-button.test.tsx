@@ -1,3 +1,6 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 
@@ -40,5 +43,13 @@ describe('RandomPoemLink', () => {
 
   it('renders the button idle', () => {
     expect(renderToStaticMarkup(<RandomPoemButton locale="en" />)).toContain('Random poem');
+  });
+});
+
+describe('the random poem button source', () => {
+  it('uses the shared isPlainClick helper', () => {
+    const source = readFileSync(join(import.meta.dirname, 'random-poem-button.tsx'), 'utf8');
+    expect(source).toContain('isPlainClick');
+    expect(source).not.toContain('event.metaKey');
   });
 });
