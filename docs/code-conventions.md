@@ -38,7 +38,7 @@ These conventions apply to every language in the repo. For rules that apply to o
   | Rust functions, variables, fields, modules       | `snake_case`           | `find_poem_by_slug`, `poem_count`                   |
   | Rust and TypeScript types, enum variants         | `PascalCase`           | `PoemSummary`, `Taxonomy::Meter`                    |
   | Constants, env vars, error codes                 | `SCREAMING_SNAKE_CASE` | `MAX_ACTIVE_API_KEYS_PER_USER`, `TOO_MANY_API_KEYS` |
-  | TypeScript functions, variables, fields          | `camelCase`            | `getPoemSlugShard`                                  |
+  | TypeScript functions, variables, fields          | `camelCase`            | `findPoemSlugPage`                                  |
   | JSON on the wire: API and MCP params and results | `camelCase`            | `poemCount`, `nextCursor`, `?userId=`               |
   | URL paths                                        | `kebab-case`           | `/v1/word-endings`                                  |
   | MCP tool names                                   | `snake_case`           | `list_poems`, `get_random_poem`                     |

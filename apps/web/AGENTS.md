@@ -10,13 +10,14 @@ This is the frontend for the qafiyah.com Arabic poetry catalog: Astro with serve
   - `developers.astro` is the developers page. It links to the sign-in for an API key (the keys live in `account/`), and shows how to add the MCP server to Claude, ChatGPT, and Claude Code.
 - `lib/server/` is for the server only.
   - `client.ts` is `apiServer`, with the internal API URL.
-  - `unwrap.ts` holds `safeCall`, `unwrap`, and `getOrNull`. Every fetcher below is built from this pattern: retry, not found, or throw.
+  - `call-api.ts` holds `callApi`, `unwrap`, `findInLocale`, and `isNotFoundStatus`. Every fetcher below is built from this pattern: retry, not found, or throw. A fetcher is `find*` when it can return `null`, `get*` when a miss is an error, `list*` for a list or a page, and `count*` for a count.
   - `cache.ts` holds the Cache-Control builders.
-  - `types.ts`: `Ok<'/path'>` takes the type of a resource directly from the generated schema. Do not declare a DTO by hand when the schema already has it.
-  - There is one file for each resource: `poems`, `poets`, `taxonomies`, `collections`, `feelings`, `word-endings`, `sitemap`, and `locale-sitemap`. The account and sign-in code lives in `account-client`, `session`, `new-key-cookie`, `viewer-response`, and `oauth/`. `search-filter-options` builds the search filters of the home page from the taxonomy lists, at render time. When it fails, the page is not cached.
+  - There is one file for each resource: `poems`, `poets`, `taxonomies`, `collections`, `feelings`, and `word-endings`. `sitemap/` holds the sitemap XML (`xml.ts`), the walk over pages of slugs (`slug-pages.ts`), and the URLs of the translated sitemaps (`locale-urls.ts`). `search-filter-options` builds the search filters of the home page from the taxonomy lists, at render time. When it fails, the page is not cached.
+  - `account/` holds the account and sign-in code: `client.ts` (`accountFetch`), `types.ts` (the account API shapes), `session.ts`, `new-api-key-cookie.ts`, `current-user-response.ts`, and `oauth/`.
 - `lib/api/` holds the client that the server and the browser share.
+  - `schema-types.ts` re-exports the API types under their generated names (`Poem`, `PoemSummary`, `TermStats`, `PoemSummaryPage`, and so on). Do not declare a DTO by hand when the schema already has it.
   - `browser-client.ts` (`apiBrowser`) is the same-origin client without a key. The islands use it in place of `lib/server/client.ts`.
-  - `proxy-allowlist.ts` and `proxy-handler.ts` are behind the `/api/v1/[...path]` route that it calls.
+  - `proxy/allowlist.ts` and `proxy/handler.ts` are behind the `/api/v1/[...path]` route that it calls.
 - `lib/generated/`: nothing here is written by hand (see "Generated files" in `docs/code-conventions.md`). There is one subfolder for each source:
   - `openapi/schema.gen.ts`, from `apps/api/generated/openapi/openapi.json`. Generate it again with `bun run openapi:types`.
   - `well-known/well-known.gen.ts`, from the `well-known/*` templates. Generate it again with `bun run well-known:generate`.
@@ -57,7 +58,7 @@ This is the frontend for the qafiyah.com Arabic poetry catalog: Astro with serve
 - `lib/observability/` holds these parts:
   - the Sentry reporting. `src/middleware.ts` runs four middlewares in order: the locale routing (`lib/server/route-locale.ts`), the strip of Sentry's trace tags from cached pages (see `docs/exceptions.md`), Sentry's request handler, and the request timing.
   - the browser side of Sentry, in `sentry.client.config.js`. It reports nothing from browsers below the build target in `astro.config.mjs`. It reports only errors thrown in our bundled `/_astro/` scripts, so errors in inline scripts, and in scripts that a browser, an in-app browser, or an extension adds to the page, are dropped.
-  - the check for transient network errors, which controls the server-side retry in `lib/server/unwrap.ts`
+  - the check for transient network errors, which controls the server-side retry in `lib/server/call-api.ts`
   - the request timing. `src/middleware.ts` times every request that reaches Astro, to the end of its body (`request-timing.ts`). It records the time by method, route pattern, and status, into an OpenTelemetry exponential histogram (`request-metrics.ts`). The histogram is pushed every 15 seconds to `OTEL_EXPORTER_OTLP_METRICS_ENDPOINT`. Only compose sets that variable, so `bun run dev` and the tests record nothing. What reads it is in `apps/observability/AGENTS.md`.
 - `lib/analytics/capture-event.ts` sends a PostHog event. It does nothing until PostHog starts, which happens only in release builds (`components/layout/posthog.astro`).
   - `search_completed`: once for each search, with the result counts and the filter counts. It carries the search text only when the search finds nothing.

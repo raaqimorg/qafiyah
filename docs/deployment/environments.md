@@ -121,7 +121,7 @@ These keys do not touch `qafiyah_accounts` on purpose. So an outage of the accou
 
 **The web service and the API read the same `STATIC_API_KEY_INTERNAL`.** Compose and `bun run dev` pass that one variable to both, so the two cannot differ.
 
-The key is server-only: the renderer reads it, and it never reaches the browser. No key of any kind ships in the browser bundle. The browser calls `/api/v1/search`, `/api/v1/poems/random`, `/api/v1/poems`, and `/api/v1/poems/facets` on its own origin. `apps/web/src/lib/api/proxy-allowlist.ts` refuses every other path, and every `poems` or `poems/facets` request that does not name exactly one poet.
+The key is server-only: the renderer reads it, and it never reaches the browser. No key of any kind ships in the browser bundle. The browser calls `/api/v1/search`, `/api/v1/poems/random`, `/api/v1/poems`, and `/api/v1/poems/facets` on its own origin. `apps/web/src/lib/api/proxy/allowlist.ts` refuses every other path, and every `poems` or `poems/facets` request that does not name exactly one poet.
 
 ### The anonymous limit
 
@@ -183,11 +183,11 @@ https://qafiyah.com/auth/callback/google
 https://qafiyah.com/auth/callback/github
 ```
 
-`apps/web/src/lib/server/oauth/providers.ts` fixes the scopes: `openid email profile` for Google, and `read:user user:email` for GitHub. GitHub's `user:email` is required. Without it, `/user/emails` returns 403, and the verified-email check that prevents account takeover cannot run.
+`apps/web/src/lib/server/account/oauth/providers.ts` fixes the scopes: `openid email profile` for Google, and `read:user user:email` for GitHub. GitHub's `user:email` is required. Without it, `/user/emails` returns 403, and the verified-email check that prevents account takeover cannot run.
 
 `SESSION_STATE_SECRET` is `openssl rand -hex 32`. It protects only the short-lived OAuth state cookie. So a new value cancels the sign-ins in progress, and nothing else. Sessions are rows in `qafiyah_accounts.sessions`, and a new value does not affect them.
 
-The account portal also depends on `STATIC_API_KEY_INTERNAL`: `account-client.ts` sends it to reach `/account/*`. If it is empty, every visitor appears signed out.
+The account portal also depends on `STATIC_API_KEY_INTERNAL`: `lib/server/account/client.ts` sends it to reach `/account/*`. If it is empty, every visitor appears signed out.
 
 For local development, these variables and `STATIC_API_KEY_INTERNAL` must also be in `turbo.json` under `dev.passThroughEnv`. Otherwise, Turborepo hides them from `astro dev`, and the portal acts as if no provider were set up.
 

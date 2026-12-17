@@ -85,7 +85,7 @@ These departures are not approved yet. A full scan found them on 2026-09-24. The
 ### OAuth is a hand-written client with a redundant signed state
 
 - **What:** the authorize URLs, token exchange, and userinfo calls are hand-written. The state is HMAC-signed with `SESSION_STATE_SECRET` on top of the cookie comparison, signatures are compared with a homemade constant-time loop, and there is no PKCE.
-- **Where:** `apps/web/src/lib/server/oauth/` (`state.ts`, `providers.ts`, `exchange.ts`), `apps/web/src/pages/auth/[provider].ts`, `apps/web/src/pages/auth/callback/[provider].ts`, `apps/web/docker-entrypoint.sh`
+- **Where:** `apps/web/src/lib/server/account/oauth/` (`state.ts`, `providers.ts`, `exchange.ts`), `apps/web/src/pages/auth/[provider].ts`, `apps/web/src/pages/auth/callback/[provider].ts`, `apps/web/docker-entrypoint.sh`
 - **Why it's unusual:** the whole standard CSRF defense is a comparison of a random state in an HttpOnly cookie with the query parameter. The signature binds nothing (no expiry, provider, or session). Anyone can get a validly signed state by visiting `/auth/google`. So the secret adds a required variable, and no security. The name suggests sessions, but the secret only signs the OAuth state. The approved "Web owns identity" entry covers where OAuth lives, not a client written by hand.
 - **Normal approach:** Arctic (`Google`, `GitHub`, `generateState`, `generateCodeVerifier`, `validateAuthorizationCode`) with the state and PKCE verifier in short-lived HttpOnly cookies, keeping the existing `email_verified` checks.
 - **Status:** Needs review
@@ -93,8 +93,8 @@ These departures are not approved yet. A full scan found them on 2026-09-24. The
 ### Cookies, redirects, and session lookup bypass Astro's built-ins
 
 - **What:** the app uses no `Astro.cookies`, no `redirect()`, and no middleware or `Astro.locals`. Instead there are three copy-pasted cookie parsers, hand-built `Set-Cookie` strings in seven files, and ten hand-built 302 responses.
-- **Where:** `apps/web/src/lib/server/session.ts`, `apps/web/src/lib/server/new-key-cookie.ts`, `apps/web/src/lib/server/oauth/redirect.ts`, `apps/web/src/lib/account/signed-in-hint.ts`, `apps/web/src/pages/auth/`, `apps/web/src/pages/account/`, `apps/web/src/pages/login.astro`, `apps/web/src/pages/api/me.ts`, `apps/web/src/pages/poems/random.ts`, `apps/web/src/test/context.ts`
-- **Why it's unusual:** Astro ships a cookie API and `context.redirect()`. Middleware is the usual place to resolve the session into `locals`, and to set `no-store` on the auth prefixes. The encoding is not consistent: the new-key cookie is URI-encoded, and the others are not. Each route repeats `resolveViewer(request.headers.get('cookie'))`. The test helper builds a `cookies` mock that production never uses.
+- **Where:** `apps/web/src/lib/server/account/session.ts`, `apps/web/src/lib/server/account/new-api-key-cookie.ts`, `apps/web/src/lib/server/account/oauth/cookies.ts`, `apps/web/src/lib/account/signed-in-hint.ts`, `apps/web/src/pages/auth/`, `apps/web/src/pages/account/`, `apps/web/src/pages/login.astro`, `apps/web/src/pages/api/me.ts`, `apps/web/src/pages/poems/random.ts`, `apps/web/src/test/context.ts`
+- **Why it's unusual:** Astro ships a cookie API and `context.redirect()`. Middleware is the usual place to resolve the session into `locals`, and to set `no-store` on the auth prefixes. The encoding is not consistent: the new API key cookie is URI-encoded, and the others are not. Each route repeats `findUserBySession(request.headers.get('cookie'))`. The test helper builds a `cookies` mock that production never uses.
 - **Normal approach:** `context.cookies.get/set/delete`, `return context.redirect('/login')`, and a `src/middleware.ts` that sets `locals.user` and the `no-store` header for `/account`, `/auth`, and `/login`.
 - **Status:** Needs review
 
@@ -157,8 +157,8 @@ These departures are not approved yet. A full scan found them on 2026-09-24. The
 ### The random poem has its own client and retry loop, plus a client-side copy of the redirect
 
 - **What:** `/poems/random` uses raw `fetch`, a neverthrow `Result`, and a second backoff loop. `RandomPoemButton` then intercepts its `<a href="/poems/random">` to repeat the same lookup in the browser through the `/api/v1` proxy.
-- **Where:** `apps/web/src/lib/api/random-poem.ts`, `apps/web/src/pages/poems/random.ts`, `apps/web/src/components/poem/random-poem-button.tsx`, `apps/web/src/lib/api/proxy-allowlist.ts`
-- **Why it's unusual:** it is a third API client with a second retry policy. Unlike `safeCall`, it retries every error, 429 included. neverthrow, which `docs/code-conventions.md` prescribes, is used only here, so the web app now has four failure conventions. `poems/random` is in the proxy allowlist only for the button. The button needs a `pageshow` handler to undo its own loading state after back navigation.
+- **Where:** `apps/web/src/lib/api/random-poem.ts`, `apps/web/src/pages/poems/random.ts`, `apps/web/src/components/poem/random-poem-button.tsx`, `apps/web/src/lib/api/proxy/allowlist.ts`
+- **Why it's unusual:** it is a third API client with a second retry policy. Unlike `callApi`, it retries every error, 429 included. neverthrow, which `docs/code-conventions.md` prescribes, is used only here, so the web app now has four failure conventions. `poems/random` is in the proxy allowlist only for the button. The button needs a `pageshow` handler to undo its own loading state after back navigation.
 - **Normal approach:** `/poems/random` is in the OpenAPI document (`poems.random`), so call it through `apiServer` with the existing retry, and render a plain `<a href="/poems/random">`.
 - **Status:** Needs review
 
@@ -261,8 +261,8 @@ These departures are not approved yet. A full scan found them on 2026-09-24. The
 ### Branded slug types are never validated
 
 - **What:** seven valibot brand schemas exist, six are used only to derive types, and routes cast `Astro.params` to the brand.
-- **Where:** `apps/web/src/lib/api/brands.ts`, `apps/web/src/pages/poems/[slug].astro`, `apps/web/src/pages/poets/[slug].astro`, `apps/web/src/pages/poets/index.astro`, `apps/web/src/lib/seo/taxonomy-copy.ts`
-- **Why it's unusual:** the brands suggest a validation that never happens. A lint-disable in `taxonomy-copy.ts` claims "the route validates each slug before the lookup builds its brand". But the taxonomy routes pass `Astro.params.slug` straight through. Casts in `.astro` files also escape the no-cast rule of oxlint.
+- **Where:** `apps/web/src/lib/api/brands.ts`, `apps/web/src/pages/poems/[slug].astro`, `apps/web/src/pages/poets/[slug].astro`, `apps/web/src/pages/poets/index.astro`, `apps/web/src/lib/seo/taxonomy-page-config.ts`
+- **Why it's unusual:** the brands suggest a validation that never happens. A lint-disable in `taxonomy-page-config.ts` claims "the route validates each slug before the lookup builds its brand". But the taxonomy routes pass `Astro.params.slug` straight through. Casts in `.astro` files also escape the no-cast rule of oxlint.
 - **Normal approach:** `v.safeParse` at the route with a 404 on failure, or plain `string`, since the API already validates and its 400 becomes a 404.
 - **Status:** Needs review
 
@@ -341,7 +341,7 @@ These departures are not approved yet. A full scan found them on 2026-09-24. The
 ### `lib/seo` fetches data and holds page copy
 
 - **What:** the SEO layer loads taxonomy data. It holds page headings and empty-state text in config tables whose values are functions. The sitemap imports its data loading from there.
-- **Where:** `apps/web/src/lib/seo/taxonomy-pages.ts`, `apps/web/src/lib/seo/taxonomy-copy.ts`, `apps/web/src/pages/sitemap/taxonomies.xml.ts`, and `apps/web/src/pages/[taxonomy]/[slug].astro`
+- **Where:** `apps/web/src/lib/seo/taxonomy-pages.ts`, `apps/web/src/lib/seo/taxonomy-page-config.ts`, `apps/web/src/pages/sitemap/taxonomies.xml.ts`, and `apps/web/src/pages/[taxonomy]/[slug].astro`
 - **Why it's unusual:** metadata builders that reach into `lib/server` couple SEO to data access, and what a taxonomy page renders is spread over three files.
 - **Normal approach:** pages (or `lib/server`) fetch the data, and `lib/seo` only turns the data it is given into a title, description, and JSON-LD.
 - **Status:** Needs review
@@ -513,7 +513,7 @@ The API is not only a thin database connector. The crate has no doc comments bey
 ### `users::service::upsert_user` trusts its caller about email verification
 
 - **What:** `accounts/users/service.rs::upsert_user` does not check verification; `exchange.ts` in web requires Google's `email_verified` to be true and GitHub's email to be both primary and verified.
-- **Where:** `apps/api/src/accounts/users/service.rs`, `apps/web/src/lib/server/oauth/exchange.ts`
+- **Where:** `apps/api/src/accounts/users/service.rs`, `apps/web/src/lib/server/account/oauth/exchange.ts`
 - **Why:** web owns OAuth, so it is the side that sees the provider's claims. Linking accounts by email without the check is an account-takeover vector.
   - The upsert resolves by `(provider, provider_uid)` first, and updates the email of that account. So a change of email at the provider keeps the same account and its keys.
   - When the new email already belongs to a different account, the upsert is refused with a 409 `EMAIL_TAKEN`. It does not merge the accounts, and the keys of both accounts stay as they were.
@@ -584,7 +584,7 @@ Paths are relative to `apps/web/src/` unless they start at the repo root.
   - It forwards only the paths on the allowlist: `search`, `poems/random`, and the `poems` and `poems/facets` lists that the poet page fetches again in place. It forwards those two only for a request that names exactly one poet.
   - It attaches the internal key on the server.
   - It also attaches the visitor's address, from the `X-Real-IP` that nginx sets, and the API limits the rate of that address.
-- **Where:** `lib/server/client.ts`, `lib/api/browser-client.ts`, `pages/api/v1/[...path].ts`, `lib/api/proxy-handler.ts`, `lib/api/proxy-allowlist.ts`
+- **Where:** `lib/server/client.ts`, `lib/api/browser-client.ts`, `pages/api/v1/[...path].ts`, `lib/api/proxy/handler.ts`, `lib/api/proxy/allowlist.ts`
 - **Why:** the allowlist is the security boundary: without it the route would be an unauthenticated tunnel to the whole corpus. Don't use one client from the other's context, and don't widen the allowlist without reading the API rate-limiting entries above.
 - **Normal approach:** the browser calls the public API directly.
 - **Date:** 2026-09-21
@@ -592,8 +592,8 @@ Paths are relative to `apps/web/src/` unless they start at the repo root.
 ### Web owns identity; the API owns the accounts database
 
 - **What:** OAuth, the `qaf_session` cookie, and every account screen are in web. Web never connects to Postgres. It calls `/account/*` on the API over the internal Docker network.
-- **Where:** `lib/server/oauth/`, `lib/server/session.ts`, `pages/auth/`, `pages/account/`, `lib/server/account-client.ts`
-- **Why:** `account-client.ts` is separate from `lib/server/client.ts` because that one bakes `/v1` into its base URL and the account routes are deliberately outside the public contract.
+- **Where:** `lib/server/account/` (`oauth/`, `session.ts`, `client.ts`), `pages/auth/`, `pages/account/`
+- **Why:** `lib/server/account/client.ts` is separate from `lib/server/client.ts` because that one bakes `/v1` into its base URL and the account routes are deliberately outside the public contract.
 - **Normal approach:** the web server reads its own session and user tables through an auth library's database adapter.
 - **Date:** 2026-09-21
 
@@ -623,16 +623,16 @@ Paths are relative to `apps/web/src/` unless they start at the repo root.
 
 ### A 400 from the API renders as a 404
 
-- **What:** `isNotFoundStatus` treats the API's 400 (a page out of range, a bad slug) the same as its 404. So every `getX` or `getXPage` fetcher returns `null` for either one, and the page rewrites to `/404`.
-- **Where:** `lib/server/api-error.ts`
+- **What:** `isNotFoundStatus` treats the API's 400 (a page out of range, a bad slug) the same as its 404. So every `find*` or `list*` fetcher returns `null` for either one, and the page rewrites to `/404`.
+- **Where:** `lib/server/call-api.ts`
 - **Why:** to a reader, an out-of-range page or a bad slug is a page that does not exist.
 - **Normal approach:** render a 400 as an error page.
 - **Date:** 2026-09-13
 
 ### SSR retries transient network errors only
 
-- **What:** `safeCall` backs off and retries only what `is-transient-network-error.ts` recognizes as a connection-level failure: aborts, `ECONNRESET`-style codes, and the browser's "failed to fetch" messages. It does not retry a real 4xx or 5xx from the API.
-- **Where:** `lib/server/unwrap.ts`, `lib/observability/is-transient-network-error.ts`
+- **What:** `callApi` backs off and retries only what `is-transient-network-error.ts` recognizes as a connection-level failure: aborts, `ECONNRESET`-style codes, and the browser's "failed to fetch" messages. It does not retry a real 4xx or 5xx from the API.
+- **Where:** `lib/server/call-api.ts`, `lib/observability/is-transient-network-error.ts`
 - **Why:** a connection blip is worth a retry; an API error response is a real answer.
 - **Normal approach:** the HTTP client's own retry option, or a retry library.
 - **Date:** 2026-06-27
@@ -739,7 +739,7 @@ Paths are relative to `apps/web/src/` unless they start at the repo root.
   - It keeps them in the URL with nuqs (`history: 'push'`).
   - When a fetch fails, it falls back to a full page load of the same URL.
   - It sends a PostHog `$pageview` itself on each change, and on back or forward.
-- **Where:** `components/poet/poet-poems.tsx`, `components/poet/poet-poem-filters.tsx`, `components/is-plain-click.ts`, `components/use-pageview-capture.ts`, `lib/lists/list-query-client.ts`, `lib/poets/poet-search-params.ts`, `lib/api/proxy-allowlist.ts`, `pages/poets/[slug].astro`
+- **Where:** `components/poet/poet-poems.tsx`, `components/poet/poet-poem-filters.tsx`, `components/is-plain-click.ts`, `components/use-pageview-capture.ts`, `lib/lists/list-query-client.ts`, `lib/poets/poet-search-params.ts`, `lib/api/proxy/allowlist.ts`, `pages/poets/[slug].astro`
 - **Why:** a change of meter, rhyme, or theme keeps the reader's scroll position and focus, which a full page load would reset.
   - It needs the proxy to forward `poems` and `poems/facets`. The proxy does that only for a request that names exactly one poet. So the browser reaches one poet's poems at the visitor rate limit, and never the whole poem list.
   - Pageviews are sent by hand, because PostHog's `defaults: '2026-05-30'` turns on `capture_pageview: 'history_change'`. That compares only the path, so a change of only the query is not captured.
