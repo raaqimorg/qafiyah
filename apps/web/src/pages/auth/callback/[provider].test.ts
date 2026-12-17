@@ -68,7 +68,7 @@ describe('GET /auth/callback/[provider]', () => {
     );
     expect(response.status).toBe(302);
     expect(response.headers.get('location')).toBe('/login?error=1');
-    expect(response.headers.get('set-cookie')).toContain('qaf_oauth_state=;');
+    expect(response.headers.get('set-cookie')).toContain('qafiyah_oauth_state=;');
   });
 
   it('redirects to /login?error=1 when the code is missing', async () => {
@@ -77,7 +77,7 @@ describe('GET /auth/callback/[provider]', () => {
     const response = await GET(
       fakeContext({
         url: `https://qafiyah.com/auth/callback/google?state=${state}`,
-        cookies: { qaf_oauth_state: state },
+        cookies: { qafiyah_oauth_state: state },
         params: { provider: PROVIDER },
       })
     );
@@ -90,7 +90,7 @@ describe('GET /auth/callback/[provider]', () => {
     const response = await GET(
       fakeContext({
         url: 'https://qafiyah.com/auth/callback/google?code=c&state=query-state',
-        cookies: { qaf_oauth_state: 'different-state' },
+        cookies: { qafiyah_oauth_state: 'different-state' },
         params: { provider: PROVIDER },
       })
     );
@@ -103,7 +103,7 @@ describe('GET /auth/callback/[provider]', () => {
     const response = await GET(
       fakeContext({
         url: 'https://qafiyah.com/auth/callback/google?code=c&state=forged.sig',
-        cookies: { qaf_oauth_state: 'forged.sig' },
+        cookies: { qafiyah_oauth_state: 'forged.sig' },
         params: { provider: PROVIDER },
       })
     );
@@ -118,16 +118,16 @@ describe('GET /auth/callback/[provider]', () => {
     const response = await GET(
       fakeContext({
         url: `https://qafiyah.com/auth/callback/google?code=c&state=${state}`,
-        cookies: { qaf_oauth_state: state },
+        cookies: { qafiyah_oauth_state: state },
         params: { provider: PROVIDER },
       })
     );
     expect(response.status).toBe(302);
     expect(response.headers.get('location')).toBe('/account');
     const setCookies = response.headers.get('set-cookie') ?? '';
-    expect(setCookies).toContain('qaf_session=sess-1');
-    expect(setCookies).toContain('qaf_viewer=1');
-    expect(setCookies).toContain('qaf_oauth_state=;');
+    expect(setCookies).toContain('qafiyah_session=sess-1');
+    expect(setCookies).toContain('qafiyah_signed_in=1');
+    expect(setCookies).toContain('qafiyah_oauth_state=;');
     expect(setCookies).toContain('Max-Age=0');
   });
 
@@ -138,12 +138,12 @@ describe('GET /auth/callback/[provider]', () => {
     const response = await GET(
       fakeContext({
         url: `https://qafiyah.com/auth/callback/google?code=c&state=${state}`,
-        cookies: { qaf_oauth_state: state },
+        cookies: { qafiyah_oauth_state: state },
         params: { provider: PROVIDER },
       })
     );
     expect(response.headers.get('location')).toBe('/login?error=taken');
-    expect(response.headers.get('set-cookie') ?? '').not.toContain('qaf_session=sess-1');
+    expect(response.headers.get('set-cookie') ?? '').not.toContain('qafiyah_session=sess-1');
   });
 
   it('returns an English sign in to the English account page', async () => {
@@ -153,12 +153,12 @@ describe('GET /auth/callback/[provider]', () => {
     const response = await GET(
       fakeContext({
         url: `https://qafiyah.com/auth/callback/google?code=c&state=${state}`,
-        cookies: { qaf_oauth_state: state, qaf_oauth_locale: 'en' },
+        cookies: { qafiyah_oauth_state: state, qafiyah_oauth_locale: 'en' },
         params: { provider: PROVIDER },
       })
     );
     expect(response.headers.get('location')).toBe('/en/account');
-    expect(response.headers.get('set-cookie')).toContain('qaf_oauth_locale=;');
+    expect(response.headers.get('set-cookie')).toContain('qafiyah_oauth_locale=;');
   });
 
   it('returns a failed English sign in to the English sign in page', async () => {
@@ -166,7 +166,7 @@ describe('GET /auth/callback/[provider]', () => {
     const response = await GET(
       fakeContext({
         url: 'https://qafiyah.com/auth/callback/google?state=s',
-        cookies: { qaf_oauth_state: 's', qaf_oauth_locale: 'en' },
+        cookies: { qafiyah_oauth_state: 's', qafiyah_oauth_locale: 'en' },
         params: { provider: PROVIDER },
       })
     );

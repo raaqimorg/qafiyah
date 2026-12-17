@@ -34,7 +34,7 @@ const UNTRANSLATED_PATHS = [
   '/robots.txt',
   '/llms.txt',
   '/sitemap-index.xml',
-  '/account/keys',
+  '/account/api-keys',
   '/404',
   '/500',
 ] as const;

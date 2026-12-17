@@ -37,7 +37,7 @@ describe('GET /api/me', () => {
     );
     const { GET } = await load();
     const response = await GET(
-      fakeContext({ url: 'https://qafiyah.com/api/me', cookies: { qaf_session: 'sess-1' } })
+      fakeContext({ url: 'https://qafiyah.com/api/me', cookies: { qafiyah_session: 'sess-1' } })
     );
     expect(response.status).toBe(200);
     expect(await response.json()).toEqual({ displayName: 'أ', avatarUrl: null });

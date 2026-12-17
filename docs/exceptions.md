@@ -244,7 +244,7 @@ These departures are not approved yet. A full scan found them on 2026-09-24. The
 
 ### The settings store is built for more than two values
 
-- **What:** a module cache persists through a versioned, forward-compatible schema, with migration of legacy keys. All of this holds only `theme`.
+- **What:** a module cache persists through a versioned, forward-compatible schema. All of this holds only `theme`.
 - **Where:** `apps/web/src/lib/settings/settings-store.ts`, `apps/web/src/lib/settings/settings-storage.ts`, `apps/web/src/lib/settings/settings-schema.ts`
 - **Why it's unusual:** a whole schema layer (a version field, a fallback for each field, and the keeping of unknown keys) guards two values. `applyTheme` also repeats `settings-init.astro`'s apply logic, while the approved entry covers only the parse duplication.
 - **Normal approach:** read and write the `theme` key in `localStorage` directly.
@@ -591,7 +591,7 @@ Paths are relative to `apps/web/src/` unless they start at the repo root.
 
 ### Web owns identity; the API owns the accounts database
 
-- **What:** OAuth, the `qaf_session` cookie, and every account screen are in web. Web never connects to Postgres. It calls `/account/*` on the API over the internal Docker network.
+- **What:** OAuth, the `qafiyah_session` cookie, and every account screen are in web. Web never connects to Postgres. It calls `/account/*` on the API over the internal Docker network.
 - **Where:** `lib/server/account/` (`oauth/`, `session.ts`, `client.ts`), `pages/auth/`, `pages/account/`
 - **Why:** `lib/server/account/client.ts` is separate from `lib/server/client.ts` because that one bakes `/v1` into its base URL and the account routes are deliberately outside the public contract.
 - **Normal approach:** the web server reads its own session and user tables through an auth library's database adapter.
@@ -639,7 +639,7 @@ Paths are relative to `apps/web/src/` unless they start at the repo root.
 
 ### The nav account control renders before hydration from client-side hints
 
-- **What:** `user-init.astro` reads the `qaf_viewer=1` signed-in hint cookie (not HttpOnly) and the cached user in localStorage (`qafiyah-viewer`, which holds a 48px data-URL avatar). Then it sets `data-user` and `--user-avatar` on `<html>`, before the first paint. The server-rendered markup has the link for a signed-in user and a skeleton, and CSS picks one.
+- **What:** `user-init.astro` reads the `qafiyah_signed_in=1` signed-in hint cookie (not HttpOnly) and the cached user in localStorage (`qafiyah:current-user`, which holds a 48px data-URL avatar). Then it sets `data-user` and `--user-avatar` on `<html>`, before the first paint. The server-rendered markup has the link for a signed-in user and a skeleton, and CSS picks one.
 - **Where:** `components/layout/user-init.astro`, `components/layout/account-control.tsx`
 - **Why:** pages are cached without cookies, so the server render cannot know the user. With this, the control never flashes or moves the navigation.
   - The hint cookie is set at sign-in, cleared at sign-out, and synced again by `account-control.tsx` from `/api/me`. Keep those states rendering the same markup on the server and on hydration.

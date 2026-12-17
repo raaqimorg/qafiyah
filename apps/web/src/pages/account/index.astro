@@ -191,7 +191,7 @@ const TITLE = withBrand(messages.pages.account.title, messages.siteName);
                 <p class="mt-2 text-caption text-text-muted">{text.revokeWarning}</p>
                 <form
                   method="POST"
-                  action="/account/keys"
+                  action="/account/api-keys"
                   class="mt-5 flex flex-wrap justify-end gap-3"
                 >
                   <input type="hidden" name="action" value="revoke" />
@@ -222,7 +222,7 @@ const TITLE = withBrand(messages.pages.account.title, messages.siteName);
       )}
 
       {apiKeys.length < MAX_ACTIVE_API_KEYS_PER_USER && (
-        <form method="POST" action="/account/keys" class="w-fit">
+        <form method="POST" action="/account/api-keys" class="w-fit">
           <input type="hidden" name="action" value="create" />
           {locale !== DEFAULT_LOCALE && <input type="hidden" name="locale" value={locale} />}
           <button class={buttonVariants({ variant: 'outline', size: 'sm' })} type="submit">

@@ -72,7 +72,7 @@ The custom rules block a request with Cloudflare's own `403`, so it never reache
    - well-known admin and product paths (`/admin`, `/phpmyadmin`, `/cgi-bin/`, `/actuator`, and others)
    - the default user agents of scanners (`sqlmap`, `nikto`, `nuclei`, `nmap`, and others)
 2. **Attack payloads in the URL:** the decoded, lowercased URL contains a common injection marker (`<script`, `union select`, `/etc/passwd`, and others).
-3. **Methods the site never uses:** any method but `GET`, `HEAD`, and `OPTIONS` on the four site hosts. `POST` to `/account/keys` and `/auth/logout` is allowed, and so is `/cdn-cgi/*`, where a Cloudflare challenge posts.
+3. **Methods the site never uses:** any method but `GET`, `HEAD`, and `OPTIONS` on the four site hosts. `POST` to `/account/api-keys` and `/auth/logout` is allowed, and so is `/cdn-cgi/*`, where a Cloudflare challenge posts.
 
 The edge gateway's WAF still runs in `DetectionOnly` (`services.md`). So these rules are the only layer that refuses such probes. They stop a tool with its default settings, not a person who changes them.
 

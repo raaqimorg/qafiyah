@@ -6,8 +6,6 @@ import {
   type Theme,
 } from './settings-schema';
 
-export const THEME_STORAGE_KEY = 'qafiyah-theme';
-
 export function safeGet(storage: Pick<Storage, 'getItem'>, key: string): string | null {
   try {
     return storage.getItem(key);
@@ -23,7 +21,7 @@ export function safeSet(storage: Pick<Storage, 'setItem'>, key: string, value: s
 }
 
 export function readStoredSettings(storage: Pick<Storage, 'getItem'>): Settings {
-  return parseSettings(safeGet(storage, SETTINGS_STORAGE_KEY), safeGet(storage, THEME_STORAGE_KEY));
+  return parseSettings(safeGet(storage, SETTINGS_STORAGE_KEY));
 }
 
 export function writeStoredSettings(

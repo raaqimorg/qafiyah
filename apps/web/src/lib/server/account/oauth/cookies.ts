@@ -1,8 +1,8 @@
 import { findTranslatedLocale } from '@/lib/i18n/locales';
 import { DEFAULT_LOCALE, type Locale } from '@qafiyah/config';
 
-export const OAUTH_STATE_COOKIE = 'qaf_oauth_state';
-export const OAUTH_LOCALE_COOKIE = 'qaf_oauth_locale';
+export const OAUTH_STATE_COOKIE = 'qafiyah_oauth_state';
+export const OAUTH_LOCALE_COOKIE = 'qafiyah_oauth_locale';
 const STATE_MAX_AGE_SECONDS = 600;
 
 export const EXPIRED_OAUTH_COOKIE_ATTRIBUTES =

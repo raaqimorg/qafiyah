@@ -10,7 +10,7 @@ afterEach(() => {
 });
 
 async function load() {
-  return await import('./keys');
+  return await import('./api-keys');
 }
 
 function signedInFetch() {
@@ -53,11 +53,11 @@ function signedInFetchWithRevokeStatus(status: number) {
   });
 }
 
-describe('POST /account/keys', () => {
+describe('POST /account/api-keys', () => {
   it('redirects to /login when anonymous', async () => {
     const { POST } = await load();
     const response = await POST(
-      fakeContext({ method: 'POST', url: 'https://qafiyah.com/account/keys' })
+      fakeContext({ method: 'POST', url: 'https://qafiyah.com/account/api-keys' })
     );
     expect(response.status).toBe(302);
     expect(response.headers.get('location')).toBe('/login');
@@ -70,14 +70,14 @@ describe('POST /account/keys', () => {
     const response = await POST(
       fakeContext({
         method: 'POST',
-        url: 'https://qafiyah.com/account/keys',
-        cookies: { qaf_session: 'sess-1' },
+        url: 'https://qafiyah.com/account/api-keys',
+        cookies: { qafiyah_session: 'sess-1' },
         body,
       })
     );
     expect(response.status).toBe(302);
     expect(response.headers.get('location')).toBe('/account');
-    expect(response.headers.get('set-cookie')).toContain('qaf_new_key=1%3Aqaf_NEWKEY123');
+    expect(response.headers.get('set-cookie')).toContain('qafiyah_new_api_key=1%3Aqaf_NEWKEY123');
     expect(response.headers.get('set-cookie')).toContain('Path=/account');
   });
 
@@ -88,8 +88,8 @@ describe('POST /account/keys', () => {
     const response = await POST(
       fakeContext({
         method: 'POST',
-        url: 'https://qafiyah.com/account/keys',
-        cookies: { qaf_session: 'sess-1' },
+        url: 'https://qafiyah.com/account/api-keys',
+        cookies: { qafiyah_session: 'sess-1' },
         body,
       })
     );
@@ -105,8 +105,8 @@ describe('POST /account/keys', () => {
     const response = await POST(
       fakeContext({
         method: 'POST',
-        url: 'https://qafiyah.com/account/keys',
-        cookies: { qaf_session: 'sess-1' },
+        url: 'https://qafiyah.com/account/api-keys',
+        cookies: { qafiyah_session: 'sess-1' },
         body,
       })
     );
@@ -125,8 +125,8 @@ describe('POST /account/keys', () => {
     const response = await POST(
       fakeContext({
         method: 'POST',
-        url: 'https://qafiyah.com/account/keys',
-        cookies: { qaf_session: 'sess-1' },
+        url: 'https://qafiyah.com/account/api-keys',
+        cookies: { qafiyah_session: 'sess-1' },
         body,
       })
     );
@@ -141,8 +141,8 @@ describe('POST /account/keys', () => {
     const response = await POST(
       fakeContext({
         method: 'POST',
-        url: 'https://qafiyah.com/account/keys',
-        cookies: { qaf_session: 'sess-1' },
+        url: 'https://qafiyah.com/account/api-keys',
+        cookies: { qafiyah_session: 'sess-1' },
         body,
       })
     );
@@ -157,8 +157,8 @@ describe('POST /account/keys', () => {
     const response = await POST(
       fakeContext({
         method: 'POST',
-        url: 'https://qafiyah.com/account/keys',
-        cookies: { qaf_session: 'sess-1' },
+        url: 'https://qafiyah.com/account/api-keys',
+        cookies: { qafiyah_session: 'sess-1' },
         body,
       })
     );
@@ -172,8 +172,8 @@ describe('POST /account/keys', () => {
     const response = await POST(
       fakeContext({
         method: 'POST',
-        url: 'https://qafiyah.com/account/keys',
-        cookies: { qaf_session: 'sess-1' },
+        url: 'https://qafiyah.com/account/api-keys',
+        cookies: { qafiyah_session: 'sess-1' },
         body: 'not form data',
         headers: { 'content-type': 'text/plain' },
       })
@@ -189,8 +189,8 @@ describe('POST /account/keys', () => {
     const response = await POST(
       fakeContext({
         method: 'POST',
-        url: 'https://qafiyah.com/account/keys',
-        cookies: { qaf_session: 'sess-1' },
+        url: 'https://qafiyah.com/account/api-keys',
+        cookies: { qafiyah_session: 'sess-1' },
         body,
       })
     );

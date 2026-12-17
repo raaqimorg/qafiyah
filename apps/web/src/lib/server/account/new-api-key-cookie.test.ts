@@ -38,7 +38,7 @@ describe('readNewApiKeyCookie', () => {
 
   it('finds it among other cookies', () => {
     expect(
-      readNewApiKeyCookie(`theme=dark; ${NEW_API_KEY_COOKIE}=7%3A${KEY}; qaf_session=x`, 7)
+      readNewApiKeyCookie(`theme=dark; ${NEW_API_KEY_COOKIE}=7%3A${KEY}; qafiyah_session=x`, 7)
     ).toBe(KEY);
   });
 

@@ -1,4 +1,4 @@
-export const SIGNED_IN_HINT_COOKIE = 'qaf_viewer';
+export const SIGNED_IN_HINT_COOKIE = 'qafiyah_signed_in';
 export const SESSION_MAX_AGE_SECONDS = 30 * 24 * 60 * 60;
 
 export function signedInHintCookie(isSignedIn: boolean): string {

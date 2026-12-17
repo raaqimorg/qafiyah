@@ -46,7 +46,7 @@ describe('GET /auth/[provider]', () => {
     expect(target.searchParams.get('client_id')).toBe('gid');
     expect(target.searchParams.get('state')).toMatch(/\./);
     const cookie = response.headers.get('set-cookie') ?? '';
-    expect(cookie).toContain('qaf_oauth_state=');
+    expect(cookie).toContain('qafiyah_oauth_state=');
     expect(cookie).toContain('Path=/auth');
     expect(cookie).toContain('HttpOnly');
     expect(cookie).toContain('SameSite=Lax');
@@ -63,14 +63,14 @@ describe('GET /auth/[provider]', () => {
         params: { provider: 'google' },
       })
     );
-    expect(english.headers.get('set-cookie')).toContain('qaf_oauth_locale=en; Path=/auth');
+    expect(english.headers.get('set-cookie')).toContain('qafiyah_oauth_locale=en; Path=/auth');
     const unknown = await GET(
       fakeContext({
         url: 'https://qafiyah.com/auth/google?locale=xx',
         params: { provider: 'google' },
       })
     );
-    expect(unknown.headers.get('set-cookie')).toContain('qaf_oauth_locale=; Path=/auth');
+    expect(unknown.headers.get('set-cookie')).toContain('qafiyah_oauth_locale=; Path=/auth');
     expect(unknown.headers.get('set-cookie')).toContain('Max-Age=0');
   });
 
@@ -86,7 +86,7 @@ describe('GET /auth/[provider]', () => {
       })
     );
     expect(arabic.headers.get('set-cookie')).toContain(
-      'qaf_oauth_locale=; Path=/auth; HttpOnly; Secure; SameSite=Lax; Max-Age=0'
+      'qafiyah_oauth_locale=; Path=/auth; HttpOnly; Secure; SameSite=Lax; Max-Age=0'
     );
   });
 });

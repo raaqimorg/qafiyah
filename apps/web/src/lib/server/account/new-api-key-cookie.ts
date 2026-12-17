@@ -1,7 +1,7 @@
 import { TRANSLATED_LOCALES, pathForLocale } from '@/lib/i18n/locales';
 import { DEFAULT_LOCALE, type Locale } from '@qafiyah/config';
 
-export const NEW_API_KEY_COOKIE = 'qaf_new_key';
+export const NEW_API_KEY_COOKIE = 'qafiyah_new_api_key';
 const NEW_API_KEY_MAX_AGE_SECONDS = 120;
 
 export function setNewApiKeyCookie(value: string, userId: number, locale: Locale): string {

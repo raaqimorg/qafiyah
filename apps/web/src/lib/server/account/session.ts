@@ -2,7 +2,7 @@ import { accountFetch } from '@/lib/server/account/client';
 
 import type { User } from './types';
 
-export const SESSION_COOKIE = 'qaf_session';
+export const SESSION_COOKIE = 'qafiyah_session';
 
 export function sessionCookieAttributes(maxAgeSeconds: number): string {
   return `Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=${maxAgeSeconds}`;

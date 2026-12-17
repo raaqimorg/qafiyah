@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { readStateCookie, stateCookieAttributes } from './cookies';
 
-const STATE_COOKIE_NAME = 'qaf_oauth_state';
+const STATE_COOKIE_NAME = 'qafiyah_oauth_state';
 
 describe('stateCookieAttributes', () => {
   it('is HttpOnly, Secure, Lax, scoped to /auth, and expires in ten minutes', () => {

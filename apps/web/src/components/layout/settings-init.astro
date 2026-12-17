@@ -1,6 +1,5 @@
 ---
 import { SITE_THEME_COLOR_DARK_HEX, SITE_THEME_COLOR_HEX } from '@/lib/seo/site';
-import { THEME_STORAGE_KEY } from '@/lib/settings/settings-storage';
 import { SETTINGS_STORAGE_KEY } from '@/lib/settings/settings-schema';
 ---
 
@@ -9,7 +8,6 @@ import { SETTINGS_STORAGE_KEY } from '@/lib/settings/settings-schema';
   data-cfasync="false"
   define:vars={{
     settingsKey: SETTINGS_STORAGE_KEY,
-    legacyKey: THEME_STORAGE_KEY,
     lightColor: SITE_THEME_COLOR_HEX,
     darkColor: SITE_THEME_COLOR_DARK_HEX,
   }}
@@ -29,16 +27,8 @@ import { SETTINGS_STORAGE_KEY } from '@/lib/settings/settings-schema';
   };
 
   const readTheme = () => {
-    const stored = readStored();
-    if (stored) {
-      const theme = stored.theme;
-      return theme === 'dark' || theme === 'light' || theme === 'system' ? theme : 'system';
-    }
-    try {
-      const legacy = localStorage.getItem(legacyKey);
-      if (legacy === 'dark' || legacy === 'light') return legacy;
-    } catch {}
-    return 'system';
+    const theme = readStored()?.theme;
+    return theme === 'dark' || theme === 'light' ? theme : 'system';
   };
 
   const apply = (theme) => {

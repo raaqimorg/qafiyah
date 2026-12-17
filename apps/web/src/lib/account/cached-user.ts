@@ -1,4 +1,4 @@
-export const CACHED_USER_STORAGE_KEY = 'qafiyah-viewer';
+export const CACHED_USER_STORAGE_KEY = 'qafiyah:current-user';
 
 const AVATAR_DATA = /^data:image\/[a-z]+;base64,[A-Za-z0-9+/=]+$/;
 
