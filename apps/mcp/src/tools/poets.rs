@@ -9,7 +9,10 @@ use serde_json::Value;
 
 use super::results::{Page, SiteUrl, Subject, add_url_at, add_urls_to_poets};
 use super::slugs::{FOUR_LETTER_PATTERN, is_four_letter_slug};
-use super::{McpServer, QueryParams, add_param, add_repeated_param, parse_and_shape};
+use super::{
+    LOCALE_DESCRIPTION, LOCALE_PATTERN, McpServer, QueryParams, add_param, add_repeated_param,
+    parse_and_shape,
+};
 use crate::observability::metrics::Tool;
 
 #[derive(Debug, Deserialize, JsonSchema)]
@@ -28,6 +31,13 @@ pub struct ListPoetsInput {
     #[serde(default)]
     #[schemars(with = "String", description = "Part of the poet's name, in Arabic.")]
     pub query: Option<String>,
+    #[serde(default)]
+    #[schemars(
+        with = "String",
+        description = LOCALE_DESCRIPTION,
+        regex(pattern = LOCALE_PATTERN)
+    )]
+    pub locale: Option<String>,
 }
 
 #[derive(Debug, Deserialize, JsonSchema)]
@@ -38,6 +48,13 @@ pub struct PoetInput {
         regex(pattern = FOUR_LETTER_PATTERN)
     )]
     pub slug: String,
+    #[serde(default)]
+    #[schemars(
+        with = "String",
+        description = LOCALE_DESCRIPTION,
+        regex(pattern = LOCALE_PATTERN)
+    )]
+    pub locale: Option<String>,
 }
 
 pub fn shape_poets(response: &mut Value, site: &SiteUrl) {
@@ -64,6 +81,7 @@ impl McpServer {
         add_param(&mut query_params, "cursor", input.cursor);
         add_repeated_param(&mut query_params, "era", &input.eras);
         add_param(&mut query_params, "query", input.query);
+        add_param(&mut query_params, "locale", input.locale);
         Ok(self
             .call_api(
                 Tool::ListPoets,
@@ -89,13 +107,15 @@ impl McpServer {
         if !is_four_letter_slug(&input.slug) {
             return Ok(self.reject_slug(Tool::GetPoet, &input.slug, Subject::Poet));
         }
+        let mut query_params = QueryParams::new();
+        add_param(&mut query_params, "locale", input.locale);
         Ok(self
             .call_api(
                 Tool::GetPoet,
                 Some(Subject::Poet),
                 &request_parts,
                 &["poets", &input.slug],
-                &QueryParams::new(),
+                &query_params,
                 |body, site| parse_and_shape(body, |value| shape_poet(value, site)),
             )
             .await)
@@ -117,6 +137,7 @@ mod tests {
             cursor: None,
             eras: vec!["abbasi".into(), "jahili".into()],
             query: Some("x".into()),
+            locale: None,
         };
         let result = server(&list)
             .list_poets(Parameters(input), request_parts())
@@ -136,6 +157,7 @@ mod tests {
             .get_poet(
                 Parameters(PoetInput {
                     slug: "Wxyz".into(),
+                    locale: None,
                 }),
                 request_parts(),
             )

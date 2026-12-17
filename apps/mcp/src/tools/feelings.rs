@@ -9,7 +9,9 @@ use serde_json::Value;
 
 use super::results::{Page, SiteUrl, Subject, add_url_at, each_at};
 use super::slugs::{TRANSLITERATED_SLUG_PATTERN, is_transliterated_slug};
-use super::{McpServer, QueryParams, add_param, parse_and_shape};
+use super::{
+    LOCALE_DESCRIPTION, LOCALE_PATTERN, McpServer, QueryParams, add_param, parse_and_shape,
+};
 use crate::observability::metrics::Tool;
 
 #[derive(Debug, Deserialize, JsonSchema)]
@@ -26,6 +28,25 @@ pub struct ListFeelingVersesInput {
         description = "The `nextCursor` or `previousCursor` of an earlier result, for the page after or before it."
     )]
     pub cursor: Option<String>,
+    #[serde(default)]
+    #[schemars(
+        with = "String",
+        description = LOCALE_DESCRIPTION,
+        regex(pattern = LOCALE_PATTERN)
+    )]
+    pub locale: Option<String>,
+}
+
+#[derive(Debug, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase")]
+pub struct ListFeelingsInput {
+    #[serde(default)]
+    #[schemars(
+        with = "String",
+        description = LOCALE_DESCRIPTION,
+        regex(pattern = LOCALE_PATTERN)
+    )]
+    pub locale: Option<String>,
 }
 
 pub fn shape_feeling_verses(response: &mut Value, site: &SiteUrl) {
@@ -44,15 +65,18 @@ impl McpServer {
     )]
     pub(super) async fn list_feelings(
         &self,
+        Parameters(input): Parameters<ListFeelingsInput>,
         Extension(request_parts): Extension<Parts>,
     ) -> Result<CallToolResult, ErrorData> {
+        let mut query_params = QueryParams::new();
+        add_param(&mut query_params, "locale", input.locale);
         Ok(self
             .call_api(
                 Tool::ListFeelings,
                 Some(Subject::Feeling),
                 &request_parts,
                 &["feelings"],
-                &QueryParams::new(),
+                &query_params,
                 |body, _| serde_json::from_str(body).ok(),
             )
             .await)
@@ -73,6 +97,7 @@ impl McpServer {
         }
         let mut query_params = QueryParams::new();
         add_param(&mut query_params, "cursor", input.cursor);
+        add_param(&mut query_params, "locale", input.locale);
         Ok(self
             .call_api(
                 Tool::ListFeelingVerses,
@@ -105,6 +130,7 @@ mod tests {
         let input = ListFeelingVersesInput {
             slug: "longing".into(),
             cursor: Some("eyJhZnRlciI6NjB9".into()),
+            locale: None,
         };
         let result = server(&fake)
             .list_feeling_verses(Parameters(input), request_parts())
