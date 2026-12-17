@@ -144,7 +144,7 @@ describe('Nav', () => {
 
   it('draws the logo size as one class list', async () => {
     const html = await renderNav('/');
-    expect(html).toContain('size-10 md:size-12 xl:size-14');
+    expect(html).toContain('h-10 w-auto md:h-12 xl:h-14');
   });
 
   it('keeps the mobile menu links in the desktop links in reverse, so home sits at the bottom', async () => {

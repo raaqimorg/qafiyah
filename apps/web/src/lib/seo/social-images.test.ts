@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { DEFAULT_SOCIAL_IMAGE, LOGO_SOCIAL_IMAGE } from '@/lib/seo/site';
+import { DEFAULT_SOCIAL_IMAGES, LOGO_SOCIAL_IMAGE } from '@/lib/seo/site';
 
 import { poetAvatarImage, chooseSocialImages } from './social-images';
 
@@ -28,14 +28,19 @@ describe('poetAvatarImage', () => {
 
 describe('chooseSocialImages', () => {
   it('shows the open graph banner outside twitter and the square logo on twitter by default', () => {
-    expect(chooseSocialImages(undefined)).toEqual({
-      openGraph: DEFAULT_SOCIAL_IMAGE,
+    expect(chooseSocialImages(undefined, 'ar')).toEqual({
+      openGraph: DEFAULT_SOCIAL_IMAGES.ar,
       twitter: LOGO_SOCIAL_IMAGE,
     });
   });
 
+  it('shows the English open graph banner on English pages', () => {
+    expect(chooseSocialImages(undefined, 'en').openGraph).toEqual(DEFAULT_SOCIAL_IMAGES.en);
+    expect(DEFAULT_SOCIAL_IMAGES.en.url).not.toBe(DEFAULT_SOCIAL_IMAGES.ar.url);
+  });
+
   it('uses a page image on both when the page has one', () => {
     const avatar = poetAvatarImage({ ...poet, hasAvatar: true });
-    expect(chooseSocialImages(avatar)).toEqual({ openGraph: avatar, twitter: avatar });
+    expect(chooseSocialImages(avatar, 'en')).toEqual({ openGraph: avatar, twitter: avatar });
   });
 });
