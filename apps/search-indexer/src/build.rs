@@ -2,8 +2,8 @@ use std::path::Path;
 
 use qafiyah_search::{
     Analysis, DictionaryStems, IndexName, Poem, PoemSource as SearchPoemSource, Poet,
-    PoetSource as SearchPoetSource, index_path, poem_document, poems_schema, poet_document,
-    poets_schema, schema_hash, stale_directories,
+    PoetSource as SearchPoetSource, index_hash, index_path, poem_document, poems_schema,
+    poet_document, poets_schema, stale_directories,
 };
 use tantivy::directory::MmapDirectory;
 use tantivy::indexer::NoMergePolicy;
@@ -175,7 +175,7 @@ async fn rebuild_one(
     name: IndexName,
     schema: Schema,
 ) -> Result<usize, IndexerError> {
-    let hash = schema_hash(&schema);
+    let hash = index_hash(&schema);
     let path = index_path(build.root, name, &hash);
     std::fs::create_dir_all(&path).map_err(search_error)?;
     let directory = MmapDirectory::open(&path).map_err(search_error)?;
@@ -226,8 +226,8 @@ async fn rebuild_one(
 pub(crate) async fn rebuild(build: &Build<'_>) -> Result<Built, IndexerError> {
     let (poems, poets) = (poems_schema().0, poets_schema().0);
     let current = [
-        index_path(build.root, IndexName::Poems, &schema_hash(&poems)),
-        index_path(build.root, IndexName::Poets, &schema_hash(&poets)),
+        index_path(build.root, IndexName::Poems, &index_hash(&poems)),
+        index_path(build.root, IndexName::Poets, &index_hash(&poets)),
     ];
     if !build.force && current.iter().all(|path| holds_documents(path)) {
         return Ok(Built::Skipped);
@@ -376,7 +376,7 @@ mod tests {
     }
 
     fn count(root: &Path, name: IndexName, schema: &Schema) -> usize {
-        let path = index_path(root, name, &schema_hash(schema));
+        let path = index_path(root, name, &index_hash(schema));
         let index = Index::open_in_dir(path).expect("an index");
         index
             .reader()
@@ -421,7 +421,7 @@ mod tests {
         let path = index_path(
             root.path(),
             IndexName::Poems,
-            &schema_hash(&poems_schema().0),
+            &index_hash(&poems_schema().0),
         );
         let reader = Index::open_in_dir(path)
             .expect("an index")

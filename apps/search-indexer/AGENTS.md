@@ -4,7 +4,7 @@ This Rust binary builds the Tantivy search indexes that `apps/api` opens. It doe
 
 1. It reads poems and poets from Postgres, with their English translations.
 2. It maps each row to a document.
-3. It writes the documents into the directory of each index (`poems-<hash>`, `poets-<hash>`), where the hash is the schema hash from `crates/search`.
+3. It writes the documents into the directory of each index (`poems-<hash>`, `poets-<hash>`), where the hash is the index hash from `crates/search`.
 4. It commits, merges the index to one segment, and deletes older index directories.
 
 A search keeps seeing the old documents until the commit, so a rebuild has no visible effect on the API until it is done. `docs/search.md` explains what the documents contain and why (tashkeel stripping, the `*Display` fields, `nameSort`). The schema and the analysis rules are in `crates/search`.
@@ -13,7 +13,7 @@ A search keeps seeing the old documents until the commit, so a rebuild has no vi
 
 - `main.rs` reads the environment, opens the Hunspell dictionary and a lazy Postgres connection, and runs `build::rebuild`. It prints its progress and its result as log lines, then exits with 0.
 - `build.rs` holds the job.
-  - It skips the rebuild when both index directories of the current schema hash already hold documents, unless the rebuild is forced. In that case, it never connects to Postgres.
+  - It skips the rebuild when both index directories of the current index hash already hold documents, unless the rebuild is forced. In that case, it never connects to Postgres.
   - Otherwise, it rebuilds the poems, then the poets. It streams batches by an id cursor, and reports progress every 10,000 documents.
   - An empty corpus is an error, and a failed write rolls back, so the index keeps its old documents.
 - `corpus.rs` holds the `CorpusSource` trait that the job reads through, and `Progress`.
@@ -35,7 +35,7 @@ A search keeps seeing the old documents until the commit, so a rebuild has no vi
 | `SEARCH_DICTIONARY_DIR` | the Hunspell dictionary                                    |
 | `SEARCH_INDEXER_FORCE`  | `true` rebuilds even when the indexes hold their documents |
 
-`qafiyah-search-indexer dirs` prints the names of the two index directories (the index name and its schema hash), and exits. The scripts in `scripts/data/` key the prebuilt indexes by them.
+`qafiyah-search-indexer dirs` prints the names of the two index directories (the index name and its index hash), and exits. The scripts in `scripts/data/` key the prebuilt indexes by them.
 
 ## Tests
 

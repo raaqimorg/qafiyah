@@ -7,9 +7,9 @@ use tantivy::schema::{
 use crate::analysis::{Analyzer, Normalizer};
 use crate::fast_fields;
 
-pub const ENGLISH: &str = "en";
-const PRE_TOKENIZED: &str = "raw";
-const HASH_LETTERS: usize = 16;
+pub const ENGLISH_LOCALE: &str = "en";
+const RAW_TOKENIZER: &str = "raw";
+const INDEX_HASH_LENGTH: usize = 16;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Analyzed {
@@ -88,7 +88,7 @@ pub struct PoetFields {
 fn indexed_text() -> TextOptions {
     TextOptions::default().set_indexing_options(
         TextFieldIndexing::default()
-            .set_tokenizer(PRE_TOKENIZED)
+            .set_tokenizer(RAW_TOKENIZER)
             .set_index_option(IndexRecordOption::WithFreqsAndPositions),
     )
 }
@@ -107,7 +107,7 @@ fn whole(builder: &mut SchemaBuilder, name: &str, normalizer: Normalizer) -> Tex
     }
 }
 
-fn facet(builder: &mut SchemaBuilder, name: &str) -> Field {
+fn slug_field(builder: &mut SchemaBuilder, name: &str) -> Field {
     builder.add_text_field(name, STRING)
 }
 
@@ -121,13 +121,13 @@ pub fn poems_schema() -> (Schema, PoemFields) {
         viewers: builder.add_i64_field(fast_fields::VIEWERS, FAST),
         era_rank: builder.add_u64_field(fast_fields::ERA_RANK, FAST),
         poet_poems_count: builder.add_i64_field("poetPoemsCount", FAST | INDEXED),
-        poet_slug: facet(&mut builder, "poetSlug"),
-        era_slug: facet(&mut builder, "eraSlug"),
-        meter_slug: facet(&mut builder, "meterSlug"),
-        theme_slug: facet(&mut builder, "themeSlug"),
-        rhyme_slug: facet(&mut builder, "rhymeSlug"),
-        poem_type_slug: facet(&mut builder, "poemTypeSlug"),
-        collection_slug: facet(&mut builder, "collectionSlug"),
+        poet_slug: slug_field(&mut builder, "poetSlug"),
+        era_slug: slug_field(&mut builder, "eraSlug"),
+        meter_slug: slug_field(&mut builder, "meterSlug"),
+        theme_slug: slug_field(&mut builder, "themeSlug"),
+        rhyme_slug: slug_field(&mut builder, "rhymeSlug"),
+        poem_type_slug: slug_field(&mut builder, "poemTypeSlug"),
+        collection_slug: slug_field(&mut builder, "collectionSlug"),
         title: text(&mut builder, "title", Analyzer::Normalized),
         title_hamza: text(&mut builder, "title_hamza", Analyzer::HamzaKept),
         title_spelled: text(&mut builder, "title_spelled", Analyzer::HamzaSpelled),
@@ -188,7 +188,7 @@ pub fn poets_schema() -> (Schema, PoetFields) {
         id: builder.add_i64_field(fast_fields::ID, FAST | INDEXED),
         poems_count: builder.add_i64_field(fast_fields::POEMS_COUNT, FAST),
         name_sort: builder.add_text_field("nameSort", STRING | FAST),
-        era_slug: facet(&mut builder, "eraSlug"),
+        era_slug: slug_field(&mut builder, "eraSlug"),
         name,
         name_exact: whole(&mut builder, "name_exact", Normalizer::Exact),
         name_compact: whole(&mut builder, "name_compact", Normalizer::Compact),
@@ -210,7 +210,7 @@ pub fn poets_schema() -> (Schema, PoetFields) {
     (builder.build(), fields)
 }
 
-pub fn schema_hash(schema: &Schema) -> String {
+pub fn index_hash(schema: &Schema) -> String {
     let mut hasher = Sha256::new();
     hasher.update(serde_json::to_vec(schema).unwrap_or_default());
     hasher.update(include_bytes!("../analysis.json"));
@@ -226,6 +226,6 @@ pub fn schema_hash(schema: &Schema) -> String {
         .map(|byte| format!("{byte:02x}"))
         .collect::<String>()
         .chars()
-        .take(HASH_LETTERS)
+        .take(INDEX_HASH_LENGTH)
         .collect()
 }

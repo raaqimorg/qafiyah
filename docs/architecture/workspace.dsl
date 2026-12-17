@@ -77,7 +77,7 @@ workspace "Qafiyah" "The architecture of qafiyah.com, an Arabic poetry catalog, 
         qafiyah.api -> qafiyah.accountsDb "Reads and writes users, keys, sessions, and usage in" "SQL, default network"
         qafiyah.api -> qafiyah.search "Opens and searches" "Files, shared volume"
         qafiyah.indexer -> qafiyah.corpus "Streams poems and poets from" "SQL, default network"
-        qafiyah.indexer -> qafiyah.search "Writes the index of the current schema hash" "Files, shared volume"
+        qafiyah.indexer -> qafiyah.search "Writes the index of the current index hash" "Files, shared volume"
         reader -> qafiyah.avatars "Loads poet avatars from" "HTTPS, cdn.qafiyah.com"
         qafiyah.web -> sentry "Reports server errors to" "HTTPS"
         qafiyah.api -> sentry "Reports errors to" "HTTPS"

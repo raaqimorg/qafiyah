@@ -81,9 +81,9 @@ use std::time::Instant;
 
 use async_trait::async_trait;
 use qafiyah_search::{
-    Analysis, Analyzer, Dictionary, ENGLISH, IndexName, PoemFields, PoemSource, PoetFields,
-    PoetSource, TextField, decode_spans, fast_fields, open_for_search, poems_schema, poets_schema,
-    schema_hash,
+    Analysis, Analyzer, Dictionary, ENGLISH_LOCALE, IndexName, PoemFields, PoemSource, PoetFields,
+    PoetSource, TextField, decode_spans, fast_fields, index_hash, open_for_search, poems_schema,
+    poets_schema,
 };
 use tantivy::collector::{Collector, SegmentCollector};
 use tantivy::postings::Postings;
@@ -216,7 +216,7 @@ async fn traced<T>(
 }
 
 fn side<F>(root: &Path, name: IndexName, schema: Schema, fields: F) -> Result<Side<F>, String> {
-    let index = open_for_search(root, name, &schema_hash(&schema))?;
+    let index = open_for_search(root, name, &index_hash(&schema))?;
     let reader = index.reader().map_err(|error| error.to_string())?;
     Ok(Side {
         reader,
@@ -522,7 +522,7 @@ impl Engine {
                 total_count,
             )
         };
-        let searches_english = params.locale.as_deref() == Some(ENGLISH);
+        let searches_english = params.locale.as_deref() == Some(ENGLISH_LOCALE);
         let english_marks = [Mark::any(
             self.poems.fields.content_en,
             builder.tokens(Analyzer::English, &params.query),
@@ -590,7 +590,7 @@ impl Engine {
         let searcher = self.poets.reader.searcher();
         let counts = self.poets.counts(&searcher);
         let builder = self.builder(&searcher, &counts, &self.poets.fields.lengths);
-        let searches_english = locale == Some(ENGLISH);
+        let searches_english = locale == Some(ENGLISH_LOCALE);
         let clause = poet_query(
             &builder,
             &self.poets.fields,

@@ -1,6 +1,6 @@
 use std::ops::Bound;
 
-use qafiyah_search::{Analyzer, ENGLISH, PoemFields, TextField};
+use qafiyah_search::{Analyzer, ENGLISH_LOCALE, PoemFields, TextField};
 use tantivy::Term;
 use tantivy::query::{BooleanQuery, ConstScoreQuery, Occur, RangeQuery, TermQuery};
 use tantivy::schema::IndexRecordOption;
@@ -514,7 +514,7 @@ impl PoemQuery<'_> {
             }
             scored(ranked, factors, matching)
         };
-        let query = if has_text && params.locale.as_deref() == Some(ENGLISH) {
+        let query = if has_text && params.locale.as_deref() == Some(ENGLISH_LOCALE) {
             any(vec![
                 query,
                 with_filter(

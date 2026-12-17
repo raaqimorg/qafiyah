@@ -1,4 +1,4 @@
-use qafiyah_search::is_tashkeel;
+use qafiyah_search::is_diacritic_or_tatweel;
 
 pub(crate) mod tier {
     pub(crate) const SURFACE_EXACT: i64 = 32768;
@@ -97,7 +97,7 @@ pub(crate) fn hamza_words(query: &str) -> Vec<&str> {
 
 pub(crate) fn folded(word: &str) -> String {
     word.chars()
-        .filter(|c| !is_tashkeel(*c) && *c != '\u{0670}')
+        .filter(|c| !is_diacritic_or_tatweel(*c) && *c != '\u{0670}')
         .map(|c| match c {
             'أ' | 'إ' | 'آ' | 'ٱ' => 'ا',
             'ة' => 'ه',

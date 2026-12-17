@@ -32,8 +32,8 @@ use qafiyah_api::rate_limit::buckets::McpRequestLimits;
 use qafiyah_api::search::index::TantivyIndex;
 use qafiyah_api::state::AppState;
 use qafiyah_search::{
-    Analysis, Dictionary, IndexName, Poem, PoemSource, Poet, PoetSource, index_path, poem_document,
-    poems_schema, poet_document, poets_schema, schema_hash,
+    Analysis, Dictionary, IndexName, Poem, PoemSource, Poet, PoetSource, index_hash, index_path,
+    poem_document, poems_schema, poet_document, poets_schema,
 };
 use serde_json::Value;
 use tokio::sync::OnceCell;
@@ -401,7 +401,7 @@ fn write_index(
     schema: tantivy::schema::Schema,
     documents: Vec<tantivy::TantivyDocument>,
 ) {
-    let path = index_path(root, name, &schema_hash(&schema));
+    let path = index_path(root, name, &index_hash(&schema));
     std::fs::create_dir_all(&path).expect("the scratch index directory");
     let index = tantivy::Index::create_in_dir(&path, schema).expect("a scratch index");
     let mut writer: tantivy::IndexWriter =

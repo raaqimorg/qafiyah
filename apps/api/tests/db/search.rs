@@ -5,7 +5,7 @@ use qafiyah_api::poets::types::{PoetCursorKey, PoetListParams};
 use qafiyah_api::search::index::TantivyIndex;
 use qafiyah_api::search::service::SearchIndex;
 use qafiyah_api::search::types::{PoemSearchParams, PoemSearchResult, PoetSearchParams};
-use qafiyah_search::ENGLISH;
+use qafiyah_search::ENGLISH_LOCALE;
 use serde_json::{Value, json};
 
 use crate::{Harness, harness, with_poems, with_poets};
@@ -1855,7 +1855,7 @@ async fn english_results(
     search_index
         .search_poems(&PoemSearchParams {
             query: q.into(),
-            locale: searches_english.then(|| ENGLISH.to_string()),
+            locale: searches_english.then(|| ENGLISH_LOCALE.to_string()),
             ..PoemSearchParams::default()
         })
         .await
@@ -1938,7 +1938,7 @@ async fn an_english_search_finds_a_poet_by_the_start_of_the_english_name() {
             let found = search_index
                 .search_poets(&PoetSearchParams {
                     query: q.into(),
-                    locale: Some(ENGLISH.to_string()),
+                    locale: Some(ENGLISH_LOCALE.to_string()),
                     ..PoetSearchParams::default()
                 })
                 .await
@@ -1951,7 +1951,7 @@ async fn an_english_search_finds_a_poet_by_the_start_of_the_english_name() {
             let listed = search_index
                 .list_poets(&PoetListParams {
                     query: q.into(),
-                    locale: Some(ENGLISH.to_string()),
+                    locale: Some(ENGLISH_LOCALE.to_string()),
                     ..PoetListParams::default()
                 })
                 .await

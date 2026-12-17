@@ -10,7 +10,7 @@ use qafiyah_corpus::schema::{
     collections, eras, meters, poem_popularity, poem_translation_verses, poem_translations,
     poem_types, poem_verses, poems, poet_stats, poet_translations, poets, rhymes, themes, verses,
 };
-use qafiyah_search::ENGLISH;
+use qafiyah_search::ENGLISH_LOCALE;
 
 use crate::corpus::CorpusSource;
 use crate::docs::{PoemSource, PoetSource};
@@ -206,7 +206,7 @@ async fn english_texts(
     let titles: Vec<(i32, String)> = within(
         "streamPoemBatch",
         poem_translations::table
-            .filter(poem_translations::locale.eq(ENGLISH))
+            .filter(poem_translations::locale.eq(ENGLISH_LOCALE))
             .filter(poem_translations::poem_id.eq_any(&ids))
             .select((poem_translations::poem_id, poem_translations::title))
             .load(&mut conn),
@@ -215,7 +215,7 @@ async fn english_texts(
     let verses: Vec<(i32, String)> = within(
         "streamPoemBatch",
         poem_translation_verses::table
-            .filter(poem_translation_verses::locale.eq(ENGLISH))
+            .filter(poem_translation_verses::locale.eq(ENGLISH_LOCALE))
             .filter(poem_translation_verses::poem_id.eq_any(&ids))
             .order((
                 poem_translation_verses::poem_id.asc(),
@@ -231,7 +231,7 @@ async fn english_texts(
     let poet_names: Vec<(i32, String)> = within(
         "streamPoemBatch",
         poet_translations::table
-            .filter(poet_translations::locale.eq(ENGLISH))
+            .filter(poet_translations::locale.eq(ENGLISH_LOCALE))
             .filter(poet_translations::poet_id.eq_any(&poet_ids))
             .select((poet_translations::poet_id, poet_translations::name))
             .load(&mut conn),
@@ -288,7 +288,7 @@ async fn stream_poet_batch(
     let english: Vec<(i32, String, Option<String>)> = within(
         "streamPoetBatch",
         poet_translations::table
-            .filter(poet_translations::locale.eq(ENGLISH))
+            .filter(poet_translations::locale.eq(ENGLISH_LOCALE))
             .filter(poet_translations::poet_id.eq_any(&ids))
             .select((
                 poet_translations::poet_id,

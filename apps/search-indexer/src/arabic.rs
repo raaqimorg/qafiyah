@@ -1,4 +1,4 @@
-use qafiyah_search::is_tashkeel;
+use qafiyah_search::is_diacritic_or_tatweel;
 
 fn is_js_whitespace(c: char) -> bool {
     matches!(
@@ -22,7 +22,9 @@ fn js_trim(text: &str) -> &str {
 }
 
 pub(crate) fn strip_tashkeel(text: &str) -> String {
-    text.chars().filter(|c| !is_tashkeel(*c)).collect()
+    text.chars()
+        .filter(|c| !is_diacritic_or_tatweel(*c))
+        .collect()
 }
 
 pub(crate) fn fold_for_sort(text: &str, rules: &[(String, String)]) -> String {

@@ -26,12 +26,12 @@ fn index_directories() -> [String; 2] {
         format!(
             "{}-{}",
             qafiyah_search::IndexName::Poems.as_str(),
-            qafiyah_search::schema_hash(&qafiyah_search::poems_schema().0)
+            qafiyah_search::index_hash(&qafiyah_search::poems_schema().0)
         ),
         format!(
             "{}-{}",
             qafiyah_search::IndexName::Poets.as_str(),
-            qafiyah_search::schema_hash(&qafiyah_search::poets_schema().0)
+            qafiyah_search::index_hash(&qafiyah_search::poets_schema().0)
         ),
     ]
 }
@@ -188,18 +188,18 @@ mod tests {
     }
 
     #[test]
-    fn the_directories_are_the_index_name_and_the_schema_hash_of_each_index() {
+    fn the_directories_are_the_index_name_and_the_index_hash_of_each_index() {
         let names = index_directories();
         assert_eq!(
             names,
             [
                 format!(
                     "poems-{}",
-                    qafiyah_search::schema_hash(&qafiyah_search::poems_schema().0)
+                    qafiyah_search::index_hash(&qafiyah_search::poems_schema().0)
                 ),
                 format!(
                     "poets-{}",
-                    qafiyah_search::schema_hash(&qafiyah_search::poets_schema().0)
+                    qafiyah_search::index_hash(&qafiyah_search::poets_schema().0)
                 ),
             ]
         );
