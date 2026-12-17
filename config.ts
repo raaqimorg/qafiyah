@@ -36,7 +36,6 @@ export const PRODUCTION_DOMAIN = 'qafiyah.com';
 export const PRODUCTION_SITE_URL = `https://${PRODUCTION_DOMAIN}`;
 export const PRODUCTION_API_URL = 'https://api.qafiyah.com';
 export const PRODUCTION_MCP_URL = `https://mcp.${PRODUCTION_DOMAIN}/mcp`;
-export const POSTHOG_PROXY_URL = `https://ix.${PRODUCTION_DOMAIN}`;
 export const CDN_URL = `https://cdn.${PRODUCTION_DOMAIN}`;
 
 export const X_SHARE_INTENT_URL = 'https://x.com/intent/tweet';

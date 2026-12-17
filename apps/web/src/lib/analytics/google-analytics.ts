@@ -1,0 +1,1 @@
+export const GA_MEASUREMENT_ID = 'G-V1K1FNY8WF';

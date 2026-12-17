@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef } from 'react';
 
-import { captureEvent } from '@/lib/analytics/capture-event';
+import { trackPageView } from '@/lib/analytics/track-event';
 
 export function usePageviewCapture(): () => void {
   const lastSearchRef = useRef<string | null>(null);
@@ -9,7 +9,7 @@ export function usePageviewCapture(): () => void {
     const search = window.location.search;
     if (search === lastSearchRef.current) return;
     lastSearchRef.current = search;
-    captureEvent('$pageview');
+    trackPageView();
   }, []);
 
   useEffect(() => {

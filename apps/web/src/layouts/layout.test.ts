@@ -8,7 +8,8 @@ beforeEach(() => {
   vi.doUnmock('@/env');
 });
 
-const POSTHOG_SCRIPT = /<script[^>]+src="[^"]*posthog[^"]*"/;
+const GA_SCRIPT =
+  /<script[^>]+src="https:\/\/www\.googletagmanager\.com\/gtag\/js\?id=G-V1K1FNY8WF"/;
 
 async function renderLayout(isRelease: boolean, bare = false): Promise<string> {
   vi.doMock('@/env', async (importOriginal) => ({
@@ -23,12 +24,20 @@ async function renderLayout(isRelease: boolean, bare = false): Promise<string> {
 }
 
 describe('Layout', { timeout: 15_000 }, () => {
-  it('loads PostHog in a release build', async () => {
-    expect(await renderLayout(true)).toMatch(POSTHOG_SCRIPT);
+  it('loads Google Analytics in a release build', async () => {
+    expect(await renderLayout(true)).toMatch(GA_SCRIPT);
   });
 
-  it('leaves PostHog out of a build without a release', async () => {
-    expect(await renderLayout(false)).not.toMatch(POSTHOG_SCRIPT);
+  it('sets the consent defaults before the Google tag loads', async () => {
+    const html = await renderLayout(true);
+    const consent = html.indexOf("'consent', 'default'");
+    expect(consent).toBeGreaterThan(-1);
+    expect(consent).toBeLessThan(html.search(GA_SCRIPT));
+    expect(html).toContain('"GB"');
+  });
+
+  it('leaves Google Analytics out of a build without a release', async () => {
+    expect(await renderLayout(false)).not.toMatch(GA_SCRIPT);
   });
 
   it('declares the charset as the first element of the head', async () => {

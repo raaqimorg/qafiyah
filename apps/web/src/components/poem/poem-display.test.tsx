@@ -12,6 +12,7 @@ const facets = {
   meter: { name: 'الطويل', slug: 'altawil' },
   theme: { name: 'المديح', slug: 'almadih' },
   verseCount: 1,
+  poemPath: '/poems/Abcd',
 } as unknown as Omit<Props, 'verses' | 'poemType'>;
 
 type Line = { readonly attributes: string; readonly text: string };

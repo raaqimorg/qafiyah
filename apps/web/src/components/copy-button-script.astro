@@ -1,4 +1,6 @@
 <script>
+  import { trackEvent } from '@/lib/analytics/track-event';
+
   const COPIED_MILLISECONDS = 2000;
   const FAILED_MILLISECONDS = 5000;
   const timers = new Map<HTMLButtonElement, number>();
@@ -49,7 +51,10 @@
     if (button === null) return;
     const idleLabel = button.getAttribute('aria-label') ?? button.textContent?.trim() ?? '';
     navigator.clipboard.writeText(button.dataset['copy'] ?? '').then(
-      () => show(button, idleLabel, true),
+      () => {
+        show(button, idleLabel, true);
+        trackEvent('copy_snippet');
+      },
       () => show(button, idleLabel, false)
     );
   });

@@ -1,8 +1,6 @@
 import { useEffect, useRef } from 'react';
 
-import { captureEvent } from '@/lib/analytics/capture-event';
-
-import type { Properties } from 'posthog-js';
+import { trackEvent, type EventParams } from '@/lib/analytics/track-event';
 
 export type SearchCompletion = {
   readonly query: string;
@@ -19,7 +17,7 @@ export type SearchCompletion = {
 
 type SearchCompletedEvent = {
   readonly key: string;
-  readonly properties: Properties;
+  readonly properties: EventParams;
 };
 
 function searchKey(completion: SearchCompletion): string {
@@ -35,10 +33,10 @@ function searchKey(completion: SearchCompletion): string {
   ]);
 }
 
-function searchCompletedProperties(completion: SearchCompletion): Properties {
+function searchCompletedProperties(completion: SearchCompletion): EventParams {
   const hasResults = completion.poemResultCount + completion.poetResultCount > 0;
-  const query = completion.query.trim();
   return {
+    search_term: completion.query.trim(),
     poem_result_count: completion.poemResultCount,
     poet_result_count: completion.poetResultCount,
     has_results: hasResults,
@@ -49,7 +47,6 @@ function searchCompletedProperties(completion: SearchCompletion): Properties {
     theme_filter_count: completion.themes.length,
     poem_type_filter_count: completion.poemTypes.length,
     collection_filter_count: completion.collections.length,
-    ...(hasResults || query === '' ? {} : { query }),
   };
 }
 
@@ -71,6 +68,6 @@ export function useSearchCompletedEvent(isSettled: boolean, completion: SearchCo
     const event = searchCompletedEvent(lastKeyRef.current, isSettled, completion);
     if (event === null) return;
     lastKeyRef.current = event.key;
-    captureEvent('search_completed', event.properties);
+    trackEvent('search', event.properties);
   }, [isSettled, completion]);
 }

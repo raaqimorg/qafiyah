@@ -24,6 +24,7 @@ describe('searchCompletedEvent', () => {
 
   it('counts the results and each filter kind', () => {
     expect(searchCompletedEvent(null, true, SEARCH)?.properties).toEqual({
+      search_term: 'ليلى',
       poem_result_count: 12,
       poet_result_count: 1,
       has_results: true,
@@ -37,13 +38,11 @@ describe('searchCompletedEvent', () => {
     });
   });
 
-  it('keeps the search text only when the search finds nothing', () => {
-    const empty = { ...SEARCH, poemResultCount: 0, poetResultCount: 0 };
-    expect(searchCompletedEvent(null, true, empty)?.properties).toMatchObject({
-      has_results: false,
-      query: 'ليلى',
+  it('sends the trimmed search text as the search term', () => {
+    const padded = { ...SEARCH, query: '  ليلى  ' };
+    expect(searchCompletedEvent(null, true, padded)?.properties).toMatchObject({
+      search_term: 'ليلى',
     });
-    expect(searchCompletedEvent(null, true, SEARCH)?.properties).not.toHaveProperty('query');
   });
 
   it('sends one event for a search, however often its results change', () => {

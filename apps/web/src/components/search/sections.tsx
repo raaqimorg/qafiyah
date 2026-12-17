@@ -7,6 +7,7 @@ import { match } from 'ts-pattern';
 
 import { Button } from '@/components/ui/button';
 import { Icon } from '@/components/ui/icon';
+import { trackEvent } from '@/lib/analytics/track-event';
 import { cn } from '@/lib/class-names';
 import { useMessages } from '@/lib/i18n/messages-context';
 import { HEADING } from '@/styles/design-tokens';
@@ -114,6 +115,7 @@ export function SearchSection(props: SectionProps) {
                     ? undefined
                     : () => {
                         firstNewIndex.current = results.length;
+                        trackEvent('load_more_results', { loaded: results.length });
                         props.onLoadMore();
                       }
                 }

@@ -7,6 +7,7 @@ import { ClientRouter } from 'astro:transitions';
 <script>
   import { swapFunctions } from 'astro:transitions/client';
 
+  import { trackPageView } from '@/lib/analytics/track-event';
   import { isFeelingNavigation, morphMain } from '@/lib/feelings/morph-feeling-page';
   import { isListOutOfView, scrollToList } from '@/lib/lists/list-scroll';
 
@@ -33,6 +34,8 @@ import { ClientRouter } from 'astro:transitions';
     if (event.formData === undefined && !isFeelingNavigation(event.from, event.to))
       event.preventDefault();
   });
+
+  document.addEventListener('astro:after-swap', trackPageView);
 
   addEventListener('pagehide', () => {
     history.scrollRestoration = 'auto';

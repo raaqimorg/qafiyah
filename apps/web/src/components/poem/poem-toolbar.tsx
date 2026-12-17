@@ -15,7 +15,7 @@ import { Button } from '@/components/ui/button';
 import { cardVariants } from '@/components/ui/card';
 import { Icon } from '@/components/ui/icon';
 import { Toolbar, ToolbarButton, ToolbarGroup } from '@/components/ui/toolbar';
-import { captureEvent } from '@/lib/analytics/capture-event';
+import { trackEvent } from '@/lib/analytics/track-event';
 import { cn } from '@/lib/class-names';
 import { useMessages } from '@/lib/i18n/messages-context';
 import { POEM_SCALE, stepScale } from '@/lib/poems/poem-scale';
@@ -44,7 +44,10 @@ export function CopyPoemView({
         <Button
           size="icon"
           variant="subtle"
-          onClick={onCopy}
+          onClick={() => {
+            trackEvent('copy_poem', { method: 'button' });
+            onCopy();
+          }}
           aria-label={messages.toolbar.copyPoem}
         >
           {status === 'copied' ? <Icon icon={Check} /> : <Icon icon={Copy} />}
@@ -128,14 +131,14 @@ export function PoemToolbar({
     setAnnouncement(
       formatScaleAnnouncement(messages.toolbar.fontSizeStatus, next, messages.locale)
     );
-    captureEvent('setting_changed', { setting: 'poem_font_scale', value: next });
+    trackEvent('setting_change', { setting: 'poem_font_scale', value: next });
   };
   const stepSpacingScale = (direction: 1 | -1) => {
     const next = stepScale(spacingScale, direction, POEM_SCALE.spacing);
     if (next === spacingScale) return;
     onSpacingScaleChange(next);
     setAnnouncement(formatScaleAnnouncement(messages.toolbar.spacingStatus, next, messages.locale));
-    captureEvent('setting_changed', { setting: 'poem_spacing_scale', value: next });
+    trackEvent('setting_change', { setting: 'poem_spacing_scale', value: next });
   };
   return (
     <>
