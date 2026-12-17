@@ -93,15 +93,15 @@ These departures are not approved yet. A full scan found them on 2026-09-24. The
 ### Cookies, redirects, and session lookup bypass Astro's built-ins
 
 - **What:** the app uses no `Astro.cookies`, no `redirect()`, and no middleware or `Astro.locals`. Instead there are three copy-pasted cookie parsers, hand-built `Set-Cookie` strings in seven files, and ten hand-built 302 responses.
-- **Where:** `apps/web/src/lib/server/session.ts`, `apps/web/src/lib/server/new-key-cookie.ts`, `apps/web/src/lib/server/oauth/redirect.ts`, `apps/web/src/lib/viewer-hint.ts`, `apps/web/src/pages/auth/`, `apps/web/src/pages/account/`, `apps/web/src/pages/login.astro`, `apps/web/src/pages/api/me.ts`, `apps/web/src/pages/poems/random.ts`, `apps/web/src/test/context.ts`
+- **Where:** `apps/web/src/lib/server/session.ts`, `apps/web/src/lib/server/new-key-cookie.ts`, `apps/web/src/lib/server/oauth/redirect.ts`, `apps/web/src/lib/account/signed-in-hint.ts`, `apps/web/src/pages/auth/`, `apps/web/src/pages/account/`, `apps/web/src/pages/login.astro`, `apps/web/src/pages/api/me.ts`, `apps/web/src/pages/poems/random.ts`, `apps/web/src/test/context.ts`
 - **Why it's unusual:** Astro ships a cookie API and `context.redirect()`. Middleware is the usual place to resolve the session into `locals`, and to set `no-store` on the auth prefixes. The encoding is not consistent: the new-key cookie is URI-encoded, and the others are not. Each route repeats `resolveViewer(request.headers.get('cookie'))`. The test helper builds a `cookies` mock that production never uses.
-- **Normal approach:** `context.cookies.get/set/delete`, `return context.redirect('/login')`, and a `src/middleware.ts` that sets `locals.viewer` and the `no-store` header for `/account`, `/auth`, and `/login`.
+- **Normal approach:** `context.cookies.get/set/delete`, `return context.redirect('/login')`, and a `src/middleware.ts` that sets `locals.user` and the `no-store` header for `/account`, `/auth`, and `/login`.
 - **Status:** Needs review
 
 ### Web environment config is split four ways instead of `astro:env`
 
 - **What:** `envin` validates one optional public variable. Server variables are raw `process.env` reads that fall back to `''`. The checks for required variables are in the shell entrypoint. `astro.config.mjs` declares `PRODUCTION_SITE_URL` and `DEV_WEB_PORT` again.
-- **Where:** `apps/web/src/env.ts`, `apps/web/src/lib/server/env.ts`, `apps/web/docker-entrypoint.sh`, `apps/web/astro.config.mjs`, `apps/web/src/lib/constants/config.ts`
+- **Where:** `apps/web/src/env.ts`, `apps/web/src/lib/server/env.ts`, `apps/web/docker-entrypoint.sh`, `apps/web/astro.config.mjs`
 - **Why it's unusual:** Astro has a typed env schema (`envField`, `context: 'server'`, `access: 'secret'`) that fails at startup. The `''` fallbacks are why the approved `turbo.json` entry says that a missing variable "silently behaves as if unconfigured". In production, a missing `INTERNAL_API_URL` falls back to localhost, with no message. Reading env at import time forces route tests to change `process.env`, reset modules, and import routes dynamically.
 - **Normal approach:** declare every variable in `env.schema` in `astro.config.mjs` and import from `astro:env/server` or `astro:env/client`.
 - **Status:** Needs review
@@ -173,7 +173,7 @@ These departures are not approved yet. A full scan found them on 2026-09-24. The
 ### Arabic digits are converted two ways
 
 - **What:** digits are converted both by a lookup table (`toArabicDigits`) and by `Intl.NumberFormat('ar-SA')` (`formatArabicNumber`).
-- **Where:** `apps/web/src/lib/arabic.ts`, `apps/web/src/lib/constants/copy.ts`
+- **Where:** `apps/web/src/lib/arabic.ts`, `apps/web/src/lib/i18n/messages/ar.ts`
 - **Why it's unusual:** two helpers do one job. Only the 404 and 500 codes use the lookup table.
 - **Normal approach:** format every number with one `Intl.NumberFormat`.
 - **Status:** Needs review
@@ -205,7 +205,7 @@ These departures are not approved yet. A full scan found them on 2026-09-24. The
 ### The whole poem hydrates as a React island for the reading toolbar and a private `#h=` fragment
 
 - **What:** `PoemDisplay` renders the title, byline, and every verse as a `client:idle` island. The client-side needs are the reading toolbar (font size, spacing, and tashkeel, which reset on every load, the copy poem button, and the share sheet), the link on copied selections, the share button on selected verses, and highlighting from a homemade `#h=term1,term2` fragment.
-- **Where:** `apps/web/src/pages/poems/[slug].astro`, `apps/web/src/components/poem/poem-display.tsx`, `apps/web/src/components/poem/poem-toolbar.tsx`, `apps/web/src/lib/urls.ts`, `apps/web/src/lib/highlight.ts`
+- **Where:** `apps/web/src/pages/poems/[slug].astro`, `apps/web/src/components/poem/poem-display.tsx`, `apps/web/src/components/poem/poem-toolbar.tsx`, `apps/web/src/lib/urls.ts`, `apps/web/src/lib/poems/highlight.ts`
 - **Why it's unusual:** the verses ship twice, as HTML and as serialized props. The scale is applied twice: an inline `fontSize` on every hemistich, and a `--poem-scale` variable.
 - **Normal approach:** render the poem statically in Astro, and keep a small island for the toolbar. Highlight with Text Fragments (`#:~:text=`), or with a small script that uses the CSS Custom Highlight API.
 - **Status:** Needs review
@@ -253,7 +253,7 @@ These departures are not approved yet. A full scan found them on 2026-09-24. The
 ### Outbound links go through the API's `/v1/go/*` redirector
 
 - **What:** About page and footer links point to `api.qafiyah.com/v1/go/{x,github,telegram,raaqim}`, while the same destinations exist as web constants for JSON-LD `sameAs`.
-- **Where:** `apps/web/src/lib/urls.ts`, `apps/web/src/pages/about.astro`, `apps/web/src/components/layout/footer.tsx`, `apps/web/src/lib/constants/site-meta.ts`, `apps/api/src/short_links/handlers.rs`, `apps/api/src/lib.rs`
+- **Where:** `apps/web/src/lib/urls.ts`, `apps/web/src/pages/about.astro`, `apps/web/src/components/layout/footer.tsx`, `config.ts`, `apps/api/src/short_links/handlers.rs`, `apps/api/src/lib.rs`
 - **Why it's unusual:** each click is a round trip through the data API, and counts against the visitor's anonymous quota. So a spent quota gives a 429, not a redirect. There are also two sources of truth for the URLs.
 - **Normal approach:** link to the external URL directly from one web constant.
 - **Status:** Needs review
@@ -316,8 +316,8 @@ These departures are not approved yet. A full scan found them on 2026-09-24. The
 
 ### The account control is mounted twice, and the two copies share one session request
 
-- **What:** the nav renders `<AccountControl client:load compact />` and `<AccountControl client:load />` as separate React roots. Both call `loadViewer()` from `lib/viewer-session.ts`, which sends one `/api/me` request for the page and gives both the same result. So the hint cookie, the cached viewer, and the avatar are written once.
-- **Where:** `apps/web/src/components/layout/nav.astro`, `apps/web/src/components/layout/account-control.tsx`, `apps/web/src/lib/viewer-session.ts`
+- **What:** the nav renders `<AccountControl client:load compact />` and `<AccountControl client:load />` as separate React roots. Both call `loadCurrentUser()` from `lib/account/current-user.ts`, which sends one `/api/me` request for the page and gives both the same result. So the signed-in hint cookie, the cached user, and the avatar are written once.
+- **Where:** `apps/web/src/components/layout/nav.astro`, `apps/web/src/components/layout/account-control.tsx`, `apps/web/src/lib/account/current-user.ts`
 - **Why it's unusual:** one control is two islands, and they share the request through a module-level promise. The promise lasts one page, because the site has no client-side router. A signed-out visitor still sends the request: when the accounts API fails, `/api/me` answers 204 and the hint cookie is cleared, so only the request on the next page can bring the control back.
 - **Normal approach:** one island styled responsively.
 - **Status:** Needs review
@@ -364,8 +364,8 @@ These departures are not approved yet. A full scan found them on 2026-09-24. The
 
 ### Plan limits are hard-coded in the developer page
 
-- **What:** `RATE_LIMIT_PLANS` hard-codes 60 anonymous and 500 free requests per hour, values the API owns (`ANONYMOUS_HOURLY_REQUEST_LIMIT` and the `plans` rows).
-- **Where:** `apps/web/src/lib/constants/developer-docs.ts`, `apps/web/src/components/prose/rate-limits/en.astro`, `apps/web/src/components/prose/rate-limits/ar.astro`, `apps/web/src/pages/account/index.astro`
+- **What:** `PLAN_REQUEST_LIMITS` hard-codes 60 anonymous and 500 free requests per hour, values the API owns (`ANONYMOUS_HOURLY_REQUEST_LIMIT` and the `plans` rows).
+- **Where:** `apps/web/src/components/prose/developer-docs.ts`, `apps/web/src/components/prose/rate-limits/en.astro`, `apps/web/src/components/prose/rate-limits/ar.astro`, `apps/web/src/pages/account/index.astro`
 - **Why it's unusual:** it creates two sources of truth that can drift. The account page already shows the real value from the API, right above the table.
 - **Normal approach:** read the limits from the API, or share one constant.
 - **Status:** Needs review
@@ -405,7 +405,7 @@ These departures are not approved yet. A full scan found them on 2026-09-24. The
 ### Styling does the same things several ways
 
 - **What:** inline `style` objects repeat Tailwind classes on the same element. `design-tokens.ts` maps names to identical class strings, with a test asserting the mapping. `dir="rtl"` is set on inner elements under an `<html dir="rtl">`.
-- **Where:** `apps/web/src/components/ui-extended/select.tsx`, `apps/web/src/components/search/highlighted-text.tsx`, `apps/web/src/lib/constants/design-tokens.ts`, `apps/web/src/layouts/layout.astro`
+- **Where:** `apps/web/src/components/ui-extended/select.tsx`, `apps/web/src/components/search/highlighted-text.tsx`, `apps/web/src/styles/design-tokens.ts`, `apps/web/src/layouts/layout.astro`
 - **Why it's unusual:** with several ways to do each of these things, a reader cannot tell which is the convention.
 - **Normal approach:** Tailwind utilities and `@theme` tokens used directly, and `dir` only on the root.
 - **Status:** Needs review
@@ -571,7 +571,7 @@ Paths are relative to `apps/web/src/` unless they start at the repo root.
 ### Copied poem selections end with the poem's link, and selected verses offer a share button
 
 - **What:** copying any text inside the poem copies the selected lines, one on each line with a blank line between verses, then a blank line, the poet, and the poem's link. When the selection stops changing for a moment, a share button fades in under the last selected verse, and it moves as the selection changes. It opens the share sheet with the selected verse lines, the poet, and the poem's link. A selection that runs past the poem shares only its verse lines. A selection of more than 500 characters shows no button. The copy poem button in the toolbar is separate. It copies the whole poem in the same layout, the poet, and the link.
-- **Where:** `components/poem/poem-display.tsx`, `components/poem/poem-copy.ts`, `components/share.tsx`, `lib/constants/copy.ts`, `lib/constants/config.ts` (`SHARE_QUOTE_MAX_LENGTH`, `SHARE_BUTTON_DELAY_MS`)
+- **Where:** `components/poem/poem-display.tsx`, `components/poem/poem-copy.ts`, `components/share.tsx`, `lib/poems/poem-text.ts` (`SELECTED_VERSES_SHARE_MAX_LENGTH` and `SHARE_BUTTON_DELAY_MILLISECONDS` sit at the top of `poem-display.tsx`)
 - **Why:** issue #304 requests attribution so copied verses keep a link to their source. Most readers select and copy a few lines, and do not use the button. The link is the plain poem URL, with no highlight fragment. Issue #381 adds the share button:
   - The button is positioned inside the poem, so it scrolls with the page. A `ResizeObserver` on the verses places it again when the font size, the spacing, or the window changes the layout.
   - Telegram refuses a share link of more than about 4,000 characters. That is about 700 Arabic letters with tashkeel, so the cap is 500.
@@ -639,9 +639,9 @@ Paths are relative to `apps/web/src/` unless they start at the repo root.
 
 ### The nav account control renders before hydration from client-side hints
 
-- **What:** `user-init.astro` reads the `qaf_viewer=1` hint cookie (not HttpOnly) and the cached viewer in localStorage (`qafiyah-viewer`, which holds a 48px data-URL avatar). Then it sets `data-user` and `--user-avatar` on `<html>`, before the first paint. The server-rendered markup has the link for a known viewer and a skeleton, and CSS picks one.
+- **What:** `user-init.astro` reads the `qaf_viewer=1` signed-in hint cookie (not HttpOnly) and the cached user in localStorage (`qafiyah-viewer`, which holds a 48px data-URL avatar). Then it sets `data-user` and `--user-avatar` on `<html>`, before the first paint. The server-rendered markup has the link for a signed-in user and a skeleton, and CSS picks one.
 - **Where:** `components/layout/user-init.astro`, `components/layout/account-control.tsx`
-- **Why:** pages are cached without cookies, so the server render cannot know the viewer. With this, the control never flashes or moves the navigation.
+- **Why:** pages are cached without cookies, so the server render cannot know the user. With this, the control never flashes or moves the navigation.
   - The hint cookie is set at sign-in, cleared at sign-out, and synced again by `account-control.tsx` from `/api/me`. Keep those states rendering the same markup on the server and on hydration.
   - Anonymous visitors see no account control. The slot and its navigation `<li>` are hidden unless `data-user` is set, and `account-control.tsx` keeps that attribute in step with `/api/me`.
   - Accounts serve only API keys for now. So the only way in is `/developers`, linked from the footer and the about page.
@@ -651,7 +651,7 @@ Paths are relative to `apps/web/src/` unless they start at the repo root.
 ### The footer leaves room for X's toolbar only inside X's in-app browser
 
 - **What:** `in-app-browser-init.astro` sets `data-in-app-browser="x"` on `<html>`, before the first paint, when the user agent contains `Twitter for iPhone`. The footer then adds 56px of bottom padding (`in-data-[in-app-browser=x]:pb-14`). Every other browser gets the plain footer.
-- **Where:** `components/layout/in-app-browser-init.astro`, `lib/in-app-browser.ts`, `components/layout/footer.tsx`
+- **Where:** `components/layout/in-app-browser-init.astro`, `lib/browser/in-app-browser.ts`, `components/layout/footer.tsx`
 - **Why:** X's in-app browser on iPhone floats its toolbar over the bottom 64pt of the page, and it does not report the toolbar through `env(safe-area-inset-bottom)`. So the toolbar covers the footer links, and no browser API tells the page. Pages are cached by path, so the server cannot vary the HTML by user agent.
   - X's in-app browser on Android (`TwitterAndroid`) is left out until someone checks whether its toolbar covers the page.
 - **Normal approach:** pad the footer with `env(safe-area-inset-bottom)`, or give every browser the same padding.
@@ -739,7 +739,7 @@ Paths are relative to `apps/web/src/` unless they start at the repo root.
   - It keeps them in the URL with nuqs (`history: 'push'`).
   - When a fetch fails, it falls back to a full page load of the same URL.
   - It sends a PostHog `$pageview` itself on each change, and on back or forward.
-- **Where:** `components/poet/poet-poems.tsx`, `components/poet/poet-poem-filters.tsx`, `components/is-plain-click.ts`, `components/use-pageview-capture.ts`, `lib/list-query-client.ts`, `lib/poet-search-params.ts`, `lib/api/proxy-allowlist.ts`, `pages/poets/[slug].astro`
+- **Where:** `components/poet/poet-poems.tsx`, `components/poet/poet-poem-filters.tsx`, `components/is-plain-click.ts`, `components/use-pageview-capture.ts`, `lib/lists/list-query-client.ts`, `lib/poets/poet-search-params.ts`, `lib/api/proxy-allowlist.ts`, `pages/poets/[slug].astro`
 - **Why:** a change of meter, rhyme, or theme keeps the reader's scroll position and focus, which a full page load would reset.
   - It needs the proxy to forward `poems` and `poems/facets`. The proxy does that only for a request that names exactly one poet. So the browser reaches one poet's poems at the visitor rate limit, and never the whole poem list.
   - Pageviews are sent by hand, because PostHog's `defaults: '2026-05-30'` turns on `capture_pageview: 'history_change'`. That compares only the path, so a change of only the query is not captured.
@@ -793,7 +793,7 @@ Paths are relative to `apps/web/src/` unless they start at the repo root.
 ### A middleware serves translated pages with the Arabic page files, not Astro's i18n routing
 
 - **What:** `routeLocale` rewrites `/en/x` to `/x` and sets `Astro.locals.locale`, so both languages render the same page file. It does so only for a locale that `GET /v1/locales` lists, so an unpublished locale is a 404.
-- **Where:** `apps/web/src/lib/server/route-locale.ts`, `apps/web/src/lib/i18n/locales.ts`, `apps/web/src/lib/i18n/page.ts`
+- **Where:** `apps/web/src/lib/server/route-locale.ts`, `apps/web/src/lib/i18n/locales.ts`
 - **Why:** Astro's `i18n` config owns every route. It rewrites links, adds redirects, and wants a folder of pages for each locale. Arabic URLs must not change at all, a translated page must exist only when its rows exist, and both languages must share one layout and one set of pages.
 - **Normal approach:** Astro's built-in `i18n` routing with `prefixDefaultLocale: false`.
 - **Date:** 2026-12-13
@@ -854,7 +854,7 @@ Paths are relative to `apps/web/src/` unless they start at the repo root.
 ### The `nabati` poem type names a region as well as a form
 
 - **What:** the poem type `nabati` holds the two-hemistich colloquial verse of the Arabian Peninsula. The same form from another region is `amudi`, and free colloquial verse is `hurr`. The web lays out `nabati` entries like `amudi`.
-- **Where:** the `poem_types` row `nabati` in the dumps from 0044, `CLASSICAL_LAYOUT_POEM_TYPES` in `apps/web/src/lib/constants/taxonomy-data.ts`, and `docs/domain.md` ("Poem type")
+- **Where:** the `poem_types` row `nabati` in the dumps from 0044, `TWO_PART_POEM_TYPES` in `apps/web/src/lib/poems/poem-layout.ts`, and `docs/domain.md` ("Poem type")
 - **Why:** the maintainer wants readers to filter Nabati poetry, and the poem type is the filter that the API, search, and site already have.
 - **Normal approach:** keep the type as the form only (`amudi`, `hurr`), and add a separate dialect field with its own filter in the API, the search index, and the site.
 - **Date:** 2026-10-12
