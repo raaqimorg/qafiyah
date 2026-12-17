@@ -31,7 +31,7 @@ bun run deploy        # scripts/deploy/vps.sh
 
 1. It checks that the GitHub CI run for `origin/main` passed. If that run failed, it stops. If that run is still going or never ran, it accepts a passed CI run of a release pull request (head branch `vN`) whose commit has exactly the same files as `origin/main`; otherwise it stops. In an emergency, `bun run deploy --skip-ci-check` skips this check.
 2. It checks that the Images run for that commit passed (`.github/workflows/images.yml`, on each push to `main`), and stops if not. Then it verifies each image's build attestation with `gh attestation verify`, and the server pulls each image by its verified digest. The server never builds. It applies the mounted configuration files that changed since the last deploy: the gateway template with a graceful nginx reload, and the observability files by recreating their service (`docs/deployment/architecture.md`).
-3. It downloads the prebuilt search index of the current dump from the bucket, if the index volume lacks it and the bucket has it (`data/index/README.md`). Then it runs the search indexer, which builds the index only if no prebuilt one was installed. The old API serves meanwhile. Then it replaces `api` and `web` with zero downtime.
+3. It downloads the prebuilt search index of the current dump from the bucket, if the index volume lacks it (`data/index/README.md`). If the bucket has none, the deploy stops before it touches the API: run `bun run index:push <dump-folder>` from the same commit, then deploy again. Production never reindexes. Then it replaces `api` and `web` with zero downtime.
 4. It runs the gateway smoke gate.
 5. It purges the Cloudflare cache. If the purge fails, the deploy exits with an error. Then purge everything in the Cloudflare dashboard at once.
 6. It removes the app images that no container uses and that are older than a week.
@@ -83,7 +83,7 @@ It replaces only the corpus database (`qafiyah`). It does not touch `qafiyah_acc
 2. It pulls the `api`, `search-indexer`, and `web` images of `origin/main`, while the old stack serves. The Images run of that commit must have passed.
 3. It checks that the disk can hold a second copy of the corpus, and stops if not.
 4. It restores the dump into `qafiyah_next`, while the API keeps serving `qafiyah` (#322). The restore runs the scripts of the synced checkout, not the scripts that the container started with (#209).
-5. It swaps in the prebuilt search index of the dump from the bucket, or builds it from `qafiyah_next` on the server when the bucket has none, while the old API serves.
+5. It swaps in the prebuilt search index of the dump from the bucket, while the old API serves. If the bucket has none, the reseed stops and the live database stays as it is.
 6. It swaps the two databases in one transaction, and drops the old one. The queries that run at that moment fail. A request that needs a new connection waits through the swap (#330).
 7. It rolls `api` and `web` to the new build, as a deploy does. The new `web` starts with an empty nginx page cache, so no page keeps the old data.
 8. It purges the Cloudflare cache, as a deploy does. If the purge fails, it exits with an error. Then purge everything in the Cloudflare dashboard at once.

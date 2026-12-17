@@ -56,8 +56,6 @@ struct PoemRow {
     #[diesel(select_expression = poet_stats::poem_count.nullable())]
     poet_poem_count: Option<i64>,
     variant_of_id: Option<i32>,
-    #[diesel(select_expression = poem_popularity::viewer_count.nullable())]
-    viewer_count: Option<i32>,
 }
 
 #[derive(Queryable, Selectable)]
@@ -118,6 +116,7 @@ fn join_verses(verses: Vec<(i32, String)>) -> HashMap<i32, String> {
 fn to_corpus_poems(
     rows: Vec<PoemRow>,
     verses: Vec<(i32, String)>,
+    viewer_counts: &HashMap<i32, i32>,
     mut english_translation: EnglishTranslation,
 ) -> Vec<CorpusPoem> {
     let mut contents = join_verses(verses);
@@ -154,7 +153,7 @@ fn to_corpus_poems(
             collection_slug: row.collection_slug.unwrap_or_default(),
             collection_name: row.collection_name.unwrap_or_default(),
             poet_poem_count: row.poet_poem_count.unwrap_or(0),
-            viewer_count: row.viewer_count,
+            viewer_count: viewer_counts.get(&row.id).copied(),
         })
         .collect()
 }
@@ -175,7 +174,6 @@ async fn stream_poem_batch(
             .inner_join(poem_types::table.on(poem_types::id.eq(poems::poem_type_id)))
             .left_join(collections::table.on(poems::collection_id.eq(collections::id.nullable())))
             .left_join(poet_stats::table.on(poet_stats::slug.eq(poets::slug.nullable())))
-            .left_join(poem_popularity::table)
             .filter(poems::id.gt(after_id))
             .filter(not(poems::is_hidden))
             .order(poems::id.asc())
@@ -189,14 +187,29 @@ async fn stream_poem_batch(
         "stream_poem_batch",
         poem_verses::table
             .inner_join(verses::table)
-            .filter(poem_verses::poem_id.eq_any(ids))
+            .filter(poem_verses::poem_id.eq_any(&ids))
             .order((poem_verses::poem_id.asc(), poem_verses::position.asc()))
             .select((poem_verses::poem_id, verses::content))
             .load(&mut conn),
     )
     .await?;
+    let viewer_counts: HashMap<i32, i32> = within(
+        "stream_poem_batch",
+        poem_popularity::table
+            .filter(poem_popularity::poem_id.eq_any(&ids))
+            .select((poem_popularity::poem_id, poem_popularity::viewer_count))
+            .load(&mut conn),
+    )
+    .await?
+    .into_iter()
+    .collect();
     let english_translation = list_english_translations(conn, &rows).await?;
-    Ok(to_corpus_poems(rows, verses, english_translation))
+    Ok(to_corpus_poems(
+        rows,
+        verses,
+        &viewer_counts,
+        english_translation,
+    ))
 }
 
 async fn list_english_translations(
@@ -364,7 +377,6 @@ mod tests {
             collection_name: None,
             poet_poem_count: None,
             variant_of_id,
-            viewer_count: None,
         }
     }
 
@@ -380,6 +392,7 @@ mod tests {
         let corpus_poems = to_corpus_poems(
             vec![translated, row(2, Some(1))],
             Vec::new(),
+            &HashMap::new(),
             english_translation,
         );
         assert_eq!(
@@ -404,6 +417,7 @@ mod tests {
         let corpus_poems = to_corpus_poems(
             vec![row(1, None)],
             vec![(2, "other".into())],
+            &HashMap::new(),
             EnglishTranslation::default(),
         );
         assert_eq!(corpus_poems[0].content, "");
@@ -413,7 +427,13 @@ mod tests {
     fn verses_join_with_a_newline_in_the_order_they_are_read_and_keep_empty_ones() {
         let verses = vec![(1, "a".into()), (1, String::new()), (1, "b".into())];
         assert_eq!(
-            to_corpus_poems(vec![row(1, None)], verses, EnglishTranslation::default())[0].content,
+            to_corpus_poems(
+                vec![row(1, None)],
+                verses,
+                &HashMap::new(),
+                EnglishTranslation::default()
+            )[0]
+            .content,
             "a\n\nb"
         );
     }
@@ -423,6 +443,7 @@ mod tests {
         let corpus_poems = to_corpus_poems(
             vec![row(1, None), row(2, Some(1))],
             Vec::new(),
+            &HashMap::new(),
             EnglishTranslation::default(),
         );
         assert_eq!(
@@ -436,11 +457,26 @@ mod tests {
     }
 
     #[test]
+    fn a_poem_gets_its_viewer_count_and_an_unviewed_poem_gets_none() {
+        let corpus_poems = to_corpus_poems(
+            vec![row(1, None), row(2, None)],
+            Vec::new(),
+            &HashMap::from([(1, 40)]),
+            EnglishTranslation::default(),
+        );
+        assert_eq!(
+            (corpus_poems[0].viewer_count, corpus_poems[1].viewer_count),
+            (Some(40), None)
+        );
+    }
+
+    #[test]
     fn a_poem_outside_any_collection_gets_an_empty_collection_slug() {
         assert_eq!(
             to_corpus_poems(
                 vec![row(1, None)],
                 Vec::new(),
+                &HashMap::new(),
                 EnglishTranslation::default()
             )[0]
             .collection_slug,

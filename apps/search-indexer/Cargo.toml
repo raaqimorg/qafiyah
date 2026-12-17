@@ -21,6 +21,8 @@ diesel = { version = "2.3", default-features = false, features = [
 diesel-async = { version = "0.10", features = ["postgres"] }
 async-trait = "0.1"
 thiserror = "2"
+mimalloc = "0.1.52"
+rayon = "1"
 
 [dev-dependencies]
 tempfile = "3"

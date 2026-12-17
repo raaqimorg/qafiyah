@@ -1,3 +1,6 @@
+#[global_allocator]
+static ALLOCATOR: mimalloc::MiMalloc = mimalloc::MiMalloc;
+
 mod arabic;
 mod corpus;
 mod error;
@@ -19,7 +22,7 @@ struct Env {
     force: bool,
 }
 
-const INDEXER_DICTIONARY_CACHED_WORDS: usize = 300_000;
+const INDEXER_DICTIONARY_CACHED_WORDS: usize = 2_000_000;
 
 fn index_directories() -> [String; 2] {
     [
@@ -78,9 +81,8 @@ async fn run(env: &Env) -> Result<(), IndexerError> {
     let threads = std::thread::available_parallelism().map_or(1, usize::from);
     let analysis = Analysis::load().map_err(IndexerError::Index)?;
     let rules = qafiyah_search::letter_folding_rules().map_err(IndexerError::Index)?;
-    let stems = Dictionary::open(
+    let stems = Dictionary::open_per_thread(
         std::path::Path::new(&env.dictionary_directory),
-        threads,
         INDEXER_DICTIONARY_CACHED_WORDS,
     )
     .map_err(IndexerError::Index)?;

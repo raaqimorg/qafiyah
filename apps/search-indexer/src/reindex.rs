@@ -1,15 +1,16 @@
 use std::path::Path;
 
 use qafiyah_search::{
-    Analysis, DictionaryStems, IndexName, IndexedPoem, index_hash, index_path, poem_document,
-    poems_schema, poet_document, poets_schema, stale_directories,
+    Analysis, DictionaryStems, IndexName, IndexedPoem, PoemFields, index_hash, index_path,
+    poem_document, poems_schema, poet_document, poets_schema, stale_directories,
 };
+use rayon::prelude::*;
 use tantivy::directory::MmapDirectory;
 use tantivy::indexer::NoMergePolicy;
 use tantivy::schema::Schema;
 use tantivy::{Index, IndexWriter, TantivyDocument};
 
-use crate::corpus::{Corpus, Progress};
+use crate::corpus::{Corpus, CorpusPoem, Progress};
 use crate::error::IndexerError;
 use crate::indexed::{to_indexed_poem, to_indexed_poet};
 
@@ -52,41 +53,43 @@ fn holds_documents(path: &Path) -> bool {
 
 fn in_parallel<T: Sync>(
     items: &[T],
-    threads: usize,
-    make: impl Fn(&T) -> TantivyDocument + Sync,
+    make: impl Fn(&T) -> TantivyDocument + Sync + Send,
 ) -> Vec<TantivyDocument> {
-    let size = items.len().div_ceil(threads.max(1)).max(1);
-    std::thread::scope(|scope| {
-        let handles: Vec<_> = items
-            .chunks(size)
-            .map(|chunk| scope.spawn(|| chunk.iter().map(&make).collect::<Vec<_>>()))
-            .collect();
-        handles
-            .into_iter()
-            .flat_map(|handle| handle.join().unwrap_or_default())
-            .collect()
-    })
+    items.par_iter().map(make).collect()
+}
+
+fn add_poems(
+    reindex: &Reindex<'_>,
+    writer: &IndexWriter,
+    fields: &PoemFields,
+    corpus_poems: Vec<CorpusPoem>,
+) -> Result<usize, IndexerError> {
+    let poems: Vec<IndexedPoem> = corpus_poems.into_iter().map(to_indexed_poem).collect();
+    let documents = in_parallel(&poems, |poem| {
+        poem_document(fields, poem, reindex.analysis, reindex.stems)
+    });
+    let count = documents.len();
+    for document in documents {
+        writer.add_document(document).map_err(index_error)?;
+    }
+    Ok(count)
 }
 
 async fn write_poems(reindex: &Reindex<'_>, writer: &IndexWriter) -> Result<usize, IndexerError> {
     let (_, fields) = poems_schema();
     let expected = reindex.corpus.count_poems().await?;
-    let (mut cursor, mut total) = (0_i32, 0_usize);
-    loop {
-        let corpus_poems = reindex.corpus.list_poems_after(cursor, BATCH_SIZE).await?;
-        let Some(last) = corpus_poems.last() else {
-            break;
-        };
-        cursor = last.id;
-        let poems: Vec<IndexedPoem> = corpus_poems.into_iter().map(to_indexed_poem).collect();
-        let documents = in_parallel(&poems, reindex.threads, |poem| {
-            poem_document(&fields, poem, reindex.analysis, reindex.stems)
-        });
+    let mut total = 0_usize;
+    let mut batch = reindex.corpus.list_poems_after(0, BATCH_SIZE).await?;
+    while let Some(last) = batch.last() {
+        let cursor = last.id;
+        let current = std::mem::take(&mut batch);
+        let (next, added) =
+            tokio::join!(reindex.corpus.list_poems_after(cursor, BATCH_SIZE), async {
+                add_poems(reindex, writer, &fields, current)
+            });
         let before = total;
-        for document in documents {
-            writer.add_document(document).map_err(index_error)?;
-            total = total.saturating_add(1);
-        }
+        total = total.saturating_add(added?);
+        batch = next?;
         if before / PROGRESS_INTERVAL != total / PROGRESS_INTERVAL {
             (reindex.progress)(Progress {
                 index_name: "poems",
@@ -185,8 +188,8 @@ pub(crate) async fn run(reindex: &Reindex<'_>) -> Result<Outcome, IndexerError> 
     if !reindex.force && current.iter().all(|path| holds_documents(path)) {
         return Ok(Outcome::Skipped);
     }
-    let poems = reindex_one(reindex, IndexName::Poems, poems).await?;
     let poets = reindex_one(reindex, IndexName::Poets, poets).await?;
+    let poems = reindex_one(reindex, IndexName::Poems, poems).await?;
     Ok(Outcome::Reindexed { poems, poets })
 }
 

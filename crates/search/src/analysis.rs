@@ -461,14 +461,27 @@ impl Analysis {
         text: &str,
         stems: &dyn DictionaryStems,
     ) -> Vec<Token> {
+        self.analyze_with_spans(analyzer, text, stems).0
+    }
+
+    pub fn analyze_with_spans(
+        &self,
+        analyzer: Analyzer,
+        text: &str,
+        stems: &dyn DictionaryStems,
+    ) -> (Vec<Token>, Vec<(usize, usize)>) {
         let Some(chain) = self.analyzers.get(&analyzer) else {
-            return Vec::new();
+            return (Vec::new(), Vec::new());
         };
         let mut tokens = Self::tokenize(chain, text);
+        let spans = tokens
+            .iter()
+            .map(|token| (token.start_byte, token.end_byte))
+            .collect();
         for filter in &chain.filters {
             tokens = Self::filter(filter, tokens, stems);
         }
-        tokens
+        let tokens = tokens
             .into_iter()
             .map(|token| Token {
                 text: token.text,
@@ -476,7 +489,8 @@ impl Analysis {
                 start_byte: token.start_byte,
                 end_byte: token.end_byte,
             })
-            .collect()
+            .collect();
+        (tokens, spans)
     }
 
     pub fn token_spans(&self, analyzer: Analyzer, text: &str) -> Vec<(usize, usize)> {
