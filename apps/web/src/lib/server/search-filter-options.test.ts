@@ -4,7 +4,7 @@ vi.mock('@/lib/server/client', () => ({ apiServer: { GET: vi.fn() } }));
 
 import { apiServer } from '@/lib/server/client';
 
-import { loadSearchFilterOptions } from './search-filter-options';
+import { getSearchFilterOptions } from './search-filter-options';
 
 const get = apiServer.GET as unknown as ReturnType<typeof vi.fn>;
 
@@ -27,14 +27,14 @@ function answer(failing?: string) {
   );
 }
 
-describe('loadSearchFilterOptions', () => {
+describe('getSearchFilterOptions', () => {
   beforeEach(() => {
     get.mockReset();
     answer();
   });
 
   it('turns each taxonomy list into select options with their poem counts', async () => {
-    const options = (await loadSearchFilterOptions('ar'))._unsafeUnwrap();
+    const options = (await getSearchFilterOptions('ar'))._unsafeUnwrap();
     expect(options.eras).toEqual([{ value: 'jahili', label: 'جاهلي', poemCount: 5 }]);
     expect(options.collections).toEqual([
       { value: 'almuallaqat', label: 'المعلقات', poemCount: 10 },
@@ -46,12 +46,12 @@ describe('loadSearchFilterOptions', () => {
   });
 
   it('orders the meters classically, the way the filter shows them', async () => {
-    const options = (await loadSearchFilterOptions('ar'))._unsafeUnwrap();
+    const options = (await getSearchFilterOptions('ar'))._unsafeUnwrap();
     expect(options.meters.map((option) => option.value)).toEqual(['altawil', 'alrajz']);
   });
 
   it('fails as a whole when one list cannot be fetched, so the page can skip caching', async () => {
     answer('/themes');
-    expect((await loadSearchFilterOptions('ar')).isErr()).toBe(true);
+    expect((await getSearchFilterOptions('ar')).isErr()).toBe(true);
   });
 });

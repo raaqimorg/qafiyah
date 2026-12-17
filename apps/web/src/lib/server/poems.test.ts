@@ -9,7 +9,7 @@ vi.mock('./client', () => ({
 import { failure, ok, okInLocale } from '@/test/api-results';
 
 import { apiServer } from './client';
-import { getPoem, listPoems, movedPoemPath } from './poems';
+import { findPoem, listPoems, findKeptPoemPath } from './poems';
 
 const get = apiServer.GET as unknown as ReturnType<typeof vi.fn>;
 
@@ -34,14 +34,14 @@ const POEM_ROW = {
   meter: { name: 'م', slug: 'meter-x' },
 };
 
-describe('getPoem', () => {
+describe('findPoem', () => {
   beforeEach(() => {
     get.mockReset();
   });
 
   it('returns the unwrapped poem on success', async () => {
     get.mockResolvedValue(okInLocale({ data: POEM }, 'ar'));
-    const result = await getPoem('a-poem' as PoemSlug);
+    const result = await findPoem('a-poem' as PoemSlug);
     expect(result).toEqual(POEM);
     expect(get).toHaveBeenCalledWith('/poems/{slug}', {
       params: { path: { slug: 'a-poem' }, query: {} },
@@ -50,22 +50,22 @@ describe('getPoem', () => {
 
   it('returns null on a 404', async () => {
     get.mockResolvedValue(failure(404));
-    expect(await getPoem('missing' as PoemSlug)).toBeNull();
+    expect(await findPoem('missing' as PoemSlug)).toBeNull();
   });
 
   it('returns null on a 400, which can never resolve either', async () => {
     get.mockResolvedValue(failure(400));
-    expect(await getPoem('bad' as PoemSlug)).toBeNull();
+    expect(await findPoem('bad' as PoemSlug)).toBeNull();
   });
 
   it('rethrows on a 500 (a genuine server error is not a missing poem)', async () => {
     get.mockResolvedValue(failure(500));
-    await expect(getPoem('boom' as PoemSlug)).rejects.toThrow();
+    await expect(findPoem('boom' as PoemSlug)).rejects.toThrow();
   });
 
   it('rethrows when the request never got an answer', async () => {
     get.mockRejectedValue(new Error('network down'));
-    await expect(getPoem('boom' as PoemSlug)).rejects.toThrow('network down');
+    await expect(findPoem('boom' as PoemSlug)).rejects.toThrow('network down');
   });
 });
 
@@ -112,12 +112,12 @@ describe('listPoems', () => {
   });
 });
 
-describe('movedPoemPath', () => {
+describe('findKeptPoemPath', () => {
   it('is null when the poem answered under the slug that was asked for', () => {
-    expect(movedPoemPath('TnKK', { slug: 'TnKK' })).toBeNull();
+    expect(findKeptPoemPath('TnKK', { slug: 'TnKK' })).toBeNull();
   });
 
   it('is the canonical path when the API followed an alias to another slug', () => {
-    expect(movedPoemPath('abCD', { slug: 'TnKK' })).toBe('/poems/TnKK');
+    expect(findKeptPoemPath('abCD', { slug: 'TnKK' })).toBe('/poems/TnKK');
   });
 });

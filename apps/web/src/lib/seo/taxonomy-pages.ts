@@ -19,7 +19,7 @@ import {
 import { websiteRef } from '@/lib/seo/json-ld/website';
 import { UNKNOWN_TERM_SLUG, withBrand } from '@/lib/seo/meta-text';
 import { listPoems } from '@/lib/server/poems';
-import { publishedLocales } from '@/lib/server/published-locales';
+import { listPublishedLocales } from '@/lib/server/published-locales';
 import { poemUrl, taxonomyIndexUrl, taxonomyUrl } from '@/lib/urls';
 
 import { INDEX_PAGE_CONFIG, TERM_PAGE_CONFIG } from './taxonomy-page-config';
@@ -62,7 +62,7 @@ export type TaxonomyTermLoad = {
   readonly locales?: readonly string[] | undefined;
 };
 
-export async function loadTaxonomyTerm(
+export async function findTaxonomyTerm(
   section: BrowsableTaxonomy,
   slug: string,
   cursor: string | undefined,
@@ -70,9 +70,9 @@ export async function loadTaxonomyTerm(
 ): Promise<TaxonomyTermLoad | null> {
   const cfg = TERM_PAGE_CONFIG[section];
   const [term, page, locales] = await Promise.all([
-    cfg.get(slug, locale),
+    cfg.findTerm(slug, locale),
     listPoems(cfg.makeFilters(slug), cursor, locale),
-    publishedLocales(),
+    listPublishedLocales(),
   ]);
   if (!(term && page)) return null;
   return { term, cursor, page, locales };
@@ -149,12 +149,12 @@ export function buildTaxonomyTermView(
   };
 }
 
-export async function loadTaxonomyIndex(
+export async function listTaxonomyTerms(
   section: BrowsableTaxonomy,
   locale: Locale
 ): Promise<readonly TermStats[]> {
   const cfg = INDEX_PAGE_CONFIG[section];
-  const terms = await cfg.all(locale);
+  const terms = await cfg.listTerms(locale);
   const predicate = cfg.filter;
   return predicate ? terms.filter((term) => predicate(term)) : terms;
 }

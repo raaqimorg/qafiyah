@@ -11,16 +11,16 @@ import { websiteNode } from '@/lib/seo/json-ld/website';
 import { reportError } from '@/lib/observability/report-error';
 import { CACHE_HTML, CACHE_NONE } from '@/lib/server/cache';
 import {
-  loadSearchFilterOptions,
+  getSearchFilterOptions,
   NO_SEARCH_FILTER_OPTIONS,
 } from '@/lib/server/search-filter-options';
-import { publishedLocales } from '@/lib/server/published-locales';
+import { listPublishedLocales } from '@/lib/server/published-locales';
 import { poetsUrl } from '@/lib/urls';
 
 const locale = pageLocale(Astro.locals);
 const messages = messagesFor(locale);
-const localesPromise = publishedLocales();
-const filterOptions = await loadSearchFilterOptions(locale).match(
+const localesPromise = listPublishedLocales();
+const filterOptions = await getSearchFilterOptions(locale).match(
   (options) => {
     Astro.response.headers.set('Cache-Control', CACHE_HTML);
     return options;

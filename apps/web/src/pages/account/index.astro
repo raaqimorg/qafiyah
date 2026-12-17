@@ -22,7 +22,7 @@ import { resolveViewer } from '@/lib/server/account/session';
 import type { AccountSummary } from '@/lib/server/account/types';
 import { getInitial } from '@/lib/account/cached-user';
 import { withBrand } from '@/lib/seo/meta-text';
-import { publishedLocales } from '@/lib/server/published-locales';
+import { listPublishedLocales } from '@/lib/server/published-locales';
 import { HEADING, LIST_ROW, PAGE_SPACE, PROSE } from '@/styles/design-tokens';
 import { cn } from '@/lib/class-names';
 import { cardVariants } from '@/components/ui/card';
@@ -34,7 +34,7 @@ const API_EXAMPLE = { ar: ApiExampleAr, en: ApiExampleEn } as const;
 const RATE_LIMITS = { ar: RateLimitsAr, en: RateLimitsEn } as const;
 
 const locale = pageLocale(Astro.locals);
-const locales = await publishedLocales();
+const locales = await listPublishedLocales();
 const messages = messagesFor(locale);
 const text = messages.account;
 const ApiExample = API_EXAMPLE[locale];

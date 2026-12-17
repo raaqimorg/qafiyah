@@ -1,8 +1,8 @@
 import { SITE_URL } from '@/env';
 import { BROWSABLE_TAXONOMIES } from '@/lib/browsable-taxonomies';
-import { loadTaxonomyIndex } from '@/lib/seo/taxonomy-pages';
+import { listTaxonomyTerms } from '@/lib/seo/taxonomy-pages';
 import { CACHE_SITEMAP } from '@/lib/server/cache';
-import { allFeelings } from '@/lib/server/feelings';
+import { listFeelings } from '@/lib/server/feelings';
 import { urlsetXml } from '@/lib/server/sitemap/xml';
 import { feelingsUrl, feelingUrl, taxonomyIndexUrl, taxonomyUrl } from '@/lib/urls';
 import { DEFAULT_LOCALE } from '@qafiyah/config';
@@ -13,14 +13,14 @@ export const GET: APIRoute = async () => {
   const [bySection, feelings] = await Promise.all([
     Promise.all(
       BROWSABLE_TAXONOMIES.map(async (section) => {
-        const terms = await loadTaxonomyIndex(section, DEFAULT_LOCALE);
+        const terms = await listTaxonomyTerms(section, DEFAULT_LOCALE);
         return [
           `${SITE_URL}${taxonomyIndexUrl(section)}`,
           ...terms.map((term) => `${SITE_URL}${taxonomyUrl(section, term.slug)}`),
         ];
       })
     ),
-    allFeelings(),
+    listFeelings(),
   ]);
   const feelingUrls = [
     `${SITE_URL}${feelingsUrl()}`,

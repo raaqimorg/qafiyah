@@ -21,7 +21,7 @@ type Attempt<D> = {
   readonly data?: D | undefined;
   readonly error?: unknown;
   readonly status: number | null;
-  readonly language?: string | null;
+  readonly locale?: string | null;
 };
 
 const delay = (ms: number): Promise<void> =>
@@ -36,14 +36,14 @@ async function attempt<D>(factory: () => Promise<FetchResult<D>>): Promise<Attem
       data,
       error,
       status: response.status,
-      language: response.headers.get('content-language'),
+      locale: response.headers.get('content-language'),
     };
   } catch (cause) {
     return { error: cause, status: null };
   }
 }
 
-export async function safeCall<D>(factory: () => Promise<FetchResult<D>>): Promise<Attempt<D>> {
+export async function callApi<D>(factory: () => Promise<FetchResult<D>>): Promise<Attempt<D>> {
   let result = await attempt(factory);
   for (
     let tries = 0;
@@ -69,49 +69,23 @@ export function apiFailure(result: Attempt<unknown>): Error {
 export async function unwrap<E extends { readonly data: unknown }>(
   factory: () => Promise<FetchResult<E>>
 ): Promise<E['data']> {
-  const result = await safeCall(factory);
+  const result = await callApi(factory);
   if (result.data === undefined) throw apiFailure(result);
   return result.data.data;
 }
 
-export async function getOrNull<E extends { readonly data: unknown }>(
+function isInLocale(answeredLocale: string | null | undefined, requestedLocale: string): boolean {
+  return requestedLocale === DEFAULT_LOCALE || answeredLocale === requestedLocale;
+}
+
+export async function findInLocale<E extends { readonly data: unknown }>(
+  locale: string,
   factory: () => Promise<FetchResult<E>>
 ): Promise<E['data'] | null> {
-  const result = await safeCall(factory);
+  const result = await callApi(factory);
   if (result.data === undefined) {
     if (isNotFoundStatus(result.status)) return null;
     throw apiFailure(result);
   }
-  return result.data.data;
-}
-
-function inLanguage(answered: string | null | undefined, wanted: string): boolean {
-  return wanted === DEFAULT_LOCALE || answered === wanted;
-}
-
-export async function getInLanguageOrNull<E extends { readonly data: unknown }>(
-  language: string,
-  factory: () => Promise<FetchResult<E>>
-): Promise<E['data'] | null> {
-  const result = await safeCall(factory);
-  if (result.data === undefined) {
-    if (isNotFoundStatus(result.status)) return null;
-    throw apiFailure(result);
-  }
-  return inLanguage(result.language, language) ? result.data.data : null;
-}
-
-export async function getPageInLanguageOrNull<P extends { readonly data: readonly unknown[] }>(
-  language: string,
-  factory: () => Promise<FetchResult<P>>,
-  cursor: string | undefined
-): Promise<P | null> {
-  const result = await safeCall(factory);
-  if (result.data === undefined) {
-    if (isNotFoundStatus(result.status)) return null;
-    throw apiFailure(result);
-  }
-  if (!inLanguage(result.language, language)) return null;
-  if (cursor !== undefined && result.data.data.length === 0) return null;
-  return result.data;
+  return isInLocale(result.locale, locale) ? result.data.data : null;
 }

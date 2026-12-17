@@ -9,13 +9,13 @@ import { pathForLocale, pageLocale } from '@/lib/i18n/locales';
 import { messagesFor } from '@/lib/i18n/messages';
 import { CACHE_HTML } from '@/lib/server/cache';
 import { withBrand } from '@/lib/seo/meta-text';
-import { publishedLocales } from '@/lib/server/published-locales';
+import { listPublishedLocales } from '@/lib/server/published-locales';
 import { LOCALES } from '@qafiyah/config';
 
 const BODY = { ar: SponsorshipAr, en: SponsorshipEn } as const;
 
 const locale = pageLocale(Astro.locals);
-const locales = await publishedLocales();
+const locales = await listPublishedLocales();
 const messages = messagesFor(locale);
 const page = messages.pages.sponsorship;
 const Body = BODY[locale];

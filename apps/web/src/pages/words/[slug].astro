@@ -7,11 +7,11 @@ import Layout from '@/layouts/layout.astro';
 import { HEADING } from '@/styles/design-tokens';
 import { derivePagination, hasReachedFirstPage, readCursor } from '@/lib/lists/pagination';
 import { CACHE_HTML } from '@/lib/server/cache';
-import { publishedLocales } from '@/lib/server/published-locales';
+import { listPublishedLocales } from '@/lib/server/published-locales';
 import { buildAlternates } from '@/lib/i18n/alternates';
 import { pathForLocale, pageLocale } from '@/lib/i18n/locales';
 import { messagesFor } from '@/lib/i18n/messages';
-import { wordEnding, wordEndingWords } from '@/lib/server/word-endings';
+import { findWordEnding, listWordEndingWords } from '@/lib/server/word-endings';
 import {
   buildWordEndingSeo,
   readableLonger,
@@ -32,9 +32,9 @@ const canonical = wordEndingUrl(slug, cursor);
 if (!isCanonical(Astro.url, canonical))
   return Astro.redirect(pathForLocale(locale, canonical), 301);
 const [ending, found, translationLocales] = await Promise.all([
-  wordEnding(slug, locale),
-  wordEndingWords(slug, cursor, locale),
-  publishedLocales(),
+  findWordEnding(slug, locale),
+  listWordEndingWords(slug, cursor, locale),
+  listPublishedLocales(),
 ]);
 if (!ending || !found) return Astro.rewrite('/404');
 if (hasReachedFirstPage(cursor, found)) {

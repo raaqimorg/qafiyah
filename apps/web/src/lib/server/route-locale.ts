@@ -1,7 +1,7 @@
 import { isTranslatablePath, localeRoute, findTranslatedLocale } from '@/lib/i18n/locales';
 
 import { CACHE_NONE } from './cache';
-import { loadPublishedLocales } from './published-locales';
+import { findPublishedLocales } from './published-locales';
 
 import type { MiddlewareHandler } from 'astro';
 
@@ -9,7 +9,7 @@ export const routeLocale: MiddlewareHandler = async (context, next) => {
   const { pathname, search } = context.url;
   const route = localeRoute(pathname);
   if (route === null && !isTranslatablePath(pathname)) return await next();
-  const locales = await loadPublishedLocales();
+  const locales = await findPublishedLocales();
   if (route === null) {
     const prefix = findTranslatedLocale(pathname.split('/')[1]);
     if (prefix !== null && locales?.includes(prefix) === true) context.locals.locale = prefix;

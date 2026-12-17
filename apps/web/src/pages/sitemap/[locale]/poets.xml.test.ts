@@ -1,8 +1,10 @@
 import { describe, expect, it, vi } from 'vitest';
 
-vi.mock('@/lib/server/published-locales', () => ({ publishedLocales: vi.fn(async () => ['en']) }));
+vi.mock('@/lib/server/published-locales', () => ({
+  listPublishedLocales: vi.fn(async () => ['en']),
+}));
 vi.mock('@/lib/server/poets', () => ({
-  getPoetSlugsPage: vi.fn(async () => ({
+  listPoetSlugs: vi.fn(async () => ({
     slugs: [
       { slug: 'lVoU', hasAvatar: true },
       { slug: 'oNbs', hasAvatar: false },

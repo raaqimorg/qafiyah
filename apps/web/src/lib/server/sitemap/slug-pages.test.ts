@@ -2,13 +2,13 @@ import { describe, expect, it } from 'vitest';
 
 import { POEM_SLUGS_PER_PAGE } from '@qafiyah/config';
 
-import { collectPagedSlugs, nthSlugPage, parsePageParam, shardCount } from './slug-pages';
+import { collectPagedSlugs, nthSlugPage, parsePageParam, countPages } from './slug-pages';
 
-describe('shardCount', () => {
-  it('is at least 1', () => expect(shardCount(0, POEM_SLUGS_PER_PAGE)).toBe(1));
+describe('countPages', () => {
+  it('is at least 1', () => expect(countPages(0, POEM_SLUGS_PER_PAGE)).toBe(1));
   it('ceils to the shard size', () => {
-    expect(shardCount(POEM_SLUGS_PER_PAGE, POEM_SLUGS_PER_PAGE)).toBe(1);
-    expect(shardCount(POEM_SLUGS_PER_PAGE + 1, POEM_SLUGS_PER_PAGE)).toBe(2);
+    expect(countPages(POEM_SLUGS_PER_PAGE, POEM_SLUGS_PER_PAGE)).toBe(1);
+    expect(countPages(POEM_SLUGS_PER_PAGE + 1, POEM_SLUGS_PER_PAGE)).toBe(2);
   });
 });
 

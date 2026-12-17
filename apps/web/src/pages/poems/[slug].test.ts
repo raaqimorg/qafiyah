@@ -8,17 +8,17 @@ import type { SSRManifest } from 'astro';
 vi.mock('@/lib/server/client', () => ({ apiServer: { GET: vi.fn() } }));
 vi.mock('@/lib/server/cache', () => ({ CACHE_HTML: 'cache-html', CACHE_NONE: 'cache-none' }));
 vi.mock('@/lib/observability/report-error', () => ({ reportError: vi.fn() }));
-vi.mock('@/lib/server/published-locales', () => ({ publishedLocales: vi.fn() }));
+vi.mock('@/lib/server/published-locales', () => ({ listPublishedLocales: vi.fn() }));
 
 import { SITE_URL } from '@/env';
 import { apiServer } from '@/lib/server/client';
-import { publishedLocales } from '@/lib/server/published-locales';
+import { listPublishedLocales } from '@/lib/server/published-locales';
 import { failure, ok, okInLocale } from '@/test/api-results';
 
 import PoemPage from './[slug].astro';
 
 const get = apiServer.GET as unknown as ReturnType<typeof vi.fn>;
-const locales = vi.mocked(publishedLocales);
+const locales = vi.mocked(listPublishedLocales);
 
 const SOURCE = 'رواية الأنباري، بضبط فيصل المنصور';
 const POEM = {

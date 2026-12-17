@@ -7,7 +7,12 @@ vi.mock('./client', () => ({
 import { failure, ok, okInLocale } from '@/test/api-results';
 
 import { apiServer } from './client';
-import { oneLetterEndings, wordEnding, wordEndingSlugs, wordEndingWords } from './word-endings';
+import {
+  listWordEndings,
+  findWordEnding,
+  listWordEndingSlugs,
+  listWordEndingWords,
+} from './word-endings';
 
 const get = apiServer.GET as unknown as ReturnType<typeof vi.fn>;
 
@@ -18,26 +23,26 @@ beforeEach(() => {
   get.mockReset();
 });
 
-describe('oneLetterEndings', () => {
+describe('listWordEndings', () => {
   it('returns the list data', async () => {
     get.mockResolvedValue(ok({ data: [ENDING] }));
-    expect(await oneLetterEndings()).toEqual([ENDING]);
+    expect(await listWordEndings()).toEqual([ENDING]);
     expect(get).toHaveBeenCalledWith('/word-endings', { params: { query: {} } });
   });
 });
 
-describe('wordEndingSlugs', () => {
+describe('listWordEndingSlugs', () => {
   it('returns every slug', async () => {
     get.mockResolvedValue(ok({ data: [{ slug: 'zHmY' }, { slug: 'AbCd' }] }));
-    expect(await wordEndingSlugs()).toEqual(['zHmY', 'AbCd']);
+    expect(await listWordEndingSlugs()).toEqual(['zHmY', 'AbCd']);
     expect(get).toHaveBeenCalledWith('/word-endings/slugs');
   });
 });
 
-describe('wordEnding', () => {
+describe('findWordEnding', () => {
   it('returns the ending of a slug', async () => {
     get.mockResolvedValue(okInLocale({ data: DETAIL }, 'ar'));
-    expect(await wordEnding('zHmY')).toEqual(DETAIL);
+    expect(await findWordEnding('zHmY')).toEqual(DETAIL);
     expect(get).toHaveBeenCalledWith('/word-endings/{slug}', {
       params: { path: { slug: 'zHmY' }, query: {} },
     });
@@ -45,35 +50,35 @@ describe('wordEnding', () => {
 
   it('returns null when the API answers an English request in Arabic', async () => {
     get.mockResolvedValue(okInLocale({ data: DETAIL }, 'ar'));
-    expect(await wordEnding('zHmY', 'en')).toBeNull();
+    expect(await findWordEnding('zHmY', 'en')).toBeNull();
   });
 
   it('returns the English ending when the API answers in English', async () => {
     get.mockResolvedValue(okInLocale({ data: DETAIL }, 'en'));
-    expect(await wordEnding('zHmY', 'en')).toEqual(DETAIL);
+    expect(await findWordEnding('zHmY', 'en')).toEqual(DETAIL);
   });
 
   it('returns null on a 404 and throws on a 500', async () => {
     get.mockResolvedValue(failure(404));
-    expect(await wordEnding('ZzZz')).toBeNull();
+    expect(await findWordEnding('ZzZz')).toBeNull();
     get.mockResolvedValue(failure(500));
-    await expect(wordEnding('zHmY')).rejects.toThrow();
+    await expect(findWordEnding('zHmY')).rejects.toThrow();
   });
 });
 
-describe('wordEndingWords', () => {
+describe('listWordEndingWords', () => {
   it('asks for the page of the ending', async () => {
     const page = { data: [], totalCount: 0, nextCursor: null, previousCursor: null };
     get.mockResolvedValue(ok(page));
-    expect(await wordEndingWords('zHmY', undefined)).toEqual(page);
+    expect(await listWordEndingWords('zHmY', undefined)).toEqual(page);
     expect(get).toHaveBeenCalledWith('/word-endings/{slug}/words', {
       params: { path: { slug: 'zHmY' }, query: {} },
     });
-    await wordEndingWords('zHmY', 'c');
+    await listWordEndingWords('zHmY', 'c');
     expect(get).toHaveBeenLastCalledWith('/word-endings/{slug}/words', {
       params: { path: { slug: 'zHmY' }, query: { cursor: 'c' } },
     });
-    await wordEndingWords('zHmY', 'c', 'en');
+    await listWordEndingWords('zHmY', 'c', 'en');
     expect(get).toHaveBeenLastCalledWith('/word-endings/{slug}/words', {
       params: { path: { slug: 'zHmY' }, query: { locale: 'en', cursor: 'c' } },
     });
@@ -81,8 +86,8 @@ describe('wordEndingWords', () => {
 
   it('returns null on a 404 and past the last word', async () => {
     get.mockResolvedValue(failure(404));
-    expect(await wordEndingWords('ZzZz', undefined)).toBeNull();
+    expect(await listWordEndingWords('ZzZz', undefined)).toBeNull();
     get.mockResolvedValue(ok({ data: [], totalCount: 40, nextCursor: null, previousCursor: null }));
-    expect(await wordEndingWords('zHmY', 'c')).toBeNull();
+    expect(await listWordEndingWords('zHmY', 'c')).toBeNull();
   });
 });

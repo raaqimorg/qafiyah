@@ -6,8 +6,8 @@ export function parsePageParam(raw: string | undefined): number | null {
   return Number.isInteger(page) && page >= 1 ? page : null;
 }
 
-export function shardCount(total: number, perShard: number): number {
-  return Math.max(1, Math.ceil(total / perShard));
+export function countPages(totalCount: number, perPage: number): number {
+  return Math.max(1, Math.ceil(totalCount / perPage));
 }
 
 type SlugPage<T> = { readonly slugs: readonly T[]; readonly nextCursor: string | null };

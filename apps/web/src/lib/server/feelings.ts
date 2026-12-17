@@ -1,20 +1,20 @@
 import { localeParam } from '@/lib/i18n/locales';
 import { DEFAULT_LOCALE, type Locale } from '@qafiyah/config';
 
-import { apiFailure, isNotFoundStatus, safeCall, unwrap } from './call-api';
+import { apiFailure, isNotFoundStatus, callApi, unwrap } from './call-api';
 import { apiServer } from './client';
 
 import type { Feeling, FeelingVersePage } from '@/lib/api/schema-types';
 
-export const allFeelings = (locale: Locale = DEFAULT_LOCALE): Promise<readonly Feeling[]> =>
+export const listFeelings = (locale: Locale = DEFAULT_LOCALE): Promise<readonly Feeling[]> =>
   unwrap(() => apiServer.GET('/feelings', { params: { query: localeParam(locale) } }));
 
-export async function feelingVerses(
+export async function listFeelingVerses(
   slug: string,
   cursor: string | undefined,
   locale: Locale = DEFAULT_LOCALE
 ): Promise<FeelingVersePage | null> {
-  const result = await safeCall(() =>
+  const result = await callApi(() =>
     apiServer.GET('/feelings/{slug}/verses', {
       params: {
         path: { slug },

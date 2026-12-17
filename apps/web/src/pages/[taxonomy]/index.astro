@@ -3,16 +3,16 @@ import ListPageBody from '@/components/list-page-body.astro';
 import Layout from '@/layouts/layout.astro';
 import { pageLocale } from '@/lib/i18n/locales';
 import { CACHE_HTML } from '@/lib/server/cache';
-import { buildTaxonomyIndexView, loadTaxonomyIndex } from '@/lib/seo/taxonomy-pages';
-import { publishedLocales } from '@/lib/server/published-locales';
+import { buildTaxonomyIndexView, listTaxonomyTerms } from '@/lib/seo/taxonomy-pages';
+import { listPublishedLocales } from '@/lib/server/published-locales';
 import { isBrowsableTaxonomy } from '@/lib/browsable-taxonomies';
 
 const { taxonomy } = Astro.params;
 if (!isBrowsableTaxonomy(taxonomy)) return Astro.rewrite('/404');
 const locale = pageLocale(Astro.locals);
 const [terms, locales] = await Promise.all([
-  loadTaxonomyIndex(taxonomy, locale),
-  publishedLocales(),
+  listTaxonomyTerms(taxonomy, locale),
+  listPublishedLocales(),
 ]);
 Astro.response.headers.set('Cache-Control', CACHE_HTML);
 const { layout, body } = buildTaxonomyIndexView(taxonomy, terms, locales, locale);

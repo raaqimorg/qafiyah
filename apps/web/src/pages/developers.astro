@@ -8,7 +8,7 @@ import { buildAlternates } from '@/lib/i18n/alternates';
 import { pathForLocale, pageLocale } from '@/lib/i18n/locales';
 import { messagesFor } from '@/lib/i18n/messages';
 import { CACHE_HTML } from '@/lib/server/cache';
-import { publishedLocales } from '@/lib/server/published-locales';
+import { listPublishedLocales } from '@/lib/server/published-locales';
 import { withBrand } from '@/lib/seo/meta-text';
 import { LOCALES } from '@qafiyah/config';
 
@@ -18,7 +18,7 @@ const locale = pageLocale(Astro.locals);
 const messages = messagesFor(locale);
 const page = messages.pages.developers;
 const Body = BODY[locale];
-const locales = await publishedLocales();
+const locales = await listPublishedLocales();
 
 Astro.response.headers.set('Cache-Control', CACHE_HTML);
 ---

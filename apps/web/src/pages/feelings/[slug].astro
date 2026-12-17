@@ -10,11 +10,11 @@ import { HEADING } from '@/styles/design-tokens';
 import { buildFeelingTree, findFeelingPath, type FeelingNode } from '@/lib/feelings/feeling-tree';
 import { derivePagination, hasReachedFirstPage, readCursor } from '@/lib/lists/pagination';
 import { CACHE_HTML } from '@/lib/server/cache';
-import { publishedLocales } from '@/lib/server/published-locales';
+import { listPublishedLocales } from '@/lib/server/published-locales';
 import { buildAlternates } from '@/lib/i18n/alternates';
 import { pathForLocale, pageLocale } from '@/lib/i18n/locales';
 import { messagesFor } from '@/lib/i18n/messages';
-import { allFeelings, feelingVerses } from '@/lib/server/feelings';
+import { listFeelings, listFeelingVerses } from '@/lib/server/feelings';
 import { buildFeelingSeo } from '@/lib/seo/feelings-page';
 import { feelingUrl, isCanonical, isPathSegment } from '@/lib/urls';
 
@@ -27,9 +27,9 @@ const canonical = feelingUrl(slug, cursor);
 if (!isCanonical(Astro.url, canonical))
   return Astro.redirect(pathForLocale(locale, canonical), 301);
 const [rows, found, translationLocales] = await Promise.all([
-  allFeelings(locale),
-  feelingVerses(slug, cursor, locale),
-  publishedLocales(),
+  listFeelings(locale),
+  listFeelingVerses(slug, cursor, locale),
+  listPublishedLocales(),
 ]);
 const tree = buildFeelingTree(rows);
 const path = findFeelingPath(tree, slug);

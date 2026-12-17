@@ -1,9 +1,9 @@
 import { findTranslatedLocale } from '@/lib/i18n/locales';
 import { CACHE_SITEMAP } from '@/lib/server/cache';
-import { publishedLocales } from '@/lib/server/published-locales';
+import { listPublishedLocales } from '@/lib/server/published-locales';
 import { localeEntry } from '@/lib/server/sitemap/locale-urls';
 import { urlsetXml } from '@/lib/server/sitemap/xml';
-import { oneLetterEndings } from '@/lib/server/word-endings';
+import { listWordEndings } from '@/lib/server/word-endings';
 import { wordEndingUrl } from '@/lib/urls';
 
 import type { APIRoute } from 'astro';
@@ -11,9 +11,9 @@ import type { APIRoute } from 'astro';
 export const GET: APIRoute = async ({ params }) => {
   const locale = findTranslatedLocale(params['locale']);
   if (locale === null) return new Response('Not found', { status: 404 });
-  const locales = await publishedLocales();
+  const locales = await listPublishedLocales();
   if (!locales.includes(locale)) return new Response('Not found', { status: 404 });
-  const endings = await oneLetterEndings();
+  const endings = await listWordEndings();
   if (endings.length === 0) return new Response('Not found', { status: 404 });
   const entries = endings.map((ending) => localeEntry(locale, wordEndingUrl(ending.slug), locales));
   return new Response(urlsetXml(entries), {

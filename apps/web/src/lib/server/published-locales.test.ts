@@ -24,79 +24,79 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-describe('publishedLocales', () => {
+describe('listPublishedLocales', () => {
   it('returns the published locales the site knows', async () => {
-    const { publishedLocales } = await freshModule();
+    const { listPublishedLocales } = await freshModule();
     get.mockResolvedValue(ok({ data: [{ locale: 'en' }, { locale: 'fr' }] }));
-    expect(await publishedLocales()).toEqual(['en']);
+    expect(await listPublishedLocales()).toEqual(['en']);
   });
 
   it('returns nothing and reports a server failure', async () => {
-    const { publishedLocales } = await freshModule();
+    const { listPublishedLocales } = await freshModule();
     get.mockResolvedValue(failure(503));
-    expect(await publishedLocales()).toEqual([]);
+    expect(await listPublishedLocales()).toEqual([]);
     expect(reportError).toHaveBeenCalledOnce();
   });
 
   it('asks the API once while the list is fresh', async () => {
-    const { publishedLocales } = await freshModule();
+    const { listPublishedLocales } = await freshModule();
     get.mockResolvedValue(ok({ data: [{ locale: 'en' }] }));
-    await publishedLocales();
+    await listPublishedLocales();
     vi.advanceTimersByTime(4 * 60 * 1000);
-    await publishedLocales();
+    await listPublishedLocales();
     expect(get).toHaveBeenCalledOnce();
   });
 
   it('asks the API again once the list is five minutes old', async () => {
-    const { publishedLocales } = await freshModule();
+    const { listPublishedLocales } = await freshModule();
     get.mockResolvedValue(ok({ data: [{ locale: 'en' }] }));
-    await publishedLocales();
+    await listPublishedLocales();
     vi.advanceTimersByTime(5 * 60 * 1000);
-    await publishedLocales();
+    await listPublishedLocales();
     expect(get).toHaveBeenCalledTimes(2);
   });
 });
 
 describe('a failed fetch', () => {
   it('waits a minute before it asks the API again', async () => {
-    const { loadPublishedLocales } = await freshModule();
+    const { findPublishedLocales } = await freshModule();
     get.mockResolvedValue(failure(503));
-    await loadPublishedLocales();
+    await findPublishedLocales();
     vi.advanceTimersByTime(59 * 1000);
-    expect(await loadPublishedLocales()).toBeNull();
+    expect(await findPublishedLocales()).toBeNull();
     expect(get).toHaveBeenCalledOnce();
     expect(reportError).toHaveBeenCalledOnce();
     vi.advanceTimersByTime(1000);
     get.mockResolvedValue(ok({ data: [{ locale: 'en' }] }));
-    expect(await loadPublishedLocales()).toEqual(['en']);
+    expect(await findPublishedLocales()).toEqual(['en']);
     expect(get).toHaveBeenCalledTimes(2);
   });
 
   it('keeps the last good list while it waits', async () => {
-    const { loadPublishedLocales } = await freshModule();
+    const { findPublishedLocales } = await freshModule();
     get.mockResolvedValue(ok({ data: [{ locale: 'en' }] }));
-    await loadPublishedLocales();
+    await findPublishedLocales();
     vi.advanceTimersByTime(5 * 60 * 1000);
     get.mockResolvedValue(failure(503));
-    expect(await loadPublishedLocales()).toEqual(['en']);
-    expect(await loadPublishedLocales()).toEqual(['en']);
+    expect(await findPublishedLocales()).toEqual(['en']);
+    expect(await findPublishedLocales()).toEqual(['en']);
     expect(get).toHaveBeenCalledTimes(2);
   });
 });
 
-describe('loadPublishedLocales', () => {
+describe('findPublishedLocales', () => {
   it('returns null when the API fails and no list was ever loaded', async () => {
-    const { loadPublishedLocales } = await freshModule();
+    const { findPublishedLocales } = await freshModule();
     get.mockResolvedValue(failure(503));
-    expect(await loadPublishedLocales()).toBeNull();
+    expect(await findPublishedLocales()).toBeNull();
   });
 
   it('keeps the last list when a later call fails', async () => {
-    const { loadPublishedLocales } = await freshModule();
+    const { findPublishedLocales } = await freshModule();
     get.mockResolvedValueOnce(ok({ data: [{ locale: 'en' }] }));
-    await loadPublishedLocales();
+    await findPublishedLocales();
     vi.advanceTimersByTime(5 * 60 * 1000);
     get.mockResolvedValueOnce(failure(503));
-    expect(await loadPublishedLocales()).toEqual(['en']);
+    expect(await findPublishedLocales()).toEqual(['en']);
   });
 });

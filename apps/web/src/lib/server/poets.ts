@@ -2,25 +2,30 @@ import { localeParam } from '@/lib/i18n/locales';
 import { poetUrl, type PoetUrlOptions } from '@/lib/urls';
 import { DEFAULT_LOCALE, type Locale } from '@qafiyah/config';
 
-import { apiFailure, getInLanguageOrNull, isNotFoundStatus, safeCall } from './call-api';
+import { apiFailure, findInLocale, isNotFoundStatus, callApi } from './call-api';
 import { apiServer } from './client';
 
 import type { EraSlug, PoetSlug } from '@/lib/api/brands';
 import type { Facets, Poet, PoetSitemapEntry, PoetSummaryPage } from '@/lib/api/schema-types';
 import type { PoetFilterSelection } from '@/lib/poets/poet-filters';
 
-export async function getPoetsPage(
+export type PoetListParams = {
+  readonly era?: EraSlug | undefined;
+  readonly query?: string | undefined;
+};
+
+export async function listPoets(
   cursor: string | undefined,
-  opts?: { readonly era?: EraSlug | undefined; readonly query?: string | undefined },
+  params?: PoetListParams,
   locale: Locale = DEFAULT_LOCALE
 ): Promise<PoetSummaryPage | null> {
-  const result = await safeCall(() =>
+  const result = await callApi(() =>
     apiServer.GET('/poets', {
       params: {
         query: {
           ...(cursor === undefined ? {} : { cursor }),
-          ...(opts?.era !== undefined && opts.era !== '' ? { era: opts.era } : {}),
-          ...(opts?.query !== undefined && opts.query !== '' ? { query: opts.query } : {}),
+          ...(params?.era !== undefined && params.era !== '' ? { era: params.era } : {}),
+          ...(params?.query !== undefined && params.query !== '' ? { query: params.query } : {}),
           ...localeParam(locale),
         },
       },
@@ -34,10 +39,10 @@ export async function getPoetsPage(
   return result.data;
 }
 
-export async function getPoetSlugsPage(
+export async function listPoetSlugs(
   cursor: string | undefined
 ): Promise<{ slugs: readonly PoetSitemapEntry[]; nextCursor: string | null } | null> {
-  const result = await safeCall(() =>
+  const result = await callApi(() =>
     apiServer.GET('/poets/slugs', { params: { query: cursor === undefined ? {} : { cursor } } })
   );
   if (result.data === undefined) {
@@ -47,17 +52,17 @@ export async function getPoetSlugsPage(
   return { slugs: result.data.data, nextCursor: result.data.nextCursor };
 }
 
-export const getPoet = (slug: PoetSlug, locale: Locale = DEFAULT_LOCALE): Promise<Poet | null> =>
-  getInLanguageOrNull(locale, () =>
+export const findPoet = (slug: PoetSlug, locale: Locale = DEFAULT_LOCALE): Promise<Poet | null> =>
+  findInLocale(locale, () =>
     apiServer.GET('/poets/{slug}', { params: { path: { slug }, query: localeParam(locale) } })
   );
 
-export const getPoetFacets = (
+export const findPoetFacets = (
   slug: PoetSlug,
   selection: PoetFilterSelection,
   locale: Locale = DEFAULT_LOCALE
 ): Promise<Facets | null> =>
-  getInLanguageOrNull(locale, () =>
+  findInLocale(locale, () =>
     apiServer.GET('/poems/facets', {
       params: {
         query: {
@@ -71,7 +76,7 @@ export const getPoetFacets = (
     })
   );
 
-export function movedPoetPath(
+export function findKeptPoetPath(
   requested: string,
   poet: Pick<Poet, 'slug'>,
   opts: PoetUrlOptions

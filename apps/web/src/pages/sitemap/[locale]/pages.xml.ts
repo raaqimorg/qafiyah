@@ -1,9 +1,9 @@
 import { BROWSABLE_TAXONOMIES } from '@/lib/browsable-taxonomies';
 import { findTranslatedLocale } from '@/lib/i18n/locales';
-import { loadTaxonomyIndex } from '@/lib/seo/taxonomy-pages';
+import { listTaxonomyTerms } from '@/lib/seo/taxonomy-pages';
 import { CACHE_SITEMAP } from '@/lib/server/cache';
-import { allFeelings } from '@/lib/server/feelings';
-import { publishedLocales } from '@/lib/server/published-locales';
+import { listFeelings } from '@/lib/server/feelings';
+import { listPublishedLocales } from '@/lib/server/published-locales';
 import { localeEntry } from '@/lib/server/sitemap/locale-urls';
 import { urlsetXml, type SitemapEntry } from '@/lib/server/sitemap/xml';
 import {
@@ -20,11 +20,11 @@ import type { APIRoute } from 'astro';
 export const GET: APIRoute = async ({ params }) => {
   const locale = findTranslatedLocale(params['locale']);
   if (locale === null) return new Response('Not found', { status: 404 });
-  const locales = await publishedLocales();
+  const locales = await listPublishedLocales();
   if (!locales.includes(locale)) return new Response('Not found', { status: 404 });
   const [feelings, ...terms] = await Promise.all([
-    allFeelings(),
-    ...BROWSABLE_TAXONOMIES.map((section) => loadTaxonomyIndex(section, locale)),
+    listFeelings(),
+    ...BROWSABLE_TAXONOMIES.map((section) => listTaxonomyTerms(section, locale)),
   ]);
   const entry = (path: string): SitemapEntry => localeEntry(locale, path, locales);
   const entries: readonly SitemapEntry[] = [

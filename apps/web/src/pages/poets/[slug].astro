@@ -20,8 +20,8 @@ import { loadPoetSearchParams } from '@/lib/poets/poet-search-params';
 import { reportError } from '@/lib/observability/report-error';
 import { CACHE_HTML, CACHE_NONE } from '@/lib/server/cache';
 import { listPoems } from '@/lib/server/poems';
-import { getPoet, getPoetFacets, movedPoetPath } from '@/lib/server/poets';
-import { publishedLocales } from '@/lib/server/published-locales';
+import { findPoet, findPoetFacets, findKeptPoetPath } from '@/lib/server/poets';
+import { listPublishedLocales } from '@/lib/server/published-locales';
 import { buildAlternates } from '@/lib/i18n/alternates';
 import { localeParam, pathForLocale, pageLocale } from '@/lib/i18n/locales';
 import { messagesFor } from '@/lib/i18n/messages';
@@ -42,7 +42,7 @@ if (canonical !== null && !isCanonical(Astro.url, canonical)) {
 }
 const [poet, list, facetsResult, poetLocales] = poetSlug
   ? await Promise.all([
-      getPoet(poetSlug, locale),
+      findPoet(poetSlug, locale),
       listPoems(
         {
           poet: [poetSlug],
@@ -53,12 +53,12 @@ const [poet, list, facetsResult, poetLocales] = poetSlug
         cursor,
         locale
       ),
-      ResultAsync.fromPromise(getPoetFacets(poetSlug, filters, locale), (error) => error),
-      publishedLocales(),
+      ResultAsync.fromPromise(findPoetFacets(poetSlug, filters, locale), (error) => error),
+      listPublishedLocales(),
     ])
   : [null, null, null, []];
 if (!poet) return Astro.rewrite('/404');
-const moved = movedPoetPath(slugParam as string, poet, { ...filters, cursor });
+const moved = findKeptPoetPath(slugParam as string, poet, { ...filters, cursor });
 if (moved) {
   const redirect = Astro.redirect(pathForLocale(locale, moved), 301);
   redirect.headers.set('Cache-Control', CACHE_HTML);

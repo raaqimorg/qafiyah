@@ -9,7 +9,7 @@ vi.mock('./client', () => ({
 import { failure, ok, okInLocale } from '@/test/api-results';
 
 import { apiServer } from './client';
-import { getPoet, getPoetFacets, getPoetSlugsPage, getPoetsPage, movedPoetPath } from './poets';
+import { findPoet, findPoetFacets, listPoetSlugs, listPoets, findKeptPoetPath } from './poets';
 
 const get = apiServer.GET as unknown as ReturnType<typeof vi.fn>;
 const POET = { name: 'ش', slug: 'poet-x' as PoetSlug, poemCount: 3 };
@@ -18,11 +18,11 @@ beforeEach(() => {
   get.mockReset();
 });
 
-describe('getPoetsPage', () => {
+describe('listPoets', () => {
   it('returns the page with its cursors', async () => {
     const page = { data: [POET], totalCount: 1, nextCursor: null, previousCursor: null };
     get.mockResolvedValue(ok(page));
-    expect(await getPoetsPage(undefined)).toEqual(page);
+    expect(await listPoets(undefined)).toEqual(page);
     expect(get).toHaveBeenCalledWith('/poets', { params: { query: {} } });
   });
 
@@ -30,7 +30,7 @@ describe('getPoetsPage', () => {
     get.mockResolvedValue(
       ok({ data: [POET], totalCount: 40, nextCursor: null, previousCursor: 'p' })
     );
-    await getPoetsPage('c', { era: 'jahili' as EraSlug, query: 'متنبي' });
+    await listPoets('c', { era: 'jahili' as EraSlug, query: 'متنبي' });
     expect(get).toHaveBeenCalledWith('/poets', {
       params: { query: { cursor: 'c', era: 'jahili', query: 'متنبي' } },
     });
@@ -40,46 +40,46 @@ describe('getPoetsPage', () => {
     get.mockResolvedValue(
       ok({ data: [], totalCount: 150, nextCursor: null, previousCursor: null })
     );
-    expect(await getPoetsPage('c')).toBeNull();
+    expect(await listPoets('c')).toBeNull();
   });
 
   it('returns null when the API refuses the cursor', async () => {
     get.mockResolvedValue(failure(400));
-    expect(await getPoetsPage('bad')).toBeNull();
+    expect(await listPoets('bad')).toBeNull();
   });
 
   it('treats the first page of an empty list as a valid empty page', async () => {
     get.mockResolvedValue(ok({ data: [], totalCount: 0, nextCursor: null, previousCursor: null }));
-    expect((await getPoetsPage(undefined))?.data).toEqual([]);
+    expect((await listPoets(undefined))?.data).toEqual([]);
   });
 });
 
-describe('getPoetSlugsPage', () => {
+describe('listPoetSlugs', () => {
   it('maps slugs and the next cursor', async () => {
     get.mockResolvedValue(
       ok({ data: ['aBcD', 'eFgH'], totalCount: 4, nextCursor: 'n', previousCursor: null })
     );
-    expect(await getPoetSlugsPage(undefined)).toEqual({ slugs: ['aBcD', 'eFgH'], nextCursor: 'n' });
+    expect(await listPoetSlugs(undefined)).toEqual({ slugs: ['aBcD', 'eFgH'], nextCursor: 'n' });
     expect(get).toHaveBeenCalledWith('/poets/slugs', { params: { query: {} } });
-    await getPoetSlugsPage('n');
+    await listPoetSlugs('n');
     expect(get).toHaveBeenLastCalledWith('/poets/slugs', { params: { query: { cursor: 'n' } } });
   });
 
   it('returns null on a 404', async () => {
     get.mockResolvedValue(failure(404));
-    expect(await getPoetSlugsPage('c')).toBeNull();
+    expect(await listPoetSlugs('c')).toBeNull();
   });
 
   it('rethrows on a 500', async () => {
     get.mockResolvedValue(failure(500));
-    await expect(getPoetSlugsPage(undefined)).rejects.toThrow();
+    await expect(listPoetSlugs(undefined)).rejects.toThrow();
   });
 });
 
-describe('getPoet', () => {
+describe('findPoet', () => {
   it('returns the unwrapped poet on success', async () => {
     get.mockResolvedValue(okInLocale({ data: POET }, 'ar'));
-    const result = await getPoet('poet-x' as PoetSlug);
+    const result = await findPoet('poet-x' as PoetSlug);
     expect(result).toEqual(POET);
     expect(get).toHaveBeenCalledWith('/poets/{slug}', {
       params: { path: { slug: 'poet-x' }, query: {} },
@@ -88,16 +88,16 @@ describe('getPoet', () => {
 
   it('returns null on a 404', async () => {
     get.mockResolvedValue(failure(404));
-    expect(await getPoet('missing' as PoetSlug)).toBeNull();
+    expect(await findPoet('missing' as PoetSlug)).toBeNull();
   });
 
   it('rethrows on a 500', async () => {
     get.mockResolvedValue(failure(500));
-    await expect(getPoet('boom' as PoetSlug)).rejects.toThrow();
+    await expect(findPoet('boom' as PoetSlug)).rejects.toThrow();
   });
 });
 
-describe('getPoetFacets', () => {
+describe('findPoetFacets', () => {
   const FACETS = {
     meters: [{ name: 'الطويل', slug: 'altawil', poemCount: 2 }],
     rhymes: [],
@@ -106,7 +106,7 @@ describe('getPoetFacets', () => {
 
   it('sends the poet and each selected list as query params', async () => {
     get.mockResolvedValue(okInLocale({ data: FACETS }, 'ar'));
-    const result = await getPoetFacets('poet-x' as PoetSlug, {
+    const result = await findPoetFacets('poet-x' as PoetSlug, {
       meter: ['altawil'],
       rhyme: ['meem', 'lam'],
       theme: [],
@@ -122,33 +122,35 @@ describe('getPoetFacets', () => {
   it('returns null on a 404', async () => {
     get.mockResolvedValue(failure(404));
     expect(
-      await getPoetFacets('missing' as PoetSlug, { meter: [], rhyme: [], theme: [] })
+      await findPoetFacets('missing' as PoetSlug, { meter: [], rhyme: [], theme: [] })
     ).toBeNull();
   });
 
   it('rethrows on a 500', async () => {
     get.mockResolvedValue(failure(500));
     await expect(
-      getPoetFacets('boom' as PoetSlug, { meter: [], rhyme: [], theme: [] })
+      findPoetFacets('boom' as PoetSlug, { meter: [], rhyme: [], theme: [] })
     ).rejects.toThrow();
   });
 });
 
-describe('movedPoetPath', () => {
+describe('findKeptPoetPath', () => {
   it('is null when the poet answered under the slug that was asked for', () => {
-    expect(movedPoetPath('yoFB', { slug: 'yoFB' }, {})).toBeNull();
+    expect(findKeptPoetPath('yoFB', { slug: 'yoFB' }, {})).toBeNull();
   });
 
   it('is the canonical path when the API followed an alias to another slug', () => {
-    expect(movedPoetPath('abCD', { slug: 'yoFB' }, {})).toBe('/poets/yoFB');
+    expect(findKeptPoetPath('abCD', { slug: 'yoFB' }, {})).toBe('/poets/yoFB');
   });
 
   it('keeps the cursor the old URL asked for', () => {
-    expect(movedPoetPath('abCD', { slug: 'yoFB' }, { cursor: 'c' })).toBe('/poets/yoFB?cursor=c');
+    expect(findKeptPoetPath('abCD', { slug: 'yoFB' }, { cursor: 'c' })).toBe(
+      '/poets/yoFB?cursor=c'
+    );
   });
 
   it('keeps the poem filters the old URL asked for', () => {
-    expect(movedPoetPath('abCD', { slug: 'yoFB' }, { meter: ['altawil'] })).toBe(
+    expect(findKeptPoetPath('abCD', { slug: 'yoFB' }, { meter: ['altawil'] })).toBe(
       '/poets/yoFB?meter=altawil'
     );
   });

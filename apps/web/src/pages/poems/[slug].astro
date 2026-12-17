@@ -14,8 +14,8 @@ import { cleanPoemTitle } from '@/lib/poems/poem-title';
 import { knownTermName } from '@/lib/seo/meta-text';
 import { buildPoemLayout } from '@/lib/seo/poem-page';
 import { CACHE_HTML } from '@/lib/server/cache';
-import { getPoem, movedPoemPath } from '@/lib/server/poems';
-import { publishedLocales } from '@/lib/server/published-locales';
+import { findPoem, findKeptPoemPath } from '@/lib/server/poems';
+import { listPublishedLocales } from '@/lib/server/published-locales';
 import { poemUrl } from '@/lib/urls';
 import { DEFAULT_LOCALE } from '@qafiyah/config';
 
@@ -23,9 +23,12 @@ const parsedSlug = v.safeParse(poemSlugSchema, Astro.params['slug']);
 if (!parsedSlug.success) return Astro.rewrite('/404');
 const slug = parsedSlug.output;
 const locale = pageLocale(Astro.locals);
-const [detail, translationLocales] = await Promise.all([getPoem(slug, locale), publishedLocales()]);
+const [detail, translationLocales] = await Promise.all([
+  findPoem(slug, locale),
+  listPublishedLocales(),
+]);
 if (!detail) return Astro.rewrite('/404');
-const moved = movedPoemPath(slug, detail);
+const moved = findKeptPoemPath(slug, detail);
 if (moved) {
   const redirect = Astro.redirect(pathForLocale(locale, moved), 301);
   redirect.headers.set('Cache-Control', CACHE_HTML);
