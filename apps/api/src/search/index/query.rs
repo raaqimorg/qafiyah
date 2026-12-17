@@ -26,8 +26,8 @@ mod index_tests {
         }
         writer.commit().expect("a commit");
         let searcher = index.reader().expect("a reader").searcher();
-        let docs = DocCounts::new();
-        let builder = Builder {
+        let docs = DocumentCounts::new();
+        let builder = QueryBuilder {
             analysis: &analysis,
             stems: &NoDictionary,
             searcher: &searcher,
@@ -60,8 +60,8 @@ mod index_tests {
             .expect("a document");
         writer.commit().expect("a commit");
         let searcher = index.reader().expect("a reader").searcher();
-        let docs = DocCounts::new();
-        let builder = Builder {
+        let docs = DocumentCounts::new();
+        let builder = QueryBuilder {
             analysis: &analysis,
             stems: &NoDictionary,
             searcher: &searcher,
@@ -103,8 +103,8 @@ mod index_tests {
     fn a_phrase_with_a_repeated_word_still_needs_every_word_in_order() {
         let (index, fields, analysis) = content_index(&["من قلب من قلب", "من من قلب", "قلب من"]);
         let searcher = index.reader().expect("a reader").searcher();
-        let docs = DocCounts::new();
-        let builder = Builder {
+        let docs = DocumentCounts::new();
+        let builder = QueryBuilder {
             analysis: &analysis,
             stems: &NoDictionary,
             searcher: &searcher,
@@ -129,8 +129,8 @@ mod index_tests {
     fn a_repeated_word_matches_like_the_word_once() {
         let (index, fields, analysis) = content_index(&["من قلب", "قلب", "من"]);
         let searcher = index.reader().expect("a reader").searcher();
-        let docs = DocCounts::new();
-        let builder = Builder {
+        let docs = DocumentCounts::new();
+        let builder = QueryBuilder {
             analysis: &analysis,
             stems: &NoDictionary,
             searcher: &searcher,
@@ -151,8 +151,8 @@ mod index_tests {
         let text = first.join(" ");
         let (index, fields, analysis) = content_index(&[text.as_str()]);
         let searcher = index.reader().expect("a reader").searcher();
-        let docs = DocCounts::new();
-        let builder = Builder {
+        let docs = DocumentCounts::new();
+        let builder = QueryBuilder {
             analysis: &analysis,
             stems: &NoDictionary,
             searcher: &searcher,
@@ -191,8 +191,8 @@ mod index_tests {
         }
         writer.commit().expect("a commit");
         let searcher = index.reader().expect("a reader").searcher();
-        let docs = DocCounts::new();
-        let builder = Builder {
+        let docs = DocumentCounts::new();
+        let builder = QueryBuilder {
             analysis: &analysis,
             stems: &NoDictionary,
             searcher: &searcher,
@@ -251,8 +251,8 @@ mod index_tests {
 
         let (index, fields, analysis) = poets_index(&["ابن زيدون", "بن علي", "ابن الرومي", "قيس"]);
         let searcher = index.reader().expect("a reader").searcher();
-        let docs = DocCounts::new();
-        let builder = Builder {
+        let docs = DocumentCounts::new();
+        let builder = QueryBuilder {
             analysis: &analysis,
             stems: &NoDictionary,
             searcher: &searcher,
@@ -270,7 +270,8 @@ mod index_tests {
             })
             .max()
             .unwrap_or(0);
-        let average = to_score(to_f64(searcher.total_num_tokens(field).expect("tokens")) / 4.0);
+        let average =
+            to_tantivy_score(u64_to_f64(searcher.total_num_tokens(field).expect("tokens")) / 4.0);
         let expected = Bm25Weight::for_one_term(df, 4, average)
             .score(FieldNormReader::constant(1, 2).fieldnorm_id(0), 2);
         let best = best_score(&searcher, query.as_ref());
@@ -283,8 +284,8 @@ mod index_tests {
 
         let (index, fields, analysis) = poets_index(&["ابن زيدون", "بن علي", "ابن الرومي", "قيس"]);
         let searcher = index.reader().expect("a reader").searcher();
-        let docs = DocCounts::new();
-        let builder = Builder {
+        let docs = DocumentCounts::new();
+        let builder = QueryBuilder {
             analysis: &analysis,
             stems: &NoDictionary,
             searcher: &searcher,
@@ -331,7 +332,7 @@ const SIMILAR_TERMS_KEPT: usize = 50;
 const PHRASE_SIMILAR_TERMS_KEPT: usize = 200;
 const PHRASE_WORDS_KEPT: usize = 16;
 
-pub(crate) type DocCounts = HashMap<Field, u64>;
+pub(crate) type DocumentCounts = HashMap<Field, u64>;
 
 #[derive(Clone, Copy, Debug)]
 pub(crate) enum Words {
@@ -444,18 +445,21 @@ impl Query for FieldStatistics {
 }
 
 pub(crate) fn constant(query: Clause, score: i64) -> Clause {
-    Box::new(ConstScoreQuery::new(query, to_score(tier(score))))
+    Box::new(ConstScoreQuery::new(
+        query,
+        to_tantivy_score(tier_score(score)),
+    ))
 }
 
-pub(crate) fn to_score(value: f64) -> Score {
+pub(crate) fn to_tantivy_score(value: f64) -> Score {
     format!("{value}").parse::<f32>().unwrap_or(0.0)
 }
 
-pub(crate) fn from_score(value: Score) -> f64 {
+pub(crate) fn to_relevance(value: Score) -> f64 {
     f64::from(value)
 }
 
-pub(crate) fn tier(value: i64) -> f64 {
+pub(crate) fn tier_score(value: i64) -> f64 {
     format!("{value}").parse::<f64>().unwrap_or(0.0)
 }
 
@@ -512,12 +516,12 @@ pub(crate) fn best_of(clauses: Vec<Clause>, tie_breaker: f64) -> Clause {
     }
     Box::new(DisjunctionMaxQuery::with_tie_breaker(
         clauses,
-        to_score(tie_breaker),
+        to_tantivy_score(tie_breaker),
     ))
 }
 
 pub(crate) fn boosted(query: Clause, boost: f64) -> Clause {
-    Box::new(BoostQuery::new(query, to_score(boost)))
+    Box::new(BoostQuery::new(query, to_tantivy_score(boost)))
 }
 
 pub(crate) fn one_of(field: Field, values: &[String]) -> Clause {
@@ -528,15 +532,15 @@ pub(crate) fn one_of(field: Field, values: &[String]) -> Clause {
     ))
 }
 
-pub(crate) struct Builder<'a> {
+pub(crate) struct QueryBuilder<'a> {
     pub analysis: &'a Analysis,
     pub stems: &'a dyn DictionaryStems,
     pub searcher: &'a Searcher,
-    pub docs: &'a DocCounts,
+    pub docs: &'a DocumentCounts,
     pub lengths: &'a [(TextField, Field)],
 }
 
-impl Builder<'_> {
+impl QueryBuilder<'_> {
     pub(crate) fn tokens(&self, analyzer: Analyzer, query: &str) -> Vec<(usize, String)> {
         self.analysis
             .analyze(analyzer, query, self.stems)
@@ -569,7 +573,11 @@ impl Builder<'_> {
             .map(|(_, length)| *length)
     }
 
-    fn slots(&self, analyzer: Analyzer, query: &str) -> Vec<(usize, Vec<String>)> {
+    fn alternatives_by_position(
+        &self,
+        analyzer: Analyzer,
+        query: &str,
+    ) -> Vec<(usize, Vec<String>)> {
         let mut slots: Vec<(usize, Vec<String>)> = Vec::new();
         for (position, text) in self.tokens(analyzer, query) {
             match slots.last_mut() {
@@ -580,9 +588,9 @@ impl Builder<'_> {
         slots
     }
 
-    fn distinct_slots(&self, analyzer: Analyzer, query: &str) -> Vec<Vec<String>> {
+    fn distinct_alternatives(&self, analyzer: Analyzer, query: &str) -> Vec<Vec<String>> {
         let mut distinct: Vec<Vec<String>> = Vec::new();
-        for (_, texts) in self.slots(analyzer, query) {
+        for (_, texts) in self.alternatives_by_position(analyzer, query) {
             if !distinct.contains(&texts) {
                 distinct.push(texts);
             }
@@ -628,7 +636,7 @@ impl Builder<'_> {
             return self.whole(field, query, boost);
         };
         let clauses: Vec<Clause> = self
-            .distinct_slots(analyzer, query)
+            .distinct_alternatives(analyzer, query)
             .into_iter()
             .map(|texts| self.term(field.field, &texts, &[]))
             .collect();
@@ -659,7 +667,7 @@ impl Builder<'_> {
         };
         let group: Vec<Field> = fields.iter().map(|field| field.field).collect();
         let clauses: Vec<Clause> = self
-            .distinct_slots(analyzer, query)
+            .distinct_alternatives(analyzer, query)
             .into_iter()
             .map(|texts| {
                 best_of(
@@ -704,7 +712,7 @@ impl Builder<'_> {
         boost: f64,
     ) -> Clause {
         let slots: Vec<(usize, Vec<String>)> = self
-            .slots(analyzer, query)
+            .alternatives_by_position(analyzer, query)
             .into_iter()
             .take(PHRASE_WORDS_KEPT)
             .collect();
@@ -831,7 +839,7 @@ impl Builder<'_> {
                     .collect())
             })
             .collect();
-        Box::new(BoostQuery::new(any(words), to_score(boost)))
+        Box::new(BoostQuery::new(any(words), to_tantivy_score(boost)))
     }
 
     pub(crate) fn fuzzy_phrase(
@@ -1108,7 +1116,7 @@ impl Alternatives {
         }
         let docs = statistics.total_num_docs()?;
         let tokens = statistics.total_num_tokens(self.field)?;
-        let average = to_score(to_f64(tokens) / to_f64(docs.max(1)));
+        let average = to_tantivy_score(u64_to_f64(tokens) / u64_to_f64(docs.max(1)));
         Ok(Bm25Weight::for_one_term(most, docs, average))
     }
 }
@@ -1249,7 +1257,7 @@ impl Scorer for AlternativesScorer {
     }
 }
 
-fn to_f64(value: u64) -> f64 {
+fn u64_to_f64(value: u64) -> f64 {
     f64::from(u32::try_from(value).unwrap_or(u32::MAX))
 }
 
@@ -1409,7 +1417,7 @@ impl Columns {
     }
 }
 
-fn number(value: i64) -> f64 {
+fn i64_to_f64(value: i64) -> f64 {
     format!("{value}").parse::<f64>().unwrap_or(0.0)
 }
 
@@ -1474,9 +1482,9 @@ impl DocSet for ScoredScorer {
 impl Scorer for ScoredScorer {
     fn score(&mut self) -> Score {
         let doc = self.inner.doc();
-        let mut score = from_score(self.inner.score());
+        let mut score = to_relevance(self.inner.score());
         if doc == TERMINATED {
-            return to_score(score);
+            return to_tantivy_score(score);
         }
         for factor in &self.factors {
             score *= match factor {
@@ -1501,7 +1509,7 @@ impl Scorer for ScoredScorer {
                     if primary == Some(false) { *weight } else { 1.0 }
                 }
                 Factor::Popularity { weight, pivot } => {
-                    let viewers = number(
+                    let viewers = i64_to_f64(
                         self.columns
                             .viewers
                             .as_ref()
@@ -1511,7 +1519,7 @@ impl Scorer for ScoredScorer {
                     1.0 + weight * viewers / (viewers + pivot)
                 }
                 Factor::PoetPopularity { factor } => {
-                    let count = number(
+                    let count = i64_to_f64(
                         self.columns
                             .poem_count
                             .as_ref()
@@ -1527,7 +1535,7 @@ impl Scorer for ScoredScorer {
                 score *= *weight;
             }
         }
-        to_score(score)
+        to_tantivy_score(score)
     }
 }
 
@@ -1571,7 +1579,7 @@ impl Weight for ByEraWeight {
             era_rank: reader.fast_fields().u64(fast_fields::ERA_RANK).ok(),
             floor: self.floor,
             step: self.step,
-            boost: from_score(boost),
+            boost: to_relevance(boost),
         }))
     }
 
@@ -1620,8 +1628,8 @@ impl Scorer for ByEraScorer {
             .as_ref()
             .and_then(|column| column.first(doc))
             .unwrap_or(0);
-        let rank = number(i64::try_from(rank).unwrap_or(0));
-        to_score((self.floor + self.step + rank * self.step) * self.boost)
+        let rank = i64_to_f64(i64::try_from(rank).unwrap_or(0));
+        to_tantivy_score((self.floor + self.step + rank * self.step) * self.boost)
     }
 }
 
@@ -1671,7 +1679,7 @@ mod tests {
 
     #[test]
     fn the_constant_tiers_survive_the_float_conversion() {
-        assert!((tier(32768) - 32768.0).abs() < f64::EPSILON);
-        assert!((to_score(4096.0) - 4096.0).abs() < f32::EPSILON);
+        assert!((tier_score(32768) - 32768.0).abs() < f64::EPSILON);
+        assert!((to_tantivy_score(4096.0) - 4096.0).abs() < f32::EPSILON);
     }
 }

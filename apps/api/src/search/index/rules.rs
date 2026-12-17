@@ -1,19 +1,19 @@
 use qafiyah_search::is_diacritic_or_tatweel;
 
 pub(crate) mod tier {
-    pub(crate) const SURFACE_EXACT: i64 = 32768;
-    pub(crate) const NAMED_COLLECTION: i64 = SURFACE_EXACT * 1024;
+    pub(crate) const WHOLE_TITLE: i64 = 32768;
+    pub(crate) const NAMED_COLLECTION: i64 = WHOLE_TITLE * 1024;
     pub(crate) const WHOLE_POET_NAME: i64 = NAMED_COLLECTION;
     pub(crate) const TITLE_EXACT: i64 = TITLE_START + TITLE_START / 10;
-    pub(crate) const TITLE_START: i64 = SURFACE_EXACT * 64;
+    pub(crate) const TITLE_START: i64 = WHOLE_TITLE * 64;
     pub(crate) const WORD_OF_POET_NAME: i64 = TITLE_START / 2;
-    pub(crate) const SURFACE_PHRASE: i64 = 4096;
+    pub(crate) const NORMALIZED_PHRASE: i64 = 4096;
     pub(crate) const STEM_PHRASE: i64 = 512;
-    pub(crate) const FUZZY_PHRASE: i64 = SURFACE_PHRASE;
+    pub(crate) const FUZZY_PHRASE: i64 = NORMALIZED_PHRASE;
     pub(crate) const WORD_PAIR: i64 = STEM_PHRASE;
-    pub(crate) const SURFACE_ALL: i64 = 64;
+    pub(crate) const NORMALIZED_ALL: i64 = 64;
     pub(crate) const STEM_ALL: i64 = 8;
-    pub(crate) const SURFACE_MOST: i64 = 4;
+    pub(crate) const NORMALIZED_MOST: i64 = 4;
     pub(crate) const STEM_SOME: i64 = 1;
 }
 pub(crate) mod poet_boost {
@@ -122,7 +122,7 @@ pub(crate) fn without_request_words(query: &str) -> String {
     words.join(" ")
 }
 
-pub(crate) fn asked_topic(query: &str) -> Option<&str> {
+pub(crate) fn topic_after_about_word(query: &str) -> Option<&str> {
     let (first, topic) = query.split_once(' ')?;
     (folded(first) == ABOUT_WORD_AFTER_A_REQUEST_WORD).then_some(topic)
 }
@@ -167,9 +167,12 @@ mod tests {
 
     #[test]
     fn the_word_about_after_a_request_word_leaves_only_the_subject() {
-        assert_eq!(asked_topic("عن الام"), Some("الام"));
-        assert_eq!(asked_topic("عَنِ الوطن الغالي"), Some("الوطن الغالي"));
-        assert_eq!(asked_topic("عن"), None);
-        assert_eq!(asked_topic("الام عن"), None);
+        assert_eq!(topic_after_about_word("عن الام"), Some("الام"));
+        assert_eq!(
+            topic_after_about_word("عَنِ الوطن الغالي"),
+            Some("الوطن الغالي")
+        );
+        assert_eq!(topic_after_about_word("عن"), None);
+        assert_eq!(topic_after_about_word("الام عن"), None);
     }
 }

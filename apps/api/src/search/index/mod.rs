@@ -99,7 +99,7 @@ use tracing::Instrument;
 use self::highlight::{DocTerms, Mark, highlight};
 use self::poems::PoemQuery;
 use self::poets::poet_query;
-use self::query::{Builder, DocCounts, from_score};
+use self::query::{DocumentCounts, QueryBuilder, to_relevance};
 use crate::database::StoreError;
 use crate::http::pagination::{self, Page};
 use crate::observability::metrics::Metrics;
@@ -121,28 +121,28 @@ struct Side<F> {
     reader: IndexReader,
     fields: F,
     schema: Schema,
-    counts: Mutex<Option<(u64, Arc<DocCounts>)>>,
+    document_counts: Mutex<Option<(u64, Arc<DocumentCounts>)>>,
 }
 
 impl<F> Side<F> {
-    fn counts(&self, searcher: &Searcher) -> Arc<DocCounts> {
+    fn document_counts(&self, searcher: &Searcher) -> Arc<DocumentCounts> {
         let generation = searcher.generation().generation_id();
-        if let Ok(guard) = self.counts.lock()
-            && let Some((seen, counts)) = guard.as_ref()
+        if let Ok(guard) = self.document_counts.lock()
+            && let Some((seen, document_counts)) = guard.as_ref()
             && *seen == generation
         {
-            return Arc::clone(counts);
+            return Arc::clone(document_counts);
         }
-        let counts = Arc::new(doc_counts(&self.schema, searcher));
-        if let Ok(mut guard) = self.counts.lock() {
-            *guard = Some((generation, Arc::clone(&counts)));
+        let document_counts = Arc::new(count_documents_by_field(&self.schema, searcher));
+        if let Ok(mut guard) = self.document_counts.lock() {
+            *guard = Some((generation, Arc::clone(&document_counts)));
         }
-        counts
+        document_counts
     }
 }
 
-fn doc_counts(schema: &Schema, searcher: &Searcher) -> DocCounts {
-    let mut counts = HashMap::new();
+fn count_documents_by_field(schema: &Schema, searcher: &Searcher) -> DocumentCounts {
+    let mut document_counts = HashMap::new();
     for (field, entry) in schema.fields() {
         if !matches!(entry.field_type(), FieldType::Str(options) if options.get_indexing_options().is_some())
         {
@@ -162,9 +162,9 @@ fn doc_counts(schema: &Schema, searcher: &Searcher) -> DocCounts {
                 }
             }
         }
-        counts.insert(field, count);
+        document_counts.insert(field, count);
     }
-    counts
+    document_counts
 }
 
 struct Engine {
@@ -222,7 +222,7 @@ fn side<F>(root: &Path, name: IndexName, schema: Schema, fields: F) -> Result<Si
         reader,
         fields,
         schema,
-        counts: Mutex::new(None),
+        document_counts: Mutex::new(None),
     })
 }
 
@@ -237,9 +237,9 @@ impl TantivyIndex {
             stems: Dictionary::open(dictionary_dir, DICTIONARY_THREADS, DICTIONARY_CACHED_WORDS)?,
         };
         let poems = engine.poems.reader.searcher();
-        engine.poems.counts(&poems);
+        engine.poems.document_counts(&poems);
         let poets = engine.poets.reader.searcher();
-        engine.poets.counts(&poets);
+        engine.poets.document_counts(&poets);
         let cpus = std::thread::available_parallelism().map_or(1, usize::from);
         Ok(Self {
             engine: Arc::new(engine),
@@ -268,23 +268,23 @@ impl TantivyIndex {
     }
 }
 
-struct Everything;
+struct CollectAll;
 
-struct SegmentMatches {
+struct CollectAllSegment {
     segment: SegmentOrdinal,
     found: Vec<(Score, DocAddress)>,
 }
 
-impl Collector for Everything {
+impl Collector for CollectAll {
     type Fruit = Vec<(Score, DocAddress)>;
-    type Child = SegmentMatches;
+    type Child = CollectAllSegment;
 
     fn for_segment(
         &self,
         segment: SegmentOrdinal,
         _reader: &SegmentReader,
-    ) -> tantivy::Result<SegmentMatches> {
-        Ok(SegmentMatches {
+    ) -> tantivy::Result<CollectAllSegment> {
+        Ok(CollectAllSegment {
             segment,
             found: Vec::new(),
         })
@@ -299,7 +299,7 @@ impl Collector for Everything {
     }
 }
 
-impl SegmentCollector for SegmentMatches {
+impl SegmentCollector for CollectAllSegment {
     type Fruit = Vec<(Score, DocAddress)>;
 
     fn collect(&mut self, doc: DocId, score: Score) {
@@ -311,11 +311,11 @@ impl SegmentCollector for SegmentMatches {
     }
 }
 
-struct Numbers {
+struct FastColumn {
     columns: Vec<Option<tantivy::columnar::Column<i64>>>,
 }
 
-impl Numbers {
+impl FastColumn {
     fn of(searcher: &Searcher, name: &str) -> Self {
         Self {
             columns: searcher
@@ -448,14 +448,14 @@ impl Engine {
     fn builder<'a>(
         &'a self,
         searcher: &'a Searcher,
-        counts: &'a DocCounts,
+        document_counts: &'a DocumentCounts,
         lengths: &'a [(TextField, Field)],
-    ) -> Builder<'a> {
-        Builder {
+    ) -> QueryBuilder<'a> {
+        QueryBuilder {
             analysis: &self.analysis,
             stems: &self.stems,
             searcher,
-            docs: counts,
+            docs: document_counts,
             lengths,
         }
     }
@@ -465,24 +465,24 @@ impl Engine {
         params: &PoemSearchParams,
     ) -> Result<SearchResults<Vec<PoemSearchResult>>, String> {
         let searcher = self.poems.reader.searcher();
-        let counts = self.poems.counts(&searcher);
-        let builder = self.builder(&searcher, &counts, &self.poems.fields.lengths);
+        let document_counts = self.poems.document_counts(&searcher);
+        let builder = self.builder(&searcher, &document_counts, &self.poems.fields.lengths);
         let plan = PoemQuery {
-            b: &builder,
-            f: &self.poems.fields,
+            builder: &builder,
+            fields: &self.poems.fields,
         }
         .plan(params);
-        let found = searcher
-            .search(plan.query.as_ref(), &Everything)
+        let collected = searcher
+            .search(plan.query.as_ref(), &CollectAll)
             .map_err(|error| error.to_string())?;
-        let ids = Numbers::of(&searcher, fast_fields::ID);
-        let (ranked, total_count): (Vec<(Score, DocAddress)>, u32) = if plan.has_text {
-            let primaries = Numbers::of(&searcher, fast_fields::PRIMARY_ID);
-            let mut best: HashMap<i64, (Score, i64, DocAddress)> = HashMap::new();
-            for (score, address) in found {
-                let id = ids.at(address);
-                let entry = best
-                    .entry(primaries.at(address))
+        let poem_ids = FastColumn::of(&searcher, fast_fields::ID);
+        let (ranked_matches, total_count): (Vec<(Score, DocAddress)>, u32) = if plan.has_text {
+            let primary_ids = FastColumn::of(&searcher, fast_fields::PRIMARY_ID);
+            let mut best_by_primary: HashMap<i64, (Score, i64, DocAddress)> = HashMap::new();
+            for (score, address) in collected {
+                let id = poem_ids.at(address);
+                let entry = best_by_primary
+                    .entry(primary_ids.at(address))
                     .or_insert((score, id, address));
                 let better = match score.total_cmp(&entry.0) {
                     Ordering::Greater => true,
@@ -493,21 +493,22 @@ impl Engine {
                     *entry = (score, id, address);
                 }
             }
-            let total_count = capped_count(best.len());
-            let mut groups: Vec<(Score, i64, DocAddress)> = best.into_values().collect();
-            groups.sort_by(|a, b| by_score(a.0, b.0).then_with(|| a.1.cmp(&b.1)));
+            let total_count = capped_count(best_by_primary.len());
+            let mut ranked_groups: Vec<(Score, i64, DocAddress)> =
+                best_by_primary.into_values().collect();
+            ranked_groups.sort_by(|a, b| by_score(a.0, b.0).then_with(|| a.1.cmp(&b.1)));
             (
-                groups
+                ranked_groups
                     .into_iter()
                     .map(|(score, _, address)| (score, address))
                     .collect(),
                 total_count,
             )
         } else {
-            let total_count = capped_count(found.len());
-            let mut matches: Vec<(Score, i64, DocAddress)> = found
+            let total_count = capped_count(collected.len());
+            let mut matches: Vec<(Score, i64, DocAddress)> = collected
                 .into_iter()
-                .map(|(score, address)| (score, ids.at(address), address))
+                .map(|(score, address)| (score, poem_ids.at(address), address))
                 .collect();
             if plan.favor_classical {
                 matches.sort_by(|a, b| by_score(a.0, b.0).then_with(|| b.1.cmp(&a.1)));
@@ -527,7 +528,7 @@ impl Engine {
             self.poems.fields.content_en,
             builder.tokens(Analyzer::English, &params.query),
         )];
-        let results = page(&ranked, params.offset, params.page_size)
+        let results = page(&ranked_matches, params.offset, params.page_size)
             .into_iter()
             .map(|(score, address)| {
                 let document: TantivyDocument =
@@ -554,7 +555,7 @@ impl Engine {
                 Ok(PoemSearchResult {
                     result_type: PoemResultType::Poem,
                     snippet,
-                    relevance: from_score(score),
+                    relevance: to_relevance(score),
                     title: poem.title_display,
                     slug: poem.slug,
                     poet: PoetRef {
@@ -580,7 +581,7 @@ impl Engine {
         })
     }
 
-    fn poets_found(
+    fn query_poet_rows(
         &self,
         query: &str,
         is_exact: bool,
@@ -588,8 +589,8 @@ impl Engine {
         locale: Option<&str>,
     ) -> Result<(Searcher, Vec<PoetIndexRow>), String> {
         let searcher = self.poets.reader.searcher();
-        let counts = self.poets.counts(&searcher);
-        let builder = self.builder(&searcher, &counts, &self.poets.fields.lengths);
+        let document_counts = self.poets.document_counts(&searcher);
+        let builder = self.builder(&searcher, &document_counts, &self.poets.fields.lengths);
         let searches_english = locale == Some(ENGLISH_LOCALE);
         let clause = poet_query(
             &builder,
@@ -600,7 +601,7 @@ impl Engine {
             searches_english,
         );
         let found = searcher
-            .search(clause.as_ref(), &Everything)
+            .search(clause.as_ref(), &CollectAll)
             .map_err(|error| error.to_string())?;
         let rows = found
             .into_iter()
@@ -617,7 +618,7 @@ impl Engine {
         &self,
         params: &PoetSearchParams,
     ) -> Result<SearchResults<Vec<PoetSearchResult>>, String> {
-        let (_, mut rows) = self.poets_found(
+        let (_, mut rows) = self.query_poet_rows(
             &params.query,
             params.is_exact,
             &params.eras,
@@ -638,7 +639,7 @@ impl Engine {
             .into_iter()
             .map(|row| PoetSearchResult {
                 result_type: PoetResultType::Poet,
-                relevance: from_score(row.score),
+                relevance: to_relevance(row.score),
                 name: row.poet.name_display,
                 slug: row.poet.slug,
                 era: Term {
@@ -658,7 +659,7 @@ impl Engine {
         params: &PoetListParams,
     ) -> Result<SearchResults<Page<PoetSummary, PoetCursorKey>>, String> {
         let (_, mut rows) =
-            self.poets_found(&params.query, false, &params.eras, params.locale.as_deref())?;
+            self.query_poet_rows(&params.query, false, &params.eras, params.locale.as_deref())?;
         rows.retain(|row| row.poet.poems_count > 0);
         let total_count = u32::try_from(rows.len()).unwrap_or(u32::MAX);
         let has_text = !params.query.is_empty();
@@ -667,7 +668,7 @@ impl Engine {
             .as_ref()
             .is_some_and(pagination::Cursor::is_before);
         let position = |row: &PoetIndexRow| PoetCursorKey {
-            score: has_text.then(|| from_score(row.score)),
+            score: has_text.then(|| to_relevance(row.score)),
             poem_count: row.poet.poems_count,
             name_sort: row.poet.name_sort.clone(),
             id: i32::try_from(row.poet.id).unwrap_or(i32::MAX),
