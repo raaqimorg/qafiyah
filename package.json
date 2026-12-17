@@ -128,7 +128,7 @@
     "sharp": "^0.35.5"
   },
   "lint-staged": {
-    "*.{ts,tsx,js,jsx,mjs,cjs}": "oxlint --type-aware --deny-warnings",
+    "*.{ts,tsx,js,jsx,mjs,cjs}": "oxlint --type-aware --deny-warnings --no-error-on-unmatched-pattern",
     "*": "oxfmt --check --no-error-on-unmatched-pattern",
     "*.astro": "prettier --check",
     "*.rs": "rustfmt --check --edition 2024",

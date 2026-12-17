@@ -33,7 +33,8 @@
     "**/coverage",
     "**/data",
     "**/env.d.ts",
-    "apps/web/.astro"
+    "apps/web/.astro",
+    "apps/api/vendor"
   ],
   "rules": {
     "react/react-in-jsx-scope": "off",

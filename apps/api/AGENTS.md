@@ -87,6 +87,8 @@ The database and the search index are behind traits, so the dependencies point i
   - `openapi/openapi.json` is the output of `build_openapi_document()`. The drift test in `site/openapi.rs` checks against it. To generate it again, run `bun run openapi:snapshot`.
   - Only `#[cfg(test)]` code includes this file, with `include_str!` at compile time. So if it moves or is missing, only `cargo test` is affected, never a release build.
   - `diesel/accounts.gen.rs` is the accounts Diesel schema that `database.rs` compiles in. The corpus schema is in `crates/corpus`. After a dump that changes the corpus schema, or after a new accounts migration, generate both again with `bun run db:schema`.
+- `vendor/scalar/`: the Scalar script of the docs page at `/v1/docs`, copied unchanged from `dist/browser/standalone.js` of the npm package `@scalar/api-reference`. The API embeds it and serves it at `/v1/docs/scalar-api-reference-<version>.js`, cached for a year.
+  - A test in `site/spec.rs` pins its sha256. To upgrade, replace the file, put the new version in its name and in `SCALAR_SCRIPT_PATH`, and update the sha256 in the test.
 
 ## Deliberate, non-obvious behavior
 

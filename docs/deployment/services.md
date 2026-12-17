@@ -171,7 +171,7 @@ TLS ends at Cloudflare. So the configuration is plain HTTP by design, and `$sche
   - The file is included at server scope. It is included again in every `location` that sets its own headers, because nginx then drops the inherited `add_header`.
 - The Content-Security-Policy is different for each host.
   - `apps/web/nginx-csp.conf` is for qafiyah.com and www. Its `connect-src` also lists the GitHub and Google avatar hosts (`avatars.githubusercontent.com`, `lh3.googleusercontent.com`). The account control in the navigation fetches the avatar of the signed-in user, to cache it. A new sign-in provider needs its avatar host there.
-  - `apps/web/nginx-csp-api.conf` is for api.qafiyah.com. Only this policy allows cdn.jsdelivr.net in `script-src`, for the Scalar docs UI.
+  - `apps/web/nginx-csp-api.conf` is for api.qafiyah.com and mcp.qafiyah.com. Its `script-src` allows only the API's own scripts and the inline script of the docs page. The API serves the Scalar script itself (`apps/api/AGENTS.md`, "vendor/scalar/").
 - The real visitor address comes from `X-Forwarded-For`.
   - Cloudflare adds the visitor as its last entry, after anything that the client sent. It also sends `CF-Connecting-IP` with the same address. This was verified on the wire on 2026-09-28: the two matched on every request, and Cloudflare refuses a client-sent `CF-Connecting-IP` with a 403.
   - The zone's **Remove visitor IP headers** Managed Transform is off. If it is turned on, it removes `CF-Connecting-IP`, and leaves the visitor as the only `X-Forwarded-For` entry. The rule below also handles that case.

@@ -110,3 +110,24 @@ async fn the_openapi_document_is_served_as_json() {
     assert_eq!(sent.header("content-type"), Some("application/json"));
     assert_eq!(sent.json()["paths"].as_object().expect("paths").len(), 30);
 }
+
+#[tokio::test]
+async fn the_scalar_script_is_served_as_immutable_javascript() {
+    let search_index = search_index().await;
+    let sent = send_request(
+        app_with(&search_index),
+        request("GET", "/v1/docs/scalar-api-reference-1.68.0.js"),
+    )
+    .await;
+    assert_eq!(sent.status, StatusCode::OK);
+    assert_eq!(
+        sent.header("content-type"),
+        Some("text/javascript; charset=utf-8")
+    );
+    assert_eq!(
+        sent.header("cache-control"),
+        Some("public, max-age=31536000, immutable")
+    );
+    assert!(sent.header("etag").is_none());
+    assert!(sent.body.contains("createApiReference"));
+}
