@@ -69,7 +69,7 @@ function useVerseImage(
         });
       },
       (error) => {
-        reportError('drawVerseImage failed', error, {
+        reportError('drawVerseCard failed', error, {
           feature: 'share-image',
           tags: { surface: 'client' },
         });
