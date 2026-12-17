@@ -95,17 +95,17 @@ echo "[db-init] filling random_poem_pool from the restored data..."
 psql -v ON_ERROR_STOP=1 --username "${POSTGRES_USER}" --dbname "${POSTGRES_DB}" \
   -c 'SELECT public.refresh_random_poem_pool();'
 
-if [[ -n "${PG_READER_PASSWORD:-}" ]]; then
+if [[ -n "${PG_API_PASSWORD:-}" ]]; then
   echo "[db-init] provisioning read-only role qafiyah_api..."
   psql -v ON_ERROR_STOP=1 --username "${POSTGRES_USER}" --dbname "${POSTGRES_DB}" <<'SQL'
-\getenv reader_pw PG_READER_PASSWORD
+\getenv api_pw PG_API_PASSWORD
 SELECT 'CREATE ROLE qafiyah_api LOGIN'
 WHERE NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'qafiyah_api')
 \gexec
 SET pg_stat_statements.track_utility = off;
 SET log_statement = 'none';
 SET log_min_error_statement = 'panic';
-ALTER ROLE qafiyah_api WITH LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOBYPASSRLS PASSWORD :'reader_pw';
+ALTER ROLE qafiyah_api WITH LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOBYPASSRLS PASSWORD :'api_pw';
 REVOKE ALL ON SCHEMA public FROM qafiyah_api;
 GRANT USAGE ON SCHEMA public TO qafiyah_api;
 GRANT SELECT ON ALL TABLES IN SCHEMA public TO qafiyah_api;
@@ -116,7 +116,7 @@ REVOKE CONNECT ON DATABASE :"dbname" FROM PUBLIC;
 GRANT CONNECT ON DATABASE :"dbname" TO qafiyah_api;
 SQL
 else
-  echo "[db-init] PG_READER_PASSWORD unset; skipping read-only role provisioning" >&2
+  echo "[db-init] PG_API_PASSWORD unset; skipping read-only role provisioning" >&2
 fi
 
 echo "[db-init] tagging database with dump ${dump_number}..."

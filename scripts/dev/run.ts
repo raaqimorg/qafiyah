@@ -483,7 +483,7 @@ async function shutdown(children: Watched[]): Promise<void> {
 
 process.env['LANG'] = 'en_US.UTF-8';
 process.env['POSTGRES_PASSWORD'] ??= 'qafiyah';
-process.env['PG_READER_PASSWORD'] ??= 'qafiyah-dev-pg-reader';
+process.env['PG_API_PASSWORD'] ??= 'qafiyah-dev-pg-reader';
 process.env['PG_ACCOUNTS_PASSWORD'] ??= 'qafiyah-dev-pg-accounts';
 process.env['PG_MONITOR_PASSWORD'] ??= 'qafiyah-dev-pg-monitor';
 process.env['GRAFANA_ADMIN_PASSWORD'] ??= 'qafiyah-dev-grafana';

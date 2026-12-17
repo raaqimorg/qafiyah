@@ -6,7 +6,7 @@
 2. **sops, age, and the VPS age key.** See `docs/deployment/secrets.md`. Every deploy generates the root `.env` from `secrets/prod.enc.env`, and adds `IMAGE_TAG` and `SENTRY_RELEASE` from the checked-out commit. Compose loads that file automatically for `${VAR}`. Never edit it on the server.
 3. **A Cloudflare Tunnel** (or an equivalent) for ingress and TLS. It reaches the gateway over loopback: both hosts go to `127.0.0.1:80`, and nginx routes by `Host`.
 
-The API's `DATABASE_URL` uses the read-only role `qafiyah_api`, with `PG_READER_PASSWORD` and `POSTGRES_DB`. Its `ACCOUNTS_DATABASE_URL` uses the role `qafiyah_accounts`, with `PG_ACCOUNTS_PASSWORD`. Local development needs no `.env`: `scripts/dev/compose.sh` sets default dev passwords (see `docs/development.md`).
+The API's `DATABASE_URL` uses the read-only role `qafiyah_api`, with `PG_API_PASSWORD` and `POSTGRES_DB`. Its `ACCOUNTS_DATABASE_URL` uses the role `qafiyah_accounts`, with `PG_ACCOUNTS_PASSWORD`. Local development needs no `.env`: `scripts/dev/compose.sh` sets default dev passwords (see `docs/development.md`).
 
 ## Starting the stack and seeding
 
@@ -197,7 +197,7 @@ On an empty data volume, `scripts/db/accounts-init.sh` creates the `qafiyah_acco
 
 These steps set up its password and backups on a new server:
 
-1. **Set `PG_ACCOUNTS_PASSWORD` in `secrets/prod.enc.env`.** Generate it with `openssl rand -hex 32`. Both the `db` and `api` services guard it with `:?`, so `docker compose` does not start without it. It must not equal `PG_READER_PASSWORD`.
+1. **Set `PG_ACCOUNTS_PASSWORD` in `secrets/prod.enc.env`.** Generate it with `openssl rand -hex 32`. Both the `db` and `api` services guard it with `:?`, so `docker compose` does not start without it. It must not equal `PG_API_PASSWORD`.
 2. **Create a private R2 bucket for backups, and a token that only it accepts.**
    - Do not use `qafiyah-assets`, which is public at `cdn.qafiyah.com`. The new bucket gets no public binding and no custom domain.
    - Add a lifecycle rule that deletes `accounts/` objects after 30 days.

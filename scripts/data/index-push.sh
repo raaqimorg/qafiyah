@@ -38,7 +38,7 @@ trap 'rm -rf "${build_root}"' EXIT
 port="$(./scripts/dev/compose.sh port db 5432)"
 
 echo "[index-push] building index/${folder} from the dev database..." >&2
-DATABASE_URL="postgresql://qafiyah_api:${PG_READER_PASSWORD:-qafiyah-dev-pg-reader}@${port}/qafiyah" \
+DATABASE_URL="postgresql://qafiyah_api:${PG_API_PASSWORD:-qafiyah-dev-pg-reader}@${port}/qafiyah" \
   SEARCH_INDEXER_FORCE=true \
   SEARCH_INDEX_DIR="${build_root}" \
   SEARCH_DICTIONARY_DIR="${PWD}/crates/search/hunspell/ar" \

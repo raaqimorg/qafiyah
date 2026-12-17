@@ -44,7 +44,7 @@ services:
       POSTGRES_USER: ${POSTGRES_USER:-qafiyah}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required (set it in .env)}
       POSTGRES_DB: ${POSTGRES_DB:-qafiyah}
-      PG_READER_PASSWORD: ${PG_READER_PASSWORD:?PG_READER_PASSWORD is required (set it in .env)}
+      PG_API_PASSWORD: ${PG_API_PASSWORD:?PG_API_PASSWORD is required (set it in .env)}
       PG_ACCOUNTS_PASSWORD: ${PG_ACCOUNTS_PASSWORD:?PG_ACCOUNTS_PASSWORD is required (set it in .env)}
     ports:
       - "127.0.0.1:5433:5432"
@@ -86,7 +86,7 @@ services:
     volumes:
       - search_index:/search-index
     environment:
-      DATABASE_URL: postgresql://qafiyah_api:${PG_READER_PASSWORD:?PG_READER_PASSWORD is required (set it in .env)}@db:5432/${POSTGRES_DB:-qafiyah}
+      DATABASE_URL: postgresql://qafiyah_api:${PG_API_PASSWORD:?PG_API_PASSWORD is required (set it in .env)}@db:5432/${POSTGRES_DB:-qafiyah}
       ACCOUNTS_DATABASE_URL: postgresql://qafiyah_accounts:${PG_ACCOUNTS_PASSWORD:?PG_ACCOUNTS_PASSWORD is required (set it in .env)}@db:5432/qafiyah_accounts
       SEARCH_INDEX_DIR: /search-index
       ENVIRONMENT: ${ENVIRONMENT:-production}
@@ -233,7 +233,7 @@ services:
       - search_index:/search-index
     environment:
       SEARCH_INDEX_DIR: /search-index
-      DATABASE_URL: postgresql://qafiyah_api:${PG_READER_PASSWORD:?PG_READER_PASSWORD is required (set it in .env)}@db:5432/${POSTGRES_DB:-qafiyah}
+      DATABASE_URL: postgresql://qafiyah_api:${PG_API_PASSWORD:?PG_API_PASSWORD is required (set it in .env)}@db:5432/${POSTGRES_DB:-qafiyah}
 
   db-monitor-role:
     image: postgres:18-alpine

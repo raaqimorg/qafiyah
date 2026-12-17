@@ -15,7 +15,7 @@ describe('serviceUrls', () => {
 
   test('honors explicit passwords and the database name', () => {
     const urls = serviceUrls({
-      PG_READER_PASSWORD: 'r',
+      PG_API_PASSWORD: 'r',
       PG_ACCOUNTS_PASSWORD: 'a',
       POSTGRES_DB: 'db',
     });

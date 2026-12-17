@@ -9,7 +9,7 @@ const HEX_D = 'd'.repeat(64);
 
 const VALID_PROD = [
   'POSTGRES_PASSWORD=postgres-password-0001',
-  'PG_READER_PASSWORD=reader-password-00002',
+  'PG_API_PASSWORD=api-password-00002',
   'PG_ACCOUNTS_PASSWORD=accounts-password-003',
   'PG_MONITOR_PASSWORD=pg-monitor-password-10',
   'GRAFANA_ADMIN_PASSWORD=grafana-admin-password-12',
