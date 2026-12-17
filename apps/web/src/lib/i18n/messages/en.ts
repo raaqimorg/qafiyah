@@ -240,7 +240,6 @@ export const en = {
     supportPrefix: 'If the problem continues, write to us at',
   },
   search: {
-    homeTagline: 'Arabic poetry reference',
     search: 'Search',
     filtersTitle: 'Filters',
     erasLabel: 'Eras',

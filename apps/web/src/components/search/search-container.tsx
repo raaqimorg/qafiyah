@@ -80,7 +80,7 @@ export function SearchShell({ messages }: { readonly messages: Messages }) {
       <div className="flex w-full flex-col gap-4 md:gap-6" dir={LOCALES[messages.locale].dir}>
         <div className="flex flex-col gap-10 md:gap-16">
           <h1 className="sr-only">{messages.siteName}</h1>
-          <p className={HOME_TITLE}>{text.homeTagline}</p>
+          <p className={HOME_TITLE}>{messages.tagline}</p>
           <div className="flex flex-col gap-4">
             <div className="w-full">
               <div className={SEARCH_FIELD.errorRow}></div>
@@ -207,7 +207,7 @@ export function SearchContainer({
       <div className="flex w-full flex-col gap-4 md:gap-6" dir={LOCALES[messages.locale].dir}>
         <div className="flex flex-col gap-10 md:gap-16">
           <h1 className="sr-only">{messages.siteName}</h1>
-          <p className={HOME_TITLE}>{text.homeTagline}</p>
+          <p className={HOME_TITLE}>{messages.tagline}</p>
           <div role="search" aria-label={text.search} className="flex flex-col gap-4">
             <SearchInput
               placeholder={text.poemsSearchPlaceholder}

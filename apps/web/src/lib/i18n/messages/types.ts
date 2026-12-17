@@ -20,7 +20,6 @@ type ErrorMessages = {
 };
 
 type SearchMessages = {
-  readonly homeTagline: string;
   readonly search: string;
   readonly filtersTitle: string;
   readonly erasLabel: string;

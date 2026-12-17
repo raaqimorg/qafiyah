@@ -274,7 +274,6 @@ export const ar = {
     supportPrefix: 'إن استمرت المشكلة، راسلنا على',
   },
   search: {
-    homeTagline: 'مرجع الشعر العربي',
     search: 'ابحث',
     filtersTitle: 'الفلاتر',
     erasLabel: 'العصور',
