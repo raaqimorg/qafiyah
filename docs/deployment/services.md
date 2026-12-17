@@ -180,7 +180,7 @@ TLS ends at Cloudflare. So the configuration is plain HTTP by design, and `$sche
   - It takes the rightmost address that it does not trust (`real_ip_recursive on`). So it ignores entries that a client adds on the left, and a peer on the default bridge cannot forge the address.
   - Every limit for each address uses this address: the web's `limit_req`, and the API's anonymous, IP-ceiling, and website-visitor buckets. So after any change to the proxy chain, make sure that `docker compose logs web` shows real client addresses, not the `172.28.x` or `172.29.x` gateway.
   - nginx gives the address to Astro as `X-Real-IP`, and overwrites any value from the client. The search proxy sends it on to the API.
-- The access log is one JSON line for each request (`log_format json`, `"source":"nginx"`). It has the visitor address, host, method, URI, status, bytes, `request_time`, `upstream_time`, and the page cache status. Alloy ships it to Loki, and the Edge dashboard reads the cache-hit ratio and the latency from it.
+- The access log is one JSON line for each request (`log_format json`, `"source":"nginx"`). It has the visitor address, host, method, URI, status, bytes, `request_time`, `upstream_time`, and the page cache status. Alloy ships it to Loki, and the Website nginx dashboard reads the cache-hit ratio and the latency from it.
 
 ## Web Application Firewall (`edge-gateway`)
 
@@ -233,7 +233,7 @@ Prometheus, Loki, Alloy, Grafana, postgres_exporter, blackbox_exporter, and the 
   - `db-monitor-role` sets `PG_MONITOR_PASSWORD` on the `qafiyah_monitor` Postgres role on every `up`. `bun run db:reseed` also sets it on the new database, before it swaps that database in.
   - A change to it in `secrets/prod.enc.env` takes effect on the next deploy.
 - **Disk:**
-  - Prometheus keeps 15 days or 1 GB in the `qafiyah-prometheus-data` volume, whichever is smaller. A wipe loses only history. Do it only when someone asks: `docker compose rm -sf prometheus && docker volume rm qafiyah-prometheus-data`, then `docker compose up -d prometheus`.
+  - Prometheus keeps 15 days or 2 GB in the `qafiyah-prometheus-data` volume, whichever is smaller. A wipe loses only history. Do it only when someone asks: `docker compose rm -sf prometheus && docker volume rm qafiyah-prometheus-data`, then `docker compose up -d prometheus`.
   - Loki keeps 7 days of logs in `qafiyah-loki-data`. Alloy limits each service to 10 lines a second, beyond a burst of 2,000. Loki cuts each line at 16 KB. So a flood of requests keeps Loki under about 1 GB.
   - Alloy keeps only its read positions, in `qafiyah-alloy-data`.
 

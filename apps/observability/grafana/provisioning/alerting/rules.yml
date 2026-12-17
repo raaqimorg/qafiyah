@@ -205,8 +205,8 @@ groups:
     folder: Qafiyah
     interval: 20s
     rules:
-      - uid: mcp-budget
-        title: MCP budget
+      - uid: mcp-hourly-limit
+        title: MCP hourly request limit
         condition: C
         data:
           - refId: A
@@ -230,9 +230,9 @@ groups:
         labels: { severity: warning, service: mcp }
         annotations:
           summary: >-
-            MCP calls used more than 80% of the hourly MCP budget. Find the top client values of the
-            web nginx lines with host mcp.qafiyah.com in Loki, and block them with a Cloudflare custom
-            rule for that hostname. Under a flood, Loki holds a sample (Alloy keeps 10 web lines a
+            MCP calls used more than 80% of the hourly MCP request limit. Find the top `client`
+            addresses of the website's nginx lines with host mcp.qafiyah.com in Loki, and block them
+            with a Cloudflare custom rule for that hostname. Under a flood, Loki holds a sample (Alloy keeps 10 web lines a
             second), so the counts are not totals.
 
       - uid: mcp-refusals
@@ -326,7 +326,7 @@ groups:
     folder: Qafiyah
     interval: 20s
     rules:
-      - uid: latency-api
+      - uid: api-latency-burn
         title: API latency burn
         condition: C
         data:
@@ -355,7 +355,7 @@ groups:
         annotations:
           summary: Over 14.4% of API requests outside search took longer than 300 ms, over both the last hour and the last 5 minutes.
 
-      - uid: latency-search
+      - uid: search-latency-burn
         title: Search latency burn
         condition: C
         data:
@@ -384,7 +384,7 @@ groups:
         annotations:
           summary: Over 14.4% of searches took longer than 1 s, over both the last hour and the last 5 minutes.
 
-      - uid: latency-web
+      - uid: web-latency-burn
         title: Website latency burn
         condition: C
         data:

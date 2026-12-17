@@ -1,6 +1,6 @@
 {
-  "uid": "edge",
-  "title": "Edge",
+  "uid": "web-nginx",
+  "title": "Website nginx",
   "tags": ["qafiyah"],
   "editable": true,
   "schemaVersion": 41,

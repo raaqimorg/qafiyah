@@ -42,7 +42,7 @@
       },
       "options": {
         "mode": "markdown",
-        "content": "**Up** means the last check passed: an HTTP probe of `/healthz` for the API and the website, and the exporter's connection for Postgres. **Unknown** means there is no data, so the check itself is not running; it never means up. **Metrics freshness** shows when Prometheus last scraped the API and when the website last pushed its numbers, so an empty latency view reads as a broken pipe, not as no traffic, and whether Loki (logs) and Alloy (log shipping, container and host metrics) are up. **Log lines dropped** counts what Alloy discarded because a service logged more than 10 lines a second beyond a burst of 2,000 (a flood); the metrics still count every request."
+        "content": "**Up** means the last check passed: an HTTP probe of `/healthz` for the API and the website, and the exporter's connection for Postgres. **Unknown** means there is no data, so the check itself is not running; it never means up. **Metrics freshness** shows when Prometheus last scraped the API and when the website last pushed its numbers, so an empty latency view reads as a broken pipe, not as no traffic, and whether Loki (logs) and Alloy (log shipping, container and host metrics) are up. **Log lines dropped** counts what Alloy discarded by the log line limit: at most 10 lines a second for each service, beyond a burst of 2,000 (a flood); the metrics still count every request."
       }
     },
     {
@@ -671,7 +671,7 @@
     },
     {
       "type": "stat",
-      "title": "Log lines dropped by the rate limit over the range",
+      "title": "Log lines dropped by the log line limit over the range",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
@@ -824,7 +824,7 @@
     },
     {
       "type": "timeseries",
-      "title": "MCP hourly budget used",
+      "title": "MCP hourly request limit used",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"

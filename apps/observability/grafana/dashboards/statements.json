@@ -1,6 +1,6 @@
 {
-  "uid": "slow-queries",
-  "title": "Slow queries",
+  "uid": "statements",
+  "title": "Statement time",
   "tags": ["qafiyah"],
   "editable": true,
   "schemaVersion": 41,
