@@ -21,7 +21,6 @@ import type { BrowsableTaxonomy } from '@/lib/browsable-taxonomies';
 const layout = {
   skipToContent: 'تخط إلى المحتوى',
   mainMenu: 'القائمة الرئيسية',
-  locales: { ar: 'العربية', en: 'الإنجليزية' },
   homeLabel: 'قافية - الرئيسة',
   menu: 'القائمة',
   nav: {
@@ -51,7 +50,7 @@ const layout = {
   randomPoemFailed: 'تعذر التحميل، اضغط لإعادة المحاولة',
   footer: {
     label: 'روابط الموقع',
-    links: 'روابط',
+    more: 'المزيد',
     colorScheme: 'المظهر',
     colorSchemeSystem: 'تلقائي',
     colorSchemeLight: 'فاتح',
@@ -60,6 +59,7 @@ const layout = {
     telegram: 'تلقرام',
     github: 'قتهب',
     about: 'من نحن',
+    switchLanguage: 'تغيير اللغة',
     sponsorship: 'الرعاية',
     developers: 'للمطورين',
     privacy: 'الخصوصية',
