@@ -6,7 +6,7 @@ import { collectPagedSlugs, nthSlugPage, parsePageParam, countPages } from './sl
 
 describe('countPages', () => {
   it('is at least 1', () => expect(countPages(0, POEM_SLUGS_PER_PAGE)).toBe(1));
-  it('ceils to the shard size', () => {
+  it('rounds up to whole pages', () => {
     expect(countPages(POEM_SLUGS_PER_PAGE, POEM_SLUGS_PER_PAGE)).toBe(1);
     expect(countPages(POEM_SLUGS_PER_PAGE + 1, POEM_SLUGS_PER_PAGE)).toBe(2);
   });

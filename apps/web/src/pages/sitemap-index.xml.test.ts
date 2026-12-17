@@ -14,7 +14,7 @@ const get = apiServer.GET as unknown as ReturnType<typeof vi.fn>;
 const locales = vi.mocked(listPublishedLocales);
 
 describe('GET /sitemap-index.xml', () => {
-  it('lists the root, poets, and taxonomies sitemaps plus one shard per page of poems', async () => {
+  it('lists the root, poets, and taxonomies sitemaps plus one sitemap per page of poem slugs', async () => {
     locales.mockResolvedValue([]);
     get.mockResolvedValue({
       data: { data: { totalCount: 45001 } },

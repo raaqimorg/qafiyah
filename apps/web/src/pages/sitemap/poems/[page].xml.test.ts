@@ -53,7 +53,7 @@ describe('GET /sitemap/poems/[page].xml', () => {
     expect(response.status).toBe(404);
   });
 
-  it('follows next to reach a later shard', async () => {
+  it('follows next to reach a later page', async () => {
     get
       .mockResolvedValueOnce({
         data: { data: { totalCount: POEM_SLUGS_PER_PAGE + 1 } },
@@ -75,7 +75,7 @@ describe('GET /sitemap/poems/[page].xml', () => {
     expect(get).toHaveBeenLastCalledWith('/poems/slugs', { params: { query: { cursor: 'n' } } });
   });
 
-  it('404s past the last shard', async () => {
+  it('404s past the last page', async () => {
     mockSlugs({
       data: { data: ['aBcD'], totalCount: 1, nextCursor: null, previousCursor: null },
       response: new Response(null, { status: 200 }),
@@ -84,7 +84,7 @@ describe('GET /sitemap/poems/[page].xml', () => {
     expect(response.status).toBe(404);
   });
 
-  it('404s when the shard is empty', async () => {
+  it('404s when the page is empty', async () => {
     mockSlugs({
       data: { data: [], totalCount: 0, nextCursor: null, previousCursor: null },
       response: new Response(null, { status: 200 }),

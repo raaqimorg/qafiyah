@@ -11,11 +11,11 @@ import type { APIRoute } from 'astro';
 
 export const GET: APIRoute = async () => {
   const [poemCount, locales] = await Promise.all([countPoems(), listPublishedLocales()]);
-  const poemShards = countPages(poemCount, POEM_SLUGS_PER_PAGE);
-  const localePaths = locales.flatMap((locale) => localeSitemapPaths(locale, poemShards));
+  const poemSlugPageCount = countPages(poemCount, POEM_SLUGS_PER_PAGE);
+  const localePaths = locales.flatMap((locale) => localeSitemapPaths(locale, poemSlugPageCount));
   const paths = [
     '/sitemap/root.xml',
-    ...Array.from({ length: poemShards }, (_, i) => `/sitemap/poems/${i + 1}.xml`),
+    ...Array.from({ length: poemSlugPageCount }, (_, i) => `/sitemap/poems/${i + 1}.xml`),
     '/sitemap/poets.xml',
     '/sitemap/taxonomies.xml',
     '/sitemap/words.xml',

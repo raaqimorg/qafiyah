@@ -2,13 +2,13 @@ import { SITE_URL } from '@/env';
 import { buildAlternates } from '@/lib/i18n/alternates';
 import { localePath, type TranslatedLocale } from '@/lib/i18n/locales';
 
-import type { SitemapEntry } from './xml';
+import type { SitemapUrl } from './xml';
 
-export function localeEntry(
+export function localeSitemapUrl(
   locale: TranslatedLocale,
   arabicPath: string,
   locales: readonly string[]
-): SitemapEntry {
+): SitemapUrl {
   return {
     loc: `${SITE_URL}${localePath(locale, arabicPath)}`,
     alternates: buildAlternates(arabicPath, locales).map((alternate) => ({
@@ -20,13 +20,13 @@ export function localeEntry(
 
 export function localeSitemapPaths(
   locale: TranslatedLocale,
-  poemShards: number
+  poemSlugPageCount: number
 ): readonly string[] {
-  if (poemShards === 0) return [];
+  if (poemSlugPageCount === 0) return [];
   return [
     `/sitemap/${locale}/pages.xml`,
     ...Array.from(
-      { length: poemShards },
+      { length: poemSlugPageCount },
       (_, index) => `/sitemap/${locale}/poems/${index + 1}.xml`
     ),
     `/sitemap/${locale}/poets.xml`,

@@ -4,8 +4,8 @@ import { listTaxonomyTerms } from '@/lib/seo/taxonomy-pages';
 import { CACHE_SITEMAP } from '@/lib/server/cache';
 import { listFeelings } from '@/lib/server/feelings';
 import { listPublishedLocales } from '@/lib/server/published-locales';
-import { localeEntry } from '@/lib/server/sitemap/locale-urls';
-import { urlsetXml, type SitemapEntry } from '@/lib/server/sitemap/xml';
+import { localeSitemapUrl } from '@/lib/server/sitemap/locale-urls';
+import { urlsetXml, type SitemapUrl } from '@/lib/server/sitemap/xml';
 import {
   feelingsUrl,
   feelingUrl,
@@ -26,23 +26,23 @@ export const GET: APIRoute = async ({ params }) => {
     listFeelings(),
     ...BROWSABLE_TAXONOMIES.map((section) => listTaxonomyTerms(section, locale)),
   ]);
-  const entry = (path: string): SitemapEntry => localeEntry(locale, path, locales);
-  const entries: readonly SitemapEntry[] = [
-    entry('/'),
-    entry('/about'),
-    entry('/developers'),
-    entry('/privacy'),
-    entry('/terms'),
-    entry(poetsUrl()),
-    entry(feelingsUrl()),
-    entry(wordEndingsUrl()),
+  const url = (path: string): SitemapUrl => localeSitemapUrl(locale, path, locales);
+  const urls: readonly SitemapUrl[] = [
+    url('/'),
+    url('/about'),
+    url('/developers'),
+    url('/privacy'),
+    url('/terms'),
+    url(poetsUrl()),
+    url(feelingsUrl()),
+    url(wordEndingsUrl()),
     ...BROWSABLE_TAXONOMIES.flatMap((section, index) => [
-      entry(taxonomyIndexUrl(section)),
-      ...(terms[index] ?? []).map((term) => entry(taxonomyUrl(section, term.slug))),
+      url(taxonomyIndexUrl(section)),
+      ...(terms[index] ?? []).map((term) => url(taxonomyUrl(section, term.slug))),
     ]),
-    ...feelings.map((feeling) => entry(feelingUrl(feeling.slug))),
+    ...feelings.map((feeling) => url(feelingUrl(feeling.slug))),
   ];
-  return new Response(urlsetXml(entries), {
+  return new Response(urlsetXml(urls), {
     headers: { 'Content-Type': 'application/xml; charset=utf-8', 'Cache-Control': CACHE_SITEMAP },
   });
 };

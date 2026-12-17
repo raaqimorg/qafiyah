@@ -11,11 +11,18 @@ import { routeLocale } from './lib/server/route-locale';
 
 import type { MiddlewareHandler } from 'astro';
 
-const record = requestDurationRecorder(OTEL_EXPORTER_OTLP_METRICS_ENDPOINT, hostname());
+const recordRequestDuration = requestDurationRecorder(
+  OTEL_EXPORTER_OTLP_METRICS_ENDPOINT,
+  hostname()
+);
 
 const timeRequests: MiddlewareHandler = (context, next) =>
-  record === undefined || !claimRequestTiming(context.locals)
+  recordRequestDuration === undefined || !claimRequestTiming(context.locals)
     ? next()
-    : timeRequest(record, { method: context.request.method, route: context.routePattern }, next);
+    : timeRequest(
+        recordRequestDuration,
+        { method: context.request.method, route: context.routePattern },
+        next
+      );
 
 export const onRequest = sequence(routeLocale, stripCachedTraceTags, handleRequest(), timeRequests);
