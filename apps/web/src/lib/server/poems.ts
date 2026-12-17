@@ -2,7 +2,15 @@ import { localeParam } from '@/lib/i18n/locales';
 import { poemUrl } from '@/lib/urls';
 import { DEFAULT_LOCALE, POEM_SLUGS_PER_PAGE, type Locale } from '@qafiyah/config';
 
-import { apiFailure, findInLocale, isNotFoundStatus, callApi, unwrap } from './call-api';
+import {
+  apiFailure,
+  callApi,
+  cursorParam,
+  fetchCursorPage,
+  findInLocale,
+  isNotFoundStatus,
+  unwrap,
+} from './call-api';
 import { apiServer } from './client';
 import { nthSlugPage, countPages } from './sitemap/slug-pages';
 
@@ -33,7 +41,7 @@ async function listPoemSlugs(
   cursor: string | undefined
 ): Promise<{ slugs: readonly string[]; nextCursor: string | null } | null> {
   const result = await callApi(() =>
-    apiServer.GET('/poems/slugs', { params: { query: cursor === undefined ? {} : { cursor } } })
+    apiServer.GET('/poems/slugs', { params: { query: cursorParam(cursor) } })
   );
   if (result.data === undefined) {
     if (isNotFoundStatus(result.status)) return null;
@@ -58,16 +66,16 @@ export function findKeptPoemPath(requested: string, poem: Pick<Poem, 'slug'>): s
   return poem.slug === requested ? null : poemUrl(poem.slug);
 }
 
-export async function listPoems(
+export function listPoems(
   filters: PoemFilters,
   cursor: string | undefined,
   locale: Locale = DEFAULT_LOCALE
 ): Promise<PoemSummaryPage | null> {
-  const result = await callApi(() =>
+  return fetchCursorPage(cursor, () =>
     apiServer.GET('/poems', {
       params: {
         query: {
-          ...(cursor === undefined ? {} : { cursor }),
+          ...cursorParam(cursor),
           poet: [...(filters.poet ?? [])],
           era: [...(filters.era ?? [])],
           theme: [...(filters.theme ?? [])],
@@ -79,10 +87,4 @@ export async function listPoems(
       },
     })
   );
-  if (result.data === undefined) {
-    if (isNotFoundStatus(result.status)) return null;
-    throw apiFailure(result);
-  }
-  if (cursor !== undefined && result.data.data.length === 0) return null;
-  return result.data;
 }

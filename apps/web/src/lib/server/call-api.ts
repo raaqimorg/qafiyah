@@ -74,6 +74,23 @@ export async function unwrap<E extends { readonly data: unknown }>(
   return result.data.data;
 }
 
+export function cursorParam(cursor: string | undefined): { readonly cursor?: string } {
+  return cursor === undefined ? {} : { cursor };
+}
+
+export async function fetchCursorPage<P extends { readonly data: readonly unknown[] }>(
+  cursor: string | undefined,
+  factory: () => Promise<FetchResult<P>>
+): Promise<P | null> {
+  const result = await callApi(factory);
+  if (result.data === undefined) {
+    if (isNotFoundStatus(result.status)) return null;
+    throw apiFailure(result);
+  }
+  if (cursor !== undefined && result.data.data.length === 0) return null;
+  return result.data;
+}
+
 function isInLocale(answeredLocale: string | null | undefined, requestedLocale: string): boolean {
   return requestedLocale === DEFAULT_LOCALE || answeredLocale === requestedLocale;
 }

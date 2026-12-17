@@ -1,7 +1,7 @@
 import { localeParam } from '@/lib/i18n/locales';
 import { DEFAULT_LOCALE, type Locale } from '@qafiyah/config';
 
-import { apiFailure, findInLocale, isNotFoundStatus, callApi, unwrap } from './call-api';
+import { cursorParam, fetchCursorPage, findInLocale, unwrap } from './call-api';
 import { apiServer } from './client';
 
 import type { WordEndingSlug } from '@/lib/api/brands';
@@ -27,23 +27,17 @@ export const findWordEnding = (
     })
   );
 
-export async function listWordEndingWords(
+export function listWordEndingWords(
   slug: WordEndingSlug,
   cursor: string | undefined,
   locale: Locale = DEFAULT_LOCALE
 ): Promise<WordEndingWordPage | null> {
-  const result = await callApi(() =>
+  return fetchCursorPage(cursor, () =>
     apiServer.GET('/word-endings/{slug}/words', {
       params: {
         path: { slug },
-        query: { ...localeParam(locale), ...(cursor === undefined ? {} : { cursor }) },
+        query: { ...localeParam(locale), ...cursorParam(cursor) },
       },
     })
   );
-  if (result.data === undefined) {
-    if (isNotFoundStatus(result.status)) return null;
-    throw apiFailure(result);
-  }
-  if (cursor !== undefined && result.data.data.length === 0) return null;
-  return result.data;
 }
