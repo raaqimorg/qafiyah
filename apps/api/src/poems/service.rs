@@ -142,7 +142,7 @@ fn build_share_text(poem: &RandomPoemRow, roll: f64) -> Option<String> {
     let share_text = format!("{}\n{}\n\n{}", pick.0, pick.1, poem.poet_name)
         .trim()
         .to_string();
-    (share_text.encode_utf16().count() <= MAX_SHARE_TEXT_LENGTH).then_some(share_text)
+    (share_text.chars().count() <= MAX_SHARE_TEXT_LENGTH).then_some(share_text)
 }
 
 async fn get_random_poem_row(poems: &dyn PoemRepository) -> Result<RandomPoemRow, PoemError> {
@@ -384,13 +384,25 @@ mod tests {
             verses: vec![format!("{part}*{part}")],
             slug: "TnKK".into(),
         };
-        let share_text = build_share_text(&at_cap, 0.0).expect("exactly 280 units");
-        assert_eq!(share_text.encode_utf16().count(), MAX_SHARE_TEXT_LENGTH);
+        let share_text = build_share_text(&at_cap, 0.0).expect("exactly 280 characters");
+        assert_eq!(share_text.chars().count(), MAX_SHARE_TEXT_LENGTH);
         let over = RandomPoemRow {
             poet_name: "xy".into(),
             verses: vec![format!("{part}*{part}")],
             slug: "TnKK".into(),
         };
         assert!(build_share_text(&over, 0.0).is_none());
+    }
+
+    #[test]
+    fn a_share_text_counts_an_emoji_as_one_character() {
+        let part = "ا".repeat(138);
+        let row = RandomPoemRow {
+            poet_name: "\u{1F4DC}".into(),
+            verses: vec![format!("{part}*{part}")],
+            slug: "TnKK".into(),
+        };
+        let share_text = build_share_text(&row, 0.0).expect("exactly 280 characters");
+        assert_eq!(share_text.chars().count(), MAX_SHARE_TEXT_LENGTH);
     }
 }

@@ -178,14 +178,6 @@ These departures are not approved yet. A full scan found them on 2026-09-24. The
 - **Normal approach:** format every number with one `Intl.NumberFormat`.
 - **Status:** Needs review
 
-### Some lengths are counted in UTF-16 code units
-
-- **What:** the share text and the longest search snippet are counted with `encode_utf16().count()`.
-- **Where:** `apps/api/src/poems/service.rs`, `apps/api/src/search/service.rs`
-- **Why it's unusual:** Rust counts text in `char`s. These two lengths follow JavaScript's `String.length` so that they match the web client.
-- **Normal approach:** `chars().count()`.
-- **Status:** Needs review
-
 ### `.env` is read by five different parsers
 
 - **What:** five readers parse the root `.env`: bash `source`, Docker Compose, Bun's auto-load, a grep regex, and a custom dotenv parser. Dev passwords are hard-coded in four places.

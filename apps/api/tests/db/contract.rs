@@ -649,7 +649,7 @@ async fn the_random_poem_answers_with_a_slug_or_a_share_text() {
     assert_eq!(slug.body.len(), 4);
     let share_text = h.get("/v1/poems/random?option=shareText").await;
     assert_eq!(share_text.status, StatusCode::OK, "{}", share_text.body);
-    assert!(share_text.body.encode_utf16().count() <= 280);
+    assert!(share_text.body.chars().count() <= 280);
     assert!(share_text.body.contains('\n'));
     assert_eq!(
         h.get("/v1/poems/random?option=verses").await.status,

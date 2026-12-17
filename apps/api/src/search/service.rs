@@ -40,7 +40,7 @@ fn longest_mark_span(part: Option<&&str>) -> usize {
             break;
         };
         if let Some(marked) = after_open.get(..close_at) {
-            longest = longest.max(marked.encode_utf16().count());
+            longest = longest.max(marked.chars().count());
         }
         let Some(remainder) = after_open.get(close_at.saturating_add(MARK_CLOSE.len())..) else {
             break;
@@ -158,10 +158,10 @@ mod tests {
     }
 
     #[test]
-    fn measures_a_span_in_utf16_code_units() {
+    fn measures_a_span_in_characters() {
         assert_eq!(longest_mark_span(Some(&"<mark>ab</mark>")), 2);
         assert_eq!(longest_mark_span(Some(&"<mark>عربي</mark>")), 4);
-        assert_eq!(longest_mark_span(Some(&"<mark>\u{1F4DC}</mark>")), 2);
+        assert_eq!(longest_mark_span(Some(&"<mark>\u{1F4DC}</mark>")), 1);
         assert_eq!(longest_mark_span(Some(&"no marks here")), 0);
         assert_eq!(longest_mark_span(Some(&"<mark>unclosed")), 0);
         assert_eq!(longest_mark_span(None), 0);

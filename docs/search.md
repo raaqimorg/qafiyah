@@ -365,7 +365,7 @@ The indexer stores the character span of every word of `content`, `.stemmed`, an
 The API then picks one stored row to show. It splits the content on the newline. So a snippet is always one full verse or one single line, and never joins two rows. It scores each row by its longest single `<mark>` run. Three details are important:
 
 - A phrase can be highlighted across a `*` or a newline, because the tokenizer treats both as ordinary separators. So one `<mark>` can open in one hemistich or row, and close in the next. Before scoring, the API closes such a mark at the end of its part, and opens it again at the start of the next part. So every part has balanced tags, and each part of the mark counts for its own row.
-- The run is measured in **UTF-16 code units**, to match the JavaScript client.
+- The run is measured in **characters** (Unicode scalar values).
 - The comparison is strictly greater. So on a tie, the **earlier** row wins. The `keeps_the_first_of_two_equal_spans` test checks this.
 
 With no highlight, the API uses the first row.
