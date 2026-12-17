@@ -1,13 +1,13 @@
 import appleTouchIcon from '@/assets/images/apple-touch-icon.png';
 import wordmarkUrl from '@/assets/images/logo.svg?url';
+import openGraphImageEn from '@/assets/images/open-graph-en.png';
 import openGraphImage from '@/assets/images/open-graph.png';
 import organizationLogo from '@/assets/images/organization-logo.png';
-import { DEFAULT_LOCALE } from '@qafiyah/config';
+import { DEFAULT_LOCALE, type Locale } from '@qafiyah/config';
 
 export const SITE_NAME_AR = 'قافية';
 export const SITE_NAME_EN = 'Qafiyah';
 
-const OPEN_GRAPH_URL_PATH = openGraphImage.src;
 export const SITE_LOGO_PATH = organizationLogo.src;
 export const SITE_WORDMARK_PATH = wordmarkUrl;
 export const APPLE_TOUCH_ICON_PATH = appleTouchIcon.src;
@@ -23,13 +23,22 @@ export type SocialImage = {
   readonly height?: number | undefined;
 };
 
-export const DEFAULT_SOCIAL_IMAGE = {
-  url: OPEN_GRAPH_URL_PATH,
-  alt: SITE_TITLE,
-  mimeType: 'image/png',
-  width: 1200,
-  height: 630,
-} as const satisfies SocialImage;
+export const DEFAULT_SOCIAL_IMAGES = {
+  ar: {
+    url: openGraphImage.src,
+    alt: SITE_TITLE,
+    mimeType: 'image/png',
+    width: 1200,
+    height: 630,
+  },
+  en: {
+    url: openGraphImageEn.src,
+    alt: SITE_NAME_EN,
+    mimeType: 'image/png',
+    width: 1200,
+    height: 630,
+  },
+} as const satisfies Record<Locale, SocialImage>;
 
 export const LOGO_SOCIAL_IMAGE = {
   url: SITE_LOGO_PATH,
