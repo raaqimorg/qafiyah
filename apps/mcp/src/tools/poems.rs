@@ -7,9 +7,7 @@ use schemars::JsonSchema;
 use serde::Deserialize;
 use serde_json::{Value, json};
 
-use super::results::{
-    Subject, add_url, add_url_at, add_urls_to_poems, each_at, poem_url, poet_url,
-};
+use super::results::{Page, SiteUrl, Subject, add_url, add_url_at, add_urls_to_poems, each_at};
 use super::slugs::{FOUR_LETTER_PATTERN, is_four_letter_slug};
 use super::{McpServer, QueryParams, add_param, add_repeated_param, parse_and_shape};
 use crate::observability::metrics::Tool;
@@ -61,24 +59,24 @@ pub struct PoemInput {
     pub slug: String,
 }
 
-pub fn shape_poems(response: &mut Value) {
-    add_urls_to_poems(response, "/data");
+pub fn shape_poems(response: &mut Value, site: &SiteUrl) {
+    add_urls_to_poems(response, "/data", site);
 }
 
-pub fn shape_poem(response: &mut Value, max_character_count: usize) {
+pub fn shape_poem(response: &mut Value, site: &SiteUrl, max_character_count: usize) {
     if let Some(data) = response.get_mut("data").and_then(Value::as_object_mut) {
         data.remove("keywords");
     }
-    add_url_at(response, "/data", poem_url);
-    add_url_at(response, "/data/poet", poet_url);
+    add_url_at(response, "/data", site, Page::Poem);
+    add_url_at(response, "/data/poet", site, Page::Poet);
     for pointer in ["/data/nextPoem", "/data/previousPoem", "/data/variantOf"] {
-        add_url_at(response, pointer, poem_url);
+        add_url_at(response, pointer, site, Page::Poem);
     }
     for variant in each_at(response, "/data/variants") {
-        add_url(variant, poem_url);
+        add_url(variant, site, Page::Poem);
     }
-    add_urls_to_poems(response, "/data/relatedPoems");
-    cap_poem(response, max_character_count);
+    add_urls_to_poems(response, "/data/relatedPoems", site);
+    cap_poem(response, site, max_character_count);
 }
 
 fn verse_character_count(verse: &Value) -> usize {
@@ -91,7 +89,7 @@ fn verse_character_count(verse: &Value) -> usize {
         .fold(0, usize::saturating_add)
 }
 
-pub fn cap_poem(response: &mut Value, max_character_count: usize) {
+pub fn cap_poem(response: &mut Value, site: &SiteUrl, max_character_count: usize) {
     let Some(data) = response.get_mut("data").and_then(Value::as_object_mut) else {
         return;
     };
@@ -115,7 +113,10 @@ pub fn cap_poem(response: &mut Value, max_character_count: usize) {
         .get("verseCount")
         .and_then(Value::as_u64)
         .map_or_else(|| verses.len().to_string(), |count| count.to_string());
-    let url = data.get("slug").and_then(Value::as_str).map(poem_url);
+    let url = data
+        .get("slug")
+        .and_then(Value::as_str)
+        .map(|slug| site.page(Page::Poem, slug));
     let note = match url {
         Some(url) => format!(
             "This result shows {shown_verse_count} of {total_verse_count} verses, to stay within the size that assistants accept. The whole poem is at {url}."
@@ -156,7 +157,7 @@ impl McpServer {
                 &request_parts,
                 &["poems"],
                 &query_params,
-                |body| parse_and_shape(body, shape_poems),
+                |body, site| parse_and_shape(body, |value| shape_poems(value, site)),
             )
             .await)
     }
@@ -182,7 +183,9 @@ impl McpServer {
                 &request_parts,
                 &["poems", &input.slug],
                 &QueryParams::new(),
-                |body| parse_and_shape(body, |value| shape_poem(value, max_character_count)),
+                |body, site| {
+                    parse_and_shape(body, |value| shape_poem(value, site, max_character_count))
+                },
             )
             .await)
     }
@@ -204,10 +207,10 @@ impl McpServer {
                 &request_parts,
                 &["poems", "random"],
                 &query_params,
-                |body| {
+                |body, site| {
                     let slug = body.trim();
                     is_four_letter_slug(slug)
-                        .then(|| json!({ "slug": slug, "url": poem_url(slug) }))
+                        .then(|| json!({ "slug": slug, "url": site.page(Page::Poem, slug) }))
                 },
             )
             .await)
@@ -221,6 +224,7 @@ mod tests {
     use serde_json::{Value, json};
 
     use super::*;
+    use crate::config::PRODUCTION_SITE_URL;
     use crate::test_support::{FakeApi, body, only_request, request_parts, server, serving};
 
     #[tokio::test]
@@ -314,7 +318,11 @@ mod tests {
             "verseCount": 3,
             "verses": [["aaaa", "bbbb"], ["cccc", "dddd"], ["eeee", "ffff"]],
         }});
-        cap_poem(&mut response, max_character_count);
+        cap_poem(
+            &mut response,
+            &SiteUrl::new(PRODUCTION_SITE_URL),
+            max_character_count,
+        );
         response
     }
 
@@ -340,7 +348,7 @@ mod tests {
             "verseCount": 1,
             "verses": [["a", "b"]],
         }});
-        shape_poem(&mut response, 1_000);
+        shape_poem(&mut response, &SiteUrl::new(PRODUCTION_SITE_URL), 1_000);
         assert!(response["data"].get("keywords").is_none());
         assert_eq!(response["data"]["verses"], json!([["a", "b"]]));
     }

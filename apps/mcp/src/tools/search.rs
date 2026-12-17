@@ -7,7 +7,7 @@ use schemars::JsonSchema;
 use serde::Deserialize;
 use serde_json::Value;
 
-use super::results::{add_urls_to_poems, add_urls_to_poets};
+use super::results::{SiteUrl, add_urls_to_poems, add_urls_to_poets};
 use super::{McpServer, QueryParams, add_param, add_repeated_param, parse_and_shape};
 use crate::observability::metrics::Tool;
 
@@ -87,9 +87,9 @@ pub struct SearchInput {
     pub exact: Option<bool>,
 }
 
-pub fn shape_search(response: &mut Value) {
-    add_urls_to_poems(response, "/poems/data");
-    add_urls_to_poets(response, "/poets/data");
+pub fn shape_search(response: &mut Value, site: &SiteUrl) {
+    add_urls_to_poems(response, "/poems/data", site);
+    add_urls_to_poets(response, "/poets/data", site);
 }
 
 #[tool_router(router = search_router, vis = "pub(super)")]
@@ -130,7 +130,7 @@ impl McpServer {
                 &request_parts,
                 &["search"],
                 &query_params,
-                |body| parse_and_shape(body, shape_search),
+                |body, site| parse_and_shape(body, |value| shape_search(value, site)),
             )
             .await)
     }

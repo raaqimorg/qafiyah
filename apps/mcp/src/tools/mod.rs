@@ -23,7 +23,7 @@ use crate::api::{ApiClient, ApiFailure, ApiReply};
 use crate::client_ip::forwarded_client_ip;
 use crate::observability::metrics::{Metrics, Outcome, Tool};
 use crate::observability::tracing::{TARGET, mark_failed};
-use results::Subject;
+use results::{Page, SiteUrl, Subject};
 use slugs::is_four_letter_slug;
 
 const INSTRUCTIONS: &str = "Qafiyah (qafiyah.com) is an open catalog of Arabic poetry: poems, poets, eras, meters, rhymes, themes, collections, and the feelings that verses express. Search in Arabic. Quote verses exactly as the tools give them, never from memory, and give the qafiyah.com url of each poem or poet you quote.";
@@ -35,6 +35,7 @@ pub struct McpServer {
     api: ApiClient,
     trusted_proxies: Arc<[IpNet]>,
     metrics: Metrics,
+    site_url: SiteUrl,
     max_poem_character_count: usize,
 }
 
@@ -74,6 +75,7 @@ fn add_repeated_param(query_params: &mut QueryParams, name: &'static str, values
 }
 
 fn former_slug_outcome(
+    site: &SiteUrl,
     tool: Tool,
     subject: Option<Subject>,
     location: &str,
@@ -84,8 +86,8 @@ fn former_slug_outcome(
         .and_then(|path| path.rsplit('/').next())
         .filter(|slug| is_four_letter_slug(slug));
     let url = match (subject, slug) {
-        (Some(Subject::Poem), Some(slug)) => Some(results::poem_url(slug)),
-        (Some(Subject::Poet), Some(slug)) => Some(results::poet_url(slug)),
+        (Some(Subject::Poem), Some(slug)) => Some(site.page(Page::Poem, slug)),
+        (Some(Subject::Poet), Some(slug)) => Some(site.page(Page::Poet, slug)),
         _ => None,
     };
     match (slug, url) {
@@ -114,12 +116,14 @@ impl McpServer {
         api: ApiClient,
         trusted_proxies: Arc<[IpNet]>,
         metrics: Metrics,
+        site_url: SiteUrl,
         max_poem_character_count: usize,
     ) -> Self {
         Self {
             api,
             trusted_proxies,
             metrics,
+            site_url,
             max_poem_character_count,
         }
     }
@@ -136,7 +140,7 @@ impl McpServer {
         request_parts: &Parts,
         path_segments: &[&str],
         query_params: &QueryParams,
-        shape: impl FnOnce(&str) -> Option<Value>,
+        shape: impl FnOnce(&str, &SiteUrl) -> Option<Value>,
     ) -> CallToolResult {
         let started = Instant::now();
         let peer = request_parts
@@ -157,14 +161,16 @@ impl McpServer {
             .instrument(span.clone())
             .await;
         let (outcome, result) = match reply {
-            Ok(ApiReply::Body(body)) => match shape(&body) {
+            Ok(ApiReply::Body(body)) => match shape(&body, &self.site_url) {
                 Some(value) => (Outcome::Ok, success(&value)),
                 None => (
                     Outcome::Unavailable,
                     error(results::failure_text(&ApiFailure::Unavailable, subject)),
                 ),
             },
-            Ok(ApiReply::FormerSlug(location)) => former_slug_outcome(tool, subject, &location),
+            Ok(ApiReply::FormerSlug(location)) => {
+                former_slug_outcome(&self.site_url, tool, subject, &location)
+            }
             Err(failure) => (
                 Outcome::from(&failure),
                 error(results::failure_text(&failure, subject)),

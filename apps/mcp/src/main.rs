@@ -11,6 +11,7 @@ use qafiyah_mcp::config::Config;
 use qafiyah_mcp::observability::metrics::Metrics;
 use qafiyah_mcp::tools::McpServer;
 use qafiyah_mcp::tools::poems::MAX_POEM_CHARACTER_COUNT;
+use qafiyah_mcp::tools::results::SiteUrl;
 
 fn main() {
     let traces = qafiyah_mcp::observability::tracing::from_env();
@@ -68,6 +69,7 @@ async fn run(config: Config) {
         api_client,
         Arc::from(config.trusted_proxies.clone()),
         metrics.clone(),
+        SiteUrl::new(&config.site_url),
         MAX_POEM_CHARACTER_COUNT,
     );
     let listener = match tokio::net::TcpListener::bind(("0.0.0.0", config.port)).await {
