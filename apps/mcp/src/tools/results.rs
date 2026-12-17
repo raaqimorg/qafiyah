@@ -1,8 +1,31 @@
+use std::sync::Arc;
+
 use serde_json::Value;
 
 use crate::api::ApiFailure;
 
-pub const PRODUCTION_SITE_URL: &str = "https://qafiyah.com";
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Page {
+    Poem,
+    Poet,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct SiteUrl(Arc<str>);
+
+impl SiteUrl {
+    pub fn new(base: &str) -> Self {
+        Self(Arc::from(base.trim_end_matches('/')))
+    }
+
+    pub fn page(&self, page: Page, slug: &str) -> String {
+        let folder = match page {
+            Page::Poem => "poems",
+            Page::Poet => "poets",
+        };
+        format!("{}/{folder}/{slug}", self.0)
+    }
+}
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Subject {
@@ -32,28 +55,20 @@ impl Subject {
     }
 }
 
-pub fn poem_url(slug: &str) -> String {
-    format!("{PRODUCTION_SITE_URL}/poems/{slug}")
-}
-
-pub fn poet_url(slug: &str) -> String {
-    format!("{PRODUCTION_SITE_URL}/poets/{slug}")
-}
-
-pub fn add_url(object: &mut Value, url_of: fn(&str) -> String) {
+pub fn add_url(object: &mut Value, site: &SiteUrl, page: Page) {
     let Some(map) = object.as_object_mut() else {
         return;
     };
     let Some(slug) = map.get("slug").and_then(Value::as_str) else {
         return;
     };
-    let url = url_of(slug);
+    let url = site.page(page, slug);
     map.insert("url".into(), Value::String(url));
 }
 
-pub(super) fn add_url_at(response: &mut Value, pointer: &str, url_of: fn(&str) -> String) {
+pub(super) fn add_url_at(response: &mut Value, pointer: &str, site: &SiteUrl, page: Page) {
     if let Some(object) = response.pointer_mut(pointer) {
-        add_url(object, url_of);
+        add_url(object, site, page);
     }
 }
 
@@ -68,16 +83,16 @@ pub(super) fn each_at<'a>(
         .flatten()
 }
 
-pub(super) fn add_urls_to_poems(response: &mut Value, pointer: &str) {
+pub(super) fn add_urls_to_poems(response: &mut Value, pointer: &str, site: &SiteUrl) {
     for poem in each_at(response, pointer) {
-        add_url(poem, poem_url);
-        add_url_at(poem, "/poet", poet_url);
+        add_url(poem, site, Page::Poem);
+        add_url_at(poem, "/poet", site, Page::Poet);
     }
 }
 
-pub(super) fn add_urls_to_poets(response: &mut Value, pointer: &str) {
+pub(super) fn add_urls_to_poets(response: &mut Value, pointer: &str, site: &SiteUrl) {
     for poet in each_at(response, pointer) {
-        add_url(poet, poet_url);
+        add_url(poet, site, Page::Poet);
     }
 }
 
@@ -142,17 +157,25 @@ mod tests {
 
     #[test]
     fn a_url_is_the_website_page_of_the_slug() {
-        assert_eq!(poem_url("Abcd"), "https://qafiyah.com/poems/Abcd");
-        assert_eq!(poet_url("Wxyz"), "https://qafiyah.com/poets/Wxyz");
+        let site = SiteUrl::new("https://qafiyah.com/");
+        assert_eq!(
+            site.page(Page::Poem, "Abcd"),
+            "https://qafiyah.com/poems/Abcd"
+        );
+        assert_eq!(
+            site.page(Page::Poet, "Wxyz"),
+            "https://qafiyah.com/poets/Wxyz"
+        );
     }
 
     #[test]
     fn an_item_without_a_slug_gets_no_url() {
+        let site = SiteUrl::new("https://qafiyah.com");
         let mut item = json!({ "title": "x" });
-        add_url(&mut item, poem_url);
+        add_url(&mut item, &site, Page::Poem);
         assert_eq!(item, json!({ "title": "x" }));
         let mut number = json!({ "slug": 7 });
-        add_url(&mut number, poem_url);
+        add_url(&mut number, &site, Page::Poem);
         assert_eq!(number, json!({ "slug": 7 }));
     }
 

@@ -119,9 +119,11 @@ mod tests {
 
     use super::*;
     use crate::api::ApiClient;
+    use crate::config::PRODUCTION_SITE_URL;
     use crate::observability::metrics::Metrics;
     use crate::test_support::FakeApi;
     use crate::tools::McpServer;
+    use crate::tools::results::SiteUrl;
 
     const ACCEPT: &str = "application/json, text/event-stream";
 
@@ -136,6 +138,7 @@ mod tests {
             ApiClient::new(&fake.url, None, Duration::from_secs(2)).expect("a client"),
             Arc::from(Vec::<IpNet>::new()),
             Metrics::default(),
+            SiteUrl::new(PRODUCTION_SITE_URL),
             1_000,
         );
         (fake, app(server, allowed_hosts))
@@ -337,6 +340,7 @@ mod tests {
             ApiClient::new(&fake.url, None, Duration::from_secs(2)).expect("a client"),
             Arc::from(vec![trusted_proxy.parse::<IpNet>().expect("a network")]),
             Metrics::default(),
+            SiteUrl::new(PRODUCTION_SITE_URL),
             1_000,
         );
         let listener = tokio::net::TcpListener::bind("127.0.0.1:0")
