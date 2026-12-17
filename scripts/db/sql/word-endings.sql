@@ -1,34 +1,5 @@
-CREATE TABLE IF NOT EXISTS public.words (
-  word text PRIMARY KEY,
-  uses integer NOT NULL CHECK (uses > 0),
-  final_uses integer NOT NULL CHECK (final_uses >= 0)
-);
-
-CREATE TABLE IF NOT EXISTS public.word_ending_slugs (
-  ending text PRIMARY KEY,
-  slug text NOT NULL UNIQUE CHECK (slug ~ '^[A-Za-z]{4}$')
-);
-
-CREATE TABLE IF NOT EXISTS public.word_endings (
-  ending text PRIMARY KEY,
-  slug text NOT NULL UNIQUE,
-  parent text,
-  words_count integer NOT NULL
-);
-
-CREATE INDEX IF NOT EXISTS idx_word_endings_parent ON public.word_endings (parent);
-
-CREATE TABLE IF NOT EXISTS public.word_ending_words (
-  ending text NOT NULL,
-  rank integer NOT NULL,
-  word text NOT NULL,
-  uses integer NOT NULL,
-  final_uses integer NOT NULL,
-  PRIMARY KEY (ending, rank)
-);
-
 CREATE OR REPLACE FUNCTION public.count_verse_words()
-RETURNS TABLE (word text, uses bigint, final_uses bigint)
+RETURNS TABLE (word text, use_count bigint, final_use_count bigint)
 LANGUAGE sql
 STABLE
 SET search_path TO ''
@@ -72,21 +43,21 @@ BEGIN
   DELETE FROM public.word_ending_words;
   DELETE FROM public.word_endings;
 
-  INSERT INTO public.word_ending_words (ending, rank, word, uses, final_uses)
+  INSERT INTO public.word_ending_words (ending, rank, word, use_count, final_use_count)
   SELECT listed.ending,
          row_number() OVER (
            PARTITION BY listed.ending
-           ORDER BY listed.final_uses DESC, listed.uses DESC, listed.word
+           ORDER BY listed.final_use_count DESC, listed.use_count DESC, listed.word
          ),
-         listed.word, listed.uses, listed.final_uses
+         listed.word, listed.use_count, listed.final_use_count
   FROM (
-    SELECT right(w.word, letters) AS ending, w.word, w.uses, w.final_uses,
-           count(*) OVER (PARTITION BY right(w.word, letters)) AS words_count
+    SELECT right(w.word, letters) AS ending, w.word, w.use_count, w.final_use_count,
+           count(*) OVER (PARTITION BY right(w.word, letters)) AS word_count
     FROM public.words w
     CROSS JOIN generate_series(1, max_ending_letters) AS letters
     WHERE char_length(w.word) > letters
   ) listed
-  WHERE listed.words_count >= min_ending_words;
+  WHERE listed.word_count >= min_ending_words;
 
   FOR new_ending IN
     SELECT DISTINCT e.ending
@@ -96,7 +67,7 @@ BEGIN
   LOOP
     candidate := NULL;
     FOR attempt IN 1..max_slug_attempts LOOP
-      candidate := public.random_poem_slug();
+      candidate := public.generate_slug();
       EXIT WHEN NOT EXISTS (SELECT 1 FROM public.word_ending_slugs s WHERE s.slug = candidate);
       candidate := NULL;
     END LOOP;
@@ -106,7 +77,7 @@ BEGIN
     INSERT INTO public.word_ending_slugs (ending, slug) VALUES (new_ending, candidate);
   END LOOP;
 
-  INSERT INTO public.word_endings (ending, slug, parent, words_count)
+  INSERT INTO public.word_endings (ending, slug, parent_ending, word_count)
   SELECT e.ending, s.slug,
          CASE WHEN char_length(e.ending) > 1 THEN right(e.ending, char_length(e.ending) - 1) END,
          max(e.rank)

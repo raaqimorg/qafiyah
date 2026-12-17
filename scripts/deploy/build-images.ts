@@ -10,7 +10,7 @@ const PLACEHOLDER = 'build-check-not-a-real-secret';
 const env = {
   ...process.env,
   POSTGRES_PASSWORD: process.env['POSTGRES_PASSWORD'] ?? PLACEHOLDER,
-  PG_READER_PASSWORD: process.env['PG_READER_PASSWORD'] ?? PLACEHOLDER,
+  PG_API_PASSWORD: process.env['PG_API_PASSWORD'] ?? PLACEHOLDER,
   PG_MONITOR_PASSWORD: process.env['PG_MONITOR_PASSWORD'] ?? PLACEHOLDER,
   GRAFANA_ADMIN_PASSWORD: process.env['GRAFANA_ADMIN_PASSWORD'] ?? PLACEHOLDER,
 };

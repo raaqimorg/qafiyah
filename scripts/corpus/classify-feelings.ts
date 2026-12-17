@@ -36,14 +36,14 @@ FROM (
   JOIN eras e ON e.id = p.era_id
   JOIN verses v ON v.id = pv.verse_id
   WHERE e.slug IN ('jahili', 'islami', 'umawi', 'abbasi', 'andalusi')
-    AND NOT p.is_hidden AND NOT pt.is_hidden AND p.recension_of_id IS NULL
+    AND NOT p.is_hidden AND NOT pt.is_hidden AND p.variant_of_id IS NULL
     AND v.content ~ '^[^*]*[^*[:space:]][^*]*\\*[^*]*[^*[:space:]][^*]*$'
   ORDER BY pv.verse_id, pv.poem_id, pv.position
 ) verse
 ORDER BY verse_id`;
 
 const FEELINGS_SQL = `
-SELECT json_build_object('slug', slug, 'name', name, 'wheelName', coalesce(wheel_term, ''))
+SELECT json_build_object('slug', slug, 'name', name, 'wheelName', coalesce(wheel_name, ''))
 FROM feelings
 ORDER BY id`;
 

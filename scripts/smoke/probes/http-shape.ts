@@ -64,7 +64,7 @@ export const httpShapeProbes: readonly Probe[] = [
   {
     url: searchUrl({ query: QUERY_AR, extra: { padding: 'a'.repeat(20_000) } }),
     expect: 'healthy',
-    originOnly: true,
+    devOnly: true,
     note: '~20KB unknown param (URI length / 414 handling)',
   },
 ];

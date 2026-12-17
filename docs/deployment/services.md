@@ -4,9 +4,9 @@
 
 The API is Rust and axum (`apps/api/Dockerfile`). It is a static musl binary in an alpine image of about 15 MB. It runs as a **non-root** user (`api`), with `tini` as PID 1.
 
-- Its environment is the `api` service block in `docker-compose.yml`. `apps/api/src/config.rs` reads it, and refuses to start in production without the three `API_KEY_*` values.
+- Its environment is the `api` service block in `docker-compose.yml`. `apps/api/src/config.rs` reads it, and refuses to start in production without the three `STATIC_API_KEY_*` values.
 - The healthcheck calls `GET /healthz`. This is a 200 that never touches the database and is outside the `/v1` rate limiter, so the probe never limits itself.
-- The web container reaches the API over the dedicated `backend` network, as `api-backend:8787`. This network is also the only source that the API trusts for `CF-Connecting-IP`.
+- The `web` service reaches the API over the dedicated `backend` network, as `api-backend:8787`. This network is also the only source that the API trusts for `CF-Connecting-IP`.
 
 **Logs.** The API logs JSON through `tracing`, one line for each event. Each line carries its request span: the method, the route, the path, `x-request-id`, and the fields that the handler recorded.
 
@@ -30,8 +30,8 @@ The metrics in `apps/observability` hold the latency and the request count of ev
 The MCP server is Rust, axum, and rmcp (`apps/mcp/Dockerfile`), in an alpine image. It runs as a **non-root** user (`mcp`), with `tini` as PID 1, on a read-only root file system.
 
 - Its environment is the `mcp` service block in `docker-compose.yml`. It refuses to start in production without `STATIC_API_KEY_MCP`, `TRUSTED_PROXIES`, or `MCP_ALLOWED_HOSTS`.
-- The web container's nginx serves `mcp.qafiyah.com`, and passes `/mcp` to `mcp-backend:8788` on the `backend` network. It limits each address to 600 requests a minute, and a request body to 64 KB.
-- The MCP server calls the API at `api-backend:8787`, with `STATIC_API_KEY_MCP`. Its calls have their own limits (`docs/deployment/environments.md`, "Environment keys").
+- The website's nginx serves `mcp.qafiyah.com`, and passes `/mcp` to `mcp-backend:8788` on the `backend` network. It limits each address to 600 requests a minute, and a request body to 64 KB.
+- The MCP server calls the API at `api-backend:8787`, with `STATIC_API_KEY_MCP`. Its calls have their own limits (`docs/deployment/environments.md`, "Static API keys").
 - The healthcheck calls `GET /healthz`. Prometheus reads its metrics on port 9464, on the `metrics` network.
 
 `apps/mcp/AGENTS.md` covers the tools, the settings, and the time limits.
@@ -69,14 +69,14 @@ ORDER BY count(*) DESC;
 
 ## Web (`apps/web`)
 
-The web app is Astro with server-side rendering. Every route renders when it is requested, by calling the internal `api` container over the contract. It uses `INTERNAL_API_URL=http://api-backend:8787`, through `openapi-fetch` with the generated schema types. A bundled nginx caches the rendered HTML, and serves the built static assets.
+The website is Astro with server-side rendering. Every route renders when it is requested, by calling the internal `api` container over the contract. It uses `INTERNAL_API_URL=http://api-backend:8787`, through `openapi-fetch` with the generated schema types. A bundled nginx caches the rendered HTML, and serves the built static assets.
 
 - `PUBLIC_API_URL` is not set, so the browser islands use the production API.
 - The build runs only `astro build`. It needs no `DATABASE_URL`.
 - The serve image is **fully non-root**: nginx and the Bun server both run as `nginx`, under `tini`.
-- nginx listens on `8080`, and the container has no host port. Only `edge-gateway` binds `127.0.0.1:80`, and it proxies to `web-edge:8080`.
+- nginx listens on `8080`, and the container has no host port. Only `gateway` binds `127.0.0.1:80`, and it proxies to `web-gateway:8080`.
 - The entrypoint runs both processes, and stops if either one dies. So `restart: unless-stopped` recovers a crash.
-- The entrypoint starts nginx only after the Bun server accepts connections. Docker DNS lists a new replica as soon as it starts, so an nginx that listened first answered 502 for its first requests (#331). Until nginx listens, the edge gets a refused connection and tries the other replica.
+- The entrypoint starts nginx only after the Bun server accepts connections. Docker DNS lists a new replica as soon as it starts, so an nginx that listened first answered 502 for its first requests (#331). Until nginx listens, the gateway gets a refused connection and tries the other replica.
 - `BUN_CONFIG_DNS_TIME_TO_LIVE_SECONDS` is `5`, the same as the nginx resolvers. Bun keeps an answer for 30 seconds by default, and kept sending requests to a removed API replica after a rollout (#327). With no cache at all (`0`), a new web replica stalled under load.
 - To build only this image, run `./scripts/dev/compose.sh build web`.
 
@@ -84,7 +84,7 @@ Browser and server errors go to Sentry, and page views go to PostHog, only from 
 
 Sentry has one uptime monitor, which is all that the plan includes. It requests `https://qafiyah.com/api/v1/poems/random?option=slug` every minute from several regions.
 
-- The response is `no-store`. So every check goes through Cloudflare, the tunnel, the edge gateway, the web nginx and its API proxy, the API, and Postgres.
+- The response is `no-store`. So every check goes through Cloudflare, the tunnel, the gateway, the website's nginx and its API proxy, the API, and Postgres.
 - The proxy answers 502 when the API is down.
 - Three failures in a row open an uptime issue in the `javascript-astro` project.
 - The home page is the wrong target, because Cloudflare and nginx keep serving it from cache while the origin is down.
@@ -142,7 +142,7 @@ Pages that Cloudflare cached before a deploy show the previous build, with its i
 
 **The zone's Managed Transforms** (dashboard, Rules > Settings) are set for this origin:
 
-- **Remove visitor IP headers** is off, so `CF-Connecting-IP` reaches the edge gateway (see the real IP item in "nginx and TLS" below).
+- **Remove visitor IP headers** is off, so `CF-Connecting-IP` reaches the gateway (see the real IP item in "nginx and TLS" below).
 - **Add security headers** is off. It replaced the origin's `X-Frame-Options: DENY` and `Referrer-Policy: strict-origin-when-cross-origin` with weaker values. It also added the deprecated `X-XSS-Protection` and `Expect-CT`.
 - **Add TLS client auth headers** is off, because nothing uses mTLS.
 - **Remove "X-Powered-By" headers** is on.
@@ -176,30 +176,30 @@ TLS ends at Cloudflare. So the configuration is plain HTTP by design, and `$sche
 - The real visitor address comes from `X-Forwarded-For`.
   - Cloudflare adds the visitor as its last entry, after anything that the client sent. It also sends `CF-Connecting-IP` with the same address. This was verified on the wire on 2026-09-28: the two matched on every request, and Cloudflare refuses a client-sent `CF-Connecting-IP` with a 403.
   - The zone's **Remove visitor IP headers** Managed Transform is off. If it is turned on, it removes `CF-Connecting-IP`, and leaves the visitor as the only `X-Forwarded-For` entry. The rule below also handles that case.
-  - The web nginx trusts that header only from the dedicated `edge` network (`172.28.0.0/24` in production, `172.29.0.0/24` in dev). Only the edge gateway is on that network.
+  - The website's nginx trusts that header only from the dedicated `gateway` network (`172.28.0.0/24` in production, `172.29.0.0/24` in dev). Only the gateway is on that network.
   - It takes the rightmost address that it does not trust (`real_ip_recursive on`). So it ignores entries that a client adds on the left, and a peer on the default bridge cannot forge the address.
-  - Every limit for each address uses this address: the web's `limit_req`, and the API's anonymous, IP-ceiling, and website-visitor buckets. So after any change to the proxy chain, make sure that `docker compose logs web` shows real client addresses, not the `172.28.x` or `172.29.x` gateway.
+  - Every limit for each address uses this address: the `limit_req` of the website's nginx, and the API's anonymous, hourly IP request limit, and website visitor buckets. So after any change to the proxy chain, make sure that `docker compose logs web` shows real client addresses, not the `172.28.x` or `172.29.x` gateway.
   - nginx gives the address to Astro as `X-Real-IP`, and overwrites any value from the client. The search proxy sends it on to the API.
-- The access log is one JSON line for each request (`log_format json`, `"source":"nginx"`). It has the visitor address, host, method, URI, status, bytes, `request_time`, `upstream_time`, and the page cache status. Alloy ships it to Loki, and the Edge dashboard reads the cache-hit ratio and the latency from it.
+- The access log is one JSON line for each request (`log_format json`, `"source":"nginx"`). It has the visitor address (`client_ip`), host, method, URI, status, `response_bytes`, `request_seconds`, `upstream_seconds`, and the page cache status (`cache_status`). Alloy ships it to Loki, and the Website nginx dashboard reads the cache-hit ratio and the latency from it.
 
-## Web Application Firewall (`edge-gateway`)
+## Gateway (`apps/gateway`)
 
-The edge gateway is the [OWASP ModSecurity CRS image](https://github.com/coreruleset/modsecurity-crs-docker) (`owasp/modsecurity-crs:*-nginx-alpine`). `docker-compose.yml` pins it by its exact CRS and date tag. It is ModSecurity v3 with the **OWASP Core Rule Set**, which has signatures for SQL injection, XSS, remote code execution, scanners, file inclusion, and more.
+The gateway is the [OWASP ModSecurity CRS image](https://github.com/coreruleset/modsecurity-crs-docker) (`owasp/modsecurity-crs:*-nginx-alpine`). `docker-compose.yml` pins it by its exact CRS and date tag. It is ModSecurity v3 with the **OWASP Core Rule Set**, which has signatures for SQL injection, XSS, remote code execution, scanners, file inclusion, and more.
 
-It runs as a non-root reverse proxy on `127.0.0.1:80`. It inspects every request, and forwards it to `web-edge:8080` with the original `Host`. Environment variables in `docker-compose.yml` set all of its configuration; nothing is in the image:
+It runs as a non-root reverse proxy on `127.0.0.1:80`. It inspects every request, and forwards it to `web-gateway:8080` with the original `Host`. Environment variables in `docker-compose.yml` set all of its configuration; nothing is in the image:
 
-- `BACKEND=http://web-edge:8080` (the web service's alias on the dedicated `edge` network), `PORT=8080`, `SERVER_NAME=qafiyah.com`.
+- `BACKEND=http://web-gateway:8080` (the `web` service's alias on the dedicated `gateway` network), `PORT=8080`, `SERVER_NAME=qafiyah.com`.
 - `NGINX_ALWAYS_TLS_REDIRECT=off`: TLS ends at Cloudflare, so the gateway never redirects to https itself.
 - `REAL_IP_HEADER=CF-Connecting-IP` and `SET_REAL_IP_FROM=172.28.0.1` (dev: `172.29.0.1`): these give CRS the real client address for its scores.
-  - The single address is the gateway of the `edge` network. The host's `cloudflared` appears to the container from that address, through docker-proxy on the published `127.0.0.1:80`.
-  - Cloudflare sends that header, so the WAF scores each request against the real visitor. This was verified on 2026-09-28: the address that Cloudflare adds to `X-Forwarded-For` for the web nginx is the visitor's.
+  - The single address is the gateway of the `gateway` network. The host's `cloudflared` appears to the container from that address, through docker-proxy on the published `127.0.0.1:80`.
+  - Cloudflare sends that header, so the WAF scores each request against the real visitor. This was verified on 2026-09-28: the address that Cloudflare adds to `X-Forwarded-For` for the website's nginx is the visitor's.
   - The gateway's access log still shows `172.28.0.1`. The image's `main` log format prints `$realip_remote_addr`, which is the connecting peer.
-  - If the **Remove visitor IP headers** Managed Transform is turned on, the header disappears. Then the WAF scores every request as `172.28.0.1`. The web nginx does not depend on the header, because it reads `X-Forwarded-For` itself.
+  - If the **Remove visitor IP headers** Managed Transform is turned on, the header disappears. Then the WAF scores every request as `172.28.0.1`. The website's nginx does not depend on the header, because it reads `X-Forwarded-For` itself.
 - `BLOCKING_PARANOIA=1` (the paranoia level), `ANOMALY_INBOUND=5` (the block threshold).
 
-### Backend proxy override (`apps/edge-gateway/proxy_backend.conf.template`)
+### Backend proxy override (`apps/gateway/proxy_backend.conf.template`)
 
-`apps/edge-gateway/proxy_backend.conf.template` is the image's own template, with a variable in `proxy_pass`. So nginx looks up `web-edge:8080` for each request, and does not keep one IP. This lets the zero-downtime web rollout in `docs/deployment/architecture.md` work. The file, the reason for it, and how to update it when the image changes are in `apps/edge-gateway/AGENTS.md`.
+`apps/gateway/proxy_backend.conf.template` is the image's own template, with a variable in `proxy_pass`. So nginx looks up `web-gateway:8080` for each request, and does not keep one IP. This lets the zero-downtime web rollout in `docs/deployment/architecture.md` work. The file, the reason for it, and how to update it when the image changes are in `apps/gateway/AGENTS.md`.
 
 ### Rollout: DetectionOnly to On
 
@@ -207,10 +207,10 @@ CRS can block **Arabic search input** by mistake, because unusual encodings or p
 
 > **Check before enforcement (2026-06-18): `On` is considered safe.**
 >
-> - A [Schemathesis](https://schemathesis.readthedocs.io) schema fuzz of every operation in the OpenAPI document ran through the full edge chain (`edge-gateway`, then the web nginx, then `api`). It used `MODSEC_RULE_ENGINE=On` with the production settings (`BLOCKING_PARANOIA=1`, `ANOMALY_INBOUND=5`).
+> - A [Schemathesis](https://schemathesis.readthedocs.io) schema fuzz of every operation in the OpenAPI document ran through the full proxy chain (`gateway`, then the website's nginx, then `api`). It used `MODSEC_RULE_ENGINE=On` with the production settings (`BLOCKING_PARANOIA=1`, `ANOMALY_INBOUND=5`).
 > - Of 1737 cases, CRS blocked exactly **2**. Both were blocked by rule `949110` (inbound anomaly score 10, over the threshold of 5). Both were extreme fuzzer payloads, with NUL bytes and control characters in the query parameters of `/v1/poems`.
 > - **CRS did not block legitimate Arabic `/v1/search` queries.** They reached the API and its normal input validation. This answers the main concern about false positives.
-> - Synthetic fuzzing cannot model real traffic perfectly. So after the change, still follow `docker compose logs -f edge-gateway` for the first day. The result stays a go-ahead.
+> - Synthetic fuzzing cannot model real traffic perfectly. So after the change, still follow `docker compose logs -f gateway` for the first day. The result stays a go-ahead.
 
 ## Search: Tantivy and the indexer (`apps/search-indexer`, Rust)
 
@@ -233,7 +233,7 @@ Prometheus, Loki, Alloy, Grafana, postgres_exporter, blackbox_exporter, and the 
   - `db-monitor-role` sets `PG_MONITOR_PASSWORD` on the `qafiyah_monitor` Postgres role on every `up`. `bun run db:reseed` also sets it on the new database, before it swaps that database in.
   - A change to it in `secrets/prod.enc.env` takes effect on the next deploy.
 - **Disk:**
-  - Prometheus keeps 15 days or 1 GB in the `qafiyah-prometheus-data` volume, whichever is smaller. A wipe loses only history. Do it only when someone asks: `docker compose rm -sf prometheus && docker volume rm qafiyah-prometheus-data`, then `docker compose up -d prometheus`.
+  - Prometheus keeps 15 days or 2 GB in the `qafiyah-prometheus-data` volume, whichever is smaller. A wipe loses only history. Do it only when someone asks: `docker compose rm -sf prometheus && docker volume rm qafiyah-prometheus-data`, then `docker compose up -d prometheus`.
   - Loki keeps 7 days of logs in `qafiyah-loki-data`. Alloy limits each service to 10 lines a second, beyond a burst of 2,000. Loki cuts each line at 16 KB. So a flood of requests keeps Loki under about 1 GB.
   - Alloy keeps only its read positions, in `qafiyah-alloy-data`.
 

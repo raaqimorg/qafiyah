@@ -58,7 +58,11 @@ async fn find_plan_row(
     users::table
         .inner_join(plans::table)
         .filter(users::id.eq(user_id))
-        .select((plans::slug, plans::requests, plans::burst))
+        .select((
+            plans::slug,
+            plans::hourly_request_limit,
+            plans::per_second_request_limit,
+        ))
         .first(&mut conn)
         .await
         .optional()
@@ -71,8 +75,8 @@ async fn find_hourly_request_count(
     usage_hourly::table
         .inner_join(api_keys::table)
         .filter(api_keys::user_id.eq(user_id))
-        .filter(usage_hourly::hour.eq(date_trunc("hour", now)))
-        .select(sum(usage_hourly::requests))
+        .filter(usage_hourly::hour_start_at.eq(date_trunc("hour", now)))
+        .select(sum(usage_hourly::request_count))
         .first(&mut conn)
         .await
 }
@@ -126,9 +130,9 @@ impl ApiKeyRepository for PgApiKeyRepository {
             .select((
                 api_keys::id,
                 users::id,
-                plans::requests,
-                plans::burst,
-                plans::ip_ceiling,
+                plans::hourly_request_limit,
+                plans::per_second_request_limit,
+                plans::hourly_ip_request_limit,
             ))
             .first::<(i64, i64, i32, i32, Option<i32>)>(&mut conn)
             .await
@@ -150,7 +154,7 @@ impl ApiKeyRepository for PgApiKeyRepository {
             .left_join(
                 usage_hourly::table.on(usage_hourly::api_key_id
                     .eq(api_keys::id)
-                    .and(usage_hourly::hour.eq(date_trunc("hour", now)))),
+                    .and(usage_hourly::hour_start_at.eq(date_trunc("hour", now)))),
             )
             .filter(api_keys::user_id.eq(user_id))
             .filter(api_keys::revoked_at.is_null())
@@ -161,7 +165,7 @@ impl ApiKeyRepository for PgApiKeyRepository {
                 api_keys::label,
                 api_keys::created_at,
                 api_keys::last_used_at,
-                usage_hourly::requests.nullable(),
+                usage_hourly::request_count.nullable(),
             ))
             .load::<ApiKeyRow>(&mut conn)
             .await?

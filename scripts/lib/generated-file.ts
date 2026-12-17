@@ -1,4 +1,4 @@
-type SnapshotInput = {
+type GeneratedFileInput = {
   readonly out: string;
   readonly rendered: string;
   readonly summary: string;
@@ -6,7 +6,7 @@ type SnapshotInput = {
   readonly check: boolean;
 };
 
-export async function snapshot(input: SnapshotInput): Promise<number> {
+export async function writeOrCheckGeneratedFile(input: GeneratedFileInput): Promise<number> {
   if (!input.check) {
     await Bun.write(input.out, input.rendered);
     console.log(`wrote ${input.out} (${input.summary})`);

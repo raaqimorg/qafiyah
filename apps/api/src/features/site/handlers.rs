@@ -44,10 +44,10 @@ pub fn redirect_to_docs() -> Response {
 const PLAIN_TEXT: &str = "text/plain; charset=utf-8";
 
 fn get_llms_text() -> Response {
-    let base = format!("{PRODUCTION_API_URL}{API_V1_PREFIX}");
+    let api_v1_url = format!("{PRODUCTION_API_URL}{API_V1_PREFIX}");
     let body = LLMS_TEMPLATE
         .replace("{NAME}", SITE_NAME_EN)
-        .replace("{BASE}", &base)
+        .replace("{API_V1_URL}", &api_v1_url)
         .replace("{SITE}", PRODUCTION_SITE_URL);
     text_response(body, PLAIN_TEXT, LLMS_CACHE_CONTROL)
 }

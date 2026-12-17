@@ -34,8 +34,9 @@ CREATE TABLE IF NOT EXISTS poet_translation_batches (
 
 const POETS_SQL = `
 SELECT json_build_object('slug', p.slug, 'name', p.name, 'nickname', coalesce(p.nickname, ''),
-  'era', e.name, 'death_ce', p.death_ce, 'nameEn', coalesce(p.name_en, ''))
+  'era', e.name, 'death_ce', p.death_ce, 'nameEn', coalesce(t.name, ''))
 FROM poets p JOIN eras e ON e.id = p.era_id
+LEFT JOIN poet_translations t ON t.poet_id = p.id AND t.locale = 'en'
 WHERE NOT p.is_hidden
 ORDER BY p.slug`;
 

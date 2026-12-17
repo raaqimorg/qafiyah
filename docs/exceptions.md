@@ -66,18 +66,18 @@ These departures are not approved yet. A full scan found them on 2026-09-24. The
 - **Normal approach:** develop on laptops or a separate staging VM, and keep the production host for production.
 - **Status:** Needs review
 
-### The web container runs two processes and is also the API's public ingress
+### The `web` service runs two processes and is also the API's public ingress
 
 - **What:** the web image runs nginx and Bun side by side under a shell loop that polls every 5 seconds. That nginx also carries the `api.qafiyah.com` server block (routing, the `/account` 404, and the API CSP), and the `mcp.qafiyah.com` server block (only `/mcp`, with its own request rate and connection limits).
 - **Where:** `apps/web/Dockerfile`, `apps/web/docker-entrypoint.sh`, `apps/web/nginx.conf`, `apps/web/nginx-csp-api.conf`, `docker-compose.yml` (`web` networks and `depends_on`), `docs/deployment/architecture.md`, `docs/topology.md`
-- **Why it's unusual:** requests pass through Cloudflare, the edge-gateway nginx, the web nginx, then Bun or the API. A change to the edge behavior of the API needs a new web image. A crash of the Astro process also takes `api.qafiyah.com` and `mcp.qafiyah.com` down. The `while kill -0 ...; sleep 5` loop is a homemade supervisor. `web` also waits for `db` (`depends_on`), but it never talks to Postgres.
-- **Normal approach:** one process for each container. Route each hostname to its own service at the existing edge gateway (or with cloudflared ingress rules), and remove the `db` dependency of `web`.
+- **Why it's unusual:** requests pass through Cloudflare, the gateway nginx, the website's nginx, then Bun or the API. A change to the proxy behavior of the API needs a new web image. A crash of the Astro process also takes `api.qafiyah.com` and `mcp.qafiyah.com` down. The `while kill -0 ...; sleep 5` loop is a homemade supervisor. `web` also waits for `db` (`depends_on`), but it never talks to Postgres.
+- **Normal approach:** one process for each container. Route each hostname to its own service at the existing gateway (or with cloudflared ingress rules), and remove the `db` dependency of `web`.
 - **Status:** Needs review
 
 ### A self-hosted WAF that has only ever logged
 
-- **What:** edge-gateway runs ModSecurity with OWASP CRS behind Cloudflare, and it has been in `DetectionOnly` since 2026-06-17.
-- **Where:** `docker-compose.yml` (`edge-gateway`, `MODSEC_RULE_ENGINE`), `apps/edge-gateway/`, `docs/deployment/services.md`, `.claude/skills/deploy/SKILL.md`
+- **What:** gateway runs ModSecurity with OWASP CRS behind Cloudflare, and it has been in `DetectionOnly` since 2026-06-17.
+- **Where:** `docker-compose.yml` (`gateway`, `MODSEC_RULE_ENGINE`), `apps/gateway/`, `docs/deployment/services.md`, `.claude/skills/deploy/SKILL.md`
 - **Why it's unusual:** it is an extra nginx hop that blocks nothing. `services.md` records enforcement as validated safe on 2026-06-18, but it stays off. Each image upgrade needs the vendor template copied and patched again by hand.
 - **Normal approach:** Cloudflare's managed WAF rules and rate limiting, which are already in the path, with one reverse proxy at the origin.
 - **Status:** Needs review
@@ -158,7 +158,7 @@ These departures are not approved yet. A full scan found them on 2026-09-24. The
 
 - **What:** `/poems/random` uses raw `fetch`, a neverthrow `Result`, and a second backoff loop. `RandomPoemButton` then intercepts its `<a href="/poems/random">` to repeat the same lookup in the browser through the `/api/v1` proxy.
 - **Where:** `apps/web/src/lib/api/random-poem.ts`, `apps/web/src/pages/poems/random.ts`, `apps/web/src/components/poem/random-poem-button.tsx`, `apps/web/src/lib/api/proxy/allowlist.ts`
-- **Why it's unusual:** it is a third API client with a second retry policy. Unlike `callApi`, it retries every error, 429 included. neverthrow, which `docs/code-conventions.md` prescribes, is used only here, so the web app now has four failure conventions. `poems/random` is in the proxy allowlist only for the button. The button needs a `pageshow` handler to undo its own loading state after back navigation.
+- **Why it's unusual:** it is a third API client with a second retry policy. Unlike `callApi`, it retries every error, 429 included. neverthrow, which `docs/code-conventions.md` prescribes, is used only here, so the website now has four failure conventions. `poems/random` is in the proxy allowlist only for the button. The button needs a `pageshow` handler to undo its own loading state after back navigation.
 - **Normal approach:** `/poems/random` is in the OpenAPI document (`poems.random`), so call it through `apiServer` with the existing retry, and render a plain `<a href="/poems/random">`.
 - **Status:** Needs review
 
@@ -246,7 +246,7 @@ These departures are not approved yet. A full scan found them on 2026-09-24. The
 
 - **What:** About page and footer links point to `api.qafiyah.com/v1/go/{x,github,telegram,raaqim}`, while the same destinations exist as web constants for JSON-LD `sameAs`.
 - **Where:** `apps/web/src/lib/urls.ts`, `apps/web/src/pages/about.astro`, `apps/web/src/components/layout/footer.tsx`, `config.ts`, `apps/api/src/features/short_links/handlers.rs`, `apps/api/src/lib.rs`
-- **Why it's unusual:** each click is a round trip through the data API, and counts against the visitor's anonymous quota. So a spent quota gives a 429, not a redirect. There are also two sources of truth for the URLs.
+- **Why it's unusual:** each click is a round trip through the data API, and counts against the visitor's anonymous request limit. So a spent request limit gives a 429, not a redirect. There are also two sources of truth for the URLs.
 - **Normal approach:** link to the external URL directly from one web constant.
 - **Status:** Needs review
 
@@ -266,10 +266,10 @@ These departures are not approved yet. A full scan found them on 2026-09-24. The
 - **Normal approach:** `insta::assert_json_snapshot!`, `proptest` (or a seeded `rand` RNG), and `#[ignore = "needs QAFIYAH_TEST_*"]`.
 - **Status:** Needs review
 
-### Text files and snapshots go through custom codegen and duplicate checks
+### Text files and the OpenAPI document go through custom codegen and duplicate checks
 
-- **What:** three `well-known/` templates are escaped into template literals in a generated TypeScript module with a drift check. The OpenAPI snapshot is checked both by a Rust test and by a `--check` script that runs a dump binary with `cargo run`.
-- **Where:** `scripts/well-known/generate.ts`, `apps/web/src/lib/generated/well-known/`, `apps/web/src/pages/robots.txt.ts`, `apps/web/src/pages/llms.txt.ts`, `apps/web/src/pages/.well-known/security.txt.ts`, `scripts/openapi/snapshot.ts`, `scripts/ci.ts`
+- **What:** three `well-known/` templates are escaped into template literals in a generated TypeScript module with a drift check. The committed OpenAPI document is checked both by a Rust test and by a `--check` script that runs the `openapi-dump` binary with `cargo run`.
+- **Where:** `scripts/well-known/generate.ts`, `apps/web/src/lib/generated/well-known/`, `apps/web/src/pages/robots.txt.ts`, `apps/web/src/pages/llms.txt.ts`, `apps/web/src/pages/.well-known/security.txt.ts`, `scripts/openapi/generate.ts`, `scripts/ci.ts`
 - **Why it's unusual:** Vite imports text files as strings with `?raw`, and the API side already uses `include_str!` for the same files. The contract phase recompiles and repeats a comparison that `cargo test` already makes.
 - **Normal approach:** a `?raw` import through an alias, and one snapshot mechanism (typically `insta`).
 - **Status:** Needs review
@@ -381,8 +381,8 @@ These departures are not approved yet. A full scan found them on 2026-09-24. The
 ### Scripts re-implement command-line basics, each in its own way
 
 - **What:** about 19 scripts parse `process.argv` by hand (one defines its own `parseArgs`). There are four ANSI colour helpers, three ways to spawn processes, and three ways to list files.
-- **Where:** `scripts/ci.ts`, `scripts/dev/run.ts`, `scripts/smoke/run.ts`, `scripts/smoke/surfaces.ts`, `scripts/dev/quota.ts`, `scripts/deploy/build-images.ts`, `scripts/lib/walk.ts`, `scripts/lib/tracked-files.ts`, `scripts/check/naming.ts`
-- **Why it's unusual:** `ci.ts` and `run.ts` each carry copies of `paint`, `ensureDockerRunning`, the turbo and astro banner filters, and `formatMs`. The copies have drifted: the colours of `quota.ts` ignore `NO_COLOR` and TTY. Hand-written parsing caused the smoke `--suite` bug noted above.
+- **Where:** `scripts/ci.ts`, `scripts/dev/run.ts`, `scripts/smoke/run.ts`, `scripts/smoke/surfaces.ts`, `scripts/dev/request-limit.ts`, `scripts/deploy/build-images.ts`, `scripts/lib/walk.ts`, `scripts/lib/tracked-files.ts`, `scripts/check/naming.ts`
+- **Why it's unusual:** `ci.ts` and `run.ts` each carry copies of `paint`, `ensureDockerRunning`, the turbo and astro banner filters, and `formatMs`. The copies have drifted: the colours of `request-limit.ts` ignore `NO_COLOR` and TTY. Hand-written parsing caused the smoke `--suite` bug noted above.
 - **Normal approach:** `parseArgs` and `styleText` from `node:util`, one spawn API, and `git ls-files` or `Bun.Glob` for file lists.
 - **Status:** Needs review
 
@@ -435,11 +435,11 @@ These departures are not approved yet. A full scan found them on 2026-09-24. The
 
 The API is not only a thin database connector. The crate has no doc comments beyond the field descriptions of its public response types, so these entries are its module-level intent. Read them before you assume that something is accidental.
 
-### Client address comes from proxy headers only behind the web nginx
+### Client address comes from proxy headers only behind the website's nginx
 
 - **What:** `client_ip.rs` resolves the caller from `CF-Connecting-IP`, falling back to the last `X-Forwarded-For` hop, and to a single shared bucket when neither is present. For an internal-key request, `forwarded` reads only `CF-Connecting-IP`, and a missing header means no visitor limit rather than a shared bucket.
 - **Where:** `apps/api/src/http/client_ip.rs`, `apps/api/src/config.rs`, `apps/mcp/src/client_ip.rs`, `apps/mcp/src/config.rs`, `docker-compose.yml`, `docker-compose.dev.yml`
-- **Why:** the headers are honored only when the immediate peer of the connection is in `TRUSTED_PROXIES`, which each Compose file sets to that environment's dedicated `backend` subnet (#353). The API and the MCP server refuse to start in production without it, and `bun run dev` leaves it unset, so no peer is trusted there. Only the API, the web container, and the MCP server are on that network. The web nginx sets the header for `api.qafiyah.com` and `mcp.qafiyah.com`, and its Astro proxy sets it for website visitors. The MCP server applies the same peer check before it forwards a client IP address to the API. A caller outside that subnet is counted by its own peer address. So a lateral container on the default bridge cannot forge the header.
+- **Why:** the headers are honored only when the immediate peer of the connection is in `TRUSTED_PROXIES`, which each Compose file sets to that environment's dedicated `backend` subnet (#353). The API and the MCP server refuse to start in production without it, and `bun run dev` leaves it unset, so no peer is trusted there. Only the API, the `web` service, and the MCP server are on that network. The web nginx sets the header for `api.qafiyah.com` and `mcp.qafiyah.com`, and its Astro proxy sets it for website visitors. The MCP server applies the same peer check before it forwards a client IP address to the API. A caller outside that subnet is counted by its own peer address. So a lateral container on the default bridge cannot forge the header.
 - **Normal approach:** trust the forwarding headers from any peer behind a single reverse proxy.
 - **Date:** 2025-04-13
 
@@ -459,17 +459,17 @@ The API is not only a thin database connector. The crate has no doc comments bey
 
 - **What:** `Limiter::check_limits` evaluates every applicable limit together, and increments every bucket or none.
   - A refused request adds no bucket. So a caller who rotates addresses past a ceiling cannot grow the map toward its flush.
-  - When the map still fills with live windows, the per-address buckets (`AnonymousIp`, `UserIp`, `ApiKeyLookupIp`, `VisitorIp`, `McpIp`) are dropped first. So users' quotas and the /48 caps survive. Only a map that is still full after that is cleared.
+  - When the map still fills with live windows, the per-address buckets (`AnonymousIp`, `UserIp`, `ApiKeyLookupIp`, `VisitorIp`, `McpIp`) are dropped first. So users' request limits and the /48 caps survive. Only a map that is still full after that is cleared.
   - IPv4 has no aggregate bucket, so its per-address counts do reset on such a drop. To force one takes the allowed requests of about 14 new /48s, and uses up those /48s for the rest of the hour.
 - **Where:** `apps/api/src/rate_limit/`
-- **Why:** a keyed caller has three limits:
+- **Why:** a caller with an API key has three limits:
   - the plan's `hourly_request_limit` for each `SECONDS_PER_HOUR`, counted on `users.id`
   - the plan's `per_second_request_limit` for each `PER_SECOND_WINDOW_SECONDS`, counted on the same user
-  - the plan's `hourly_ip_request_limit`, counted on the client address, and ten times that on the /48 of an IPv6 address. It is left out when the plan has no ceiling (only `free` has one). It is also left out when the address cannot be resolved, so that such callers do not all fall into one bucket.
+  - the plan's `hourly_ip_request_limit`, counted on the client address, and ten times that on the /48 of an IPv6 address. It is left out when the plan has no hourly IP request limit (only `free` has one). It is also left out when the address cannot be resolved, so that such callers do not all fall into one bucket.
 
   The clock is read again after the key lookup. A request that still carries an older time counts against the newer window, and never replaces it.
 
-  Three separate `check` calls would let a refusal by address use up the caller's own hourly allowance without a message. So a refused request uses none of the limits that allowed it. The response headers describe the hourly limit that is closest to running out. They leave out the one-second burst, so they always mean requests per hour. `Retry-After` on a 429 follows the limit that refused. The quota is counted on the user, never on the key. So rotating keys, or holding several, gives no extra allowance.
+  Three separate `check` calls would let a refusal by address use up the caller's own hourly allowance without a message. So a refused request uses none of the limits that allowed it. The response headers describe the hourly limit that is closest to running out. They leave out the one-second burst, so they always mean requests per hour. `Retry-After` on a 429 follows the limit that refused. The request limit is counted on the user, never on the key. So rotating keys, or holding several, gives no extra allowance.
 
 - **Normal approach:** one limiter middleware per limit, each checked in turn.
 - **Date:** 2026-09-22
@@ -488,9 +488,9 @@ The API is not only a thin database connector. The crate has no doc comments bey
   - One exception: an internal-key request that carries a visitor address, forwarded by a trusted peer, counts against that visitor. The website's search proxy sets that address.
   - The visitor limit is `VISITOR_HOURLY_REQUEST_LIMIT` an hour for each /64 or IPv4 address, and ten times that for each /48, in buckets separate from those of anonymous callers.
   - The MCP key (`STATIC_API_KEY_MCP`) is neither internal nor unlimited. It never touches the accounts database either, and the account routes refuse it. Its calls count against the client IP address that the MCP server forwards, and against an hourly and a per-second total for all MCP calls (`MCP_HOURLY_REQUEST_LIMIT` and `MCP_PER_SECOND_REQUEST_LIMIT`). The address limit is `MCP_HOURLY_IP_REQUEST_LIMIT` (600) an hour for each /64 or IPv4 address, and ten times that for each /48, in buckets of their own, with one shared bucket when there is no address.
-  - With the default limits, one address can spend at most 3% of the hourly total. But 34 IPv4 addresses, or 4 IPv6 /48s, can spend all of it. MCP then refuses every caller until the next hour starts. The `MCP budget` alert reports this, and the response is a Cloudflare block of the top IP addresses (`apps/observability/AGENTS.md`).
+  - With the default limits, one address can spend at most 3% of the hourly total. But 34 IPv4 addresses, or 4 IPv6 /48s, can spend all of it. MCP then refuses every caller until the next hour starts. The `MCP hourly request limit` alert reports this, and the response is a Cloudflare block of the top IP addresses (`apps/observability/AGENTS.md`).
 - **Where:** `apps/api/src/features/accounts/api_keys/static_api_keys.rs`, `apps/api/src/rate_limit/`, `apps/api/src/http/client_ip.rs`, `apps/api/src/config.rs`
-- **Why:** an accounts outage harms the portal, not the website. During such an outage, a keyed caller falls back to the anonymous bucket, and is not refused. This matches the crawler policy that the API serves from `well-known/robots.api.txt`. The visitor limit exists because the proxy's only other limit for each visitor, nginx's `limit_req`, counts the exact address. So an IPv6 visitor could rotate inside a /64 without a limit. Only a forwarded address counts, never the connection's own. So the site's server-side renders stay unlimited, and crawlers are never limited.
+- **Why:** an accounts outage harms the portal, not the website. During such an outage, a caller with an API key falls back to the anonymous bucket, and is not refused. This matches the crawler policy that the API serves from `well-known/robots.api.txt`. The visitor limit exists because the proxy's only other limit for each visitor, nginx's `limit_req`, counts the exact address. So an IPv6 visitor could rotate inside a /64 without a limit. Only a forwarded address counts, never the connection's own. So the site's server-side renders stay unlimited, and crawlers are never limited.
 - **Normal approach:** resolve every key, internal ones included, through the same accounts lookup and plan limits.
 - **Date:** 2026-06-30, visitor limit 2026-09-28
 
@@ -504,9 +504,9 @@ The API is not only a thin database connector. The crate has no doc comments bey
 
 ### `/account/*` is protected three ways
 
-- **What:** denied at the edge, guarded by `STATIC_API_KEY_INTERNAL` alone, and merged outside both the `cached` and `limited` routers, with `no-store` on every response.
+- **What:** denied by the website's nginx, guarded by `STATIC_API_KEY_INTERNAL` alone, and merged outside both the `cached` and `limited` routers, with `no-store` on every response.
 - **Where:** `apps/web/nginx.conf` (404 for `^~ /account` on `api.qafiyah.com`), `apps/api/src/features/accounts/handlers.rs::require_internal_api_key`, `apps/api/src/features/accounts/api_keys/static_api_keys.rs::StaticApiKeys::is_internal`
-- **Why:** `require_internal_api_key` accepts only what `StaticApiKeys::is_internal` matches. So neither a user's own API key nor `STATIC_API_KEY_FULL` opens it. This is true although `STATIC_API_KEY_FULL` skips the limiter on `/v1`, and a user's key raises its quota there. Staying outside `cached` means that `http::cache::add_etag` never puts `private, max-age=300` on a session payload. Any one of the three would usually be enough. The point is that a mistake in one is survivable, because a shared-cache hit is served without ever reaching the origin.
+- **Why:** `require_internal_api_key` accepts only what `StaticApiKeys::is_internal` matches. So neither a user's own API key nor `STATIC_API_KEY_FULL` opens it. This is true although `STATIC_API_KEY_FULL` skips the limiter on `/v1`, and a user's key raises its request limit there. Staying outside `cached` means that `http::cache::add_etag` never puts `private, max-age=300` on a session payload. Any one of the three would usually be enough. The point is that a mistake in one is survivable, because a shared-cache hit is served without ever reaching the origin.
 - **Normal approach:** a single auth middleware on the routes.
 - **Date:** 2026-09-21
 
@@ -515,7 +515,7 @@ The API is not only a thin database connector. The crate has no doc comments bey
 - **What:** `accounts/users/service.rs::upsert_user` does not check verification; `exchange.ts` in web requires Google's `email_verified` to be true and GitHub's email to be both primary and verified.
 - **Where:** `apps/api/src/features/accounts/users/service.rs`, `apps/web/src/lib/server/account/oauth/exchange.ts`
 - **Why:** web owns OAuth, so it is the side that sees the provider's claims. Linking accounts by email without the check is an account-takeover vector.
-  - The upsert resolves by `(provider, provider_uid)` first, and updates the email of that account. So a change of email at the provider keeps the same account and its keys.
+  - The upsert resolves by `(provider, provider_user_id)` first, and updates the email of that account. So a change of email at the provider keeps the same account and its keys.
   - When the new email already belongs to a different account, the upsert is refused with a 409 `EMAIL_TAKEN`. It does not merge the accounts, and the keys of both accounts stay as they were.
 - **Normal approach:** an auth library that verifies and links accounts where the user row is written.
 - **Date:** 2026-09-21
@@ -524,7 +524,7 @@ The API is not only a thin database connector. The crate has no doc comments bey
 
 - **What:** a fix is always a new migration. No formatter touches `.sql` files. A shipped migration that squawk flags is excluded in `.squawk.toml`, not edited.
 - **Where:** `apps/api/migrations/`, `.squawk.toml`
-- **Why:** a shipped migration has already run on prod, so an edit changes only fresh databases and the two drift apart. `bun run check:sql` runs squawk over new migrations (lock and timeout hazards, a `NOT NULL` column without a default, a blocking index build); `0001_accounts/up.sql` predates that and is excluded, and a squawk upgrade that flags a shipped migration gets the same exclusion. The one edit so far made `0001_accounts/up.sql` idempotent when the runner moved from sqlx to Diesel: Diesel keeps its own `__diesel_schema_migrations` table, so it applies `0001` once more on a database sqlx already migrated. `_sqlx_migrations` stays so an older build can still boot.
+- **Why:** a shipped migration has already run on prod, so an edit changes only fresh databases and the two drift apart. `bun run check:sql` runs squawk over new migrations (lock and timeout hazards, a `NOT NULL` column without a default, a blocking index build); `0001_accounts/up.sql` predates that and is excluded, and a squawk upgrade that flags a shipped migration gets the same exclusion. The one edit so far made `0001_accounts/up.sql` idempotent when the runner moved from sqlx to Diesel: Diesel keeps its own `__diesel_schema_migrations` table, so it applies `0001` once more on a database sqlx already migrated. `0004_drop_sqlx_migrations` drops the old `_sqlx_migrations` table, so a build from before the Diesel runner no longer boots.
 - **Normal approach:** fix lint and format findings in place.
 - **Date:** 2026-09-23
 
@@ -683,7 +683,7 @@ Paths are relative to `apps/web/src/` unless they start at the repo root.
 
 ### HTML caching is asymmetric
 
-- **What:** `htmlCacheControl` keeps the browser's cache short and nginx's edge cache long.
+- **What:** `htmlCacheControl` keeps the browser's cache short and nginx's page cache long.
 - **Where:** `lib/server/cache.ts`, `apps/web/astro.config.mjs`
 - **Why:** a deploy can't purge browser caches but wipes nginx's and purges Cloudflare's. `build.inlineStylesheets: 'always'` means CSS ships inside that same HTML, so this cache also gates how fast style changes reach visitors.
 - **Normal approach:** one `max-age` for browser and proxy.
@@ -834,17 +834,15 @@ Paths are relative to `apps/web/src/` unless they start at the repo root.
 
 ## Corpus database (`scripts/db`)
 
-### Restores apply schema SQL instead of migrations
+### Restores apply function SQL instead of migrations
 
-- **What:** `scripts/db/init.sh` runs idempotent SQL files on every restore, beside the existing `refresh-poem-relations.sql` and `refresh-taxonomy-stats.sql`:
-  - `poem-aliases.sql`, `poem-popularity.sql`, `merge-poem.sql`, `hidden-poets.sql`, `random-poem.sql`, `poem-recensions.sql`, `poet-aliases.sql`, `merge-poet.sql`, `poem-tashkeel.sql`, and `word-endings.sql`.
-  - If they are missing, these create the `poem_aliases`, `poem_popularity`, `poet_aliases`, `words`, `word_ending_slugs`, `word_endings`, and `word_ending_words` tables, the `poets.is_hidden`, `poems.is_hidden`, `poems.recension_of_id`, `poems.source`, and `poems.has_tashkeel` columns, their constraints, and the partial indexes on primaries only.
-  - `poem-tashkeel.sql` fills `has_tashkeel` once, when it adds the column. A dump that has the column keeps its values, because the fill takes about two minutes.
-  - They drop the indexes that those replace, including a primaries-only index that does not have the `is_hidden` predicate.
-  - They create the `random_poem_pool` table, and fill it again after the restore.
-  - They replace `random_poem_json()` and the maintenance functions.
+- **What:** `scripts/db/init.sh` applies SQL files on every restore:
+  - `refresh-related-poems.sql`, `poem-former-slugs.sql`, `poet-former-slugs.sql`, `merge-poem.sql`, `merge-poet.sql`, `random-poem.sql`, `poem-diacritics.sql`, `word-endings.sql`, and `refresh-taxonomy-stats.sql` replace the maintenance functions, the slug trigger functions, and `pick_random_poem()`.
+  - `feelings.sql` writes the rows of the feelings tree again.
+  - It fills `random_poem_pool` and the `*_stats` tables again after the restore.
+  - The files create no table, column, or index. A dump holds the whole schema. A restore refuses a dump older than `0052`, which has the old table and column names: restore one of those with the code of version 38 or older.
 - **Where:** `scripts/db/init.sh`, `scripts/db/sql/`
-- **Why:** the corpus database ships as whole dumps, and has no migrations (`apps/api/AGENTS.md`). So a restore is the one moment when a schema change can meet an existing dump. Applying the files there lets current code run against an older dump. It also keeps the functions reviewable as files, not only inside dumps. A new dump already has the same schema, so on it every statement does nothing.
+- **Why:** the corpus database ships as whole dumps, and has no migrations (`apps/api/AGENTS.md`). So a restore is the one moment when the current functions can meet a dump. Applying the files there keeps the functions reviewable as files, not only inside dumps.
 - **Normal approach:** versioned migrations run on deploy, the way `apps/api/migrations/` manages the accounts database.
 - **Date:** 2026-09-26
 
@@ -887,16 +885,16 @@ Paths are relative to `apps/web/src/` unless they start at the repo root.
 
 - **What:** an offline job writes the word list as one SQL file. Applying it runs `refresh_word_endings()`, which rebuilds `word_endings` and `word_ending_words`, and the tables ship in the next dump. The API only reads them.
 - **Where:** `scripts/corpus/list-words.ts`, `scripts/db/sql/word-endings.sql`, and `docs/domain.md` ("Word ending")
-- **Why:** the merge needs the dictionary stems and takes about a minute over the whole corpus, too slow for a request. Slugs must be minted in one place, the database that makes the dump, so a restore creates the empty tables and never runs the refresh. `poem_popularity` and `feeling_verses` work the same way.
+- **Why:** the merge needs the dictionary stems and takes about a minute over the whole corpus, too slow for a request. Slugs must be minted in one place, the database that makes the dump, so a restore never runs the refresh. `poem_popularity` and `feeling_verses` work the same way.
 - **Normal approach:** a materialized view, or tables filled by a scheduled job on the production database.
 - **Date:** 2026-12-12
 
-### `word_glosses` has no foreign key, and each table repeats the locale check
+### `word_meanings` has no foreign key, and each table repeats the locale check
 
-- **What:** `word_glosses.word` references no table, and every translation table carries the same `CHECK` on `locale`, `<> 'ar'` included.
-- **Where:** `scripts/db/sql/translations.sql`
+- **What:** `word_meanings.word` references no table, and every translation table carries the same `CHECK` on `locale`, `<> 'ar'` included.
+- **Where:** the translation tables in the corpus dumps (`docs/i18n.md`)
 - **Why:** a word may appear under several endings, and `word_ending_words` has no unique key on the word alone. The tables have no shared locale table, so each one guards its own column.
-- **Normal approach:** a `locales` table that every translation row references, and a foreign key from each gloss to its word.
+- **Normal approach:** a `locales` table that every translation row references, and a foreign key from each meaning to its word.
 - **Date:** 2026-12-12
 
 ## Static checks (`docs/development.md`)

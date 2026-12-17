@@ -11,13 +11,13 @@ host="$1"
 user="${POSTGRES_USER:-qafiyah}"
 db="${POSTGRES_DB:-qafiyah}"
 
-echo "[create-dump] refreshing poems.has_tashkeel on ${host}..."
+echo "[create-dump] refreshing poems.has_diacritics on ${host}..."
 psql -v ON_ERROR_STOP=1 -h "${host}" -U "${user}" -d "${db}" \
-  -c 'SELECT public.refresh_poem_tashkeel();'
+  -c 'SELECT public.refresh_poem_diacritics();'
 
-echo "[create-dump] refreshing poem_relations on ${host}..."
+echo "[create-dump] refreshing related_poems on ${host}..."
 psql -v ON_ERROR_STOP=1 -h "${host}" -U "${user}" -d "${db}" \
-  -c 'SELECT public.refresh_poem_relations();'
+  -c 'SELECT public.refresh_related_poems();'
 
 echo "[create-dump] refreshing the taxonomy stats tables on ${host}..."
 psql -v ON_ERROR_STOP=1 -h "${host}" -U "${user}" -d "${db}" \

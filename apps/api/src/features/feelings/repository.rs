@@ -101,7 +101,7 @@ impl FeelingRepository for PgFeelingRepository {
                 feelings::parent_id,
                 feelings::slug,
                 feelings::name,
-                feelings::wheel_term,
+                feelings::wheel_name,
                 feelings::sort_order,
             ))
             .order(feelings::id.asc())
@@ -124,7 +124,7 @@ impl FeelingRepository for PgFeelingRepository {
     async fn count_verses_by_branch(&self) -> Result<Vec<(i32, i32)>, StoreError> {
         let mut conn = self.pool.get().await?;
         feeling_stats::table
-            .select((feeling_stats::id, feeling_stats::verses_count))
+            .select((feeling_stats::id, feeling_stats::verse_count))
             .load::<(i32, Option<i64>)>(&mut conn)
             .await?
             .into_iter()

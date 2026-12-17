@@ -5,7 +5,7 @@ use crate::database::StoreError;
 #[derive(Debug)]
 pub struct Identity {
     pub provider: String,
-    pub provider_uid: String,
+    pub provider_user_id: String,
     pub email: String,
     pub display_name: Option<String>,
     pub avatar_url: Option<String>,

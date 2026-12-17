@@ -68,14 +68,14 @@ git reset --hard "$target_sha"
 echo "→ pulling the verified images by digest"
 pull_verified_images "$target_sha" "${verified_images[@]}"
 
-docker compose up -d --no-deps db edge-gateway db-monitor-role postgres-exporter blackbox-exporter prometheus loki tempo alloy grafana
-changed_config=$(git diff --name-only "$deployed" HEAD -- apps/edge-gateway apps/observability) ||
-  changed_config="apps/edge-gateway/proxy_backend.conf.template apps/observability/prometheus.yml apps/observability/rules.yml apps/observability/loki.yml apps/observability/tempo.yml apps/observability/alloy/ apps/observability/grafana/"
-reload_edge=false
+docker compose up -d --no-deps db gateway db-monitor-role postgres-exporter blackbox-exporter prometheus loki tempo alloy grafana
+changed_config=$(git diff --name-only "$deployed" HEAD -- apps/gateway apps/observability) ||
+  changed_config="apps/gateway/proxy_backend.conf.template apps/observability/prometheus.yml apps/observability/rules.yml apps/observability/loki.yml apps/observability/tempo.yml apps/observability/alloy/ apps/observability/grafana/"
+reload_gateway=false
 recreate=()
 for path in $changed_config; do
   case "$path" in
-    apps/edge-gateway/proxy_backend.conf.template) reload_edge=true ;;
+    apps/gateway/proxy_backend.conf.template) reload_gateway=true ;;
     apps/observability/prometheus.yml | apps/observability/rules.yml) recreate+=(prometheus) ;;
     apps/observability/loki.yml) recreate+=(loki) ;;
     apps/observability/tempo.yml) recreate+=(tempo) ;;
@@ -83,16 +83,16 @@ for path in $changed_config; do
     apps/observability/grafana/*) recreate+=(grafana) ;;
   esac
 done
-if [[ "$reload_edge" == true ]]; then
-  echo "→ applying the changed edge template with a graceful nginx reload"
-  edge=$(docker compose ps -q edge-gateway)
-  docker exec "$edge" mkdir -p /tmp/edge-templates/includes
-  docker cp apps/edge-gateway/proxy_backend.conf.template "$edge:/tmp/edge-templates/includes/proxy_backend.conf.template"
-  docker exec "$edge" sh -c 'cp /etc/nginx/includes/proxy_backend.conf /tmp/proxy_backend.conf.live &&
-    NGINX_ENVSUBST_TEMPLATE_DIR=/tmp/edge-templates /docker-entrypoint.d/20-envsubst-on-templates.sh >/dev/null &&
+if [[ "$reload_gateway" == true ]]; then
+  echo "→ applying the changed gateway template with a graceful nginx reload"
+  gateway=$(docker compose ps -q gateway)
+  docker exec "$gateway" mkdir -p /tmp/gateway-templates/includes
+  docker cp apps/gateway/proxy_backend.conf.template "$gateway:/tmp/gateway-templates/includes/proxy_backend.conf.template"
+  docker exec "$gateway" sh -c 'cp /etc/nginx/includes/proxy_backend.conf /tmp/proxy_backend.conf.live &&
+    NGINX_ENVSUBST_TEMPLATE_DIR=/tmp/gateway-templates /docker-entrypoint.d/20-envsubst-on-templates.sh >/dev/null &&
     /docker-entrypoint.d/92-update-real_ip.sh &&
     nginx -t -q && nginx -s reload 2>/dev/null ||
-    { cp /tmp/proxy_backend.conf.live /etc/nginx/includes/proxy_backend.conf; echo "✗ the new edge template failed nginx -t, so the old one stays live" >&2; exit 1; }'
+    { cp /tmp/proxy_backend.conf.live /etc/nginx/includes/proxy_backend.conf; echo "✗ the new gateway template failed nginx -t, so the old one stays live" >&2; exit 1; }'
 fi
 if ((${#recreate[@]} > 0)); then
   mapfile -t recreate < <(printf '%s\n' "${recreate[@]}" | sort -u)
@@ -113,7 +113,7 @@ rollout mcp
 rollout web
 
 echo ""
-echo "→ edge smoke test (through the edge gateway on 127.0.0.1:80 to the API and database)"
+echo "→ gateway smoke test (through the gateway on 127.0.0.1:80 to the API and database)"
 curl -fsS -H 'Host: qafiyah.com' 'http://127.0.0.1:80/api/v1/poems/random?option=slug' -o /dev/null
 echo "  apex search proxy ok"
 curl -fsS -H 'Host: api.qafiyah.com' 'http://127.0.0.1:80/v1/poems/random?option=slug' -o /dev/null

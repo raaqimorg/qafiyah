@@ -10,7 +10,7 @@ dev_default() {
   export "${name}=${value}"
 }
 dev_default POSTGRES_PASSWORD qafiyah
-dev_default PG_READER_PASSWORD qafiyah-dev-pg-reader
+dev_default PG_API_PASSWORD qafiyah-dev-pg-reader
 dev_default PG_ACCOUNTS_PASSWORD qafiyah-dev-pg-accounts
 dev_default PG_MONITOR_PASSWORD qafiyah-dev-pg-monitor
 dev_default GRAFANA_ADMIN_PASSWORD qafiyah-dev-grafana

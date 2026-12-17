@@ -9,25 +9,19 @@ import {
 } from '../checks';
 import { OPENAPI_SPEC, POEMS_LIST, RANDOM_POEM } from '../target';
 
-import type { Probe } from '../types';
-
-export type Hammer = {
-  readonly note: string;
-  readonly url: string;
-  readonly count: number;
-};
+import type { Probe, RequestBurst } from '../types';
 
 export const rateLimitProbes: readonly Probe[] = [
   {
     url: POEMS_LIST,
     expect: 'ok',
-    note: 'keyed /v1/poems returns a full page',
+    note: '/v1/poems with an API key returns a full page',
     check: expectRealPage,
   },
   {
     url: `${RANDOM_POEM}?option=slug`,
     expect: 'ok',
-    note: 'keyed /v1/poems/random returns a real excerpt',
+    note: '/v1/poems/random with an API key returns a real poem slug',
     check: (body) =>
       /^[a-zA-Z]{4}$/.test(body.trim()) ? ok(undefined) : err(`body "${body}" is not a slug`),
   },
@@ -40,17 +34,17 @@ export const rateLimitProbes: readonly Probe[] = [
   {
     url: POEMS_LIST,
     expect: 'ok',
-    note: 'unkeyed /v1/poems returns the same full page, cacheable only by the caller',
+    note: 'an anonymous client gets the same full page of /v1/poems, cacheable only by the caller',
     prodOnly: true,
-    unkeyed: true,
+    anonymousClient: true,
     check: allChecks(expectRealPage, headerIncludes('Cache-Control', 'private')),
   },
   {
     url: POEMS_LIST,
     expect: 'ok',
-    note: 'unkeyed responses advertise the rate limit',
+    note: 'responses to an anonymous client advertise the request limit',
     prodOnly: true,
-    unkeyed: true,
+    anonymousClient: true,
     check: allChecks(
       headerPresent('X-RateLimit-Limit'),
       headerPresent('X-RateLimit-Remaining'),
@@ -59,9 +53,9 @@ export const rateLimitProbes: readonly Probe[] = [
   },
 ];
 
-export const hammers: readonly Hammer[] = [
+export const anonymousBursts: readonly RequestBurst[] = [
   {
-    note: 'unkeyed /v1/poems x8: no 5xx, every response valid, the quota visibly decrements',
+    note: 'an anonymous client sends /v1/poems x8: no 5xx, every response valid, the remaining request count visibly decrements',
     url: POEMS_LIST,
     count: 8,
   },

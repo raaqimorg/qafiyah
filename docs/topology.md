@@ -14,11 +14,11 @@ Readers, API developers, and AI assistants reach Qafiyah through Cloudflare. Ass
 
 ## Containers
 
-![Containers: the edge gateway, website, API, MCP server, databases, search index, search indexer, and avatar store](architecture/generated/structurizr/containers.gen.svg)
+![Containers: the gateway, website, API, MCP server, databases, search index, search indexer, and avatar store](architecture/generated/structurizr/containers.gen.svg)
 
 Everything except the avatar store runs in one `docker compose` project on the VPS. The project has six networks:
 
-- `edge`: the edge gateway and the website.
+- `gateway`: the gateway and the website.
 - `backend`: the website, the API, and the MCP server.
 - `default`: the API, Postgres, the search indexer, the monitor-role job, the two exporters, and Prometheus.
 - `observability`: Prometheus, Grafana, Loki, Tempo, and Alloy.
@@ -27,7 +27,7 @@ Everything except the avatar store runs in one `docker compose` project on the V
 
 The website shares no network with Postgres. The API trusts forwarded visitor addresses only from `backend`, and only the website, the API, and the MCP server are on that network. The MCP server forwards a client IP address only when it came from the website's nginx (`TRUSTED_PROXIES`).
 
-Three hosts never touch the VPS, the WAF, or the Compose stack:
+Two hosts never touch the VPS, the WAF, or the Compose stack:
 
 - `cdn.qafiyah.com` serves poet avatar images directly from R2 (`poets/<slug>/avatar.webp`). See `data/avatars/README.md`.
 - `ix.qafiyah.com` is PostHog's own managed reverse proxy, set up on the Cloudflare side. This repo has no code for it.
@@ -53,7 +53,7 @@ The observability stack is private. Grafana listens on loopback. To reach it, ru
 
 ### A website search
 
-![A website search, from the search island through Cloudflare, the edge gateway, the website, and the API to the search index](architecture/generated/structurizr/search.gen.svg)
+![A website search, from the search island through Cloudflare, the gateway, the website, and the API to the search index](architecture/generated/structurizr/search.gen.svg)
 
 Cloudflare never caches `/api/`. So the website's nginx is the one shared cache for searches.
 
@@ -107,12 +107,12 @@ There are three independent stores, with different roles:
 | `apps/search-indexer` | Rust                                               | `crates/search`, `crates/corpus` |
 | `apps/mcp`            | Rust                                               | nothing                          |
 | `apps/web`            | TypeScript (Astro + React)                         | `config.ts`                      |
-| `apps/edge-gateway`   | nginx config                                       | nothing                          |
+| `apps/gateway`        | nginx config                                       | nothing                          |
 | `apps/observability`  | Prometheus, Loki, Tempo, Alloy, and Grafana config | nothing                          |
 
 - Turborepo runs the TypeScript workspace (`apps/*`).
 - A separate Cargo workspace covers the Rust side (`apps/api`, `apps/search-indexer`, `apps/mcp`, `crates/search`, `crates/corpus`).
-- `apps/edge-gateway` is configuration only, with no build step: an nginx image and a template override.
+- `apps/gateway` is configuration only, with no build step: an nginx image and a template override.
 - `apps/observability` is also configuration only: the Prometheus, Loki, Tempo, Alloy, and Grafana images, with their configuration and dashboards.
 
 The conventions are in `docs/code-conventions.md`, `docs/typescript-conventions.md`, and `docs/rust-conventions.md`. `README.md` ("How it works") lists the `AGENTS.md` of each component.
@@ -124,7 +124,7 @@ The conventions are in `docs/code-conventions.md`, `docs/typescript-conventions.
 - `bun run ci --no-docker` always runs. It covers the static checks, the types and repo checks, the TypeScript and Rust tests, clippy, and the contract snapshots.
 - Each Docker phase runs as its own job, only when the change touches something that the phase uses:
   - `db`: the database-backed tests.
-  - `origin`: the dev smoke, with its Schemathesis run of every documented API example.
+  - `dev`: the dev smoke, with its Schemathesis run of every documented API example.
   - `stack`: the stack smoke. It runs only on pull requests into `main` (so on the release pull request), and on a manual run. A push to `main` skips it: the deploy accepts the release pull request's run for the same files. It mirrors a deploy, and only a release deploys.
 - A `changes` job compares the changed files with a skip list for each phase, with `dorny/paths-filter`.
   - A push that touches only these files runs the gate alone: docs, agent guides, repo templates, lint configuration that only the gate reads, or the encrypted secrets.

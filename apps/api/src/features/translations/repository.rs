@@ -10,7 +10,7 @@ use crate::database::corpus::{
     collection_translations, collections, era_translations, eras, feeling_translations, feelings,
     meter_translations, meters, poem_translation_verses, poem_translations, poem_type_translations,
     poem_types, poems, poet_translations, poets, rhyme_translations, rhymes, theme_translations,
-    themes, word_ending_translations, word_glosses,
+    themes, word_ending_translations, word_meanings,
 };
 use crate::database::{PgPool, StoreError};
 use crate::features::taxonomies::types::Taxonomy;
@@ -108,7 +108,7 @@ async fn list_poet_translations(
             poets::slug,
             poet_translations::name,
             poet_translations::nickname,
-            poet_translations::bio,
+            poet_translations::biography,
         ))
         .load::<(String, String, Option<String>, Option<String>)>(&mut conn)
         .await?
@@ -173,10 +173,10 @@ async fn list_meanings(
     if words.is_empty() {
         return Ok(HashMap::new());
     }
-    Ok(word_glosses::table
-        .filter(word_glosses::locale.eq(locale))
-        .filter(word_glosses::word.eq_any(words))
-        .select((word_glosses::word, word_glosses::gloss))
+    Ok(word_meanings::table
+        .filter(word_meanings::locale.eq(locale))
+        .filter(word_meanings::word.eq_any(words))
+        .select((word_meanings::word, word_meanings::meaning))
         .load::<(String, String)>(&mut conn)
         .await?
         .into_iter()
@@ -385,10 +385,10 @@ impl PgTranslationRepository {
 #[async_trait]
 impl TranslationRepository for PgTranslationRepository {
     async fn is_published(&self, locale: &str) -> Result<bool, StoreError> {
-        use crate::database::corpus::translation_locales::dsl as published;
+        use crate::database::corpus::published_locales::dsl as published;
         let mut conn = self.pool.get().await?;
         Ok(diesel::select(dsl::exists(
-            published::translation_locales.filter(published::locale.eq(locale)),
+            published::published_locales.filter(published::locale.eq(locale)),
         ))
         .get_result(&mut conn)
         .await?)
@@ -404,9 +404,9 @@ impl TranslationRepository for PgTranslationRepository {
     }
 
     async fn list_published_locales(&self) -> Result<Vec<String>, StoreError> {
-        use crate::database::corpus::translation_locales::dsl as published;
+        use crate::database::corpus::published_locales::dsl as published;
         let mut conn = self.pool.get().await?;
-        Ok(published::translation_locales
+        Ok(published::published_locales
             .select(published::locale)
             .order(published::locale.asc())
             .load(&mut conn)

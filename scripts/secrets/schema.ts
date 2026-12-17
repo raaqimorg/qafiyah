@@ -21,7 +21,7 @@ export const KEY_SPECS: Readonly<Record<string, KeySpec>> = {
   POSTGRES_USER: { presence: devOptional, format: 'text', isSecret: false },
   POSTGRES_DB: { presence: devOptional, format: 'text', isSecret: false },
   POSTGRES_PASSWORD: { presence: prodRequired, format: 'password', isSecret: true },
-  PG_READER_PASSWORD: { presence: prodRequired, format: 'password', isSecret: true },
+  PG_API_PASSWORD: { presence: prodRequired, format: 'password', isSecret: true },
   PG_ACCOUNTS_PASSWORD: { presence: prodRequired, format: 'password', isSecret: true },
   PG_MONITOR_PASSWORD: { presence: prodRequired, format: 'password', isSecret: true },
   GRAFANA_ADMIN_PASSWORD: { presence: prodRequired, format: 'password', isSecret: true },

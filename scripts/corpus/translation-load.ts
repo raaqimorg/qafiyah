@@ -38,7 +38,7 @@ export const TRANSLATION_TABLES: readonly TranslationTable[] = [
   {
     name: 'poet_translations',
     reference: bySlug('poet', 'poets'),
-    columns: [LOCALE, text('name', true), text('nickname'), text('bio')],
+    columns: [LOCALE, text('name', true), text('nickname'), text('biography')],
     key: ['poet_slug', 'locale'],
   },
   {
@@ -72,9 +72,9 @@ export const TRANSLATION_TABLES: readonly TranslationTable[] = [
     key: ['ending_slug', 'locale'],
   },
   {
-    name: 'word_glosses',
+    name: 'word_meanings',
     reference: null,
-    columns: [text('word', true), LOCALE, text('gloss', true)],
+    columns: [text('word', true), LOCALE, text('meaning', true)],
     key: ['word', 'locale'],
   },
 ];
@@ -143,7 +143,7 @@ const LOCALES_SQL = `CREATE TEMP TABLE stage_locales ON COMMIT DROP AS ${TRANSLA
 ).join(' UNION ')};`;
 
 const SHOWN_POEMS =
-  'public.poems p JOIN public.poets a ON a.id = p.poet_id WHERE NOT p.is_hidden AND NOT a.is_hidden AND p.recension_of_id IS NULL';
+  'public.poems p JOIN public.poets a ON a.id = p.poet_id WHERE NOT p.is_hidden AND NOT a.is_hidden AND p.variant_of_id IS NULL';
 
 function missingRow(kind: string, query: string): string[] {
   return [
@@ -188,8 +188,8 @@ const COVERAGE_CHECK_SQL = [
     'SELECT a.slug FROM public.poets a WHERE NOT a.is_hidden'
   ),
   ...missingRow(
-    'bio of the poet',
-    "SELECT l.locale, a.slug INTO missing_locale, missing_slug FROM stage_locales l CROSS JOIN public.poets a WHERE NOT a.is_hidden AND coalesce(a.bio, '') <> '' AND NOT EXISTS (SELECT 1 FROM stage_poet_translations s WHERE s.poet_slug = a.slug AND s.locale = l.locale AND coalesce(s.bio, '') <> '')"
+    'biography of the poet',
+    "SELECT l.locale, a.slug INTO missing_locale, missing_slug FROM stage_locales l CROSS JOIN public.poets a WHERE NOT a.is_hidden AND coalesce(a.biography, '') <> '' AND NOT EXISTS (SELECT 1 FROM stage_poet_translations s WHERE s.poet_slug = a.slug AND s.locale = l.locale AND coalesce(s.biography, '') <> '')"
   ),
   ...missingTerm('era', 'era', 'eras'),
   ...missingTerm('meter', 'meter', 'meters'),
@@ -202,7 +202,7 @@ const COVERAGE_CHECK_SQL = [
     'word ending',
     'stage_word_ending_translations',
     'ending_slug',
-    'SELECT slug FROM public.word_endings WHERE parent IS NULL'
+    'SELECT slug FROM public.word_endings WHERE parent_ending IS NULL'
   ),
 ];
 
@@ -248,10 +248,10 @@ export function loadSql(rows: ReadonlyMap<string, readonly Row[]>): string {
     LOCALES_SQL,
     'ANALYZE stage_locales;',
     ...COVERAGE_CHECK_SQL,
-    `TRUNCATE ${TRANSLATION_TABLES.map((table) => `public.${table.name}`).join(', ')}, public.translation_locales;`,
+    `TRUNCATE ${TRANSLATION_TABLES.map((table) => `public.${table.name}`).join(', ')}, public.published_locales;`,
     ...foreignKeys.drop,
     ...TRANSLATION_TABLES.map((table) => insertSql(table)),
-    'INSERT INTO public.translation_locales (locale) SELECT locale FROM stage_locales;',
+    'INSERT INTO public.published_locales (locale) SELECT locale FROM stage_locales;',
     ...foreignKeys.add,
     'COMMIT;',
     '',

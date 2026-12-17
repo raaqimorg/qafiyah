@@ -1,31 +1,31 @@
-export type SourceBio = {
+export type SourceBiography = {
   readonly slug: string;
   readonly name: string;
   readonly englishName: string;
   readonly englishNickname: string;
   readonly era: string;
-  readonly bio: string;
+  readonly biography: string;
 };
 
-export type BioReply =
-  | { readonly ok: true; readonly bio: string }
+export type BiographyReply =
+  | { readonly ok: true; readonly biography: string }
   | { readonly ok: false; readonly problems: readonly string[] };
 
 const SOURCES_HEADING = 'مصادر الدراسة';
 const MIN_LENGTH_RATIO = 0.5;
 const MAX_LENGTH_RATIO = 3;
 
-export function bioWithoutSources(bio: string): string {
-  return (bio.split(SOURCES_HEADING)[0] ?? '').trim();
+export function biographyWithoutSources(biography: string): string {
+  return (biography.split(SOURCES_HEADING)[0] ?? '').trim();
 }
 
-export function bioMessage(source: SourceBio): string {
+export function biographyMessage(source: SourceBiography): string {
   return JSON.stringify({
     name: source.name,
     english_name: source.englishName,
     english_nickname: source.englishNickname,
     era: source.era,
-    bio: source.bio,
+    biography: source.biography,
   });
 }
 
@@ -38,20 +38,21 @@ function plainText(text: string): string {
     .trim();
 }
 
-export function parseBio(source: SourceBio, text: string): BioReply {
-  const bio = plainText(text.replace(/^```[a-z]*\n?/, '').replace(/\n?```$/, ''));
+export function parseBiography(source: SourceBiography, text: string): BiographyReply {
+  const biography = plainText(text.replace(/^```[a-z]*\n?/, '').replace(/\n?```$/, ''));
   const problems: string[] = [];
-  if (bio === '') problems.push('the bio is empty');
-  if (/[\u0600-\u06FF]/.test(bio)) problems.push('the bio has Arabic script');
-  else if (/[^\u0020-\u007E‘’“”]/.test(bio)) problems.push('the bio has a non-ASCII character');
-  if (/[\u2013\u2014]/.test(bio)) problems.push('the bio has a dash');
-  const ratio = bio.length / source.bio.length;
-  if (bio !== '' && (ratio < MIN_LENGTH_RATIO || ratio > MAX_LENGTH_RATIO))
-    problems.push(`the bio is ${ratio.toFixed(2)} times the length of the Arabic`);
-  return problems.length > 0 ? { ok: false, problems } : { ok: true, bio };
+  if (biography === '') problems.push('the biography is empty');
+  if (/[\u0600-\u06FF]/.test(biography)) problems.push('the biography has Arabic script');
+  else if (/[^\u0020-\u007E‘’“”]/.test(biography))
+    problems.push('the biography has a non-ASCII character');
+  if (/[\u2013\u2014]/.test(biography)) problems.push('the biography has a dash');
+  const ratio = biography.length / source.biography.length;
+  if (biography !== '' && (ratio < MIN_LENGTH_RATIO || ratio > MAX_LENGTH_RATIO))
+    problems.push(`the biography is ${ratio.toFixed(2)} times the length of the Arabic`);
+  return problems.length > 0 ? { ok: false, problems } : { ok: true, biography };
 }
 
-export const BIO_JUDGE_SYSTEM = `You review English translations of short Arabic biographies of poets.
+export const BIOGRAPHY_JUDGE_SYSTEM = `You review English translations of short Arabic biographies of poets.
 
 The translation should keep every fact of the Arabic: names, family, dates, places, studies, offices, travels, works, and events. It should add nothing, and it should read as natural English prose. Names are romanized in a plain style without marks, and book titles may be translated into English. These are not errors.
 
@@ -66,9 +67,9 @@ Return only JSON, no prose, no code fence:
 {"score": 2, "errors": []}
 "errors" lists short notes on what is lost or wrong.`;
 
-export type BioScore = { readonly score: 0 | 1 | 2; readonly errors: readonly string[] };
+export type BiographyScore = { readonly score: 0 | 1 | 2; readonly errors: readonly string[] };
 
-export function parseBioScore(text: string): BioScore | null {
+export function parseBiographyScore(text: string): BiographyScore | null {
   try {
     const reply: unknown = JSON.parse(
       text

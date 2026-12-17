@@ -69,7 +69,7 @@ The database and the search index are behind traits, so the dependencies point i
   - `trace` is `tower-http`'s `TraceLayer`, with a `request` span for each request. The span has the method, the route, the path, the request id, and every field that a handler records with `tracing::Span::current().record`. All fields are declared at the start, because tracing drops an undeclared field without a message.
   - A closing `request` event gets its level from the production rule: `error` for 5xx, `warn` over 2 seconds, and `debug` for the rest.
   - `record_result_count` records a result count, and logs `info` "found nothing" at zero.
-  - `tower-http`'s request-id layers set and return `x-request-id`. They keep an id that comes with the request, which the edge gateway sets.
+  - `tower-http`'s request-id layers set and return `x-request-id`. They keep an id that comes with the request, which the gateway sets.
   - `subscriber` has two layers, each with its own filter. The JSON lines use the log directives. The trace layer (`observability/tracing.rs`) takes `qafiyah_api` spans and the `otel` target. So the Postgres and search spans go to traces, never into a log line.
 - `observability/tracing.rs` sends traces over OTLP when `OTEL_EXPORTER_OTLP_TRACES_ENDPOINT` is set. Only compose sets it. If the endpoint is not a valid URL, the API logs a warning and sends no traces.
   - The request span continues an incoming `traceparent`, records its `trace_id`, and is marked failed on a 5xx.
@@ -84,7 +84,7 @@ The database and the search index are behind traits, so the dependencies point i
   - `cache` also wraps the routes of the OpenAPI router, and only those.
   - `poems::handlers::random` and the `/go` redirect routes are merged outside the cache layer on purpose (see `lib.rs::app`). The random poem is still in the OpenAPI document, listed in the `paths` of `ApiDoc`.
 - `generated/`: nothing here is written by hand (see "Generated files" in `docs/code-conventions.md`).
-  - `openapi/openapi.json` is the output of `build_openapi_document()`. The drift test in `site/openapi.rs` checks against it. To generate it again, run `bun run openapi:snapshot`.
+  - `openapi/openapi.json` is the output of `build_openapi_document()`. The drift test in `site/openapi.rs` checks against it. To generate it again, run `bun run openapi:generate`.
   - Only `#[cfg(test)]` code includes this file, with `include_str!` at compile time. So if it moves or is missing, only `cargo test` is affected, never a release build.
   - `diesel/accounts.gen.rs` is the accounts Diesel schema that `database.rs` compiles in. The corpus schema is in `crates/corpus`. After a dump that changes the corpus schema, or after a new accounts migration, generate both again with `bun run db:schema`.
 - `vendor/scalar/`: the Scalar script of the docs page at `/v1/docs`, copied unchanged from `dist/browser/standalone.js` of the npm package `@scalar/api-reference`. The API embeds it and serves it at `/v1/docs/scalar-api-reference-<version>.js`, cached for a year.
@@ -115,7 +115,7 @@ So a 503 from one of those routes proves that the request tried to use the datab
 - Every search rule is tested there by what a search returns: recall, ranking and its tie-breaks, the classical-era and typed-hamza boosts, variants, browse order, facets, and poet order.
 - Each accounts test runs inside `Harness::isolated`, which deletes its user even when the test panics.
 
-Request examples are only in the `example` of each parameter, never in description text. `bun run api:conformance`, which the origin smoke run calls, sends them through Schemathesis. It fails unless every operation answers 2xx. So an example must exist in the 100-poem sample, and in the full dump. The same run then calls `bun run api:fuzz`, which sends generated input to every operation. So each parameter's schema must state the bounds that its parser checks (for example, the `minimum` and `maximum` of a page).
+Request examples are only in the `example` of each parameter, never in description text. `bun run api:conformance`, which the dev smoke run calls, sends them through Schemathesis. It fails unless every operation answers 2xx. So an example must exist in the 100-poem sample, and in the full dump. The same run then calls `bun run api:fuzz`, which sends generated input to every operation. So each parameter's schema must state the bounds that its parser checks (for example, the `minimum` and `maximum` of a page).
 
 Before a pull request that changes the API, run three checks that CI leaves out because they are slow or need judgment (`scripts/AGENTS.md`, "api/"):
 

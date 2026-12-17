@@ -266,7 +266,7 @@ The spacing by powers of two is wide on purpose. Many weak content matches toget
 - It never changes which poems match.
 - A search with an era filter, and a search with `exact=true`, get no boost.
 - The browse with an empty `query` and no era filter uses the same weight (see below). There it becomes a strict order, because every browsed poem has the same score.
-- The list is the same eight eras as the related-poems pool (`tmp_pool` in `scripts/db/sql/refresh-poem-relations.sql`). Change both together.
+- The list is the same eight eras as the related-poems pool (`tmp_pool` in `scripts/db/sql/refresh-related-poems.sql`). Change both together.
 
 **Popularity.** A ranked poem search of one or two words also multiplies the score of a poem by `1 + POPULARITY_WEIGHT × v / (v + POPULARITY_PIVOT)`, where `v` is the poem's `viewer_count`: the people who opened its page (`docs/domain.md`, "Popularity"). The weight is 2 and the pivot is 20. This is the saturation curve of Elasticsearch's `rank_feature`, as one `script_score` function.
 

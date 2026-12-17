@@ -1,9 +1,9 @@
 import { isHealthy, isNoStore, isStatus } from '../checks/status';
+import { ALL_SURFACES } from '../surfaces';
 import { WEB } from '../target';
 
 import type { Probe } from '../types';
 
-const ALL = ['origin', 'stack', 'prod'] as const;
 const FORM_CONTENT_TYPE = 'application/x-www-form-urlencoded';
 
 export const authProbes: readonly Probe[] = [
@@ -12,20 +12,20 @@ export const authProbes: readonly Probe[] = [
     note: 'login is 200 and uncacheable',
     expect: 'ok',
     checks: [isNoStore],
-    surfaces: ALL,
+    surfaces: ALL_SURFACES,
   },
   {
     url: `${WEB}/account`,
     note: 'account redirects to login',
     redirect: 'manual',
     checks: [isStatus(302)],
-    surfaces: ALL,
+    surfaces: ALL_SURFACES,
   },
   {
     url: `${WEB}/api/me`,
     note: 'anonymous me is 204',
     checks: [isStatus(204), isNoStore],
-    surfaces: ALL,
+    surfaces: ALL_SURFACES,
   },
   {
     url: `${WEB}/auth/google`,
@@ -39,7 +39,7 @@ export const authProbes: readonly Probe[] = [
     note: 'callback without state redirects',
     redirect: 'manual',
     checks: [isStatus(302)],
-    surfaces: ALL,
+    surfaces: ALL_SURFACES,
   },
   {
     url: `${WEB}/auth/logout`,
@@ -47,7 +47,7 @@ export const authProbes: readonly Probe[] = [
     method: 'POST',
     headers: { Origin: 'https://example.com', 'Content-Type': FORM_CONTENT_TYPE },
     checks: [isStatus(403)],
-    surfaces: ALL,
+    surfaces: ALL_SURFACES,
   },
   {
     url: `${WEB}/auth/logout`,
@@ -56,6 +56,6 @@ export const authProbes: readonly Probe[] = [
     headers: { Origin: new URL(WEB).origin, 'Content-Type': FORM_CONTENT_TYPE },
     redirect: 'manual',
     checks: [isStatus(302)],
-    surfaces: ['origin', 'prod'],
+    surfaces: ['dev', 'prod'],
   },
 ];

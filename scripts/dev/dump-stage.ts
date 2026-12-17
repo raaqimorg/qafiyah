@@ -2,11 +2,11 @@ import { readdirSync } from 'node:fs';
 
 export const SAMPLE_DUMP = '0000_default';
 
-const SNAPSHOT_FOLDER = /^\d{4}_\d{2}_\d{2}_\d{4}$/;
+const DUMP_FOLDER_NAME = /^\d{4}_\d{2}_\d{2}_\d{4}$/;
 
 export type DumpChoice =
   | { readonly kind: 'sample' }
-  | { readonly kind: 'snapshot'; readonly folder: string }
+  | { readonly kind: 'full'; readonly folder: string }
   | { readonly kind: 'invalid'; readonly reason: string };
 
 export function dumpChoice(argv: readonly string[]): DumpChoice {
@@ -20,10 +20,10 @@ export function dumpChoice(argv: readonly string[]): DumpChoice {
     };
   }
   if (folder === SAMPLE_DUMP) return { kind: 'sample' };
-  if (!SNAPSHOT_FOLDER.test(folder)) {
+  if (!DUMP_FOLDER_NAME.test(folder)) {
     return { kind: 'invalid', reason: `${folder} is not a dump folder name (NNNN_DD_MM_YYYY)` };
   }
-  return { kind: 'snapshot', folder };
+  return { kind: 'full', folder };
 }
 
 export function holdsDump(dir: string): boolean {

@@ -4,16 +4,16 @@ import {
   API_KEY_HEADER,
   API_V1_PREFIX,
   DEV_API_PORT,
-  DEV_EDGE_PORT,
+  DEV_GATEWAY_PORT,
   PRODUCTION_API_URL,
 } from '@qafiyah/config';
 
-const DEFAULT_REQUESTS = 10;
-const DRAIN_CEILING = 10_000;
+const DEFAULT_REQUEST_COUNT = 10;
+const DRAIN_MAX_REQUESTS = 10_000;
 const DRAIN_INTERVAL_MS = 120;
 const DRAIN_RETRIES = 3;
-const BURST_RETRY_SECONDS = 5;
-const EDGE_PROBE_TIMEOUT_MS = 1000;
+const PER_SECOND_RETRY_SECONDS = 5;
+const GATEWAY_PROBE_TIMEOUT_MS = 1000;
 const PROBE_PATH = `${API_V1_PREFIX}/meters`;
 
 const LIMIT_HEADER = 'x-ratelimit-limit';
@@ -47,12 +47,12 @@ const sleep = (ms: number) =>
     setTimeout(resolve, ms);
   });
 
-const EDGE_URL = `http://localhost:${DEV_EDGE_PORT}`;
+const GATEWAY_URL = `http://localhost:${DEV_GATEWAY_PORT}`;
 const DIRECT_API_URL = `http://localhost:${DEV_API_PORT}`;
 
 async function isReachable(url: string): Promise<boolean> {
   try {
-    await fetch(url, { signal: AbortSignal.timeout(EDGE_PROBE_TIMEOUT_MS) });
+    await fetch(url, { signal: AbortSignal.timeout(GATEWAY_PROBE_TIMEOUT_MS) });
     return true;
   } catch {
     return false;
@@ -60,9 +60,9 @@ async function isReachable(url: string): Promise<boolean> {
 }
 
 async function resolveBaseUrl(): Promise<string> {
-  const configured = process.env['QUOTA_API_URL'];
+  const configured = process.env['REQUEST_LIMIT_API_URL'];
   if (configured !== undefined) return configured;
-  return (await isReachable(EDGE_URL)) ? EDGE_URL : DIRECT_API_URL;
+  return (await isReachable(GATEWAY_URL)) ? GATEWAY_URL : DIRECT_API_URL;
 }
 
 const BASE_URL = await resolveBaseUrl();
@@ -81,7 +81,7 @@ function parseArgs(argv: readonly string[]): Args {
   const drain = argv.includes('--drain');
   const key = rest.find((a) => a.startsWith('qaf_') || (!a.startsWith('--') && !/^\d+$/u.test(a)));
   const countArg = rest.find((a) => /^\d+$/u.test(a));
-  const count = countArg === undefined ? DEFAULT_REQUESTS : Number(countArg);
+  const count = countArg === undefined ? DEFAULT_REQUEST_COUNT : Number(countArg);
   return { key, count, drain };
 }
 
@@ -107,15 +107,15 @@ async function hit(key: string | undefined): Promise<Probe> {
   };
 }
 
-function isBurst(probe: Probe): boolean {
-  return probe.retryAfter !== undefined && probe.retryAfter <= BURST_RETRY_SECONDS;
+function isPerSecondLimit(probe: Probe): boolean {
+  return probe.retryAfter !== undefined && probe.retryAfter <= PER_SECOND_RETRY_SECONDS;
 }
 
 function line(index: number, total: number, probe: Probe): string {
   const n = dim(`${String(index).padStart(String(total).length)}/${total}`);
   const status = probe.status === 429 ? red('429') : green(String(probe.status));
   const remaining = probe.remaining === undefined ? dim('n/a') : String(probe.remaining);
-  const which = probe.status === 429 ? ` ${isBurst(probe) ? 'burst' : 'hourly'}` : '';
+  const which = probe.status === 429 ? ` ${isPerSecondLimit(probe) ? 'per second' : 'hourly'}` : '';
   const retry =
     probe.retryAfter === undefined ? '' : yellow(`  retry-after ${probe.retryAfter}s${which}`);
   return `  ${n}  ${status}  remaining ${remaining}${retry}`;
@@ -125,7 +125,7 @@ async function drainHit(key: string | undefined): Promise<Probe> {
   let probe = await hit(key);
   for (
     let attempt = 0;
-    attempt < DRAIN_RETRIES && probe.status === 429 && isBurst(probe);
+    attempt < DRAIN_RETRIES && probe.status === 429 && isPerSecondLimit(probe);
     attempt += 1
   ) {
     await sleep((probe.retryAfter ?? 1) * 1000);
@@ -137,10 +137,10 @@ async function drainHit(key: string | undefined): Promise<Probe> {
 async function main(): Promise<void> {
   const { key, count, drain } = parseArgs(process.argv.slice(2));
 
-  console.log(bold('\nquota probe'));
+  console.log(bold('\nrequest limit probe'));
   console.log(`  target   ${BASE_URL}${PROBE_PATH}`);
   if (BASE_URL === DIRECT_API_URL) {
-    console.log(dim(`           edge gateway not running, probing the api directly`));
+    console.log(dim(`           gateway not running, probing the api directly`));
   }
   if (targetsLoopback()) console.log(`  host     ${API_HOST}`);
   console.log(
@@ -152,7 +152,7 @@ async function main(): Promise<void> {
     console.error(
       red('  no x-ratelimit headers came back.\n') +
         dim(
-          '  Is the stack up (bun run dev), and does QUOTA_API_URL point at the edge or the api?\n' +
+          '  Is the stack up (bun run dev), and does REQUEST_LIMIT_API_URL point at the gateway or the api?\n' +
             '  A response from the website rather than the api means the Host header was dropped.\n'
         )
     );
@@ -168,7 +168,7 @@ async function main(): Promise<void> {
   let planned = count;
   if (drain) {
     const remaining = first.remaining ?? 0;
-    if (remaining > DRAIN_CEILING) {
+    if (remaining > DRAIN_MAX_REQUESTS) {
       console.error(
         red(`  refusing to drain ${remaining} requests.\n`) +
           dim(
@@ -180,30 +180,30 @@ async function main(): Promise<void> {
     }
     planned = remaining + 1;
     console.log(
-      dim(`  draining ${remaining} remaining, pacing under the burst limit, then one more\n`)
+      dim(`  draining ${remaining} remaining, pacing under the per second limit, then one more\n`)
     );
   }
 
   console.log(line(1, planned + 1, first));
-  let sawHourly = first.status === 429 && !isBurst(first);
-  let sawBurst = first.status === 429 && isBurst(first);
+  let sawHourly = first.status === 429 && !isPerSecondLimit(first);
+  let sawPerSecondLimit = first.status === 429 && isPerSecondLimit(first);
 
   for (let i = 0; i < planned; i += 1) {
     if (drain) await sleep(DRAIN_INTERVAL_MS);
     const probe = drain ? await drainHit(key) : await hit(key);
     console.log(line(i + 2, planned + 1, probe));
     if (probe.status === 429) {
-      if (isBurst(probe)) sawBurst = true;
+      if (isPerSecondLimit(probe)) sawPerSecondLimit = true;
       else sawHourly = true;
     }
   }
 
   console.log('');
   if (sawHourly) {
-    console.log(green('  the hourly quota is enforced: a 429 was returned.\n'));
-  } else if (sawBurst) {
+    console.log(green('  the hourly request limit is enforced: a 429 was returned.\n'));
+  } else if (sawPerSecondLimit) {
     console.log(
-      green('  the burst limit is enforced: a 429 was returned within the second.\n') +
+      green('  the per second request limit is enforced: a 429 was returned within the second.\n') +
         dim('  Pass --drain to spend the hourly allowance instead.\n')
     );
   } else {

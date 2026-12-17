@@ -70,7 +70,7 @@ export function poetCases(
 
 const POETS_SQL = `
 select coalesce(json_agg(row), '[]') from (
-  select p.slug, p.name, p.nickname, coalesce(s.poems_count, 0) as "poemCount", md5(p.slug) as "sortKey"
+  select p.slug, p.name, p.nickname, coalesce(s.poem_count, 0) as "poemCount", md5(p.slug) as "sortKey"
   from poets p left join poet_stats s on s.id = p.id
   where not p.is_hidden
 ) row`;

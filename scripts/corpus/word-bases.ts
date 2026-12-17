@@ -1,7 +1,7 @@
 export type WordCount = {
   readonly word: string;
-  readonly uses: number;
-  readonly finalUses: number;
+  readonly useCount: number;
+  readonly finalUseCount: number;
 };
 
 const SUFFIXES = [
@@ -60,7 +60,7 @@ const ARTICLE_WORDS: ReadonlySet<string> = new Set([
   'الألى',
 ]);
 const MIN_REST_LETTERS = 3;
-const MIN_REST_USES = 2;
+const MIN_REST_USE_COUNT = 2;
 const MIN_WORD_LETTERS = 2;
 
 export function dictionaryStems(dic: string): ReadonlySet<string> {
@@ -91,15 +91,15 @@ function staysWhole(word: string, proclitic: string, stems: ReadonlySet<string>)
 
 export function baseWord(
   word: string,
-  uses: ReadonlyMap<string, number>,
+  useCounts: ReadonlyMap<string, number>,
   stems: ReadonlySet<string>
 ): string {
   for (const proclitic of PROCLITICS) {
     if (!word.startsWith(proclitic)) continue;
     const rest = word.slice(proclitic.length);
-    if (rest.length < MIN_REST_LETTERS || (uses.get(rest) ?? 0) < MIN_REST_USES) continue;
+    if (rest.length < MIN_REST_LETTERS || (useCounts.get(rest) ?? 0) < MIN_REST_USE_COUNT) continue;
     if (staysWhole(word, proclitic, stems)) continue;
-    return baseWord(rest, uses, stems);
+    return baseWord(rest, useCounts, stems);
   }
   return word;
 }
@@ -107,20 +107,20 @@ export function baseWord(
 export function mergeWords(
   counts: readonly WordCount[],
   stems: ReadonlySet<string>,
-  minUses: number
+  minUseCount: number
 ): WordCount[] {
-  const uses = new Map(counts.map((count) => [count.word, count.uses]));
-  const merged = new Map<string, { uses: number; finalUses: number }>();
+  const useCounts = new Map(counts.map((count) => [count.word, count.useCount]));
+  const merged = new Map<string, { useCount: number; finalUseCount: number }>();
   for (const count of counts) {
-    const base = baseWord(count.word, uses, stems);
-    const total = merged.get(base) ?? { uses: 0, finalUses: 0 };
+    const base = baseWord(count.word, useCounts, stems);
+    const total = merged.get(base) ?? { useCount: 0, finalUseCount: 0 };
     merged.set(base, {
-      uses: total.uses + count.uses,
-      finalUses: total.finalUses + count.finalUses,
+      useCount: total.useCount + count.useCount,
+      finalUseCount: total.finalUseCount + count.finalUseCount,
     });
   }
   return [...merged]
-    .filter(([word, total]) => word.length >= MIN_WORD_LETTERS && total.uses >= minUses)
+    .filter(([word, total]) => word.length >= MIN_WORD_LETTERS && total.useCount >= minUseCount)
     .map(([word, total]) => ({ word, ...total }))
     .sort((a, b) => (a.word < b.word ? -1 : 1));
 }

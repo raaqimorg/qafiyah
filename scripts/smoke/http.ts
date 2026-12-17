@@ -1,6 +1,6 @@
 import { err, ok, type Result, ResultAsync } from 'neverthrow';
 
-import { TARGET } from './target';
+import { SURFACE } from './target';
 
 const STARTUP_TIMEOUT_MS = 120_000;
 export const REQUEST_TIMEOUT_MS = 30_000;
@@ -68,7 +68,7 @@ export async function fetchWireResilient(
   timeoutMs: number,
   init?: RequestInit
 ): Promise<Result<WireResponse, FetchError>> {
-  const maxAttempts = TARGET.manageServer ? 1 : PROD_MAX_ATTEMPTS;
+  const maxAttempts = SURFACE.manageServer ? 1 : PROD_MAX_ATTEMPTS;
   let last = await fetchWire(url, timeoutMs, init);
   for (let attempt = 2; attempt <= maxAttempts && isTransient(last); attempt++) {
     await Bun.sleep(RETRY_BACKOFF_MS * (attempt - 1));

@@ -1,6 +1,6 @@
 #!/usr/bin/env bun
 
-import { snapshot } from '../lib/snapshot';
+import { writeOrCheckGeneratedFile } from '../lib/generated-file';
 
 const SOURCES = {
   ROBOTS_WEB_TEMPLATE: 'well-known/robots.web.txt',
@@ -32,10 +32,10 @@ const entries = await Promise.all(
 const rendered = `${HEADER}${entries.join('\n\n')}\n`;
 
 process.exit(
-  await snapshot({
+  await writeOrCheckGeneratedFile({
     out: OUT,
     rendered,
-    summary: 'llms.txt / robots.txt / security.txt templates for the web app',
+    summary: 'llms.txt / robots.txt / security.txt templates for the website',
     remedy: ['Run: bun run well-known:generate, then review the diff.'],
     check: process.argv.includes('--check'),
   })

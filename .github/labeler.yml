@@ -19,7 +19,8 @@
 "🏗️ infra":
   - changed-files:
       - any-glob-to-any-file:
-          - apps/edge-gateway/**
+          - apps/gateway/**
+          - apps/observability/**
           - docker-compose.yml
           - docs/deployment/**
           - scripts/deploy/**
@@ -35,6 +36,7 @@
           - .github/workflows/**
           - .husky/**
           - docker-compose.dev.yml
+          - docker-compose.ci.yml
           - turbo.json
 
 "📜 data":

@@ -12,7 +12,7 @@ fn verse_list() -> utoipa::openapi::schema::Array {
 
     ArrayBuilder::new()
         .description(Some(
-            "The text in order, one entry per verse, with diacritics as transmitted. An entry holds the two parts (hemistichs) of an amudi verse, one part for an unsplit verse (a free-verse line, a stanza's closing line, or a part stored alone), or more parts where the source stored them so.",
+            "The verses in order, with diacritics as transmitted. Each verse is an array of parts: the two parts (hemistichs) of an amudi verse, one part for an unsplit verse (a hurr verse, a stanza's closing verse, or a part stored alone), or more parts where the source stored them so.",
         ))
         .items(RefOr::T(Schema::Array(verse_parts())))
         .build()

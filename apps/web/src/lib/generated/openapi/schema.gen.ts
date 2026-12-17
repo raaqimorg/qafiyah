@@ -678,7 +678,7 @@ export interface components {
                  * @example 70
                  */
                 verseCount: number;
-                /** @description The text in order, one entry per verse, with diacritics as transmitted. An entry holds the two parts (hemistichs) of an amudi verse, one part for an unsplit verse (a free-verse line, a stanza's closing line, or a part stored alone), or more parts where the source stored them so. */
+                /** @description The verses in order, with diacritics as transmitted. Each verse is an array of parts: the two parts (hemistichs) of an amudi verse, one part for an unsplit verse (a hurr verse, a stanza's closing verse, or a part stored alone), or more parts where the source stored them so. */
                 verses: string[][];
             };
         };
@@ -1260,7 +1260,7 @@ export interface components {
              * @example 70
              */
             verseCount: number;
-            /** @description The text in order, one entry per verse, with diacritics as transmitted. An entry holds the two parts (hemistichs) of an amudi verse, one part for an unsplit verse (a free-verse line, a stanza's closing line, or a part stored alone), or more parts where the source stored them so. */
+            /** @description The verses in order, with diacritics as transmitted. Each verse is an array of parts: the two parts (hemistichs) of an amudi verse, one part for an unsplit verse (a hurr verse, a stanza's closing verse, or a part stored alone), or more parts where the source stored them so. */
             verses: string[][];
         };
         PoemOriginal: {

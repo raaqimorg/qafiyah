@@ -300,7 +300,7 @@ mod tests {
         let generated = serde_json::to_value(build_openapi_document()).expect("serializable");
         assert_eq!(
             committed, generated,
-            "apps/api/generated/openapi/openapi.json is stale; run: bun run openapi:snapshot"
+            "apps/api/generated/openapi/openapi.json is stale; run: bun run openapi:generate"
         );
     }
 

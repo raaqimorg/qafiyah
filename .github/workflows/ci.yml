@@ -83,10 +83,10 @@ jobs:
                 - "!scripts/docs/**"
               - "!apps/web/**"
               - "!apps/mcp/**"
-              - "!apps/edge-gateway/**"
+              - "!apps/gateway/**"
               - "!apps/observability/**"
               - "!scripts/smoke/**"
-            origin:
+            dev:
               - *outside-every-docker-phase
               - "!apps/observability/**"
             stack:
@@ -100,7 +100,7 @@ jobs:
           CHANGED: ${{ steps.filter.outputs.changes }}
         run: |
           if [ "$EVENT" = workflow_dispatch ]; then
-            echo 'list=["db","origin","stack"]' >> "$GITHUB_OUTPUT"
+            echo 'list=["db","dev","stack"]' >> "$GITHUB_OUTPUT"
           elif [ "$EVENT" = pull_request ] && [ "$TARGET" = main ]; then
             echo "list=$CHANGED" >> "$GITHUB_OUTPUT"
           else
@@ -184,26 +184,26 @@ jobs:
         uses: crazy-max/ghaction-github-runtime@878d8b7a6623bf7103d29f99dc61bf060c1253a5 # v4.1.0
 
       - name: Install the Rust toolchain
-        if: matrix.phase == 'db' || matrix.phase == 'origin'
+        if: matrix.phase == 'db' || matrix.phase == 'dev'
         run: rustup toolchain install
 
       - name: Cache Rust builds
-        if: matrix.phase == 'db' || matrix.phase == 'origin'
+        if: matrix.phase == 'db' || matrix.phase == 'dev'
         uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           shared-key: ${{ matrix.phase == 'db' && 'rust-db' || 'rust' }}
           save-if: ${{ matrix.phase == 'db' }}
 
       - name: Start Postgres
-        if: matrix.phase == 'db' || matrix.phase == 'origin'
+        if: matrix.phase == 'db' || matrix.phase == 'dev'
         run: ./scripts/dev/compose.sh up -d --wait db
 
       - name: Index the 100-poem sample
-        if: matrix.phase == 'db' || matrix.phase == 'origin'
+        if: matrix.phase == 'db' || matrix.phase == 'dev'
         run: ./scripts/dev/compose.sh run --rm --no-deps search-indexer
 
       - name: Build the API and the MCP server, so the smoke's startup wait covers only startup
-        if: matrix.phase == 'origin'
+        if: matrix.phase == 'dev'
         run: cargo build -p qafiyah-api -p qafiyah-mcp
 
       - name: Build the database tests, so the phase's time is the tests' own
@@ -216,5 +216,5 @@ jobs:
         run: bun run ci --phase ${{ matrix.phase }}
 
       - name: Show the dev server log
-        if: failure() && matrix.phase == 'origin'
+        if: failure() && matrix.phase == 'dev'
         run: cat /tmp/dev-server.log || true

@@ -1,11 +1,10 @@
 import { err, ok, type Result } from 'neverthrow';
 
 import { isStatus } from '../checks/status';
+import { ALL_SURFACES, GATEWAY_SURFACES } from '../surfaces';
 import { MCP } from '../target';
 
 import type { Check, Probe } from '../types';
-
-const ALL = ['origin', 'stack', 'prod'] as const;
 
 const RPC_HEADERS = {
   'Content-Type': 'application/json',
@@ -100,7 +99,7 @@ const post = (body: string, headers: Readonly<Record<string, string>> = {}) =>
     body,
     headers: { ...RPC_HEADERS, ...headers },
     host: 'mcp',
-    unkeyed: true,
+    anonymousClient: true,
   }) as const;
 
 export const mcpProbes: readonly Probe[] = [
@@ -108,49 +107,49 @@ export const mcpProbes: readonly Probe[] = [
     url: `${MCP}/healthz`,
     note: 'mcp healthz is 200',
     host: 'mcp',
-    unkeyed: true,
+    anonymousClient: true,
     checks: [isStatus(200)],
-    surfaces: ['origin'],
+    surfaces: ['dev'],
   },
   {
     ...post(INITIALIZE),
     note: 'mcp initialize answers the server info',
     checks: [isStatus(200), namesTheServer],
-    surfaces: ALL,
+    surfaces: ALL_SURFACES,
   },
   {
     ...post(TOOLS_LIST),
     note: 'mcp tools/list answers nine read-only tools',
     checks: [isStatus(200), listsNineReadOnlyTools],
-    surfaces: ALL,
+    surfaces: ALL_SURFACES,
   },
   {
     ...post(SEARCH),
     note: 'mcp search calls the API and answers a result',
     checks: [isStatus(200), searchSucceeds],
-    surfaces: ALL,
+    surfaces: ALL_SURFACES,
   },
   {
     ...post(TOOLS_LIST, { Origin: 'https://evil.example' }),
     note: 'mcp refuses a request that carries an Origin',
     checks: [isStatus(403)],
-    surfaces: ['origin', 'stack'],
+    surfaces: ['dev', 'stack'],
   },
   {
     url: `${MCP}/mcp`,
     note: 'mcp answers GET with 405',
     host: 'mcp',
-    unkeyed: true,
+    anonymousClient: true,
     headers: { Accept: RPC_HEADERS.Accept },
     checks: [isStatus(405)],
-    surfaces: ALL,
+    surfaces: ALL_SURFACES,
   },
   {
     url: `${MCP}/other`,
     note: 'the mcp host answers 404 outside /mcp',
     host: 'mcp',
-    unkeyed: true,
+    anonymousClient: true,
     checks: [isStatus(404)],
-    surfaces: ['stack', 'prod'],
+    surfaces: GATEWAY_SURFACES,
   },
 ];

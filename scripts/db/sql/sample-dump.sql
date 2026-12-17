@@ -22,12 +22,20 @@ FROM (
 ) ranked
 WHERE ranked.position <= :poem_count - (SELECT count(*) FROM sampled_poem_ids);
 
-UPDATE poems SET recension_of_id = NULL
-WHERE recension_of_id IS NOT NULL
-  AND NOT EXISTS (SELECT 1 FROM sampled_poem_ids s WHERE s.id = poems.recension_of_id);
+UPDATE poems SET variant_of_id = NULL
+WHERE variant_of_id IS NOT NULL
+  AND NOT EXISTS (SELECT 1 FROM sampled_poem_ids s WHERE s.id = poems.variant_of_id);
 
-DELETE FROM poem_aliases a WHERE NOT EXISTS (
+DELETE FROM poem_former_slugs a WHERE NOT EXISTS (
   SELECT 1 FROM sampled_poem_ids s WHERE s.id = a.poem_id
+);
+
+DELETE FROM poem_translation_verses t WHERE NOT EXISTS (
+  SELECT 1 FROM sampled_poem_ids s WHERE s.id = t.poem_id
+);
+
+DELETE FROM poem_translations t WHERE NOT EXISTS (
+  SELECT 1 FROM sampled_poem_ids s WHERE s.id = t.poem_id
 );
 
 DELETE FROM poems p WHERE NOT EXISTS (
@@ -38,8 +46,12 @@ DELETE FROM verses v WHERE NOT EXISTS (
   SELECT 1 FROM poem_verses pv WHERE pv.verse_id = v.id
 );
 
-DELETE FROM poet_aliases a WHERE NOT EXISTS (
+DELETE FROM poet_former_slugs a WHERE NOT EXISTS (
   SELECT 1 FROM poems p WHERE p.poet_id = a.poet_id
+);
+
+DELETE FROM poet_translations t WHERE NOT EXISTS (
+  SELECT 1 FROM poems p WHERE p.poet_id = t.poet_id
 );
 
 DELETE FROM poets pt WHERE NOT EXISTS (
@@ -55,7 +67,13 @@ WHERE char_length(t.word) - dropped >= 2;
 DELETE FROM public.words w
 WHERE NOT EXISTS (SELECT 1 FROM sample_word_tails s WHERE s.word = w.word);
 
+DELETE FROM public.word_meanings m
+WHERE NOT EXISTS (SELECT 1 FROM public.words w WHERE w.word = m.word);
+
 SELECT public.refresh_word_endings();
+
+DELETE FROM public.word_ending_translations t
+WHERE NOT EXISTS (SELECT 1 FROM public.word_endings e WHERE e.ending = t.ending);
 
 DELETE FROM public.word_ending_slugs s
 WHERE NOT EXISTS (SELECT 1 FROM public.word_endings e WHERE e.ending = s.ending);

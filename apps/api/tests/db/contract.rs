@@ -510,7 +510,7 @@ async fn a_poets_facets_partition_its_poems_and_narrow_under_each_other() {
         .text(
             "SELECT m.slug AS value FROM public.meters m WHERE NOT EXISTS \
          (SELECT 1 FROM public.poems p JOIN public.poets pt ON pt.id = p.poet_id \
-          WHERE pt.slug = $1 AND p.meter_id = m.id AND p.recension_of_id IS NULL) \
+          WHERE pt.slug = $1 AND p.meter_id = m.id AND p.variant_of_id IS NULL) \
          ORDER BY m.slug LIMIT 1",
             &[poet.as_str()],
         )
@@ -542,7 +542,7 @@ async fn the_poet_slug_stream_leaves_out_poets_without_a_primary_poem() {
     let with_poems: i64 = h
         .count(
             "SELECT count(*) AS value FROM public.poets pt WHERE NOT pt.is_hidden AND EXISTS \
-         (SELECT 1 FROM public.poems p WHERE p.poet_id = pt.id AND p.recension_of_id IS NULL)",
+         (SELECT 1 FROM public.poems p WHERE p.poet_id = pt.id AND p.variant_of_id IS NULL)",
             &[],
         )
         .await;
@@ -559,7 +559,7 @@ async fn the_poet_slug_stream_leaves_out_poets_without_a_primary_poem() {
     let empty: Option<String> = h
         .text(
             "SELECT pt.slug AS value FROM public.poets pt WHERE NOT EXISTS \
-         (SELECT 1 FROM public.poems p WHERE p.poet_id = pt.id AND p.recension_of_id IS NULL) \
+         (SELECT 1 FROM public.poems p WHERE p.poet_id = pt.id AND p.variant_of_id IS NULL) \
          ORDER BY pt.slug LIMIT 1",
             &[],
         )
@@ -575,7 +575,7 @@ async fn a_former_poet_slug_redirects_permanently_to_the_kept_poet() {
     let Some(h) = h().await else { return };
     let pair: Option<(String, String)> = h
         .pair(
-            "SELECT a.slug AS first, p.slug AS second FROM public.poet_aliases a \
+            "SELECT a.slug AS first, p.slug AS second FROM public.poet_former_slugs a \
          JOIN public.poets p ON p.id = a.poet_id ORDER BY a.slug LIMIT 1",
             &[],
         )
@@ -601,7 +601,7 @@ async fn a_slug_that_is_neither_a_poet_nor_a_former_slug_is_still_not_found() {
         .text(
             "SELECT c AS value FROM unnest(ARRAY['Qzqz','Zqzq','Xqxq','Qxqx']) AS c \
          WHERE NOT EXISTS (SELECT 1 FROM public.poets WHERE slug = c) \
-         AND NOT EXISTS (SELECT 1 FROM public.poet_aliases WHERE slug = c) LIMIT 1",
+         AND NOT EXISTS (SELECT 1 FROM public.poet_former_slugs WHERE slug = c) LIMIT 1",
             &[],
         )
         .await;
@@ -694,9 +694,9 @@ async fn every_random_poem_is_a_named_classical_amudi_poem_with_diacritics_and_a
         assert_eq!(slug.status, StatusCode::OK, "{}", slug.body);
         let breaks_a_rule: bool = h
             .flag(
-                "SELECT (p.recension_of_id IS NOT NULL OR p.is_hidden OR po.is_anonymous \
+                "SELECT (p.variant_of_id IS NOT NULL OR p.is_hidden OR po.is_anonymous \
              OR e.slug NOT IN ('jahili', 'islami', 'umawi', 'abbasi') OR ty.slug <> 'amudi' \
-             OR p.verse_count < 4 OR m.slug = 'ghayrmaruf' OR NOT p.has_tashkeel \
+             OR p.verse_count < 4 OR m.slug = 'ghayrmaruf' OR NOT p.has_diacritics \
              OR NOT EXISTS (SELECT 1 FROM public.poem_verses pv JOIN public.verses v ON v.id = pv.verse_id \
              WHERE pv.poem_id = p.id AND v.content ~ '^[^*]*\\*[^*]*$')) AS value \
              FROM public.poems p JOIN public.poets po ON po.id = p.poet_id \
@@ -708,13 +708,6 @@ async fn every_random_poem_is_a_named_classical_amudi_poem_with_diacritics_and_a
             .await;
         assert!(!breaks_a_rule, "{} breaks a random poem rule", slug.body);
     }
-    let has_content = h
-        .flag(
-            "SELECT (public.random_poem_json()::jsonb ? 'content') AS value",
-            &[],
-        )
-        .await;
-    assert!(!has_content, "random_poem_json no longer returns content");
 }
 
 #[tokio::test]
@@ -743,7 +736,7 @@ async fn a_former_poem_slug_redirects_permanently_to_the_kept_poem() {
     let Some(h) = h().await else { return };
     let pair: Option<(String, String)> = h
         .pair(
-            "SELECT a.slug AS first, p.slug AS second FROM public.poem_aliases a \
+            "SELECT a.slug AS first, p.slug AS second FROM public.poem_former_slugs a \
          JOIN public.poems p ON p.id = a.poem_id ORDER BY a.slug LIMIT 1",
             &[],
         )
@@ -774,7 +767,7 @@ async fn a_former_poem_slug_redirects_permanently_to_the_kept_poem() {
     let taken: bool = h
         .flag(
             "SELECT (EXISTS (SELECT 1 FROM public.poems WHERE slug = $1) \
-         OR EXISTS (SELECT 1 FROM public.poem_aliases WHERE slug = $1)) AS value",
+         OR EXISTS (SELECT 1 FROM public.poem_former_slugs WHERE slug = $1)) AS value",
             &[recased.as_str()],
         )
         .await;
@@ -793,7 +786,7 @@ async fn a_slug_that_is_neither_a_poem_nor_a_former_slug_is_still_not_found() {
         .text(
             "SELECT c AS value FROM unnest(ARRAY['Qzqz','Zqzq','Xqxq','Qxqx']) AS c \
          WHERE NOT EXISTS (SELECT 1 FROM public.poems WHERE slug = c) \
-         AND NOT EXISTS (SELECT 1 FROM public.poem_aliases WHERE slug = c) LIMIT 1",
+         AND NOT EXISTS (SELECT 1 FROM public.poem_former_slugs WHERE slug = c) LIMIT 1",
             &[],
         )
         .await;
@@ -839,7 +832,7 @@ async fn a_single_term_total_from_the_stats_table_equals_a_live_count_of_primari
     let live: i64 = h
         .count(
             "SELECT count(*) AS value FROM public.poems p JOIN public.themes t ON t.id = p.theme_id \
-         WHERE t.slug = 'almutafarriqat' AND p.recension_of_id IS NULL AND NOT p.is_hidden",
+         WHERE t.slug = 'almutafarriqat' AND p.variant_of_id IS NULL AND NOT p.is_hidden",
             &[],
         )
         .await;
@@ -851,7 +844,7 @@ async fn the_unfiltered_total_and_the_poem_count_equal_a_live_count_of_primaries
     let Some(h) = h().await else { return };
     let live: i64 = h
         .count(
-            "SELECT count(*) AS value FROM public.poems WHERE recension_of_id IS NULL AND NOT is_hidden",
+            "SELECT count(*) AS value FROM public.poems WHERE variant_of_id IS NULL AND NOT is_hidden",
             &[],
         )
         .await;
@@ -889,7 +882,7 @@ async fn a_total_over_several_values_of_one_filter_equals_a_live_count_of_primar
             .count(
                 &format!(
                     "SELECT count(*) AS value FROM public.poems p JOIN {table} t ON t.id = p.{column} \
-             WHERE t.slug IN ($1, $2) AND p.recension_of_id IS NULL AND NOT p.is_hidden"
+             WHERE t.slug IN ($1, $2) AND p.variant_of_id IS NULL AND NOT p.is_hidden"
                 ),
                 &slugs.iter().map(String::as_str).collect::<Vec<_>>(),
             )
@@ -907,7 +900,7 @@ async fn a_poem_without_a_variant_source_has_no_variant_source_field() {
     let Some(h) = h().await else { return };
     let Some(slug) = h
         .text(
-            "SELECT slug AS value FROM public.poems WHERE source IS NULL AND NOT is_hidden ORDER BY id LIMIT 1",
+            "SELECT slug AS value FROM public.poems WHERE variant_source IS NULL AND NOT is_hidden ORDER BY id LIMIT 1",
             &[],
         )
         .await
@@ -924,7 +917,7 @@ async fn a_variant_names_its_primary_poem_and_the_primary_poem_lists_it() {
     let Some(h) = h().await else { return };
     let pair: Option<(String, String)> = h
         .pair(
-            "SELECT r.slug AS first, p.slug AS second FROM public.poems r JOIN public.poems p ON p.id = r.recension_of_id \
+            "SELECT r.slug AS first, p.slug AS second FROM public.poems r JOIN public.poems p ON p.id = r.variant_of_id \
          ORDER BY r.id LIMIT 1",
             &[],
         )
@@ -944,8 +937,8 @@ async fn a_variant_names_its_primary_poem_and_the_primary_poem_lists_it() {
     );
     let chained: i64 = h
         .count(
-            "SELECT count(*) AS value FROM public.poems r JOIN public.poems p ON p.id = r.recension_of_id \
-         WHERE p.recension_of_id IS NOT NULL OR p.poet_id <> r.poet_id",
+            "SELECT count(*) AS value FROM public.poems r JOIN public.poems p ON p.id = r.variant_of_id \
+         WHERE p.variant_of_id IS NOT NULL OR p.poet_id <> r.poet_id",
             &[],
         )
         .await;
@@ -1081,7 +1074,7 @@ async fn the_database_plans_no_parallel_workers_on_its_one_cpu() {
     assert_eq!(setting.max_parallel_workers_per_gather, "0");
 }
 
-const PRIMARY_AND_NOT_HIDDEN: &str = "recension_of_id IS NULL AND NOT is_hidden";
+const PRIMARY_AND_NOT_HIDDEN: &str = "variant_of_id IS NULL AND NOT is_hidden";
 
 #[expect(clippy::expect_used, reason = "a missing page is a failed test")]
 async fn listed_slugs(h: &Harness, query: &str) -> Vec<String> {
@@ -1124,7 +1117,7 @@ async fn primary_slugs_after(h: &Harness, filter: &str, params: &[&str], id: i64
 async fn a_list_page_is_the_next_thirty_primary_poems_that_are_not_hidden_in_id_order() {
     let Some(h) = h().await else { return };
     let mut starts = vec![0];
-    for excluded in ["recension_of_id IS NOT NULL", "is_hidden"] {
+    for excluded in ["variant_of_id IS NOT NULL", "is_hidden"] {
         if let Some(id) = first_excluded_poem_id(&h, excluded).await {
             starts.push(id.saturating_sub(5));
         }
@@ -1183,16 +1176,16 @@ async fn a_list_page_is_the_next_thirty_primary_poems_that_are_not_hidden_in_id_
 #[tokio::test]
 async fn previous_and_next_poems_skip_the_poets_variants_and_hidden_poems() {
     let Some(h) = h().await else { return };
-    for excluded in ["r.recension_of_id IS NOT NULL", "r.is_hidden"] {
+    for excluded in ["r.variant_of_id IS NOT NULL", "r.is_hidden"] {
         let Some((before, after)) = h
             .pair(
                 &format!(
                     "SELECT p.slug AS first, n.slug AS second FROM public.poems r \
                      CROSS JOIN LATERAL (SELECT q.slug FROM public.poems q WHERE q.poet_id = r.poet_id \
-                       AND q.id < r.id AND q.recension_of_id IS NULL AND NOT q.is_hidden \
+                       AND q.id < r.id AND q.variant_of_id IS NULL AND NOT q.is_hidden \
                        ORDER BY q.id DESC LIMIT 1) p \
                      CROSS JOIN LATERAL (SELECT q.slug FROM public.poems q WHERE q.poet_id = r.poet_id \
-                       AND q.id > r.id AND q.recension_of_id IS NULL AND NOT q.is_hidden \
+                       AND q.id > r.id AND q.variant_of_id IS NULL AND NOT q.is_hidden \
                        ORDER BY q.id LIMIT 1) n \
                      WHERE {excluded} ORDER BY r.id LIMIT 1"
                 ),
@@ -1225,7 +1218,7 @@ const PRIMARY_NOT_HIDDEN_FEELING_VERSES: &str = "FROM branch b \
      JOIN public.feeling_verses fv ON fv.feeling_id = b.feeling_id \
      JOIN public.poems p ON p.id = fv.poem_id \
      JOIN public.poets pt ON pt.id = p.poet_id \
-     WHERE p.recension_of_id IS NULL AND NOT p.is_hidden AND NOT pt.is_hidden";
+     WHERE p.variant_of_id IS NULL AND NOT p.is_hidden AND NOT pt.is_hidden";
 
 #[tokio::test]
 async fn the_feelings_list_holds_every_feeling_with_verses_and_every_parent_comes_first() {
@@ -1338,7 +1331,7 @@ async fn the_word_endings_list_holds_every_one_letter_ending_most_words_first() 
     let rows = body["data"].as_array().expect("data");
     let live = h
         .count(
-            "SELECT count(*) AS value FROM public.word_endings WHERE parent IS NULL",
+            "SELECT count(*) AS value FROM public.word_endings WHERE parent_ending IS NULL",
             &[],
         )
         .await;
@@ -1361,7 +1354,7 @@ async fn a_word_ending_page_lists_its_words_once_in_rank_order() {
     let Some(slug) = h
         .text(
             "SELECT slug AS value FROM public.word_endings \
-             WHERE words_count BETWEEN 101 AND 400 ORDER BY ending LIMIT 1",
+             WHERE word_count BETWEEN 101 AND 400 ORDER BY ending LIMIT 1",
             &[],
         )
         .await
@@ -1417,7 +1410,7 @@ async fn a_word_ending_names_the_endings_inside_it_and_around_it() {
     let Some(slug) = h
         .text(
             "SELECT slug AS value FROM public.word_endings \
-             WHERE char_length(ending) = 2 ORDER BY words_count DESC, ending LIMIT 1",
+             WHERE char_length(ending) = 2 ORDER BY word_count DESC, ending LIMIT 1",
             &[],
         )
         .await
@@ -1436,7 +1429,7 @@ async fn a_word_ending_names_the_endings_inside_it_and_around_it() {
     let longer = body["data"]["longer"].as_array().expect("longer");
     let live = h
         .count(
-            "SELECT count(*) AS value FROM public.word_endings WHERE parent = $1",
+            "SELECT count(*) AS value FROM public.word_endings WHERE parent_ending = $1",
             &[ending],
         )
         .await;

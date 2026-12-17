@@ -56,7 +56,7 @@ async fn upsert_with(
 ) -> Result<User, UserError> {
     let linked = identities::table
         .filter(identities::provider.eq(&identity.provider))
-        .filter(identities::provider_uid.eq(&identity.provider_uid))
+        .filter(identities::provider_user_id.eq(&identity.provider_user_id))
         .select(identities::user_id)
         .first::<i64>(&mut *conn)
         .await
@@ -117,10 +117,10 @@ async fn upsert_with(
     diesel::insert_into(identities::table)
         .values((
             identities::provider.eq(&identity.provider),
-            identities::provider_uid.eq(&identity.provider_uid),
+            identities::provider_user_id.eq(&identity.provider_user_id),
             identities::user_id.eq(user.id),
         ))
-        .on_conflict((identities::provider, identities::provider_uid))
+        .on_conflict((identities::provider, identities::provider_user_id))
         .do_update()
         .set(identities::user_id.eq(excluded(identities::user_id)))
         .execute(&mut *conn)

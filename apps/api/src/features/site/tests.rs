@@ -7,7 +7,7 @@ use crate::features::site::handlers::{
 };
 use crate::test_support::{FakeSearchIndex, app_with, request, send_request};
 
-const TEMPLATE_TOKENS: [&str; 5] = ["{NAME}", "{BASE}", "{SITE}", "{API}", "{EMAIL}"];
+const TEMPLATE_TOKENS: [&str; 5] = ["{NAME}", "{API_V1_URL}", "{SITE}", "{API}", "{EMAIL}"];
 
 async fn search_index() -> Arc<FakeSearchIndex> {
     FakeSearchIndex::empty()

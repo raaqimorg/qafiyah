@@ -14,9 +14,9 @@ diesel::table! {
 }
 
 diesel::table! {
-    identities (provider, provider_uid) {
+    identities (provider, provider_user_id) {
         provider -> Text,
-        provider_uid -> Text,
+        provider_user_id -> Text,
         user_id -> Int8,
         created_at -> Timestamptz,
     }
@@ -25,9 +25,9 @@ diesel::table! {
 diesel::table! {
     plans (slug) {
         slug -> Text,
-        requests -> Int4,
-        burst -> Int4,
-        ip_ceiling -> Nullable<Int4>,
+        hourly_request_limit -> Int4,
+        per_second_request_limit -> Int4,
+        hourly_ip_request_limit -> Nullable<Int4>,
         created_at -> Timestamptz,
     }
 }
@@ -42,10 +42,10 @@ diesel::table! {
 }
 
 diesel::table! {
-    usage_hourly (api_key_id, hour) {
+    usage_hourly (api_key_id, hour_start_at) {
         api_key_id -> Int8,
-        hour -> Timestamptz,
-        requests -> Int4,
+        hour_start_at -> Timestamptz,
+        request_count -> Int4,
     }
 }
 
@@ -55,7 +55,7 @@ diesel::table! {
         email -> Text,
         display_name -> Nullable<Text>,
         avatar_url -> Nullable<Text>,
-        plan -> Text,
+        plan_slug -> Text,
         created_at -> Timestamptz,
     }
 }
@@ -64,7 +64,7 @@ diesel::joinable!(api_keys -> users (user_id));
 diesel::joinable!(identities -> users (user_id));
 diesel::joinable!(sessions -> users (user_id));
 diesel::joinable!(usage_hourly -> api_keys (api_key_id));
-diesel::joinable!(users -> plans (plan));
+diesel::joinable!(users -> plans (plan_slug));
 
 diesel::allow_tables_to_appear_in_same_query!(
     api_keys,
