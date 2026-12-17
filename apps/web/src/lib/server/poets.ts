@@ -2,7 +2,14 @@ import { localeParam } from '@/lib/i18n/locales';
 import { poetUrl, type PoetUrlOptions } from '@/lib/urls';
 import { DEFAULT_LOCALE, type Locale } from '@qafiyah/config';
 
-import { apiFailure, findInLocale, isNotFoundStatus, callApi } from './call-api';
+import {
+  apiFailure,
+  callApi,
+  cursorParam,
+  fetchCursorPage,
+  findInLocale,
+  isNotFoundStatus,
+} from './call-api';
 import { apiServer } from './client';
 
 import type { EraSlug, PoetSlug } from '@/lib/api/brands';
@@ -14,16 +21,16 @@ export type PoetListParams = {
   readonly query?: string | undefined;
 };
 
-export async function listPoets(
+export function listPoets(
   cursor: string | undefined,
   params?: PoetListParams,
   locale: Locale = DEFAULT_LOCALE
 ): Promise<PoetSummaryPage | null> {
-  const result = await callApi(() =>
+  return fetchCursorPage(cursor, () =>
     apiServer.GET('/poets', {
       params: {
         query: {
-          ...(cursor === undefined ? {} : { cursor }),
+          ...cursorParam(cursor),
           ...(params?.era !== undefined && params.era !== '' ? { era: [params.era] } : {}),
           ...(params?.query !== undefined && params.query !== '' ? { query: params.query } : {}),
           ...localeParam(locale),
@@ -31,19 +38,13 @@ export async function listPoets(
       },
     })
   );
-  if (result.data === undefined) {
-    if (isNotFoundStatus(result.status)) return null;
-    throw apiFailure(result);
-  }
-  if (cursor !== undefined && result.data.data.length === 0) return null;
-  return result.data;
 }
 
 export async function listPoetSlugs(
   cursor: string | undefined
 ): Promise<{ slugs: readonly PoetSitemapEntry[]; nextCursor: string | null } | null> {
   const result = await callApi(() =>
-    apiServer.GET('/poets/slugs', { params: { query: cursor === undefined ? {} : { cursor } } })
+    apiServer.GET('/poets/slugs', { params: { query: cursorParam(cursor) } })
   );
   if (result.data === undefined) {
     if (isNotFoundStatus(result.status)) return null;

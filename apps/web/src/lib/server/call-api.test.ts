@@ -4,7 +4,7 @@ import { isTransientNetworkError } from '@/lib/observability/is-transient-networ
 import { SSR_NETWORK_RETRY_COUNT } from '@/lib/server/call-api';
 import { failure, ok, okInLocale } from '@/test/api-results';
 
-import { findInLocale, isNotFoundStatus, unwrap } from './call-api';
+import { cursorParam, fetchCursorPage, findInLocale, isNotFoundStatus, unwrap } from './call-api';
 
 describe('unwrap', () => {
   it('returns the inner data on success', async () => {
@@ -13,6 +13,31 @@ describe('unwrap', () => {
 
   it('throws on any error status', async () => {
     await expect(unwrap(() => Promise.resolve(failure(500)))).rejects.toThrow();
+  });
+});
+
+describe('fetchCursorPage', () => {
+  const empty = { data: [], nextCursor: null, previousCursor: null };
+
+  it('returns the first page even when it is empty', async () => {
+    expect(await fetchCursorPage(undefined, () => Promise.resolve(ok(empty)))).toEqual(empty);
+  });
+
+  it('returns null for an empty page after a cursor, a 404, or a refused cursor', async () => {
+    expect(await fetchCursorPage('c', () => Promise.resolve(ok(empty)))).toBeNull();
+    expect(await fetchCursorPage('c', () => Promise.resolve(failure(404)))).toBeNull();
+    expect(await fetchCursorPage('c', () => Promise.resolve(failure(400)))).toBeNull();
+  });
+
+  it('throws on a server error', async () => {
+    await expect(fetchCursorPage(undefined, () => Promise.resolve(failure(500)))).rejects.toThrow();
+  });
+});
+
+describe('cursorParam', () => {
+  it('sends a cursor only when there is one', () => {
+    expect(cursorParam(undefined)).toEqual({});
+    expect(cursorParam('c')).toEqual({ cursor: 'c' });
   });
 });
 
