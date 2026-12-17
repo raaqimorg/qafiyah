@@ -14,7 +14,7 @@ pub const SECURITY_EMAIL: &str = "security@qafiyah.com";
 pub const SITE_NAME_EN: &str = "Qafiyah";
 pub const API_DOCS_PATH: &str = "/docs";
 pub const FAVICON_EMOJI: &str = "\u{1F4DC}";
-pub const FAVICON_CACHE_CONTROL: &str = "public, max-age=2592000, immutable";
+pub const FAVICON_CACHE_CONTROL: &str = "public, max-age=86400";
 pub const LLMS_CACHE_CONTROL: &str = "public, max-age=3600";
 pub const ROBOTS_CACHE_CONTROL: &str = "public, max-age=86400";
 pub const SECURITY_CACHE_CONTROL: &str = "public, max-age=86400";

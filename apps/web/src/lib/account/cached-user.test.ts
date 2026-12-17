@@ -29,6 +29,7 @@ describe('readCachedUser', () => {
         displayName: 'أحمد',
         avatarUrl: 'https://x.test/a.png',
         avatarData: 'data:image/webp;base64,AAAA',
+        avatarFetchedAt: 1000,
         avatarFailedAt: null,
       }),
     });
@@ -36,6 +37,7 @@ describe('readCachedUser', () => {
       displayName: 'أحمد',
       avatarUrl: 'https://x.test/a.png',
       avatarData: 'data:image/webp;base64,AAAA',
+      avatarFetchedAt: 1000,
       avatarFailedAt: null,
     });
   });
@@ -55,10 +57,28 @@ describe('readCachedUser', () => {
     });
     expect(readCachedUser(s)?.avatarData).toBeNull();
   });
+
+  it('reads a user cached before avatarFetchedAt existed as never fetched', () => {
+    const s = storage({
+      [CACHED_USER_STORAGE_KEY]: JSON.stringify({
+        displayName: 'x',
+        avatarUrl: 'https://x.test/a.png',
+        avatarData: 'data:image/webp;base64,AAAA',
+        avatarFailedAt: null,
+      }),
+    });
+    expect(readCachedUser(s)?.avatarFetchedAt).toBeNull();
+  });
 });
 
 describe('isAvatarReady', () => {
-  const base = { displayName: null, avatarUrl: null, avatarData: null, avatarFailedAt: null };
+  const base = {
+    displayName: null,
+    avatarUrl: null,
+    avatarData: null,
+    avatarFetchedAt: null,
+    avatarFailedAt: null,
+  };
   it('is ready immediately when there is no avatar to fetch', () => {
     expect(isAvatarReady(base)).toBe(true);
   });
@@ -84,7 +104,13 @@ describe('getInitial', () => {
     expect(getInitial({ displayName: 'ahmed' })).toBe('A');
   });
   it('falls back to the given text when the display name is missing or blank', () => {
-    const user = { displayName: null, avatarUrl: null, avatarData: null, avatarFailedAt: null };
+    const user = {
+      displayName: null,
+      avatarUrl: null,
+      avatarData: null,
+      avatarFetchedAt: null,
+      avatarFailedAt: null,
+    };
     expect(getInitial(user, 'zed@example.com')).toBe('Z');
     expect(getInitial({ ...user, displayName: '   ' }, 'zed@example.com')).toBe('Z');
     expect(getInitial({ ...user, displayName: 'ahmed' }, 'zed@example.com')).toBe('A');

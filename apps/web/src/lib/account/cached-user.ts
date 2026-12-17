@@ -6,6 +6,7 @@ export type CachedUser = {
   readonly displayName: string | null;
   readonly avatarUrl: string | null;
   readonly avatarData: string | null;
+  readonly avatarFetchedAt: number | null;
   readonly avatarFailedAt: number | null;
 };
 
@@ -22,15 +23,14 @@ export function readCachedUser(storage: Pick<Storage, 'getItem'>): CachedUser | 
     const parsed: unknown = JSON.parse(raw);
     if (typeof parsed !== 'object' || parsed === null) return undefined;
     // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the object check above is the guard, the cast only names the index type
-    const { displayName, avatarUrl, avatarData, avatarFailedAt } = parsed as Record<
-      string,
-      unknown
-    >;
+    const fields = parsed as Record<string, unknown>;
+    const { displayName, avatarUrl, avatarData, avatarFetchedAt, avatarFailedAt } = fields;
     return {
       displayName: typeof displayName === 'string' ? displayName : null,
       avatarUrl: typeof avatarUrl === 'string' ? avatarUrl : null,
       avatarData:
         typeof avatarData === 'string' && AVATAR_DATA.test(avatarData) ? avatarData : null,
+      avatarFetchedAt: typeof avatarFetchedAt === 'number' ? avatarFetchedAt : null,
       avatarFailedAt: typeof avatarFailedAt === 'number' ? avatarFailedAt : null,
     };
   } catch {

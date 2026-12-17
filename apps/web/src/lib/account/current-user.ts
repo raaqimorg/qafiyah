@@ -10,6 +10,7 @@ import type { CurrentUser } from '@/lib/server/account/current-user-response';
 
 const AVATAR_SIZE_PIXELS = 48;
 const AVATAR_RETRY_MILLISECONDS = 5 * 60 * 1000;
+const AVATAR_MAX_AGE_MILLISECONDS = 24 * 60 * 60 * 1000;
 
 export type CurrentUserLoad =
   | { readonly kind: 'anonymous' }
@@ -58,23 +59,45 @@ async function fetchAvatarDataUrl(url: string): Promise<string | null> {
   }
 }
 
-function pickAvatar(user: CachedUser): Pick<CachedUser, 'avatarData' | 'avatarFailedAt'> {
-  return { avatarData: user.avatarData, avatarFailedAt: user.avatarFailedAt };
+type AvatarFields = Pick<CachedUser, 'avatarData' | 'avatarFetchedAt' | 'avatarFailedAt'>;
+
+function pickAvatar(user: CachedUser): AvatarFields {
+  return {
+    avatarData: user.avatarData,
+    avatarFetchedAt: user.avatarFetchedAt,
+    avatarFailedAt: user.avatarFailedAt,
+  };
+}
+
+function isRecent(time: number | null, maxAgeMilliseconds: number): boolean {
+  return time !== null && Date.now() - time < maxAgeMilliseconds;
 }
 
 async function loadAvatar(payload: CurrentUser): Promise<CachedUser> {
-  if (payload.avatarUrl === null) return { ...payload, avatarData: null, avatarFailedAt: null };
+  if (payload.avatarUrl === null) {
+    return { ...payload, avatarData: null, avatarFetchedAt: null, avatarFailedAt: null };
+  }
   const storage = getLocalStorage();
-  const previous = storage === undefined ? undefined : readCachedUser(storage);
-  if (previous !== undefined && previous.avatarUrl === payload.avatarUrl) {
-    if (previous.avatarData !== null) return { ...payload, ...pickAvatar(previous) };
-    const failedAt = previous.avatarFailedAt;
-    if (failedAt !== null && Date.now() - failedAt < AVATAR_RETRY_MILLISECONDS) {
+  const cached = storage === undefined ? undefined : readCachedUser(storage);
+  const previous = cached?.avatarUrl === payload.avatarUrl ? cached : undefined;
+  if (previous !== undefined) {
+    const fresh =
+      previous.avatarData !== null &&
+      isRecent(previous.avatarFetchedAt, AVATAR_MAX_AGE_MILLISECONDS);
+    if (fresh || isRecent(previous.avatarFailedAt, AVATAR_RETRY_MILLISECONDS)) {
       return { ...payload, ...pickAvatar(previous) };
     }
   }
   const avatarData = await fetchAvatarDataUrl(payload.avatarUrl);
-  return { ...payload, avatarData, avatarFailedAt: avatarData === null ? Date.now() : null };
+  if (avatarData !== null) {
+    return { ...payload, avatarData, avatarFetchedAt: Date.now(), avatarFailedAt: null };
+  }
+  return {
+    ...payload,
+    avatarData: previous?.avatarData ?? null,
+    avatarFetchedAt: previous?.avatarFetchedAt ?? null,
+    avatarFailedAt: Date.now(),
+  };
 }
 
 async function fetchCurrentUser(): Promise<CurrentUserLoad> {
