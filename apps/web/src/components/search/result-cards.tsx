@@ -9,7 +9,7 @@ import { pathForLocale } from '@/lib/i18n/locales';
 import { useMessages } from '@/lib/i18n/messages-context';
 import { cleanPoemTitle } from '@/lib/poems/poem-title';
 import { highlightedWords } from '@/lib/search/highlighted-words';
-import { knownTermName } from '@/lib/seo/meta-text';
+import { knownTermName } from '@/lib/seo/known-term-name';
 import { poemUrl, poetUrl } from '@/lib/urls';
 
 import { HighlightedText } from './highlighted-text';

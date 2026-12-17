@@ -22,14 +22,6 @@ export function excerptAtWordBoundary(value: string, maxLength: number): string 
   return lastSpace > 0 ? cut.slice(0, lastSpace) : cut;
 }
 
-export const UNKNOWN_SLUG = 'ghayrmaruf';
-
-export function knownTermName(
-  term: { readonly slug: string; readonly name: string } | null | undefined
-): string | undefined {
-  return term && term.slug !== UNKNOWN_SLUG ? term.name : undefined;
-}
-
 export function withBrand(lead: string, siteName: string = SITE_NAME_AR): string {
   return `${lead} | ${siteName}`;
 }

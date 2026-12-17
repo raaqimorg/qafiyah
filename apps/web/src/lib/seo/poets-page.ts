@@ -14,12 +14,8 @@ import { buildItemList } from '@/lib/seo/json-ld/item-list';
 import { personNode, type PersonDoc } from '@/lib/seo/json-ld/person';
 import { buildThingRef, type CreativeWorkRef, type PersonRef } from '@/lib/seo/json-ld/thing-ref';
 import { websiteRef } from '@/lib/seo/json-ld/website';
-import {
-  excerptAtWordBoundary,
-  sanitizeMetaText,
-  knownTermName,
-  withBrand,
-} from '@/lib/seo/meta-text';
+import { knownTermName } from '@/lib/seo/known-term-name';
+import { excerptAtWordBoundary, sanitizeMetaText, withBrand } from '@/lib/seo/meta-text';
 import { type SocialImage } from '@/lib/seo/site';
 import { poetAvatarImage } from '@/lib/seo/social-images';
 import { poemUrl, poetsUrl, poetUrl } from '@/lib/urls';

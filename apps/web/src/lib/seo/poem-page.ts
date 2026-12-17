@@ -14,11 +14,11 @@ import { buildPoemArticle, type PoemArticleDoc } from '@/lib/seo/json-ld/poem-ar
 import { buildThingRef } from '@/lib/seo/json-ld/thing-ref';
 import { buildTranslatedPoem, type TranslatedPoemDoc } from '@/lib/seo/json-ld/translated-poem';
 import { websiteRef } from '@/lib/seo/json-ld/website';
+import { knownTermName } from '@/lib/seo/known-term-name';
 import {
   sanitizeMetaText,
   excerptAtWordBoundary,
   truncateMetaText,
-  knownTermName,
   withBrand,
 } from '@/lib/seo/meta-text';
 import { ORIGINAL_POEM_LOCALE, type SocialImage } from '@/lib/seo/site';

@@ -17,7 +17,8 @@ import {
   type CreativeWorkRef,
 } from '@/lib/seo/json-ld/thing-ref';
 import { websiteRef } from '@/lib/seo/json-ld/website';
-import { UNKNOWN_SLUG, withBrand } from '@/lib/seo/meta-text';
+import { UNKNOWN_SLUG } from '@/lib/seo/known-term-name';
+import { withBrand } from '@/lib/seo/meta-text';
 import { listPoems } from '@/lib/server/poems';
 import { listPublishedLocales } from '@/lib/server/published-locales';
 import { poemUrl, taxonomyIndexUrl, taxonomyUrl } from '@/lib/urls';

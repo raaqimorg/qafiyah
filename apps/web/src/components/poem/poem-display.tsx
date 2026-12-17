@@ -31,7 +31,7 @@ import { buildHighlightRegex, highlightSegments, parseHighlightTerms } from '@/l
 import { HURR_POEM_TYPE_SLUG, TWO_PART_POEM_TYPES } from '@/lib/poems/poem-layout';
 import { POEM_SCALE } from '@/lib/poems/poem-scale';
 import { formatSelectedVerses, formatPoemText } from '@/lib/poems/poem-text';
-import { knownTermName } from '@/lib/seo/meta-text';
+import { knownTermName } from '@/lib/seo/known-term-name';
 import { poetsUrl, poetUrl, taxonomyUrl } from '@/lib/urls';
 import { HIGHLIGHT_MARK } from '@/styles/design-tokens';
 import { LOCALES, type Locale } from '@qafiyah/config';

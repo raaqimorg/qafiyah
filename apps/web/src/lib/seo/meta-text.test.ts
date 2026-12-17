@@ -1,23 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import {
-  excerptAtWordBoundary,
-  knownTermName,
-  sanitizeMetaText,
-  truncateMetaText,
-  withBrand,
-} from './meta-text';
-
-describe('knownTermName', () => {
-  it('gives the name of a known term', () => {
-    expect(knownTermName({ name: 'الطويل', slug: 'altawil' })).toBe('الطويل');
-  });
-
-  it('gives nothing for the unknown term or a missing one', () => {
-    expect(knownTermName({ name: 'غير معروف', slug: 'ghayrmaruf' })).toBeUndefined();
-    expect(knownTermName(undefined)).toBeUndefined();
-  });
-});
+import { excerptAtWordBoundary, sanitizeMetaText, truncateMetaText, withBrand } from './meta-text';
 
 describe('sanitizeMetaText', () => {
   it('strips quotes and backslashes and collapses whitespace', () => {
