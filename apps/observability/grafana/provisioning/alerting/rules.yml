@@ -230,10 +230,10 @@ groups:
         labels: { severity: warning, service: mcp }
         annotations:
           summary: >-
-            MCP calls used more than 80% of the hourly MCP request limit. Find the top `client`
+            MCP calls used more than 80% of the hourly MCP request limit. Find the top `client_ip`
             addresses of the website's nginx lines with host mcp.qafiyah.com in Loki, and block them
-            with a Cloudflare custom rule for that hostname. Under a flood, Loki holds a sample (Alloy keeps 10 web lines a
-            second), so the counts are not totals.
+            with a Cloudflare custom rule for that hostname. Under a flood, Loki holds a sample
+            (Alloy keeps 10 web lines a second), so the counts are not totals.
 
       - uid: mcp-refusals
         title: MCP refusals

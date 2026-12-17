@@ -326,7 +326,7 @@ export async function observabilityChecks(
     await positive(
       grafana,
       'the website nginx log reaches loki as JSON',
-      'sum(count_over_time({service="web"} |= `"source":"nginx"` | json | __error__="" | request_time >= 0 [1h]))',
+      'sum(count_over_time({service="web"} |= `"source":"nginx"` | json | __error__="" | request_seconds >= 0 [1h]))',
       'loki'
     ),
     await positive(

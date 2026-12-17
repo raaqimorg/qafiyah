@@ -179,7 +179,7 @@ TLS ends at Cloudflare. So the configuration is plain HTTP by design, and `$sche
   - It takes the rightmost address that it does not trust (`real_ip_recursive on`). So it ignores entries that a client adds on the left, and a peer on the default bridge cannot forge the address.
   - Every limit for each address uses this address: the web's `limit_req`, and the API's anonymous, hourly IP request limit, and website visitor buckets. So after any change to the proxy chain, make sure that `docker compose logs web` shows real client addresses, not the `172.28.x` or `172.29.x` gateway.
   - nginx gives the address to Astro as `X-Real-IP`, and overwrites any value from the client. The search proxy sends it on to the API.
-- The access log is one JSON line for each request (`log_format json`, `"source":"nginx"`). It has the visitor address, host, method, URI, status, bytes, `request_time`, `upstream_time`, and the page cache status. Alloy ships it to Loki, and the Website nginx dashboard reads the cache-hit ratio and the latency from it.
+- The access log is one JSON line for each request (`log_format json`, `"source":"nginx"`). It has the visitor address (`client_ip`), host, method, URI, status, `response_bytes`, `request_seconds`, `upstream_seconds`, and the page cache status (`cache_status`). Alloy ships it to Loki, and the Website nginx dashboard reads the cache-hit ratio and the latency from it.
 
 ## Gateway (`apps/gateway`)
 
