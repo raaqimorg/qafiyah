@@ -28,6 +28,7 @@ import {
 } from '@/components/share';
 import { textLinkVariants } from '@/components/ui/text-link';
 import { SITE_URL } from '@/env';
+import { trackEvent } from '@/lib/analytics/track-event';
 import { stripDiacritics } from '@/lib/arabic';
 import { cn } from '@/lib/class-names';
 import { pathForLocale } from '@/lib/i18n/locales';
@@ -139,6 +140,7 @@ function PoemBody({
     const range = getPoemSelectionRange(container.ownerDocument.getSelection(), container);
     const text = range === null ? '' : selectedVerses(range, columnRef.current);
     if (text === '') return;
+    trackEvent('copy_poem', { method: 'selection' });
     event.clipboardData.setData(
       'text/plain',
       formatSelectedVerses(text, `${poet.name}\n${SITE_URL}${poemPath}`)
@@ -294,7 +296,10 @@ function PoemBody({
             copyText={`${formatPoemText(shownVerses, poet.name)}\n${SITE_URL}${poemPath}`}
             onFontScaleChange={setFontScale}
             onSpacingScaleChange={setSpacingScale}
-            onToggleDiacritics={() => setAreDiacriticsShown((shown) => !shown)}
+            onToggleDiacritics={() => {
+              trackEvent('setting_change', { setting: 'diacritics', value: !areDiacriticsShown });
+              setAreDiacriticsShown((shown) => !shown);
+            }}
           >
             <ShareTrigger onOpen={() => openShareSheet(poemSheetRef.current)} />
           </PoemToolbar>

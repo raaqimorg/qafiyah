@@ -8,6 +8,7 @@ const NOT_TRANSLATED = new Set([
   '/404',
   '/500',
   '/account/api-keys',
+  '/api/consent',
   '/api/me',
   '/api/v1/x',
   '/auth/x',

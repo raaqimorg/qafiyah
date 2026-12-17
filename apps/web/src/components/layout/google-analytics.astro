@@ -1,0 +1,29 @@
+---
+import { CONSENT_REGIONS, CONSENT_STORAGE_KEY } from '@/lib/analytics/consent';
+import { GA_MEASUREMENT_ID } from '@/lib/analytics/google-analytics';
+
+const tagUrl = `https://www.googletagmanager.com/gtag/js?id=${GA_MEASUREMENT_ID}`;
+---
+
+<script
+  is:inline
+  define:vars={{ id: GA_MEASUREMENT_ID, regions: CONSENT_REGIONS, storageKey: CONSENT_STORAGE_KEY }}
+>
+  window.dataLayer = window.dataLayer || [];
+  window.gtag = function gtag() {
+    window.dataLayer.push(arguments);
+  };
+  const noAds = { ad_storage: 'denied', ad_user_data: 'denied', ad_personalization: 'denied' };
+  window.gtag('consent', 'default', { ...noAds, analytics_storage: 'denied', region: regions });
+  window.gtag('consent', 'default', { ...noAds, analytics_storage: 'granted' });
+  let choice = null;
+  try {
+    choice = localStorage.getItem(storageKey);
+  } catch {}
+  if (choice === 'granted' || choice === 'denied') {
+    window.gtag('consent', 'update', { analytics_storage: choice });
+  }
+  window.gtag('js', new Date());
+  window.gtag('config', id);
+</script>
+<script is:inline async src={tagUrl}></script>

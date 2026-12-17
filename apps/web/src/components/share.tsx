@@ -17,7 +17,7 @@ import { cardVariants } from '@/components/ui/card';
 import { Icon } from '@/components/ui/icon';
 import { NEW_TAB_LINK, NewTabIcon } from '@/components/ui/new-tab';
 import { SITE_URL } from '@/env';
-import { captureEvent } from '@/lib/analytics/capture-event';
+import { trackEvent, type EventParams } from '@/lib/analytics/track-event';
 import { cn } from '@/lib/class-names';
 import { MessagesProvider, useMessages } from '@/lib/i18n/messages-context';
 import { reportError } from '@/lib/observability/report-error';
@@ -105,7 +105,12 @@ async function shareFile(file: File) {
   }
 }
 
-export function ShareImageRow({ verseImage }: { readonly verseImage: VerseImageState }) {
+type ShareImageRowProps = {
+  readonly verseImage: VerseImageState;
+  readonly shared?: EventParams;
+};
+
+export function ShareImageRow({ verseImage, shared }: ShareImageRowProps) {
   const messages = useMessages();
   const isFailed = verseImage.kind === 'failed';
   const failure = isFailed ? messages.share.imageFailed : '';
@@ -117,7 +122,7 @@ export function ShareImageRow({ verseImage }: { readonly verseImage: VerseImageS
         size="lg"
         onClick={() => {
           if (verseImage.kind !== 'ready') return;
-          captureEvent('content_shared', { network: 'image' });
+          trackEvent('share', { ...shared, method: 'image' });
           void shareFile(verseImage.file);
         }}
         aria-disabled={verseImage.kind !== 'ready'}
@@ -148,11 +153,19 @@ export function openShareSheet(dialog: HTMLDialogElement | null) {
   dialog?.focus();
 }
 
+function sharedContentType(path: string): string {
+  return path.includes('/poets/') ? 'poet' : 'poem';
+}
+
 export function ShareSheet({ ref, title, text, path, image }: ShareSheetProps) {
   const messages = useMessages();
   const titleId = useId();
   const url = `${SITE_URL}${path}`;
   const verseImage = useVerseImage(image, messages.share.imageFile, LOCALES[messages.locale].dir);
+  const shared = {
+    content_type: image === undefined ? sharedContentType(path) : 'quote',
+    item_id: path,
+  };
 
   return (
     // oxlint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- a click on the backdrop closes the dialog, because Safari lacks closedby, and Escape already closes it from the keyboard
@@ -188,7 +201,7 @@ export function ShareSheet({ ref, title, text, path, image }: ShareSheetProps) {
         <ul className="flex flex-col px-3 py-2">
           {image !== undefined && verseImage.kind !== 'too-long' && (
             <li>
-              <ShareImageRow verseImage={verseImage} />
+              <ShareImageRow verseImage={verseImage} shared={shared} />
             </li>
           )}
           {SHARE_NETWORKS.map((network) => (
@@ -198,7 +211,7 @@ export function ShareSheet({ ref, title, text, path, image }: ShareSheetProps) {
                 {...NEW_TAB_LINK}
                 aria-label={messages.share[network]}
                 className={SHARE_ROW}
-                onClick={() => captureEvent('content_shared', { network })}
+                onClick={() => trackEvent('share', { ...shared, method: network })}
               >
                 <Icon icon={BRAND_MARKS[network]} />
                 <span>{messages.shareNetworks[network]}</span>

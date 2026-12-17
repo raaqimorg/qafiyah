@@ -4,7 +4,7 @@ This policy describes the information Qafiyah may collect when you use the site,
 
 ## The site
 
-We use PostHog to measure how the site is used, including the pages visited, searches, reading settings, and shares. Some visits may be recorded. We use Sentry to collect technical errors, which may include the text of a search that failed.
+We use Google Analytics to measure how the site is used, including the pages visited, the words searched for, reading settings, shares, and the links followed. Google Analytics stores cookies in your browser. Visitors from the European Economic Area, the United Kingdom, and Switzerland are asked first, and can change their choice from "Cookie settings" in the "More" menu at the bottom of the page. We use Sentry to collect technical errors, which may include the text of a search that failed.
 
 Some settings may be stored in your browser.
 

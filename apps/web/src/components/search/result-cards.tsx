@@ -4,6 +4,7 @@ import { LIST_CARD_TITLE_CLASS } from '@/components/ui-extended/list-card';
 import { Badge } from '@/components/ui/badge';
 import { cardVariants } from '@/components/ui/card';
 import { textLinkVariants } from '@/components/ui/text-link';
+import { trackEvent } from '@/lib/analytics/track-event';
 import { cn } from '@/lib/class-names';
 import { pathForLocale } from '@/lib/i18n/locales';
 import { useMessages } from '@/lib/i18n/messages-context';
@@ -26,10 +27,19 @@ const POET_CARD_CLASS = cn(
   'group flex flex-row items-center justify-between gap-2 overflow-hidden p-3'
 );
 
+function trackResult(contentType: 'poem' | 'poet', slug: string, position?: number) {
+  trackEvent('select_content', {
+    content_type: contentType,
+    content_id: slug,
+    ...(position === undefined ? {} : { position }),
+  });
+}
+
 export function PoemCard({ result, position }: { result: PoemSearchResult; position: number }) {
   const { title, slug, snippet, poet, meter, era } = result;
   const { locale, number: formatNumber } = useMessages();
   const href = pathForLocale(locale, poemUrl(slug, highlightedWords(snippet)));
+  const openPoem = () => trackResult('poem', slug, position);
   return (
     // oxlint-disable-next-line jsx-a11y/no-static-element-interactions -- the title anchor is the accessible link; the card click is a pointer convenience
     <div
@@ -38,6 +48,7 @@ export function PoemCard({ result, position }: { result: PoemSearchResult; posit
         if (event.target instanceof Element && event.target.closest('a')) return;
         const selection = window.getSelection();
         if (selection && !selection.isCollapsed) return;
+        openPoem();
         window.location.assign(href);
       }}
     >
@@ -46,6 +57,7 @@ export function PoemCard({ result, position }: { result: PoemSearchResult; posit
           <div className="flex min-w-0 flex-1 flex-col gap-1.5">
             <a
               href={href}
+              onClick={openPoem}
               className={cn(
                 textLinkVariants({ variant: 'quiet' }),
                 LIST_CARD_TITLE_CLASS,
@@ -57,6 +69,7 @@ export function PoemCard({ result, position }: { result: PoemSearchResult; posit
 
             <a
               href={pathForLocale(locale, poetUrl(poet.slug))}
+              onClick={() => trackResult('poet', poet.slug, position)}
               className={cn(
                 textLinkVariants({ variant: 'quiet', tone: 'muted' }),
                 'w-fit text-micro underline-offset-4 transition-colors md:text-caption pointer-coarse:before:-top-1.5 pointer-coarse:before:-bottom-4'
@@ -92,7 +105,11 @@ export function PoetCard({ result }: { result: PoetSearchResult }) {
   const { name, slug, era } = result;
   const { locale } = useMessages();
   return (
-    <a href={pathForLocale(locale, poetUrl(slug))} className={POET_CARD_CLASS}>
+    <a
+      href={pathForLocale(locale, poetUrl(slug))}
+      onClick={() => trackResult('poet', slug)}
+      className={POET_CARD_CLASS}
+    >
       <span className="flex-1 text-caption whitespace-nowrap text-text transition-colors group-hover:underline group-hover:underline-offset-4 md:text-body">
         {name}
       </span>

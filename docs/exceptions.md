@@ -738,12 +738,11 @@ Paths are relative to `apps/web/src/` unless they start at the repo root.
   - When the filters or the page change, it fetches the poems and facets again through the `/api/v1` proxy.
   - It keeps them in the URL with nuqs (`history: 'push'`).
   - When a fetch fails, it falls back to a full page load of the same URL.
-  - It sends a PostHog `$pageview` itself on each change, and on back or forward.
+  - It sends a Google Analytics `page_view` itself on each change, and on back or forward.
 - **Where:** `components/poet/poet-poems.tsx`, `components/poet/poet-poem-filters.tsx`, `components/is-plain-click.ts`, `components/use-pageview-capture.ts`, `lib/lists/list-query-client.ts`, `lib/poets/poet-search-params.ts`, `lib/api/proxy/allowlist.ts`, `pages/poets/[slug].astro`
 - **Why:** a change of meter, rhyme, or theme keeps the reader's scroll position and focus, which a full page load would reset.
   - It needs the proxy to forward `poems` and `poems/facets`. The proxy does that only for a request that names exactly one poet. So the browser reaches one poet's poems at the visitor rate limit, and never the whole poem list.
-  - Pageviews are sent by hand, because PostHog's `defaults: '2026-05-30'` turns on `capture_pageview: 'history_change'`. That compares only the path, so a change of only the query is not captured.
-  - The object form `{ path: true, search: true }` (posthog-js, 2026-08-24) would capture it, but on the whole site. Then the URL updates of the home search would also count as pageviews.
+  - Page views are sent by hand, because the GA4 stream's "Page changes based on browser history events" is off. Left on, it would count every URL update of the home search, which rewrites `?q=` as the reader types.
 - **Normal approach:** links and a form that load the filtered page from the server, as every other list page does.
 - **Date:** 2026-10-01
 
@@ -778,7 +777,7 @@ Paths are relative to `apps/web/src/` unless they start at the repo root.
   - The morph does not run the new page's scripts. So a script that a feelings page needs goes on both pages, like the copy button script's (`components/copy-button-script.astro`).
 - **Where:** `components/feelings/feeling-navigation.astro`, `components/copy-button-script.astro`, `lib/feelings/morph-feeling-page.ts`, `components/feelings/feeling-wheel.tsx`, the `head` slot in `layouts/layout.astro`
 - **Why:** a full page load shows the tree already at the new feeling, so the move between feelings is a jump. The morph keeps the tree on screen and animates its zoom and fades. So the reader sees where they moved. Astro's own swap replaces the whole body, and a view transition cannot animate elements inside an SVG.
-  - PostHog's `capture_pageview: 'history_change'` compares only the path, so a change of only `?cursor=` is not a pageview.
+  - An `astro:after-swap` listener sends a Google Analytics `page_view` for each move, because the GA4 stream's history page views are off (see "The poet page's poem list updates in place").
 - **Normal approach:** links that load each page in full, or Astro's `<ClientRouter />` with its default swap.
 - **Date:** 2026-10-15
 
@@ -812,6 +811,14 @@ Paths are relative to `apps/web/src/` unless they start at the repo root.
 - **Where:** `apps/web/src/pages/words/`, `apps/web/src/components/search/use-search.tsx`, `apps/web/src/lib/urls.ts`
 - **Why:** these URLs are public. Search engines, bookmarks, and shared links hold them, and a rename would break them or need redirects for no gain to a reader.
 - **Normal approach:** URL paths and parameters use the vocabulary words (`/word-endings`, `?query=`) and one case.
+- **Date:** 2026-12-17
+
+### The analytics consent banner is our own, and only EU, UK, and Swiss visitors see it
+
+- **What:** a small React island asks for analytics cookies with two equal buttons, Allow and Don't allow. It saves the choice in `localStorage` and sends it to Google Analytics with a Consent Mode `update`. It opens only when `/api/consent` answers `required: true`, which it does for a `CF-IPCountry` in the EU, the UK, Iceland, Liechtenstein, Norway, or Switzerland. "Cookie settings" in the More menu opens it again anywhere. The head sets Consent Mode defaults first: analytics denied for those countries and granted elsewhere, ads denied everywhere.
+- **Where:** `components/layout/consent-banner.tsx`, `components/layout/google-analytics.astro`, `lib/analytics/consent.ts`, `lib/analytics/consent-choice.ts`, `pages/api/consent.ts`, `components/layout/footer.tsx`, the `/api/consent` entries in `nginx.conf`
+- **Why:** pages are cached at Cloudflare and nginx for up to a day, so the server cannot render the banner by country. A consent platform would bring its own look, and would need overrides for the theme, Arabic, and right-to-left. Most readers are in Arab countries and are measured with no banner.
+- **Normal approach:** a consent platform (such as vanilla-cookieconsent, or a Google-certified CMP), shown to every visitor or placed by the server from the visitor's country.
 - **Date:** 2026-12-17
 
 ## Search indexer (`apps/search-indexer`)

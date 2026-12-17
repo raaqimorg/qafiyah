@@ -64,6 +64,14 @@ const layout = {
     developers: 'للمطورين',
     privacy: 'الخصوصية',
     terms: 'الشروط',
+    cookieSettings: 'ملفات تعريف الارتباط',
+  },
+  consent: {
+    label: 'ملفات تعريف الارتباط',
+    text: 'نستخدم أداة Google Analytics لنعرف كيف يستخدم الموقع. هل تسمح لها بحفظ ملفات تعريف الارتباط في متصفحك؟',
+    privacy: 'سياسة الخصوصية',
+    accept: 'أسمح',
+    decline: 'لا أسمح',
   },
 } as const satisfies LayoutMessages;
 
