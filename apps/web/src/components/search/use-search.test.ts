@@ -17,4 +17,10 @@ describe('useSearch', () => {
       /const canSearchPoets = committedQueryIsValid && \(hasCommittedQuery \|\| hasPoetFilters\);/
     );
   });
+
+  it('clears the committed query with the text, so the results go too, as a new history entry', () => {
+    expect(source).toMatch(
+      /const handleClearInput = \(\) => \{[^}]*setInputValue\(''\);[^}]*if \(query !== ''\) void setQuery\(null, \{ history: 'push' \}\);/
+    );
+  });
 });
