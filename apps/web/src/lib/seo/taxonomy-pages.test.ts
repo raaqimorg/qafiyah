@@ -5,13 +5,13 @@ vi.mock('@/lib/server/client', () => ({ apiServer: {} }));
 import {
   buildTaxonomyIndexView,
   buildTaxonomyTermView,
-  type TaxonomyTermLoad,
+  type TaxonomyTermPoems,
 } from './taxonomy-pages';
 
 const pageOf = (
-  data: TaxonomyTermLoad['page']['data'],
+  data: TaxonomyTermPoems['page']['data'],
   cursors: { nextCursor?: string; previousCursor?: string } = {}
-): TaxonomyTermLoad['page'] => ({
+): TaxonomyTermPoems['page'] => ({
   data,
   totalCount: data.length,
   nextCursor: cursors.nextCursor ?? null,
@@ -25,7 +25,7 @@ const poems = [
     poet: { name: 'المتنبي', slug: 'mutanabbi' },
     meter: { name: 'الكامل', slug: 'alkamil' },
   },
-] as unknown as TaxonomyTermLoad['page']['data'];
+] as unknown as TaxonomyTermPoems['page']['data'];
 
 describe('buildTaxonomyTermView', () => {
   it('renders the English twin with English text and /en links', () => {
@@ -128,7 +128,7 @@ describe('buildTaxonomyTermView', () => {
         poet: { name: 'المتنبي', slug: 'mutanabbi', isAnonymous: false },
         meter: {},
       },
-    ] as unknown as TaxonomyTermLoad['page']['data'];
+    ] as unknown as TaxonomyTermPoems['page']['data'];
 
     const { layout } = buildTaxonomyTermView(
       'meters',

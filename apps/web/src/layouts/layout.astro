@@ -20,13 +20,13 @@ import { messagesFor } from '@/lib/i18n/messages';
 import { DEFAULT_LOCALE, LOCALES } from '@qafiyah/config';
 import { CURRENT_SPONSOR } from '@/lib/sponsorship/sponsor';
 import { cn } from '@/lib/class-names';
-import type { BreadcrumbItem } from '@/lib/seo/json-ld/breadcrumb-list';
+import type { Breadcrumb } from '@/lib/seo/json-ld/breadcrumb-list';
 import naskhUrl from '@/assets/fonts/kfgqpc-naskh-regular.woff2?url';
 import '@/styles/globals.css';
 
 interface Props extends SeoProps {
   bare?: boolean;
-  crumbItems?: readonly BreadcrumbItem[] | undefined;
+  crumbItems?: readonly Breadcrumb[] | undefined;
 }
 
 const { bare = false, crumbItems, ...seo } = Astro.props;

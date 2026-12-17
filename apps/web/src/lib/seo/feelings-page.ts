@@ -2,7 +2,7 @@ import { SITE_URL } from '@/env';
 import { pathForLocale } from '@/lib/i18n/locales';
 import { messagesFor } from '@/lib/i18n/messages';
 import {
-  type BreadcrumbItem,
+  type Breadcrumb,
   buildBreadcrumbList,
   type BreadcrumbListDoc,
 } from '@/lib/seo/json-ld/breadcrumb-list';
@@ -29,7 +29,7 @@ export type FeelingsSeo<T> = {
   readonly jsonLd: readonly [CollectionPageDoc<T>, BreadcrumbListDoc];
 };
 
-function leadCrumbs(locale: Locale): readonly BreadcrumbItem[] {
+function leadCrumbs(locale: Locale): readonly Breadcrumb[] {
   const messages = messagesFor(locale);
   return [
     { name: messages.siteName, path: pathForLocale(locale, '/') },
@@ -110,7 +110,7 @@ export function buildFeelingSeo(input: {
     ),
   });
 
-  const crumbItems: readonly BreadcrumbItem[] = [
+  const crumbItems: readonly Breadcrumb[] = [
     ...leadCrumbs(locale),
     ...[...parents, feeling].map((step) => ({
       name: step.name,

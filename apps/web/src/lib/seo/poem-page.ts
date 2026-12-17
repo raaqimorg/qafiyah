@@ -6,7 +6,7 @@ import { messagesFor } from '@/lib/i18n/messages';
 import { cleanPoemTitle } from '@/lib/poems/poem-title';
 import { derivePreviousNextPoems, type PreviousNextPoems } from '@/lib/poems/previous-next-poems';
 import {
-  type BreadcrumbItem,
+  type Breadcrumb,
   buildBreadcrumbList,
   type BreadcrumbListDoc,
 } from '@/lib/seo/json-ld/breadcrumb-list';
@@ -30,7 +30,7 @@ import type { PoemSlug } from '@/lib/api/brands';
 import type { Poem } from '@/lib/api/schema-types';
 import type { Messages } from '@/lib/i18n/messages/types';
 
-const HEMISTICH_SEPARATOR = ' - ';
+const PART_SEPARATOR = ' - ';
 const VERSE_SEPARATOR = '\n';
 const KEYWORD_SEPARATOR = ', ';
 const TRAILING_PUNCTUATION_REGEX = /[\s.:،,؛;!?؟…]+$/u;
@@ -69,13 +69,13 @@ type PoemLayoutProps = {
   readonly twitterDescription: string;
   readonly articleAuthor: string;
   readonly articleSection: string;
-  readonly crumbItems: readonly BreadcrumbItem[];
+  readonly crumbItems: readonly Breadcrumb[];
   readonly alternates: readonly Alternate[];
   readonly previousNextPoems: PreviousNextPoems;
   readonly jsonLd: readonly [PoemArticleDoc | TranslatedPoemDoc, BreadcrumbListDoc];
 };
 
-function buildCrumbItems(poem: Poem, slug: string, messages: Messages): readonly BreadcrumbItem[] {
+function buildCrumbItems(poem: Poem, slug: string, messages: Messages): readonly Breadcrumb[] {
   const at = (path: string): string => pathForLocale(messages.locale, path);
   return [
     { name: messages.siteName, path: at('/') },
@@ -86,7 +86,7 @@ function buildCrumbItems(poem: Poem, slug: string, messages: Messages): readonly
 }
 
 function buildPoemText(poem: Poem): string {
-  return poem.verses.map((verse) => verse.join(HEMISTICH_SEPARATOR)).join(VERSE_SEPARATOR);
+  return poem.verses.map((verse) => verse.join(PART_SEPARATOR)).join(VERSE_SEPARATOR);
 }
 
 function buildPoemKeywords(poem: Poem): string {
@@ -104,12 +104,12 @@ function buildPoemKeywords(poem: Poem): string {
     .join(KEYWORD_SEPARATOR);
 }
 
-function buildTranslatedJsonLd(
+function buildTranslatedPoemJsonLd(
   poem: Poem,
   slug: string,
   pageUrl: string,
   description: string,
-  crumbItems: readonly BreadcrumbItem[],
+  crumbItems: readonly Breadcrumb[],
   locale: Locale
 ): readonly [TranslatedPoemDoc, BreadcrumbListDoc] {
   const article = buildTranslatedPoem({
@@ -130,11 +130,11 @@ function buildTranslatedJsonLd(
   return [article, buildBreadcrumbList(crumbItems)];
 }
 
-function buildJsonLd(
+function buildPoemJsonLd(
   poem: Poem,
   pageUrl: string,
   description: string,
-  crumbItems: readonly BreadcrumbItem[],
+  crumbItems: readonly Breadcrumb[],
   translationUrls: readonly string[]
 ): readonly [PoemArticleDoc, BreadcrumbListDoc] {
   const poetHref = `${SITE_URL}${poetUrl(poem.poet.slug)}`;
@@ -160,17 +160,17 @@ function buildJsonLd(
   return [article, buildBreadcrumbList(crumbItems)];
 }
 
-const TITLE_OPENING_LIMIT = 45;
+const TITLE_OPENING_MAX_LENGTH = 45;
 
-function shortOpening(title: string): string {
-  if (title.length <= TITLE_OPENING_LIMIT) return title;
-  return `${excerptAtWordBoundary(title, TITLE_OPENING_LIMIT).replace(/[\s,;:.!?-]+$/, '')}…`;
+function shortenTitle(title: string): string {
+  if (title.length <= TITLE_OPENING_MAX_LENGTH) return title;
+  return `${excerptAtWordBoundary(title, TITLE_OPENING_MAX_LENGTH).replace(/[\s,;:.!?-]+$/, '')}…`;
 }
 
 export function buildPoemLayout(
   poem: Poem,
   slug: PoemSlug,
-  translationLocales: readonly string[] = [],
+  publishedLocales: readonly string[] = [],
   locale: Locale = DEFAULT_LOCALE
 ): PoemLayoutProps {
   const messages = messagesFor(locale);
@@ -196,7 +196,7 @@ export function buildPoemLayout(
     withBrand(`${lead} - ${sanitizeMetaText(poetName)}`, messages.siteName);
   const pageTitle = titleOf(sanitizeMetaText(displayTitle));
   const searchTitle =
-    locale === DEFAULT_LOCALE ? pageTitle : titleOf(shortOpening(sanitizeMetaText(displayTitle)));
+    locale === DEFAULT_LOCALE ? pageTitle : titleOf(shortenTitle(sanitizeMetaText(displayTitle)));
   const muallaqaTitle = muallaqaSearchTitle(slug, poetName, messages);
   const canonicalSlug = poem.variantOf?.slug ?? slug;
   const canonical = pathForLocale(locale, poemUrl(canonicalSlug));
@@ -212,7 +212,7 @@ export function buildPoemLayout(
     nextTitle:
       previousNext.nextTitle === undefined ? undefined : cleanPoemTitle(previousNext.nextTitle),
   };
-  const locales = canonicalSlug === slug ? translationLocales : [];
+  const locales = canonicalSlug === slug ? publishedLocales : [];
   const translationUrls = knownTranslatedLocales(locales).map(
     (translated) => `${SITE_URL}${localePath(translated, poemUrl(canonicalSlug))}`
   );
@@ -232,7 +232,7 @@ export function buildPoemLayout(
     previousNextPoems,
     jsonLd:
       locale === DEFAULT_LOCALE
-        ? buildJsonLd(poem, pageUrl, description, crumbItems, translationUrls)
-        : buildTranslatedJsonLd(poem, canonicalSlug, pageUrl, description, crumbItems, locale),
+        ? buildPoemJsonLd(poem, pageUrl, description, crumbItems, translationUrls)
+        : buildTranslatedPoemJsonLd(poem, canonicalSlug, pageUrl, description, crumbItems, locale),
   };
 }

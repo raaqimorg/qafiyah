@@ -2,7 +2,7 @@ import { SITE_URL } from '@/env';
 import { pathForLocale } from '@/lib/i18n/locales';
 import { messagesFor } from '@/lib/i18n/messages';
 import {
-  type BreadcrumbItem,
+  type Breadcrumb,
   buildBreadcrumbList,
   type BreadcrumbListDoc,
 } from '@/lib/seo/json-ld/breadcrumb-list';
@@ -17,7 +17,7 @@ import { DEFAULT_LOCALE } from '@qafiyah/config';
 import type { WordEnding, WordEndingSummary, WordEndingWord } from '@/lib/api/schema-types';
 import type { Locale } from '@qafiyah/config';
 
-const FIRST_WORDS = 5;
+const DESCRIPTION_WORD_COUNT = 5;
 
 export type WordEndingsSeo = {
   readonly title: string;
@@ -25,29 +25,31 @@ export type WordEndingsSeo = {
   readonly jsonLd: readonly [CollectionPageDoc<CollectionPageRef>, BreadcrumbListDoc];
 };
 
-export type WordEndingSeo = WordEndingsSeo & { readonly crumbItems: readonly BreadcrumbItem[] };
+export type WordEndingSeo = WordEndingsSeo & { readonly crumbItems: readonly Breadcrumb[] };
 
 type LabeledWordEnding = Pick<WordEndingSummary, 'ending' | 'translation'>;
 
-const translatedLabel = (row: LabeledWordEnding): string | undefined =>
-  row.translation?.label ?? undefined;
+const translatedLabel = (wordEnding: LabeledWordEnding): string | undefined =>
+  wordEnding.translation?.label ?? undefined;
 
-export function readableLonger<T extends LabeledWordEnding>(
+export function longerEndingsInLocale<T extends LabeledWordEnding>(
   longer: readonly T[],
   locale: Locale
 ): readonly T[] {
-  return longer.filter((item) => locale === DEFAULT_LOCALE || (item.translation ?? null) !== null);
+  return longer.filter(
+    (wordEnding) => locale === DEFAULT_LOCALE || (wordEnding.translation ?? null) !== null
+  );
 }
 
-export function wordEndingLabel(row: LabeledWordEnding, locale: Locale): string {
-  return messagesFor(locale).wordEndings.label(row.ending, translatedLabel(row));
+export function wordEndingLabel(wordEnding: LabeledWordEnding, locale: Locale): string {
+  return messagesFor(locale).wordEndings.label(wordEnding.ending, translatedLabel(wordEnding));
 }
 
-export function wordEndingHeading(row: LabeledWordEnding, locale: Locale): string {
-  return messagesFor(locale).wordEndings.heading(row.ending, translatedLabel(row));
+export function wordEndingHeading(wordEnding: LabeledWordEnding, locale: Locale): string {
+  return messagesFor(locale).wordEndings.heading(wordEnding.ending, translatedLabel(wordEnding));
 }
 
-function leadCrumbs(locale: Locale): readonly BreadcrumbItem[] {
+function leadCrumbs(locale: Locale): readonly Breadcrumb[] {
   const messages = messagesFor(locale);
   return [
     { name: messages.siteName, path: pathForLocale(locale, '/') },
@@ -55,20 +57,20 @@ function leadCrumbs(locale: Locale): readonly BreadcrumbItem[] {
   ];
 }
 
-const endingRefs = (
-  endings: readonly (LabeledWordEnding & Pick<WordEndingSummary, 'slug'>)[],
+const wordEndingJsonLdRefs = (
+  wordEndings: readonly (LabeledWordEnding & Pick<WordEndingSummary, 'slug'>)[],
   locale: Locale
 ): readonly CollectionPageRef[] =>
-  endings.map((item) =>
+  wordEndings.map((wordEnding) =>
     buildThingRef({
       '@type': 'CollectionPage',
-      name: wordEndingHeading(item, locale),
-      url: `${SITE_URL}${pathForLocale(locale, wordEndingUrl(item.slug))}`,
+      name: wordEndingHeading(wordEnding, locale),
+      url: `${SITE_URL}${pathForLocale(locale, wordEndingUrl(wordEnding.slug))}`,
     })
   );
 
 export function buildWordEndingsIndexSeo(
-  endings: readonly WordEndingSummary[],
+  wordEndings: readonly WordEndingSummary[],
   locale: Locale
 ): WordEndingsSeo {
   const messages = messagesFor(locale);
@@ -82,7 +84,7 @@ export function buildWordEndingsIndexSeo(
         url: `${SITE_URL}${pathForLocale(locale, wordEndingsUrl())}`,
         description: text.indexDescription,
         isPartOf: websiteRef(),
-        mainEntity: buildItemList(endingRefs(endings, locale)),
+        mainEntity: buildItemList(wordEndingJsonLdRefs(wordEndings, locale)),
       }),
       buildBreadcrumbList(leadCrumbs(locale)),
     ],
@@ -90,19 +92,21 @@ export function buildWordEndingsIndexSeo(
 }
 
 export function buildWordEndingSeo(input: {
-  readonly ending: WordEnding;
+  readonly wordEnding: WordEnding;
   readonly words: readonly WordEndingWord[];
   readonly cursor: string | undefined;
   readonly locale: Locale;
 }): WordEndingSeo {
-  const { ending, words, cursor, locale } = input;
+  const { wordEnding, words, cursor, locale } = input;
   const messages = messagesFor(locale);
-  const heading = wordEndingHeading(ending, locale);
-  const count = messages.count('words', ending.wordCount);
-  const firstWords = words.slice(0, FIRST_WORDS).map((word) => sanitizeMetaText(word.word));
-  const crumbItems: readonly BreadcrumbItem[] = [
+  const heading = wordEndingHeading(wordEnding, locale);
+  const count = messages.count('words', wordEnding.wordCount);
+  const firstWords = words
+    .slice(0, DESCRIPTION_WORD_COUNT)
+    .map((word) => sanitizeMetaText(word.word));
+  const crumbItems: readonly Breadcrumb[] = [
     ...leadCrumbs(locale),
-    ...[...ending.shorter, ending].map((step) => ({
+    ...[...wordEnding.shorter, wordEnding].map((step) => ({
       name: step.ending,
       path: pathForLocale(locale, wordEndingUrl(step.slug)),
     })),
@@ -114,10 +118,12 @@ export function buildWordEndingSeo(input: {
     jsonLd: [
       collectionPageNode({
         name: heading,
-        url: `${SITE_URL}${pathForLocale(locale, wordEndingUrl(ending.slug, cursor))}`,
+        url: `${SITE_URL}${pathForLocale(locale, wordEndingUrl(wordEnding.slug, cursor))}`,
         description: `${heading} (${count})`,
         isPartOf: websiteRef(),
-        mainEntity: buildItemList(endingRefs(readableLonger(ending.longer, locale), locale)),
+        mainEntity: buildItemList(
+          wordEndingJsonLdRefs(longerEndingsInLocale(wordEnding.longer, locale), locale)
+        ),
       }),
       buildBreadcrumbList(crumbItems),
     ],

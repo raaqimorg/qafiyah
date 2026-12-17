@@ -11,7 +11,7 @@ import {
   wordEndingLabel,
 } from './word-endings-page';
 
-type Ending = Parameters<typeof buildWordEndingSeo>[0]['ending'];
+type Ending = Parameters<typeof buildWordEndingSeo>[0]['wordEnding'];
 type Word = Parameters<typeof buildWordEndingSeo>[0]['words'][number];
 
 const item = (ending: string, slug: string, wordCount: number) => ({ ending, slug, wordCount });
@@ -52,7 +52,7 @@ describe('wordEndingHeading', () => {
 describe('buildWordEndingSeo', () => {
   it('carries the brand in the title', () => {
     const seo = buildWordEndingSeo({
-      ending: yara,
+      wordEnding: yara,
       words: words('سيارة'),
       cursor: undefined,
       locale: 'ar',
@@ -62,7 +62,7 @@ describe('buildWordEndingSeo', () => {
 
   it('names the count and the first five words in the description', () => {
     const seo = buildWordEndingSeo({
-      ending: yara,
+      wordEnding: yara,
       words: words('سيارة', 'زيارة', 'طيارة', 'حيارة', 'ديارة', 'نيارة'),
       cursor: undefined,
       locale: 'ar',
@@ -76,9 +76,9 @@ describe('buildWordEndingSeo', () => {
     const big = { ...yara, ending: 'ا', wordCount: 72501, shorter: [] };
     const small = { ...yara, wordCount: 10 };
     for (const seo of [
-      buildWordEndingSeo({ ending: big, words: words('أنا'), cursor: undefined, locale: 'ar' }),
+      buildWordEndingSeo({ wordEnding: big, words: words('أنا'), cursor: undefined, locale: 'ar' }),
       buildWordEndingSeo({
-        ending: small,
+        wordEnding: small,
         words: words('مستشاريارة', 'متطايريارة', 'مستنيريارة', 'متساويارة', 'مستديريارة'),
         cursor: undefined,
         locale: 'ar',
@@ -91,7 +91,7 @@ describe('buildWordEndingSeo', () => {
 
   it('runs the breadcrumb from home through each shorter ending', () => {
     const seo = buildWordEndingSeo({
-      ending: yara,
+      wordEnding: yara,
       words: words('سيارة'),
       cursor: undefined,
       locale: 'ar',
@@ -108,7 +108,7 @@ describe('buildWordEndingSeo', () => {
 
   it('names each breadcrumb step by its letters alone', () => {
     const seo = buildWordEndingSeo({
-      ending: yara,
+      wordEnding: yara,
       words: words('سيارة'),
       cursor: undefined,
       locale: 'ar',
@@ -125,7 +125,7 @@ describe('buildWordEndingSeo', () => {
 
   it('lists the longer endings in the collection page', () => {
     const seo = buildWordEndingSeo({
-      ending: yara,
+      wordEnding: yara,
       words: words('سيارة'),
       cursor: undefined,
       locale: 'ar',
@@ -137,9 +137,9 @@ describe('buildWordEndingSeo', () => {
     ]);
   });
 
-  it('lists only the longer endings that have the page language', () => {
+  it('lists only the longer endings that have the page locale', () => {
     const seo = buildWordEndingSeo({
-      ending: {
+      wordEnding: {
         ...yara,
         shorter: [],
         longer: [
@@ -162,7 +162,7 @@ describe('buildWordEndingSeo', () => {
 
   it('keeps the cursor in the url of a later page', () => {
     const seo = buildWordEndingSeo({
-      ending: yara,
+      wordEnding: yara,
       words: words('سيارة'),
       cursor: 'c',
       locale: 'ar',

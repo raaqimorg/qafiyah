@@ -27,30 +27,26 @@ const locale = pageLocale(Astro.locals);
 const messages = messagesFor(locale);
 const arabicOnly = locale === DEFAULT_LOCALE;
 const cursor = readCursor(Astro.url);
-const rawEra = (Astro.url.searchParams.get('era') ?? '').trim();
-const typedQuery = Astro.url.searchParams.get('q') ?? '';
-const rawQuery = (arabicOnly ? sanitizeArabicInput(typedQuery) : typedQuery)
-  .trim()
-  .slice(0, MAX_SEARCH_QUERY_LENGTH);
-const queryFilter = rawQuery || undefined;
-const eraParam = rawEra || undefined;
-const canonical = poetsUrl({ era: eraParam, query: queryFilter, cursor });
+const eraSlug = (Astro.url.searchParams.get('era') ?? '').trim() || undefined;
+const queryParam = Astro.url.searchParams.get('q') ?? '';
+const query =
+  (arabicOnly ? sanitizeArabicInput(queryParam) : queryParam)
+    .trim()
+    .slice(0, MAX_SEARCH_QUERY_LENGTH) || undefined;
+const canonical = poetsUrl({ era: eraSlug, query, cursor });
 if (!isCanonical(Astro.url, canonical))
   return Astro.redirect(pathForLocale(locale, canonical), 301);
 
 const [eras, data, locales] = await Promise.all([
   listEras(locale),
-  listPoets(cursor, { era: eraParam as EraSlug | undefined, query: queryFilter }, locale),
+  listPoets(cursor, { era: eraSlug as EraSlug | undefined, query }, locale),
   listPublishedLocales(),
 ]);
-const activeEra = rawEra ? eras.find((era) => era.slug === rawEra) : undefined;
-if (rawEra && !activeEra) return Astro.rewrite('/404');
+const era = eraSlug === undefined ? undefined : eras.find((option) => option.slug === eraSlug);
+if (eraSlug !== undefined && !era) return Astro.rewrite('/404');
 if (!data) return Astro.rewrite('/404');
 if (hasReachedFirstPage(cursor, data)) {
-  return Astro.redirect(
-    pathForLocale(locale, poetsUrl({ era: eraParam, query: queryFilter })),
-    301
-  );
+  return Astro.redirect(pathForLocale(locale, poetsUrl({ era: eraSlug, query })), 301);
 }
 Astro.response.headers.set('Cache-Control', CACHE_HTML);
 
@@ -58,25 +54,25 @@ const {
   title,
   description,
   isFiltered,
-  pag,
+  pagination,
   collectionJsonLd,
   crumbItems,
   crumbsJsonLd,
   heading,
   emptyText,
   items,
-} = buildPoetsIndexView({ page: data, cursor, activeEra, queryFilter, eraParam, locale });
+} = buildPoetsIndexView({ page: data, cursor, era, query, eraSlug, locale });
 
 const chips = [
   {
     label: messages.search.allPlaceholder,
-    href: pathForLocale(locale, poetsUrl({ query: queryFilter })),
-    isActive: !activeEra,
+    href: pathForLocale(locale, poetsUrl({ query })),
+    isActive: !era,
   },
-  ...eras.map((era) => ({
-    label: era.name,
-    href: pathForLocale(locale, poetsUrl({ era: era.slug, query: queryFilter })),
-    isActive: era.slug === activeEra?.slug,
+  ...eras.map((option) => ({
+    label: option.name,
+    href: pathForLocale(locale, poetsUrl({ era: option.slug, query })),
+    isActive: option.slug === era?.slug,
   })),
 ];
 ---
@@ -87,12 +83,12 @@ const chips = [
   canonical={pathForLocale(locale, canonical)}
   alternates={buildAlternates(canonical, locales)}
   robotsIndex={!isFiltered}
-  previousUrl={pag.previousUrl}
-  nextUrl={pag.nextUrl}
+  previousUrl={pagination.previousUrl}
+  nextUrl={pagination.nextUrl}
   jsonLd={cursor === undefined ? [collectionJsonLd] : [collectionJsonLd, crumbsJsonLd]}
   crumbItems={cursor === undefined ? undefined : crumbItems}
 >
-  <ListPageBody heading={heading} items={items} emptyText={emptyText} pagination={pag}>
+  <ListPageBody heading={heading} items={items} emptyText={emptyText} pagination={pagination}>
     <form
       method="GET"
       action={pathForLocale(locale, '/poets')}
@@ -101,7 +97,7 @@ const chips = [
       data-any-script={arabicOnly ? undefined : ''}
       class="flex w-full flex-col gap-6 xs:gap-8 sm:gap-10"
     >
-      {activeEra && <input type="hidden" name="era" value={activeEra.slug} />}
+      {era && <input type="hidden" name="era" value={era.slug} />}
       <div class="w-full">
         <div class={SEARCH_FIELD.errorRow}>
           <p id="poets-search-error" role="alert" hidden class={SEARCH_FIELD.error}>
@@ -122,7 +118,7 @@ const chips = [
             autocapitalize="off"
             spellcheck="false"
             name="q"
-            value={queryFilter ?? ''}
+            value={query ?? ''}
             maxlength={MAX_SEARCH_QUERY_LENGTH}
             placeholder={messages.poets.searchByName}
             dir={LOCALES[locale].dir}
@@ -137,9 +133,9 @@ const chips = [
           >
             <Icon icon={Search} />
           </Button>
-          {queryFilter && (
+          {query && (
             <a
-              href={pathForLocale(locale, poetsUrl({ era: eraParam }))}
+              href={pathForLocale(locale, poetsUrl({ era: eraSlug }))}
               aria-label={messages.poets.clearSearch}
               class={cn(buttonVariants({ variant: 'plain', size: 'icon' }), SEARCH_FIELD.end)}
             >

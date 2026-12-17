@@ -12,11 +12,11 @@ import type { APIRoute } from 'astro';
 export const GET: APIRoute = async () => {
   const [bySection, feelings] = await Promise.all([
     Promise.all(
-      BROWSABLE_TAXONOMIES.map(async (section) => {
-        const terms = await listTaxonomyTerms(section, DEFAULT_LOCALE);
+      BROWSABLE_TAXONOMIES.map(async (taxonomy) => {
+        const terms = await listTaxonomyTerms(taxonomy, DEFAULT_LOCALE);
         return [
-          `${SITE_URL}${taxonomyIndexUrl(section)}`,
-          ...terms.map((term) => `${SITE_URL}${taxonomyUrl(section, term.slug)}`),
+          `${SITE_URL}${taxonomyIndexUrl(taxonomy)}`,
+          ...terms.map((term) => `${SITE_URL}${taxonomyUrl(taxonomy, term.slug)}`),
         ];
       })
     ),

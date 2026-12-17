@@ -29,7 +29,7 @@ import {
   type PoetSearchValues,
   serializePoetSearch,
 } from '@/lib/poets/poet-search-params';
-import { poetPoemItems } from '@/lib/seo/poets-page';
+import { poemCards } from '@/lib/seo/poets-page';
 import { poetUrl } from '@/lib/urls';
 
 import type { PoemSummaryPage, Facets } from '@/lib/api/schema-types';
@@ -221,7 +221,7 @@ function PoetPoemsList({ poetSlug, facets: serverFacets }: Props) {
         {poems.totalCount > 0 ? countText : emptyText}
       </p>
       <CardList
-        items={poetPoemItems(poems.data, locale)}
+        items={poemCards(poems.data, locale)}
         emptyText={emptyText}
         emptyIcon={isFiltered ? undefined : BookOpen}
         isBusy={isBusy}

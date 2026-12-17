@@ -24,7 +24,7 @@ export const GET: APIRoute = async ({ params }) => {
   if (!locales.includes(locale)) return new Response('Not found', { status: 404 });
   const [feelings, ...terms] = await Promise.all([
     listFeelings(),
-    ...BROWSABLE_TAXONOMIES.map((section) => listTaxonomyTerms(section, locale)),
+    ...BROWSABLE_TAXONOMIES.map((taxonomy) => listTaxonomyTerms(taxonomy, locale)),
   ]);
   const url = (path: string): SitemapUrl => localeSitemapUrl(locale, path, locales);
   const urls: readonly SitemapUrl[] = [
@@ -36,9 +36,9 @@ export const GET: APIRoute = async ({ params }) => {
     url(poetsUrl()),
     url(feelingsUrl()),
     url(wordEndingsUrl()),
-    ...BROWSABLE_TAXONOMIES.flatMap((section, index) => [
-      url(taxonomyIndexUrl(section)),
-      ...(terms[index] ?? []).map((term) => url(taxonomyUrl(section, term.slug))),
+    ...BROWSABLE_TAXONOMIES.flatMap((taxonomy, index) => [
+      url(taxonomyIndexUrl(taxonomy)),
+      ...(terms[index] ?? []).map((term) => url(taxonomyUrl(taxonomy, term.slug))),
     ]),
     ...feelings.map((feeling) => url(feelingUrl(feeling.slug))),
   ];

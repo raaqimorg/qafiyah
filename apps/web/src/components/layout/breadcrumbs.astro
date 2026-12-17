@@ -7,11 +7,11 @@ import { hasArabicLetters } from '@/lib/arabic';
 import { messagesFor } from '@/lib/i18n/messages';
 import { pageLocale } from '@/lib/i18n/locales';
 import { cn } from '@/lib/class-names';
-import type { BreadcrumbItem } from '@/lib/seo/json-ld/breadcrumb-list';
+import type { Breadcrumb } from '@/lib/seo/json-ld/breadcrumb-list';
 import { DEFAULT_LOCALE } from '@qafiyah/config';
 
 interface Props {
-  items: readonly BreadcrumbItem[];
+  items: readonly Breadcrumb[];
 }
 
 const { items } = Astro.props;

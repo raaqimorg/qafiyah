@@ -23,10 +23,7 @@ const parsedSlug = v.safeParse(poemSlugSchema, Astro.params['slug']);
 if (!parsedSlug.success) return Astro.rewrite('/404');
 const slug = parsedSlug.output;
 const locale = pageLocale(Astro.locals);
-const [detail, translationLocales] = await Promise.all([
-  findPoem(slug, locale),
-  listPublishedLocales(),
-]);
+const [detail, locales] = await Promise.all([findPoem(slug, locale), listPublishedLocales()]);
 if (!detail) return Astro.rewrite('/404');
 const moved = findKeptPoemPath(slug, detail);
 if (moved) {
@@ -37,7 +34,7 @@ if (moved) {
 
 Astro.response.headers.set('Cache-Control', CACHE_HTML);
 const poem = detail;
-const layout = buildPoemLayout(detail, slug, translationLocales, locale);
+const layout = buildPoemLayout(detail, slug, locales, locale);
 const messages = messagesFor(locale);
 const variantItems =
   locale === DEFAULT_LOCALE

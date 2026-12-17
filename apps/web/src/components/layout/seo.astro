@@ -6,7 +6,7 @@ import { messagesFor } from '@/lib/i18n/messages';
 import { pageLocale } from '@/lib/i18n/locales';
 import { LOCALES, X_HANDLE } from '@qafiyah/config';
 import { serializeJsonLd, type AnyJsonLdDoc } from '@/lib/seo/serialize-json-ld';
-import { resolveSocialImages } from '@/lib/seo/social-images';
+import { chooseSocialImages } from '@/lib/seo/social-images';
 
 type OgType = 'website' | 'article' | 'profile' | 'book';
 
@@ -59,7 +59,7 @@ const absolutize = (value: string): string =>
   value.startsWith('http') ? value : `${SITE_URL}${value}`;
 
 const canonicalUrl = absolutize(canonical);
-const images = resolveSocialImages(socialImage);
+const images = chooseSocialImages(socialImage);
 const ogImage =
   socialImage === undefined ? { ...images.openGraph, alt: siteTitle } : images.openGraph;
 const twitterImage =

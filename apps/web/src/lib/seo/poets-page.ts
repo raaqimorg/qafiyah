@@ -4,7 +4,7 @@ import { messagesFor } from '@/lib/i18n/messages';
 import { derivePagination, type PaginationView } from '@/lib/lists/pagination';
 import { NO_POET_FILTERS, type PoetFilterSelection } from '@/lib/poets/poet-filters';
 import {
-  type BreadcrumbItem,
+  type Breadcrumb,
   buildBreadcrumbList,
   type BreadcrumbListDoc,
 } from '@/lib/seo/json-ld/breadcrumb-list';
@@ -25,6 +25,7 @@ import { poetAvatarImage } from '@/lib/seo/social-images';
 import { poemUrl, poetsUrl, poetUrl } from '@/lib/urls';
 import { DEFAULT_LOCALE, type Locale } from '@qafiyah/config';
 
+import type { CardListItem } from '@/components/card-list';
 import type {
   Poet,
   PoemSummary,
@@ -34,51 +35,49 @@ import type {
 } from '@/lib/api/schema-types';
 import type { Messages } from '@/lib/i18n/messages/types';
 
-const POET_DESCRIPTION_TARGET_LENGTH = 160;
-const BIOGRAPHY_COLLAPSE_FLOOR = 380;
+const POET_DESCRIPTION_MAX_LENGTH = 160;
+const BIOGRAPHY_COLLAPSE_MIN_LENGTH = 380;
 const SUBTITLE_SEPARATOR = '·';
-
-type ListCardItem = { readonly title: string; readonly subtitle: string; readonly href: string };
 
 export type PoetsIndexView = {
   readonly title: string;
   readonly description: string;
   readonly isFiltered: boolean;
-  readonly pag: PaginationView;
+  readonly pagination: PaginationView;
   readonly collectionJsonLd: CollectionPageDoc<PersonRef>;
-  readonly crumbItems: readonly BreadcrumbItem[];
+  readonly crumbItems: readonly Breadcrumb[];
   readonly crumbsJsonLd: BreadcrumbListDoc;
   readonly heading: string;
   readonly emptyText: string;
-  readonly items: readonly ListCardItem[];
+  readonly items: readonly CardListItem[];
 };
 
 export function buildPoetsIndexView(input: {
   readonly page: PoetSummaryPage;
   readonly cursor: string | undefined;
-  readonly activeEra: TermStats | undefined;
-  readonly queryFilter: string | undefined;
-  readonly eraParam: string | undefined;
+  readonly era: TermStats | undefined;
+  readonly query: string | undefined;
+  readonly eraSlug: string | undefined;
   readonly locale?: Locale | undefined;
 }): PoetsIndexView {
-  const { page, cursor, activeEra, queryFilter, eraParam, locale = DEFAULT_LOCALE } = input;
+  const { page, cursor, era, query, eraSlug, locale = DEFAULT_LOCALE } = input;
   const messages = messagesFor(locale);
   const text = messages.poets;
   const at = (path: string): string => pathForLocale(locale, path);
   const poets = page.data;
-  const isFiltered = Boolean(activeEra ?? queryFilter);
+  const isFiltered = Boolean(era ?? query);
 
-  const pag = derivePagination(page, (c) =>
-    at(poetsUrl({ era: eraParam, query: queryFilter, cursor: c }))
+  const pagination = derivePagination(page, (c) =>
+    at(poetsUrl({ era: eraSlug, query, cursor: c }))
   );
 
   const poetsLabel = messages.count('poets', page.totalCount);
 
   let heading: string;
-  if (activeEra) {
-    heading = text.headingEra(activeEra.name, poetsLabel);
-  } else if (queryFilter !== undefined && queryFilter !== '') {
-    heading = text.headingSearch(queryFilter, poetsLabel);
+  if (era) {
+    heading = text.headingEra(era.name, poetsLabel);
+  } else if (query !== undefined && query !== '') {
+    heading = text.headingSearch(query, poetsLabel);
   } else {
     heading = text.headingAll(poetsLabel);
   }
@@ -104,13 +103,13 @@ export function buildPoetsIndexView(input: {
     ),
   });
 
-  const crumbItems: readonly BreadcrumbItem[] = [
+  const crumbItems: readonly Breadcrumb[] = [
     { name: messages.siteName, path: at('/') },
     { name: messages.layout.nav.poets, path: at(poetsUrl()) },
   ];
   const crumbsJsonLd = buildBreadcrumbList(crumbItems);
 
-  const items: readonly ListCardItem[] = poets.map((poet) => ({
+  const items: readonly CardListItem[] = poets.map((poet) => ({
     title: poet.name,
     subtitle: messages.count('poems', poet.poemCount),
     href: at(poetUrl(poet.slug)),
@@ -120,7 +119,7 @@ export function buildPoetsIndexView(input: {
     title,
     description,
     isFiltered,
-    pag,
+    pagination,
     collectionJsonLd,
     crumbItems,
     crumbsJsonLd,
@@ -142,20 +141,20 @@ export type PoetLayoutView = {
   readonly avatarUrl: string | undefined;
   readonly socialImage: SocialImage | undefined;
   readonly biography: BiographyView | undefined;
-  readonly pag: PaginationView;
+  readonly pagination: PaginationView;
   readonly personJsonLd: PersonDoc;
   readonly worksJsonLd: ReturnType<typeof buildWorksJsonLd>;
-  readonly crumbItems: readonly BreadcrumbItem[];
+  readonly crumbItems: readonly Breadcrumb[];
   readonly crumbsJsonLd: BreadcrumbListDoc;
 };
 
 function buildBiographyView(text: string): BiographyView {
-  return text.length <= BIOGRAPHY_COLLAPSE_FLOOR
+  return text.length <= BIOGRAPHY_COLLAPSE_MIN_LENGTH
     ? { kind: 'full', text }
     : { kind: 'collapsed', text };
 }
 
-function pickAdditiveNickname(poet: Poet): string | undefined {
+function findAdditionalNickname(poet: Poet): string | undefined {
   const nickname = poet.nickname?.trim();
   if (nickname === undefined || nickname === '') return undefined;
   return poet.name.includes(nickname) ? undefined : nickname;
@@ -189,10 +188,8 @@ function describePoetWithoutBiography(
     const samples = messages.poets.exampleTitles(shown, poemCount <= shown.length);
     return `${lead} ${summary}${samples}.`;
   });
-  const fitting = candidates.find((text) => text.length <= POET_DESCRIPTION_TARGET_LENGTH);
-  return (
-    fitting ?? excerptAtWordBoundary(candidates.at(-1) ?? lead, POET_DESCRIPTION_TARGET_LENGTH)
-  );
+  const fitting = candidates.find((text) => text.length <= POET_DESCRIPTION_MAX_LENGTH);
+  return fitting ?? excerptAtWordBoundary(candidates.at(-1) ?? lead, POET_DESCRIPTION_MAX_LENGTH);
 }
 
 export function buildPoetLayout(input: {
@@ -207,13 +204,13 @@ export function buildPoetLayout(input: {
   const at = (path: string): string => pathForLocale(locale, path);
   const poems = page.data;
   const slug = poet.slug;
-  const pag = derivePagination(page, (c) => at(poetUrl(slug, { ...filters, cursor: c })));
+  const pagination = derivePagination(page, (c) => at(poetUrl(slug, { ...filters, cursor: c })));
 
   const poemCountLabel = messages.count('poems', poet.poemCount);
 
   const title = withBrand(text.poetTitle(poet.name), messages.siteName);
   const knownEra = knownTermName(poet.era);
-  const subtitle = [poemCountLabel, knownEra, pickAdditiveNickname(poet)]
+  const subtitle = [poemCountLabel, knownEra, findAdditionalNickname(poet)]
     .filter((part): part is string => part !== undefined)
     .join(` ${SUBTITLE_SEPARATOR} `);
   const socialImage = poetAvatarImage(poet);
@@ -233,7 +230,7 @@ export function buildPoetLayout(input: {
           poems,
           messages
         )
-      : excerptAtWordBoundary(`${lead} ${metaBiography}`, POET_DESCRIPTION_TARGET_LENGTH);
+      : excerptAtWordBoundary(`${lead} ${metaBiography}`, POET_DESCRIPTION_MAX_LENGTH);
 
   const personJsonLd = personNode({
     name: poet.name,
@@ -250,7 +247,7 @@ export function buildPoetLayout(input: {
   const listedPoems = poems.slice(0, 10);
   const worksJsonLd = buildWorksJsonLd(poet, listedPoems, messages);
 
-  const crumbItems: readonly BreadcrumbItem[] = [
+  const crumbItems: readonly Breadcrumb[] = [
     { name: messages.siteName, path: at('/') },
     { name: messages.layout.nav.poets, path: at(poetsUrl()) },
     { name: poet.name, path: at(poetUrl(slug)) },
@@ -265,7 +262,7 @@ export function buildPoetLayout(input: {
     avatarUrl,
     socialImage,
     biography,
-    pag,
+    pagination,
     personJsonLd,
     worksJsonLd,
     crumbItems,
@@ -273,10 +270,10 @@ export function buildPoetLayout(input: {
   };
 }
 
-export function poetPoemItems(
+export function poemCards(
   poems: readonly Pick<PoemSummary, 'title' | 'slug' | 'meter'>[],
   locale: Locale = DEFAULT_LOCALE
-): readonly ListCardItem[] {
+): readonly CardListItem[] {
   return poems.map((poem) => ({
     title: poem.title,
     subtitle: poem.meter.name,

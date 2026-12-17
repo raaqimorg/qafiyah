@@ -16,7 +16,7 @@ export function poetAvatarImage(
     : undefined;
 }
 
-export function resolveSocialImages(pageImage: SocialImage | undefined): {
+export function chooseSocialImages(pageImage: SocialImage | undefined): {
   readonly openGraph: SocialImage;
   readonly twitter: SocialImage;
 } {

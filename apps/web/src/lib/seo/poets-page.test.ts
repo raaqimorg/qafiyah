@@ -124,8 +124,8 @@ describe('buildPoetLayout', () => {
       page: pageOf([], { nextCursor: 'n', previousCursor: 'p' }),
       filters: { meter: ['altawil'], rhyme: [], theme: ['alnasib'] },
     });
-    expect(layout.pag.nextUrl).toBe('/poets/CCMr?meter=altawil&theme=alnasib&cursor=n');
-    expect(layout.pag.previousUrl).toBe('/poets/CCMr?meter=altawil&theme=alnasib&cursor=p');
+    expect(layout.pagination.nextUrl).toBe('/poets/CCMr?meter=altawil&theme=alnasib&cursor=n');
+    expect(layout.pagination.previousUrl).toBe('/poets/CCMr?meter=altawil&theme=alnasib&cursor=p');
     expect(layout.crumbItems.at(-1)?.path).toBe('/poets/CCMr');
   });
 
@@ -242,9 +242,9 @@ describe('buildPoetsIndexView', () => {
     const view = buildPoetsIndexView({
       page: pageOf([INDEX_POET]),
       cursor: undefined,
-      activeEra: undefined,
-      queryFilter: undefined,
-      eraParam: undefined,
+      era: undefined,
+      query: undefined,
+      eraSlug: undefined,
     });
     expect(view.heading).toContain('جميع الشعراء');
     expect(view.isFiltered).toBe(false);
@@ -256,9 +256,9 @@ describe('buildPoetsIndexView', () => {
     const view = buildPoetsIndexView({
       page: pageOf([INDEX_POET]),
       cursor: undefined,
-      activeEra: { name: 'العباسي', slug: 'abbasi', poemCount: 10, poetCount: 1 },
-      queryFilter: undefined,
-      eraParam: 'abbasi',
+      era: { name: 'العباسي', slug: 'abbasi', poemCount: 10, poetCount: 1 },
+      query: undefined,
+      eraSlug: 'abbasi',
     });
     expect(view.heading).toContain('العباسي');
     expect(view.isFiltered).toBe(true);
@@ -268,9 +268,9 @@ describe('buildPoetsIndexView', () => {
     const unfiltered = buildPoetsIndexView({
       page: pageOf([]),
       cursor: undefined,
-      activeEra: undefined,
-      queryFilter: undefined,
-      eraParam: undefined,
+      era: undefined,
+      query: undefined,
+      eraSlug: undefined,
     });
     expect(unfiltered.emptyText).toBe('لا يوجد المزيد من الشعراء');
   });
