@@ -97,24 +97,28 @@ async function specialSlugs(): Promise<Target[]> {
     return rows.map((row) => row.slug);
   };
   const found: Target[] = [];
-  for (const slug of await column('SELECT slug FROM public.poem_aliases ORDER BY slug LIMIT 5')) {
-    found.push({ path: `/v1/poems/${slug}`, group: 'poem alias redirect' });
-  }
-  for (const slug of await column('SELECT slug FROM public.poet_aliases ORDER BY slug LIMIT 5')) {
-    found.push({ path: `/v1/poets/${slug}`, group: 'poet alias redirect' });
+  for (const slug of await column(
+    'SELECT slug FROM public.poem_former_slugs ORDER BY slug LIMIT 5'
+  )) {
+    found.push({ path: `/v1/poems/${slug}`, group: 'poem former slug redirect' });
   }
   for (const slug of await column(
-    'SELECT slug FROM public.poems WHERE recension_of_id IS NOT NULL AND NOT is_hidden ORDER BY id LIMIT 10'
+    'SELECT slug FROM public.poet_former_slugs ORDER BY slug LIMIT 5'
+  )) {
+    found.push({ path: `/v1/poets/${slug}`, group: 'poet former slug redirect' });
+  }
+  for (const slug of await column(
+    'SELECT slug FROM public.poems WHERE variant_of_id IS NOT NULL AND NOT is_hidden ORDER BY id LIMIT 10'
   )) {
     found.push({ path: `/v1/poems/${slug}`, group: 'poem detail, a variant' });
   }
   for (const slug of await column(
-    'SELECT p.slug FROM public.poems p WHERE EXISTS (SELECT 1 FROM public.poems r WHERE r.recension_of_id = p.id) AND NOT p.is_hidden ORDER BY p.id LIMIT 10'
+    'SELECT p.slug FROM public.poems p WHERE EXISTS (SELECT 1 FROM public.poems r WHERE r.variant_of_id = p.id) AND NOT p.is_hidden ORDER BY p.id LIMIT 10'
   )) {
     found.push({ path: `/v1/poems/${slug}`, group: 'poem detail, has variants' });
   }
   for (const slug of await column(
-    'SELECT p.slug FROM public.poems p WHERE EXISTS (SELECT 1 FROM public.poem_relations r WHERE r.poem_id = p.id) AND NOT p.is_hidden ORDER BY p.id LIMIT 10'
+    'SELECT p.slug FROM public.poems p WHERE EXISTS (SELECT 1 FROM public.related_poems r WHERE r.poem_id = p.id) AND NOT p.is_hidden ORDER BY p.id LIMIT 10'
   )) {
     found.push({ path: `/v1/poems/${slug}`, group: 'poem detail, has related poems' });
   }
@@ -133,7 +137,7 @@ async function specialSlugs(): Promise<Target[]> {
     found.push({ path: `/v1/poems/${slug}`, group: 'hidden poem' });
   }
   for (const slug of await column(
-    'SELECT p.slug FROM public.poets p JOIN public.poet_stats s ON s.id = p.id ORDER BY s.poems_count DESC LIMIT 5'
+    'SELECT p.slug FROM public.poets p JOIN public.poet_stats s ON s.id = p.id ORDER BY s.poem_count DESC LIMIT 5'
   )) {
     const meters = (await page(`/v1/poems/facets?poet=${slug}`)) as unknown as {
       readonly data?: { readonly meters?: readonly { readonly slug: string }[] };

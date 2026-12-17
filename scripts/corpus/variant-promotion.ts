@@ -1,5 +1,5 @@
 export type Verse = { readonly n: number; readonly sadr: string; readonly ajuz: string };
-export type Reading = { readonly primarySlug: string; readonly verses: readonly Verse[] };
+export type Variant = { readonly primarySlug: string; readonly verses: readonly Verse[] };
 
 export const MUALLAQAT_PRIMARIES: Readonly<Record<string, string>> = {
   'imru-al-qais': 'rHUD',
@@ -25,9 +25,9 @@ const COPIED = [
   'genre_id',
   'title',
   'verse_count',
-  'flags',
+  'has_disputed_attribution',
   'is_hidden',
-  'has_tashkeel',
+  'has_diacritics',
 ].join(', ');
 
 function quote(text: string): string {
@@ -49,9 +49,9 @@ export function verseRows(verses: readonly Verse[]): string[] {
   });
 }
 
-function promoteOne(reading: Reading, source: string): string {
-  if (!SLUG.test(reading.primarySlug)) throw new Error(`refusing the slug ${reading.primarySlug}`);
-  const rows = verseRows(reading.verses);
+function promoteOne(variant: Variant, variantSource: string): string {
+  if (!SLUG.test(variant.primarySlug)) throw new Error(`refusing the slug ${variant.primarySlug}`);
+  const rows = verseRows(variant.verses);
   const inserts = rows.flatMap((row, index) => {
     const text = quote(row);
     return [
@@ -67,27 +67,27 @@ function promoteOne(reading: Reading, source: string): string {
     '  new_slug text;',
     '  old_count integer;',
     'BEGIN',
-    `  SELECT id, verse_count INTO primary_id, old_count FROM public.poems WHERE slug = '${reading.primarySlug}' AND recension_of_id IS NULL;`,
-    `  IF primary_id IS NULL THEN RAISE EXCEPTION 'no primary with the slug ${reading.primarySlug}'; END IF;`,
-    `  IF EXISTS (SELECT 1 FROM public.poems WHERE id = primary_id AND source IS NOT NULL) THEN RAISE EXCEPTION '${reading.primarySlug} has a source already'; END IF;`,
+    `  SELECT id, verse_count INTO primary_id, old_count FROM public.poems WHERE slug = '${variant.primarySlug}' AND variant_of_id IS NULL;`,
+    `  IF primary_id IS NULL THEN RAISE EXCEPTION 'no primary with the slug ${variant.primarySlug}'; END IF;`,
+    `  IF EXISTS (SELECT 1 FROM public.poems WHERE id = primary_id AND variant_source IS NOT NULL) THEN RAISE EXCEPTION '${variant.primarySlug} has a variant source already'; END IF;`,
     '  LOOP',
     `    new_slug := (SELECT string_agg(substr('${LETTERS}', 1 + floor(random() * 52)::integer, 1), '') FROM generate_series(1, 4));`,
     '    EXIT WHEN NOT EXISTS (SELECT 1 FROM public.poems WHERE slug = new_slug)',
-    '      AND NOT EXISTS (SELECT 1 FROM public.poem_aliases WHERE slug = new_slug);',
+    '      AND NOT EXISTS (SELECT 1 FROM public.poem_former_slugs WHERE slug = new_slug);',
     '  END LOOP;',
-    `  INSERT INTO public.poems (${COPIED}, slug, recension_of_id)`,
+    `  INSERT INTO public.poems (${COPIED}, slug, variant_of_id)`,
     `  SELECT ${COPIED}, new_slug, primary_id FROM public.poems WHERE id = primary_id`,
     '  RETURNING id INTO new_id;',
     '  UPDATE public.poem_verses SET poem_id = new_id WHERE poem_id = primary_id;',
     ...inserts,
-    `  UPDATE public.poems SET verse_count = ${rows.length}, source = ${quote(source)} WHERE id = primary_id;`,
-    `  IF (SELECT count(*) FROM public.poem_verses WHERE poem_id = new_id) <> old_count THEN RAISE EXCEPTION '${reading.primarySlug}: old_count <> moved rows'; END IF;`,
-    `  IF (SELECT count(*) FROM public.poem_verses WHERE poem_id = primary_id) <> ${rows.length} THEN RAISE EXCEPTION '${reading.primarySlug}: new rows missing'; END IF;`,
-    `  RAISE NOTICE '${reading.primarySlug}: % old rows moved to %, ${rows.length} new rows', old_count, new_slug;`,
+    `  UPDATE public.poems SET verse_count = ${rows.length}, variant_source = ${quote(variantSource)} WHERE id = primary_id;`,
+    `  IF (SELECT count(*) FROM public.poem_verses WHERE poem_id = new_id) <> old_count THEN RAISE EXCEPTION '${variant.primarySlug}: old_count <> moved rows'; END IF;`,
+    `  IF (SELECT count(*) FROM public.poem_verses WHERE poem_id = primary_id) <> ${rows.length} THEN RAISE EXCEPTION '${variant.primarySlug}: new rows missing'; END IF;`,
+    `  RAISE NOTICE '${variant.primarySlug}: % old rows moved to %, ${rows.length} new rows', old_count, new_slug;`,
     'END $promote$;',
   ].join('\n');
 }
 
-export function promotionSql(readings: readonly Reading[], source: string): string {
-  return `${['BEGIN;', ...readings.map((reading) => promoteOne(reading, source)), 'COMMIT;'].join('\n')}\n`;
+export function promotionSql(variants: readonly Variant[], variantSource: string): string {
+  return `${['BEGIN;', ...variants.map((variant) => promoteOne(variant, variantSource)), 'COMMIT;'].join('\n')}\n`;
 }

@@ -92,27 +92,29 @@ function withRests(words: readonly string[]): ReadonlySet<string> {
   return found;
 }
 
-const uses: ReadonlyMap<string, number> = new Map(
+const useCounts: ReadonlyMap<string, number> = new Map(
   [...withRests([...MERGED.flat(), ...KEPT])].map((word) => [word, 5])
 );
 
 describe('baseWord', () => {
-  test.each(MERGED)('%s joins %s', (word, base) => expect(baseWord(word, uses, stems)).toBe(base));
-  test.each(KEPT)('%s stays', (word) => expect(baseWord(word, uses, stems)).toBe(word));
+  test.each(MERGED)('%s joins %s', (word, base) =>
+    expect(baseWord(word, useCounts, stems)).toBe(base)
+  );
+  test.each(KEPT)('%s stays', (word) => expect(baseWord(word, useCounts, stems)).toBe(word));
   test('a rest of two letters stays attached', () =>
-    expect(baseWord('ويد', uses, stems)).toBe('ويد'));
+    expect(baseWord('ويد', useCounts, stems)).toBe('ويد'));
   test('a rest with one use stays attached', () =>
-    expect(baseWord('وسلام', new Map([...uses, ['سلام', 1]]), stems)).toBe('وسلام'));
+    expect(baseWord('وسلام', new Map([...useCounts, ['سلام', 1]]), stems)).toBe('وسلام'));
 });
 
 describe('mergeWords', () => {
   test('sums the prefixed forms into their base and drops rare words', () => {
     const counts = [
-      { word: 'وسلام', uses: 2, finalUses: 1 },
-      { word: 'سلام', uses: 2, finalUses: 2 },
-      { word: 'نادر', uses: 2, finalUses: 0 },
+      { word: 'وسلام', useCount: 2, finalUseCount: 1 },
+      { word: 'سلام', useCount: 2, finalUseCount: 2 },
+      { word: 'نادر', useCount: 2, finalUseCount: 0 },
     ];
-    expect(mergeWords(counts, stems, 3)).toEqual([{ word: 'سلام', uses: 4, finalUses: 3 }]);
+    expect(mergeWords(counts, stems, 3)).toEqual([{ word: 'سلام', useCount: 4, finalUseCount: 3 }]);
   });
 });
 

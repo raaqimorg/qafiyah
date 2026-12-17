@@ -1,15 +1,15 @@
-type WordGloss = {
+type WordMeaning = {
   readonly word: string;
-  readonly gloss: string;
+  readonly meaning: string;
 };
 
-export type GlossReply = {
-  readonly glosses: readonly WordGloss[];
+export type MeaningReply = {
+  readonly meanings: readonly WordMeaning[];
   readonly problems: readonly string[];
 };
 
 const ALLOWED = /^[A-Za-z]+(?:-[A-Za-z]+)*(?:[ ',]+[A-Za-z]+(?:-[A-Za-z]+)*)*'?$/;
-const MAX_GLOSS_WORDS = 8;
+const MAX_MEANING_WORDS = 8;
 
 function isRecord(value: unknown): value is Readonly<Record<string, unknown>> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -28,23 +28,23 @@ function parseJson(text: string): unknown {
   }
 }
 
-export function parseGlossReply(words: readonly string[], text: string): GlossReply {
+export function parseMeaningReply(words: readonly string[], text: string): MeaningReply {
   const reply = parseJson(text);
   if (!isRecord(reply))
-    return { glosses: [], problems: ['the reply is not the expected JSON object'] };
+    return { meanings: [], problems: ['the reply is not the expected JSON object'] };
   const problems: string[] = [];
-  const glosses = words.flatMap((word, index) => {
+  const meanings = words.flatMap((word, index) => {
     const value = reply[String(index + 1)];
-    const gloss = typeof value === 'string' ? value.trim().replaceAll(/\s+/g, ' ') : '';
-    if (gloss === '') {
+    const meaning = typeof value === 'string' ? value.trim().replaceAll(/\s+/g, ' ') : '';
+    if (meaning === '') {
       problems.push(`${index + 1} is missing`);
       return [];
     }
-    if (!ALLOWED.test(gloss) || gloss.split(' ').length > MAX_GLOSS_WORDS) {
-      problems.push(`${index + 1} has the gloss "${gloss}"`);
+    if (!ALLOWED.test(meaning) || meaning.split(' ').length > MAX_MEANING_WORDS) {
+      problems.push(`${index + 1} has the meaning "${meaning}"`);
       return [];
     }
-    return [{ word, gloss }];
+    return [{ word, meaning }];
   });
-  return { glosses, problems };
+  return { meanings, problems };
 }

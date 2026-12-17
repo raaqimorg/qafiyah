@@ -9,10 +9,10 @@ import Anthropic from '@anthropic-ai/sdk';
 import { ROOT } from '../lib/root';
 
 import { sqliteSchema } from './translation-load';
-import { parseGlossReply } from './word-gloss-reply';
+import { parseMeaningReply } from './word-meaning-reply';
 
 const FILE = resolve(ROOT, 'data/translations/translations.sqlite');
-const PROMPT = resolve(ROOT, 'scripts/corpus/word-gloss-prompt.txt');
+const PROMPT = resolve(ROOT, 'scripts/corpus/word-meaning-prompt.txt');
 const LOCALE = 'en';
 const MODEL = 'claude-haiku-5-5';
 const MAX_TOKENS = 16000;
@@ -26,13 +26,13 @@ const DOLLARS_PER_TOKEN = {
 } as const;
 
 const STATE_SCHEMA = `
-CREATE TABLE IF NOT EXISTS word_gloss_batches (
+CREATE TABLE IF NOT EXISTS word_meaning_batches (
   id TEXT PRIMARY KEY,
   created_at TEXT NOT NULL,
   collected_at TEXT,
   requests TEXT NOT NULL
 );
-CREATE TABLE IF NOT EXISTS word_gloss_batch_words (
+CREATE TABLE IF NOT EXISTS word_meaning_batch_words (
   batch_id TEXT NOT NULL,
   word TEXT NOT NULL,
   PRIMARY KEY (batch_id, word)
@@ -42,7 +42,7 @@ const WORDS_SQL = `
 SELECT w.word
 FROM words w
 WHERE EXISTS (SELECT 1 FROM word_ending_words e WHERE e.word = w.word)
-ORDER BY w.uses DESC, w.word`;
+ORDER BY w.use_count DESC, w.word`;
 
 function fail(message: string): never {
   console.error(message);
@@ -91,19 +91,19 @@ function wordSet(db: Database, sql: string): Set<string> {
 async function submit(count: number): Promise<void> {
   const db = openDatabase();
   const waiting = db
-    .query<{ id: string }, []>('SELECT id FROM word_gloss_batches WHERE collected_at IS NULL')
+    .query<{ id: string }, []>('SELECT id FROM word_meaning_batches WHERE collected_at IS NULL')
     .get();
   if (waiting !== null) fail(`${waiting.id} is still waiting; run collect first`);
-  const done = wordSet(db, `SELECT word FROM word_glosses WHERE locale = '${LOCALE}'`);
+  const done = wordSet(db, `SELECT word FROM word_meanings WHERE locale = '${LOCALE}'`);
   const spent = wordSet(
     db,
-    `SELECT word FROM word_gloss_batch_words GROUP BY word HAVING count(*) >= ${MAX_ATTEMPTS}`
+    `SELECT word FROM word_meaning_batch_words GROUP BY word HAVING count(*) >= ${MAX_ATTEMPTS}`
   );
   const todo = query(WORDS_SQL)
     .filter((word) => !done.has(word) && !spent.has(word))
     .slice(0, count);
   if (todo.length === 0) {
-    console.log('every word has a gloss or is out of attempts');
+    console.log('every word has a meaning or is out of attempts');
     return;
   }
   const system = await Bun.file(PROMPT).text();
@@ -129,12 +129,14 @@ async function submit(count: number): Promise<void> {
   }));
   const batch = await new Anthropic().messages.batches.create({ requests });
   db.transaction(() => {
-    db.run('INSERT INTO word_gloss_batches (id, created_at, requests) VALUES (?, ?, ?)', [
+    db.run('INSERT INTO word_meaning_batches (id, created_at, requests) VALUES (?, ?, ?)', [
       batch.id,
       new Date().toISOString(),
       JSON.stringify(Object.fromEntries(groups.map((group, index) => [`words-${index}`, group]))),
     ]);
-    const insert = db.prepare('INSERT INTO word_gloss_batch_words (batch_id, word) VALUES (?, ?)');
+    const insert = db.prepare(
+      'INSERT INTO word_meaning_batch_words (batch_id, word) VALUES (?, ?)'
+    );
     for (const word of todo) insert.run(batch.id, word);
   })();
   db.close();
@@ -145,7 +147,7 @@ async function collect(): Promise<void> {
   const db = openDatabase();
   const row = db
     .query<{ id: string; requests: string }, []>(
-      'SELECT id, requests FROM word_gloss_batches WHERE collected_at IS NULL'
+      'SELECT id, requests FROM word_meaning_batches WHERE collected_at IS NULL'
     )
     .get();
   if (row === null) {
@@ -184,25 +186,25 @@ async function collect(): Promise<void> {
       message.content.flatMap((block) => (block.type === 'text' ? [block.text] : [])).join('')
     );
   }
-  let glossed = 0;
+  let meaningCount = 0;
   db.transaction(() => {
     const insert = db.prepare(
-      'INSERT OR REPLACE INTO word_glosses (word, locale, gloss) VALUES (?, ?, ?)'
+      'INSERT OR REPLACE INTO word_meanings (word, locale, meaning) VALUES (?, ?, ?)'
     );
     for (const [customId, text] of replies) {
-      const reply = parseGlossReply(groups[customId] ?? [], text);
+      const reply = parseMeaningReply(groups[customId] ?? [], text);
       problems.push(...reply.problems.map((problem) => `${customId}: ${problem}`));
-      for (const { word, gloss } of reply.glosses) insert.run(word, LOCALE, gloss);
-      glossed += reply.glosses.length;
+      for (const { word, meaning } of reply.meanings) insert.run(word, LOCALE, meaning);
+      meaningCount += reply.meanings.length;
     }
-    db.run('UPDATE word_gloss_batches SET collected_at = ? WHERE id = ?', [
+    db.run('UPDATE word_meaning_batches SET collected_at = ? WHERE id = ?', [
       new Date().toISOString(),
       row.id,
     ]);
   })();
   db.close();
   console.log(
-    `${row.id}: ${glossed} words glossed, ${problems.length} problems, $${dollars.toFixed(2)}`
+    `${row.id}: ${meaningCount} words given a meaning, ${problems.length} problems, $${dollars.toFixed(2)}`
   );
   for (const problem of problems.slice(0, 10)) console.log(`  ${problem}`);
   if (problems.length > 0) console.log('run submit again to send the words that are still missing');

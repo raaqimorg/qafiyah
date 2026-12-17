@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'bun:test';
 
-import { MUALLAQAT_PRIMARIES, promotionSql, verseRows } from './reading-promotion';
+import { MUALLAQAT_PRIMARIES, promotionSql, verseRows } from './variant-promotion';
 
-const SOURCE = 'رواية الأنباري، بضبط فيصل المنصور';
+const VARIANT_SOURCE = 'رواية الأنباري، بضبط فيصل المنصور';
 const verses = [
   { n: 1, sadr: 'قِفا نَبكِ', ajuz: 'بِسَقطِ اللِّوى' },
   { n: 2, sadr: 'فتُوضِحَ', ajuz: 'لما نسجَتْها' },
@@ -27,31 +27,31 @@ describe('verseRows', () => {
 });
 
 describe('promotionSql', () => {
-  const sql = promotionSql([{ primarySlug: 'rHUD', verses }], SOURCE);
+  const sql = promotionSql([{ primarySlug: 'rHUD', verses }], VARIANT_SOURCE);
 
   it('runs in one transaction', () => {
     expect(sql.startsWith('BEGIN;')).toBe(true);
     expect(sql.trimEnd().endsWith('COMMIT;')).toBe(true);
   });
 
-  it('finds the primary by its slug and refuses a primary that has a source already', () => {
+  it('finds the primary by its slug and refuses a primary that has a variant source already', () => {
     expect(sql).toContain("slug = 'rHUD'");
-    expect(sql).toContain('source IS NOT NULL');
+    expect(sql).toContain('variant_source IS NOT NULL');
     expect(sql).toContain('RAISE EXCEPTION');
   });
 
-  it('picks a new slug that no poem and no alias holds', () => {
+  it('picks a new slug that no poem and no former slug holds', () => {
     expect(sql).toContain('FROM public.poems WHERE slug = new_slug');
-    expect(sql).toContain('FROM public.poem_aliases WHERE slug = new_slug');
+    expect(sql).toContain('FROM public.poem_former_slugs WHERE slug = new_slug');
   });
 
-  it('moves the old rows to the new recension and writes the new rows into the primary', () => {
+  it('moves the old rows to the new variant and writes the new rows into the primary', () => {
     expect(sql).toContain(
       'UPDATE public.poem_verses SET poem_id = new_id WHERE poem_id = primary_id;'
     );
     expect(sql).toContain('$qafiyah$قِفا نَبكِ*بِسَقطِ اللِّوى$qafiyah$');
     expect(sql).toContain('verse_count = 2');
-    expect(sql).toContain(`source = $qafiyah$${SOURCE}$qafiyah$`);
+    expect(sql).toContain(`variant_source = $qafiyah$${VARIANT_SOURCE}$qafiyah$`);
   });
 
   it('checks the counts before it commits', () => {
@@ -63,13 +63,15 @@ describe('promotionSql', () => {
     expect(() =>
       promotionSql(
         [{ primarySlug: 'rHUD', verses: [{ n: 1, sadr: '$qafiyah$', ajuz: 'b' }] }],
-        SOURCE
+        VARIANT_SOURCE
       )
     ).toThrow('quote tag');
   });
 
   it('refuses a slug that is not four letters', () => {
-    expect(() => promotionSql([{ primarySlug: "x'; DROP", verses }], SOURCE)).toThrow('slug');
+    expect(() => promotionSql([{ primarySlug: "x'; DROP", verses }], VARIANT_SOURCE)).toThrow(
+      'slug'
+    );
   });
 
   it('knows the seven primaries', () => {
