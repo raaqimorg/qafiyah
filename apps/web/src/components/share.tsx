@@ -143,6 +143,11 @@ type ShareSheetProps = {
   readonly image?: VerseImageText;
 };
 
+export function openShareSheet(dialog: HTMLDialogElement | null) {
+  dialog?.showModal();
+  dialog?.focus();
+}
+
 export function ShareSheet({ ref, title, text, path, image }: ShareSheetProps) {
   const messages = useMessages();
   const titleId = useId();
@@ -157,9 +162,10 @@ export function ShareSheet({ ref, title, text, path, image }: ShareSheetProps) {
         if (event.target === event.currentTarget) event.currentTarget.close();
       }}
       aria-labelledby={titleId}
+      tabIndex={-1}
       className={cn(
         cardVariants({ variant: 'dialog' }),
-        'mx-0 mt-auto mb-0 w-full max-w-none rounded-t-sheet p-0 motion-safe:transition-[translate,opacity] motion-safe:duration-fast motion-safe:ease-out sm:m-auto sm:w-80 sm:rounded-lg sm:border sm:border-border motion-safe:starting:open:translate-y-full sm:motion-safe:starting:open:translate-y-4 sm:motion-safe:starting:open:opacity-0'
+        'mx-0 mt-auto mb-0 w-full max-w-none rounded-t-sheet p-0 outline-hidden motion-safe:transition-[translate,opacity] motion-safe:duration-fast motion-safe:ease-out sm:m-auto sm:w-80 sm:rounded-lg sm:border sm:border-border motion-safe:starting:open:translate-y-full sm:motion-safe:starting:open:translate-y-4 sm:motion-safe:starting:open:opacity-0'
       )}
     >
       <div className="pt-2 pb-safe sm:pt-0">
@@ -279,7 +285,7 @@ function ShareButtonBody({ title, text, path, className }: ShareButtonProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   return (
     <>
-      <ShareTrigger onOpen={() => dialogRef.current?.showModal()} className={className} />
+      <ShareTrigger onOpen={() => openShareSheet(dialogRef.current)} className={className} />
       <ShareSheet ref={dialogRef} title={title} text={text} path={path} />
     </>
   );

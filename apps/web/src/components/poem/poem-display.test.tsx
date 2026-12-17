@@ -27,7 +27,7 @@ function render(verses: Props['verses'], poemTypeSlug = 'amudi', locale?: Props[
   );
   const column = /<div class="([^"]*text-verse[^"]*)"/.exec(article)?.[1] ?? '';
   const entries: Line[][] = [
-    ...article.matchAll(/<div class="[^"]*text-center[^"]*"[^>]*>(.*?)<\/div>/g),
+    ...article.matchAll(/<div class="[^"]*\btext-(?:center|start)\b[^"]*"[^>]*>(.*?)<\/div>/g),
   ].map((entry) =>
     [...(entry[1] ?? '').matchAll(/<p([^>]*)>(.*?)<\/p>/g)].map((line) => ({
       attributes: line[1] ?? '',
@@ -72,7 +72,20 @@ describe('PoemDisplay', () => {
     expect(render([['صدر', 'عجز']]).entries[0]?.[0]?.attributes).toContain('lang="ar" dir="rtl"');
     const english = render([['first part', 'second part']], 'amudi', 'en').entries[0];
     expect(english?.[0]?.attributes).toContain('lang="en" dir="ltr"');
-    expect(english?.[0]?.attributes).toContain('text-start');
+  });
+
+  it('sets English verses flush left, the second half one step in, with hanging indents', () => {
+    const { article, entries } = render(
+      [['first half', 'second half'], ['one line']],
+      'amudi',
+      'en'
+    );
+    expect(article).not.toContain('text-center');
+    const [first, second] = (entries[0] ?? []).map((line) => line.attributes.split(/[\s"]/));
+    expect(first).toEqual(expect.arrayContaining(['-indent-6', 'ps-6']));
+    expect(second).toEqual(expect.arrayContaining(['-indent-6', 'ps-12']));
+    expect(entries[1]?.[0]?.attributes.split(/[\s"]/)).toEqual(expect.arrayContaining(['ps-6']));
+    expect(article).not.toMatch(/text-end/);
   });
 
   it('renders a two-part verse in the classical layout, first part right and second part left', () => {

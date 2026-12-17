@@ -340,7 +340,6 @@ export const en = {
   layout: {
     skipToContent: 'Skip to content',
     mainMenu: 'Main menu',
-    locales: { ar: 'Arabic', en: 'English' },
     homeLabel: 'Qafiyah - Home',
     menu: 'Menu',
     nav: {
@@ -370,7 +369,7 @@ export const en = {
     randomPoemFailed: 'Could not load. Tap to try again.',
     footer: {
       label: 'Site links',
-      links: 'Links',
+      more: 'More',
       colorScheme: 'Theme',
       colorSchemeSystem: 'System',
       colorSchemeLight: 'Light',
@@ -379,6 +378,7 @@ export const en = {
       telegram: 'Telegram',
       github: 'GitHub',
       about: 'About',
+      switchLanguage: 'Switch language',
       sponsorship: 'Sponsorship',
       developers: 'Developers',
       privacy: 'Privacy',

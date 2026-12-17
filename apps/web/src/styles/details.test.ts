@@ -71,7 +71,7 @@ describe('component details', () => {
     expect(read('components/layout/footer.tsx')).not.toContain('ChevronDown');
     expect(
       read('components/layout/footer.tsx').match(/group-aria-expanded:rotate-180/g)
-    ).toHaveLength(2);
+    ).toHaveLength(1);
   });
 
   it('draws the copy icon at one size', () => {

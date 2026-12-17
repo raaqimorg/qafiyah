@@ -7,18 +7,12 @@ import {
   Languages,
   ShieldCheck,
 } from 'lucide-react';
+import { ToggleGroup } from 'radix-ui';
 import { useState } from 'react';
 
 import { IslandErrorBoundary } from '@/components/island-error-boundary';
 import { RandomPoemButton } from '@/components/poem/random-poem-button';
 import { BRAND_MARKS } from '@/components/ui/brand-marks';
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuRadioGroup,
-  DropdownMenuRadioItem,
-  DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu';
 import { Icon, type IconGlyphProps } from '@/components/ui/icon';
 import { NEW_TAB_LINK } from '@/components/ui/new-tab';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
@@ -36,7 +30,7 @@ import type { ComponentType } from 'react';
 
 const FOOTER_LINK = cn(textLinkVariants({ variant: 'nav' }), 'px-2 sm:px-3');
 
-type FooterLinkGroup = 'language' | 'social' | 'site' | 'legal';
+type FooterLinkGroup = 'social' | 'site' | 'legal';
 
 type FooterLink = {
   readonly href: string;
@@ -51,16 +45,8 @@ export function footerLinks(
   locale: Locale,
   locales: readonly OtherLocale[] = []
 ): readonly FooterLink[] {
-  const { footer, locales: localeNames } = messagesFor(locale).layout;
+  const footer = messagesFor(locale).layout.footer;
   return [
-    ...locales.map((other) => ({
-      href: other.href,
-      name: localeNames[other.locale],
-      icon: Languages,
-      group: 'language' as const,
-      external: false,
-      language: other.locale,
-    })),
     { href: X_PROFILE_URL, name: footer.x, icon: BRAND_MARKS.x, group: 'social', external: true },
     {
       href: TELEGRAM_URL,
@@ -83,6 +69,14 @@ export function footerLinks(
       group: 'site',
       external: false,
     },
+    ...locales.map((other) => ({
+      href: other.href,
+      name: footer.switchLanguage,
+      icon: Languages,
+      group: 'site' as const,
+      external: false,
+      language: other.locale,
+    })),
     {
       href: pathForLocale(locale, '/sponsorship'),
       name: footer.sponsorship,
@@ -169,17 +163,67 @@ export function FooterLinkList({ links }: { readonly links: readonly FooterLink[
   );
 }
 
-function LinksMenu({
-  label,
+const NO_OTHER_LOCALES: readonly OtherLocale[] = [];
+
+const COLOR_SCHEMES = ['system', 'light', 'dark'] as const satisfies readonly ColorScheme[];
+
+function ColorSchemePicker({
+  locale,
+  colorScheme,
+  onChange,
+}: {
+  readonly locale: Locale;
+  readonly colorScheme: ColorScheme;
+  readonly onChange: (colorScheme: ColorScheme) => void;
+}) {
+  const footer = messagesFor(locale).layout.footer;
+  const names: Record<ColorScheme, string> = {
+    system: footer.colorSchemeSystem,
+    light: footer.colorSchemeLight,
+    dark: footer.colorSchemeDark,
+  };
+  return (
+    <ToggleGroup.Root
+      type="single"
+      dir={LOCALES[locale].dir}
+      value={colorScheme}
+      onValueChange={(value) => {
+        const picked = COLOR_SCHEMES.find((item) => item === value);
+        if (picked !== undefined) onChange(picked);
+      }}
+      aria-label={footer.colorScheme}
+      className="grid grid-cols-3 gap-0.5 rounded-md bg-surface-sunken p-0.5"
+    >
+      {COLOR_SCHEMES.map((item) => (
+        <ToggleGroup.Item
+          key={item}
+          value={item}
+          className="min-h-11 rounded-sm text-caption text-text-muted focus-ring select-none hover:text-text data-[state=on]:bg-surface-raised data-[state=on]:text-text data-[state=on]:shadow-raised forced-colors:data-[state=on]:bg-system-highlight forced-colors:data-[state=on]:text-system-highlight-text forced-colors:data-[state=on]:forced-color-adjust-none"
+        >
+          {names[item]}
+        </ToggleGroup.Item>
+      ))}
+    </ToggleGroup.Root>
+  );
+}
+
+function FooterMenu({
+  locale,
   links,
 }: {
-  readonly label: string;
+  readonly locale: Locale;
   readonly links: readonly FooterLink[];
 }) {
+  const footer = messagesFor(locale).layout.footer;
+  const [colorScheme, setColorSchemeState] = useState<ColorScheme>('system');
   return (
-    <Popover>
+    <Popover
+      onOpenChange={(open) => {
+        if (open) setColorSchemeState(getSettings().colorScheme);
+      }}
+    >
       <PopoverTrigger className={cn(FOOTER_LINK, 'group -me-2 gap-1 sm:-me-3')}>
-        <span>{label}</span>
+        <span>{footer.more}</span>
         <Icon
           icon={ChevronUp}
           size="sm"
@@ -191,61 +235,24 @@ function LinksMenu({
         arrow
         side="top"
         align="end"
-        aria-label={label}
-        className="w-44 max-w-(--radix-popover-content-available-width) p-1 data-[state=closed]:hidden"
+        aria-label={footer.more}
+        className="w-52 max-w-(--radix-popover-content-available-width) p-1 data-[state=closed]:hidden"
       >
-        <FooterLinkList links={links} />
+        <div className="p-1">
+          <ColorSchemePicker
+            locale={locale}
+            colorScheme={colorScheme}
+            onChange={(picked) => {
+              setColorSchemeState(picked);
+              setColorScheme(picked);
+            }}
+          />
+        </div>
+        <nav aria-label={footer.label} className="mt-1 border-t border-border pt-1">
+          <FooterLinkList links={links} />
+        </nav>
       </PopoverContent>
     </Popover>
-  );
-}
-
-const NO_OTHER_LOCALES: readonly OtherLocale[] = [];
-
-const COLOR_SCHEMES = ['system', 'light', 'dark'] as const satisfies readonly ColorScheme[];
-
-function ColorSchemeMenu({ locale }: { readonly locale: Locale }) {
-  const footer = messagesFor(locale).layout.footer;
-  const [colorScheme, setColorSchemeState] = useState<ColorScheme>('system');
-  const names: Record<ColorScheme, string> = {
-    system: footer.colorSchemeSystem,
-    light: footer.colorSchemeLight,
-    dark: footer.colorSchemeDark,
-  };
-  return (
-    <DropdownMenu
-      modal={false}
-      dir={LOCALES[locale].dir}
-      onOpenChange={(open) => {
-        if (open) setColorSchemeState(getSettings().colorScheme);
-      }}
-    >
-      <DropdownMenuTrigger className={cn(FOOTER_LINK, 'group gap-1.5')}>
-        <span>{footer.colorScheme}</span>
-        <Icon
-          icon={ChevronUp}
-          size="sm"
-          className="group-aria-expanded:rotate-180 motion-safe:transition-transform"
-        />
-      </DropdownMenuTrigger>
-      <DropdownMenuContent arrow side="top" align="end" className="w-44">
-        <DropdownMenuRadioGroup
-          value={colorScheme}
-          onValueChange={(value) => {
-            const picked = COLOR_SCHEMES.find((item) => item === value);
-            if (picked === undefined) return;
-            setColorSchemeState(picked);
-            setColorScheme(picked);
-          }}
-        >
-          {COLOR_SCHEMES.map((item) => (
-            <DropdownMenuRadioItem key={item} value={item}>
-              {names[item]}
-            </DropdownMenuRadioItem>
-          ))}
-        </DropdownMenuRadioGroup>
-      </DropdownMenuContent>
-    </DropdownMenu>
   );
 }
 
@@ -258,8 +265,6 @@ export function Footer({
   locale?: Locale | undefined;
   locales?: readonly OtherLocale[];
 }) {
-  const footer = messagesFor(locale).layout.footer;
-  const links = footerLinks(locale, locales);
   return (
     <IslandErrorBoundary feature="footer" fallback={null}>
       <footer
@@ -269,11 +274,8 @@ export function Footer({
         )}
       >
         <RandomPoemButton locale={locale} />
-        <div className="ms-auto flex items-center gap-2">
-          <ColorSchemeMenu locale={locale} />
-          <nav aria-label={footer.label}>
-            <LinksMenu label={footer.links} links={links} />
-          </nav>
+        <div className="ms-auto flex items-center">
+          <FooterMenu locale={locale} links={footerLinks(locale, locales)} />
         </div>
       </footer>
     </IslandErrorBoundary>
