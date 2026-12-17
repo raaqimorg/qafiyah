@@ -119,7 +119,7 @@ pub fn failure_text(failure: &ApiFailure, subject: Option<Subject>) -> String {
             ),
             None => "No poem, poet, or term has that slug. Get valid slugs from list_terms, list_poets, or search.".into(),
         },
-        ApiFailure::Unavailable => {
+        ApiFailure::Unavailable | ApiFailure::BadResponse => {
             "The Qafiyah catalog is unavailable for the moment. Try again shortly.".into()
         }
     }

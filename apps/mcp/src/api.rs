@@ -30,6 +30,7 @@ pub enum ApiFailure {
     BadRequest(Option<String>),
     NotFound,
     Unavailable,
+    BadResponse,
 }
 
 impl ApiClient {
@@ -110,7 +111,7 @@ impl ApiClient {
                 .get(LOCATION)
                 .and_then(|location| location.to_str().ok())
                 .map(|location| ApiReply::FormerSlug(location.to_string()))
-                .ok_or(ApiFailure::Unavailable),
+                .ok_or(ApiFailure::BadResponse),
             StatusCode::BAD_REQUEST => {
                 let detail = response
                     .json::<serde_json::Value>()
@@ -127,7 +128,8 @@ impl ApiClient {
                     .and_then(|value| value.to_str().ok())
                     .and_then(|value| value.trim().parse().ok()),
             }),
-            _ => Err(ApiFailure::Unavailable),
+            status if status.is_server_error() => Err(ApiFailure::Unavailable),
+            _ => Err(ApiFailure::BadResponse),
         }
     }
 }
@@ -311,7 +313,7 @@ mod tests {
                 StatusCode::MOVED_PERMANENTLY,
                 &[],
                 "",
-                ApiFailure::Unavailable,
+                ApiFailure::BadResponse,
             ),
         ];
         for (status, headers, body, failure) in cases {
@@ -326,7 +328,7 @@ mod tests {
             api_client(&teapot.url, Duration::from_secs(2))
                 .get(&["poems"], &[], None)
                 .await,
-            Err(ApiFailure::Unavailable)
+            Err(ApiFailure::BadResponse)
         );
     }
 
