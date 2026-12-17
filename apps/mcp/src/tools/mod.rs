@@ -374,6 +374,7 @@ mod tests {
                 .get_poem(
                     Parameters(PoemInput {
                         slug: "Abcd".into(),
+                        locale: None,
                     }),
                     request_parts(),
                 )
