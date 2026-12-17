@@ -177,7 +177,7 @@
   --text-subheading: 1.25rem;
   --text-subheading--line-height: 2rem;
   --text-verse: var(--verse-size);
-  --text-verse--line-height: 1.8;
+  --text-verse--line-height: var(--verse-leading);
   --text-poem-title: var(--poem-title-size);
   --text-poem-title--line-height: 1.4;
   --text-poem-byline: var(--poem-byline-size);
@@ -291,6 +291,7 @@
     --gutter: 1rem;
     --poem-gutter: 0rem;
     --verse-size: 1.375rem;
+    --verse-leading: 1.8;
     --poem-title-size: 1.75rem;
     --poem-byline-size: 1.125rem;
     --poem-meta-size: 0.875rem;
@@ -322,6 +323,7 @@
 
   :root:lang(en) {
     --poem-font: var(--font-source-serif);
+    --verse-leading: 1.5;
     --verse-size: 1.125rem;
     --poem-title-size: 1.375rem;
   }
