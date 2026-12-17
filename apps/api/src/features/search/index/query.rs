@@ -1,311 +1,3 @@
-#[cfg(test)]
-mod index_tests {
-    use qafiyah_search::{IndexedPoem, NoDictionary, StoredPoem, poem_document, poems_schema};
-    use tantivy::collector::Count;
-    use tantivy::fieldnorm::FieldNormReader;
-    use tantivy::{Index, IndexWriter};
-
-    use super::*;
-
-    #[test]
-    fn a_title_that_starts_with_the_words_matches_the_prefix() {
-        let (schema, fields) = poems_schema();
-        let index = Index::create_in_ram(schema);
-        let analysis = Analysis::load().expect("analysis");
-        let mut writer: IndexWriter = index.writer(15_000_000).expect("a writer");
-        for id in 0..60_i64 {
-            let poem = IndexedPoem {
-                id,
-                title: format!("يا رب {id}"),
-                stored: StoredPoem::default(),
-                ..IndexedPoem::default()
-            };
-            writer
-                .add_document(poem_document(&fields, &poem, &analysis, &NoDictionary))
-                .expect("a document");
-        }
-        writer.commit().expect("a commit");
-        let searcher = index.reader().expect("a reader").searcher();
-        let docs = DocumentCounts::new();
-        let builder = QueryBuilder {
-            analysis: &analysis,
-            stems: &NoDictionary,
-            searcher: &searcher,
-            docs: &docs,
-            position_counts: &[],
-        };
-        let starts = builder.prefix(fields.title_exact, "يا رب");
-        assert_eq!(
-            searcher.search(starts.as_ref(), &Count).expect("a count"),
-            60
-        );
-    }
-
-    #[test]
-    fn a_fuzzy_phrase_word_gets_its_edit_distance_from_the_word_as_typed() {
-        let (schema, fields) = poems_schema();
-        let index = Index::create_in_ram(schema);
-        let analysis = Analysis::load().expect("analysis");
-        let mut writer: IndexWriter = index.writer(15_000_000).expect("a writer");
-        let poem = IndexedPoem {
-            id: 1,
-            stored: StoredPoem {
-                content: "فلا بد ان يستجيب القدر".into(),
-                ..StoredPoem::default()
-            },
-            ..IndexedPoem::default()
-        };
-        writer
-            .add_document(poem_document(&fields, &poem, &analysis, &NoDictionary))
-            .expect("a document");
-        writer.commit().expect("a commit");
-        let searcher = index.reader().expect("a reader").searcher();
-        let docs = DocumentCounts::new();
-        let builder = QueryBuilder {
-            analysis: &analysis,
-            stems: &NoDictionary,
-            searcher: &searcher,
-            docs: &docs,
-            position_counts: &[],
-        };
-        let typed = builder.fuzzy_phrase(
-            fields.content,
-            "ان يستجيب القضاء",
-            crate::features::search::index::rules::FUZZY_WORD_MIN_LETTERS,
-            crate::features::search::index::rules::folded,
-        );
-        assert_eq!(searcher.search(typed.as_ref(), &Count).expect("a count"), 1);
-    }
-
-    fn content_index(texts: &[&str]) -> (Index, qafiyah_search::PoemFields, Analysis) {
-        let (schema, fields) = poems_schema();
-        let index = Index::create_in_ram(schema);
-        let analysis = Analysis::load().expect("analysis");
-        let mut writer: IndexWriter = index.writer(15_000_000).expect("a writer");
-        for (id, text) in (1_i64..).zip(texts) {
-            let poem = IndexedPoem {
-                id,
-                stored: StoredPoem {
-                    content: (*text).into(),
-                    ..StoredPoem::default()
-                },
-                ..IndexedPoem::default()
-            };
-            writer
-                .add_document(poem_document(&fields, &poem, &analysis, &NoDictionary))
-                .expect("a document");
-        }
-        writer.commit().expect("a commit");
-        (index, fields, analysis)
-    }
-
-    #[test]
-    fn a_phrase_with_a_repeated_word_still_needs_every_word_in_order() {
-        let (index, fields, analysis) = content_index(&["من قلب من قلب", "من من قلب", "قلب من"]);
-        let searcher = index.reader().expect("a reader").searcher();
-        let docs = DocumentCounts::new();
-        let builder = QueryBuilder {
-            analysis: &analysis,
-            stems: &NoDictionary,
-            searcher: &searcher,
-            docs: &docs,
-            position_counts: &[],
-        };
-        let count = |query: &str| {
-            let phrase = builder.fuzzy_phrase(
-                fields.content,
-                query,
-                crate::features::search::index::rules::FUZZY_WORD_MIN_LETTERS,
-                crate::features::search::index::rules::folded,
-            );
-            searcher.search(phrase.as_ref(), &Count).expect("a count")
-        };
-        assert_eq!(count("من قلب من"), 1);
-        assert_eq!(count("من من"), 1);
-        assert_eq!(count("قلب من"), 2);
-    }
-
-    #[test]
-    fn a_repeated_word_matches_like_the_word_once() {
-        let (index, fields, analysis) = content_index(&["من قلب", "قلب", "من"]);
-        let searcher = index.reader().expect("a reader").searcher();
-        let docs = DocumentCounts::new();
-        let builder = QueryBuilder {
-            analysis: &analysis,
-            stems: &NoDictionary,
-            searcher: &searcher,
-            docs: &docs,
-            position_counts: &[],
-        };
-        let count = |query: &str, words: Words| {
-            let clause = builder.match_words(fields.content, query, words, 1.0);
-            searcher.search(clause.as_ref(), &Count).expect("a count")
-        };
-        assert_eq!(count("من من من", Words::Any), count("من", Words::Any));
-        assert_eq!(count("من من قلب", Words::All), count("من قلب", Words::All));
-    }
-
-    #[test]
-    fn a_phrase_past_its_word_limit_matches_on_its_first_words() {
-        let first: Vec<String> = (0..PHRASE_WORDS_KEPT).map(|n| format!("كلمة{n}")).collect();
-        let text = first.join(" ");
-        let (index, fields, analysis) = content_index(&[text.as_str()]);
-        let searcher = index.reader().expect("a reader").searcher();
-        let docs = DocumentCounts::new();
-        let builder = QueryBuilder {
-            analysis: &analysis,
-            stems: &NoDictionary,
-            searcher: &searcher,
-            docs: &docs,
-            position_counts: &[],
-        };
-        let longer = format!("{text} زيادة");
-        let phrase = builder.phrase(fields.content, &longer, 1.0);
-        assert_eq!(
-            searcher.search(phrase.as_ref(), &Count).expect("a count"),
-            1
-        );
-    }
-
-    #[test]
-    fn a_name_term_is_scored_with_the_length_in_positions() {
-        use qafiyah_search::{IndexedPoet, StoredPoet, poet_document, poets_schema};
-        use tantivy::collector::TopDocs;
-        use tantivy::query::Bm25Weight;
-
-        let (schema, fields) = poets_schema();
-        let index = Index::create_in_ram(schema);
-        let analysis = Analysis::load().expect("analysis");
-        let mut writer: IndexWriter = index.writer(15_000_000).expect("a writer");
-        for name in ["قيس", "قيس بن الملوح العامري"] {
-            let poet = IndexedPoet {
-                name: name.into(),
-                nickname: String::new(),
-                name_en: String::new(),
-                nickname_en: String::new(),
-                stored: StoredPoet::default(),
-            };
-            writer
-                .add_document(poet_document(&fields, &poet, &analysis, &NoDictionary))
-                .expect("a document");
-        }
-        writer.commit().expect("a commit");
-        let searcher = index.reader().expect("a reader").searcher();
-        let docs = DocumentCounts::new();
-        let builder = QueryBuilder {
-            analysis: &analysis,
-            stems: &NoDictionary,
-            searcher: &searcher,
-            docs: &docs,
-            position_counts: &fields.position_counts,
-        };
-        let query = builder.match_words(fields.name_autocomplete, "قيس", Words::Any, 1.0);
-        let found = searcher
-            .search(query.as_ref(), &TopDocs::with_limit(2).order_by_score())
-            .expect("a search");
-        let term = Term::from_field_text(fields.name_autocomplete.field, "قيس");
-        let expected = Bm25Weight::for_terms(&searcher, &[term])
-            .expect("a weight")
-            .score(FieldNormReader::constant(1, 1).fieldnorm_id(0), 1);
-        let best = found.first().map(|(score, _)| *score).expect("a match");
-        assert!((best - expected).abs() < 1e-4, "{best} {expected}");
-    }
-
-    fn poets_index(names: &[&str]) -> (Index, qafiyah_search::PoetFields, Analysis) {
-        use qafiyah_search::{IndexedPoet, StoredPoet, poet_document, poets_schema};
-
-        let (schema, fields) = poets_schema();
-        let index = Index::create_in_ram(schema);
-        let analysis = Analysis::load().expect("analysis");
-        let mut writer: IndexWriter = index.writer(15_000_000).expect("a writer");
-        for name in names {
-            let poet = IndexedPoet {
-                name: (*name).into(),
-                nickname: String::new(),
-                name_en: String::new(),
-                nickname_en: String::new(),
-                stored: StoredPoet::default(),
-            };
-            writer
-                .add_document(poet_document(&fields, &poet, &analysis, &NoDictionary))
-                .expect("a document");
-        }
-        writer.commit().expect("a commit");
-        (index, fields, analysis)
-    }
-
-    fn best_score(searcher: &Searcher, query: &dyn Query) -> Score {
-        use tantivy::collector::TopDocs;
-
-        searcher
-            .search(query, &TopDocs::with_limit(1).order_by_score())
-            .expect("a search")
-            .first()
-            .map(|(score, _)| *score)
-            .expect("a match")
-    }
-
-    #[test]
-    fn stacked_words_score_as_one_synonym_term() {
-        use tantivy::query::Bm25Weight;
-
-        let (index, fields, analysis) = poets_index(&["ابن زيدون", "بن علي", "ابن الرومي", "قيس"]);
-        let searcher = index.reader().expect("a reader").searcher();
-        let docs = DocumentCounts::new();
-        let builder = QueryBuilder {
-            analysis: &analysis,
-            stems: &NoDictionary,
-            searcher: &searcher,
-            docs: &docs,
-            position_counts: &fields.position_counts,
-        };
-        let query = builder.match_words(fields.name, "ابن", Words::Any, 1.0);
-        let field = fields.name.field;
-        let df = ["ابن", "بن"]
-            .iter()
-            .map(|text| {
-                searcher
-                    .doc_freq(&Term::from_field_text(field, text))
-                    .expect("a count")
-            })
-            .max()
-            .unwrap_or(0);
-        let average =
-            to_tantivy_score(u64_to_f64(searcher.total_num_tokens(field).expect("tokens")) / 4.0);
-        let expected = Bm25Weight::for_one_term(df, 4, average)
-            .score(FieldNormReader::constant(1, 2).fieldnorm_id(0), 2);
-        let best = best_score(&searcher, query.as_ref());
-        assert!((best - expected).abs() < 1e-4, "{best} {expected}");
-    }
-
-    #[test]
-    fn a_phrase_counts_every_stacked_word_and_sums_the_idf_of_every_term() {
-        use tantivy::query::Bm25Weight;
-
-        let (index, fields, analysis) = poets_index(&["ابن زيدون", "بن علي", "ابن الرومي", "قيس"]);
-        let searcher = index.reader().expect("a reader").searcher();
-        let docs = DocumentCounts::new();
-        let builder = QueryBuilder {
-            analysis: &analysis,
-            stems: &NoDictionary,
-            searcher: &searcher,
-            docs: &docs,
-            position_counts: &fields.position_counts,
-        };
-        let query = builder.phrase(fields.name, "ابن زيدون", 1.0);
-        let field = fields.name.field;
-        let terms: Vec<Term> = ["ابن", "بن", "زيدون"]
-            .iter()
-            .map(|text| Term::from_field_text(field, text))
-            .collect();
-        let expected = Bm25Weight::for_terms(&searcher, &terms)
-            .expect("a weight")
-            .score(FieldNormReader::constant(1, 2).fieldnorm_id(0), 2);
-        let best = best_score(&searcher, query.as_ref());
-        assert!((best - expected).abs() < 1e-4, "{best} {expected}");
-    }
-}
-
 use std::collections::HashMap;
 
 use qafiyah_search::{
@@ -1681,5 +1373,313 @@ mod tests {
     fn the_constant_tiers_survive_the_float_conversion() {
         assert!((tier_score(32768) - 32768.0).abs() < f64::EPSILON);
         assert!((to_tantivy_score(4096.0) - 4096.0).abs() < f32::EPSILON);
+    }
+}
+
+#[cfg(test)]
+mod index_tests {
+    use qafiyah_search::{IndexedPoem, NoDictionary, StoredPoem, poem_document, poems_schema};
+    use tantivy::collector::Count;
+    use tantivy::fieldnorm::FieldNormReader;
+    use tantivy::{Index, IndexWriter};
+
+    use super::*;
+
+    #[test]
+    fn a_title_that_starts_with_the_words_matches_the_prefix() {
+        let (schema, fields) = poems_schema();
+        let index = Index::create_in_ram(schema);
+        let analysis = Analysis::load().expect("analysis");
+        let mut writer: IndexWriter = index.writer(15_000_000).expect("a writer");
+        for id in 0..60_i64 {
+            let poem = IndexedPoem {
+                id,
+                title: format!("يا رب {id}"),
+                stored: StoredPoem::default(),
+                ..IndexedPoem::default()
+            };
+            writer
+                .add_document(poem_document(&fields, &poem, &analysis, &NoDictionary))
+                .expect("a document");
+        }
+        writer.commit().expect("a commit");
+        let searcher = index.reader().expect("a reader").searcher();
+        let docs = DocumentCounts::new();
+        let builder = QueryBuilder {
+            analysis: &analysis,
+            stems: &NoDictionary,
+            searcher: &searcher,
+            docs: &docs,
+            position_counts: &[],
+        };
+        let starts = builder.prefix(fields.title_exact, "يا رب");
+        assert_eq!(
+            searcher.search(starts.as_ref(), &Count).expect("a count"),
+            60
+        );
+    }
+
+    #[test]
+    fn a_fuzzy_phrase_word_gets_its_edit_distance_from_the_word_as_typed() {
+        let (schema, fields) = poems_schema();
+        let index = Index::create_in_ram(schema);
+        let analysis = Analysis::load().expect("analysis");
+        let mut writer: IndexWriter = index.writer(15_000_000).expect("a writer");
+        let poem = IndexedPoem {
+            id: 1,
+            stored: StoredPoem {
+                content: "فلا بد ان يستجيب القدر".into(),
+                ..StoredPoem::default()
+            },
+            ..IndexedPoem::default()
+        };
+        writer
+            .add_document(poem_document(&fields, &poem, &analysis, &NoDictionary))
+            .expect("a document");
+        writer.commit().expect("a commit");
+        let searcher = index.reader().expect("a reader").searcher();
+        let docs = DocumentCounts::new();
+        let builder = QueryBuilder {
+            analysis: &analysis,
+            stems: &NoDictionary,
+            searcher: &searcher,
+            docs: &docs,
+            position_counts: &[],
+        };
+        let typed = builder.fuzzy_phrase(
+            fields.content,
+            "ان يستجيب القضاء",
+            crate::features::search::index::rules::FUZZY_WORD_MIN_LETTERS,
+            crate::features::search::index::rules::folded,
+        );
+        assert_eq!(searcher.search(typed.as_ref(), &Count).expect("a count"), 1);
+    }
+
+    fn content_index(texts: &[&str]) -> (Index, qafiyah_search::PoemFields, Analysis) {
+        let (schema, fields) = poems_schema();
+        let index = Index::create_in_ram(schema);
+        let analysis = Analysis::load().expect("analysis");
+        let mut writer: IndexWriter = index.writer(15_000_000).expect("a writer");
+        for (id, text) in (1_i64..).zip(texts) {
+            let poem = IndexedPoem {
+                id,
+                stored: StoredPoem {
+                    content: (*text).into(),
+                    ..StoredPoem::default()
+                },
+                ..IndexedPoem::default()
+            };
+            writer
+                .add_document(poem_document(&fields, &poem, &analysis, &NoDictionary))
+                .expect("a document");
+        }
+        writer.commit().expect("a commit");
+        (index, fields, analysis)
+    }
+
+    #[test]
+    fn a_phrase_with_a_repeated_word_still_needs_every_word_in_order() {
+        let (index, fields, analysis) = content_index(&["من قلب من قلب", "من من قلب", "قلب من"]);
+        let searcher = index.reader().expect("a reader").searcher();
+        let docs = DocumentCounts::new();
+        let builder = QueryBuilder {
+            analysis: &analysis,
+            stems: &NoDictionary,
+            searcher: &searcher,
+            docs: &docs,
+            position_counts: &[],
+        };
+        let count = |query: &str| {
+            let phrase = builder.fuzzy_phrase(
+                fields.content,
+                query,
+                crate::features::search::index::rules::FUZZY_WORD_MIN_LETTERS,
+                crate::features::search::index::rules::folded,
+            );
+            searcher.search(phrase.as_ref(), &Count).expect("a count")
+        };
+        assert_eq!(count("من قلب من"), 1);
+        assert_eq!(count("من من"), 1);
+        assert_eq!(count("قلب من"), 2);
+    }
+
+    #[test]
+    fn a_repeated_word_matches_like_the_word_once() {
+        let (index, fields, analysis) = content_index(&["من قلب", "قلب", "من"]);
+        let searcher = index.reader().expect("a reader").searcher();
+        let docs = DocumentCounts::new();
+        let builder = QueryBuilder {
+            analysis: &analysis,
+            stems: &NoDictionary,
+            searcher: &searcher,
+            docs: &docs,
+            position_counts: &[],
+        };
+        let count = |query: &str, words: Words| {
+            let clause = builder.match_words(fields.content, query, words, 1.0);
+            searcher.search(clause.as_ref(), &Count).expect("a count")
+        };
+        assert_eq!(count("من من من", Words::Any), count("من", Words::Any));
+        assert_eq!(count("من من قلب", Words::All), count("من قلب", Words::All));
+    }
+
+    #[test]
+    fn a_phrase_past_its_word_limit_matches_on_its_first_words() {
+        let first: Vec<String> = (0..PHRASE_WORDS_KEPT).map(|n| format!("كلمة{n}")).collect();
+        let text = first.join(" ");
+        let (index, fields, analysis) = content_index(&[text.as_str()]);
+        let searcher = index.reader().expect("a reader").searcher();
+        let docs = DocumentCounts::new();
+        let builder = QueryBuilder {
+            analysis: &analysis,
+            stems: &NoDictionary,
+            searcher: &searcher,
+            docs: &docs,
+            position_counts: &[],
+        };
+        let longer = format!("{text} زيادة");
+        let phrase = builder.phrase(fields.content, &longer, 1.0);
+        assert_eq!(
+            searcher.search(phrase.as_ref(), &Count).expect("a count"),
+            1
+        );
+    }
+
+    #[test]
+    fn a_name_term_is_scored_with_the_length_in_positions() {
+        use qafiyah_search::{IndexedPoet, StoredPoet, poet_document, poets_schema};
+        use tantivy::collector::TopDocs;
+        use tantivy::query::Bm25Weight;
+
+        let (schema, fields) = poets_schema();
+        let index = Index::create_in_ram(schema);
+        let analysis = Analysis::load().expect("analysis");
+        let mut writer: IndexWriter = index.writer(15_000_000).expect("a writer");
+        for name in ["قيس", "قيس بن الملوح العامري"] {
+            let poet = IndexedPoet {
+                name: name.into(),
+                nickname: String::new(),
+                name_en: String::new(),
+                nickname_en: String::new(),
+                stored: StoredPoet::default(),
+            };
+            writer
+                .add_document(poet_document(&fields, &poet, &analysis, &NoDictionary))
+                .expect("a document");
+        }
+        writer.commit().expect("a commit");
+        let searcher = index.reader().expect("a reader").searcher();
+        let docs = DocumentCounts::new();
+        let builder = QueryBuilder {
+            analysis: &analysis,
+            stems: &NoDictionary,
+            searcher: &searcher,
+            docs: &docs,
+            position_counts: &fields.position_counts,
+        };
+        let query = builder.match_words(fields.name_autocomplete, "قيس", Words::Any, 1.0);
+        let found = searcher
+            .search(query.as_ref(), &TopDocs::with_limit(2).order_by_score())
+            .expect("a search");
+        let term = Term::from_field_text(fields.name_autocomplete.field, "قيس");
+        let expected = Bm25Weight::for_terms(&searcher, &[term])
+            .expect("a weight")
+            .score(FieldNormReader::constant(1, 1).fieldnorm_id(0), 1);
+        let best = found.first().map(|(score, _)| *score).expect("a match");
+        assert!((best - expected).abs() < 1e-4, "{best} {expected}");
+    }
+
+    fn poets_index(names: &[&str]) -> (Index, qafiyah_search::PoetFields, Analysis) {
+        use qafiyah_search::{IndexedPoet, StoredPoet, poet_document, poets_schema};
+
+        let (schema, fields) = poets_schema();
+        let index = Index::create_in_ram(schema);
+        let analysis = Analysis::load().expect("analysis");
+        let mut writer: IndexWriter = index.writer(15_000_000).expect("a writer");
+        for name in names {
+            let poet = IndexedPoet {
+                name: (*name).into(),
+                nickname: String::new(),
+                name_en: String::new(),
+                nickname_en: String::new(),
+                stored: StoredPoet::default(),
+            };
+            writer
+                .add_document(poet_document(&fields, &poet, &analysis, &NoDictionary))
+                .expect("a document");
+        }
+        writer.commit().expect("a commit");
+        (index, fields, analysis)
+    }
+
+    fn best_score(searcher: &Searcher, query: &dyn Query) -> Score {
+        use tantivy::collector::TopDocs;
+
+        searcher
+            .search(query, &TopDocs::with_limit(1).order_by_score())
+            .expect("a search")
+            .first()
+            .map(|(score, _)| *score)
+            .expect("a match")
+    }
+
+    #[test]
+    fn stacked_words_score_as_one_synonym_term() {
+        use tantivy::query::Bm25Weight;
+
+        let (index, fields, analysis) = poets_index(&["ابن زيدون", "بن علي", "ابن الرومي", "قيس"]);
+        let searcher = index.reader().expect("a reader").searcher();
+        let docs = DocumentCounts::new();
+        let builder = QueryBuilder {
+            analysis: &analysis,
+            stems: &NoDictionary,
+            searcher: &searcher,
+            docs: &docs,
+            position_counts: &fields.position_counts,
+        };
+        let query = builder.match_words(fields.name, "ابن", Words::Any, 1.0);
+        let field = fields.name.field;
+        let df = ["ابن", "بن"]
+            .iter()
+            .map(|text| {
+                searcher
+                    .doc_freq(&Term::from_field_text(field, text))
+                    .expect("a count")
+            })
+            .max()
+            .unwrap_or(0);
+        let average =
+            to_tantivy_score(u64_to_f64(searcher.total_num_tokens(field).expect("tokens")) / 4.0);
+        let expected = Bm25Weight::for_one_term(df, 4, average)
+            .score(FieldNormReader::constant(1, 2).fieldnorm_id(0), 2);
+        let best = best_score(&searcher, query.as_ref());
+        assert!((best - expected).abs() < 1e-4, "{best} {expected}");
+    }
+
+    #[test]
+    fn a_phrase_counts_every_stacked_word_and_sums_the_idf_of_every_term() {
+        use tantivy::query::Bm25Weight;
+
+        let (index, fields, analysis) = poets_index(&["ابن زيدون", "بن علي", "ابن الرومي", "قيس"]);
+        let searcher = index.reader().expect("a reader").searcher();
+        let docs = DocumentCounts::new();
+        let builder = QueryBuilder {
+            analysis: &analysis,
+            stems: &NoDictionary,
+            searcher: &searcher,
+            docs: &docs,
+            position_counts: &fields.position_counts,
+        };
+        let query = builder.phrase(fields.name, "ابن زيدون", 1.0);
+        let field = fields.name.field;
+        let terms: Vec<Term> = ["ابن", "بن", "زيدون"]
+            .iter()
+            .map(|text| Term::from_field_text(field, text))
+            .collect();
+        let expected = Bm25Weight::for_terms(&searcher, &terms)
+            .expect("a weight")
+            .score(FieldNormReader::constant(1, 2).fieldnorm_id(0), 2);
+        let best = best_score(&searcher, query.as_ref());
+        assert!((best - expected).abs() < 1e-4, "{best} {expected}");
     }
 }
