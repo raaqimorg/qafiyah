@@ -54,6 +54,7 @@ impl From<&ApiFailure> for Outcome {
             ApiFailure::BadRequest(_) => Self::BadInput,
             ApiFailure::NotFound => Self::NotFound,
             ApiFailure::Unavailable => Self::Unavailable,
+            ApiFailure::BadResponse => Self::BadResponse,
         }
     }
 }
@@ -96,8 +97,8 @@ fn former_slug_outcome(
             success(&results::former_slug_json(slug, &url, tool.name())),
         ),
         _ => (
-            Outcome::Unavailable,
-            error(results::failure_text(&ApiFailure::Unavailable, subject)),
+            Outcome::BadResponse,
+            error(results::failure_text(&ApiFailure::BadResponse, subject)),
         ),
     }
 }
@@ -164,8 +165,8 @@ impl McpServer {
             Ok(ApiReply::Body(body)) => match shape(&body, &self.site_url) {
                 Some(value) => (Outcome::Ok, success(&value)),
                 None => (
-                    Outcome::Unavailable,
-                    error(results::failure_text(&ApiFailure::Unavailable, subject)),
+                    Outcome::BadResponse,
+                    error(results::failure_text(&ApiFailure::BadResponse, subject)),
                 ),
             },
             Ok(ApiReply::FormerSlug(location)) => {
@@ -176,9 +177,16 @@ impl McpServer {
                 error(results::failure_text(&failure, subject)),
             ),
         };
-        if outcome == Outcome::Unavailable {
-            mark_failed(&span);
-            tracing::warn!(tool = tool.name(), "the API call failed");
+        match outcome {
+            Outcome::Unavailable => {
+                mark_failed(&span);
+                tracing::warn!(tool = tool.name(), "the API call failed");
+            }
+            Outcome::BadResponse => {
+                mark_failed(&span);
+                tracing::warn!(tool = tool.name(), "the API response could not be read");
+            }
+            Outcome::Ok | Outcome::BadInput | Outcome::Refused | Outcome::NotFound => {}
         }
         self.metrics
             .observe_call(tool, outcome, started.elapsed().as_secs_f64());
@@ -340,6 +348,37 @@ mod tests {
                 ),
                 1,
                 "{outcome}"
+            );
+        }
+    }
+
+    #[tokio::test]
+    async fn an_unreadable_response_is_recorded_apart_from_an_outage() {
+        for (status, response_body, outcome) in [
+            (StatusCode::OK, "not json", "bad_response"),
+            (StatusCode::SERVICE_UNAVAILABLE, "", "unavailable"),
+        ] {
+            let fake = FakeApi::serving(status, &[], response_body).await;
+            let metrics = Metrics::default();
+            let result = server_with(&fake, metrics.clone())
+                .get_poem(
+                    Parameters(PoemInput {
+                        slug: "Abcd".into(),
+                    }),
+                    request_parts(),
+                )
+                .await
+                .expect("a result");
+            assert_eq!(result.is_error, Some(true), "{status}");
+            let families = scrape_metrics(&metrics).await;
+            assert_eq!(
+                histogram_count(
+                    &families,
+                    "mcp_tool_call_duration_seconds",
+                    &[("tool", "get_poem"), ("outcome", outcome)]
+                ),
+                1,
+                "{status}"
             );
         }
     }

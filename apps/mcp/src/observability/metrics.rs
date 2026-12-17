@@ -50,6 +50,7 @@ pub enum Outcome {
     Refused,
     NotFound,
     Unavailable,
+    BadResponse,
 }
 
 impl Outcome {
@@ -60,6 +61,7 @@ impl Outcome {
             Self::Refused => "refused",
             Self::NotFound => "not_found",
             Self::Unavailable => "unavailable",
+            Self::BadResponse => "bad_response",
         }
     }
 }
@@ -191,11 +193,19 @@ mod tests {
             Outcome::Refused,
             Outcome::NotFound,
             Outcome::Unavailable,
+            Outcome::BadResponse,
         ]
         .map(Outcome::label);
         assert_eq!(
             outcomes,
-            ["ok", "bad_input", "refused", "not_found", "unavailable"]
+            [
+                "ok",
+                "bad_input",
+                "refused",
+                "not_found",
+                "unavailable",
+                "bad_response"
+            ]
         );
     }
 }
