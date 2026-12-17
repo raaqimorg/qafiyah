@@ -13,16 +13,16 @@ import {
 describe('indexerProgress', () => {
   test('turns a progress event into a count of the total', () => {
     const line =
-      '{"index":"poems","indexed":120000,"source":"search-indexer","stage":"progress","total":348691}';
+      '{"index_name":"poems","indexed_count":120000,"source":"search-indexer","stage":"progress","total_count":348691}';
     expect(indexerProgress(line)).toBe('poems 120,000 / 348,691');
   });
 
   test('ignores every other line the indexer or compose prints', () => {
     for (const line of [
       '{"source":"search-indexer","stage":"done"}',
-      '{"poems":{"count":3,"index":"poems_v1"},"source":"search-indexer","stage":"reindex"}',
+      '{"poems":3,"poets":2,"seconds":1,"source":"search-indexer","stage":"reindexed"}',
       ' Container qafiyah-dev-search-indexer-run-1 Created',
-      '{"stage":"progress","index":"poems"}',
+      '{"stage":"progress","index_name":"poems"}',
       '',
     ]) {
       expect(indexerProgress(line)).toBeUndefined();

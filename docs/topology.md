@@ -90,7 +90,7 @@ This diagram comes from the "Shape" section of `apps/web/AGENTS.md`.
 There are three independent stores, with different roles:
 
 - **Postgres** is the source of truth for poems, poets, and every taxonomy table.
-- **The search index** is derived from Postgres. `search-indexer` rebuilds it fully, and the deploy installs a prebuilt copy from R2 when one matches (`data/index/`). Nothing backs it up directly. `bun run reindex` or `bun run reindex:prod` makes it again from Postgres when necessary.
+- **The search index** is derived from Postgres. `search-indexer` reindexes it fully, and the deploy installs a prebuilt copy from R2 when one matches (`data/index/`). Nothing backs it up directly. `bun run reindex` or `bun run reindex:prod` makes it again from Postgres when necessary.
 - **R2** is object storage for poet avatar images. It is independent of Postgres: `poet.has_avatar` refers to an image, but Postgres does not store it.
 
 `data/` holds the READMEs of the data that is hard to make again. The snapshots themselves live in the private R2 bucket `qafiyah-data`, and `bun run data:pull` downloads them:

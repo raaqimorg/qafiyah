@@ -1,16 +1,15 @@
 use std::path::Path;
 
 use qafiyah_search::{
-    Analysis, DictionaryStems, IndexName, Poem, PoemSource as SearchPoemSource, Poet,
-    PoetSource as SearchPoetSource, index_hash, index_path, poem_document, poems_schema,
-    poet_document, poets_schema, stale_directories,
+    Analysis, DictionaryStems, IndexName, Poem, PoemSource, Poet, PoetSource, index_hash,
+    index_path, poem_document, poems_schema, poet_document, poets_schema, stale_directories,
 };
 use tantivy::directory::MmapDirectory;
 use tantivy::indexer::NoMergePolicy;
 use tantivy::schema::Schema;
 use tantivy::{Index, IndexWriter, TantivyDocument};
 
-use crate::corpus::{CorpusSource, Progress};
+use crate::corpus::{Corpus, Progress};
 use crate::docs::{PoemDoc, PoetDoc, to_poem_doc, to_poet_doc};
 use crate::error::IndexerError;
 
@@ -20,17 +19,17 @@ const WRITER_THREAD_MIN_BYTES: usize = 15_000_000;
 fn writer_threads(threads: usize) -> usize {
     threads.clamp(1, WRITER_MEMORY_BYTES / WRITER_THREAD_MIN_BYTES)
 }
-const BATCH: i64 = 2_000;
-const PROGRESS_EVERY: usize = 10_000;
+const BATCH_SIZE: i64 = 2_000;
+const PROGRESS_INTERVAL: usize = 10_000;
 
 #[derive(Debug, PartialEq, Eq)]
-pub(crate) enum Built {
+pub(crate) enum Outcome {
     Skipped,
-    Rebuilt { poems: usize, poets: usize },
+    Reindexed { poems: usize, poets: usize },
 }
 
-pub(crate) struct Build<'a> {
-    pub corpus: &'a dyn CorpusSource,
+pub(crate) struct Reindex<'a> {
+    pub corpus: &'a dyn Corpus,
     pub root: &'a Path,
     pub analysis: &'a Analysis,
     pub stems: &'a dyn DictionaryStems,
@@ -40,8 +39,8 @@ pub(crate) struct Build<'a> {
     pub progress: &'a (dyn Fn(Progress<'_>) + Sync),
 }
 
-fn search_error(error: impl std::fmt::Display) -> IndexerError {
-    IndexerError::Search(error.to_string())
+fn index_error(error: impl std::fmt::Display) -> IndexerError {
+    IndexerError::Index(error.to_string())
 }
 
 fn poem(doc: PoemDoc) -> Poem {
@@ -60,7 +59,7 @@ fn poem(doc: PoemDoc) -> Poem {
         viewers: doc.viewers.map(i64::from),
         title_en: doc.title_en,
         poet_name_en: doc.poet_name_en,
-        source: SearchPoemSource {
+        source: PoemSource {
             slug: doc.slug,
             title_display: doc.title_display,
             content: doc.content,
@@ -83,7 +82,7 @@ fn poet(doc: PoetDoc) -> Poet {
         nickname: doc.nickname,
         name_en: doc.name_en,
         nickname_en: doc.nickname_en,
-        source: SearchPoetSource {
+        source: PoetSource {
             id: i64::from(doc.id),
             slug: doc.slug,
             name_display: doc.name_display,
@@ -120,77 +119,85 @@ fn in_parallel<T: Sync>(
     })
 }
 
-async fn write_poems(build: &Build<'_>, writer: &IndexWriter) -> Result<usize, IndexerError> {
+async fn write_poems(reindex: &Reindex<'_>, writer: &IndexWriter) -> Result<usize, IndexerError> {
     let (_, fields) = poems_schema();
-    let expected = build.corpus.count(true).await?;
+    let expected = reindex.corpus.count_poems().await?;
     let (mut cursor, mut total) = (0_i32, 0_usize);
     loop {
-        let rows = build.corpus.poems_after(cursor, BATCH).await?;
-        let Some(last) = rows.last() else {
+        let corpus_poems = reindex.corpus.list_poems_after(cursor, BATCH_SIZE).await?;
+        let Some(last) = corpus_poems.last() else {
             break;
         };
         cursor = last.id;
-        let poems: Vec<Poem> = rows.into_iter().map(|row| poem(to_poem_doc(row))).collect();
-        let documents = in_parallel(&poems, build.threads, |poem| {
-            poem_document(&fields, poem, build.analysis, build.stems)
+        let poems: Vec<Poem> = corpus_poems
+            .into_iter()
+            .map(|row| poem(to_poem_doc(row)))
+            .collect();
+        let documents = in_parallel(&poems, reindex.threads, |poem| {
+            poem_document(&fields, poem, reindex.analysis, reindex.stems)
         });
         let before = total;
         for document in documents {
-            writer.add_document(document).map_err(search_error)?;
+            writer.add_document(document).map_err(index_error)?;
             total = total.saturating_add(1);
         }
-        if before / PROGRESS_EVERY != total / PROGRESS_EVERY {
-            (build.progress)(Progress {
-                index: "poems",
-                indexed: total,
-                total: expected,
+        if before / PROGRESS_INTERVAL != total / PROGRESS_INTERVAL {
+            (reindex.progress)(Progress {
+                index_name: "poems",
+                indexed_count: total,
+                total_count: expected,
             });
         }
     }
     Ok(total)
 }
 
-async fn write_poets(build: &Build<'_>, writer: &IndexWriter) -> Result<usize, IndexerError> {
+async fn write_poets(reindex: &Reindex<'_>, writer: &IndexWriter) -> Result<usize, IndexerError> {
     let (_, fields) = poets_schema();
     let (mut cursor, mut total) = (0_i32, 0_usize);
     loop {
-        let rows = build.corpus.poets_after(cursor, BATCH).await?;
-        let Some(last) = rows.last() else {
+        let corpus_poets = reindex.corpus.list_poets_after(cursor, BATCH_SIZE).await?;
+        let Some(last) = corpus_poets.last() else {
             break;
         };
         cursor = last.id;
-        for row in rows {
-            let poet = poet(to_poet_doc(row, build.rules));
+        for corpus_poet in corpus_poets {
+            let poet = poet(to_poet_doc(corpus_poet, reindex.rules));
             writer
-                .add_document(poet_document(&fields, &poet, build.analysis, build.stems))
-                .map_err(search_error)?;
+                .add_document(poet_document(
+                    &fields,
+                    &poet,
+                    reindex.analysis,
+                    reindex.stems,
+                ))
+                .map_err(index_error)?;
             total = total.saturating_add(1);
         }
     }
     Ok(total)
 }
 
-async fn rebuild_one(
-    build: &Build<'_>,
+async fn reindex_one(
+    reindex: &Reindex<'_>,
     name: IndexName,
     schema: Schema,
 ) -> Result<usize, IndexerError> {
     let hash = index_hash(&schema);
-    let path = index_path(build.root, name, &hash);
-    std::fs::create_dir_all(&path).map_err(search_error)?;
-    let directory = MmapDirectory::open(&path).map_err(search_error)?;
-    let index = Index::open_or_create(directory, schema).map_err(search_error)?;
+    let path = index_path(reindex.root, name, &hash);
+    std::fs::create_dir_all(&path).map_err(index_error)?;
+    let directory = MmapDirectory::open(&path).map_err(index_error)?;
+    let index = Index::open_or_create(directory, schema).map_err(index_error)?;
     let mut writer: IndexWriter = index
-        .writer_with_num_threads(writer_threads(build.threads), WRITER_MEMORY_BYTES)
-        .map_err(search_error)?;
+        .writer_with_num_threads(writer_threads(reindex.threads), WRITER_MEMORY_BYTES)
+        .map_err(index_error)?;
     writer.set_merge_policy(Box::new(NoMergePolicy));
-    writer.delete_all_documents().map_err(search_error)?;
+    writer.delete_all_documents().map_err(index_error)?;
     let written = match name {
-        IndexName::Poems => write_poems(build, &writer).await,
-        IndexName::Poets => write_poets(build, &writer).await,
+        IndexName::Poems => write_poems(reindex, &writer).await,
+        IndexName::Poets => write_poets(reindex, &writer).await,
     };
     let count = match written {
-        Ok(0) => Err(IndexerError::Search(format!(
+        Ok(0) => Err(IndexerError::Index(format!(
             "the corpus has no {}: the index keeps its documents",
             name.as_str()
         ))),
@@ -199,42 +206,42 @@ async fn rebuild_one(
     let count = match count {
         Ok(count) => count,
         Err(error) => {
-            writer.rollback().map_err(search_error)?;
+            writer.rollback().map_err(index_error)?;
             return Err(error);
         }
     };
-    writer.commit().map_err(search_error)?;
-    let segments = index.searchable_segment_ids().map_err(search_error)?;
+    writer.commit().map_err(index_error)?;
+    let segments = index.searchable_segment_ids().map_err(index_error)?;
     if segments.len() > 1 {
-        writer.merge(&segments).wait().map_err(search_error)?;
+        writer.merge(&segments).wait().map_err(index_error)?;
     }
-    writer.wait_merging_threads().map_err(search_error)?;
+    writer.wait_merging_threads().map_err(index_error)?;
     let mut cleaner: IndexWriter = index
         .writer_with_num_threads(1, WRITER_MEMORY_BYTES)
-        .map_err(search_error)?;
+        .map_err(index_error)?;
     cleaner
         .garbage_collect_files()
         .wait()
-        .map_err(search_error)?;
-    cleaner.commit().map_err(search_error)?;
-    for stale in stale_directories(build.root, name, &hash) {
-        std::fs::remove_dir_all(&stale).map_err(search_error)?;
+        .map_err(index_error)?;
+    cleaner.commit().map_err(index_error)?;
+    for stale in stale_directories(reindex.root, name, &hash) {
+        std::fs::remove_dir_all(&stale).map_err(index_error)?;
     }
     Ok(count)
 }
 
-pub(crate) async fn rebuild(build: &Build<'_>) -> Result<Built, IndexerError> {
+pub(crate) async fn run(reindex: &Reindex<'_>) -> Result<Outcome, IndexerError> {
     let (poems, poets) = (poems_schema().0, poets_schema().0);
     let current = [
-        index_path(build.root, IndexName::Poems, &index_hash(&poems)),
-        index_path(build.root, IndexName::Poets, &index_hash(&poets)),
+        index_path(reindex.root, IndexName::Poems, &index_hash(&poems)),
+        index_path(reindex.root, IndexName::Poets, &index_hash(&poets)),
     ];
-    if !build.force && current.iter().all(|path| holds_documents(path)) {
-        return Ok(Built::Skipped);
+    if !reindex.force && current.iter().all(|path| holds_documents(path)) {
+        return Ok(Outcome::Skipped);
     }
-    let poems = rebuild_one(build, IndexName::Poems, poems).await?;
-    let poets = rebuild_one(build, IndexName::Poets, poets).await?;
-    Ok(Built::Rebuilt { poems, poets })
+    let poems = reindex_one(reindex, IndexName::Poems, poems).await?;
+    let poets = reindex_one(reindex, IndexName::Poets, poets).await?;
+    Ok(Outcome::Reindexed { poems, poets })
 }
 
 #[cfg(test)]
@@ -247,9 +254,9 @@ mod tests {
     use tantivy::query::AllQuery;
 
     use super::*;
-    use crate::docs::{PoemSource, PoetSource};
+    use crate::docs::{CorpusPoem, CorpusPoet};
 
-    struct Corpus {
+    struct MemoryCorpus {
         poems: Mutex<Vec<i32>>,
         poets: Vec<i32>,
     }
@@ -257,15 +264,15 @@ mod tests {
     fn corpus(
         poems: impl IntoIterator<Item = i32>,
         poets: impl IntoIterator<Item = i32>,
-    ) -> Corpus {
-        Corpus {
+    ) -> MemoryCorpus {
+        MemoryCorpus {
             poems: Mutex::new(poems.into_iter().collect()),
             poets: poets.into_iter().collect(),
         }
     }
 
-    fn source(id: i32) -> PoemSource {
-        PoemSource {
+    fn source(id: i32) -> CorpusPoem {
+        CorpusPoem {
             id,
             slug: format!("poem-{id}"),
             title: format!("قصيدة {id}"),
@@ -294,20 +301,15 @@ mod tests {
     }
 
     #[async_trait]
-    impl CorpusSource for Corpus {
-        async fn count(&self, is_poems: bool) -> Result<i64, IndexerError> {
-            let count = if is_poems {
-                self.poems.lock().expect("poems").len()
-            } else {
-                self.poets.len()
-            };
-            Ok(i64::try_from(count).expect("a small corpus"))
+    impl Corpus for MemoryCorpus {
+        async fn count_poems(&self) -> Result<i64, IndexerError> {
+            Ok(i64::try_from(self.poems.lock().expect("poems").len()).expect("a small corpus"))
         }
-        async fn poems_after(
+        async fn list_poems_after(
             &self,
             after_id: i32,
             limit: i64,
-        ) -> Result<Vec<PoemSource>, IndexerError> {
+        ) -> Result<Vec<CorpusPoem>, IndexerError> {
             let poems = self.poems.lock().expect("poems").clone();
             if poems.contains(&-1) {
                 return Err(IndexerError::Postgres("the database went away".into()));
@@ -319,17 +321,17 @@ mod tests {
                 .map(source)
                 .collect())
         }
-        async fn poets_after(
+        async fn list_poets_after(
             &self,
             after_id: i32,
             limit: i64,
-        ) -> Result<Vec<PoetSource>, IndexerError> {
+        ) -> Result<Vec<CorpusPoet>, IndexerError> {
             Ok(self
                 .poets
                 .iter()
                 .filter(|id| **id > after_id)
                 .take(usize::try_from(limit).expect("a small limit"))
-                .map(|id| PoetSource {
+                .map(|id| CorpusPoet {
                     id: *id,
                     slug: format!("poet-{id}"),
                     name: format!("شاعر {id}"),
@@ -344,18 +346,22 @@ mod tests {
         }
     }
 
-    async fn run(corpus: &Corpus, root: &Path, force: bool) -> Result<Built, IndexerError> {
+    async fn run_job(
+        corpus: &MemoryCorpus,
+        root: &Path,
+        force: bool,
+    ) -> Result<Outcome, IndexerError> {
         run_on(corpus, root, force, 2).await
     }
 
     async fn run_on(
-        corpus: &Corpus,
+        corpus: &MemoryCorpus,
         root: &Path,
         force: bool,
         threads: usize,
-    ) -> Result<Built, IndexerError> {
+    ) -> Result<Outcome, IndexerError> {
         let analysis = Analysis::load().expect("analysis");
-        rebuild(&Build {
+        run(&Reindex {
             corpus,
             root,
             analysis: &analysis,
@@ -371,8 +377,8 @@ mod tests {
     #[tokio::test]
     async fn a_host_with_many_cpus_still_gets_a_writer() {
         let root = tempfile::tempdir().expect("a directory");
-        let built = run_on(&corpus(1..=5, 1..=3), root.path(), false, 32).await;
-        assert_eq!(built, Ok(Built::Rebuilt { poems: 5, poets: 3 }));
+        let outcome = run_on(&corpus(1..=5, 1..=3), root.path(), false, 32).await;
+        assert_eq!(outcome, Ok(Outcome::Reindexed { poems: 5, poets: 3 }));
     }
 
     fn count(root: &Path, name: IndexName, schema: &Schema) -> usize {
@@ -387,37 +393,40 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn a_rebuild_writes_every_poem_and_poet_into_the_directory_of_the_current_schema() {
+    async fn a_reindex_writes_every_poem_and_poet_into_the_directory_of_the_current_index_hash() {
         let root = tempfile::tempdir().expect("a directory");
-        let built = run(&corpus(1..=5, 1..=3), root.path(), false).await;
-        assert_eq!(built, Ok(Built::Rebuilt { poems: 5, poets: 3 }));
+        let outcome = run_job(&corpus(1..=5, 1..=3), root.path(), false).await;
+        assert_eq!(outcome, Ok(Outcome::Reindexed { poems: 5, poets: 3 }));
         assert_eq!(count(root.path(), IndexName::Poems, &poems_schema().0), 5);
         assert_eq!(count(root.path(), IndexName::Poets, &poets_schema().0), 3);
     }
 
     #[tokio::test]
-    async fn a_second_run_skips_and_a_forced_run_rebuilds() {
+    async fn a_second_run_skips_and_a_forced_run_reindexes() {
         let root = tempfile::tempdir().expect("a directory");
         let source = corpus(1..=4, 1..=2);
-        run(&source, root.path(), false)
+        run_job(&source, root.path(), false)
             .await
-            .expect("a first build");
-        assert_eq!(run(&source, root.path(), false).await, Ok(Built::Skipped));
+            .expect("a first reindex");
+        assert_eq!(
+            run_job(&source, root.path(), false).await,
+            Ok(Outcome::Skipped)
+        );
         *source.poems.lock().expect("poems") = (1..=6).collect();
         assert_eq!(
-            run(&source, root.path(), true).await,
-            Ok(Built::Rebuilt { poems: 6, poets: 2 })
+            run_job(&source, root.path(), true).await,
+            Ok(Outcome::Reindexed { poems: 6, poets: 2 })
         );
         assert_eq!(count(root.path(), IndexName::Poems, &poems_schema().0), 6);
     }
 
     #[tokio::test]
-    async fn a_search_during_a_rebuild_sees_the_old_documents_until_the_commit() {
+    async fn a_search_during_a_reindex_sees_the_old_documents_until_the_commit() {
         let root = tempfile::tempdir().expect("a directory");
         let source = corpus(1..=4, 1..=2);
-        run(&source, root.path(), false)
+        run_job(&source, root.path(), false)
             .await
-            .expect("a first build");
+            .expect("a first reindex");
         let path = index_path(
             root.path(),
             IndexName::Poems,
@@ -431,7 +440,9 @@ mod tests {
             .expect("a reader");
         let before = reader.searcher();
         *source.poems.lock().expect("poems") = (1..=7).collect();
-        run(&source, root.path(), true).await.expect("a rebuild");
+        run_job(&source, root.path(), true)
+            .await
+            .expect("a reindex");
         assert_eq!(before.search(&AllQuery, &Count).expect("a count"), 4);
         reader.reload().expect("a reload");
         assert_eq!(
@@ -444,21 +455,24 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn a_failed_rebuild_leaves_the_old_documents_searchable() {
+    async fn a_failed_reindex_leaves_the_old_documents_searchable() {
         let root = tempfile::tempdir().expect("a directory");
         let source = corpus(1..=4, 1..=2);
-        run(&source, root.path(), false)
+        run_job(&source, root.path(), false)
             .await
-            .expect("a first build");
+            .expect("a first reindex");
         *source.poems.lock().expect("poems") = vec![-1];
-        assert!(run(&source, root.path(), true).await.is_err());
+        assert!(run_job(&source, root.path(), true).await.is_err());
         assert_eq!(count(root.path(), IndexName::Poems, &poems_schema().0), 4);
     }
 
     #[tokio::test]
     async fn an_empty_corpus_is_an_error_not_an_empty_index() {
         let root = tempfile::tempdir().expect("a directory");
-        let built = run(&corpus([], 1..=2), root.path(), false).await;
-        assert!(matches!(built, Err(IndexerError::Search(_))), "{built:?}");
+        let outcome = run_job(&corpus([], 1..=2), root.path(), false).await;
+        assert!(
+            matches!(outcome, Err(IndexerError::Index(_))),
+            "{outcome:?}"
+        );
     }
 }

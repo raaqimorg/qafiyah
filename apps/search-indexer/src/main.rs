@@ -1,10 +1,10 @@
 mod arabic;
-mod build;
 mod corpus;
 mod docs;
 mod error;
 mod log;
 mod pg;
+mod reindex;
 
 use serde_json::json;
 
@@ -14,12 +14,12 @@ use qafiyah_search::{Analysis, Dictionary};
 
 struct Env {
     database_url: String,
-    index_dir: String,
-    dictionary_dir: String,
+    index_directory: String,
+    dictionary_directory: String,
     force: bool,
 }
 
-const INDEXER_CACHED_WORDS: usize = 300_000;
+const INDEXER_DICTIONARY_CACHED_WORDS: usize = 300_000;
 
 fn index_directories() -> [String; 2] {
     [
@@ -41,8 +41,8 @@ fn parse_env(lookup: impl Fn(&str) -> Option<String>) -> Result<Env, IndexerErro
         |key: &str| lookup(key).ok_or_else(|| IndexerError::Config(format!("{key} is required")));
     Ok(Env {
         database_url: need("DATABASE_URL")?,
-        index_dir: need("SEARCH_INDEX_DIR")?,
-        dictionary_dir: need("SEARCH_DICTIONARY_DIR")?,
+        index_directory: need("SEARCH_INDEX_DIR")?,
+        dictionary_directory: need("SEARCH_DICTIONARY_DIR")?,
         force: lookup("SEARCH_INDEXER_FORCE").as_deref() == Some("true"),
     })
 }
@@ -60,7 +60,11 @@ fn report(progress: Progress<'_>) {
         "{}",
         log::event(
             "progress",
-            json!({ "index": progress.index, "indexed": progress.indexed, "total": progress.total })
+            json!({
+                "index_name": progress.index_name,
+                "indexed_count": progress.indexed_count,
+                "total_count": progress.total_count,
+            })
         )
     );
 }
@@ -72,18 +76,18 @@ fn report(progress: Progress<'_>) {
 async fn run(env: &Env) -> Result<(), IndexerError> {
     let started = std::time::Instant::now();
     let threads = std::thread::available_parallelism().map_or(1, usize::from);
-    let analysis = Analysis::load().map_err(IndexerError::Search)?;
-    let rules = qafiyah_search::folding_rules().map_err(IndexerError::Search)?;
+    let analysis = Analysis::load().map_err(IndexerError::Index)?;
+    let rules = qafiyah_search::folding_rules().map_err(IndexerError::Index)?;
     let stems = Dictionary::open(
-        std::path::Path::new(&env.dictionary_dir),
+        std::path::Path::new(&env.dictionary_directory),
         threads,
-        INDEXER_CACHED_WORDS,
+        INDEXER_DICTIONARY_CACHED_WORDS,
     )
-    .map_err(IndexerError::Search)?;
+    .map_err(IndexerError::Index)?;
     let corpus = pg::connect(&env.database_url).await?;
-    let built = build::rebuild(&build::Build {
+    let outcome = reindex::run(&reindex::Reindex {
         corpus: &corpus,
-        root: std::path::Path::new(&env.index_dir),
+        root: std::path::Path::new(&env.index_directory),
         analysis: &analysis,
         stems: &stems,
         rules: &rules,
@@ -92,11 +96,11 @@ async fn run(env: &Env) -> Result<(), IndexerError> {
         progress: &report,
     })
     .await?;
-    if let build::Built::Rebuilt { poems, poets } = built {
+    if let reindex::Outcome::Reindexed { poems, poets } = outcome {
         println!(
             "{}",
             log::event(
-                "search_index",
+                "reindexed",
                 json!({ "poems": poems, "poets": poets, "seconds": started.elapsed().as_secs() })
             )
         );
@@ -123,13 +127,13 @@ async fn main() {
     let env = match read_env() {
         Ok(env) => env,
         Err(e) => {
-            eprintln!("{}", log::line("env", &e.to_string()));
+            eprintln!("{}", log::error_line("env", &e.to_string()));
             std::process::exit(1);
         }
     };
 
     if let Err(e) = run(&env).await {
-        eprintln!("{}", log::line("boot", &e.to_string()));
+        eprintln!("{}", log::error_line("boot", &e.to_string()));
         std::process::exit(1);
     }
 
@@ -158,8 +162,8 @@ mod tests {
     #[test]
     fn the_environment_needs_the_database_and_both_directories() {
         let env = parse_env(vars(&ALL)).expect("an env");
-        assert_eq!(env.index_dir, "/index");
-        assert_eq!(env.dictionary_dir, "/dictionary");
+        assert_eq!(env.index_directory, "/index");
+        assert_eq!(env.dictionary_directory, "/dictionary");
         for missing in ALL.map(|(name, _)| name) {
             let rest: Vec<(&str, &str)> = ALL
                 .iter()

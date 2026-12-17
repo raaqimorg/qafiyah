@@ -13,7 +13,7 @@ Search runs on Tantivy, inside the API. Until version 34 it ran on Elasticsearch
 1. It reads Postgres. A poem's content is its stored rows joined by a newline. Each full verse keeps the `*` between its hemistichs.
 2. It maps the rows to documents.
 3. It writes them into the index directory of the current index hash (`poems-<hash>`, `poets-<hash>`), and commits once, at the end.
-4. It merges the index to a single segment. Nothing writes to the index again until the next rebuild.
+4. It merges the index to a single segment. Nothing writes to the index again until the next reindex.
 
 A search sees the old documents until the commit, so a reindex has no visible effect on it before it is done. Poems and poets are **separate indices**.
 
@@ -25,7 +25,7 @@ The poems index holds every poem that is not hidden: the primaries and their var
 - Totals count poems, not variants. They come from a `cardinality` aggregation on `primaryId`. This is an estimate, close to exact below its `precision_threshold` of 10,000, which is also the cap on totals. A total at that cap is a minimum, not a count. The website shows it as `أكثر من ١٠٬٠٠٠` (more than 10,000).
 - Browsing with no text lists only primaries (`isPrimary: true`).
 
-The live index must have every field that the API reads, such as `primaryId` for the collapse. The name of each index directory holds a hash of its schema and its analysis (`crates/search/src/schema.rs`). The indexer rebuilds when it is forced, or when a directory of the current hash is missing or empty. A deploy installs a prebuilt index or runs the indexer before it rolls the API, so a new API never opens an index that is older than its schema.
+The live index must have every field that the API reads, such as `primaryId` for the collapse. The name of each index directory holds a hash of its schema and its analysis (`crates/search/src/schema.rs`). The indexer reindexes when it is forced, or when a directory of the current hash is missing or empty. A deploy installs a prebuilt index or runs the indexer before it rolls the API, so a new API never opens an index that is older than its schema.
 
 A new index hash gives a new directory, so the old API keeps its own index during the rollout. A change to how the indexer fills a field, with no change to the hashed files, still needs `bun run reindex:prod`.
 

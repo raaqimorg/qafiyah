@@ -21,7 +21,7 @@ These departures are not approved yet. A full scan found them on 2026-09-24. The
 ### Search runs inside the API on Tantivy, with a port of the Elasticsearch analysis
 
 - **What:** the API searches a Tantivy index on disk in its own process. Elasticsearch, which served search until version 34, is gone. `crates/search` repeats the Elasticsearch analysis chain (character filters with Lucene's offset correction, the Hunspell stemmer with Lucene's longest-stem rule, the edge n-grams), and `apps/api/src/search/index` repeats each Elasticsearch query clause, including Lucene's per-field document count, the `cross_fields` blended frequency, and the 50-term fuzzy cap. The search indexer writes one index directory for each index hash.
-- **Where:** `crates/search`, `apps/api/src/search/index`, `apps/search-indexer/src/build.rs`
+- **Where:** `crates/search`, `apps/api/src/search/index`, `apps/search-indexer/src/reindex.rs`
 - **Why it's unusual:** apps like ours run a search server (Elasticsearch, OpenSearch, Meilisearch) and use its built-in analyzers and query DSL. Here the repo owns the analysis and the scoring. The guards in `apps/api/tests/db/search.rs` and the relevance runs (`search:relevance`, `search:diff`) hold a change to either to the rules in `docs/search.md`.
 - **Normal approach:** keep a search server. The local scale test on 2026-12-12 measured Elasticsearch at about 222 searches a second with 3 CPUs and 1.1 GiB, and Tantivy at about 285 with 4 CPUs and at most 512 MiB.
 - **Status:** Needs review
@@ -812,14 +812,14 @@ Paths are relative to `apps/web/src/` unless they start at the repo root.
 
 - **What:** it runs with `restart: "no"`, `api` waits on `service_completed_successfully`, and it builds only when the index directory of the current index hash is missing or empty.
 - **Where:** `docker-compose.yml`, `docker-compose.dev.yml`
-- **Why:** the API starts only once search is populated, and an ordinary restart does not rebuild the indices. A deploy runs it before the API rollout, so a schema change is rebuilt while the old API serves. A data-only change (a new dump restored onto a live volume) therefore needs the force flag: `bun run reindex` (dev) or `bun run reindex:prod`.
+- **Why:** the API starts only once search is populated, and an ordinary restart does not reindex. A deploy runs it before the API rollout, so a schema change is reindexed while the old API serves. A data-only change (a new dump restored onto a live volume) therefore needs the force flag: `bun run reindex` (dev) or `bun run reindex:prod`.
 - **Normal approach:** a long-running indexer service.
 - **Date:** 2026-06-17
 
 ### A failed populate cleans up after itself
 
 - **What:** a failed populate rolls back, so the index keeps its old documents; older index directories are deleted only after the commit succeeds.
-- **Where:** `apps/search-indexer/src/build.rs`
+- **Where:** `apps/search-indexer/src/reindex.rs`
 - **Why:** there is nothing to roll back by hand.
 - **Normal approach:** a build into a new directory and a swap, listed here for its cleanup guarantees.
 - **Date:** 2026-06-26

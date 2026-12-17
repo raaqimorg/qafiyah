@@ -1,6 +1,6 @@
 use qafiyah_search::is_diacritic_or_tatweel;
 
-fn is_js_whitespace(c: char) -> bool {
+fn is_sort_key_whitespace(c: char) -> bool {
     matches!(
         c,
         '\u{0009}'..='\u{000D}'
@@ -17,24 +17,24 @@ fn is_js_whitespace(c: char) -> bool {
     )
 }
 
-fn js_trim(text: &str) -> &str {
-    text.trim_matches(is_js_whitespace)
+fn trim_sort_key(text: &str) -> &str {
+    text.trim_matches(is_sort_key_whitespace)
 }
 
-pub(crate) fn strip_tashkeel(text: &str) -> String {
+pub(crate) fn strip_diacritics(text: &str) -> String {
     text.chars()
         .filter(|c| !is_diacritic_or_tatweel(*c))
         .collect()
 }
 
 pub(crate) fn fold_for_sort(text: &str, rules: &[(String, String)]) -> String {
-    let mut folded = strip_tashkeel(text);
+    let mut folded = strip_diacritics(text);
     for (from, to) in rules {
         if !from.is_empty() {
             folded = folded.replace(from.as_str(), to);
         }
     }
-    js_trim(&folded).to_string()
+    trim_sort_key(&folded).to_string()
 }
 
 #[cfg(test)]
@@ -49,7 +49,7 @@ mod tests {
     struct Vector {
         note: String,
         input: String,
-        strip_tashkeel: String,
+        strip_diacritics: String,
         fold_for_sort: String,
     }
 
@@ -60,8 +60,8 @@ mod tests {
         assert!(vectors.len() >= 26, "expected the full vector set");
         for v in &vectors {
             assert_eq!(
-                strip_tashkeel(&v.input),
-                v.strip_tashkeel,
+                strip_diacritics(&v.input),
+                v.strip_diacritics,
                 "strip: {}",
                 v.note
             );
@@ -75,8 +75,8 @@ mod tests {
     }
 
     #[test]
-    fn tashkeel_ranges_do_not_swallow_arabic_letters() {
-        assert_eq!(strip_tashkeel("أحمد"), "أحمد");
-        assert_eq!(strip_tashkeel("عروة"), "عروة");
+    fn diacritic_ranges_do_not_swallow_arabic_letters() {
+        assert_eq!(strip_diacritics("أحمد"), "أحمد");
+        assert_eq!(strip_diacritics("عروة"), "عروة");
     }
 }

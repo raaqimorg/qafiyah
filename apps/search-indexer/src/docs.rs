@@ -1,8 +1,8 @@
 use serde::Serialize;
 
-use crate::arabic::{fold_for_sort, strip_tashkeel};
+use crate::arabic::{fold_for_sort, strip_diacritics};
 
-pub(crate) struct PoemSource {
+pub(crate) struct CorpusPoem {
     pub id: i32,
     pub slug: String,
     pub title: String,
@@ -29,7 +29,7 @@ pub(crate) struct PoemSource {
     pub poet_name_en: String,
 }
 
-pub(crate) struct PoetSource {
+pub(crate) struct CorpusPoet {
     pub id: i32,
     pub slug: String,
     pub name: String,
@@ -89,13 +89,13 @@ pub(crate) struct PoetDoc {
     pub nickname_en: String,
 }
 
-pub(crate) fn to_poem_doc(src: PoemSource) -> PoemDoc {
+pub(crate) fn to_poem_doc(src: CorpusPoem) -> PoemDoc {
     PoemDoc {
         id: src.id,
         slug: src.slug,
-        title: strip_tashkeel(&src.title),
+        title: strip_diacritics(&src.title),
         content: src.content,
-        poet_name: strip_tashkeel(&src.poet_name),
+        poet_name: strip_diacritics(&src.poet_name),
         title_display: src.title,
         poet_name_display: src.poet_name,
         poet_slug: src.poet_slug,
@@ -120,12 +120,12 @@ pub(crate) fn to_poem_doc(src: PoemSource) -> PoemDoc {
     }
 }
 
-pub(crate) fn to_poet_doc(src: PoetSource, rules: &[(String, String)]) -> PoetDoc {
+pub(crate) fn to_poet_doc(src: CorpusPoet, rules: &[(String, String)]) -> PoetDoc {
     PoetDoc {
         id: src.id,
         slug: src.slug,
-        name: strip_tashkeel(&src.name),
-        nickname: strip_tashkeel(&src.nickname),
+        name: strip_diacritics(&src.name),
+        nickname: strip_diacritics(&src.nickname),
         name_sort: fold_for_sort(&src.name, rules),
         name_display: src.name,
         poems_count: src.poems_count,
@@ -140,8 +140,8 @@ pub(crate) fn to_poet_doc(src: PoetSource, rules: &[(String, String)]) -> PoetDo
 mod tests {
     use super::*;
 
-    fn poem() -> PoemSource {
-        PoemSource {
+    fn poem() -> CorpusPoem {
+        CorpusPoem {
             id: 7,
             slug: "TnKK".into(),
             title: "قَصِيدَة".into(),
@@ -169,8 +169,8 @@ mod tests {
         }
     }
 
-    fn poet() -> PoetSource {
-        PoetSource {
+    fn poet() -> CorpusPoet {
+        CorpusPoet {
             id: 3,
             slug: "yoFB".into(),
             name: " أَحْمَد ".into(),
@@ -207,13 +207,17 @@ mod tests {
     fn a_poem_document_carries_the_id_of_its_primary_and_whether_it_is_the_primary() {
         let primary = to_poem_doc(poem());
         assert_eq!((primary.primary_id, primary.is_primary), (7, true));
-        let mut reading = poem();
-        reading.id = 9;
-        reading.primary_id = 7;
-        reading.is_primary = false;
-        let alternate = to_poem_doc(reading);
+        let mut variant = poem();
+        variant.id = 9;
+        variant.primary_id = 7;
+        variant.is_primary = false;
+        let variant_poem = to_poem_doc(variant);
         assert_eq!(
-            (alternate.id, alternate.primary_id, alternate.is_primary),
+            (
+                variant_poem.id,
+                variant_poem.primary_id,
+                variant_poem.is_primary
+            ),
             (9, 7, false)
         );
     }

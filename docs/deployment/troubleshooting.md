@@ -17,10 +17,10 @@ systemctl status cloudflared
 cloudflared tunnel list                 # name, id, and health
 
 # search-indexer (a one-shot init job, with no liveness endpoint):
-docker compose logs search-indexer              # the last run: the rebuild or skip result
+docker compose logs search-indexer              # the last run: the reindex or skip result
 docker compose ps -a search-indexer             # must show Exited (0)
 
-# Rebuild the search index from Postgres, from /opt/qafiyah:
+# Reindex search from Postgres, from /opt/qafiyah:
 docker compose run --rm -e SEARCH_INDEXER_FORCE=true search-indexer
 # Or from your laptop, over SSH: bun run reindex:prod
 

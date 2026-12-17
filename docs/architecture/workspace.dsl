@@ -41,7 +41,7 @@ workspace "Qafiyah" "The architecture of qafiyah.com, an Arabic poetry catalog, 
             corpus = container "Corpus database" "Poems, poets, and every taxonomy: the source of truth." "PostgreSQL" "Database"
             accountsDb = container "Accounts database" "Users, sessions, API keys, and usage." "PostgreSQL" "Database"
             search = container "Search index" "Poems and poets for full-text search, built from the corpus, on a Docker volume." "Tantivy" "Database"
-            indexer = container "Search indexer" "Rebuilds the search index from the corpus database." "Rust, one-shot job"
+            indexer = container "Search indexer" "Reindexes search from the corpus database." "Rust, one-shot job"
             avatars = container "Avatar store" "Poet avatar images at cdn.qafiyah.com." "Cloudflare R2" "Database"
 
             prometheus = container "Prometheus" "Scrapes and stores metrics, and receives the website's OTLP push." "Prometheus" "Observability"
