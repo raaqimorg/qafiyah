@@ -3,6 +3,7 @@ mod arabic;
 mod dictionary;
 mod directory;
 mod document;
+pub mod fast_fields;
 mod folding;
 mod fuzzy;
 mod schema;

@@ -308,7 +308,8 @@ mod index_tests {
 use std::collections::HashMap;
 
 use qafiyah_search::{
-    Analysis, Analyzed, Analyzer, DictionaryStems, TextField, most_similar, similar_terms,
+    Analysis, Analyzed, Analyzer, DictionaryStems, TextField, fast_fields, most_similar,
+    similar_terms,
 };
 use tantivy::columnar::Column;
 use tantivy::postings::Postings;
@@ -1400,10 +1401,10 @@ impl Columns {
     fn of(reader: &SegmentReader) -> Self {
         let fast = reader.fast_fields();
         Self {
-            era_rank: fast.u64("eraRank").ok(),
-            is_primary: fast.bool("isPrimary").ok(),
-            viewers: fast.i64("viewers").ok(),
-            poem_count: fast.i64("poemsCount").ok(),
+            era_rank: fast.u64(fast_fields::ERA_RANK).ok(),
+            is_primary: fast.bool(fast_fields::IS_PRIMARY).ok(),
+            viewers: fast.i64(fast_fields::VIEWERS).ok(),
+            poem_count: fast.i64(fast_fields::POEMS_COUNT).ok(),
         }
     }
 }
@@ -1567,7 +1568,7 @@ impl Weight for ByEraWeight {
     fn scorer(&self, reader: &SegmentReader, boost: Score) -> tantivy::Result<Box<dyn Scorer>> {
         Ok(Box::new(ByEraScorer {
             inner: self.inner.scorer(reader, 1.0)?,
-            era_rank: reader.fast_fields().u64("eraRank").ok(),
+            era_rank: reader.fast_fields().u64(fast_fields::ERA_RANK).ok(),
             floor: self.floor,
             step: self.step,
             boost: from_score(boost),

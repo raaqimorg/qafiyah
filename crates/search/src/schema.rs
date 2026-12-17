@@ -5,6 +5,7 @@ use tantivy::schema::{
 };
 
 use crate::analysis::{Analyzer, Normalizer};
+use crate::fast_fields;
 
 pub const ENGLISH: &str = "en";
 const PRE_TOKENIZED: &str = "raw";
@@ -114,11 +115,11 @@ pub fn poems_schema() -> (Schema, PoemFields) {
     let mut builder = Schema::builder();
     let poet_name_name = text(&mut builder, "poetName_name", Analyzer::NameNormalized);
     let fields = PoemFields {
-        id: builder.add_i64_field("id", FAST | INDEXED),
-        primary_id: builder.add_i64_field("primaryId", FAST),
-        is_primary: builder.add_bool_field("isPrimary", FAST | INDEXED),
-        viewers: builder.add_i64_field("viewers", FAST),
-        era_rank: builder.add_u64_field("eraRank", FAST),
+        id: builder.add_i64_field(fast_fields::ID, FAST | INDEXED),
+        primary_id: builder.add_i64_field(fast_fields::PRIMARY_ID, FAST),
+        is_primary: builder.add_bool_field(fast_fields::IS_PRIMARY, FAST | INDEXED),
+        viewers: builder.add_i64_field(fast_fields::VIEWERS, FAST),
+        era_rank: builder.add_u64_field(fast_fields::ERA_RANK, FAST),
         poet_poems_count: builder.add_i64_field("poetPoemsCount", FAST | INDEXED),
         poet_slug: facet(&mut builder, "poetSlug"),
         era_slug: facet(&mut builder, "eraSlug"),
@@ -184,8 +185,8 @@ pub fn poets_schema() -> (Schema, PoetFields) {
     ]
     .map(|(field, length)| (field, builder.add_u64_field(length, FAST)));
     let fields = PoetFields {
-        id: builder.add_i64_field("id", FAST | INDEXED),
-        poems_count: builder.add_i64_field("poemsCount", FAST),
+        id: builder.add_i64_field(fast_fields::ID, FAST | INDEXED),
+        poems_count: builder.add_i64_field(fast_fields::POEMS_COUNT, FAST),
         name_sort: builder.add_text_field("nameSort", STRING | FAST),
         era_slug: facet(&mut builder, "eraSlug"),
         name,

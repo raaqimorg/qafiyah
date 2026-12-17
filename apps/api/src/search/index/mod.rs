@@ -82,7 +82,8 @@ use std::time::Instant;
 use async_trait::async_trait;
 use qafiyah_search::{
     Analysis, Analyzer, Dictionary, ENGLISH, IndexName, PoemFields, PoemSource, PoetFields,
-    PoetSource, TextField, decode_spans, open_for_search, poems_schema, poets_schema, schema_hash,
+    PoetSource, TextField, decode_spans, fast_fields, open_for_search, poems_schema, poets_schema,
+    schema_hash,
 };
 use tantivy::collector::{Collector, SegmentCollector};
 use tantivy::postings::Postings;
@@ -474,9 +475,9 @@ impl Engine {
         let found = searcher
             .search(plan.query.as_ref(), &Everything)
             .map_err(|error| error.to_string())?;
-        let ids = Numbers::of(&searcher, "id");
+        let ids = Numbers::of(&searcher, fast_fields::ID);
         let (ranked, total_count): (Vec<(Score, DocAddress)>, u32) = if plan.has_text {
-            let primaries = Numbers::of(&searcher, "primaryId");
+            let primaries = Numbers::of(&searcher, fast_fields::PRIMARY_ID);
             let mut best: HashMap<i64, (Score, i64, DocAddress)> = HashMap::new();
             for (score, address) in found {
                 let id = ids.at(address);
