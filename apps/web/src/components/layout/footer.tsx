@@ -198,7 +198,7 @@ function ColorSchemePicker({
         <ToggleGroup.Item
           key={item}
           value={item}
-          className="min-h-11 rounded-sm text-caption text-text-muted focus-ring select-none hover:text-text data-[state=on]:bg-surface-raised data-[state=on]:font-medium data-[state=on]:text-text data-[state=on]:shadow-sm forced-colors:data-[state=on]:bg-system-highlight forced-colors:data-[state=on]:text-system-highlight-text forced-colors:data-[state=on]:forced-color-adjust-none"
+          className="min-h-11 rounded-sm text-caption text-text-muted focus-ring select-none hover:text-text data-[state=on]:bg-surface-raised data-[state=on]:text-text data-[state=on]:shadow-raised forced-colors:data-[state=on]:bg-system-highlight forced-colors:data-[state=on]:text-system-highlight-text forced-colors:data-[state=on]:forced-color-adjust-none"
         >
           {names[item]}
         </ToggleGroup.Item>
