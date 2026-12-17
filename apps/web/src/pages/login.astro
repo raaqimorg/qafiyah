@@ -46,7 +46,7 @@ const PROVIDER_CLASS = cn(
   <div class="mx-auto flex w-full max-w-(--container-form) flex-col gap-8">
     <header class="flex flex-col items-center gap-2 text-center">
       <a href={pathForLocale(locale, '/')} class={LOGO_LINK} aria-label={messages.layout.homeLabel}>
-        <Logo class="size-12" />
+        <Logo locale={locale} class="h-12 w-auto" />
       </a>
       <h1 class="sr-only">{messages.pages.login.title}</h1>
       <p class="text-caption text-text-muted">{text.chooseMethod}</p>

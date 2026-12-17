@@ -47,7 +47,7 @@ const MENU_LINK = cn(textLinkVariants({ variant: 'menu' }), 'py-2.5 wrap-anywher
         )}
         aria-label={layout.homeLabel}
       >
-        <Logo class="size-10 md:size-12 xl:size-14" />
+        <Logo locale={locale} class="h-10 w-auto md:h-12 xl:h-14" />
       </a>
       <div class="flex items-center gap-3 md:hidden">
         <AccountControl client:load compact {...localeParam(locale)} />

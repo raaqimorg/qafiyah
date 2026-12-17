@@ -65,7 +65,7 @@ const absolutize = (value: string): string =>
   value.startsWith('http') ? value : `${SITE_URL}${value}`;
 
 const canonicalUrl = absolutize(canonical);
-const images = chooseSocialImages(socialImage);
+const images = chooseSocialImages(socialImage, locale);
 const ogImage =
   socialImage === undefined ? { ...images.openGraph, alt: siteTitle } : images.openGraph;
 const twitterImage =
