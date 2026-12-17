@@ -18,7 +18,7 @@ beforeEach(() => {
 });
 
 describe('listFeelings', () => {
-  it('returns the list data', async () => {
+  it('returns the list', async () => {
     get.mockResolvedValue(ok({ data: [FEELING] }));
     expect(await listFeelings()).toEqual([FEELING]);
     expect(get).toHaveBeenCalledWith('/feelings', { params: { query: {} } });

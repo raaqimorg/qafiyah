@@ -24,7 +24,7 @@ beforeEach(() => {
 });
 
 describe('listWordEndings', () => {
-  it('returns the list data', async () => {
+  it('returns the list', async () => {
     get.mockResolvedValue(ok({ data: [ENDING] }));
     expect(await listWordEndings()).toEqual([ENDING]);
     expect(get).toHaveBeenCalledWith('/word-endings', { params: { query: {} } });

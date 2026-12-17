@@ -20,7 +20,7 @@ beforeEach(() => {
 });
 
 describe('listCollections', () => {
-  it('returns the list data', async () => {
+  it('returns the list', async () => {
     get.mockResolvedValue(ok({ data: [COLLECTION] }));
     const collections = await listCollections();
     expect(collections).toHaveLength(1);

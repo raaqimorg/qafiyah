@@ -21,7 +21,7 @@ beforeEach(() => {
 });
 
 describe('listEras', () => {
-  it('returns the list data', async () => {
+  it('returns the list', async () => {
     get.mockResolvedValue(ok({ data: [ERA] }));
     const eras = await listEras();
     expect(eras).toHaveLength(1);

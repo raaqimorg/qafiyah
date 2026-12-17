@@ -117,7 +117,7 @@ describe('findKeptPoemPath', () => {
     expect(findKeptPoemPath('TnKK', { slug: 'TnKK' })).toBeNull();
   });
 
-  it('is the canonical path when the API followed an alias to another slug', () => {
+  it('is the canonical path when the API followed a former slug to the kept poem', () => {
     expect(findKeptPoemPath('abCD', { slug: 'TnKK' })).toBe('/poems/TnKK');
   });
 });

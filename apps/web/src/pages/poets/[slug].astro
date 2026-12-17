@@ -40,7 +40,7 @@ const canonical = poetSlug ? poetUrl(poetSlug, { ...filters, cursor }) : null;
 if (canonical !== null && !isCanonical(Astro.url, canonical)) {
   return Astro.redirect(pathForLocale(locale, canonical), 301);
 }
-const [poet, list, facetsResult, locales] = poetSlug
+const [poet, poemPage, facetsResult, locales] = poetSlug
   ? await Promise.all([
       findPoet(poetSlug, locale),
       listPoems(
@@ -58,14 +58,14 @@ const [poet, list, facetsResult, locales] = poetSlug
     ])
   : [null, null, null, []];
 if (!poet) return Astro.rewrite('/404');
-const moved = findKeptPoetPath(slugParam as string, poet, { ...filters, cursor });
-if (moved) {
-  const redirect = Astro.redirect(pathForLocale(locale, moved), 301);
+const keptPath = findKeptPoetPath(slugParam as string, poet, { ...filters, cursor });
+if (keptPath) {
+  const redirect = Astro.redirect(pathForLocale(locale, keptPath), 301);
   redirect.headers.set('Cache-Control', CACHE_HTML);
   return redirect;
 }
-if (!list || !facetsResult) return Astro.rewrite('/404');
-if (hasReachedFirstPage(cursor, list)) {
+if (!poemPage || !facetsResult) return Astro.rewrite('/404');
+if (hasReachedFirstPage(cursor, poemPage)) {
   return Astro.redirect(pathForLocale(locale, poetUrl(poet.slug, filters)), 301);
 }
 const facets = facetsResult.match(
@@ -104,7 +104,7 @@ const {
   worksJsonLd,
   crumbItems,
   crumbsJsonLd,
-} = buildPoetLayout({ poet, page: list, filters, locale });
+} = buildPoetLayout({ poet, page: poemPage, filters, locale });
 ---
 
 <Layout
@@ -179,7 +179,7 @@ const {
       {...localeParam(locale)}
       poetSlug={slug}
       serverSearch={Astro.url.search}
-      poems={list}
+      poems={poemPage}
       facets={facets}
     />
   </ListPageBody>

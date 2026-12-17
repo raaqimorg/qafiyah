@@ -23,20 +23,19 @@ const parsedSlug = v.safeParse(poemSlugSchema, Astro.params['slug']);
 if (!parsedSlug.success) return Astro.rewrite('/404');
 const slug = parsedSlug.output;
 const locale = pageLocale(Astro.locals);
-const [detail, locales] = await Promise.all([findPoem(slug, locale), listPublishedLocales()]);
-if (!detail) return Astro.rewrite('/404');
-const moved = findKeptPoemPath(slug, detail);
-if (moved) {
-  const redirect = Astro.redirect(pathForLocale(locale, moved), 301);
+const [poem, locales] = await Promise.all([findPoem(slug, locale), listPublishedLocales()]);
+if (!poem) return Astro.rewrite('/404');
+const keptPath = findKeptPoemPath(slug, poem);
+if (keptPath) {
+  const redirect = Astro.redirect(pathForLocale(locale, keptPath), 301);
   redirect.headers.set('Cache-Control', CACHE_HTML);
   return redirect;
 }
 
 Astro.response.headers.set('Cache-Control', CACHE_HTML);
-const poem = detail;
-const layout = buildPoemLayout(detail, slug, locales, locale);
+const layout = buildPoemLayout(poem, slug, locales, locale);
 const messages = messagesFor(locale);
-const variantItems =
+const variantCards =
   locale === DEFAULT_LOCALE
     ? poem.variants.map((item) => ({
         title: item.title,
@@ -46,7 +45,7 @@ const variantItems =
         href: poemUrl(item.slug),
       }))
     : [];
-const relatedItems = (poem.relatedPoems ?? []).map((item) => ({
+const relatedCards = poem.relatedPoems.map((item) => ({
   title: item.title,
   subtitle: item.poet.name,
   era: knownTermName(item.era),
@@ -140,10 +139,10 @@ const relatedItems = (poem.relatedPoems ?? []).map((item) => ({
           }}
         />
       )}
-      <CardListSection heading={messages.poem.variants} items={variantItems} />
+      <CardListSection heading={messages.poem.variants} items={variantCards} />
       <CardListSection
         heading={messages.poem.related}
-        items={relatedItems}
+        items={relatedCards}
         emptyText={messages.poem.noRelated}
       />
     </div>

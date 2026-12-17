@@ -37,15 +37,15 @@ const canonical = poetsUrl({ era: eraSlug, query, cursor });
 if (!isCanonical(Astro.url, canonical))
   return Astro.redirect(pathForLocale(locale, canonical), 301);
 
-const [eras, data, locales] = await Promise.all([
+const [eras, poetPage, locales] = await Promise.all([
   listEras(locale),
   listPoets(cursor, { era: eraSlug as EraSlug | undefined, query }, locale),
   listPublishedLocales(),
 ]);
 const era = eraSlug === undefined ? undefined : eras.find((option) => option.slug === eraSlug);
 if (eraSlug !== undefined && !era) return Astro.rewrite('/404');
-if (!data) return Astro.rewrite('/404');
-if (hasReachedFirstPage(cursor, data)) {
+if (!poetPage) return Astro.rewrite('/404');
+if (hasReachedFirstPage(cursor, poetPage)) {
   return Astro.redirect(pathForLocale(locale, poetsUrl({ era: eraSlug, query })), 301);
 }
 Astro.response.headers.set('Cache-Control', CACHE_HTML);
@@ -61,7 +61,7 @@ const {
   heading,
   emptyText,
   items,
-} = buildPoetsIndexView({ page: data, cursor, era, query, eraSlug, locale });
+} = buildPoetsIndexView({ page: poetPage, cursor, era, query, eraSlug, locale });
 
 const chips = [
   {
