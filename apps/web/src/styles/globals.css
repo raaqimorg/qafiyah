@@ -140,7 +140,7 @@
   --list-style-type-arabic-indic: arabic-indic;
   --container-reading: 48rem;
   --container-wide: 75rem;
-  --leading-prose: 1.8;
+  --leading-prose: var(--prose-leading);
   --container-prose: 34rem;
   --container-feeling-wide: 43rem;
   --container-feeling-columns: 23rem;
@@ -172,10 +172,10 @@
   --text-title--line-height: var(--title-leading);
   --text-heading: var(--heading-size);
   --text-heading--line-height: var(--heading-leading);
-  --text-large: 1.5rem;
-  --text-large--line-height: 2.5rem;
-  --text-subheading: 1.25rem;
-  --text-subheading--line-height: 2rem;
+  --text-large: var(--large-size);
+  --text-large--line-height: var(--large-leading);
+  --text-subheading: var(--subheading-size);
+  --text-subheading--line-height: var(--subheading-leading);
   --text-verse: var(--verse-size);
   --text-verse--line-height: var(--verse-leading);
   --text-poem-title: var(--poem-title-size);
@@ -184,14 +184,14 @@
   --text-poem-byline--line-height: 1.6;
   --text-poem-meta: var(--poem-meta-size);
   --text-poem-meta--line-height: 1.6;
-  --text-body: 1.125rem;
-  --text-body--line-height: 1.875rem;
-  --text-caption: 1rem;
-  --text-caption--line-height: 1.625rem;
-  --text-micro: 0.875rem;
-  --text-micro--line-height: 1.375rem;
-  --text-label: 1rem;
-  --text-label--line-height: 1.25rem;
+  --text-body: var(--body-size);
+  --text-body--line-height: var(--body-leading);
+  --text-caption: var(--caption-size);
+  --text-caption--line-height: var(--caption-leading);
+  --text-micro: var(--micro-size);
+  --text-micro--line-height: var(--micro-leading);
+  --text-label: var(--label-size);
+  --text-label--line-height: var(--label-leading);
 
   --font-sans: var(--ui-font);
   --font-poem: var(--poem-font);
@@ -295,6 +295,7 @@
     --poem-title-size: 1.75rem;
     --poem-byline-size: 1.125rem;
     --poem-meta-size: 0.875rem;
+    --prose-leading: 1.8;
 
     --surface: #f8f6f3;
     --surface-raised: #ffffff;
@@ -310,6 +311,18 @@
     --brand: #1f7468;
     --danger: #c51f1f;
 
+    --large-size: 1.5rem;
+    --large-leading: 2.5rem;
+    --subheading-size: 1.25rem;
+    --subheading-leading: 2rem;
+    --body-size: 1.125rem;
+    --body-leading: 1.875rem;
+    --caption-size: 1rem;
+    --caption-leading: 1.625rem;
+    --micro-size: 0.875rem;
+    --micro-leading: 1.375rem;
+    --label-size: 1rem;
+    --label-leading: 1.25rem;
     --display-size: 2.125rem;
     --display-leading: 3rem;
     --title-size: 1.5rem;
@@ -321,11 +334,32 @@
     --poem-font: "KFGQPC Uthman Taha Naskh", serif;
   }
 
-  :root:lang(en) {
+  :root:not(:lang(ar)) {
     --poem-font: var(--font-source-serif);
-    --verse-leading: 1.5;
+    --body-size: 1rem;
+    --body-leading: 1.5rem;
+    --caption-size: 0.875rem;
+    --caption-leading: 1.25rem;
+    --micro-size: 0.75rem;
+    --micro-leading: 1rem;
+    --label-size: 0.875rem;
+    --label-leading: 1.25rem;
+    --subheading-size: 1.125rem;
+    --subheading-leading: 1.75rem;
+    --large-size: 1.25rem;
+    --large-leading: 1.75rem;
+    --display-size: 1.75rem;
+    --display-leading: 2.25rem;
+    --title-size: 1.375rem;
+    --title-leading: 1.75rem;
+    --heading-size: 1.125rem;
+    --heading-leading: 1.75rem;
     --verse-size: 1.125rem;
+    --verse-leading: 1.5;
     --poem-title-size: 1.375rem;
+    --poem-byline-size: 1rem;
+    --poem-meta-size: 0.8125rem;
+    --prose-leading: 1.6;
   }
 
   :lang(ar) {
@@ -358,7 +392,7 @@
       --poem-meta-size: 0.9375rem;
     }
 
-    :root:lang(en) {
+    :root:not(:lang(ar)) {
       --verse-size: 1.125rem;
       --poem-title-size: 1.5rem;
     }
@@ -374,9 +408,9 @@
       --poem-meta-size: 1rem;
     }
 
-    :root:lang(en) {
+    :root:not(:lang(ar)) {
       --verse-size: 1.25rem;
-      --poem-title-size: 1.625rem;
+      --poem-title-size: 1.5rem;
     }
   }
 
@@ -388,9 +422,9 @@
       --poem-byline-size: 1.375rem;
     }
 
-    :root:lang(en) {
-      --verse-size: 1.375rem;
-      --poem-title-size: 1.875rem;
+    :root:not(:lang(ar)) {
+      --verse-size: 1.25rem;
+      --poem-title-size: 1.75rem;
     }
   }
 
@@ -404,9 +438,9 @@
       --poem-meta-size: 1.0625rem;
     }
 
-    :root:lang(en) {
-      --verse-size: 1.5rem;
-      --poem-title-size: 2.125rem;
+    :root:not(:lang(ar)) {
+      --verse-size: 1.375rem;
+      --poem-title-size: 1.875rem;
     }
   }
 
@@ -424,6 +458,15 @@
       --title-leading: 3rem;
       --heading-size: 1.5rem;
       --heading-leading: 2.5rem;
+    }
+
+    :root:not(:lang(ar)) {
+      --display-size: 2.5rem;
+      --display-leading: 3rem;
+      --title-size: 1.75rem;
+      --title-leading: 2.25rem;
+      --heading-size: 1.25rem;
+      --heading-leading: 1.75rem;
     }
   }
 }

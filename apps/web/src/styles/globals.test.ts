@@ -51,7 +51,19 @@ describe('globals.css design tokens', () => {
 
   it('caps prose at 34rem, about 75 Arabic characters a line', () => {
     expect(css).toContain('--container-prose: 34rem');
-    expect(css).toContain('--leading-prose: 1.8');
+    expect(css).toContain('--prose-leading: 1.8;');
+  });
+
+  it('gives pages that are not Arabic a standard English type scale, and keeps the Arabic one', () => {
+    const english = /:root:not\(:lang\(ar\)\)\s*\{([^}]*)\}/.exec(css)?.[1] ?? '';
+    expect(english).toContain('--body-size: 1rem;');
+    expect(english).toContain('--body-leading: 1.5rem;');
+    expect(english).toContain('--caption-size: 0.875rem;');
+    expect(english).toContain('--micro-size: 0.75rem;');
+    expect(english).toContain('--verse-size: 1.125rem;');
+    expect(css).toContain('--body-size: 1.125rem;');
+    expect(css).toContain('--body-leading: 1.875rem;');
+    expect(css).toContain('--text-body: var(--body-size);');
   });
 
   it('paints the browser chrome in the page surface colors', () => {
