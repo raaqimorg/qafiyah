@@ -4,75 +4,6 @@ mod poets;
 mod query;
 mod rules;
 
-#[cfg(test)]
-mod span_tests {
-    use opentelemetry::trace::TraceContextExt;
-    use tracing_opentelemetry::OpenTelemetrySpanExt;
-
-    use super::*;
-    use crate::test_support::{exported_spans, logged, request};
-
-    #[tokio::test]
-    async fn a_search_exports_a_client_span_named_for_tantivy() {
-        logged(axum::Router::new(), request("GET", "/")).await;
-        let parent = tracing::info_span!(target: crate::observability::tracing::TARGET, "parent");
-        let parent_context = parent.context().span().span_context().clone();
-        let trace_id = parent_context.trace_id().to_string();
-        traced("poems", async { Ok::<_, StoreError>(()) })
-            .instrument(parent.clone())
-            .await
-            .expect("a search");
-        drop(parent);
-        let spans = exported_spans(&trace_id);
-        let search = spans
-            .iter()
-            .find(|span| span.name == "search")
-            .expect("the search span");
-        let attribute = |key: &str| {
-            search
-                .attributes
-                .iter()
-                .find(|value| value.key.as_str() == key)
-                .map(|value| value.value.as_str().into_owned())
-        };
-        assert_eq!(attribute("db.system.name").as_deref(), Some(TANTIVY));
-        assert_eq!(attribute("db.collection.name").as_deref(), Some("poems"));
-        assert_eq!(search.parent_span_id, parent_context.span_id());
-    }
-}
-#[cfg(test)]
-mod slot_tests {
-    use std::sync::atomic::{AtomicUsize, Ordering};
-    use std::time::Duration;
-
-    use super::*;
-
-    #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
-    async fn no_more_searches_run_at_once_than_there_are_slots() {
-        let slots = Arc::new(Semaphore::new(2));
-        let running = Arc::new(AtomicUsize::new(0));
-        let most = Arc::new(AtomicUsize::new(0));
-        let jobs = (0..8).map(|_| {
-            let (slots, running, most) =
-                (Arc::clone(&slots), Arc::clone(&running), Arc::clone(&most));
-            tokio::spawn(async move {
-                in_a_slot(&slots, move || {
-                    let now = running.fetch_add(1, Ordering::SeqCst).saturating_add(1);
-                    most.fetch_max(now, Ordering::SeqCst);
-                    std::thread::sleep(Duration::from_millis(20));
-                    running.fetch_sub(1, Ordering::SeqCst);
-                    Ok(())
-                })
-                .await
-            })
-        });
-        for job in jobs.collect::<Vec<_>>() {
-            job.await.expect("a job").expect("a search");
-        }
-        assert_eq!(most.load(Ordering::SeqCst), 2);
-    }
-}
-
 use std::cmp::Ordering;
 use std::collections::HashMap;
 use std::path::Path;
@@ -852,5 +783,75 @@ mod tests {
         );
         assert_eq!(later_poem.positions(fields.content, &later), vec![1]);
         assert_eq!(stored.positions(fields.content, &later), Vec::<u32>::new());
+    }
+}
+
+#[cfg(test)]
+mod span_tests {
+    use opentelemetry::trace::TraceContextExt;
+    use tracing_opentelemetry::OpenTelemetrySpanExt;
+
+    use super::*;
+    use crate::test_support::{exported_spans, logged, request};
+
+    #[tokio::test]
+    async fn a_search_exports_a_client_span_named_for_tantivy() {
+        logged(axum::Router::new(), request("GET", "/")).await;
+        let parent = tracing::info_span!(target: crate::observability::tracing::TARGET, "parent");
+        let parent_context = parent.context().span().span_context().clone();
+        let trace_id = parent_context.trace_id().to_string();
+        traced("poems", async { Ok::<_, StoreError>(()) })
+            .instrument(parent.clone())
+            .await
+            .expect("a search");
+        drop(parent);
+        let spans = exported_spans(&trace_id);
+        let search = spans
+            .iter()
+            .find(|span| span.name == "search")
+            .expect("the search span");
+        let attribute = |key: &str| {
+            search
+                .attributes
+                .iter()
+                .find(|value| value.key.as_str() == key)
+                .map(|value| value.value.as_str().into_owned())
+        };
+        assert_eq!(attribute("db.system.name").as_deref(), Some(TANTIVY));
+        assert_eq!(attribute("db.collection.name").as_deref(), Some("poems"));
+        assert_eq!(search.parent_span_id, parent_context.span_id());
+    }
+}
+
+#[cfg(test)]
+mod slot_tests {
+    use std::sync::atomic::{AtomicUsize, Ordering};
+    use std::time::Duration;
+
+    use super::*;
+
+    #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+    async fn no_more_searches_run_at_once_than_there_are_slots() {
+        let slots = Arc::new(Semaphore::new(2));
+        let running = Arc::new(AtomicUsize::new(0));
+        let most = Arc::new(AtomicUsize::new(0));
+        let jobs = (0..8).map(|_| {
+            let (slots, running, most) =
+                (Arc::clone(&slots), Arc::clone(&running), Arc::clone(&most));
+            tokio::spawn(async move {
+                in_a_slot(&slots, move || {
+                    let now = running.fetch_add(1, Ordering::SeqCst).saturating_add(1);
+                    most.fetch_max(now, Ordering::SeqCst);
+                    std::thread::sleep(Duration::from_millis(20));
+                    running.fetch_sub(1, Ordering::SeqCst);
+                    Ok(())
+                })
+                .await
+            })
+        });
+        for job in jobs.collect::<Vec<_>>() {
+            job.await.expect("a job").expect("a search");
+        }
+        assert_eq!(most.load(Ordering::SeqCst), 2);
     }
 }

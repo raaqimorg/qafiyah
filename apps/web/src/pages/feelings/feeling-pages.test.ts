@@ -28,3 +28,13 @@ describe('the feeling page', () => {
     expect(script).toContain("'leaf' in verses.dataset");
   });
 });
+
+describe('the feelings pages', () => {
+  it('share one page wrapper instead of repeating its class string', () => {
+    for (const page of ['index.astro', '[slug].astro']) {
+      expect(readFileSync(join(import.meta.dirname, page), 'utf8')).not.toContain(
+        'max-w-(--container-reading)'
+      );
+    }
+  });
+});
