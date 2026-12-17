@@ -1,35 +1,13 @@
-pub mod accounts;
-pub mod auth;
-pub mod cache;
-pub mod client_ip;
 pub mod config;
-pub mod constants;
-pub mod contract;
-pub mod cors;
-pub mod cursor;
-pub mod db;
-pub mod domain;
-pub mod envelope;
-pub mod error;
-pub mod extract;
-pub mod i18n;
-pub mod js;
-pub mod log;
-pub mod metrics;
-pub mod openapi;
-pub mod params;
+pub mod database;
+pub mod features;
+pub mod http;
+pub mod observability;
 pub mod rate_limit;
-pub mod routes;
-pub mod search_index;
-pub mod sentry;
 pub mod state;
-pub mod traces;
 
 #[cfg(test)]
 pub mod test_support;
-
-#[cfg(test)]
-mod http_tests;
 
 use std::future::Future;
 use std::net::SocketAddr;
@@ -48,53 +26,57 @@ use tower_http::request_id::{MakeRequestUuid, PropagateRequestIdLayer, SetReques
 use utoipa_axum::router::OpenApiRouter;
 use utoipa_axum::routes;
 
-use crate::error::{AppError, RouteProblem};
-
+use crate::features::{
+    accounts, feelings, poems, poets, search, short_links, site, taxonomies, translations,
+    word_endings,
+};
+use crate::http::error::{AppError, ProblemDetails};
 use crate::state::AppState;
 
 pub const API_V1_PREFIX: &str = "/v1";
+pub const REQUEST_DEADLINE_SECONDS: u64 = 6;
 
 fn build_contract() -> (Router<AppState>, utoipa::openapi::OpenApi) {
-    OpenApiRouter::with_openapi(<openapi::ApiDoc as utoipa::OpenApi>::openapi())
-        .routes(routes!(routes::taxonomy::list_meters))
-        .routes(routes!(routes::taxonomy::get_meter))
-        .routes(routes!(routes::taxonomy::list_rhymes))
-        .routes(routes!(routes::taxonomy::get_rhyme))
-        .routes(routes!(routes::taxonomy::list_eras))
-        .routes(routes!(routes::taxonomy::get_era))
-        .routes(routes!(routes::taxonomy::list_themes))
-        .routes(routes!(routes::taxonomy::get_theme))
-        .routes(routes!(routes::taxonomy::list_collections))
-        .routes(routes!(routes::taxonomy::get_collection))
-        .routes(routes!(routes::taxonomy::list_poem_types))
-        .routes(routes!(routes::taxonomy::get_poem_type))
-        .routes(routes!(routes::feelings::list))
-        .routes(routes!(routes::feelings::get))
-        .routes(routes!(routes::feelings::verses))
-        .routes(routes!(routes::word_endings::list))
-        .routes(routes!(routes::word_endings::list_slugs))
-        .routes(routes!(routes::word_endings::get))
-        .routes(routes!(routes::word_endings::words))
-        .routes(routes!(routes::locales::list))
-        .routes(routes!(routes::poems::list))
-        .routes(routes!(routes::poems::list_slugs))
-        .routes(routes!(routes::poems::count))
-        .routes(routes!(routes::poems::facet_counts))
-        .routes(routes!(routes::poems::detail))
-        .routes(routes!(routes::poets::list))
-        .routes(routes!(routes::poets::list_slugs))
-        .routes(routes!(routes::poets::detail))
-        .routes(routes!(routes::search::search))
+    OpenApiRouter::with_openapi(<site::openapi::ApiDoc as utoipa::OpenApi>::openapi())
+        .routes(routes!(taxonomies::handlers::list_meters))
+        .routes(routes!(taxonomies::handlers::get_meter))
+        .routes(routes!(taxonomies::handlers::list_rhymes))
+        .routes(routes!(taxonomies::handlers::get_rhyme))
+        .routes(routes!(taxonomies::handlers::list_eras))
+        .routes(routes!(taxonomies::handlers::get_era))
+        .routes(routes!(taxonomies::handlers::list_themes))
+        .routes(routes!(taxonomies::handlers::get_theme))
+        .routes(routes!(taxonomies::handlers::list_collections))
+        .routes(routes!(taxonomies::handlers::get_collection))
+        .routes(routes!(taxonomies::handlers::list_poem_types))
+        .routes(routes!(taxonomies::handlers::get_poem_type))
+        .routes(routes!(feelings::handlers::list))
+        .routes(routes!(feelings::handlers::get))
+        .routes(routes!(feelings::handlers::list_verses))
+        .routes(routes!(word_endings::handlers::list))
+        .routes(routes!(word_endings::handlers::list_slugs))
+        .routes(routes!(word_endings::handlers::get))
+        .routes(routes!(word_endings::handlers::list_words))
+        .routes(routes!(translations::handlers::list))
+        .routes(routes!(poems::handlers::list))
+        .routes(routes!(poems::handlers::list_slugs))
+        .routes(routes!(poems::handlers::count))
+        .routes(routes!(poems::handlers::list_facets))
+        .routes(routes!(poems::handlers::get))
+        .routes(routes!(poets::handlers::list))
+        .routes(routes!(poets::handlers::list_slugs))
+        .routes(routes!(poets::handlers::get))
+        .routes(routes!(search::handlers::search))
         .split_for_parts()
 }
 
 fn contract() -> (Router<AppState>, utoipa::openapi::OpenApi) {
     let (router, mut doc) = build_contract();
-    openapi::finish(&mut doc);
+    site::openapi::finish_document(&mut doc);
     (router, doc)
 }
 
-pub fn document() -> utoipa::openapi::OpenApi {
+pub fn build_openapi_document() -> utoipa::openapi::OpenApi {
     contract().1
 }
 
@@ -102,7 +84,7 @@ async fn deadline_passed(error: BoxError) -> AppError {
     if error.is::<Elapsed>() {
         AppError::Unavailable("the request passed its deadline".to_string())
     } else {
-        RouteProblem::internal("Internal server error").into()
+        ProblemDetails::internal("Internal server error").into()
     }
 }
 
@@ -110,42 +92,51 @@ pub fn app(state: AppState) -> Router {
     let contract = contract().0;
 
     let cached = contract
-        .merge(routes::spec::router())
-        .layer(from_fn(cache::layer));
+        .merge(site::spec::router())
+        .layer(from_fn(http::cache::add_etag));
 
-    let uncached = Router::new()
-        .merge(routes::poems::uncached_router())
-        .merge(routes::go::router())
-        .route("/", get(|| async { routes::site::docs_redirect() }));
+    let no_store = Router::new()
+        .merge(poems::handlers::no_store_router())
+        .merge(short_links::handlers::router())
+        .route("/", get(|| async { site::handlers::redirect_to_docs() }));
 
     let limited = cached
-        .merge(uncached)
+        .merge(no_store)
         .method_not_allowed_fallback(method_not_allowed)
-        .layer(from_fn_with_state(state.clone(), rate_limit::layer));
+        .layer(from_fn_with_state(
+            state.clone(),
+            rate_limit::layer::limit_requests,
+        ));
 
     Router::new()
         .nest(API_V1_PREFIX, limited)
         .nest(
-            constants::ACCOUNT_PREFIX,
-            routes::account::wrap(routes::account::router(), state.clone()),
+            accounts::handlers::ACCOUNT_PREFIX,
+            accounts::handlers::with_internal_api_key_guard(
+                accounts::handlers::router(),
+                state.clone(),
+            ),
         )
-        .merge(routes::site::router())
+        .merge(site::handlers::router())
         .fallback(|method: Method, uri: Uri| async move {
-            AppError::from(RouteProblem::no_route(&method, uri.path()))
+            AppError::from(ProblemDetails::no_route(&method, uri.path()))
         })
         .layer(
             ServiceBuilder::new()
                 .layer(HandleErrorLayer::new(deadline_passed))
                 .layer(TimeoutLayer::new(Duration::from_secs(
-                    constants::REQUEST_DEADLINE_SECONDS,
+                    REQUEST_DEADLINE_SECONDS,
                 ))),
         )
-        .layer(from_fn(error::layer))
+        .layer(from_fn(http::error::add_problem_details))
         .layer(PropagateRequestIdLayer::x_request_id())
-        .layer(log::trace())
+        .layer(observability::logging::trace())
         .layer(SetRequestIdLayer::x_request_id(MakeRequestUuid))
-        .layer(from_fn(cors::layer))
-        .layer(from_fn_with_state(state.metrics.clone(), metrics::layer))
+        .layer(from_fn(http::cors::add_cors_headers))
+        .layer(from_fn_with_state(
+            state.metrics.clone(),
+            observability::metrics::layer,
+        ))
         .with_state(state)
 }
 
@@ -169,7 +160,7 @@ pub async fn shutdown_signal() {
 }
 
 async fn method_not_allowed(method: Method, uri: OriginalUri) -> AppError {
-    AppError::from(RouteProblem::method_not_allowed(&method, uri.path()))
+    AppError::from(ProblemDetails::method_not_allowed(&method, uri.path()))
 }
 
 pub async fn serve<F>(
@@ -302,10 +293,11 @@ mod tests {
 
     #[tokio::test]
     async fn the_assembled_router_answers_the_health_probe() {
-        let es = crate::test_support::FakeSearch::empty();
-        let app = super::app(crate::test_support::state(&es));
+        let search_index = crate::test_support::FakeSearchIndex::empty();
+        let app = super::app(crate::test_support::state(&search_index));
         let sent =
-            crate::test_support::send(app, crate::test_support::request("GET", "/healthz")).await;
+            crate::test_support::send_request(app, crate::test_support::request("GET", "/healthz"))
+                .await;
         assert_eq!(sent.status, axum::http::StatusCode::OK);
         assert_eq!(sent.body, "ok");
         assert_eq!(sent.headers["cache-control"], "no-store");

@@ -1,23 +1,19 @@
-import { localeQuery } from '@/lib/i18n/page';
+import { localeParam } from '@/lib/i18n/locales';
 import { DEFAULT_LOCALE, type Locale } from '@qafiyah/config';
 
+import { findInLocale, unwrap } from './call-api';
 import { apiServer } from './client';
-import { getInLanguageOrNull, unwrap } from './unwrap';
 
-import type { Ok } from './types';
 import type { CollectionSlug } from '@/lib/api/brands';
+import type { TermStats } from '@/lib/api/schema-types';
 
-export type Collection = Ok<'/collections/{slug}'>['data'];
+export const listCollections = (locale: Locale = DEFAULT_LOCALE): Promise<readonly TermStats[]> =>
+  unwrap(() => apiServer.GET('/collections', { params: { query: localeParam(locale) } }));
 
-export const allCollections = (
-  locale: Locale = DEFAULT_LOCALE
-): Promise<Ok<'/collections'>['data']> =>
-  unwrap(() => apiServer.GET('/collections', { params: { query: localeQuery(locale) } }));
-
-export const getCollection = (
+export const findCollection = (
   slug: CollectionSlug,
   locale: Locale = DEFAULT_LOCALE
-): Promise<Collection | null> =>
-  getInLanguageOrNull(locale, () =>
-    apiServer.GET('/collections/{slug}', { params: { path: { slug }, query: localeQuery(locale) } })
+): Promise<TermStats | null> =>
+  findInLocale(locale, () =>
+    apiServer.GET('/collections/{slug}', { params: { path: { slug }, query: localeParam(locale) } })
   );

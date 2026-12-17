@@ -5,17 +5,17 @@ vi.mock('@/lib/server/client', () => ({ apiServer: {} }));
 import {
   buildTaxonomyIndexView,
   buildTaxonomyTermView,
-  type TaxonomyTermLoad,
+  type TaxonomyTermPoems,
 } from './taxonomy-pages';
 
 const pageOf = (
-  data: TaxonomyTermLoad['page']['data'],
-  cursors: { next?: string; prev?: string } = {}
-): TaxonomyTermLoad['page'] => ({
+  data: TaxonomyTermPoems['page']['data'],
+  cursors: { nextCursor?: string; previousCursor?: string } = {}
+): TaxonomyTermPoems['page'] => ({
   data,
-  total: data.length,
-  next: cursors.next ?? null,
-  prev: cursors.prev ?? null,
+  totalCount: data.length,
+  nextCursor: cursors.nextCursor ?? null,
+  previousCursor: cursors.previousCursor ?? null,
 });
 
 const poems = [
@@ -25,16 +25,16 @@ const poems = [
     poet: { name: 'المتنبي', slug: 'mutanabbi' },
     meter: { name: 'الكامل', slug: 'alkamil' },
   },
-] as unknown as TaxonomyTermLoad['page']['data'];
+] as unknown as TaxonomyTermPoems['page']['data'];
 
 describe('buildTaxonomyTermView', () => {
   it('renders the English twin with English text and /en links', () => {
     const { layout, body } = buildTaxonomyTermView(
       'meters',
       {
-        term: { name: 'Tawil', slug: 'altaweel', poemsCount: 12 },
+        term: { name: 'Tawil', slug: 'altaweel', poemCount: 12 },
         cursor: undefined,
-        page: pageOf(poems, { next: 'n' }),
+        page: pageOf(poems, { nextCursor: 'n' }),
       },
       'en'
     );
@@ -56,9 +56,9 @@ describe('buildTaxonomyTermView', () => {
     const { layout, body } = buildTaxonomyTermView(
       'meters',
       {
-        term: { name: 'الطويل', slug: 'altaweel', poemsCount: 12 },
+        term: { name: 'الطويل', slug: 'altaweel', poemCount: 12 },
         cursor: undefined,
-        page: pageOf(poems, { next: 'n' }),
+        page: pageOf(poems, { nextCursor: 'n' }),
       },
       'ar'
     );
@@ -71,7 +71,7 @@ describe('buildTaxonomyTermView', () => {
     expect((layout.jsonLd[0] as { name: string }).name).toBe('قصائد بحر الطويل');
     expect(body.heading).toBe('قصائد بحر الطويل (١٢ قصيدة)');
     expect(body.items[0]?.subtitle).toBe('المتنبي');
-    expect(body.pagination.prevUrl).toBeUndefined();
+    expect(body.pagination.previousUrl).toBeUndefined();
     expect(body.pagination.nextUrl).toBe('/meters/altaweel?cursor=n');
     expect(layout.nextUrl).toBe('/meters/altaweel?cursor=n');
   });
@@ -80,9 +80,9 @@ describe('buildTaxonomyTermView', () => {
     const { body, layout } = buildTaxonomyTermView(
       'rhymes',
       {
-        term: { name: 'الراء', slug: 'r', poemsCount: 5 },
+        term: { name: 'الراء', slug: 'r', poemCount: 5 },
         cursor: 'c',
-        page: pageOf(poems, { next: 'n', prev: 'p' }),
+        page: pageOf(poems, { nextCursor: 'n', previousCursor: 'p' }),
       },
       'ar'
     );
@@ -90,7 +90,7 @@ describe('buildTaxonomyTermView', () => {
     expect(body.heading).toBe('الراء (٥ قصائد)');
     expect(body.items[0]?.subtitle).toBe('الكامل');
     expect(layout.canonical).toBe('/rhymes/r?cursor=c');
-    expect(layout.prevUrl).toBe('/rhymes/r?cursor=p');
+    expect(layout.previousUrl).toBe('/rhymes/r?cursor=p');
     expect(layout.title).toBe('قصائد على روي الراء | قافية');
   });
 
@@ -98,7 +98,7 @@ describe('buildTaxonomyTermView', () => {
     const { layout } = buildTaxonomyTermView(
       'rhymes',
       {
-        term: { name: 'الراء', slug: 'r', poemsCount: 5 },
+        term: { name: 'الراء', slug: 'r', poemCount: 5 },
         cursor: undefined,
         page: pageOf(poems),
       },
@@ -128,12 +128,12 @@ describe('buildTaxonomyTermView', () => {
         poet: { name: 'المتنبي', slug: 'mutanabbi', isAnonymous: false },
         meter: {},
       },
-    ] as unknown as TaxonomyTermLoad['page']['data'];
+    ] as unknown as TaxonomyTermPoems['page']['data'];
 
     const { layout } = buildTaxonomyTermView(
       'meters',
       {
-        term: { name: 'الطويل', slug: 'altaweel', poemsCount: 2 },
+        term: { name: 'الطويل', slug: 'altaweel', poemCount: 2 },
         cursor: undefined,
         page: pageOf(poemsWithUnknownPoet),
       },
@@ -151,7 +151,7 @@ describe('buildTaxonomyTermView', () => {
       const { layout } = buildTaxonomyTermView(
         section,
         {
-          term: { name: 'ب', slug: 'x', poemsCount: 1 },
+          term: { name: 'ب', slug: 'x', poemCount: 1 },
           cursor: undefined,
           page: pageOf([]),
         },
@@ -166,7 +166,7 @@ describe('buildTaxonomyIndexView', () => {
   it('shows only the poems count in the meters subtitle', () => {
     const { body } = buildTaxonomyIndexView(
       'meters',
-      [{ name: 'الطويل', slug: 'altaweel', poemsCount: 12, poetsCount: 3 }],
+      [{ name: 'الطويل', slug: 'altaweel', poemCount: 12, poetCount: 3 }],
       [],
       'ar'
     );
@@ -178,7 +178,7 @@ describe('buildTaxonomyIndexView', () => {
   it('shows only the poems count in the rhymes subtitle', () => {
     const { body } = buildTaxonomyIndexView(
       'rhymes',
-      [{ name: 'الراء', slug: 'r', poemsCount: 5, poetsCount: 2 }],
+      [{ name: 'الراء', slug: 'r', poemCount: 5, poetCount: 2 }],
       [],
       'ar'
     );
@@ -189,8 +189,8 @@ describe('buildTaxonomyIndexView', () => {
     const { layout } = buildTaxonomyIndexView(
       'meters',
       [
-        { name: 'غير معروف', slug: 'ghayrmaruf', poemsCount: 199829 },
-        { name: 'الطويل', slug: 'altaweel', poemsCount: 44303 },
+        { name: 'غير معروف', slug: 'ghayrmaruf', poemCount: 199829 },
+        { name: 'الطويل', slug: 'altaweel', poemCount: 44303 },
       ],
       [],
       'ar'
@@ -202,7 +202,7 @@ describe('buildTaxonomyIndexView', () => {
   it('collections index description clears the 60-char SEO minimum even with a single, short collection', () => {
     const { layout } = buildTaxonomyIndexView(
       'collections',
-      [{ name: 'ب', slug: 'x', poemsCount: 1 }],
+      [{ name: 'ب', slug: 'x', poemCount: 1 }],
       [],
       'ar'
     );

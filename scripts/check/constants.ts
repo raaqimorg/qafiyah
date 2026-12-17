@@ -7,33 +7,34 @@ import {
   API_KEY_HEADER,
   API_RANDOM_POEM_PATH,
   API_V1_PREFIX,
-  CF_CONNECTING_IP_HEADER,
+  CLOUDFLARE_CONNECTING_IP_HEADER,
   DEV_API_PORT,
   DEV_GRAFANA_PORT,
   DEV_MCP_PORT,
   DEV_POSTGRES_PORT,
   DEV_WEB_PORT,
-  SEARCH_RESULT_WINDOW,
+  MAX_SEARCH_RESULT_COUNT,
   GITHUB_URL,
-  MAX_ACTIVE_KEYS_PER_USER,
-  MAX_FILTER_SLUGS,
-  MAX_QUERY_LENGTH,
-  MAX_TWEET_LENGTH,
+  MAX_ACTIVE_API_KEYS_PER_USER,
+  MAX_FILTER_VALUE_COUNT,
+  MAX_SEARCH_QUERY_LENGTH,
+  MAX_SHARE_TEXT_LENGTH,
   POEMS_PER_PAGE,
-  PROD_API_URL,
-  PROD_DOMAIN,
-  PROD_SITE_URL,
+  POETS_PER_PAGE,
+  PRODUCTION_API_URL,
+  PRODUCTION_DOMAIN,
+  PRODUCTION_SITE_URL,
   RAAQIM_URL,
   SECONDS_PER_HOUR,
   SECURITY_EMAIL,
   SEARCH_POEMS_PER_PAGE,
-  SEARCH_TYPE_VALUES,
+  SEARCH_SECTIONS,
   SEARCH_POETS_PER_PAGE,
-  SITEMAP_POEMS_PER_SHARD,
-  SITEMAP_POETS_PER_SHARD,
+  POEM_SLUGS_PER_PAGE,
+  POET_SLUGS_PER_PAGE,
   TELEGRAM_URL,
-  VISITOR_ADDRESS_HEADER,
-  X_INTENT_TWEET_URL,
+  CLIENT_IP_HEADER,
+  X_SHARE_INTENT_URL,
   X_PROFILE_URL,
 } from '@qafiyah/config';
 
@@ -55,7 +56,7 @@ const RULES: readonly { re: RegExp; name: string; constant: string }[] = [
   {
     re: /qafiyah\.com/g,
     name: 'production domain',
-    constant: 'PROD_DOMAIN / PROD_SITE_URL / PROD_API_URL',
+    constant: 'PRODUCTION_DOMAIN / PRODUCTION_SITE_URL / PRODUCTION_API_URL',
   },
   { re: /localhost:4321\b/g, name: 'dev web URL', constant: 'DEV_WEB_PORT' },
   { re: /localhost:8787\b/g, name: 'dev API URL', constant: 'DEV_API_PORT' },
@@ -118,26 +119,26 @@ const PINNED: readonly { constant: string; value: string; files: readonly string
   {
     constant: 'API_RANDOM_POEM_PATH',
     value: `route("${API_RANDOM_POEM_PATH.slice(API_V1_PREFIX.length)}"`,
-    files: ['apps/api/src/routes/poems.rs'],
+    files: ['apps/api/src/features/poems/handlers.rs'],
   },
   {
     constant: 'API_RANDOM_POEM_PATH',
     value: `'${API_RANDOM_POEM_PATH.slice(API_V1_PREFIX.length + 1)}'`,
-    files: ['apps/web/src/lib/api/proxy-allowlist.ts'],
+    files: ['apps/web/src/lib/api/proxy/allowlist.ts'],
   },
   {
-    constant: 'PROD_DOMAIN',
-    value: PROD_DOMAIN,
+    constant: 'PRODUCTION_DOMAIN',
+    value: PRODUCTION_DOMAIN,
     files: ['docker-compose.yml', 'scripts/deploy/vps.sh'],
   },
   {
-    constant: 'PROD_SITE_URL',
-    value: PROD_SITE_URL,
+    constant: 'PRODUCTION_SITE_URL',
+    value: PRODUCTION_SITE_URL,
     files: ['apps/web/astro.config.mjs'],
   },
   {
-    constant: 'VISITOR_ADDRESS_HEADER',
-    value: `proxy_set_header ${VISITOR_ADDRESS_HEADER} $remote_addr;`,
+    constant: 'CLIENT_IP_HEADER',
+    value: `proxy_set_header ${CLIENT_IP_HEADER} $remote_addr;`,
     files: ['apps/web/nginx.conf'],
   },
 ];
@@ -162,42 +163,117 @@ const RUST_CONSTANTS: readonly {
   readonly values: Readonly<Record<string, RustValue>>;
 }[] = [
   {
-    file: 'apps/api/src/constants.rs',
+    file: 'apps/api/src/lib.rs',
+    values: {
+      API_V1_PREFIX,
+    },
+  },
+  {
+    file: 'apps/api/src/features/poems/service.rs',
     values: {
       POEMS_PER_PAGE,
-      SITEMAP_POEMS_PER_SHARD,
-      SITEMAP_POETS_PER_SHARD,
-      MAX_FILTER_SLUGS,
-      MAX_QUERY_LENGTH,
+      MAX_SHARE_TEXT_LENGTH,
+    },
+  },
+  {
+    file: 'apps/api/src/features/poems/handlers.rs',
+    values: {
+      POEM_SLUGS_PER_PAGE,
+    },
+  },
+  {
+    file: 'apps/api/src/features/poets/handlers.rs',
+    values: {
+      POET_SLUGS_PER_PAGE,
+    },
+  },
+  {
+    file: 'apps/api/src/features/poets/service.rs',
+    values: {
+      POETS_PER_PAGE,
+    },
+  },
+  {
+    file: 'apps/api/src/http/extract.rs',
+    values: {
+      MAX_FILTER_VALUE_COUNT,
+      MAX_SEARCH_QUERY_LENGTH,
+    },
+  },
+  {
+    file: 'apps/api/src/http/client_ip.rs',
+    values: {
+      CLOUDFLARE_CONNECTING_IP_HEADER,
+    },
+  },
+  {
+    file: 'apps/api/src/features/search/service.rs',
+    values: {
       SEARCH_POEMS_PER_PAGE,
       SEARCH_POETS_PER_PAGE,
-      SEARCH_TYPE_VALUES,
-      SEARCH_RESULT_WINDOW,
-      MAX_TWEET_LENGTH,
-      API_V1_PREFIX,
+    },
+  },
+  {
+    file: 'apps/api/src/features/search/types.rs',
+    values: {
+      SEARCH_SECTIONS,
+      MAX_SEARCH_RESULT_COUNT,
+    },
+  },
+  {
+    file: 'apps/api/src/features/accounts/api_keys/service.rs',
+    values: {
       API_KEY_HEADER,
-      CF_CONNECTING_IP_HEADER,
-      MAX_ACTIVE_KEYS_PER_USER,
-      PROD_DOMAIN,
-      PROD_SITE_URL,
-      PROD_API_URL,
+      MAX_ACTIVE_API_KEYS_PER_USER,
+    },
+  },
+  {
+    file: 'apps/api/src/features/short_links/handlers.rs',
+    values: {
       X_PROFILE_URL,
       TELEGRAM_URL,
       GITHUB_URL,
       RAAQIM_URL,
-      X_INTENT_TWEET_URL,
+      X_SHARE_INTENT_URL,
+    },
+  },
+  {
+    file: 'apps/api/src/features/site/handlers.rs',
+    values: {
+      PRODUCTION_SITE_URL,
+      PRODUCTION_API_URL,
       SECURITY_EMAIL,
+    },
+  },
+  {
+    file: 'apps/api/src/rate_limit/buckets.rs',
+    values: {
       SECONDS_PER_HOUR,
     },
   },
   {
-    file: 'apps/mcp/src/constants.rs',
+    file: 'apps/mcp/src/config.rs',
     values: {
       DEV_MCP_PORT,
-      PROD_SITE_URL,
+    },
+  },
+  {
+    file: 'apps/mcp/src/api.rs',
+    values: {
       API_V1_PREFIX,
       API_KEY_HEADER,
-      CF_CONNECTING_IP_HEADER,
+    },
+  },
+  {
+    file: 'apps/mcp/src/client_ip.rs',
+    values: {
+      CLOUDFLARE_CONNECTING_IP_HEADER,
+    },
+  },
+  {
+    file: 'apps/mcp/src/tools/results.rs',
+    values: {
+      PRODUCTION_SITE_URL,
     },
   },
 ];

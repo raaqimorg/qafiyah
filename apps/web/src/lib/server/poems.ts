@@ -1,13 +1,11 @@
-import { localeQuery } from '@/lib/i18n/page';
+import { localeParam } from '@/lib/i18n/locales';
 import { poemUrl } from '@/lib/urls';
-import { DEFAULT_LOCALE, SITEMAP_POEMS_PER_SHARD, type Locale } from '@qafiyah/config';
+import { DEFAULT_LOCALE, POEM_SLUGS_PER_PAGE, type Locale } from '@qafiyah/config';
 
-import { isNotFoundStatus } from './api-error';
+import { apiFailure, findInLocale, isNotFoundStatus, callApi, unwrap } from './call-api';
 import { apiServer } from './client';
-import { nthSlugPage, shardCount } from './sitemap';
-import { apiFailure, getInLanguageOrNull, safeCall, unwrap } from './unwrap';
+import { nthSlugPage, countPages } from './sitemap/slug-pages';
 
-import type { Ok } from './types';
 import type {
   CollectionSlug,
   EraSlug,
@@ -17,8 +15,7 @@ import type {
   RhymeSlug,
   ThemeSlug,
 } from '@/lib/api/brands';
-
-export type Poem = Ok<'/poems/{slug}'>['data'];
+import type { Poem, PoemSummaryPage } from '@/lib/api/schema-types';
 
 export type PoemFilters = {
   readonly poet?: readonly PoetSlug[];
@@ -29,37 +26,35 @@ export type PoemFilters = {
   readonly collection?: readonly CollectionSlug[];
 };
 
-export type PoemsList = Ok<'/poems'>;
+export const countPoems = async (): Promise<number> =>
+  (await unwrap(() => apiServer.GET('/poems/count'))).totalCount;
 
-export const getPoemCount = async (): Promise<number> =>
-  (await unwrap(() => apiServer.GET('/poems/count'))).total;
-
-async function getPoemSlugsPage(
+async function listPoemSlugs(
   cursor: string | undefined
-): Promise<{ slugs: readonly string[]; next: string | null } | null> {
-  const result = await safeCall(() =>
+): Promise<{ slugs: readonly string[]; nextCursor: string | null } | null> {
+  const result = await callApi(() =>
     apiServer.GET('/poems/slugs', { params: { query: cursor === undefined ? {} : { cursor } } })
   );
   if (result.data === undefined) {
     if (isNotFoundStatus(result.status)) return null;
     throw apiFailure(result);
   }
-  return { slugs: result.data.data, next: result.data.next };
+  return { slugs: result.data.data, nextCursor: result.data.nextCursor };
 }
 
-export async function getPoemSlugShard(
-  page: number
-): Promise<{ slugs: readonly string[]; next: string | null } | null> {
-  if (page > shardCount(await getPoemCount(), SITEMAP_POEMS_PER_SHARD)) return null;
-  return await nthSlugPage(getPoemSlugsPage, page);
+export async function findPoemSlugPage(
+  pageNumber: number
+): Promise<{ slugs: readonly string[]; nextCursor: string | null } | null> {
+  if (pageNumber > countPages(await countPoems(), POEM_SLUGS_PER_PAGE)) return null;
+  return await nthSlugPage(listPoemSlugs, pageNumber);
 }
 
-export const getPoem = (slug: PoemSlug, locale: Locale = DEFAULT_LOCALE): Promise<Poem | null> =>
-  getInLanguageOrNull(locale, () =>
-    apiServer.GET('/poems/{slug}', { params: { path: { slug }, query: localeQuery(locale) } })
+export const findPoem = (slug: PoemSlug, locale: Locale = DEFAULT_LOCALE): Promise<Poem | null> =>
+  findInLocale(locale, () =>
+    apiServer.GET('/poems/{slug}', { params: { path: { slug }, query: localeParam(locale) } })
   );
 
-export function movedPoemPath(requested: string, poem: Pick<Poem, 'slug'>): string | null {
+export function findKeptPoemPath(requested: string, poem: Pick<Poem, 'slug'>): string | null {
   return poem.slug === requested ? null : poemUrl(poem.slug);
 }
 
@@ -67,8 +62,8 @@ export async function listPoems(
   filters: PoemFilters,
   cursor: string | undefined,
   locale: Locale = DEFAULT_LOCALE
-): Promise<PoemsList | null> {
-  const result = await safeCall(() =>
+): Promise<PoemSummaryPage | null> {
+  const result = await callApi(() =>
     apiServer.GET('/poems', {
       params: {
         query: {
@@ -79,7 +74,7 @@ export async function listPoems(
           meter: [...(filters.meter ?? [])],
           rhyme: [...(filters.rhyme ?? [])],
           collection: [...(filters.collection ?? [])],
-          ...localeQuery(locale),
+          ...localeParam(locale),
         },
       },
     })

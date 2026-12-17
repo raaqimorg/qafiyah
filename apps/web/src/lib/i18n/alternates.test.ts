@@ -1,16 +1,16 @@
 import { describe, expect, it } from 'vitest';
 
-import { buildAlternates, otherLanguages } from './alternates';
+import { buildAlternates, otherLocales } from './alternates';
 
-describe('otherLanguages', () => {
+describe('otherLocales', () => {
   it('links each other language of the page, and not x-default or the page itself', () => {
     const alternates = buildAlternates('/poems/rHUD', ['en']);
-    expect(otherLanguages(alternates, 'ar')).toEqual([{ locale: 'en', href: '/en/poems/rHUD' }]);
-    expect(otherLanguages(alternates, 'en')).toEqual([{ locale: 'ar', href: '/poems/rHUD' }]);
+    expect(otherLocales(alternates, 'ar')).toEqual([{ locale: 'en', href: '/en/poems/rHUD' }]);
+    expect(otherLocales(alternates, 'en')).toEqual([{ locale: 'ar', href: '/poems/rHUD' }]);
   });
 
   it('links nothing when the page has no translation', () => {
-    expect(otherLanguages([], 'ar')).toEqual([]);
+    expect(otherLocales([], 'ar')).toEqual([]);
   });
 });
 

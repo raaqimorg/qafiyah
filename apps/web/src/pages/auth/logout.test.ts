@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 process.env['INTERNAL_API_URL'] = 'http://api.test';
-process.env['INTERNAL_API_KEY'] = 'internal-key';
+process.env['STATIC_API_KEY_INTERNAL'] = 'internal-key';
 
 import { fakeContext } from '@/test/context';
 
@@ -21,10 +21,10 @@ describe('POST /auth/logout', () => {
     expect(response.status).toBe(302);
     expect(response.headers.get('location')).toBe('/');
     const setCookies = response.headers.get('set-cookie') ?? '';
-    expect(setCookies).toContain('qaf_session=;');
-    expect(setCookies).toContain('qaf_viewer=;');
-    expect(setCookies).toContain('qaf_new_key=; Path=/account;');
-    expect(setCookies).toContain('qaf_new_key=; Path=/en/account;');
+    expect(setCookies).toContain('qafiyah_session=;');
+    expect(setCookies).toContain('qafiyah_signed_in=;');
+    expect(setCookies).toContain('qafiyah_new_api_key=; Path=/account;');
+    expect(setCookies).toContain('qafiyah_new_api_key=; Path=/en/account;');
   });
 
   it('deletes the session on the API when a session cookie is present', async () => {
@@ -40,7 +40,7 @@ describe('POST /auth/logout', () => {
     vi.stubGlobal('fetch', mock);
     const { POST } = await load();
     const response = await POST(
-      fakeContext({ method: 'POST', cookies: { qaf_session: 'sess-1' } })
+      fakeContext({ method: 'POST', cookies: { qafiyah_session: 'sess-1' } })
     );
     expect(response.status).toBe(302);
     expect(deletedUrl).toBe('http://api.test/account/sessions/revoke');
@@ -59,7 +59,7 @@ describe('POST /auth/logout', () => {
         });
         if (new URL(url).pathname === '/account/sessions/resolve') {
           return new Response(
-            JSON.stringify({ id: 7, email: 'a@b.test', display_name: null, avatar_url: null }),
+            JSON.stringify({ id: 7, email: 'a@b.test', displayName: null, avatarUrl: null }),
             { status: 200, headers: { 'content-type': 'application/json' } }
           );
         }
@@ -70,7 +70,7 @@ describe('POST /auth/logout', () => {
     const response = await POST(
       fakeContext({
         method: 'POST',
-        cookies: { qaf_session: 'sess-1' },
+        cookies: { qafiyah_session: 'sess-1' },
         body: new URLSearchParams({ scope: 'all' }),
       })
     );
@@ -78,7 +78,7 @@ describe('POST /auth/logout', () => {
     expect(calls).toContainEqual({
       path: '/account/sessions',
       method: 'DELETE',
-      body: JSON.stringify({ user_id: 7 }),
+      body: JSON.stringify({ userId: 7 }),
     });
     expect(calls.some((call) => call.path === '/account/sessions/revoke')).toBe(false);
   });

@@ -93,11 +93,11 @@ mod position_tests {
             "{stemmed:?}"
         );
         for analyzer in [Analyzer::Normalized, Analyzer::Stemmed, Analyzer::HamzaKept] {
-            let spans = analysis.positions(analyzer, text);
+            let spans = analysis.token_spans(analyzer, text);
             for token in analysis.analyze(analyzer, text, &NoDictionary) {
                 let span = spans.get(token.position).copied().expect("a span");
                 assert!(
-                    span.0 <= token.start && token.end <= span.1,
+                    span.0 <= token.start_byte && token.end_byte <= span.1,
                     "{analyzer:?} {token:?} {span:?}"
                 );
             }

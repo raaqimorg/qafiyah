@@ -28,7 +28,7 @@ target_sha="$(git rev-parse origin/main)"
 require_images "${target_sha}"
 verified="$(verify_images "${target_sha}" api search-indexer)"
 
-echo "→ Pulling the api and search-indexer images of origin/main, then restoring ${folder} beside ${REMOTE_HOST}'s corpus database, rebuilding search from it, and swapping it in (the API keeps serving; qafiyah_accounts is untouched)."
+echo "→ Pulling the api and search-indexer images of origin/main, then restoring ${folder} beside ${REMOTE_HOST}'s corpus database, reindexing search from it, and swapping it in (the API keeps serving; qafiyah_accounts is untouched)."
 if [[ "$assume_yes" != true ]]; then
   read -r -p "  Continue? [y/N] " reply
   [[ "$reply" =~ ^[Yy]$ ]] || { echo "  aborted"; exit 1; }

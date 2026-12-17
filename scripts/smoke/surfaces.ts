@@ -4,19 +4,19 @@ import {
   DEV_GRAFANA_PORT,
   DEV_MCP_PORT,
   DEV_WEB_PORT,
-  PROD_API_URL,
-  PROD_DOMAIN,
-  PROD_SITE_URL,
+  PRODUCTION_API_URL,
+  PRODUCTION_DOMAIN,
+  PRODUCTION_SITE_URL,
 } from '@qafiyah/config';
 
 export type SurfaceName = 'origin' | 'stack' | 'prod';
 
 export type Host = 'web' | 'api' | 'mcp';
 
-export const STACK_API_KEY_FULL = 'dev-stack-full';
-export const STACK_API_KEY_INTERNAL = 'dev-stack-internal';
-export const STACK_API_KEY_MCP = 'dev-stack-mcp';
-export const STACK_SESSION_STATE_SECRET = 'dev-stack-session-secret';
+export const STACK_STATIC_API_KEY_FULL = 'dev-stack-full';
+export const STACK_STATIC_API_KEY_INTERNAL = 'dev-stack-internal';
+export const STACK_STATIC_API_KEY_MCP = 'dev-stack-mcp';
+export const STACK_OAUTH_STATE_SECRET = 'dev-stack-oauth-state-secret';
 export const STACK_GRAFANA_PASSWORD = 'dev-stack-grafana';
 
 export type Surface = {
@@ -31,9 +31,9 @@ export type Surface = {
 };
 
 const HOST_HEADERS: Readonly<Record<Host, string>> = {
-  web: PROD_DOMAIN,
-  api: `api.${PROD_DOMAIN}`,
-  mcp: `mcp.${PROD_DOMAIN}`,
+  web: PRODUCTION_DOMAIN,
+  api: `api.${PRODUCTION_DOMAIN}`,
+  mcp: `mcp.${PRODUCTION_DOMAIN}`,
 };
 
 export function hostHeader(host: Host): string {
@@ -72,9 +72,9 @@ export function resolveSurface(): Surface {
   if (requested === 'prod' || requested === 'production') {
     return {
       name: 'prod',
-      web: PROD_SITE_URL,
-      api: PROD_API_URL,
-      mcp: `https://mcp.${PROD_DOMAIN}`,
+      web: PRODUCTION_SITE_URL,
+      api: PRODUCTION_API_URL,
+      mcp: `https://mcp.${PRODUCTION_DOMAIN}`,
       edgePort: 443,
       grafana: null,
       manageServer: false,

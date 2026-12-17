@@ -39,7 +39,8 @@
     "**/*.html",
     "apps/api/generated/openapi/openapi.json",
     "apps/web/src/lib/generated/openapi/schema.gen.ts",
-    "crates/search/analysis.vectors.json"
+    "crates/search/analysis.vectors.json",
+    "apps/api/vendor"
   ],
   "overrides": [
     {

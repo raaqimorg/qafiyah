@@ -13,7 +13,6 @@ This monorepo holds qafiyah.com, an Arabic poetry catalog. It has a Rust/axum AP
   - `observability` (Prometheus, Loki, Alloy, and Grafana configuration only)
 - `crates/search/`: the search index schema and the Arabic analysis that `api` and `search-indexer` share. See its `AGENTS.md`.
 - `crates/corpus/`: the corpus database's Diesel schema that `api` and `search-indexer` share. See its `AGENTS.md`.
-- `packages/tsconfig/`: the TypeScript configuration bases (`base`, `astro`, `bun`).
 - `config.ts` (root): constants that every TypeScript app and script shares. Each `tsconfig.json` imports it as `@qafiyah/config` through `paths`. `scripts/check/constants.ts` keeps the Rust side in sync.
 - `scripts/`: repo tooling and CI checks, with one `bun run` name for each entry point. See `scripts/AGENTS.md`.
 - `docs/`: every document that is not a component guide:
@@ -23,7 +22,7 @@ This monorepo holds qafiyah.com, an Arabic poetry catalog. It has a Rust/axum AP
   - `deployment/`: start at `docs/deployment/README.md`
   - `changelog/`: one file for each released version (`v1.md`, `v2.md`, and so on)
 - `data/`: the READMEs of the versioned snapshots (database dumps, avatar images, and feelings) in the private R2 bucket `qafiyah-data`, and the 100-poem sample. See `data/README.md`.
-- `well-known/`: templates for `robots.txt`, `llms.txt`, and `security.txt`. The API embeds `llms.api.md`, `robots.api.txt`, and `security.txt` (`apps/api/src/routes/site.rs`). `bun run well-known:generate` renders `llms.web.md`, `robots.web.txt`, and `security.txt` into `apps/web/src/lib/generated/well-known/`.
+- `well-known/`: templates for `robots.txt`, `llms.txt`, and `security.txt`. The API embeds `llms.api.md`, `robots.api.txt`, and `security.txt` (`apps/api/src/features/site/handlers.rs`). `bun run well-known:generate` renders `llms.web.md`, `robots.web.txt`, and `security.txt` into `apps/web/src/lib/generated/well-known/`.
 - `secrets/`: SOPS-encrypted environment files. See `docs/deployment/secrets.md`.
 
 ## Style

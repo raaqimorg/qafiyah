@@ -1,6 +1,6 @@
 import * as v from 'valibot';
 
-import { SCHEMA_ORG_CONTEXT } from '@/lib/constants/site-meta';
+import { SCHEMA_ORG_CONTEXT } from '@/lib/seo/site';
 
 export const absoluteUrl = v.pipe(v.string(), v.url('must be an absolute URL'));
 

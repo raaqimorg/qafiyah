@@ -1,16 +1,16 @@
 import { describe, expect, it } from 'vitest';
 
-import { deriveSearchStatus, deriveSectionStatus, type FetchStatus } from './search-status';
+import { deriveSearchStatus, deriveSectionStatus, type SectionStatus } from './search-status';
 
-import type { PoemSearchResult } from '@/lib/api/result-types';
+import type { PoemSearchResult } from '@/lib/api/schema-types';
 
-const items = [{ type: 'poem' }] as unknown as readonly PoemSearchResult[];
+const results = [{ type: 'poem' }] as unknown as readonly PoemSearchResult[];
 
-const idle: FetchStatus = { kind: 'idle' };
-const loading: FetchStatus = { kind: 'loading' };
-const error: FetchStatus = { kind: 'error' };
-const success: FetchStatus = { kind: 'success', data: items };
-const fetchingMore: FetchStatus = { kind: 'success-fetching-more', data: items };
+const idle: SectionStatus = { kind: 'idle' };
+const loading: SectionStatus = { kind: 'loading' };
+const error: SectionStatus = { kind: 'error' };
+const success: SectionStatus = { kind: 'success', results };
+const fetchingMore: SectionStatus = { kind: 'success-fetching-more', results };
 
 describe('deriveSectionStatus', () => {
   it('is idle when the section cannot search, ignoring query flags', () => {
@@ -19,7 +19,7 @@ describe('deriveSectionStatus', () => {
       isError: true,
       isFetchingNextPage: false,
       isSuccess: true,
-      items,
+      results,
     });
     expect(status).toEqual({ kind: 'idle' });
   });
@@ -30,7 +30,7 @@ describe('deriveSectionStatus', () => {
       isError: true,
       isFetchingNextPage: false,
       isSuccess: false,
-      items,
+      results,
     });
     expect(status).toEqual({ kind: 'error' });
   });
@@ -41,9 +41,9 @@ describe('deriveSectionStatus', () => {
       isError: false,
       isFetchingNextPage: true,
       isSuccess: true,
-      items,
+      results,
     });
-    expect(status).toEqual({ kind: 'success-fetching-more', data: items });
+    expect(status).toEqual({ kind: 'success-fetching-more', results });
   });
 
   it('is success (carrying data) once settled', () => {
@@ -52,9 +52,9 @@ describe('deriveSectionStatus', () => {
       isError: false,
       isFetchingNextPage: false,
       isSuccess: true,
-      items,
+      results,
     });
-    expect(status).toEqual({ kind: 'success', data: items });
+    expect(status).toEqual({ kind: 'success', results });
   });
 
   it('is loading when searchable but not yet settled', () => {
@@ -63,7 +63,7 @@ describe('deriveSectionStatus', () => {
       isError: false,
       isFetchingNextPage: false,
       isSuccess: false,
-      items,
+      results,
     });
     expect(status).toEqual({ kind: 'loading' });
   });

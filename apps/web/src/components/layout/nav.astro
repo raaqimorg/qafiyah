@@ -5,18 +5,19 @@ import Logo from '@/components/layout/logo.astro';
 import { Icon } from '@/components/ui/icon';
 import { textLinkVariants } from '@/components/ui/text-link';
 import { Menu, X } from 'lucide-react';
-import { NAV_LINKS } from '@/lib/constants/site-meta';
-import { islandLocale, localized, messagesFor, pageLocale } from '@/lib/i18n/page';
-import { LOGO_LINK } from '@/lib/constants/design-tokens';
-import { cn } from '@/lib/utils';
+import { NAV_LINKS } from '@/components/layout/nav-links';
+import { localeParam, pathForLocale, pageLocale } from '@/lib/i18n/locales';
+import { messagesFor } from '@/lib/i18n/messages';
+import { LOGO_LINK } from '@/styles/design-tokens';
+import { cn } from '@/lib/class-names';
 
 const path = Astro.url.pathname;
 const locale = pageLocale(Astro.locals);
-const chrome = messagesFor(locale).chrome;
+const layout = messagesFor(locale).layout;
 const links = NAV_LINKS.map((link) => ({
   ...link,
-  name: chrome.nav[link.section],
-  localHref: localized(locale, link.href),
+  name: layout.nav[link.section],
+  localHref: pathForLocale(locale, link.href),
 }));
 
 const menuLinks = [...links];
@@ -34,27 +35,27 @@ const MENU_LINK = cn(textLinkVariants({ variant: 'menu' }), 'py-2.5 wrap-anywher
 
 <nav
   class="sticky top-0 z-30 -mx-(--gutter) bg-surface px-(--gutter) py-2"
-  aria-label={chrome.mainMenu}
+  aria-label={layout.mainMenu}
 >
   <div class="w-full">
     <div class="flex items-center justify-between gap-4">
       <a
-        href={localized(locale, '/')}
+        href={pathForLocale(locale, '/')}
         class={cn(
           LOGO_LINK,
           '-ms-0.5 flex min-h-control-md min-w-control-md items-center justify-center md:ms-0'
         )}
-        aria-label={chrome.homeLabel}
+        aria-label={layout.homeLabel}
       >
         <Logo class="size-10 md:size-12 xl:size-14" />
       </a>
       <div class="flex items-center gap-3 md:hidden">
-        <AccountControl client:load compact {...islandLocale(locale)} />
+        <AccountControl client:load compact {...localeParam(locale)} />
         <button
           id="qaf-menu-toggle"
           type="button"
           class={cn(buttonVariants({ variant: 'subtle', size: 'icon' }), 'group -me-2.5')}
-          aria-label={chrome.menu}
+          aria-label={layout.menu}
           aria-controls="qaf-mobile-menu"
           aria-expanded="false"
         >
@@ -74,8 +75,8 @@ const MENU_LINK = cn(textLinkVariants({ variant: 'menu' }), 'py-2.5 wrap-anywher
             </a>
           </li>
         ))}
-        <li class="hidden items-center in-data-viewer:flex">
-          <AccountControl client:load {...islandLocale(locale)} />
+        <li class="hidden items-center in-data-user:flex">
+          <AccountControl client:load {...localeParam(locale)} />
         </li>
       </ul>
     </div>

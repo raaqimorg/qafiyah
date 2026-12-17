@@ -969,7 +969,7 @@ describe('Button', () => {
       '../../pages/login.astro',
       '../prose/developers/ar.astro',
       '../prose/developers/en.astro',
-      '../../lib/constants/design-tokens.ts',
+      '../../styles/design-tokens.ts',
     ]) {
       expect(read(path)).not.toContain('whitespace-normal');
     }

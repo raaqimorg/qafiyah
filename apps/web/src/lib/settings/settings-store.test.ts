@@ -34,7 +34,7 @@ describe('the settings store when the browser blocks storage', () => {
   it('keeps a change for the rest of the visit without persisting it', async () => {
     vi.stubGlobal('window', windowWithBlockedStorage());
     const { getSettings, updateSettings } = await freshStore();
-    updateSettings({ theme: 'dark' });
-    expect(getSettings().theme).toBe('dark');
+    updateSettings({ colorScheme: 'dark' });
+    expect(getSettings().colorScheme).toBe('dark');
   });
 });

@@ -10,7 +10,7 @@ The bucket lock does not cover `index/`. A snapshot can be built again from its 
 
 ## Directory naming
 
-Each snapshot is in `{dump folder}_{key}`, for example `0050_12_12_2026_77d45effcb59`. The key is the first 12 hex digits of the SHA-256 of the two index directory names that `qafiyah-search-indexer dirs` prints. Those names hold the schema hash of each index, so the key changes whenever the analysis or the schema changes.
+Each snapshot is in `{dump folder}_{key}`, for example `0050_12_12_2026_77d45effcb59`. The key is the first 12 hex digits of the SHA-256 of the two index directory names that `qafiyah-search-indexer dirs` prints. Those names hold the index hash of each index, so the key changes whenever the analysis or the schema changes.
 
 ## Contents
 

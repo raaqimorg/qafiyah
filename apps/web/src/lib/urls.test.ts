@@ -1,33 +1,24 @@
 import { describe, expect, it } from 'vitest';
 
-import { serializePoetSearch } from './poet-search-params';
+import { serializePoetSearch } from '@/lib/poets/poet-search-params';
+
 import {
+  feelingsUrl,
   feelingUrl,
-  isTaxonomySection,
+  isCanonical,
+  isPathSegment,
   poemUrl,
   poetAvatarUrl,
   poetsUrl,
-  isCanonical,
-  isPathSegment,
   poetUrl,
-  searchUrl,
-  wordEndingUrl,
   retryUrl,
+  searchUrl,
   shareIntent,
   taxonomyIndexUrl,
   taxonomyUrl,
+  wordEndingsUrl,
+  wordEndingUrl,
 } from './urls';
-
-describe('isTaxonomySection', () => {
-  it('accepts the four taxonomy sections and nothing else', () => {
-    for (const section of ['meters', 'rhymes', 'themes', 'collections']) {
-      expect(isTaxonomySection(section)).toBe(true);
-    }
-    for (const other of ['poets', 'words', 'feelings', 'meter', '', undefined]) {
-      expect(isTaxonomySection(other)).toBe(false);
-    }
-  });
-});
 
 describe('taxonomyIndexUrl', () => {
   it('returns the bare section URL', () => {
@@ -91,7 +82,7 @@ describe('poetsUrl', () => {
     expect(poetsUrl({ era: 'jahili', cursor: 'c' })).toBe('/poets?era=jahili&cursor=c');
   });
   it('encodes an Arabic q and round-trips it', () => {
-    const url = poetsUrl({ q: 'متنبي' });
+    const url = poetsUrl({ query: 'متنبي' });
     expect(url.startsWith('/poets?')).toBe(true);
     expect(new URL(url, 'http://x').searchParams.get('q')).toBe('متنبي');
   });
@@ -207,14 +198,14 @@ describe('poetAvatarUrl', () => {
 
 describe('shareIntent', () => {
   const payload = {
-    body: 'عنوان القصيدة\nبيت & آخر؟',
+    text: 'عنوان القصيدة\nبيت & آخر؟',
     url: 'https://qafiyah.com/poems/TnKK',
   };
 
   it.each([
-    ['x', 'https://x.com/intent/tweet', { text: `${payload.body}\n${payload.url}` }],
-    ['whatsapp', 'https://wa.me/', { text: `${payload.body}\n${payload.url}` }],
-    ['telegram', 'https://t.me/share/url', { url: payload.url, text: payload.body }],
+    ['x', 'https://x.com/intent/tweet', { text: `${payload.text}\n${payload.url}` }],
+    ['whatsapp', 'https://wa.me/', { text: `${payload.text}\n${payload.url}` }],
+    ['telegram', 'https://t.me/share/url', { url: payload.url, text: payload.text }],
     ['facebook', 'https://www.facebook.com/sharer/sharer.php', { u: payload.url }],
   ] as const)('encodes the supported content for %s', (network, endpoint, parameters) => {
     const intent = new URL(shareIntent(network, payload));
@@ -225,7 +216,7 @@ describe('shareIntent', () => {
 
 describe('feelingUrl', () => {
   it('builds the wheel, a feeling, and a later page', () => {
-    expect(feelingUrl()).toBe('/feelings');
+    expect(feelingsUrl()).toBe('/feelings');
     expect(feelingUrl('alhuzn')).toBe('/feelings/alhuzn');
     expect(feelingUrl('alhuzn', 'c')).toBe('/feelings/alhuzn?cursor=c');
   });
@@ -233,7 +224,7 @@ describe('feelingUrl', () => {
 
 describe('wordEndingUrl', () => {
   it('builds the letters, an ending, and a later page', () => {
-    expect(wordEndingUrl()).toBe('/words');
+    expect(wordEndingsUrl()).toBe('/words');
     expect(wordEndingUrl('AbCd')).toBe('/words/AbCd');
     expect(wordEndingUrl('AbCd', 'c')).toBe('/words/AbCd?cursor=c');
   });

@@ -1,7 +1,7 @@
 ---
 import { Font } from 'astro:assets';
-import Breadcrumbs from '@/components/breadcrumbs.astro';
-import { Footer } from '@/components/footer';
+import Breadcrumbs from '@/components/layout/breadcrumbs.astro';
+import { Footer } from '@/components/layout/footer';
 import InAppBrowserInit from '@/components/layout/in-app-browser-init.astro';
 import ModuleReloadRecovery from '@/components/layout/module-reload-recovery.astro';
 import Nav from '@/components/layout/nav.astro';
@@ -9,30 +9,32 @@ import PostHog from '@/components/layout/posthog.astro';
 import SEO, { type Props as SeoProps } from '@/components/layout/seo.astro';
 import SettingsInit from '@/components/layout/settings-init.astro';
 import SponsorBanner from '@/components/layout/sponsor-banner.astro';
-import ViewerInit from '@/components/layout/viewer-init.astro';
+import UserInit from '@/components/layout/user-init.astro';
 import LayoutDebug from '@/components/layout/layout-debug.astro';
 import { NEW_TAB_NOTE_ID } from '@/components/ui/new-tab';
-import { isDev, isRelease, POSTHOG_HOST } from '@/lib/constants/config';
-import { otherLanguages } from '@/lib/i18n/alternates';
-import { islandLocale, messagesFor, pageLocale } from '@/lib/i18n/page';
+import { IS_DEV, IS_RELEASE } from '@/env';
+import { POSTHOG_HOST } from '@/lib/analytics/posthog';
+import { otherLocales } from '@/lib/i18n/alternates';
+import { localeParam, pageLocale } from '@/lib/i18n/locales';
+import { messagesFor } from '@/lib/i18n/messages';
 import { DEFAULT_LOCALE, LOCALES } from '@qafiyah/config';
-import { SPONSOR } from '@/lib/constants/sponsorship';
-import { cn } from '@/lib/utils';
-import type { BreadcrumbItem } from '@/lib/seo/json-ld/breadcrumb-list';
+import { CURRENT_SPONSOR } from '@/lib/sponsorship/sponsor';
+import { cn } from '@/lib/class-names';
+import type { Breadcrumb } from '@/lib/seo/json-ld/breadcrumb-list';
 import naskhUrl from '@/assets/fonts/kfgqpc-naskh-regular.woff2?url';
 import '@/styles/globals.css';
 
 interface Props extends SeoProps {
   bare?: boolean;
-  crumbItems?: readonly BreadcrumbItem[] | undefined;
+  crumbItems?: readonly Breadcrumb[] | undefined;
 }
 
 const { bare = false, crumbItems, ...seo } = Astro.props;
 
-const htmlClass = isDev ? 'debug-screens' : '';
+const htmlClass = IS_DEV ? 'debug-screens' : '';
 const locale = pageLocale(Astro.locals);
 const { htmlLang, dir } = LOCALES[locale];
-const chrome = messagesFor(locale).chrome;
+const layout = messagesFor(locale).layout;
 ---
 
 <html
@@ -55,12 +57,12 @@ const chrome = messagesFor(locale).chrome;
       cssVariable="--font-source-serif"
       preload={locale !== DEFAULT_LOCALE && [{ weight: 400 }]}
     />
-    {isRelease && <PostHog />}
-    {isRelease && <link rel="preconnect" href={POSTHOG_HOST} crossorigin />}
+    {IS_RELEASE && <PostHog />}
+    {IS_RELEASE && <link rel="preconnect" href={POSTHOG_HOST} crossorigin />}
     <SettingsInit />
-    <ViewerInit />
+    <UserInit />
     <InAppBrowserInit />
-    {isDev && <LayoutDebug />}
+    {IS_DEV && <LayoutDebug />}
     <slot name="head" />
   </head>
   {bare ? (
@@ -69,7 +71,7 @@ const chrome = messagesFor(locale).chrome;
         <slot />
       </main>
       <span id={NEW_TAB_NOTE_ID} hidden>
-        {chrome.opensInNewTab}
+        {layout.opensInNewTab}
       </span>
     </body>
   ) : (
@@ -78,10 +80,10 @@ const chrome = messagesFor(locale).chrome;
         href="#main"
         class="sr-only focus-ring focus:not-sr-only focus:absolute focus:top-2 focus:inset-s-2 focus:z-50 focus:rounded-md focus:bg-primary focus:px-4 focus:py-2 focus:text-surface focus:ring-offset-2 focus:ring-offset-surface"
       >
-        {chrome.skipToContent}
+        {layout.skipToContent}
       </a>
       <SponsorBanner
-        sponsor={SPONSOR}
+        sponsor={CURRENT_SPONSOR}
         class="pt-2 pb-px in-data-menu-open:relative in-data-menu-open:z-40"
       />
       <Nav />
@@ -100,11 +102,11 @@ const chrome = messagesFor(locale).chrome;
       )}
       <Footer
         client:idle
-        languages={otherLanguages(seo.alternates ?? [], locale)}
-        {...islandLocale(locale)}
+        locales={otherLocales(seo.alternates ?? [], locale)}
+        {...localeParam(locale)}
       />
       <span id={NEW_TAB_NOTE_ID} hidden>
-        {chrome.opensInNewTab}
+        {layout.opensInNewTab}
       </span>
     </body>
   )}

@@ -6,15 +6,16 @@ import { FeelingWheel } from '@/components/feelings/feeling-wheel';
 import Layout from '@/layouts/layout.astro';
 import { buildFeelingTree } from '@/lib/feelings/feeling-tree';
 import { CACHE_HTML } from '@/lib/server/cache';
-import { publishedLocales } from '@/lib/server/published-locales';
+import { listPublishedLocales } from '@/lib/server/published-locales';
 import { buildAlternates } from '@/lib/i18n/alternates';
-import { localized, messagesFor, pageLocale } from '@/lib/i18n/page';
-import { allFeelings } from '@/lib/server/feelings';
+import { pathForLocale, pageLocale } from '@/lib/i18n/locales';
+import { messagesFor } from '@/lib/i18n/messages';
+import { listFeelings } from '@/lib/server/feelings';
 import { buildFeelingsIndexSeo } from '@/lib/seo/feelings-page';
-import { feelingUrl } from '@/lib/urls';
+import { feelingsUrl } from '@/lib/urls';
 
 const locale = pageLocale(Astro.locals);
-const [feelings, locales] = await Promise.all([allFeelings(locale), publishedLocales()]);
+const [feelings, locales] = await Promise.all([listFeelings(locale), listPublishedLocales()]);
 const tree = buildFeelingTree(feelings);
 const seo = buildFeelingsIndexSeo(feelings, locale);
 Astro.response.headers.set('Cache-Control', CACHE_HTML);
@@ -23,8 +24,8 @@ Astro.response.headers.set('Cache-Control', CACHE_HTML);
 <Layout
   title={seo.title}
   description={seo.description}
-  canonical={localized(locale, feelingUrl())}
-  alternates={buildAlternates(feelingUrl(), locales)}
+  canonical={pathForLocale(locale, feelingsUrl())}
+  alternates={buildAlternates(feelingsUrl(), locales)}
   jsonLd={seo.jsonLd}
 >
   <FeelingNavigation slot="head" />

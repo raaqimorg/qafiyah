@@ -1,36 +1,45 @@
-import { isDev } from '@/lib/constants/config';
+import { IS_DEV } from '@/env';
+import { SECONDS_PER_HOUR } from '@qafiyah/config';
 
-const MINUTE = 60;
-const HOUR = 60 * MINUTE;
-const DAY = 24 * HOUR;
+const SECONDS_PER_MINUTE = 60;
+const SECONDS_PER_DAY = 24 * SECONDS_PER_HOUR;
 
 type CacheControlOptions = {
   readonly maxAgeSeconds: number;
-  readonly swrSeconds: number;
+  readonly staleWhileRevalidateSeconds: number;
   readonly sharedMaxAgeSeconds?: number;
 };
 
 export function cacheControl({
   maxAgeSeconds,
-  swrSeconds,
+  staleWhileRevalidateSeconds,
   sharedMaxAgeSeconds,
 }: CacheControlOptions): string {
   const shared = sharedMaxAgeSeconds === undefined ? '' : `s-maxage=${sharedMaxAgeSeconds}, `;
-  return `public, max-age=${maxAgeSeconds}, ${shared}stale-while-revalidate=${swrSeconds}`;
+  return `public, max-age=${maxAgeSeconds}, ${shared}stale-while-revalidate=${staleWhileRevalidateSeconds}`;
 }
 
-export function htmlCacheControl(isDevEnv: boolean): string {
-  return isDevEnv
+export function htmlCacheControl(isDev: boolean): string {
+  return isDev
     ? 'no-store'
     : cacheControl({
-        maxAgeSeconds: 1 * MINUTE,
-        swrSeconds: 10 * MINUTE,
-        sharedMaxAgeSeconds: 1 * DAY,
+        maxAgeSeconds: 1 * SECONDS_PER_MINUTE,
+        staleWhileRevalidateSeconds: 10 * SECONDS_PER_MINUTE,
+        sharedMaxAgeSeconds: 1 * SECONDS_PER_DAY,
       });
 }
 
-export const CACHE_HTML = htmlCacheControl(isDev);
-export const CACHE_SITEMAP = cacheControl({ maxAgeSeconds: 5 * MINUTE, swrSeconds: 5 * MINUTE });
-export const CACHE_WELL_KNOWN = cacheControl({ maxAgeSeconds: 1 * DAY, swrSeconds: 1 * DAY });
-export const CACHE_SEARCH = cacheControl({ maxAgeSeconds: 5 * MINUTE, swrSeconds: 1 * DAY });
-export const CACHE_NONE = 'no-store';
+export const CACHE_HTML = htmlCacheControl(IS_DEV);
+export const CACHE_SITEMAP = cacheControl({
+  maxAgeSeconds: 5 * SECONDS_PER_MINUTE,
+  staleWhileRevalidateSeconds: 5 * SECONDS_PER_MINUTE,
+});
+export const CACHE_WELL_KNOWN = cacheControl({
+  maxAgeSeconds: 1 * SECONDS_PER_DAY,
+  staleWhileRevalidateSeconds: 1 * SECONDS_PER_DAY,
+});
+export const CACHE_SEARCH = cacheControl({
+  maxAgeSeconds: 5 * SECONDS_PER_MINUTE,
+  staleWhileRevalidateSeconds: 1 * SECONDS_PER_DAY,
+});
+export const CACHE_NO_STORE = 'no-store';

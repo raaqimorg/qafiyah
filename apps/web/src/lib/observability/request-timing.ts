@@ -18,9 +18,9 @@ export type RequestAttributes = {
 
 export type RecordDuration = (seconds: number, attributes: RequestAttributes) => void;
 
-export function claimTiming(locals: { requestTimed?: boolean }): boolean {
-  if (locals.requestTimed === true) return false;
-  locals.requestTimed = true;
+export function claimRequestTiming(locals: { isRequestTimed?: boolean }): boolean {
+  if (locals.isRequestTimed === true) return false;
+  locals.isRequestTimed = true;
   return true;
 }
 

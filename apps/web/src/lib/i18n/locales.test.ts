@@ -4,20 +4,20 @@ import {
   knownTranslatedLocales,
   localePath,
   localeRoute,
-  resolveLocale,
+  findTranslatedLocale,
   TRANSLATED_LOCALES,
 } from './locales';
 
-describe('resolveLocale', () => {
+describe('findTranslatedLocale', () => {
   it('accepts a configured translated locale', () => {
-    expect(resolveLocale('en')).toBe('en');
+    expect(findTranslatedLocale('en')).toBe('en');
   });
 
   it('rejects Arabic, unknown codes, and a missing value', () => {
-    expect(resolveLocale('ar')).toBeNull();
-    expect(resolveLocale('xx')).toBeNull();
-    expect(resolveLocale('EN')).toBeNull();
-    expect(resolveLocale(undefined)).toBeNull();
+    expect(findTranslatedLocale('ar')).toBeNull();
+    expect(findTranslatedLocale('xx')).toBeNull();
+    expect(findTranslatedLocale('EN')).toBeNull();
+    expect(findTranslatedLocale(undefined)).toBeNull();
   });
 });
 

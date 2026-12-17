@@ -36,7 +36,7 @@ async function compareRuns(beforePath: string, afterPath: string): Promise<boole
   }
   for (const entry of verdicts) {
     if (entry.overlap < LOW_OVERLAP) {
-      console.log(`overlap ${entry.overlap.toFixed(2)} ${entry.id}: ${entry.q}`);
+      console.log(`overlap ${entry.overlap.toFixed(2)} ${entry.id}: ${entry.query}`);
     }
   }
   for (const entry of verdicts) {
@@ -44,7 +44,7 @@ async function compareRuns(beforePath: string, afterPath: string): Promise<boole
       const was = before.find((result) => result.id === entry.id);
       const now = byId.get(entry.id);
       console.log(
-        `total ${entry.id}: poems ${was?.poemsTotal} -> ${now?.poemsTotal}, poets ${was?.poetsTotal} -> ${now?.poetsTotal}`
+        `total ${entry.id}: poems ${was?.poemTotalCount} -> ${now?.poemTotalCount}, poets ${was?.poetTotalCount} -> ${now?.poetTotalCount}`
       );
     }
   }
@@ -64,7 +64,7 @@ async function compareRuns(beforePath: string, afterPath: string): Promise<boole
     ['baseline', before],
     ['candidate', after],
   ] as const) {
-    const times = results.map((result) => result.ms);
+    const times = results.map((result) => result.milliseconds);
     console.log(
       `${name}: p50 ${percentile(times, 0.5)} ms, p95 ${percentile(times, 0.95)} ms, median ${median(times)} ms`
     );

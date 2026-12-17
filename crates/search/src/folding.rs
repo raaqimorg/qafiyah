@@ -2,11 +2,11 @@ use fancy_regex::Regex;
 
 pub(crate) enum CharFilter {
     Mapping(Vec<(char, String)>),
-    Pattern { regex: Regex, replacement: String },
+    PatternReplace { regex: Regex, replacement: String },
 }
 
 pub(crate) struct Filtered {
-    pub(crate) letters: Vec<char>,
+    pub(crate) characters: Vec<char>,
     stages: Vec<Vec<(usize, isize)>>,
 }
 
@@ -44,13 +44,16 @@ fn signed(value: usize) -> isize {
     isize::try_from(value).unwrap_or(isize::MAX)
 }
 
-fn map_letters(letters: &[char], mappings: &[(char, String)]) -> (Vec<char>, Vec<(usize, isize)>) {
-    let mut output = Vec::with_capacity(letters.len());
+fn map_letters(
+    characters: &[char],
+    mappings: &[(char, String)],
+) -> (Vec<char>, Vec<(usize, isize)>) {
+    let mut output = Vec::with_capacity(characters.len());
     let mut corrections = Vec::new();
     let mut cumulative: isize = 0;
-    for letter in letters {
-        let Some((_, replacement)) = mappings.iter().find(|(key, _)| key == letter) else {
-            output.push(*letter);
+    for character in characters {
+        let Some((_, replacement)) = mappings.iter().find(|(key, _)| key == character) else {
+            output.push(*character);
             continue;
         };
         let replaced: Vec<char> = replacement.chars().collect();
@@ -72,28 +75,28 @@ fn map_letters(letters: &[char], mappings: &[(char, String)]) -> (Vec<char>, Vec
 
 fn expand(replacement: &str, captures: &fancy_regex::Captures<'_, str>) -> String {
     let mut out = String::new();
-    let mut letters = replacement.chars().peekable();
-    while let Some(letter) = letters.next() {
-        if letter == '$'
-            && let Some(group) = letters.peek().and_then(|next| next.to_digit(10))
+    let mut characters = replacement.chars().peekable();
+    while let Some(character) = characters.next() {
+        if character == '$'
+            && let Some(group) = characters.peek().and_then(|next| next.to_digit(10))
         {
-            letters.next();
+            characters.next();
             let index = usize::try_from(group).unwrap_or_default();
             out.push_str(captures.get(index).map_or("", |found| found.as_str()));
             continue;
         }
-        out.push(letter);
+        out.push(character);
     }
     out
 }
 
 fn replace_pattern(
-    letters: &[char],
+    characters: &[char],
     regex: &Regex,
     replacement: &str,
 ) -> (Vec<char>, Vec<(usize, isize)>) {
-    let text: String = letters.iter().collect();
-    let mut output: Vec<char> = Vec::with_capacity(letters.len());
+    let text: String = characters.iter().collect();
+    let mut output: Vec<char> = Vec::with_capacity(characters.len());
     let mut corrections = Vec::new();
     let mut cumulative: isize = 0;
     let mut last_end = 0;
@@ -132,19 +135,19 @@ fn replace_pattern(
 }
 
 pub(crate) fn apply(filters: &[&CharFilter], text: &str) -> Filtered {
-    let mut letters: Vec<char> = text.chars().collect();
+    let mut characters: Vec<char> = text.chars().collect();
     let mut stages = Vec::with_capacity(filters.len());
     for filter in filters {
         let (output, corrections) = match filter {
-            CharFilter::Mapping(mappings) => map_letters(&letters, mappings),
-            CharFilter::Pattern { regex, replacement } => {
-                replace_pattern(&letters, regex, replacement)
+            CharFilter::Mapping(mappings) => map_letters(&characters, mappings),
+            CharFilter::PatternReplace { regex, replacement } => {
+                replace_pattern(&characters, regex, replacement)
             }
         };
-        letters = output;
+        characters = output;
         stages.push(corrections);
     }
-    Filtered { letters, stages }
+    Filtered { characters, stages }
 }
 
 pub(crate) fn java_pattern(pattern: &str) -> String {

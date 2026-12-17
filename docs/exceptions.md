@@ -20,8 +20,8 @@ These departures are not approved yet. A full scan found them on 2026-09-24. The
 
 ### Search runs inside the API on Tantivy, with a port of the Elasticsearch analysis
 
-- **What:** the API searches a Tantivy index on disk in its own process. Elasticsearch, which served search until version 34, is gone. `crates/search` repeats the Elasticsearch analysis chain (character filters with Lucene's offset correction, the Hunspell stemmer with Lucene's longest-stem rule, the edge n-grams), and `apps/api/src/search_index` repeats each Elasticsearch query clause, including Lucene's per-field document count, the `cross_fields` blended frequency, and the 50-term fuzzy cap. The search indexer writes one index directory for each schema hash.
-- **Where:** `crates/search`, `apps/api/src/search_index`, `apps/search-indexer/src/build.rs`
+- **What:** the API searches a Tantivy index on disk in its own process. Elasticsearch, which served search until version 34, is gone. `crates/search` repeats the Elasticsearch analysis chain (character filters with Lucene's offset correction, the Hunspell stemmer with Lucene's longest-stem rule, the edge n-grams), and `apps/api/src/features/search/index` repeats each Elasticsearch query clause, including Lucene's per-field document count, the `cross_fields` blended frequency, and the 50-term fuzzy cap. The search indexer writes one index directory for each index hash.
+- **Where:** `crates/search`, `apps/api/src/features/search/index`, `apps/search-indexer/src/reindex.rs`
 - **Why it's unusual:** apps like ours run a search server (Elasticsearch, OpenSearch, Meilisearch) and use its built-in analyzers and query DSL. Here the repo owns the analysis and the scoring. The guards in `apps/api/tests/db/search.rs` and the relevance runs (`search:relevance`, `search:diff`) hold a change to either to the rules in `docs/search.md`.
 - **Normal approach:** keep a search server. The local scale test on 2026-12-12 measured Elasticsearch at about 222 searches a second with 3 CPUs and 1.1 GiB, and Tantivy at about 285 with 4 CPUs and at most 512 MiB.
 - **Status:** Needs review
@@ -84,8 +84,8 @@ These departures are not approved yet. A full scan found them on 2026-09-24. The
 
 ### OAuth is a hand-written client with a redundant signed state
 
-- **What:** the authorize URLs, token exchange, and userinfo calls are hand-written. The state is HMAC-signed with `SESSION_STATE_SECRET` on top of the cookie comparison, signatures are compared with a homemade constant-time loop, and there is no PKCE.
-- **Where:** `apps/web/src/lib/server/oauth/` (`state.ts`, `providers.ts`, `exchange.ts`), `apps/web/src/pages/auth/[provider].ts`, `apps/web/src/pages/auth/callback/[provider].ts`, `apps/web/docker-entrypoint.sh`
+- **What:** the authorize URLs, token exchange, and userinfo calls are hand-written. The state is HMAC-signed with `OAUTH_STATE_SECRET` on top of the cookie comparison, signatures are compared with a homemade constant-time loop, and there is no PKCE.
+- **Where:** `apps/web/src/lib/server/account/oauth/` (`state.ts`, `providers.ts`, `exchange.ts`), `apps/web/src/pages/auth/[provider].ts`, `apps/web/src/pages/auth/callback/[provider].ts`, `apps/web/docker-entrypoint.sh`
 - **Why it's unusual:** the whole standard CSRF defense is a comparison of a random state in an HttpOnly cookie with the query parameter. The signature binds nothing (no expiry, provider, or session). Anyone can get a validly signed state by visiting `/auth/google`. So the secret adds a required variable, and no security. The name suggests sessions, but the secret only signs the OAuth state. The approved "Web owns identity" entry covers where OAuth lives, not a client written by hand.
 - **Normal approach:** Arctic (`Google`, `GitHub`, `generateState`, `generateCodeVerifier`, `validateAuthorizationCode`) with the state and PKCE verifier in short-lived HttpOnly cookies, keeping the existing `email_verified` checks.
 - **Status:** Needs review
@@ -93,15 +93,15 @@ These departures are not approved yet. A full scan found them on 2026-09-24. The
 ### Cookies, redirects, and session lookup bypass Astro's built-ins
 
 - **What:** the app uses no `Astro.cookies`, no `redirect()`, and no middleware or `Astro.locals`. Instead there are three copy-pasted cookie parsers, hand-built `Set-Cookie` strings in seven files, and ten hand-built 302 responses.
-- **Where:** `apps/web/src/lib/server/session.ts`, `apps/web/src/lib/server/new-key-cookie.ts`, `apps/web/src/lib/server/oauth/redirect.ts`, `apps/web/src/lib/viewer-hint.ts`, `apps/web/src/pages/auth/`, `apps/web/src/pages/account/`, `apps/web/src/pages/login.astro`, `apps/web/src/pages/api/me.ts`, `apps/web/src/pages/poems/random.ts`, `apps/web/src/test/context.ts`
-- **Why it's unusual:** Astro ships a cookie API and `context.redirect()`. Middleware is the usual place to resolve the session into `locals`, and to set `no-store` on the auth prefixes. The encoding is not consistent: the new-key cookie is URI-encoded, and the others are not. Each route repeats `resolveViewer(request.headers.get('cookie'))`. The test helper builds a `cookies` mock that production never uses.
-- **Normal approach:** `context.cookies.get/set/delete`, `return context.redirect('/login')`, and a `src/middleware.ts` that sets `locals.viewer` and the `no-store` header for `/account`, `/auth`, and `/login`.
+- **Where:** `apps/web/src/lib/server/account/session.ts`, `apps/web/src/lib/server/account/new-api-key-cookie.ts`, `apps/web/src/lib/server/account/oauth/cookies.ts`, `apps/web/src/lib/account/signed-in-hint.ts`, `apps/web/src/pages/auth/`, `apps/web/src/pages/account/`, `apps/web/src/pages/login.astro`, `apps/web/src/pages/api/me.ts`, `apps/web/src/pages/poems/random.ts`, `apps/web/src/test/context.ts`
+- **Why it's unusual:** Astro ships a cookie API and `context.redirect()`. Middleware is the usual place to resolve the session into `locals`, and to set `no-store` on the auth prefixes. The encoding is not consistent: the new API key cookie is URI-encoded, and the others are not. Each route repeats `findUserBySession(request.headers.get('cookie'))`. The test helper builds a `cookies` mock that production never uses.
+- **Normal approach:** `context.cookies.get/set/delete`, `return context.redirect('/login')`, and a `src/middleware.ts` that sets `locals.user` and the `no-store` header for `/account`, `/auth`, and `/login`.
 - **Status:** Needs review
 
 ### Web environment config is split four ways instead of `astro:env`
 
-- **What:** `envin` validates one optional public variable. Server variables are raw `process.env` reads that fall back to `''`. The checks for required variables are in the shell entrypoint. `astro.config.mjs` declares `PROD_SITE_URL` and `DEV_WEB_PORT` again.
-- **Where:** `apps/web/src/env.ts`, `apps/web/src/lib/server/env.ts`, `apps/web/docker-entrypoint.sh`, `apps/web/astro.config.mjs`, `apps/web/src/lib/constants/config.ts`
+- **What:** `envin` validates one optional public variable. Server variables are raw `process.env` reads that fall back to `''`. The checks for required variables are in the shell entrypoint. `astro.config.mjs` declares `PRODUCTION_SITE_URL` and `DEV_WEB_PORT` again.
+- **Where:** `apps/web/src/env.ts`, `apps/web/src/lib/server/env.ts`, `apps/web/docker-entrypoint.sh`, `apps/web/astro.config.mjs`
 - **Why it's unusual:** Astro has a typed env schema (`envField`, `context: 'server'`, `access: 'secret'`) that fails at startup. The `''` fallbacks are why the approved `turbo.json` entry says that a missing variable "silently behaves as if unconfigured". In production, a missing `INTERNAL_API_URL` falls back to localhost, with no message. Reading env at import time forces route tests to change `process.env`, reset modules, and import routes dynamically.
 - **Normal approach:** declare every variable in `env.schema` in `astro.config.mjs` and import from `astro:env/server` or `astro:env/client`.
 - **Status:** Needs review
@@ -109,7 +109,7 @@ These departures are not approved yet. A full scan found them on 2026-09-24. The
 ### The API reports errors to Sentry by hand
 
 - **What:** the error layer calls `sentry::capture_error` with tags for the contract code, method, and path. Logging and request ids are `tracing` and `tower-http` (#195), but nothing ties a Sentry event to the request's `x-request-id` or its log lines.
-- **Where:** `apps/api/src/error.rs`, `apps/api/src/sentry.rs`
+- **Where:** `apps/api/src/http/error.rs`, `apps/api/src/observability/sentry.rs`
 - **Why it's unusual:** the Sentry SDK has integrations that do this from the request and the log: `sentry-tower` attaches the request, and `sentry-tracing` turns `error` events into Sentry events with their span fields.
 - **Normal approach:** `sentry-tower`'s layers, or the `sentry-tracing` layer on the `tracing` subscriber.
 - **Status:** Needs review
@@ -118,7 +118,7 @@ These departures are not approved yet. A full scan found them on 2026-09-24. The
 
 - **What:** `scripts/dev/run.ts` (577 lines) starts cargo, turbo, and astro. It decides readiness and status by regex-matching their stdout, the API's JSON log fields, and `scripts/data/pull.sh`'s stderr.
 - **Where:** `scripts/dev/run.ts`, `scripts/dev/clean.sh`, `scripts/smoke/run.ts`, `apps/web/package.json` (`dev`)
-- **Why it's unusual:** startup depends on the exact words of other programs' output: Astro's "Local" banner, turbo's banners, shell log lines, and field names in `apps/api/src/log.rs`. So a reworded line breaks `dev`, the smoke phase, and the gate, with no clear error. Leftovers are killed with `pkill -f "${ROOT}.*astro"`. A local `bun run ci` stack run stops the shared `qafiyah-dev` project, then starts again only the dev `db` container if it was running. A dev server that uses it loses it while the stack phase runs.
+- **Why it's unusual:** startup depends on the exact words of other programs' output: Astro's "Local" banner, turbo's banners, shell log lines, and field names in `apps/api/src/observability/logging.rs`. So a reworded line breaks `dev`, the smoke phase, and the gate, with no clear error. Leftovers are killed with `pkill -f "${ROOT}.*astro"`. A local `bun run ci` stack run stops the shared `qafiyah-dev` project, then starts again only the dev `db` container if it was running. A dev server that uses it loses it while the stack phase runs.
 - **Normal approach:** a `dev` script in `apps/api/package.json` (`cargo watch -x run`) supervised by `turbo run dev`, or `docker compose watch`, with readiness checked through `/healthz`.
 - **Status:** Needs review
 
@@ -132,16 +132,16 @@ These departures are not approved yet. A full scan found them on 2026-09-24. The
 
 ### Shared constants are hand-copied into Rust and infra files and synced by regex
 
-- **What:** 29 `config.ts` values are copied into `apps/api/src/constants.rs`, and more are pinned as literals in nginx, Astro, Compose, and `vps.sh`. `scripts/check/constants.ts` parses them all with regexes to catch drift.
-- **Where:** `config.ts`, `apps/api/src/constants.rs`, `scripts/check/constants.ts`, root `AGENTS.md`
-- **Why it's unusual:** there are two sources of truth, plus a third file that encodes the mapping between them, down to Rust syntax. At least six `config.ts` values have no TypeScript consumer except the checker: `X_PROFILE_URL`, `TELEGRAM_URL`, `GITHUB_URL`, `RAAQIM_URL`, `X_INTENT_TWEET_URL`, and `MAX_TWEET_LENGTH`. The checker also hides them from knip.
+- **What:** 29 `config.ts` values are copied into the API modules that use them (`scripts/check/constants.ts` lists each file), and more are pinned as literals in nginx, Astro, Compose, and `vps.sh`. `scripts/check/constants.ts` parses them all with regexes to catch drift.
+- **Where:** `config.ts`, the API modules that `scripts/check/constants.ts` lists, `scripts/check/constants.ts`, root `AGENTS.md`
+- **Why it's unusual:** there are two sources of truth, plus a third file that encodes the mapping between them, down to Rust syntax. At least six `config.ts` values have no TypeScript consumer except the checker: `X_PROFILE_URL`, `TELEGRAM_URL`, `GITHUB_URL`, `RAAQIM_URL`, `X_SHARE_INTENT_URL`, and `MAX_SHARE_TEXT_LENGTH`. The checker also hides them from knip.
 - **Normal approach:** the API publishes its contract limits through the OpenAPI document, which already generates the TypeScript types. Anything else shared lives in one JSON or TOML file that Rust reads with `include_str!` and TypeScript imports.
 - **Status:** Needs review
 
 ### API configuration is read three ways
 
 - **What:** `Config::from_vars` is injected and tested, `sentry::Config::from_env` reads `std::env` directly, and `main.rs` reads `ENVIRONMENT` once more to start logging before `Config` exists.
-- **Where:** `apps/api/src/config.rs`, `apps/api/src/sentry.rs`, `apps/api/src/main.rs`
+- **Where:** `apps/api/src/config.rs`, `apps/api/src/observability/sentry.rs`, `apps/api/src/main.rs`
 - **Why it's unusual:** it breaks the repo's own "no globals/singletons" rule.
 - **Normal approach:** one `Config`, passed into `AppState` and the layers.
 - **Status:** Needs review
@@ -157,8 +157,8 @@ These departures are not approved yet. A full scan found them on 2026-09-24. The
 ### The random poem has its own client and retry loop, plus a client-side copy of the redirect
 
 - **What:** `/poems/random` uses raw `fetch`, a neverthrow `Result`, and a second backoff loop. `RandomPoemButton` then intercepts its `<a href="/poems/random">` to repeat the same lookup in the browser through the `/api/v1` proxy.
-- **Where:** `apps/web/src/lib/api/random-poem.ts`, `apps/web/src/pages/poems/random.ts`, `apps/web/src/components/random-poem-button.tsx`, `apps/web/src/lib/api/proxy-allowlist.ts`
-- **Why it's unusual:** it is a third API client with a second retry policy. Unlike `safeCall`, it retries every error, 429 included. neverthrow, which `docs/code-conventions.md` prescribes, is used only here, so the web app now has four failure conventions. `poems/random` is in the proxy allowlist only for the button. The button needs a `pageshow` handler to undo its own loading state after back navigation.
+- **Where:** `apps/web/src/lib/api/random-poem.ts`, `apps/web/src/pages/poems/random.ts`, `apps/web/src/components/poem/random-poem-button.tsx`, `apps/web/src/lib/api/proxy/allowlist.ts`
+- **Why it's unusual:** it is a third API client with a second retry policy. Unlike `callApi`, it retries every error, 429 included. neverthrow, which `docs/code-conventions.md` prescribes, is used only here, so the web app now has four failure conventions. `poems/random` is in the proxy allowlist only for the button. The button needs a `pageshow` handler to undo its own loading state after back navigation.
 - **Normal approach:** `/poems/random` is in the OpenAPI document (`poems.random`), so call it through `apiServer` with the existing retry, and render a plain `<a href="/poems/random">`.
 - **Status:** Needs review
 
@@ -173,17 +173,9 @@ These departures are not approved yet. A full scan found them on 2026-09-24. The
 ### Arabic digits are converted two ways
 
 - **What:** digits are converted both by a lookup table (`toArabicDigits`) and by `Intl.NumberFormat('ar-SA')` (`formatArabicNumber`).
-- **Where:** `apps/web/src/lib/arabic.ts`, `apps/web/src/lib/constants/copy.ts`
+- **Where:** `apps/web/src/lib/arabic.ts`, `apps/web/src/lib/i18n/messages/ar.ts`
 - **Why it's unusual:** two helpers do one job. Only the 404 and 500 codes use the lookup table.
 - **Normal approach:** format every number with one `Intl.NumberFormat`.
-- **Status:** Needs review
-
-### JavaScript runtime semantics spread beyond `js.rs`
-
-- **What:** the ETag is FNV-1a over UTF-16 code units, lengths are counted with `encode_utf16().count()`, and `go.rs` hand-writes `encodeURIComponent`.
-- **Where:** `apps/api/src/cache.rs`, `apps/api/src/domain/poems.rs`, `apps/api/src/domain/search.rs`, `apps/api/src/routes/go.rs`
-- **Why it's unusual:** the approved `js.rs` entry says not to reach for JavaScript semantics outside that module. No consumer recomputes the ETag, so hashing UTF-16 buys nothing.
-- **Normal approach:** any stable hash over the bytes for the ETag (`sha2` is already a dependency), `chars().count()`, and `percent_encoding` or `url::Url::query_pairs_mut`.
 - **Status:** Needs review
 
 ### `.env` is read by five different parsers
@@ -205,7 +197,7 @@ These departures are not approved yet. A full scan found them on 2026-09-24. The
 ### The whole poem hydrates as a React island for the reading toolbar and a private `#h=` fragment
 
 - **What:** `PoemDisplay` renders the title, byline, and every verse as a `client:idle` island. The client-side needs are the reading toolbar (font size, spacing, and tashkeel, which reset on every load, the copy poem button, and the share sheet), the link on copied selections, the share button on selected verses, and highlighting from a homemade `#h=term1,term2` fragment.
-- **Where:** `apps/web/src/pages/poems/[slug].astro`, `apps/web/src/components/poem-display.tsx`, `apps/web/src/components/poem-toolbar.tsx`, `apps/web/src/lib/urls.ts`, `apps/web/src/lib/highlight.ts`
+- **Where:** `apps/web/src/pages/poems/[slug].astro`, `apps/web/src/components/poem/poem-display.tsx`, `apps/web/src/components/poem/poem-toolbar.tsx`, `apps/web/src/lib/urls.ts`, `apps/web/src/lib/poems/highlight.ts`
 - **Why it's unusual:** the verses ship twice, as HTML and as serialized props. The scale is applied twice: an inline `fontSize` on every hemistich, and a `--poem-scale` variable.
 - **Normal approach:** render the poem statically in Astro, and keep a small island for the toolbar. Highlight with Text Fragments (`#:~:text=`), or with a small script that uses the CSS Custom Highlight API.
 - **Status:** Needs review
@@ -220,16 +212,16 @@ These departures are not approved yet. A full scan found them on 2026-09-24. The
 
 ### API errors render through several paths and four problem structs
 
-- **What:** handlers return a bare status with a `Problem` in the response extensions, which `error::layer` re-renders. The limiter and the account guard call `render_at` directly, and `/account` JSON bodies fall back to axum's plain-text `Json` rejection.
-- **Where:** `apps/api/src/error.rs`, `apps/api/src/openapi.rs` (`ProblemDetail`), `apps/api/src/rate_limit.rs`, `apps/api/src/routes/account.rs`, `apps/api/src/extract.rs`
-- **Why it's unusual:** handing a value from `IntoResponse` to a middleware through response extensions is a rare trick. Error output is inconsistent, since some rejections are not problem+json, and four structs (`RouteProblem`, `Problem`, `ProblemBody`, `ProblemDetail`) describe one wire shape.
-- **Normal approach:** one `ProblemDetail` deriving `Serialize` and `ToSchema`, returned by `impl IntoResponse for AppError`, with extractors wrapped through `#[from_request(via(axum::Json), rejection(AppError))]`.
+- **What:** handlers return a bare status with `ProblemDetails` in the response extensions, which `error::add_problem_details` re-renders. The limiter and the account guard call `render_at` directly, and `/account` JSON bodies fall back to axum's plain-text `Json` rejection.
+- **Where:** `apps/api/src/http/error.rs`, `apps/api/src/rate_limit/`, `apps/api/src/features/accounts/handlers.rs`, `apps/api/src/http/extract.rs`
+- **Why it's unusual:** handing a value from `IntoResponse` to a middleware through response extensions is a rare trick. Error output is inconsistent, since some rejections are not problem+json.
+- **Normal approach:** `ProblemDetails` (which already derives `Serialize` and `ToSchema`), returned by `impl IntoResponse for AppError`, with extractors wrapped through `#[from_request(via(axum::Json), rejection(AppError))]`.
 - **Status:** Needs review
 
 ### The API uses a hand-rolled CORS middleware
 
-- **What:** `cors::layer` answers every `OPTIONS` request, on any path including `/account`, with a 204 preflight, and stamps `*` on everything.
-- **Where:** `apps/api/src/cors.rs`, `apps/api/Cargo.toml` (no `tower-http`)
+- **What:** `cors::add_cors_headers` answers every `OPTIONS` request, on any path including `/account`, with a 204 preflight, and stamps `*` on everything.
+- **Where:** `apps/api/src/http/cors.rs`, `apps/api/Cargo.toml` (no `tower-http`)
 - **Why it's unusual:** CORS is a solved problem, and the layer skips checks that `CorsLayer` makes, such as requiring `Access-Control-Request-Method` on a preflight.
 - **Normal approach:** `tower_http::cors::CorsLayer` configured with the same origin, methods, headers, and max age, applied to the `/v1` nest.
 - **Status:** Needs review
@@ -237,23 +229,23 @@ These departures are not approved yet. A full scan found them on 2026-09-24. The
 ### OpenAPI constraints are patched in a post-processing pass
 
 - **What:** `openapi::finish` walks the generated document to set `maxItems` and `default` on facet arrays by string-matching `$ref`s, and rewrites error content types to `application/problem+json`.
-- **Where:** `apps/api/src/openapi.rs::finish`, `apps/api/src/routes/search.rs`
-- **Why it's unusual:** utoipa supports `max_items` on params and `#[content("application/problem+json")]` on responses, and `search.rs` already sets `max_items = 2` inline for `types`. The same constraint is expressed two ways, and the walk depends on schema names inside `$ref` strings.
+- **Where:** `apps/api/src/features/site/openapi.rs::finish_document`, `apps/api/src/features/search/handlers.rs`
+- **Why it's unusual:** utoipa supports `max_items` on params and `#[content("application/problem+json")]` on responses, and `search/handlers.rs` already sets `max_items = 2` inline for `sections`. The same constraint is expressed two ways, and the walk depends on schema names inside `$ref` strings.
 - **Normal approach:** attributes on each param (or an `IntoParams` struct) and on the error response variants.
 - **Status:** Needs review
 
 ### The settings store is built for more than two values
 
-- **What:** a module cache persists through a versioned, forward-compatible schema, with migration of legacy keys. All of this holds only `theme`.
+- **What:** a module cache persists through a versioned, forward-compatible schema. All of this holds only the color scheme (stored under the key `theme`).
 - **Where:** `apps/web/src/lib/settings/settings-store.ts`, `apps/web/src/lib/settings/settings-storage.ts`, `apps/web/src/lib/settings/settings-schema.ts`
-- **Why it's unusual:** a whole schema layer (a version field, a fallback for each field, and the keeping of unknown keys) guards two values. `applyTheme` also repeats `settings-init.astro`'s apply logic, while the approved entry covers only the parse duplication.
+- **Why it's unusual:** a whole schema layer (a version field, a fallback for each field, and the keeping of unknown keys) guards two values. `applyColorScheme` also repeats `settings-init.astro`'s apply logic, while the approved entry covers only the parse duplication.
 - **Normal approach:** read and write the `theme` key in `localStorage` directly.
 - **Status:** Needs review
 
 ### Outbound links go through the API's `/v1/go/*` redirector
 
 - **What:** About page and footer links point to `api.qafiyah.com/v1/go/{x,github,telegram,raaqim}`, while the same destinations exist as web constants for JSON-LD `sameAs`.
-- **Where:** `apps/web/src/lib/urls.ts`, `apps/web/src/pages/about.astro`, `apps/web/src/components/footer.tsx`, `apps/web/src/lib/constants/site-meta.ts`, `apps/api/src/routes/go.rs`, `apps/api/src/lib.rs`
+- **Where:** `apps/web/src/lib/urls.ts`, `apps/web/src/pages/about.astro`, `apps/web/src/components/layout/footer.tsx`, `config.ts`, `apps/api/src/features/short_links/handlers.rs`, `apps/api/src/lib.rs`
 - **Why it's unusual:** each click is a round trip through the data API, and counts against the visitor's anonymous quota. So a spent quota gives a 429, not a redirect. There are also two sources of truth for the URLs.
 - **Normal approach:** link to the external URL directly from one web constant.
 - **Status:** Needs review
@@ -261,15 +253,15 @@ These departures are not approved yet. A full scan found them on 2026-09-24. The
 ### Branded slug types are never validated
 
 - **What:** seven valibot brand schemas exist, six are used only to derive types, and routes cast `Astro.params` to the brand.
-- **Where:** `apps/web/src/lib/api/brands.ts`, `apps/web/src/pages/poems/[slug].astro`, `apps/web/src/pages/poets/[slug].astro`, `apps/web/src/pages/poets/index.astro`, `apps/web/src/lib/seo/taxonomy-copy.ts`
-- **Why it's unusual:** the brands suggest a validation that never happens. A lint-disable in `taxonomy-copy.ts` claims "the route validates each slug before the lookup builds its brand". But the taxonomy routes pass `Astro.params.slug` straight through. Casts in `.astro` files also escape the no-cast rule of oxlint.
+- **Where:** `apps/web/src/lib/api/brands.ts`, `apps/web/src/pages/poems/[slug].astro`, `apps/web/src/pages/poets/[slug].astro`, `apps/web/src/pages/poets/index.astro`, `apps/web/src/lib/seo/taxonomy-page-config.ts`
+- **Why it's unusual:** the brands suggest a validation that never happens. A lint-disable in `taxonomy-page-config.ts` claims "the route validates each slug before the lookup builds its brand". But the taxonomy routes pass `Astro.params.slug` straight through. Casts in `.astro` files also escape the no-cast rule of oxlint.
 - **Normal approach:** `v.safeParse` at the route with a 404 on failure, or plain `string`, since the API already validates and its 400 becomes a 404.
 - **Status:** Needs review
 
 ### The API's tests use homemade snapshot, randomness, and skip tooling
 
 - **What:** an xorshift `Rng` drives the "never panics" loops, and DB tests return early, and so pass, when `QAFIYAH_TEST_*` is unset.
-- **Where:** `apps/api/src/test_support.rs`, `apps/api/tests/db.rs`, `apps/api/src/domain/search.rs`
+- **Where:** `apps/api/src/test_support.rs`, `apps/api/tests/db.rs`, `apps/api/src/features/search/service.rs`
 - **Why it's unusual:** each piece is a homemade version of a standard crate. `rand` is already a dependency, and a skipped DB test shows up as a pass.
 - **Normal approach:** `insta::assert_json_snapshot!`, `proptest` (or a seeded `rand` RNG), and `#[ignore = "needs QAFIYAH_TEST_*"]`.
 - **Status:** Needs review
@@ -293,15 +285,15 @@ These departures are not approved yet. A full scan found them on 2026-09-24. The
 ### Poets are served from two stores with different count types
 
 - **What:** `GET /poets` reads the search index, while `GET /poets/{slug}` and `/poets/slugs` read Postgres.
-- **Where:** `apps/api/src/routes/poets.rs`, `apps/api/src/search_index/poets.rs`, `apps/api/src/db/poets.rs`, `apps/api/generated/openapi/openapi.json`
-- **Why it's unusual:** the two reads can disagree on counts until a reindex. The contract also shows the same `poemsCount` as `int64` in `PoetListItem`, and as `int32` in `PoetStats`.
+- **Where:** `apps/api/src/features/poets/handlers.rs`, `apps/api/src/features/search/index/poets.rs`, `apps/api/src/features/poets/repository.rs`, `apps/api/generated/openapi/openapi.json`
+- **Why it's unusual:** the two reads can disagree on counts until a reindex. The contract also shows the same `poemCount` as `int64` in `PoetSummary`, and as `int32` in `Poet`.
 - **Normal approach:** one source per resource, or at least one type for the shared field.
 - **Status:** Needs review
 
 ### The footer is one React island
 
 - **What:** `<Footer client:idle />` hydrates the whole footer, static links included, only to host `RandomPoemButton`, the theme menu, and the links menu. The links menu renders its content in place and always mounted (Radix `forceMount`), hidden by CSS while closed, so every link stays in the server HTML.
-- **Where:** `apps/web/src/layouts/layout.astro`, `apps/web/src/components/footer.tsx`
+- **Where:** `apps/web/src/layouts/layout.astro`, `apps/web/src/components/layout/footer.tsx`
 - **Why it's unusual:** static markup ships as JavaScript on every page. Because the footer wraps itself in `IslandErrorBoundary fallback={null}`, a crash in the button removes the entire footer.
 - **Normal approach:** a `footer.astro` with one small island.
 - **Status:** Needs review
@@ -316,32 +308,32 @@ These departures are not approved yet. A full scan found them on 2026-09-24. The
 
 ### The account control is mounted twice, and the two copies share one session request
 
-- **What:** the nav renders `<AccountControl client:load compact />` and `<AccountControl client:load />` as separate React roots. Both call `loadViewer()` from `lib/viewer-session.ts`, which sends one `/api/me` request for the page and gives both the same result. So the hint cookie, the cached viewer, and the avatar are written once.
-- **Where:** `apps/web/src/components/layout/nav.astro`, `apps/web/src/components/layout/account-control.tsx`, `apps/web/src/lib/viewer-session.ts`
+- **What:** the nav renders `<AccountControl client:load compact />` and `<AccountControl client:load />` as separate React roots. Both call `loadCurrentUser()` from `lib/account/current-user.ts`, which sends one `/api/me` request for the page and gives both the same result. So the signed-in hint cookie, the cached user, and the avatar are written once.
+- **Where:** `apps/web/src/components/layout/nav.astro`, `apps/web/src/components/layout/account-control.tsx`, `apps/web/src/lib/account/current-user.ts`
 - **Why it's unusual:** one control is two islands, and they share the request through a module-level promise. The promise lasts one page, because the site has no client-side router. A signed-out visitor still sends the request: when the accounts API fails, `/api/me` answers 204 and the hint cookie is cleared, so only the request on the next page can bring the control back.
 - **Normal approach:** one island styled responsively.
 - **Status:** Needs review
 
 ### Filter URL state re-implements nuqs's array parser
 
-- **What:** the five filter params are stored as plain strings, then split and joined by hand with `splitCsvIds` and `createCsvFilterSetter`.
+- **What:** the five filter params are stored as plain strings, then split and joined by hand with `splitCsvSlugs` and `createCsvFilterSetter`.
 - **Where:** `apps/web/src/components/search/use-search.tsx`, `apps/web/src/lib/search/csv-filters.ts`
 - **Why it's unusual:** nuqs ships a parser for exactly this.
 - **Normal approach:** `useQueryStates` with `parseAsArrayOf(parseAsString).withDefault([])` per filter.
 - **Status:** Needs review
 
-### Search results use two load-more patterns and constant flags
+### Search results use two load-more patterns
 
-- **What:** poets load more through a hand-rolled IntersectionObserver, in a horizontal row. Its two rows are built by a filter on `index % 2`. Poems load more through a button. `wantPoems` and `wantPoets` are hard-coded `true`, but are passed through three components.
-- **Where:** `apps/web/src/components/search/sections.tsx`, `apps/web/src/components/search/use-search.tsx`, `apps/web/src/components/search/search-container.tsx`, `apps/web/src/components/search/filters.tsx`
-- **Why it's unusual:** one results page has two load-more UIs, and the flags leave dead branches.
-- **Normal approach:** one load-more pattern, CSS `grid-flow-col grid-rows-2` for two rows, and no constant flags.
+- **What:** poets load more through a hand-rolled IntersectionObserver, in a horizontal row. Its two rows are built by a filter on `index % 2`. Poems load more through a button.
+- **Where:** `apps/web/src/components/search/sections.tsx`, `apps/web/src/components/search/use-search.tsx`, `apps/web/src/components/search/search-container.tsx`
+- **Why it's unusual:** one results page has two load-more UIs.
+- **Normal approach:** one load-more pattern, and CSS `grid-flow-col grid-rows-2` for two rows.
 - **Status:** Needs review
 
 ### `lib/seo` fetches data and holds page copy
 
 - **What:** the SEO layer loads taxonomy data. It holds page headings and empty-state text in config tables whose values are functions. The sitemap imports its data loading from there.
-- **Where:** `apps/web/src/lib/seo/taxonomy-pages.ts`, `apps/web/src/lib/seo/taxonomy-copy.ts`, `apps/web/src/pages/sitemap/taxonomies.xml.ts`, and `apps/web/src/pages/[taxonomy]/[slug].astro`
+- **Where:** `apps/web/src/lib/seo/taxonomy-pages.ts`, `apps/web/src/lib/seo/taxonomy-page-config.ts`, `apps/web/src/pages/sitemap/taxonomies.xml.ts`, and `apps/web/src/pages/[taxonomy]/[slug].astro`
 - **Why it's unusual:** metadata builders that reach into `lib/server` couple SEO to data access, and what a taxonomy page renders is spread over three files.
 - **Normal approach:** pages (or `lib/server`) fetch the data, and `lib/seo` only turns the data it is given into a title, description, and JSON-LD.
 - **Status:** Needs review
@@ -364,8 +356,8 @@ These departures are not approved yet. A full scan found them on 2026-09-24. The
 
 ### Plan limits are hard-coded in the developer page
 
-- **What:** `RATE_LIMIT_PLANS` hard-codes 60 anonymous and 500 free requests per hour, values the API owns (`ANON_REQUESTS` and the `plans` rows).
-- **Where:** `apps/web/src/lib/constants/developer-docs.ts`, `apps/web/src/components/prose/rate-limits/en.astro`, `apps/web/src/components/prose/rate-limits/ar.astro`, `apps/web/src/pages/account/index.astro`
+- **What:** `PLAN_REQUEST_LIMITS` hard-codes 60 anonymous and 500 free requests per hour, values the API owns (`ANONYMOUS_HOURLY_REQUEST_LIMIT` and the `plans` rows).
+- **Where:** `apps/web/src/components/prose/developer-docs.ts`, `apps/web/src/components/prose/rate-limits/en.astro`, `apps/web/src/components/prose/rate-limits/ar.astro`, `apps/web/src/pages/account/index.astro`
 - **Why it's unusual:** it creates two sources of truth that can drift. The account page already shows the real value from the API, right above the table.
 - **Normal approach:** read the limits from the API, or share one constant.
 - **Status:** Needs review
@@ -405,7 +397,7 @@ These departures are not approved yet. A full scan found them on 2026-09-24. The
 ### Styling does the same things several ways
 
 - **What:** inline `style` objects repeat Tailwind classes on the same element. `design-tokens.ts` maps names to identical class strings, with a test asserting the mapping. `dir="rtl"` is set on inner elements under an `<html dir="rtl">`.
-- **Where:** `apps/web/src/components/ui-extended/select.tsx`, `apps/web/src/components/search/highlighted-text.tsx`, `apps/web/src/lib/constants/design-tokens.ts`, `apps/web/src/layouts/layout.astro`
+- **Where:** `apps/web/src/components/ui-extended/select.tsx`, `apps/web/src/components/search/highlighted-text.tsx`, `apps/web/src/styles/design-tokens.ts`, `apps/web/src/layouts/layout.astro`
 - **Why it's unusual:** with several ways to do each of these things, a reader cannot tell which is the convention.
 - **Normal approach:** Tailwind utilities and `@theme` tokens used directly, and `dir` only on the root.
 - **Status:** Needs review
@@ -420,8 +412,8 @@ These departures are not approved yet. A full scan found them on 2026-09-24. The
 
 ### Snippets highlight the whole poem and the API picks the verse
 
-- **What:** the poem search highlights the whole `content` field, as Elasticsearch did with `number_of_fragments: 0`. Then `domain/search.rs` splits it into its stored rows (joined by a newline in the index). It balances the `<mark>` tags across hemistichs and rows again, and keeps the row with the longest marked run.
-- **Where:** `apps/api/src/search_index/highlight.rs`, `apps/api/src/search_index/poems.rs` (`marks`), `apps/api/src/domain/search.rs` (`poem_snippet`, `balanced_rows`), `docs/search.md` ("Snippets")
+- **What:** the poem search highlights the whole `content` field, as Elasticsearch did with `number_of_fragments: 0`. Then `search/service.rs` splits it into its stored rows (joined by a newline in the index). It balances the `<mark>` tags across hemistichs and rows again, and keeps the row with the longest marked run.
+- **Where:** `apps/api/src/features/search/index/highlight.rs`, `apps/api/src/features/search/index/poems.rs` (`marks`), `apps/api/src/features/search/service.rs` (`poem_snippet`, `balanced_rows`), `docs/search.md` ("Snippets")
 - **Why it's unusual:** a search library's highlighter picks and ranks fragments. Here it marks the full text, and Rust makes the choice again. The measurements below were made on Elasticsearch:
   - Measured on 2026-10-02 over 180 queries on the dev index, whole-field highlighting costs the same as one fragment of 120 characters: a mean of 28.9 ms against 30.5 ms, and 5.9 ms with no highlighting.
   - While rows were joined by `*`, no fragmenter could cut on the row separator. Rows are now joined by a newline, which a sentence boundary scanner may cut on. So one fragment for each row is worth a measurement.
@@ -433,39 +425,47 @@ These departures are not approved yet. A full scan found them on 2026-09-24. The
 
 ## API (`apps/api`)
 
+### The API's feature modules sit under `src/features/`
+
+- **What:** the feature modules (`poems`, `poets`, `taxonomies`, `feelings`, `word_endings`, `translations`, `search`, `short_links`, `site`, `accounts`) are in `src/features/`, so their paths read `crate::features::poems`. The shared code (`http`, `rate_limit`, `observability`, `config`, `database`, `state`) stays at the top of `src/`.
+- **Where:** `apps/api/src/features/`, `apps/api/src/lib.rs`
+- **Why:** the maintainer wants the features apart from the shared code at a glance, in one folder.
+- **Normal approach:** a Rust crate puts each feature module directly under `src/`, so the crate root lists the features and the shared modules side by side.
+- **Date:** 2026-12-17
+
 The API is not only a thin database connector. The crate has no doc comments beyond the field descriptions of its public response types, so these entries are its module-level intent. Read them before you assume that something is accidental.
 
 ### Client address comes from proxy headers only behind the web nginx
 
 - **What:** `client_ip.rs` resolves the caller from `CF-Connecting-IP`, falling back to the last `X-Forwarded-For` hop, and to a single shared bucket when neither is present. For an internal-key request, `forwarded` reads only `CF-Connecting-IP`, and a missing header means no visitor limit rather than a shared bucket.
-- **Where:** `apps/api/src/client_ip.rs`, `apps/api/src/config.rs`, `apps/mcp/src/forwarding.rs`, `apps/mcp/src/config.rs`, `docker-compose.yml`, `docker-compose.dev.yml`
-- **Why:** the headers are honored only when the immediate peer of the connection is in `TRUSTED_PROXIES`, which each Compose file sets to that environment's dedicated `backend` subnet (#353). The API and the MCP server refuse to start in production without it, and `bun run dev` leaves it unset, so no peer is trusted there. Only the API, the web container, and the MCP server are on that network. The web nginx sets the header for `api.qafiyah.com` and `mcp.qafiyah.com`, and its Astro proxy sets it for website visitors. The MCP server applies the same peer check before it forwards an address to the API. A caller outside that subnet is counted by its own peer address. So a lateral container on the default bridge cannot forge the header.
+- **Where:** `apps/api/src/http/client_ip.rs`, `apps/api/src/config.rs`, `apps/mcp/src/client_ip.rs`, `apps/mcp/src/config.rs`, `docker-compose.yml`, `docker-compose.dev.yml`
+- **Why:** the headers are honored only when the immediate peer of the connection is in `TRUSTED_PROXIES`, which each Compose file sets to that environment's dedicated `backend` subnet (#353). The API and the MCP server refuse to start in production without it, and `bun run dev` leaves it unset, so no peer is trusted there. Only the API, the web container, and the MCP server are on that network. The web nginx sets the header for `api.qafiyah.com` and `mcp.qafiyah.com`, and its Astro proxy sets it for website visitors. The MCP server applies the same peer check before it forwards a client IP address to the API. A caller outside that subnet is counted by its own peer address. So a lateral container on the default bridge cannot forge the header.
 - **Normal approach:** trust the forwarding headers from any peer behind a single reverse proxy.
 - **Date:** 2025-04-13
 
 ### API key lookups are cached, misses included
 
-- **What:** `accounts/` resolves an `x-api-key` to a `Caller`. It joins `api_keys` to `users` to `plans` in the separate `qafiyah_accounts` database, behind a 60-second in-memory cache that also caches misses.
-- **Where:** `apps/api/src/accounts/cache.rs`, `apps/api/src/accounts/keys.rs`
+- **What:** `accounts/` resolves an `x-api-key` to an `ApiKeyClient`. It joins `api_keys` to `users` to `plans` in the separate `qafiyah_accounts` database, behind a 60-second in-memory cache that also caches misses.
+- **Where:** `apps/api/src/features/accounts/api_keys/cache.rs`, `apps/api/src/features/accounts/api_keys/service.rs`
 - **Why:** caching misses stops key spraying from becoming a database amplifier.
   - Known keys and misses sit in two separate maps. At its ceiling, a map first drops its expired entries, then flushes completely instead of evicting. So a flood of unknown keys can flush only the misses, never a known key. Entries rebuild cheaply, and the ceiling only limits memory under spraying.
-  - A key that is not in the cache costs a lookup, and lookups have their own budget: `KEY_LOOKUP_REQUESTS` (300) an hour for each /64 or IPv4 address, and ten times that for each /48. Past it, the request is anonymous and the database is not queried.
-  - Only a key with the exact shape that `keys::generate` emits (`qaf_` and 32 ASCII alphanumerics) reaches the cache or the database. Anything else is anonymous.
-  - A 500 ms timeout limits a lookup that hangs or fails, and the cache keeps it as a 5-second miss. So an accounts outage costs one probe for each key in each TTL, not one stall for each request.
+  - A key that is not in the cache costs a lookup, and lookups have their own budget: `API_KEY_LOOKUP_HOURLY_REQUEST_LIMIT` (300) an hour for each /64 or IPv4 address, and ten times that for each /48. Past it, the request is anonymous and the database is not queried.
+  - Only a key with the exact shape that `api_keys::service::generate_api_key` emits (`qaf_` and 32 ASCII alphanumerics) reaches the cache or the database. Anything else is anonymous.
+  - A 500 ms timeout limits a lookup that hangs or fails, and the cache keeps it as a 5-second miss. So an accounts outage costs one probe for each key in each cache lifetime, not one stall for each request.
 - **Normal approach:** query the database per request, or use an LRU cache crate with per-entry eviction.
 - **Date:** 2026-09-21
 
 ### Every rate limit is checked in one pass
 
-- **What:** `Limiter::check_all` evaluates every applicable limit together, and increments every bucket or none.
+- **What:** `Limiter::check_limits` evaluates every applicable limit together, and increments every bucket or none.
   - A refused request adds no bucket. So a caller who rotates addresses past a ceiling cannot grow the map toward its flush.
-  - When the map still fills with live windows, the per-address buckets (`Ip`, `KeyedIp`, `KeyLookup`, `Visitor`) are dropped first. So users' quotas and the /48 caps survive. Only a map that is still full after that is cleared.
+  - When the map still fills with live windows, the per-address buckets (`AnonymousIp`, `UserIp`, `ApiKeyLookupIp`, `VisitorIp`, `McpIp`) are dropped first. So users' quotas and the /48 caps survive. Only a map that is still full after that is cleared.
   - IPv4 has no aggregate bucket, so its per-address counts do reset on such a drop. To force one takes the allowed requests of about 14 new /48s, and uses up those /48s for the rest of the hour.
-- **Where:** `apps/api/src/rate_limit.rs`
+- **Where:** `apps/api/src/rate_limit/`
 - **Why:** a keyed caller has three limits:
-  - the plan's `requests` for each `WINDOW_SECONDS`, counted on `users.id`
-  - the plan's `burst` for each `BURST_WINDOW_SECONDS`, counted on the same user
-  - the plan's `ip_ceiling`, counted on the client address, and ten times that on the /48 of an IPv6 address. It is left out when the plan has no ceiling (only `free` has one). It is also left out when the address cannot be resolved, so that such callers do not all fall into one bucket.
+  - the plan's `hourly_request_limit` for each `SECONDS_PER_HOUR`, counted on `users.id`
+  - the plan's `per_second_request_limit` for each `PER_SECOND_WINDOW_SECONDS`, counted on the same user
+  - the plan's `hourly_ip_request_limit`, counted on the client address, and ten times that on the /48 of an IPv6 address. It is left out when the plan has no ceiling (only `free` has one). It is also left out when the address cannot be resolved, so that such callers do not all fall into one bucket.
 
   The clock is read again after the key lookup. A request that still carries an older time counts against the newer window, and never replaces it.
 
@@ -476,44 +476,44 @@ The API is not only a thin database connector. The crate has no doc comments bey
 
 ### The anonymous limit depends on the environment
 
-- **What:** callers without a key share a bucket for each address: a /64 for an IPv6 caller, and its /48 shares ten times that. `ANON_REQUESTS` sets the size. It defaults to 60 under `ENVIRONMENT=production`, and to an unlimited value elsewhere.
-- **Where:** `apps/api/src/config.rs::anon_requests`
+- **What:** callers without a key share a bucket for each address: a /64 for an IPv6 caller, and its /48 shares ten times that. `ANONYMOUS_HOURLY_REQUEST_LIMIT` sets the size. It defaults to 60 under `ENVIRONMENT=production`, and to an unlimited value elsewhere.
+- **Where:** `apps/api/src/config.rs::anonymous_hourly_request_limit`
 - **Why:** outside production there is no Cloudflare in front, so every caller would share one bucket.
 - **Normal approach:** one fixed default in every environment.
 - **Date:** 2026-09-21
 
 ### Internal keys bypass rate limiting and the accounts database
 
-- **What:** `API_KEY_INTERNAL` and `API_KEY_FULL` skip every limit, and never touch the accounts database. Every caller gets the same response body (no scope, no capping, no `Vary: x-api-key`).
+- **What:** `STATIC_API_KEY_INTERNAL` and `STATIC_API_KEY_FULL` skip every limit, and never touch the accounts database. Every caller gets the same response body (no scope, no capping, no `Vary: x-api-key`).
   - One exception: an internal-key request that carries a visitor address, forwarded by a trusted peer, counts against that visitor. The website's search proxy sets that address.
-  - The visitor limit is `VISITOR_REQUESTS` an hour for each /64 or IPv4 address, and ten times that for each /48, in buckets separate from those of anonymous callers.
-  - The MCP key (`API_KEY_MCP`) is neither internal nor unlimited. It never touches the accounts database either, and the account routes refuse it. Its calls count against the caller's address that the MCP server forwards, and against an hourly and a per-second total for all MCP calls (`MCP_REQUESTS` and `MCP_BURST`). The address limit is `MCP_ADDRESS_REQUESTS` (600) an hour for each /64 or IPv4 address, and ten times that for each /48, in buckets of their own, with one shared bucket when there is no address.
-  - With the default limits, one address can spend at most 3% of the hourly total. But 34 IPv4 addresses, or 4 IPv6 /48s, can spend all of it. MCP then refuses every caller until the next hour starts. The `MCP budget` alert reports this, and the response is a Cloudflare block of the top addresses (`apps/observability/AGENTS.md`).
-- **Where:** `apps/api/src/auth.rs`, `apps/api/src/rate_limit.rs`, `apps/api/src/client_ip.rs`, `apps/api/src/config.rs`
+  - The visitor limit is `VISITOR_HOURLY_REQUEST_LIMIT` an hour for each /64 or IPv4 address, and ten times that for each /48, in buckets separate from those of anonymous callers.
+  - The MCP key (`STATIC_API_KEY_MCP`) is neither internal nor unlimited. It never touches the accounts database either, and the account routes refuse it. Its calls count against the client IP address that the MCP server forwards, and against an hourly and a per-second total for all MCP calls (`MCP_HOURLY_REQUEST_LIMIT` and `MCP_PER_SECOND_REQUEST_LIMIT`). The address limit is `MCP_HOURLY_IP_REQUEST_LIMIT` (600) an hour for each /64 or IPv4 address, and ten times that for each /48, in buckets of their own, with one shared bucket when there is no address.
+  - With the default limits, one address can spend at most 3% of the hourly total. But 34 IPv4 addresses, or 4 IPv6 /48s, can spend all of it. MCP then refuses every caller until the next hour starts. The `MCP budget` alert reports this, and the response is a Cloudflare block of the top IP addresses (`apps/observability/AGENTS.md`).
+- **Where:** `apps/api/src/features/accounts/api_keys/static_api_keys.rs`, `apps/api/src/rate_limit/`, `apps/api/src/http/client_ip.rs`, `apps/api/src/config.rs`
 - **Why:** an accounts outage harms the portal, not the website. During such an outage, a keyed caller falls back to the anonymous bucket, and is not refused. This matches the crawler policy that the API serves from `well-known/robots.api.txt`. The visitor limit exists because the proxy's only other limit for each visitor, nginx's `limit_req`, counts the exact address. So an IPv6 visitor could rotate inside a /64 without a limit. Only a forwarded address counts, never the connection's own. So the site's server-side renders stay unlimited, and crawlers are never limited.
 - **Normal approach:** resolve every key, internal ones included, through the same accounts lookup and plan limits.
 - **Date:** 2026-06-30, visitor limit 2026-09-28
 
 ### Key revocation, plan changes, and usage are eventually consistent
 
-- **What:** resolved keys are kept for `API_KEY_CACHE_TTL_SECONDS` (up to 60 seconds), with no invalidation across processes. The `usage_hourly` counters are in memory. They flush once a minute, and drop that minute when a flush fails.
-- **Where:** `apps/api/src/accounts/cache.rs`, `apps/api/src/accounts/usage.rs`
-- **Why:** a revoked key keeps working until its entry expires in each replica; shortening the TTL trades a larger database load for a smaller window. Usage is a reporting number, not billing, so a failed flush is not retried.
+- **What:** resolved keys are kept for `API_KEY_CACHE_LIFETIME_SECONDS` (up to 60 seconds), with no invalidation across processes. The `usage_hourly` counters are in memory. They flush once a minute, and drop that minute when a flush fails.
+- **Where:** `apps/api/src/features/accounts/api_keys/cache.rs`, `apps/api/src/features/accounts/usage/service.rs`
+- **Why:** a revoked key keeps working until its entry expires in each replica; shortening the lifetime trades a larger database load for a smaller window. Usage is a reporting number, not billing, so a failed flush is not retried.
 - **Normal approach:** invalidate across processes through a shared cache, and write usage per request or retry failed writes.
 - **Date:** 2026-09-21
 
 ### `/account/*` is protected three ways
 
-- **What:** denied at the edge, guarded by `API_KEY_INTERNAL` alone, and merged outside both the `cached` and `limited` routers, with `no-store` on every response.
-- **Where:** `apps/web/nginx.conf` (404 for `^~ /account` on `api.qafiyah.com`), `apps/api/src/routes/account.rs::guard`, `apps/api/src/auth.rs::Keys::is_internal`
-- **Why:** `guard` accepts only what `Keys::is_internal` matches. So neither a user's own API key nor `API_KEY_FULL` opens it. This is true although `API_KEY_FULL` skips the limiter on `/v1`, and a user's key raises its quota there. Staying outside `cached` means that `cache::layer` never puts `private, max-age=300` on a session payload. Any one of the three would usually be enough. The point is that a mistake in one is survivable, because a shared-cache hit is served without ever reaching the origin.
+- **What:** denied at the edge, guarded by `STATIC_API_KEY_INTERNAL` alone, and merged outside both the `cached` and `limited` routers, with `no-store` on every response.
+- **Where:** `apps/web/nginx.conf` (404 for `^~ /account` on `api.qafiyah.com`), `apps/api/src/features/accounts/handlers.rs::require_internal_api_key`, `apps/api/src/features/accounts/api_keys/static_api_keys.rs::StaticApiKeys::is_internal`
+- **Why:** `require_internal_api_key` accepts only what `StaticApiKeys::is_internal` matches. So neither a user's own API key nor `STATIC_API_KEY_FULL` opens it. This is true although `STATIC_API_KEY_FULL` skips the limiter on `/v1`, and a user's key raises its quota there. Staying outside `cached` means that `http::cache::add_etag` never puts `private, max-age=300` on a session payload. Any one of the three would usually be enough. The point is that a mistake in one is survivable, because a shared-cache hit is served without ever reaching the origin.
 - **Normal approach:** a single auth middleware on the routes.
 - **Date:** 2026-09-21
 
-### `users::upsert` trusts its caller about email verification
+### `users::service::upsert_user` trusts its caller about email verification
 
-- **What:** `accounts/users.rs::upsert` does not check verification; `exchange.ts` in web requires Google's `email_verified` to be true and GitHub's email to be both primary and verified.
-- **Where:** `apps/api/src/accounts/users.rs`, `apps/web/src/lib/server/oauth/exchange.ts`
+- **What:** `accounts/users/service.rs::upsert_user` does not check verification; `exchange.ts` in web requires Google's `email_verified` to be true and GitHub's email to be both primary and verified.
+- **Where:** `apps/api/src/features/accounts/users/service.rs`, `apps/web/src/lib/server/account/oauth/exchange.ts`
 - **Why:** web owns OAuth, so it is the side that sees the provider's claims. Linking accounts by email without the check is an account-takeover vector.
   - The upsert resolves by `(provider, provider_uid)` first, and updates the email of that account. So a change of email at the provider keeps the same account and its keys.
   - When the new email already belongs to a different account, the upsert is refused with a 409 `EMAIL_TAKEN`. It does not merge the accounts, and the keys of both accounts stay as they were.
@@ -528,24 +528,16 @@ The API is not only a thin database connector. The crate has no doc comments bey
 - **Normal approach:** fix lint and format findings in place.
 - **Date:** 2026-09-23
 
-### `js.rs` mirrors JavaScript runtime semantics
-
-- **What:** ECMAScript's whitespace set and integer-safe number serialization, reimplemented in Rust.
-- **Where:** `apps/api/src/js.rs`
-- **Why:** the TS client must see exactly what JavaScript would produce. These are not general text utilities; don't reach for them outside that purpose.
-- **Normal approach:** Rust's own `char::is_whitespace` and `serde_json` number output.
-- **Date:** 2026-09-14
-
 ### The poem list picks its SQL shape for the planner
 
 - **What:** the poem list has these special cases:
-  - `resolve_ids` turns the slugs of every filter into ids, with one small query for each filter, pipelined on one connection. `list` returns an empty page without a query on `poems` when a filter matches no id.
-  - `matching` builds `column = $n` for one id, and `column = ANY($n)` for several, always behind the shown-primary condition.
+  - `list_filter_ids` turns the slugs of every filter into ids, with one small query for each filter, pipelined on one connection. `list` returns an empty page without a query on `poems` when a filter matches no id.
+  - `build_filter_condition` builds `column = $n` for one id, and `column = ANY($n)` for several, always behind the primary-and-not-hidden condition.
   - The ids of the page are picked in an `IN` subquery, ordered and limited, before poets and meters are joined.
-  - The list rows, the count of several combined filters, and the grouped counts of the facets are sent unnamed through `db::Uncached`. Every other query is a cached prepared statement.
+  - The list rows, the count of several combined filters, and the grouped counts of the facets are sent unnamed through `database::Uncached`. Every other query is a cached prepared statement.
   - The total is the sum of the filter's `*_stats` rows (added up in Rust) when there is one filter, and of `meter_stats` when there is none. It is `COUNT(*)` only when several filters combine.
   - The facets group the matching poems by the counted column, and attach names and slugs from the taxonomy table, read in name order.
-- **Where:** `apps/api/src/db/poems.rs`, `apps/api/src/db/mod.rs` (`Uncached`), `apps/api/src/db/taxonomy.rs`, `scripts/db/sql/refresh-taxonomy-stats.sql`
+- **Where:** `apps/api/src/features/poems/repository.rs`, `apps/api/src/database.rs` (`Uncached`), `apps/api/src/features/taxonomies/repository.rs`, `scripts/db/sql/refresh-taxonomy-stats.sql`
 - **Why:** each special case is a measured planner win on the corpus.
   - Concrete ids let the planner read its statistics. With slug subqueries, a filter that matched no poem, or only a rare combination, walked every poem in id order: 113 to 145 ms before, 2 to 5 ms now (#127).
   - A scalar for one id lets Postgres walk the `(facet, id)` partial index in id order, and stop at the page. `= ANY` walks every poem, and `IN` joins and sorts every match. The last page of one theme takes 9.8 ms, against 44.9 ms with `= ANY` (#142). Its middle page takes 5.0 ms, against 22.7 ms with `IN`.
@@ -559,7 +551,7 @@ The API is not only a thin database connector. The crate has no doc comments bey
 ### Famous lines rank by an era group with constant scores
 
 - **What:** a poem search of three words or more puts the poems that hold the words as a phrase above every other result. It is a `dis_max`. Its verbatim side is a constant score for each era (101 to 109 million, with the oldest classical era highest). Its other side is the tier ladder. Exact search orders its hits in the same way.
-- **Where:** `apps/api/src/search_index/poems.rs` (`verbatim_first`), `docs/search.md` ("Relevance")
+- **Where:** `apps/api/src/features/search/index/poems.rs` (`verbatim_first`), `docs/search.md` ("Relevance")
 - **Why:** many later poems quote a famous line, often as their title, and BM25 ranks the short later quotation first. The catalog has no popularity or citation data, and the production database stays read-only for the API. So the era of the poem is the only signal of where a line comes from. Measured on 76 famous lines, the source poem was first in 46 before, and in 67 after (exact search: 43 and 72). The constants are far above every tier score, so the group is a strict band. They also show in the `relevance` field.
 - **Normal approach:** a popularity or canonical-source field fed to a `rank_feature` or a `function_score`.
 - **Date:** 2026-10-02
@@ -567,7 +559,7 @@ The API is not only a thin database connector. The crate has no doc comments bey
 ### Request words are dropped from a ranked search
 
 - **What:** before a ranked poem or poet search, the query builder drops a closed list of words that describe the request, not the poem (`قصيدة`, `قصائد`, `ابيات`, `شعر`, `ديوان`, `الشاعر`, `كلمات`, `شرح`, and a few spellings), when they lead the query, and `للشاعر` anywhere. It keeps them when nothing else is left, and in an exact search. A poem search also drops `عن` right after a dropped word (`قصيدة عن الأم` searches `الأم`), and then adds no poet clause. When a word was dropped, the poems of a poet whose name is the rest of the query rank above every text match.
-- **Where:** `apps/api/src/search_index/rules.rs` (`without_request_words`, `asked_topic`, `tier::WHOLE_POET_NAME`)
+- **Where:** `apps/api/src/features/search/index/rules.rs` (`without_request_words`, `topic_after_about_word`, `tier::WHOLE_POET_NAME`)
 - **Why:** readers type the request the way they would ask a person (`قصائد محمود درويش`, `قصيدة بانت سعاد`). Every word counts toward the recall floor and the tiers, so a request word made a poem that held it rank first, and made a poet search list no one. The words are real poem words, so a stop filter would drop them from every query, and leave a query of one such word empty. Only 594 of 5.85 million verses begin with `شعر`, and fewer with the others, and the rest of such a line still matches as a phrase.
 - **Normal approach:** search the query as typed, or remove stopwords with the analyzer.
 - **Date:** 2026-12-05
@@ -579,7 +571,7 @@ Paths are relative to `apps/web/src/` unless they start at the repo root.
 ### Copied poem selections end with the poem's link, and selected verses offer a share button
 
 - **What:** copying any text inside the poem copies the selected lines, one on each line with a blank line between verses, then a blank line, the poet, and the poem's link. When the selection stops changing for a moment, a share button fades in under the last selected verse, and it moves as the selection changes. It opens the share sheet with the selected verse lines, the poet, and the poem's link. A selection that runs past the poem shares only its verse lines. A selection of more than 500 characters shows no button. The copy poem button in the toolbar is separate. It copies the whole poem in the same layout, the poet, and the link.
-- **Where:** `components/poem-display.tsx`, `components/poem-copy.ts`, `components/share.tsx`, `lib/constants/copy.ts`, `lib/constants/config.ts` (`SHARE_QUOTE_MAX_LENGTH`, `SHARE_BUTTON_DELAY_MS`)
+- **Where:** `components/poem/poem-display.tsx`, `components/poem/poem-copy.ts`, `components/share.tsx`, `lib/poems/poem-text.ts` (`SELECTED_VERSES_SHARE_MAX_LENGTH` and `SHARE_BUTTON_DELAY_MILLISECONDS` sit at the top of `poem-display.tsx`)
 - **Why:** issue #304 requests attribution so copied verses keep a link to their source. Most readers select and copy a few lines, and do not use the button. The link is the plain poem URL, with no highlight fragment. Issue #381 adds the share button:
   - The button is positioned inside the poem, so it scrolls with the page. A `ResizeObserver` on the verses places it again when the font size, the spacing, or the window changes the layout.
   - Telegram refuses a share link of more than about 4,000 characters. That is about 700 Arabic letters with tashkeel, so the cap is 500.
@@ -588,20 +580,20 @@ Paths are relative to `apps/web/src/` unless they start at the repo root.
 
 ### Two API clients, and no key ever reaches the browser
 
-- **What:** `apiServer` calls the internal API URL with `INTERNAL_API_KEY`, for server-side rendering. `apiBrowser` has no key, and calls `/api/v1` on the page's own origin. That is a proxy:
+- **What:** `apiServer` calls the internal API URL with `STATIC_API_KEY_INTERNAL`, for server-side rendering. `apiBrowser` has no key, and calls `/api/v1` on the page's own origin. That is a proxy:
   - It forwards only the paths on the allowlist: `search`, `poems/random`, and the `poems` and `poems/facets` lists that the poet page fetches again in place. It forwards those two only for a request that names exactly one poet.
   - It attaches the internal key on the server.
   - It also attaches the visitor's address, from the `X-Real-IP` that nginx sets, and the API limits the rate of that address.
-- **Where:** `lib/server/client.ts`, `lib/api/browser-client.ts`, `pages/api/v1/[...path].ts`, `lib/api/proxy-handler.ts`, `lib/api/proxy-allowlist.ts`
+- **Where:** `lib/server/client.ts`, `lib/api/browser-client.ts`, `pages/api/v1/[...path].ts`, `lib/api/proxy/handler.ts`, `lib/api/proxy/allowlist.ts`
 - **Why:** the allowlist is the security boundary: without it the route would be an unauthenticated tunnel to the whole corpus. Don't use one client from the other's context, and don't widen the allowlist without reading the API rate-limiting entries above.
 - **Normal approach:** the browser calls the public API directly.
 - **Date:** 2026-09-21
 
 ### Web owns identity; the API owns the accounts database
 
-- **What:** OAuth, the `qaf_session` cookie, and every account screen are in web. Web never connects to Postgres. It calls `/account/*` on the API over the internal Docker network.
-- **Where:** `lib/server/oauth/`, `lib/server/session.ts`, `pages/auth/`, `pages/account/`, `lib/server/account-client.ts`
-- **Why:** `account-client.ts` is separate from `lib/server/client.ts` because that one bakes `/v1` into its base URL and the account routes are deliberately outside the public contract.
+- **What:** OAuth, the `qafiyah_session` cookie, and every account screen are in web. Web never connects to Postgres. It calls `/account/*` on the API over the internal Docker network.
+- **Where:** `lib/server/account/` (`oauth/`, `session.ts`, `client.ts`), `pages/auth/`, `pages/account/`
+- **Why:** `lib/server/account/client.ts` is separate from `lib/server/client.ts` because that one bakes `/v1` into its base URL and the account routes are deliberately outside the public contract.
 - **Normal approach:** the web server reads its own session and user tables through an auth library's database adapter.
 - **Date:** 2026-09-21
 
@@ -615,7 +607,7 @@ Paths are relative to `apps/web/src/` unless they start at the repo root.
 
 ### New server-side env vars go in `turbo.json`'s `dev.passThroughEnv`
 
-- **What:** every server-side env var is listed in `dev.passThroughEnv` (today `INTERNAL_API_KEY`, the four OAuth variables, and `SESSION_STATE_SECRET`).
+- **What:** every server-side env var is listed in `dev.passThroughEnv` (today `STATIC_API_KEY_INTERNAL`, the four OAuth variables, and `OAUTH_STATE_SECRET`).
 - **Where:** `turbo.json`, `lib/server/env.ts`
 - **Why:** Turborepo gives the dev task an explicit allowlist. So anything missing from it reads as `''` in `env.ts`, and the feature silently behaves as if unconfigured.
 - **Normal approach:** the dev server inherits the whole environment.
@@ -631,27 +623,27 @@ Paths are relative to `apps/web/src/` unless they start at the repo root.
 
 ### A 400 from the API renders as a 404
 
-- **What:** `isNotFoundStatus` treats the API's 400 (a page out of range, a bad slug) the same as its 404. So every `getX` or `getXPage` fetcher returns `null` for either one, and the page rewrites to `/404`.
-- **Where:** `lib/server/api-error.ts`
+- **What:** `isNotFoundStatus` treats the API's 400 (a page out of range, a bad slug) the same as its 404. So every `find*` or `list*` fetcher returns `null` for either one, and the page rewrites to `/404`.
+- **Where:** `lib/server/call-api.ts`
 - **Why:** to a reader, an out-of-range page or a bad slug is a page that does not exist.
 - **Normal approach:** render a 400 as an error page.
 - **Date:** 2026-09-13
 
 ### SSR retries transient network errors only
 
-- **What:** `safeCall` backs off and retries only what `is-transient-network-error.ts` recognizes as a connection-level failure: aborts, `ECONNRESET`-style codes, and the browser's "failed to fetch" messages. It does not retry a real 4xx or 5xx from the API.
-- **Where:** `lib/server/unwrap.ts`, `lib/observability/is-transient-network-error.ts`
+- **What:** `callApi` backs off and retries only what `is-transient-network-error.ts` recognizes as a connection-level failure: aborts, `ECONNRESET`-style codes, and the browser's "failed to fetch" messages. It does not retry a real 4xx or 5xx from the API.
+- **Where:** `lib/server/call-api.ts`, `lib/observability/is-transient-network-error.ts`
 - **Why:** a connection blip is worth a retry; an API error response is a real answer.
 - **Normal approach:** the HTTP client's own retry option, or a retry library.
 - **Date:** 2026-06-27
 
 ### The nav account control renders before hydration from client-side hints
 
-- **What:** `viewer-init.astro` reads the `qaf_viewer=1` hint cookie (not HttpOnly) and the cached viewer in localStorage (`qafiyah-viewer`, which holds a 48px data-URL avatar). Then it sets `data-viewer` and `--viewer-avatar` on `<html>`, before the first paint. The server-rendered markup has the link for a known viewer and a skeleton, and CSS picks one.
-- **Where:** `components/layout/viewer-init.astro`, `components/layout/account-control.tsx`
-- **Why:** pages are cached without cookies, so the server render cannot know the viewer. With this, the control never flashes or moves the navigation.
+- **What:** `user-init.astro` reads the `qafiyah_signed_in=1` signed-in hint cookie (not HttpOnly) and the cached user in localStorage (`qafiyah:current-user`, which holds a 48px data-URL avatar). Then it sets `data-user` and `--user-avatar` on `<html>`, before the first paint. The server-rendered markup has the link for a signed-in user and a skeleton, and CSS picks one.
+- **Where:** `components/layout/user-init.astro`, `components/layout/account-control.tsx`
+- **Why:** pages are cached without cookies, so the server render cannot know the user. With this, the control never flashes or moves the navigation.
   - The hint cookie is set at sign-in, cleared at sign-out, and synced again by `account-control.tsx` from `/api/me`. Keep those states rendering the same markup on the server and on hydration.
-  - Anonymous visitors see no account control. The slot and its navigation `<li>` are hidden unless `data-viewer` is set, and `account-control.tsx` keeps that attribute in step with `/api/me`.
+  - Anonymous visitors see no account control. The slot and its navigation `<li>` are hidden unless `data-user` is set, and `account-control.tsx` keeps that attribute in step with `/api/me`.
   - Accounts serve only API keys for now. So the only way in is `/developers`, linked from the footer and the about page.
 - **Normal approach:** render the control on the client after fetching the session.
 - **Date:** 2026-09-23
@@ -659,7 +651,7 @@ Paths are relative to `apps/web/src/` unless they start at the repo root.
 ### The footer leaves room for X's toolbar only inside X's in-app browser
 
 - **What:** `in-app-browser-init.astro` sets `data-in-app-browser="x"` on `<html>`, before the first paint, when the user agent contains `Twitter for iPhone`. The footer then adds 56px of bottom padding (`in-data-[in-app-browser=x]:pb-14`). Every other browser gets the plain footer.
-- **Where:** `components/layout/in-app-browser-init.astro`, `lib/in-app-browser.ts`, `components/footer.tsx`
+- **Where:** `components/layout/in-app-browser-init.astro`, `lib/browser/in-app-browser.ts`, `components/layout/footer.tsx`
 - **Why:** X's in-app browser on iPhone floats its toolbar over the bottom 64pt of the page, and it does not report the toolbar through `env(safe-area-inset-bottom)`. So the toolbar covers the footer links, and no browser API tells the page. Pages are cached by path, so the server cannot vary the HTML by user agent.
   - X's in-app browser on Android (`TwitterAndroid`) is left out until someone checks whether its toolbar covers the page.
 - **Normal approach:** pad the footer with `env(safe-area-inset-bottom)`, or give every browser the same padding.
@@ -732,7 +724,7 @@ Paths are relative to `apps/web/src/` unless they start at the repo root.
 ### Truncated text uses `truncate-ink`, not `truncate`
 
 - **What:** text that ends in an ellipsis uses the `truncate-ink` utility in `styles/globals.css`, not Tailwind's `truncate`. It clips only sideways, and its inline padding, cancelled by an equal negative margin, moves the clip edge 4 px out on each side. List and search result titles use `line-clamp-ink-2`, which wraps to two lines before the ellipsis and keeps the same inline padding.
-- **Where:** `styles/globals.css`, `components/ui-extended/list-card.tsx`, `components/ui-extended/select.tsx`, `components/prev-next.tsx`, `components/feelings/feeling-verse-item.tsx`, `pages/account/index.astro`
+- **Where:** `styles/globals.css`, `components/ui-extended/list-card.tsx`, `components/ui-extended/select.tsx`, `components/previous-next.tsx`, `components/feelings/feeling-verse-card.tsx`, `pages/account/index.astro`
 - **Why:** Arabic glyphs draw past their own box, and `truncate` clips at the box edge.
   - The tails of a final `ر`, `ز`, and `و` reach past the end of the word, up to 0.125 em in Thmanyah. Text that fits its box lost the tip of its last letter.
   - The hamza in Amiri, and the dots under `ي` and the tails of `و` and `م` in Thmanyah and Scheherazade New, reach above and below the line box. Chrome cut up to 3 px, so a final `ي` lost its dots and read as `ى`.
@@ -747,7 +739,7 @@ Paths are relative to `apps/web/src/` unless they start at the repo root.
   - It keeps them in the URL with nuqs (`history: 'push'`).
   - When a fetch fails, it falls back to a full page load of the same URL.
   - It sends a PostHog `$pageview` itself on each change, and on back or forward.
-- **Where:** `components/poet-poems.tsx`, `components/poet-poem-filters.tsx`, `components/use-list-navigation.ts`, `lib/list-query-client.ts`, `lib/poet-search-params.ts`, `lib/api/proxy-allowlist.ts`, `pages/poets/[slug].astro`
+- **Where:** `components/poet/poet-poems.tsx`, `components/poet/poet-poem-filters.tsx`, `components/is-plain-click.ts`, `components/use-pageview-capture.ts`, `lib/lists/list-query-client.ts`, `lib/poets/poet-search-params.ts`, `lib/api/proxy/allowlist.ts`, `pages/poets/[slug].astro`
 - **Why:** a change of meter, rhyme, or theme keeps the reader's scroll position and focus, which a full page load would reset.
   - It needs the proxy to forward `poems` and `poems/facets`. The proxy does that only for a request that names exactly one poet. So the browser reaches one poet's poems at the visitor rate limit, and never the whole poem list.
   - Pageviews are sent by hand, because PostHog's `defaults: '2026-05-30'` turns on `capture_pageview: 'history_change'`. That compares only the path, so a change of only the query is not captured.
@@ -801,7 +793,7 @@ Paths are relative to `apps/web/src/` unless they start at the repo root.
 ### A middleware serves translated pages with the Arabic page files, not Astro's i18n routing
 
 - **What:** `routeLocale` rewrites `/en/x` to `/x` and sets `Astro.locals.locale`, so both languages render the same page file. It does so only for a locale that `GET /v1/locales` lists, so an unpublished locale is a 404.
-- **Where:** `apps/web/src/lib/server/route-locale.ts`, `apps/web/src/lib/i18n/locales.ts`, `apps/web/src/lib/i18n/page.ts`
+- **Where:** `apps/web/src/lib/server/route-locale.ts`, `apps/web/src/lib/i18n/locales.ts`
 - **Why:** Astro's `i18n` config owns every route. It rewrites links, adds redirects, and wants a folder of pages for each locale. Arabic URLs must not change at all, a translated page must exist only when its rows exist, and both languages must share one layout and one set of pages.
 - **Normal approach:** Astro's built-in `i18n` routing with `prefixDefaultLocale: false`.
 - **Date:** 2026-12-13
@@ -814,20 +806,28 @@ Paths are relative to `apps/web/src/` unless they start at the repo root.
 - **Normal approach:** one fetch that fails the page, or alternates that ship in the page's own API response.
 - **Date:** 2026-12-12
 
+### Public website URLs keep their names
+
+- **What:** the word ending pages are at `/words`, `/words/{slug}`, and `/en/words...`, where the vocabulary word is "word ending". The home search reads `q`, `exact`, `era_slugs`, `meter_slugs`, `rhyme_slugs`, `theme_slugs`, `poem_type_slugs`, and `collection_slugs`, in `snake_case`, where the API says `query` and repeats singular `camelCase` filters.
+- **Where:** `apps/web/src/pages/words/`, `apps/web/src/components/search/use-search.tsx`, `apps/web/src/lib/urls.ts`
+- **Why:** these URLs are public. Search engines, bookmarks, and shared links hold them, and a rename would break them or need redirects for no gain to a reader.
+- **Normal approach:** URL paths and parameters use the vocabulary words (`/word-endings`, `?query=`) and one case.
+- **Date:** 2026-12-17
+
 ## Search indexer (`apps/search-indexer`)
 
 ### A Compose init job that builds only a missing index
 
-- **What:** it runs with `restart: "no"`, `api` waits on `service_completed_successfully`, and it builds only when the index directory of the current schema hash is missing or empty.
+- **What:** it runs with `restart: "no"`, `api` waits on `service_completed_successfully`, and it builds only when the index directory of the current index hash is missing or empty.
 - **Where:** `docker-compose.yml`, `docker-compose.dev.yml`
-- **Why:** the API starts only once search is populated, and an ordinary restart does not rebuild the indices. A deploy runs it before the API rollout, so a schema change is rebuilt while the old API serves. A data-only change (a new dump restored onto a live volume) therefore needs the force flag: `bun run reindex` (dev) or `bun run reindex:prod`.
+- **Why:** the API starts only once search is populated, and an ordinary restart does not reindex. A deploy runs it before the API rollout, so a schema change is reindexed while the old API serves. A data-only change (a new dump restored onto a live volume) therefore needs the force flag: `bun run reindex` (dev) or `bun run reindex:prod`.
 - **Normal approach:** a long-running indexer service.
 - **Date:** 2026-06-17
 
 ### A failed populate cleans up after itself
 
 - **What:** a failed populate rolls back, so the index keeps its old documents; older index directories are deleted only after the commit succeeds.
-- **Where:** `apps/search-indexer/src/build.rs`
+- **Where:** `apps/search-indexer/src/reindex.rs`
 - **Why:** there is nothing to roll back by hand.
 - **Normal approach:** a build into a new directory and a swap, listed here for its cleanup guarantees.
 - **Date:** 2026-06-26
@@ -862,7 +862,7 @@ Paths are relative to `apps/web/src/` unless they start at the repo root.
 ### The `nabati` poem type names a region as well as a form
 
 - **What:** the poem type `nabati` holds the two-hemistich colloquial verse of the Arabian Peninsula. The same form from another region is `amudi`, and free colloquial verse is `hurr`. The web lays out `nabati` entries like `amudi`.
-- **Where:** the `poem_types` row `nabati` in the dumps from 0044, `CLASSICAL_LAYOUT_POEM_TYPES` in `apps/web/src/lib/constants/taxonomy-data.ts`, and `docs/domain.md` ("Poem type")
+- **Where:** the `poem_types` row `nabati` in the dumps from 0044, `TWO_PART_POEM_TYPES` in `apps/web/src/lib/poems/poem-layout.ts`, and `docs/domain.md` ("Poem type")
 - **Why:** the maintainer wants readers to filter Nabati poetry, and the poem type is the filter that the API, search, and site already have.
 - **Normal approach:** keep the type as the form only (`amudi`, `hurr`), and add a separate dialect field with its own filter in the API, the search index, and the site.
 - **Date:** 2026-10-12
@@ -878,7 +878,7 @@ Paths are relative to `apps/web/src/` unless they start at the repo root.
 ### Word ending pages use random slugs that never move
 
 - **What:** each word ending gets a random four-letter slug, as poems do, and `word_ending_slugs` keeps every slug it ever gave, so a URL never moves to another ending.
-- **Where:** `scripts/db/sql/word-endings.sql` (`refresh_word_endings()`), `apps/api/src/routes/word_endings.rs`, and `apps/web/src/pages/words/[slug].astro`
+- **Where:** `scripts/db/sql/word-endings.sql` (`refresh_word_endings()`), `apps/api/src/features/word_endings/handlers.rs`, and `apps/web/src/pages/words/[slug].astro`
 - **Why:** the maintainer wants no Arabic letter in a URL, and rejected a transliteration. An ending that falls below 10 words loses its page but keeps its slug, so the slug answers 404 and never serves a different ending.
 - **Normal approach:** the term itself, or its transliteration, in the URL.
 - **Date:** 2026-12-12

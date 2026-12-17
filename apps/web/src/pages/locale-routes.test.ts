@@ -7,7 +7,7 @@ const ROUTE_FILES = Object.keys(import.meta.glob(['./**/*.astro', './**/*.ts', '
 const NOT_TRANSLATED = new Set([
   '/404',
   '/500',
-  '/account/keys',
+  '/account/api-keys',
   '/api/me',
   '/api/v1/x',
   '/auth/x',

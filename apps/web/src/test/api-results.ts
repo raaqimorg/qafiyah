@@ -2,11 +2,11 @@ export function ok<T>(body: T) {
   return { data: body, error: undefined, response: new Response(null, { status: 200 }) };
 }
 
-export function okIn<T>(body: T, language: string) {
+export function okInLocale<T>(body: T, locale: string) {
   return {
     data: body,
     error: undefined,
-    response: new Response(null, { status: 200, headers: { 'Content-Language': language } }),
+    response: new Response(null, { status: 200, headers: { 'Content-Language': locale } }),
   };
 }
 

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { SCHEMA_ORG_CONTEXT } from '@/lib/constants/site-meta';
+import { SCHEMA_ORG_CONTEXT } from '@/lib/seo/site';
 
 import { personNode } from './person';
 import { buildThingRef } from './thing-ref';

@@ -10,11 +10,11 @@ import {
   CLAUDE_CODE_COMMAND,
   LLMS_URL,
   OPENAPI_URL,
-} from '@/lib/constants/developer-docs';
-import { HEADING, PROSE } from '@/lib/constants/design-tokens';
-import { localized } from '@/lib/i18n/page';
-import { cn } from '@/lib/utils';
-import { PROD_MCP_URL } from '@qafiyah/config';
+} from '@/components/prose/developer-docs';
+import { HEADING, PROSE } from '@/styles/design-tokens';
+import { pathForLocale } from '@/lib/i18n/locales';
+import { cn } from '@/lib/class-names';
+import { PRODUCTION_MCP_URL } from '@qafiyah/config';
 ---
 
 <header class="flex flex-col gap-4">
@@ -25,7 +25,7 @@ import { PROD_MCP_URL } from '@qafiyah/config';
   </p>
   <div class="flex flex-wrap items-center gap-4 text-caption">
     <a
-      href={localized('en', '/login')}
+      href={pathForLocale('en', '/login')}
       rel="nofollow"
       class={buttonVariants({ size: 'lg', wrap: true })}
     >
@@ -67,7 +67,7 @@ import { PROD_MCP_URL } from '@qafiyah/config';
   <p class={PROSE.paragraph}>
     The MCP server lets AI assistants search Qafiyah. The server is read only and needs no key.
   </p>
-  <CodeBlock code={PROD_MCP_URL} label="Server address" />
+  <CodeBlock code={PRODUCTION_MCP_URL} label="Server address" />
   <ul class={cn(PROSE.paragraph, PROSE.list, 'list-disc')}>
     <li>In Claude: add a custom connector with this address.</li>
     <li>In ChatGPT: add a connector with this address.</li>

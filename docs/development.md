@@ -76,7 +76,7 @@ bun run db:up           # start only Postgres (docker compose up -d --wait)
 bun run db:reset        # wipe the local Postgres volume and restore the dump again
 bun run down            # stop the Docker Compose stack
 bun run clean           # stop leftover astro, qafiyah-api, and qafiyah-mcp processes from an earlier run
-bun run reindex         # rebuild the indexer image, then rebuild the search index from Postgres
+bun run reindex         # rebuild the indexer image, then reindex from Postgres
 ```
 
 `bun run dev` records no metrics, because the API, the MCP server, and the website run on the host without `METRICS_PORT` or an OTLP endpoint. To see the observability dashboards locally, run the full Docker stack:

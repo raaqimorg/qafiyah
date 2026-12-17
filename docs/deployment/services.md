@@ -29,9 +29,9 @@ The metrics in `apps/observability` hold the latency and the request count of ev
 
 The MCP server is Rust, axum, and rmcp (`apps/mcp/Dockerfile`), in an alpine image. It runs as a **non-root** user (`mcp`), with `tini` as PID 1, on a read-only root file system.
 
-- Its environment is the `mcp` service block in `docker-compose.yml`. It refuses to start in production without `API_KEY_MCP`, `TRUSTED_PROXIES`, or `MCP_ALLOWED_HOSTS`.
+- Its environment is the `mcp` service block in `docker-compose.yml`. It refuses to start in production without `STATIC_API_KEY_MCP`, `TRUSTED_PROXIES`, or `MCP_ALLOWED_HOSTS`.
 - The web container's nginx serves `mcp.qafiyah.com`, and passes `/mcp` to `mcp-backend:8788` on the `backend` network. It limits each address to 600 requests a minute, and a request body to 64 KB.
-- The MCP server calls the API at `api-backend:8787`, with `API_KEY_MCP`. Its calls have their own limits (`docs/deployment/environments.md`, "Environment keys").
+- The MCP server calls the API at `api-backend:8787`, with `STATIC_API_KEY_MCP`. Its calls have their own limits (`docs/deployment/environments.md`, "Environment keys").
 - The healthcheck calls `GET /healthz`. Prometheus reads its metrics on port 9464, on the `metrics` network.
 
 `apps/mcp/AGENTS.md` covers the tools, the settings, and the time limits.
@@ -151,7 +151,7 @@ Pages that Cloudflare cached before a deploy show the previous build, with its i
 
 `/sitemap-index.xml` is generated when it is requested, and cached like any route. It lists these things:
 
-- the poems, in shards of `SITEMAP_POEMS_PER_SHARD` (from `config.ts`)
+- the poems, in shards of `POEM_SLUGS_PER_PAGE` (from `config.ts`)
 - the poets. A poet with no poems keeps their page, but the sitemap leaves them out, because `GET /v1/poets/slugs` lists only poets whose `poet_stats` count is above zero.
 - the collection landing pages
 
@@ -171,7 +171,7 @@ TLS ends at Cloudflare. So the configuration is plain HTTP by design, and `$sche
   - The file is included at server scope. It is included again in every `location` that sets its own headers, because nginx then drops the inherited `add_header`.
 - The Content-Security-Policy is different for each host.
   - `apps/web/nginx-csp.conf` is for qafiyah.com and www. Its `connect-src` also lists the GitHub and Google avatar hosts (`avatars.githubusercontent.com`, `lh3.googleusercontent.com`). The account control in the navigation fetches the avatar of the signed-in user, to cache it. A new sign-in provider needs its avatar host there.
-  - `apps/web/nginx-csp-api.conf` is for api.qafiyah.com. Only this policy allows cdn.jsdelivr.net in `script-src`, for the Scalar docs UI.
+  - `apps/web/nginx-csp-api.conf` is for api.qafiyah.com and mcp.qafiyah.com. Its `script-src` allows only the API's own scripts and the inline script of the docs page. The API serves the Scalar script itself (`apps/api/AGENTS.md`, "vendor/scalar/").
 - The real visitor address comes from `X-Forwarded-For`.
   - Cloudflare adds the visitor as its last entry, after anything that the client sent. It also sends `CF-Connecting-IP` with the same address. This was verified on the wire on 2026-09-28: the two matched on every request, and Cloudflare refuses a client-sent `CF-Connecting-IP` with a 403.
   - The zone's **Remove visitor IP headers** Managed Transform is off. If it is turned on, it removes `CF-Connecting-IP`, and leaves the visitor as the only `X-Forwarded-For` entry. The rule below also handles that case.
@@ -219,7 +219,7 @@ The API serves search from a Tantivy index in the `qafiyah-search-index` volume.
 - The API mounts the volume read-write, because Tantivy's reader takes a lock file in the index directory. The API still runs with `read_only: true`.
 - A deploy or a reseed first tries to download a prebuilt index for the current dump from the bucket (`data/index/README.md`). When none matches, the indexer builds it on the server: about 14 minutes (834 seconds) for the full corpus at the indexer's 1 CPU and 512 MiB.
 
-The indexer is a one-shot init job, and `api` waits for it. What it does and when it reindexes are in `apps/search-indexer/AGENTS.md`. To fix differences on a populated index, run `bun run reindex:prod`. It does a full rebuild, and the API sees the new documents at the commit. The bare `bun run reindex` acts on dev. `.claude/skills/deploy/SKILL.md` has the ordered command.
+The indexer is a one-shot init job, and `api` waits for it. What it does and when it reindexes are in `apps/search-indexer/AGENTS.md`. To fix differences on a populated index, run `bun run reindex:prod`. It does a full reindex, and the API sees the new documents at the commit. The bare `bun run reindex` acts on dev. `.claude/skills/deploy/SKILL.md` has the ordered command.
 
 ## Observability (`apps/observability`)
 
@@ -278,4 +278,4 @@ What a lost volume really costs:
 - `users` and `identities` come back when each person signs in again.
 - A lost `sessions` table only makes people sign in again.
 - `usage_hourly` is only for display.
-- Only `api_keys` hurts. Even then, qafiyah.com keeps working, because the site authenticates with `INTERNAL_API_KEY` from the environment and never reads the accounts database. Only third-party integrations stop working, until their owners make new keys.
+- Only `api_keys` hurts. Even then, qafiyah.com keeps working, because the site authenticates with `STATIC_API_KEY_INTERNAL` from the environment and never reads the accounts database. Only third-party integrations stop working, until their owners make new keys.

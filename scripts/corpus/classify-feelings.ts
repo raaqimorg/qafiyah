@@ -43,7 +43,7 @@ FROM (
 ORDER BY verse_id`;
 
 const FEELINGS_SQL = `
-SELECT json_build_object('slug', slug, 'name', name, 'wheelTerm', coalesce(wheel_term, ''))
+SELECT json_build_object('slug', slug, 'name', name, 'wheelName', coalesce(wheel_term, ''))
 FROM feelings
 ORDER BY id`;
 

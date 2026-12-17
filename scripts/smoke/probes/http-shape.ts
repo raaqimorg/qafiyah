@@ -7,7 +7,7 @@ import type { Probe } from '../types';
 
 export const httpShapeProbes: readonly Probe[] = [
   {
-    url: searchUrl({ q: QUERY_AR }),
+    url: searchUrl({ query: QUERY_AR }),
     method: 'POST',
     expect: 'healthy',
     note: 'POST to a GET search route',
@@ -38,31 +38,31 @@ export const httpShapeProbes: readonly Probe[] = [
     note: 'non-matching If-None-Match',
   },
   {
-    url: searchUrl({ q: QUERY_AR }),
+    url: searchUrl({ query: QUERY_AR }),
     headers: { 'X-Forwarded-For': '203.0.113.7, 198.51.100.9' },
     expect: 'healthy',
     note: 'spoofed X-Forwarded-For chain',
   },
   {
-    url: searchUrl({ q: QUERY_AR }),
+    url: searchUrl({ query: QUERY_AR }),
     headers: { 'X-Forwarded-Host': 'evil.example.com' },
     expect: 'healthy',
     note: 'spoofed X-Forwarded-Host',
   },
   {
-    url: searchUrl({ q: QUERY_AR }),
+    url: searchUrl({ query: QUERY_AR }),
     headers: { Accept: 'application/xml' },
     expect: 'healthy',
     note: 'unsatisfiable Accept (content negotiation)',
   },
   {
-    url: searchUrl({ q: QUERY_AR }),
+    url: searchUrl({ query: QUERY_AR }),
     headers: { 'Accept-Encoding': 'identity;q=0, *;q=0' },
     expect: 'healthy',
     note: 'Accept-Encoding rejecting every encoding',
   },
   {
-    url: searchUrl({ q: QUERY_AR, extra: { padding: 'a'.repeat(20_000) } }),
+    url: searchUrl({ query: QUERY_AR, extra: { padding: 'a'.repeat(20_000) } }),
     expect: 'healthy',
     originOnly: true,
     note: '~20KB unknown param (URI length / 414 handling)',
@@ -79,10 +79,10 @@ export type Differential = {
 export const differentials: readonly Differential[] = [
   {
     note: 'poems first page vs the next one (paging is wired)',
-    a: searchUrl({ q: QUERY_AR, types: ['poems'] }),
+    a: searchUrl({ query: QUERY_AR, sections: ['poems'] }),
     b: searchUrl({
-      q: QUERY_AR,
-      types: ['poems'],
+      query: QUERY_AR,
+      sections: ['poems'],
       poemsCursor: offsetCursor(SEARCH_POEMS_PER_PAGE),
     }),
     because:
@@ -90,14 +90,14 @@ export const differentials: readonly Differential[] = [
   },
   {
     note: 'unfiltered vs era-filtered poems (the era filter filters)',
-    a: searchUrl({ q: QUERY_AR, types: ['poems'] }),
-    b: searchUrl({ q: QUERY_AR, types: ['poems'], era: ['abbasi'] }),
+    a: searchUrl({ query: QUERY_AR, sections: ['poems'] }),
+    b: searchUrl({ query: QUERY_AR, sections: ['poems'], era: ['abbasi'] }),
     because: 'identical bytes mean era never reached the search query',
   },
   {
     note: 'exact=true vs exact=false on a phrase (the exact param is wired)',
-    a: searchUrl({ q: PHRASE_AR, types: ['poems'], exact: 'true' }),
-    b: searchUrl({ q: PHRASE_AR, types: ['poems'], exact: 'false' }),
+    a: searchUrl({ query: PHRASE_AR, sections: ['poems'], exact: 'true' }),
+    b: searchUrl({ query: PHRASE_AR, sections: ['poems'], exact: 'false' }),
     because: 'identical bytes mean exact is parsed then dropped before the search',
   },
 ];

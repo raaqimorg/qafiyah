@@ -1,18 +1,19 @@
-import { SITE_NAME_EN } from '@/lib/constants/site-meta';
+import { SITE_NAME_EN } from '@/lib/seo/site';
+
+import type { BrowsableTaxonomy } from '@/lib/browsable-taxonomies';
 
 const withoutEndPunctuation = (text: string): string => text.replace(/[\s.,;:!?…]+$/u, '');
 
 import type {
-  AccountText,
-  CountKind,
-  FeelingsText,
+  AccountMessages,
+  CountNoun,
+  FeelingsMessages,
   Messages,
-  PagesText,
-  SearchResultsText,
-  TermPageText,
-  TermSample,
-  TermSection,
-  WordEndingsText,
+  PagesMessages,
+  SearchResultsMessages,
+  TermPageMessages,
+  TermExample,
+  WordEndingsMessages,
 } from './types';
 
 const plural = new Intl.PluralRules('en');
@@ -24,7 +25,7 @@ function counted(one: string, other: string): (count: number) => string {
 
 const NOUNS = {
   eras: ['era', 'eras'],
-  poemTypes: ['form', 'forms'],
+  poemTypes: ['poem type', 'poem types'],
   meters: ['meter', 'meters'],
   themes: ['theme', 'themes'],
   rhymes: ['rhyme', 'rhymes'],
@@ -36,84 +37,83 @@ const NOUNS = {
   letters: ['letter', 'letters'],
   requests: ['request', 'requests'],
   results: ['result', 'results'],
-} as const satisfies Readonly<Record<CountKind, readonly [string, string]>>;
-
-const SITE = 'Qafiyah';
+} as const satisfies Readonly<Record<CountNoun, readonly [string, string]>>;
 
 const poetsPart = (poets: readonly string[]) =>
   poets.length > 0 ? `, with poets such as ${poets.join(' and ')}` : '';
-const samplePart = (sample: TermSample | undefined) =>
-  sample ? `, among them "${sample.title}" by ${sample.poet}` : '';
+const examplePart = (example: TermExample | undefined) =>
+  example ? `, among them "${example.title}" by ${example.poet}` : '';
 const names = (known: readonly { readonly name: string }[]) =>
   known.map((term) => term.name).join(', ');
 
-const terms = {
+const taxonomies = {
   meters: {
     titleLead: (name) => `The ${name} meter: its poems and poets`,
-    description: (name, poemsLabel, poets) =>
-      `Arabic poems in the ${name} meter: ${poemsLabel}${poetsPart(poets)}.`,
+    description: (name, poemCountLabel, poets) =>
+      `Arabic poems in the ${name} meter: ${poemCountLabel}${poetsPart(poets)}.`,
     jsonLdName: (name) => `Poems in the ${name} meter`,
-    jsonLdDescLead: (name) => `A collection of poems in the ${name} meter`,
-    heading: (name, poemsLabel) => `Poems in the ${name} meter (${poemsLabel})`,
+    jsonLdDescriptionLead: (name) => `A collection of poems in the ${name} meter`,
+    heading: (name, poemCountLabel) => `Poems in the ${name} meter (${poemCountLabel})`,
     emptyText: 'No poems use this meter.',
     indexTitle: 'Meters of Arabic poetry',
-    indexDescription: (known, termsLabel) =>
-      `${termsLabel} of Arabic poetry, led by ${names(
-        [...known].sort((a, b) => b.poemsCount - a.poemsCount).slice(0, 6)
+    indexDescription: (known, termCountLabel) =>
+      `${termCountLabel} of Arabic poetry, led by ${names(
+        [...known].sort((a, b) => b.poemCount - a.poemCount).slice(0, 6)
       )}.`,
     indexJsonLdName: 'Poetic meters',
-    indexJsonLdList: (termsLabel) => `Every poetic meter on ${SITE}: ${termsLabel}`,
-    indexJsonLdItem: (name, poemsLabel) => `Poems in the ${name} meter: ${poemsLabel}`,
-    indexHeading: (termsLabel) => `All meters (${termsLabel})`,
+    indexJsonLdList: (termCountLabel) => `Every poetic meter on ${SITE_NAME_EN}: ${termCountLabel}`,
+    indexJsonLdItem: (name, poemCountLabel) => `Poems in the ${name} meter: ${poemCountLabel}`,
+    indexHeading: (termCountLabel) => `All meters (${termCountLabel})`,
   },
   rhymes: {
     titleLead: (name) => `Poems rhyming on ${name}`,
-    description: (name, poemsLabel, _poets, sample) =>
-      `Arabic poems rhyming on ${name}: ${poemsLabel}${samplePart(sample)}.`,
+    description: (name, poemCountLabel, _poets, example) =>
+      `Arabic poems rhyming on ${name}: ${poemCountLabel}${examplePart(example)}.`,
     jsonLdName: (name) => `Poems rhyming on ${name}`,
-    jsonLdDescLead: (name) => `A collection of poems rhyming on ${name}`,
-    heading: (name, poemsLabel) => `${name} (${poemsLabel})`,
+    jsonLdDescriptionLead: (name) => `A collection of poems rhyming on ${name}`,
+    heading: (name, poemCountLabel) => `${name} (${poemCountLabel})`,
     emptyText: 'No poems use this rhyme.',
     indexTitle: 'Rhymes of Arabic poetry',
-    indexDescription: (_known, termsLabel) =>
-      `Rhymes of Arabic poetry from hamza to ya: ${termsLabel}, each with its count of poems.`,
+    indexDescription: (_known, termCountLabel) =>
+      `Rhymes of Arabic poetry from hamza to ya: ${termCountLabel}, each with its count of poems.`,
     indexJsonLdName: 'Rhymes',
-    indexJsonLdList: (termsLabel) => `Every rhyme on ${SITE}: ${termsLabel}`,
-    indexJsonLdItem: (name, poemsLabel) => `Poems rhyming on ${name}: ${poemsLabel}`,
-    indexHeading: (termsLabel) => `All rhymes (${termsLabel})`,
+    indexJsonLdList: (termCountLabel) => `Every rhyme on ${SITE_NAME_EN}: ${termCountLabel}`,
+    indexJsonLdItem: (name, poemCountLabel) => `Poems rhyming on ${name}: ${poemCountLabel}`,
+    indexHeading: (termCountLabel) => `All rhymes (${termCountLabel})`,
   },
   themes: {
     titleLead: (name) => `${name} poetry`,
-    description: (name, poemsLabel, poets) =>
-      `Arabic poems on ${name}: ${poemsLabel}${poetsPart(poets)}.`,
+    description: (name, poemCountLabel, poets) =>
+      `Arabic poems on ${name}: ${poemCountLabel}${poetsPart(poets)}.`,
     jsonLdName: (name) => `Poems on ${name}`,
-    jsonLdDescLead: (name) => `A collection of poems on the theme of ${name}`,
-    heading: (name, poemsLabel) => `Poems on ${name} (${poemsLabel})`,
+    jsonLdDescriptionLead: (name) => `A collection of poems on the theme of ${name}`,
+    heading: (name, poemCountLabel) => `Poems on ${name} (${poemCountLabel})`,
     emptyText: 'No poems have this theme.',
     indexTitle: 'Themes of Arabic poetry',
     indexDescription: (known) => `Themes of Arabic poetry: ${names(known)}.`,
     indexJsonLdName: 'Poetic themes',
-    indexJsonLdList: (termsLabel) => `Every poetic theme on ${SITE}: ${termsLabel}`,
-    indexJsonLdItem: (name, poemsLabel) => `Poems on ${name}: ${poemsLabel}`,
-    indexHeading: (termsLabel) => `All themes (${termsLabel})`,
+    indexJsonLdList: (termCountLabel) => `Every poetic theme on ${SITE_NAME_EN}: ${termCountLabel}`,
+    indexJsonLdItem: (name, poemCountLabel) => `Poems on ${name}: ${poemCountLabel}`,
+    indexHeading: (termCountLabel) => `All themes (${termCountLabel})`,
   },
   collections: {
     titleLead: (name) => name,
-    description: (name, poemsLabel, _poets, sample) =>
-      `Poems in ${name}: ${poemsLabel}${samplePart(sample)}.`,
+    description: (name, poemCountLabel, _poets, example) =>
+      `Poems in ${name}: ${poemCountLabel}${examplePart(example)}.`,
     jsonLdName: (name) => `Poems in ${name}`,
-    jsonLdDescLead: (name) => `The poems of ${name}`,
-    heading: (name, poemsLabel) => `Poems in ${name} (${poemsLabel})`,
+    jsonLdDescriptionLead: (name) => `The poems of ${name}`,
+    heading: (name, poemCountLabel) => `Poems in ${name} (${poemCountLabel})`,
     emptyText: 'This collection has no poems.',
     indexTitle: 'Collections of Arabic poetry',
     indexDescription: (known) =>
-      `Collections and anthologies of Arabic poetry on ${SITE}: ${names(known)}, each with its count of poems.`,
+      `Collections and anthologies of Arabic poetry on ${SITE_NAME_EN}: ${names(known)}, each with its count of poems.`,
     indexJsonLdName: 'Poetry collections',
-    indexJsonLdList: (termsLabel) => `Every poetry collection on ${SITE}: ${termsLabel}`,
-    indexJsonLdItem: (name, poemsLabel) => `Poems in ${name}: ${poemsLabel}`,
-    indexHeading: (termsLabel) => `All collections (${termsLabel})`,
+    indexJsonLdList: (termCountLabel) =>
+      `Every poetry collection on ${SITE_NAME_EN}: ${termCountLabel}`,
+    indexJsonLdItem: (name, poemCountLabel) => `Poems in ${name}: ${poemCountLabel}`,
+    indexHeading: (termCountLabel) => `All collections (${termCountLabel})`,
   },
-} as const satisfies Readonly<Record<TermSection, TermPageText>>;
+} as const satisfies Readonly<Record<BrowsableTaxonomy, TermPageMessages>>;
 
 const feelings = {
   tree: 'Feelings wheel',
@@ -123,28 +123,30 @@ const feelings = {
   indexJsonLdDescription:
     'The feelings on the feelings wheel, with the Arabic verses that express each one',
   heading: (feeling) => `Verses on ${feeling.toLowerCase()}`,
-  itemDescription: (feeling, versesLabel) => `Verses on ${feeling.toLowerCase()} (${versesLabel})`,
-  description: (feeling, versesLabel, poets) =>
-    `Verses on ${feeling.toLowerCase()} from pre-Islamic to Andalusian poetry: ${versesLabel}${
+  itemDescription: (feeling, verseCountLabel) =>
+    `Verses on ${feeling.toLowerCase()} (${verseCountLabel})`,
+  description: (feeling, verseCountLabel, poets) =>
+    `Verses on ${feeling.toLowerCase()} from pre-Islamic to Andalusian poetry: ${verseCountLabel}${
       poets.length === 0 ? '' : `, by poets such as ${poets.join(' and ')}`
     }.`,
-} as const satisfies FeelingsText;
+} as const satisfies FeelingsMessages;
 
 const wordEndings = {
   indexHeading: 'Arabic words by their last letter',
   indexDescription:
     'The words of Arabic poetry, grouped by their last letters. Pick a letter to browse the words that end in it, then narrow to two, three, and four letters.',
-  label: (ending, translated) => translated ?? ending,
-  heading: (ending, translated) => `Arabic words ending in ${translated ?? ending}`,
-  description: (heading, wordsLabel, firstWords) =>
-    `${heading}: ${wordsLabel} of Arabic poetry, ordered by how often they close a verse, among them ${firstWords.join(', ')}.`,
-  longer: 'Longer endings',
-} as const satisfies WordEndingsText;
+  label: (wordEnding, translation) => translation ?? wordEnding,
+  heading: (wordEnding, translation) => `Arabic words ending in ${translation ?? wordEnding}`,
+  description: (heading, wordCountLabel, firstWords) =>
+    `${heading}: ${wordCountLabel} of Arabic poetry, ordered by how often they close a verse, among them ${firstWords.join(', ')}.`,
+  longerWordEndings: 'Longer endings',
+} as const satisfies WordEndingsMessages;
 
 const searchResults = {
   noResultsFor: (query) => `No results for "${query}"`,
   pageTitle: (query) => `Search for "${query}"`,
-  found: (resultsLabel, capped) => (capped ? `More than ${resultsLabel}` : resultsLabel),
+  found: (resultCountLabel, isCapped) =>
+    isCapped ? `More than ${resultCountLabel}` : resultCountLabel,
   without: {
     filters: 'without the filters',
     exact: 'without exact matching',
@@ -157,7 +159,7 @@ const searchResults = {
   },
   needsJavaScript: 'Search needs JavaScript turned on in the browser.',
   browsePoets: 'Browse the poets',
-} as const satisfies SearchResultsText;
+} as const satisfies SearchResultsMessages;
 
 const pages = {
   about: {
@@ -185,7 +187,7 @@ const pages = {
   },
   login: { title: 'Sign in', description: 'Sign in to your Qafiyah account.' },
   account: { title: 'My account', description: 'Account settings and API keys.' },
-} as const satisfies PagesText;
+} as const satisfies PagesMessages;
 
 const account = {
   chooseMethod: 'Sign in with one of these methods',
@@ -198,35 +200,35 @@ const account = {
   signOut: 'Sign out',
   signOutEverywhere: 'Sign out of all devices',
   actionFailed: 'That did not work. Try again.',
-  keysTitle: 'API keys',
-  usageThisHour: (used, requests) =>
-    `${number.format(used)} of ${number.format(requests)} requests this hour`,
+  apiKeysTitle: 'API keys',
+  hourlyUsage: (count, limit) =>
+    `${number.format(count)} of ${number.format(limit)} requests this hour`,
   planName: (slug) =>
     ({ free: 'Free', premium: 'Premium', enterprise: 'Enterprise' } as Record<string, string>)[
       slug
     ] ?? slug,
-  copyKeyNow: 'Copy your key now. It will not be shown again.',
+  copyApiKeyNow: 'Copy your API key now. It will not be shown again.',
   copy: 'Copy',
   copied: 'Copied',
-  noKeys: 'No keys yet.',
+  noApiKeys: 'No API keys yet.',
   revoke: 'Revoke',
-  revokeKey: (prefix) => `Revoke key ${prefix}`,
-  revokeTitle: (prefix) => `Revoke key ${prefix}?`,
-  revokeWarning: 'Apps that use this key stop working at once. You cannot undo this.',
+  revokeApiKey: (prefix) => `Revoke API key ${prefix}`,
+  revokeApiKeyTitle: (prefix) => `Revoke API key ${prefix}?`,
+  revokeWarning: 'Apps that use this API key stop working at once. You cannot undo this.',
   cancel: 'Cancel',
-  newKeyLabel: 'Your new API key',
-  createKey: 'Create a key',
+  newApiKeyLabel: 'Your new API key',
+  createApiKey: 'Create an API key',
   howToUse: 'How to use it',
   howToUseLead:
     'The API returns JSON for everything on Qafiyah: poems, poets, meters, rhymes, themes, eras, and collections, and search. The details are in the',
   fullDocs: 'full documentation',
   usageLimits: 'Usage limits',
-} as const satisfies AccountText;
+} as const satisfies AccountMessages;
 
 export const en = {
   locale: 'en',
-  count: (kind, count) => {
-    const [one, other] = NOUNS[kind];
+  count: (noun, count) => {
+    const [one, other] = NOUNS[noun];
     return counted(one, other)(count);
   },
   number: (value) => number.format(value),
@@ -238,20 +240,18 @@ export const en = {
     supportPrefix: 'If the problem continues, write to us at',
   },
   search: {
-    currentHeaderTitle: 'Arabic poetry reference',
     search: 'Search',
     filtersTitle: 'Filters',
     erasLabel: 'Eras',
     metersLabel: 'Meters',
-    poemTypesLabel: 'Forms',
+    poemTypesLabel: 'Poem types',
     themesLabel: 'Themes',
     collectionsLabel: 'Collections',
     rhymesLabel: 'Rhymes',
     allPlaceholder: 'All',
-    noFilterResultsText: 'No results with these filters',
-    arabicOnlyError: 'Search in Arabic or English',
+    noFilteredResults: 'No results with these filters',
+    unsupportedQueryError: 'Search in Arabic or English',
     poemsSearchPlaceholder: 'Search more than 6 million verses',
-    poetsSearchPlaceholder: 'Search for a poet',
     maxLengthErrorTemplate: 'The text must not be longer than {n} characters',
     poemsSectionTitle: 'Poems',
     poetsSectionTitle: 'Poets',
@@ -261,8 +261,8 @@ export const en = {
     stillTrying: 'Still trying to reach the results',
   },
   feelingVerse: {
-    copyVerse: 'Copy the verse',
-    verseCopied: 'Verse copied',
+    copy: 'Copy the verse',
+    copied: 'Verse copied',
   },
   toolbar: {
     label: 'Reading tools',
@@ -270,7 +270,7 @@ export const en = {
     fontSizeIncrease: 'Make the poem text larger',
     spacingDecrease: 'Less space between verses',
     spacingIncrease: 'More space between verses',
-    hideTashkeel: 'Hide the diacritics',
+    hideDiacritics: 'Hide the diacritics',
     copyPoem: 'Copy the poem',
     poemCopied: 'Poem copied',
     copyFailed: 'Could not copy. Try again, or copy the text by hand.',
@@ -282,8 +282,8 @@ export const en = {
     close: 'Close the share window',
     poemTitle: 'Share the poem',
     poetTitle: 'Share the poet page',
-    quote: 'Share',
-    quoteTitle: 'Share the verses',
+    selectedVerses: 'Share',
+    selectedVersesTitle: 'Share the verses',
     x: 'Share on X',
     facebook: 'Share on Facebook',
     whatsapp: 'Share on WhatsApp',
@@ -299,7 +299,7 @@ export const en = {
     telegram: 'Telegram',
     image: 'Image',
   },
-  terms,
+  taxonomies,
   feelings,
   wordEndings,
   searchResults,
@@ -316,17 +316,18 @@ export const en = {
     headingAll: (count) => `All poets (${count})`,
     emptyFiltered: 'No matching poets',
     empty: 'No more poets',
-    diwan: (poet) => `Poems of ${poet}`,
+    poetTitle: (poet) => `Poems of ${poet}`,
     descriptionLead: (poet) => `The poems of ${poet} on Qafiyah.`,
-    summary: (era, poems) => `A poet${era === undefined ? '' : ` of the ${era} era`} with ${poems}`,
-    samples: (titles, all) => {
+    poetSummary: (era, poems) =>
+      `A poet${era === undefined ? '' : ` of the ${era} era`} with ${poems}`,
+    exampleTitles: (titles, isAll) => {
       if (titles.length === 0) return '';
       const quoted = titles.map((title) => `"${title}"`);
-      return `${all ? ': ' : ', including '}${quoted.join(' and ')}`;
+      return `${isAll ? ': ' : ', including '}${quoted.join(' and ')}`;
     },
-    personDescription: (poet, poems) => `Poems of ${poet} (${poems})`,
-    worksName: (poet) => `Poems by ${poet}`,
-    workDescription: (title, meter) => `The poem "${title}" in the ${meter} meter`,
+    jsonLdPoetDescription: (poet, poems) => `Poems of ${poet} (${poems})`,
+    jsonLdPoemListName: (poet) => `Poems by ${poet}`,
+    jsonLdPoemDescription: (title, meter) => `The poem "${title}" in the ${meter} meter`,
     showMore: 'Show more',
     collapse: 'Show less',
     searchByName: 'Search for a poet by name',
@@ -334,12 +335,12 @@ export const en = {
     noMatchingPoems: 'No matching poems.',
     noPoems: 'No poems by this poet.',
   },
-  notFound: { code: '404', message: 'Page not found' },
-  serverError: { code: '500', message: 'Server error' },
-  chrome: {
+  notFound: { status: '404', message: 'Page not found' },
+  serverError: { status: '500', message: 'Server error' },
+  layout: {
     skipToContent: 'Skip to content',
     mainMenu: 'Main menu',
-    languages: { ar: 'Arabic', en: 'English' },
+    locales: { ar: 'Arabic', en: 'English' },
     homeLabel: 'Qafiyah - Home',
     menu: 'Menu',
     nav: {
@@ -370,10 +371,10 @@ export const en = {
     footer: {
       label: 'Site links',
       links: 'Links',
-      theme: 'Theme',
-      themeSystem: 'System',
-      themeLight: 'Light',
-      themeDark: 'Dark',
+      colorScheme: 'Theme',
+      colorSchemeSystem: 'System',
+      colorSchemeLight: 'Light',
+      colorSchemeDark: 'Dark',
       x: 'X',
       telegram: 'Telegram',
       github: 'GitHub',
@@ -389,17 +390,17 @@ export const en = {
   homeDescription:
     'We collect the poetry of the Arabs. Ibn Abbas said: poetry is the record of the Arabs; when a word of the Quran eludes us, we seek it there.',
   poem: {
-    adjacentNav: "Browse the poet's poems",
+    previousNextNav: "Browse the poet's poems",
     next: 'Next poem',
     noNext: 'No next poem',
     previous: 'Previous poem',
     noPrevious: 'No previous poem',
-    recensions: 'Other versions of the poem',
+    variants: 'Other variants of the poem',
     related: 'Similar poems',
     noRelated: 'No similar poems yet.',
-    recensionOf: 'This is another version of the poem',
+    variantOf: 'This poem is a variant of',
     meterLabel: 'Meter',
-    lengthLabel: 'Length',
+    verseCountLabel: 'Length',
     themeLabel: 'Theme',
     muallaqaTitle: (poet) => `Mu'allaqa of ${poet}`,
     listSeparator: ', ',

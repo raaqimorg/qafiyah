@@ -7,15 +7,15 @@ import type { CaseResult } from './relevance-score';
 const run = (overrides: Partial<CaseResult>): CaseResult => ({
   id: 'x',
   group: 'verse',
-  q: 'q',
+  query: 'q',
   rank: 1,
   isFound: true,
-  total: 10,
-  ms: 1,
-  poems: ['a', 'b'],
-  poets: [],
-  poemsTotal: 10,
-  poetsTotal: 0,
+  totalCount: 10,
+  milliseconds: 1,
+  poemSlugs: ['a', 'b'],
+  poetSlugs: [],
+  poemTotalCount: 10,
+  poetTotalCount: 0,
   snippets: ['sa', 'sb'],
   ...overrides,
 });
@@ -38,12 +38,18 @@ describe('compareCase', () => {
   });
 
   test('a found query that the candidate does not find is a loss', () => {
-    const after = run({ rank: null, isFound: false, poems: [], snippets: [], poemsTotal: 0 });
+    const after = run({
+      rank: null,
+      isFound: false,
+      poemSlugs: [],
+      snippets: [],
+      poemTotalCount: 0,
+    });
     expect(compareCase(run({ rank: null }), after).outcome).toBe('loss');
   });
 
   test('counts the identical snippets of the poems that both runs list', () => {
-    const after = run({ poems: ['b', 'c'], snippets: ['sb', 'sc'] });
+    const after = run({ poemSlugs: ['b', 'c'], snippets: ['sb', 'sc'] });
     const verdict = compareCase(run({}), after);
     expect([verdict.sharedPoems, verdict.sameSnippets]).toEqual([1, 1]);
   });

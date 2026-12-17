@@ -23,7 +23,7 @@ function renderSelect(value: readonly string[]): string {
         value={value}
         onChange={() => {}}
         placeholder="الكل"
-        placeholderCount="meters"
+        placeholderNoun="meters"
       />
     </MessagesProvider>
   );
@@ -129,7 +129,7 @@ describe('SelectOptionContent', () => {
           label="عنوان طويل جدا"
           isChosen={isChosen}
           showCounts={count !== undefined}
-          poemsCount={count}
+          poemCount={count}
         />
       </MessagesProvider>
     );

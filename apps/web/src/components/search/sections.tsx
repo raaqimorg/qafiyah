@@ -7,21 +7,21 @@ import { match } from 'ts-pattern';
 
 import { Button } from '@/components/ui/button';
 import { Icon } from '@/components/ui/icon';
-import { HEADING } from '@/lib/constants/design-tokens';
+import { cn } from '@/lib/class-names';
 import { useMessages } from '@/lib/i18n/messages-context';
-import { cn } from '@/lib/utils';
+import { HEADING } from '@/styles/design-tokens';
 
 import { PoemCard, PoetCard } from './result-cards';
 
-import type { PoemSearchResult, PoetSearchResult } from '@/lib/api/result-types';
+import type { PoemSearchResult, PoetSearchResult } from '@/lib/api/schema-types';
 import type React from 'react';
 import type { Ref } from 'react';
 
 type SectionProps = {
   readonly title: string;
-  readonly items: readonly (PoemSearchResult | PoetSearchResult)[];
+  readonly results: readonly (PoemSearchResult | PoetSearchResult)[];
   readonly resultText: string;
-  readonly isFetchingMore: boolean;
+  readonly isFetchingNextPage: boolean;
   readonly headingRef?: React.Ref<HTMLHeadingElement>;
 } & (
   | { readonly layout: 'horizontal'; readonly loadMoreRef: Ref<HTMLDivElement> }
@@ -29,20 +29,22 @@ type SectionProps = {
 );
 
 export function SearchSection(props: SectionProps) {
-  const { title, items, resultText, isFetchingMore, headingRef } = props;
+  const { title, results, resultText, isFetchingNextPage, headingRef } = props;
   const messages = useMessages();
   const listRef = useRef<HTMLOListElement>(null);
   const firstNewIndex = useRef<number | null>(null);
 
   useEffect(() => {
     const index = firstNewIndex.current;
-    if (index === null || items.length <= index) return;
+    if (index === null || results.length <= index) return;
     firstNewIndex.current = null;
     listRef.current?.children[index]?.querySelector<HTMLElement>('a')?.focus();
-  }, [items.length]);
+  }, [results.length]);
 
-  if (items.length === 0) return null;
-  const poetItems = items.filter((item): item is PoetSearchResult => item.type === 'poet');
+  if (results.length === 0) return null;
+  const poetResults = results.filter(
+    (result): result is PoetSearchResult => result.type === 'poet'
+  );
 
   return (
     <div className="flex flex-col gap-3">
@@ -63,7 +65,7 @@ export function SearchSection(props: SectionProps) {
           <div role="list" className="flex shrink-0 flex-col gap-3">
             {[0, 1].map((row) => (
               <div key={row} className="flex gap-3">
-                {poetItems
+                {poetResults
                   .filter((_, index) => index % 2 === row)
                   .map((poet) => (
                     <div
@@ -71,14 +73,14 @@ export function SearchSection(props: SectionProps) {
                       role="listitem"
                       className="shrink-0"
                     >
-                      <PoetCard item={poet} />
+                      <PoetCard result={poet} />
                     </div>
                   ))}
               </div>
             ))}
           </div>
           <div ref={props.loadMoreRef} className="flex w-12 shrink-0 items-center justify-center">
-            {isFetchingMore && (
+            {isFetchingNextPage && (
               <Icon icon={Loader2} className="text-text-subtle motion-safe:animate-spin" />
             )}
           </div>
@@ -86,16 +88,16 @@ export function SearchSection(props: SectionProps) {
       ) : (
         <div className="flex flex-col gap-3">
           <ol ref={listRef} className="flex flex-col gap-3">
-            {items.map((item, index) =>
-              match(item)
+            {results.map((result, index) =>
+              match(result)
                 .with({ type: 'poem' }, (poem) => (
                   <li key={`${poem.slug}-${poem.relevance}`}>
-                    <PoemCard item={poem} number={index + 1} />
+                    <PoemCard result={poem} position={index + 1} />
                   </li>
                 ))
                 .with({ type: 'poet' }, (poet) => (
                   <li key={`${poet.slug}-${poet.relevance}`}>
-                    <PoetCard item={poet} />
+                    <PoetCard result={poet} />
                   </li>
                 ))
                 .exhaustive()
@@ -106,17 +108,17 @@ export function SearchSection(props: SectionProps) {
             <div className="flex justify-center py-2">
               <Button
                 variant="outline"
-                aria-disabled={isFetchingMore || undefined}
+                aria-disabled={isFetchingNextPage || undefined}
                 onClick={
-                  isFetchingMore
+                  isFetchingNextPage
                     ? undefined
                     : () => {
-                        firstNewIndex.current = items.length;
+                        firstNewIndex.current = results.length;
                         props.onLoadMore();
                       }
                 }
               >
-                {isFetchingMore && <Icon icon={Loader2} className="motion-safe:animate-spin" />}
+                {isFetchingNextPage && <Icon icon={Loader2} className="motion-safe:animate-spin" />}
                 {messages.search.loadMorePoems}
               </Button>
             </div>

@@ -1,9 +1,10 @@
-import { SITE_URL } from '@/lib/constants/config';
-import { loadTaxonomyIndex } from '@/lib/seo/taxonomy-pages';
+import { SITE_URL } from '@/env';
+import { BROWSABLE_TAXONOMIES } from '@/lib/browsable-taxonomies';
+import { listTaxonomyTerms } from '@/lib/seo/taxonomy-pages';
 import { CACHE_SITEMAP } from '@/lib/server/cache';
-import { allFeelings } from '@/lib/server/feelings';
-import { urlsetXml } from '@/lib/server/sitemap';
-import { feelingUrl, TAXONOMY_SECTIONS, taxonomyIndexUrl, taxonomyUrl } from '@/lib/urls';
+import { listFeelings } from '@/lib/server/feelings';
+import { urlsetXml } from '@/lib/server/sitemap/xml';
+import { feelingsUrl, feelingUrl, taxonomyIndexUrl, taxonomyUrl } from '@/lib/urls';
 import { DEFAULT_LOCALE } from '@qafiyah/config';
 
 import type { APIRoute } from 'astro';
@@ -11,18 +12,18 @@ import type { APIRoute } from 'astro';
 export const GET: APIRoute = async () => {
   const [bySection, feelings] = await Promise.all([
     Promise.all(
-      TAXONOMY_SECTIONS.map(async (section) => {
-        const terms = await loadTaxonomyIndex(section, DEFAULT_LOCALE);
+      BROWSABLE_TAXONOMIES.map(async (taxonomy) => {
+        const terms = await listTaxonomyTerms(taxonomy, DEFAULT_LOCALE);
         return [
-          `${SITE_URL}${taxonomyIndexUrl(section)}`,
-          ...terms.map((term) => `${SITE_URL}${taxonomyUrl(section, term.slug)}`),
+          `${SITE_URL}${taxonomyIndexUrl(taxonomy)}`,
+          ...terms.map((term) => `${SITE_URL}${taxonomyUrl(taxonomy, term.slug)}`),
         ];
       })
     ),
-    allFeelings(),
+    listFeelings(),
   ]);
   const feelingUrls = [
-    `${SITE_URL}${feelingUrl()}`,
+    `${SITE_URL}${feelingsUrl()}`,
     ...feelings.map((feeling) => `${SITE_URL}${feelingUrl(feeling.slug)}`),
   ];
   return new Response(urlsetXml([...bySection.flat(), ...feelingUrls]), {

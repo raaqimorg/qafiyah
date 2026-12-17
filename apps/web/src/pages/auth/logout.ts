@@ -1,10 +1,9 @@
-import { resolveLocale } from '@/lib/i18n/locales';
-import { localized } from '@/lib/i18n/page';
-import { accountFetch } from '@/lib/server/account-client';
-import { CACHE_NONE } from '@/lib/server/cache';
-import { clearNewKeyCookies } from '@/lib/server/new-key-cookie';
-import { readSessionId, resolveViewer, SESSION_COOKIE } from '@/lib/server/session';
-import { viewerHintCookie } from '@/lib/viewer-hint';
+import { signedInHintCookie } from '@/lib/account/signed-in-hint';
+import { findTranslatedLocale, pathForLocale } from '@/lib/i18n/locales';
+import { accountFetch } from '@/lib/server/account/client';
+import { clearNewApiKeyCookies } from '@/lib/server/account/new-api-key-cookie';
+import { readSessionId, findUserBySession, SESSION_COOKIE } from '@/lib/server/account/session';
+import { CACHE_NO_STORE } from '@/lib/server/cache';
 import { DEFAULT_LOCALE } from '@qafiyah/config';
 
 import type { APIRoute } from 'astro';
@@ -14,24 +13,31 @@ export const prerender = false;
 export const POST: APIRoute = async ({ request }) => {
   const cookieHeader = request.headers.get('cookie');
   const form = await request.formData().catch(() => null);
-  const id = readSessionId(cookieHeader);
-  const viewer = form?.get('scope') === 'all' ? await resolveViewer(cookieHeader) : undefined;
-  if (viewer !== undefined) {
+  const sessionId = readSessionId(cookieHeader);
+  const user = form?.get('scope') === 'all' ? await findUserBySession(cookieHeader) : undefined;
+  if (user !== undefined) {
     await accountFetch('/sessions', {
       method: 'DELETE',
-      body: JSON.stringify({ user_id: viewer.id }),
+      body: JSON.stringify({ userId: user.id }),
     });
-  } else if (id !== undefined) {
-    await accountFetch('/sessions/revoke', { method: 'POST', body: JSON.stringify({ id }) });
+  } else if (sessionId !== undefined) {
+    await accountFetch('/sessions/revoke', {
+      method: 'POST',
+      body: JSON.stringify({ id: sessionId }),
+    });
   }
   const field = form?.get('locale');
-  const locale = resolveLocale(typeof field === 'string' ? field : undefined) ?? DEFAULT_LOCALE;
-  const headers = new Headers({ Location: localized(locale, '/'), 'Cache-Control': CACHE_NONE });
+  const locale =
+    findTranslatedLocale(typeof field === 'string' ? field : undefined) ?? DEFAULT_LOCALE;
+  const headers = new Headers({
+    Location: pathForLocale(locale, '/'),
+    'Cache-Control': CACHE_NO_STORE,
+  });
   headers.append(
     'Set-Cookie',
     `${SESSION_COOKIE}=; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=0`
   );
-  headers.append('Set-Cookie', viewerHintCookie(false));
-  for (const cookie of clearNewKeyCookies()) headers.append('Set-Cookie', cookie);
+  headers.append('Set-Cookie', signedInHintCookie(false));
+  for (const cookie of clearNewApiKeyCookies()) headers.append('Set-Cookie', cookie);
   return new Response(null, { status: 302, headers });
 };

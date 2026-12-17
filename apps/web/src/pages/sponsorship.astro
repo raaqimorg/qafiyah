@@ -1,20 +1,21 @@
 ---
-import { PROSE } from '@/lib/constants/design-tokens';
-import { cn } from '@/lib/utils';
+import { PROSE } from '@/styles/design-tokens';
+import { cn } from '@/lib/class-names';
 import SponsorshipAr from '@/components/prose/sponsorship/ar.astro';
 import SponsorshipEn from '@/components/prose/sponsorship/en.astro';
 import Layout from '@/layouts/layout.astro';
 import { buildAlternates } from '@/lib/i18n/alternates';
-import { localized, messagesFor, pageLocale } from '@/lib/i18n/page';
+import { pathForLocale, pageLocale } from '@/lib/i18n/locales';
+import { messagesFor } from '@/lib/i18n/messages';
 import { CACHE_HTML } from '@/lib/server/cache';
 import { withBrand } from '@/lib/seo/meta-text';
-import { publishedLocales } from '@/lib/server/published-locales';
+import { listPublishedLocales } from '@/lib/server/published-locales';
 import { LOCALES } from '@qafiyah/config';
 
 const BODY = { ar: SponsorshipAr, en: SponsorshipEn } as const;
 
 const locale = pageLocale(Astro.locals);
-const locales = await publishedLocales();
+const locales = await listPublishedLocales();
 const messages = messagesFor(locale);
 const page = messages.pages.sponsorship;
 const Body = BODY[locale];
@@ -25,7 +26,7 @@ Astro.response.headers.set('Cache-Control', CACHE_HTML);
 <Layout
   title={withBrand(page.title, messages.siteName)}
   description={page.description}
-  canonical={localized(locale, '/sponsorship')}
+  canonical={pathForLocale(locale, '/sponsorship')}
   robotsIndex={false}
   alternates={buildAlternates('/sponsorship', locales)}
 >
@@ -35,7 +36,7 @@ Astro.response.headers.set('Cache-Control', CACHE_HTML);
 </Layout>
 
 <script>
-  const SLIDE_MS = 4000;
+  const SLIDE_MILLISECONDS = 4000;
   const slides = document.querySelectorAll('[data-sponsor-examples] > aside');
   if (slides.length > 1 && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
     let current = 0;
@@ -43,6 +44,6 @@ Astro.response.headers.set('Cache-Control', CACHE_HTML);
       slides[current]?.classList.add('opacity-0', 'blur-sm');
       current = (current + 1) % slides.length;
       slides[current]?.classList.remove('opacity-0', 'blur-sm');
-    }, SLIDE_MS);
+    }, SLIDE_MILLISECONDS);
   }
 </script>

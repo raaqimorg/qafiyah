@@ -29,10 +29,10 @@ pub struct Dictionary {
 
 fn longest(stems: Vec<String>) -> Option<String> {
     stems.into_iter().max_by(|a, b| {
-        let units = |stem: &String| stem.encode_utf16().count();
-        units(a)
-            .cmp(&units(b))
-            .then_with(|| a.encode_utf16().cmp(b.encode_utf16()))
+        let character_count = |stem: &String| stem.chars().count();
+        character_count(a)
+            .cmp(&character_count(b))
+            .then_with(|| a.cmp(b))
     })
 }
 
@@ -123,6 +123,14 @@ mod tests {
     fn one_thread() -> Dictionary {
         let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("hunspell/ar");
         Dictionary::open(&dir, 1, 10).expect("the Ayaspell dictionary")
+    }
+
+    #[test]
+    fn the_longest_stem_counts_characters_not_utf16_units() {
+        assert_eq!(
+            longest(vec!["\u{1F600}".to_string(), "ab".to_string()]),
+            Some("ab".to_string())
+        );
     }
 
     #[test]

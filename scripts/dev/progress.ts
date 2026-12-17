@@ -9,10 +9,15 @@ export function indexerProgress(line: string): string | undefined {
     return undefined;
   }
   if (event === null || typeof event !== 'object') return undefined;
-  const { stage, index, indexed, total } = event as Record<string, unknown>;
-  if (stage !== 'progress' || typeof index !== 'string') return undefined;
-  if (typeof indexed !== 'number' || typeof total !== 'number') return undefined;
-  return `${index} ${count(indexed)} / ${count(total)}`;
+  const {
+    stage,
+    index_name: indexName,
+    indexed_count: indexedCount,
+    total_count: totalCount,
+  } = event as Record<string, unknown>;
+  if (stage !== 'progress' || typeof indexName !== 'string') return undefined;
+  if (typeof indexedCount !== 'number' || typeof totalCount !== 'number') return undefined;
+  return `${indexName} ${count(indexedCount)} / ${count(totalCount)}`;
 }
 
 const CONTAINER_STATE = /^\s*Container (\S+)\s+([A-Z][a-z]+)\s*$/;

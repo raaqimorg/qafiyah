@@ -66,7 +66,7 @@ const code = await run(
   ],
   {
     QAFIYAH_TEST_DATABASE_URL: urls.database,
-    QAFIYAH_TEST_DATABASE_URL_ACCOUNTS: urls.accounts,
+    QAFIYAH_TEST_ACCOUNTS_DATABASE_URL: urls.accounts,
     QAFIYAH_TEST_SEARCH_INDEX_DIR: `${ROOT}/.dev/search-index`,
   }
 );

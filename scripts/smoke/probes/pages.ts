@@ -21,9 +21,9 @@ export const pageProbes: readonly Probe[] = [
   { url: `${WEB}/terms`, expect: 'ok', note: 'terms of use' },
 ];
 
-const AFTER_TOP_POET = cursorOf({ after: { poemsCount: 1_000_000, nameSort: '', id: 0 } });
-const BEFORE_TOP_POET = cursorOf({ before: { poemsCount: 1_000_000, nameSort: '', id: 0 } });
-const AFTER_LAST_POET = cursorOf({ after: { poemsCount: -1, nameSort: '', id: 0 } });
+const AFTER_TOP_POET = cursorOf({ after: { poemCount: 1_000_000, nameSort: '', id: 0 } });
+const BEFORE_TOP_POET = cursorOf({ before: { poemCount: 1_000_000, nameSort: '', id: 0 } });
+const AFTER_LAST_POET = cursorOf({ after: { poemCount: -1, nameSort: '', id: 0 } });
 const AFTER_LAST_ID = cursorOf({ after: 2_147_483_647 });
 
 export const poetsSsrProbes: readonly Probe[] = [

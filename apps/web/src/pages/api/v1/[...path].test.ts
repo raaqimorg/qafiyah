@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 process.env['INTERNAL_API_URL'] = 'http://api.test';
-process.env['INTERNAL_API_KEY'] = 'internal-key';
+process.env['STATIC_API_KEY_INTERNAL'] = 'internal-key';
 
 import { fakeContext } from '@/test/context';
 import { fakeFetch } from '@/test/fetch';
@@ -30,7 +30,7 @@ describe('GET /api/v1/[...path]', () => {
     const { GET } = await load();
     const response = await GET(
       fakeContext({
-        url: 'https://qafiyah.com/api/v1/search?q=%D8%AD%D8%A8',
+        url: 'https://qafiyah.com/api/v1/search?query=%D8%AD%D8%A8',
         params: { path: 'search' },
       })
     );

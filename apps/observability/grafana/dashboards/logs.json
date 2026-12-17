@@ -65,7 +65,7 @@
             "type": "loki",
             "uid": "loki"
           },
-          "expr": "topk(50, sum by (span_query_text) (count_over_time({service=\"api\"} | json | __error__=\"\" | message=\"found nothing\" | span_query_text != \"\" [$__range])))",
+          "expr": "topk(50, sum by (span_query) (count_over_time({service=\"api\"} | json | __error__=\"\" | message=\"found nothing\" | span_query != \"\" [$__range])))",
           "queryType": "instant"
         }
       ],
@@ -77,7 +77,7 @@
               "Time": true
             },
             "renameByName": {
-              "span_query_text": "Search text",
+              "span_query": "Search text",
               "Value #A": "Times"
             }
           }

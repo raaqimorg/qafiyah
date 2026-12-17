@@ -2,12 +2,14 @@
 import { CardList } from '@/components/card-list';
 import { StateMessage } from '@/components/ui-extended/state-message';
 import { ArabicRuns } from '@/components/ui-extended/arabic-runs';
-import { Pagination } from '@/components/prev-next';
-import { messagesFor, pageLocale } from '@/lib/i18n/page';
-import { HEADING, PAGE_SPACE } from '@/lib/constants/design-tokens';
-import { cn, keepCountTogether } from '@/lib/utils';
+import { Pagination } from '@/components/previous-next';
+import { messagesFor } from '@/lib/i18n/messages';
+import { pageLocale } from '@/lib/i18n/locales';
+import { HEADING, PAGE_SPACE } from '@/styles/design-tokens';
+import { cn } from '@/lib/class-names';
+import { keepCountTogether } from '@/lib/lists/keep-count-together';
 import type { CardListItem } from '@/components/card-list';
-import type { PaginationView } from '@/lib/pagination';
+import type { PaginationView } from '@/lib/lists/pagination';
 
 interface Props {
   heading: string;

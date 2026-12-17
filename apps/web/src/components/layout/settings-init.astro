@@ -1,6 +1,5 @@
 ---
-import { SITE_THEME_COLOR_DARK_HEX, SITE_THEME_COLOR_HEX } from '@/lib/constants/site-meta';
-import { THEME_STORAGE_KEY } from '@/lib/constants/config';
+import { SITE_THEME_COLOR_DARK_HEX, SITE_THEME_COLOR_HEX } from '@/lib/seo/site';
 import { SETTINGS_STORAGE_KEY } from '@/lib/settings/settings-schema';
 ---
 
@@ -9,7 +8,6 @@ import { SETTINGS_STORAGE_KEY } from '@/lib/settings/settings-schema';
   data-cfasync="false"
   define:vars={{
     settingsKey: SETTINGS_STORAGE_KEY,
-    legacyKey: THEME_STORAGE_KEY,
     lightColor: SITE_THEME_COLOR_HEX,
     darkColor: SITE_THEME_COLOR_DARK_HEX,
   }}
@@ -28,30 +26,22 @@ import { SETTINGS_STORAGE_KEY } from '@/lib/settings/settings-schema';
     return null;
   };
 
-  const readTheme = () => {
-    const stored = readStored();
-    if (stored) {
-      const theme = stored.theme;
-      return theme === 'dark' || theme === 'light' || theme === 'system' ? theme : 'system';
-    }
-    try {
-      const legacy = localStorage.getItem(legacyKey);
-      if (legacy === 'dark' || legacy === 'light') return legacy;
-    } catch {}
-    return 'system';
+  const readColorScheme = () => {
+    const colorScheme = readStored()?.theme;
+    return colorScheme === 'dark' || colorScheme === 'light' ? colorScheme : 'system';
   };
 
-  const apply = (theme) => {
-    const isDark = theme === 'dark' || (theme === 'system' && query.matches);
+  const apply = (colorScheme) => {
+    const isDark = colorScheme === 'dark' || (colorScheme === 'system' && query.matches);
     root.classList.toggle('dark', isDark);
     root.style.colorScheme = isDark ? 'dark' : 'light';
     const meta = document.querySelector('meta[name="theme-color"]');
     if (meta) meta.setAttribute('content', isDark ? darkColor : lightColor);
   };
 
-  apply(readTheme());
+  apply(readColorScheme());
 
   query.addEventListener('change', () => {
-    if (readTheme() === 'system') apply('system');
+    if (readColorScheme() === 'system') apply('system');
   });
 </script>

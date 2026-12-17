@@ -13,34 +13,34 @@ Base URL: {BASE}
 ## Conventions
 
 - Every endpoint is GET and returns JSON, except the random poem, which returns plain text.
-- No key is needed. Anonymous callers get 60 requests an hour per address. A free key from {SITE}/developers, sent as the `x-api-key` header, raises this to 500 an hour, at most 10 a second, and at most 1,500 an hour from one address. A key the API does not recognize counts as no key.
+- No API key is needed. Anonymous clients get 60 requests an hour per IP address. A free API key from {SITE}/developers, sent as the `x-api-key` header, raises this to 500 an hour, at most 10 a second, and at most 1,500 an hour from one IP address. An unknown API key counts as no API key.
 - Responses, errors included, carry `x-ratelimit-limit`, `x-ratelimit-remaining`, and `x-ratelimit-reset` (Unix time in seconds when the window ends). A 429 or 503 carries `Retry-After` in seconds.
-- Poems and poets have four-letter, case-sensitive slugs (`gnNg`, `PAKT`). Eras, meters, rhymes, themes, verse forms, and collections have lowercase transliterated slugs (`jahili`, `altawil`, `meem`, `alhikma`, `amudi`, `almuallaqat`).
-- A paged list is `{"data": [...], "total", "next", "prev"}`. For the next page, send `next` back as `cursor` (in search, as `poemsCursor` or `poetsCursor`). `next` is null on the last page and `prev` on the first. A cursor works only on the list that gave it out. A short list is `{"data": [...]}`, and a single item is `{"data": {...}}`.
+- Poems and poets have four-letter, case-sensitive slugs (`gnNg`, `PAKT`). Eras, meters, rhymes, themes, poem types, and collections have lowercase transliterated slugs (`jahili`, `altawil`, `meem`, `alhikma`, `amudi`, `almuallaqat`).
+- A paged list is `{"data": [...], "totalCount", "nextCursor", "previousCursor"}`. For the next page, send `nextCursor` back as `cursor` (in search, as `poemsCursor` or `poetsCursor`). `nextCursor` is null on the last page and `previousCursor` on the first. A cursor works only on the list that gave it out. A short list is `{"data": [...]}`, and a single item is `{"data": {...}}`.
 - Repeat a filter to match any of its values (`?meter=altawil&meter=alkamil`). Different filters combine with AND. An unknown query param is refused with 400, and every 400 names the parameter at fault.
 - JSON responses carry an `ETag`. Send it back as `If-None-Match` to get a 304.
 - Errors are `application/problem+json` (RFC 9457) with `type`, `title`, `status`, `code`, `instance`, and `detail`.
-- Lists and counts hold primary readings only. A poem known in several readings (recensions) is listed once, and each reading links the others.
+- Lists and counts hold primary poems only. A poem known in several variants is listed once, as its primary poem, and each variant links the others (`variantOf`, `variants`).
 - The code is MIT.
 
 ## Poems
 
 - [GET /v1/poems]({BASE}/poems?poet=PAKT&meter=altawil): Poems, 30 a page in catalog order. Filters: `poet`, `era`, `meter`, `rhyme`, `theme`, `collection`. A slug that matches nothing gives an empty page.
-- [GET /v1/poems/{slug}]({BASE}/poems/gnNg): One poem: its text as one entry per stored line (the two halves of a verse, or a single line), poet, era, meter, rhyme, theme, verse form, the poet's previous and next poems, its other readings, and up to 10 related poems. A slug merged into another poem answers 301.
-- [GET /v1/poems/random]({BASE}/poems/random): A random poem as plain text, never cached. The body is a poem slug, or with `?option=lines` one verse on two lines, a blank line, and the poet's name.
+- [GET /v1/poems/{slug}]({BASE}/poems/gnNg): One poem: its text as one entry per verse (the two parts of a verse, or a single part), a `preview`, poet, era, meter, rhyme, theme, poem type, the poet's `previousPoem` and `nextPoem`, its other `variants`, and up to 10 related poems. A former slug of a merged poem answers 301.
+- [GET /v1/poems/random]({BASE}/poems/random): A random poem as plain text, never cached. The body is a poem slug, or with `?option=shareText` the share text: one verse on two lines, a blank line, and the poet's name.
 - [GET /v1/poems/count]({BASE}/poems/count): The number of poems
 - [GET /v1/poems/facets]({BASE}/poems/facets?poet=PAKT): One poet's meters, rhymes, and themes with poem counts, for filtering their poems. Params: `poet` (required), then `meter`, `rhyme`, and `theme` as in GET /v1/poems.
-- [GET /v1/poems/slugs]({BASE}/poems/slugs): Every poem slug, 45,000 a page in the order they were added, for crawling. New poems join the last page, so a crawler that keeps the last `next` it got reads only what came after.
+- [GET /v1/poems/slugs]({BASE}/poems/slugs): Every poem slug, 45,000 a page in the order they were added, for crawling. New poems join the last page, so a crawler that keeps the last `nextCursor` it got reads only what came after.
 
 ## Poets
 
-- [GET /v1/poets]({BASE}/poets?era=jahili): Poets with their poem counts, 30 a page, most poems first. Params: `cursor`, `era` (one slug), and `q` to search names, e.g. `?q=%D8%B2%D9%87%D9%8A%D8%B1%20%D8%A8%D9%86%20%D8%A3%D8%A8%D9%8A%20%D8%B3%D9%84%D9%85%D9%89`.
-- [GET /v1/poets/{slug}]({BASE}/poets/PAKT): One poet: name, nickname, biography, era, poem count, and whether an avatar exists (served at `https://cdn.qafiyah.com/poets/{slug}/avatar.webp`). A slug merged into another poet answers 301.
+- [GET /v1/poets]({BASE}/poets?era=jahili): Poets with their poem counts, 30 a page, most poems first. Params: `cursor`, the repeatable filter `era`, and `query` to search names, e.g. `?query=%D8%B2%D9%87%D9%8A%D8%B1%20%D8%A8%D9%86%20%D8%A3%D8%A8%D9%8A%20%D8%B3%D9%84%D9%85%D9%89`.
+- [GET /v1/poets/{slug}]({BASE}/poets/PAKT): One poet: name, nickname, biography, era, poem count, and whether an avatar exists (served at `https://cdn.qafiyah.com/poets/{slug}/avatar.webp`). A former slug of a merged poet answers 301.
 - [GET /v1/poets/slugs]({BASE}/poets/slugs): Slugs of poets with at least one poem, 45,000 a page in the order they were added, for crawling
 
 ## Search
 
-- [GET /v1/search]({BASE}/search?q=%D8%A3%D9%85%D9%86%20%D8%A3%D9%85%20%D8%A3%D9%88%D9%81%D9%89&types=poems): Full-text search in Arabic over poems (title and verses) and poets (name and nickname), as two sections paged on their own, 20 a page. Params: `q` (up to 100 characters), `types` (`poems`, `poets`, or both, the default), `poemsCursor`, `poetsCursor`, `exact=true` for the literal phrase only, `locale=en` to also search the English titles, verses, and names, and the repeatable filters `poet`, `era`, `meter`, `rhyme`, `theme`, `poemType`, `collection`. `era` narrows both sections and `poet` only the poems section. The older names (`poetSlugs`, `eraSlugs`, and the rest) still work. The meter, rhyme, theme, verse form, and collection filters apply to poems only and need `types=poems`. Without `q` the sections are browsed instead. Each section's `total` stops at 10,000, and its last page ends there.
+- [GET /v1/search]({BASE}/search?query=%D8%A3%D9%85%D9%86%20%D8%A3%D9%85%20%D8%A3%D9%88%D9%81%D9%89&sections=poems): Full-text search in Arabic over poems (title and verses) and poets (name and nickname), as two sections paged on their own, 20 a page. Params: `query` (up to 100 characters), `sections` (`poems`, `poets`, or both, the default), `poemsCursor`, `poetsCursor`, `exact=true` for the literal phrase only, `locale=en` to also search the English titles, verses, and names, and the repeatable filters `poet`, `era`, `meter`, `rhyme`, `theme`, `poemType`, `collection`. `era` narrows both sections and `poet` only the poems section. The meter, rhyme, theme, poem type, and collection filters apply to poems only and need `sections=poems`. Without `query` the sections are browsed instead. Each section's `totalCount` stops at 10,000, and its last page ends there.
 
 ## Classification
 
@@ -61,15 +61,15 @@ Each list returns every term with its counts. Each item takes the term's slug.
 
 ## Word endings
 
-- [GET /v1/words]({BASE}/words): The one-letter endings of the words in the catalog's poems, most words first
-- [GET /v1/words/slugs]({BASE}/words/slugs): The slug of every ending of one to four letters that has a page
-- [GET /v1/words/{slug}]({BASE}/words/zHmY): One ending, with its word count, the shorter endings inside it, and the longer endings that have a page
-- [GET /v1/words/{slug}/words]({BASE}/words/zHmY/words): The words that end with the ending, 100 a page, the words that end a verse most often first. Params: `cursor`.
+- [GET /v1/word-endings]({BASE}/word-endings): The one-letter word endings of the words in the catalog's poems, most words first
+- [GET /v1/word-endings/slugs]({BASE}/word-endings/slugs): The slug of every word ending of one to four letters that has a page
+- [GET /v1/word-endings/{slug}]({BASE}/word-endings/zHmY): One word ending, with its word count, the shorter word endings inside it, and the longer word endings that have a page
+- [GET /v1/word-endings/{slug}/words]({BASE}/word-endings/zHmY/words): The words that end with the word ending, 100 a page, the words that end a verse most often first. Params: `cursor`.
 
 ## MCP
 
-- MCP server: `https://mcp.qafiyah.com/mcp`, over Streamable HTTP, with no sign-in. Its nine read-only tools call this API: `search`, `list_poems`, `get_poem`, `random_poem`, `list_poets`, `get_poet`, `list_terms`, `list_feelings`, and `feeling_verses`. Every poem and poet in a result carries its {SITE} link.
-- MCP calls are counted for each caller's address, apart from this API's anonymous and keyed limits.
+- MCP server: `https://mcp.qafiyah.com/mcp`, over Streamable HTTP, with no sign-in. Its nine read-only tools call this API: `search`, `list_poems`, `get_poem`, `get_random_poem`, `list_poets`, `get_poet`, `list_terms`, `list_feelings`, and `list_feeling_verses`. Every poem and poet in a result carries its {SITE} link.
+- MCP calls are counted for each client IP address, apart from this API's anonymous and keyed limits.
 
 ## Links
 

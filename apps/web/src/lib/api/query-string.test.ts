@@ -12,7 +12,7 @@ describe('serializeQuery', () => {
   });
 
   it('omits empty arrays entirely', () => {
-    expect(serializeQuery({ q: 'حب', era: [], meter: [] })).toBe('q=%D8%AD%D8%A8');
+    expect(serializeQuery({ query: 'حب', era: [], meter: [] })).toBe('query=%D8%AD%D8%A8');
   });
 
   it('omits undefined and null but keeps an empty string', () => {

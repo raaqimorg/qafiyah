@@ -6,7 +6,7 @@ import { MESSAGES } from '@/lib/i18n/messages';
 import { resultsFocusTarget, SearchShell, shouldFocusResults } from './search-container';
 import { SearchWithProviders } from './search-with-providers';
 
-import type { SearchFilterOptions } from '@/lib/constants/taxonomy-data';
+import type { SearchFilterOptions } from '@/lib/search/filter-options';
 
 const NO_OPTIONS: SearchFilterOptions = {
   eras: [],

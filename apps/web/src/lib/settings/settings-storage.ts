@@ -1,11 +1,9 @@
-import { THEME_STORAGE_KEY } from '@/lib/constants/config';
-
 import {
   parseSettings,
   serializeSettings,
   SETTINGS_STORAGE_KEY,
   type Settings,
-  type Theme,
+  type ColorScheme,
 } from './settings-schema';
 
 export function safeGet(storage: Pick<Storage, 'getItem'>, key: string): string | null {
@@ -23,7 +21,7 @@ export function safeSet(storage: Pick<Storage, 'setItem'>, key: string, value: s
 }
 
 export function readStoredSettings(storage: Pick<Storage, 'getItem'>): Settings {
-  return parseSettings(safeGet(storage, SETTINGS_STORAGE_KEY), safeGet(storage, THEME_STORAGE_KEY));
+  return parseSettings(safeGet(storage, SETTINGS_STORAGE_KEY));
 }
 
 export function writeStoredSettings(
@@ -38,10 +36,10 @@ export function writeStoredSettings(
 }
 
 export function resolveIsDark(
-  theme: Theme,
+  colorScheme: ColorScheme,
   matchMedia: (query: string) => { readonly matches: boolean }
 ): boolean {
-  if (theme === 'dark') return true;
-  if (theme === 'light') return false;
+  if (colorScheme === 'dark') return true;
+  if (colorScheme === 'light') return false;
   return matchMedia('(prefers-color-scheme: dark)').matches;
 }

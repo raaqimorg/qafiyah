@@ -1,9 +1,10 @@
 ---
 import CopyButtonScript from '@/components/copy-button-script.astro';
 import { buttonVariants } from '@/components/ui/button';
-import { PROSE } from '@/lib/constants/design-tokens';
-import { messagesFor, pageLocale } from '@/lib/i18n/page';
-import { cn } from '@/lib/utils';
+import { PROSE } from '@/styles/design-tokens';
+import { messagesFor } from '@/lib/i18n/messages';
+import { pageLocale } from '@/lib/i18n/locales';
+import { cn } from '@/lib/class-names';
 
 interface Props {
   code: string;

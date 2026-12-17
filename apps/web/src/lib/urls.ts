@@ -1,40 +1,34 @@
-import { SITE_URL } from '@/lib/constants/config';
-import { canonicalPoetFilters } from '@/lib/poet-filters';
+import { SITE_URL } from '@/env';
+import { canonicalPoetFilters } from '@/lib/poets/poet-filters';
 import {
   CDN_URL,
   FACEBOOK_SHARE_URL,
   TELEGRAM_SHARE_URL,
   WHATSAPP_SHARE_URL,
-  X_INTENT_TWEET_URL,
+  X_SHARE_INTENT_URL,
 } from '@qafiyah/config';
 
-export const TAXONOMY_SECTIONS = ['meters', 'rhymes', 'themes', 'collections'] as const;
-
-export type TaxonomySection = (typeof TAXONOMY_SECTIONS)[number];
-
-export function isTaxonomySection(value: string | undefined): value is TaxonomySection {
-  return TAXONOMY_SECTIONS.some((section) => section === value);
-}
+import type { BrowsableTaxonomy } from '@/lib/browsable-taxonomies';
 
 const SHARE_NETWORK_VALUES = ['x', 'whatsapp', 'facebook', 'telegram'] as const;
 
 export type ShareNetwork = (typeof SHARE_NETWORK_VALUES)[number];
 
 export type SharePayload = {
-  readonly body: string;
+  readonly text: string;
   readonly url: string;
 };
 
 export function shareIntent(network: ShareNetwork, payload: SharePayload): string {
-  const { body, url } = payload;
-  const text = `${body}\n${url}`;
+  const { text, url } = payload;
+  const textWithUrl = `${text}\n${url}`;
   switch (network) {
     case 'x':
-      return `${X_INTENT_TWEET_URL}?text=${encodeURIComponent(text)}`;
+      return `${X_SHARE_INTENT_URL}?text=${encodeURIComponent(textWithUrl)}`;
     case 'whatsapp':
-      return `${WHATSAPP_SHARE_URL}?text=${encodeURIComponent(text)}`;
+      return `${WHATSAPP_SHARE_URL}?text=${encodeURIComponent(textWithUrl)}`;
     case 'telegram':
-      return `${TELEGRAM_SHARE_URL}?url=${encodeURIComponent(url)}&text=${encodeURIComponent(body)}`;
+      return `${TELEGRAM_SHARE_URL}?url=${encodeURIComponent(url)}&text=${encodeURIComponent(text)}`;
     case 'facebook':
       return `${FACEBOOK_SHARE_URL}?u=${encodeURIComponent(url)}`;
   }
@@ -63,37 +57,45 @@ function withCursor(path: string, cursor?: string): string {
     : `${path}?${new URLSearchParams({ cursor }).toString()}`;
 }
 
-export function taxonomyIndexUrl(section: TaxonomySection): string {
-  return `/${section}`;
+export function taxonomyIndexUrl(taxonomy: BrowsableTaxonomy): string {
+  return `/${taxonomy}`;
 }
 
-export function taxonomyUrl(section: TaxonomySection, slug: string, cursor?: string): string {
-  return withCursor(encodedPath(section, slug), cursor);
+export function taxonomyUrl(taxonomy: BrowsableTaxonomy, slug: string, cursor?: string): string {
+  return withCursor(encodedPath(taxonomy, slug), cursor);
 }
 
-export function feelingUrl(slug?: string, cursor?: string): string {
-  return slug === undefined ? '/feelings' : withCursor(encodedPath('feelings', slug), cursor);
+export function feelingsUrl(): string {
+  return '/feelings';
 }
 
-export function searchUrl(q: string): string {
-  return `/?${new URLSearchParams({ q }).toString()}`;
+export function feelingUrl(slug: string, cursor?: string): string {
+  return withCursor(encodedPath('feelings', slug), cursor);
 }
 
-export function wordEndingUrl(slug?: string, cursor?: string): string {
-  return slug === undefined ? '/words' : withCursor(encodedPath('words', slug), cursor);
+export function searchUrl(query: string): string {
+  return `/?${new URLSearchParams({ q: query }).toString()}`;
 }
 
-export function poetsUrl(opts?: {
+export function wordEndingsUrl(): string {
+  return '/words';
+}
+
+export function wordEndingUrl(slug: string, cursor?: string): string {
+  return withCursor(encodedPath('words', slug), cursor);
+}
+
+export function poetsUrl(options?: {
   cursor?: string | undefined;
   era?: string | undefined;
-  q?: string | undefined;
+  query?: string | undefined;
 }): string {
   const params = new URLSearchParams();
-  if (opts?.era !== undefined && opts.era !== '') params.set('era', opts.era);
-  if (opts?.q !== undefined && opts.q !== '') params.set('q', opts.q);
-  if (opts?.cursor !== undefined && opts.cursor !== '') params.set('cursor', opts.cursor);
-  const query = params.toString();
-  return query ? `/poets?${query}` : '/poets';
+  if (options?.era !== undefined && options.era !== '') params.set('era', options.era);
+  if (options?.query !== undefined && options.query !== '') params.set('q', options.query);
+  if (options?.cursor !== undefined && options.cursor !== '') params.set('cursor', options.cursor);
+  const search = params.toString();
+  return search ? `/poets?${search}` : '/poets';
 }
 
 export type PoetUrlOptions = {
@@ -103,17 +105,17 @@ export type PoetUrlOptions = {
   readonly theme?: readonly string[] | undefined;
 };
 
-export function poetUrl(slug: string, opts?: PoetUrlOptions): string {
+export function poetUrl(slug: string, options?: PoetUrlOptions): string {
   const params = new URLSearchParams();
   const filters = canonicalPoetFilters({
-    meter: opts?.meter ?? [],
-    rhyme: opts?.rhyme ?? [],
-    theme: opts?.theme ?? [],
+    meter: options?.meter ?? [],
+    rhyme: options?.rhyme ?? [],
+    theme: options?.theme ?? [],
   });
   for (const key of ['meter', 'rhyme', 'theme'] as const) {
     for (const value of filters[key]) params.append(key, value);
   }
-  if (opts?.cursor !== undefined && opts.cursor !== '') params.set('cursor', opts.cursor);
+  if (options?.cursor !== undefined && options.cursor !== '') params.set('cursor', options.cursor);
   const query = params.toString();
   const path = encodedPath('poets', slug);
   return query === '' ? path : `${path}?${query}`;

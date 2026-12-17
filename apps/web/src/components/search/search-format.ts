@@ -1,6 +1,6 @@
 import { NOT_BASIC_ARABIC_DIGIT_OR_SPACE_REGEX } from '@/lib/arabic';
 import { withBrand } from '@/lib/seo/meta-text';
-import { SEARCH_RESULT_WINDOW } from '@qafiyah/config';
+import { MAX_SEARCH_RESULT_COUNT } from '@qafiyah/config';
 
 import type { Messages } from '@/lib/i18n/messages/types';
 
@@ -23,7 +23,7 @@ export function getNoResultsText({
   readonly messages: Messages;
 }): NoResultsParts {
   if (!hasCommittedQuery) {
-    return { before: messages.search.noFilterResultsText, query: '', after: '', isArabic: false };
+    return { before: messages.search.noFilteredResults, query: '', after: '', isArabic: false };
   }
   const arabic = query.replace(NOT_BASIC_ARABIC_DIGIT_OR_SPACE_REGEX, '').trim();
   const cleaned = (arabic === '' ? query.trim() : arabic).slice(0, QUERY_DISPLAY_TRUNCATE_LENGTH);
@@ -51,22 +51,22 @@ export function getSectionResultText({
 }): string {
   return messages.searchResults.found(
     messages.count('results', count),
-    count >= SEARCH_RESULT_WINDOW
+    count >= MAX_SEARCH_RESULT_COUNT
   );
 }
 
 export function getSearchAnnouncement({
   kind,
-  poets,
-  poems,
+  poetCount,
+  poemCount,
   noResultsText,
   messages,
   isRetrying = false,
 }: {
   readonly kind: 'idle' | 'loading' | 'error' | 'empty' | 'results';
   readonly isRetrying?: boolean;
-  readonly poets: number;
-  readonly poems: number;
+  readonly poetCount: number;
+  readonly poemCount: number;
   readonly noResultsText: string;
   readonly messages: Messages;
 }): string {
@@ -77,8 +77,8 @@ export function getSearchAnnouncement({
     loading: isRetrying ? search.stillTrying : search.searching,
     empty: noResultsText,
     results: [
-      `${search.poetsSectionTitle}: ${getSectionResultText({ count: poets, messages })}`,
-      `${search.poemsSectionTitle}: ${getSectionResultText({ count: poems, messages })}`,
+      `${search.poetsSectionTitle}: ${getSectionResultText({ count: poetCount, messages })}`,
+      `${search.poemsSectionTitle}: ${getSectionResultText({ count: poemCount, messages })}`,
     ].join('. '),
   } as const satisfies Record<typeof kind, string>;
   return announcements[kind];

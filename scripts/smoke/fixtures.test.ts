@@ -1,10 +1,10 @@
 import { describe, expect, test } from 'bun:test';
 
-import { POEMS_PER_PAGE } from '@qafiyah/config';
+import { POETS_PER_PAGE } from '@qafiyah/config';
 
 import { ROOT } from '../lib/root';
 
-import { HALF_LINES_FIXTURE_POEM, SAMPLE_FIXTURE_POETS } from './fixtures';
+import { ONE_PART_VERSES_FIXTURE_POEM, SAMPLE_FIXTURE_POETS } from './fixtures';
 
 type SamplePoet = { readonly slug: string; readonly poems: readonly string[] };
 type SampleManifest = {
@@ -61,11 +61,11 @@ describe('the committed sample dump', () => {
     }
   });
 
-  test('holds the poem stored as half-lines that the verses probes read', () => {
+  test('holds the poem stored as one-part verses that the verses probes read', () => {
     const poet = manifest.poets.find(
-      (candidate) => candidate.slug === HALF_LINES_FIXTURE_POEM.poet
+      (candidate) => candidate.slug === ONE_PART_VERSES_FIXTURE_POEM.poet
     );
-    expect(poet?.poems).toContain(HALF_LINES_FIXTURE_POEM.slug);
+    expect(poet?.poems).toContain(ONE_PART_VERSES_FIXTURE_POEM.slug);
   });
 
   test('stays pre-Islamic only, so it is safe to ship in plaintext', () => {
@@ -73,7 +73,7 @@ describe('the committed sample dump', () => {
   });
 
   test('has enough poets for the third page of the poets list', () => {
-    expect(manifest.poets.length).toBeGreaterThan(2 * POEMS_PER_PAGE);
+    expect(manifest.poets.length).toBeGreaterThan(2 * POETS_PER_PAGE);
   });
 });
 

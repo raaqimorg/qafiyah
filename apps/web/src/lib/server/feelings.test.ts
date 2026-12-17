@@ -7,39 +7,39 @@ vi.mock('./client', () => ({
 import { failure, ok } from '@/test/api-results';
 
 import { apiServer } from './client';
-import { allFeelings, feelingVerses } from './feelings';
+import { listFeelings, listFeelingVerses } from './feelings';
 
 const get = apiServer.GET as unknown as ReturnType<typeof vi.fn>;
 
-const FEELING = { name: 'الحزن', slug: 'alhuzn', wheelTerm: 'Sad', verseCount: 1 };
+const FEELING = { name: 'الحزن', slug: 'alhuzn', wheelName: 'Sad', verseCount: 1 };
 
 beforeEach(() => {
   get.mockReset();
 });
 
-describe('allFeelings', () => {
-  it('returns the list data', async () => {
+describe('listFeelings', () => {
+  it('returns the list', async () => {
     get.mockResolvedValue(ok({ data: [FEELING] }));
-    expect(await allFeelings()).toEqual([FEELING]);
+    expect(await listFeelings()).toEqual([FEELING]);
     expect(get).toHaveBeenCalledWith('/feelings', { params: { query: {} } });
   });
 
   it('asks for the English names on an English page', async () => {
     get.mockResolvedValue(ok({ data: [FEELING] }));
-    await allFeelings('en');
+    await listFeelings('en');
     expect(get).toHaveBeenCalledWith('/feelings', { params: { query: { locale: 'en' } } });
   });
 });
 
-describe('feelingVerses', () => {
+describe('listFeelingVerses', () => {
   it('asks for the page of the feeling', async () => {
-    const page = { data: [], total: 0, next: null, prev: null };
+    const page = { data: [], totalCount: 0, nextCursor: null, previousCursor: null };
     get.mockResolvedValue(ok(page));
-    expect(await feelingVerses('alhuzn', undefined)).toEqual(page);
+    expect(await listFeelingVerses('alhuzn', undefined)).toEqual(page);
     expect(get).toHaveBeenCalledWith('/feelings/{slug}/verses', {
       params: { path: { slug: 'alhuzn' }, query: {} },
     });
-    await feelingVerses('alhuzn', 'c');
+    await listFeelingVerses('alhuzn', 'c');
     expect(get).toHaveBeenLastCalledWith('/feelings/{slug}/verses', {
       params: { path: { slug: 'alhuzn' }, query: { cursor: 'c' } },
     });
@@ -47,15 +47,15 @@ describe('feelingVerses', () => {
 
   it('returns null on a 404, on a refused cursor, and past the last verse', async () => {
     get.mockResolvedValue(failure(404));
-    expect(await feelingVerses('alnothing', undefined)).toBeNull();
+    expect(await listFeelingVerses('alnothing', undefined)).toBeNull();
     get.mockResolvedValue(failure(400));
-    expect(await feelingVerses('alhuzn', 'bad')).toBeNull();
-    get.mockResolvedValue(ok({ data: [], total: 40, next: null, prev: null }));
-    expect(await feelingVerses('alhuzn', 'c')).toBeNull();
+    expect(await listFeelingVerses('alhuzn', 'bad')).toBeNull();
+    get.mockResolvedValue(ok({ data: [], totalCount: 40, nextCursor: null, previousCursor: null }));
+    expect(await listFeelingVerses('alhuzn', 'c')).toBeNull();
   });
 
   it('rethrows on a 500', async () => {
     get.mockResolvedValue(failure(500));
-    await expect(feelingVerses('alhuzn', undefined)).rejects.toThrow();
+    await expect(listFeelingVerses('alhuzn', undefined)).rejects.toThrow();
   });
 });

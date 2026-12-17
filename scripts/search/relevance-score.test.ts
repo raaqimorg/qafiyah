@@ -1,11 +1,11 @@
 import { describe, expect, test } from 'bun:test';
 
-import { foldArabic, listed, median, rankOf, summarize } from './relevance-score';
+import { foldArabicLetters, listed, median, rankOf, summarize } from './relevance-score';
 
-describe('foldArabic', () => {
+describe('foldArabicLetters', () => {
   test('drops the marks and folds the hamza carriers, alef maqsura, and ta marbuta', () => {
-    expect(foldArabic('أَرَاكَ عَصِيَّ الدَّمْعِ')).toBe('اراك عصي الدمع');
-    expect(foldArabic('على  الحياة')).toBe('علي الحياه');
+    expect(foldArabicLetters('أَرَاكَ عَصِيَّ الدَّمْعِ')).toBe('اراك عصي الدمع');
+    expect(foldArabicLetters('على  الحياة')).toBe('علي الحياه');
   });
 });
 
@@ -16,37 +16,64 @@ describe('rankOf', () => {
   ];
 
   test('a poem case ranks the first poem of the expected poet', () => {
-    expect(rankOf({ id: 'x', group: 'g', q: 'q', poem: { poet: 'tzXD' } }, poems, [])).toBe(2);
+    expect(
+      rankOf({ id: 'x', group: 'g', query: 'q', expectedPoem: { poetSlug: 'tzXD' } }, poems, [])
+    ).toBe(2);
   });
 
   test('a poem case with a title also needs that title, read without marks', () => {
-    const named = { id: 'x', group: 'g', q: 'q', poem: { poet: 'tzXD', title: 'واحر قلباه' } };
+    const named = {
+      id: 'x',
+      group: 'g',
+      query: 'q',
+      expectedPoem: { poetSlug: 'tzXD', title: 'واحر قلباه' },
+    };
     expect(rankOf(named, poems, [])).toBe(2);
-    const other = { id: 'x', group: 'g', q: 'q', poem: { poet: 'tzXD', title: 'غيرها' } };
+    const other = {
+      id: 'x',
+      group: 'g',
+      query: 'q',
+      expectedPoem: { poetSlug: 'tzXD', title: 'غيرها' },
+    };
     expect(rankOf(other, poems, [])).toBeNull();
   });
 
   test('a poet case ranks the poet in the poets section', () => {
     const poets = [{ slug: 'b' }, { slug: 'c' }];
-    expect(rankOf({ id: 'x', group: 'g', q: 'q', poet: 'c' }, [], poets)).toBe(2);
+    expect(rankOf({ id: 'x', group: 'g', query: 'q', expectedPoetSlug: 'c' }, [], poets)).toBe(2);
   });
 });
 
 describe('summarize', () => {
   test('counts the ranks of each group and leaves found-only cases out of the ranks', () => {
     const cases = [
-      { id: 'a', group: 'g', q: 'q', poet: 'p' },
-      { id: 'b', group: 'g', q: 'q', poet: 'p' },
-      { id: 'c', group: 'g', q: 'q', found: true },
+      { id: 'a', group: 'g', query: 'q', expectedPoetSlug: 'p' },
+      { id: 'b', group: 'g', query: 'q', expectedPoetSlug: 'p' },
+      { id: 'c', group: 'g', query: 'q', isFoundOnly: true },
     ];
-    const listing = { poems: [], poets: [], poemsTotal: 0, poetsTotal: 0, snippets: [] };
+    const listing = {
+      poemSlugs: [],
+      poetSlugs: [],
+      poemTotalCount: 0,
+      poetTotalCount: 0,
+      snippets: [],
+    };
+    const result = { group: 'g', query: 'q', isFound: true, totalCount: 5, milliseconds: 1 };
     const results = [
-      { id: 'a', group: 'g', q: 'q', rank: 1, isFound: true, total: 5, ms: 1, ...listing },
-      { id: 'b', group: 'g', q: 'q', rank: 4, isFound: true, total: 5, ms: 1, ...listing },
-      { id: 'c', group: 'g', q: 'q', rank: null, isFound: false, total: 0, ms: 1, ...listing },
+      { ...result, id: 'a', rank: 1, ...listing },
+      { ...result, id: 'b', rank: 4, ...listing },
+      { ...result, id: 'c', rank: null, isFound: false, totalCount: 0, ...listing },
     ];
     expect(summarize(cases, results)).toEqual([
-      { group: 'g', cases: 3, first: 1, top3: 1, top10: 2, reciprocalRank: 0.625, found: 2 },
+      {
+        group: 'g',
+        caseCount: 3,
+        firstCount: 1,
+        top3Count: 1,
+        top10Count: 2,
+        reciprocalRank: 0.625,
+        foundCount: 2,
+      },
     ]);
   });
 });
@@ -58,9 +85,9 @@ describe('listed', () => {
       { slug: 'p2', snippet: 'b', title: 't', poet: { slug: 'y' } },
     ];
     expect(listed(poems, [{ slug: 'z' }, { slug: 'w' }])).toEqual({
-      poems: ['p1', 'p2'],
+      poemSlugs: ['p1', 'p2'],
       snippets: ['a', 'b'],
-      poets: ['z', 'w'],
+      poetSlugs: ['z', 'w'],
     });
   });
 });

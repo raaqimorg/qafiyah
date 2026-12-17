@@ -1,4 +1,4 @@
-import type { Feeling } from '@/lib/feelings/feeling-tree';
+import type { FeelingNode } from '@/lib/feelings/feeling-tree';
 
 export type Column = 0 | 1 | 2;
 
@@ -13,14 +13,14 @@ type ColumnFeeling = ColumnSlot & {
 };
 
 export type ColumnLayout = {
-  readonly items: readonly ColumnFeeling[];
+  readonly feelings: readonly ColumnFeeling[];
   readonly rows: number;
 };
 
-export function layoutColumns(tree: readonly Feeling[], path: readonly number[]): ColumnLayout {
-  const items: ColumnFeeling[] = [];
+export function layoutColumns(tree: readonly FeelingNode[], path: readonly number[]): ColumnLayout {
+  const placedFeelings: ColumnFeeling[] = [];
   const place = (
-    feelings: readonly Feeling[],
+    feelings: readonly FeelingNode[],
     prefix: readonly number[],
     column: Column,
     parent: ColumnSlot | null
@@ -28,7 +28,7 @@ export function layoutColumns(tree: readonly Feeling[], path: readonly number[])
     const first = parent === null ? 0 : Math.max(0, parent.row - (feelings.length - 1) / 2);
     feelings.forEach((feeling, index) => {
       const at = [...prefix, index];
-      items.push({
+      placedFeelings.push({
         key: at.join('-'),
         path: at,
         slug: feeling.slug,
@@ -46,11 +46,14 @@ export function layoutColumns(tree: readonly Feeling[], path: readonly number[])
   if (core !== undefined && chosenCore !== undefined) {
     place(chosenCore.children, [core], 1, { column: 0, row: core });
     const chosenSub = sub === undefined ? undefined : chosenCore.children[sub];
-    const subItem = items.find((item) => item.column === 1 && item.path[1] === sub);
+    const subItem = placedFeelings.find((item) => item.column === 1 && item.path[1] === sub);
     if (chosenSub !== undefined && subItem !== undefined) {
       place(chosenSub.children, subItem.path, 2, { column: 1, row: subItem.row });
     }
   }
 
-  return { items, rows: Math.max(0, ...items.map((item) => item.row + 1)) };
+  return {
+    feelings: placedFeelings,
+    rows: Math.max(0, ...placedFeelings.map((item) => item.row + 1)),
+  };
 }

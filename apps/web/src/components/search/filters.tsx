@@ -5,12 +5,12 @@ import { Select } from '@/components/ui-extended/select';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Icon } from '@/components/ui/icon';
-import { HEADING, SEARCH_TOOLS } from '@/lib/constants/design-tokens';
-import { type SelectOption } from '@/lib/constants/taxonomy-data';
+import { cn } from '@/lib/class-names';
 import { useMessages } from '@/lib/i18n/messages-context';
-import { cn } from '@/lib/utils';
+import { type SelectOption } from '@/lib/search/filter-options';
+import { HEADING, SEARCH_TOOLS } from '@/styles/design-tokens';
 
-import type { CountKind, Messages } from '@/lib/i18n/messages/types';
+import type { CountNoun, Messages } from '@/lib/i18n/messages/types';
 import type React from 'react';
 
 type MultiFilter = {
@@ -38,7 +38,7 @@ export function FilterGrid({ children }: { readonly children: React.ReactNode })
 
 type FilterSelectProps = {
   readonly label: string;
-  readonly kind: CountKind;
+  readonly noun: CountNoun;
   readonly options: readonly SelectOption[];
   readonly value: readonly string[];
   readonly onChange: (value: string[]) => void;
@@ -48,7 +48,7 @@ type FilterSelectProps = {
 
 export function FilterSelect({
   label,
-  kind,
+  noun,
   options,
   value,
   onChange,
@@ -61,7 +61,7 @@ export function FilterSelect({
       label={label}
       options={options}
       value={value}
-      placeholderCount={kind}
+      placeholderNoun={noun}
       onChange={onChange}
       onOpenChange={onOpenChange}
       onEscape={onEscape}
@@ -74,10 +74,9 @@ export function FilterSelect({
 
 type Props = {
   readonly filters: Readonly<Record<FilterKey, MultiFilter>>;
-  readonly wantPoems: boolean;
 };
 
-export function Filters({ filters, wantPoems }: Props) {
+export function SearchFilters({ filters }: Props) {
   const titleId = useId();
   const text = useMessages().search;
   return (
@@ -90,11 +89,11 @@ export function Filters({ filters, wantPoems }: Props) {
         {text.filtersTitle}
       </h2>
       <FilterGrid>
-        {(wantPoems ? FILTER_KEYS : FILTER_KEYS.slice(0, 1)).map((key) => (
+        {FILTER_KEYS.map((key) => (
           <FilterSelect
             key={key}
             label={text[FILTER_LABELS[key]]}
-            kind={key}
+            noun={key}
             options={filters[key].options}
             value={filters[key].selected}
             onChange={filters[key].onChange}
@@ -107,13 +106,13 @@ export function Filters({ filters, wantPoems }: Props) {
 
 type FiltersButtonProps = {
   readonly onToggle: () => void;
-  readonly filtersVisible: boolean;
+  readonly isPanelOpen: boolean;
   readonly controls?: string;
 };
 
 export function FiltersButton({
   onToggle,
-  filtersVisible,
+  isPanelOpen,
   controls = 'search-filters',
 }: FiltersButtonProps) {
   const text = useMessages().search;
@@ -125,33 +124,33 @@ export function FiltersButton({
       wrap
       className={SEARCH_TOOLS.button}
       onClick={onToggle}
-      aria-expanded={filtersVisible}
+      aria-expanded={isPanelOpen}
       aria-controls={controls}
     >
       <Icon icon={Filter} />
       <span>{text.filtersTitle}</span>
       <Icon
         icon={ChevronDown}
-        className={cn('motion-safe:transition-transform', filtersVisible && 'rotate-180')}
+        className={cn('motion-safe:transition-transform', isPanelOpen && 'rotate-180')}
       />
     </Button>
   );
 }
 
-export function showsExactToggle(flags: {
-  readonly filtersVisible: boolean;
-  readonly exactEnabled: boolean;
+export function isExactToggleShown(flags: {
+  readonly isFilterPanelOpen: boolean;
+  readonly isExact: boolean;
   readonly hasCommittedQuery: boolean;
 }): boolean {
-  return flags.filtersVisible || flags.exactEnabled || flags.hasCommittedQuery;
+  return flags.isFilterPanelOpen || flags.isExact || flags.hasCommittedQuery;
 }
 
 type ExactToggleProps = {
-  readonly enabled: boolean;
+  readonly isExact: boolean;
   readonly onToggle: () => void;
 };
 
-export function ExactToggle({ enabled, onToggle }: ExactToggleProps) {
+export function ExactToggle({ isExact, onToggle }: ExactToggleProps) {
   const text = useMessages().search;
   return (
     <Button
@@ -160,7 +159,7 @@ export function ExactToggle({ enabled, onToggle }: ExactToggleProps) {
       wrap
       className={SEARCH_TOOLS.button}
       onClick={onToggle}
-      pressed={enabled}
+      pressed={isExact}
     >
       <Icon icon={WholeWord} />
       <span>{text.exactLabel}</span>

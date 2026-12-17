@@ -1,0 +1,47 @@
+import { DEFAULT_LOCALE } from '@qafiyah/config';
+
+export const SITE_NAME_AR = 'قافية';
+export const SITE_NAME_EN = 'Qafiyah';
+
+const OPEN_GRAPH_URL_PATH = '/open-graph.png';
+export const SITE_LOGO_PATH = '/organization-logo.png';
+export const SITE_WORDMARK_PATH = '/logo.svg';
+
+export const SITE_TAGLINE_AR = 'مرجع الشعر العربي';
+const SITE_TITLE = `${SITE_NAME_AR} | ${SITE_TAGLINE_AR}`;
+
+export type SocialImage = {
+  readonly url: string;
+  readonly alt: string;
+  readonly mimeType: string;
+  readonly width?: number | undefined;
+  readonly height?: number | undefined;
+};
+
+export const DEFAULT_SOCIAL_IMAGE = {
+  url: OPEN_GRAPH_URL_PATH,
+  alt: SITE_TITLE,
+  mimeType: 'image/png',
+  width: 1200,
+  height: 630,
+} as const satisfies SocialImage;
+
+export const LOGO_SOCIAL_IMAGE = {
+  url: SITE_LOGO_PATH,
+  alt: SITE_TITLE,
+  mimeType: 'image/png',
+  width: 512,
+  height: 512,
+} as const satisfies SocialImage;
+
+export const POET_AVATAR_MIME_TYPE = 'image/webp';
+
+export const SITE_DESCRIPTION =
+  'نعنى بجمع شعر العرب، فحفظه من حفظ كتاب الله، كما قال ابن عباس: الشعر ديوان العرب، فإذا خفي علينا الحرف من القرآن، رجعنا إلى ديوانهم فالتمسناه فيه';
+export const SITE_THEME_COLOR_HEX = '#f8f6f3';
+export const SITE_THEME_COLOR_DARK_HEX = '#0c0b09';
+export const SCHEMA_ORG_CONTEXT = 'https://schema.org';
+
+export const X_USER_ID = '2063826482560974848';
+
+export const ORIGINAL_POEM_LOCALE = DEFAULT_LOCALE;

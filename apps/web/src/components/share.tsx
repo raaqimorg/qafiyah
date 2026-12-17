@@ -16,14 +16,14 @@ import { Button, buttonVariants } from '@/components/ui/button';
 import { cardVariants } from '@/components/ui/card';
 import { Icon } from '@/components/ui/icon';
 import { NEW_TAB_LINK, NewTabIcon } from '@/components/ui/new-tab';
+import { SITE_URL } from '@/env';
 import { captureEvent } from '@/lib/analytics/capture-event';
-import { SITE_URL } from '@/lib/constants/config';
-import { HEADING } from '@/lib/constants/design-tokens';
+import { cn } from '@/lib/class-names';
 import { MessagesProvider, useMessages } from '@/lib/i18n/messages-context';
 import { reportError } from '@/lib/observability/report-error';
+import { drawVerseImage, type VerseImageText } from '@/lib/poems/verse-image';
 import { shareIntent, type ShareNetwork } from '@/lib/urls';
-import { cn } from '@/lib/utils';
-import { drawVerseCard, type VerseCardText } from '@/lib/verse-image';
+import { HEADING } from '@/styles/design-tokens';
 import { LOCALES, type Locale } from '@qafiyah/config';
 
 const SHARE_NETWORKS = [
@@ -36,22 +36,23 @@ const SHARE_NETWORKS = [
 const SHARE_ROW_LAYOUT = 'w-full justify-start gap-3 px-2 text-text-muted hover:text-text';
 const SHARE_ROW = cn(buttonVariants({ variant: 'subtle', size: 'lg' }), SHARE_ROW_LAYOUT);
 
-export type ImageCard =
-  | { readonly status: 'drawing' }
-  | { readonly status: 'ready'; readonly file: File }
-  | { readonly status: 'too-long' }
-  | { readonly status: 'failed' };
+export type VerseImageState =
+  | { readonly kind: 'drawing' }
+  | { readonly kind: 'ready'; readonly file: File }
+  | { readonly kind: 'too-long' }
+  | { readonly kind: 'failed' };
 
-const DOWNLOAD_URL_LIFETIME_MS = 40_000;
+const DOWNLOAD_URL_LIFETIME_MILLISECONDS = 40_000;
 
-function useVerseCard(
-  image: VerseCardText | undefined,
+function useVerseImage(
+  image: VerseImageText | undefined,
   fileName: string,
   direction: CanvasDirection
-): ImageCard {
-  const [drawn, setDrawn] = useState<{ readonly key: string; readonly card: ImageCard } | null>(
-    null
-  );
+): VerseImageState {
+  const [drawn, setDrawn] = useState<{
+    readonly key: string;
+    readonly verseImage: VerseImageState;
+  } | null>(null);
   const text = image?.text;
   const poet = image?.poet;
   const font = image?.font;
@@ -59,24 +60,27 @@ function useVerseCard(
   useEffect(() => {
     if (text === undefined || poet === undefined || font === undefined) return;
     let isCurrent = true;
-    void drawVerseCard({ text, poet, font }, fileName, direction).match(
+    void drawVerseImage({ text, poet, font }, fileName, direction).match(
       (file) => {
         if (!isCurrent) return;
-        setDrawn({ key, card: file === null ? { status: 'too-long' } : { status: 'ready', file } });
+        setDrawn({
+          key,
+          verseImage: file === null ? { kind: 'too-long' } : { kind: 'ready', file },
+        });
       },
       (error) => {
         reportError('drawVerseCard failed', error, {
-          feature: 'share-image',
+          feature: 'verse-image',
           tags: { surface: 'client' },
         });
-        if (isCurrent) setDrawn({ key, card: { status: 'failed' } });
+        if (isCurrent) setDrawn({ key, verseImage: { kind: 'failed' } });
       }
     );
     return () => {
       isCurrent = false;
     };
   }, [key, text, poet, font, fileName, direction]);
-  return drawn?.key === key ? drawn.card : { status: 'drawing' };
+  return drawn?.key === key ? drawn.verseImage : { kind: 'drawing' };
 }
 
 function downloadFile(file: File) {
@@ -85,7 +89,7 @@ function downloadFile(file: File) {
   link.href = href;
   link.download = file.name;
   link.click();
-  setTimeout(() => URL.revokeObjectURL(href), DOWNLOAD_URL_LIFETIME_MS);
+  setTimeout(() => URL.revokeObjectURL(href), DOWNLOAD_URL_LIFETIME_MILLISECONDS);
 }
 
 async function shareFile(file: File) {
@@ -101,9 +105,9 @@ async function shareFile(file: File) {
   }
 }
 
-export function ShareImageRow({ card }: { readonly card: ImageCard }) {
+export function ShareImageRow({ verseImage }: { readonly verseImage: VerseImageState }) {
   const messages = useMessages();
-  const isFailed = card.status === 'failed';
+  const isFailed = verseImage.kind === 'failed';
   const failure = isFailed ? messages.share.imageFailed : '';
   return (
     <>
@@ -112,12 +116,12 @@ export function ShareImageRow({ card }: { readonly card: ImageCard }) {
         variant="subtle"
         size="lg"
         onClick={() => {
-          if (card.status !== 'ready') return;
-          captureEvent('shared', { network: 'image' });
-          void shareFile(card.file);
+          if (verseImage.kind !== 'ready') return;
+          captureEvent('content_shared', { network: 'image' });
+          void shareFile(verseImage.file);
         }}
-        aria-disabled={card.status !== 'ready'}
-        aria-busy={card.status === 'drawing'}
+        aria-disabled={verseImage.kind !== 'ready'}
+        aria-busy={verseImage.kind === 'drawing'}
         aria-label={isFailed ? undefined : messages.share.image}
         className={SHARE_ROW_LAYOUT}
       >
@@ -134,16 +138,16 @@ export function ShareImageRow({ card }: { readonly card: ImageCard }) {
 type ShareSheetProps = {
   readonly ref: Ref<HTMLDialogElement>;
   readonly title: string;
-  readonly body: string;
+  readonly text: string;
   readonly path: string;
-  readonly image?: VerseCardText;
+  readonly image?: VerseImageText;
 };
 
-export function ShareSheet({ ref, title, body, path, image }: ShareSheetProps) {
+export function ShareSheet({ ref, title, text, path, image }: ShareSheetProps) {
   const messages = useMessages();
   const titleId = useId();
   const url = `${SITE_URL}${path}`;
-  const card = useVerseCard(image, messages.share.imageFile, LOCALES[messages.locale].dir);
+  const verseImage = useVerseImage(image, messages.share.imageFile, LOCALES[messages.locale].dir);
 
   return (
     // oxlint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- a click on the backdrop closes the dialog, because Safari lacks closedby, and Escape already closes it from the keyboard
@@ -176,19 +180,19 @@ export function ShareSheet({ ref, title, body, path, image }: ShareSheetProps) {
           </form>
         </div>
         <ul className="flex flex-col px-3 py-2">
-          {image !== undefined && card.status !== 'too-long' && (
+          {image !== undefined && verseImage.kind !== 'too-long' && (
             <li>
-              <ShareImageRow card={card} />
+              <ShareImageRow verseImage={verseImage} />
             </li>
           )}
           {SHARE_NETWORKS.map((network) => (
             <li key={network}>
               <a
-                href={shareIntent(network, { body, url })}
+                href={shareIntent(network, { text, url })}
                 {...NEW_TAB_LINK}
                 aria-label={messages.share[network]}
                 className={SHARE_ROW}
-                onClick={() => captureEvent('shared', { network })}
+                onClick={() => captureEvent('content_shared', { network })}
               >
                 <Icon icon={BRAND_MARKS[network]} />
                 <span>{messages.shareNetworks[network]}</span>
@@ -229,12 +233,12 @@ export const ShareTrigger = forwardRef<HTMLButtonElement, ShareTriggerProps>(
 );
 ShareTrigger.displayName = 'ShareTrigger';
 
-type QuoteShareButtonProps = {
+type SelectedVersesShareButtonProps = {
   readonly top: number;
   readonly onShare: () => void;
 };
 
-export function QuoteShareButton({ top, onShare }: QuoteShareButtonProps) {
+export function SelectedVersesShareButton({ top, onShare }: SelectedVersesShareButtonProps) {
   const messages = useMessages();
   return (
     <Button
@@ -246,14 +250,14 @@ export function QuoteShareButton({ top, onShare }: QuoteShareButtonProps) {
       className="absolute inset-x-0 z-10 mx-auto mt-2 w-fit shadow-overlay select-none motion-safe:transition-opacity motion-safe:duration-fast motion-safe:starting:opacity-0"
     >
       <Icon icon={Share2} />
-      {messages.share.quote}
+      {messages.share.selectedVerses}
     </Button>
   );
 }
 
 type ShareButtonProps = {
   readonly title: string;
-  readonly body: string;
+  readonly text: string;
   readonly path: string;
   readonly className?: string;
 };
@@ -271,12 +275,12 @@ export function ShareButton({
   );
 }
 
-function ShareButtonBody({ title, body, path, className }: ShareButtonProps) {
+function ShareButtonBody({ title, text, path, className }: ShareButtonProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   return (
     <>
       <ShareTrigger onOpen={() => dialogRef.current?.showModal()} className={className} />
-      <ShareSheet ref={dialogRef} title={title} body={body} path={path} />
+      <ShareSheet ref={dialogRef} title={title} text={text} path={path} />
     </>
   );
 }

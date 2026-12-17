@@ -8,7 +8,7 @@ const read = (path: string) => readFileSync(join(SRC, path), 'utf8');
 
 describe('shared click helper', () => {
   it('has the random poem button use isPlainClick', () => {
-    const source = read('components/random-poem-button.tsx');
+    const source = read('components/poem/random-poem-button.tsx');
     expect(source).toContain('isPlainClick');
     expect(source).not.toContain('event.metaKey');
   });
@@ -16,7 +16,7 @@ describe('shared click helper', () => {
 
 describe('count line', () => {
   it('uses the note pair on the poet poems count', () => {
-    expect(read('components/poet-poems.tsx')).not.toContain('text-caption text-text-subtle');
+    expect(read('components/poet/poet-poems.tsx')).not.toContain('text-caption text-text-subtle');
   });
 });
 
@@ -30,7 +30,7 @@ describe('feelings pages', () => {
 
 describe('poet poems island', () => {
   it('reads messages one way', () => {
-    const source = read('components/poet-poems.tsx');
+    const source = read('components/poet/poet-poems.tsx');
     expect(source).not.toContain('useMessages(props.locale)');
   });
 });

@@ -7,7 +7,7 @@ import tailwindcss from '@tailwindcss/vite';
 import { defineConfig, fontProviders } from 'astro/config';
 import rehypeExternalLinks from 'rehype-external-links';
 
-const PROD_SITE_URL = 'https://qafiyah.com';
+const PRODUCTION_SITE_URL = 'https://qafiyah.com';
 const DEV_WEB_PORT = 4321;
 
 const sentryAuthToken = process.env.SENTRY_AUTH_TOKEN || undefined;
@@ -63,8 +63,10 @@ export default defineConfig({
     }),
   },
   adapter: node({ mode: 'standalone' }),
-  site: PROD_SITE_URL,
-  security: { allowedDomains: [{ hostname: new URL(PROD_SITE_URL).hostname, protocol: 'https' }] },
+  site: PRODUCTION_SITE_URL,
+  security: {
+    allowedDomains: [{ hostname: new URL(PRODUCTION_SITE_URL).hostname, protocol: 'https' }],
+  },
   server: { port: Number(process.env.WEB_PORT ?? DEV_WEB_PORT) },
   build: { inlineStylesheets: 'always' },
   prefetch: false,

@@ -1,29 +1,24 @@
-import { localeQuery } from '@/lib/i18n/page';
+import { localeParam } from '@/lib/i18n/locales';
 import { DEFAULT_LOCALE, type Locale } from '@qafiyah/config';
 
-import { isNotFoundStatus } from './api-error';
+import { apiFailure, isNotFoundStatus, callApi, unwrap } from './call-api';
 import { apiServer } from './client';
-import { apiFailure, safeCall, unwrap } from './unwrap';
 
-import type { Ok } from './types';
+import type { Feeling, FeelingVersePage } from '@/lib/api/schema-types';
 
-export type FeelingRow = Ok<'/feelings'>['data'][number];
-export type VersesPage = Ok<'/feelings/{slug}/verses'>;
-export type FeelingVerseRow = VersesPage['data'][number];
+export const listFeelings = (locale: Locale = DEFAULT_LOCALE): Promise<readonly Feeling[]> =>
+  unwrap(() => apiServer.GET('/feelings', { params: { query: localeParam(locale) } }));
 
-export const allFeelings = (locale: Locale = DEFAULT_LOCALE): Promise<readonly FeelingRow[]> =>
-  unwrap(() => apiServer.GET('/feelings', { params: { query: localeQuery(locale) } }));
-
-export async function feelingVerses(
+export async function listFeelingVerses(
   slug: string,
   cursor: string | undefined,
   locale: Locale = DEFAULT_LOCALE
-): Promise<VersesPage | null> {
-  const result = await safeCall(() =>
+): Promise<FeelingVersePage | null> {
+  const result = await callApi(() =>
     apiServer.GET('/feelings/{slug}/verses', {
       params: {
         path: { slug },
-        query: { ...localeQuery(locale), ...(cursor === undefined ? {} : { cursor }) },
+        query: { ...localeParam(locale), ...(cursor === undefined ? {} : { cursor }) },
       },
     })
   );

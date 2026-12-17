@@ -9,7 +9,7 @@ use crate::dictionary::DictionaryStems;
 use crate::folding::{self, CharFilter};
 
 const ANALYSIS: &str = include_str!("../analysis.json");
-const MAX_TOKEN_LETTERS: usize = 255;
+const MAX_TOKEN_CHARACTERS: usize = 255;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum Analyzer {
@@ -22,7 +22,7 @@ pub enum Analyzer {
     NameNormalized,
     NameStemmed,
     NameAutocomplete,
-    English,
+    EnglishStemmed,
     EnglishPlain,
     EnglishAutocomplete,
 }
@@ -38,7 +38,7 @@ impl Analyzer {
         Self::NameNormalized,
         Self::NameStemmed,
         Self::NameAutocomplete,
-        Self::English,
+        Self::EnglishStemmed,
         Self::EnglishPlain,
         Self::EnglishAutocomplete,
     ];
@@ -53,8 +53,8 @@ impl Analyzer {
             Self::HamzaSpelled => "arabic_hamza_spelled",
             Self::NameNormalized => "arabic_name_normalized",
             Self::NameStemmed => "arabic_name_stemmed",
-            Self::NameAutocomplete => "autocomplete_name",
-            Self::English => "english_stemmed",
+            Self::NameAutocomplete => "arabic_name_autocomplete",
+            Self::EnglishStemmed => "english_stemmed",
             Self::EnglishPlain => "english_plain",
             Self::EnglishAutocomplete => "english_autocomplete",
         }
@@ -80,8 +80,8 @@ impl Normalizer {
 pub struct Token {
     pub text: String,
     pub position: usize,
-    pub start: usize,
-    pub end: usize,
+    pub start_byte: usize,
+    pub end_byte: usize,
 }
 
 enum TokenFilter {
@@ -89,8 +89,8 @@ enum TokenFilter {
     DecimalDigit,
     ArabicNormalization,
     Dictionary,
-    Pattern { regex: Regex, replacement: String },
-    Override(HashMap<String, String>),
+    PatternReplace { regex: Regex, replacement: String },
+    StemOverride(HashMap<String, String>),
     Stop(HashSet<String>),
     ArabicStem,
     EnglishStem(frostem::Stemmer),
@@ -113,9 +113,9 @@ pub struct Analysis {
 struct Working {
     text: String,
     position: usize,
-    start: usize,
-    end: usize,
-    is_keyword: bool,
+    start_byte: usize,
+    end_byte: usize,
+    is_protected_from_stemming: bool,
 }
 
 static NULL: Value = Value::Null;
@@ -146,7 +146,7 @@ fn pattern(source: &str, owner: &str) -> Result<Regex, String> {
     Regex::new(&folding::java_pattern(source)).map_err(|error| format!("{owner}: {error}"))
 }
 
-pub fn folding_rules() -> Result<Vec<(String, String)>, String> {
+pub fn letter_folding_rules() -> Result<Vec<(String, String)>, String> {
     let analysis: Value = serde_json::from_str(ANALYSIS).map_err(|e| e.to_string())?;
     strings(at(
         at(at(&analysis, "char_filter"), "arabic_letter_folding"),
@@ -179,7 +179,7 @@ fn char_filter(name: &str, definitions: &Value) -> Result<CharFilter, String> {
             }
             Ok(CharFilter::Mapping(mappings))
         }
-        Some("pattern_replace") => Ok(CharFilter::Pattern {
+        Some("pattern_replace") => Ok(CharFilter::PatternReplace {
             regex: pattern(text_of(definition, "pattern", name)?, name)?,
             replacement: text_of(definition, "replacement", name)?.to_owned(),
         }),
@@ -206,7 +206,7 @@ fn token_filter(name: &str, definitions: &Value) -> Result<TokenFilter, String> 
             ))),
             other => Err(format!("{name} has the unknown language {other:?}")),
         },
-        Some("pattern_replace") => Ok(TokenFilter::Pattern {
+        Some("pattern_replace") => Ok(TokenFilter::PatternReplace {
             regex: pattern(text_of(definition, "pattern", name)?, name)?,
             replacement: text_of(definition, "replacement", name)?.to_owned(),
         }),
@@ -220,7 +220,7 @@ fn token_filter(name: &str, definitions: &Value) -> Result<TokenFilter, String> 
                     overrides.insert(word.trim().to_owned(), target.trim().to_owned());
                 }
             }
-            Ok(TokenFilter::Override(overrides))
+            Ok(TokenFilter::StemOverride(overrides))
         }
         Some("synonym") => {
             let mut groups = HashMap::new();
@@ -344,29 +344,29 @@ impl Analysis {
         let filters: Vec<&CharFilter> = chain.char_filters.iter().collect();
         let filtered = folding::apply(&filters, text);
         let original = byte_offsets(text);
-        let filtered_text: String = filtered.letters.iter().collect();
-        let to_byte = |letter: usize| -> usize {
-            let corrected = filtered.original_offset(letter);
+        let filtered_text: String = filtered.characters.iter().collect();
+        let to_byte = |character: usize| -> usize {
+            let corrected = filtered.original_offset(character);
             original.get(corrected).copied().unwrap_or(text.len())
         };
         let mut tokens = Vec::new();
-        let mut letter_cursor = 0_usize;
+        let mut character_cursor = 0_usize;
         for (_, segment) in filtered_text.split_word_bound_indices() {
-            let first = letter_cursor;
-            letter_cursor = letter_cursor.saturating_add(segment.chars().count());
+            let first = character_cursor;
+            character_cursor = character_cursor.saturating_add(segment.chars().count());
             if !is_word(segment) {
                 continue;
             }
-            let letters: Vec<char> = segment.chars().collect();
-            for (index, piece) in letters.chunks(MAX_TOKEN_LETTERS).enumerate() {
-                let start = first.saturating_add(index.saturating_mul(MAX_TOKEN_LETTERS));
+            let characters: Vec<char> = segment.chars().collect();
+            for (index, piece) in characters.chunks(MAX_TOKEN_CHARACTERS).enumerate() {
+                let start = first.saturating_add(index.saturating_mul(MAX_TOKEN_CHARACTERS));
                 let end = start.saturating_add(piece.len());
                 tokens.push(Working {
                     text: piece.iter().collect(),
                     position: tokens.len(),
-                    start: to_byte(start),
-                    end: to_byte(end),
-                    is_keyword: false,
+                    start_byte: to_byte(start),
+                    end_byte: to_byte(end),
+                    is_protected_from_stemming: false,
                 });
             }
         }
@@ -383,19 +383,21 @@ impl Analysis {
             match filter {
                 TokenFilter::Lowercase => token.text = arabic::lowercase(&token.text),
                 TokenFilter::DecimalDigit => token.text = arabic::ascii_digits(&token.text),
-                TokenFilter::ArabicNormalization => token.text = arabic::normalize(&token.text),
+                TokenFilter::ArabicNormalization => {
+                    token.text = arabic::normalize_letters(&token.text)
+                }
                 TokenFilter::Dictionary => {
                     if let Some(stem) = stems.longest_stem(&token.text) {
                         token.text = stem;
                     }
                 }
-                TokenFilter::Pattern { regex, replacement } => {
+                TokenFilter::PatternReplace { regex, replacement } => {
                     token.text = replace_all(regex, &token.text, replacement);
                 }
-                TokenFilter::Override(overrides) => {
+                TokenFilter::StemOverride(overrides) => {
                     if let Some(target) = overrides.get(&token.text) {
                         token.text.clone_from(target);
-                        token.is_keyword = true;
+                        token.is_protected_from_stemming = true;
                     }
                 }
                 TokenFilter::Stop(words) => {
@@ -404,12 +406,12 @@ impl Analysis {
                     }
                 }
                 TokenFilter::ArabicStem => {
-                    if !token.is_keyword {
+                    if !token.is_protected_from_stemming {
                         token.text = arabic::light_stem(&token.text);
                     }
                 }
                 TokenFilter::EnglishStem(stemmer) => {
-                    if !token.is_keyword {
+                    if !token.is_protected_from_stemming {
                         token.text = stemmer.stem(&token.text).into_owned();
                     }
                 }
@@ -434,15 +436,15 @@ impl Analysis {
                     }
                 }
                 TokenFilter::EdgeNgram { min, max } => {
-                    let letters: Vec<char> = token.text.chars().collect();
-                    let longest = letters.len().min(*max);
+                    let characters: Vec<char> = token.text.chars().collect();
+                    let longest = characters.len().min(*max);
                     for size in *min..=longest {
                         out.push(Working {
-                            text: letters.iter().take(size).collect(),
+                            text: characters.iter().take(size).collect(),
                             position: token.position,
-                            start: token.start,
-                            end: token.end,
-                            is_keyword: token.is_keyword,
+                            start_byte: token.start_byte,
+                            end_byte: token.end_byte,
+                            is_protected_from_stemming: token.is_protected_from_stemming,
                         });
                     }
                     continue;
@@ -471,19 +473,19 @@ impl Analysis {
             .map(|token| Token {
                 text: token.text,
                 position: token.position,
-                start: token.start,
-                end: token.end,
+                start_byte: token.start_byte,
+                end_byte: token.end_byte,
             })
             .collect()
     }
 
-    pub fn positions(&self, analyzer: Analyzer, text: &str) -> Vec<(usize, usize)> {
+    pub fn token_spans(&self, analyzer: Analyzer, text: &str) -> Vec<(usize, usize)> {
         self.analyzers
             .get(&analyzer)
             .map(|chain| {
                 Self::tokenize(chain, text)
                     .into_iter()
-                    .map(|token| (token.start, token.end))
+                    .map(|token| (token.start_byte, token.end_byte))
                     .collect()
             })
             .unwrap_or_default()
@@ -494,13 +496,16 @@ impl Analysis {
             return text.to_owned();
         };
         let filters: Vec<&CharFilter> = chain.char_filters.iter().collect();
-        let filtered: String = folding::apply(&filters, text).letters.into_iter().collect();
+        let filtered: String = folding::apply(&filters, text)
+            .characters
+            .into_iter()
+            .collect();
         let token = Working {
             text: filtered,
             position: 0,
-            start: 0,
-            end: 0,
-            is_keyword: false,
+            start_byte: 0,
+            end_byte: 0,
+            is_protected_from_stemming: false,
         };
         let mut tokens = vec![token];
         for filter in &chain.filters {
@@ -532,10 +537,10 @@ mod tests {
         Dictionary::open(&dir, 2, 10_000).expect("the Ayaspell dictionary")
     }
 
-    fn byte_offset(text: &str, utf16: usize) -> usize {
+    fn byte_offset(text: &str, utf16_offset: usize) -> usize {
         let mut units = 0;
         for (at, letter) in text.char_indices() {
-            if units >= utf16 {
+            if units >= utf16_offset {
                 return at;
             }
             units = units.saturating_add(letter.len_utf16());
@@ -568,7 +573,7 @@ mod tests {
             "arabic_hamza_spelled" => Analyzer::HamzaSpelled,
             "arabic_name_normalized" => Analyzer::NameNormalized,
             "arabic_name_stemmed" => Analyzer::NameStemmed,
-            "autocomplete_name" => Analyzer::NameAutocomplete,
+            "arabic_name_autocomplete" => Analyzer::NameAutocomplete,
             _ => return None,
         })
     }
@@ -585,7 +590,7 @@ mod tests {
         let mut differing = Vec::new();
         for vector in &vectors {
             let named = vector.analyzer.starts_with("arabic_name")
-                || vector.analyzer == "autocomplete_name";
+                || vector.analyzer == "arabic_name_autocomplete";
             let Some(analyzer) = analyzer_named(&vector.analyzer).filter(|_| named) else {
                 continue;
             };
@@ -629,7 +634,7 @@ mod tests {
                     Some(analyzer) => analysis
                         .analyze(analyzer, &vector.text, &stems)
                         .into_iter()
-                        .map(|token| (token.text, token.position, token.start, token.end))
+                        .map(|token| (token.text, token.position, token.start_byte, token.end_byte))
                         .collect(),
                     None => {
                         let normalizer = if vector.analyzer == "arabic_exact" {
@@ -654,7 +659,7 @@ mod tests {
                     }
                 };
             let wanted = expected(vector);
-            let matches = if vector.analyzer == "autocomplete_name" {
+            let matches = if vector.analyzer == "arabic_name_autocomplete" {
                 let raw: BTreeSet<(String, usize, usize, usize)> = vector
                     .tokens
                     .iter()
@@ -697,7 +702,7 @@ mod tests {
 
     #[test]
     fn the_folding_rules_are_the_letter_folding_mappings_split_at_their_arrow() {
-        let rules = folding_rules().expect("the folding rules");
+        let rules = letter_folding_rules().expect("the folding rules");
         assert_eq!(rules.len(), 27);
         assert_eq!(rules.first(), Some(&("أ".to_owned(), "ا".to_owned())));
     }
@@ -709,7 +714,7 @@ mod tests {
         let tokens = analysis.analyze(Analyzer::Normalized, text, &NoDictionary);
         assert_eq!(tokens.first().map(|token| token.text.as_str()), Some("قلب"));
         let second = tokens.get(1).expect("a second word");
-        assert_eq!(text.get(second.start..second.end), Some("حب"));
+        assert_eq!(text.get(second.start_byte..second.end_byte), Some("حب"));
     }
 
     #[test]
@@ -755,7 +760,10 @@ mod tests {
                 .collect()
         };
         assert_eq!(
-            texts(Analyzer::English, "Weeping for the Ruins of her Homes"),
+            texts(
+                Analyzer::EnglishStemmed,
+                "Weeping for the Ruins of her Homes"
+            ),
             vec!["weep", "for", "the", "ruin", "of", "her", "home"]
         );
         assert_eq!(
@@ -772,7 +780,7 @@ mod tests {
     fn the_english_analyzers_read_arabic_indic_digits_as_ascii_digits() {
         let analysis = Analysis::load().expect("analysis");
         for analyzer in [
-            Analyzer::English,
+            Analyzer::EnglishStemmed,
             Analyzer::EnglishPlain,
             Analyzer::EnglishAutocomplete,
         ] {

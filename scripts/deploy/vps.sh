@@ -105,7 +105,7 @@ dump=$(find data/db -mindepth 1 -maxdepth 1 -type d ! -name 0000_default ! -name
 if [[ -n "$dump" ]] && ! ./scripts/data/index-install.sh "$dump" "$(docker compose exec -T db printenv POSTGRES_DB | tr -d '[:space:]')"; then
   echo "  the search indexer builds the index instead"
 fi
-echo "→ rebuilding search first if this build's index schema changed (the old API serves meanwhile)"
+echo "→ reindexing first if this build's index schema changed (the old API serves meanwhile)"
 docker compose run --rm search-indexer
 
 rollout api

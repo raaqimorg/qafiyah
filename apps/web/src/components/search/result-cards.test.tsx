@@ -8,7 +8,7 @@ import { MessagesProvider } from '@/lib/i18n/messages-context';
 
 import { PoemCard, PoetCard } from './result-cards';
 
-import type { PoemSearchResult, PoetSearchResult } from '@/lib/api/result-types';
+import type { PoemSearchResult, PoetSearchResult } from '@/lib/api/schema-types';
 
 const ITEM = {
   title: 'عنوان',
@@ -22,7 +22,7 @@ const ITEM = {
 function render(locale: 'ar' | 'en'): string {
   return renderToStaticMarkup(
     <MessagesProvider locale={locale}>
-      <PoemCard item={ITEM} number={12} />
+      <PoemCard result={ITEM} position={12} />
     </MessagesProvider>
   );
 }
@@ -33,7 +33,7 @@ describe('PoemCard', () => {
   it('shows no badge for an unknown meter or era', () => {
     const html = renderToStaticMarkup(
       <MessagesProvider locale="ar">
-        <PoemCard item={{ ...ITEM, meter: UNKNOWN, era: UNKNOWN }} number={1} />
+        <PoemCard result={{ ...ITEM, meter: UNKNOWN, era: UNKNOWN }} position={1} />
       </MessagesProvider>
     );
     expect(html).not.toContain('غير معروف');
@@ -57,7 +57,7 @@ describe('PoemCard', () => {
   it('leaves an English snippet unlabelled on the English page', () => {
     const html = renderToStaticMarkup(
       <MessagesProvider locale="en">
-        <PoemCard item={{ ...ITEM, snippet: 'a <mark>heart</mark> b' }} number={1} />
+        <PoemCard result={{ ...ITEM, snippet: 'a <mark>heart</mark> b' }} position={1} />
       </MessagesProvider>
     );
     expect(html).not.toContain('lang="ar"');
@@ -127,7 +127,7 @@ describe('PoemCard', () => {
   it('drops quote marks from the title like the list cards do', () => {
     const html = renderToStaticMarkup(
       <MessagesProvider locale="ar">
-        <PoemCard item={{ ...ITEM, title: 'قصيدة "الحب"' }} number={1} />
+        <PoemCard result={{ ...ITEM, title: 'قصيدة "الحب"' }} position={1} />
       </MessagesProvider>
     );
     expect(html).toContain('>قصيدة الحب</a>');
@@ -151,7 +151,7 @@ describe('long values in a card', () => {
     const poet = { name: long, slug: 'Xgbx', era: { name: 'العباسي', slug: 'abbasi' } };
     const html = renderToStaticMarkup(
       <MessagesProvider locale="ar">
-        <PoetCard item={poet as unknown as PoetSearchResult} />
+        <PoetCard result={poet as unknown as PoetSearchResult} />
       </MessagesProvider>
     );
     expect(html).toMatch(/<span class="[^"]*whitespace-nowrap[^"]*">ط+<\/span>/);
@@ -162,7 +162,7 @@ describe('long values in a card', () => {
     const poet = { name: 'شاعر', slug: 'Xgbx', era: UNKNOWN };
     const html = renderToStaticMarkup(
       <MessagesProvider locale="ar">
-        <PoetCard item={poet as unknown as PoetSearchResult} />
+        <PoetCard result={poet as unknown as PoetSearchResult} />
       </MessagesProvider>
     );
     expect(html).not.toContain('غير معروف');

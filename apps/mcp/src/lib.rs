@@ -1,13 +1,8 @@
 pub mod api;
+pub mod client_ip;
 pub mod config;
-pub mod constants;
-pub mod forwarding;
-pub mod log;
-pub mod metrics;
-pub mod results;
-pub mod slugs;
+pub mod observability;
 pub mod tools;
-pub mod traces;
 
 #[cfg(test)]
 mod test_support;
@@ -27,8 +22,10 @@ use tower::ServiceBuilder;
 use tower::timeout::TimeoutLayer;
 use tower::timeout::error::Elapsed;
 
-use crate::constants::{MAX_REQUEST_BODY_BYTES, REQUEST_DEADLINE_SECONDS};
-use crate::tools::Catalog;
+use crate::tools::McpServer;
+
+pub const REQUEST_DEADLINE_SECONDS: u64 = 9;
+pub const MAX_REQUEST_BODY_BYTES: usize = 65_536;
 
 async fn deadline_passed(error: BoxError) -> StatusCode {
     if error.is::<Elapsed>() {
@@ -59,9 +56,9 @@ pub fn transport_config(allowed_hosts: &[String]) -> StreamableHttpServerConfig 
     }
 }
 
-pub fn app(catalog: Catalog, allowed_hosts: &[String]) -> Router {
+pub fn app(server: McpServer, allowed_hosts: &[String]) -> Router {
     let mcp = StreamableHttpService::new(
-        move || Ok(catalog.clone()),
+        move || Ok(server.clone()),
         Arc::new(NeverSessionManager::default()),
         transport_config(allowed_hosts),
     );
@@ -121,23 +118,27 @@ mod tests {
     use tower::ServiceExt;
 
     use super::*;
-    use crate::api::Api;
-    use crate::metrics::Metrics;
+    use crate::api::ApiClient;
+    use crate::observability::metrics::Metrics;
     use crate::test_support::FakeApi;
-    use crate::tools::Catalog;
+    use crate::tools::McpServer;
 
     const ACCEPT: &str = "application/json, text/event-stream";
 
     async fn served(allowed_hosts: &[String]) -> (FakeApi, Router) {
-        let fake =
-            FakeApi::serving(StatusCode::OK, &[], r#"{"q":"سلام","poems":{"data":[]}}"#).await;
-        let catalog = Catalog::new(
-            Api::new(&fake.url, None, Duration::from_secs(2)).expect("a client"),
+        let fake = FakeApi::serving(
+            StatusCode::OK,
+            &[],
+            r#"{"query":"سلام","poems":{"data":[]}}"#,
+        )
+        .await;
+        let server = McpServer::new(
+            ApiClient::new(&fake.url, None, Duration::from_secs(2)).expect("a client"),
             Arc::from(Vec::<IpNet>::new()),
             Metrics::default(),
             1_000,
         );
-        (fake, app(catalog, allowed_hosts))
+        (fake, app(server, allowed_hosts))
     }
 
     fn post(host: &str, body: String, headers: &[(&str, &str)]) -> Request<Body> {
@@ -270,7 +271,7 @@ mod tests {
         assert_eq!(status, StatusCode::OK, "{body}");
         let call = rpc(
             "tools/call",
-            &json!({ "name": "search", "arguments": { "q": "سلام" } }),
+            &json!({ "name": "search", "arguments": { "query": "سلام" } }),
         );
         let (status, _, body) = send(
             app,
@@ -330,11 +331,11 @@ mod tests {
         }
     }
 
-    async fn forwarded_over_a_real_connection(trusted: &str) -> Option<String> {
+    async fn forwarded_over_a_real_connection(trusted_proxy: &str) -> Option<String> {
         let fake = FakeApi::serving(StatusCode::OK, &[], r#"{"data":[]}"#).await;
-        let catalog = Catalog::new(
-            Api::new(&fake.url, None, Duration::from_secs(2)).expect("a client"),
-            Arc::from(vec![trusted.parse::<IpNet>().expect("a network")]),
+        let server = McpServer::new(
+            ApiClient::new(&fake.url, None, Duration::from_secs(2)).expect("a client"),
+            Arc::from(vec![trusted_proxy.parse::<IpNet>().expect("a network")]),
             Metrics::default(),
             1_000,
         );
@@ -344,7 +345,7 @@ mod tests {
         let address = listener.local_addr().expect("a bound address");
         tokio::spawn(serve(
             listener,
-            app(catalog, &[]),
+            app(server, &[]),
             std::future::pending::<()>(),
         ));
         let response = reqwest::Client::new()
@@ -361,16 +362,17 @@ mod tests {
             .await
             .expect("an answer");
         assert_eq!(response.status(), reqwest::StatusCode::OK);
-        let seen = fake.requests().await;
-        assert_eq!(seen.len(), 1, "one API call");
-        seen.into_iter()
+        let recorded = fake.requests().await;
+        assert_eq!(recorded.len(), 1, "one API call");
+        recorded
+            .into_iter()
             .next()
             .and_then(|request| request.headers.get("cf-connecting-ip").cloned())
             .and_then(|value| value.to_str().ok().map(str::to_string))
     }
 
     #[tokio::test]
-    async fn a_trusted_peers_caller_address_reaches_the_api_over_a_real_connection() {
+    async fn a_trusted_peers_client_ip_reaches_the_api_over_a_real_connection() {
         assert_eq!(
             forwarded_over_a_real_connection("127.0.0.0/8").await,
             Some("203.0.113.7".to_string())
@@ -378,7 +380,7 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn an_untrusted_peers_claimed_address_never_reaches_the_api() {
+    async fn an_untrusted_peers_claimed_client_ip_never_reaches_the_api() {
         assert_eq!(
             forwarded_over_a_real_connection("172.27.0.0/24").await,
             None
