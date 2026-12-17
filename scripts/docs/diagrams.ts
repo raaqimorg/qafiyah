@@ -4,8 +4,8 @@ import { mkdtemp, readdir, rm, unlink } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
+import { writeOrCheckGeneratedFile } from '../lib/generated-file';
 import { ROOT } from '../lib/root';
-import { snapshot } from '../lib/snapshot';
 
 import { generatedName, stale, withHeader } from './diagram-files';
 
@@ -81,7 +81,7 @@ async function render(work: string): Promise<Map<string, string>> {
 async function settle(rendered: Map<string, string>): Promise<number> {
   let failed = 0;
   for (const [name, svg] of rendered) {
-    failed += await snapshot({
+    failed += await writeOrCheckGeneratedFile({
       out: join(OUT_DIR, name),
       rendered: svg,
       summary: `the ${name.replace('.gen.svg', '')} view of docs/architecture/workspace.dsl`,

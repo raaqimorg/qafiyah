@@ -2,31 +2,31 @@ import { Glob } from 'bun';
 
 const DASHBOARD_DIR = `${import.meta.dir}/../../apps/observability/grafana/dashboards`;
 const UIDS = [
-  'edge',
   'health',
   'latency',
   'logs',
   'resources',
   'search',
   'slo',
-  'slow-queries',
+  'statements',
+  'web-nginx',
 ] as const;
 const RULE_UIDS = [
   'accounts-backup',
   'api-down',
+  'api-latency-burn',
   'container-memory',
   'disk',
   'error-rate',
-  'latency-api',
-  'latency-search',
-  'latency-web',
-  'mcp-budget',
   'mcp-down',
+  'mcp-hourly-limit',
   'mcp-refusals',
   'pipeline-down',
   'postgres-down',
+  'search-latency-burn',
   'telemetry-dropped',
   'web-down',
+  'web-latency-burn',
 ] as const;
 const WAIT_MS = 90_000;
 const POLL_MS = 3_000;
@@ -326,12 +326,12 @@ export async function observabilityChecks(
     await positive(
       grafana,
       'the website nginx log reaches loki as JSON',
-      'sum(count_over_time({service="web"} |= `"source":"nginx"` | json | __error__="" | request_time >= 0 [1h]))',
+      'sum(count_over_time({service="web"} |= `"source":"nginx"` | json | __error__="" | request_seconds >= 0 [1h]))',
       'loki'
     ),
     await positive(
       grafana,
-      'the website nginx log carries the request id from the edge',
+      'the website nginx log carries the request id from the gateway',
       'sum(count_over_time({service="web"} |= `"source":"nginx"` | json | __error__="" | request_id != "" [1h]))',
       'loki'
     ),

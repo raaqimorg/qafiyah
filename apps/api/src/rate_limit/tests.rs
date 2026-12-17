@@ -378,7 +378,7 @@ async fn a_refused_request_does_not_touch_the_backend() {
 }
 
 #[tokio::test]
-async fn a_refused_request_still_reports_the_quota_it_spent() {
+async fn a_refused_request_still_reports_the_request_limit_it_spent() {
     let search_index = FakeSearchIndex::empty();
     for path in [
         "/v1/poems?cursor=0",

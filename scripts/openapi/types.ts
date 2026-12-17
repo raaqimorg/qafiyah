@@ -2,7 +2,7 @@
 
 import openapiTS, { astToString } from 'openapi-typescript';
 
-import { snapshot } from '../lib/snapshot';
+import { writeOrCheckGeneratedFile } from '../lib/generated-file';
 
 import type { OpenAPI3 } from 'openapi-typescript';
 
@@ -20,7 +20,7 @@ const spec = (await Bun.file(SPEC).json()) as OpenAPI3;
 const rendered = `${HEADER}${astToString(await openapiTS(spec))}`;
 
 process.exit(
-  await snapshot({
+  await writeOrCheckGeneratedFile({
     out: OUT,
     rendered,
     summary: `types for ${SPEC}`,

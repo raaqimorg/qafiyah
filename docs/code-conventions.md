@@ -42,7 +42,8 @@ These conventions apply to every language in the repo. For rules that apply to o
   | JSON on the wire: API and MCP params and results | `camelCase`            | `poemCount`, `nextCursor`, `?userId=`               |
   | URL paths                                        | `kebab-case`           | `/v1/word-endings`                                  |
   | MCP tool names                                   | `snake_case`           | `list_poems`, `get_random_poem`                     |
-  | Postgres tables, columns, functions              | `snake_case`           | `poem_aliases`, `meter_id`                          |
+  | Postgres tables, columns, functions              | `snake_case`           | `poem_former_slugs`, `meter_id`                     |
+  | Postgres indexes                                 | `idx_<table>_<column>` | `idx_poems_variant_of_id`                           |
   | Log fields, metric names and labels              | `snake_case`           | `duration_milliseconds`, `mcp_tool_calls_total`     |
   | Search index fields and stored document keys     | `snake_case`           | `poet_poem_count`                                   |
   | Cookies                                          | `qafiyah_<snake_case>` | `qafiyah_session`, `qafiyah_signed_in`              |
@@ -55,9 +56,9 @@ These conventions apply to every language in the repo. For rules that apply to o
 
 ## Generated files
 
-- A script that produces a file from another source of truth writes it under a `generated/` directory, never next to hand-written source. The web app uses `apps/web/src/lib/generated/`, and the API crate uses `apps/api/generated/`.
+- A script that produces a file from another source of truth writes it under a `generated/` directory, never next to hand-written source. The website uses `apps/web/src/lib/generated/`, and the API crate uses `apps/api/generated/`.
 - Each kind of generated file gets its own subdirectory, named for its source: `generated/openapi/`, `generated/well-known/`, `generated/diesel/`. Never put a file directly in `generated/`, because that makes the same flat dumping ground one level down.
-- Keep the `.gen.<ext>` suffix, so a generated file is clear even outside its folder. A file format with no comments, such as a committed JSON snapshot, is the exception: its commit message and its generator document it instead.
+- Keep the `.gen.<ext>` suffix, so a generated file is clear even outside its folder. A file format with no comments, such as a committed JSON file, is the exception: its commit message and its generator document it instead.
 - The generating script holds the exact output path as a constant. To move a generated file, change that constant and any header text that contains the old path, then run the generator again. Do not edit the moved file by hand.
 
 ## Comments

@@ -53,7 +53,7 @@ export const GET: APIRoute = async ({ params, request, url }) => {
     method: 'POST',
     body: JSON.stringify({
       provider: identity.provider,
-      providerUid: identity.providerUid,
+      providerUserId: identity.providerUserId,
       email: identity.email,
       displayName: identity.displayName,
       avatarUrl: identity.avatarUrl,

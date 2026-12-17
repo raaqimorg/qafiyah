@@ -53,11 +53,10 @@ struct PoemRow {
     collection_slug: Option<String>,
     #[diesel(select_expression = collections::name.nullable())]
     collection_name: Option<String>,
-    #[diesel(select_expression = poet_stats::poems_count.nullable())]
+    #[diesel(select_expression = poet_stats::poem_count.nullable())]
     poet_poem_count: Option<i64>,
-    #[diesel(column_name = recension_of_id)]
     variant_of_id: Option<i32>,
-    #[diesel(select_expression = poem_popularity::viewers.nullable())]
+    #[diesel(select_expression = poem_popularity::viewer_count.nullable())]
     viewer_count: Option<i32>,
 }
 
@@ -72,7 +71,7 @@ struct PoetRow {
     era_name: String,
     #[diesel(select_expression = eras::slug)]
     era_slug: String,
-    #[diesel(select_expression = poet_stats::poems_count.nullable())]
+    #[diesel(select_expression = poet_stats::poem_count.nullable())]
     poem_count: Option<i64>,
 }
 
@@ -499,7 +498,7 @@ mod tests {
         let viewed: Option<(i32, i32)> = poem_popularity::table
             .inner_join(poems::table)
             .filter(not(poems::is_hidden))
-            .select((poem_popularity::poem_id, poem_popularity::viewers))
+            .select((poem_popularity::poem_id, poem_popularity::viewer_count))
             .first(&mut conn)
             .await
             .optional()
@@ -534,9 +533,9 @@ mod tests {
             assert!(batch.iter().all(|poem| poem.id != hidden));
         }
         let variant: Option<(i32, Option<i32>)> = poems::table
-            .filter(poems::recension_of_id.is_not_null())
+            .filter(poems::variant_of_id.is_not_null())
             .filter(not(poems::is_hidden))
-            .select((poems::id, poems::recension_of_id))
+            .select((poems::id, poems::variant_of_id))
             .first(&mut conn)
             .await
             .optional()

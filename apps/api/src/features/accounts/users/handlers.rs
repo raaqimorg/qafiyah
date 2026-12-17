@@ -11,7 +11,7 @@ use crate::state::AppState;
 #[serde(rename_all = "camelCase")]
 pub(crate) struct UpsertUserBody {
     provider: String,
-    provider_uid: String,
+    provider_user_id: String,
     email: String,
     display_name: Option<String>,
     avatar_url: Option<String>,
@@ -21,7 +21,7 @@ impl From<UpsertUserBody> for Identity {
     fn from(body: UpsertUserBody) -> Self {
         Identity {
             provider: body.provider,
-            provider_uid: body.provider_uid,
+            provider_user_id: body.provider_user_id,
             email: body.email,
             display_name: body.display_name,
             avatar_url: body.avatar_url,

@@ -6,7 +6,7 @@ import { ROOT } from '../lib/root';
 import { dictionaryStems, mergeWords } from './word-bases';
 import { parseWordCounts, wordsLoadSql } from './word-load';
 
-const MIN_WORD_USES = 3;
+const MIN_WORD_USE_COUNT = 3;
 const DICTIONARY = 'crates/search/hunspell/ar/ar.dic';
 const DIR = 'reports/corpus/words';
 
@@ -42,10 +42,10 @@ function query(sql: string): string {
 }
 
 const counts = parseWordCounts(
-  query('SELECT word, uses, final_uses FROM public.count_verse_words()')
+  query('SELECT word, use_count, final_use_count FROM public.count_verse_words()')
 );
 const stems = dictionaryStems(await Bun.file(join(ROOT, DICTIONARY)).text());
-const words = mergeWords(counts, stems, MIN_WORD_USES);
+const words = mergeWords(counts, stems, MIN_WORD_USE_COUNT);
 const bases = mergeWords(counts, stems, 1).length;
 
 mkdirSync(join(ROOT, DIR), { recursive: true });

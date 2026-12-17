@@ -80,8 +80,8 @@ const PHASES: readonly Phase[] = [
     kind: 'docker',
   },
   {
-    name: 'origin',
-    tasks: [{ name: 'origin', cmd: ['bun', 'run', 'smoke:dev'] }],
+    name: 'dev',
+    tasks: [{ name: 'dev', cmd: ['bun', 'run', 'smoke:dev'] }],
     kind: 'docker',
   },
   {

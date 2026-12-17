@@ -58,7 +58,7 @@ CREATE TABLE IF NOT EXISTS translation_batch_poems (
 const SLUGS_SQL = `
 SELECT p.slug
 FROM poems p JOIN poets pt ON pt.id = p.poet_id
-WHERE NOT p.is_hidden AND NOT pt.is_hidden AND p.recension_of_id IS NULL
+WHERE NOT p.is_hidden AND NOT pt.is_hidden AND p.variant_of_id IS NULL
 ORDER BY md5(p.slug)`;
 
 function poemsSql(slugs: readonly string[]): string {

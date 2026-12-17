@@ -6,7 +6,7 @@ import { POEM_DETAIL, WEB } from '../target';
 
 import type { BodyCheck, Probe } from '../types';
 
-function expectEntriesOf(parts: number): BodyCheck {
+function expectPartsPerVerse(parts: number): BodyCheck {
   return (body): Result<void, string> => {
     const parsed = parseJsonObject(body);
     if (parsed.isErr()) return err(parsed.error);
@@ -15,25 +15,25 @@ function expectEntriesOf(parts: number): BodyCheck {
     const { verses, verseCount } = data as Record<string, unknown>;
     if (!Array.isArray(verses)) return err('verses is not an array');
     if (verseCount !== verses.length) {
-      return err(`verseCount ${String(verseCount)} differs from ${verses.length} entries`);
+      return err(`verseCount ${String(verseCount)} differs from ${verses.length} verses`);
     }
     const wrong = verses.findIndex(
-      (entry) =>
-        !Array.isArray(entry) ||
-        entry.length !== parts ||
-        entry.some((part) => typeof part !== 'string' || part.length === 0)
+      (verse) =>
+        !Array.isArray(verse) ||
+        verse.length !== parts ||
+        verse.some((part) => typeof part !== 'string' || part.length === 0)
     );
-    return wrong === -1 ? ok(undefined) : err(`entry ${wrong} is not ${parts} non-empty parts`);
+    return wrong === -1 ? ok(undefined) : err(`verse ${wrong} is not ${parts} non-empty parts`);
   };
 }
 
-function expectPoemLines(twoParts: boolean): BodyCheck {
+function expectVerseLayout(twoParts: boolean): BodyCheck {
   return (body): Result<void, string> => {
     const start = body.indexOf('<article');
     const end = body.indexOf('</article>', start);
     if (start < 0 || end < 0) return err('the page has no poem article');
     const article = body.slice(start, end);
-    if (/<p[^>]*>\s*<\/p>/.test(article)) return err('the poem shows an empty line');
+    if (/<p[^>]*>\s*<\/p>/.test(article)) return err('the poem shows an empty verse');
     const laidOutAsTwoParts = article.includes('text-start') && article.includes('text-end');
     if (laidOutAsTwoParts === twoParts) return ok(undefined);
     return err(
@@ -50,25 +50,25 @@ export const verseProbes: readonly Probe[] = [
   {
     url: POEM_DETAIL(versePoem),
     expect: 'ok',
-    note: 'a poem of full verses: every entry holds two parts, and verseCount counts the entries',
-    check: expectEntriesOf(2),
+    note: 'a poem of full verses: every verse holds two parts, and verseCount counts the verses',
+    check: expectPartsPerVerse(2),
   },
   {
     url: POEM_DETAIL(ONE_PART_VERSES_FIXTURE_POEM.slug),
     expect: 'ok',
-    note: 'a poem stored as one-part verses: every verse is its own one-part entry, none paired with the next',
-    check: expectEntriesOf(1),
+    note: 'a poem stored as one-part verses: every verse holds one part, none paired with the next',
+    check: expectPartsPerVerse(1),
   },
   {
     url: `${WEB}/poems/${versePoem}`,
     expect: 'ok',
-    note: 'the page shows full verses as two parts with no empty line',
-    check: expectPoemLines(true),
+    note: 'the page shows full verses as two parts with no empty verse',
+    check: expectVerseLayout(true),
   },
   {
     url: `${WEB}/poems/${ONE_PART_VERSES_FIXTURE_POEM.slug}`,
     expect: 'ok',
-    note: 'the page shows each one-part verse on its own, centered, with no empty line',
-    check: expectPoemLines(false),
+    note: 'the page shows each one-part verse on its own, centered, with no empty verse',
+    check: expectVerseLayout(false),
   },
 ];

@@ -41,7 +41,7 @@ Know which tables the edit changes before you make it. The task tells you, for e
 scripts/db/snapshot-state.sh "$BEFORE" {table}...
 ```
 
-This records the full schema, which is small. It also writes a CSV for each named table, ordered by primary key. It does _not_ take a snapshot of every table, on purpose. `poem_verses`, `verses`, and `poem_relations` have millions of rows, so a full diff of the corpus on every task would be much too slow. Give only the tables that the task changes.
+This records the full schema, which is small. It also writes a CSV for each named table, ordered by primary key. It does _not_ take a snapshot of every table, on purpose. `poem_verses`, `verses`, and `related_poems` have millions of rows, so a full diff of the corpus on every task would be much too slow. Give only the tables that the task changes.
 
 ## 3. Make the edit
 
@@ -65,8 +65,8 @@ scripts/db/diff-state.sh "$BEFORE" "$AFTER" data/db/{new-dir}/CHANGES.md
 ```bash
 bun run corpus:list-words
 ./scripts/dev/compose.sh exec -T db psql -U qafiyah -d qafiyah -v ON_ERROR_STOP=1 <reports/corpus/words/words.sql
-./scripts/dev/compose.sh exec -T db psql -U qafiyah -d qafiyah -v ON_ERROR_STOP=1 -c 'SELECT public.refresh_poem_tashkeel();'
-./scripts/dev/compose.sh exec -T db psql -U qafiyah -d qafiyah -v ON_ERROR_STOP=1 -c 'SELECT public.refresh_poem_relations();'
+./scripts/dev/compose.sh exec -T db psql -U qafiyah -d qafiyah -v ON_ERROR_STOP=1 -c 'SELECT public.refresh_poem_diacritics();'
+./scripts/dev/compose.sh exec -T db psql -U qafiyah -d qafiyah -v ON_ERROR_STOP=1 -c 'SELECT public.refresh_related_poems();'
 ./scripts/dev/compose.sh exec -T db psql -U qafiyah -d qafiyah -v ON_ERROR_STOP=1 -c 'SELECT public.refresh_taxonomy_stats();'
 ./scripts/dev/compose.sh exec -T db pg_dump -U qafiyah -d qafiyah --schema=public --no-owner --no-privileges --no-tablespaces -Fc >data/db/{new-dir}/qafiyah_public_$(date +%Y%m%d_%H%M%S).dump
 ```

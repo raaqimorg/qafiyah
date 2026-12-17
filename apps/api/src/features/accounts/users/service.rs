@@ -58,10 +58,10 @@ mod tests {
         );
     }
 
-    fn identity(provider: &str, uid: &str, email: &str) -> Identity {
+    fn identity(provider: &str, provider_user_id: &str, email: &str) -> Identity {
         Identity {
             provider: provider.to_string(),
-            provider_uid: uid.to_string(),
+            provider_user_id: provider_user_id.to_string(),
             email: email.to_string(),
             display_name: Some("Test User".to_string()),
             avatar_url: None,
@@ -69,10 +69,10 @@ mod tests {
     }
 
     #[test]
-    fn an_identity_carries_the_provider_and_its_stable_uid() {
+    fn an_identity_carries_the_provider_and_its_stable_provider_user_id() {
         let id = identity("google", "12345", "a@example.test");
         assert_eq!(id.provider, "google");
-        assert_eq!(id.provider_uid, "12345");
+        assert_eq!(id.provider_user_id, "12345");
     }
 
     #[test]

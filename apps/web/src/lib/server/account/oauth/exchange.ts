@@ -10,7 +10,7 @@ const EXCHANGE_TIMEOUT_MILLISECONDS = 8000;
 
 export type VerifiedIdentity = {
   readonly provider: ProviderName;
-  readonly providerUid: string;
+  readonly providerUserId: string;
   readonly email: string;
   readonly displayName: string | null;
   readonly avatarUrl: string | null;
@@ -94,7 +94,7 @@ async function googleIdentity(token: string): Promise<VerifiedIdentity | undefin
   if (user.email_verified !== true) return undefined;
   return {
     provider: 'google',
-    providerUid: user.sub,
+    providerUserId: user.sub,
     email: user.email,
     displayName: user.name ?? null,
     avatarUrl: user.picture ?? null,
@@ -112,7 +112,7 @@ async function githubIdentity(token: string): Promise<VerifiedIdentity | undefin
   if (primary === undefined) return undefined;
   return {
     provider: 'github',
-    providerUid: String(user.id),
+    providerUserId: String(user.id),
     email: primary.email,
     displayName: user.name ?? null,
     avatarUrl: user.avatar_url ?? null,

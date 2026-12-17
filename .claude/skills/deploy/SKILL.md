@@ -23,16 +23,16 @@ After the deploy, delete `vN`, and open `v<N+1>` from `main`.
 
 ## 1. Deploy the VPS stack
 
-This covers every container in `docker-compose.yml`: the site, the data stores, the edge gateway, and the observability stack. Run it from a dev machine with the repo and SSH access:
+This covers every container in `docker-compose.yml`: the site, the data stores, the gateway, and the observability stack. Run it from a dev machine with the repo and SSH access:
 
 ```bash
 bun run deploy        # scripts/deploy/vps.sh
 ```
 
 1. It checks that the GitHub CI run for `origin/main` passed. If that run failed, it stops. If that run is still going or never ran, it accepts a passed CI run of a release pull request (head branch `vN`) whose commit has exactly the same files as `origin/main`; otherwise it stops. In an emergency, `bun run deploy --skip-ci-check` skips this check.
-2. It checks that the Images run for that commit passed (`.github/workflows/images.yml`, on each push to `main`), and stops if not. Then it verifies each image's build attestation with `gh attestation verify`, and the server pulls each image by its verified digest. The server never builds. It applies the mounted configuration files that changed since the last deploy: the edge template with a graceful nginx reload, and the observability files by recreating their service (`docs/deployment/architecture.md`).
+2. It checks that the Images run for that commit passed (`.github/workflows/images.yml`, on each push to `main`), and stops if not. Then it verifies each image's build attestation with `gh attestation verify`, and the server pulls each image by its verified digest. The server never builds. It applies the mounted configuration files that changed since the last deploy: the gateway template with a graceful nginx reload, and the observability files by recreating their service (`docs/deployment/architecture.md`).
 3. It downloads the prebuilt search index of the current dump from the bucket, if the index volume lacks it and the bucket has it (`data/index/README.md`). Then it runs the search indexer, which builds the index only if no prebuilt one was installed. The old API serves meanwhile. Then it replaces `api` and `web` with zero downtime.
-4. It runs the edge smoke gate.
+4. It runs the gateway smoke gate.
 5. It purges the Cloudflare cache. If the purge fails, the deploy exits with an error. Then purge everything in the Cloudflare dashboard at once.
 6. It removes the app images that no container uses and that are older than a week.
 7. From your machine, through Cloudflare, it requests `https://qafiyah.com/api/v1/poems/random?option=slug` and `https://api.qafiyah.com/v1/poems/random?option=slug`. It exits with an error if either one does not answer 200.
@@ -116,7 +116,7 @@ Do this only when the logs are clean against real traffic with Arabic queries. T
 
 ```bash
 # 1. First, look for requests that it would block (DetectionOnly only logs them):
-docker compose logs -f edge-gateway | grep -i modsecurity   # especially /v1/search and Arabic query strings
+docker compose logs -f gateway | grep -i modsecurity   # especially /v1/search and Arabic query strings
 
 # 2. Check that routing still works:
 curl -s -H 'Host: qafiyah.com'     'http://127.0.0.1:80/api/v1/poems/random?option=slug' -o /dev/null -w 'apex %{http_code}\n'
@@ -130,4 +130,4 @@ If a legitimate request keeps tripping a rule after that, exclude that rule id (
 
 **Rollback:** set `MODSEC_RULE_ENGINE: DetectionOnly` again, merge it into `main` as an urgent fix, and deploy. The gateway then blocks nothing, and the tunnel configuration needs no change.
 
-Removing the gateway from the path is not a quick rollback. The deploy script names `edge-gateway`, and its rolling replace scales `web` to two replicas. A host port on `web` allows only one replica. So that change also needs changes to `scripts/deploy/vps.sh`.
+Removing the gateway from the path is not a quick rollback. The deploy script names `gateway`, and its rolling replace scales `web` to two replicas. A host port on `web` allows only one replica. So that change also needs changes to `scripts/deploy/vps.sh`.

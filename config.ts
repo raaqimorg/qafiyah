@@ -76,5 +76,5 @@ export const DEV_API_PORT = 8787;
 export const DEV_MCP_PORT = 8788;
 export const DEV_POSTGRES_PORT = 5434;
 
-export const DEV_EDGE_PORT = 8090;
+export const DEV_GATEWAY_PORT = 8090;
 export const DEV_GRAFANA_PORT = 3300;

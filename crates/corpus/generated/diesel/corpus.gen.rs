@@ -5,8 +5,8 @@ diesel::table! {
         id -> Int4,
         name -> Nullable<Text>,
         slug -> Nullable<Text>,
-        poems_count -> Nullable<Int8>,
-        poets_count -> Nullable<Int8>,
+        poem_count -> Nullable<Int8>,
+        poet_count -> Nullable<Int8>,
     }
 }
 
@@ -33,8 +33,8 @@ diesel::table! {
         name -> Nullable<Text>,
         slug -> Nullable<Text>,
         sort_order -> Nullable<Int4>,
-        poets_count -> Nullable<Int8>,
-        poems_count -> Nullable<Int8>,
+        poet_count -> Nullable<Int8>,
+        poem_count -> Nullable<Int8>,
     }
 }
 
@@ -71,7 +71,7 @@ diesel::table! {
 diesel::table! {
     feeling_stats (id) {
         id -> Int4,
-        verses_count -> Nullable<Int8>,
+        verse_count -> Nullable<Int8>,
     }
 }
 
@@ -99,7 +99,7 @@ diesel::table! {
         parent_id -> Nullable<Int4>,
         slug -> Text,
         name -> Text,
-        wheel_term -> Nullable<Text>,
+        wheel_name -> Nullable<Text>,
         sort_order -> Int4,
     }
 }
@@ -109,8 +109,8 @@ diesel::table! {
         id -> Int4,
         name -> Nullable<Text>,
         slug -> Nullable<Text>,
-        poems_count -> Nullable<Int8>,
-        poets_count -> Nullable<Int8>,
+        poem_count -> Nullable<Int8>,
+        poet_count -> Nullable<Int8>,
     }
 }
 
@@ -133,7 +133,7 @@ diesel::table! {
 }
 
 diesel::table! {
-    poem_aliases (slug) {
+    poem_former_slugs (slug) {
         slug -> Text,
         poem_id -> Int4,
     }
@@ -142,16 +142,7 @@ diesel::table! {
 diesel::table! {
     poem_popularity (poem_id) {
         poem_id -> Int4,
-        viewers -> Int4,
-    }
-}
-
-diesel::table! {
-    poem_relations (poem_id, rank) {
-        poem_id -> Int4,
-        related_id -> Int4,
-        score -> Int2,
-        rank -> Int2,
+        viewer_count -> Int4,
     }
 }
 
@@ -179,8 +170,8 @@ diesel::table! {
         id -> Int8,
         name -> Nullable<Text>,
         slug -> Nullable<Text>,
-        poems_count -> Nullable<Int8>,
-        poets_count -> Nullable<Int8>,
+        poem_count -> Nullable<Int8>,
+        poet_count -> Nullable<Int8>,
     }
 }
 
@@ -223,16 +214,16 @@ diesel::table! {
         title -> Text,
         verse_count -> Int4,
         slug -> Text,
-        flags -> Array<Nullable<Text>>,
-        recension_of_id -> Nullable<Int4>,
+        variant_of_id -> Nullable<Int4>,
         is_hidden -> Bool,
-        source -> Nullable<Text>,
-        has_tashkeel -> Bool,
+        variant_source -> Nullable<Text>,
+        has_diacritics -> Bool,
+        has_disputed_attribution -> Bool,
     }
 }
 
 diesel::table! {
-    poet_aliases (slug) {
+    poet_former_slugs (slug) {
         slug -> Text,
         poet_id -> Int4,
     }
@@ -244,7 +235,7 @@ diesel::table! {
         name -> Nullable<Text>,
         slug -> Nullable<Text>,
         era_id -> Nullable<Int4>,
-        poems_count -> Nullable<Int8>,
+        poem_count -> Nullable<Int8>,
     }
 }
 
@@ -254,7 +245,7 @@ diesel::table! {
         locale -> Text,
         name -> Text,
         nickname -> Nullable<Text>,
-        bio -> Nullable<Text>,
+        biography -> Nullable<Text>,
     }
 }
 
@@ -265,18 +256,32 @@ diesel::table! {
         gender_id -> Nullable<Int8>,
         nation_id -> Nullable<Int8>,
         name -> Text,
-        bio -> Nullable<Text>,
+        biography -> Nullable<Text>,
         birth_ce -> Nullable<Int8>,
         death_ce -> Nullable<Int8>,
-        name_en -> Nullable<Text>,
         nickname -> Nullable<Text>,
         birth_ah -> Nullable<Int8>,
         death_ah -> Nullable<Int8>,
         slug -> Text,
-        flags -> Array<Nullable<Text>>,
         has_avatar -> Bool,
         is_anonymous -> Bool,
         is_hidden -> Bool,
+        has_disputed_attribution -> Bool,
+    }
+}
+
+diesel::table! {
+    published_locales (locale) {
+        locale -> Text,
+    }
+}
+
+diesel::table! {
+    related_poems (poem_id, rank) {
+        poem_id -> Int4,
+        related_poem_id -> Int4,
+        score -> Int2,
+        rank -> Int2,
     }
 }
 
@@ -286,8 +291,8 @@ diesel::table! {
         letter -> Nullable<Text>,
         slug -> Nullable<Text>,
         name -> Nullable<Text>,
-        poems_count -> Nullable<Int4>,
-        poets_count -> Nullable<Int4>,
+        poem_count -> Nullable<Int4>,
+        poet_count -> Nullable<Int4>,
     }
 }
 
@@ -315,8 +320,8 @@ diesel::table! {
         id -> Int4,
         name -> Nullable<Text>,
         slug -> Nullable<Text>,
-        poems_count -> Nullable<Int8>,
-        poets_count -> Nullable<Int8>,
+        poem_count -> Nullable<Int8>,
+        poet_count -> Nullable<Int8>,
     }
 }
 
@@ -334,12 +339,6 @@ diesel::table! {
         id -> Int4,
         name -> Text,
         slug -> Text,
-    }
-}
-
-diesel::table! {
-    translation_locales (locale) {
-        locale -> Text,
     }
 }
 
@@ -365,8 +364,8 @@ diesel::table! {
         ending -> Text,
         rank -> Int4,
         word -> Text,
-        uses -> Int4,
-        final_uses -> Int4,
+        use_count -> Int4,
+        final_use_count -> Int4,
     }
 }
 
@@ -374,16 +373,16 @@ diesel::table! {
     word_endings (ending) {
         ending -> Text,
         slug -> Text,
-        parent -> Nullable<Text>,
-        words_count -> Int4,
+        parent_ending -> Nullable<Text>,
+        word_count -> Int4,
     }
 }
 
 diesel::table! {
-    word_glosses (word, locale) {
+    word_meanings (word, locale) {
         word -> Text,
         locale -> Text,
-        gloss -> Text,
+        meaning -> Text,
     }
 }
 
@@ -392,7 +391,7 @@ diesel::joinable!(era_translations -> eras (era_id));
 diesel::joinable!(feeling_translations -> feelings (feeling_id));
 diesel::joinable!(feeling_verses -> feelings (feeling_id));
 diesel::joinable!(meter_translations -> meters (meter_id));
-diesel::joinable!(poem_aliases -> poems (poem_id));
+diesel::joinable!(poem_former_slugs -> poems (poem_id));
 diesel::joinable!(poem_popularity -> poems (poem_id));
 diesel::joinable!(poem_translations -> poems (poem_id));
 diesel::joinable!(poem_type_translations -> poem_types (poem_type_id));
@@ -404,7 +403,7 @@ diesel::joinable!(poems -> meters (meter_id));
 diesel::joinable!(poems -> poem_types (poem_type_id));
 diesel::joinable!(poems -> rhymes (rhyme_id));
 diesel::joinable!(poems -> themes (theme_id));
-diesel::joinable!(poet_aliases -> poets (poet_id));
+diesel::joinable!(poet_former_slugs -> poets (poet_id));
 diesel::joinable!(poet_translations -> poets (poet_id));
 diesel::joinable!(poets -> eras (era_id));
 diesel::joinable!(rhyme_translations -> rhymes (rhyme_id));
@@ -425,9 +424,8 @@ diesel::allow_tables_to_appear_in_same_query!(
     meter_stats,
     meter_translations,
     meters,
-    poem_aliases,
+    poem_former_slugs,
     poem_popularity,
-    poem_relations,
     poem_translation_verses,
     poem_translations,
     poem_type_stats,
@@ -435,20 +433,21 @@ diesel::allow_tables_to_appear_in_same_query!(
     poem_types,
     poem_verses,
     poems,
-    poet_aliases,
+    poet_former_slugs,
     poet_stats,
     poet_translations,
     poets,
+    published_locales,
+    related_poems,
     rhyme_stats,
     rhyme_translations,
     rhymes,
     theme_stats,
     theme_translations,
     themes,
-    translation_locales,
     verses,
     word_ending_translations,
     word_ending_words,
     word_endings,
-    word_glosses,
+    word_meanings,
 );

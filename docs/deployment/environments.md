@@ -6,7 +6,7 @@
 2. **sops, age, and the VPS age key.** See `docs/deployment/secrets.md`. Every deploy generates the root `.env` from `secrets/prod.enc.env`, and adds `IMAGE_TAG` and `SENTRY_RELEASE` from the checked-out commit. Compose loads that file automatically for `${VAR}`. Never edit it on the server.
 3. **A Cloudflare Tunnel** (or an equivalent) for ingress and TLS. It reaches the gateway over loopback: both hosts go to `127.0.0.1:80`, and nginx routes by `Host`.
 
-The API's `DATABASE_URL` uses the read-only role `qafiyah_api`, with `PG_READER_PASSWORD` and `POSTGRES_DB`. Its `ACCOUNTS_DATABASE_URL` uses the role `qafiyah_accounts`, with `PG_ACCOUNTS_PASSWORD`. Local development needs no `.env`: `scripts/dev/compose.sh` sets default dev passwords (see `docs/development.md`).
+The API's `DATABASE_URL` uses the read-only role `qafiyah_api`, with `PG_API_PASSWORD` and `POSTGRES_DB`. Its `ACCOUNTS_DATABASE_URL` uses the role `qafiyah_accounts`, with `PG_ACCOUNTS_PASSWORD`. Local development needs no `.env`: `scripts/dev/compose.sh` sets default dev passwords (see `docs/development.md`).
 
 ## Starting the stack and seeding
 
@@ -20,7 +20,7 @@ This pulls and starts every service. Dependency conditions set the order:
 2. `search-indexer` runs to completion.
 3. `api` starts after the indexer exits with 0, and becomes healthy.
 4. `web` starts and becomes healthy.
-5. `edge-gateway` starts.
+5. `gateway` starts.
 
 The observability containers follow their own conditions. `db-monitor-role` runs once after `db` is healthy, and `postgres-exporter` waits for it. `grafana` waits for a healthy `prometheus`, and `alloy` waits for `loki`.
 
@@ -74,7 +74,7 @@ The custom rules block a request with Cloudflare's own `403`, so it never reache
 2. **Attack payloads in the URL:** the decoded, lowercased URL contains a common injection marker (`<script`, `union select`, `/etc/passwd`, and others).
 3. **Methods the site never uses:** any method but `GET`, `HEAD`, and `OPTIONS` on the four site hosts. `POST` to `/account/api-keys` and `/auth/logout` is allowed, and so is `/cdn-cgi/*`, where a Cloudflare challenge posts.
 
-The edge gateway's WAF still runs in `DetectionOnly` (`services.md`). So these rules are the only layer that refuses such probes. They stop a tool with its default settings, not a person who changes them.
+The gateway's WAF still runs in `DetectionOnly` (`services.md`). So these rules are the only layer that refuses such probes. They stop a tool with its default settings, not a person who changes them.
 
 - Before you add a route under a blocked path or extension, or a new `POST` route, change the rule in the dashboard.
 - Keep one custom rule free for an incident.
@@ -85,14 +85,14 @@ The rate limiting rule is a flood guard far above what a visitor sends:
 - A client address that sends more than 100 counted requests in 10 seconds is blocked for 10 seconds with Cloudflare's own `429` (error 1015).
 - It does not count `/_astro/*`, `/cdn-cgi/*`, or `/poets/*/avatar.webp`, which Cloudflare serves from its cache. So a page costs about 3 counted requests: the document, and `/api/me` twice.
 - On 2026-10-09, a first visit sent 26 requests, and 20 of them were `/_astro/` files. Before the exclusion, four visitors behind one address could trip the rule.
-- 100 is about twice what a fast reader sends, and equals the free API plan's burst for 10 seconds. A premium or enterprise key at its full burst can trip it.
+- 100 is about twice what a fast reader sends, and equals the free plan's per second request limit for 10 seconds. A premium or enterprise key at its full per second request limit can trip it.
 - On the Free plan, the rule can match only the path and the verified bot flag. So it cannot tell `qafiyah.com` from `api.qafiyah.com`.
 - Verified bots are exempt, and each Cloudflare data center keeps its own count. A request that a custom rule blocked does not count.
 - A full `bun run smoke:prod` from one address can trip it.
 - It counts each IPv6 address alone, not by /64, so it does nothing against rotation inside a block. On 2026-09-28, 182 requests from two addresses in one /64 through one data center passed. 180 requests from one address were blocked after about 110.
 - A client's new connections can also reach different data centers, which splits its count.
 
-**The web nginx** applies `limit_req` from `apps/web/nginx.conf`:
+**The website's nginx** applies `limit_req` from `apps/web/nginx.conf`:
 
 - 60 requests a minute for each address, with a burst of 30, on `/api/v1/`, `/account`, `/api/me`, and `/auth/`.
 - It counts the exact address, so an IPv6 client that rotates inside its /64 gets a new allowance each time.
@@ -101,17 +101,17 @@ The rate limiting rule is a flood guard far above what a visitor sends:
 **The API** applies the hourly buckets above to callers of `api.qafiyah.com`:
 
 - The website's server-side calls carry `STATIC_API_KEY_INTERNAL` and skip the buckets.
-- The MCP server's calls carry `STATIC_API_KEY_MCP`, and count in buckets of their own ("Environment keys" below).
+- The MCP server's calls carry `STATIC_API_KEY_MCP`, and count in buckets of their own ("Static API keys" below).
 - The website's browser proxy also sends the visitor's address as `CF-Connecting-IP`, from the `X-Real-IP` that nginx sets. This covers `/api/v1/search`, `/api/v1/poems/random`, and, for a request that names exactly one poet, `/api/v1/poems` and `/api/v1/poems/facets`.
 - The API counts those requests for each visitor: `VISITOR_HOURLY_REQUEST_LIMIT` (3,600, nginx's steady rate) an hour for each /64 or IPv4 address, and ten times that for each /48. These buckets are separate from those of anonymous callers.
-- Only an address that the web container forwards counts. Page renders forward none, so they stay unlimited.
+- Only an address that the website forwards counts. Page renders forward none, so they stay unlimited.
 - A search that Cloudflare answers from its cache reaches neither nginx nor the API, so no limit counts it.
 - Locally, `bun run dev` has no nginx to set the address, so its proxy stays unlimited. In the Docker stack, every local request reaches nginx as one address. nginx already holds that address to 60 a minute, which is the same 3,600 an hour.
 - A refused search is a `429` marked `no-store`. The proxy passes it through, and nginx does not cache it.
 
-### Environment keys (they skip the limiter)
+### Static API keys
 
-The API's environment holds three keys, each generated with `openssl rand -hex 32`. The API checks them before it reads the accounts database:
+The API's environment holds three static API keys, each generated with `openssl rand -hex 32`. The API checks them before it reads the accounts database:
 
 - `STATIC_API_KEY_INTERNAL` (secret): unlimited, and the only key that opens `/account`. The web server-side renderer and the same-origin search proxy send it. A proxied request that carries a visitor's address counts against that visitor (above).
 - `STATIC_API_KEY_FULL` (secret): unlimited on `/v1` only. It is for trusted server clients, smoke tests, and admin tooling. It does **not** open `/account`, so a leak costs corpus reads, never account administration.
@@ -119,7 +119,7 @@ The API's environment holds three keys, each generated with `openssl rand -hex 3
 
 These keys do not touch `qafiyah_accounts` on purpose. So an outage of the accounts database harms only the developer portal, never the website.
 
-**The web service and the API read the same `STATIC_API_KEY_INTERNAL`.** Compose and `bun run dev` pass that one variable to both, so the two cannot differ.
+**The website and the API read the same `STATIC_API_KEY_INTERNAL`.** Compose and `bun run dev` pass that one variable to both, so the two cannot differ.
 
 The key is server-only: the renderer reads it, and it never reaches the browser. No key of any kind ships in the browser bundle. The browser calls `/api/v1/search`, `/api/v1/poems/random`, `/api/v1/poems`, and `/api/v1/poems/facets` on its own origin. `apps/web/src/lib/api/proxy/allowlist.ts` refuses every other path, and every `poems` or `poems/facets` request that does not name exactly one poet.
 
@@ -131,17 +131,17 @@ The key is server-only: the renderer reads it, and it never reaches the browser.
 
 Callers with a key get their limits from the `plans` table in `qafiyah_accounts`, not from the environment. Three limits apply, and a request must pass all three:
 
-- the plan's `requests` for each `SECONDS_PER_HOUR`, counted for each user
-- the plan's `burst` for each `PER_SECOND_WINDOW_SECONDS`, counted for each user
-- the plan's `ip_ceiling`, counted for each client address
+- the plan's `hourly_request_limit` for each `SECONDS_PER_HOUR`, counted for each user
+- the plan's `per_second_request_limit` for each `PER_SECOND_WINDOW_SECONDS`, counted for each user
+- the plan's `hourly_ip_request_limit`, counted for each client address
 
-Only a plan with an `ip_ceiling` counts by address, and only `free` has one. So a paying customer is never limited for sharing an office address with free accounts.
+Only a plan with an `hourly_ip_request_limit` counts by address, and only `free` has one. So a paying customer is never limited for sharing an office address with free accounts.
 
-To change a plan, run `update plans set requests = 1000 where slug = 'free';`. To move a user, run `update users set plan = 'premium' where email = '...';`. Each change takes up to 60 seconds to apply, because `accounts/api_keys/cache.rs` keeps resolved keys for `API_KEY_CACHE_LIFETIME_SECONDS`.
+To change a plan, run `update plans set hourly_request_limit = 1000 where slug = 'free';`. To move a user, run `update users set plan_slug = 'premium' where email = '...';`. Each change takes up to 60 seconds to apply, because `accounts/api_keys/cache.rs` keeps resolved keys for `API_KEY_CACHE_LIFETIME_SECONDS`.
 
-`ENVIRONMENT` matters more than it seems. If it is ever not exactly `production`, the limiter stops working without a message. So `secrets:check` requires it to be exactly `production` in `secrets/prod.enc.env`. An empty internal key would put the site's own server-side renderer in the anonymous bucket of 60 an hour. So in production, the API does not start without `STATIC_API_KEY_INTERNAL` and `STATIC_API_KEY_FULL`, and the web container does not start without `STATIC_API_KEY_INTERNAL` and `OAUTH_STATE_SECRET`.
+`ENVIRONMENT` matters more than it seems. If it is ever not exactly `production`, the limiter stops working without a message. So `secrets:check` requires it to be exactly `production` in `secrets/prod.enc.env`. An empty internal key would put the site's own server-side renderer in the anonymous bucket of 60 an hour. So in production, the API does not start without `STATIC_API_KEY_INTERNAL` and `STATIC_API_KEY_FULL`, and the website does not start without `STATIC_API_KEY_INTERNAL` and `OAUTH_STATE_SECRET`.
 
-The client address comes from `X-Forwarded-For`, where Cloudflare adds the visitor as the last entry (see `services.md`). The web container's nginx reads it and sends it again as `CF-Connecting-IP` over the dedicated `backend` network. The API accepts that header only from a peer in `TRUSTED_PROXIES`, which each Compose file sets to that environment's `backend` subnet (`client_ip.rs`). The API refuses to start in production without it. So a container on the default bridge is counted by its own address, not by a forged header.
+The client address comes from `X-Forwarded-For`, where Cloudflare adds the visitor as the last entry (see `services.md`). The website's nginx reads it and sends it again as `CF-Connecting-IP` over the dedicated `backend` network. The API accepts that header only from a peer in `TRUSTED_PROXIES`, which each Compose file sets to that environment's `backend` subnet (`client_ip.rs`). The API refuses to start in production without it. So a container on the default bridge is counted by its own address, not by a forged header.
 
 ### Issued keys
 
@@ -197,7 +197,7 @@ On an empty data volume, `scripts/db/accounts-init.sh` creates the `qafiyah_acco
 
 These steps set up its password and backups on a new server:
 
-1. **Set `PG_ACCOUNTS_PASSWORD` in `secrets/prod.enc.env`.** Generate it with `openssl rand -hex 32`. Both the `db` and `api` services guard it with `:?`, so `docker compose` does not start without it. It must not equal `PG_READER_PASSWORD`.
+1. **Set `PG_ACCOUNTS_PASSWORD` in `secrets/prod.enc.env`.** Generate it with `openssl rand -hex 32`. Both the `db` and `api` services guard it with `:?`, so `docker compose` does not start without it. It must not equal `PG_API_PASSWORD`.
 2. **Create a private R2 bucket for backups, and a token that only it accepts.**
    - Do not use `qafiyah-assets`, which is public at `cdn.qafiyah.com`. The new bucket gets no public binding and no custom domain.
    - Add a lifecycle rule that deletes `accounts/` objects after 30 days.

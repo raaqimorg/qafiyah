@@ -57,7 +57,15 @@ describe('loadSql', () => {
       new Map([
         [
           'poet_translations',
-          [{ poet_slug: 'x', locale: 'en', name: 'Say "hi", friend', nickname: null, bio: 'a\nb' }],
+          [
+            {
+              poet_slug: 'x',
+              locale: 'en',
+              name: 'Say "hi", friend',
+              nickname: null,
+              biography: 'a\nb',
+            },
+          ],
         ],
       ])
     );
@@ -67,7 +75,7 @@ describe('loadSql', () => {
   test('resolves slugs to ids and fails on a slug that does not exist', () => {
     const sql = loadSql(new Map());
     expect(sql).toContain(
-      'SELECT t.id, s.locale, s.name, s.nickname, s.bio FROM stage_poet_translations s JOIN public.poets t ON t.slug = s.poet_slug;'
+      'SELECT t.id, s.locale, s.name, s.nickname, s.biography FROM stage_poet_translations s JOIN public.poets t ON t.slug = s.poet_slug;'
     );
     expect(sql).toContain(
       "RAISE EXCEPTION 'poet_translations: no poets row has the slug %', missing;"
@@ -76,7 +84,7 @@ describe('loadSql', () => {
       'SELECT t.ending, s.locale, s.label, s.description FROM stage_word_ending_translations s JOIN public.word_ending_slugs t ON t.slug = s.ending_slug;'
     );
     expect(sql).toContain(
-      'INSERT INTO public.word_glosses (word, locale, gloss) SELECT word, locale, gloss FROM stage_word_glosses;'
+      'INSERT INTO public.word_meanings (word, locale, meaning) SELECT word, locale, meaning FROM stage_word_meanings;'
     );
   });
 
@@ -84,7 +92,7 @@ describe('loadSql', () => {
     ['poem', 'stage_poem_translations'],
     ['verses of the poem', 'stage_poem_translation_verses'],
     ['poet', 'stage_poet_translations'],
-    ['bio of the poet', 'stage_poet_translations'],
+    ['biography of the poet', 'stage_poet_translations'],
     ['era', 'stage_era_translations'],
     ['meter', 'stage_meter_translations'],
     ['rhyme', 'stage_rhyme_translations'],
@@ -104,18 +112,18 @@ describe('loadSql', () => {
 
   test('counts only shown primary poems and their poets', () => {
     const sql = loadSql(new Map());
-    expect(sql).toContain('p.recension_of_id IS NULL');
+    expect(sql).toContain('p.variant_of_id IS NULL');
     expect(sql).toContain('NOT p.is_hidden');
     expect(sql).toContain('NOT a.is_hidden');
   });
 
-  test('fills translation_locales with every loaded locale', () => {
+  test('fills published_locales with every loaded locale', () => {
     const sql = loadSql(new Map());
-    expect(sql).toMatch(/TRUNCATE [^;]*public\.translation_locales;/);
+    expect(sql).toMatch(/TRUNCATE [^;]*public\.published_locales;/);
     expect(sql).toContain(
-      'INSERT INTO public.translation_locales (locale) SELECT locale FROM stage_locales;'
+      'INSERT INTO public.published_locales (locale) SELECT locale FROM stage_locales;'
     );
-    expect(sql.indexOf('INSERT INTO public.translation_locales')).toBeLessThan(
+    expect(sql.indexOf('INSERT INTO public.published_locales')).toBeLessThan(
       sql.indexOf('COMMIT;')
     );
   });

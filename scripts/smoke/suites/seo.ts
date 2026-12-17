@@ -1,6 +1,7 @@
 import { err, ok } from 'neverthrow';
 
 import { WORD_ENDING_FIXTURE } from '../fixtures';
+import { ALL_SURFACES } from '../surfaces';
 import { WEB } from '../target';
 
 import type { Check, Probe } from '../types';
@@ -193,5 +194,5 @@ export const seoProbes: readonly Probe[] = paths.map((path) => ({
   note: `seo shape for ${path}`,
   expect: path === '/404' ? 'not-found' : 'ok',
   checks: checksFor(path),
-  surfaces: ['origin', 'stack', 'prod'],
+  surfaces: ALL_SURFACES,
 }));

@@ -1,6 +1,6 @@
 import {
   DEV_API_PORT,
-  DEV_EDGE_PORT,
+  DEV_GATEWAY_PORT,
   DEV_GRAFANA_PORT,
   DEV_MCP_PORT,
   DEV_WEB_PORT,
@@ -9,7 +9,11 @@ import {
   PRODUCTION_SITE_URL,
 } from '@qafiyah/config';
 
-export type SurfaceName = 'origin' | 'stack' | 'prod';
+export type SurfaceName = 'dev' | 'stack' | 'prod';
+
+export const ALL_SURFACES: readonly SurfaceName[] = ['dev', 'stack', 'prod'];
+
+export const GATEWAY_SURFACES: readonly SurfaceName[] = ['stack', 'prod'];
 
 export type Host = 'web' | 'api' | 'mcp';
 
@@ -24,7 +28,7 @@ export type Surface = {
   readonly web: string;
   readonly api: string;
   readonly mcp: string;
-  readonly edgePort: number;
+  readonly gatewayPort: number;
   readonly grafana: string | null;
   readonly manageServer: boolean;
   readonly prodOnly: boolean;
@@ -42,16 +46,16 @@ export function hostHeader(host: Host): string {
 
 export function resolveSurface(): Surface {
   const positional = process.argv[2];
-  const raw = (positional ?? process.env['SMOKE_TARGET'] ?? 'origin').toLowerCase();
+  const raw = (positional ?? process.env['SMOKE_SURFACE'] ?? 'dev').toLowerCase();
   const requested = raw.startsWith('--') ? raw.slice(2) : raw;
 
-  if (requested === 'origin' || requested === 'dev' || requested === 'local') {
+  if (requested === 'dev') {
     return {
-      name: 'origin',
+      name: 'dev',
       web: `http://localhost:${DEV_WEB_PORT}`,
       api: `http://localhost:${DEV_API_PORT}`,
       mcp: `http://localhost:${DEV_MCP_PORT}`,
-      edgePort: DEV_EDGE_PORT,
+      gatewayPort: DEV_GATEWAY_PORT,
       grafana: null,
       manageServer: true,
       prodOnly: false,
@@ -60,27 +64,27 @@ export function resolveSurface(): Surface {
   if (requested === 'stack') {
     return {
       name: 'stack',
-      web: `http://localhost:${DEV_EDGE_PORT}`,
-      api: `http://localhost:${DEV_EDGE_PORT}`,
-      mcp: `http://localhost:${DEV_EDGE_PORT}`,
-      edgePort: DEV_EDGE_PORT,
+      web: `http://localhost:${DEV_GATEWAY_PORT}`,
+      api: `http://localhost:${DEV_GATEWAY_PORT}`,
+      mcp: `http://localhost:${DEV_GATEWAY_PORT}`,
+      gatewayPort: DEV_GATEWAY_PORT,
       grafana: `http://localhost:${DEV_GRAFANA_PORT}`,
       manageServer: true,
       prodOnly: false,
     };
   }
-  if (requested === 'prod' || requested === 'production') {
+  if (requested === 'prod') {
     return {
       name: 'prod',
       web: PRODUCTION_SITE_URL,
       api: PRODUCTION_API_URL,
       mcp: `https://mcp.${PRODUCTION_DOMAIN}`,
-      edgePort: 443,
+      gatewayPort: 443,
       grafana: null,
       manageServer: false,
       prodOnly: true,
     };
   }
-  console.error(`Unknown smoke surface "${requested}", expected "origin", "stack", or "prod".`);
+  console.error(`Unknown smoke surface "${requested}", expected "dev", "stack", or "prod".`);
   process.exit(2);
 }

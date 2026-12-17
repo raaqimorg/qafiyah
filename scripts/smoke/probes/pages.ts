@@ -108,7 +108,7 @@ export const detailBoundaryProbes: readonly Probe[] = [
   {
     url: `${WEB}/poems/${'a'.repeat(8000)}`,
     expect: 'healthy',
-    originOnly: true,
+    devOnly: true,
     note: 'absurdly long slug (URL/header limits, no 500)',
   },
   {
