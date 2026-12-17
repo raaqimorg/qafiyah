@@ -3,11 +3,11 @@
 import { Fragment } from 'react';
 
 import { hasArabicLetters } from '@/lib/arabic';
-import { HIGHLIGHT_MARK } from '@/lib/constants/design-tokens';
+import { cn } from '@/lib/class-names';
 import { searchTextDir } from '@/lib/i18n/locales';
 import { useMessages } from '@/lib/i18n/messages-context';
 import { splitHighlightedRuns } from '@/lib/search/highlighted-words';
-import { cn } from '@/lib/utils';
+import { HIGHLIGHT_MARK } from '@/styles/design-tokens';
 import { DEFAULT_LOCALE } from '@qafiyah/config';
 
 type Props = {

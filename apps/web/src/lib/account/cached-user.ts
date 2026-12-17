@@ -1,4 +1,4 @@
-import { VIEWER_STORAGE_KEY } from '@/lib/constants/config';
+export const CACHED_USER_STORAGE_KEY = 'qafiyah-viewer';
 
 const AVATAR_DATA = /^data:image\/[a-z]+;base64,[A-Za-z0-9+/=]+$/;
 
@@ -17,7 +17,7 @@ export type ViewerState =
 
 export function readCachedViewer(storage: Pick<Storage, 'getItem'>): Viewer | undefined {
   try {
-    const raw = storage.getItem(VIEWER_STORAGE_KEY);
+    const raw = storage.getItem(CACHED_USER_STORAGE_KEY);
     if (raw === null) return undefined;
     const parsed: unknown = JSON.parse(raw);
     if (typeof parsed !== 'object' || parsed === null) return undefined;

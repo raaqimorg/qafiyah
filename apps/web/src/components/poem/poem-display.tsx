@@ -22,22 +22,25 @@ import {
 import { PoemToolbar } from '@/components/poem/poem-toolbar';
 import { SelectedVersesShareButton, ShareSheet, ShareTrigger } from '@/components/share';
 import { textLinkVariants } from '@/components/ui/text-link';
+import { SITE_URL } from '@/env';
 import { stripTashkeel } from '@/lib/arabic';
-import { SHARE_BUTTON_DELAY_MS, SHARE_QUOTE_MAX_LENGTH, SITE_URL } from '@/lib/constants/config';
-import { formatPoemQuote, formatPoemText } from '@/lib/constants/copy';
-import { HIGHLIGHT_MARK } from '@/lib/constants/design-tokens';
-import { CLASSICAL_LAYOUT_POEM_TYPES, FREE_VERSE_POEM_TYPE } from '@/lib/constants/taxonomy-data';
-import { buildHighlightRegex, highlightSegments, parseHighlightTerms } from '@/lib/highlight';
+import { cn } from '@/lib/class-names';
+import { pathForLocale } from '@/lib/i18n/locales';
 import { MessagesProvider, useMessages } from '@/lib/i18n/messages-context';
-import { localized } from '@/lib/i18n/page';
-import { POEM_SCALE } from '@/lib/poem-scale';
+import { buildHighlightRegex, highlightSegments, parseHighlightTerms } from '@/lib/poems/highlight';
+import { HURR_POEM_TYPE_SLUG, TWO_PART_POEM_TYPES } from '@/lib/poems/poem-layout';
+import { POEM_SCALE } from '@/lib/poems/poem-scale';
+import { formatPoemQuote, formatPoemText } from '@/lib/poems/poem-text';
 import { knownTermName } from '@/lib/seo/meta-text';
 import { poetsUrl, poetUrl, taxonomyUrl } from '@/lib/urls';
-import { cn } from '@/lib/utils';
+import { HIGHLIGHT_MARK } from '@/styles/design-tokens';
 import { LOCALES, type Locale } from '@qafiyah/config';
 
 import type { Poem } from '@/lib/api/result-types';
 import type { ClipboardEvent } from 'react';
+
+const SELECTED_VERSES_SHARE_MAX_LENGTH = 500;
+const SHARE_BUTTON_DELAY_MILLISECONDS = 300;
 
 const VERSE_GAP = 'gap-verse-gap sm:gap-verse-gap-wide';
 const PART_GAP = 'gap-part-gap sm:gap-part-gap-wide';
@@ -152,7 +155,12 @@ function PoemBody({
       const text = range === null ? '' : selectedVerses(range, column);
       const first = range === null ? null : firstSelectedVerse(range, column);
       const last = range === null ? null : lastSelectedVerse(range, column);
-      if (first === null || last === null || text === '' || text.length > SHARE_QUOTE_MAX_LENGTH) {
+      if (
+        first === null ||
+        last === null ||
+        text === '' ||
+        text.length > SELECTED_VERSES_SHARE_MAX_LENGTH
+      ) {
         setSelectedVersesTop(null);
         return;
       }
@@ -170,7 +178,7 @@ function PoemBody({
     const placeShareButtonWhenSettled = () => {
       clearTimeout(timer);
       setSelectedVersesTop(null);
-      timer = setTimeout(placeShareButton, SHARE_BUTTON_DELAY_MS);
+      timer = setTimeout(placeShareButton, SHARE_BUTTON_DELAY_MILLISECONDS);
     };
     const resizeObserver = new ResizeObserver(placeShareButton);
     resizeObserver.observe(column);
@@ -181,9 +189,9 @@ function PoemBody({
       document.removeEventListener('selectionchange', placeShareButtonWhenSettled);
     };
   }, []);
-  const hasTwoPartVerses = CLASSICAL_LAYOUT_POEM_TYPES.has(poemType.slug);
+  const hasTwoPartVerses = TWO_PART_POEM_TYPES.has(poemType.slug);
   const isLineByLine =
-    poemType.slug === FREE_VERSE_POEM_TYPE || verses.every((verse) => verse.length === 1);
+    poemType.slug === HURR_POEM_TYPE_SLUG || verses.every((verse) => verse.length === 1);
   const [fontScale, setFontScale] = useState<number>(POEM_SCALE.font.initial);
   const [spacingScale, setSpacingScale] = useState<number>(POEM_SCALE.spacing.initial);
   const [areDiacriticsShown, setAreDiacriticsShown] = useState(true);
@@ -211,7 +219,7 @@ function PoemBody({
           label: messages.poem.meterLabel,
           value: (
             <a
-              href={localized(messages.locale, taxonomyUrl('meters', meter.slug))}
+              href={pathForLocale(messages.locale, taxonomyUrl('meters', meter.slug))}
               className={textLinkVariants({ variant: 'quiet' })}
             >
               {meter.name}
@@ -225,7 +233,7 @@ function PoemBody({
           label: messages.poem.themeLabel,
           value: (
             <a
-              href={localized(messages.locale, taxonomyUrl('themes', theme.slug))}
+              href={pathForLocale(messages.locale, taxonomyUrl('themes', theme.slug))}
               className={textLinkVariants({ variant: 'quiet' })}
             >
               {theme.name}
@@ -243,7 +251,7 @@ function PoemBody({
 
           <p className="text-poem-byline text-text-muted">
             <a
-              href={localized(messages.locale, poetUrl(poet.slug))}
+              href={pathForLocale(messages.locale, poetUrl(poet.slug))}
               className={textLinkVariants({ variant: 'quiet' })}
             >
               {poet.name}
@@ -252,7 +260,7 @@ function PoemBody({
               <>
                 {' '}
                 <a
-                  href={localized(messages.locale, poetsUrl({ era: era.slug }))}
+                  href={pathForLocale(messages.locale, poetsUrl({ era: era.slug }))}
                   className={textLinkVariants({ variant: 'quiet' })}
                 >
                   {`(${era.name})`}

@@ -2,12 +2,13 @@ import * as React from 'react';
 
 import { avatarVariants } from '@/components/ui/avatar';
 import { textLinkVariants } from '@/components/ui/text-link';
-import { browserStorage } from '@/lib/browser-storage';
-import { VIEWER_STORAGE_KEY } from '@/lib/constants/config';
-import { localized, messagesFor } from '@/lib/i18n/page';
-import { cn } from '@/lib/utils';
-import { initialOf, stateFromSnapshot, type ViewerState } from '@/lib/viewer-cache';
-import { hasViewerHint, loadViewer } from '@/lib/viewer-session';
+import { CACHED_USER_STORAGE_KEY } from '@/lib/account/cached-user';
+import { initialOf, stateFromSnapshot, type ViewerState } from '@/lib/account/cached-user';
+import { hasViewerHint, loadViewer } from '@/lib/account/current-user';
+import { browserStorage } from '@/lib/browser/storage';
+import { cn } from '@/lib/class-names';
+import { pathForLocale } from '@/lib/i18n/locales';
+import { messagesFor } from '@/lib/i18n/messages';
 
 const SLOT = 'hidden items-center lg:min-w-28 justify-end in-data-user:inline-flex';
 const NAV_ITEM = cn(textLinkVariants({ variant: 'nav' }), 'gap-2 px-1.5 whitespace-nowrap xl:px-1');
@@ -31,7 +32,7 @@ type AccountLink = { readonly href: string; readonly label: string };
 function readSnapshot(): string {
   if (!hasViewerHint()) return 'anonymous';
   try {
-    return localStorage.getItem(VIEWER_STORAGE_KEY) ?? 'loading';
+    return localStorage.getItem(CACHED_USER_STORAGE_KEY) ?? 'loading';
   } catch {
     return 'loading';
   }
@@ -41,7 +42,7 @@ const subscribeToNothing = () => () => {};
 
 export function AccountControl({ compact = false, locale = 'ar' }: Props) {
   const link: AccountLink = {
-    href: localized(locale, '/account'),
+    href: pathForLocale(locale, '/account'),
     label: messagesFor(locale).chrome.account,
   };
   const snapshot = React.useSyncExternalStore(subscribeToNothing, readSnapshot, () => null);

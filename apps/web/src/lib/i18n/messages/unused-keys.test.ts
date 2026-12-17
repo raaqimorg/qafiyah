@@ -10,7 +10,6 @@ const CATALOG_FILES = [
   'lib/i18n/messages/ar.ts',
   'lib/i18n/messages/en.ts',
   'lib/i18n/messages/types.ts',
-  'lib/constants/copy.ts',
 ];
 
 function sourceFiles(dir: string): string[] {

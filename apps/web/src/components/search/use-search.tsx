@@ -6,8 +6,8 @@ import { useEffect, useRef, useState } from 'react';
 
 import { apiBrowser } from '@/lib/api/browser-client';
 import { searchQueryKey, searchQueryParams } from '@/lib/api/search-query';
+import { localeParam } from '@/lib/i18n/locales';
 import { useMessages } from '@/lib/i18n/messages-context';
-import { localeQuery } from '@/lib/i18n/page';
 import { createCsvFilterSetter, splitCsvSlugs } from '@/lib/search/csv-filters';
 import {
   queryInputError,
@@ -49,7 +49,7 @@ function fetchSearch(input: SearchQueryInput): Promise<SearchResponse> {
 }
 
 async function fetchBroaderTotal(query: string, locale: Locale): Promise<number> {
-  const data = await requestSearch({ query, exact: false, ...localeQuery(locale) });
+  const data = await requestSearch({ query, exact: false, ...localeParam(locale) });
   return (data.poems?.totalCount ?? 0) + (data.poets?.totalCount ?? 0);
 }
 

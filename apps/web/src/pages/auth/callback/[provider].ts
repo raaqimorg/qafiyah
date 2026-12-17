@@ -1,5 +1,6 @@
-import { SESSION_MAX_AGE_SECONDS } from '@/lib/constants/config';
-import { localized } from '@/lib/i18n/page';
+import { SESSION_MAX_AGE_SECONDS } from '@/lib/account/signed-in-hint';
+import { viewerHintCookie } from '@/lib/account/signed-in-hint';
+import { pathForLocale } from '@/lib/i18n/locales';
 import { accountFetch } from '@/lib/server/account-client';
 import { CACHE_NONE } from '@/lib/server/cache';
 import { SESSION_STATE_SECRET } from '@/lib/server/env';
@@ -15,7 +16,6 @@ import {
 } from '@/lib/server/oauth/redirect';
 import { verifyState } from '@/lib/server/oauth/state';
 import { SESSION_COOKIE, sessionCookieAttributes } from '@/lib/server/session';
-import { viewerHintCookie } from '@/lib/viewer-hint';
 import { DEFAULT_LOCALE, type Locale } from '@qafiyah/config';
 
 import type { APIRoute } from 'astro';
@@ -30,7 +30,7 @@ function clearAuthCookies(headers: Headers, locale: Locale): void {
 
 function fail(locale: Locale, reason = '1'): Response {
   const headers = new Headers({
-    Location: localized(locale, `/login?error=${reason}`),
+    Location: pathForLocale(locale, `/login?error=${reason}`),
     'Cache-Control': CACHE_NONE,
   });
   clearAuthCookies(headers, locale);
@@ -71,7 +71,7 @@ export const GET: APIRoute = async ({ params, request, url }) => {
   if (!session.ok || session.value === undefined) return fail(locale);
 
   const headers = new Headers({
-    Location: localized(locale, '/account'),
+    Location: pathForLocale(locale, '/account'),
     'Cache-Control': CACHE_NONE,
   });
   headers.append(

@@ -1,5 +1,5 @@
-import { browserStorage } from '@/lib/browser-storage';
-import { SITE_THEME_COLOR_DARK_HEX, SITE_THEME_COLOR_HEX } from '@/lib/constants/site-meta';
+import { browserStorage } from '@/lib/browser/storage';
+import { SITE_THEME_COLOR_DARK_HEX, SITE_THEME_COLOR_HEX } from '@/lib/seo/site';
 
 import { DEFAULT_SETTINGS, type Settings, type Theme } from './settings-schema';
 import { readStoredSettings, resolveIsDark, writeStoredSettings } from './settings-storage';

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
-import { serializePoetSearch } from './poet-search-params';
+import { serializePoetSearch } from '@/lib/poets/poet-search-params';
+
 import {
   feelingUrl,
   isTaxonomySection,

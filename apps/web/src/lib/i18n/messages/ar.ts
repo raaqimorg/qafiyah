@@ -1,38 +1,13 @@
-import { countedNoun, formatArabicCount, formatArabicNumber } from '@/lib/arabic';
-import {
-  ERROR_TEXTS,
-  FEELING_TEXTS,
-  NOT_FOUND_CODE,
-  NOT_FOUND_MESSAGE_AR,
-  POEM_TOOLBAR_TEXTS,
-  SEARCH_TEXTS,
-  SERVER_ERROR_CODE,
-  SERVER_ERROR_MESSAGE_AR,
-  SHARE_NETWORK_NAMES,
-  SHARE_TEXTS,
-} from '@/lib/constants/copy';
-import { LETTER_NAMES } from '@/lib/constants/letter-names';
-import { SITE_DESCRIPTION, SITE_NAME_AR, SITE_TAGLINE_AR } from '@/lib/constants/site-meta';
-import {
-  COLLECTIONS_NOUN_FORMS,
-  ERAS_NOUN_FORMS,
-  LETTERS_NOUN_FORMS,
-  METERS_NOUN_FORMS,
-  POEM_TYPES_NOUN_FORMS,
-  POEMS_NOUN_FORMS,
-  POETS_NOUN_FORMS,
-  REQUESTS_NOUN_FORMS,
-  RESULTS_NOUN_FORMS,
-  RHYMES_NOUN_FORMS,
-  THEMES_NOUN_FORMS,
-  VERSES_NOUN_FORMS,
-  WORDS_NOUN_FORMS,
-} from '@/lib/constants/taxonomy-data';
+import { formatArabicNumber, toArabicDigits } from '@/lib/arabic';
+import { countedNoun, formatArabicCount } from '@/lib/i18n/arabic-count';
+import { LETTER_NAMES } from '@/lib/i18n/messages/letter-names';
+import { SITE_DESCRIPTION, SITE_NAME_AR, SITE_TAGLINE_AR } from '@/lib/seo/site';
+
+import { COUNT_NOUN_FORMS } from './ar-count-nouns';
 
 import type {
   AccountText,
   Chrome,
-  CountKind,
   FeelingsText,
   Messages,
   PagesText,
@@ -42,23 +17,6 @@ import type {
   TermSection,
   WordEndingsText,
 } from './types';
-import type { ArabicNounForms } from '@/lib/arabic';
-
-const NOUN_FORMS = {
-  eras: ERAS_NOUN_FORMS,
-  poemTypes: POEM_TYPES_NOUN_FORMS,
-  meters: METERS_NOUN_FORMS,
-  themes: THEMES_NOUN_FORMS,
-  rhymes: RHYMES_NOUN_FORMS,
-  collections: COLLECTIONS_NOUN_FORMS,
-  poems: POEMS_NOUN_FORMS,
-  words: WORDS_NOUN_FORMS,
-  verses: VERSES_NOUN_FORMS,
-  poets: POETS_NOUN_FORMS,
-  letters: LETTERS_NOUN_FORMS,
-  requests: REQUESTS_NOUN_FORMS,
-  results: RESULTS_NOUN_FORMS,
-} as const satisfies Readonly<Record<CountKind, ArabicNounForms>>;
 
 const chrome = {
   skipToContent: 'تخط إلى المحتوى',
@@ -278,7 +236,7 @@ const account = {
   actionFailed: 'تعذر إتمام العملية. حاول مرة أخرى.',
   keysTitle: 'مفاتيح الواجهة البرمجية',
   usageThisHour: (used, requests) =>
-    `${formatArabicNumber(used)} من ${formatArabicNumber(requests)} ${countedNoun(requests, REQUESTS_NOUN_FORMS)} هذه الساعة`,
+    `${formatArabicNumber(used)} من ${formatArabicNumber(requests)} ${countedNoun(requests, COUNT_NOUN_FORMS.requests)} هذه الساعة`,
   planName: (slug) =>
     ({ free: 'مجاني', premium: 'مميز', enterprise: 'مؤسسات' } as Record<string, string>)[slug] ??
     slug,
@@ -306,14 +264,76 @@ export const ar = {
   tagline: SITE_TAGLINE_AR,
   homeDescription: SITE_DESCRIPTION,
   chrome,
-  count: (kind, count) => formatArabicCount({ count, nounForms: NOUN_FORMS[kind] }),
+  count: (kind, count) => formatArabicCount({ count, nounForms: COUNT_NOUN_FORMS[kind] }),
   number: formatArabicNumber,
-  errors: ERROR_TEXTS,
-  search: SEARCH_TEXTS,
-  feelingVerse: FEELING_TEXTS,
-  toolbar: POEM_TOOLBAR_TEXTS,
-  share: SHARE_TEXTS,
-  shareNetworks: SHARE_NETWORK_NAMES,
+  errors: {
+    unexpected: 'عذرا، وقع خلل غير متوقع.',
+    loadFailed: 'تعذر تحميل البيانات.',
+    retry: 'إعادة المحاولة',
+    goHome: 'العودة إلى الرئيسة',
+    supportPrefix: 'إن استمرت المشكلة، راسلنا على',
+  },
+  search: {
+    currentHeaderTitle: 'مرجع الشعر العربي',
+    search: 'ابحث',
+    filtersTitle: 'الفلاتر',
+    erasLabel: 'العصور',
+    metersLabel: 'البحور',
+    poemTypesLabel: 'الأنواع',
+    themesLabel: 'الأغراض',
+    collectionsLabel: 'الدواوين',
+    rhymesLabel: 'القوافي',
+    allPlaceholder: 'الكل',
+    noFilterResultsText: 'لا توجد نتائج بهذه الفلاتر',
+    arabicOnlyError: 'البحث بالعربية فقط',
+    poemsSearchPlaceholder: 'ابحث في أكثر من ٦ ملايين بيت',
+    maxLengthErrorTemplate: 'يجب ألا يتجاوز النص {n} حرفا',
+    poemsSectionTitle: 'القصائد',
+    poetsSectionTitle: 'الشعراء',
+    loadMorePoems: 'تحميل المزيد',
+    exactLabel: 'تطابق حرفي',
+    searching: 'جار البحث',
+    stillTrying: 'ما زلنا نحاول الوصول إلى النتائج',
+  },
+  feelingVerse: {
+    copyVerse: 'نسخ البيت',
+    verseCopied: 'تم نسخ البيت',
+  },
+  toolbar: {
+    label: 'أدوات القراءة',
+    fontSizeDecrease: 'تصغير خط القصيدة',
+    fontSizeIncrease: 'تكبير خط القصيدة',
+    spacingDecrease: 'تضييق المسافة بين الأبيات',
+    spacingIncrease: 'توسيع المسافة بين الأبيات',
+    hideTashkeel: 'إخفاء التشكيل',
+    copyPoem: 'نسخ القصيدة',
+    poemCopied: 'تم نسخ القصيدة',
+    copyFailed: 'تعذر النسخ. حاول مرة أخرى أو انسخ النص يدويا.',
+    fontSizeStatus: 'حجم الخط',
+    spacingStatus: 'المسافة بين الأبيات',
+  },
+  share: {
+    open: 'فتح نافذة المشاركة',
+    close: 'إغلاق نافذة المشاركة',
+    poemTitle: 'مشاركة القصيدة',
+    poetTitle: 'مشاركة صفحة الشاعر',
+    quote: 'مشاركة',
+    quoteTitle: 'مشاركة الأبيات',
+    x: 'مشاركة على تويتر',
+    facebook: 'مشاركة على فيسبوك',
+    whatsapp: 'مشاركة على واتس',
+    telegram: 'مشاركة على تلقرام',
+    image: 'مشاركة كصورة',
+    imageFile: 'قافية',
+    imageFailed: 'تعذر إنشاء الصورة',
+  },
+  shareNetworks: {
+    x: 'تويتر',
+    whatsapp: 'واتس',
+    facebook: 'فيسبوك',
+    telegram: 'تلقرام',
+    image: 'صورة',
+  },
   poem: {
     adjacentNav: 'تصفح قصائد الشاعر',
     next: 'القصيدة التالية',
@@ -338,7 +358,7 @@ export const ar = {
         rhyme === undefined ? undefined : `روي ${rhyme}`,
       ].filter((facet): facet is string => facet !== undefined);
       const facetsPart = facets.length === 0 ? '' : ` على ${facets.join(' و')}`;
-      const verses = formatArabicCount({ count: verseCount, nounForms: VERSES_NOUN_FORMS });
+      const verses = formatArabicCount({ count: verseCount, nounForms: COUNT_NOUN_FORMS.verses });
       const structural = `قصيدة ${title} نظمها ${poet}، ${verses}${facetsPart}.`;
       return opening === '' ? structural : `${structural} مطلعها: ${opening}.`;
     },
@@ -377,6 +397,6 @@ export const ar = {
     noMatchingPoems: 'لا توجد قصائد مطابقة.',
     noPoems: 'لا توجد قصائد لهذا الشاعر.',
   },
-  notFound: { code: NOT_FOUND_CODE, message: NOT_FOUND_MESSAGE_AR },
-  serverError: { code: SERVER_ERROR_CODE, message: SERVER_ERROR_MESSAGE_AR },
+  notFound: { code: toArabicDigits(404), message: 'الصفحة غير موجودة' },
+  serverError: { code: toArabicDigits(500), message: 'حدث خطأ في الخادم' },
 } as const satisfies Messages;

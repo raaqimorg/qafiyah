@@ -1,6 +1,6 @@
 import * as v from 'valibot';
 
-import { SITE_URL } from '@/lib/constants/config';
+import { SITE_URL } from '@/env';
 
 import { absoluteUrl, parseNode, withContext, type JsonLdDocument } from './document';
 

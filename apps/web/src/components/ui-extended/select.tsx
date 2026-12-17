@@ -13,11 +13,11 @@ import { Icon } from '@/components/ui/icon';
 import { inputVariants } from '@/components/ui/input';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { textLinkVariants } from '@/components/ui/text-link';
+import { cn } from '@/lib/class-names';
 import { useMessages } from '@/lib/i18n/messages-context';
-import { cn } from '@/lib/utils';
 
-import type { SelectOption } from '@/lib/constants/taxonomy-data';
 import type { CountKind } from '@/lib/i18n/messages/types';
+import type { SelectOption } from '@/lib/search/filter-options';
 
 export const ALL_OPTION_VALUE = '__all__';
 

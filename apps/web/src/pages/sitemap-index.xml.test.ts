@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 vi.mock('@/lib/server/client', () => ({ apiServer: { GET: vi.fn() } }));
 vi.mock('@/lib/server/published-locales', () => ({ publishedLocales: vi.fn() }));
 
-import { SITE_URL } from '@/lib/constants/config';
+import { SITE_URL } from '@/env';
 import { apiServer } from '@/lib/server/client';
 import { publishedLocales } from '@/lib/server/published-locales';
 import { fakeContext } from '@/test/context';

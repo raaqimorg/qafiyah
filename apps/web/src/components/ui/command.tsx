@@ -2,7 +2,7 @@ import { Command as CommandPrimitive } from 'cmdk';
 import { Search } from 'lucide-react';
 
 import { Icon } from '@/components/ui/icon';
-import { cn } from '@/lib/utils';
+import { cn } from '@/lib/class-names';
 
 import type * as React from 'react';
 

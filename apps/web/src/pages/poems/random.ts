@@ -1,5 +1,5 @@
 import { fetchRandomPoemSlugWithRetry } from '@/lib/api/random-poem';
-import { localized, pageLocale } from '@/lib/i18n/page';
+import { pathForLocale, pageLocale } from '@/lib/i18n/locales';
 import { reportError } from '@/lib/observability/report-error';
 import { STATIC_API_KEY_INTERNAL, INTERNAL_API_URL } from '@/lib/server/env';
 import { poemUrl } from '@/lib/urls';
@@ -25,7 +25,7 @@ export const GET: APIRoute = async ({ locals, rewrite }) => {
   return new Response(null, {
     status: 302,
     headers: {
-      Location: localized(pageLocale(locals), poemUrl(result.value)),
+      Location: pathForLocale(pageLocale(locals), poemUrl(result.value)),
       'Cache-Control': 'no-store',
     },
   });

@@ -1,5 +1,3 @@
-import { THEME_STORAGE_KEY } from '@/lib/constants/config';
-
 import {
   parseSettings,
   serializeSettings,
@@ -7,6 +5,8 @@ import {
   type Settings,
   type Theme,
 } from './settings-schema';
+
+export const THEME_STORAGE_KEY = 'qafiyah-theme';
 
 export function safeGet(storage: Pick<Storage, 'getItem'>, key: string): string | null {
   try {

@@ -11,22 +11,23 @@ import { useLayoutEffect, useState } from 'react';
 
 import { IslandErrorBoundary } from '@/components/island-error-boundary';
 import { StateMessage } from '@/components/ui-extended/state-message';
-import {
-  REACT_QUERY_GC_TIME_MS,
-  REACT_QUERY_RETRY_COUNT,
-  REACT_QUERY_STALE_TIME_MS,
-  SEARCH_NETWORK_RETRY_COUNT,
-  SEARCH_RETRY_BASE_DELAY_MS,
-  SEARCH_RETRY_MAX_DELAY_MS,
-} from '@/lib/constants/config';
 import { MessagesProvider, useMessages } from '@/lib/i18n/messages-context';
+import {
+  REACT_QUERY_GC_TIME_MILLISECONDS,
+  REACT_QUERY_STALE_TIME_MILLISECONDS,
+} from '@/lib/lists/list-query-client';
 import { isTransientNetworkError } from '@/lib/observability/is-transient-network-error';
 import { reportError } from '@/lib/observability/report-error';
 
 import { SearchContainer } from './search-container';
 
-import type { SearchFilterOptions } from '@/lib/constants/taxonomy-data';
+import type { SearchFilterOptions } from '@/lib/search/filter-options';
 import type { Locale } from '@qafiyah/config';
+
+const REACT_QUERY_RETRY_COUNT = 1;
+const SEARCH_NETWORK_RETRY_COUNT = 3;
+const SEARCH_RETRY_BASE_DELAY_MILLISECONDS = 500;
+const SEARCH_RETRY_MAX_DELAY_MILLISECONDS = 4000;
 
 export function SearchWithProviders({
   filterOptions,
@@ -52,8 +53,8 @@ export function SearchWithProviders({
         }),
         defaultOptions: {
           queries: {
-            staleTime: REACT_QUERY_STALE_TIME_MS,
-            gcTime: environmentManager.isServer() ? Infinity : REACT_QUERY_GC_TIME_MS,
+            staleTime: REACT_QUERY_STALE_TIME_MILLISECONDS,
+            gcTime: environmentManager.isServer() ? Infinity : REACT_QUERY_GC_TIME_MILLISECONDS,
             refetchOnWindowFocus: false,
             refetchOnMount: false,
             refetchOnReconnect: false,
@@ -63,7 +64,10 @@ export function SearchWithProviders({
                 ? SEARCH_NETWORK_RETRY_COUNT
                 : REACT_QUERY_RETRY_COUNT),
             retryDelay: (attemptIndex) =>
-              Math.min(SEARCH_RETRY_BASE_DELAY_MS * 2 ** attemptIndex, SEARCH_RETRY_MAX_DELAY_MS),
+              Math.min(
+                SEARCH_RETRY_BASE_DELAY_MILLISECONDS * 2 ** attemptIndex,
+                SEARCH_RETRY_MAX_DELAY_MILLISECONDS
+              ),
           },
         },
       })

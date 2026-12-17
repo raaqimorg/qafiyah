@@ -1,13 +1,9 @@
 ---
-import {
-  SITE_THEME_COLOR_HEX,
-  TWITTER_HANDLE,
-  TWITTER_ID,
-  type SocialImage,
-} from '@/lib/constants/site-meta';
-import { SITE_URL } from '@/lib/constants/config';
+import { SITE_THEME_COLOR_HEX, TWITTER_HANDLE, TWITTER_ID, type SocialImage } from '@/lib/seo/site';
+import { SITE_URL } from '@/env';
 import type { Alternate } from '@/lib/i18n/alternates';
-import { messagesFor, pageLocale } from '@/lib/i18n/page';
+import { messagesFor } from '@/lib/i18n/messages';
+import { pageLocale } from '@/lib/i18n/locales';
 import { LOCALES } from '@qafiyah/config';
 import { serializeJsonLd, type AnyJsonLdDoc } from '@/lib/seo/serialize-json-ld';
 import { resolveSocialImages } from '@/lib/seo/social-images';

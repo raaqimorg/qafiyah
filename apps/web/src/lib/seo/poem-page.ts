@@ -1,11 +1,11 @@
-import { deriveAdjacentPoems, type AdjacentPoemsView } from '@/lib/adjacent-poems';
+import { SITE_URL } from '@/env';
 import { stripTashkeel } from '@/lib/arabic';
-import { SITE_URL } from '@/lib/constants/config';
-import { POEM_LANGUAGE, type SocialImage } from '@/lib/constants/site-meta';
 import { buildAlternates, type Alternate } from '@/lib/i18n/alternates';
 import { knownTranslatedLocales, localePath } from '@/lib/i18n/locales';
-import { localized, messagesFor } from '@/lib/i18n/page';
-import { cleanPoemTitle } from '@/lib/poem-title';
+import { pathForLocale } from '@/lib/i18n/locales';
+import { messagesFor } from '@/lib/i18n/messages';
+import { deriveAdjacentPoems, type AdjacentPoemsView } from '@/lib/poems/adjacent-poems';
+import { cleanPoemTitle } from '@/lib/poems/poem-title';
 import {
   type BreadcrumbItem,
   buildBreadcrumbList,
@@ -22,6 +22,7 @@ import {
   knownTermName,
   withBrand,
 } from '@/lib/seo/meta-text';
+import { POEM_LANGUAGE, type SocialImage } from '@/lib/seo/site';
 import { poetAvatarImage } from '@/lib/seo/social-images';
 import { poemUrl, poetsUrl, poetUrl } from '@/lib/urls';
 import { DEFAULT_LOCALE, LOCALES, type Locale } from '@qafiyah/config';
@@ -76,7 +77,7 @@ type PoemLayoutProps = {
 };
 
 function buildCrumbItems(poem: Poem, slug: string, messages: Messages): readonly BreadcrumbItem[] {
-  const at = (path: string): string => localized(messages.locale, path);
+  const at = (path: string): string => pathForLocale(messages.locale, path);
   return [
     { name: messages.siteName, path: at('/') },
     { name: messages.chrome.nav.poets, path: at(poetsUrl()) },
@@ -118,7 +119,7 @@ function buildTranslatedJsonLd(
     author: buildThingRef({
       '@type': 'Person',
       name: poem.poet.name,
-      url: `${SITE_URL}${localized(locale, poetUrl(poem.poet.slug))}`,
+      url: `${SITE_URL}${pathForLocale(locale, poetUrl(poem.poet.slug))}`,
     }),
     inLanguage: LOCALES[locale].htmlLang,
     url: pageUrl,
@@ -196,7 +197,7 @@ export function buildPoemLayout(
     locale === DEFAULT_LOCALE ? pageTitle : titleOf(shortOpening(sanitizeMetaText(displayTitle)));
   const muallaqaTitle = muallaqaSearchTitle(slug, poetName, messages);
   const canonicalSlug = poem.variantOf?.slug ?? slug;
-  const canonical = localized(locale, poemUrl(canonicalSlug));
+  const canonical = pathForLocale(locale, poemUrl(canonicalSlug));
   const pageUrl = `${SITE_URL}${canonical}`;
   const crumbItems = buildCrumbItems(poem, canonicalSlug, messages);
   const adjacent = deriveAdjacentPoems(poem, locale);
@@ -219,7 +220,7 @@ export function buildPoemLayout(
     socialImage: poetAvatarImage(poem.poet),
     twitterTitle: pageTitle,
     twitterDescription: description,
-    articleAuthor: localized(locale, poetUrl(poem.poet.slug)),
+    articleAuthor: pathForLocale(locale, poetUrl(poem.poet.slug)),
     articleSection: poem.era.name,
     crumbItems,
     alternates: buildAlternates(poemUrl(canonicalSlug), locales),

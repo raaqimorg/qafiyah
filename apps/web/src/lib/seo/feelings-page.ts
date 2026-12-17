@@ -1,5 +1,6 @@
-import { SITE_URL } from '@/lib/constants/config';
-import { localized, messagesFor } from '@/lib/i18n/page';
+import { SITE_URL } from '@/env';
+import { pathForLocale } from '@/lib/i18n/locales';
+import { messagesFor } from '@/lib/i18n/messages';
 import {
   type BreadcrumbItem,
   buildBreadcrumbList,
@@ -31,8 +32,8 @@ export type FeelingsSeo<T> = {
 function leadCrumbs(locale: Locale): readonly BreadcrumbItem[] {
   const messages = messagesFor(locale);
   return [
-    { name: messages.siteName, path: localized(locale, '/') },
-    { name: messages.chrome.nav.feelings, path: localized(locale, feelingUrl()) },
+    { name: messages.siteName, path: pathForLocale(locale, '/') },
+    { name: messages.chrome.nav.feelings, path: pathForLocale(locale, feelingUrl()) },
   ];
 }
 
@@ -44,7 +45,7 @@ export function buildFeelingsIndexSeo(
   const text = messages.feelings;
   const collectionJsonLd = collectionPageNode({
     name: text.tree,
-    url: `${SITE_URL}${localized(locale, feelingUrl())}`,
+    url: `${SITE_URL}${pathForLocale(locale, feelingUrl())}`,
     description: text.indexJsonLdDescription,
     isPartOf: websiteRef(),
     mainEntity: buildItemList(
@@ -52,7 +53,7 @@ export function buildFeelingsIndexSeo(
         buildThingRef({
           '@type': 'Collection',
           name: feeling.name,
-          url: `${SITE_URL}${localized(locale, feelingUrl(feeling.slug))}`,
+          url: `${SITE_URL}${pathForLocale(locale, feelingUrl(feeling.slug))}`,
           description: text.itemDescription(
             feeling.name,
             messages.count('verses', feeling.verseCount)
@@ -95,7 +96,7 @@ export function buildFeelingSeo(input: {
 
   const collectionJsonLd = collectionPageNode({
     name: lead,
-    url: `${SITE_URL}${localized(locale, feelingUrl(feeling.slug, cursor))}`,
+    url: `${SITE_URL}${pathForLocale(locale, feelingUrl(feeling.slug, cursor))}`,
     description: `${lead} (${count})`,
     isPartOf: websiteRef(),
     mainEntity: buildItemList(
@@ -103,7 +104,7 @@ export function buildFeelingSeo(input: {
         buildThingRef({
           '@type': 'CreativeWork',
           name: poem.title,
-          url: `${SITE_URL}${localized(locale, poemUrl(poem.slug))}`,
+          url: `${SITE_URL}${pathForLocale(locale, poemUrl(poem.slug))}`,
         })
       )
     ),
@@ -113,7 +114,7 @@ export function buildFeelingSeo(input: {
     ...leadCrumbs(locale),
     ...[...parents, feeling].map((step) => ({
       name: step.name,
-      path: localized(locale, feelingUrl(step.slug)),
+      path: pathForLocale(locale, feelingUrl(step.slug)),
     })),
   ];
 

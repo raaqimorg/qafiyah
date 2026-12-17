@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
-import { stripTashkeel } from './arabic';
+import { stripTashkeel } from '@/lib/arabic';
+
 import {
   buildHighlightRegex,
   escapeRegExp,

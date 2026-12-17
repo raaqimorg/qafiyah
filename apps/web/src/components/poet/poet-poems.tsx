@@ -12,19 +12,23 @@ import { Pagination } from '@/components/previous-next';
 import { StateMessage } from '@/components/ui-extended/state-message';
 import { usePageviewCapture } from '@/components/use-pageview-capture';
 import { apiBrowser } from '@/lib/api/browser-client';
+import { localeParam, pathForLocale } from '@/lib/i18n/locales';
 import { MessagesProvider, useMessages } from '@/lib/i18n/messages-context';
-import { localeQuery, localized } from '@/lib/i18n/page';
-import { createListQueryClient } from '@/lib/list-query-client';
-import { scrollToList } from '@/lib/list-scroll';
-import { derivePagination, reachedFirstPage } from '@/lib/pagination';
-import { canonicalPoetFilters, hasPoetFilters, type PoetFilterSelection } from '@/lib/poet-filters';
+import { createListQueryClient } from '@/lib/lists/list-query-client';
+import { scrollToList } from '@/lib/lists/list-scroll';
+import { derivePagination, reachedFirstPage } from '@/lib/lists/pagination';
+import {
+  canonicalPoetFilters,
+  hasPoetFilters,
+  type PoetFilterSelection,
+} from '@/lib/poets/poet-filters';
 import {
   canonicalPoetSearch,
   loadPoetSearchParams,
   poetSearchParsers,
   type PoetSearchValues,
   serializePoetSearch,
-} from '@/lib/poet-search-params';
+} from '@/lib/poets/poet-search-params';
 import { poetPoemItems } from '@/lib/seo/poets-page';
 import { poetUrl } from '@/lib/urls';
 
@@ -70,7 +74,7 @@ async function fetchPoems(
         rhyme: [...filters.rhyme],
         theme: [...filters.theme],
         ...(cursor === undefined ? {} : { cursor }),
-        ...localeQuery(locale),
+        ...localeParam(locale),
       },
     },
   });
@@ -90,7 +94,7 @@ async function fetchFacets(
         meter: [...filters.meter],
         rhyme: [...filters.rhyme],
         theme: [...filters.theme],
-        ...localeQuery(locale),
+        ...localeParam(locale),
       },
     },
   });
@@ -113,7 +117,10 @@ function PoetPoemsList({ poetSlug, facets: serverFacets }: Props) {
   const queryClient = useQueryClient();
   const capturePageview = usePageviewCapture();
   const state = toListState(params);
-  const pageUrl = localized(locale, poetUrl(poetSlug, { ...state.filters, cursor: state.cursor }));
+  const pageUrl = pathForLocale(
+    locale,
+    poetUrl(poetSlug, { ...state.filters, cursor: state.cursor })
+  );
 
   const applyPoetSearch = async (requested: PoetSearchValues): Promise<boolean> => {
     const filters = canonicalPoetFilters(requested);
@@ -179,7 +186,7 @@ function PoetPoemsList({ poetSlug, facets: serverFacets }: Props) {
   const facets = facetsQuery.data;
   const isBusy = poemsQuery.isPlaceholderData || facetsQuery.isPlaceholderData;
   const pagination = derivePagination(poems, (cursor) =>
-    localized(locale, poetUrl(poetSlug, { ...state.filters, cursor }))
+    pathForLocale(locale, poetUrl(poetSlug, { ...state.filters, cursor }))
   );
 
   const countText = messages.count('poems', poems.totalCount);
@@ -201,7 +208,7 @@ function PoetPoemsList({ poetSlug, facets: serverFacets }: Props) {
           <PoetPoemFilters
             facets={facets}
             selected={state.filters}
-            clearHref={localized(locale, poetUrl(poetSlug))}
+            clearHref={pathForLocale(locale, poetUrl(poetSlug))}
             onApply={handleApply}
             onClearClick={handleLinkClick}
           />

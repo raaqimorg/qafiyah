@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { viewerHintCookie } from './viewer-hint';
+import { viewerHintCookie } from './signed-in-hint';
 
 describe('viewerHintCookie', () => {
   it('sets the hint to 1 for the session lifetime when signed in', () => {

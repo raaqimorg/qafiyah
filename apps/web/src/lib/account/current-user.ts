@@ -1,7 +1,8 @@
-import { browserStorage } from '@/lib/browser-storage';
-import { VIEWER_HINT_COOKIE, VIEWER_STORAGE_KEY } from '@/lib/constants/config';
-import { readCachedViewer, type Viewer } from '@/lib/viewer-cache';
-import { viewerHintCookie } from '@/lib/viewer-hint';
+import { CACHED_USER_STORAGE_KEY } from '@/lib/account/cached-user';
+import { readCachedViewer, type Viewer } from '@/lib/account/cached-user';
+import { SIGNED_IN_HINT_COOKIE } from '@/lib/account/signed-in-hint';
+import { viewerHintCookie } from '@/lib/account/signed-in-hint';
+import { browserStorage } from '@/lib/browser/storage';
 
 import type { ViewerPayload } from '@/lib/server/viewer-response';
 
@@ -14,7 +15,7 @@ export type ViewerLoad =
   | { readonly kind: 'failed' };
 
 export function hasViewerHint(): boolean {
-  return document.cookie.split('; ').includes(`${VIEWER_HINT_COOKIE}=1`);
+  return document.cookie.split('; ').includes(`${SIGNED_IN_HINT_COOKIE}=1`);
 }
 
 function syncViewerHint(signedIn: boolean): void {
@@ -26,8 +27,8 @@ function syncViewerHint(signedIn: boolean): void {
 
 function writeCachedViewer(viewer: Viewer | undefined): void {
   try {
-    if (viewer === undefined) localStorage.removeItem(VIEWER_STORAGE_KEY);
-    else localStorage.setItem(VIEWER_STORAGE_KEY, JSON.stringify(viewer));
+    if (viewer === undefined) localStorage.removeItem(CACHED_USER_STORAGE_KEY);
+    else localStorage.setItem(CACHED_USER_STORAGE_KEY, JSON.stringify(viewer));
   } catch {}
 }
 

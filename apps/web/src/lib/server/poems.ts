@@ -1,4 +1,4 @@
-import { localeQuery } from '@/lib/i18n/page';
+import { localeParam } from '@/lib/i18n/locales';
 import { poemUrl } from '@/lib/urls';
 import { DEFAULT_LOCALE, POEM_SLUGS_PER_PAGE, type Locale } from '@qafiyah/config';
 
@@ -56,7 +56,7 @@ export async function getPoemSlugShard(
 
 export const getPoem = (slug: PoemSlug, locale: Locale = DEFAULT_LOCALE): Promise<Poem | null> =>
   getInLanguageOrNull(locale, () =>
-    apiServer.GET('/poems/{slug}', { params: { path: { slug }, query: localeQuery(locale) } })
+    apiServer.GET('/poems/{slug}', { params: { path: { slug }, query: localeParam(locale) } })
   );
 
 export function movedPoemPath(requested: string, poem: Pick<Poem, 'slug'>): string | null {
@@ -79,7 +79,7 @@ export async function listPoems(
           meter: [...(filters.meter ?? [])],
           rhyme: [...(filters.rhyme ?? [])],
           collection: [...(filters.collection ?? [])],
-          ...localeQuery(locale),
+          ...localeParam(locale),
         },
       },
     })

@@ -1,8 +1,8 @@
 import { cardVariants } from '@/components/ui/card';
+import { cn } from '@/lib/class-names';
 import { useMessages } from '@/lib/i18n/messages-context';
-import { cn } from '@/lib/utils';
 
-import type { PaginationView } from '@/lib/pagination';
+import type { PaginationView } from '@/lib/lists/pagination';
 import type { Locale } from '@qafiyah/config';
 import type React from 'react';
 

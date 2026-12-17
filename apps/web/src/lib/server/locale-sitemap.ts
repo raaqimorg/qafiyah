@@ -1,4 +1,4 @@
-import { SITE_URL } from '@/lib/constants/config';
+import { SITE_URL } from '@/env';
 import { buildAlternates } from '@/lib/i18n/alternates';
 import { localePath, type TranslatedLocale } from '@/lib/i18n/locales';
 

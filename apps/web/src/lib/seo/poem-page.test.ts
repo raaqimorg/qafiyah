@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { SITE_URL } from '@/lib/constants/config';
+import { SITE_URL } from '@/env';
 
 import { buildPoemLayout } from './poem-page';
 

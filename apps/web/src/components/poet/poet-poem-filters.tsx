@@ -3,8 +3,7 @@ import { useRef, useState } from 'react';
 import { FilterGrid, FilterSelect, FiltersButton } from '@/components/search/filters';
 import { Badge } from '@/components/ui/badge';
 import { textLinkVariants } from '@/components/ui/text-link';
-import { SEARCH_TOOLS } from '@/lib/constants/design-tokens';
-import { toSelectOptions } from '@/lib/constants/taxonomy-data';
+import { cn } from '@/lib/class-names';
 import { useMessages } from '@/lib/i18n/messages-context';
 import {
   hasPoetFilters,
@@ -12,8 +11,9 @@ import {
   type PoetFilterKey,
   type PoetFilterSelection,
   samePoetFilters,
-} from '@/lib/poet-filters';
-import { cn } from '@/lib/utils';
+} from '@/lib/poets/poet-filters';
+import { toSelectOptions } from '@/lib/search/filter-options';
+import { SEARCH_TOOLS } from '@/styles/design-tokens';
 
 import type { PoetFacets } from '@/lib/api/result-types';
 import type { CountKind, Messages } from '@/lib/i18n/messages/types';

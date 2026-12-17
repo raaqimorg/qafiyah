@@ -3,7 +3,7 @@ import {
   LOGO_SOCIAL_IMAGE,
   POET_AVATAR_MIME_TYPE,
   type SocialImage,
-} from '@/lib/constants/site-meta';
+} from '@/lib/seo/site';
 import { poetAvatarUrl } from '@/lib/urls';
 
 type AvatarOwner = {

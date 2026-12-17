@@ -1,4 +1,4 @@
-import { localeQuery } from '@/lib/i18n/page';
+import { localeParam } from '@/lib/i18n/locales';
 import { poetUrl, type PoetUrlOptions } from '@/lib/urls';
 import { DEFAULT_LOCALE, type Locale } from '@qafiyah/config';
 
@@ -8,7 +8,7 @@ import { apiFailure, getInLanguageOrNull, safeCall } from './unwrap';
 
 import type { Ok } from './types';
 import type { EraSlug, PoetSlug } from '@/lib/api/brands';
-import type { PoetFilterSelection } from '@/lib/poet-filters';
+import type { PoetFilterSelection } from '@/lib/poets/poet-filters';
 
 export type PoetsList = Ok<'/poets'>;
 export type Poet = Ok<'/poets/{slug}'>['data'];
@@ -25,7 +25,7 @@ export async function getPoetsPage(
           ...(cursor === undefined ? {} : { cursor }),
           ...(opts?.era !== undefined && opts.era !== '' ? { era: opts.era } : {}),
           ...(opts?.query !== undefined && opts.query !== '' ? { query: opts.query } : {}),
-          ...localeQuery(locale),
+          ...localeParam(locale),
         },
       },
     })
@@ -55,7 +55,7 @@ export async function getPoetSlugsPage(
 
 export const getPoet = (slug: PoetSlug, locale: Locale = DEFAULT_LOCALE): Promise<Poet | null> =>
   getInLanguageOrNull(locale, () =>
-    apiServer.GET('/poets/{slug}', { params: { path: { slug }, query: localeQuery(locale) } })
+    apiServer.GET('/poets/{slug}', { params: { path: { slug }, query: localeParam(locale) } })
   );
 
 export type PoetFacets = Ok<'/poems/facets'>['data'];
@@ -73,7 +73,7 @@ export const getPoetFacets = (
           meter: [...selection.meter],
           rhyme: [...selection.rhyme],
           theme: [...selection.theme],
-          ...localeQuery(locale),
+          ...localeParam(locale),
         },
       },
     })

@@ -1,16 +1,16 @@
 import { TRANSLATED_LOCALES } from '@/lib/i18n/locales';
-import { localized } from '@/lib/i18n/page';
+import { pathForLocale } from '@/lib/i18n/locales';
 import { DEFAULT_LOCALE, type Locale } from '@qafiyah/config';
 
 export const NEW_KEY_COOKIE = 'qaf_new_key';
 const NEW_KEY_MAX_AGE_SECONDS = 120;
 
 export function setNewKeyCookie(value: string, userId: number, locale: Locale): string {
-  return `${NEW_KEY_COOKIE}=${encodeURIComponent(`${userId}:${value}`)}; Path=${localized(locale, '/account')}; HttpOnly; Secure; SameSite=Lax; Max-Age=${NEW_KEY_MAX_AGE_SECONDS}`;
+  return `${NEW_KEY_COOKIE}=${encodeURIComponent(`${userId}:${value}`)}; Path=${pathForLocale(locale, '/account')}; HttpOnly; Secure; SameSite=Lax; Max-Age=${NEW_KEY_MAX_AGE_SECONDS}`;
 }
 
 export function clearNewKeyCookie(locale: Locale): string {
-  return `${NEW_KEY_COOKIE}=; Path=${localized(locale, '/account')}; HttpOnly; Secure; SameSite=Lax; Max-Age=0`;
+  return `${NEW_KEY_COOKIE}=; Path=${pathForLocale(locale, '/account')}; HttpOnly; Secure; SameSite=Lax; Max-Age=0`;
 }
 
 export function clearNewKeyCookies(): string[] {

@@ -1,12 +1,11 @@
 ---
-import { HEADING, PROSE } from '@/lib/constants/design-tokens';
+import { HEADING, PROSE } from '@/styles/design-tokens';
 import { NEW_TAB_LINK, NewTabIcon } from '@/components/ui/new-tab';
 import { textLinkVariants } from '@/components/ui/text-link';
-import { cn } from '@/lib/utils';
-import { GITHUB_SPONSORS_URL } from '@/lib/constants/site-meta';
-import { BANNER_IMAGE_SIZE } from '@/lib/constants/sponsorship';
-import { lastWeek, roundedDown, updatedAt } from '@/lib/constants/sponsorship-figures';
-import SPONSORSHIP_STATS from '@/lib/constants/sponsorship-stats.json';
+import { cn } from '@/lib/class-names';
+import { BANNER_IMAGE_SIZE, GITHUB_SPONSORS_URL } from '@/lib/sponsorship/sponsor';
+import { lastWeek, roundedDown, updatedAt } from '@/lib/sponsorship/figures';
+import SPONSORSHIP_STATS from '@/lib/sponsorship/stats.json';
 import { SPONSORS_EMAIL } from '@qafiyah/config';
 
 import BannerPreview from './banner-preview.astro';

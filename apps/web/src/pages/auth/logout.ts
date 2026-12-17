@@ -1,10 +1,10 @@
+import { viewerHintCookie } from '@/lib/account/signed-in-hint';
 import { resolveLocale } from '@/lib/i18n/locales';
-import { localized } from '@/lib/i18n/page';
+import { pathForLocale } from '@/lib/i18n/locales';
 import { accountFetch } from '@/lib/server/account-client';
 import { CACHE_NONE } from '@/lib/server/cache';
 import { clearNewKeyCookies } from '@/lib/server/new-key-cookie';
 import { readSessionId, resolveViewer, SESSION_COOKIE } from '@/lib/server/session';
-import { viewerHintCookie } from '@/lib/viewer-hint';
 import { DEFAULT_LOCALE } from '@qafiyah/config';
 
 import type { APIRoute } from 'astro';
@@ -26,7 +26,10 @@ export const POST: APIRoute = async ({ request }) => {
   }
   const field = form?.get('locale');
   const locale = resolveLocale(typeof field === 'string' ? field : undefined) ?? DEFAULT_LOCALE;
-  const headers = new Headers({ Location: localized(locale, '/'), 'Cache-Control': CACHE_NONE });
+  const headers = new Headers({
+    Location: pathForLocale(locale, '/'),
+    'Cache-Control': CACHE_NONE,
+  });
   headers.append(
     'Set-Cookie',
     `${SESSION_COOKIE}=; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=0`

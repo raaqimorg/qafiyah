@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 
-import { SSR_NETWORK_RETRY_COUNT } from '@/lib/constants/config';
 import { isTransientNetworkError } from '@/lib/observability/is-transient-network-error';
+import { SSR_NETWORK_RETRY_COUNT } from '@/lib/server/unwrap';
 import { failure, ok, okIn } from '@/test/api-results';
 
 import { getInLanguageOrNull, getOrNull, getPageInLanguageOrNull, unwrap } from './unwrap';

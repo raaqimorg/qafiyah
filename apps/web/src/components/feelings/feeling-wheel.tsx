@@ -1,4 +1,5 @@
 import { textLinkVariants } from '@/components/ui/text-link';
+import { cn } from '@/lib/class-names';
 import { layoutColumns, type Column, type ColumnLayout } from '@/lib/feelings/column-layout';
 import {
   FONT_SIZE_BY_DEPTH,
@@ -10,9 +11,9 @@ import {
   type Point,
   type UprightLayout,
 } from '@/lib/feelings/upright-layout';
-import { localized, messagesFor } from '@/lib/i18n/page';
+import { pathForLocale } from '@/lib/i18n/locales';
+import { messagesFor } from '@/lib/i18n/messages';
 import { feelingUrl } from '@/lib/urls';
-import { cn } from '@/lib/utils';
 import { LOCALES, type Locale } from '@qafiyah/config';
 
 import type { FeelingNode } from '@/lib/feelings/feeling-tree';
@@ -132,7 +133,7 @@ function FeelingTree({ layout, path, locale }: FeelingTreeProps) {
               )}
             />
           ))}
-          <a href={localized(locale, feelingUrl())} className={LINK_CLASS}>
+          <a href={pathForLocale(locale, feelingUrl())} className={LINK_CLASS}>
             <HitArea
               box={[
                 { x: -TRUNK_HIT_HALF_WIDTH, y: TRUNK_LABEL_Y - TRUNK_FONT_SIZE },
@@ -155,7 +156,7 @@ function FeelingTree({ layout, path, locale }: FeelingTreeProps) {
               key={item.key}
               id={wideId('label', item.key)}
               data-feeling-node=""
-              href={localized(locale, feelingUrl(item.slug))}
+              href={pathForLocale(locale, feelingUrl(item.slug))}
               aria-current={
                 item.path.length === path.length && startsWith(path, item.path) ? 'page' : undefined
               }
@@ -330,7 +331,7 @@ function ColumnTree({ tree, path, locale }: FeelingWheelProps) {
         ))}
       </svg>
       <a
-        href={localized(locale, feelingUrl())}
+        href={pathForLocale(locale, feelingUrl())}
         style={{ insetInlineStart: 0, top: 0 }}
         className={cn(TRUNK_LINK_CLASS, 'absolute')}
       >
@@ -341,7 +342,7 @@ function ColumnTree({ tree, path, locale }: FeelingWheelProps) {
           key={item.key}
           id={narrowId('label', item.key)}
           data-feeling-node=""
-          href={localized(locale, feelingUrl(item.slug))}
+          href={pathForLocale(locale, feelingUrl(item.slug))}
           aria-current={
             item.path.length === path.length && startsWith(path, item.path) ? 'page' : undefined
           }
@@ -385,7 +386,7 @@ function StackedList({
         return (
           <li key={feeling.slug}>
             <a
-              href={localized(locale, feelingUrl(feeling.slug))}
+              href={pathForLocale(locale, feelingUrl(feeling.slug))}
               aria-current={isCurrent ? 'page' : undefined}
               className={cn(STACKED_LINK_CLASS, COLUMN_LABEL_CLASS[status])}
             >
@@ -410,7 +411,7 @@ function StackedTree({ tree, path, locale }: FeelingWheelProps) {
   const wheelLabel = messagesFor(locale).feelings.tree;
   return (
     <nav id="feeling-frame-stacked" aria-label={wheelLabel} className="@min-feeling-columns:hidden">
-      <a href={localized(locale, feelingUrl())} className={TRUNK_LINK_CLASS}>
+      <a href={pathForLocale(locale, feelingUrl())} className={TRUNK_LINK_CLASS}>
         {wheelLabel}
       </a>
       <StackedList feelings={tree} parentPath={[]} path={path} locale={locale} />

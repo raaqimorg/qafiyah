@@ -1,4 +1,4 @@
-import { localeQuery } from '@/lib/i18n/page';
+import { localeParam } from '@/lib/i18n/locales';
 
 import type { Locale, SearchSection } from '@qafiyah/config';
 
@@ -48,7 +48,7 @@ export function searchQueryParams(input: SearchQueryInput): SearchQueryParams {
     collection: poems ? [...input.collections] : [],
     poet: [],
     exact: input.exact,
-    ...localeQuery(input.locale),
+    ...localeParam(input.locale),
   };
 }
 

@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, test, vi } from 'vitest';
 
-import { VIEWER_HINT_COOKIE, VIEWER_STORAGE_KEY } from '@/lib/constants/config';
+import { CACHED_USER_STORAGE_KEY } from '@/lib/account/cached-user';
+import { SIGNED_IN_HINT_COOKIE } from '@/lib/account/signed-in-hint';
 
 const SIGNED_IN = JSON.stringify({ displayName: 'أحمد', avatarUrl: null });
 const CACHED = JSON.stringify({
@@ -12,7 +13,7 @@ const CACHED = JSON.stringify({
 
 function fakeBrowser(cookie: string, cached?: string) {
   const store = new Map<string, string>();
-  if (cached !== undefined) store.set(VIEWER_STORAGE_KEY, cached);
+  if (cached !== undefined) store.set(CACHED_USER_STORAGE_KEY, cached);
   const storage = {
     getItem: (key: string) => store.get(key) ?? null,
     setItem: vi.fn((key: string, value: string) => {
@@ -42,7 +43,7 @@ function respondWith(...answers: (Response | Error)[]) {
 
 async function freshSession() {
   vi.resetModules();
-  return await import('./viewer-session');
+  return await import('./current-user');
 }
 
 afterEach(() => {
@@ -65,16 +66,18 @@ describe('loadViewer', () => {
   });
 
   test('a signed-out answer clears the hint, the viewer attribute, and the cached viewer', async () => {
-    const { document, storage, store } = fakeBrowser(`${VIEWER_HINT_COOKIE}=1`, CACHED);
+    const { document, storage, store } = fakeBrowser(`${SIGNED_IN_HINT_COOKIE}=1`, CACHED);
     document.documentElement.dataset['user'] = 'signed-in';
     respondWith(new Response(null, { status: 204 }));
     const { loadViewer } = await freshSession();
 
     expect(await loadViewer()).toEqual({ kind: 'anonymous' });
-    expect(document.cookie).toBe(`${VIEWER_HINT_COOKIE}=; Path=/; Secure; SameSite=Lax; Max-Age=0`);
+    expect(document.cookie).toBe(
+      `${SIGNED_IN_HINT_COOKIE}=; Path=/; Secure; SameSite=Lax; Max-Age=0`
+    );
     expect(document.documentElement.dataset['user']).toBeUndefined();
     expect(storage.removeItem).toHaveBeenCalledTimes(1);
-    expect(store.has(VIEWER_STORAGE_KEY)).toBe(false);
+    expect(store.has(CACHED_USER_STORAGE_KEY)).toBe(false);
   });
 
   test('a signed-in answer sets the hint and caches the viewer once for both controls', async () => {
@@ -88,10 +91,10 @@ describe('loadViewer', () => {
       kind: 'signed-in',
       viewer: { displayName: 'أحمد', avatarUrl: null, avatarData: null, avatarFailedAt: null },
     });
-    expect(document.cookie).toContain(`${VIEWER_HINT_COOKIE}=1;`);
+    expect(document.cookie).toContain(`${SIGNED_IN_HINT_COOKIE}=1;`);
     expect(document.documentElement.dataset['user']).toBe('signed-in');
     expect(storage.setItem).toHaveBeenCalledTimes(1);
-    expect(store.get(VIEWER_STORAGE_KEY)).toBe(CACHED);
+    expect(store.get(CACHED_USER_STORAGE_KEY)).toBe(CACHED);
   });
 
   test('fetches the avatar once for both controls', async () => {
@@ -114,23 +117,23 @@ describe('loadViewer', () => {
   });
 
   test('a failed request leaves the hint and the cached viewer alone', async () => {
-    const { document, storage } = fakeBrowser(`${VIEWER_HINT_COOKIE}=1`, CACHED);
+    const { document, storage } = fakeBrowser(`${SIGNED_IN_HINT_COOKIE}=1`, CACHED);
     respondWith(new TypeError('Failed to fetch'));
     const { loadViewer } = await freshSession();
 
     expect(await loadViewer()).toEqual({ kind: 'failed' });
-    expect(document.cookie).toBe(`${VIEWER_HINT_COOKIE}=1`);
+    expect(document.cookie).toBe(`${SIGNED_IN_HINT_COOKIE}=1`);
     expect(storage.setItem).not.toHaveBeenCalled();
     expect(storage.removeItem).not.toHaveBeenCalled();
   });
 
   test('an error page that is not JSON counts as failed', async () => {
-    const { document, storage } = fakeBrowser(`${VIEWER_HINT_COOKIE}=1`, CACHED);
+    const { document, storage } = fakeBrowser(`${SIGNED_IN_HINT_COOKIE}=1`, CACHED);
     respondWith(new Response('<html>Bad gateway</html>', { status: 502 }));
     const { loadViewer } = await freshSession();
 
     expect(await loadViewer()).toEqual({ kind: 'failed' });
-    expect(document.cookie).toBe(`${VIEWER_HINT_COOKIE}=1`);
+    expect(document.cookie).toBe(`${SIGNED_IN_HINT_COOKIE}=1`);
     expect(storage.removeItem).not.toHaveBeenCalled();
   });
 });

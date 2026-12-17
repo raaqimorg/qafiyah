@@ -1,4 +1,4 @@
-import { SITE_NAME_EN } from '@/lib/constants/site-meta';
+import { SITE_NAME_EN } from '@/lib/seo/site';
 
 const withoutEndPunctuation = (text: string): string => text.replace(/[\s.,;:!?…]+$/u, '');
 

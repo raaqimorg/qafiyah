@@ -1,9 +1,10 @@
 ---
 import { buttonVariants } from '@/components/ui/button';
 import { textLinkVariants } from '@/components/ui/text-link';
-import { SUPPORT_EMAIL } from '@/lib/constants/config';
+import { SUPPORT_EMAIL } from '@qafiyah/config';
 import ErrorPage from '@/components/layout/error-page.astro';
-import { localized, messagesFor, pageLocale } from '@/lib/i18n/page';
+import { pathForLocale, pageLocale } from '@/lib/i18n/locales';
+import { messagesFor } from '@/lib/i18n/messages';
 import { CACHE_NONE } from '@/lib/server/cache';
 import { retryUrl } from '@/lib/urls';
 
@@ -22,7 +23,10 @@ const retryHref = retryUrl(Astro.originPathname, Astro.url);
       <a href={retryHref} class={buttonVariants({ wrap: true })}>
         {messages.errors.retry}
       </a>
-      <a href={localized(locale, '/')} class={buttonVariants({ variant: 'outline', wrap: true })}>
+      <a
+        href={pathForLocale(locale, '/')}
+        class={buttonVariants({ variant: 'outline', wrap: true })}
+      >
         {messages.errors.goHome}
       </a>
     </div>

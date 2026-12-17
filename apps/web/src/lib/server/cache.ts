@@ -1,4 +1,4 @@
-import { isDev } from '@/lib/constants/config';
+import { IS_DEV } from '@/env';
 
 const MINUTE = 60;
 const HOUR = 60 * MINUTE;
@@ -29,7 +29,7 @@ export function htmlCacheControl(isDevEnv: boolean): string {
       });
 }
 
-export const CACHE_HTML = htmlCacheControl(isDev);
+export const CACHE_HTML = htmlCacheControl(IS_DEV);
 export const CACHE_SITEMAP = cacheControl({ maxAgeSeconds: 5 * MINUTE, swrSeconds: 5 * MINUTE });
 export const CACHE_WELL_KNOWN = cacheControl({ maxAgeSeconds: 1 * DAY, swrSeconds: 1 * DAY });
 export const CACHE_SEARCH = cacheControl({ maxAgeSeconds: 5 * MINUTE, swrSeconds: 1 * DAY });

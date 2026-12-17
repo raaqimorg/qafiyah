@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 
-import { SITE_URL } from '@/lib/constants/config';
-import { LETTER_NAMES } from '@/lib/constants/letter-names';
-import { SITE_NAME_AR } from '@/lib/constants/site-meta';
+import { SITE_URL } from '@/env';
+import { LETTER_NAMES } from '@/lib/i18n/messages/letter-names';
+import { SITE_NAME_AR } from '@/lib/seo/site';
 
 import {
   buildWordEndingSeo,

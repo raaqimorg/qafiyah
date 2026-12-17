@@ -1,7 +1,7 @@
 import { ListCard } from '@/components/ui-extended/list-card';
 import { StateMessage } from '@/components/ui-extended/state-message';
-import { HEADING } from '@/lib/constants/design-tokens';
-import { cn } from '@/lib/utils';
+import { cn } from '@/lib/class-names';
+import { HEADING } from '@/styles/design-tokens';
 
 import type { LucideIcon } from 'lucide-react';
 

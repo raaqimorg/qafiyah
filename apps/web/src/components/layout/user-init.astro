@@ -1,11 +1,12 @@
 ---
-import { VIEWER_HINT_COOKIE, VIEWER_STORAGE_KEY } from '@/lib/constants/config';
+import { SIGNED_IN_HINT_COOKIE } from '@/lib/account/signed-in-hint';
+import { CACHED_USER_STORAGE_KEY } from '@/lib/account/cached-user';
 ---
 
 <script
   is:inline
   data-cfasync="false"
-  define:vars={{ hintCookie: VIEWER_HINT_COOKIE, userKey: VIEWER_STORAGE_KEY }}
+  define:vars={{ hintCookie: SIGNED_IN_HINT_COOKIE, userKey: CACHED_USER_STORAGE_KEY }}
 >
   if (document.cookie.split('; ').includes(`${hintCookie}=1`)) {
     const root = document.documentElement;

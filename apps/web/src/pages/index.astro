@@ -4,7 +4,8 @@ import { SearchWithProviders } from '@/components/search/search-with-providers';
 import { buttonVariants } from '@/components/ui/button';
 import Layout from '@/layouts/layout.astro';
 import { buildAlternates } from '@/lib/i18n/alternates';
-import { islandLocale, localized, messagesFor, pageLocale } from '@/lib/i18n/page';
+import { localeParam, pathForLocale, pageLocale } from '@/lib/i18n/locales';
+import { messagesFor } from '@/lib/i18n/messages';
 import { organizationNode } from '@/lib/seo/json-ld/organization';
 import { websiteNode } from '@/lib/seo/json-ld/website';
 import { reportError } from '@/lib/observability/report-error';
@@ -41,7 +42,7 @@ const alternates = buildAlternates('/', await localesPromise);
 <Layout
   title={`${messages.siteName} | ${messages.tagline}`}
   description={messages.homeDescription}
-  canonical={localized(locale, '/')}
+  canonical={pathForLocale(locale, '/')}
   alternates={alternates}
   jsonLd={jsonLd}
 >
@@ -53,12 +54,12 @@ const alternates = buildAlternates('/', await localesPromise);
     <SearchWithProviders
       client:only="react"
       filterOptions={filterOptions}
-      {...islandLocale(locale)}
+      {...localeParam(locale)}
     />
     <noscript>
       <div class="absolute inset-0 z-20 flex flex-col items-center justify-center gap-4 bg-surface px-(--gutter) text-center">
         <p class="text-body text-text-muted">{messages.searchResults.needsJavaScript}</p>
-        <a href={localized(locale, poetsUrl())} class={buttonVariants()}>
+        <a href={pathForLocale(locale, poetsUrl())} class={buttonVariants()}>
           {messages.searchResults.browsePoets}
         </a>
       </div>

@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { browserStorage } from './browser-storage';
+import { browserStorage } from './storage';
 
 describe('browserStorage', () => {
   afterEach(() => {

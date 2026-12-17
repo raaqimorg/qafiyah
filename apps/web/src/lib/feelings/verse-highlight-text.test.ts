@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { MAX_HIGHLIGHT_TERM_LENGTH } from '@/lib/highlight';
+import { MAX_HIGHLIGHT_TERM_LENGTH } from '@/lib/poems/highlight';
 
 import { getVerseHighlightText } from './verse-highlight-text';
 

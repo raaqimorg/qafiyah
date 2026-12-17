@@ -1,4 +1,4 @@
-import { SITE_URL } from '@/lib/constants/config';
+import { SITE_URL } from '@/env';
 import { loadTaxonomyIndex } from '@/lib/seo/taxonomy-pages';
 import { CACHE_SITEMAP } from '@/lib/server/cache';
 import { allFeelings } from '@/lib/server/feelings';

@@ -3,7 +3,7 @@
 import { Toolbar as ToolbarPrimitive } from 'radix-ui';
 import * as React from 'react';
 
-import { cn } from '@/lib/utils';
+import { cn } from '@/lib/class-names';
 
 type ToolbarProps = {
   readonly 'aria-label': string;

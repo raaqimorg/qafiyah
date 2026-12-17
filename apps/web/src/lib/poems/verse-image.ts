@@ -1,6 +1,6 @@
 import { err, errAsync, ok, okAsync, type Result, ResultAsync } from 'neverthrow';
 
-import { SITE_WORDMARK_PATH } from '@/lib/constants/site-meta';
+import { SITE_WORDMARK_PATH } from '@/lib/seo/site';
 import { PRODUCTION_DOMAIN } from '@qafiyah/config';
 
 export type VerseCardText = {

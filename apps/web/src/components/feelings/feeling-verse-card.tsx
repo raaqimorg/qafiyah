@@ -3,12 +3,13 @@ import { Check, Copy, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { cardVariants } from '@/components/ui/card';
 import { Icon } from '@/components/ui/icon';
-import { SITE_URL } from '@/lib/constants/config';
-import { formatPoemText } from '@/lib/constants/copy';
+import { SITE_URL } from '@/env';
+import { cn } from '@/lib/class-names';
 import { getVerseHighlightText } from '@/lib/feelings/verse-highlight-text';
-import { localized, messagesFor } from '@/lib/i18n/page';
+import { pathForLocale } from '@/lib/i18n/locales';
+import { messagesFor } from '@/lib/i18n/messages';
+import { formatPoemText } from '@/lib/poems/poem-text';
 import { poemUrl } from '@/lib/urls';
-import { cn } from '@/lib/utils';
 import { LOCALES } from '@qafiyah/config';
 
 import type { FeelingVerse } from '@/lib/server/feelings';
@@ -18,7 +19,7 @@ export function verseCopyText(
   verse: Pick<FeelingVerse, 'parts' | 'poet' | 'poem'>,
   locale: Locale
 ): string {
-  return `${formatPoemText([verse.parts], verse.poet.name)}\n${SITE_URL}${localized(locale, poemUrl(verse.poem.slug))}`;
+  return `${formatPoemText([verse.parts], verse.poet.name)}\n${SITE_URL}${pathForLocale(locale, poemUrl(verse.poem.slug))}`;
 }
 
 export function FeelingVerseCard({
@@ -41,7 +42,7 @@ export function FeelingVerseCard({
     >
       <p className="text-micro text-brand">{verse.feeling.name}</p>
       <a
-        href={localized(locale, poemUrl(verse.poem.slug, [getVerseHighlightText(verse.parts)]))}
+        href={pathForLocale(locale, poemUrl(verse.poem.slug, [getVerseHighlightText(verse.parts)]))}
         className={cn(
           'stretched-link flex w-fit max-w-full min-w-verse flex-col gap-0.5 font-poem text-verse text-text'
         )}

@@ -2,7 +2,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 
 import { Toolbar } from '@/components/ui/toolbar';
-import { POEM_SCALE } from '@/lib/poem-scale';
+import { POEM_SCALE } from '@/lib/poems/poem-scale';
 
 import { CopyPoemView, PoemToolbar, formatScaleAnnouncement } from './poem-toolbar';
 

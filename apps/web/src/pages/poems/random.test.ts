@@ -9,7 +9,7 @@ import type { AstroComponentFactory } from 'astro/runtime/server/index.js';
 process.env['INTERNAL_API_URL'] = 'http://api.test';
 process.env['STATIC_API_KEY_INTERNAL'] = 'internal-key';
 
-import { ERROR_TEXTS } from '@/lib/constants/copy';
+import { MESSAGES } from '@/lib/i18n/messages';
 import ServerErrorPage from '@/pages/500.astro';
 import { fakeContext } from '@/test/context';
 import { failedBody } from '@/test/fetch';
@@ -100,7 +100,9 @@ describe('GET /poems/random', () => {
 });
 
 function retryHref(html: string): string | undefined {
-  return new RegExp(`<a href="([^"]*)"[^>]*>\\s*${ERROR_TEXTS.retry}\\s*</a>`).exec(html)?.[1];
+  return new RegExp(`<a href="([^"]*)"[^>]*>\\s*${MESSAGES.ar.errors.retry}\\s*</a>`).exec(
+    html
+  )?.[1];
 }
 
 function fetchWithFailedBodies(failures: number) {

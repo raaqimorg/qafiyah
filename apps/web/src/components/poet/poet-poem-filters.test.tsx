@@ -1,12 +1,12 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 
-import { messagesFor } from '@/lib/i18n/page';
+import { messagesFor } from '@/lib/i18n/messages';
 
 import { PoetPoemFilters } from './poet-poem-filters';
 
 import type { PoetFacets } from '@/lib/api/result-types';
-import type { PoetFilterSelection } from '@/lib/poet-filters';
+import type { PoetFilterSelection } from '@/lib/poets/poet-filters';
 
 const row = (slug: string) => ({ slug, name: slug, poemCount: 3 });
 const FACETS: PoetFacets = {

@@ -20,11 +20,11 @@ import { StateMessage } from '@/components/ui-extended/state-message';
 import { buttonVariants } from '@/components/ui/button';
 import { Icon } from '@/components/ui/icon';
 import { inputVariants } from '@/components/ui/input';
-import { HOME_SPACER, SEARCH_TOOLS } from '@/lib/constants/design-tokens';
-import { type SearchFilterOptions } from '@/lib/constants/taxonomy-data';
+import { cn } from '@/lib/class-names';
 import { searchTextDir } from '@/lib/i18n/locales';
 import { useMessages } from '@/lib/i18n/messages-context';
-import { cn } from '@/lib/utils';
+import { type SearchFilterOptions } from '@/lib/search/filter-options';
+import { HOME_SPACER, SEARCH_TOOLS } from '@/styles/design-tokens';
 import { LOCALES, MAX_SEARCH_QUERY_LENGTH } from '@qafiyah/config';
 
 import { broaderSearchSuggestion } from './broader-search';

@@ -1,4 +1,4 @@
-import { SITE_URL } from '@/lib/constants/config';
+import { SITE_URL } from '@/env';
 import { CACHE_SITEMAP } from '@/lib/server/cache';
 import { localeSitemapPaths } from '@/lib/server/locale-sitemap';
 import { getPoemCount } from '@/lib/server/poems';

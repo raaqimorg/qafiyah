@@ -4,7 +4,8 @@ import Layout from '@/layouts/layout.astro';
 import { CACHE_HTML } from '@/lib/server/cache';
 import { publishedLocales } from '@/lib/server/published-locales';
 import { buildAlternates } from '@/lib/i18n/alternates';
-import { localized, messagesFor, pageLocale } from '@/lib/i18n/page';
+import { pathForLocale, pageLocale } from '@/lib/i18n/locales';
+import { messagesFor } from '@/lib/i18n/messages';
 import { oneLetterEndings } from '@/lib/server/word-endings';
 import { buildWordEndingsIndexSeo, wordEndingLabel } from '@/lib/seo/word-endings-page';
 import { isCanonical, wordEndingUrl } from '@/lib/urls';
@@ -12,14 +13,15 @@ import { isCanonical, wordEndingUrl } from '@/lib/urls';
 const locale = pageLocale(Astro.locals);
 const messages = messagesFor(locale);
 const canonical = wordEndingUrl();
-if (!isCanonical(Astro.url, canonical)) return Astro.redirect(localized(locale, canonical), 301);
+if (!isCanonical(Astro.url, canonical))
+  return Astro.redirect(pathForLocale(locale, canonical), 301);
 const [endings, locales] = await Promise.all([oneLetterEndings(locale), publishedLocales()]);
 if (endings.length === 0) return Astro.rewrite('/404');
 const seo = buildWordEndingsIndexSeo(endings, locale);
 const items = endings.map((item) => ({
   title: wordEndingLabel(item, locale),
   subtitle: messages.count('words', item.wordCount),
-  href: localized(locale, wordEndingUrl(item.slug)),
+  href: pathForLocale(locale, wordEndingUrl(item.slug)),
 }));
 Astro.response.headers.set('Cache-Control', CACHE_HTML);
 ---
@@ -27,7 +29,7 @@ Astro.response.headers.set('Cache-Control', CACHE_HTML);
 <Layout
   title={seo.title}
   description={seo.description}
-  canonical={localized(locale, canonical)}
+  canonical={pathForLocale(locale, canonical)}
   alternates={buildAlternates(canonical, locales)}
   jsonLd={seo.jsonLd}
 >

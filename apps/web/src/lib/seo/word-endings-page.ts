@@ -1,5 +1,6 @@
-import { SITE_URL } from '@/lib/constants/config';
-import { localized, messagesFor } from '@/lib/i18n/page';
+import { SITE_URL } from '@/env';
+import { pathForLocale } from '@/lib/i18n/locales';
+import { messagesFor } from '@/lib/i18n/messages';
 import {
   type BreadcrumbItem,
   buildBreadcrumbList,
@@ -51,8 +52,8 @@ export function wordEndingHeading(row: EndingText, locale: Locale): string {
 function leadCrumbs(locale: Locale): readonly BreadcrumbItem[] {
   const messages = messagesFor(locale);
   return [
-    { name: messages.siteName, path: localized(locale, '/') },
-    { name: messages.chrome.nav.words, path: localized(locale, wordEndingUrl()) },
+    { name: messages.siteName, path: pathForLocale(locale, '/') },
+    { name: messages.chrome.nav.words, path: pathForLocale(locale, wordEndingUrl()) },
   ];
 }
 
@@ -64,7 +65,7 @@ const endingRefs = (
     buildThingRef({
       '@type': 'CollectionPage',
       name: wordEndingHeading(item, locale),
-      url: `${SITE_URL}${localized(locale, wordEndingUrl(item.slug))}`,
+      url: `${SITE_URL}${pathForLocale(locale, wordEndingUrl(item.slug))}`,
     })
   );
 
@@ -80,7 +81,7 @@ export function buildWordEndingsIndexSeo(
     jsonLd: [
       collectionPageNode({
         name: text.indexHeading,
-        url: `${SITE_URL}${localized(locale, wordEndingUrl())}`,
+        url: `${SITE_URL}${pathForLocale(locale, wordEndingUrl())}`,
         description: text.indexDescription,
         isPartOf: websiteRef(),
         mainEntity: buildItemList(endingRefs(endings, locale)),
@@ -105,7 +106,7 @@ export function buildWordEndingSeo(input: {
     ...leadCrumbs(locale),
     ...[...ending.shorter, ending].map((step) => ({
       name: step.ending,
-      path: localized(locale, wordEndingUrl(step.slug)),
+      path: pathForLocale(locale, wordEndingUrl(step.slug)),
     })),
   ];
   return {
@@ -115,7 +116,7 @@ export function buildWordEndingSeo(input: {
     jsonLd: [
       collectionPageNode({
         name: heading,
-        url: `${SITE_URL}${localized(locale, wordEndingUrl(ending.slug, cursor))}`,
+        url: `${SITE_URL}${pathForLocale(locale, wordEndingUrl(ending.slug, cursor))}`,
         description: `${heading} (${count})`,
         isPartOf: websiteRef(),
         mainEntity: buildItemList(endingRefs(readableLonger(ending.longer, locale), locale)),

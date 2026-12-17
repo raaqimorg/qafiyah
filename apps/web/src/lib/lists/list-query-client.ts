@@ -5,7 +5,8 @@ import {
   QueryClient,
 } from '@tanstack/react-query';
 
-import { REACT_QUERY_GC_TIME_MS, REACT_QUERY_STALE_TIME_MS } from '@/lib/constants/config';
+export const REACT_QUERY_STALE_TIME_MILLISECONDS = 2 * 24 * 60 * 60 * 1000;
+export const REACT_QUERY_GC_TIME_MILLISECONDS = 3 * 24 * 60 * 60 * 1000;
 
 export function createListQueryClient(loadPage: (url: string) => void): QueryClient {
   return new QueryClient({
@@ -17,8 +18,8 @@ export function createListQueryClient(loadPage: (url: string) => void): QueryCli
     }),
     defaultOptions: {
       queries: {
-        staleTime: REACT_QUERY_STALE_TIME_MS,
-        gcTime: environmentManager.isServer() ? Infinity : REACT_QUERY_GC_TIME_MS,
+        staleTime: REACT_QUERY_STALE_TIME_MILLISECONDS,
+        gcTime: environmentManager.isServer() ? Infinity : REACT_QUERY_GC_TIME_MILLISECONDS,
         retry: false,
         refetchOnWindowFocus: false,
         refetchOnReconnect: false,

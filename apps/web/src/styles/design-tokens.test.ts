@@ -14,7 +14,7 @@ import {
   SEARCH_TOOLS,
 } from './design-tokens';
 
-const SOURCE_ROOT = new URL('../..', import.meta.url).pathname;
+const SOURCE_ROOT = new URL('..', import.meta.url).pathname;
 const sourceFiles = () =>
   (readdirSync(SOURCE_ROOT, { recursive: true }) as string[]).filter(
     (file) => /\.(astro|tsx|ts)$/.test(file) && !file.includes('.test.')
@@ -100,15 +100,15 @@ describe('PROSE', () => {
     expect(PROSE).not.toHaveProperty('compact');
     for (const lang of ['ar', 'en']) {
       const body = readFileSync(
-        join(import.meta.dirname, '../../components/prose/sponsorship', `${lang}.astro`),
+        join(import.meta.dirname, '../components/prose/sponsorship', `${lang}.astro`),
         'utf8'
       );
       expect(body).toContain('<p class={PROSE.body}>');
     }
     expect(PROSE.note).toBe('text-micro text-text-subtle');
-    expect(
-      existsSync(new URL('../../components/prose/sponsorship/classes.ts', import.meta.url))
-    ).toBe(false);
+    expect(existsSync(new URL('../components/prose/sponsorship/classes.ts', import.meta.url))).toBe(
+      false
+    );
   });
 
   it('caps paragraphs at a readable line length with the prose line height', () => {
@@ -121,7 +121,7 @@ describe('PROSE', () => {
   });
 
   it('leaves no hand-set prose line height in the components and pages', () => {
-    const root = new URL('../..', import.meta.url).pathname;
+    const root = new URL('..', import.meta.url).pathname;
     const files = (readdirSync(root, { recursive: true }) as string[]).filter(
       (file) => /\.(astro|tsx)$/.test(file) && !file.includes('.test.')
     );
@@ -132,7 +132,7 @@ describe('PROSE', () => {
   });
 
   it('leaves no Tailwind default text size in the components and pages', () => {
-    const root = new URL('../..', import.meta.url).pathname;
+    const root = new URL('..', import.meta.url).pathname;
     const files = (readdirSync(root, { recursive: true }) as string[]).filter(
       (file) => /\.(astro|tsx)$/.test(file) && !file.includes('.test.')
     );
@@ -166,14 +166,14 @@ describe('LOGO_LINK', () => {
 
 describe('PROSE.page', () => {
   const page = (name: string) =>
-    readFileSync(join(import.meta.dirname, '../../pages', `${name}.astro`), 'utf8');
+    readFileSync(join(import.meta.dirname, '../pages', `${name}.astro`), 'utf8');
 
   it('frames every prose page the same way, so each title starts at the same height', () => {
     for (const name of ['developers', 'sponsorship']) {
       expect(page(name)).toContain('PROSE.page');
     }
     const template = readFileSync(
-      join(import.meta.dirname, '../../components/prose/prose-page.astro'),
+      join(import.meta.dirname, '../components/prose/prose-page.astro'),
       'utf8'
     );
     expect(template).toContain('PROSE.page');
@@ -186,7 +186,7 @@ describe('PROSE.page', () => {
   it('titles the sponsorship page at the prose title size, like its sibling pages', () => {
     for (const lang of ['ar', 'en']) {
       const body = readFileSync(
-        join(import.meta.dirname, '../../components/prose/sponsorship', `${lang}.astro`),
+        join(import.meta.dirname, '../components/prose/sponsorship', `${lang}.astro`),
         'utf8'
       );
       expect(body).toMatch(/<h1 class=\{HEADING\.page\}>/);

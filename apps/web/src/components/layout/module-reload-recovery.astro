@@ -1,5 +1,6 @@
 ---
-import { MODULE_RELOAD_COOLDOWN_MS, MODULE_RELOAD_STORAGE_KEY } from '@/lib/constants/config';
+const MODULE_RELOAD_STORAGE_KEY = 'qafiyah-module-reload-at';
+const MODULE_RELOAD_COOLDOWN_MILLISECONDS = 10000;
 ---
 
 <script
@@ -7,7 +8,7 @@ import { MODULE_RELOAD_COOLDOWN_MS, MODULE_RELOAD_STORAGE_KEY } from '@/lib/cons
   data-cfasync="false"
   define:vars={{
     key: MODULE_RELOAD_STORAGE_KEY,
-    cooldown: MODULE_RELOAD_COOLDOWN_MS,
+    cooldown: MODULE_RELOAD_COOLDOWN_MILLISECONDS,
   }}
 >
   const pattern =

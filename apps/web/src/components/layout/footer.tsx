@@ -23,10 +23,11 @@ import { Icon, type IconGlyphProps } from '@/components/ui/icon';
 import { NEW_TAB_LINK } from '@/components/ui/new-tab';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { textLinkVariants } from '@/components/ui/text-link';
-import { localized, messagesFor } from '@/lib/i18n/page';
+import { cn } from '@/lib/class-names';
+import { pathForLocale } from '@/lib/i18n/locales';
+import { messagesFor } from '@/lib/i18n/messages';
 import { getSettings } from '@/lib/settings/settings-store';
 import { setTheme } from '@/lib/settings/theme-actions';
-import { cn } from '@/lib/utils';
 import { GITHUB_URL, LOCALES, TELEGRAM_URL, X_PROFILE_URL, type Locale } from '@qafiyah/config';
 
 import type { OtherLanguage } from '@/lib/i18n/alternates';
@@ -76,35 +77,35 @@ export function footerLinks(
       external: true,
     },
     {
-      href: localized(locale, '/about'),
+      href: pathForLocale(locale, '/about'),
       name: footer.about,
       icon: Info,
       group: 'site',
       external: false,
     },
     {
-      href: localized(locale, '/sponsorship'),
+      href: pathForLocale(locale, '/sponsorship'),
       name: footer.sponsorship,
       icon: HeartHandshake,
       group: 'site',
       external: false,
     },
     {
-      href: localized(locale, '/developers'),
+      href: pathForLocale(locale, '/developers'),
       name: footer.developers,
       icon: CodeXml,
       group: 'site',
       external: false,
     },
     {
-      href: localized(locale, '/privacy'),
+      href: pathForLocale(locale, '/privacy'),
       name: footer.privacy,
       icon: ShieldCheck,
       group: 'legal',
       external: false,
     },
     {
-      href: localized(locale, '/terms'),
+      href: pathForLocale(locale, '/terms'),
       name: footer.terms,
       icon: FileText,
       group: 'legal',

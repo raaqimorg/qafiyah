@@ -5,10 +5,10 @@ import { Select } from '@/components/ui-extended/select';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Icon } from '@/components/ui/icon';
-import { HEADING, SEARCH_TOOLS } from '@/lib/constants/design-tokens';
-import { type SelectOption } from '@/lib/constants/taxonomy-data';
+import { cn } from '@/lib/class-names';
 import { useMessages } from '@/lib/i18n/messages-context';
-import { cn } from '@/lib/utils';
+import { type SelectOption } from '@/lib/search/filter-options';
+import { HEADING, SEARCH_TOOLS } from '@/styles/design-tokens';
 
 import type { CountKind, Messages } from '@/lib/i18n/messages/types';
 import type React from 'react';

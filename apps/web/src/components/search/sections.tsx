@@ -7,9 +7,9 @@ import { match } from 'ts-pattern';
 
 import { Button } from '@/components/ui/button';
 import { Icon } from '@/components/ui/icon';
-import { HEADING } from '@/lib/constants/design-tokens';
+import { cn } from '@/lib/class-names';
 import { useMessages } from '@/lib/i18n/messages-context';
-import { cn } from '@/lib/utils';
+import { HEADING } from '@/styles/design-tokens';
 
 import { PoemCard, PoetCard } from './result-cards';
 

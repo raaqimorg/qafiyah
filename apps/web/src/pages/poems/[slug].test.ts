@@ -10,7 +10,7 @@ vi.mock('@/lib/server/cache', () => ({ CACHE_HTML: 'cache-html', CACHE_NONE: 'ca
 vi.mock('@/lib/observability/report-error', () => ({ reportError: vi.fn() }));
 vi.mock('@/lib/server/published-locales', () => ({ publishedLocales: vi.fn() }));
 
-import { SITE_URL } from '@/lib/constants/config';
+import { SITE_URL } from '@/env';
 import { apiServer } from '@/lib/server/client';
 import { publishedLocales } from '@/lib/server/published-locales';
 import { failure, ok, okIn } from '@/test/api-results';

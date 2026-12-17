@@ -1,10 +1,11 @@
 ---
-import { localized, messagesFor, pageLocale } from '@/lib/i18n/page';
-import { BANNER_IMAGE_SIZE, type Sponsor, type TextSponsor } from '@/lib/constants/sponsorship';
+import { pathForLocale, pageLocale } from '@/lib/i18n/locales';
+import { messagesFor } from '@/lib/i18n/messages';
+import { BANNER_IMAGE_SIZE, type Sponsor, type TextSponsor } from '@/lib/sponsorship/sponsor';
 import { DEFAULT_LOCALE } from '@qafiyah/config';
 import { NEW_TAB_LINK, NewTabIcon } from '@/components/ui/new-tab';
 import { cardVariants } from '@/components/ui/card';
-import { cn } from '@/lib/utils';
+import { cn } from '@/lib/class-names';
 
 interface Props {
   sponsor?: Sponsor | TextSponsor | undefined;
@@ -36,7 +37,7 @@ const sponsorLanguage = textLocale === locale ? {} : { lang: DEFAULT_LOCALE, dir
 <aside aria-label={chrome.sponsorAside} data-sponsor-banner class={className}>
   <div class="relative rounded-md">
     {sponsor === undefined ? (
-      <a href={localized(locale, '/sponsorship')} class={TEXT_LINK_CLASS}>
+      <a href={pathForLocale(locale, '/sponsorship')} class={TEXT_LINK_CLASS}>
         <span class="min-w-0 truncate-ink">{chrome.sponsorSpace}</span>
         <span class={ACTION_CLASS}>{chrome.sponsorLearnMore}</span>
       </a>

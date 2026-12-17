@@ -12,12 +12,14 @@ import SponsorBanner from '@/components/layout/sponsor-banner.astro';
 import UserInit from '@/components/layout/user-init.astro';
 import LayoutDebug from '@/components/layout/layout-debug.astro';
 import { NEW_TAB_NOTE_ID } from '@/components/ui/new-tab';
-import { isDev, isRelease, POSTHOG_HOST } from '@/lib/constants/config';
+import { IS_DEV, IS_RELEASE } from '@/env';
+import { POSTHOG_HOST } from '@/lib/analytics/posthog';
 import { otherLanguages } from '@/lib/i18n/alternates';
-import { islandLocale, messagesFor, pageLocale } from '@/lib/i18n/page';
+import { localeParam, pageLocale } from '@/lib/i18n/locales';
+import { messagesFor } from '@/lib/i18n/messages';
 import { DEFAULT_LOCALE, LOCALES } from '@qafiyah/config';
-import { SPONSOR } from '@/lib/constants/sponsorship';
-import { cn } from '@/lib/utils';
+import { SPONSOR } from '@/lib/sponsorship/sponsor';
+import { cn } from '@/lib/class-names';
 import type { BreadcrumbItem } from '@/lib/seo/json-ld/breadcrumb-list';
 import naskhUrl from '@/assets/fonts/kfgqpc-naskh-regular.woff2?url';
 import '@/styles/globals.css';
@@ -29,7 +31,7 @@ interface Props extends SeoProps {
 
 const { bare = false, crumbItems, ...seo } = Astro.props;
 
-const htmlClass = isDev ? 'debug-screens' : '';
+const htmlClass = IS_DEV ? 'debug-screens' : '';
 const locale = pageLocale(Astro.locals);
 const { htmlLang, dir } = LOCALES[locale];
 const chrome = messagesFor(locale).chrome;
@@ -55,12 +57,12 @@ const chrome = messagesFor(locale).chrome;
       cssVariable="--font-source-serif"
       preload={locale !== DEFAULT_LOCALE && [{ weight: 400 }]}
     />
-    {isRelease && <PostHog />}
-    {isRelease && <link rel="preconnect" href={POSTHOG_HOST} crossorigin />}
+    {IS_RELEASE && <PostHog />}
+    {IS_RELEASE && <link rel="preconnect" href={POSTHOG_HOST} crossorigin />}
     <SettingsInit />
     <UserInit />
     <InAppBrowserInit />
-    {isDev && <LayoutDebug />}
+    {IS_DEV && <LayoutDebug />}
     <slot name="head" />
   </head>
   {bare ? (
@@ -101,7 +103,7 @@ const chrome = messagesFor(locale).chrome;
       <Footer
         client:idle
         languages={otherLanguages(seo.alternates ?? [], locale)}
-        {...islandLocale(locale)}
+        {...localeParam(locale)}
       />
       <span id={NEW_TAB_NOTE_ID} hidden>
         {chrome.opensInNewTab}

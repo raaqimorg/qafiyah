@@ -1,4 +1,4 @@
-import { localized } from '@/lib/i18n/page';
+import { pathForLocale } from '@/lib/i18n/locales';
 import { poemUrl } from '@/lib/urls';
 import { DEFAULT_LOCALE, type Locale } from '@qafiyah/config';
 
@@ -26,10 +26,10 @@ export function deriveAdjacentPoems(
 ): AdjacentPoemsView {
   return {
     previousHref: poem.previousPoem
-      ? localized(locale, poemUrl(poem.previousPoem.slug))
+      ? pathForLocale(locale, poemUrl(poem.previousPoem.slug))
       : undefined,
     previousTitle: poem.previousPoem?.title,
-    nextHref: poem.nextPoem ? localized(locale, poemUrl(poem.nextPoem.slug)) : undefined,
+    nextHref: poem.nextPoem ? pathForLocale(locale, poemUrl(poem.nextPoem.slug)) : undefined,
     nextTitle: poem.nextPoem?.title,
     hidden: poem.previousPoem === undefined && poem.nextPoem === undefined,
   };

@@ -1,12 +1,11 @@
-import {
-  SSR_NETWORK_RETRY_COUNT,
-  SSR_RETRY_BASE_DELAY_MS,
-  SSR_RETRY_MAX_DELAY_MS,
-} from '@/lib/constants/config';
 import { isTransientNetworkError } from '@/lib/observability/is-transient-network-error';
 import { DEFAULT_LOCALE } from '@qafiyah/config';
 
 import { isNotFoundStatus } from './api-error';
+
+export const SSR_NETWORK_RETRY_COUNT = 2;
+const SSR_RETRY_BASE_DELAY_MILLISECONDS = 50;
+const SSR_RETRY_MAX_DELAY_MILLISECONDS = 300;
 
 type FetchResult<D> = {
   readonly data?: D | undefined;
@@ -50,7 +49,9 @@ export async function safeCall<D>(factory: () => Promise<FetchResult<D>>): Promi
     tries < SSR_NETWORK_RETRY_COUNT;
     tries += 1
   ) {
-    await delay(Math.min(SSR_RETRY_BASE_DELAY_MS * 2 ** tries, SSR_RETRY_MAX_DELAY_MS));
+    await delay(
+      Math.min(SSR_RETRY_BASE_DELAY_MILLISECONDS * 2 ** tries, SSR_RETRY_MAX_DELAY_MILLISECONDS)
+    );
     result = await attempt(factory);
   }
   return result;

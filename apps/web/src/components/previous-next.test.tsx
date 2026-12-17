@@ -1,7 +1,7 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 
-import { derivePagination } from '@/lib/pagination';
+import { derivePagination } from '@/lib/lists/pagination';
 
 import { CARD_LIST_CLASS } from './card-list';
 import { Pagination, PreviousNext } from './previous-next';

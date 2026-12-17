@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { sortMeterOptions } from './taxonomy-data';
+import { sortMeterOptions } from './filter-options';
 
 describe('sortMeterOptions', () => {
   it('orders the standard meters by their classical order first', () => {

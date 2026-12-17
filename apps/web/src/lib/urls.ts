@@ -1,5 +1,5 @@
-import { SITE_URL } from '@/lib/constants/config';
-import { canonicalPoetFilters } from '@/lib/poet-filters';
+import { SITE_URL } from '@/env';
+import { canonicalPoetFilters } from '@/lib/poets/poet-filters';
 import {
   CDN_URL,
   FACEBOOK_SHARE_URL,

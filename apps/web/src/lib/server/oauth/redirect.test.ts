@@ -4,11 +4,14 @@ const STATE_COOKIE_NAME = 'qaf_oauth_state';
 
 beforeEach(() => {
   vi.resetModules();
-  vi.doUnmock('@/lib/constants/config');
+  vi.doUnmock('@/env');
 });
 
 async function load(isDev: boolean) {
-  vi.doMock('@/lib/constants/config', () => ({ isDev }));
+  vi.doMock('@/env', async (importOriginal) => ({
+    ...(await importOriginal<typeof import('@/env')>()),
+    IS_DEV: isDev,
+  }));
   return await import('./redirect');
 }
 

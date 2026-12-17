@@ -7,12 +7,13 @@ import { BRAND_MARKS } from '@/components/ui/brand-marks';
 import { Icon } from '@/components/ui/icon';
 import Layout from '@/layouts/layout.astro';
 import { CACHE_NONE } from '@/lib/server/cache';
-import { localized, messagesFor, pageLocale } from '@/lib/i18n/page';
+import { pathForLocale, pageLocale } from '@/lib/i18n/locales';
+import { messagesFor } from '@/lib/i18n/messages';
 import { providerConfigured } from '@/lib/server/env';
 import { resolveViewer } from '@/lib/server/session';
 import { withBrand } from '@/lib/seo/meta-text';
-import { LOGO_LINK } from '@/lib/constants/design-tokens';
-import { cn } from '@/lib/utils';
+import { LOGO_LINK } from '@/styles/design-tokens';
+import { cn } from '@/lib/class-names';
 import { DEFAULT_LOCALE } from '@qafiyah/config';
 
 export const prerender = false;
@@ -24,7 +25,7 @@ const viewer = await resolveViewer(Astro.request.headers.get('cookie'));
 if (viewer !== undefined) {
   return new Response(null, {
     status: 302,
-    headers: { Location: localized(locale, '/account'), 'Cache-Control': CACHE_NONE },
+    headers: { Location: pathForLocale(locale, '/account'), 'Cache-Control': CACHE_NONE },
   });
 }
 
@@ -44,7 +45,7 @@ const PROVIDER_CLASS = cn(
 <Layout title={TITLE} description={DESCRIPTION} robotsIndex={false} bare>
   <div class="mx-auto flex w-full max-w-(--container-form) flex-col gap-8">
     <header class="flex flex-col items-center gap-2 text-center">
-      <a href={localized(locale, '/')} class={LOGO_LINK} aria-label={messages.chrome.homeLabel}>
+      <a href={pathForLocale(locale, '/')} class={LOGO_LINK} aria-label={messages.chrome.homeLabel}>
         <Logo class="size-12" />
       </a>
       <h1 class="sr-only">{messages.pages.login.title}</h1>
@@ -74,7 +75,7 @@ const PROVIDER_CLASS = cn(
 
     <a
       class={cn(textLinkVariants({ variant: 'nav' }), 'mx-auto text-caption')}
-      href={localized(locale, '/')}
+      href={pathForLocale(locale, '/')}
     >
       {text.backHome}
     </a>

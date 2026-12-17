@@ -8,12 +8,13 @@ import { isPlainClick } from '@/components/is-plain-click';
 import { Icon } from '@/components/ui/icon';
 import { textLinkVariants } from '@/components/ui/text-link';
 import { captureEvent } from '@/lib/analytics/capture-event';
+import { WEB_API_PROXY_PREFIX } from '@/lib/api/browser-client';
 import { fetchRandomPoemSlugWithRetry } from '@/lib/api/random-poem';
-import { WEB_API_PROXY_PREFIX } from '@/lib/constants/config';
-import { localized, messagesFor } from '@/lib/i18n/page';
+import { cn } from '@/lib/class-names';
+import { pathForLocale } from '@/lib/i18n/locales';
+import { messagesFor } from '@/lib/i18n/messages';
 import { reportError } from '@/lib/observability/report-error';
 import { poemUrl } from '@/lib/urls';
-import { cn } from '@/lib/utils';
 
 import type { Locale } from '@qafiyah/config';
 import type { MouseEvent } from 'react';
@@ -52,7 +53,7 @@ export function RandomPoemButton({ locale = 'ar' }: { readonly locale?: Locale |
       setStatus({ kind: 'error' });
       return;
     }
-    window.location.href = localized(locale, poemUrl(result.value));
+    window.location.href = pathForLocale(locale, poemUrl(result.value));
   };
 
   return (
@@ -77,7 +78,7 @@ export function RandomPoemLink({ locale, status, onClick }: RandomPoemLinkProps)
   return (
     <>
       <a
-        href={localized(locale, RANDOM_POEM_HREF)}
+        href={pathForLocale(locale, RANDOM_POEM_HREF)}
         onClick={onClick}
         className={cn(
           textLinkVariants({ variant: 'nav' }),

@@ -1,4 +1,4 @@
-import { localeQuery } from '@/lib/i18n/page';
+import { localeParam } from '@/lib/i18n/locales';
 import { DEFAULT_LOCALE, type Locale } from '@qafiyah/config';
 
 import { apiServer } from './client';
@@ -12,12 +12,12 @@ export type Collection = Ok<'/collections/{slug}'>['data'];
 export const allCollections = (
   locale: Locale = DEFAULT_LOCALE
 ): Promise<Ok<'/collections'>['data']> =>
-  unwrap(() => apiServer.GET('/collections', { params: { query: localeQuery(locale) } }));
+  unwrap(() => apiServer.GET('/collections', { params: { query: localeParam(locale) } }));
 
 export const getCollection = (
   slug: CollectionSlug,
   locale: Locale = DEFAULT_LOCALE
 ): Promise<Collection | null> =>
   getInLanguageOrNull(locale, () =>
-    apiServer.GET('/collections/{slug}', { params: { path: { slug }, query: localeQuery(locale) } })
+    apiServer.GET('/collections/{slug}', { params: { path: { slug }, query: localeParam(locale) } })
   );

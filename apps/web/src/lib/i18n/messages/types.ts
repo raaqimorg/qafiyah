@@ -1,12 +1,4 @@
 import type { Broadening } from '@/components/search/broader-search';
-import type {
-  ERROR_TEXTS,
-  FEELING_TEXTS,
-  POEM_TOOLBAR_TEXTS,
-  SEARCH_TEXTS,
-  SHARE_NETWORK_NAMES,
-  SHARE_TEXTS,
-} from '@/lib/constants/copy';
 import type { Locale } from '@qafiyah/config';
 
 type PoemMeta = {
@@ -18,7 +10,79 @@ type PoemMeta = {
   readonly opening: string;
 };
 
-type TextsLike<T> = { readonly [K in keyof T]: string };
+type ErrorMessages = {
+  readonly unexpected: string;
+  readonly loadFailed: string;
+  readonly retry: string;
+  readonly goHome: string;
+  readonly supportPrefix: string;
+};
+
+type SearchMessages = {
+  readonly currentHeaderTitle: string;
+  readonly search: string;
+  readonly filtersTitle: string;
+  readonly erasLabel: string;
+  readonly metersLabel: string;
+  readonly poemTypesLabel: string;
+  readonly themesLabel: string;
+  readonly collectionsLabel: string;
+  readonly rhymesLabel: string;
+  readonly allPlaceholder: string;
+  readonly noFilterResultsText: string;
+  readonly arabicOnlyError: string;
+  readonly poemsSearchPlaceholder: string;
+  readonly maxLengthErrorTemplate: string;
+  readonly poemsSectionTitle: string;
+  readonly poetsSectionTitle: string;
+  readonly loadMorePoems: string;
+  readonly exactLabel: string;
+  readonly searching: string;
+  readonly stillTrying: string;
+};
+
+type FeelingVerseMessages = {
+  readonly copyVerse: string;
+  readonly verseCopied: string;
+};
+
+type ToolbarMessages = {
+  readonly label: string;
+  readonly fontSizeDecrease: string;
+  readonly fontSizeIncrease: string;
+  readonly spacingDecrease: string;
+  readonly spacingIncrease: string;
+  readonly hideTashkeel: string;
+  readonly copyPoem: string;
+  readonly poemCopied: string;
+  readonly copyFailed: string;
+  readonly fontSizeStatus: string;
+  readonly spacingStatus: string;
+};
+
+type ShareMessages = {
+  readonly open: string;
+  readonly close: string;
+  readonly poemTitle: string;
+  readonly poetTitle: string;
+  readonly quote: string;
+  readonly quoteTitle: string;
+  readonly x: string;
+  readonly facebook: string;
+  readonly whatsapp: string;
+  readonly telegram: string;
+  readonly image: string;
+  readonly imageFile: string;
+  readonly imageFailed: string;
+};
+
+type ShareNetworkMessages = {
+  readonly x: string;
+  readonly whatsapp: string;
+  readonly facebook: string;
+  readonly telegram: string;
+  readonly image: string;
+};
 
 export type CountKind =
   | 'eras'
@@ -223,12 +287,12 @@ export type Messages = {
   readonly account: AccountText;
   readonly count: (kind: CountKind, count: number) => string;
   readonly number: (value: number) => string;
-  readonly errors: TextsLike<typeof ERROR_TEXTS>;
-  readonly search: TextsLike<typeof SEARCH_TEXTS>;
-  readonly feelingVerse: TextsLike<typeof FEELING_TEXTS>;
-  readonly toolbar: TextsLike<typeof POEM_TOOLBAR_TEXTS>;
-  readonly share: TextsLike<typeof SHARE_TEXTS>;
-  readonly shareNetworks: TextsLike<typeof SHARE_NETWORK_NAMES>;
+  readonly errors: ErrorMessages;
+  readonly search: SearchMessages;
+  readonly feelingVerse: FeelingVerseMessages;
+  readonly toolbar: ToolbarMessages;
+  readonly share: ShareMessages;
+  readonly shareNetworks: ShareNetworkMessages;
   readonly notFound: { readonly code: string; readonly message: string };
   readonly serverError: { readonly code: string; readonly message: string };
   readonly siteName: string;

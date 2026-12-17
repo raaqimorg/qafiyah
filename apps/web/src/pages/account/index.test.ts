@@ -69,7 +69,7 @@ describe('account page', () => {
   });
 
   it('takes the docs address from the shared constant', () => {
-    expect(source).toContain("from '@/lib/constants/developer-docs'");
+    expect(source).toContain("from '@/components/prose/developer-docs'");
     expect(source).not.toContain('API_V1_PREFIX}/docs');
   });
 

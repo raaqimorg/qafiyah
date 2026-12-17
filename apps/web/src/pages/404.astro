@@ -1,7 +1,8 @@
 ---
 import { buttonVariants } from '@/components/ui/button';
 import ErrorPage from '@/components/layout/error-page.astro';
-import { localized, messagesFor, pageLocale } from '@/lib/i18n/page';
+import { pathForLocale, pageLocale } from '@/lib/i18n/locales';
+import { messagesFor } from '@/lib/i18n/messages';
 import { CACHE_NONE } from '@/lib/server/cache';
 import { poetsUrl } from '@/lib/urls';
 
@@ -14,11 +15,11 @@ Astro.response.headers.set('Cache-Control', CACHE_NONE);
 
 <ErrorPage code={code} message={message}>
   <div class="flex flex-wrap items-center justify-center gap-3">
-    <a href={localized(locale, '/')} class={buttonVariants({ wrap: true })}>
+    <a href={pathForLocale(locale, '/')} class={buttonVariants({ wrap: true })}>
       {messages.errors.goHome}
     </a>
     <a
-      href={localized(locale, poetsUrl())}
+      href={pathForLocale(locale, poetsUrl())}
       class={buttonVariants({ variant: 'outline', wrap: true })}
     >
       {messages.searchResults.browsePoets}

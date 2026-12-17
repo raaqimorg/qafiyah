@@ -54,3 +54,15 @@ export function localeRoute(pathname: string): LocaleRoute | null {
   if (path.startsWith('//')) return null;
   return isPage(path) ? { locale, path } : null;
 }
+
+export function pageLocale(locals: App.Locals): Locale {
+  return locals.locale ?? DEFAULT_LOCALE;
+}
+
+export function pathForLocale(locale: Locale, path: string): string {
+  return locale === DEFAULT_LOCALE ? path : localePath(locale, path);
+}
+
+export function localeParam(locale: Locale): { readonly locale?: Locale } {
+  return locale === DEFAULT_LOCALE ? {} : { locale };
+}

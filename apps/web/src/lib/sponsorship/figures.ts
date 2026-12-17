@@ -1,5 +1,5 @@
-import { SPONSORSHIP_PLANS } from '@/lib/constants/sponsorship';
-import SPONSORSHIP_STATS from '@/lib/constants/sponsorship-stats.json';
+import { SPONSORSHIP_PLANS } from '@/lib/sponsorship/packages';
+import SPONSORSHIP_STATS from '@/lib/sponsorship/stats.json';
 
 const { google, posthog } = SPONSORSHIP_STATS;
 

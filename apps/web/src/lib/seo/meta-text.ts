@@ -1,4 +1,4 @@
-import { SITE_NAME_AR } from '@/lib/constants/site-meta';
+import { SITE_NAME_AR } from '@/lib/seo/site';
 
 const META_DESCRIPTION_OPTIMAL_LENGTH = 300;
 

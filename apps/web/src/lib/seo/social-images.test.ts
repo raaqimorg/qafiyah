@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { DEFAULT_SOCIAL_IMAGE, LOGO_SOCIAL_IMAGE } from '@/lib/constants/site-meta';
+import { DEFAULT_SOCIAL_IMAGE, LOGO_SOCIAL_IMAGE } from '@/lib/seo/site';
 
 import { poetAvatarImage, resolveSocialImages } from './social-images';
 

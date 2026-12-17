@@ -1,7 +1,8 @@
-import { SITE_URL } from '@/lib/constants/config';
+import { SITE_URL } from '@/env';
 import { buildAlternates, type Alternate } from '@/lib/i18n/alternates';
-import { localized, messagesFor } from '@/lib/i18n/page';
-import { derivePagination } from '@/lib/pagination';
+import { pathForLocale } from '@/lib/i18n/locales';
+import { messagesFor } from '@/lib/i18n/messages';
+import { derivePagination } from '@/lib/lists/pagination';
 import {
   type BreadcrumbItem,
   buildBreadcrumbList,
@@ -91,7 +92,7 @@ export function buildTaxonomyTermView(
   const cfg = TERM_PAGE_CONFIG[section];
   const messages = messagesFor(locale);
   const text = messages.terms[section];
-  const at = (path: string) => localized(locale, path);
+  const at = (path: string) => pathForLocale(locale, path);
   const { term, cursor, page } = load;
   const poems = page.data;
   const { slug, name } = term;
@@ -173,7 +174,7 @@ export function buildTaxonomyIndexView(
   const cfg = INDEX_PAGE_CONFIG[section];
   const messages = messagesFor(locale);
   const text = messages.terms[section];
-  const at = (path: string) => localized(locale, path);
+  const at = (path: string) => pathForLocale(locale, path);
   const termsLabel = messages.count(cfg.countKind, terms.length);
   const known = terms.filter((term) => term.slug !== UNKNOWN_TERM_SLUG);
 

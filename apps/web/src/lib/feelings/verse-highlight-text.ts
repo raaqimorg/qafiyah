@@ -1,4 +1,4 @@
-import { MAX_HIGHLIGHT_TERM_LENGTH } from '@/lib/highlight';
+import { MAX_HIGHLIGHT_TERM_LENGTH } from '@/lib/poems/highlight';
 
 export function getVerseHighlightText(parts: readonly string[]): string {
   const first = (parts[0] ?? '').trim();

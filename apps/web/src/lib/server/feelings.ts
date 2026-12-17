@@ -1,4 +1,4 @@
-import { localeQuery } from '@/lib/i18n/page';
+import { localeParam } from '@/lib/i18n/locales';
 import { DEFAULT_LOCALE, type Locale } from '@qafiyah/config';
 
 import { isNotFoundStatus } from './api-error';
@@ -12,7 +12,7 @@ export type FeelingVersesPage = Ok<'/feelings/{slug}/verses'>;
 export type FeelingVerse = FeelingVersesPage['data'][number];
 
 export const allFeelings = (locale: Locale = DEFAULT_LOCALE): Promise<readonly Feeling[]> =>
-  unwrap(() => apiServer.GET('/feelings', { params: { query: localeQuery(locale) } }));
+  unwrap(() => apiServer.GET('/feelings', { params: { query: localeParam(locale) } }));
 
 export async function feelingVerses(
   slug: string,
@@ -23,7 +23,7 @@ export async function feelingVerses(
     apiServer.GET('/feelings/{slug}/verses', {
       params: {
         path: { slug },
-        query: { ...localeQuery(locale), ...(cursor === undefined ? {} : { cursor }) },
+        query: { ...localeParam(locale), ...(cursor === undefined ? {} : { cursor }) },
       },
     })
   );

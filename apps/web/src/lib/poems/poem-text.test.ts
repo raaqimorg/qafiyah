@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { formatPoemQuote, formatPoemText } from './copy';
+import { formatPoemQuote, formatPoemText } from './poem-text';
 
 describe('formatPoemQuote', () => {
   it('puts the plain poem link under the selected text after a blank line', () => {
@@ -27,7 +27,7 @@ describe('formatPoemQuote', () => {
 });
 
 describe('formatPoemText', () => {
-  it('puts each half on its own line, a blank line between verses, then the poet', () => {
+  it('puts each part on its own line, a blank line between verses, then the poet', () => {
     expect(
       formatPoemText(
         [

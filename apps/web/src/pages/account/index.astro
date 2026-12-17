@@ -12,17 +12,18 @@ import { NEW_TAB_LINK, NewTabIcon } from '@/components/ui/new-tab';
 import { textLinkVariants } from '@/components/ui/text-link';
 import Layout from '@/layouts/layout.astro';
 import { buildAlternates } from '@/lib/i18n/alternates';
-import { API_DOCS_URL } from '@/lib/constants/developer-docs';
-import { localized, messagesFor, pageLocale } from '@/lib/i18n/page';
+import { API_DOCS_URL } from '@/components/prose/developer-docs';
+import { pathForLocale, pageLocale } from '@/lib/i18n/locales';
+import { messagesFor } from '@/lib/i18n/messages';
 import { accountFetch } from '@/lib/server/account-client';
 import { CACHE_NONE } from '@/lib/server/cache';
 import { clearNewKeyCookie, readNewKeyCookie } from '@/lib/server/new-key-cookie';
 import { resolveViewer } from '@/lib/server/session';
-import { initialOf } from '@/lib/viewer-cache';
+import { initialOf } from '@/lib/account/cached-user';
 import { withBrand } from '@/lib/seo/meta-text';
 import { publishedLocales } from '@/lib/server/published-locales';
-import { HEADING, LIST_ROW, PAGE_SPACE, PROSE } from '@/lib/constants/design-tokens';
-import { cn } from '@/lib/utils';
+import { HEADING, LIST_ROW, PAGE_SPACE, PROSE } from '@/styles/design-tokens';
+import { cn } from '@/lib/class-names';
 import { cardVariants } from '@/components/ui/card';
 import { DEFAULT_LOCALE, MAX_ACTIVE_API_KEYS_PER_USER } from '@qafiyah/config';
 
@@ -41,7 +42,7 @@ const viewer = await resolveViewer(Astro.request.headers.get('cookie'));
 if (viewer === undefined) {
   return new Response(null, {
     status: 302,
-    headers: { Location: localized(locale, '/login'), 'Cache-Control': CACHE_NONE },
+    headers: { Location: pathForLocale(locale, '/login'), 'Cache-Control': CACHE_NONE },
   });
 }
 

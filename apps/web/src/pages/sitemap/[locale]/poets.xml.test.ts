@@ -11,7 +11,7 @@ vi.mock('@/lib/server/poets', () => ({
   })),
 }));
 
-import { SITE_URL } from '@/lib/constants/config';
+import { SITE_URL } from '@/env';
 import { poetAvatarUrl } from '@/lib/urls';
 import { fakeContext } from '@/test/context';
 

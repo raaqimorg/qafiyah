@@ -1,15 +1,16 @@
 ---
 import { CardListSection } from '@/components/card-list';
-import { PAGE_SPACE } from '@/lib/constants/design-tokens';
-import { cn } from '@/lib/utils';
+import { PAGE_SPACE } from '@/styles/design-tokens';
+import { cn } from '@/lib/class-names';
 import { poemSlugSchema } from '@/lib/api/brands';
 import * as v from 'valibot';
 import { PreviousNext } from '@/components/previous-next';
 import { PoemDisplay } from '@/components/poem/poem-display';
 import { textLinkVariants } from '@/components/ui/text-link';
 import Layout from '@/layouts/layout.astro';
-import { islandLocale, localized, messagesFor, pageLocale } from '@/lib/i18n/page';
-import { cleanPoemTitle } from '@/lib/poem-title';
+import { localeParam, pathForLocale, pageLocale } from '@/lib/i18n/locales';
+import { messagesFor } from '@/lib/i18n/messages';
+import { cleanPoemTitle } from '@/lib/poems/poem-title';
 import { knownTermName } from '@/lib/seo/meta-text';
 import { buildPoemLayout } from '@/lib/seo/poem-page';
 import { CACHE_HTML } from '@/lib/server/cache';
@@ -26,7 +27,7 @@ const [detail, translationLocales] = await Promise.all([getPoem(slug, locale), p
 if (!detail) return Astro.rewrite('/404');
 const moved = movedPoemPath(slug, detail);
 if (moved) {
-  const redirect = Astro.redirect(localized(locale, moved), 301);
+  const redirect = Astro.redirect(pathForLocale(locale, moved), 301);
   redirect.headers.set('Cache-Control', CACHE_HTML);
   return redirect;
 }
@@ -49,7 +50,7 @@ const relatedItems = (poem.relatedPoems ?? []).map((item) => ({
   title: item.title,
   subtitle: item.poet.name,
   era: knownTermName(item.era),
-  href: localized(locale, poemUrl(item.slug)),
+  href: pathForLocale(locale, poemUrl(item.slug)),
 }));
 ---
 
@@ -78,7 +79,7 @@ const relatedItems = (poem.relatedPoems ?? []).map((item) => ({
           {messages.poem.variantOf}{' '}
           <a
             class={textLinkVariants({ variant: 'subtle' })}
-            href={localized(locale, poemUrl(poem.variantOf.slug))}
+            href={pathForLocale(locale, poemUrl(poem.variantOf.slug))}
           >
             {poem.variantOf.title}
           </a>
@@ -96,7 +97,7 @@ const relatedItems = (poem.relatedPoems ?? []).map((item) => ({
       <div class="flex w-full max-w-(--container-reading) flex-col items-center gap-10">
         <PoemDisplay
           client:idle
-          {...islandLocale(locale)}
+          {...localeParam(locale)}
           title={cleanPoemTitle(poem.title)}
           poet={poem.poet}
           era={poem.era}
@@ -105,7 +106,7 @@ const relatedItems = (poem.relatedPoems ?? []).map((item) => ({
           verses={poem.verses}
           verseCount={poem.verseCount}
           poemType={poem.poemType}
-          poemPath={localized(locale, poemUrl(slug))}
+          poemPath={pathForLocale(locale, poemUrl(slug))}
         />
       </div>
       {poem.translation && (

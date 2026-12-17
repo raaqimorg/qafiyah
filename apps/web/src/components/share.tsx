@@ -16,14 +16,14 @@ import { Button, buttonVariants } from '@/components/ui/button';
 import { cardVariants } from '@/components/ui/card';
 import { Icon } from '@/components/ui/icon';
 import { NEW_TAB_LINK, NewTabIcon } from '@/components/ui/new-tab';
+import { SITE_URL } from '@/env';
 import { captureEvent } from '@/lib/analytics/capture-event';
-import { SITE_URL } from '@/lib/constants/config';
-import { HEADING } from '@/lib/constants/design-tokens';
+import { cn } from '@/lib/class-names';
 import { MessagesProvider, useMessages } from '@/lib/i18n/messages-context';
 import { reportError } from '@/lib/observability/report-error';
+import { drawVerseCard, type VerseCardText } from '@/lib/poems/verse-image';
 import { shareIntent, type ShareNetwork } from '@/lib/urls';
-import { cn } from '@/lib/utils';
-import { drawVerseCard, type VerseCardText } from '@/lib/verse-image';
+import { HEADING } from '@/styles/design-tokens';
 import { LOCALES, type Locale } from '@qafiyah/config';
 
 const SHARE_NETWORKS = [

@@ -1,13 +1,13 @@
 import * as v from 'valibot';
 
-import { SITE_URL } from '@/lib/constants/config';
+import { SITE_URL } from '@/env';
 import {
   GITHUB_REPO_URL,
   SITE_LOGO_PATH,
   SITE_NAME_AR,
   TELEGRAM_HANDLE_URL,
   X_HANDLE_URL,
-} from '@/lib/constants/site-meta';
+} from '@/lib/seo/site';
 
 import { absoluteUrl, parseNode, withContext, type JsonLdDocument } from './document';
 

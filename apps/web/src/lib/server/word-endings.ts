@@ -1,4 +1,4 @@
-import { localeQuery } from '@/lib/i18n/page';
+import { localeParam } from '@/lib/i18n/locales';
 import { DEFAULT_LOCALE, type Locale } from '@qafiyah/config';
 
 import { isNotFoundStatus } from './api-error';
@@ -14,7 +14,7 @@ export type WordEndingWordsPage = Ok<'/word-endings/{slug}/words'>;
 export const oneLetterEndings = (
   locale: Locale = DEFAULT_LOCALE
 ): Promise<readonly WordEndingSummary[]> =>
-  unwrap(() => apiServer.GET('/word-endings', { params: { query: localeQuery(locale) } }));
+  unwrap(() => apiServer.GET('/word-endings', { params: { query: localeParam(locale) } }));
 
 export async function wordEndingSlugs(): Promise<readonly string[]> {
   const rows = await unwrap(() => apiServer.GET('/word-endings/slugs'));
@@ -27,7 +27,7 @@ export const wordEnding = (
 ): Promise<WordEnding | null> =>
   getInLanguageOrNull(locale, () =>
     apiServer.GET('/word-endings/{slug}', {
-      params: { path: { slug }, query: localeQuery(locale) },
+      params: { path: { slug }, query: localeParam(locale) },
     })
   );
 
@@ -40,7 +40,7 @@ export async function wordEndingWords(
     apiServer.GET('/word-endings/{slug}/words', {
       params: {
         path: { slug },
-        query: { ...localeQuery(locale), ...(cursor === undefined ? {} : { cursor }) },
+        query: { ...localeParam(locale), ...(cursor === undefined ? {} : { cursor }) },
       },
     })
   );

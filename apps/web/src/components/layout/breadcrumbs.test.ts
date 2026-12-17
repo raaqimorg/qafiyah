@@ -60,6 +60,6 @@ describe('Breadcrumbs source', () => {
   it('merges its classes with cn, like every other component', () => {
     const source = readFileSync(join(import.meta.dirname, 'breadcrumbs.astro'), 'utf8');
     expect(source).not.toContain('class:list');
-    expect(source).toContain("import { cn } from '@/lib/utils';");
+    expect(source).toContain("import { cn } from '@/lib/class-names';");
   });
 });

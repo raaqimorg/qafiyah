@@ -1,8 +1,8 @@
-import { SITE_URL } from '@/lib/constants/config';
-import { type SocialImage } from '@/lib/constants/site-meta';
-import { localized, messagesFor } from '@/lib/i18n/page';
-import { derivePagination, type PaginationView } from '@/lib/pagination';
-import { NO_POET_FILTERS, type PoetFilterSelection } from '@/lib/poet-filters';
+import { SITE_URL } from '@/env';
+import { pathForLocale } from '@/lib/i18n/locales';
+import { messagesFor } from '@/lib/i18n/messages';
+import { derivePagination, type PaginationView } from '@/lib/lists/pagination';
+import { NO_POET_FILTERS, type PoetFilterSelection } from '@/lib/poets/poet-filters';
 import {
   type BreadcrumbItem,
   buildBreadcrumbList,
@@ -20,6 +20,7 @@ import {
   knownTermName,
   withBrand,
 } from '@/lib/seo/meta-text';
+import { type SocialImage } from '@/lib/seo/site';
 import { poetAvatarImage } from '@/lib/seo/social-images';
 import { poemUrl, poetsUrl, poetUrl } from '@/lib/urls';
 import { DEFAULT_LOCALE, type Locale } from '@qafiyah/config';
@@ -62,7 +63,7 @@ export function buildPoetsIndexView(input: {
   const { page, cursor, activeEra, queryFilter, eraParam, locale = DEFAULT_LOCALE } = input;
   const messages = messagesFor(locale);
   const text = messages.poets;
-  const at = (path: string): string => localized(locale, path);
+  const at = (path: string): string => pathForLocale(locale, path);
   const poets = page.data;
   const isFiltered = Boolean(activeEra ?? queryFilter);
 
@@ -167,7 +168,7 @@ function buildWorksJsonLd(poet: Poet, listedPoems: readonly PoemRow[], messages:
           '@type': 'CreativeWork',
           name: poem.title,
           description: messages.poets.workDescription(poem.title, poem.meter.name),
-          url: `${SITE_URL}${localized(messages.locale, poemUrl(poem.slug))}`,
+          url: `${SITE_URL}${pathForLocale(messages.locale, poemUrl(poem.slug))}`,
         })
       ),
       { name: messages.poets.worksName(poet.name) }
@@ -202,7 +203,7 @@ export function buildPoetLayout(input: {
   const { poet, page, filters = NO_POET_FILTERS, locale = DEFAULT_LOCALE } = input;
   const messages = messagesFor(locale);
   const text = messages.poets;
-  const at = (path: string): string => localized(locale, path);
+  const at = (path: string): string => pathForLocale(locale, path);
   const poems = page.data;
   const slug = poet.slug;
   const pag = derivePagination(page, (c) => at(poetUrl(slug, { ...filters, cursor: c })));
@@ -278,6 +279,6 @@ export function poetPoemItems(
   return poems.map((poem) => ({
     title: poem.title,
     subtitle: poem.meter.name,
-    href: localized(locale, poemUrl(poem.slug)),
+    href: pathForLocale(locale, poemUrl(poem.slug)),
   }));
 }

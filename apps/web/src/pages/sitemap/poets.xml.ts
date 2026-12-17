@@ -1,4 +1,4 @@
-import { SITE_URL } from '@/lib/constants/config';
+import { SITE_URL } from '@/env';
 import { CACHE_SITEMAP } from '@/lib/server/cache';
 import { getPoetSlugsPage } from '@/lib/server/poets';
 import { collectPagedSlugs, type SitemapEntry, urlsetXml } from '@/lib/server/sitemap';

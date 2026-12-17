@@ -1,5 +1,5 @@
 import { resolveLocale } from '@/lib/i18n/locales';
-import { localized } from '@/lib/i18n/page';
+import { pathForLocale } from '@/lib/i18n/locales';
 import { accountFetch } from '@/lib/server/account-client';
 import { CACHE_NONE } from '@/lib/server/cache';
 import { setNewKeyCookie } from '@/lib/server/new-key-cookie';
@@ -12,7 +12,7 @@ export const prerender = false;
 
 function back(locale: Locale, query = '', setCookie?: string): Response {
   const headers = new Headers({
-    Location: localized(locale, `/account${query}`),
+    Location: pathForLocale(locale, `/account${query}`),
     'Cache-Control': CACHE_NONE,
   });
   if (setCookie !== undefined) headers.set('Set-Cookie', setCookie);

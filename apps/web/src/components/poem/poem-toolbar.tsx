@@ -16,9 +16,9 @@ import { cardVariants } from '@/components/ui/card';
 import { Icon } from '@/components/ui/icon';
 import { Toolbar, ToolbarButton, ToolbarGroup } from '@/components/ui/toolbar';
 import { captureEvent } from '@/lib/analytics/capture-event';
+import { cn } from '@/lib/class-names';
 import { useMessages } from '@/lib/i18n/messages-context';
-import { POEM_SCALE, stepScale } from '@/lib/poem-scale';
-import { cn } from '@/lib/utils';
+import { POEM_SCALE, stepScale } from '@/lib/poems/poem-scale';
 import { LOCALES, type Locale } from '@qafiyah/config';
 
 const COPY_STATUS_MILLISECONDS = { copied: 2000, failed: 5000 } as const;

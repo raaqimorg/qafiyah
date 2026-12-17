@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 
-import { VIEWER_STORAGE_KEY } from '@/lib/constants/config';
+import { CACHED_USER_STORAGE_KEY } from '@/lib/account/cached-user';
 
-import { initialOf, isReady, readCachedViewer, stateFromSnapshot } from './viewer-cache';
+import { initialOf, isReady, readCachedViewer, stateFromSnapshot } from './cached-user';
 
 function storage(entries: Readonly<Record<string, string>> = {}) {
   return {
@@ -13,7 +13,7 @@ function storage(entries: Readonly<Record<string, string>> = {}) {
 describe('readCachedViewer', () => {
   it('drops a cached avatar that is not a plain base64 image, since it goes into a CSS url()', () => {
     const s = storage({
-      [VIEWER_STORAGE_KEY]: JSON.stringify({
+      [CACHED_USER_STORAGE_KEY]: JSON.stringify({
         displayName: 'x',
         avatarUrl: 'https://x.test/a.png',
         avatarData: 'data:image/png;base64,AA") , url("https://evil.test/x',
@@ -25,7 +25,7 @@ describe('readCachedViewer', () => {
 
   it('reads and normalizes a valid cached viewer', () => {
     const s = storage({
-      [VIEWER_STORAGE_KEY]: JSON.stringify({
+      [CACHED_USER_STORAGE_KEY]: JSON.stringify({
         displayName: 'أحمد',
         avatarUrl: 'https://x.test/a.png',
         avatarData: 'data:image/webp;base64,AAAA',
@@ -42,13 +42,13 @@ describe('readCachedViewer', () => {
 
   it('returns undefined for missing, corrupt, or non-object data', () => {
     expect(readCachedViewer(storage())).toBeUndefined();
-    expect(readCachedViewer(storage({ [VIEWER_STORAGE_KEY]: '{corrupt' }))).toBeUndefined();
-    expect(readCachedViewer(storage({ [VIEWER_STORAGE_KEY]: '"a string"' }))).toBeUndefined();
+    expect(readCachedViewer(storage({ [CACHED_USER_STORAGE_KEY]: '{corrupt' }))).toBeUndefined();
+    expect(readCachedViewer(storage({ [CACHED_USER_STORAGE_KEY]: '"a string"' }))).toBeUndefined();
   });
 
   it('rejects an avatarData that is not a data image', () => {
     const s = storage({
-      [VIEWER_STORAGE_KEY]: JSON.stringify({
+      [CACHED_USER_STORAGE_KEY]: JSON.stringify({
         avatarUrl: 'https://x.test/a.png',
         avatarData: 'javascript:alert(1)',
       }),
@@ -99,7 +99,7 @@ describe('stateFromSnapshot', () => {
   });
   it('maps a ready cached viewer to signed-in', () => {
     const s = storage({
-      [VIEWER_STORAGE_KEY]: JSON.stringify({
+      [CACHED_USER_STORAGE_KEY]: JSON.stringify({
         displayName: 'أ',
         avatarUrl: null,
         avatarData: null,

@@ -3,7 +3,7 @@ import { join } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
 
-import { PAGE_SPACE } from '@/lib/constants/design-tokens';
+import { PAGE_SPACE } from '@/styles/design-tokens';
 
 const SRC = join(import.meta.dirname, '..');
 const read = (file: string): string => readFileSync(join(SRC, file), 'utf8');

@@ -4,7 +4,7 @@ import {
   type SearchFilterOptions,
   sortMeterOptions,
   toSelectOptions,
-} from '@/lib/constants/taxonomy-data';
+} from '@/lib/search/filter-options';
 import { allCollections } from '@/lib/server/collections';
 import { allEras, allMeters, allPoemTypes, allRhymes, allThemes } from '@/lib/server/taxonomies';
 

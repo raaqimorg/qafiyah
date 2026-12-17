@@ -1,10 +1,10 @@
 ---
-import { HEADING, PROSE } from '@/lib/constants/design-tokens';
+import { HEADING, PROSE } from '@/styles/design-tokens';
 import { cardVariants } from '@/components/ui/card';
 import { badgeVariants } from '@/components/ui/badge';
-import { SPONSORSHIP_PLANS } from '@/lib/constants/sponsorship';
-import { bestPricePerDay, fullPricePerDay } from '@/lib/constants/sponsorship-figures';
-import { cn } from '@/lib/utils';
+import { SPONSORSHIP_PLANS } from '@/lib/sponsorship/packages';
+import { bestPricePerDay, fullPricePerDay } from '@/lib/sponsorship/figures';
+import { cn } from '@/lib/class-names';
 
 type Price = { readonly amount: string; readonly unit?: string };
 

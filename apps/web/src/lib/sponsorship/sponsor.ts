@@ -18,10 +18,7 @@ export type TextSponsor = SponsorText & {
   readonly translations?: Readonly<Partial<Record<TranslatedLocale, SponsorText>>>;
 };
 
-export type SponsorshipPlan = {
-  readonly days: number;
-  readonly priceUsd: number;
-};
+export const GITHUB_SPONSORS_URL = 'https://github.com/sponsors/raaqimorg';
 
 export const BANNER_IMAGE_SIZE = { width: 992, height: 40 } as const;
 
@@ -75,9 +72,3 @@ export const EXAMPLE_POEM = {
     ['فتُوضِحَ فالمِقراةِ لم يَعفُ رسمُها', 'لما نسجَتْها مِن جَنوبٍ وَّشَمْألِ'],
   ],
 } as const;
-
-export const SPONSORSHIP_PLANS: readonly SponsorshipPlan[] = [
-  { days: 14, priceUsd: 3_499 },
-  { days: 30, priceUsd: 4_999 },
-  { days: 45, priceUsd: 7_999 },
-];

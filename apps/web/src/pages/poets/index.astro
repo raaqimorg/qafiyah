@@ -14,13 +14,14 @@ import { buildPoetsIndexView } from '@/lib/seo/poets-page';
 import { CACHE_HTML } from '@/lib/server/cache';
 import { publishedLocales } from '@/lib/server/published-locales';
 import { buildAlternates } from '@/lib/i18n/alternates';
-import { localized, messagesFor, pageLocale } from '@/lib/i18n/page';
+import { pathForLocale, pageLocale } from '@/lib/i18n/locales';
+import { messagesFor } from '@/lib/i18n/messages';
 import { DEFAULT_LOCALE, LOCALES } from '@qafiyah/config';
 import { getPoetsPage } from '@/lib/server/poets';
 import { allEras } from '@/lib/server/taxonomies';
-import { reachedFirstPage, readCursor } from '@/lib/pagination';
+import { reachedFirstPage, readCursor } from '@/lib/lists/pagination';
 import { isCanonical, poetsUrl } from '@/lib/urls';
-import { cn } from '@/lib/utils';
+import { cn } from '@/lib/class-names';
 
 const locale = pageLocale(Astro.locals);
 const messages = messagesFor(locale);
@@ -34,7 +35,8 @@ const rawQuery = (arabicOnly ? sanitizeArabicInput(typedQuery) : typedQuery)
 const queryFilter = rawQuery || undefined;
 const eraParam = rawEra || undefined;
 const canonical = poetsUrl({ era: eraParam, q: queryFilter, cursor });
-if (!isCanonical(Astro.url, canonical)) return Astro.redirect(localized(locale, canonical), 301);
+if (!isCanonical(Astro.url, canonical))
+  return Astro.redirect(pathForLocale(locale, canonical), 301);
 
 const [eras, data, locales] = await Promise.all([
   allEras(locale),
@@ -45,7 +47,7 @@ const activeEra = rawEra ? eras.find((era) => era.slug === rawEra) : undefined;
 if (rawEra && !activeEra) return Astro.rewrite('/404');
 if (!data) return Astro.rewrite('/404');
 if (reachedFirstPage(cursor, data)) {
-  return Astro.redirect(localized(locale, poetsUrl({ era: eraParam, q: queryFilter })), 301);
+  return Astro.redirect(pathForLocale(locale, poetsUrl({ era: eraParam, q: queryFilter })), 301);
 }
 Astro.response.headers.set('Cache-Control', CACHE_HTML);
 
@@ -65,12 +67,12 @@ const {
 const chips = [
   {
     label: messages.search.allPlaceholder,
-    href: localized(locale, poetsUrl({ q: queryFilter })),
+    href: pathForLocale(locale, poetsUrl({ q: queryFilter })),
     isActive: !activeEra,
   },
   ...eras.map((era) => ({
     label: era.name,
-    href: localized(locale, poetsUrl({ era: era.slug, q: queryFilter })),
+    href: pathForLocale(locale, poetsUrl({ era: era.slug, q: queryFilter })),
     isActive: era.slug === activeEra?.slug,
   })),
 ];
@@ -79,7 +81,7 @@ const chips = [
 <Layout
   title={title}
   description={description}
-  canonical={localized(locale, canonical)}
+  canonical={pathForLocale(locale, canonical)}
   alternates={buildAlternates(canonical, locales)}
   robotsIndex={!isFiltered}
   prevUrl={pag.prevUrl}
@@ -90,7 +92,7 @@ const chips = [
   <ListPageBody heading={heading} items={items} emptyText={emptyText} pagination={pag}>
     <form
       method="GET"
-      action={localized(locale, '/poets')}
+      action={pathForLocale(locale, '/poets')}
       role="search"
       aria-label={messages.search.search}
       data-any-script={arabicOnly ? undefined : ''}
@@ -134,7 +136,7 @@ const chips = [
           </Button>
           {queryFilter && (
             <a
-              href={localized(locale, poetsUrl({ era: eraParam }))}
+              href={pathForLocale(locale, poetsUrl({ era: eraParam }))}
               aria-label={messages.poets.clearSearch}
               class={cn(buttonVariants({ variant: 'plain', size: 'icon' }), SEARCH_FIELD.end)}
             >
