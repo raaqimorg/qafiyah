@@ -82,7 +82,7 @@ Forms at each boundary:
 | color scheme             | The light, dark, or system look that a visitor picks. The UI label is "Theme", and the stored key is `theme`.                           | theme (for light and dark)                         |
 | request limit            | A rate limit with its unit: hourly, per second, or hourly for one IP address.                                                           | requests, burst, ceiling (alone), quota            |
 | short link               | An outbound redirect such as `/go/x`.                                                                                                   | go (as a module)                                   |
-| gateway                  | The nginx service in front of the web and the API.                                                                                      | edge (for anything but Cloudflare)                 |
+| gateway                  | The nginx service with the web application firewall in front of everything. It passes every request to the website.                     | edge (for anything but Cloudflare)                 |
 | snapshot                 | A versioned data set in R2.                                                                                                             | snapshot (for a file writer or a state diff)       |
 | reindex                  | Write every document of the corpus into a new index directory.                                                                          | rebuild                                            |
 
