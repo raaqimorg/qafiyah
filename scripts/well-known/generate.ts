@@ -35,7 +35,7 @@ process.exit(
   await writeOrCheckGeneratedFile({
     out: OUT,
     rendered,
-    summary: 'llms.txt / robots.txt / security.txt templates for the web app',
+    summary: 'llms.txt / robots.txt / security.txt templates for the website',
     remedy: ['Run: bun run well-known:generate, then review the diff.'],
     check: process.argv.includes('--check'),
   })
