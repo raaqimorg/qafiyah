@@ -26,9 +26,9 @@ data_check_name db "${folder}"
 git fetch --quiet origin
 target_sha="$(git rev-parse origin/main)"
 require_images "${target_sha}"
-verified="$(verify_images "${target_sha}" api search-indexer)"
+verified="$(verify_images "${target_sha}" api search-indexer web)"
 
-echo "→ Pulling the api and search-indexer images of origin/main, then restoring ${folder} beside ${REMOTE_HOST}'s corpus database, reindexing search from it, and swapping it in (the API keeps serving; qafiyah_accounts is untouched)."
+echo "→ Pulling the api, search-indexer, and web images of origin/main, then restoring ${folder} beside ${REMOTE_HOST}'s corpus database, reindexing search from it, swapping it in, replacing api and web, and purging Cloudflare (the API keeps serving; qafiyah_accounts is untouched)."
 if [[ "$assume_yes" != true ]]; then
   read -r -p "  Continue? [y/N] " reply
   [[ "$reply" =~ ^[Yy]$ ]] || { echo "  aborted"; exit 1; }
@@ -49,13 +49,15 @@ git reset --hard "$target_sha"
 pull_verified_images "$target_sha" "${verified_images[@]}"
 ./scripts/db/restore-and-swap.sh "${folder}"
 rollout api
+rollout web
 tag_db_container "$(docker compose ps -q db)"
+purge_cloudflare_cache
 echo ""
 echo "=== prod status ==="
 docker compose ps
 echo ""
 echo "✓ restored ${folder} ($(git rev-parse --short HEAD))"
 REMOTE
-} | remote_exec ./scripts/lib/tag-db-container.sh ./scripts/lib/rollout.sh ./scripts/lib/pull-images.sh
+} | remote_exec ./scripts/lib/tag-db-container.sh ./scripts/lib/rollout.sh ./scripts/lib/pull-images.sh ./scripts/lib/purge-cloudflare.sh
 
 check_public_health

@@ -74,19 +74,20 @@ Build it from the commit that you deploy. A change to the search analysis change
 A normal deploy keeps the data volume. So a new dump in the R2 bucket `qafiyah-data` has no effect until it is restored.
 
 ```bash
-bun run db:reseed 0047_25_10_2026   # syncs to origin/main, pulls the api and search-indexer images, restores the named dump, installs or builds its search index, swaps it in, starts the new api
+bun run db:reseed 0047_25_10_2026   # syncs to origin/main, pulls the api, search-indexer, and web images, restores the named dump, installs or builds its search index, swaps it in, starts the new api and web, purges Cloudflare
 ```
 
 It replaces only the corpus database (`qafiyah`). It does not touch `qafiyah_accounts`. It does these steps:
 
 1. It downloads the named dump from R2 to the server, and deletes every other dump there (`scripts/db/use-dump.sh`).
-2. It pulls the `api` and `search-indexer` images of `origin/main`, while the old stack serves. The Images run of that commit must have passed.
+2. It pulls the `api`, `search-indexer`, and `web` images of `origin/main`, while the old stack serves. The Images run of that commit must have passed.
 3. It checks that the disk can hold a second copy of the corpus, and stops if not.
 4. It restores the dump into `qafiyah_next`, while the API keeps serving `qafiyah` (#322). The restore runs the scripts of the synced checkout, not the scripts that the container started with (#209).
 5. It swaps in the prebuilt search index of the dump from the bucket, or builds it from `qafiyah_next` on the server when the bucket has none, while the old API serves.
 6. It swaps the two databases in one transaction, and drops the old one. The queries that run at that moment fail. A request that needs a new connection waits through the swap (#330).
-7. It rolls the API to the new build, as a deploy does.
-8. It ends with the same public health check as the deploy.
+7. It rolls `api` and `web` to the new build, as a deploy does. The new `web` starts with an empty nginx page cache, so no page keeps the old data.
+8. It purges the Cloudflare cache, as a deploy does. If the purge fails, it exits with an error. Then purge everything in the Cloudflare dashboard at once.
+9. It ends with the same public health check as the deploy.
 
 The dump folder name is required, so a rollback is the same command with an older name. It needs the `DATA_*` values in `secrets/prod.enc.env` (the read-only token). It asks for confirmation, unless you run it with `-y`. For details, see `docs/deployment/environments.md`.
 
@@ -94,7 +95,7 @@ The dump folder name is required, so a rollback is the same command with an olde
 
 1. Release the version that holds the code for the new dump into `main` (step 0), and let CI and the Images run pass.
 2. Run `bun run db:reseed <dump-folder>`. Between the database swap and the end of its API rollout (about a minute), the old API serves the new data. If the old API cannot read the new schema, its queries fail for that minute.
-3. Run `bun run deploy` to roll out `web`. It also replaces `api` with the same build. No separate reindex is necessary, because the reseed already reindexed with the new indexer.
+3. Run `bun run deploy` to roll out `mcp` and any changed gateway configuration, and to record the deployed commit. It also replaces `api` and `web` with the same build. No separate reindex is necessary, because the reseed already reindexed with the new indexer.
 4. Verify with `bun run api:conformance prod`. The home page's search filters read their options and counts from the API, so they follow the new dump automatically.
 
 ## 4. Reindex only (no data change)

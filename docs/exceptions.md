@@ -45,7 +45,7 @@ These departures are not approved yet. A full scan found them on 2026-09-24. The
 ### Deploys run an uploaded shell script over SSH, with a custom rollout
 
 - **What:** `bun run deploy` joins shell files, uploads them over SSH to a temporary file on the host, and runs that file there with stdin from `/dev/null`. It runs `git reset --hard` and pulls the GHCR images of the commit (#488). It rolls replicas with a custom `rollout()`.
-- **Where:** `scripts/deploy/vps.sh`, `scripts/lib/remote.sh`, `scripts/lib/rollout.sh`, `scripts/db/reseed.sh`, `scripts/search/reindex-prod.sh`, `.claude/skills/deploy/SKILL.md`, `docs/deployment/architecture.md`
+- **Where:** `scripts/deploy/vps.sh`, `scripts/lib/remote.sh`, `scripts/lib/rollout.sh`, `scripts/lib/purge-cloudflare.sh`, `scripts/db/reseed.sh`, `scripts/search/reindex-prod.sh`, `.claude/skills/deploy/SKILL.md`, `docs/deployment/architecture.md`
 - **Why it's unusual:** `rollout()` copies the docker-rollout plugin, with fixed timings: a health deadline of 150 seconds, and a settle time of 7 seconds. A rollback still means a revert of `main`, though the images of every commit stay in GHCR.
 - **Normal approach:** the VPS runs `docker compose pull` and `docker rollout` (or Kamal), and a rollback redeploys the previous tag.
 - **Status:** Needs review
@@ -639,7 +639,7 @@ Paths are relative to `apps/web/src/` unless they start at the repo root.
 
 ### The nav account control renders before hydration from client-side hints
 
-- **What:** `user-init.astro` reads the `qafiyah_signed_in=1` signed-in hint cookie (not HttpOnly) and the cached user in localStorage (`qafiyah:current-user`, which holds a 48px data-URL avatar). Then it sets `data-user` and `--user-avatar` on `<html>`, before the first paint. The server-rendered markup has the link for a signed-in user and a skeleton, and CSS picks one.
+- **What:** `user-init.astro` reads the `qafiyah_signed_in=1` signed-in hint cookie (not HttpOnly) and the cached user in localStorage (`qafiyah:current-user`, which holds a 48px data-URL avatar). `account/current-user.ts` fetches the avatar again once a day, because GitHub keeps the same URL for a new picture. Then it sets `data-user` and `--user-avatar` on `<html>`, before the first paint. The server-rendered markup has the link for a signed-in user and a skeleton, and CSS picks one.
 - **Where:** `components/layout/user-init.astro`, `components/layout/account-control.tsx`
 - **Why:** pages are cached without cookies, so the server render cannot know the user. With this, the control never flashes or moves the navigation.
   - The hint cookie is set at sign-in, cleared at sign-out, and synced again by `account-control.tsx` from `/api/me`. Keep those states rendering the same markup on the server and on hydration.

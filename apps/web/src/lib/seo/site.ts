@@ -1,11 +1,16 @@
+import appleTouchIcon from '@/assets/images/apple-touch-icon.png';
+import wordmarkUrl from '@/assets/images/logo.svg?url';
+import openGraphImage from '@/assets/images/open-graph.png';
+import organizationLogo from '@/assets/images/organization-logo.png';
 import { DEFAULT_LOCALE } from '@qafiyah/config';
 
 export const SITE_NAME_AR = 'قافية';
 export const SITE_NAME_EN = 'Qafiyah';
 
-const OPEN_GRAPH_URL_PATH = '/open-graph.png';
-export const SITE_LOGO_PATH = '/organization-logo.png';
-export const SITE_WORDMARK_PATH = '/logo.svg';
+const OPEN_GRAPH_URL_PATH = openGraphImage.src;
+export const SITE_LOGO_PATH = organizationLogo.src;
+export const SITE_WORDMARK_PATH = wordmarkUrl;
+export const APPLE_TOUCH_ICON_PATH = appleTouchIcon.src;
 
 export const SITE_TAGLINE_AR = 'مرجع الشعر العربي';
 const SITE_TITLE = `${SITE_NAME_AR} | ${SITE_TAGLINE_AR}`;

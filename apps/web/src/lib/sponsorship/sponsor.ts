@@ -1,3 +1,14 @@
+import appExample from '@/assets/images/sponsorship/app.png';
+import bookstoreExample from '@/assets/images/sponsorship/bookstore.png';
+import channelExample from '@/assets/images/sponsorship/channel.png';
+import courseExample from '@/assets/images/sponsorship/course.png';
+import newsletterExample from '@/assets/images/sponsorship/newsletter.png';
+import perfumeExample from '@/assets/images/sponsorship/perfume.png';
+import podcastExample from '@/assets/images/sponsorship/podcast.png';
+import publisherExample from '@/assets/images/sponsorship/publisher.png';
+import shopExample from '@/assets/images/sponsorship/shop.png';
+import websiteExample from '@/assets/images/sponsorship/website.png';
+
 import type { TranslatedLocale } from '@/lib/i18n/locales';
 
 export type ImageSponsor = {
@@ -38,30 +49,30 @@ export const CURRENT_SPONSOR: ImageSponsor | TextSponsor | undefined = {
 export const EXAMPLE_SPONSORS: readonly ImageSponsor[] = [
   {
     name: 'دار المثال للنشر',
-    image: '/sponsorship/examples/publisher.png',
+    image: publisherExample.src,
     url: 'https://example.com',
   },
   {
     name: 'بودكاست المثال',
-    image: '/sponsorship/examples/podcast.png',
+    image: podcastExample.src,
     url: 'https://example.com',
   },
-  { name: 'قناة المثال', image: '/sponsorship/examples/channel.png', url: 'https://example.com' },
-  { name: 'موقع المثال', image: '/sponsorship/examples/website.png', url: 'https://example.com' },
-  { name: 'تطبيق المثال', image: '/sponsorship/examples/app.png', url: 'https://example.com' },
+  { name: 'قناة المثال', image: channelExample.src, url: 'https://example.com' },
+  { name: 'موقع المثال', image: websiteExample.src, url: 'https://example.com' },
+  { name: 'تطبيق المثال', image: appExample.src, url: 'https://example.com' },
   {
     name: 'مكتبة المثال',
-    image: '/sponsorship/examples/bookstore.png',
+    image: bookstoreExample.src,
     url: 'https://example.com',
   },
-  { name: 'دورة المثال', image: '/sponsorship/examples/course.png', url: 'https://example.com' },
-  { name: 'متجر المثال', image: '/sponsorship/examples/shop.png', url: 'https://example.com' },
+  { name: 'دورة المثال', image: courseExample.src, url: 'https://example.com' },
+  { name: 'متجر المثال', image: shopExample.src, url: 'https://example.com' },
   {
     name: 'نشرة المثال',
-    image: '/sponsorship/examples/newsletter.png',
+    image: newsletterExample.src,
     url: 'https://example.com',
   },
-  { name: 'عطور المثال', image: '/sponsorship/examples/perfume.png', url: 'https://example.com' },
+  { name: 'عطور المثال', image: perfumeExample.src, url: 'https://example.com' },
 ];
 
 export const EXAMPLE_POEM = {
