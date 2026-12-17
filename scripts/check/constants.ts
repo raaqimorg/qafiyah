@@ -124,7 +124,7 @@ const PINNED: readonly { constant: string; value: string; files: readonly string
   {
     constant: 'API_RANDOM_POEM_PATH',
     value: `'${API_RANDOM_POEM_PATH.slice(API_V1_PREFIX.length + 1)}'`,
-    files: ['apps/web/src/lib/api/proxy-allowlist.ts'],
+    files: ['apps/web/src/lib/api/proxy/allowlist.ts'],
   },
   {
     constant: 'PRODUCTION_DOMAIN',
