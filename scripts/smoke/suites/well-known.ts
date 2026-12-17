@@ -42,7 +42,7 @@ export const wellKnownProbes: readonly Probe[] = [
     note: 'api llms.txt has no placeholder',
     host: 'api',
     expect: 'ok',
-    checks: [notContainsText('{BASE}')],
+    checks: [notContainsText('{API_V1_URL}')],
     surfaces: ALL_SURFACES,
   },
   {
