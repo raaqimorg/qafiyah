@@ -7,7 +7,6 @@ ENV NODE_ENV=production
 FROM base AS deps
 COPY package.json bun.lock ./
 COPY apps/web/package.json apps/web/package.json
-COPY packages/tsconfig/package.json packages/tsconfig/package.json
 RUN bun install --frozen-lockfile
 
 FROM deps AS build
@@ -27,16 +26,13 @@ RUN --mount=type=secret,id=sentry_auth_token \
 FROM base AS prod-deps
 COPY package.json bun.lock ./
 COPY apps/web/package.json apps/web/package.json
-COPY packages/tsconfig/package.json packages/tsconfig/package.json
 RUN bun install --frozen-lockfile --production --ignore-scripts --linker hoisted --filter @qafiyah/web
-COPY packages ./packages
 
 FROM oven/bun:1.4.3-alpine AS serve
 RUN apk add --no-cache nginx tini && apk upgrade --no-cache libssl3 libcrypto3
 WORKDIR /app
 COPY --from=build     /app/apps/web/dist  ./apps/web/dist
 COPY --from=prod-deps /app/node_modules   ./node_modules
-COPY --from=prod-deps /app/packages       ./packages
 COPY apps/web/nginx.conf /etc/nginx/nginx.conf
 COPY apps/web/nginx-security-headers.conf /etc/nginx/nginx-security-headers.conf
 COPY apps/web/nginx-csp.conf /etc/nginx/nginx-csp.conf

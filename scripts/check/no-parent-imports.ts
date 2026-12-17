@@ -8,7 +8,7 @@ import { reportViolations } from '../lib/report';
 import { ROOT } from '../lib/root';
 import { walkFiles } from '../lib/walk';
 
-const SCAN_ROOTS = ['apps', 'packages'];
+const SCAN_ROOTS = ['apps'];
 
 type Violation = { file: string; line: number; spec: string };
 
@@ -29,10 +29,7 @@ process.exit(
   reportViolations({
     title: 'Parent-relative imports detected:',
     lines: violations.map((v) => `${v.file}:${v.line}  "${v.spec}"`),
-    rule: [
-      'Rule: no "../" imports. Use sibling "./" imports or the "@/" alias in apps.',
-      'For packages/*, flatten the directory so all imports stay sibling-only.',
-    ],
+    rule: ['Rule: no "../" imports. Use sibling "./" imports or the "@/" alias in apps.'],
     ok: 'No parent-relative imports.',
   })
 );

@@ -106,11 +106,11 @@ There are three independent stores, with different roles:
 | `apps/api`            | Rust                                               | `crates/search`, `crates/corpus` |
 | `apps/search-indexer` | Rust                                               | `crates/search`, `crates/corpus` |
 | `apps/mcp`            | Rust                                               | nothing                          |
-| `apps/web`            | TypeScript (Astro + React)                         | `packages/tsconfig`, `config.ts` |
+| `apps/web`            | TypeScript (Astro + React)                         | `config.ts`                      |
 | `apps/edge-gateway`   | nginx config                                       | nothing                          |
 | `apps/observability`  | Prometheus, Loki, Tempo, Alloy, and Grafana config | nothing                          |
 
-- Turborepo runs the TypeScript workspace (`apps/*` and `packages/*`).
+- Turborepo runs the TypeScript workspace (`apps/*`).
 - A separate Cargo workspace covers the Rust side (`apps/api`, `apps/search-indexer`, `apps/mcp`, `crates/search`, `crates/corpus`).
 - `apps/edge-gateway` is configuration only, with no build step: an nginx image and a template override.
 - `apps/observability` is also configuration only: the Prometheus, Loki, Tempo, Alloy, and Grafana images, with their configuration and dashboards.

@@ -39,7 +39,7 @@
     "db:reseed": "./scripts/db/reseed.sh",
     "db:reset": "./scripts/dev/db-reset.sh",
     "db:up": "./scripts/dev/db-up.sh",
-    "depcruise": "bunx --bun depcruise --config .dependency-cruiser.cjs apps packages",
+    "depcruise": "bunx --bun depcruise --config .dependency-cruiser.cjs apps",
     "deploy": "./scripts/deploy/vps.sh",
     "dev": "bun scripts/dev/run.ts",
     "dev:preflight": "bun scripts/dev/preflight.ts",
@@ -110,8 +110,7 @@
     "bun": ">=1"
   },
   "workspaces": [
-    "apps/*",
-    "packages/*"
+    "apps/*"
   ],
   "overrides": {
     "yaml": "^2.9.1",
