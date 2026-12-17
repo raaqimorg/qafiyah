@@ -24,7 +24,7 @@ export async function findPublishedLocales(): Promise<readonly TranslatedLocale[
   if (result.data === undefined) {
     failedAt = Date.now();
     reportError('published locales failed', result.error, {
-      feature: 'translations',
+      feature: 'locales',
       tags: { surface: 'server' },
     });
     return lastKnown?.locales ?? null;

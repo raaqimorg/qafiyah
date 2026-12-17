@@ -48,7 +48,7 @@ export function RandomPoemButton({ locale = 'ar' }: { readonly locale?: Locale |
       console.error('fetchRandomPoemSlug failed', result.error);
       reportError('fetchRandomPoemSlug failed', result.error, {
         feature: 'random-poem',
-        tags: { surface: 'client', kind: result.error.kind },
+        tags: { surface: 'client', error_kind: result.error.kind },
       });
       setStatus({ kind: 'error' });
       return;

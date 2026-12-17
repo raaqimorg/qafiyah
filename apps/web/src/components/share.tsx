@@ -70,7 +70,7 @@ function useVerseImage(
       },
       (error) => {
         reportError('drawVerseCard failed', error, {
-          feature: 'share-image',
+          feature: 'verse-image',
           tags: { surface: 'client' },
         });
         if (isCurrent) setDrawn({ key, verseImage: { kind: 'failed' } });
@@ -117,7 +117,7 @@ export function ShareImageRow({ verseImage }: { readonly verseImage: VerseImageS
         size="lg"
         onClick={() => {
           if (verseImage.kind !== 'ready') return;
-          captureEvent('shared', { network: 'image' });
+          captureEvent('content_shared', { network: 'image' });
           void shareFile(verseImage.file);
         }}
         aria-disabled={verseImage.kind !== 'ready'}
@@ -192,7 +192,7 @@ export function ShareSheet({ ref, title, text, path, image }: ShareSheetProps) {
                 {...NEW_TAB_LINK}
                 aria-label={messages.share[network]}
                 className={SHARE_ROW}
-                onClick={() => captureEvent('shared', { network })}
+                onClick={() => captureEvent('content_shared', { network })}
               >
                 <Icon icon={BRAND_MARKS[network]} />
                 <span>{messages.shareNetworks[network]}</span>

@@ -39,16 +39,16 @@ function searchCompletedProperties(completion: SearchCompletion): Properties {
   const hasResults = completion.poemResultCount + completion.poetResultCount > 0;
   const query = completion.query.trim();
   return {
-    poem_results: completion.poemResultCount,
-    poet_results: completion.poetResultCount,
+    poem_result_count: completion.poemResultCount,
+    poet_result_count: completion.poetResultCount,
     has_results: hasResults,
-    exact: completion.exact,
-    era_filters: completion.eras.length,
-    meter_filters: completion.meters.length,
-    rhyme_filters: completion.rhymes.length,
-    theme_filters: completion.themes.length,
-    poem_type_filters: completion.poemTypes.length,
-    collection_filters: completion.collections.length,
+    is_exact: completion.exact,
+    era_filter_count: completion.eras.length,
+    meter_filter_count: completion.meters.length,
+    rhyme_filter_count: completion.rhymes.length,
+    theme_filter_count: completion.themes.length,
+    poem_type_filter_count: completion.poemTypes.length,
+    collection_filter_count: completion.collections.length,
     ...(hasResults || query === '' ? {} : { query }),
   };
 }

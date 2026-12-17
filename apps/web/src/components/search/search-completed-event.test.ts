@@ -24,16 +24,16 @@ describe('searchCompletedEvent', () => {
 
   it('counts the results and each filter kind', () => {
     expect(searchCompletedEvent(null, true, SEARCH)?.properties).toEqual({
-      poem_results: 12,
-      poet_results: 1,
+      poem_result_count: 12,
+      poet_result_count: 1,
       has_results: true,
-      exact: false,
-      era_filters: 1,
-      meter_filters: 0,
-      rhyme_filters: 0,
-      theme_filters: 2,
-      poem_type_filters: 0,
-      collection_filters: 0,
+      is_exact: false,
+      era_filter_count: 1,
+      meter_filter_count: 0,
+      rhyme_filter_count: 0,
+      theme_filter_count: 2,
+      poem_type_filter_count: 0,
+      collection_filter_count: 0,
     });
   });
 

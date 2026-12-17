@@ -6,5 +6,5 @@ import type { Theme } from './settings-schema';
 
 export function setTheme(theme: Theme): void {
   updateSettings({ theme });
-  captureEvent('setting_changed', { setting: 'theme', value: theme });
+  captureEvent('setting_changed', { setting: 'color_scheme', value: theme });
 }

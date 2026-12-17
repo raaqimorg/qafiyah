@@ -18,7 +18,7 @@ export const GET: APIRoute = async ({ locals, rewrite }) => {
     console.error('random poem redirect failed', result.error);
     reportError('random poem redirect failed', result.error, {
       feature: 'random-poem',
-      tags: { surface: 'server', kind: result.error.kind },
+      tags: { surface: 'server', error_kind: result.error.kind },
     });
     return await rewrite('/500');
   }
