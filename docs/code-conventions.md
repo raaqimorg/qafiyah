@@ -42,7 +42,8 @@ These conventions apply to every language in the repo. For rules that apply to o
   | JSON on the wire: API and MCP params and results | `camelCase`            | `poemCount`, `nextCursor`, `?userId=`               |
   | URL paths                                        | `kebab-case`           | `/v1/word-endings`                                  |
   | MCP tool names                                   | `snake_case`           | `list_poems`, `get_random_poem`                     |
-  | Postgres tables, columns, functions              | `snake_case`           | `poem_aliases`, `meter_id`                          |
+  | Postgres tables, columns, functions              | `snake_case`           | `poem_former_slugs`, `meter_id`                     |
+  | Postgres indexes                                 | `idx_<table>_<column>` | `idx_poems_variant_of_id`                           |
   | Log fields, metric names and labels              | `snake_case`           | `duration_milliseconds`, `mcp_tool_calls_total`     |
   | Search index fields and stored document keys     | `snake_case`           | `poet_poem_count`                                   |
   | Cookies                                          | `qafiyah_<snake_case>` | `qafiyah_session`, `qafiyah_signed_in`              |

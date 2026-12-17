@@ -4,7 +4,7 @@ This doc says what a poem, poet, meter, rhyme, era, theme, and collection mean i
 
 ## Vocabulary
 
-Every app, table, route, field, file, and doc uses these names. A name in the "Replaces" column must not appear in new code. Until its app's refactor stage renames it, an old name can still be in the code. The database keeps its old table and column names until the database stage, and the repositories map them.
+Every app, table, route, field, file, and doc uses these names. A name in the "Replaces" column must not appear in new code. Until its app's refactor stage renames it, an old name can still be in the code.
 
 Forms at each boundary:
 
@@ -156,20 +156,23 @@ The difference between these types is structural, with one exception. `nabati` a
 
 ### Schema-only attributes
 
-Nothing in `apps/api`, `apps/web`, or `apps/search-indexer` reads this poem column. This is different from meter, rhyme, theme, era, and collection, which all have their own pages and counts. The column can be null:
+Nothing in `apps/api`, `apps/web`, or `apps/search-indexer` reads these columns. This is different from meter, rhyme, theme, era, and collection, which all have their own pages and counts. Each can be null, except the two booleans:
 
-- `genre_id` (`genres`): `shir` شعر, `khatira` خاطرة.
+- `poems.genre_id` (`genres`): `shir` شعر, `khatira` خاطرة.
+- `poets.gender_id` (`genders`) and `poets.nation_id` (`nations`).
+- `poets.name_en`, `birth_ce`, `death_ce`, `birth_ah`, and `death_ah`. `scripts/corpus/translate-poets.ts` reads `name_en` and `death_ce` for its prompt only.
+- `poems.has_disputed_attribution` and `poets.has_disputed_attribution`: the attribution of the poem, or of the poet's poems, is disputed. It replaces the old `flags` value `disputed_attribution` (dump 0052). False by default. `merge_poem` and `merge_poet` keep it true when either row has it.
 
-So a change to it has no visible effect on the site today, and needs no reindex. This is a fact about the application as it is now, not a promise.
+So a change to them has no visible effect on the site today, and needs no reindex. This is a fact about the application as it is now, not a promise.
 
 ## Poet
 
 A poet has these fields:
 
 - `name` and `slug`
-- an optional `nickname` and `biography` (the column `bio`)
+- an optional `nickname` and `biography`
 - one `era`. Poems do not carry their own era.
-- `poems_count`, which is computed in advance
+- `poem_count`, which is computed in advance
 - `has_avatar`: whether an image exists for the poet. R2 serves it (see `data/avatars/README.md`).
 - `is_anonymous` (see "The unknown value" below)
 - `is_hidden` (see "Hidden poets" below)
@@ -236,9 +239,9 @@ The poem type has no unknown value. A poem that fails a structural validation pa
 
 ## Related poems
 
-Each poem has a list of up to 10 related poems, computed in advance (the `poem_relations` table: `poem_id`, `related_id`, `rank`). `refresh_poem_relations()` refreshes it before every database dump snapshot (see `data/db/MAINTAINERS_GUIDE.md`).
+Each poem has a list of up to 10 related poems, computed in advance (the `related_poems` table: `poem_id`, `related_poem_id`, `rank`). `refresh_related_poems()` refreshes it before every database dump snapshot (see `data/db/MAINTAINERS_GUIDE.md`).
 
-The generator takes its candidates from a pool (`tmp_pool` in `scripts/db/sql/refresh-poem-relations.sql`). A poem is in the pool only if it meets all of these conditions:
+The generator takes its candidates from a pool (`tmp_pool` in `scripts/db/sql/refresh-related-poems.sql`). A poem is in the pool only if it meets all of these conditions:
 
 - It is a primary عمودي (`amudi`) poem.
 - Its meter is known.
@@ -265,12 +268,12 @@ A poem is eligible when it meets all of these conditions:
 - Its poet is named (not anonymous), and is of the jahili, islami, umawi, or abbasi era.
 - It is عمودي, with at least four verses.
 - Its meter is known.
-- It has tashkeel (`has_tashkeel`, see "Tashkeel").
+- It has diacritics (`has_diacritics`, see "Diacritics").
 - It has at least one stored verse with exactly two parts, so it has a share text.
 
 `refresh_random_poem_pool()` (`scripts/db/sql/random-poem.sql`) computes the eligible set in advance, into `random_poem_pool` (`poet_rank`, `poem_id`). It runs on every restore. So a request is two index lookups (a random `poet_rank`, then a random poem of that poet), not a filter over the corpus.
 
-`?option=shareText` then takes one verse of the poem. It tries up to five poems, until the verse and the poet's name fit in 280 characters. `random_poem_json()` returns the poem's verses under the key `lines`, which the repository maps to `verses`.
+`?option=shareText` then takes one verse of the poem. It tries up to five poems, until the verse and the poet's name fit in 280 characters. `pick_random_poem()` returns the poem's verses under the key `verses`.
 
 The pool is only as current as its last refresh.
 
@@ -282,13 +285,12 @@ After such an edit on a running database, run `SELECT public.refresh_random_poem
 
 ## Popularity
 
-`poem_popularity` (`poem_id`, `viewers`) holds how many people opened each poem's page, from PostHog page views. It counts distinct people, not views, so one reader who reloads a page counts once. Bots and other hosts do not count. A poem nobody opened has no row.
+`poem_popularity` (`poem_id`, `viewer_count`) holds how many people opened each poem's page, from PostHog page views. It counts distinct people, not views, so one reader who reloads a page counts once. Bots and other hosts do not count. A poem nobody opened has no row.
 
-- `bun run corpus:pull-popularity` reads the last 365 days from PostHog (`POSTHOG_PERSONAL_API_KEY`, dev secrets only). It writes `reports/corpus/popularity/poem-popularity.sql`: one transaction that replaces every row. A page under a former slug counts for the poem it now redirects to (`poem_aliases`). It keeps the rows in `poem-popularity.json` and stops when a page reaches 50 viewers and more than ten times its last count. Check those pages in PostHog, then run it again with `--accept-jumps`.
+- `bun run corpus:pull-popularity` reads the last 365 days from PostHog (`POSTHOG_PERSONAL_API_KEY`, dev secrets only). It writes `reports/corpus/popularity/poem-popularity.sql`: one transaction that replaces every row. A page under a former slug counts for the poem it now redirects to (`poem_former_slugs`). It keeps the rows in `poem-popularity.json` and stops when a page reaches 50 viewers and more than ten times its last count. Check those pages in PostHog, then run it again with `--accept-jumps`.
 - Run it by hand now and then, apply the file to the dev database, and ship it in the next dump (the `local-db-edit` skill). It is not a scheduled job.
-- `scripts/db/sql/poem-popularity.sql` creates the table on every restore, so an older dump or the sample gets an empty table.
 - A deleted poem takes its row with it. A merge gives the kept poem the merged poem's views at the next pull, through its former slug.
-- Search uses `viewers` to order poems that match a query equally well (`docs/search.md`, "Popularity").
+- Search uses `viewer_count` to order poems that match a query equally well (`docs/search.md`, "Popularity").
 
 ## Word ending
 
@@ -301,31 +303,31 @@ A word ending page (`/words/{slug}`) lists the corpus words that end with the sa
   - The article guard keeps الله, اللهم, the relative pronouns, and dictionary words that start with الت (التقى).
   - The rule is wrong on about 1 or 2 merges in 100. Known errors: لوائه joins ائه and بطرس joins طرس, while وتارة and وصلاة stay apart. Hamza spellings stay apart too (أحلام and احلام).
 - **Ending:** the last 1 to 4 letters of a word, as spelled. ة and ه, ى and ي, and the hamza forms stay distinct. A word is longer than its ending, so a two-letter word shows only on its one-letter page.
-- **`uses` and `final_uses`:** how often the word and its prefixed forms appear in all verses, and how often as the last word of a verse. A page ranks its words by `final_uses`, then `uses`, then the word.
-- **Thresholds:** a word needs 3 uses (`MIN_WORD_USES` in `scripts/corpus/list-words.ts`), and a page needs 10 words (`min_ending_words` in `refresh_word_endings()`). On dump 0049 that gives 292,622 words and 10,316 pages.
+- **`use_count` and `final_use_count`:** how often the word and its prefixed forms appear in all verses, and how often as the last word of a verse. A page ranks its words by `final_use_count`, then `use_count`, then the word.
+- **Thresholds:** a word needs 3 uses (`MIN_WORD_USE_COUNT` in `scripts/corpus/list-words.ts`), and a page needs 10 words (`min_ending_words` in `refresh_word_endings()`). On dump 0049 that gives 292,622 words and 10,316 pages.
 - **Tables:**
-  - `words (word, uses, final_uses)`: the merged list that the job writes. The API does not read it.
+  - `words (word, use_count, final_use_count)`: the merged list that the job writes. The API does not read it.
   - `word_ending_slugs (ending, slug)`: the permanent slug of each ending. The refresh only adds rows, so a URL never moves to another ending.
-  - `word_endings (ending, slug, parent, words_count)` and `word_ending_words (ending, rank, word, uses, final_uses)`: the pages that exist now, and their ranked words. `refresh_word_endings()` rebuilds both from `words`. An ending that falls below 10 words loses its page, and its slug answers 404.
-- **Rebuild:** run `bun run corpus:list-words` (about a minute), apply `reports/corpus/words/words.sql` to the dev database, and ship the tables in the next dump (the `local-db-edit` skill). Run it only on a database that holds the newest dump, because it mints the slugs. A restore creates empty tables on an older dump, and never runs the refresh.
+  - `word_endings (ending, slug, parent_ending, word_count)` and `word_ending_words (ending, rank, word, use_count, final_use_count)`: the pages that exist now, and their ranked words. `refresh_word_endings()` rebuilds both from `words`. An ending that falls below 10 words loses its page, and its slug answers 404.
+- **Rebuild:** run `bun run corpus:list-words` (about a minute), apply `reports/corpus/words/words.sql` to the dev database, and ship the tables in the next dump (the `local-db-edit` skill). Run it only on a database that holds the newest dump, because it mints the slugs. A restore never runs the refresh.
 
 ## Translation
 
-A translation is a set of rows in the translation tables (`scripts/db/sql/translations.sql`) for one locale. The Arabic text stays the original, and the translated page links back to it. A published locale translates every shown poem, poet, and term. A word ending keeps its Arabic words, and a translation adds a label, a description, and an optional meaning for each word. The search index holds the English text of poems and poets next to the Arabic (`docs/search.md`). The rules for when a page exists are in `docs/i18n.md`.
+A translation is a set of rows in the translation tables (`poet_translations`, `poem_translations`, and the others that end in `_translations`, and `word_meanings`) for one locale. The Arabic text stays the original, and the translated page links back to it. A published locale translates every shown poem, poet, and term. A word ending keeps its Arabic words, and a translation adds a label, a description, and an optional meaning for each word. The search index holds the English text of poems and poets next to the Arabic (`docs/search.md`). The rules for when a page exists are in `docs/i18n.md`.
 
 ## Diacritics (تشكيل, tashkeel)
 
-`poems.has_tashkeel` says that a poem is vocalized. It is true when the poem's verses hold at least 0.3 harakat (U+064B to U+0652) for each Arabic letter (U+0621 to U+064A). A careful selective vocalization measures about 0.4, and a full one about 0.8.
+`poems.has_diacritics` says that a poem is vocalized. It is true when the poem's verses hold at least 0.3 harakat (U+064B to U+0652) for each Arabic letter (U+0621 to U+064A). A careful selective vocalization measures about 0.4, and a full one about 0.8.
 
-`refresh_poem_tashkeel()` (`scripts/db/sql/poem-tashkeel.sql`) sets it when a dump is made. A restore keeps the stored values. After a manual edit of verses, run `SELECT public.refresh_poem_tashkeel();`.
+`refresh_poem_diacritics()` (`scripts/db/sql/poem-diacritics.sql`) sets it when a dump is made. A restore keeps the stored values. After a manual edit of verses, run `SELECT public.refresh_poem_diacritics();`.
 
 ## Merged poems and former slugs
 
-When two rows hold the same poem by the same poet, one row is kept, and `merge_poem(keep, absorb)` merges the other into it (`scripts/db/sql/merge-poem.sql`):
+When two rows hold the same poem by the same poet, one row is kept, and `merge_poem(kept, merged)` merges the other into it (`scripts/db/sql/merge-poem.sql`):
 
 - The kept poem keeps its own text.
 - From the merged copy, it fills an unknown meter or theme, and an empty collection or genre.
-- The merged row is deleted. Its slug becomes a former slug, a row in `poem_aliases`. So `GET /v1/poems/<former slug>` answers `301` to the kept poem, and the website redirects the page the same way.
+- The merged row is deleted. Its slug becomes a former slug, a row in `poem_former_slugs`. So `GET /v1/poems/<former slug>` answers `301` to the kept poem, and the website redirects the page the same way.
 
 Former slugs always point at a live poem. A later merge of a kept poem points its former slugs again, and a new poem never gets a former slug.
 
@@ -343,11 +345,11 @@ The rules for the kept poem are these, in order:
 
 `reattribute_poem(poem, poet)` (`scripts/db/sql/merge-poet.sql`) moves a poem to another poet. It moves a primary together with its variants, and gives them the era of the new poet. A variant never moves alone.
 
-When two poet rows are one person, `merge_poet(keep, absorb)` does these steps:
+When two poet rows are one person, `merge_poet(kept, merged)` does these steps:
 
 1. It moves all of the merged poet's poems.
 2. It fills the kept poet's empty fields (and an unknown era) from the merged poet.
-3. It deletes the merged poet, and records its slug as a former slug in `poet_aliases`. So `GET /v1/poets/<former slug>` answers `301` to the kept poet, and the website redirects the page, with its query string.
+3. It deletes the merged poet, and records its slug as a former slug in `poet_former_slugs`. So `GET /v1/poets/<former slug>` answers `301` to the kept poet, and the website redirects the page, with its query string.
 
 It refuses these merges:
 
@@ -370,7 +372,7 @@ The rows stay in the database, so unhiding the poet brings everything back. Hidi
 `poems.is_hidden` is a copy of the poet's flag. The composite foreign key `(poet_id, is_hidden) REFERENCES poets (id, is_hidden) ON UPDATE CASCADE` keeps it equal, the same arrangement as `era_id`.
 
 - So `UPDATE poets SET is_hidden = true WHERE slug = '<slug>'` hides the poems in the same statement.
-- The partial indexes on primaries only (`recension_of_id IS NULL AND NOT is_hidden`) keep the list queries index-only.
+- The partial indexes on primaries only (`variant_of_id IS NULL AND NOT is_hidden`) keep the list queries index-only.
 - `reattribute_poem` gives a moved poem the flag of its new poet.
 - `merge_poet` refuses to merge a hidden poet with a shown one.
 
@@ -380,18 +382,18 @@ A change takes effect on the site with the next dump. The snapshot steps refresh
 
 A poem often comes down in more than one variant. A word differs, a verse is missing or added, or the verses come in another order. The corpus keeps each variant as its own row, and links them:
 
-- The primary (`recension_of_id` is NULL) is the variant that the site shows as the main one.
-- Every other variant has a `recension_of_id` that points at the primary. The primary is always a poem of the same poet.
+- The primary (`variant_of_id` is NULL) is the variant that the site shows as the main one.
+- Every other variant has a `variant_of_id` that points at the primary. The primary is always a poem of the same poet.
 
-A variant can name its variant source (the column `source`, the API field `variantSource`): who narrated it, edited it, or vocalized it. It is free text, and NULL when it is not known.
+A variant can name its variant source (the column `variant_source`, the API field `variantSource`): who narrated it, edited it, or vocalized it. It is free text, and NULL when it is not known.
 
-These show primaries only: lists, counts (live and `*_stats`), the sitemap, search browsing, the random poem, and related poems. The facet indexes are partial on `recension_of_id IS NULL`, so the list keeps its index-only scans.
+These show primaries only: lists, counts (live and `*_stats`), the sitemap, search browsing, the random poem, and related poems. The facet indexes are partial on `variant_of_id IS NULL`, so the list keeps its index-only scans.
 
 A text search matches every variant, but shows each poem once. It shows the variant that matches best, and prefers the primary (see `docs/search.md`).
 
 A variant keeps its own page and URL, and names its primary poem (the API field `variantOf`). Its canonical URL is the URL of the primary poem. Every poem lists its other variants (the API field `variants`).
 
-The Mu'allaqat, which classical sources carry in several variants, are the model case for more variants later. Seven of them have Faisal Al-Mansour's vocalized edition of al-Anbari's variant as their primary (dump 0040). Their older primaries became variants. The primaries kept their URLs, so the old texts moved to new URLs (`corpus:promote-reading`).
+The Mu'allaqat, which classical sources carry in several variants, are the model case for more variants later. Seven of them have Faisal Al-Mansour's vocalized edition of al-Anbari's variant as their primary (dump 0040). Their older primaries became variants. The primaries kept their URLs, so the old texts moved to new URLs (`corpus:promote-variant`).
 
 A merge of a poem that has variants moves them to the kept poem (`merge_poem`).
 
@@ -405,6 +407,6 @@ The `*_stats` relations hold the poem and poet counts for each term, which the l
 
 They are **tables**, not views. As views, they counted the whole `poems` table again on every request, which took hundreds of milliseconds for each taxonomy index page.
 
-`refresh_taxonomy_stats()` (`scripts/db/sql/refresh-taxonomy-stats.sql`) rebuilds them in about 3 seconds for the full corpus. It runs with `refresh_poem_relations()` before every dump, and again on restore in `scripts/db/init.sh`. Until it runs, any change to a poem's or a poet's taxonomy leaves the tables out of date.
+`refresh_taxonomy_stats()` (`scripts/db/sql/refresh-taxonomy-stats.sql`) rebuilds them in about 3 seconds for the full corpus. It runs with `refresh_related_poems()` before every dump, and again on restore in `scripts/db/init.sh`. Until it runs, any change to a poem's or a poet's taxonomy leaves the tables out of date.
 
 `GET /v1/poems` also reads its total from these tables when the filter is a single term (one value of one facet). So an out-of-date table also makes the pagination of that list wrong.

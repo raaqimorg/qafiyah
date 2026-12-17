@@ -524,7 +524,7 @@ The API is not only a thin database connector. The crate has no doc comments bey
 
 - **What:** a fix is always a new migration. No formatter touches `.sql` files. A shipped migration that squawk flags is excluded in `.squawk.toml`, not edited.
 - **Where:** `apps/api/migrations/`, `.squawk.toml`
-- **Why:** a shipped migration has already run on prod, so an edit changes only fresh databases and the two drift apart. `bun run check:sql` runs squawk over new migrations (lock and timeout hazards, a `NOT NULL` column without a default, a blocking index build); `0001_accounts/up.sql` predates that and is excluded, and a squawk upgrade that flags a shipped migration gets the same exclusion. The one edit so far made `0001_accounts/up.sql` idempotent when the runner moved from sqlx to Diesel: Diesel keeps its own `__diesel_schema_migrations` table, so it applies `0001` once more on a database sqlx already migrated. `_sqlx_migrations` stays so an older build can still boot.
+- **Why:** a shipped migration has already run on prod, so an edit changes only fresh databases and the two drift apart. `bun run check:sql` runs squawk over new migrations (lock and timeout hazards, a `NOT NULL` column without a default, a blocking index build); `0001_accounts/up.sql` predates that and is excluded, and a squawk upgrade that flags a shipped migration gets the same exclusion. The one edit so far made `0001_accounts/up.sql` idempotent when the runner moved from sqlx to Diesel: Diesel keeps its own `__diesel_schema_migrations` table, so it applies `0001` once more on a database sqlx already migrated. `0004_drop_sqlx_migrations` drops the old `_sqlx_migrations` table, so a build from before the Diesel runner no longer boots.
 - **Normal approach:** fix lint and format findings in place.
 - **Date:** 2026-09-23
 
@@ -834,17 +834,15 @@ Paths are relative to `apps/web/src/` unless they start at the repo root.
 
 ## Corpus database (`scripts/db`)
 
-### Restores apply schema SQL instead of migrations
+### Restores apply function SQL instead of migrations
 
-- **What:** `scripts/db/init.sh` runs idempotent SQL files on every restore, beside the existing `refresh-poem-relations.sql` and `refresh-taxonomy-stats.sql`:
-  - `poem-aliases.sql`, `poem-popularity.sql`, `merge-poem.sql`, `hidden-poets.sql`, `random-poem.sql`, `poem-recensions.sql`, `poet-aliases.sql`, `merge-poet.sql`, `poem-tashkeel.sql`, and `word-endings.sql`.
-  - If they are missing, these create the `poem_aliases`, `poem_popularity`, `poet_aliases`, `words`, `word_ending_slugs`, `word_endings`, and `word_ending_words` tables, the `poets.is_hidden`, `poems.is_hidden`, `poems.recension_of_id`, `poems.source`, and `poems.has_tashkeel` columns, their constraints, and the partial indexes on primaries only.
-  - `poem-tashkeel.sql` fills `has_tashkeel` once, when it adds the column. A dump that has the column keeps its values, because the fill takes about two minutes.
-  - They drop the indexes that those replace, including a primaries-only index that does not have the `is_hidden` predicate.
-  - They create the `random_poem_pool` table, and fill it again after the restore.
-  - They replace `random_poem_json()` and the maintenance functions.
+- **What:** `scripts/db/init.sh` applies SQL files on every restore:
+  - `refresh-related-poems.sql`, `poem-former-slugs.sql`, `poet-former-slugs.sql`, `merge-poem.sql`, `merge-poet.sql`, `random-poem.sql`, `poem-diacritics.sql`, `word-endings.sql`, and `refresh-taxonomy-stats.sql` replace the maintenance functions, the slug trigger functions, and `pick_random_poem()`.
+  - `feelings.sql` writes the rows of the feelings tree again.
+  - It fills `random_poem_pool` and the `*_stats` tables again after the restore.
+  - The files create no table, column, or index. A dump holds the whole schema. A restore refuses a dump older than `0052`, which has the old table and column names: restore one of those with the code of version 38 or older.
 - **Where:** `scripts/db/init.sh`, `scripts/db/sql/`
-- **Why:** the corpus database ships as whole dumps, and has no migrations (`apps/api/AGENTS.md`). So a restore is the one moment when a schema change can meet an existing dump. Applying the files there lets current code run against an older dump. It also keeps the functions reviewable as files, not only inside dumps. A new dump already has the same schema, so on it every statement does nothing.
+- **Why:** the corpus database ships as whole dumps, and has no migrations (`apps/api/AGENTS.md`). So a restore is the one moment when the current functions can meet a dump. Applying the files there keeps the functions reviewable as files, not only inside dumps.
 - **Normal approach:** versioned migrations run on deploy, the way `apps/api/migrations/` manages the accounts database.
 - **Date:** 2026-09-26
 
@@ -887,16 +885,16 @@ Paths are relative to `apps/web/src/` unless they start at the repo root.
 
 - **What:** an offline job writes the word list as one SQL file. Applying it runs `refresh_word_endings()`, which rebuilds `word_endings` and `word_ending_words`, and the tables ship in the next dump. The API only reads them.
 - **Where:** `scripts/corpus/list-words.ts`, `scripts/db/sql/word-endings.sql`, and `docs/domain.md` ("Word ending")
-- **Why:** the merge needs the dictionary stems and takes about a minute over the whole corpus, too slow for a request. Slugs must be minted in one place, the database that makes the dump, so a restore creates the empty tables and never runs the refresh. `poem_popularity` and `feeling_verses` work the same way.
+- **Why:** the merge needs the dictionary stems and takes about a minute over the whole corpus, too slow for a request. Slugs must be minted in one place, the database that makes the dump, so a restore never runs the refresh. `poem_popularity` and `feeling_verses` work the same way.
 - **Normal approach:** a materialized view, or tables filled by a scheduled job on the production database.
 - **Date:** 2026-12-12
 
-### `word_glosses` has no foreign key, and each table repeats the locale check
+### `word_meanings` has no foreign key, and each table repeats the locale check
 
-- **What:** `word_glosses.word` references no table, and every translation table carries the same `CHECK` on `locale`, `<> 'ar'` included.
-- **Where:** `scripts/db/sql/translations.sql`
+- **What:** `word_meanings.word` references no table, and every translation table carries the same `CHECK` on `locale`, `<> 'ar'` included.
+- **Where:** the translation tables in the corpus dumps (`docs/i18n.md`)
 - **Why:** a word may appear under several endings, and `word_ending_words` has no unique key on the word alone. The tables have no shared locale table, so each one guards its own column.
-- **Normal approach:** a `locales` table that every translation row references, and a foreign key from each gloss to its word.
+- **Normal approach:** a `locales` table that every translation row references, and a foreign key from each meaning to its word.
 - **Date:** 2026-12-12
 
 ## Static checks (`docs/development.md`)

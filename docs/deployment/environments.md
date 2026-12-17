@@ -131,13 +131,13 @@ The key is server-only: the renderer reads it, and it never reaches the browser.
 
 Callers with a key get their limits from the `plans` table in `qafiyah_accounts`, not from the environment. Three limits apply, and a request must pass all three:
 
-- the plan's `requests` for each `SECONDS_PER_HOUR`, counted for each user
-- the plan's `burst` for each `PER_SECOND_WINDOW_SECONDS`, counted for each user
-- the plan's `ip_ceiling`, counted for each client address
+- the plan's `hourly_request_limit` for each `SECONDS_PER_HOUR`, counted for each user
+- the plan's `per_second_request_limit` for each `PER_SECOND_WINDOW_SECONDS`, counted for each user
+- the plan's `hourly_ip_request_limit`, counted for each client address
 
-Only a plan with an `ip_ceiling` counts by address, and only `free` has one. So a paying customer is never limited for sharing an office address with free accounts.
+Only a plan with an `hourly_ip_request_limit` counts by address, and only `free` has one. So a paying customer is never limited for sharing an office address with free accounts.
 
-To change a plan, run `update plans set requests = 1000 where slug = 'free';`. To move a user, run `update users set plan = 'premium' where email = '...';`. Each change takes up to 60 seconds to apply, because `accounts/api_keys/cache.rs` keeps resolved keys for `API_KEY_CACHE_LIFETIME_SECONDS`.
+To change a plan, run `update plans set hourly_request_limit = 1000 where slug = 'free';`. To move a user, run `update users set plan_slug = 'premium' where email = '...';`. Each change takes up to 60 seconds to apply, because `accounts/api_keys/cache.rs` keeps resolved keys for `API_KEY_CACHE_LIFETIME_SECONDS`.
 
 `ENVIRONMENT` matters more than it seems. If it is ever not exactly `production`, the limiter stops working without a message. So `secrets:check` requires it to be exactly `production` in `secrets/prod.enc.env`. An empty internal key would put the site's own server-side renderer in the anonymous bucket of 60 an hour. So in production, the API does not start without `STATIC_API_KEY_INTERNAL` and `STATIC_API_KEY_FULL`, and the web container does not start without `STATIC_API_KEY_INTERNAL` and `OAUTH_STATE_SECRET`.
 

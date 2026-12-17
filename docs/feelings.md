@@ -26,7 +26,7 @@ The `/feelings` page helps a reader who can't name what they feel. It draws the 
 
 The run read every verse once, on 2026-10-14, from dump `0045_12_10_2026`.
 
-- It read the eras from الجاهلي to الأندلسي (eras 1 to 5). It skipped hidden poems, hidden poets, recensions, and rows that are not a complete verse. That is 556,801 verse rows, with 548,304 different texts.
+- It read the eras from الجاهلي to الأندلسي (eras 1 to 5). It skipped hidden poems, hidden poets, variants, and rows that are not a complete verse. That is 556,801 verse rows, with 548,304 different texts.
 - The model was DeepSeek's `deepseek-flash`, with no reasoning and a temperature of 0. Each request held 20 verses, and the 129 feelings with a short Arabic description of each.
 - The first pass listed up to three feelings for each verse, that the poet or a person in the verse clearly feels. It rated each feeling 1 (faint), 2 (clear), or 3 (strong).
 - The first pass left out verses that describe, narrate, praise or blame a quality, give wisdom, pray, or mock, unless someone in the verse feels something.
