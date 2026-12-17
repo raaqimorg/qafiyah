@@ -11,7 +11,7 @@ import { API } from '../target';
 
 import type { Probe } from '../types';
 
-const LLMS_LINK = /\]\(\{BASE\}(\/[^)]*)\)/g;
+const LLMS_LINK = /\]\(\{API_V1_URL\}(\/[^)]*)\)/g;
 
 const list = (path: string, note: string): Probe => ({
   url: `${API}/v1${path}`,
