@@ -160,7 +160,7 @@ Nothing in `apps/api`, `apps/web`, or `apps/search-indexer` reads these columns.
 
 - `poems.genre_id` (`genres`): `shir` شعر, `khatira` خاطرة.
 - `poets.gender_id` (`genders`) and `poets.nation_id` (`nations`).
-- `poets.name_en`, `birth_ce`, `death_ce`, `birth_ah`, and `death_ah`. `scripts/corpus/translate-poets.ts` reads `name_en` and `death_ce` for its prompt only.
+- `poets.birth_ce`, `death_ce`, `birth_ah`, and `death_ah`. `scripts/corpus/translate-poets.ts` reads `death_ce` for its prompt only. The English name of a poet is in `poet_translations` (`docs/i18n.md`). The old `poets.name_en` column is gone since dump 0052.
 - `poems.has_disputed_attribution` and `poets.has_disputed_attribution`: the attribution of the poem, or of the poet's poems, is disputed. It replaces the old `flags` value `disputed_attribution` (dump 0052). False by default. `merge_poem` and `merge_poet` keep it true when either row has it.
 
 So a change to them has no visible effect on the site today, and needs no reindex. This is a fact about the application as it is now, not a promise.

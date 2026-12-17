@@ -259,7 +259,6 @@ diesel::table! {
         biography -> Nullable<Text>,
         birth_ce -> Nullable<Int8>,
         death_ce -> Nullable<Int8>,
-        name_en -> Nullable<Text>,
         nickname -> Nullable<Text>,
         birth_ah -> Nullable<Int8>,
         death_ah -> Nullable<Int8>,

@@ -59,7 +59,6 @@ BEGIN
   SET era_id = CASE WHEN kept.era_id = v_unknown THEN merged.era_id ELSE kept.era_id END,
       nickname = COALESCE(kept.nickname, merged.nickname),
       biography = COALESCE(kept.biography, merged.biography),
-      name_en = COALESCE(kept.name_en, merged.name_en),
       birth_ce = COALESCE(kept.birth_ce, merged.birth_ce),
       death_ce = COALESCE(kept.death_ce, merged.death_ce),
       birth_ah = COALESCE(kept.birth_ah, merged.birth_ah),
