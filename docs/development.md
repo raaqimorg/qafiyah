@@ -31,7 +31,7 @@ bun run dev
 3. It starts Postgres with Docker Compose, and restores the dump on a new volume. `docker-compose.dev.yml` mounts only the chosen folder at `/dumps`.
 4. It runs the search indexer once to build the search index in `.dev/search-index/`.
 5. It creates `apps/web/.env` if that file does not exist. The file holds only `PUBLIC_API_URL`, which points at the local API.
-6. It builds the API and the MCP server (`cargo build -p qafiyah-api -p qafiyah-mcp`), and starts the API, then the MCP server, then the web app. The combined log gives each one a prefix and a color.
+6. It builds the API and the MCP server (`cargo build -p qafiyah-api -p qafiyah-mcp`), and starts the API, then the MCP server, then the website. The combined log gives each one a prefix and a color.
 
 In a terminal, each step shows a live line with its elapsed time. Where there is something to report, the line also shows it:
 

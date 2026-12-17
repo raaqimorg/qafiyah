@@ -92,7 +92,7 @@ The rate limiting rule is a flood guard far above what a visitor sends:
 - It counts each IPv6 address alone, not by /64, so it does nothing against rotation inside a block. On 2026-09-28, 182 requests from two addresses in one /64 through one data center passed. 180 requests from one address were blocked after about 110.
 - A client's new connections can also reach different data centers, which splits its count.
 
-**The web nginx** applies `limit_req` from `apps/web/nginx.conf`:
+**The website's nginx** applies `limit_req` from `apps/web/nginx.conf`:
 
 - 60 requests a minute for each address, with a burst of 30, on `/api/v1/`, `/account`, `/api/me`, and `/auth/`.
 - It counts the exact address, so an IPv6 client that rotates inside its /64 gets a new allowance each time.
@@ -104,7 +104,7 @@ The rate limiting rule is a flood guard far above what a visitor sends:
 - The MCP server's calls carry `STATIC_API_KEY_MCP`, and count in buckets of their own ("Static API keys" below).
 - The website's browser proxy also sends the visitor's address as `CF-Connecting-IP`, from the `X-Real-IP` that nginx sets. This covers `/api/v1/search`, `/api/v1/poems/random`, and, for a request that names exactly one poet, `/api/v1/poems` and `/api/v1/poems/facets`.
 - The API counts those requests for each visitor: `VISITOR_HOURLY_REQUEST_LIMIT` (3,600, nginx's steady rate) an hour for each /64 or IPv4 address, and ten times that for each /48. These buckets are separate from those of anonymous callers.
-- Only an address that the web container forwards counts. Page renders forward none, so they stay unlimited.
+- Only an address that the website forwards counts. Page renders forward none, so they stay unlimited.
 - A search that Cloudflare answers from its cache reaches neither nginx nor the API, so no limit counts it.
 - Locally, `bun run dev` has no nginx to set the address, so its proxy stays unlimited. In the Docker stack, every local request reaches nginx as one address. nginx already holds that address to 60 a minute, which is the same 3,600 an hour.
 - A refused search is a `429` marked `no-store`. The proxy passes it through, and nginx does not cache it.
@@ -119,7 +119,7 @@ The API's environment holds three static API keys, each generated with `openssl 
 
 These keys do not touch `qafiyah_accounts` on purpose. So an outage of the accounts database harms only the developer portal, never the website.
 
-**The web service and the API read the same `STATIC_API_KEY_INTERNAL`.** Compose and `bun run dev` pass that one variable to both, so the two cannot differ.
+**The website and the API read the same `STATIC_API_KEY_INTERNAL`.** Compose and `bun run dev` pass that one variable to both, so the two cannot differ.
 
 The key is server-only: the renderer reads it, and it never reaches the browser. No key of any kind ships in the browser bundle. The browser calls `/api/v1/search`, `/api/v1/poems/random`, `/api/v1/poems`, and `/api/v1/poems/facets` on its own origin. `apps/web/src/lib/api/proxy/allowlist.ts` refuses every other path, and every `poems` or `poems/facets` request that does not name exactly one poet.
 
@@ -139,9 +139,9 @@ Only a plan with an `hourly_ip_request_limit` counts by address, and only `free`
 
 To change a plan, run `update plans set hourly_request_limit = 1000 where slug = 'free';`. To move a user, run `update users set plan_slug = 'premium' where email = '...';`. Each change takes up to 60 seconds to apply, because `accounts/api_keys/cache.rs` keeps resolved keys for `API_KEY_CACHE_LIFETIME_SECONDS`.
 
-`ENVIRONMENT` matters more than it seems. If it is ever not exactly `production`, the limiter stops working without a message. So `secrets:check` requires it to be exactly `production` in `secrets/prod.enc.env`. An empty internal key would put the site's own server-side renderer in the anonymous bucket of 60 an hour. So in production, the API does not start without `STATIC_API_KEY_INTERNAL` and `STATIC_API_KEY_FULL`, and the web container does not start without `STATIC_API_KEY_INTERNAL` and `OAUTH_STATE_SECRET`.
+`ENVIRONMENT` matters more than it seems. If it is ever not exactly `production`, the limiter stops working without a message. So `secrets:check` requires it to be exactly `production` in `secrets/prod.enc.env`. An empty internal key would put the site's own server-side renderer in the anonymous bucket of 60 an hour. So in production, the API does not start without `STATIC_API_KEY_INTERNAL` and `STATIC_API_KEY_FULL`, and the website does not start without `STATIC_API_KEY_INTERNAL` and `OAUTH_STATE_SECRET`.
 
-The client address comes from `X-Forwarded-For`, where Cloudflare adds the visitor as the last entry (see `services.md`). The web container's nginx reads it and sends it again as `CF-Connecting-IP` over the dedicated `backend` network. The API accepts that header only from a peer in `TRUSTED_PROXIES`, which each Compose file sets to that environment's `backend` subnet (`client_ip.rs`). The API refuses to start in production without it. So a container on the default bridge is counted by its own address, not by a forged header.
+The client address comes from `X-Forwarded-For`, where Cloudflare adds the visitor as the last entry (see `services.md`). The website's nginx reads it and sends it again as `CF-Connecting-IP` over the dedicated `backend` network. The API accepts that header only from a peer in `TRUSTED_PROXIES`, which each Compose file sets to that environment's `backend` subnet (`client_ip.rs`). The API refuses to start in production without it. So a container on the default bridge is counted by its own address, not by a forged header.
 
 ### Issued keys
 

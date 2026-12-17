@@ -62,29 +62,30 @@ Forms at each boundary:
 
 ### Technical
 
-| Name                     | Meaning                                                                                                                                 | Replaces                                           |
-| ------------------------ | --------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------- |
-| slug                     | The public id in a URL. Ids never leave the database. Log fields that hold a slug end in `_slug`.                                       | `poem_id` and `poet_id` for slugs                  |
-| locale                   | The requested language code.                                                                                                            | language, lang (except the HTML attribute), served |
-| translation              | The translated rows of one locale. `original` is the Arabic value it replaces.                                                          | localize                                           |
-| published locale         | A locale that `GET /v1/locales` lists. The web serves its pages (`findPublishedLocales`, `listPublishedLocales`, `TRANSLATED_LOCALES`). | translation locales                                |
-| page, cursor             | A page of a list, and the opaque token for the next or previous page.                                                                   | slice, `next`, `prev` (as cursors)                 |
-| previous poem, next poem | The poet's poem before and after this one.                                                                                              | `prev`, `next` (as poems)                          |
-| response                 | The JSON wrapper of a list, a page, or one item, with its `data` field.                                                                 | envelope                                           |
-| search result            | One match of a search.                                                                                                                  | hit, result, card                                  |
-| search section           | The part of a search response for poems or for poets.                                                                                   | `types`                                            |
-| problem details          | The RFC 9457 error body.                                                                                                                | problem, problem body, route problem               |
-| user                     | A person with an account.                                                                                                               | viewer, profile, account (for the person)          |
-| visitor                  | A person on the website, for rate limits.                                                                                               | none                                               |
-| anonymous client         | An API caller with no key.                                                                                                              | anon                                               |
-| API key                  | A key that a user creates. The keys that a deployment sets are static API keys.                                                         | keys (alone)                                       |
-| plan                     | The set of request limits that a user's API keys share, from the `plans` table.                                                         | tier, `PlanView`                                   |
-| color scheme             | The light, dark, or system look that a visitor picks. The UI label is "Theme", and the stored key is `theme`.                           | theme (for light and dark)                         |
-| request limit            | A rate limit with its unit: hourly, per second, or hourly for one IP address.                                                           | requests, burst, ceiling (alone), quota            |
-| short link               | An outbound redirect such as `/go/x`.                                                                                                   | go (as a module)                                   |
-| gateway                  | The nginx service with the web application firewall in front of everything. It passes every request to the website.                     | edge (for anything but Cloudflare)                 |
-| snapshot                 | A versioned data set in R2.                                                                                                             | snapshot (for a file writer or a state diff)       |
-| reindex                  | Write every document of the corpus into a new index directory.                                                                          | rebuild                                            |
+| Name                     | Meaning                                                                                                                                    | Replaces                                           |
+| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------- |
+| slug                     | The public id in a URL. Ids never leave the database. Log fields that hold a slug end in `_slug`.                                          | `poem_id` and `poet_id` for slugs                  |
+| locale                   | The requested language code.                                                                                                               | language, lang (except the HTML attribute), served |
+| translation              | The translated rows of one locale. `original` is the Arabic value it replaces.                                                             | localize                                           |
+| published locale         | A locale that `GET /v1/locales` lists. The web serves its pages (`findPublishedLocales`, `listPublishedLocales`, `TRANSLATED_LOCALES`).    | translation locales                                |
+| page, cursor             | A page of a list, and the opaque token for the next or previous page.                                                                      | slice, `next`, `prev` (as cursors)                 |
+| previous poem, next poem | The poet's poem before and after this one.                                                                                                 | `prev`, `next` (as poems)                          |
+| response                 | The JSON wrapper of a list, a page, or one item, with its `data` field.                                                                    | envelope                                           |
+| search result            | One match of a search.                                                                                                                     | hit, result, card                                  |
+| search section           | The part of a search response for poems or for poets.                                                                                      | `types`                                            |
+| problem details          | The RFC 9457 error body.                                                                                                                   | problem, problem body, route problem               |
+| user                     | A person with an account.                                                                                                                  | viewer, profile, account (for the person)          |
+| visitor                  | A person on the website, for rate limits.                                                                                                  | none                                               |
+| anonymous client         | An API caller with no key.                                                                                                                 | anon                                               |
+| API key                  | A key that a user creates. The keys that a deployment sets are static API keys.                                                            | keys (alone)                                       |
+| plan                     | The set of request limits that a user's API keys share, from the `plans` table.                                                            | tier, `PlanView`                                   |
+| color scheme             | The light, dark, or system look that a visitor picks. The UI label is "Theme", and the stored key is `theme`.                              | theme (for light and dark)                         |
+| request limit            | A rate limit with its unit: hourly, per second, or hourly for one IP address.                                                              | requests, burst, ceiling (alone), quota            |
+| short link               | An outbound redirect such as `/go/x`.                                                                                                      | go (as a module)                                   |
+| website                  | The site at qafiyah.com: the Astro app in `apps/web` and its nginx. The Compose service is `web`. Say "the website's nginx" for its nginx. | web app, web container, web nginx                  |
+| gateway                  | The nginx service with the web application firewall in front of everything. It passes every request to the website.                        | edge (for anything but Cloudflare)                 |
+| snapshot                 | A versioned data set in R2.                                                                                                                | snapshot (for a file writer or a state diff)       |
+| reindex                  | Write every document of the corpus into a new index directory.                                                                             | rebuild                                            |
 
 ## Poem
 

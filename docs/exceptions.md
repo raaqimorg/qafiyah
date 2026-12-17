@@ -66,11 +66,11 @@ These departures are not approved yet. A full scan found them on 2026-09-24. The
 - **Normal approach:** develop on laptops or a separate staging VM, and keep the production host for production.
 - **Status:** Needs review
 
-### The web container runs two processes and is also the API's public ingress
+### The `web` service runs two processes and is also the API's public ingress
 
 - **What:** the web image runs nginx and Bun side by side under a shell loop that polls every 5 seconds. That nginx also carries the `api.qafiyah.com` server block (routing, the `/account` 404, and the API CSP), and the `mcp.qafiyah.com` server block (only `/mcp`, with its own request rate and connection limits).
 - **Where:** `apps/web/Dockerfile`, `apps/web/docker-entrypoint.sh`, `apps/web/nginx.conf`, `apps/web/nginx-csp-api.conf`, `docker-compose.yml` (`web` networks and `depends_on`), `docs/deployment/architecture.md`, `docs/topology.md`
-- **Why it's unusual:** requests pass through Cloudflare, the gateway nginx, the web nginx, then Bun or the API. A change to the proxy behavior of the API needs a new web image. A crash of the Astro process also takes `api.qafiyah.com` and `mcp.qafiyah.com` down. The `while kill -0 ...; sleep 5` loop is a homemade supervisor. `web` also waits for `db` (`depends_on`), but it never talks to Postgres.
+- **Why it's unusual:** requests pass through Cloudflare, the gateway nginx, the website's nginx, then Bun or the API. A change to the proxy behavior of the API needs a new web image. A crash of the Astro process also takes `api.qafiyah.com` and `mcp.qafiyah.com` down. The `while kill -0 ...; sleep 5` loop is a homemade supervisor. `web` also waits for `db` (`depends_on`), but it never talks to Postgres.
 - **Normal approach:** one process for each container. Route each hostname to its own service at the existing gateway (or with cloudflared ingress rules), and remove the `db` dependency of `web`.
 - **Status:** Needs review
 
@@ -158,7 +158,7 @@ These departures are not approved yet. A full scan found them on 2026-09-24. The
 
 - **What:** `/poems/random` uses raw `fetch`, a neverthrow `Result`, and a second backoff loop. `RandomPoemButton` then intercepts its `<a href="/poems/random">` to repeat the same lookup in the browser through the `/api/v1` proxy.
 - **Where:** `apps/web/src/lib/api/random-poem.ts`, `apps/web/src/pages/poems/random.ts`, `apps/web/src/components/poem/random-poem-button.tsx`, `apps/web/src/lib/api/proxy/allowlist.ts`
-- **Why it's unusual:** it is a third API client with a second retry policy. Unlike `callApi`, it retries every error, 429 included. neverthrow, which `docs/code-conventions.md` prescribes, is used only here, so the web app now has four failure conventions. `poems/random` is in the proxy allowlist only for the button. The button needs a `pageshow` handler to undo its own loading state after back navigation.
+- **Why it's unusual:** it is a third API client with a second retry policy. Unlike `callApi`, it retries every error, 429 included. neverthrow, which `docs/code-conventions.md` prescribes, is used only here, so the website now has four failure conventions. `poems/random` is in the proxy allowlist only for the button. The button needs a `pageshow` handler to undo its own loading state after back navigation.
 - **Normal approach:** `/poems/random` is in the OpenAPI document (`poems.random`), so call it through `apiServer` with the existing retry, and render a plain `<a href="/poems/random">`.
 - **Status:** Needs review
 
@@ -435,11 +435,11 @@ These departures are not approved yet. A full scan found them on 2026-09-24. The
 
 The API is not only a thin database connector. The crate has no doc comments beyond the field descriptions of its public response types, so these entries are its module-level intent. Read them before you assume that something is accidental.
 
-### Client address comes from proxy headers only behind the web nginx
+### Client address comes from proxy headers only behind the website's nginx
 
 - **What:** `client_ip.rs` resolves the caller from `CF-Connecting-IP`, falling back to the last `X-Forwarded-For` hop, and to a single shared bucket when neither is present. For an internal-key request, `forwarded` reads only `CF-Connecting-IP`, and a missing header means no visitor limit rather than a shared bucket.
 - **Where:** `apps/api/src/http/client_ip.rs`, `apps/api/src/config.rs`, `apps/mcp/src/client_ip.rs`, `apps/mcp/src/config.rs`, `docker-compose.yml`, `docker-compose.dev.yml`
-- **Why:** the headers are honored only when the immediate peer of the connection is in `TRUSTED_PROXIES`, which each Compose file sets to that environment's dedicated `backend` subnet (#353). The API and the MCP server refuse to start in production without it, and `bun run dev` leaves it unset, so no peer is trusted there. Only the API, the web container, and the MCP server are on that network. The web nginx sets the header for `api.qafiyah.com` and `mcp.qafiyah.com`, and its Astro proxy sets it for website visitors. The MCP server applies the same peer check before it forwards a client IP address to the API. A caller outside that subnet is counted by its own peer address. So a lateral container on the default bridge cannot forge the header.
+- **Why:** the headers are honored only when the immediate peer of the connection is in `TRUSTED_PROXIES`, which each Compose file sets to that environment's dedicated `backend` subnet (#353). The API and the MCP server refuse to start in production without it, and `bun run dev` leaves it unset, so no peer is trusted there. Only the API, the `web` service, and the MCP server are on that network. The web nginx sets the header for `api.qafiyah.com` and `mcp.qafiyah.com`, and its Astro proxy sets it for website visitors. The MCP server applies the same peer check before it forwards a client IP address to the API. A caller outside that subnet is counted by its own peer address. So a lateral container on the default bridge cannot forge the header.
 - **Normal approach:** trust the forwarding headers from any peer behind a single reverse proxy.
 - **Date:** 2025-04-13
 
@@ -504,7 +504,7 @@ The API is not only a thin database connector. The crate has no doc comments bey
 
 ### `/account/*` is protected three ways
 
-- **What:** denied by the web nginx, guarded by `STATIC_API_KEY_INTERNAL` alone, and merged outside both the `cached` and `limited` routers, with `no-store` on every response.
+- **What:** denied by the website's nginx, guarded by `STATIC_API_KEY_INTERNAL` alone, and merged outside both the `cached` and `limited` routers, with `no-store` on every response.
 - **Where:** `apps/web/nginx.conf` (404 for `^~ /account` on `api.qafiyah.com`), `apps/api/src/features/accounts/handlers.rs::require_internal_api_key`, `apps/api/src/features/accounts/api_keys/static_api_keys.rs::StaticApiKeys::is_internal`
 - **Why:** `require_internal_api_key` accepts only what `StaticApiKeys::is_internal` matches. So neither a user's own API key nor `STATIC_API_KEY_FULL` opens it. This is true although `STATIC_API_KEY_FULL` skips the limiter on `/v1`, and a user's key raises its request limit there. Staying outside `cached` means that `http::cache::add_etag` never puts `private, max-age=300` on a session payload. Any one of the three would usually be enough. The point is that a mistake in one is survivable, because a shared-cache hit is served without ever reaching the origin.
 - **Normal approach:** a single auth middleware on the routes.

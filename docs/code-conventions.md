@@ -56,7 +56,7 @@ These conventions apply to every language in the repo. For rules that apply to o
 
 ## Generated files
 
-- A script that produces a file from another source of truth writes it under a `generated/` directory, never next to hand-written source. The web app uses `apps/web/src/lib/generated/`, and the API crate uses `apps/api/generated/`.
+- A script that produces a file from another source of truth writes it under a `generated/` directory, never next to hand-written source. The website uses `apps/web/src/lib/generated/`, and the API crate uses `apps/api/generated/`.
 - Each kind of generated file gets its own subdirectory, named for its source: `generated/openapi/`, `generated/well-known/`, `generated/diesel/`. Never put a file directly in `generated/`, because that makes the same flat dumping ground one level down.
 - Keep the `.gen.<ext>` suffix, so a generated file is clear even outside its folder. A file format with no comments, such as a committed JSON file, is the exception: its commit message and its generator document it instead.
 - The generating script holds the exact output path as a constant. To move a generated file, change that constant and any header text that contains the old path, then run the generator again. Do not edit the moved file by hand.

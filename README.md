@@ -72,7 +72,7 @@ The 100-poem sample that `bun run dev` restores is in this repo. To use the full
 
 ## How it works
 
-A request enters through Cloudflare, passes the gateway, and reaches the web app, the API, or the MCP server. The web app renders pages on the server, and it calls the API to do so. The MCP server calls the API for each tool. The API reads records from Postgres and searches its own index on disk.
+A request enters through Cloudflare, passes the gateway, and reaches the website, the API, or the MCP server. The website renders pages on the server, and it calls the API to do so. The MCP server calls the API for each tool. The API reads records from Postgres and searches its own index on disk.
 
 ```mermaid
 flowchart LR
