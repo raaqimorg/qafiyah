@@ -8,7 +8,7 @@ The Arabic analysis and the index schema that the search index uses. The analysi
 - `src/folding.rs` runs the char filters, and maps each offset back to the original text the way Lucene does.
 - `src/arabic.rs` ports Lucene's Arabic normalizer, light stemmer, and stop list.
 - `src/diacritics.rs` says which characters are diacritics or the tatweel (`is_diacritic_or_tatweel`).
-- `src/schema.rs` builds both schemas and the index hash. Index fields and stored keys are `snake_case`.
+- `src/schema.rs` builds both schemas and the index hash (the schema, `analysis.json`, the stopwords, and `INDEX_VERSION`). Its test fails when the document or analysis code, or the Hunspell dictionary, changes: raise `INDEX_VERSION` if the change can change the index, and update `INDEXED_SOURCE_SHA256` either way. Index fields and stored keys are `snake_case`.
 - `src/fast_fields.rs` names the fast fields that the API reads by name.
 - `src/document.rs` holds the indexed documents (`IndexedPoem`, `IndexedPoet`) and the stored ones (`StoredPoem`, `StoredPoet`), and writes them as Tantivy documents.
 - `src/dictionary.rs` stems through the Ayaspell dictionary in `hunspell/ar/` with the C++ Hunspell library, on its own threads, with Lucene's `longest_only` choice.
