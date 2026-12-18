@@ -1,4 +1,4 @@
-export const BROWSABLE_TAXONOMIES = ['meters', 'rhymes', 'themes', 'collections'] as const;
+export const BROWSABLE_TAXONOMIES = ['eras', 'meters', 'rhymes', 'themes', 'collections'] as const;
 
 export type BrowsableTaxonomy = (typeof BROWSABLE_TAXONOMIES)[number];
 

@@ -38,7 +38,7 @@ import { HURR_POEM_TYPE_SLUG, TWO_PART_POEM_TYPES } from '@/lib/poems/poem-layou
 import { POEM_SCALE } from '@/lib/poems/poem-scale';
 import { formatSelectedVerses, formatPoemText } from '@/lib/poems/poem-text';
 import { knownTermName } from '@/lib/seo/known-term-name';
-import { poetsUrl, poetUrl, taxonomyUrl } from '@/lib/urls';
+import { poetUrl, taxonomyUrl } from '@/lib/urls';
 import { HIGHLIGHT_MARK } from '@/styles/design-tokens';
 import { LOCALES, type Locale } from '@qafiyah/config';
 
@@ -96,6 +96,7 @@ type PoemDisplayProps = {
   readonly poet: Poem['poet'];
   readonly era: Poem['era'];
   readonly meter: Poem['meter'];
+  readonly rhyme: Poem['rhyme'];
   readonly theme: Poem['theme'];
   readonly verses: Poem['verses'];
   readonly verseCount: Poem['verseCount'];
@@ -119,6 +120,7 @@ function PoemBody({
   poet,
   era,
   meter,
+  rhyme,
   theme,
   verses,
   verseCount,
@@ -235,6 +237,19 @@ function PoemBody({
             </a>
           ),
         },
+    knownTermName(rhyme) === undefined
+      ? undefined
+      : {
+          label: messages.poem.rhymeLabel,
+          value: (
+            <a
+              href={pathForLocale(messages.locale, taxonomyUrl('rhymes', rhyme.slug))}
+              className={textLinkVariants({ variant: 'quiet' })}
+            >
+              {messages.poem.rhymeLink(rhyme.name)}
+            </a>
+          ),
+        },
     { label: messages.poem.verseCountLabel, value: messages.count('verses', verseCount) },
     knownTermName(theme) === undefined
       ? undefined
@@ -269,7 +284,7 @@ function PoemBody({
               <>
                 {' '}
                 <a
-                  href={pathForLocale(messages.locale, poetsUrl({ era: era.slug }))}
+                  href={pathForLocale(messages.locale, taxonomyUrl('eras', era.slug))}
                   className={textLinkVariants({ variant: 'quiet' })}
                 >
                   {`(${era.name})`}

@@ -242,6 +242,7 @@ export function buildPoetLayout(input: {
 
   const personJsonLd = personNode({
     name: poet.name,
+    alternateName: findAdditionalNickname(poet),
     url: `${SITE_URL}${at(poetUrl(slug))}`,
     description: text.jsonLdPoetDescription(poet.name, poemCountLabel),
     image: avatarUrl,

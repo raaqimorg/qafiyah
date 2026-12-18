@@ -10,6 +10,7 @@ const facets = {
   poet: { name: 'شاعر', slug: 'Abcd', hasAvatar: false },
   era: { name: 'العباسي', slug: 'abbasi' },
   meter: { name: 'الطويل', slug: 'altawil' },
+  rhyme: { name: 'ميم', slug: 'meem' },
   theme: { name: 'المديح', slug: 'almadih' },
   verseCount: 1,
   poemPath: '/poems/Abcd',
@@ -39,12 +40,13 @@ function render(verses: Props['verses'], poemTypeSlug = 'amudi', locale?: Props[
 }
 
 describe('PoemDisplay', () => {
-  it('drops an unknown meter, theme, and era and keeps the verse count', () => {
+  it('drops an unknown meter, rhyme, theme, and era and keeps the verse count', () => {
     const unknown = { name: 'غير معروف', slug: 'ghayrmaruf' };
     const html = renderToStaticMarkup(
       <PoemDisplay
         {...facets}
         meter={unknown}
+        rhyme={unknown}
         theme={unknown}
         era={unknown}
         poemType={{ name: 'نوع', slug: 'amudi' }}
@@ -56,7 +58,14 @@ describe('PoemDisplay', () => {
     expect([...list.matchAll(/<dt /g)]).toHaveLength(1);
   });
 
-  it('names the meter, length, and theme for screen readers in a description list', () => {
+  it('links the era to its era page and the rhyme to its rhyme page', () => {
+    const { html } = render([['أ', 'ب']]);
+    expect(html).toContain('href="/eras/abbasi"');
+    expect(html).toContain('href="/rhymes/meem"');
+    expect(html).not.toContain('/poets?era=');
+  });
+
+  it('names the meter, rhyme, length, and theme for screen readers in a description list', () => {
     const { html } = render([['أ', 'ب']]);
     const list = /<dl[^>]*>([\s\S]*?)<\/dl>/.exec(html)?.[1] ?? '';
     const pairs = [
@@ -64,6 +73,7 @@ describe('PoemDisplay', () => {
     ].map((match) => [match[1], match[2]?.split(/<[^>]*>/).join('')]);
     expect(pairs).toEqual([
       ['البحر', 'الطويل'],
+      ['القافية', 'قافية ميم'],
       ['الطول', expect.any(String)],
       ['الغرض', 'المديح'],
     ]);
@@ -267,7 +277,7 @@ describe('PoemDisplay', () => {
     expect(dl).toEqual(expect.arrayContaining(['flex-wrap', 'gap-x-8']));
     const list = /<dl[^>]*>([\s\S]*?)<\/dl>/.exec(html)?.[1] ?? '';
     const cells = list.match(/<div class="[^"]*">/g) ?? [];
-    expect(cells).toHaveLength(3);
+    expect(cells).toHaveLength(4);
     for (const cell of cells) {
       expect(cell).not.toContain('min-w-0');
       expect(cell).toContain('wrap-break-word');

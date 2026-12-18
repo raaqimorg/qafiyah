@@ -26,6 +26,7 @@ const layout = {
   nav: {
     home: 'الرئيسة',
     poets: 'الشعراء',
+    eras: 'العصور',
     feelings: 'المشاعر',
     themes: 'الأغراض',
     meters: 'البحور',
@@ -82,7 +83,26 @@ const poetsPart = (poets: readonly string[]) =>
 const examplePart = (example: TermExample | undefined) =>
   example ? `، منها «${example.title}» نظمها ${example.poet}` : '';
 
+const eraPhrase = (name: string) => (name.includes(' ') ? `عصر ${name}` : `العصر ال${name}`);
+
 const taxonomies = {
+  eras: {
+    titleLead: (name) => `شعر ${eraPhrase(name)}: قصائده وشعراؤه`,
+    description: (name, poemCountLabel, poets) =>
+      `تصفح ${poemCountLabel} من شعر ${eraPhrase(name)} على ${SITE_NAME_AR}${poetsPart(poets)}، ${CATALOG_TAIL}`,
+    jsonLdName: (name) => `قصائد ${eraPhrase(name)}`,
+    jsonLdDescriptionLead: (name) => `مجموعة قصائد من شعر ${eraPhrase(name)}`,
+    heading: (name, poemCountLabel) => `قصائد ${eraPhrase(name)} (${poemCountLabel})`,
+    emptyText: 'لا توجد قصائد في هذا العصر.',
+    indexTitle: 'عصور الشعر العربي',
+    indexDescription: (known, termCountLabel) =>
+      `${termCountLabel} في الشعر العربي بالترتيب الزمني: ${known.map((term) => term.name).join('، ')}.`,
+    indexJsonLdName: 'عصور الشعر',
+    indexJsonLdList: (termCountLabel) =>
+      `قائمة بجميع عصور الشعر في موقع ${SITE_NAME_AR} - ${termCountLabel}`,
+    indexJsonLdItem: (name, poemCountLabel) => `قصائد ${eraPhrase(name)} - ${poemCountLabel}`,
+    indexHeading: (termCountLabel) => `جميع العصور (${termCountLabel})`,
+  },
   meters: {
     titleLead: (name) => `بحر ${name}: قصائده وشعراؤه`,
     description: (name, poemCountLabel, poets) =>
@@ -356,6 +376,8 @@ export const ar = {
     noRelated: 'لا توجد قصائد مشابهة حاليا.',
     variantOf: 'هذه رواية أخرى لقصيدة',
     meterLabel: 'البحر',
+    rhymeLabel: 'القافية',
+    rhymeLink: (name) => `قافية ${name}`,
     verseCountLabel: 'الطول',
     themeLabel: 'الغرض',
     muallaqaTitle: (poet) => `معلقة ${poet}`,

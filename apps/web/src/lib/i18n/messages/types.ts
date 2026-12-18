@@ -104,6 +104,7 @@ export type CountNoun =
 export type NavSection =
   | 'home'
   | 'poets'
+  | 'eras'
   | 'feelings'
   | 'themes'
   | 'meters'
@@ -322,6 +323,8 @@ export type Messages = {
     readonly noRelated: string;
     readonly variantOf: string;
     readonly meterLabel: string;
+    readonly rhymeLabel: string;
+    readonly rhymeLink: (name: string) => string;
     readonly verseCountLabel: string;
     readonly themeLabel: string;
     readonly muallaqaTitle: (poet: string) => string;

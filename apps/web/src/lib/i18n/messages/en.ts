@@ -47,6 +47,23 @@ const names = (known: readonly { readonly name: string }[]) =>
   known.map((term) => term.name).join(', ');
 
 const taxonomies = {
+  eras: {
+    titleLead: (name) => `Poetry of the ${name} era: its poems and poets`,
+    description: (name, poemCountLabel, poets) =>
+      `Arabic poems of the ${name} era: ${poemCountLabel}${poetsPart(poets)}.`,
+    jsonLdName: (name) => `Poems of the ${name} era`,
+    jsonLdDescriptionLead: (name) => `A collection of poems of the ${name} era`,
+    heading: (name, poemCountLabel) => `Poems of the ${name} era (${poemCountLabel})`,
+    emptyText: 'No poems belong to this era.',
+    indexTitle: 'Eras of Arabic poetry',
+    indexDescription: (known, termCountLabel) =>
+      `${termCountLabel} of Arabic poetry, in order: ${names(known)}.`,
+    indexJsonLdName: 'Eras of poetry',
+    indexJsonLdList: (termCountLabel) =>
+      `Every era of poetry on ${SITE_NAME_EN}: ${termCountLabel}`,
+    indexJsonLdItem: (name, poemCountLabel) => `Poems of the ${name} era: ${poemCountLabel}`,
+    indexHeading: (termCountLabel) => `All eras (${termCountLabel})`,
+  },
   meters: {
     titleLead: (name) => `The ${name} meter: its poems and poets`,
     description: (name, poemCountLabel, poets) =>
@@ -348,6 +365,7 @@ export const en = {
     nav: {
       home: 'Home',
       poets: 'Poets',
+      eras: 'Eras',
       feelings: 'Feelings',
       themes: 'Themes',
       meters: 'Meters',
@@ -411,6 +429,8 @@ export const en = {
     noRelated: 'No similar poems yet.',
     variantOf: 'This poem is a variant of',
     meterLabel: 'Meter',
+    rhymeLabel: 'Rhyme',
+    rhymeLink: (name) => `Rhyme: ${name}`,
     verseCountLabel: 'Length',
     themeLabel: 'Theme',
     muallaqaTitle: (poet) => `Mu'allaqa of ${poet}`,
