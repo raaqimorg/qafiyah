@@ -5,7 +5,9 @@ import {
   type ChangeEventHandler,
   type KeyboardEventHandler,
   type MouseEventHandler,
+  useEffectEvent,
   useId,
+  useLayoutEffect,
   useRef,
 } from 'react';
 
@@ -14,7 +16,6 @@ import { Icon } from '@/components/ui/icon';
 import { Input } from '@/components/ui/input';
 import { searchTextDirection } from '@/lib/i18n/locales';
 import { useMessages } from '@/lib/i18n/messages-context';
-import { useIsHydrated } from '@/lib/react/use-is-hydrated';
 import { MAX_SEARCH_QUERY_LENGTH } from '@qafiyah/config';
 
 type Props = {
@@ -24,6 +25,7 @@ type Props = {
   readonly clearLabel: string;
   readonly onKeyDown: KeyboardEventHandler<HTMLInputElement>;
   readonly onInputChange: ChangeEventHandler<HTMLInputElement>;
+  readonly onTextTypedBeforeHydration: (text: string) => void;
   readonly onInputBlur: () => void;
   readonly onClearInput: () => void;
   readonly onSearch: () => void;
@@ -50,6 +52,10 @@ export const SEARCH_INPUT_ATTRIBUTES = {
   spellCheck: false,
 } as const;
 
+export function textTypedBeforeHydration(fieldText: string, inputValue: string): string | null {
+  return fieldText !== '' && fieldText !== inputValue ? fieldText : null;
+}
+
 const preventInputBlur: MouseEventHandler = (event) => {
   event.preventDefault();
 };
@@ -61,6 +67,7 @@ export function SearchInput({
   clearLabel,
   onKeyDown,
   onInputChange,
+  onTextTypedBeforeHydration,
   onInputBlur,
   onClearInput,
   onSearch,
@@ -71,7 +78,15 @@ export function SearchInput({
   const wasFocusedRef = useRef(false);
   const inputRef = useRef<HTMLInputElement>(null);
   const errorId = useId();
-  const isHydrated = useIsHydrated();
+
+  const adoptTextTypedBeforeHydration = useEffectEvent(() => {
+    const text = textTypedBeforeHydration(inputRef.current?.value ?? '', inputValue);
+    if (text !== null) onTextTypedBeforeHydration(text);
+  });
+
+  useLayoutEffect(() => {
+    adoptTextTypedBeforeHydration();
+  }, []);
 
   const handleInputMouseDown: MouseEventHandler<HTMLInputElement> = (event) => {
     wasFocusedRef.current = event.currentTarget === document.activeElement;
@@ -102,7 +117,6 @@ export function SearchInput({
           placeholder={placeholder}
           maxLength={MAX_SEARCH_QUERY_LENGTH}
           value={inputValue}
-          readOnly={!isHydrated}
           onChange={onInputChange}
           onKeyDown={onKeyDown}
           onBlur={onInputBlur}

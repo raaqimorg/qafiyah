@@ -261,10 +261,13 @@ export function useSearch() {
   const handleCollectionsChange = createCsvFilterSetter(setCollectionSlugs);
   const handlePoetsChange = createCsvFilterSetter(setPoetSlugs);
 
-  const handleInputChange = (event: React.ChangeEvent<HTMLInputElement>) => {
-    const raw = event.target.value;
+  const changeInputValue = (raw: string) => {
     setInputValue(sanitizeQueryInput(raw, messages));
     setValidationError(queryInputError(raw, messages));
+  };
+
+  const handleInputChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+    changeInputValue(event.target.value);
   };
 
   const handleSearch = () => {
@@ -371,6 +374,7 @@ export function useSearch() {
     poetNames,
     handlers: {
       onInputChange: handleInputChange,
+      onTextTypedBeforeHydration: changeInputValue,
       onKeyDown: handleKeyDown,
       onInputBlur: handleInputBlur,
       onSearch: handleSearch,
