@@ -10,7 +10,7 @@ import { collectionPageNode, type CollectionPageDoc } from '@/lib/seo/json-ld/co
 import { buildItemList } from '@/lib/seo/json-ld/item-list';
 import { buildThingRef, type CollectionPageRef } from '@/lib/seo/json-ld/thing-ref';
 import { websiteRef } from '@/lib/seo/json-ld/website';
-import { sanitizeMetaText, withBrand } from '@/lib/seo/meta-text';
+import { sanitizeMetaText, withBrand, withPageNumber } from '@/lib/seo/meta-text';
 import { wordEndingsUrl, wordEndingUrl } from '@/lib/urls';
 import { DEFAULT_LOCALE } from '@qafiyah/config';
 
@@ -95,9 +95,10 @@ export function buildWordEndingSeo(input: {
   readonly wordEnding: WordEnding;
   readonly words: readonly WordEndingWord[];
   readonly cursor: string | undefined;
+  readonly pageNumber?: number | undefined;
   readonly locale: Locale;
 }): WordEndingSeo {
-  const { wordEnding, words, cursor, locale } = input;
+  const { wordEnding, words, cursor, pageNumber = 1, locale } = input;
   const messages = messagesFor(locale);
   const heading = wordEndingHeading(wordEnding, locale);
   const count = messages.count('words', wordEnding.wordCount);
@@ -112,13 +113,13 @@ export function buildWordEndingSeo(input: {
     })),
   ];
   return {
-    title: withBrand(heading, messages.siteName),
+    title: withBrand(withPageNumber(heading, pageNumber, messages), messages.siteName),
     description: messages.wordEndings.description(heading, count, firstWords),
     crumbItems,
     jsonLd: [
       collectionPageNode({
         name: heading,
-        url: `${SITE_URL}${pathForLocale(locale, wordEndingUrl(wordEnding.slug, cursor))}`,
+        url: `${SITE_URL}${pathForLocale(locale, wordEndingUrl(wordEnding.slug, cursor, pageNumber))}`,
         description: `${heading} (${count})`,
         isPartOf: websiteRef(),
         mainEntity: buildItemList(

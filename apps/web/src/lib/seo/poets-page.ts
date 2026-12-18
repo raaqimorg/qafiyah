@@ -15,7 +15,12 @@ import { personNode, type PersonDoc } from '@/lib/seo/json-ld/person';
 import { buildThingRef, type CreativeWorkRef, type PersonRef } from '@/lib/seo/json-ld/thing-ref';
 import { websiteRef } from '@/lib/seo/json-ld/website';
 import { knownTermName } from '@/lib/seo/known-term-name';
-import { excerptAtWordBoundary, sanitizeMetaText, withBrand } from '@/lib/seo/meta-text';
+import {
+  excerptAtWordBoundary,
+  sanitizeMetaText,
+  withBrand,
+  withPageNumber,
+} from '@/lib/seo/meta-text';
 import { type SocialImage } from '@/lib/seo/site';
 import { poetAvatarImage } from '@/lib/seo/social-images';
 import { poemUrl, poetsUrl, poetUrl } from '@/lib/urls';
@@ -51,20 +56,21 @@ export type PoetsIndexView = {
 export function buildPoetsIndexView(input: {
   readonly page: PoetSummaryPage;
   readonly cursor: string | undefined;
+  readonly pageNumber?: number | undefined;
   readonly era: TermStats | undefined;
   readonly query: string | undefined;
   readonly eraSlug: string | undefined;
   readonly locale?: Locale | undefined;
 }): PoetsIndexView {
-  const { page, cursor, era, query, eraSlug, locale = DEFAULT_LOCALE } = input;
+  const { page, cursor, pageNumber = 1, era, query, eraSlug, locale = DEFAULT_LOCALE } = input;
   const messages = messagesFor(locale);
   const text = messages.poets;
   const at = (path: string): string => pathForLocale(locale, path);
   const poets = page.data;
   const isFiltered = Boolean(era ?? query);
 
-  const pagination = derivePagination(page, (c) =>
-    at(poetsUrl({ era: eraSlug, query, cursor: c }))
+  const pagination = derivePagination(page, pageNumber, (c, n) =>
+    at(poetsUrl({ era: eraSlug, query, cursor: c, page: n }))
   );
 
   const poetsLabel = messages.count('poets', page.totalCount);
@@ -80,12 +86,12 @@ export function buildPoetsIndexView(input: {
 
   const emptyText = isFiltered ? text.emptyFiltered : text.empty;
 
-  const title = withBrand(text.indexTitle, messages.siteName);
+  const title = withBrand(withPageNumber(text.indexTitle, pageNumber, messages), messages.siteName);
   const description = text.indexDescription;
 
   const collectionJsonLd = collectionPageNode({
     name: text.indexListName,
-    url: `${SITE_URL}${at(poetsUrl({ cursor }))}`,
+    url: `${SITE_URL}${at(poetsUrl({ cursor, page: pageNumber }))}`,
     description: text.indexListDescription,
     isPartOf: websiteRef(),
     mainEntity: buildItemList(
@@ -192,19 +198,25 @@ export function buildPoetLayout(input: {
   readonly poet: Poet;
   readonly page: PoemSummaryPage;
   readonly filters?: PoetFilterSelection | undefined;
+  readonly pageNumber?: number | undefined;
   readonly locale?: Locale | undefined;
 }): PoetLayoutView {
-  const { poet, page, filters = NO_POET_FILTERS, locale = DEFAULT_LOCALE } = input;
+  const { poet, page, filters = NO_POET_FILTERS, pageNumber = 1, locale = DEFAULT_LOCALE } = input;
   const messages = messagesFor(locale);
   const text = messages.poets;
   const at = (path: string): string => pathForLocale(locale, path);
   const poems = page.data;
   const slug = poet.slug;
-  const pagination = derivePagination(page, (c) => at(poetUrl(slug, { ...filters, cursor: c })));
+  const pagination = derivePagination(page, pageNumber, (c, n) =>
+    at(poetUrl(slug, { ...filters, cursor: c, page: n }))
+  );
 
   const poemCountLabel = messages.count('poems', poet.poemCount);
 
-  const title = withBrand(text.poetTitle(poet.name), messages.siteName);
+  const title = withBrand(
+    withPageNumber(text.poetTitle(poet.name), pageNumber, messages),
+    messages.siteName
+  );
   const knownEra = knownTermName(poet.era);
   const subtitle = [poemCountLabel, knownEra, findAdditionalNickname(poet)]
     .filter((part): part is string => part !== undefined)

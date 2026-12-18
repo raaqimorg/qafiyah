@@ -124,14 +124,24 @@ describe('buildPoetLayout', () => {
       page: pageOf([], { nextCursor: 'n', previousCursor: 'p' }),
       filters: { meter: ['altawil'], rhyme: [], theme: ['alnasib'] },
     });
-    expect(layout.pagination.nextUrl).toBe('/poets/CCMr?meter=altawil&theme=alnasib&cursor=n');
+    expect(layout.pagination.nextUrl).toBe(
+      '/poets/CCMr?meter=altawil&theme=alnasib&cursor=n&page=2'
+    );
     expect(layout.pagination.previousUrl).toBe('/poets/CCMr?meter=altawil&theme=alnasib&cursor=p');
     expect(layout.crumbItems.at(-1)?.path).toBe('/poets/CCMr');
   });
 
-  it('gives every page of the poet the same title', () => {
-    const layout = buildPoetLayout({ poet: basePoet, page: pageOf([], { previousCursor: 'p' }) });
-    expect(layout.title).toBe('ديوان إباء إسماعيل | قافية');
+  it('numbers the title from page 2 on, and links one page each way', () => {
+    const first = buildPoetLayout({ poet: basePoet, page: pageOf([], { nextCursor: 'n' }) });
+    const later = buildPoetLayout({
+      poet: basePoet,
+      page: pageOf([], { nextCursor: 'n', previousCursor: 'p' }),
+      pageNumber: 2,
+    });
+    expect(first.title).toBe('ديوان إباء إسماعيل | قافية');
+    expect(later.title).toBe('ديوان إباء إسماعيل، الصفحة ٢ | قافية');
+    expect(later.pagination.previousUrl).toBe('/poets/CCMr?cursor=p');
+    expect(later.pagination.nextUrl).toBe('/poets/CCMr?cursor=n&page=3');
   });
 
   it('puts a nickname that adds something at the end of the subtitle', () => {
