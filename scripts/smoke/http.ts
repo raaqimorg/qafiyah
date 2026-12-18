@@ -35,11 +35,16 @@ type Method = (typeof METHODS)[number];
 const toMethod = (method: string | undefined): Method =>
   METHODS.find((known) => known === (method ?? 'GET').toUpperCase()) ?? 'GET';
 
+const contentTypeOf = (headers: WireInit['headers']): string | undefined =>
+  Object.entries(headers ?? {}).find(([name]) => name.toLowerCase() === 'content-type')?.[1];
+
 const buildRequest = (url: string, init: WireInit) => {
   const base = HttpClientRequest.make(toMethod(init.method))(url, {
     headers: init.headers ?? {},
   });
-  return init.body === undefined ? base : HttpClientRequest.bodyText(base, init.body);
+  return init.body === undefined
+    ? base
+    : HttpClientRequest.bodyText(base, init.body, contentTypeOf(init.headers));
 };
 
 export const fetchWire = (
