@@ -195,6 +195,8 @@ The gateway is the stock `nginxinc/nginx-unprivileged` image, pinned by tag in `
 
 The file, and the reason for each setting, are in `apps/gateway/AGENTS.md`.
 
+The healthcheck fetches `/healthz` through the gateway with `wget`, so it fails when the gateway cannot reach the website's nginx and Astro behind it.
+
 The gateway ran ModSecurity with the OWASP Core Rule Set until version 40, in detection mode only. Its log for one week (2026-12-11 to 2026-12-18) showed 54 requests that it would block. All of them were real Arabic searches that tripped rule 942100 (SQL injection), and none was an attack. So it was removed instead of enforced.
 
 ## Search: Tantivy and the indexer (`apps/search-indexer`, Rust)
