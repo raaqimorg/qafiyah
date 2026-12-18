@@ -192,7 +192,8 @@ const feelings = {
 } as const satisfies FeelingsMessages;
 
 const wordEndings = {
-  indexHeading: 'كلمات تنتهي بحرف',
+  indexTitle: 'كلمات تنتهي بحرف',
+  indexHeading: (letterCountLabel) => `كلمات تنتهي بحرف (${letterCountLabel})`,
   indexDescription:
     'كلمات الشعر العربي مرتبة بحسب حروفها الأخيرة: اختر حرفا لتتصفح الكلمات التي تنتهي به، ثم ضيق البحث إلى حرفين وثلاثة وأربعة.',
   label: (wordEnding) => {
@@ -377,7 +378,6 @@ export const ar = {
     variantOf: 'هذه رواية أخرى لقصيدة',
     meterLabel: 'البحر',
     rhymeLabel: 'القافية',
-    rhymeLink: (name) => `قافية ${name}`,
     verseCountLabel: 'الطول',
     themeLabel: 'الغرض',
     muallaqaTitle: (poet) => `معلقة ${poet}`,

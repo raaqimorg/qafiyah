@@ -33,5 +33,8 @@ Astro.response.headers.set('Cache-Control', CACHE_HTML);
   alternates={buildAlternates(canonical, locales)}
   jsonLd={seo.jsonLd}
 >
-  <ListPageBody heading={messages.wordEndings.indexHeading} items={items} />
+  <ListPageBody
+    heading={messages.wordEndings.indexHeading(messages.count('letters', wordEndings.length))}
+    items={items}
+  />
 </Layout>

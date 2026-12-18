@@ -149,7 +149,8 @@ const feelings = {
 } as const satisfies FeelingsMessages;
 
 const wordEndings = {
-  indexHeading: 'Arabic words by their last letter',
+  indexTitle: 'Arabic words by their last letter',
+  indexHeading: (letterCountLabel) => `Arabic words by their last letter (${letterCountLabel})`,
   indexDescription:
     'The words of Arabic poetry, grouped by their last letters. Pick a letter to browse the words that end in it, then narrow to two, three, and four letters.',
   label: (wordEnding, translation) => translation ?? wordEnding,
@@ -430,7 +431,6 @@ export const en = {
     variantOf: 'This poem is a variant of',
     meterLabel: 'Meter',
     rhymeLabel: 'Rhyme',
-    rhymeLink: (name) => `Rhyme: ${name}`,
     verseCountLabel: 'Length',
     themeLabel: 'Theme',
     muallaqaTitle: (poet) => `Mu'allaqa of ${poet}`,

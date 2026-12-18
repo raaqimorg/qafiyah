@@ -73,7 +73,7 @@ describe('PoemDisplay', () => {
     ].map((match) => [match[1], match[2]?.split(/<[^>]*>/).join('')]);
     expect(pairs).toEqual([
       ['البحر', 'الطويل'],
-      ['القافية', 'قافية ميم'],
+      ['القافية', 'ميم'],
       ['الطول', expect.any(String)],
       ['الغرض', 'المديح'],
     ]);

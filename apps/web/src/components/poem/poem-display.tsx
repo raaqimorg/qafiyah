@@ -246,7 +246,7 @@ function PoemBody({
               href={pathForLocale(messages.locale, taxonomyUrl('rhymes', rhyme.slug))}
               className={textLinkVariants({ variant: 'quiet' })}
             >
-              {messages.poem.rhymeLink(rhyme.name)}
+              {rhyme.name}
             </a>
           ),
         },
