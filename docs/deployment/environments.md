@@ -97,7 +97,7 @@ The rate limiting rule is a flood guard far above what a visitor sends:
 
 **The website's nginx** applies `limit_req` from `apps/web/nginx.conf`. Every limit answers with the HTML 429 page and `Retry-After: 60`:
 
-- Pages: 20 a minute for each address, with a burst of 80. This counts every page request, but not `/_astro/`, static files, `/api/`, `/account`, or `/auth/`. It makes copying the site slow: one address needs about 12 days for the 360,000 poem and poet pages. A reader sends 4 to 20 pages a minute, and the fastest clicking measured on 2026-12-18 sent 83 in one minute, which the burst covers.
+- Pages: 20 a minute for each address, with a burst of 80. This counts every page request, but not `/_astro/`, `/api/`, `/account`, or `/auth/`. It also counts paths that end in a file extension (`.png`, `.json`, `.txt`, and the like): Astro renders those that are not files on disk, such as `/poems/x.png`. The few real files there (icons, logo, manifest) are cached for a day, so a reader adds a handful at most. It makes copying the site slow: one address needs about 12 days for the 360,000 poem and poet pages. A reader sends 4 to 20 pages a minute, and the fastest clicking measured on 2026-12-18 sent 83 in one minute, which the burst covers.
 - `/api/v1/`: 60 a minute, with a burst of 60. Search, the search filters, loading more results, and a poet's filters all call it. On 2026-12-18 a fast searcher sent at most 55 a minute and 13 in 10 seconds.
 - `/api/me`: 180 a minute, with a burst of 60. Every page calls it once, so it has its own limit, apart from search.
 - `/account`, `/api/consent`, and `/auth/`: 60 a minute, with a burst of 30.

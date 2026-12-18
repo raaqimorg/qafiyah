@@ -592,7 +592,7 @@ Paths are relative to `apps/web/src/` unless they start at the repo root.
 
 - **What:** `/account`, `/api/me`, `/auth/`, and `/login` are in the `$skip_astro_cache` map. `@astro` passes that map to `proxy_no_cache` and `proxy_cache_bypass`. Every one of those responses sets `no-store`, the 302s included.
 - **Where:** `apps/web/nginx.conf`
-- **Why:** the astro cache zone keys on `"$host$uri$is_args$args"`, with no cookie. The skip must be read in `@astro`. Every location hands off with `try_files $uri @astro`. After that internal redirect, nginx applies only the directives of the named location. So a `proxy_no_cache` in the original location is ignored, with no message. A new authenticated route without both the map entry and `no-store` serves one reader's page to the next.
+- **Why:** the astro cache zone keys on `"$host$uri$page_cache_query"`, with no cookie. The skip must be read in `@astro`. Every location hands off with `try_files $uri @astro`. After that internal redirect, nginx applies only the directives of the named location. So a `proxy_no_cache` in the original location is ignored, with no message. A new authenticated route without both the map entry and `no-store` serves one reader's page to the next.
 - **Normal approach:** bypass the cache whenever a session cookie is present.
 - **Date:** 2026-09-21
 
