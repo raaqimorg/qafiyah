@@ -18,6 +18,7 @@ import { useMessages } from '@/lib/i18n/messages-context';
 
 import type { CountNoun } from '@/lib/i18n/messages/types';
 import type { SelectOption } from '@/lib/search/filter-options';
+import type React from 'react';
 
 export const ALL_OPTION_VALUE = '__all__';
 
@@ -31,6 +32,7 @@ type OptionContentProps = {
   readonly isChosen: boolean;
   readonly showCounts: boolean;
   readonly poemCount: number | undefined;
+  readonly detail?: string | undefined;
 };
 
 export function SelectOptionContent({
@@ -38,6 +40,7 @@ export function SelectOptionContent({
   isChosen,
   showCounts,
   poemCount,
+  detail,
 }: OptionContentProps) {
   const messages = useMessages();
   return (
@@ -57,8 +60,116 @@ export function SelectOptionContent({
           <Badge>{messages.number(poemCount)}</Badge>
         </span>
       )}
+      {detail !== undefined && (
+        <span className="shrink-0">
+          <Badge>{detail}</Badge>
+        </span>
+      )}
     </div>
   );
+}
+
+type ShellProps = {
+  readonly label: string;
+  readonly shownValue: string;
+  readonly isEmpty: boolean;
+  readonly isOpen: boolean;
+  readonly onOpenChange: (isOpen: boolean) => void;
+  readonly onClear: () => void;
+  readonly onEscape?: (() => void) | undefined;
+  readonly className?: string | undefined;
+  readonly children: React.ReactNode;
+};
+
+export function SelectShell({
+  label,
+  shownValue,
+  isEmpty,
+  isOpen,
+  onOpenChange,
+  onClear,
+  onEscape,
+  className,
+  children,
+}: ShellProps) {
+  const messages = useMessages();
+  const labelId = useId();
+  const valueId = useId();
+  return (
+    <div className={cn('flex w-full min-w-0 flex-col gap-2', className)}>
+      <div className="flex w-full flex-wrap items-center justify-between gap-x-2">
+        <p id={labelId} className="block min-w-0 text-caption wrap-anywhere text-text-muted">
+          {label}
+        </p>
+        {!isEmpty && (
+          <button
+            type="button"
+            onClick={onClear}
+            className={cn(textLinkVariants({ variant: 'subtle' }), 'text-micro')}
+            aria-label={`${messages.layout.clear} ${label}`}
+          >
+            {messages.layout.clear}
+          </button>
+        )}
+      </div>
+      <Popover open={isOpen} onOpenChange={onOpenChange}>
+        <PopoverTrigger asChild>
+          <button
+            type="button"
+            aria-labelledby={`${labelId} ${valueId}`}
+            onKeyDown={(event) => {
+              if (!isOpen && (event.key === 'ArrowDown' || event.key === 'ArrowUp')) {
+                event.preventDefault();
+                onOpenChange(true);
+              }
+            }}
+            className={cn(
+              inputVariants({ variant: 'box', size: 'lg' }),
+              'cursor-pointer items-center justify-between gap-2 py-2 text-text-muted hover:bg-surface-hover active:bg-surface-pressed',
+              isOpen && 'border-text'
+            )}
+          >
+            <span
+              id={valueId}
+              className={cn('truncate-ink min-w-0', isEmpty && 'text-text-subtle')}
+            >
+              {shownValue}
+            </span>
+            <Icon
+              icon={ChevronDown}
+              size="sm"
+              className={cn(
+                'shrink-0 motion-safe:transition-transform motion-safe:duration-fast',
+                isOpen && 'rotate-180'
+              )}
+            />
+          </button>
+        </PopoverTrigger>
+        <PopoverContent
+          aria-label={label}
+          className="flex w-(--radix-popover-trigger-width) min-w-48 flex-col overflow-hidden p-0"
+          onEscapeKeyDown={() => onEscape?.()}
+          onOpenAutoFocus={(event) => {
+            if (window.matchMedia('(pointer: coarse)').matches) {
+              event.preventDefault();
+              if (event.currentTarget instanceof HTMLElement) event.currentTarget.focus();
+            }
+          }}
+        >
+          {children}
+        </PopoverContent>
+      </Popover>
+    </div>
+  );
+}
+
+export function closeOnTab(close: () => void) {
+  return (event: React.KeyboardEvent) => {
+    if (event.key === 'Tab') {
+      event.preventDefault();
+      close();
+    }
+  };
 }
 
 type Props = {
@@ -90,8 +201,6 @@ export function Select({
 }: Props) {
   const messages = useMessages();
   const [isOpen, setIsOpen] = useState(false);
-  const labelId = useId();
-  const valueId = useId();
 
   const shownOptions =
     allOptionLabel === undefined
@@ -113,104 +222,44 @@ export function Select({
   };
 
   return (
-    <div className={cn('flex w-full min-w-0 flex-col gap-2', className)}>
-      <div className="flex w-full flex-wrap items-center justify-between gap-x-2">
-        <p id={labelId} className="block min-w-0 text-caption wrap-anywhere text-text-muted">
-          {label}
-        </p>
-        {value.length > 0 && (
-          <button
-            type="button"
-            onClick={() => onChange([])}
-            className={cn(textLinkVariants({ variant: 'subtle' }), 'text-micro')}
-            aria-label={`${messages.layout.clear} ${label}`}
-          >
-            {messages.layout.clear}
-          </button>
-        )}
-      </div>
-      <Popover open={isOpen} onOpenChange={setOpen}>
-        <PopoverTrigger asChild>
-          <button
-            type="button"
-            aria-labelledby={`${labelId} ${valueId}`}
-            onKeyDown={(event) => {
-              if (!isOpen && (event.key === 'ArrowDown' || event.key === 'ArrowUp')) {
-                event.preventDefault();
-                setOpen(true);
-              }
-            }}
-            className={cn(
-              inputVariants({ variant: 'box', size: 'lg' }),
-              'cursor-pointer items-center justify-between gap-2 py-2 text-text-muted hover:bg-surface-hover active:bg-surface-pressed',
-              isOpen && 'border-text'
-            )}
-          >
-            <span
-              id={valueId}
-              className={cn('truncate-ink min-w-0', value.length === 0 && 'text-text-subtle')}
-            >
-              {shownValue()}
-            </span>
-            <Icon
-              icon={ChevronDown}
-              size="sm"
-              className={cn(
-                'shrink-0 motion-safe:transition-transform motion-safe:duration-fast',
-                isOpen && 'rotate-180'
-              )}
-            />
-          </button>
-        </PopoverTrigger>
-        <PopoverContent
-          aria-label={label}
-          className="flex w-(--radix-popover-trigger-width) min-w-48 flex-col overflow-hidden p-0"
-          onEscapeKeyDown={() => onEscape?.()}
-          onOpenAutoFocus={(event) => {
-            if (window.matchMedia('(pointer: coarse)').matches) {
-              event.preventDefault();
-              if (event.currentTarget instanceof HTMLElement) event.currentTarget.focus();
-            }
-          }}
-        >
-          <Command
-            className="min-h-0"
-            onKeyDown={(event) => {
-              if (event.key === 'Tab') {
-                event.preventDefault();
-                setOpen(false);
-              }
-            }}
-          >
-            <CommandInput
-              placeholder={messages.layout.searchIn(label)}
-              aria-label={messages.layout.searchIn(label)}
-            />
-            <CommandList label={label} className="min-h-0">
-              <CommandEmpty>{messages.layout.noMatches}</CommandEmpty>
-              {shownOptions.map((option) => {
-                const isChosen = isOptionChosen(option);
-                return (
-                  <CommandItem
-                    key={option.value}
-                    value={option.value}
-                    keywords={[option.label]}
-                    aria-checked={isChosen}
-                    onSelect={() => onChange(toggleOption(value, option.value))}
-                  >
-                    <SelectOptionContent
-                      label={option.label}
-                      isChosen={isChosen}
-                      showCounts={showCounts}
-                      poemCount={option.poemCount}
-                    />
-                  </CommandItem>
-                );
-              })}
-            </CommandList>
-          </Command>
-        </PopoverContent>
-      </Popover>
-    </div>
+    <SelectShell
+      label={label}
+      shownValue={shownValue()}
+      isEmpty={value.length === 0}
+      isOpen={isOpen}
+      onOpenChange={setOpen}
+      onClear={() => onChange([])}
+      onEscape={onEscape}
+      className={className}
+    >
+      <Command className="min-h-0" onKeyDown={closeOnTab(() => setOpen(false))}>
+        <CommandInput
+          placeholder={messages.layout.searchIn(label)}
+          aria-label={messages.layout.searchIn(label)}
+        />
+        <CommandList label={label} className="min-h-0">
+          <CommandEmpty>{messages.layout.noMatches}</CommandEmpty>
+          {shownOptions.map((option) => {
+            const isChosen = isOptionChosen(option);
+            return (
+              <CommandItem
+                key={option.value}
+                value={option.value}
+                keywords={[option.label]}
+                aria-checked={isChosen}
+                onSelect={() => onChange(toggleOption(value, option.value))}
+              >
+                <SelectOptionContent
+                  label={option.label}
+                  isChosen={isChosen}
+                  showCounts={showCounts}
+                  poemCount={option.poemCount}
+                />
+              </CommandItem>
+            );
+          })}
+        </CommandList>
+      </Command>
+    </SelectShell>
   );
 }

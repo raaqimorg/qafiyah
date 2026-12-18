@@ -29,7 +29,7 @@ export type ThemeSlug = v.InferOutput<typeof themeSlugSchema>;
 const collectionSlugSchema = transliterated('CollectionSlug');
 export type CollectionSlug = v.InferOutput<typeof collectionSlugSchema>;
 
-const poetSlugSchema = fourLetter('PoetSlug', 'poet slug must be exactly 4 letters');
+export const poetSlugSchema = fourLetter('PoetSlug', 'poet slug must be exactly 4 letters');
 export type PoetSlug = v.InferOutput<typeof poetSlugSchema>;
 
 export const poemSlugSchema = fourLetter('PoemSlug', 'poem slug must be exactly 4 letters');

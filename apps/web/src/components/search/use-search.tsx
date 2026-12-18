@@ -16,6 +16,7 @@ import {
 import { searchQueryKey, searchRequestParams } from '@/lib/search/search-request';
 
 import { broadeningFor } from './broader-search';
+import { parsePoetSlugs, usePoetNames } from './poet-filter';
 import { useSearchCompletedEvent } from './search-completed-event';
 import { getSearchPageTitle } from './search-format';
 import { deriveSearchStatus, deriveSectionStatus } from './search-status';
@@ -103,6 +104,7 @@ export function useSearch() {
   const [collectionSlugs, setCollectionSlugs] = useQueryState('collection_slugs', {
     defaultValue: '',
   });
+  const [poetSlugs, setPoetSlugs] = useQueryState('poet_slugs', { defaultValue: '' });
   const [exact, setExact] = useQueryState('exact', parseAsBoolean.withDefault(false));
   const [inputValue, setInputValue] = useState(query);
   const [syncedQuery, setSyncedQuery] = useState(query);
@@ -123,6 +125,8 @@ export function useSearch() {
   const selectedThemes = splitCsvSlugs(themeSlugs);
   const selectedPoemTypes = splitCsvSlugs(poemTypeSlugs);
   const selectedCollections = splitCsvSlugs(collectionSlugs);
+  const selectedPoets = parsePoetSlugs(poetSlugs);
+  const poetNames = usePoetNames(selectedPoets, messages.locale);
 
   const hasFilters =
     selectedEras.length > 0 ||
@@ -130,8 +134,9 @@ export function useSearch() {
     selectedMeters.length > 0 ||
     selectedThemes.length > 0 ||
     selectedPoemTypes.length > 0 ||
-    selectedCollections.length > 0;
-  const hasPoetFilters = selectedEras.length > 0;
+    selectedCollections.length > 0 ||
+    selectedPoets.length > 0;
+  const hasPoetSectionFilters = selectedEras.length > 0;
   const hasCommittedQuery = query.trim().length > 0;
 
   const homeTitle = useRef<string | null>(null);
@@ -142,7 +147,10 @@ export function useSearch() {
   const hasInputText = inputValue.trim().length > 0;
   const committedQueryIsValid = query === '' || queryInputError(query, messages) === null;
   const canSearchPoems = committedQueryIsValid && (hasCommittedQuery || hasFilters);
-  const canSearchPoets = committedQueryIsValid && (hasCommittedQuery || hasPoetFilters);
+  const canSearchPoets =
+    committedQueryIsValid &&
+    selectedPoets.length === 0 &&
+    (hasCommittedQuery || hasPoetSectionFilters);
 
   const searchInput = (
     section: SearchInput['section'],
@@ -157,6 +165,7 @@ export function useSearch() {
     themes: selectedThemes,
     poemTypes: selectedPoemTypes,
     collections: selectedCollections,
+    poets: selectedPoets,
     exact,
     locale: messages.locale,
   });
@@ -233,6 +242,7 @@ export function useSearch() {
     themes: selectedThemes,
     poemTypes: selectedPoemTypes,
     collections: selectedCollections,
+    poets: selectedPoets,
     poemResultCount: poemsTotal,
     poetResultCount: poetsTotal,
   });
@@ -249,6 +259,7 @@ export function useSearch() {
   const handleThemesChange = createCsvFilterSetter(setThemeSlugs);
   const handlePoemTypesChange = createCsvFilterSetter(setPoemTypeSlugs);
   const handleCollectionsChange = createCsvFilterSetter(setCollectionSlugs);
+  const handlePoetsChange = createCsvFilterSetter(setPoetSlugs);
 
   const handleInputChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     const raw = event.target.value;
@@ -293,6 +304,7 @@ export function useSearch() {
     void setThemeSlugs(null);
     void setPoemTypeSlugs(null);
     void setCollectionSlugs(null);
+    void setPoetSlugs(null);
     void setExact(false);
   };
 
@@ -354,7 +366,9 @@ export function useSearch() {
       rhymes: selectedRhymes,
       poemTypes: selectedPoemTypes,
       collections: selectedCollections,
+      poets: selectedPoets,
     },
+    poetNames,
     handlers: {
       onInputChange: handleInputChange,
       onKeyDown: handleKeyDown,
@@ -366,6 +380,7 @@ export function useSearch() {
       onRhymesChange: handleRhymesChange,
       onPoemTypesChange: handlePoemTypesChange,
       onCollectionsChange: handleCollectionsChange,
+      onPoetsChange: handlePoetsChange,
       onToggleFilters: handleToggleFilters,
       onToggleExact: handleToggleExact,
       onClearInput: handleClearInput,

@@ -10,6 +10,7 @@ const base = {
   themes: [],
   poemTypes: [],
   collections: [],
+  poets: [],
   exact: false,
   locale: 'ar',
 } as const;
@@ -39,6 +40,12 @@ describe('searchRequestParams', () => {
     ).toStrictEqual(['hurr']);
   });
 
+  it('sends the poet filter for poems', () => {
+    expect(searchRequestParams({ ...base, section: 'poems', poets: ['tQHW'] }).poet).toStrictEqual([
+      'tQHW',
+    ]);
+  });
+
   it('pages the poets section on its own param', () => {
     const params = searchRequestParams({ ...base, section: 'poets', cursor: 'c' });
     expect(params.poetsCursor).toBe('c');
@@ -61,8 +68,10 @@ describe('searchRequestParams', () => {
       themes: ['alnasib'],
       poemTypes: ['hurr'],
       collections: ['almuallaqat'],
+      poets: ['tQHW'],
       eras: ['jahili'],
     });
+    expect(params.poet).toStrictEqual([]);
     expect(params.meter).toStrictEqual([]);
     expect(params.rhyme).toStrictEqual([]);
     expect(params.theme).toStrictEqual([]);

@@ -51,11 +51,12 @@ describe('Select', () => {
   });
 
   it('closes on Tab, which applies the choice, as the select before this branch did', () => {
-    expect(source).toMatch(/event\.key === 'Tab'[\s\S]{0,80}setOpen\(false\)/);
+    expect(source).toMatch(/event\.key === 'Tab'[\s\S]{0,80}close\(\)/);
+    expect(source).toMatch(/onKeyDown=\{closeOnTab\(\(\) => setOpen\(false\)\)\}/);
   });
 
   it('opens from the closed button on ArrowDown and ArrowUp', () => {
-    expect(source).toMatch(/'ArrowDown'[\s\S]{0,60}'ArrowUp'[\s\S]{0,120}setOpen\(true\)/);
+    expect(source).toMatch(/'ArrowDown'[\s\S]{0,60}'ArrowUp'[\s\S]{0,120}onOpenChange\(true\)/);
   });
 
   it('leaves the button to Radix, with one combobox inside the popup, and names the popup and the list', () => {
