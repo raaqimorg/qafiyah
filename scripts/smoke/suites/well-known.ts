@@ -1,6 +1,7 @@
-import { notContainsText } from '../checks/body';
+import { containsText, notContainsText } from '../checks/body';
+import { headerIncludes } from '../checks/headers';
 import { ALL_SURFACES } from '../surfaces';
-import { API, WEB } from '../target';
+import { API, MCP, WEB } from '../target';
 
 import type { Probe } from '../types';
 
@@ -51,6 +52,32 @@ export const wellKnownProbes: readonly Probe[] = [
     host: 'api',
     expect: 'ok',
     checks: [notContainsText('{EMAIL}')],
+    surfaces: ALL_SURFACES,
+  },
+  {
+    url: `${MCP}/robots.txt`,
+    note: 'mcp robots.txt lets crawlers read llms.txt, with no placeholder',
+    host: 'mcp',
+    anonymousClient: true,
+    expect: 'ok',
+    checks: [
+      containsText('Allow: /llms.txt'),
+      notContainsText('{'),
+      headerIncludes('content-type', 'text/plain'),
+    ],
+    surfaces: ALL_SURFACES,
+  },
+  {
+    url: `${MCP}/llms.txt`,
+    note: 'mcp llms.txt names the MCP address, with no placeholder',
+    host: 'mcp',
+    anonymousClient: true,
+    expect: 'ok',
+    checks: [
+      containsText('/mcp'),
+      notContainsText('{'),
+      headerIncludes('content-type', 'text/plain'),
+    ],
     surfaces: ALL_SURFACES,
   },
 ];

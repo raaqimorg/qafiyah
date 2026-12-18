@@ -102,6 +102,20 @@ function pagePattern(file: string): string {
   return route === '' ? '/' : `/${route}`;
 }
 
+const MCP_ROUTE_FILES = ['apps/mcp/src/lib.rs', 'apps/mcp/src/well_known.rs'] as const;
+
+async function mcpRoutes(): Promise<readonly string[]> {
+  const routes: string[] = [];
+  for (const file of MCP_ROUTE_FILES) {
+    const source = await Bun.file(`${ROOT}/${file}`).text();
+    const body = source.split(/#\[cfg\(test\)\]\s*mod tests/)[0] ?? '';
+    for (const match of body.matchAll(/\.route(?:_service)?\(\s*"([^"]+)"/g)) {
+      if (match[1] !== undefined) routes.push(match[1]);
+    }
+  }
+  return routes;
+}
+
 async function pageFiles(): Promise<readonly string[]> {
   const files: string[] = [];
   for await (const file of new Bun.Glob('**/*.{astro,ts}').scan(`${ROOT}/apps/web/src/pages`)) {
@@ -219,6 +233,13 @@ describe('smoke coverage', () => {
       return !covered(paths, pattern === '/' ? '/en' : `/en${pattern}`);
     });
     expect(missing).toEqual([]);
+  });
+
+  test('every MCP route has a probe', async () => {
+    const paths = pathsOn('mcp');
+    const routes = await mcpRoutes();
+    expect(routes).toContain('/mcp');
+    expect(routes.filter((route) => !covered(paths, escape(route)))).toEqual([]);
   });
 
   test('every MCP tool has a probe', async () => {

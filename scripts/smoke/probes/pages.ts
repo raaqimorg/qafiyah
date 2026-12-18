@@ -136,7 +136,7 @@ export const detailBoundaryProbes: readonly Probe[] = [
     expect: 404,
     note: 'encoded path traversal does not escape',
     pathAsIs: true,
-    expectOn: { stack: 400, prod: [400, 403] },
+    expectOn: { stack: 400, prod: 400 },
   },
   {
     url: `${WEB}//poets`,
