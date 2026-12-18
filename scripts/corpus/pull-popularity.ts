@@ -23,7 +23,9 @@ const WINDOW_DAYS = 365;
 const PAGE_ROWS = 50_000;
 const DIR = 'reports/corpus/popularity';
 
-const Snapshot = Schema.Array(Schema.Struct({ slug: Schema.String, viewerCount: Schema.Number }));
+const PreviousPull = Schema.Array(
+  Schema.Struct({ slug: Schema.String, viewerCount: Schema.Number })
+);
 
 const fromResult = <A>(result: Result.Result<A, string>) =>
   Result.isFailure(result)
@@ -78,26 +80,26 @@ const pullPopularity = Command.make(
     const key = configured.value;
     const rows = yield* allPages(key);
     yield* fs.makeDirectory(DIR, { recursive: true });
-    const snapshotPath = join(DIR, 'poem-popularity.json');
-    const previousRows = (yield* fs.exists(snapshotPath))
-      ? yield* decodeJson(Snapshot, yield* fs.readFileString(snapshotPath))
+    const previousPath = join(DIR, 'poem-popularity.json');
+    const previousRows = (yield* fs.exists(previousPath))
+      ? yield* decodeJson(PreviousPull, yield* fs.readFileString(previousPath))
       : [];
     const previous = new Map(previousRows.map((row) => [row.slug, row.viewerCount]));
     const jumps = sharpJumps(previous, rows);
     if (jumps.length > 0 && !acceptJumps) {
       return yield* new CheckFailed({
         message: [
-          ...jumps.map((jump) => `${jump.slug}: ${jump.before} → ${jump.after} viewers`),
+          ...jumps.map((jump) => `${jump.slug}: viewer count ${jump.before} → ${jump.after}`),
           `${jumps.length} poem pages jumped sharply since the last pull. Check them in PostHog, then run again with --accept-jumps.`,
         ].join('\n'),
       });
     }
     const out = join(DIR, 'poem-popularity.sql');
     yield* fs.writeFileString(out, loadSql(rows));
-    yield* fs.writeFileString(snapshotPath, `${JSON.stringify(rows)}\n`);
+    yield* fs.writeFileString(previousPath, `${JSON.stringify(rows)}\n`);
     const viewerCount = rows.reduce((sum, row) => sum + row.viewerCount, 0);
     yield* Console.log(
-      `${rows.length} poem pages, ${viewerCount} viewers in all, written to ${out}`
+      `${rows.length} poem pages, a viewer count of ${viewerCount} in all, written to ${out}`
     );
   })
 );

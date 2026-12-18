@@ -15,7 +15,7 @@ const feelings = [
 describe('classifyMessages', () => {
   const { system, user } = classifyMessages(feelings, ['قفا نبك من ذكرى', 'ألا هبي بصحنك']);
 
-  it('lists every feeling with its name, wheel term, and description', () => {
+  it('lists every feeling with its name, wheel name, and description', () => {
     expect(system).toContain('alhuzn: الحزن (Sad): ضيق النفس وانكسارها\nalshawq: الشوق (Longing)');
   });
 

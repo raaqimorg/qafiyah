@@ -101,7 +101,7 @@ describe('loadSql', () => {
     ['poem type', 'stage_poem_type_translations'],
     ['feeling', 'stage_feeling_translations'],
     ['word ending', 'stage_word_ending_translations'],
-  ])('refuses a locale that misses a shown %s', (kind, stage) => {
+  ])('refuses a locale that misses a %s that is not hidden', (kind, stage) => {
     const sql = loadSql(new Map());
     const check = `RAISE EXCEPTION 'coverage: the % translation misses the ${kind} %', missing_locale, missing_slug;`;
     expect(sql).toContain(check);
@@ -110,7 +110,7 @@ describe('loadSql', () => {
     expect(sql.indexOf(check)).toBeLessThan(sql.indexOf('TRUNCATE'));
   });
 
-  test('counts only shown primary poems and their poets', () => {
+  test('counts only primary poems and poets that are not hidden', () => {
     const sql = loadSql(new Map());
     expect(sql).toContain('p.variant_of_id IS NULL');
     expect(sql).toContain('NOT p.is_hidden');

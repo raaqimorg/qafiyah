@@ -98,7 +98,7 @@ export const searchOkProbes: readonly Probe[] = [
   {
     url: searchUrl({ query: QUERY_AR, sections: ['poems'], poemType: ['amudi'] }),
     expect: 'ok',
-    note: 'verse form filter',
+    note: 'poem type filter',
   },
   {
     url: searchUrl({ sections: ['poems'], era: ['jahili'], meter: ['albasit'] }),
@@ -176,7 +176,7 @@ export const searchOkProbes: readonly Probe[] = [
   {
     url: searchUrl({ query: POET_QUERY_AR, sections: ['poets'], meter: ['albasit'] }),
     expect: 'client-error',
-    note: 'poem-only filter with poets type is rejected',
+    note: 'poem-only filter with the poets section is rejected',
   },
   {
     url: searchUrl({ sections: ['poets', 'poems'], rhyme: ['meem'] }),
@@ -186,7 +186,7 @@ export const searchOkProbes: readonly Probe[] = [
   {
     url: searchUrl({ query: POET_QUERY_AR, sections: ['poets'], poemType: ['hurr'] }),
     expect: 'client-error',
-    note: 'verse form filter with poets type is rejected',
+    note: 'poem type filter with the poets section is rejected',
   },
   {
     url: searchUrl({ query: QUERY_AR, sections: ['poems', 'poems'] }),

@@ -59,7 +59,7 @@ describe('loadSql', () => {
 });
 
 describe('sharpJumps', () => {
-  test('flags a page whose viewers grew tenfold past the floor', () => {
+  test('flags a page whose viewer count grew tenfold past the floor', () => {
     const previous = new Map([
       ['aaaa', 10],
       ['bbbb', 40],

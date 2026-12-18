@@ -22,7 +22,7 @@ exec_db() {
 
 mkdir -p "${out_dir}/data"
 
-echo "[snapshot-state] dumping schema..." >&2
+echo "[capture-state] dumping schema..." >&2
 exec_db pg_dump -U "${user}" -d "${db}" \
   --schema=public --schema-only --no-owner --no-privileges --no-tablespaces |
   grep -Ev '^\\(un)?restrict ' >"${out_dir}/schema.sql"
@@ -49,10 +49,10 @@ for table in "${tables[@]}"; do
     echo "${order_cols[*]}"
   )
 
-  echo "[snapshot-state] exporting ${table}..." >&2
+  echo "[capture-state] exporting ${table}..." >&2
   exec_db psql -U "${user}" -d "${db}" -v ON_ERROR_STOP=1 \
     -c "\copy (SELECT * FROM ${table} ORDER BY ${order_by}) TO STDOUT WITH CSV HEADER" \
     >"${out_dir}/data/${table}.csv"
 done
 
-echo "[snapshot-state] wrote ${out_dir}" >&2
+echo "[capture-state] wrote ${out_dir}" >&2

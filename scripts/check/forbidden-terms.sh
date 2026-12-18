@@ -25,12 +25,12 @@ matches() {
 check_staged() {
   local path stat hit names numstat content hits added
   local -a paths stats hit_lines
-  names="$(git diff --cached --name-only --diff-filter=ACMR)"
+  names="$(git diff --cached --no-renames --name-only --diff-filter=ACMR)"
   mapfile -t paths < <(printf '%s' "${names}")
   for path in "${paths[@]}"; do
     if matches <<<"${path}"; then report "a staged file name matches a forbidden term: ${path}"; fi
   done
-  numstat="$(git diff --cached --numstat --diff-filter=ACMR)"
+  numstat="$(git diff --cached --no-renames --numstat --diff-filter=ACMR)"
   mapfile -t stats < <(printf '%s' "${numstat}")
   for stat in "${stats[@]}"; do
     IFS=$'\t' read -r added _ path <<<"${stat}"

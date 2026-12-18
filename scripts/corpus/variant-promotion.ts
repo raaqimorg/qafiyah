@@ -37,10 +37,10 @@ function quote(text: string): Result.Result<string, string> {
   return Result.succeed(`${TAG}${text}${TAG}`);
 }
 
-function half(text: string, n: number): Result.Result<string, string> {
+function part(text: string, n: number): Result.Result<string, string> {
   const trimmed = text.trim();
-  if (trimmed === '') return Result.fail(`verse ${n} has an empty half-line`);
-  if (trimmed.includes('*')) return Result.fail(`verse ${n} has a star inside a half-line`);
+  if (trimmed === '') return Result.fail(`verse ${n} has an empty part`);
+  if (trimmed.includes('*')) return Result.fail(`verse ${n} has a star inside a part`);
   return Result.succeed(trimmed);
 }
 
@@ -49,7 +49,7 @@ function verseRow(verse: Verse, index: number): Result.Result<string, string> {
     if (verse.n !== index + 1) {
       return yield* Result.fail(`expected verse ${index + 1}, found ${verse.n}`);
     }
-    return `${yield* half(verse.sadr, verse.n)}*${yield* half(verse.ajuz, verse.n)}`;
+    return `${yield* part(verse.sadr, verse.n)}*${yield* part(verse.ajuz, verse.n)}`;
   });
 }
 

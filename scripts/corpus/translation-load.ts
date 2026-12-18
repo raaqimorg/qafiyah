@@ -154,10 +154,10 @@ function missingRow(kind: string, query: string): string[] {
   ];
 }
 
-function missingEntity(kind: string, stage: string, column: string, shown: string): string[] {
+function missingEntity(kind: string, stage: string, column: string, required: string): string[] {
   return missingRow(
     kind,
-    `SELECT l.locale, x.slug INTO missing_locale, missing_slug FROM stage_locales l CROSS JOIN (${shown}) x WHERE NOT EXISTS (SELECT 1 FROM ${stage} s WHERE s.${column} = x.slug AND s.locale = l.locale)`
+    `SELECT l.locale, x.slug INTO missing_locale, missing_slug FROM stage_locales l CROSS JOIN (${required}) x WHERE NOT EXISTS (SELECT 1 FROM ${stage} s WHERE s.${column} = x.slug AND s.locale = l.locale)`
   );
 }
 
