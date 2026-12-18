@@ -338,7 +338,8 @@ When two rows hold the same poem by the same poet, one row is kept, and `merge_p
 
 - The kept poem keeps its own text.
 - From the merged copy, it fills an unknown meter or theme, and an empty collection or genre.
-- The merged row is deleted. Its slug becomes a former slug, a row in `poem_former_slugs`. So `GET /v1/poems/<former slug>` answers `301` to the kept poem, and the website redirects the page the same way.
+- The merged row is deleted with its translations. The kept poem keeps its own translations. A translation is never moved, because an excerpt's translation does not fit the full poem.
+- The merged slug becomes a former slug, a row in `poem_former_slugs`. So `GET /v1/poems/<former slug>` answers `301` to the kept poem, and the website redirects the page the same way.
 
 Former slugs always point at a live poem. A later merge of a kept poem points its former slugs again, and a new poem never gets a former slug.
 
@@ -360,7 +361,7 @@ When two poet rows are one person, `merge_poet(kept, merged)` does these steps:
 
 1. It moves all of the merged poet's poems.
 2. It fills the kept poet's empty fields (and an unknown era) from the merged poet.
-3. It deletes the merged poet, and records its slug as a former slug in `poet_former_slugs`. So `GET /v1/poets/<former slug>` answers `301` to the kept poet, and the website redirects the page, with its query string.
+3. It deletes the merged poet with its translations, and records its slug as a former slug in `poet_former_slugs`. So `GET /v1/poets/<former slug>` answers `301` to the kept poet, and the website redirects the page, with its query string.
 
 It refuses these merges:
 

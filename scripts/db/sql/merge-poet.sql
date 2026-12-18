@@ -71,6 +71,7 @@ BEGIN
   SET poet_id = p_kept, era_id = (SELECT era_id FROM public.poets WHERE id = p_kept)
   WHERE poet_id = p_merged;
   UPDATE public.poet_former_slugs SET poet_id = p_kept WHERE poet_id = p_merged;
+  DELETE FROM public.poet_translations WHERE poet_id = p_merged;
   DELETE FROM public.poets WHERE id = p_merged;
   INSERT INTO public.poet_former_slugs (slug, poet_id) VALUES (merged.slug, p_kept);
 END;

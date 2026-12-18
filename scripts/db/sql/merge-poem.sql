@@ -78,6 +78,7 @@ BEGIN
       SELECT 1 FROM public.feeling_verses taken
       WHERE taken.poem_id = p_kept AND taken.position = kept.position AND taken.feeling_id = fv.feeling_id
     );
+  DELETE FROM public.poem_translations WHERE poem_id = p_merged;
   DELETE FROM public.poems WHERE id = p_merged;
   INSERT INTO public.poem_former_slugs (slug, poem_id) VALUES (v_merged_slug, p_kept);
 END;
