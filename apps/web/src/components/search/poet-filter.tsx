@@ -1,21 +1,26 @@
-import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query';
+import { keepPreviousData, useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
+import * as v from 'valibot';
 
 import {
   ALL_OPTION_VALUE,
   closeOnTab,
   SelectOptionContent,
   SelectShell,
+  toggleOption,
 } from '@/components/ui-extended/select';
 import { Command, CommandInput, CommandItem, CommandList } from '@/components/ui/command';
+import { poetSlugSchema } from '@/lib/api/brands';
 import { apiBrowser } from '@/lib/api/browser-client';
 import { localeParam } from '@/lib/i18n/locales';
 import { useMessages } from '@/lib/i18n/messages-context';
+import { splitCsvSlugs } from '@/lib/search/csv-filters';
 import { queryInputError, sanitizeQueryInput } from '@/lib/search/search-query-input';
 
 import type { PoetSearchResult } from '@/lib/api/schema-types';
 import type { Locale } from '@qafiyah/config';
 
+export const MAX_POETS = 5;
 const POET_SEARCH_DELAY_MILLISECONDS = 250;
 const POET_OPTIONS_STALE_TIME_MILLISECONDS = 5 * 60 * 1000;
 
@@ -35,16 +40,32 @@ async function findPoetName(slug: string, locale: Locale): Promise<string | null
   return data.data[0]?.poet.name ?? null;
 }
 
-const poetNameKey = (slug: string | undefined, locale: Locale) =>
+const poetNameKey = (slug: string, locale: Locale) =>
   ['search', 'poet-name', slug, locale] as const;
 
-export function usePoetName(slug: string | undefined, locale: Locale) {
-  return useQuery({
-    queryKey: poetNameKey(slug, locale),
-    queryFn: () => (slug === undefined ? null : findPoetName(slug, locale)),
-    enabled: slug !== undefined,
-    staleTime: Infinity,
-    refetchOnWindowFocus: false,
+export function parsePoetSlugs(raw: string): string[] {
+  const valid = splitCsvSlugs(raw).filter((slug) => v.is(poetSlugSchema, slug));
+  return [...new Set(valid)].slice(0, MAX_POETS);
+}
+
+export function usePoetNames(
+  slugs: readonly string[],
+  locale: Locale
+): ReadonlyMap<string, string> {
+  return useQueries({
+    queries: slugs.map((slug) => ({
+      queryKey: poetNameKey(slug, locale),
+      queryFn: () => findPoetName(slug, locale),
+      staleTime: Infinity,
+      refetchOnWindowFocus: false,
+    })),
+    combine: (results) =>
+      new Map(
+        slugs.flatMap((slug, index) => {
+          const name = results[index]?.data;
+          return typeof name === 'string' ? [[slug, name] as const] : [];
+        })
+      ),
   });
 }
 
@@ -60,11 +81,11 @@ function useDelayedValue(value: string, delayMilliseconds: number): string {
 type Props = {
   readonly label: string;
   readonly value: readonly string[];
-  readonly name: string | null;
-  readonly onChange: (slug: string | null) => void;
+  readonly names: ReadonlyMap<string, string>;
+  readonly onChange: (slugs: string[]) => void;
 };
 
-export function PoetSelect({ label, value, name, onChange }: Props) {
+export function PoetSelect({ label, value, names, onChange }: Props) {
   const messages = useMessages();
   const { locale } = messages;
   const queryClient = useQueryClient();
@@ -72,7 +93,8 @@ export function PoetSelect({ label, value, name, onChange }: Props) {
   const [text, setText] = useState('');
   const searchText = useDelayedValue(text.trim(), POET_SEARCH_DELAY_MILLISECONDS);
   const canSearch = searchText !== '' && queryInputError(searchText, messages) === null;
-  const chosenSlug = value[0];
+  const isFull = value.length >= MAX_POETS;
+  const nameOf = (slug: string): string => names.get(slug) ?? messages.count('poets', 1);
 
   const options = useQuery({
     queryKey: ['search', 'poet-options', searchText, locale],
@@ -84,23 +106,20 @@ export function PoetSelect({ label, value, name, onChange }: Props) {
   });
 
   const shownValue = (): string => {
-    if (chosenSlug === undefined) return messages.search.allPlaceholder;
-    return name ?? messages.count('poets', 1);
+    const [only] = value;
+    if (only === undefined) return messages.search.allPlaceholder;
+    if (value.length === 1) return nameOf(only);
+    return messages.count('poets', value.length);
   };
 
-  const clear = () => {
-    onChange(null);
+  const clearAll = () => {
+    onChange([]);
     setIsOpen(false);
   };
 
-  const choose = (poet: PoetSearchResult) => {
-    if (poet.slug === chosenSlug) {
-      clear();
-      return;
-    }
-    queryClient.setQueryData(poetNameKey(poet.slug, locale), poet.name);
-    onChange(poet.slug);
-    setIsOpen(false);
+  const toggle = (slug: string, name?: string) => {
+    if (name !== undefined) queryClient.setQueryData(poetNameKey(slug, locale), name);
+    onChange(toggleOption(value, slug));
   };
 
   const shownPoets = text.trim() === '' ? [] : (options.data ?? []);
@@ -118,10 +137,10 @@ export function PoetSelect({ label, value, name, onChange }: Props) {
     <SelectShell
       label={label}
       shownValue={shownValue()}
-      isEmpty={chosenSlug === undefined}
+      isEmpty={value.length === 0}
       isOpen={isOpen}
       onOpenChange={setIsOpen}
-      onClear={() => onChange(null)}
+      onClear={() => onChange([])}
     >
       <Command
         className="min-h-0"
@@ -137,42 +156,47 @@ export function PoetSelect({ label, value, name, onChange }: Props) {
         <CommandList label={label} className="min-h-0" aria-busy={options.isFetching}>
           <CommandItem
             value={ALL_OPTION_VALUE}
-            aria-checked={chosenSlug === undefined}
-            onSelect={clear}
+            aria-checked={value.length === 0}
+            onSelect={clearAll}
           >
             <SelectOptionContent
               label={messages.search.allPlaceholder}
-              isChosen={chosenSlug === undefined}
+              isChosen={value.length === 0}
               showCounts={false}
               poemCount={undefined}
             />
           </CommandItem>
-          {shownPoets.map((poet) => (
-            <CommandItem
-              key={poet.slug}
-              value={poet.slug}
-              aria-checked={poet.slug === chosenSlug}
-              onSelect={() => choose(poet)}
-            >
-              <SelectOptionContent
-                label={poet.name}
-                isChosen={poet.slug === chosenSlug}
-                showCounts={false}
-                poemCount={undefined}
-                detail={poet.era.name}
-              />
-            </CommandItem>
-          ))}
-          {text.trim() === '' && chosenSlug !== undefined && (
-            <CommandItem value={chosenSlug} aria-checked onSelect={clear}>
-              <SelectOptionContent
-                label={name ?? messages.count('poets', 1)}
-                isChosen
-                showCounts={false}
-                poemCount={undefined}
-              />
-            </CommandItem>
-          )}
+          {text.trim() === '' &&
+            value.map((slug) => (
+              <CommandItem key={slug} value={slug} aria-checked onSelect={() => toggle(slug)}>
+                <SelectOptionContent
+                  label={nameOf(slug)}
+                  isChosen
+                  showCounts={false}
+                  poemCount={undefined}
+                />
+              </CommandItem>
+            ))}
+          {shownPoets.map((poet) => {
+            const isChosen = value.includes(poet.slug);
+            return (
+              <CommandItem
+                key={poet.slug}
+                value={poet.slug}
+                aria-checked={isChosen}
+                disabled={!isChosen && isFull}
+                onSelect={() => toggle(poet.slug, poet.name)}
+              >
+                <SelectOptionContent
+                  label={poet.name}
+                  isChosen={isChosen}
+                  showCounts={false}
+                  poemCount={undefined}
+                  detail={poet.era.name}
+                />
+              </CommandItem>
+            );
+          })}
         </CommandList>
         <p
           role="status"

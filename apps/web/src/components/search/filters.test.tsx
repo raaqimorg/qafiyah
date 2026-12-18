@@ -21,10 +21,14 @@ const ALL = {
   rhymes: EMPTY,
   collections: EMPTY,
 };
-const NO_POET = { selected: [], name: null, onChange: () => {} };
+const NO_POET = { selected: [], names: new Map<string, string>(), onChange: () => {} };
 
 const renderFilters = (
-  poet: { selected: readonly string[]; name: string | null; onChange: () => void } = NO_POET
+  poet: {
+    selected: readonly string[];
+    names: ReadonlyMap<string, string>;
+    onChange: () => void;
+  } = NO_POET
 ) =>
   renderToStaticMarkup(
     <QueryClientProvider client={new QueryClient()}>
@@ -55,9 +59,7 @@ describe('SearchFilters', () => {
 
   it('offers a clear link only when a poet is chosen', () => {
     expect(renderFilters()).not.toContain(`aria-label="مسح ${text.poetLabel}"`);
-    expect(renderFilters({ selected: ['tQHW'], name: null, onChange: () => {} })).toContain(
-      `مسح ${text.poetLabel}`
-    );
+    expect(renderFilters({ ...NO_POET, selected: ['tQHW'] })).toContain(`مسح ${text.poetLabel}`);
   });
 });
 

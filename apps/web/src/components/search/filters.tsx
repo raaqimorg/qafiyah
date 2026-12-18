@@ -80,8 +80,8 @@ export function FilterSelect({
 
 type PoetFilter = {
   readonly selected: readonly string[];
-  readonly name: string | null;
-  readonly onChange: (slug: string | null) => void;
+  readonly names: ReadonlyMap<string, string>;
+  readonly onChange: (slugs: string[]) => void;
 };
 
 type Props = {
@@ -106,7 +106,7 @@ export function SearchFilters({ poet, filters }: Props) {
           <PoetSelect
             label={text.poetLabel}
             value={poet.selected}
-            name={poet.name}
+            names={poet.names}
             onChange={poet.onChange}
           />
         </div>

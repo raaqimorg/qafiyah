@@ -22,8 +22,8 @@ describe('useSearch', () => {
     expect(source).toMatch(/selectedPoets\.length === 0 &&/);
   });
 
-  it('reads the poet from the address only when it is a valid slug, so a bad one sends nothing', () => {
-    expect(source).toMatch(/v\.is\(poetSlugSchema, poetSlug\) \? \[poetSlug\] : \[\]/);
+  it('reads the poets from the address through parsePoetSlugs, which drops bad slugs', () => {
+    expect(source).toMatch(/const selectedPoets = parsePoetSlugs\(poetSlugs\);/);
   });
 
   it('clears the committed query with the text, so the results go too, as a new history entry', () => {

@@ -3,9 +3,7 @@
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import { parseAsBoolean, useQueryState } from 'nuqs';
 import { useEffect, useRef, useState } from 'react';
-import * as v from 'valibot';
 
-import { poetSlugSchema } from '@/lib/api/brands';
 import { apiBrowser } from '@/lib/api/browser-client';
 import { localeParam } from '@/lib/i18n/locales';
 import { useMessages } from '@/lib/i18n/messages-context';
@@ -18,7 +16,7 @@ import {
 import { searchQueryKey, searchRequestParams } from '@/lib/search/search-request';
 
 import { broadeningFor } from './broader-search';
-import { usePoetName } from './poet-filter';
+import { parsePoetSlugs, usePoetNames } from './poet-filter';
 import { useSearchCompletedEvent } from './search-completed-event';
 import { getSearchPageTitle } from './search-format';
 import { deriveSearchStatus, deriveSectionStatus } from './search-status';
@@ -106,7 +104,7 @@ export function useSearch() {
   const [collectionSlugs, setCollectionSlugs] = useQueryState('collection_slugs', {
     defaultValue: '',
   });
-  const [poetSlug, setPoetSlug] = useQueryState('poet_slug', { defaultValue: '' });
+  const [poetSlugs, setPoetSlugs] = useQueryState('poet_slugs', { defaultValue: '' });
   const [exact, setExact] = useQueryState('exact', parseAsBoolean.withDefault(false));
   const [inputValue, setInputValue] = useState(query);
   const [syncedQuery, setSyncedQuery] = useState(query);
@@ -127,8 +125,8 @@ export function useSearch() {
   const selectedThemes = splitCsvSlugs(themeSlugs);
   const selectedPoemTypes = splitCsvSlugs(poemTypeSlugs);
   const selectedCollections = splitCsvSlugs(collectionSlugs);
-  const selectedPoets = v.is(poetSlugSchema, poetSlug) ? [poetSlug] : [];
-  const poetName = usePoetName(selectedPoets[0], messages.locale).data ?? null;
+  const selectedPoets = parsePoetSlugs(poetSlugs);
+  const poetNames = usePoetNames(selectedPoets, messages.locale);
 
   const hasFilters =
     selectedEras.length > 0 ||
@@ -259,9 +257,7 @@ export function useSearch() {
   const handleThemesChange = createCsvFilterSetter(setThemeSlugs);
   const handlePoemTypesChange = createCsvFilterSetter(setPoemTypeSlugs);
   const handleCollectionsChange = createCsvFilterSetter(setCollectionSlugs);
-  const handlePoetChange = (slug: string | null) => {
-    void setPoetSlug(slug);
-  };
+  const handlePoetsChange = createCsvFilterSetter(setPoetSlugs);
 
   const handleInputChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     const raw = event.target.value;
@@ -306,7 +302,7 @@ export function useSearch() {
     void setThemeSlugs(null);
     void setPoemTypeSlugs(null);
     void setCollectionSlugs(null);
-    void setPoetSlug(null);
+    void setPoetSlugs(null);
     void setExact(false);
   };
 
@@ -370,7 +366,7 @@ export function useSearch() {
       collections: selectedCollections,
       poets: selectedPoets,
     },
-    poetName,
+    poetNames,
     handlers: {
       onInputChange: handleInputChange,
       onKeyDown: handleKeyDown,
@@ -382,7 +378,7 @@ export function useSearch() {
       onRhymesChange: handleRhymesChange,
       onPoemTypesChange: handlePoemTypesChange,
       onCollectionsChange: handleCollectionsChange,
-      onPoetChange: handlePoetChange,
+      onPoetsChange: handlePoetsChange,
       onToggleFilters: handleToggleFilters,
       onToggleExact: handleToggleExact,
       onClearInput: handleClearInput,

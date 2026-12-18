@@ -134,7 +134,7 @@ export function SearchContainer({
 }: {
   readonly filterOptions: SearchFilterOptions;
 }) {
-  const { input, status, sections, broader, flags, selection, poetName, handlers } = useSearch();
+  const { input, status, sections, broader, flags, selection, poetNames, handlers } = useSearch();
   const messages = useMessages();
   const text = messages.search;
 
@@ -243,8 +243,8 @@ export function SearchContainer({
               <SearchFilters
                 poet={{
                   selected: selection.poets,
-                  name: poetName,
-                  onChange: handlers.onPoetChange,
+                  names: poetNames,
+                  onChange: handlers.onPoetsChange,
                 }}
                 filters={{
                   eras: {
