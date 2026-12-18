@@ -1,5 +1,7 @@
 #!/usr/bin/env bash
-set -euo pipefail
+set -Eeuo pipefail
+shopt -s inherit_errexit
+trap 'echo "${BASH_SOURCE[0]}:${LINENO}: ${BASH_COMMAND} failed with exit $?" >&2' ERR
 
 : "${PG_MONITOR_PASSWORD:?PG_MONITOR_PASSWORD is required}"
 : "${PGDATABASE:?PGDATABASE is required}"

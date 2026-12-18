@@ -1,13 +1,13 @@
 #!/usr/bin/env bun
 
-import { Database } from 'bun:sqlite';
-import { existsSync } from 'node:fs';
-import { mkdir } from 'node:fs/promises';
 import { join, relative, resolve } from 'node:path';
 
-import Anthropic from '@anthropic-ai/sdk';
+import { Console, Effect, FileSystem, Schema } from 'effect';
+import { Argument, Command } from 'effect/cli';
 
+import { CheckFailed } from '../lib/errors';
 import { ROOT } from '../lib/root';
+import { runScript } from '../lib/run-script';
 
 import {
   BIOGRAPHY_JUDGE_SYSTEM,
@@ -18,9 +18,21 @@ import {
   type BiographyScore,
   type SourceBiography,
 } from './biography-translation';
-import { sqliteSchema } from './translation-load';
+import {
+  anthropic,
+  batchResults,
+  devDbRows,
+  messageDollars,
+  messageText,
+  nowIso,
+  openStore,
+  readPrompt,
+  type Store,
+  TRANSLATIONS_FILE,
+} from './translation-store';
 
-const FILE = resolve(ROOT, 'data/translations/translations.sqlite');
+import type { Database } from 'bun:sqlite';
+
 const REPORTS = resolve(ROOT, 'reports/translations');
 const PROMPT = resolve(ROOT, 'scripts/corpus/biography-translation-prompt.txt');
 const LOCALE = 'en';
@@ -56,47 +68,14 @@ FROM poets p JOIN eras e ON e.id = p.era_id
 WHERE NOT p.is_hidden AND coalesce(p.biography, '') <> ''
 ORDER BY md5(p.slug)`;
 
-type DatabaseBiography = {
-  readonly slug: string;
-  readonly name: string;
-  readonly era: string;
-  readonly biography: string;
-};
+const DatabaseBiography = Schema.Struct({
+  slug: Schema.String,
+  name: Schema.String,
+  era: Schema.String,
+  biography: Schema.String,
+});
 
-function fail(message: string): never {
-  console.error(message);
-  process.exit(1);
-}
-
-function query(sql: string): string[] {
-  const result = Bun.spawnSync(
-    [
-      './scripts/dev/compose.sh',
-      'exec',
-      '-T',
-      'db',
-      'psql',
-      '-U',
-      'qafiyah',
-      '-d',
-      'qafiyah',
-    ].concat(['-v', 'ON_ERROR_STOP=1', '-At', '-f', '-']),
-    { cwd: ROOT, stdin: Buffer.from(sql), stderr: 'inherit' }
-  );
-  if (!result.success) fail('psql failed');
-  return result.stdout
-    .toString()
-    .split('\n')
-    .filter((line) => line !== '');
-}
-
-function openDatabase(): Database {
-  if (!existsSync(FILE)) fail(`${FILE} does not exist; run bun run corpus:translations init`);
-  const db = new Database(FILE);
-  db.run(sqliteSchema());
-  db.run(STATE_SCHEMA);
-  return db;
-}
+const positive = Schema.Int.check(Schema.isGreaterThan(0));
 
 function slugSet(db: Database, sql: string): Set<string> {
   return new Set(
@@ -107,121 +86,134 @@ function slugSet(db: Database, sql: string): Set<string> {
   );
 }
 
-function sourceBiographies(db: Database): Map<string, SourceBiography> {
-  const names = new Map(
-    db
-      .query<{ slug: string; name: string; nickname: string | null }, [string]>(
-        'SELECT poet_slug AS slug, name, nickname FROM poet_translations WHERE locale = ?'
-      )
-      .all(LOCALE)
-      .map((row) => [row.slug, row] as const)
-  );
-  const biographies = new Map<string, SourceBiography>();
-  for (const line of query(BIOGRAPHIES_SQL)) {
-    const poet = JSON.parse(line) as DatabaseBiography;
-    const english = names.get(poet.slug);
-    const biography = biographyWithoutSources(poet.biography);
-    if (english === undefined || biography === '') continue;
-    biographies.set(poet.slug, {
-      slug: poet.slug,
-      name: poet.name,
-      englishName: english.name,
-      englishNickname: english.nickname ?? '',
-      era: poet.era,
-      biography,
-    });
-  }
-  return biographies;
-}
-
-async function submit(count: number): Promise<void> {
-  const db = openDatabase();
-  const done = slugSet(
-    db,
-    `SELECT poet_slug AS slug FROM poet_translations WHERE locale = '${LOCALE}' AND biography IS NOT NULL`
-  );
-  const open = slugSet(
-    db,
-    'SELECT poet_slug AS slug FROM biography_translation_batch_poets JOIN biography_translation_batches b ON b.id = batch_id WHERE b.collected_at IS NULL'
-  );
-  const spent = slugSet(
-    db,
-    `SELECT poet_slug AS slug FROM biography_translation_batch_poets GROUP BY poet_slug HAVING count(*) >= ${MAX_ATTEMPTS}`
-  );
-  const chosen = [...sourceBiographies(db).values()]
-    .filter(
-      (biography) =>
-        !done.has(biography.slug) && !open.has(biography.slug) && !spent.has(biography.slug)
-    )
-    .slice(0, count);
-  if (chosen.length === 0) {
-    console.log('every biography is translated, waiting in a batch, or out of attempts');
-    return;
-  }
-  if (chosen.some((biography) => !SLUG.test(biography.slug)))
-    fail('a poet slug has an unexpected character');
-  const system = await Bun.file(PROMPT).text();
-  const batch = await new Anthropic().messages.batches.create({
-    requests: chosen.map((biography) => ({
-      custom_id: biography.slug,
-      params: {
-        model: MODEL,
-        max_tokens: MAX_TOKENS,
-        thinking: { type: 'adaptive' as const },
-        output_config: { effort: 'low' as const },
-        system: [
-          { type: 'text' as const, text: system, cache_control: { type: 'ephemeral' as const } },
-        ],
-        messages: [{ role: 'user' as const, content: biographyMessage(biography) }],
-      },
-    })),
-  });
-  db.transaction(() => {
-    db.run('INSERT INTO biography_translation_batches (id, created_at) VALUES (?, ?)', [
-      batch.id,
-      new Date().toISOString(),
-    ]);
-    const insert = db.prepare(
-      'INSERT INTO biography_translation_batch_poets (batch_id, poet_slug) VALUES (?, ?)'
+const sourceBiographies = (store: Store) =>
+  Effect.gen(function* () {
+    const names = yield* store.sync(
+      (db) =>
+        new Map(
+          db
+            .query<{ slug: string; name: string; nickname: string | null }, [string]>(
+              'SELECT poet_slug AS slug, name, nickname FROM poet_translations WHERE locale = ?'
+            )
+            .all(LOCALE)
+            .map((row) => [row.slug, row] as const)
+        )
     );
-    for (const biography of chosen) insert.run(batch.id, biography.slug);
-  })();
-  db.close();
-  console.log(`submitted ${batch.id}: ${chosen.length} biographies`);
-}
+    const biographies = new Map<string, SourceBiography>();
+    for (const poet of yield* devDbRows(DatabaseBiography, BIOGRAPHIES_SQL)) {
+      const english = names.get(poet.slug);
+      const biography = biographyWithoutSources(poet.biography);
+      if (english === undefined || biography === '') continue;
+      biographies.set(poet.slug, {
+        slug: poet.slug,
+        name: poet.name,
+        englishName: english.name,
+        englishNickname: english.nickname ?? '',
+        era: poet.era,
+        biography,
+      });
+    }
+    return biographies;
+  });
 
-async function collect(): Promise<void> {
-  const db = openDatabase();
-  const client = new Anthropic();
-  const open = db
-    .query<{ id: string }, []>(
-      'SELECT id FROM biography_translation_batches WHERE collected_at IS NULL ORDER BY created_at'
-    )
-    .all();
-  if (open.length === 0) console.log('no batch is waiting');
-  const sources = open.length === 0 ? new Map<string, SourceBiography>() : sourceBiographies(db);
-  for (const { id } of open) {
-    const batch = await client.messages.batches.retrieve(id);
+const submit = Command.make(
+  'submit',
+  {
+    count: Argument.Int('biographies').pipe(
+      Argument.withDescription('How many biographies to send'),
+      Argument.withSchema(positive)
+    ),
+  },
+  Effect.fn(function* ({ count }) {
+    const store = yield* openStore(TRANSLATIONS_FILE, STATE_SCHEMA);
+    const [done, open, spent] = yield* store.sync(
+      (db) =>
+        [
+          slugSet(
+            db,
+            `SELECT poet_slug AS slug FROM poet_translations WHERE locale = '${LOCALE}' AND biography IS NOT NULL`
+          ),
+          slugSet(
+            db,
+            'SELECT poet_slug AS slug FROM biography_translation_batch_poets JOIN biography_translation_batches b ON b.id = batch_id WHERE b.collected_at IS NULL'
+          ),
+          slugSet(
+            db,
+            `SELECT poet_slug AS slug FROM biography_translation_batch_poets GROUP BY poet_slug HAVING count(*) >= ${MAX_ATTEMPTS}`
+          ),
+        ] as const
+    );
+    const chosen = [...(yield* sourceBiographies(store)).values()]
+      .filter(
+        (biography) =>
+          !done.has(biography.slug) && !open.has(biography.slug) && !spent.has(biography.slug)
+      )
+      .slice(0, count);
+    if (chosen.length === 0) {
+      return yield* Console.log(
+        'every biography is translated, waiting in a batch, or out of attempts'
+      );
+    }
+    if (chosen.some((biography) => !SLUG.test(biography.slug))) {
+      return yield* new CheckFailed({ message: 'a poet slug has an unexpected character' });
+    }
+    const system = yield* readPrompt(PROMPT);
+    const batch = yield* anthropic((client) =>
+      client.messages.batches.create({
+        requests: chosen.map((biography) => ({
+          custom_id: biography.slug,
+          params: {
+            model: MODEL,
+            max_tokens: MAX_TOKENS,
+            thinking: { type: 'adaptive' as const },
+            output_config: { effort: 'low' as const },
+            system: [
+              {
+                type: 'text' as const,
+                text: system,
+                cache_control: { type: 'ephemeral' as const },
+              },
+            ],
+            messages: [{ role: 'user' as const, content: biographyMessage(biography) }],
+          },
+        })),
+      })
+    );
+    const createdAt = yield* nowIso;
+    yield* store.sync((db) =>
+      db.transaction(() => {
+        db.run('INSERT INTO biography_translation_batches (id, created_at) VALUES (?, ?)', [
+          batch.id,
+          createdAt,
+        ]);
+        const insert = db.prepare(
+          'INSERT INTO biography_translation_batch_poets (batch_id, poet_slug) VALUES (?, ?)'
+        );
+        for (const biography of chosen) insert.run(batch.id, biography.slug);
+      })()
+    );
+    yield* Console.log(`submitted ${batch.id}: ${chosen.length} biographies`);
+  }, Effect.scoped)
+);
+
+const collectBatch = (store: Store, sources: ReadonlyMap<string, SourceBiography>, id: string) =>
+  Effect.gen(function* () {
+    const batch = yield* anthropic((client) => client.messages.batches.retrieve(id));
     if (batch.processing_status !== 'ended') {
-      console.log(
+      return yield* Console.log(
         `${id}: ${batch.processing_status}, ${batch.request_counts.processing} requests still running`
       );
-      continue;
     }
     const failed: string[] = [];
     const biographies: { slug: string; biography: string }[] = [];
     let dollars = 0;
-    for await (const result of await client.messages.batches.results(id)) {
+    for (const result of yield* batchResults(id)) {
       if (result.result.type !== 'succeeded') {
         failed.push(`${result.custom_id}: ${result.result.type}`);
         continue;
       }
       const { message } = result.result;
-      dollars +=
-        message.usage.input_tokens * DOLLARS_PER_TOKEN.input +
-        (message.usage.cache_creation_input_tokens ?? 0) * DOLLARS_PER_TOKEN.cacheWrite +
-        (message.usage.cache_read_input_tokens ?? 0) * DOLLARS_PER_TOKEN.cacheRead +
-        message.usage.output_tokens * DOLLARS_PER_TOKEN.output;
+      dollars += messageDollars(message.usage, DOLLARS_PER_TOKEN);
       const source = sources.get(result.custom_id);
       if (source === undefined) {
         failed.push(`${result.custom_id}: the poet has no biography to translate anymore`);
@@ -231,101 +223,115 @@ async function collect(): Promise<void> {
         failed.push(`${result.custom_id}: stopped at ${message.stop_reason ?? 'nothing'}`);
         continue;
       }
-      const reply = parseBiography(
-        source,
-        message.content.flatMap((block) => (block.type === 'text' ? [block.text] : [])).join('')
-      );
+      const reply = parseBiography(source, messageText(message.content));
       if (reply.ok) biographies.push({ slug: source.slug, biography: reply.biography });
       else failed.push(`${source.slug}: ${reply.problems.join('; ')}`);
     }
-    db.transaction(() => {
-      const update = db.prepare(
-        'UPDATE poet_translations SET biography = ? WHERE poet_slug = ? AND locale = ?'
-      );
-      for (const { slug, biography } of biographies) update.run(biography, slug, LOCALE);
-      db.run('UPDATE biography_translation_batches SET collected_at = ? WHERE id = ?', [
-        new Date().toISOString(),
-        id,
-      ]);
-    })();
-    console.log(
-      `${id}: ${biographies.length} biographies translated, ${failed.length} failed, $${dollars.toFixed(2)}`
+    const collectedAt = yield* nowIso;
+    yield* store.sync((db) =>
+      db.transaction(() => {
+        const update = db.prepare(
+          'UPDATE poet_translations SET biography = ? WHERE poet_slug = ? AND locale = ?'
+        );
+        for (const { slug, biography } of biographies) update.run(biography, slug, LOCALE);
+        db.run('UPDATE biography_translation_batches SET collected_at = ? WHERE id = ?', [
+          collectedAt,
+          id,
+        ]);
+      })()
     );
-    for (const problem of failed.slice(0, 10)) console.log(`  ${problem}`);
-  }
-  db.close();
-}
+    yield* Console.log(
+      [
+        `${id}: ${biographies.length} biographies translated, ${failed.length} failed, $${dollars.toFixed(2)}`,
+        ...failed.slice(0, 10).map((problem) => `  ${problem}`),
+      ].join('\n')
+    );
+  });
 
-async function judgeBiography(
-  client: Anthropic,
-  source: SourceBiography | undefined,
-  english: string
-): Promise<BiographyScore | null> {
-  const message = await client.messages
-    .stream({
-      model: JUDGE_MODEL,
-      max_tokens: JUDGE_MAX_TOKENS,
-      system: BIOGRAPHY_JUDGE_SYSTEM,
-      messages: [
-        {
-          role: 'user',
-          content: JSON.stringify({
-            arabic: source?.biography ?? '',
-            english,
-            english_name: source?.englishName ?? '',
-          }),
-        },
-      ],
-    })
-    .finalMessage();
-  return parseBiographyScore(
-    message.content.flatMap((block) => (block.type === 'text' ? [block.text] : [])).join('')
-  );
-}
+const collect = Command.make(
+  'collect',
+  {},
+  Effect.fn(function* () {
+    const store = yield* openStore(TRANSLATIONS_FILE, STATE_SCHEMA);
+    const open = yield* store.sync((db) =>
+      db
+        .query<{ id: string }, []>(
+          'SELECT id FROM biography_translation_batches WHERE collected_at IS NULL ORDER BY created_at'
+        )
+        .all()
+    );
+    if (open.length === 0) return yield* Console.log('no batch is waiting');
+    const sources = yield* sourceBiographies(store);
+    yield* Effect.forEach(open, ({ id }) => collectBatch(store, sources, id), { discard: true });
+  }, Effect.scoped)
+);
 
-async function judge(id: string, count: number): Promise<void> {
-  const db = openDatabase();
-  const sources = sourceBiographies(db);
-  const sample = db
-    .query<{ slug: string; biography: string }, [string, string]>(
-      `SELECT t.poet_slug AS slug, t.biography FROM biography_translation_batch_poets bp
-       JOIN poet_translations t ON t.poet_slug = bp.poet_slug AND t.locale = ?
-       WHERE bp.batch_id = ? AND t.biography IS NOT NULL ORDER BY random()`
-    )
-    .all(LOCALE, id)
-    .slice(0, count);
-  db.close();
-  const client = new Anthropic();
-  const scores: { slug: string; score: BiographyScore }[] = [];
-  const queue = [...sample];
-  await Promise.all(
-    Array.from({ length: JUDGE_WORKERS }, async () => {
-      for (let next = queue.shift(); next !== undefined; next = queue.shift()) {
-        const score = await judgeBiography(client, sources.get(next.slug), next.biography);
-        if (score !== null) scores.push({ slug: next.slug, score });
-      }
-    })
-  );
-  await mkdir(REPORTS, { recursive: true });
-  const out = join(REPORTS, `biography-judge-${id}.json`);
-  await Bun.write(out, JSON.stringify(scores, null, 2));
-  const points = scores.reduce((sum, { score }) => sum + score.score, 0);
-  console.log(
-    `${id}: ${scores.length} biographies, ${((100 * points) / (2 * scores.length)).toFixed(1)}%, ${scores.filter(({ score }) => score.score === 0).length} wrong; notes in ${relative(ROOT, out)}`
-  );
-}
+const judgeBiography = (source: SourceBiography | undefined, english: string) =>
+  anthropic((client) =>
+    client.messages
+      .stream({
+        model: JUDGE_MODEL,
+        max_tokens: JUDGE_MAX_TOKENS,
+        system: BIOGRAPHY_JUDGE_SYSTEM,
+        messages: [
+          {
+            role: 'user',
+            content: JSON.stringify({
+              arabic: source?.biography ?? '',
+              english,
+              english_name: source?.englishName ?? '',
+            }),
+          },
+        ],
+      })
+      .finalMessage()
+  ).pipe(Effect.map((message) => parseBiographyScore(messageText(message.content))));
 
-function positiveNumber(text: string | undefined): number {
-  const value = Number(text);
-  return Number.isInteger(value) && value > 0 ? value : fail(USAGE);
-}
+const judge = Command.make(
+  'judge',
+  {
+    id: Argument.String('batch-id').pipe(Argument.withDescription('The batch to sample')),
+    count: Argument.Int('biographies').pipe(
+      Argument.withDescription('How many biographies to judge'),
+      Argument.withSchema(positive)
+    ),
+  },
+  Effect.fn(function* ({ id, count }) {
+    const fs = yield* FileSystem.FileSystem;
+    const store = yield* openStore(TRANSLATIONS_FILE, STATE_SCHEMA);
+    const sources = yield* sourceBiographies(store);
+    const sample = yield* store.sync((db) =>
+      db
+        .query<{ slug: string; biography: string }, [string, string]>(
+          `SELECT t.poet_slug AS slug, t.biography FROM biography_translation_batch_poets bp
+             JOIN poet_translations t ON t.poet_slug = bp.poet_slug AND t.locale = ?
+             WHERE bp.batch_id = ? AND t.biography IS NOT NULL ORDER BY random()`
+        )
+        .all(LOCALE, id)
+        .slice(0, count)
+    );
+    const judged = yield* Effect.forEach(
+      sample,
+      (next) =>
+        judgeBiography(sources.get(next.slug), next.biography).pipe(
+          Effect.map((score) => (score === null ? [] : [{ slug: next.slug, score }]))
+        ),
+      { concurrency: JUDGE_WORKERS }
+    );
+    const scores: { slug: string; score: BiographyScore }[] = judged.flat();
+    yield* fs.makeDirectory(REPORTS, { recursive: true });
+    const out = join(REPORTS, `biography-judge-${id}.json`);
+    yield* fs.writeFileString(out, JSON.stringify(scores, null, 2));
+    const points = scores.reduce((sum, { score }) => sum + score.score, 0);
+    const wrong = scores.filter(({ score }) => score.score === 0).length;
+    yield* Console.log(
+      `${id}: ${scores.length} biographies, ${((100 * points) / (2 * scores.length)).toFixed(1)}%, ${wrong} wrong; notes in ${relative(ROOT, out)}`
+    );
+  }, Effect.scoped)
+);
 
-const USAGE =
-  'usage: translate-biographies.ts submit <biographies> | collect | judge <batch id> <biographies>';
-const [mode, first, second] = Bun.argv.slice(2);
-const MODES: Readonly<Record<string, () => Promise<void>>> = {
-  submit: async () => await submit(positiveNumber(first)),
-  collect: async () => await collect(),
-  judge: async () => await judge(first ?? fail(USAGE), positiveNumber(second)),
-};
-await (MODES[mode ?? ''] ?? (() => fail(USAGE)))();
+const translateBiographies = Command.make('translate-biographies').pipe(
+  Command.withSubcommands([submit, collect, judge])
+);
+
+runScript(Command.run(translateBiographies, { version: '1' }));

@@ -1,9 +1,12 @@
 #!/usr/bin/env bash
-set -euo pipefail
+set -Eeuo pipefail
+shopt -s inherit_errexit
+trap 'echo "${BASH_SOURCE[0]}:${LINENO}: ${BASH_COMMAND} failed with exit $?" >&2' ERR
 cd "$(dirname "$0")/../.."
 
 if [[ -f .env ]]; then
   set -a
+  # shellcheck source=/dev/null # .env is local and untracked
   source .env
   set +a
 fi
@@ -61,13 +64,15 @@ if ! (cd "${download}" && sha256sum -c --quiet SHA256SUMS >&2); then
 fi
 
 listed="$(awk '{ name = $2; sub(/^\*/, "", name); print name }' "${download}/SHA256SUMS")"
-while IFS= read -r -d '' entry; do
+shopt -s dotglob nullglob
+for entry in "${download}"/*; do
   name="${entry##*/}"
   if [[ "${name}" != SHA256SUMS ]] && ! grep -qxF -- "${name}" <<<"${listed}"; then
     echo "[data-pull] ${category}/${folder} holds ${name}, which SHA256SUMS does not list" >&2
     exit 1
   fi
-done < <(find "${download}" -mindepth 1 -print0)
+done
+shopt -u dotglob nullglob
 
 while IFS= read -r name; do
   mv -f "${download}/${name}" "${target}/${name}"

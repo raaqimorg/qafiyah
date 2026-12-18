@@ -1,5 +1,7 @@
 #!/usr/bin/env bash
-set -euo pipefail
+set -Eeuo pipefail
+shopt -s inherit_errexit
+trap 'echo "${BASH_SOURCE[0]}:${LINENO}: ${BASH_COMMAND} failed with exit $?" >&2' ERR
 cd "$(dirname "$0")/../.."
 
 if [[ $# -lt 2 || $# -gt 3 || ($# -eq 3 && "$3" != --replace) ]]; then
@@ -25,7 +27,9 @@ indexer() {
   docker compose run --rm --no-deps -T "$@"
 }
 
-mapfile -t dirs < <(indexer search-indexer /usr/local/bin/qafiyah-search-indexer dirs)
+listed="$(indexer search-indexer /usr/local/bin/qafiyah-search-indexer dirs)"
+mapfile -t dirs < <(printf '%s' "${listed}")
+# shellcheck disable=SC2016 # the container shell expands these, not this one
 if [[ "${replace}" != --replace ]] &&
   indexer --entrypoint sh search-indexer -c 'test -f "/search-index/$1/meta.json" && test -f "/search-index/$2/meta.json"' sh "${dirs[@]}"; then
   echo "[index] the volume already holds ${dirs[*]}" >&2
@@ -39,6 +43,7 @@ if ! ./scripts/data/pull.sh "index/${folder}"; then
   exit 1
 fi
 
+# shellcheck disable=SC2016 # the container shell expands these, not this one
 indexer --volume "${PWD}/data/index/${folder}:/incoming:ro" --entrypoint sh search-indexer -c '
 set -eu
 for name in "$@"; do

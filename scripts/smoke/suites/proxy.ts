@@ -1,4 +1,4 @@
-import { err, ok } from 'neverthrow';
+import { Result } from 'effect';
 
 import { expectJsonObject, expectOnlyEra } from '../checks/body';
 import { headerIncludes } from '../checks/headers';
@@ -12,7 +12,9 @@ import type { Check, Probe } from '../types';
 const isPoemSlug: Check = {
   name: '4-letter poem slug',
   run: (body) =>
-    /^[a-zA-Z]{4}$/.test(body.trim()) ? ok(undefined) : err(`body "${body}" is not a slug`),
+    /^[a-zA-Z]{4}$/.test(body.trim())
+      ? Result.succeed(undefined)
+      : Result.fail(`body "${body}" is not a slug`),
 };
 
 export const proxyProbes: readonly Probe[] = [

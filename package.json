@@ -13,6 +13,7 @@
     "check:boundaries": "bun scripts/check/boundaries.ts",
     "check:constants": "bun scripts/check/constants.ts",
     "check:dockerfiles": "bun scripts/check/dockerfiles.ts",
+    "check:effect": "bun scripts/check/effect.ts",
     "check:naming": "bun scripts/check/naming.ts",
     "check:no-parent-imports": "bun scripts/check/no-parent-imports.ts",
     "check:rust-toolchain": "bun scripts/check/rust-toolchain.ts",
@@ -85,13 +86,14 @@
   },
   "devDependencies": {
     "@anthropic-ai/sdk": "^1.20.0",
+    "@effect/platform-bun": "4.2.1",
     "@types/bun": "^1.4.5",
     "dependency-cruiser": "18.9.1",
+    "effect": "4.2.1",
     "husky": "^9.1.7",
     "knip": "^6.55.0",
     "libpg-query": "18.3.0",
     "lint-staged": "17.7.0",
-    "neverthrow": "^8.2.0",
     "openapi-typescript": "7.13.0",
     "oxfmt": "0.82.0",
     "oxlint": "1.97.0",
@@ -131,6 +133,6 @@
     "*": "oxfmt --check --no-error-on-unmatched-pattern",
     "*.astro": "prettier --check",
     "*.rs": "rustfmt --check --edition 2024",
-    "*.sh": "shellcheck --severity=warning"
+    "*.sh": "shellcheck"
   }
 }

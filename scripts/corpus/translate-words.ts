@@ -1,17 +1,30 @@
 #!/usr/bin/env bun
 
-import { Database } from 'bun:sqlite';
-import { existsSync } from 'node:fs';
 import { resolve } from 'node:path';
 
-import Anthropic from '@anthropic-ai/sdk';
+import { Console, Effect, Schema } from 'effect';
+import { Argument, Command } from 'effect/cli';
 
+import { CheckFailed } from '../lib/errors';
+import { decodeJson } from '../lib/json';
 import { ROOT } from '../lib/root';
+import { runScript } from '../lib/run-script';
 
-import { sqliteSchema } from './translation-load';
+import {
+  anthropic,
+  batchResults,
+  devDbLines,
+  messageDollars,
+  messageText,
+  nowIso,
+  openStore,
+  readPrompt,
+  TRANSLATIONS_FILE,
+} from './translation-store';
 import { parseMeaningReply } from './word-meaning-reply';
 
-const FILE = resolve(ROOT, 'data/translations/translations.sqlite');
+import type { Database } from 'bun:sqlite';
+
 const PROMPT = resolve(ROOT, 'scripts/corpus/word-meaning-prompt.txt');
 const LOCALE = 'en';
 const MODEL = 'claude-haiku-5-5';
@@ -44,40 +57,7 @@ FROM words w
 WHERE EXISTS (SELECT 1 FROM word_ending_words e WHERE e.word = w.word)
 ORDER BY w.use_count DESC, w.word`;
 
-function fail(message: string): never {
-  console.error(message);
-  process.exit(1);
-}
-
-function query(sql: string): string[] {
-  const result = Bun.spawnSync(
-    [
-      './scripts/dev/compose.sh',
-      'exec',
-      '-T',
-      'db',
-      'psql',
-      '-U',
-      'qafiyah',
-      '-d',
-      'qafiyah',
-    ].concat(['-v', 'ON_ERROR_STOP=1', '-At', '-f', '-']),
-    { cwd: ROOT, stdin: Buffer.from(sql), stderr: 'inherit' }
-  );
-  if (!result.success) fail('psql failed');
-  return result.stdout
-    .toString()
-    .split('\n')
-    .filter((line) => line !== '');
-}
-
-function openDatabase(): Database {
-  if (!existsSync(FILE)) fail(`${FILE} does not exist; run bun run corpus:translations init`);
-  const db = new Database(FILE);
-  db.run(sqliteSchema());
-  db.run(STATE_SCHEMA);
-  return db;
-}
+const WordGroups = Schema.Record(Schema.String, Schema.Array(Schema.String));
 
 function wordSet(db: Database, sql: string): Set<string> {
   return new Set(
@@ -88,135 +68,156 @@ function wordSet(db: Database, sql: string): Set<string> {
   );
 }
 
-async function submit(count: number): Promise<void> {
-  const db = openDatabase();
-  const waiting = db
-    .query<{ id: string }, []>('SELECT id FROM word_meaning_batches WHERE collected_at IS NULL')
-    .get();
-  if (waiting !== null) fail(`${waiting.id} is still waiting; run collect first`);
-  const done = wordSet(db, `SELECT word FROM word_meanings WHERE locale = '${LOCALE}'`);
-  const spent = wordSet(
-    db,
-    `SELECT word FROM word_meaning_batch_words GROUP BY word HAVING count(*) >= ${MAX_ATTEMPTS}`
-  );
-  const todo = query(WORDS_SQL)
-    .filter((word) => !done.has(word) && !spent.has(word))
-    .slice(0, count);
-  if (todo.length === 0) {
-    console.log('every word has a meaning or is out of attempts');
-    return;
-  }
-  const system = await Bun.file(PROMPT).text();
-  const groups = Array.from({ length: Math.ceil(todo.length / WORDS_PER_REQUEST) }, (_, index) =>
-    todo.slice(index * WORDS_PER_REQUEST, (index + 1) * WORDS_PER_REQUEST)
-  );
-  const requests = groups.map((group, index) => ({
-    custom_id: `words-${index}`,
-    params: {
-      model: MODEL,
-      max_tokens: MAX_TOKENS,
-      thinking: { type: 'disabled' as const },
-      system: [
-        { type: 'text' as const, text: system, cache_control: { type: 'ephemeral' as const } },
-      ],
-      messages: [
-        {
-          role: 'user' as const,
-          content: group.map((word, position) => `${position + 1}. ${word}`).join('\n'),
-        },
-      ],
-    },
-  }));
-  const batch = await new Anthropic().messages.batches.create({ requests });
-  db.transaction(() => {
-    db.run('INSERT INTO word_meaning_batches (id, created_at, requests) VALUES (?, ?, ?)', [
-      batch.id,
-      new Date().toISOString(),
-      JSON.stringify(Object.fromEntries(groups.map((group, index) => [`words-${index}`, group]))),
-    ]);
-    const insert = db.prepare(
-      'INSERT INTO word_meaning_batch_words (batch_id, word) VALUES (?, ?)'
-    );
-    for (const word of todo) insert.run(batch.id, word);
-  })();
-  db.close();
-  console.log(`submitted ${batch.id}: ${todo.length} words in ${requests.length} requests`);
-}
-
-async function collect(): Promise<void> {
-  const db = openDatabase();
-  const row = db
-    .query<{ id: string; requests: string }, []>(
-      'SELECT id, requests FROM word_meaning_batches WHERE collected_at IS NULL'
-    )
-    .get();
-  if (row === null) {
-    console.log('no batch is waiting');
-    return;
-  }
-  const client = new Anthropic();
-  const batch = await client.messages.batches.retrieve(row.id);
-  if (batch.processing_status !== 'ended') {
-    console.log(
-      `${row.id}: ${batch.processing_status}, ${batch.request_counts.processing} requests still running`
-    );
-    return;
-  }
-  const groups = JSON.parse(row.requests) as Readonly<Record<string, readonly string[]>>;
-  const problems: string[] = [];
-  const replies = new Map<string, string>();
-  let dollars = 0;
-  for await (const result of await client.messages.batches.results(row.id)) {
-    if (result.result.type !== 'succeeded') {
-      problems.push(`${result.custom_id}: ${result.result.type}`);
-      continue;
-    }
-    const { message } = result.result;
-    dollars +=
-      message.usage.input_tokens * DOLLARS_PER_TOKEN.input +
-      (message.usage.cache_creation_input_tokens ?? 0) * DOLLARS_PER_TOKEN.cacheWrite +
-      (message.usage.cache_read_input_tokens ?? 0) * DOLLARS_PER_TOKEN.cacheRead +
-      message.usage.output_tokens * DOLLARS_PER_TOKEN.output;
-    if (message.stop_reason !== 'end_turn') {
-      problems.push(`${result.custom_id}: stopped at ${message.stop_reason}`);
-      continue;
-    }
-    replies.set(
-      result.custom_id,
-      message.content.flatMap((block) => (block.type === 'text' ? [block.text] : [])).join('')
-    );
-  }
-  let meaningCount = 0;
-  db.transaction(() => {
-    const insert = db.prepare(
-      'INSERT OR REPLACE INTO word_meanings (word, locale, meaning) VALUES (?, ?, ?)'
-    );
-    for (const [customId, text] of replies) {
-      const reply = parseMeaningReply(groups[customId] ?? [], text);
-      problems.push(...reply.problems.map((problem) => `${customId}: ${problem}`));
-      for (const { word, meaning } of reply.meanings) insert.run(word, LOCALE, meaning);
-      meaningCount += reply.meanings.length;
-    }
-    db.run('UPDATE word_meaning_batches SET collected_at = ? WHERE id = ?', [
-      new Date().toISOString(),
-      row.id,
-    ]);
-  })();
-  db.close();
-  console.log(
-    `${row.id}: ${meaningCount} words given a meaning, ${problems.length} problems, $${dollars.toFixed(2)}`
-  );
-  for (const problem of problems.slice(0, 10)) console.log(`  ${problem}`);
-  if (problems.length > 0) console.log('run submit again to send the words that are still missing');
-}
-
-const USAGE = 'usage: translate-words.ts submit <words> | collect';
-const count = Number(Bun.argv[3]);
-const MODES: Readonly<Record<string, () => Promise<void>>> = {
-  submit: async () => {
-    if (!Number.isInteger(count) || count < 1) fail(USAGE);
-    await submit(count);
+const submit = Command.make(
+  'submit',
+  {
+    count: Argument.Int('words').pipe(
+      Argument.withDescription('How many words to send'),
+      Argument.withSchema(Schema.Int.check(Schema.isGreaterThan(0)))
+    ),
   },
-  collect: async () => await collect(),
-};
-await (MODES[Bun.argv[2] ?? ''] ?? (() => fail(USAGE)))();
+  Effect.fn(function* ({ count }) {
+    const store = yield* openStore(TRANSLATIONS_FILE, STATE_SCHEMA);
+    const waiting = yield* store.sync((db) =>
+      db
+        .query<{ id: string }, []>('SELECT id FROM word_meaning_batches WHERE collected_at IS NULL')
+        .get()
+    );
+    if (waiting !== null) {
+      return yield* new CheckFailed({
+        message: `${waiting.id} is still waiting; run collect first`,
+      });
+    }
+    const [done, spent] = yield* store.sync(
+      (db) =>
+        [
+          wordSet(db, `SELECT word FROM word_meanings WHERE locale = '${LOCALE}'`),
+          wordSet(
+            db,
+            `SELECT word FROM word_meaning_batch_words GROUP BY word HAVING count(*) >= ${MAX_ATTEMPTS}`
+          ),
+        ] as const
+    );
+    const todo = (yield* devDbLines(WORDS_SQL))
+      .filter((word) => !done.has(word) && !spent.has(word))
+      .slice(0, count);
+    if (todo.length === 0) {
+      return yield* Console.log('every word has a meaning or is out of attempts');
+    }
+    const system = yield* readPrompt(PROMPT);
+    const groups = Array.from({ length: Math.ceil(todo.length / WORDS_PER_REQUEST) }, (_, index) =>
+      todo.slice(index * WORDS_PER_REQUEST, (index + 1) * WORDS_PER_REQUEST)
+    );
+    const requests = groups.map((group, index) => ({
+      custom_id: `words-${index}`,
+      params: {
+        model: MODEL,
+        max_tokens: MAX_TOKENS,
+        thinking: { type: 'disabled' as const },
+        system: [
+          { type: 'text' as const, text: system, cache_control: { type: 'ephemeral' as const } },
+        ],
+        messages: [
+          {
+            role: 'user' as const,
+            content: group.map((word, position) => `${position + 1}. ${word}`).join('\n'),
+          },
+        ],
+      },
+    }));
+    const batch = yield* anthropic((client) => client.messages.batches.create({ requests }));
+    const createdAt = yield* nowIso;
+    yield* store.sync((db) =>
+      db.transaction(() => {
+        db.run('INSERT INTO word_meaning_batches (id, created_at, requests) VALUES (?, ?, ?)', [
+          batch.id,
+          createdAt,
+          JSON.stringify(
+            Object.fromEntries(groups.map((group, index) => [`words-${index}`, group]))
+          ),
+        ]);
+        const insert = db.prepare(
+          'INSERT INTO word_meaning_batch_words (batch_id, word) VALUES (?, ?)'
+        );
+        for (const word of todo) insert.run(batch.id, word);
+      })()
+    );
+    yield* Console.log(
+      `submitted ${batch.id}: ${todo.length} words in ${requests.length} requests`
+    );
+  }, Effect.scoped)
+);
+
+const collect = Command.make(
+  'collect',
+  {},
+  Effect.fn(function* () {
+    const store = yield* openStore(TRANSLATIONS_FILE, STATE_SCHEMA);
+    const row = yield* store.sync((db) =>
+      db
+        .query<{ id: string; requests: string }, []>(
+          'SELECT id, requests FROM word_meaning_batches WHERE collected_at IS NULL'
+        )
+        .get()
+    );
+    if (row === null) return yield* Console.log('no batch is waiting');
+    const batch = yield* anthropic((client) => client.messages.batches.retrieve(row.id));
+    if (batch.processing_status !== 'ended') {
+      return yield* Console.log(
+        `${row.id}: ${batch.processing_status}, ${batch.request_counts.processing} requests still running`
+      );
+    }
+    const groups = yield* decodeJson(WordGroups, row.requests);
+    const problems: string[] = [];
+    const replies = new Map<string, string>();
+    let dollars = 0;
+    for (const result of yield* batchResults(row.id)) {
+      if (result.result.type !== 'succeeded') {
+        problems.push(`${result.custom_id}: ${result.result.type}`);
+        continue;
+      }
+      const { message } = result.result;
+      dollars += messageDollars(message.usage, DOLLARS_PER_TOKEN);
+      if (message.stop_reason !== 'end_turn') {
+        problems.push(`${result.custom_id}: stopped at ${message.stop_reason}`);
+        continue;
+      }
+      replies.set(result.custom_id, messageText(message.content));
+    }
+    const collectedAt = yield* nowIso;
+    const meaningCount = yield* store.sync((db) =>
+      db.transaction(() => {
+        let saved = 0;
+        const insert = db.prepare(
+          'INSERT OR REPLACE INTO word_meanings (word, locale, meaning) VALUES (?, ?, ?)'
+        );
+        for (const [customId, text] of replies) {
+          const reply = parseMeaningReply(groups[customId] ?? [], text);
+          problems.push(...reply.problems.map((problem) => `${customId}: ${problem}`));
+          for (const { word, meaning } of reply.meanings) insert.run(word, LOCALE, meaning);
+          saved += reply.meanings.length;
+        }
+        db.run('UPDATE word_meaning_batches SET collected_at = ? WHERE id = ?', [
+          collectedAt,
+          row.id,
+        ]);
+        return saved;
+      })()
+    );
+    yield* Console.log(
+      [
+        `${row.id}: ${meaningCount} words given a meaning, ${problems.length} problems, $${dollars.toFixed(2)}`,
+        ...problems.slice(0, 10).map((problem) => `  ${problem}`),
+        ...(problems.length > 0
+          ? ['run submit again to send the words that are still missing']
+          : []),
+      ].join('\n')
+    );
+  }, Effect.scoped)
+);
+
+const translateWords = Command.make('translate-words').pipe(
+  Command.withSubcommands([submit, collect])
+);
+
+runScript(Command.run(translateWords, { version: '1' }));

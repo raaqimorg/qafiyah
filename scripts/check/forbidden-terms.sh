@@ -1,5 +1,7 @@
 #!/usr/bin/env bash
-set -euo pipefail
+set -Eeuo pipefail
+shopt -s inherit_errexit
+trap 'echo "${BASH_SOURCE[0]}:${LINENO}: ${BASH_COMMAND} failed with exit $?" >&2' ERR
 
 terms_file="$(git rev-parse --git-common-dir)/info/forbidden-terms"
 [[ -s "${terms_file}" ]] || exit 0
@@ -21,16 +23,25 @@ matches() {
 }
 
 check_staged() {
-  local path line
-  while IFS= read -r path; do
+  local path stat hit names numstat content hits added
+  local -a paths stats hit_lines
+  names="$(git diff --cached --name-only --diff-filter=ACMR)"
+  mapfile -t paths < <(printf '%s' "${names}")
+  for path in "${paths[@]}"; do
     if matches <<<"${path}"; then report "a staged file name matches a forbidden term: ${path}"; fi
-  done < <(git diff --cached --name-only --diff-filter=ACMR)
-  while IFS=$'\t' read -r added _ path; do
+  done
+  numstat="$(git diff --cached --numstat --diff-filter=ACMR)"
+  mapfile -t stats < <(printf '%s' "${numstat}")
+  for stat in "${stats[@]}"; do
+    IFS=$'\t' read -r added _ path <<<"${stat}"
     [[ "${added}" == "-" ]] && continue
-    while IFS= read -r line; do
-      report "${path}:${line%%:*} holds a forbidden term"
-    done < <(git show ":${path}" | grep -n -i -E -f "${patterns}" || true)
-  done < <(git diff --cached --numstat --diff-filter=ACMR)
+    content="$(git show ":${path}")"
+    hits="$(grep -n -i -E -f "${patterns}" <<<"${content}" || true)"
+    mapfile -t hit_lines < <(printf '%s' "${hits}")
+    for hit in "${hit_lines[@]}"; do
+      report "${path}:${hit%%:*} holds a forbidden term"
+    done
+  done
 }
 
 check_message() {
@@ -41,8 +52,8 @@ check_message() {
 }
 
 check_push() {
-  local zero local_sha remote_sha sha
-  local -a range
+  local zero local_sha remote_sha sha listed
+  local -a range shas
   zero="$(git hash-object --stdin </dev/null | tr '0-9a-f' '0')"
   while read -r _ local_sha _ remote_sha; do
     [[ "${local_sha}" == "${zero}" ]] && continue
@@ -51,12 +62,14 @@ check_push() {
     else
       range=("${remote_sha}..${local_sha}")
     fi
-    while IFS= read -r sha; do
+    listed="$(git rev-list "${range[@]}")"
+    mapfile -t shas < <(printf '%s' "${listed}")
+    for sha in "${shas[@]}"; do
       if git log -1 --format=%B "${sha}" | matches; then report "commit ${sha:0:12} has a forbidden term in its message"; fi
       if git show --format= --no-color --diff-filter=ACMR "${sha}" | grep -E '^\+' | grep -v -E '^\+\+\+ ' | matches; then
         report "commit ${sha:0:12} adds a line with a forbidden term"
       fi
-    done < <(git rev-list "${range[@]}")
+    done
   done
 }
 

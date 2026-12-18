@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'bun:test';
 
+import { Result } from 'effect';
+
 import { MUALLAQAT_PRIMARIES, promotionSql, verseRows } from './variant-promotion';
+
+const failureOf = (result: Result.Result<unknown, string>): string =>
+  Result.isFailure(result) ? result.failure : '';
 
 const VARIANT_SOURCE = 'رواية الأنباري، بضبط فيصل المنصور';
 const verses = [
@@ -10,24 +15,27 @@ const verses = [
 
 describe('verseRows', () => {
   it('joins the two halves of each verse with one star', () => {
-    expect(verseRows(verses)).toEqual(['قِفا نَبكِ*بِسَقطِ اللِّوى', 'فتُوضِحَ*لما نسجَتْها']);
+    expect(Result.getOrThrow(verseRows(verses))).toEqual([
+      'قِفا نَبكِ*بِسَقطِ اللِّوى',
+      'فتُوضِحَ*لما نسجَتْها',
+    ]);
   });
 
   it('refuses verses that are not numbered 1, 2, 3 in order', () => {
-    expect(() => verseRows([verses[1]!, verses[0]!])).toThrow('verse 1');
+    expect(failureOf(verseRows([verses[1]!, verses[0]!]))).toContain('verse 1');
   });
 
   it('refuses a half-line that holds a star', () => {
-    expect(() => verseRows([{ n: 1, sadr: 'a*b', ajuz: 'c' }])).toThrow('star');
+    expect(failureOf(verseRows([{ n: 1, sadr: 'a*b', ajuz: 'c' }]))).toContain('star');
   });
 
   it('refuses an empty half-line', () => {
-    expect(() => verseRows([{ n: 1, sadr: ' ', ajuz: 'c' }])).toThrow('empty');
+    expect(failureOf(verseRows([{ n: 1, sadr: ' ', ajuz: 'c' }]))).toContain('empty');
   });
 });
 
 describe('promotionSql', () => {
-  const sql = promotionSql([{ primarySlug: 'rHUD', verses }], VARIANT_SOURCE);
+  const sql = Result.getOrThrow(promotionSql([{ primarySlug: 'rHUD', verses }], VARIANT_SOURCE));
 
   it('runs in one transaction', () => {
     expect(sql.startsWith('BEGIN;')).toBe(true);
@@ -60,18 +68,20 @@ describe('promotionSql', () => {
   });
 
   it('refuses a row that holds the quote tag', () => {
-    expect(() =>
-      promotionSql(
-        [{ primarySlug: 'rHUD', verses: [{ n: 1, sadr: '$qafiyah$', ajuz: 'b' }] }],
-        VARIANT_SOURCE
+    expect(
+      failureOf(
+        promotionSql(
+          [{ primarySlug: 'rHUD', verses: [{ n: 1, sadr: '$qafiyah$', ajuz: 'b' }] }],
+          VARIANT_SOURCE
+        )
       )
-    ).toThrow('quote tag');
+    ).toContain('quote tag');
   });
 
   it('refuses a slug that is not four letters', () => {
-    expect(() => promotionSql([{ primarySlug: "x'; DROP", verses }], VARIANT_SOURCE)).toThrow(
-      'slug'
-    );
+    expect(
+      failureOf(promotionSql([{ primarySlug: "x'; DROP", verses }], VARIANT_SOURCE))
+    ).toContain('slug');
   });
 
   it('knows the seven primaries', () => {

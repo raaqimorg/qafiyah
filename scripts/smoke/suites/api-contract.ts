@@ -1,8 +1,6 @@
-import { readFileSync } from 'node:fs';
-
 import { MAX_SEARCH_RESULT_COUNT } from '@qafiyah/config';
 
-import { ROOT } from '../../lib/root';
+import llmsApi from '../../../well-known/llms.api.md' with { type: 'text' };
 import { offsetCursor } from '../checks';
 import { expectJsonObject, expectProblemJson, expectSomeResults } from '../checks/body';
 import { isStatus } from '../checks/status';
@@ -40,9 +38,7 @@ const documented = (path: string, note: string): Probe =>
 
 const llmsLinks = [
   ...new Set(
-    [...readFileSync(`${ROOT}/well-known/llms.api.md`, 'utf8').matchAll(LLMS_LINK)].flatMap(
-      (link) => (link[1] === undefined ? [] : [link[1]])
-    )
+    [...llmsApi.matchAll(LLMS_LINK)].flatMap((link) => (link[1] === undefined ? [] : [link[1]]))
   ),
 ];
 

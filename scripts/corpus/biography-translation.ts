@@ -1,3 +1,7 @@
+import { Result } from 'effect';
+
+import { parseModelReply } from '../lib/json';
+
 export type SourceBiography = {
   readonly slug: string;
   readonly name: string;
@@ -70,19 +74,10 @@ Return only JSON, no prose, no code fence:
 export type BiographyScore = { readonly score: 0 | 1 | 2; readonly errors: readonly string[] };
 
 export function parseBiographyScore(text: string): BiographyScore | null {
-  try {
-    const reply: unknown = JSON.parse(
-      text
-        .trim()
-        .replace(/^```[a-z]*\n?/, '')
-        .replace(/\n?```$/, '')
-    );
-    if (typeof reply !== 'object' || reply === null) return null;
-    const { score, errors } = reply as Readonly<Record<string, unknown>>;
-    if (score !== 0 && score !== 1 && score !== 2) return null;
-    if (!Array.isArray(errors) || !errors.every((error) => typeof error === 'string')) return null;
-    return { score, errors };
-  } catch {
-    return null;
-  }
+  const reply = Result.getOrNull(parseModelReply(text));
+  if (typeof reply !== 'object' || reply === null) return null;
+  const { score, errors } = reply as Readonly<Record<string, unknown>>;
+  if (score !== 0 && score !== 1 && score !== 2) return null;
+  if (!Array.isArray(errors) || !errors.every((error) => typeof error === 'string')) return null;
+  return { score, errors };
 }

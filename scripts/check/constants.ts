@@ -1,7 +1,8 @@
 #!/usr/bin/env bun
 
-import { readFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
+
+import { Console, Effect, FileSystem, Option, Schema } from 'effect';
 
 import {
   API_KEY_HEADER,
@@ -38,7 +39,9 @@ import {
   X_PROFILE_URL,
 } from '@qafiyah/config';
 
+import { CheckFailed } from '../lib/errors';
 import { ROOT } from '../lib/root';
+import { runScript } from '../lib/run-script';
 import { toPosixPath, walkFiles } from '../lib/walk';
 
 const SCAN_DIRS = ['apps/web/src', 'scripts'];
@@ -66,29 +69,34 @@ const RULES: readonly { re: RegExp; name: string; constant: string }[] = [
   { re: /\bport\s*[:=]\s*5434\b/g, name: 'dev Postgres port', constant: 'DEV_POSTGRES_PORT' },
 ];
 
-type Violation = { file: string; line: number; match: string; name: string; constant: string };
+type Violation = {
+  readonly file: string;
+  readonly line: number;
+  readonly match: string;
+  readonly constant: string;
+};
 
-const violations: Violation[] = [];
+const violationsIn = (file: string, content: string): readonly Violation[] =>
+  RULES.flatMap((rule) =>
+    [...content.matchAll(rule.re)].map((match) => ({
+      file: toPosixPath(relative(ROOT, file)),
+      line: content.slice(0, match.index).split('\n').length,
+      match: match[0],
+      constant: rule.constant,
+    }))
+  );
 
-for (const dir of SCAN_DIRS) {
-  const abs = join(ROOT, dir);
-  for (const file of walkFiles(abs)) {
-    if (isTestFile(file) || isGenerated(file) || isRulesFile(file)) continue;
-    const content = readFileSync(file, 'utf8');
-    for (const rule of RULES) {
-      for (const match of content.matchAll(rule.re)) {
-        const line = content.slice(0, match.index ?? 0).split('\n').length;
-        violations.push({
-          file: toPosixPath(relative(ROOT, file)),
-          line,
-          match: match[0],
-          name: rule.name,
-          constant: rule.constant,
-        });
-      }
-    }
-  }
-}
+const scanHardcoded = Effect.gen(function* () {
+  const fs = yield* FileSystem.FileSystem;
+  const files = (yield* Effect.forEach(SCAN_DIRS, (dir) => walkFiles(join(ROOT, dir)))).flat();
+  const scanned = files.filter(
+    (file) => !(isTestFile(file) || isGenerated(file) || isRulesFile(file))
+  );
+  const perFile = yield* Effect.forEach(scanned, (file) =>
+    fs.readFileString(file).pipe(Effect.map((content) => violationsIn(file, content)))
+  );
+  return perFile.flat();
+});
 
 const PINNED: readonly { constant: string; value: string; files: readonly string[] }[] = [
   {
@@ -143,18 +151,22 @@ const PINNED: readonly { constant: string; value: string; files: readonly string
   },
 ];
 
-type Drift = { file: string; constant: string; value: string };
+type Drift = { readonly file: string; readonly constant: string; readonly value: string };
 
-const drift: Drift[] = [];
-
-for (const pin of PINNED) {
-  for (const file of pin.files) {
-    const content = readFileSync(join(ROOT, file), 'utf8');
-    if (!content.includes(pin.value)) {
-      drift.push({ file, constant: pin.constant, value: pin.value });
-    }
-  }
-}
+const pinDrift = Effect.gen(function* () {
+  const fs = yield* FileSystem.FileSystem;
+  const checks = PINNED.flatMap((pin) => pin.files.map((file) => ({ pin, file })));
+  const drift = yield* Effect.forEach(checks, ({ pin, file }) =>
+    fs
+      .readFileString(join(ROOT, file))
+      .pipe(
+        Effect.map((content): readonly Drift[] =>
+          content.includes(pin.value) ? [] : [{ file, constant: pin.constant, value: pin.value }]
+        )
+      )
+  );
+  return drift.flat();
+});
 
 type RustValue = number | string | readonly string[];
 
@@ -277,14 +289,13 @@ const RUST_CONSTANTS: readonly {
 const RUST_LITERAL_RE = (name: string) =>
   new RegExp(`pub const ${name}\\s*:\\s*[^=]+=\\s*([^;]+);`);
 
+const decodeStringArray = Schema.decodeUnknownOption(
+  Schema.fromJsonString(Schema.Array(Schema.String))
+);
+
 const readRustLiteral = (literal: string, expected: RustValue): RustValue | undefined => {
   if (Array.isArray(expected)) {
-    try {
-      const parsed: unknown = JSON.parse(literal);
-      return Array.isArray(parsed) ? (parsed as readonly string[]) : undefined;
-    } catch {
-      return undefined;
-    }
+    return Option.getOrUndefined(decodeStringArray(literal));
   }
   return typeof expected === 'string'
     ? literal.replace(/^"(.*)"$/s, '$1')
@@ -299,64 +310,62 @@ const sameValue = (actual: RustValue | undefined, expected: RustValue): boolean 
     ? JSON.stringify(actual) === JSON.stringify(expected)
     : actual === expected;
 
-for (const rust of RUST_CONSTANTS) {
-  const content = readFileSync(join(ROOT, rust.file), 'utf8');
-  for (const [name, expected] of Object.entries(rust.values)) {
-    const declaration = RUST_LITERAL_RE(name).exec(content);
-    const literal = declaration?.[1]?.trim();
+const rustDriftIn = (file: string, content: string, values: Readonly<Record<string, RustValue>>) =>
+  Object.entries(values).flatMap(([name, expected]): readonly Drift[] => {
+    const literal = RUST_LITERAL_RE(name).exec(content)?.[1]?.trim();
     if (literal === undefined) {
-      drift.push({
-        file: rust.file,
-        constant: name,
-        value: `${show(expected)} (no declaration found)`,
-      });
-      continue;
+      return [{ file, constant: name, value: `${show(expected)} (no declaration found)` }];
     }
     const actual = readRustLiteral(literal, expected);
-    if (!sameValue(actual, expected)) {
-      drift.push({
-        file: rust.file,
-        constant: name,
-        value: `${show(expected)}, found ${show(actual)}`,
+    return sameValue(actual, expected)
+      ? []
+      : [{ file, constant: name, value: `${show(expected)}, found ${show(actual)}` }];
+  });
+
+const rustDrift = Effect.gen(function* () {
+  const fs = yield* FileSystem.FileSystem;
+  const perFile = yield* Effect.forEach(RUST_CONSTANTS, (rust) =>
+    fs
+      .readFileString(join(ROOT, rust.file))
+      .pipe(Effect.map((content) => rustDriftIn(rust.file, content, rust.values)))
+  );
+  return perFile.flat();
+});
+
+runScript(
+  Effect.gen(function* () {
+    const drift = [...(yield* pinDrift), ...(yield* rustDrift)];
+    if (drift.length > 0) {
+      return yield* new CheckFailed({
+        message: [
+          'Infra drifted from @qafiyah/config:\n',
+          ...drift.map(
+            (d) => `  ${d.file} no longer agrees with ${d.constant} (expected ${d.value})`
+          ),
+          '',
+          'Rule: infra files cannot import @qafiyah/config, so they are pinned to it.',
+          '      Update the file to match the constant, or update PINNED in this script.',
+          '',
+        ].join('\n'),
       });
     }
-  }
-}
-
-if (drift.length > 0) {
-  console.error('Infra drifted from @qafiyah/config:\n');
-  for (const d of drift) {
-    console.error(`  ${d.file} no longer agrees with ${d.constant} (expected ${d.value})`);
-  }
-  console.error(
-    [
-      '',
-      'Rule: infra files cannot import @qafiyah/config, so they are pinned to it.',
-      '      Update the file to match the constant, or update PINNED in this script.',
-      '',
-    ].join('\n')
-  );
-  process.exit(1);
-}
-
-if (violations.length > 0) {
-  console.error('Hardcoded constants detected:\n');
-  for (const violation of violations) {
-    console.error(
-      `  ${violation.file}:${violation.line}  "${violation.match}", use ${violation.constant} from @qafiyah/config`
+    const violations = yield* scanHardcoded;
+    if (violations.length > 0) {
+      return yield* new CheckFailed({
+        message: [
+          'Hardcoded constants detected:\n',
+          ...violations.map(
+            (v) => `  ${v.file}:${v.line}  "${v.match}", use ${v.constant} from @qafiyah/config`
+          ),
+          '',
+          'Rule: brand strings, URLs, and dev ports live in @qafiyah/config (config.ts).',
+          '      Import from @qafiyah/config instead of hardcoding.',
+          '',
+        ].join('\n'),
+      });
+    }
+    yield* Console.log(
+      `No hardcoded centralized constants in app source; ${PINNED.length} infra pins and ${RUST_CONSTANTS.length} rust constant files agree with @qafiyah/config.`
     );
-  }
-  console.error(
-    [
-      '',
-      'Rule: brand strings, URLs, and dev ports live in @qafiyah/config (config.ts).',
-      '      Import from @qafiyah/config instead of hardcoding.',
-      '',
-    ].join('\n')
-  );
-  process.exit(1);
-}
-
-console.log(
-  `No hardcoded centralized constants in app source; ${PINNED.length} infra pins and ${RUST_CONSTANTS.length} rust constant files agree with @qafiyah/config.`
+  })
 );

@@ -1,6 +1,17 @@
 #!/usr/bin/env bun
 
+import { join } from 'node:path';
+
+import { Console, Effect, FileSystem } from 'effect';
+import { Command } from 'effect/cli';
+
 import { DEV_POSTGRES_PORT } from '@qafiyah/config';
+
+import { checkFlag } from '../lib/cli';
+import { capture, requireTool } from '../lib/command';
+import { CheckFailed } from '../lib/errors';
+import { ROOT } from '../lib/root';
+import { runScript } from '../lib/run-script';
 
 const CORPUS_TABLES = [
   'collection_stats',
@@ -73,28 +84,45 @@ const SCHEMAS = [
   },
 ] as const;
 
-let stale = false;
-for (const { output, url, tables } of SCHEMAS) {
-  const printed = Bun.spawnSync(['diesel', 'print-schema', '--database-url', url, '-o', ...tables]);
-  if (printed.exitCode !== 0) {
-    console.error(printed.stderr.toString());
-    console.error(
-      'needs `diesel` (cargo install diesel_cli --no-default-features --features postgres-bundled)'
-    );
-    process.exit(1);
-  }
-  const generated =
-    HEADER +
-    printed.stdout.toString().replace(/^\/\/ @generated automatically by Diesel CLI\.\n/u, '');
-  if (process.argv.includes('--check')) {
-    if ((await Bun.file(output).text()) !== generated) {
-      console.error(`${output} is stale: run bun run db:schema`);
-      stale = true;
+const DIESEL_HINT = 'cargo install diesel_cli --no-default-features --features postgres-bundled';
+
+const printSchema = (url: string, tables: readonly string[]) =>
+  Effect.gen(function* () {
+    const printed = yield* capture([
+      'diesel',
+      'print-schema',
+      '--database-url',
+      url,
+      '-o',
+      ...tables,
+    ]);
+    if (printed.exitCode !== 0) {
+      return yield* new CheckFailed({ message: printed.stderr.trim() });
     }
-  } else {
-    await Bun.write(output, generated);
-    console.log(`wrote ${output}`);
-  }
-}
-if (stale) process.exit(1);
-if (process.argv.includes('--check')) console.log('the Diesel schemas match the dev databases');
+    return HEADER + printed.stdout.replace(/^\/\/ @generated automatically by Diesel CLI\.\n/u, '');
+  });
+
+const dieselSchema = Command.make(
+  'diesel-schema',
+  { check: checkFlag },
+  Effect.fn(function* ({ check }) {
+    yield* requireTool('diesel', DIESEL_HINT);
+    const fs = yield* FileSystem.FileSystem;
+    const stale: string[] = [];
+    for (const { output, url, tables } of SCHEMAS) {
+      const generated = yield* printSchema(url, tables);
+      const path = join(ROOT, output);
+      if (check) {
+        const current = (yield* fs.exists(path)) ? yield* fs.readFileString(path) : '';
+        if (current !== generated) stale.push(`${output} is stale: run bun run db:schema`);
+      } else {
+        yield* fs.writeFileString(path, generated);
+        yield* Console.log(`wrote ${output}`);
+      }
+    }
+    if (stale.length > 0) return yield* new CheckFailed({ message: stale.join('\n') });
+    if (check) yield* Console.log('the Diesel schemas match the dev databases');
+  })
+);
+
+runScript(Command.run(dieselSchema, { version: '1' }));

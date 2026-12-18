@@ -1,5 +1,7 @@
 #!/usr/bin/env bash
-set -euo pipefail
+set -Eeuo pipefail
+shopt -s inherit_errexit
+trap 'echo "${BASH_SOURCE[0]}:${LINENO}: ${BASH_COMMAND} failed with exit $?" >&2' ERR
 
 if [[ -z "${PG_ACCOUNTS_PASSWORD:-}" ]]; then
   echo "[accounts-init] PG_ACCOUNTS_PASSWORD unset; refusing to create the accounts database" >&2

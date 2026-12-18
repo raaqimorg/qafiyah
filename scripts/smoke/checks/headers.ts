@@ -1,4 +1,4 @@
-import { err, ok } from 'neverthrow';
+import { Result } from 'effect';
 
 import type { Check } from '../types';
 
@@ -7,12 +7,13 @@ export const headerIncludes = (name: string, needle: string): Check => ({
   run: (_body, res) => {
     const value = res.headers.get(name) ?? '';
     return value.includes(needle)
-      ? ok(undefined)
-      : err(`${name} "${value}" does not include "${needle}"`);
+      ? Result.succeed(undefined)
+      : Result.fail(`${name} "${value}" does not include "${needle}"`);
   },
 });
 
 export const headerPresent = (name: string): Check => ({
   name: `${name} present`,
-  run: (_body, res) => (res.headers.get(name) === null ? err(`${name} is missing`) : ok(undefined)),
+  run: (_body, res) =>
+    res.headers.get(name) === null ? Result.fail(`${name} is missing`) : Result.succeed(undefined),
 });

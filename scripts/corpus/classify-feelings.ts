@@ -1,21 +1,40 @@
 #!/usr/bin/env bun
 
-import { appendFileSync, existsSync, rmSync } from 'node:fs';
-import { mkdir } from 'node:fs/promises';
 import { join } from 'node:path';
 
-import { ROOT } from '../lib/root';
+import {
+  Cause,
+  Config,
+  Console,
+  Duration,
+  Effect,
+  FileSystem,
+  Option,
+  Redacted,
+  Ref,
+  Schedule,
+  Schema,
+} from 'effect';
+import { Argument, Command } from 'effect/cli';
+
+import { CheckFailed } from '../lib/errors';
+import { decodeJson } from '../lib/json';
+import { runScript } from '../lib/run-script';
 
 import { chat, isPeak, offPeakDollars, type Usage } from './deepseek';
 import DESCRIPTIONS from './feeling-descriptions.json';
-import { cleanVerse, feelingRows, loadSql, type VerseRow } from './feeling-load';
+import { cleanVerse, feelingRows, loadSql } from './feeling-load';
 import { classifyMessages, verifyMessages, type Feeling } from './feeling-prompts';
 import { keptTags, parseClassifyReply, parseVerifyReply, type Tag } from './feeling-replies';
+import { devDbLines } from './translation-store';
+
+import type { Result } from 'effect';
 
 const DEFAULT_DIR = 'reports/corpus/feelings';
 const BATCH = 20;
 const WORKERS = 16;
 const ATTEMPTS = 4;
+const RETRY_DELAY = Duration.seconds(2);
 const BUDGET_DOLLARS = 15;
 const PROGRESS_EVERY = 500;
 const CLASSIFY_MAX_TOKENS = 8000;
@@ -47,21 +66,41 @@ SELECT json_build_object('slug', slug, 'name', name, 'wheelName', coalesce(wheel
 FROM feelings
 ORDER BY id`;
 
+const UsageSchema = Schema.Struct({
+  prompt_cache_hit_tokens: Schema.Number,
+  prompt_cache_miss_tokens: Schema.Number,
+  completion_tokens: Schema.Number,
+});
+const TagSchema = Schema.Tuple([Schema.String, Schema.Number]);
+const PairSchema = Schema.Tuple([Schema.String, Schema.String]);
+const FeelingLine = Schema.Struct({
+  slug: Schema.String,
+  name: Schema.String,
+  wheelName: Schema.String,
+});
+const VerseLine = Schema.Struct({
+  poemId: Schema.Number,
+  position: Schema.Number,
+  content: Schema.String,
+});
+const ClassifyEntry = Schema.Struct({
+  items: Schema.Array(Schema.String),
+  answers: Schema.Array(Schema.Array(TagSchema)),
+  usage: UsageSchema,
+});
+const VerifyEntry = Schema.Struct({
+  items: Schema.Array(PairSchema),
+  answers: Schema.Array(Schema.Boolean),
+  usage: UsageSchema,
+});
+const Results = Schema.Record(Schema.String, Schema.Array(TagSchema));
+
 type Pair = readonly [verse: string, slug: string];
-type Entry<Item, Answer> = {
-  readonly items: readonly Item[];
-  readonly answers: readonly Answer[];
-  readonly usage: Usage;
-};
-type Pass<Item, Answer> = {
+type Answered<Answer> = { readonly answers: readonly Answer[]; readonly usage: Usage };
+type Pass<Item, Answer, E, R> = {
   readonly name: string;
   readonly path: string;
-  readonly ask: (items: readonly Item[]) => Promise<{ answers: Answer[]; usage: Usage }>;
-};
-
-const fail = (message: string): never => {
-  console.error(message);
-  process.exit(1);
+  readonly ask: (items: readonly Item[]) => Effect.Effect<Answered<Answer>, E, R>;
 };
 
 const pairKey = ([verse, slug]: Pair): string => `${verse}\t${slug}`;
@@ -78,242 +117,261 @@ function chunks<Item>(items: readonly Item[]): (readonly Item[])[] {
   );
 }
 
-function query(sql: string): string {
-  const result = Bun.spawnSync(
-    [
-      './scripts/dev/compose.sh',
-      'exec',
-      '-T',
-      'db',
-      'psql',
-      '-U',
-      'qafiyah',
-      '-d',
-      'qafiyah',
-      '-v',
-      'ON_ERROR_STOP=1',
-      '-At',
-      '-c',
-      sql,
-    ],
-    { cwd: ROOT, stderr: 'inherit' }
-  );
-  if (!result.success) fail('psql failed');
-  return result.stdout.toString();
-}
+const fromReply = <A>(result: Result.Result<A, string>) =>
+  Effect.fromResult(result).pipe(Effect.mapError((message) => new CheckFailed({ message })));
 
-async function readLines<Row>(path: string): Promise<Row[]> {
-  if (!existsSync(path)) return [];
-  return (await Bun.file(path).text())
-    .split('\n')
-    .filter((line) => line !== '')
-    .map((line) => JSON.parse(line) as Row);
-}
-
-async function readResults(path: string): Promise<Map<string, readonly Tag[]>> {
-  if (!existsSync(path)) return new Map();
-  return new Map(Object.entries((await Bun.file(path).json()) as Record<string, readonly Tag[]>));
-}
-
-async function readFeelings(dir: string): Promise<Feeling[]> {
-  const descriptions: Readonly<Record<string, string>> = DESCRIPTIONS;
-  return (await readLines<Omit<Feeling, 'description'>>(join(dir, 'feelings.jsonl'))).map(
-    (feeling) => ({
-      ...feeling,
-      description: descriptions[feeling.slug] ?? fail(`no description for ${feeling.slug}`),
-    })
-  );
-}
-
-async function withRetries<Result>(attempt: () => Promise<Result>): Promise<Result> {
-  let last: unknown;
-  for (let tries = 1; tries <= ATTEMPTS; tries += 1) {
-    try {
-      return await attempt();
-    } catch (error) {
-      last = error;
-      await Bun.sleep(2000 * tries);
-    }
-  }
-  throw last;
-}
-
-async function runPass<Item, Answer>(
-  pass: Pass<Item, Answer>,
-  todo: readonly Item[],
-  spent: { usage: Usage }
-): Promise<boolean> {
-  const jobs = chunks(todo);
-  let next = 0;
-  let done = 0;
-  let stopped = '';
-  const worker = async (): Promise<void> => {
-    while (stopped === '' && next < jobs.length) {
-      if (isPeak(new Date())) {
-        stopped = 'peak hours started';
-        return;
-      }
-      const items = jobs[next] ?? [];
-      next += 1;
-      try {
-        const { answers, usage } = await withRetries(async () => await pass.ask(items));
-        appendFileSync(pass.path, `${JSON.stringify({ items, answers, usage })}\n`);
-        spent.usage = addUsage(spent.usage, usage);
-        done += 1;
-        if (offPeakDollars(spent.usage) > BUDGET_DOLLARS)
-          stopped = `the budget of $${BUDGET_DOLLARS} is spent`;
-        if (done % PROGRESS_EVERY === 0)
-          console.log(`${pass.name}: ${done}/${jobs.length} batches`);
-      } catch (error) {
-        console.error(`${pass.name}: a batch failed: ${String(error)}`);
-      }
-    }
-  };
-  await Promise.all(Array.from({ length: WORKERS }, worker));
-  if (stopped !== '') console.log(`${pass.name}: ${stopped}, stopping`);
-  console.log(
-    `${pass.name}: ${done}/${jobs.length} batches, $${offPeakDollars(spent.usage).toFixed(2)} at off-peak prices`
-  );
-  return done === jobs.length;
-}
-
-async function exportRows(dir: string): Promise<void> {
-  await mkdir(dir, { recursive: true });
-  const verses = query(VERSES_SQL);
-  const feelings = query(FEELINGS_SQL);
-  await Bun.write(join(dir, 'verses.jsonl'), verses);
-  await Bun.write(join(dir, 'feelings.jsonl'), feelings);
-  console.log(
-    `exported ${verses.split('\n').filter((line) => line !== '').length} verse rows and ${feelings.split('\n').filter((line) => line !== '').length} feelings to ${dir}`
-  );
-}
-
-async function classify(resultsPath: string, dir: string): Promise<void> {
-  const key = process.env['DEEPSEEK_API_KEY'] ?? '';
-  if (key === '') fail('set DEEPSEEK_API_KEY');
-  if (isPeak(new Date())) fail('these are peak hours, run again later');
-  const feelings = await readFeelings(dir);
-  const slugs = new Set(feelings.map((feeling) => feeling.slug));
-  const results = await readResults(resultsPath);
-  const texts = [
-    ...new Set(
-      (await readLines<VerseRow>(join(dir, 'verses.jsonl'))).map((verse) =>
-        cleanVerse(verse.content)
-      )
-    ),
-  ].filter((text) => !results.has(text));
-  if (texts.length === 0) {
-    console.log(`every verse text already has a result in ${resultsPath}`);
-    return;
-  }
-  console.log(`${texts.length} verse texts to classify`);
-
-  const classifyPath = join(dir, 'classify.jsonl');
-  const verifyPath = join(dir, 'verify.jsonl');
-  const classifyEntries = async (): Promise<Entry<string, Tag[]>[]> =>
-    await readLines(classifyPath);
-  const verifyEntries = async (): Promise<Entry<Pair, boolean>[]> => await readLines(verifyPath);
-  const spent = {
-    usage: [...(await classifyEntries()), ...(await verifyEntries())].reduce(
-      (sum, entry) => addUsage(sum, entry.usage),
-      NO_USAGE
-    ),
-  };
-
-  const tagged = new Set((await classifyEntries()).flatMap((entry) => entry.items));
-  const classified = await runPass(
-    {
-      name: 'classify',
-      path: classifyPath,
-      ask: async (verses) => {
-        const reply = await chat(key, {
-          ...classifyMessages(feelings, verses),
-          maxTokens: CLASSIFY_MAX_TOKENS,
-        });
-        return {
-          answers: parseClassifyReply(reply.content, verses.length, slugs),
-          usage: reply.usage,
-        };
-      },
-    },
-    texts.filter((text) => !tagged.has(text)),
-    spent
-  );
-  if (!classified) fail('the classify pass is incomplete, run again to resume');
-
-  const tags = new Map(
-    (await classifyEntries()).flatMap((entry) =>
-      entry.items.map((text, index) => [text, entry.answers[index] ?? []] as const)
-    )
-  );
-  const pairs = texts.flatMap((text) =>
-    (tags.get(text) ?? [])
-      .filter(([, strength]) => strength === 2)
-      .map(([slug]): Pair => [text, slug])
-  );
-  const checked = new Set(
-    (await verifyEntries()).flatMap((entry) => entry.items.map((pair) => pairKey(pair)))
-  );
-  const verified = await runPass(
-    {
-      name: 'verify',
-      path: verifyPath,
-      ask: async (items) => {
-        const reply = await chat(key, {
-          ...verifyMessages(feelings, items),
-          maxTokens: VERIFY_MAX_TOKENS,
-        });
-        return { answers: parseVerifyReply(reply.content, items.length), usage: reply.usage };
-      },
-    },
-    pairs.filter((pair) => !checked.has(pairKey(pair))),
-    spent
-  );
-  if (!verified) fail('the verify pass is incomplete, run again to resume');
-
-  const confirmed = new Set(
-    (await verifyEntries()).flatMap((entry) =>
-      entry.items.filter((_, index) => entry.answers[index] === true).map((pair) => pairKey(pair))
-    )
-  );
-  for (const text of texts)
-    results.set(
-      text,
-      keptTags(tags.get(text) ?? [], (slug) => confirmed.has(pairKey([text, slug])))
-    );
-  await Bun.write(resultsPath, JSON.stringify(Object.fromEntries(results)));
-  rmSync(classifyPath);
-  rmSync(verifyPath, { force: true });
-  const withFeeling = texts.filter((text) => (results.get(text) ?? []).length > 0).length;
-  console.log(
-    `added ${texts.length} verse texts, ${withFeeling} with a feeling, to ${resultsPath} (${results.size} in all)`
-  );
-}
-
-async function writeSql(resultsPath: string, dir: string): Promise<void> {
-  const feelings = new Set(
-    (await readLines<Omit<Feeling, 'description'>>(join(dir, 'feelings.jsonl'))).map(
-      (feeling) => feeling.slug
-    )
-  );
-  const { rows, unclassified } = feelingRows(
-    await readLines<VerseRow>(join(dir, 'verses.jsonl')),
-    await readResults(resultsPath),
-    feelings
-  );
-  const out = join(dir, 'feelings.sql');
-  await Bun.write(out, loadSql(rows));
-  console.log(`${rows.length} verse feelings written to ${out}`);
-  if (unclassified > 0)
-    console.log(`${unclassified} verse rows have no result yet, run classify to add them`);
-}
-
-const USAGE =
-  'usage: classify-feelings.ts export [dir] | classify <results.json> [dir] | sql <results.json> [dir]';
-const [mode, first, second] = Bun.argv.slice(2);
-const MODES: Readonly<Record<string, () => Promise<void>>> = {
-  export: async () => await exportRows(first ?? DEFAULT_DIR),
-  classify: async () => await classify(first ?? fail(USAGE), second ?? DEFAULT_DIR),
-  sql: async () => await writeSql(first ?? fail(USAGE), second ?? DEFAULT_DIR),
+const failureMessage = (cause: Cause.Cause<unknown>): string => {
+  const error = Cause.findErrorOption(cause);
+  return error._tag === 'Some' && error.value instanceof Error
+    ? error.value.message
+    : Cause.pretty(cause);
 };
-await (MODES[mode ?? ''] ?? (() => fail(USAGE)))();
+
+const peakNow = Effect.map(
+  Effect.clockWith((clock) => clock.currentTimeMillis),
+  (millis) => isPeak(new Date(millis))
+);
+
+const readLines = <S extends Schema.Top>(schema: S, path: string) =>
+  Effect.gen(function* () {
+    const fs = yield* FileSystem.FileSystem;
+    if (!(yield* fs.exists(path))) return [];
+    const lines = (yield* fs.readFileString(path)).split('\n').filter((line) => line !== '');
+    return yield* Effect.forEach(lines, (line) => decodeJson(schema, line));
+  });
+
+const readResults = (path: string) =>
+  Effect.gen(function* () {
+    const fs = yield* FileSystem.FileSystem;
+    if (!(yield* fs.exists(path))) return new Map<string, readonly Tag[]>();
+    const results = yield* decodeJson(Results, yield* fs.readFileString(path));
+    return new Map<string, readonly Tag[]>(Object.entries(results));
+  });
+
+const readFeelings = (dir: string) =>
+  Effect.gen(function* () {
+    const descriptions: Readonly<Record<string, string>> = DESCRIPTIONS;
+    const lines = yield* readLines(FeelingLine, join(dir, 'feelings.jsonl'));
+    return yield* Effect.forEach(lines, (feeling) => {
+      const description = descriptions[feeling.slug];
+      return description === undefined
+        ? Effect.fail(new CheckFailed({ message: `no description for ${feeling.slug}` }))
+        : Effect.succeed<Feeling>({ ...feeling, description });
+    });
+  });
+
+const runPass = <Item, Answer, E, R>(
+  pass: Pass<Item, Answer, E, R>,
+  todo: readonly Item[],
+  spent: Ref.Ref<Usage>
+) =>
+  Effect.gen(function* () {
+    const fs = yield* FileSystem.FileSystem;
+    const jobs = chunks(todo);
+    const stopped = yield* Ref.make('');
+    const done = yield* Ref.make(0);
+    const runJob = (items: readonly Item[]) =>
+      Effect.gen(function* () {
+        if ((yield* Ref.get(stopped)) !== '') return;
+        if (yield* peakNow) return yield* Ref.set(stopped, 'peak hours started');
+        const { answers, usage } = yield* pass
+          .ask(items)
+          .pipe(Effect.retry({ times: ATTEMPTS - 1, schedule: Schedule.exponential(RETRY_DELAY) }));
+        yield* fs.writeFileString(pass.path, `${JSON.stringify({ items, answers, usage })}\n`, {
+          flag: 'a',
+        });
+        const total = yield* Ref.updateAndGet(spent, (sum) => addUsage(sum, usage));
+        const count = yield* Ref.updateAndGet(done, (sum) => sum + 1);
+        if (offPeakDollars(total) > BUDGET_DOLLARS)
+          yield* Ref.set(stopped, `the budget of $${BUDGET_DOLLARS} is spent`);
+        if (count % PROGRESS_EVERY === 0)
+          yield* Console.log(`${pass.name}: ${count}/${jobs.length} batches`);
+      }).pipe(
+        Effect.catchCause((cause) =>
+          Cause.hasInterruptsOnly(cause)
+            ? Effect.failCause(cause)
+            : Console.error(`${pass.name}: a batch failed: ${failureMessage(cause)}`)
+        )
+      );
+    yield* Effect.forEach(jobs, runJob, { concurrency: WORKERS, discard: true });
+    const reason = yield* Ref.get(stopped);
+    if (reason !== '') yield* Console.log(`${pass.name}: ${reason}, stopping`);
+    const finished = yield* Ref.get(done);
+    yield* Console.log(
+      `${pass.name}: ${finished}/${jobs.length} batches, $${offPeakDollars(yield* Ref.get(spent)).toFixed(2)} at off-peak prices`
+    );
+    return finished === jobs.length;
+  });
+
+const dirArgument = Argument.String('dir').pipe(
+  Argument.withDescription('The working folder'),
+  Argument.withDefault(DEFAULT_DIR)
+);
+
+const resultsArgument = Argument.String('results').pipe(
+  Argument.withDescription('The results JSON file')
+);
+
+const exportRows = Command.make(
+  'export',
+  { dir: dirArgument },
+  Effect.fn(function* ({ dir }) {
+    const fs = yield* FileSystem.FileSystem;
+    yield* fs.makeDirectory(dir, { recursive: true });
+    const verses = yield* devDbLines(VERSES_SQL);
+    const feelings = yield* devDbLines(FEELINGS_SQL);
+    yield* fs.writeFileString(join(dir, 'verses.jsonl'), `${verses.join('\n')}\n`);
+    yield* fs.writeFileString(join(dir, 'feelings.jsonl'), `${feelings.join('\n')}\n`);
+    yield* Console.log(
+      `exported ${verses.length} verse rows and ${feelings.length} feelings to ${dir}`
+    );
+  })
+);
+
+const classify = Command.make(
+  'classify',
+  { results: resultsArgument, dir: dirArgument },
+  Effect.fn(function* ({ results: resultsPath, dir }) {
+    const fs = yield* FileSystem.FileSystem;
+    const configured = yield* Config.option(Config.Redacted('DEEPSEEK_API_KEY'));
+    if (Option.isNone(configured) || Redacted.value(configured.value) === '') {
+      return yield* new CheckFailed({ message: 'set DEEPSEEK_API_KEY' });
+    }
+    const key = configured.value;
+    if (yield* peakNow) {
+      return yield* new CheckFailed({ message: 'these are peak hours, run again later' });
+    }
+    const feelings = yield* readFeelings(dir);
+    const slugs = new Set(feelings.map((feeling) => feeling.slug));
+    const results = yield* readResults(resultsPath);
+    const verses = yield* readLines(VerseLine, join(dir, 'verses.jsonl'));
+    const texts = [...new Set(verses.map((verse) => cleanVerse(verse.content)))].filter(
+      (text) => !results.has(text)
+    );
+    if (texts.length === 0) {
+      return yield* Console.log(`every verse text already has a result in ${resultsPath}`);
+    }
+    yield* Console.log(`${texts.length} verse texts to classify`);
+
+    const classifyPath = join(dir, 'classify.jsonl');
+    const verifyPath = join(dir, 'verify.jsonl');
+    const classifyEntries = readLines(ClassifyEntry, classifyPath);
+    const verifyEntries = readLines(VerifyEntry, verifyPath);
+    const spent = yield* Ref.make(
+      [...(yield* classifyEntries), ...(yield* verifyEntries)].reduce(
+        (sum, entry) => addUsage(sum, entry.usage),
+        NO_USAGE
+      )
+    );
+
+    const tagged = new Set((yield* classifyEntries).flatMap((entry) => entry.items));
+    const classified = yield* runPass(
+      {
+        name: 'classify',
+        path: classifyPath,
+        ask: (items: readonly string[]) =>
+          Effect.gen(function* () {
+            const reply = yield* chat(Redacted.value(key), {
+              ...classifyMessages(feelings, items),
+              maxTokens: CLASSIFY_MAX_TOKENS,
+            });
+            const answers = yield* fromReply(
+              parseClassifyReply(reply.content, items.length, slugs)
+            );
+            return { answers, usage: reply.usage };
+          }),
+      },
+      texts.filter((text) => !tagged.has(text)),
+      spent
+    );
+    if (!classified) {
+      return yield* new CheckFailed({
+        message: 'the classify pass is incomplete, run again to resume',
+      });
+    }
+
+    const tags = new Map(
+      (yield* classifyEntries).flatMap((entry) =>
+        entry.items.map((text, index) => [text, entry.answers[index] ?? []] as const)
+      )
+    );
+    const pairs = texts.flatMap((text) =>
+      (tags.get(text) ?? [])
+        .filter(([, strength]) => strength === 2)
+        .map(([slug]): Pair => [text, slug])
+    );
+    const checked = new Set(
+      (yield* verifyEntries).flatMap((entry) => entry.items.map((pair) => pairKey(pair)))
+    );
+    const verified = yield* runPass(
+      {
+        name: 'verify',
+        path: verifyPath,
+        ask: (items: readonly Pair[]) =>
+          Effect.gen(function* () {
+            const messages = yield* fromReply(verifyMessages(feelings, items));
+            const reply = yield* chat(Redacted.value(key), {
+              ...messages,
+              maxTokens: VERIFY_MAX_TOKENS,
+            });
+            const answers = yield* fromReply(parseVerifyReply(reply.content, items.length));
+            return { answers, usage: reply.usage };
+          }),
+      },
+      pairs.filter((pair) => !checked.has(pairKey(pair))),
+      spent
+    );
+    if (!verified) {
+      return yield* new CheckFailed({
+        message: 'the verify pass is incomplete, run again to resume',
+      });
+    }
+
+    const confirmed = new Set(
+      (yield* verifyEntries).flatMap((entry) =>
+        entry.items.filter((_, index) => entry.answers[index] === true).map((pair) => pairKey(pair))
+      )
+    );
+    for (const text of texts)
+      results.set(
+        text,
+        keptTags(tags.get(text) ?? [], (slug) => confirmed.has(pairKey([text, slug])))
+      );
+    yield* fs.writeFileString(resultsPath, JSON.stringify(Object.fromEntries(results)));
+    yield* fs.remove(classifyPath);
+    yield* fs.remove(verifyPath, { force: true });
+    const withFeeling = texts.filter((text) => (results.get(text) ?? []).length > 0).length;
+    yield* Console.log(
+      `added ${texts.length} verse texts, ${withFeeling} with a feeling, to ${resultsPath} (${results.size} in all)`
+    );
+  })
+);
+
+const writeSql = Command.make(
+  'sql',
+  { results: resultsArgument, dir: dirArgument },
+  Effect.fn(function* ({ results: resultsPath, dir }) {
+    const fs = yield* FileSystem.FileSystem;
+    const feelings = new Set(
+      (yield* readLines(FeelingLine, join(dir, 'feelings.jsonl'))).map((feeling) => feeling.slug)
+    );
+    const { rows, unclassified } = yield* fromReply(
+      feelingRows(
+        yield* readLines(VerseLine, join(dir, 'verses.jsonl')),
+        yield* readResults(resultsPath),
+        feelings
+      )
+    );
+    const out = join(dir, 'feelings.sql');
+    yield* fs.writeFileString(out, loadSql(rows));
+    yield* Console.log(`${rows.length} verse feelings written to ${out}`);
+    if (unclassified > 0)
+      yield* Console.log(`${unclassified} verse rows have no result yet, run classify to add them`);
+  })
+);
+
+const classifyFeelings = Command.make('classify-feelings').pipe(
+  Command.withSubcommands([exportRows, classify, writeSql])
+);
+
+runScript(Command.run(classifyFeelings, { version: '1' }));

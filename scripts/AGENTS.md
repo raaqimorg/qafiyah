@@ -1,6 +1,6 @@
 # Scripts Agent Guide
 
-This directory holds the repo tooling and the CI checks: Bun and TypeScript, with some bash wrappers.
+This directory holds the repo tooling and the CI checks: Bun and TypeScript on Effect, with some bash wrappers.
 
 - Every routine entry point is a `bun run <name>` script in the root `package.json`. Use those names, not paths, so the flags and the working directory are handled in one place.
 - `bun run test:scripts` and `bun run types:scripts` cover this directory. Tests are next to their module, as `*.test.ts`.
@@ -27,6 +27,36 @@ This directory holds the repo tooling and the CI checks: Bun and TypeScript, wit
 | `accounts/`   | the accounts-database backup, and the systemd timer that runs it on the VPS                                                | none (a systemd timer, see `docs/deployment/services.md`)                                                                    |
 | `corpus/`     | the translations, the popularity pull, and the feelings classification (see below)                                         | `corpus:*`                                                                                                                   |
 | `lib/`        | shared helpers (see below)                                                                                                 | none                                                                                                                         |
+
+## Rules for TypeScript scripts
+
+Every TypeScript script runs on Effect 4 (`docs/exceptions.md`, "Scripts run on Effect"). `bun run check:effect` enforces these rules, and the CI `checks` phase runs it.
+
+- An entry point ends with `runScript(...)` from `lib/run-script.ts`. It provides the Bun services and the HTTP client, prints a typed error's message, and sets the exit code. Do not call `process.exit`.
+- Parse arguments with `Command`, `Flag`, and `Argument` from `effect/cli`, and read the environment with `Config`. Wrap a secret in `Config.Redacted`.
+- Spawn through `lib/command.ts` (`run`, `capture`, `output`, `requireTool`), or `ChildProcess` from `effect/process` for a long-running child in a scope. Do not use `Bun.spawn` or `Bun.$`.
+- Use `FileSystem` from `effect` for files, and `HttpClient` from `effect/http` for requests. Do not use `node:fs`, `Bun.file`, `Bun.write`, or `fetch`.
+- Decode every outside input (JSON, a command's output, a model reply) with a `Schema`. `lib/json.ts` has the helpers. Do not use `JSON.parse`.
+- Fail with a `Schema.TaggedError` from `lib/errors.ts` (`CommandFailed`, `ToolMissing`, `CheckFailed`, `UsageError`), or a module's own tagged error. Do not `throw`.
+- Do not use `async`, `await`, `try`, `new Promise`, `.then`, or `console`. Use `Effect.gen`, `Effect.try`, `Effect.tryPromise`, and `Console`. Tests may use `async` and `await`.
+- A pure function returns Effect's `Result`. Tests unwrap it with `Result.getOrThrow`.
+- Open a resource with `Effect.acquireRelease` or a scoped constructor, so that it closes when the script fails or is interrupted.
+
+## Rules for shell scripts
+
+Keep a script in bash only when it mostly runs other commands (Docker, git, rclone, ssh), or runs inside a container or on the VPS.
+
+- Start each executable script with these three lines. The ERR trap prints the file, the line, and the command that failed. Bash 4.4 or later is needed for `inherit_errexit`.
+
+  ```bash
+  set -Eeuo pipefail
+  shopt -s inherit_errexit
+  trap 'echo "${BASH_SOURCE[0]}:${LINENO}: ${BASH_COMMAND} failed with exit $?" >&2' ERR
+  ```
+
+- A file that only holds functions (`lib/*.sh`, `data/r2.sh`, `secrets/lib.sh`) sets no options. The script that sources it sets them.
+- Do not hide a command's exit status. Capture its output in a variable first (`listed="$(git rev-list ...)"`), and then read the variable. A process substitution such as `< <(git rev-list ...)` hides the failure.
+- `bun run check:shell` runs ShellCheck with `.shellcheckrc`: every default check, plus `check-extra-masked-returns` and `require-double-brackets`. A `# shellcheck disable=...` directive gives its reason on the same line.
 
 ## Details
 
@@ -68,7 +98,11 @@ This directory holds the repo tooling and the CI checks: Bun and TypeScript, wit
 - `corpus/` reads the dev database, and writes under `reports/`, which git ignores.
   - The feelings classification: `classify-feelings.ts`. `export` writes the classical verse rows, `classify` asks DeepSeek about the verse texts that the results file does not hold yet, and `sql` turns the results into one transaction that replaces `feeling_verses`. `docs/feelings.md` ("Running it again") has the steps.
   - The poem translation: `translate-poems.ts` (`bun run corpus:translate`) sends poems to Claude through the Message Batches API, checks each reply (`poem-translation-reply.ts`), and writes the English into the SQLite file. `judge` scores a sample with Claude Sonnet (`docs/i18n.md`, "Translate poems with Claude"). `translate-poets.ts` (`bun run corpus:translate-poets`) does the same for poet names and nicknames, with Claude Sonnet, and `translate-biographies.ts` (`bun run corpus:translate-biographies`) for poet biographies, over `biography-translation.ts`.
-  - The translations loader: `translations.ts` (`bun run corpus:translations`). `init` creates the SQLite file that translators write into, and `sql` turns it into one transaction that replaces every translation row (`docs/i18n.md`, "Add content").
+  - The translations loader: `translations.ts` (`bun run corpus:translations`). `init [file]` creates the SQLite file that translators write into, and `sql [file] [dir]` turns it into one transaction that replaces every translation row (`docs/i18n.md`, "Add content").
+  - `translation-store.ts` is shared by the translate scripts: it opens the SQLite file in a scope, calls Claude, collects a batch's results, and reads the dev database.
   - The word list: `list-words.ts` (`bun run corpus:list-words`), over `word-bases.ts` and `word-load.ts`. It counts the words of the shown verses (`count_verse_words()`), joins each prefixed form to its base word, keeps the words with 3 uses or more, and writes `reports/corpus/words/words.sql`. That file replaces `words` and runs `refresh_word_endings()` (`docs/domain.md`, "Word ending").
   - The promotion of a new primary variant: `promote-variant.ts` (`bun run corpus:promote-variant`), over `variant-promotion.ts`. It turns a transcription (JSON, kept out of git) into one transaction. The transaction moves each primary's old text to a new variant, and writes the new text and its `variant_source` into the primary.
-- `lib/` holds the shared helpers: the repo root, file walking, the list of tracked files, the runner for external linters, the generated file writer, the cargo binary runner, the remote and VPS helpers, and the tag of the database container.
+- `lib/` holds the shared helpers:
+  - `run-script.ts` (the entry point runner), `command.ts` (spawning), `errors.ts` (the shared tagged errors), `json.ts` (JSON decoding), `cli.ts` (shared flags), `paint.ts` (terminal colours), and `dev-db.ts` (queries against the dev database)
+  - the repo root, file walking, the list of tracked files, the runner for external linters, the generated file writer, and the cargo binary runner
+  - the shell helpers: the remote and VPS helpers, the rollout, and the tag of the database container

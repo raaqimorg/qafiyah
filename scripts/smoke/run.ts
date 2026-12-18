@@ -1,19 +1,27 @@
 #!/usr/bin/env bun
 
+import { Clock, Console, Duration, Effect, FileSystem, Option, Result, Stream } from 'effect';
+import { Argument, Command, Flag } from 'effect/cli';
+import { ChildProcess, ChildProcessSpawner } from 'effect/process';
 import { match } from 'ts-pattern';
 
 import { API_KEY_HEADER } from '@qafiyah/config';
+
+import { capture, exitCodeOf, run } from '../lib/command';
+import { CheckFailed, UsageError } from '../lib/errors';
+import { bold, cyan, dim, green, red, yellow } from '../lib/paint';
+import { ROOT } from '../lib/root';
+import { runScript } from '../lib/run-script';
 
 import { expectJsonObject, expectMarkup, expectRateLimited } from './checks';
 import { LATENCY_DISABLED, latencyCheck } from './checks/latency';
 import {
   fetchWire,
   fetchWireResilient,
-  pool,
   REQUEST_TIMEOUT_MS,
-  SHUTDOWN_GRACE_MS,
   waitForServer,
   type ServerUnready,
+  type WireInit,
 } from './http';
 import { observabilityChecks } from './observability';
 import { conditionals, differentials } from './probes/http-shape';
@@ -36,27 +44,16 @@ import {
   STACK_GRAFANA_PASSWORD,
   STACK_OAUTH_STATE_SECRET,
   SURFACE,
+  SURFACE_SELECTION,
   WEB,
 } from './target';
 
 import type { CachedPageProbe } from './probes/page-cache';
 import type { Host, SurfaceName } from './surfaces';
-import type { Check, Expectation, Probe, RequestBurst } from './types';
+import type { Check, Expectation, Probe, RequestBurst, WireHead } from './types';
 
-const ROOT = `${import.meta.dir}/../..`;
-
-const NO_COLOR = (process.env['NO_COLOR'] ?? '') !== '';
-const USE_COLOR = process.stdout.isTTY && !NO_COLOR;
-const paint =
-  (code: string) =>
-  (s: string): string =>
-    USE_COLOR ? `\u001B[${code}m${s}\u001B[0m` : s;
-const green = paint('32');
-const red = paint('31');
-const yellow = paint('33');
-const cyan = paint('36');
-const dim = paint('2');
-const bold = paint('1');
+const DEV_SERVER_LOG = '/tmp/dev-server.log';
+const SHUTDOWN_GRACE_MS = 5000;
 
 function probeSurfaces(probe: Probe): readonly SurfaceName[] {
   if (probe.surfaces) return probe.surfaces;
@@ -137,72 +134,84 @@ const skip = (note: string, url: string, detail: string): Outcome => ({
   detail,
 });
 
-function skipReason(probe: Probe): string | null {
-  if (!probeSurfaces(probe).includes(SURFACE.name)) return `not on the ${SURFACE.name} surface`;
-  return null;
-}
+const skipReason = (probe: Probe): string | null =>
+  probeSurfaces(probe).includes(SURFACE.name) ? null : `not on the ${SURFACE.name} surface`;
 
-function printOutcome(o: Outcome): void {
+const outcomeLine = (o: Outcome) => {
   const ms = dim(`${o.ms.toFixed(0)}ms`);
-  if (o.verdict === 'skip') console.log(`${yellow('SKIP')}  ${o.note}  ${dim(`(${o.detail})`)}`);
-  else if (o.verdict === 'pass') console.log(`${green('OK')}    ${o.note}  ${ms}`);
-  else console.error(`${red('FAIL')}  ${o.note}  ${ms}  →  ${o.detail}\n      ${dim(o.url)}`);
-}
+  return match(o.verdict)
+    .with('skip', () => Console.log(`${yellow('SKIP')}  ${o.note}  ${dim(`(${o.detail})`)}`))
+    .with('pass', () => Console.log(`${green('OK')}    ${o.note}  ${ms}`))
+    .with('fail', () =>
+      Console.error(`${red('FAIL')}  ${o.note}  ${ms}  →  ${o.detail}\n      ${dim(o.url)}`)
+    )
+    .exhaustive();
+};
 
-function runChecks(body: string, res: Response, checks: readonly Check[]): string | null {
+const heading = (text: string) => Console.log(`\n${cyan('[')} ${bold(text)} ${cyan(']')}`);
+
+const elapsedSince = (started: number) =>
+  Clock.currentTimeMillis.pipe(Effect.map((now) => now - started));
+
+function runChecks(body: string, res: WireHead, checks: readonly Check[]): string | null {
   for (const check of checks) {
     const result = check.run(body, res);
-    if (result.isErr()) return `${check.name}: ${result.error}`;
+    if (Result.isFailure(result)) return `${check.name}: ${result.failure}`;
   }
   return null;
 }
 
-async function runProbe(probe: Probe): Promise<Outcome> {
-  const started = performance.now();
-  const init: RequestInit = {};
-  if (probe.method) init.method = probe.method;
-  if (probe.body !== undefined) init.body = probe.body;
-  if (probe.redirect) init.redirect = probe.redirect;
-  const headers = { ...probeKeyHeaders(probe), ...probe.headers };
-  if (SURFACE.name === 'stack') headers['Host'] = hostHeader(probeHost(probe));
-  if (Object.keys(headers).length > 0) init.headers = headers;
-
-  const result = await fetchWireResilient(probe.url, REQUEST_TIMEOUT_MS, init);
-  const ms = performance.now() - started;
-  if (result.isErr()) {
-    return fail(probe.note, probe.url, ms, `${result.error.kind}: ${result.error.message}`);
-  }
-  const { status, body, res } = result.value;
-  if (probe.expect !== undefined && !statusMatches(probe.expect, status)) {
-    return fail(
-      probe.note,
-      probe.url,
-      ms,
-      `HTTP ${status}, wanted ${describeExpectation(probe.expect)}`
-    );
-  }
-  if (probe.check) {
-    const checked = probe.check(body, res);
-    if (checked.isErr()) return fail(probe.note, probe.url, ms, `body check: ${checked.error}`);
-  }
-  if (probe.checks) {
-    const checked = runChecks(body, res, probe.checks);
-    if (checked !== null) return fail(probe.note, probe.url, ms, checked);
-  }
-  return pass(probe.note, probe.url, ms);
-}
+const runProbe = (probe: Probe) =>
+  Effect.gen(function* () {
+    const started = yield* Clock.currentTimeMillis;
+    const headers: Record<string, string> = { ...probeKeyHeaders(probe), ...probe.headers };
+    if (SURFACE.name === 'stack') headers['Host'] = hostHeader(probeHost(probe));
+    const init: WireInit = {
+      ...(probe.method === undefined ? {} : { method: probe.method }),
+      ...(probe.body === undefined ? {} : { body: probe.body }),
+      ...(probe.redirect === undefined ? {} : { redirect: probe.redirect }),
+      headers,
+    };
+    const result = yield* Effect.result(fetchWireResilient(probe.url, REQUEST_TIMEOUT_MS, init));
+    const ms = yield* elapsedSince(started);
+    if (Result.isFailure(result)) {
+      return fail(probe.note, probe.url, ms, `${result.failure.kind}: ${result.failure.message}`);
+    }
+    const { status, body, res } = result.success;
+    if (probe.expect !== undefined && !statusMatches(probe.expect, status)) {
+      return fail(
+        probe.note,
+        probe.url,
+        ms,
+        `HTTP ${status}, wanted ${describeExpectation(probe.expect)}`
+      );
+    }
+    if (probe.check !== undefined) {
+      const checked = probe.check(body, res);
+      if (Result.isFailure(checked))
+        return fail(probe.note, probe.url, ms, `body check: ${checked.failure}`);
+    }
+    if (probe.checks !== undefined) {
+      const checked = runChecks(body, res, probe.checks);
+      if (checked !== null) return fail(probe.note, probe.url, ms, checked);
+    }
+    return pass(probe.note, probe.url, ms);
+  });
 
 function hostForUrl(url: string): 'web' | 'api' {
   if (url.startsWith(`${API}/v1`) || url.startsWith(`${API}/healthz`)) return 'api';
   return 'web';
 }
 
-function smokeInit(url: string): RequestInit | undefined {
+function smokeHeaders(url: string): Readonly<Record<string, string>> {
   const headers: Record<string, string> = {};
-  if (API_KEY && hostForUrl(url) === 'api') headers[API_KEY_HEADER] = API_KEY;
+  if (API_KEY !== undefined && API_KEY !== '' && hostForUrl(url) === 'api')
+    headers[API_KEY_HEADER] = API_KEY;
   if (SURFACE.name === 'stack') headers['Host'] = hostHeader(hostForUrl(url));
-  return Object.keys(headers).length > 0 ? { headers } : undefined;
+  return headers;
 }
+
+const smokeInit = (url: string): WireInit => ({ headers: smokeHeaders(url) });
 
 const WARM_SEARCHES = [
   'query=سلام&sections=poems',
@@ -210,479 +219,536 @@ const WARM_SEARCHES = [
   'query=بحر&sections=poems&exact=true',
 ];
 
-async function warmSearch(): Promise<void> {
-  for (const query of WARM_SEARCHES) {
+const warmSearch = Effect.forEach(
+  WARM_SEARCHES,
+  (query) => {
     const url = `${SEARCH}?${encodeURI(query)}`;
-    await fetchWire(url, REQUEST_TIMEOUT_MS, smokeInit(url));
-  }
-}
+    return Effect.ignore(fetchWire(url, REQUEST_TIMEOUT_MS, smokeInit(url)));
+  },
+  { discard: true }
+);
 
-async function runDifferential(diff: (typeof differentials)[number]): Promise<Outcome> {
-  const url = `${diff.a}  ⟂  ${diff.b}`;
-  const started = performance.now();
-  const [ra, rb] = await Promise.all([
-    fetchWireResilient(diff.a, REQUEST_TIMEOUT_MS, smokeInit(diff.a)),
-    fetchWireResilient(diff.b, REQUEST_TIMEOUT_MS, smokeInit(diff.b)),
-  ]);
-  const ms = performance.now() - started;
-  if (ra.isErr()) return fail(diff.note, url, ms, `A ${ra.error.kind}: ${ra.error.message}`);
-  if (rb.isErr()) return fail(diff.note, url, ms, `B ${rb.error.kind}: ${rb.error.message}`);
-  if (ra.value.status !== 200)
-    return fail(diff.note, url, ms, `A returned HTTP ${ra.value.status}`);
-  if (rb.value.status !== 200)
-    return fail(diff.note, url, ms, `B returned HTTP ${rb.value.status}`);
-  if (ra.value.body === rb.value.body)
-    return fail(diff.note, url, ms, `A and B are byte-identical: ${diff.because}`);
-  return pass(diff.note, url, ms);
-}
-
-async function runConditional(c: (typeof conditionals)[number]): Promise<Outcome> {
-  const started = performance.now();
-  const first = await fetchWireResilient(c.url, REQUEST_TIMEOUT_MS, smokeInit(c.url));
-  if (first.isErr())
-    return fail(
-      c.note,
-      c.url,
-      performance.now() - started,
-      `${first.error.kind}: ${first.error.message}`
+const runDifferential = (diff: (typeof differentials)[number]) =>
+  Effect.gen(function* () {
+    const url = `${diff.a}  ⟂  ${diff.b}`;
+    const started = yield* Clock.currentTimeMillis;
+    const [ra, rb] = yield* Effect.all(
+      [
+        Effect.result(fetchWireResilient(diff.a, REQUEST_TIMEOUT_MS, smokeInit(diff.a))),
+        Effect.result(fetchWireResilient(diff.b, REQUEST_TIMEOUT_MS, smokeInit(diff.b))),
+      ],
+      { concurrency: 2 }
     );
-  const etag = first.value.res.headers.get('etag');
-  if (!etag) return skip(c.note, c.url, 'no ETag emitted');
-  const base = smokeInit(c.url)?.headers as Record<string, string> | undefined;
-  const headers = { ...base, 'If-None-Match': etag };
-  const second = await fetchWireResilient(c.url, REQUEST_TIMEOUT_MS, { headers });
-  const ms = performance.now() - started;
-  if (second.isErr())
-    return fail(c.note, c.url, ms, `revalidate ${second.error.kind}: ${second.error.message}`);
-  if (second.value.status !== 304)
-    return fail(c.note, c.url, ms, `expected 304, got ${second.value.status}`);
-  return pass(c.note, c.url, ms);
-}
+    const ms = yield* elapsedSince(started);
+    if (Result.isFailure(ra))
+      return fail(diff.note, url, ms, `A ${ra.failure.kind}: ${ra.failure.message}`);
+    if (Result.isFailure(rb))
+      return fail(diff.note, url, ms, `B ${rb.failure.kind}: ${rb.failure.message}`);
+    if (ra.success.status !== 200)
+      return fail(diff.note, url, ms, `A returned HTTP ${ra.success.status}`);
+    if (rb.success.status !== 200)
+      return fail(diff.note, url, ms, `B returned HTTP ${rb.success.status}`);
+    if (ra.success.body === rb.success.body) {
+      return fail(diff.note, url, ms, `A and B are byte-identical: ${diff.because}`);
+    }
+    return pass(diff.note, url, ms);
+  });
+
+const runConditional = (c: (typeof conditionals)[number]) =>
+  Effect.gen(function* () {
+    const started = yield* Clock.currentTimeMillis;
+    const first = yield* Effect.result(
+      fetchWireResilient(c.url, REQUEST_TIMEOUT_MS, smokeInit(c.url))
+    );
+    if (Result.isFailure(first)) {
+      return fail(
+        c.note,
+        c.url,
+        yield* elapsedSince(started),
+        `${first.failure.kind}: ${first.failure.message}`
+      );
+    }
+    const etag = first.success.res.headers.get('etag');
+    if (etag === null || etag === '') return skip(c.note, c.url, 'no ETag emitted');
+    const headers = { ...smokeHeaders(c.url), 'If-None-Match': etag };
+    const second = yield* Effect.result(fetchWireResilient(c.url, REQUEST_TIMEOUT_MS, { headers }));
+    const ms = yield* elapsedSince(started);
+    if (Result.isFailure(second)) {
+      return fail(
+        c.note,
+        c.url,
+        ms,
+        `revalidate ${second.failure.kind}: ${second.failure.message}`
+      );
+    }
+    if (second.success.status !== 304)
+      return fail(c.note, c.url, ms, `expected 304, got ${second.success.status}`);
+    return pass(c.note, c.url, ms);
+  });
 
 const SERVED_FROM_CACHE = new Set(['HIT', 'STALE', 'UPDATING', 'REVALIDATED']);
 
-async function runServedFromCache(note: string, url: string, then: string): Promise<Outcome> {
-  const started = performance.now();
-  const warm = await fetchWireResilient(url, REQUEST_TIMEOUT_MS, smokeInit(url));
-  if (warm.isErr())
-    return fail(note, url, performance.now() - started, `warm-up ${warm.error.message}`);
-  if (warm.value.status !== 200)
-    return fail(note, url, performance.now() - started, `warm-up returned ${warm.value.status}`);
-  const second = await fetchWireResilient(then, REQUEST_TIMEOUT_MS, smokeInit(then));
-  const ms = performance.now() - started;
-  if (second.isErr()) return fail(note, then, ms, `${second.error.kind}: ${second.error.message}`);
-  if (second.value.status !== 200) return fail(note, then, ms, `returned ${second.value.status}`);
-  const cache = second.value.res.headers.get('x-cache-status');
-  if (cache === null || !SERVED_FROM_CACHE.has(cache))
-    return fail(note, then, ms, `x-cache-status ${cache ?? 'missing'}, expected the cached entry`);
-  return pass(note, then, ms);
-}
-
-function runStrayQueryPage(page: CachedPageProbe): Promise<Outcome> {
-  return runServedFromCache(page.note, page.url, `${page.url}?smoke=${crypto.randomUUID()}`);
-}
-
-function runRepeatedSearch(search: CachedPageProbe): Promise<Outcome> {
-  return runServedFromCache(search.note, search.url, search.url);
-}
-
-async function runSearchBurst(burst: RequestBurst): Promise<Outcome> {
-  const started = performance.now();
-  const results = await Promise.all(
-    Array.from({ length: burst.count }, () =>
-      fetchWire(burst.url, REQUEST_TIMEOUT_MS, smokeInit(burst.url))
-    )
-  );
-  const ms = performance.now() - started;
-  let limited = 0;
-  for (const [index, result] of results.entries()) {
-    const label = `request ${index + 1}/${burst.count}`;
-    if (result.isErr())
+const runServedFromCache = (note: string, url: string, then: string) =>
+  Effect.gen(function* () {
+    const started = yield* Clock.currentTimeMillis;
+    const warm = yield* Effect.result(fetchWireResilient(url, REQUEST_TIMEOUT_MS, smokeInit(url)));
+    if (Result.isFailure(warm))
+      return fail(note, url, yield* elapsedSince(started), `warm-up ${warm.failure.message}`);
+    if (warm.success.status !== 200) {
       return fail(
-        burst.note,
-        burst.url,
-        ms,
-        `${label} ${result.error.kind}: ${result.error.message}`
+        note,
+        url,
+        yield* elapsedSince(started),
+        `warm-up returned ${warm.success.status}`
       );
-    const { status, res } = result.value;
-    if (status >= 500) return fail(burst.note, burst.url, ms, `${label} returned ${status}`);
-    if (status === 429) {
-      if (res.headers.get('retry-after') === null)
-        return fail(burst.note, burst.url, ms, `${label} is a 429 without Retry-After`);
-      limited += 1;
     }
-  }
-  if (limited === 0) return fail(burst.note, burst.url, ms, `none of ${burst.count} was limited`);
-  return pass(burst.note, burst.url, ms);
-}
-
-async function runAnonymousBurst(burst: RequestBurst): Promise<Outcome> {
-  const started = performance.now();
-  const results = await Promise.all(
-    Array.from({ length: burst.count }, () => fetchWire(burst.url, REQUEST_TIMEOUT_MS))
-  );
-  const ms = performance.now() - started;
-  let lowestRemaining = Number.POSITIVE_INFINITY;
-  let limit: number | undefined;
-  for (const [index, result] of results.entries()) {
-    const label = `request ${index + 1}/${burst.count}`;
-    if (result.isErr())
-      return fail(
-        burst.note,
-        burst.url,
-        ms,
-        `${label} ${result.error.kind}: ${result.error.message}`
-      );
-    const { status, body, res } = result.value;
-    if (status >= 500) return fail(burst.note, burst.url, ms, `${label} returned ${status}`);
-    const validated = expectRateLimited(body, res);
-    if (validated.isErr()) return fail(burst.note, burst.url, ms, `${label} ${validated.error}`);
-    const remaining = Number(res.headers.get('X-RateLimit-Remaining'));
-    const declared = Number(res.headers.get('X-RateLimit-Limit'));
-    if (!Number.isInteger(remaining) || !Number.isInteger(declared)) {
-      return fail(burst.note, burst.url, ms, `${label} has no usable X-RateLimit headers`);
-    }
-    limit = declared;
-    lowestRemaining = Math.min(lowestRemaining, remaining);
-  }
-  if (limit === undefined || lowestRemaining > limit - burst.count) {
-    return fail(
-      burst.note,
-      burst.url,
-      ms,
-      `the request limit counter did not decrement: lowest remaining ${lowestRemaining} of limit ${String(limit)}`
+    const second = yield* Effect.result(
+      fetchWireResilient(then, REQUEST_TIMEOUT_MS, smokeInit(then))
     );
-  }
-  return pass(burst.note, burst.url, ms);
-}
+    const ms = yield* elapsedSince(started);
+    if (Result.isFailure(second))
+      return fail(note, then, ms, `${second.failure.kind}: ${second.failure.message}`);
+    if (second.success.status !== 200)
+      return fail(note, then, ms, `returned ${second.success.status}`);
+    const cache = second.success.res.headers.get('x-cache-status');
+    if (cache === null || !SERVED_FROM_CACHE.has(cache)) {
+      return fail(
+        note,
+        then,
+        ms,
+        `x-cache-status ${cache ?? 'missing'}, expected the cached entry`
+      );
+    }
+    return pass(note, then, ms);
+  });
 
-let cleanedUp = false;
-async function cleanup() {
-  if (cleanedUp) return;
-  cleanedUp = true;
-  await Bun.spawn(['bun', 'run', 'clean'], { cwd: ROOT, stdout: 'ignore', stderr: 'ignore' })
-    .exited;
-}
+const runStrayQueryPage = (page: CachedPageProbe) =>
+  runServedFromCache(page.note, page.url, `${page.url}?smoke=${crypto.randomUUID()}`);
 
-async function shutdownDev(dev: ReturnType<typeof Bun.spawn>) {
-  dev.kill();
-  const outcome = await Promise.race([
-    dev.exited,
-    Bun.sleep(SHUTDOWN_GRACE_MS).then(() => 'timeout' as const),
-  ]);
-  if (outcome === 'timeout') dev.kill('SIGKILL');
-  await dev.exited;
-}
+const runRepeatedSearch = (search: CachedPageProbe) =>
+  runServedFromCache(search.note, search.url, search.url);
 
-function describeUnready(name: string, error: ServerUnready): string {
-  const hint = SURFACE.manageServer ? ' (see /tmp/dev-server.log)' : '';
-  const tail = error.lastError
-    ? ` last error: ${error.lastError.kind}, ${error.lastError.message}.`
-    : '';
+const fireBurst = (burstSpec: RequestBurst, init: WireInit) =>
+  Effect.forEach(
+    Array.from({ length: burstSpec.count }),
+    () => Effect.result(fetchWire(burstSpec.url, REQUEST_TIMEOUT_MS, init)),
+    { concurrency: 'unbounded' }
+  );
+
+const runSearchBurst = (spec: RequestBurst) =>
+  Effect.gen(function* () {
+    const started = yield* Clock.currentTimeMillis;
+    const results = yield* fireBurst(spec, smokeInit(spec.url));
+    const ms = yield* elapsedSince(started);
+    let limited = 0;
+    for (const [index, result] of results.entries()) {
+      const label = `request ${index + 1}/${spec.count}`;
+      if (Result.isFailure(result)) {
+        return fail(
+          spec.note,
+          spec.url,
+          ms,
+          `${label} ${result.failure.kind}: ${result.failure.message}`
+        );
+      }
+      const { status, res } = result.success;
+      if (status >= 500) return fail(spec.note, spec.url, ms, `${label} returned ${status}`);
+      if (status === 429) {
+        if (res.headers.get('retry-after') === null) {
+          return fail(spec.note, spec.url, ms, `${label} is a 429 without Retry-After`);
+        }
+        limited += 1;
+      }
+    }
+    if (limited === 0) return fail(spec.note, spec.url, ms, `none of ${spec.count} was limited`);
+    return pass(spec.note, spec.url, ms);
+  });
+
+const runAnonymousBurst = (spec: RequestBurst) =>
+  Effect.gen(function* () {
+    const started = yield* Clock.currentTimeMillis;
+    const results = yield* fireBurst(spec, {});
+    const ms = yield* elapsedSince(started);
+    let lowestRemaining = Number.POSITIVE_INFINITY;
+    let limit: number | undefined;
+    for (const [index, result] of results.entries()) {
+      const label = `request ${index + 1}/${spec.count}`;
+      if (Result.isFailure(result)) {
+        return fail(
+          spec.note,
+          spec.url,
+          ms,
+          `${label} ${result.failure.kind}: ${result.failure.message}`
+        );
+      }
+      const { status, body, res } = result.success;
+      if (status >= 500) return fail(spec.note, spec.url, ms, `${label} returned ${status}`);
+      const validated = expectRateLimited(body, res);
+      if (Result.isFailure(validated))
+        return fail(spec.note, spec.url, ms, `${label} ${validated.failure}`);
+      const remaining = Number(res.headers.get('X-RateLimit-Remaining'));
+      const declared = Number(res.headers.get('X-RateLimit-Limit'));
+      if (!Number.isInteger(remaining) || !Number.isInteger(declared)) {
+        return fail(spec.note, spec.url, ms, `${label} has no usable X-RateLimit headers`);
+      }
+      limit = declared;
+      lowestRemaining = Math.min(lowestRemaining, remaining);
+    }
+    if (limit === undefined || lowestRemaining > limit - spec.count) {
+      return fail(
+        spec.note,
+        spec.url,
+        ms,
+        `the request limit counter did not decrement: lowest remaining ${lowestRemaining} of limit ${String(limit)}`
+      );
+    }
+    return pass(spec.note, spec.url, ms);
+  });
+
+const describeUnready = (name: string, error: ServerUnready): string => {
+  const hint = SURFACE.manageServer ? ` (see ${DEV_SERVER_LOG})` : '';
+  const tail = error.lastError === null ? '' : ` last error: ${error.lastError}.`;
   return `${name} never came up${hint}.${tail}`;
-}
+};
 
 const RUNNING_CHECK_MS = 10_000;
 const DEV_CONTAINERS = ['db'];
 
-async function answers(url: string): Promise<boolean> {
-  const response = await fetchWire(url, RUNNING_CHECK_MS);
-  return response.isOk() && response.value.status < 500;
-}
+const answers = (url: string) =>
+  fetchWire(url, RUNNING_CHECK_MS).pipe(
+    Effect.map((wire) => wire.status < 500),
+    Effect.orElseSucceed(() => false)
+  );
 
-async function runningServices(): Promise<readonly string[]> {
-  const ps = Bun.spawn(['./scripts/dev/compose.sh', 'ps', '--status', 'running', '--services'], {
-    cwd: ROOT,
-    stdout: 'pipe',
-    stderr: 'ignore',
-  });
-  const out = await new Response(ps.stdout).text();
-  await ps.exited;
-  return out.split('\n').filter(Boolean);
-}
+const runningServices = capture([
+  './scripts/dev/compose.sh',
+  'ps',
+  '--status',
+  'running',
+  '--services',
+]).pipe(
+  Effect.map((result) => result.stdout.split('\n').filter((line) => line !== '')),
+  Effect.orElseSucceed((): readonly string[] => [])
+);
 
-type StartedSurface = { readonly stop: () => Promise<void>; readonly ownsProcesses: boolean };
+const cleanStrays = Effect.ignore(capture(['bun', 'run', 'clean']));
 
-async function startSurface(): Promise<StartedSurface> {
-  if (SURFACE.name === 'dev') {
-    if (
-      (await answers(`${WEB}/`)) &&
-      (await answers(`${API}/`)) &&
-      (await answers(`${MCP}/healthz`))
-    ) {
-      console.log(dim('reusing the dev server that is already running, and leaving it running'));
-      return { stop: async () => {}, ownsProcesses: false };
-    }
-    const log = Bun.file('/tmp/dev-server.log');
-    const dev = Bun.spawn(['bun', 'run', 'dev'], { cwd: ROOT, stdout: log, stderr: log });
-    return { stop: () => shutdownDev(dev), ownsProcesses: true };
-  }
-  if (SURFACE.name === 'stack') {
-    const env = {
-      ...process.env,
-      ENVIRONMENT: 'production',
-      ANONYMOUS_HOURLY_REQUEST_LIMIT: '40',
-      STATIC_API_KEY_INTERNAL:
-        process.env['STATIC_API_KEY_INTERNAL'] ?? STACK_STATIC_API_KEY_INTERNAL,
-      STATIC_API_KEY_FULL: process.env['STATIC_API_KEY_FULL'] ?? STACK_STATIC_API_KEY_FULL,
-      STATIC_API_KEY_MCP: process.env['STATIC_API_KEY_MCP'] ?? STACK_STATIC_API_KEY_MCP,
-      OAUTH_STATE_SECRET: process.env['OAUTH_STATE_SECRET'] ?? STACK_OAUTH_STATE_SECRET,
-      GRAFANA_ADMIN_PASSWORD: process.env['GRAFANA_ADMIN_PASSWORD'] ?? STACK_GRAFANA_PASSWORD,
-    };
-    const running = await runningServices();
-    const restore = DEV_CONTAINERS.filter((service) => running.includes(service));
-    const up = Bun.spawn(['./scripts/dev/compose.sh', 'up', '-d', '--build', '--wait'], {
+const startDevServer = Effect.gen(function* () {
+  const spawner = yield* ChildProcessSpawner.ChildProcessSpawner;
+  const fs = yield* FileSystem.FileSystem;
+  yield* Effect.addFinalizer(() => cleanStrays);
+  const handle = yield* spawner.spawn(
+    ChildProcess.make('bun', ['run', 'dev'], {
       cwd: ROOT,
-      stdout: 'inherit',
-      stderr: 'inherit',
-      env,
-    });
-    if ((await up.exited) !== 0) {
-      console.error(red('stack did not come up'));
-      process.exit(1);
-    }
-    return {
-      stop: async () => {
-        const down = Bun.spawn(['./scripts/dev/compose.sh', 'down'], {
-          cwd: ROOT,
-          stdout: 'ignore',
-          stderr: 'ignore',
-          env,
-        });
-        await down.exited;
-        if (restore.length === 0) return;
-        const back = Bun.spawn(['./scripts/dev/compose.sh', 'up', '-d', '--wait', ...restore], {
-          cwd: ROOT,
-          stdout: 'ignore',
-          stderr: 'ignore',
-        });
-        await back.exited;
-      },
-      ownsProcesses: false,
-    };
-  }
-  return { stop: async () => {}, ownsProcesses: false };
-}
+      stdout: 'pipe',
+      stderr: 'pipe',
+      forceKillAfter: Duration.millis(SHUTDOWN_GRACE_MS),
+    })
+  );
+  yield* handle.all.pipe(Stream.run(fs.sink(DEV_SERVER_LOG)), Effect.ignore, Effect.forkScoped);
+});
 
-async function main() {
-  const suiteArg = process.argv.indexOf('--suite');
-  const suiteFilter = suiteArg >= 0 ? process.argv[suiteArg + 1] : undefined;
-  console.log(`Smoke surface: ${bold(SURFACE.name)} (web ${WEB}, api ${API})`);
+const stackEnv = (): Readonly<Record<string, string>> => ({
+  ENVIRONMENT: 'production',
+  ANONYMOUS_HOURLY_REQUEST_LIMIT: '40',
+  STATIC_API_KEY_INTERNAL: process.env['STATIC_API_KEY_INTERNAL'] ?? STACK_STATIC_API_KEY_INTERNAL,
+  STATIC_API_KEY_FULL: process.env['STATIC_API_KEY_FULL'] ?? STACK_STATIC_API_KEY_FULL,
+  STATIC_API_KEY_MCP: process.env['STATIC_API_KEY_MCP'] ?? STACK_STATIC_API_KEY_MCP,
+  OAUTH_STATE_SECRET: process.env['OAUTH_STATE_SECRET'] ?? STACK_OAUTH_STATE_SECRET,
+  GRAFANA_ADMIN_PASSWORD: process.env['GRAFANA_ADMIN_PASSWORD'] ?? STACK_GRAFANA_PASSWORD,
+});
 
-  let stop: (() => Promise<void>) | null = null;
-  let ownsProcesses = false;
-  if (SURFACE.manageServer) {
-    const started = await startSurface();
-    stop = started.stop;
-    ownsProcesses = started.ownsProcesses;
-  }
+const startStack = Effect.gen(function* () {
+  const env = stackEnv();
+  const running = yield* runningServices;
+  const restore = DEV_CONTAINERS.filter((service) => running.includes(service));
+  yield* Effect.acquireRelease(
+    run(['./scripts/dev/compose.sh', 'up', '-d', '--build', '--wait'], { env }).pipe(
+      Effect.mapError(() => new CheckFailed({ message: red('stack did not come up') }))
+    ),
+    () =>
+      Effect.ignore(capture(['./scripts/dev/compose.sh', 'down'], { env })).pipe(
+        Effect.andThen(
+          restore.length === 0
+            ? Effect.void
+            : Effect.ignore(capture(['./scripts/dev/compose.sh', 'up', '-d', '--wait', ...restore]))
+        )
+      )
+  );
+});
 
-  const runStarted = performance.now();
-  let toreDown = false;
-  const teardown = async () => {
-    if (toreDown) return;
-    toreDown = true;
-    if (stop) await stop();
-    if (ownsProcesses) await cleanup();
-  };
-
-  const bail = async (message: string) => {
-    console.error(red(message));
-    await teardown();
-    process.exit(1);
-  };
-
-  process.once('SIGINT', () => {
-    void teardown().then(() => process.exit(130));
-  });
-  process.once('SIGTERM', () => {
-    void teardown().then(() => process.exit(130));
-  });
-
+const startSurface = Effect.gen(function* () {
   if (SURFACE.name === 'dev') {
-    process.stdout.write('Started smoking...');
-    const [webReady, apiReady, mcpReady] = await Promise.all([
-      waitForServer(`${WEB}/`),
-      waitForServer(`${API}/`),
-      waitForServer(`${MCP}/healthz`),
-    ]);
-    if (webReady.isErr()) return await bail(` ${describeUnready('web', webReady.error)}`);
-    if (apiReady.isErr()) return await bail(` ${describeUnready('api', apiReady.error)}`);
-    if (mcpReady.isErr()) return await bail(` ${describeUnready('mcp', mcpReady.error)}`);
-    process.stdout.write(' running...\n');
-  }
-
-  if (SURFACE.manageServer) await warmSearch();
-
-  const outcomes: Outcome[] = [];
-  const record = (o: Outcome) => {
-    outcomes.push(o);
-    printOutcome(o);
-  };
-
-  for (const suite of SUITES) {
-    if (suiteFilter !== undefined && suite.name !== suiteFilter) continue;
-    const visible = suite.probes.filter((probe) => probeSurfaces(probe).includes(SURFACE.name));
-    if (visible.length === 0) {
-      console.log(
-        `\n${cyan('[')} ${bold(suite.name)} ${cyan(']')}  ${dim(`(no probes on ${SURFACE.name})`)}`
+    const webUp = yield* answers(`${WEB}/`);
+    const apiUp = yield* answers(`${API}/`);
+    const mcpUp = yield* answers(`${MCP}/healthz`);
+    if (webUp && apiUp && mcpUp) {
+      return yield* Console.log(
+        dim('reusing the dev server that is already running, and leaving it running')
       );
-      continue;
     }
-    console.log(`\n${cyan('[')} ${bold(suite.name)} ${cyan(']')}`);
-    const width = suite.serial ? 1 : CONCURRENCY;
-    const groupOutcomes = await pool(withDefaultCheck(visible), width, async (probe) => {
-      const reason = skipReason(probe);
-      return reason ? skip(probe.note, probe.url, reason) : await runProbe(probe);
-    });
-    for (const o of groupOutcomes) record(o);
+    return yield* startDevServer;
   }
+  if (SURFACE.name === 'stack') return yield* startStack;
+});
 
-  console.log(
-    `\n${cyan('[')} ${bold('differential checks (the param actually takes effect)')} ${cyan(']')}`
+const ready = (name: string, url: string) =>
+  waitForServer(url).pipe(
+    Effect.mapError(
+      (error) => new CheckFailed({ message: red(` ${describeUnready(name, error)}`) })
+    )
   );
-  const diffOutcomes = await pool(
-    differentials,
-    Math.min(CONCURRENCY, differentials.length),
-    runDifferential
-  );
-  for (const o of diffOutcomes) record(o);
 
-  console.log(`\n${cyan('[')} ${bold('conditional GET (ETag → 304)')} ${cyan(']')}`);
-  const condOutcomes = await pool(
-    conditionals,
-    Math.min(CONCURRENCY, conditionals.length),
-    runConditional
+const waitForDev = Effect.gen(function* () {
+  yield* Effect.sync(() => process.stdout.write('Started smoking...'));
+  yield* Effect.all(
+    [ready('web', `${WEB}/`), ready('api', `${API}/`), ready('mcp', `${MCP}/healthz`)],
+    {
+      concurrency: 'unbounded',
+    }
   );
-  for (const o of condOutcomes) record(o);
+  yield* Effect.sync(() => process.stdout.write(' running...\n'));
+});
 
+const printed = <R>(outcomes: Effect.Effect<readonly Outcome[], never, R>) =>
+  outcomes.pipe(Effect.tap((list) => Effect.forEach(list, outcomeLine, { discard: true })));
+
+const runSuites = (suiteFilter: Option.Option<string>) =>
+  Effect.forEach(
+    SUITES.filter((suite) => Option.isNone(suiteFilter) || suite.name === suiteFilter.value),
+    (suite) =>
+      Effect.gen(function* () {
+        const visible = suite.probes.filter((probe) => probeSurfaces(probe).includes(SURFACE.name));
+        if (visible.length === 0) {
+          yield* Console.log(
+            `\n${cyan('[')} ${bold(suite.name)} ${cyan(']')}  ${dim(`(no probes on ${SURFACE.name})`)}`
+          );
+          return [];
+        }
+        yield* heading(suite.name);
+        return yield* printed(
+          Effect.forEach(
+            withDefaultCheck(visible),
+            (probe) => {
+              const reason = skipReason(probe);
+              return reason === null
+                ? runProbe(probe)
+                : Effect.succeed(skip(probe.note, probe.url, reason));
+            },
+            { concurrency: suite.serial === true ? 1 : CONCURRENCY }
+          )
+        );
+      })
+  ).pipe(Effect.map((lists) => lists.flat()));
+
+const runShapes = Effect.gen(function* () {
+  yield* heading('differential checks (the param actually takes effect)');
+  const diffs = yield* printed(
+    Effect.forEach(differentials, runDifferential, {
+      concurrency: Math.min(CONCURRENCY, differentials.length),
+    })
+  );
+  yield* heading('conditional GET (ETag → 304)');
+  const conds = yield* printed(
+    Effect.forEach(conditionals, runConditional, {
+      concurrency: Math.min(CONCURRENCY, conditionals.length),
+    })
+  );
+  return [...diffs, ...conds];
+});
+
+const sequential = <A, R>(
+  items: readonly A[],
+  probe: (item: A) => Effect.Effect<Outcome, never, R>
+) => printed(Effect.forEach(items, probe));
+
+const skipped = (
+  items: readonly { readonly note: string; readonly url: string }[],
+  reason: string
+) => printed(Effect.succeed(items.map((item) => skip(item.note, item.url, reason))));
+
+const runCaches = Effect.gen(function* () {
+  if (SURFACE.name !== 'stack') {
+    return [
+      ...(yield* skipped(
+        [...strayQueryPages, ...repeatedSearches],
+        'stack-only; it reads the origin nginx cache status'
+      )),
+      ...(yield* skipped(searchBursts, 'stack-only; never burst a live site')),
+    ];
+  }
+  yield* heading('page cache (a stray query string shares the entry)');
+  const pages = yield* sequential(strayQueryPages, runStrayQueryPage);
+  yield* heading('search cache (a repeated search is a hit)');
+  const searches = yield* sequential(repeatedSearches, runRepeatedSearch);
+  yield* heading('poet search limit (burst)');
+  const bursts = yield* sequential(searchBursts, runSearchBurst);
+  return [...pages, ...searches, ...bursts];
+});
+
+const runAnonymous = Effect.gen(function* () {
+  if (SURFACE.name !== 'prod')
+    return yield* skipped(anonymousBursts, 'prod-only; enforcement is off elsewhere');
+  yield* heading('anonymous client request limit (burst)');
+  return yield* sequential(anonymousBursts, runAnonymousBurst);
+});
+
+const LATENCY_SAMPLES = 5;
+
+const runLatency = Effect.gen(function* () {
+  yield* heading(`latency budgets${LATENCY_DISABLED ? ' (disabled)' : ''}`);
+  return yield* printed(
+    Effect.forEach(latencyTargets, (target) =>
+      Effect.gen(function* () {
+        const budget = target.budgets[SURFACE.name];
+        yield* Effect.ignore(
+          fetchWireResilient(target.url, REQUEST_TIMEOUT_MS, smokeInit(target.url))
+        );
+        const samples = yield* Effect.replicateEffect(
+          Effect.timed(
+            Effect.result(fetchWireResilient(target.url, REQUEST_TIMEOUT_MS, smokeInit(target.url)))
+          ),
+          LATENCY_SAMPLES
+        );
+        const failures = samples.flatMap(([duration, result]) =>
+          Result.isFailure(result)
+            ? [
+                fail(
+                  target.id,
+                  target.url,
+                  Duration.toMillis(duration),
+                  `${result.failure.kind}: ${result.failure.message}`
+                ),
+              ]
+            : []
+        );
+        const times = samples
+          .map(([duration, result]) =>
+            Result.isFailure(result) ? Number.POSITIVE_INFINITY : Duration.toMillis(duration)
+          )
+          .toSorted((a, b) => a - b);
+        const p95 = times[LATENCY_SAMPLES - 1] ?? Number.POSITIVE_INFINITY;
+        const check = latencyCheck(p95, budget);
+        return [
+          ...failures,
+          Result.isFailure(check)
+            ? fail(target.id, target.url, p95, check.failure)
+            : pass(target.id, target.url, p95),
+        ];
+      })
+    ).pipe(Effect.map((lists) => lists.flat()))
+  );
+});
+
+const runObservability = Effect.gen(function* () {
+  if (SURFACE.grafana === null) return [];
+  yield* heading('observability');
+  const password = process.env['GRAFANA_ADMIN_PASSWORD'] ?? STACK_GRAFANA_PASSWORD;
+  return yield* printed(
+    observabilityChecks(SURFACE.grafana, password).pipe(
+      Effect.map((results) =>
+        results.map((result) =>
+          result.failure === null
+            ? pass(result.note, result.url, result.ms)
+            : fail(result.note, result.url, result.ms, result.failure)
+        )
+      ),
+      Effect.catch((error) =>
+        Effect.succeed([fail('observability', SURFACE.grafana ?? '', 0, error.message)])
+      )
+    )
+  );
+});
+
+const conformanceStep = (label: string, args: readonly string[]) =>
+  Effect.gen(function* () {
+    yield* Console.log(`\n${cyan('\u2014')} ${bold(label)} ${cyan('\u2014')}`);
+    return yield* exitCodeOf(['bun', 'scripts/api/conformance.ts', ...args]);
+  });
+
+const runConformance = Effect.gen(function* () {
   if (SURFACE.name === 'stack') {
-    console.log(
-      `\n${cyan('[')} ${bold('page cache (a stray query string shares the entry)')} ${cyan(']')}`
-    );
-    for (const page of strayQueryPages) record(await runStrayQueryPage(page));
-    console.log(`\n${cyan('[')} ${bold('search cache (a repeated search is a hit)')} ${cyan(']')}`);
-    for (const search of repeatedSearches) record(await runRepeatedSearch(search));
-    console.log(`\n${cyan('[')} ${bold('poet search limit (burst)')} ${cyan(']')}`);
-    for (const burst of searchBursts) record(await runSearchBurst(burst));
-  } else {
-    for (const probe of [...strayQueryPages, ...repeatedSearches])
-      record(skip(probe.note, probe.url, 'stack-only; it reads the origin nginx cache status'));
-    for (const burst of searchBursts)
-      record(skip(burst.note, burst.url, 'stack-only; never burst a live site'));
-  }
-
-  if (SURFACE.name === 'prod') {
-    console.log(`\n${cyan('[')} ${bold('anonymous client request limit (burst)')} ${cyan(']')}`);
-    for (const burst of anonymousBursts) record(await runAnonymousBurst(burst));
-  } else {
-    for (const burst of anonymousBursts)
-      record(skip(burst.note, burst.url, 'prod-only; enforcement is off elsewhere'));
-  }
-
-  console.log(
-    `\n${cyan('[')} ${bold(`latency budgets${LATENCY_DISABLED ? ' (disabled)' : ''}`)} ${cyan(']')}`
-  );
-  for (const target of latencyTargets) {
-    const budget = target.budgets[SURFACE.name];
-    await fetchWireResilient(target.url, REQUEST_TIMEOUT_MS, smokeInit(target.url));
-    const samples: number[] = [];
-    for (let i = 0; i < 5; i += 1) {
-      const started = performance.now();
-      const result = await fetchWireResilient(
-        target.url,
-        REQUEST_TIMEOUT_MS,
-        smokeInit(target.url)
-      );
-      const ms = performance.now() - started;
-      if (result.isErr()) {
-        record(fail(target.id, target.url, ms, `${result.error.kind}: ${result.error.message}`));
-        samples.push(Number.POSITIVE_INFINITY);
-      } else {
-        samples.push(ms);
-      }
-    }
-    const sorted = [...samples].sort((a, b) => a - b);
-    const p95 = sorted[4] ?? Number.POSITIVE_INFINITY;
-    const check = latencyCheck(p95, budget);
-    if (check.isErr()) record(fail(target.id, target.url, p95, check.error));
-    else record(pass(target.id, target.url, p95));
-  }
-
-  if (SURFACE.grafana !== null) {
-    console.log(`\n${cyan('[')} ${bold('observability')} ${cyan(']')}`);
-    const password = process.env['GRAFANA_ADMIN_PASSWORD'] ?? STACK_GRAFANA_PASSWORD;
-    for (const result of await observabilityChecks(SURFACE.grafana, password)) {
-      record(
-        result.failure === null
-          ? pass(result.note, result.url, result.ms)
-          : fail(result.note, result.url, result.ms, result.failure)
-      );
-    }
-  }
-
-  const totalMs = performance.now() - runStarted;
-
-  let conformanceCode = 0;
-  if (SURFACE.name === 'stack') {
-    console.log(
+    yield* Console.log(
       `\n${cyan('\u2014')} ${bold('openapi conformance')} ${cyan('\u2014')} ${dim('(skipped: covered by api-contract through the gateway)')}`
     );
-  } else {
-    console.log(`\n${cyan('\u2014')} ${bold('openapi conformance')} ${cyan('\u2014')}`);
-    const conformance = Bun.spawn(
-      ['bun', 'scripts/api/conformance.ts', SURFACE.name === 'prod' ? 'prod' : 'dev'],
-      { cwd: ROOT, stdout: 'inherit', stderr: 'inherit' }
+    return;
+  }
+  const conformance = yield* conformanceStep('openapi conformance', [
+    SURFACE.name === 'prod' ? 'prod' : 'dev',
+  ]);
+  if (conformance !== 0)
+    return yield* new CheckFailed({ message: red('\nopenapi conformance failed') });
+  if (SURFACE.name !== 'dev') return;
+  const fuzz = yield* conformanceStep('openapi fuzz', ['dev', '--fuzz']);
+  if (fuzz !== 0) return yield* new CheckFailed({ message: red('\nopenapi fuzz failed') });
+});
+
+const summarize = (outcomes: readonly Outcome[], totalMs: number) =>
+  Effect.gen(function* () {
+    const passed = outcomes.filter((o) => o.verdict === 'pass');
+    const failed = outcomes.filter((o) => o.verdict === 'fail');
+    const skippedCount = outcomes.filter((o) => o.verdict === 'skip').length;
+    const ran = passed.length + failed.length;
+    const slowest = outcomes
+      .filter((o) => o.verdict !== 'skip')
+      .toSorted((a, b) => b.ms - a.ms)
+      .slice(0, 10);
+    if (slowest.length > 0) {
+      yield* Console.log(
+        [
+          `\n${bold('slowest:')}`,
+          ...slowest.map((o) => `  ${dim(`${o.ms.toFixed(0).padStart(5)}ms`)}  ${o.note}`),
+        ].join('\n')
+      );
+    }
+    const secs = (totalMs / 1000).toFixed(1);
+    const skipNote = skippedCount > 0 ? ` (${skippedCount} skipped)` : '';
+    if (failed.length > 0) {
+      return yield* new CheckFailed({
+        message: [
+          `\n${red(bold(`${failed.length}/${ran} failed`))}${dim(skipNote)} in ${secs}s:`,
+          ...failed.map((f) => `  ${red('•')} ${f.note}: ${f.detail}`),
+        ].join('\n'),
+      });
+    }
+    yield* Console.log(`\n${green(bold(`${ran}/${ran} passed`))}${dim(skipNote)} in ${secs}s`);
+  });
+
+const smoke = Command.make(
+  'smoke',
+  {
+    surface: Argument.Literals('surface', ALL_SURFACES).pipe(
+      Argument.withDescription('Where to run (default: SMOKE_SURFACE, or dev)'),
+      Argument.optional
+    ),
+    suite: Flag.String('suite').pipe(Flag.withDescription('Run only this suite'), Flag.optional),
+  },
+  Effect.fn(function* ({ suite }) {
+    if (Result.isFailure(SURFACE_SELECTION)) {
+      return yield* new UsageError({ message: SURFACE_SELECTION.failure });
+    }
+    yield* Console.log(`Smoke surface: ${bold(SURFACE.name)} (web ${WEB}, api ${API})`);
+    const started = yield* Clock.currentTimeMillis;
+    const outcomes = yield* Effect.scoped(
+      Effect.gen(function* () {
+        if (SURFACE.manageServer) yield* startSurface;
+        if (SURFACE.name === 'dev') yield* waitForDev;
+        if (SURFACE.manageServer) yield* warmSearch;
+        const all = [
+          ...(yield* runSuites(suite)),
+          ...(yield* runShapes),
+          ...(yield* runCaches),
+          ...(yield* runAnonymous),
+          ...(yield* runLatency),
+          ...(yield* runObservability),
+        ];
+        const totalMs = yield* elapsedSince(started);
+        yield* runConformance;
+        return { all, totalMs };
+      })
     );
-    conformanceCode = await conformance.exited;
-  }
+    yield* summarize(outcomes.all, outcomes.totalMs);
+  })
+);
 
-  let fuzzCode = 0;
-  if (SURFACE.name === 'dev' && conformanceCode === 0) {
-    console.log(`\n${cyan('\u2014')} ${bold('openapi fuzz')} ${cyan('\u2014')}`);
-    const fuzz = Bun.spawn(['bun', 'scripts/api/conformance.ts', 'dev', '--fuzz'], {
-      cwd: ROOT,
-      stdout: 'inherit',
-      stderr: 'inherit',
-    });
-    fuzzCode = await fuzz.exited;
-  }
-
-  await teardown();
-
-  if (conformanceCode !== 0) {
-    console.error(red('\nopenapi conformance failed'));
-    process.exit(1);
-  }
-  if (fuzzCode !== 0) {
-    console.error(red('\nopenapi fuzz failed'));
-    process.exit(1);
-  }
-
-  const passed = outcomes.filter((o) => o.verdict === 'pass');
-  const failed = outcomes.filter((o) => o.verdict === 'fail');
-  const skipped = outcomes.filter((o) => o.verdict === 'skip');
-  const ran = passed.length + failed.length;
-
-  const slowest = outcomes
-    .filter((o) => o.verdict !== 'skip')
-    .sort((a, b) => b.ms - a.ms)
-    .slice(0, 10);
-  if (slowest.length > 0) {
-    console.log(`\n${bold('slowest:')}`);
-    for (const o of slowest) console.log(`  ${dim(`${o.ms.toFixed(0).padStart(5)}ms`)}  ${o.note}`);
-  }
-
-  const secs = (totalMs / 1000).toFixed(1);
-  const skipNote = skipped.length > 0 ? ` (${skipped.length} skipped)` : '';
-
-  if (failed.length > 0) {
-    console.error(`\n${red(bold(`${failed.length}/${ran} failed`))}${dim(skipNote)} in ${secs}s:`);
-    for (const f of failed) console.error(`  ${red('•')} ${f.note}: ${f.detail}`);
-    process.exit(1);
-  }
-  console.log(`\n${green(bold(`${ran}/${ran} passed`))}${dim(skipNote)} in ${secs}s`);
-  process.exit(0);
-}
-
-await main();
+runScript(Command.run(smoke, { version: '1' }));

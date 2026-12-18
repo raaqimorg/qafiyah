@@ -1,5 +1,7 @@
 #!/usr/bin/env bash
-set -euo pipefail
+set -Eeuo pipefail
+shopt -s inherit_errexit
+trap 'echo "${BASH_SOURCE[0]}:${LINENO}: ${BASH_COMMAND} failed with exit $?" >&2' ERR
 cd "$(dirname "$0")/../.."
 
 POEM_COUNT="${1:-100}"
@@ -38,7 +40,8 @@ fi
 
 dump="$(find "${newest_dir}" -maxdepth 1 -name '*.dump' -type f | head -1)"
 if [[ -z "${dump}" ]]; then
-  mapfile -t parts < <(find "${newest_dir}" -maxdepth 1 -name '*.dump.part-*' ! -name '*.enc' -type f | sort)
+  listed="$(find "${newest_dir}" -maxdepth 1 -name '*.dump.part-*' ! -name '*.enc' -type f | sort)"
+  mapfile -t parts < <(printf '%s' "${listed}")
   if [[ ${#parts[@]} -eq 0 ]]; then
     echo "[create-fallback-dump] no plaintext dump found in ${newest_dir}, decrypt it first" >&2
     exit 1

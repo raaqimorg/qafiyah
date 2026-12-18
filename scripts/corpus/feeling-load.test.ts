@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'bun:test';
 
+import { Result } from 'effect';
+
 import { cleanVerse, feelingRows, loadSql } from './feeling-load';
+
+const failureOf = (result: Result.Result<unknown, string>): string =>
+  Result.isFailure(result) ? result.failure : '';
 
 describe('cleanVerse', () => {
   it('drops the vowel marks and joins the two halves with a space', () => {
@@ -29,13 +34,15 @@ describe('feelingRows', () => {
   ]);
 
   it('gives each verse row the feelings of its text, each feeling once', () => {
-    const { rows } = feelingRows(
-      [
-        { poemId: 17, position: 1, content: 'قِفا نَبكِ*مِن ذِكرى' },
-        { poemId: 40, position: 9, content: 'ألا هبي*بصحنك' },
-      ],
-      results,
-      feelings
+    const { rows } = Result.getOrThrow(
+      feelingRows(
+        [
+          { poemId: 17, position: 1, content: 'قِفا نَبكِ*مِن ذِكرى' },
+          { poemId: 40, position: 9, content: 'ألا هبي*بصحنك' },
+        ],
+        results,
+        feelings
+      )
     );
     expect(rows).toEqual([
       { poemId: 17, position: 1, slug: 'alhuzn', strength: 3 },
@@ -44,22 +51,22 @@ describe('feelingRows', () => {
   });
 
   it('counts the verse rows whose text has no result', () => {
-    const { unclassified } = feelingRows(
-      [{ poemId: 5, position: 2, content: 'لخولة أطلال*ببرقة ثهمد' }],
-      results,
-      feelings
+    const { unclassified } = Result.getOrThrow(
+      feelingRows([{ poemId: 5, position: 2, content: 'لخولة أطلال*ببرقة ثهمد' }], results, feelings)
     );
     expect(unclassified).toBe(1);
   });
 
   it('refuses a feeling that the tree does not have', () => {
-    expect(() =>
-      feelingRows(
-        [{ poemId: 17, position: 1, content: 'قفا نبك*من ذكرى' }],
-        results,
-        new Set(['alhuzn'])
+    expect(
+      failureOf(
+        feelingRows(
+          [{ poemId: 17, position: 1, content: 'قفا نبك*من ذكرى' }],
+          results,
+          new Set(['alhuzn'])
+        )
       )
-    ).toThrow('alshawq');
+    ).toContain('alshawq');
   });
 });
 

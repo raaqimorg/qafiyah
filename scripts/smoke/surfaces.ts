@@ -1,3 +1,5 @@
+import { Result } from 'effect';
+
 import {
   DEV_API_PORT,
   DEV_GATEWAY_PORT,
@@ -44,47 +46,58 @@ export function hostHeader(host: Host): string {
   return HOST_HEADERS[host];
 }
 
-export function resolveSurface(): Surface {
-  const positional = process.argv[2];
-  const raw = (positional ?? process.env['SMOKE_SURFACE'] ?? 'dev').toLowerCase();
-  const requested = raw.startsWith('--') ? raw.slice(2) : raw;
+const SURFACES: Readonly<Record<SurfaceName, Surface>> = {
+  dev: {
+    name: 'dev',
+    web: `http://localhost:${DEV_WEB_PORT}`,
+    api: `http://localhost:${DEV_API_PORT}`,
+    mcp: `http://localhost:${DEV_MCP_PORT}`,
+    gatewayPort: DEV_GATEWAY_PORT,
+    grafana: null,
+    manageServer: true,
+    prodOnly: false,
+  },
+  stack: {
+    name: 'stack',
+    web: `http://localhost:${DEV_GATEWAY_PORT}`,
+    api: `http://localhost:${DEV_GATEWAY_PORT}`,
+    mcp: `http://localhost:${DEV_GATEWAY_PORT}`,
+    gatewayPort: DEV_GATEWAY_PORT,
+    grafana: `http://localhost:${DEV_GRAFANA_PORT}`,
+    manageServer: true,
+    prodOnly: false,
+  },
+  prod: {
+    name: 'prod',
+    web: PRODUCTION_SITE_URL,
+    api: PRODUCTION_API_URL,
+    mcp: `https://mcp.${PRODUCTION_DOMAIN}`,
+    gatewayPort: 443,
+    grafana: null,
+    manageServer: false,
+    prodOnly: true,
+  },
+};
 
-  if (requested === 'dev') {
-    return {
-      name: 'dev',
-      web: `http://localhost:${DEV_WEB_PORT}`,
-      api: `http://localhost:${DEV_API_PORT}`,
-      mcp: `http://localhost:${DEV_MCP_PORT}`,
-      gatewayPort: DEV_GATEWAY_PORT,
-      grafana: null,
-      manageServer: true,
-      prodOnly: false,
-    };
-  }
-  if (requested === 'stack') {
-    return {
-      name: 'stack',
-      web: `http://localhost:${DEV_GATEWAY_PORT}`,
-      api: `http://localhost:${DEV_GATEWAY_PORT}`,
-      mcp: `http://localhost:${DEV_GATEWAY_PORT}`,
-      gatewayPort: DEV_GATEWAY_PORT,
-      grafana: `http://localhost:${DEV_GRAFANA_PORT}`,
-      manageServer: true,
-      prodOnly: false,
-    };
-  }
-  if (requested === 'prod') {
-    return {
-      name: 'prod',
-      web: PRODUCTION_SITE_URL,
-      api: PRODUCTION_API_URL,
-      mcp: `https://mcp.${PRODUCTION_DOMAIN}`,
-      gatewayPort: 443,
-      grafana: null,
-      manageServer: false,
-      prodOnly: true,
-    };
-  }
-  console.error(`Unknown smoke surface "${requested}", expected "dev", "stack", or "prod".`);
-  process.exit(2);
+export const DEV_SURFACE = SURFACES.dev;
+
+const isSurfaceName = (value: string): value is SurfaceName =>
+  ALL_SURFACES.some((name) => name === value);
+
+const FLAGS_WITH_VALUES = new Set(['--suite']);
+
+export function positionalSurface(args: readonly string[]): string | undefined {
+  return args.find(
+    (arg, index) => !arg.startsWith('-') && !FLAGS_WITH_VALUES.has(args[index - 1] ?? '')
+  );
+}
+
+export function resolveSurface(
+  args: readonly string[],
+  envSurface: string | undefined
+): Result.Result<Surface, string> {
+  const raw = (positionalSurface(args) ?? envSurface ?? 'dev').toLowerCase();
+  return isSurfaceName(raw)
+    ? Result.succeed(SURFACES[raw])
+    : Result.fail(`Unknown smoke surface "${raw}", expected "dev", "stack", or "prod".`);
 }

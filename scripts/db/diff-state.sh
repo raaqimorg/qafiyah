@@ -1,5 +1,7 @@
 #!/usr/bin/env bash
-set -euo pipefail
+set -Eeuo pipefail
+shopt -s inherit_errexit
+trap 'echo "${BASH_SOURCE[0]}:${LINENO}: ${BASH_COMMAND} failed with exit $?" >&2' ERR
 cd "$(dirname "$0")/../.."
 
 if [[ $# -ne 3 ]]; then
@@ -31,9 +33,13 @@ if ! diff -u --label "schema.sql (before)" --label "schema.sql (after)" "${befor
 fi
 
 shopt -s nullglob
-mapfile -t before_tables < <(cd "${before_dir}/data" 2>/dev/null && ls -- *.csv 2>/dev/null | sed 's/\.csv$//')
-mapfile -t after_tables < <(cd "${after_dir}/data" 2>/dev/null && ls -- *.csv 2>/dev/null | sed 's/\.csv$//')
-mapfile -t tables < <(printf '%s\n' "${before_tables[@]}" "${after_tables[@]}" | sort -u)
+csv_files=("${before_dir}"/data/*.csv "${after_dir}"/data/*.csv)
+csv_names=("${csv_files[@]##*/}")
+tables=()
+if ((${#csv_names[@]} > 0)); then
+  sorted="$(printf '%s\n' "${csv_names[@]%.csv}" | sort -u)"
+  mapfile -t tables < <(printf '%s' "${sorted}")
+fi
 
 data_header_written=false
 for table in "${tables[@]}"; do

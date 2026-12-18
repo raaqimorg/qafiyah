@@ -1,5 +1,7 @@
 #!/usr/bin/env bash
-set -euo pipefail
+set -Eeuo pipefail
+shopt -s inherit_errexit
+trap 'echo "${BASH_SOURCE[0]}:${LINENO}: ${BASH_COMMAND} failed with exit $?" >&2' ERR
 cd "$(dirname "$0")/../.."
 
 : "${ACCOUNTS_BACKUP_BUCKET:?ACCOUNTS_BACKUP_BUCKET is required}"
@@ -33,10 +35,11 @@ docker run --rm \
 
 metrics_dir=".metrics"
 mkdir -p "${metrics_dir}"
+finished_at="$(date -u +%s)"
 cat > "${metrics_dir}/accounts-backup.prom.tmp" <<EOF
 # HELP qafiyah_accounts_backup_last_success_timestamp_seconds Unix time of the last successful accounts backup.
 # TYPE qafiyah_accounts_backup_last_success_timestamp_seconds gauge
-qafiyah_accounts_backup_last_success_timestamp_seconds $(date -u +%s)
+qafiyah_accounts_backup_last_success_timestamp_seconds ${finished_at}
 EOF
 mv -f "${metrics_dir}/accounts-backup.prom.tmp" "${metrics_dir}/accounts-backup.prom"
 

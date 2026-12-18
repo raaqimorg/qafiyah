@@ -7,7 +7,7 @@ This is the local development workflow for the monorepo. For the architecture an
 Install Bun first. Then run `bun install` and `bun run doctor`. The doctor checks the rest of this list and the minimum versions, and prints the command that fixes each problem. `bun run dev` runs the same check first, and stops if a tool that it needs is missing or too old.
 
 - [Bun](https://bun.sh) 1 or later.
-- Bash 4 or later. The dump scripts use `mapfile`, and macOS ships Bash 3.2. On a Mac, run `brew install bash`.
+- Bash 4.4 or later. The shell scripts use `shopt -s inherit_errexit`, and macOS ships Bash 3.2. On a Mac, run `brew install bash`.
 - A Docker engine, such as [OrbStack](https://orbstack.dev) or Docker Desktop on a Mac. Postgres and the app containers run through Compose.
   - It needs Docker Compose 2.24.4 or later, because `docker-compose.dev.yml` uses the `!override` tag.
   - Give Docker at least 4 GB of memory and 2 CPUs.

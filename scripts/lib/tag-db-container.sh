@@ -6,15 +6,17 @@ tag_db_container() {
 
   if [[ -f .env ]]; then
     set -a
+    # shellcheck source=/dev/null # .env is local and untracked
     source .env
     set +a
   fi
 
-  local dump_number
-  dump_number="$(docker exec "${container_id}" psql -v ON_ERROR_STOP=1 \
+  local dump_number answer
+  answer="$(docker exec "${container_id}" psql -v ON_ERROR_STOP=1 \
     --username "${POSTGRES_USER:-qafiyah}" --dbname "${POSTGRES_DB:-qafiyah}" \
     -tAc "SELECT shobj_description(oid, 'pg_database') FROM pg_database WHERE datname = current_database();" \
-    2>/dev/null | tr -d '[:space:]')"
+    2>/dev/null)" || answer=""
+  dump_number="${answer//[[:space:]]/}"
   if [[ -z "${dump_number}" ]]; then
     echo "[tag-db] could not read the restored dump's number, leaving the container name as-is" >&2
     return 0

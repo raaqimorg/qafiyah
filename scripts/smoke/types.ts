@@ -1,13 +1,15 @@
 import type { Host, SurfaceName } from './surfaces';
-import type { Result } from 'neverthrow';
+import type { Result } from 'effect';
 
 export type Expectation = 'ok' | 'client-error' | 'not-found' | 'healthy';
 
-export type BodyCheck = (body: string, res: Response) => Result<void, string>;
+export type WireHead = { readonly status: number; readonly headers: Headers };
+
+export type BodyCheck = (body: string, res: WireHead) => Result.Result<void, string>;
 
 export type Check = {
   readonly name: string;
-  readonly run: (body: string, res: Response) => Result<void, string>;
+  readonly run: (body: string, res: WireHead) => Result.Result<void, string>;
 };
 
 export type Probe = {

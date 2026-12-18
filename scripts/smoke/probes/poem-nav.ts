@@ -1,6 +1,6 @@
-import { err, ok, type Result } from 'neverthrow';
+import { Result } from 'effect';
 
-import { parseJsonObject } from '../checks';
+import { parseJsonObject } from '../../lib/json';
 import { FIXTURE_POET, ONE_POEM_FIXTURE_POET } from '../fixtures';
 import { POEM_DETAIL } from '../target';
 
@@ -29,25 +29,26 @@ function readNavSlug(
 }
 
 function expectPoemNav(expected: ExpectedNav): BodyCheck {
-  return (body): Result<void, string> => {
+  return (body): Result.Result<void, string> => {
     const parsed = parseJsonObject(body);
-    if (parsed.isErr()) return err(parsed.error);
-    const data = parsed.value['data'];
-    if (data === null || typeof data !== 'object') return err('response has no data object');
+    if (Result.isFailure(parsed)) return Result.fail(parsed.failure);
+    const data = parsed.success['data'];
+    if (data === null || typeof data !== 'object')
+      return Result.fail('response has no data object');
     const container = data as Record<string, unknown>;
     for (const key of ['previousPoem', 'nextPoem'] as const) {
       const actual = readNavSlug(container, key);
       const expectedSlug = expected[key];
       if (actual === undefined) {
-        return err(`${key} is present but is not a valid poem reference`);
+        return Result.fail(`${key} is present but is not a valid poem reference`);
       }
       if (actual !== expectedSlug) {
-        return err(
+        return Result.fail(
           `expected ${key} slug ${JSON.stringify(expectedSlug)}, got ${JSON.stringify(actual)}`
         );
       }
     }
-    return ok(undefined);
+    return Result.succeed(undefined);
   };
 }
 

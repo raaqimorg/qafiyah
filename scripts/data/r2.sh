@@ -33,12 +33,14 @@ data_check_name() {
 }
 
 data_r2() {
-  local host_dir="$1"
+  local host_dir="$1" uid gid
   shift
+  uid="$(id -u)"
+  gid="$(id -g)"
   RCLONE_CONFIG_R2_ACCESS_KEY_ID="${DATA_R2_ACCESS_KEY_ID}" \
     RCLONE_CONFIG_R2_SECRET_ACCESS_KEY="${DATA_R2_SECRET_ACCESS_KEY}" \
     docker run --rm \
-    --user "$(id -u):$(id -g)" \
+    --user "${uid}:${gid}" \
     --volume "${host_dir}:/data" \
     --env HOME=/tmp \
     --env RCLONE_CONFIG=/dev/null \

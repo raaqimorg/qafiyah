@@ -1,0 +1,5 @@
+external-sources=true
+source-path=SCRIPTDIR/../..
+source-path=SCRIPTDIR/..
+enable=check-extra-masked-returns
+enable=require-double-brackets

@@ -12,7 +12,7 @@ print_reclaimable() {
     case "${recl%% *}" in *MB | *GB | *TB) ;; *) continue ;; esac
     body="${body}  ${type}: ${recl}"$'\n'
   done <<<"$df"
-  [ -n "$body" ] || return 0
+  [[ -n "$body" ]] || return 0
   echo ""
   echo "── reclaimable docker leftovers (optional cleanup) ──"
   printf '%s' "$body"

@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'bun:test';
 
+import { Result } from 'effect';
+
 import { classifyMessages, verifyMessages } from './feeling-prompts';
+
+const failureOf = (result: Result.Result<unknown, string>): string =>
+  Result.isFailure(result) ? result.failure : '';
 
 const feelings = [
   { slug: 'alhuzn', name: 'الحزن', wheelName: 'Sad', description: 'ضيق النفس وانكسارها' },
@@ -26,10 +31,12 @@ describe('classifyMessages', () => {
 
 describe('verifyMessages', () => {
   it('pairs each verse with the feeling to check', () => {
-    const { user } = verifyMessages(feelings, [
-      ['قفا نبك من ذكرى', 'alhuzn'],
-      ['ألا هبي بصحنك', 'alshawq'],
-    ]);
+    const { user } = Result.getOrThrow(
+      verifyMessages(feelings, [
+        ['قفا نبك من ذكرى', 'alhuzn'],
+        ['ألا هبي بصحنك', 'alshawq'],
+      ])
+    );
     expect(user).toBe(
       '1. Feeling: الحزن (Sad): ضيق النفس وانكسارها\n   Verse: قفا نبك من ذكرى\n' +
         '2. Feeling: الشوق (Longing): نزوع النفس إلى غائب\n   Verse: ألا هبي بصحنك'
@@ -37,10 +44,12 @@ describe('verifyMessages', () => {
   });
 
   it('asks for yes or no, as JSON', () => {
-    expect(verifyMessages(feelings, []).system).toContain('{"1": "yes", "2": "no"}');
+    expect(Result.getOrThrow(verifyMessages(feelings, [])).system).toContain(
+      '{"1": "yes", "2": "no"}'
+    );
   });
 
   it('refuses a feeling that the list does not have', () => {
-    expect(() => verifyMessages(feelings, [['قفا نبك', 'alfarah']])).toThrow('alfarah');
+    expect(failureOf(verifyMessages(feelings, [['قفا نبك', 'alfarah']]))).toContain('alfarah');
   });
 });

@@ -1,3 +1,7 @@
+import { Result } from 'effect';
+
+import { parseModelReply } from '../lib/json';
+
 import { halves, type Piece } from './poem-translation-request';
 
 const MAX_HALF_WORDS = 24;
@@ -41,18 +45,7 @@ function stringField(record: Readonly<Record<string, unknown>>, key: string): st
   return typeof value === 'string' ? plainText(value) : null;
 }
 
-function parseJson(text: string): unknown {
-  try {
-    return JSON.parse(
-      text
-        .trim()
-        .replace(/^```[a-z]*\n?/, '')
-        .replace(/\n?```$/, '')
-    );
-  } catch {
-    return null;
-  }
-}
+const parseJson = (text: string): unknown => Result.getOrNull(parseModelReply(text));
 
 export function parseReply(piece: Piece, text: string, needsTitle: boolean): PieceReply {
   const reply = parseJson(text);

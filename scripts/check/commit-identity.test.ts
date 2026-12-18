@@ -26,7 +26,7 @@ function isolatedEnv(email = ALLOWED): Record<string, string | undefined> {
 
 function gitIn(cwd: string, args: readonly string[], email = ALLOWED): string {
   const result = Bun.spawnSync(['git', ...args], { cwd, env: isolatedEnv(email) });
-  if (result.exitCode !== 0) throw new Error(`git ${args.join(' ')}: ${result.stderr.toString()}`);
+  if (result.exitCode !== 0) expect(`git ${args.join(' ')}: ${result.stderr.toString()}`).toBe('');
   return result.stdout.toString().trim();
 }
 
