@@ -21,6 +21,7 @@ const EMAILS = [CONTACT_EMAIL, PRIVACY_EMAIL, COPYRIGHT_EMAIL, LEGAL_EMAIL].map(
   (email) => `mailto:${email}`
 );
 const ROUTES = ['/about', '/privacy', '/terms', '/developers'];
+const ROOT_FILES = ['/llms.txt'];
 
 function links(page: string, locale: string): string[] {
   const text = readFileSync(join(ROOT, page, `${locale}.md`), 'utf8');
@@ -39,7 +40,12 @@ describe('prose pages', () => {
   it.each(PAGES)('%s links only to known profiles, emails and site pages', (page) => {
     for (const locale of ['ar', 'en']) {
       const prefix = locale === 'en' ? '/en' : '';
-      const allowed = [...PROFILE_LINKS, ...EMAILS, ...ROUTES.map((route) => `${prefix}${route}`)];
+      const allowed = [
+        ...PROFILE_LINKS,
+        ...EMAILS,
+        ...ROOT_FILES,
+        ...ROUTES.map((route) => `${prefix}${route}`),
+      ];
       for (const link of links(page, locale)) expect(allowed).toContain(link);
     }
   });

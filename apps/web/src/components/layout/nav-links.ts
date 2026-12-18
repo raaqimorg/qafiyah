@@ -8,6 +8,7 @@ type NavLink = {
 export const NAV_LINKS = [
   { section: 'home', href: '/' },
   { section: 'poets', href: '/poets' },
+  { section: 'eras', href: '/eras' },
   { section: 'feelings', href: '/feelings' },
   { section: 'themes', href: '/themes' },
   { section: 'meters', href: '/meters' },

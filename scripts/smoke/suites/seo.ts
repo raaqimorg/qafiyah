@@ -143,7 +143,7 @@ const OPTIONAL_PAGES: readonly (readonly [
   (slug: string) => string,
   readonly string[],
 ])[] = [
-  [ERA_SLUG, (slug) => `/poets?era=${slug}`, ['CollectionPage']],
+  [ERA_SLUG, (slug) => `/eras/${slug}`, ['CollectionPage', 'BreadcrumbList']],
   [POET_SLUG, (slug) => `/poets/${slug}`, ['Person', 'ItemList', 'BreadcrumbList']],
   [POEM_SLUG, (slug) => `/poems/${slug}`, ['CreativeWork', 'BreadcrumbList']],
 ];
@@ -169,6 +169,7 @@ const TWITTER_CARD = 'summary';
 
 const paths = [
   '/',
+  '/eras',
   '/meters',
   '/rhymes',
   '/themes',

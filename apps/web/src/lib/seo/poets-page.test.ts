@@ -150,6 +150,19 @@ describe('buildPoetLayout', () => {
     expect(layout.subtitle).toBe('٦٥ قصيدة · معاصر · أبو الطيب');
   });
 
+  it('gives the person markup the nickname the page shows, and none when the name holds it', () => {
+    const known = buildPoetLayout({
+      poet: { ...basePoet, name: 'المتنبي', nickname: 'أبو الطيب' },
+      page: pageOf([]),
+    });
+    const contained = buildPoetLayout({
+      poet: { ...basePoet, name: 'عبد الحسين الحياوي', nickname: 'الحياوي' },
+      page: pageOf([]),
+    });
+    expect(known.personJsonLd.alternateName).toBe('أبو الطيب');
+    expect(JSON.stringify(contained.personJsonLd)).not.toContain('alternateName');
+  });
+
   it('carries the poem count in the subtitle, not the heading', () => {
     const layout = buildPoetLayout({
       poet: basePoet,
