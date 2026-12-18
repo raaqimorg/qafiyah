@@ -1,0 +1,63 @@
+---
+import { avatarVariants } from '@/components/ui/avatar';
+import { textLinkVariants } from '@/components/ui/text-link';
+import { cn } from '@/lib/class-names';
+import { pathForLocale, pageLocale } from '@/lib/i18n/locales';
+import { messagesFor } from '@/lib/i18n/messages';
+
+interface Props {
+  compact?: boolean;
+}
+
+const { compact = false } = Astro.props;
+const locale = pageLocale(Astro.locals);
+const href = pathForLocale(locale, '/account');
+const label = messagesFor(locale).layout.account;
+
+const SLOT = 'hidden items-center lg:min-w-28 justify-end in-data-user:inline-flex';
+const COMPACT_SLOT =
+  'hidden size-5 items-center justify-center xxs:size-6 in-data-user:inline-flex';
+const NAV_ITEM = cn(textLinkVariants({ variant: 'nav' }), 'gap-2 px-1.5 whitespace-nowrap xl:px-1');
+const LABEL = 'sr-only lg:not-sr-only';
+const COMPACT_LINK = cn(
+  avatarVariants({ size: 'fill' }),
+  "relative focus-ring after:absolute after:-inset-3 after:content-[''] xxs:after:-inset-2.5"
+);
+const SIGNED_IN = 'hidden in-data-[user=signed-in]:inline-flex';
+const LOADING = 'hidden in-data-[user=loading]:inline-flex';
+const AVATAR = 'bg-(image:--user-avatar) before:content-(--user-initial)';
+---
+
+{compact ? (
+  <span class={COMPACT_SLOT}>
+    <a href={href} rel="nofollow" aria-label={label} class={cn(COMPACT_LINK, AVATAR, SIGNED_IN)} />
+    <span
+      aria-hidden="true"
+      class={cn(LOADING, 'size-full rounded-full bg-surface-sunken motion-safe:animate-pulse')}
+    />
+  </span>
+) : (
+  <span class={SLOT}>
+    <a href={href} rel="nofollow" class={cn(NAV_ITEM, SIGNED_IN)}>
+      <span aria-hidden="true" class={cn(avatarVariants({ size: 'sm' }), AVATAR)} />
+      <span class={LABEL}>{label}</span>
+    </a>
+    <span aria-hidden="true" class={cn(NAV_ITEM, LOADING, 'pointer-events-none no-underline')}>
+      <span
+        class={cn(avatarVariants({ size: 'sm' }), 'bg-surface-sunken motion-safe:animate-pulse')}
+      />
+      <span class="hidden rounded-sm bg-surface-sunken text-transparent motion-safe:animate-pulse lg:inline">
+        {label}
+      </span>
+    </span>
+  </span>
+)}
+
+<script>
+  import { showUser } from '@/lib/account/cached-user';
+  import { loadCurrentUser } from '@/lib/account/current-user';
+
+  void loadCurrentUser().then((result) => {
+    if (result.kind === 'signed-in') showUser(document.documentElement, result.user);
+  });
+</script>

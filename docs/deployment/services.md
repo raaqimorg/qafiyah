@@ -118,7 +118,7 @@ nginx also does these things:
 - `/poets` (`cursor`, `era`, `q`)
 - `/poets/{slug}` (`cursor`, `meter`, `rhyme`, `theme`)
 
-Every other page uses only its path as the key. This includes the home page, whose search state is only in the browser. So a stray query string gets the one cached entry, and never forces a render.
+The home page (`/` and `/{locale}`) adds only its search parameters to the key: `q`, `exact`, and the seven `*_slugs` filters. The server draws the search for those, so a shared search link paints its final layout at once. Every other page uses only its path as the key. So a stray query string (`utm_source`, `fbclid`) gets the one cached entry, and never forces a render.
 
 The pages that read a query string accept only one spelling of it. They answer every other spelling with a 301 to their canonical URL, before they call the API. Examples are an unknown parameter (the old `page` among them), a repeated `cursor`, or filters out of order or repeated. A cursor that leads back to the first page also gets a 301, to the bare URL. `poetUrl` writes poet filters sorted and without repeats. So each page has one URL.
 

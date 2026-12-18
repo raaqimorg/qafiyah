@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { CACHED_USER_STORAGE_KEY } from '@/lib/account/cached-user';
 
-import { getInitial, isAvatarReady, readCachedUser, stateFromHint } from './cached-user';
+import { getInitial, readCachedUser, showUser } from './cached-user';
 
 function storage(entries: Readonly<Record<string, string>> = {}) {
   return {
@@ -71,34 +71,6 @@ describe('readCachedUser', () => {
   });
 });
 
-describe('isAvatarReady', () => {
-  const base = {
-    displayName: null,
-    avatarUrl: null,
-    avatarData: null,
-    avatarFetchedAt: null,
-    avatarFailedAt: null,
-  };
-  it('is ready immediately when there is no avatar to fetch', () => {
-    expect(isAvatarReady(base)).toBe(true);
-  });
-  it('is not ready while an avatar is still pending', () => {
-    expect(isAvatarReady({ ...base, avatarUrl: 'https://x.test/a.png' })).toBe(false);
-  });
-  it('is ready once the avatar data or a failure is cached', () => {
-    expect(
-      isAvatarReady({
-        ...base,
-        avatarUrl: 'https://x.test/a.png',
-        avatarData: 'data:image/webp;base64,AAAA',
-      })
-    ).toBe(true);
-    expect(isAvatarReady({ ...base, avatarUrl: 'https://x.test/a.png', avatarFailedAt: 123 })).toBe(
-      true
-    );
-  });
-});
-
 describe('getInitial', () => {
   it('returns the uppercase first letter of the display name', () => {
     expect(getInitial({ displayName: 'ahmed' })).toBe('A');
@@ -120,27 +92,48 @@ describe('getInitial', () => {
   });
 });
 
-describe('stateFromHint', () => {
-  it('maps null to pending and anonymous to anonymous', () => {
-    expect(stateFromHint(() => storage(), null)).toEqual({ kind: 'pending' });
-    expect(stateFromHint(() => storage(), 'anonymous')).toEqual({ kind: 'anonymous' });
+describe('showUser', () => {
+  const user = {
+    displayName: ' huda ',
+    avatarUrl: null,
+    avatarData: null,
+    avatarFetchedAt: null,
+    avatarFailedAt: null,
+  };
+
+  function dataset(): DOMStringMap {
+    return {};
+  }
+
+  function root() {
+    const properties = new Map<string, string>([['--user-avatar', 'url("old")']]);
+    return {
+      properties,
+      dataset: dataset(),
+      style: {
+        setProperty: (name: string, value: string | null) => {
+          properties.set(name, value ?? '');
+        },
+        removeProperty: (name: string) => {
+          properties.delete(name);
+          return '';
+        },
+      },
+    };
+  }
+
+  it('draws the initial when the user has no avatar, and marks the page signed in', () => {
+    const target = root();
+    showUser(target, user);
+    expect(Object.fromEntries(target.properties)).toEqual({ '--user-initial': '"H"' });
+    expect(target.dataset['user']).toBe('signed-in');
   });
-  it('maps a ready cached user to signed-in', () => {
-    const s = storage({
-      [CACHED_USER_STORAGE_KEY]: JSON.stringify({
-        displayName: 'أ',
-        avatarUrl: null,
-        avatarData: null,
-        avatarFailedAt: null,
-      }),
+
+  it('draws the avatar in place of the initial when one is cached', () => {
+    const target = root();
+    showUser(target, { ...user, avatarData: 'data:image/webp;base64,AAAA' });
+    expect(Object.fromEntries(target.properties)).toEqual({
+      '--user-avatar': 'url("data:image/webp;base64,AAAA")',
     });
-    const state = stateFromHint(() => s, 'signed-in');
-    expect(state.kind).toBe('signed-in');
-  });
-  it('maps an absent or unready user to loading', () => {
-    expect(stateFromHint(() => storage(), 'anything')).toEqual({ kind: 'loading' });
-  });
-  it('maps storage the browser blocks to loading instead of throwing', () => {
-    expect(stateFromHint(() => undefined, 'loading')).toEqual({ kind: 'loading' });
   });
 });

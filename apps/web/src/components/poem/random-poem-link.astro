@@ -1,0 +1,86 @@
+---
+import { Loader2 } from 'lucide-react';
+
+import { Icon } from '@/components/ui/icon';
+import { textLinkVariants } from '@/components/ui/text-link';
+import { cn } from '@/lib/class-names';
+import { pathForLocale, pageLocale } from '@/lib/i18n/locales';
+import { messagesFor } from '@/lib/i18n/messages';
+
+const locale = pageLocale(Astro.locals);
+const layout = messagesFor(locale).layout;
+---
+
+<a
+  href={pathForLocale(locale, '/poems/random')}
+  data-random-poem
+  data-locale={locale}
+  class={cn(textLinkVariants({ variant: 'nav' }), '-ms-2 px-2 whitespace-nowrap sm:-ms-3 sm:px-3')}
+>
+  <span data-status="idle">{layout.randomPoem}</span>
+  <span data-status="loading" hidden class="relative inline-grid place-items-center">
+    <span class="invisible">{layout.randomPoem}</span>
+    <Icon icon={Loader2} size="sm" className="absolute motion-safe:animate-spin" />
+    <span class="sr-only">{layout.randomPoem}</span>
+  </span>
+  <span data-status="error" hidden class="text-danger">
+    {layout.randomPoemFailed}
+  </span>
+</a>
+<span
+  role="status"
+  data-random-poem-status
+  data-failed={layout.randomPoemFailed}
+  class="sr-only"
+></span>
+
+<script>
+  import { isPlainClick } from '@/components/is-plain-click';
+  import { trackEvent } from '@/lib/analytics/track-event';
+  import { WEB_API_PROXY_PREFIX } from '@/lib/api/browser-client';
+  import { fetchRandomPoemSlug } from '@/lib/api/random-poem';
+  import { findTranslatedLocale, localePath } from '@/lib/i18n/locales';
+  import { reportError } from '@/lib/observability/report-error';
+  import { poemUrl } from '@/lib/urls';
+
+  type Status = 'idle' | 'loading' | 'error';
+
+  const link = document.querySelector<HTMLAnchorElement>('[data-random-poem]');
+  const region = document.querySelector<HTMLElement>('[data-random-poem-status]');
+  if (link && region) {
+    const locale = findTranslatedLocale(link.dataset['locale']);
+    let status: Status = 'idle';
+    const show = (next: Status) => {
+      status = next;
+      for (const part of link.querySelectorAll<HTMLElement>('[data-status]')) {
+        part.hidden = part.dataset['status'] !== next;
+      }
+      region.textContent = next === 'error' ? (region.dataset['failed'] ?? '') : '';
+    };
+
+    window.addEventListener('pageshow', (event) => {
+      if (event.persisted) show('idle');
+    });
+
+    link.addEventListener('click', (event) => {
+      if (!isPlainClick(event)) return;
+      event.preventDefault();
+      if (status === 'loading') return;
+      trackEvent('random_poem');
+      show('loading');
+      void fetchRandomPoemSlug(WEB_API_PROXY_PREFIX).then((result) => {
+        if (result.isErr()) {
+          console.error('fetchRandomPoemSlug failed', result.error);
+          reportError('fetchRandomPoemSlug failed', result.error, {
+            feature: 'random-poem',
+            tags: { surface: 'client', error_kind: result.error.kind },
+          });
+          show('error');
+          return;
+        }
+        const path = poemUrl(result.value);
+        window.location.href = locale === null ? path : localePath(locale, path);
+      });
+    });
+  }
+</script>

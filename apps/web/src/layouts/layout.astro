@@ -1,8 +1,8 @@
 ---
 import { Font } from 'astro:assets';
 import Breadcrumbs from '@/components/layout/breadcrumbs.astro';
-import { ConsentBanner } from '@/components/layout/consent-banner';
-import { Footer } from '@/components/layout/footer';
+import ConsentBanner from '@/components/layout/consent-banner.astro';
+import Footer from '@/components/layout/footer.astro';
 import InAppBrowserInit from '@/components/layout/in-app-browser-init.astro';
 import ModuleReloadRecovery from '@/components/layout/module-reload-recovery.astro';
 import Nav from '@/components/layout/nav.astro';
@@ -15,7 +15,7 @@ import LayoutDebug from '@/components/layout/layout-debug.astro';
 import { NEW_TAB_NOTE_ID } from '@/components/ui/new-tab';
 import { IS_DEV, IS_RELEASE } from '@/env';
 import { otherLocales } from '@/lib/i18n/alternates';
-import { localeParam, pageLocale } from '@/lib/i18n/locales';
+import { pageLocale } from '@/lib/i18n/locales';
 import { messagesFor } from '@/lib/i18n/messages';
 import { DEFAULT_LOCALE, LOCALES } from '@qafiyah/config';
 import { CURRENT_SPONSOR } from '@/lib/sponsorship/sponsor';
@@ -27,9 +27,10 @@ import '@/styles/globals.css';
 interface Props extends SeoProps {
   bare?: boolean;
   crumbItems?: readonly Breadcrumb[] | undefined;
+  preloadPoemFont?: boolean;
 }
 
-const { bare = false, crumbItems, ...seo } = Astro.props;
+const { bare = false, crumbItems, preloadPoemFont = false, ...seo } = Astro.props;
 
 const htmlClass = IS_DEV ? 'debug-screens' : '';
 const locale = pageLocale(Astro.locals);
@@ -50,12 +51,12 @@ const layout = messagesFor(locale).layout;
     <ModuleReloadRecovery />
     <SEO {...seo} />
     <Font cssVariable="--font-plex" preload={[{ weight: 400 }]} />
-    {locale === DEFAULT_LOCALE && (
+    {preloadPoemFont && locale === DEFAULT_LOCALE && (
       <link rel="preload" href={naskhUrl} as="font" type="font/woff2" crossorigin />
     )}
     <Font
       cssVariable="--font-source-serif"
-      preload={locale !== DEFAULT_LOCALE && [{ weight: 400 }]}
+      preload={preloadPoemFont && locale !== DEFAULT_LOCALE && [{ weight: 400 }]}
     />
     {IS_RELEASE && <GoogleAnalytics />}
     <SettingsInit />
@@ -99,12 +100,8 @@ const layout = messagesFor(locale).layout;
           <Breadcrumbs items={crumbItems} />
         </div>
       )}
-      <Footer
-        client:idle
-        locales={otherLocales(seo.alternates ?? [], locale)}
-        {...localeParam(locale)}
-      />
-      <ConsentBanner client:idle {...localeParam(locale)} />
+      <Footer locales={otherLocales(seo.alternates ?? [], locale)} />
+      <ConsentBanner />
       <span id={NEW_TAB_NOTE_ID} hidden>
         {layout.opensInNewTab}
       </span>
