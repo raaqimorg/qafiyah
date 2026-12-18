@@ -1,5 +1,7 @@
+import { API_KEY_HEADER } from '@qafiyah/config';
+
 import { FIXTURE_POET } from '../fixtures';
-import { MCP, WEB } from '../target';
+import { API, API_KEY, MCP, WEB } from '../target';
 
 import type { LimitBurst } from '../types';
 
@@ -44,6 +46,15 @@ export const limitBursts: readonly LimitBurst[] = [
     count: 100,
     verifiedBot: true,
     expect: 'unlimited',
+  },
+  {
+    note: 'more than ten open connections from one client to the api host are limited with Retry-After',
+    url: `${API}/v1/search?query=${encodeURIComponent('حب')}&sections=poems`,
+    host: 'api',
+    headers: API_KEY === undefined ? {} : { [API_KEY_HEADER]: API_KEY },
+    count: 60,
+    verifiedBot: false,
+    expect: 'limited',
   },
   {
     note: 'rapid MCP calls from one client are limited with Retry-After, never 5xx',

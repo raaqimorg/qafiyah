@@ -178,9 +178,11 @@ function selectLocation(locations: readonly Location[], path: string): Location 
 }
 
 const NAMED_LOCATIONS_REACHED_ELSEWHERE: Readonly<Record<string, string>> = {
-  '@astro': 'the fallback of every page location, so every page probe reaches it',
-  '@rate_limited': 'the 429 page, reached by the limited bursts in probes/page-cache.ts',
-  '@earlier_assets':
+  'web @astro': 'the fallback of every page location, so every page probe reaches it',
+  'web @rate_limited': 'the 429 page, reached by the limited web bursts in probes/page-cache.ts',
+  'api @rate_limited': 'the 429 page, reached by the limited api burst in probes/page-cache.ts',
+  'mcp @rate_limited': 'the 429 page, reached by the limited MCP burst in probes/page-cache.ts',
+  'web @earlier_assets':
     "serves the previous build's assets after a deploy; a stack run has no previous build, so the missing-asset probe covers only its fall-through",
 };
 
@@ -248,10 +250,22 @@ describe('smoke coverage', () => {
     }
     const unreached = locations
       .filter((l) =>
-        l.modifier === '@' ? !(l.argument in NAMED_LOCATIONS_REACHED_ELSEWHERE) : !reached.has(l)
+        l.modifier === '@'
+          ? !(`${l.host} ${l.argument}` in NAMED_LOCATIONS_REACHED_ELSEWHERE)
+          : !reached.has(l)
       )
       .map((l) => `${l.host} line ${l.line}: location ${l.modifier} ${l.argument}`);
     expect(locations.length).toBeGreaterThan(15);
+    const limitedHosts = new Set(
+      limitBursts
+        .filter((b) => b.expect === 'limited')
+        .map((b) => b.host ?? hostOf(b.url, undefined))
+    );
+    const unbacked = Object.keys(NAMED_LOCATIONS_REACHED_ELSEWHERE)
+      .filter((key) => key.endsWith(' @rate_limited'))
+      .map((key) => key.split(' ')[0] as Host)
+      .filter((host) => !limitedHosts.has(host));
+    expect(unbacked).toEqual([]);
     expect(unreached).toEqual([]);
   });
 
