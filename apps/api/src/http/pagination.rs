@@ -215,6 +215,7 @@ pub struct OffsetCursor<const PAGE_SIZE: u32>(u32);
 impl<const PAGE_SIZE: u32> OffsetCursor<PAGE_SIZE> {
     pub fn parse(raw: &str) -> Result<Self, String> {
         decode_offset_cursor(raw)
+            .filter(|offset| offset % PAGE_SIZE == 0)
             .filter(|offset| offset.saturating_add(PAGE_SIZE) <= MAX_SEARCH_RESULT_COUNT)
             .map(Self)
             .ok_or_else(|| NOT_A_CURSOR.to_string())
@@ -449,5 +450,20 @@ mod tests {
         assert_eq!(OffsetCursor::<20>::parse(&past).unwrap_err(), NOT_A_CURSOR);
         let poems = encode_cursor(Cursor::After(1));
         assert!(OffsetCursor::<20>::parse(&poems).is_err());
+    }
+
+    #[test]
+    fn a_search_cursor_lands_on_the_start_of_a_page() {
+        assert_eq!(
+            OffsetCursor::<20>::parse(&encode_offset_cursor(40))
+                .unwrap()
+                .offset(),
+            40
+        );
+        let between = encode_offset_cursor(7);
+        assert_eq!(
+            OffsetCursor::<20>::parse(&between).unwrap_err(),
+            NOT_A_CURSOR
+        );
     }
 }

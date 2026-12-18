@@ -376,8 +376,8 @@ export const searchCursorShapeProbes: readonly Probe[] = [
   },
   {
     url: searchUrl({ query: QUERY_AR, poemsCursor: offsetCursor(7) }),
-    expect: 200,
-    note: 'offset off the page grid',
+    expect: 400,
+    note: 'an offset between two pages is not a cursor any page gave out',
   },
 ];
 
