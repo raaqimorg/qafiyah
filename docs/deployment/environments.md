@@ -82,10 +82,11 @@ The gateway's WAF still runs in `DetectionOnly` (`services.md`). So these rules 
 
 The rate limiting rule is a flood guard far above what a visitor sends:
 
-- A client address that sends more than 100 counted requests in 10 seconds is blocked for 10 seconds with Cloudflare's own `429` (error 1015).
-- It does not count `/_astro/*`, `/cdn-cgi/*`, or `/poets/*/avatar.webp`, which Cloudflare serves from its cache. So a page costs about 3 counted requests: the document, and `/api/me` twice.
-- On 2026-10-09, a first visit sent 26 requests, and 20 of them were `/_astro/` files. Before the exclusion, four visitors behind one address could trip the rule.
-- 100 is about twice what a fast reader sends, and equals the free plan's per second request limit for 10 seconds. A premium or enterprise key at its full per second request limit can trip it.
+- A client address that sends more than 60 counted requests in 10 seconds is blocked for 10 seconds with Cloudflare's own `429` (error 1015).
+- It does not count `/_astro/*`, `/cdn-cgi/*`, or `/poets/*/avatar.webp`, which Cloudflare serves from its cache. Cloudflare's own cache hits on other paths still count, because the Free plan cannot skip them.
+- On 2026-12-18, a headless browser on the dev stack clicked through 120 pages. A page cost 2 counted requests on average (the document and `/api/me`), 1 when the browser had the page cached, and 4 at most (the search page). A first visit cost 3 counted requests out of 40, and the other 37 were excluded files. A submitted search costs 2, and typing costs nothing.
+- A reader sends 4 to 20 counted requests in 10 seconds, and someone who clicks as fast as possible about 40. So 60 leaves room for several readers behind one shared address, such as a mobile carrier or an office.
+- An API key can trip it: the free plan's per second request limit is 100 requests in 10 seconds, and premium and enterprise allow more. The MCP server cannot, because it calls the API inside the server.
 - On the Free plan, the rule can match only the path and the verified bot flag. So it cannot tell `qafiyah.com` from `api.qafiyah.com`.
 - Verified bots are exempt, and each Cloudflare data center keeps its own count. A request that a custom rule blocked does not count.
 - A full `bun run smoke:prod` from one address can trip it.
