@@ -1,83 +1,64 @@
 ---
 import CodeBlock from '@/components/prose/code-block.astro';
-import ApiExample from '@/components/prose/api-example/ar.astro';
-import RateLimits from '@/components/prose/rate-limits/ar.astro';
-import { buttonVariants } from '@/components/ui/button';
 import { NEW_TAB_LINK, NewTabIcon } from '@/components/ui/new-tab';
 import { textLinkVariants } from '@/components/ui/text-link';
 import {
   API_DOCS_URL,
-  CLAUDE_CODE_COMMAND,
+  API_EXAMPLE_COMMAND,
   LLMS_URL,
   OPENAPI_URL,
+  PLAN_REQUEST_LIMITS,
 } from '@/components/prose/developer-docs';
+import { formatArabicNumber } from '@/lib/arabic';
 import { HEADING, PROSE } from '@/styles/design-tokens';
-import { cn } from '@/lib/class-names';
 import { PRODUCTION_MCP_URL } from '@qafiyah/config';
+
+const [anonymous, free] = PLAN_REQUEST_LIMITS;
+const limits = `${formatArabicNumber(anonymous.hourlyRequestLimit)} طلبا في الساعة بلا مفتاح، و${formatArabicNumber(free.hourlyRequestLimit)}`;
 ---
 
 <header class="flex flex-col gap-4">
   <h1 class={HEADING.page}>للمطورين</h1>
   <p class={PROSE.paragraph}>
-    ترجع واجهة قافية البرمجية بيانات <bdi>JSON</bdi> للقصائد والشعراء والبحور والقوافي والأغراض
-    والعصور والدواوين والبحث.
+    اقرأ فهرس قافية من برامجك عبر الواجهة البرمجية، أو من مساعدات الذكاء الاصطناعي عبر خادم{' '}
+    <bdi>MCP</bdi>.
   </p>
-  <div class="flex flex-wrap items-center gap-4 text-caption">
-    <a href="/login" rel="nofollow" class={buttonVariants({ size: 'lg', wrap: true })}>
-      احصل على مفتاح
+</header>
+
+<section class="flex flex-col gap-4" aria-labelledby="dev-api">
+  <h2 id="dev-api" class={HEADING.section}>
+    الواجهة البرمجية
+  </h2>
+  <CodeBlock code={API_EXAMPLE_COMMAND} label="مثال أمر الطلب" />
+  <p class={PROSE.caption}>
+    {limits}{' '}
+    <a href="/login" rel="nofollow" class={textLinkVariants()}>
+      بمفتاح مجاني
     </a>
+    .
+  </p>
+  <p class="flex flex-wrap items-center gap-4 text-caption">
     <a href={API_DOCS_URL} {...NEW_TAB_LINK} class={textLinkVariants()}>
-      التوثيق الكامل
+      التوثيق
       <NewTabIcon />
     </a>
     <a href={OPENAPI_URL} {...NEW_TAB_LINK} class={textLinkVariants()}>
-      مواصفات <bdi>OpenAPI</bdi>
+      <bdi>OpenAPI</bdi>
       <NewTabIcon />
     </a>
     <a href={LLMS_URL} {...NEW_TAB_LINK} class={textLinkVariants()}>
       <bdi dir="ltr">llms.txt</bdi>
       <NewTabIcon />
     </a>
-  </div>
-</header>
-
-<section class="flex flex-col gap-4" aria-labelledby="dev-example">
-  <h2 id="dev-example" class={HEADING.section}>
-    مثال
-  </h2>
-  <ApiExample class={PROSE.paragraph} />
-</section>
-
-<section class="flex flex-col gap-4" aria-labelledby="dev-limits">
-  <h2 id="dev-limits" class={HEADING.section}>
-    حدود الاستخدام
-  </h2>
-  <RateLimits class={PROSE.body} />
+  </p>
 </section>
 
 <section class="flex flex-col gap-4" aria-labelledby="dev-mcp">
   <h2 id="dev-mcp" class={HEADING.section}>
-    لمساعدات الذكاء الاصطناعي (<bdi>MCP</bdi>)
+    خادم <bdi>MCP</bdi>
   </h2>
-  <p class={PROSE.paragraph}>
-    يتيح خادم <bdi>MCP</bdi> لمساعدات الذكاء الاصطناعي البحث في قافية. والخادم للقراءة فقط، ولا
-    يحتاج إلى مفتاح.
-  </p>
   <CodeBlock code={PRODUCTION_MCP_URL} label="عنوان الخادم" />
-  <ul class={cn(PROSE.paragraph, PROSE.list, 'list-disc')}>
-    <li>
-      في <bdi>Claude</bdi>: أضف موصلا مخصصا (<bdi>Custom connector</bdi>) بهذا العنوان.
-    </li>
-    <li>
-      في <bdi>ChatGPT</bdi>: أضف موصلا (<bdi>Connector</bdi>) بهذا العنوان.
-    </li>
-    <li>
-      في <bdi>Cursor</bdi>: أضف الخادم إلى ملف <code dir="ltr">mcp.json</code>، والعنوان في الحقل
-      <code dir="ltr">url</code>.
-    </li>
-    <li>
-      في <bdi>Claude Code</bdi>: شغل هذا الأمر.
-    </li>
-  </ul>
-  <CodeBlock code={CLAUDE_CODE_COMMAND} label="أمر إضافة الخادم" />
+  <p class={PROSE.caption}>
+    أضفه موصلا في <bdi>Claude</bdi> أو <bdi>ChatGPT</bdi> أو <bdi>Cursor</bdi>، ولا يحتاج إلى مفتاح.
+  </p>
 </section>

@@ -1,81 +1,61 @@
 ---
 import CodeBlock from '@/components/prose/code-block.astro';
-import ApiExample from '@/components/prose/api-example/en.astro';
-import RateLimits from '@/components/prose/rate-limits/en.astro';
-import { buttonVariants } from '@/components/ui/button';
 import { NEW_TAB_LINK, NewTabIcon } from '@/components/ui/new-tab';
 import { textLinkVariants } from '@/components/ui/text-link';
 import {
   API_DOCS_URL,
-  CLAUDE_CODE_COMMAND,
+  API_EXAMPLE_COMMAND,
   LLMS_URL,
   OPENAPI_URL,
+  PLAN_REQUEST_LIMITS,
 } from '@/components/prose/developer-docs';
-import { HEADING, PROSE } from '@/styles/design-tokens';
 import { pathForLocale } from '@/lib/i18n/locales';
-import { cn } from '@/lib/class-names';
+import { HEADING, PROSE } from '@/styles/design-tokens';
 import { PRODUCTION_MCP_URL } from '@qafiyah/config';
+
+const [anonymous, free] = PLAN_REQUEST_LIMITS;
 ---
 
 <header class="flex flex-col gap-4">
   <h1 class={HEADING.page}>For developers</h1>
   <p class={PROSE.paragraph}>
-    The Qafiyah API returns JSON for poems, poets, meters, rhymes, themes, eras, collections, and
-    search.
+    Read the Qafiyah catalog from your code through the API, or from AI assistants through the MCP
+    server.
   </p>
-  <div class="flex flex-wrap items-center gap-4 text-caption">
-    <a
-      href={pathForLocale('en', '/login')}
-      rel="nofollow"
-      class={buttonVariants({ size: 'lg', wrap: true })}
-    >
-      Get a key
+</header>
+
+<section class="flex flex-col gap-4" aria-labelledby="dev-api">
+  <h2 id="dev-api" class={HEADING.section}>
+    API
+  </h2>
+  <CodeBlock code={API_EXAMPLE_COMMAND} label="Example request command" />
+  <p class={PROSE.caption}>
+    {anonymous.hourlyRequestLimit} requests an hour without a key, {free.hourlyRequestLimit}{' '}
+    <a href={pathForLocale('en', '/login')} rel="nofollow" class={textLinkVariants()}>
+      with a free key
     </a>
+    .
+  </p>
+  <p class="flex flex-wrap items-center gap-4 text-caption">
     <a href={API_DOCS_URL} {...NEW_TAB_LINK} class={textLinkVariants()}>
-      Full documentation
+      Docs
       <NewTabIcon />
     </a>
     <a href={OPENAPI_URL} {...NEW_TAB_LINK} class={textLinkVariants()}>
-      OpenAPI specification
+      OpenAPI
       <NewTabIcon />
     </a>
     <a href={LLMS_URL} {...NEW_TAB_LINK} class={textLinkVariants()}>
       llms.txt
       <NewTabIcon />
     </a>
-  </div>
-</header>
-
-<section class="flex flex-col gap-4" aria-labelledby="dev-example">
-  <h2 id="dev-example" class={HEADING.section}>
-    Example
-  </h2>
-  <ApiExample class={PROSE.paragraph} />
-</section>
-
-<section class="flex flex-col gap-4" aria-labelledby="dev-limits">
-  <h2 id="dev-limits" class={HEADING.section}>
-    Usage limits
-  </h2>
-  <RateLimits class={PROSE.body} />
+  </p>
 </section>
 
 <section class="flex flex-col gap-4" aria-labelledby="dev-mcp">
   <h2 id="dev-mcp" class={HEADING.section}>
-    For AI assistants (MCP)
+    MCP server
   </h2>
-  <p class={PROSE.paragraph}>
-    The MCP server lets AI assistants search Qafiyah. The server is read only and needs no key.
-  </p>
   <CodeBlock code={PRODUCTION_MCP_URL} label="Server address" />
-  <ul class={cn(PROSE.paragraph, PROSE.list, 'list-disc')}>
-    <li>In Claude: add a custom connector with this address.</li>
-    <li>In ChatGPT: add a connector with this address.</li>
-    <li>
-      In Cursor: add the server to the <code>mcp.json</code> file, with the address in the
-      <code>url</code> field.
-    </li>
-    <li>In Claude Code: run this command.</li>
-  </ul>
-  <CodeBlock code={CLAUDE_CODE_COMMAND} label="Command to add the server" />
+  <p class={PROSE.caption}>Add it as a connector in Claude, ChatGPT, or Cursor. It needs no key.</p>
 </section>
