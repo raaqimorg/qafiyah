@@ -11,38 +11,65 @@ const META = {
 };
 
 describe('en.poem.metaDescription', () => {
-  it('names the verse count, poet, meter, and rhyme, and leaves out an opening that repeats the title', () => {
+  it('names the verse count, poet, and meter, and leaves out an opening that repeats the title', () => {
     expect(
-      en.poem.metaDescription({ ...META, meter: 'Tawil', rhyme: 'Lam', opening: 'Halt and weep' })
+      en.poem.metaDescription({
+        ...META,
+        meter: 'Tawil',
+        rhyme: 'Lam',
+        opening: 'Halt and weep - for the memory of a love',
+        openingPart: 'Halt and weep',
+      })
     ).toBe(
-      'Halt and weep: a poem of 80 verses by Imru al-Qais in the Tawil meter, rhyming on Lam, translated from the Arabic.'
+      'Halt and weep: a poem of 80 verses by Imru al-Qais in the Tawil meter, translated from the Arabic.'
     );
   });
 
-  it('adds the opening when it differs from the title', () => {
-    expect(en.poem.metaDescription({ ...META, opening: 'Friends, stop here' })).toBe(
+  it('adds the first part of the opening when it differs from the title', () => {
+    expect(
+      en.poem.metaDescription({
+        ...META,
+        opening: 'Friends, stop here - and weep with me',
+        openingPart: 'Friends, stop here',
+      })
+    ).toBe(
       'Halt and weep: a poem of 80 verses by Imru al-Qais, translated from the Arabic. It opens: Friends, stop here'
     );
   });
 
   it('drops the end punctuation of a title before the colon', () => {
-    expect(en.poem.metaDescription({ ...META, title: 'Follow me.', opening: '' })).toBe(
-      'Follow me: a poem of 80 verses by Imru al-Qais, translated from the Arabic.'
-    );
     expect(
-      en.poem.metaDescription({ ...META, title: 'Why do tears keep flowing?', opening: '' })
+      en.poem.metaDescription({ ...META, title: 'Follow me.', opening: '', openingPart: '' })
+    ).toBe('Follow me: a poem of 80 verses by Imru al-Qais, translated from the Arabic.');
+    expect(
+      en.poem.metaDescription({
+        ...META,
+        title: 'Why do tears keep flowing?',
+        opening: '',
+        openingPart: '',
+      })
     ).toBe(
       'Why do tears keep flowing: a poem of 80 verses by Imru al-Qais, translated from the Arabic.'
     );
   });
 
   it('leaves out an opening that matches the title apart from punctuation', () => {
-    expect(en.poem.metaDescription({ ...META, title: 'Follow me.', opening: 'Follow me' })).toBe(
-      'Follow me: a poem of 80 verses by Imru al-Qais, translated from the Arabic.'
-    );
-    expect(en.poem.metaDescription({ ...META, title: 'Follow me', opening: 'Follow me,' })).toBe(
-      'Follow me: a poem of 80 verses by Imru al-Qais, translated from the Arabic.'
-    );
+    expect(
+      en.poem.metaDescription({
+        ...META,
+        title: 'Follow me.',
+        opening: 'Follow me',
+        openingPart: 'Follow me',
+      })
+    ).toBe('Follow me: a poem of 80 verses by Imru al-Qais, translated from the Arabic.');
+    expect(
+      en.poem.metaDescription({
+        ...META,
+        title: 'Follow me',
+        opening: 'Follow me,',
+        openingPart: 'Follow me,',
+      })
+    ).toBe('Follow me: a poem of 80 verses by Imru al-Qais, translated from the Arabic.');
   });
 });
 
