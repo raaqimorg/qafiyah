@@ -26,11 +26,11 @@ These departures are not approved yet. A full scan found them on 2026-09-24. The
 - **Normal approach:** keep a search server. The local scale test on 2026-12-12 measured Elasticsearch at about 222 searches a second with 3 CPUs and 1.1 GiB, and Tantivy at about 285 with 4 CPUs and at most 512 MiB.
 - **Status:** Needs review
 
-### The API uses mimalloc
+### The API and the search indexer use mimalloc
 
-- **What:** `apps/api/src/main.rs` sets `mimalloc::MiMalloc` as the global allocator.
-- **Where:** `apps/api/src/main.rs`, `apps/api/Cargo.toml`
-- **Why it's unusual:** Rust apps keep the system allocator. On the Alpine (musl) image, Tantivy searches on 4 threads served 16 searches a second at 64 connections with musl's allocator and about 200 with mimalloc, on the same index and limits.
+- **What:** `apps/api/src/main.rs` and `apps/search-indexer/src/main.rs` set `mimalloc::MiMalloc` as the global allocator.
+- **Where:** `apps/api/src/main.rs`, `apps/api/Cargo.toml`, `apps/search-indexer/src/main.rs`, `apps/search-indexer/Cargo.toml`
+- **Why it's unusual:** Rust apps keep the system allocator. On the Alpine (musl) image, Tantivy searches on 4 threads served 16 searches a second at 64 connections with musl's allocator and about 200 with mimalloc, on the same index and limits. In the indexer, building documents on 10 threads took 10.7 s with musl's allocator, slower than 4.9 s on one thread, and 0.94 s with mimalloc.
 - **Normal approach:** the system allocator, or a glibc base image.
 - **Status:** Needs review
 

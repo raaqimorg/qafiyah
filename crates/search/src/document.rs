@@ -1,3 +1,5 @@
+use std::collections::HashMap;
+
 use serde::{Deserialize, Serialize};
 use tantivy::TantivyDocument;
 use tantivy::tokenizer::{PreTokenizedString, Token as TantivyToken};
@@ -84,30 +86,34 @@ fn add_text(
     text: &str,
     analysis: &Analysis,
     stems: &dyn DictionaryStems,
-) {
-    let tokens: Vec<TantivyToken> = match field.analyzed {
-        Analyzed::Text(analyzer) => analysis
-            .analyze(analyzer, text, stems)
-            .into_iter()
-            .map(|token| TantivyToken {
-                offset_from: token.start_byte,
-                offset_to: token.end_byte,
-                position: token.position,
-                text: token.text,
-                position_length: 1,
-            })
-            .collect(),
+) -> Vec<(usize, usize)> {
+    let (tokens, spans): (Vec<TantivyToken>, Vec<(usize, usize)>) = match field.analyzed {
+        Analyzed::Text(analyzer) => {
+            let (tokens, spans) = analysis.analyze_with_spans(analyzer, text, stems);
+            let tokens = tokens
+                .into_iter()
+                .map(|token| TantivyToken {
+                    offset_from: token.start_byte,
+                    offset_to: token.end_byte,
+                    position: token.position,
+                    text: token.text,
+                    position_length: 1,
+                })
+                .collect();
+            (tokens, spans)
+        }
         Analyzed::WholeValue(normalizer) => {
             if text.chars().count() > WHOLE_VALUE_MAX_CHARACTERS {
-                return;
+                return Vec::new();
             }
-            vec![TantivyToken {
+            let token = TantivyToken {
                 offset_from: 0,
                 offset_to: text.len(),
                 position: 0,
                 text: analysis.normalize(normalizer, text),
                 position_length: 1,
-            }]
+            };
+            (vec![token], Vec::new())
         }
     };
     document.add_pre_tokenized_text(
@@ -117,6 +123,7 @@ fn add_text(
             tokens,
         },
     );
+    spans
 }
 
 pub fn poem_document(
@@ -152,13 +159,17 @@ pub fn poem_document(
     ] {
         add_text(&mut document, field, &poem.title, analysis, stems);
     }
+    let mut content_spans = HashMap::new();
     for field in [
         fields.content,
         fields.content_hamza_kept,
         fields.content_hamza_spelled,
         fields.content_stemmed,
     ] {
-        add_text(&mut document, field, &poem.stored.content, analysis, stems);
+        let spans = add_text(&mut document, field, &poem.stored.content, analysis, stems);
+        if let Analyzed::Text(analyzer) = field.analyzed {
+            content_spans.insert(analyzer, spans);
+        }
     }
     for field in [
         fields.poet_name,
@@ -173,23 +184,35 @@ pub fn poem_document(
     }
     for (field, text) in [
         (fields.title_en, &poem.title_en),
-        (fields.content_en, &poem.stored.content_en),
         (fields.poet_name_en, &poem.poet_name_en),
     ] {
         add_text(&mut document, field, text, analysis, stems);
     }
+    let content_en_spans = add_text(
+        &mut document,
+        fields.content_en,
+        &poem.stored.content_en,
+        analysis,
+        stems,
+    );
+
     for PositionCount { text, count } in fields.position_counts {
         document.add_u64(
             count,
             position_count(text, &poem.poet_name, analysis, stems),
         );
     }
-    let normalized = analysis.token_spans(Analyzer::Normalized, &poem.stored.content);
+    let mut spans_of = |analyzer: Analyzer, text: &str| {
+        content_spans
+            .remove(&analyzer)
+            .unwrap_or_else(|| analysis.token_spans(analyzer, text))
+    };
+    let normalized = spans_of(Analyzer::Normalized, &poem.stored.content);
     for (field, analyzer) in [
         (fields.content_stemmed_spans, Analyzer::Stemmed),
         (fields.content_hamza_kept_spans, Analyzer::HamzaKept),
     ] {
-        let own = analysis.token_spans(analyzer, &poem.stored.content);
+        let own = spans_of(analyzer, &poem.stored.content);
         let stored = if own == normalized {
             Vec::new()
         } else {
@@ -200,7 +223,12 @@ pub fn poem_document(
     document.add_bytes(fields.content_spans, &encode_spans(&normalized));
     document.add_bytes(
         fields.content_en_spans,
-        &encode_spans(&analysis.token_spans(Analyzer::EnglishStemmed, &poem.stored.content_en)),
+        &encode_spans(&match fields.content_en.analyzed {
+            Analyzed::Text(Analyzer::EnglishStemmed) => content_en_spans,
+            Analyzed::Text(_) | Analyzed::WholeValue(_) => {
+                analysis.token_spans(Analyzer::EnglishStemmed, &poem.stored.content_en)
+            }
+        }),
     );
     document.add_text(
         fields.stored,

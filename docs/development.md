@@ -53,7 +53,7 @@ bun run db:reset --dump 0046_15_10_2026   # switch an existing database to it
 bun run db:reset                          # back to the sample
 ```
 
-A database keeps its data until `db:reset`, so `bun run dev` without `--dump` does not undo a full dump. A fresh full dump takes about 20 minutes on an Apple silicon laptop (0046): about 7 minutes to restore it, and about 12 minutes to build the search index. It also takes about 3.5 GB of disk.
+A database keeps its data until `db:reset`, so `bun run dev` without `--dump` does not undo a full dump. A fresh full dump takes about 12 minutes on an Apple silicon laptop: about 7 minutes to restore it (0046), and about 5 minutes to build the search index (0052, 10 cores). It also takes about 3.5 GB of disk.
 
 Default URLs:
 

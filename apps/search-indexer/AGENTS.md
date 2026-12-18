@@ -11,7 +11,7 @@ A search keeps seeing the old documents until the commit, so a reindex has no vi
 
 ## Shape
 
-- `main.rs` reads the environment, opens the Hunspell dictionary and a lazy Postgres connection, and runs `reindex::run`. It prints its progress and its result as log lines, then exits with 0.
+- `main.rs` reads the environment, opens the Hunspell dictionary (one Hunspell for each thread, and a cache of 2 million words) and a lazy Postgres connection, and runs `reindex::run`. `reindex.rs` builds each batch of documents on all cores with rayon, while it reads the next batch from Postgres. It prints its progress and its result as log lines, then exits with 0.
 - `reindex.rs` holds the job.
   - It skips the reindex when both index directories of the current index hash already hold documents, unless the reindex is forced. In that case, it never connects to Postgres.
   - Otherwise, it reindexes the poems, then the poets. It streams batches by an id cursor, and reports progress every 10,000 documents.

@@ -42,6 +42,8 @@ services:
   search-indexer:
     container_name: qafiyah-dev-search-indexer
     user: ${DEV_UID}:${DEV_GID}
+    cpus: 0
+    mem_limit: 2g
     build:
       context: .
       dockerfile: apps/search-indexer/Dockerfile
