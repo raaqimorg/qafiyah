@@ -218,7 +218,7 @@ The API serves search from a Tantivy index in the `qafiyah-search-index` volume.
 
 - The API has 2 CPUs and 512 MiB. It runs one search per CPU at a time. At these limits it served about 150 searches a second in the local load test, against a production peak of 5.2 a second in a week (2026-12-12).
 - The API mounts the volume read-write, because Tantivy's reader takes a lock file in the index directory. The API still runs with `read_only: true`.
-- A deploy or a reseed first tries to download a prebuilt index for the current dump from the bucket (`data/index/README.md`). When none matches, the indexer builds it on the server: about 14 minutes (834 seconds) for the full corpus at the indexer's 1 CPU and 512 MiB.
+- A deploy or a reseed downloads the prebuilt index for the current dump from the bucket (`data/index/README.md`). When none matches, it stops before it changes the API: run `bun run index:push <dump-folder>` from the same commit first. Production never reindexes.
 
 The indexer is a one-shot init job, and `api` waits for it. What it does and when it reindexes are in `apps/search-indexer/AGENTS.md`. To fix differences on a populated index, run `bun run reindex:prod`. It does a full reindex, and the API sees the new documents at the commit. The bare `bun run reindex` acts on dev. `.claude/skills/deploy/SKILL.md` has the ordered command.
 

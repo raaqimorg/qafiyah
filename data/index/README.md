@@ -1,6 +1,6 @@
 # Search Index Snapshots
 
-These are prebuilt Tantivy search indexes, one for each dump and version of the search analysis. A deploy or a reseed downloads one into the `qafiyah-search-index` volume, instead of building the index on the server.
+These are prebuilt Tantivy search indexes, one for each dump and version of the search analysis. A deploy or a reseed downloads one into the `qafiyah-search-index` volume. Production never builds the index.
 
 ## Where they are
 
@@ -28,4 +28,4 @@ It checks that the dev database holds that dump, builds the index on your machin
 
 ## Install (server)
 
-`bun run deploy` and `bun run db:reseed` run `scripts/data/index-install.sh`. It checks that the database holds the same dump, downloads the matching snapshot, unpacks it beside the live index, and swaps the directories in. When no snapshot matches, the search indexer builds the index on the server, as before.
+`bun run deploy` and `bun run db:reseed` run `scripts/data/index-install.sh`. It checks that the database holds the same dump, downloads the matching snapshot, unpacks it beside the live index, and swaps the directories in. When no snapshot matches, the deploy or the reseed stops before it changes the API or the database. Run `bun run index:push <dump-folder>` from the commit you deploy, then run it again.
