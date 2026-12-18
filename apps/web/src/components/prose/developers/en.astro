@@ -22,20 +22,6 @@ const [anonymous, free] = PLAN_REQUEST_LIMITS;
     Read the Qafiyah catalog from your code through the API, or from AI assistants through the MCP
     server.
   </p>
-</header>
-
-<section class="flex flex-col gap-4" aria-labelledby="dev-api">
-  <h2 id="dev-api" class={HEADING.section}>
-    API
-  </h2>
-  <CodeBlock code={API_EXAMPLE_COMMAND} label="Example request command" />
-  <p class={PROSE.caption}>
-    {anonymous.hourlyRequestLimit} requests an hour without a key, {free.hourlyRequestLimit}{' '}
-    <a href={pathForLocale('en', '/login')} rel="nofollow" class={textLinkVariants()}>
-      with a free key
-    </a>
-    .
-  </p>
   <p class="flex flex-wrap items-center gap-4 text-caption">
     <a href={API_DOCS_URL} {...NEW_TAB_LINK} class={textLinkVariants()}>
       Docs
@@ -49,6 +35,20 @@ const [anonymous, free] = PLAN_REQUEST_LIMITS;
       llms.txt
       <NewTabIcon />
     </a>
+  </p>
+</header>
+
+<section class="flex flex-col gap-4" aria-labelledby="dev-api">
+  <h2 id="dev-api" class={HEADING.section}>
+    API
+  </h2>
+  <CodeBlock code={API_EXAMPLE_COMMAND} label="Example request command" />
+  <p class={PROSE.caption}>
+    {anonymous.hourlyRequestLimit} requests an hour without a key, {free.hourlyRequestLimit}{' '}
+    <a href={pathForLocale('en', '/login')} rel="nofollow" class={textLinkVariants()}>
+      with a free key
+    </a>
+    .
   </p>
 </section>
 

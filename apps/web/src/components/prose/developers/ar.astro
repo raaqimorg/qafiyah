@@ -23,20 +23,6 @@ const limits = `${formatArabicNumber(anonymous.hourlyRequestLimit)} طلبا ف�
     اقرأ فهرس قافية من برامجك عبر الواجهة البرمجية، أو من مساعدات الذكاء الاصطناعي عبر خادم{' '}
     <bdi>MCP</bdi>.
   </p>
-</header>
-
-<section class="flex flex-col gap-4" aria-labelledby="dev-api">
-  <h2 id="dev-api" class={HEADING.section}>
-    الواجهة البرمجية
-  </h2>
-  <CodeBlock code={API_EXAMPLE_COMMAND} label="مثال أمر الطلب" />
-  <p class={PROSE.caption}>
-    {limits}{' '}
-    <a href="/login" rel="nofollow" class={textLinkVariants()}>
-      بمفتاح مجاني
-    </a>
-    .
-  </p>
   <p class="flex flex-wrap items-center gap-4 text-caption">
     <a href={API_DOCS_URL} {...NEW_TAB_LINK} class={textLinkVariants()}>
       التوثيق
@@ -50,6 +36,20 @@ const limits = `${formatArabicNumber(anonymous.hourlyRequestLimit)} طلبا ف�
       <bdi dir="ltr">llms.txt</bdi>
       <NewTabIcon />
     </a>
+  </p>
+</header>
+
+<section class="flex flex-col gap-4" aria-labelledby="dev-api">
+  <h2 id="dev-api" class={HEADING.section}>
+    الواجهة البرمجية
+  </h2>
+  <CodeBlock code={API_EXAMPLE_COMMAND} label="مثال أمر الطلب" />
+  <p class={PROSE.caption}>
+    {limits}{' '}
+    <a href="/login" rel="nofollow" class={textLinkVariants()}>
+      بمفتاح مجاني
+    </a>
+    .
   </p>
 </section>
 
