@@ -91,7 +91,7 @@ export function PoemCard({ result, position }: { result: PoemSearchResult; posit
             className="font-poem text-heading wrap-anywhere text-text"
             text={snippet}
           />
-          <div className="flex flex-wrap items-center justify-end gap-1">
+          <div className="flex flex-wrap items-center justify-start gap-1 rtl:justify-end">
             {knownTermName(meter) !== undefined && <Badge>{meter.name}</Badge>}
             {knownTermName(era) !== undefined && <Badge>{era.name}</Badge>}
           </div>

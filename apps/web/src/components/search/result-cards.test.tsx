@@ -149,7 +149,7 @@ describe('long values in a card', () => {
 
   it('wraps the badge row and lets one badge break inside the card', () => {
     const html = render('ar');
-    expect(html).toContain('flex flex-wrap items-center justify-end gap-1');
+    expect(html).toContain('flex flex-wrap items-center justify-start gap-1 rtl:justify-end');
     expect(html).toMatch(/<span class="[^"]*max-w-full[^"]*wrap-anywhere[^"]*">الطويل<\/span>/);
   });
 
