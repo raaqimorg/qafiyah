@@ -93,13 +93,13 @@ describe('PoemCard', () => {
     expect(title.split(' ')).toContain('min-h-0');
   });
 
-  it('sets the poet name close under the title, its touch area reaching up only to the title', () => {
+  it('sets the poet name 2 px under the title in every language, its touch area reaching up only to the title', () => {
     const html = render('ar');
-    expect(html).toMatch(/class="[^"]*\bgap-1\.5 rtl:gap-0\.5"><a /);
+    expect(html).toMatch(/class="[^"]*\bgap-0\.5"><a /);
     expect(html).not.toContain('pointer-coarse:gap-3.5');
     const poet = /<a href="[^"]*\/poets\/[^"]*" class="([^"]*)"/.exec(html)?.[1] ?? '';
-    expect(poet).toContain('pointer-coarse:before:-top-1.5');
-    expect(poet).toContain('rtl:pointer-coarse:before:-top-0.5');
+    expect(poet).toContain('pointer-coarse:before:-top-0.5');
+    expect(poet).not.toContain('rtl:pointer-coarse:before');
     expect(poet).toContain('pointer-coarse:before:-bottom-4');
   });
 
