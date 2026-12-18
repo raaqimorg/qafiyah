@@ -89,7 +89,7 @@ describe('PoemDisplay', () => {
     expect(article).not.toMatch(/text-end/);
   });
 
-  it('renders a two-part verse in the classical layout, first part right and second part left', () => {
+  it('renders a two-part verse in the two-part layout, first part right and second part left', () => {
     const { entries } = render([['صدر', 'عجز']]);
     expect(entries).toHaveLength(1);
     expect(entries[0]?.map((line) => line.text)).toEqual(['صدر', 'عجز']);

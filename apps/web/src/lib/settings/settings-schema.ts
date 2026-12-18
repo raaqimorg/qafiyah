@@ -2,7 +2,7 @@ import * as v from 'valibot';
 
 export const SETTINGS_STORAGE_KEY = 'qafiyah:settings';
 
-export const SETTINGS_VERSION = 1;
+export const SETTINGS_VERSION = 2;
 
 export type ColorScheme = 'system' | 'light' | 'dark';
 
@@ -43,18 +43,24 @@ export function parseSettings(raw: string | null): Settings {
 
   if (stored === null) return DEFAULT_SETTINGS;
 
+  const storedColorScheme = storedVersionOf(stored) >= 2 ? stored['colorScheme'] : stored['theme'];
+
   return {
-    colorScheme: pick(colorSchemeSchema, stored['theme'], DEFAULT_SETTINGS.colorScheme),
+    colorScheme: pick(colorSchemeSchema, storedColorScheme, DEFAULT_SETTINGS.colorScheme),
   };
 }
 
+function storedVersionOf(stored: StoredRecord): number {
+  return pick(v.pipe(v.number(), v.integer()), stored['v'], 0);
+}
+
 export function serializeSettings(raw: string | null, patch: Partial<Settings>): string {
-  const stored = toRecord(raw) ?? {};
-  const storedVersion = pick(v.pipe(v.number(), v.integer()), stored['v'], 0);
+  const { theme: _theme, ...stored } = toRecord(raw) ?? {};
+  const { colorScheme } = parseSettings(raw);
 
   return JSON.stringify({
     ...stored,
-    ...(patch.colorScheme === undefined ? {} : { theme: patch.colorScheme }),
-    v: Math.max(storedVersion, SETTINGS_VERSION),
+    colorScheme: patch.colorScheme ?? colorScheme,
+    v: Math.max(storedVersionOf(stored), SETTINGS_VERSION),
   });
 }

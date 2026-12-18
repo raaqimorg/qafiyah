@@ -196,9 +196,9 @@ These departures are not approved yet. A full scan found them on 2026-09-24. The
 
 ### The whole poem hydrates as a React island for the reading toolbar and a private `#h=` fragment
 
-- **What:** `PoemDisplay` renders the title, byline, and every verse as a `client:idle` island. The client-side needs are the reading toolbar (font size, spacing, and tashkeel, which reset on every load, the copy poem button, and the share sheet), the link on copied selections, the share button on selected verses, and highlighting from a homemade `#h=term1,term2` fragment.
+- **What:** `PoemDisplay` renders the title, byline, and every verse as a `client:idle` island. The client-side needs are the reading toolbar (font size, verse spacing, and diacritics, which reset on every load, the copy poem button, and the share sheet), the link on copied selections, the share button on selected verses, and highlighting from a homemade `#h=term1,term2` fragment.
 - **Where:** `apps/web/src/pages/poems/[slug].astro`, `apps/web/src/components/poem/poem-display.tsx`, `apps/web/src/components/poem/poem-toolbar.tsx`, `apps/web/src/lib/urls.ts`, `apps/web/src/lib/poems/highlight.ts`
-- **Why it's unusual:** the verses ship twice, as HTML and as serialized props. The scale is applied twice: an inline `fontSize` on every hemistich, and a `--poem-scale` variable.
+- **Why it's unusual:** the verses ship twice, as HTML and as serialized props. The scale is applied twice: an inline `fontSize` on every part, and a `--poem-scale` variable.
 - **Normal approach:** render the poem statically in Astro, and keep a small island for the toolbar. Highlight with Text Fragments (`#:~:text=`), or with a small script that uses the CSS Custom Highlight API.
 - **Status:** Needs review
 
@@ -542,7 +542,7 @@ The API is not only a thin database connector. The crate has no doc comments bey
   - A scalar for one id lets Postgres walk the `(facet, id)` partial index in id order, and stop at the page. `= ANY` walks every poem, and `IN` joins and sorts every match. The last page of one theme takes 9.8 ms, against 44.9 ms with `= ANY` (#142). Its middle page takes 5.0 ms, against 22.7 ms with `IN`.
   - Picking the page by id before joining poets and meters keeps the skipped rows inside that index. This makes deep pages 8 to 14 times faster.
   - `Uncached` stops Postgres from choosing a generic plan that cannot see the ids. With every list query cached, a rare combination reached 76 ms after 400 common runs on the same connections, and 4.4 ms at most with `Uncached` (#138). It is Diesel's documented extension point: a `QueryFragment` wrapper (as in its `Paginated` guide example) that calls `unsafe_to_cache_prepared`. Diesel itself does the same for `sql_query`. Planning every query instead (`plan_cache_mode = force_custom_plan`) made the five cached lookups of the poem detail 0.9 ms slower.
-  - The `*_stats` totals avoid a count of up to about 342,000 rows (the shown primaries in dump 0039) on every filtered or unfiltered page (#133, #135). A poem has exactly one value for each filter, so the rows add up exactly.
+  - The `*_stats` totals avoid a count of up to about 342,000 rows (the primaries that are not hidden, in dump 0039) on every filtered or unfiltered page (#133, #135). A poem has exactly one value for each filter, so the rows add up exactly.
   - They agree with a live count only while `refresh_taxonomy_stats()` has run since the last change to `poems`. These tests guard that: `a_single_term_total_from_the_stats_table_equals_a_live_count_of_primaries`, `a_total_over_several_values_of_one_filter_equals_a_live_count_of_primaries`, and `the_unfiltered_total_and_the_poem_count_equal_a_live_count_of_primaries`. `a_planner_sensitive_list_is_never_kept_as_a_prepared_statement` guards `Uncached`.
 - **Normal approach:** Diesel boxed queries, all cached, and a single `COUNT(*)` path.
 - **Date:** 2026-09-24, updated 2026-10-03
@@ -573,7 +573,7 @@ Paths are relative to `apps/web/src/` unless they start at the repo root.
 - **Where:** `components/poem/poem-display.tsx`, `components/poem/poem-copy.ts`, `components/share.tsx`, `lib/poems/poem-text.ts` (`SELECTED_VERSES_SHARE_MAX_LENGTH` and `SHARE_BUTTON_DELAY_MILLISECONDS` sit at the top of `poem-display.tsx`)
 - **Why:** issue #304 requests attribution so copied verses keep a link to their source. Most readers select and copy a few lines, and do not use the button. The link is the plain poem URL, with no highlight fragment. Issue #381 adds the share button:
   - The button is positioned inside the poem, so it scrolls with the page. A `ResizeObserver` on the verses places it again when the font size, the spacing, or the window changes the layout.
-  - Telegram refuses a share link of more than about 4,000 characters. That is about 700 Arabic letters with tashkeel, so the cap is 500.
+  - Telegram refuses a share link of more than about 4,000 characters. That is about 700 Arabic letters with diacritics, so the cap is 500.
 - **Normal approach:** copy the selected text without additions, and offer a separate control to copy an attributed quotation.
 - **Date:** 2026-10-15, updated 2026-10-23
 

@@ -120,7 +120,7 @@ describe('normalizeInput', () => {
 });
 
 describe('stripDiacritics', () => {
-  it('removes harakat and tatweel but keeps the letters', () => {
+  it('removes diacritics and tatweel but keeps the letters', () => {
     expect(stripDiacritics('المُتَنَبِّي')).toBe('المتنبي');
   });
 

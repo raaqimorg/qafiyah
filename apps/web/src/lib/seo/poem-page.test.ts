@@ -167,7 +167,7 @@ describe('buildPoemLayout', () => {
     expect(layout.title).toBe('البردة - المتنبي | قافية');
   });
 
-  it('describes the poem with meter, rhyme, verse count, and a tashkeel-free opening', () => {
+  it('describes the poem with meter, rhyme, verse count, and an opening without diacritics', () => {
     const layout = buildPoemLayout(basePoem, 'brda' as Parameters<typeof buildPoemLayout>[1]);
     expect(layout.description).toContain('الطويل');
     expect(layout.description).toContain('الراء');

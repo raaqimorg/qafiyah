@@ -16,7 +16,7 @@ export type SearchCompletion = {
   readonly poetResultCount: number;
 };
 
-type SearchCompletedEvent = {
+type SearchEvent = {
   readonly key: string;
   readonly properties: EventParams;
 };
@@ -35,7 +35,7 @@ function searchKey(completion: SearchCompletion): string {
   ]);
 }
 
-function searchCompletedProperties(completion: SearchCompletion): EventParams {
+function searchEventProperties(completion: SearchCompletion): EventParams {
   const hasResults = completion.poemResultCount + completion.poetResultCount > 0;
   return {
     search_term: completion.query.trim(),
@@ -53,22 +53,22 @@ function searchCompletedProperties(completion: SearchCompletion): EventParams {
   };
 }
 
-export function searchCompletedEvent(
+export function searchEvent(
   lastKey: string | null,
   isSettled: boolean,
   completion: SearchCompletion
-): SearchCompletedEvent | null {
+): SearchEvent | null {
   if (!isSettled) return null;
   const key = searchKey(completion);
   if (key === lastKey) return null;
-  return { key, properties: searchCompletedProperties(completion) };
+  return { key, properties: searchEventProperties(completion) };
 }
 
-export function useSearchCompletedEvent(isSettled: boolean, completion: SearchCompletion): void {
+export function useSearchEvent(isSettled: boolean, completion: SearchCompletion): void {
   const lastKeyRef = useRef<string | null>(null);
 
   useEffect(() => {
-    const event = searchCompletedEvent(lastKeyRef.current, isSettled, completion);
+    const event = searchEvent(lastKeyRef.current, isSettled, completion);
     if (event === null) return;
     lastKeyRef.current = event.key;
     trackEvent('search', event.properties);

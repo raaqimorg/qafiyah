@@ -23,7 +23,7 @@ Each snapshot is in `{sequence}_{DD}_{MM}_{YYYY}`, the same scheme as `data/db/`
 
 Each snapshot folder holds `verse-feelings.json.gz` and a `SHA256SUMS`. When you unzip it, it is one JSON object:
 
-- Each key is the text of a verse, cleaned the way `cleanVerse` in `scripts/corpus/feeling-load.ts` cleans it: no vowel marks or tatweel, and one space between the two halves.
+- Each key is the text of a verse, cleaned the way `cleanVerse` in `scripts/corpus/feeling-load.ts` cleans it: no vowel marks or tatweel, and one space between the two parts.
 - Each value is a list of `[slug, strength]` pairs, in the order that the model gave them. A slug is a feeling's slug in `scripts/db/sql/feelings.sql`. The strength is 3 (strong) or 2 (clear). An empty list means that the verse expresses no feeling.
 
 `0000_14_10_2026` holds 548,304 texts, from the run on dump `0045_12_10_2026`.

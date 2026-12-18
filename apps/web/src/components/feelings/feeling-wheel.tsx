@@ -84,7 +84,7 @@ type FeelingTreeProps = {
 const wideId = (part: string, key: string): string => `feeling-wide-${part}-${key}`;
 
 function FeelingTree({ layout, path, locale }: FeelingTreeProps) {
-  const wheelLabel = messagesFor(locale).feelings.tree;
+  const wheelLabel = messagesFor(locale).feelings.wheel;
   const { viewBox } = layout;
   return (
     <div
@@ -278,7 +278,7 @@ function Line({
 const narrowId = (part: string, key: string | number): string => `feeling-narrow-${part}-${key}`;
 
 function ColumnTree({ tree, path, locale }: FeelingWheelProps) {
-  const wheelLabel = messagesFor(locale).feelings.tree;
+  const wheelLabel = messagesFor(locale).feelings.wheel;
   const layout = layoutColumns(tree, path);
   return (
     <nav
@@ -408,7 +408,7 @@ function StackedList({
 }
 
 function StackedTree({ tree, path, locale }: FeelingWheelProps) {
-  const wheelLabel = messagesFor(locale).feelings.tree;
+  const wheelLabel = messagesFor(locale).feelings.wheel;
   return (
     <nav id="feeling-frame-stacked" aria-label={wheelLabel} className="@min-feeling-columns:hidden">
       <a href={pathForLocale(locale, feelingsUrl())} className={TRUNK_LINK_CLASS}>

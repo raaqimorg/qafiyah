@@ -131,14 +131,14 @@ export function PoemToolbar({
     setAnnouncement(
       formatScaleAnnouncement(messages.toolbar.fontSizeStatus, next, messages.locale)
     );
-    trackEvent('setting_change', { setting: 'poem_font_scale', value: next });
+    trackEvent('setting_change', { setting: 'poem_font_size', value: next });
   };
   const stepSpacingScale = (direction: 1 | -1) => {
     const next = stepScale(spacingScale, direction, POEM_SCALE.spacing);
     if (next === spacingScale) return;
     onSpacingScaleChange(next);
     setAnnouncement(formatScaleAnnouncement(messages.toolbar.spacingStatus, next, messages.locale));
-    trackEvent('setting_change', { setting: 'poem_spacing_scale', value: next });
+    trackEvent('setting_change', { setting: 'poem_verse_spacing', value: next });
   };
   return (
     <>

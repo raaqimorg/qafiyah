@@ -141,7 +141,7 @@ export function poetAvatarUrl(slug: string): string {
 
 export function poemUrl(slug: string, highlights?: readonly string[]): string {
   const base = `/poems/${slug}`;
-  const terms = highlights?.map((term) => term.trim()).filter(Boolean) ?? [];
-  if (terms.length === 0) return base;
-  return `${base}#h=${terms.map((term) => encodeURIComponent(term)).join(',')}`;
+  const words = highlights?.map((word) => word.trim()).filter(Boolean) ?? [];
+  if (words.length === 0) return base;
+  return `${base}#h=${words.map((word) => encodeURIComponent(word)).join(',')}`;
 }
