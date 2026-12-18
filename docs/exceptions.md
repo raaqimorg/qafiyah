@@ -458,9 +458,8 @@ The API is not only a thin database connector. The crate has no doc comments bey
 ### Every rate limit is checked in one pass
 
 - **What:** `Limiter::check_limits` evaluates every applicable limit together, and increments every bucket or none.
-  - A refused request adds no bucket. So a caller who rotates addresses past a ceiling cannot grow the map toward its flush.
-  - When the map still fills with live windows, the per-address buckets (`AnonymousIp`, `UserIp`, `ApiKeyLookupIp`, `VisitorIp`, `McpIp`) are dropped first. So users' request limits and the /48 caps survive. Only a map that is still full after that is cleared.
-  - IPv4 has no aggregate bucket, so its per-address counts do reset on such a drop. To force one takes the allowed requests of about 14 new /48s, and uses up those /48s for the rest of the hour.
+  - A refused request adds no bucket. So a caller who rotates addresses past a ceiling cannot grow the map toward its ceiling.
+  - A full map drops only its expired windows, and never a live one. While it stays full, a request still counts against every bucket that the map holds, but a new bucket for a user or an address is not added. The five shared buckets (`McpHourly`, `McpPerSecond`, and the three unknown-address buckets) are always tracked. So filling the map resets no caller's count: it only leaves new callers uncounted until windows expire.
 - **Where:** `apps/api/src/rate_limit/`
 - **Why:** a caller with an API key has three limits:
   - the plan's `hourly_request_limit` for each `SECONDS_PER_HOUR`, counted on `users.id`
@@ -496,9 +495,9 @@ The API is not only a thin database connector. The crate has no doc comments bey
 
 ### Key revocation, plan changes, and usage are eventually consistent
 
-- **What:** resolved keys are kept for `API_KEY_CACHE_LIFETIME_SECONDS` (up to 60 seconds), with no invalidation across processes. The `usage_hourly` counters are in memory. They flush once a minute, and drop that minute when a flush fails.
+- **What:** resolved keys are kept for `API_KEY_CACHE_LIFETIME_SECONDS` (up to 60 seconds). A revocation removes the key from the cache of the process that serves it, with no invalidation across processes. The `usage_hourly` counters are in memory. They flush once a minute, and drop that minute when a flush fails.
 - **Where:** `apps/api/src/features/accounts/api_keys/cache.rs`, `apps/api/src/features/accounts/usage/service.rs`
-- **Why:** a revoked key keeps working until its entry expires in each replica; shortening the lifetime trades a larger database load for a smaller window. Usage is a reporting number, not billing, so a failed flush is not retried.
+- **Why:** production runs one API process, so a revocation takes effect at once. Only during a rollout, while two processes run, can the other one keep a revoked key for up to its lifetime. Usage is a reporting number, not billing, so a failed flush is not retried.
 - **Normal approach:** invalidate across processes through a shared cache, and write usage per request or retry failed writes.
 - **Date:** 2026-09-21
 
