@@ -156,6 +156,8 @@ services:
     pids_limit: 512
     security_opt:
       - no-new-privileges:true
+    cap_drop:
+      - ALL
     depends_on:
       api:
         condition: service_healthy
@@ -190,6 +192,8 @@ services:
     pids_limit: 512
     security_opt:
       - no-new-privileges:true
+    cap_drop:
+      - ALL
     depends_on:
       web:
         condition: service_healthy
