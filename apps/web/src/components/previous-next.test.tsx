@@ -53,27 +53,30 @@ describe('PreviousNext', () => {
   it('disables a side with no link', () => {
     const html = render({ ...PAGE_PREV, href: undefined }, PAGE_NEXT);
     expect(html).toMatch(
-      /<span aria-hidden="true" class="[^"]*pointer-events-none[^"]*">السابق<\/span>/
+      /<span aria-hidden="true" aria-disabled="true" class="[^"]*pointer-events-none[^"]*">السابق<\/span>/
     );
     expect(html).not.toContain('rel="prev"');
   });
 
-  it('draws the disabled side as plain text, with no link and no ARIA state', () => {
+  it('draws the disabled side as plain text, with no link', () => {
     const html = render({ ...PAGE_PREV, href: undefined }, PAGE_NEXT);
     expect(html.match(/<a /g)).toHaveLength(1);
-    expect(html).not.toContain('aria-disabled');
     expect(html).not.toContain('role="link"');
   });
 
-  it('hides the disabled side from assistive technology, since it offers nothing to follow', () => {
+  it('hides the disabled side from assistive technology and marks it disabled for contrast checkers', () => {
     const html = render({ ...PAGE_PREV, href: undefined }, PAGE_NEXT);
-    expect(html).toMatch(/<span aria-hidden="true" class="[^"]*pointer-events-none/);
+    expect(html).toMatch(
+      /<span aria-hidden="true" aria-disabled="true" class="[^"]*pointer-events-none/
+    );
   });
 
   it('dims the disabled side with the one disabled rule, with no cursor override', () => {
     const html = render({ ...PAGE_PREV, href: undefined }, PAGE_NEXT);
     const disabled =
-      html.match(/<span aria-hidden="true" class="[^"]*pointer-events-none[^"]*">/)?.[0] ?? '';
+      html.match(
+        /<span aria-hidden="true" aria-disabled="true" class="[^"]*pointer-events-none[^"]*">/
+      )?.[0] ?? '';
     expect(disabled).toContain('opacity-50');
     expect(disabled).toContain('pointer-events-none');
     expect(disabled).not.toContain('cursor-not-allowed');
@@ -160,7 +163,7 @@ describe('Pagination', () => {
     const html = renderPages('n', null);
     expect(html).toContain('<a href="/meters/altawil?cursor=n" rel="next"');
     expect(html).toMatch(
-      /<span aria-hidden="true" class="[^"]*pointer-events-none[^"]*">السابق<\/span>/
+      /<span aria-hidden="true" aria-disabled="true" class="[^"]*pointer-events-none[^"]*">السابق<\/span>/
     );
     expect(html).not.toContain('rel="prev"');
   });
@@ -174,7 +177,7 @@ describe('Pagination', () => {
   it('disables the next link on the last page', () => {
     const html = renderPages(null, 'p');
     expect(html).toMatch(
-      /<span aria-hidden="true" class="[^"]*pointer-events-none[^"]*">التالي<\/span>/
+      /<span aria-hidden="true" aria-disabled="true" class="[^"]*pointer-events-none[^"]*">التالي<\/span>/
     );
     expect(html).not.toContain('rel="next"');
   });
@@ -184,7 +187,9 @@ describe('PreviousNext boxes', () => {
   it('draws the link and the disabled side with the same boxed card border', () => {
     const html = render({ ...PAGE_PREV, href: undefined, emptyTitle: 'x' }, PAGE_NEXT);
     const disabled =
-      html.match(/<span aria-hidden="true" class="[^"]*pointer-events-none[^"]*">/)?.[0] ?? '';
+      html.match(
+        /<span aria-hidden="true" aria-disabled="true" class="[^"]*pointer-events-none[^"]*">/
+      )?.[0] ?? '';
     for (const box of [tag(html, 'next'), disabled]) {
       const classes = box.match(/class="([^"]*)"/)?.[1]?.split(' ') ?? [];
       expect(classes).toContain('border-border-strong');

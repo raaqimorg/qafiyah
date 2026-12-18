@@ -68,9 +68,9 @@ describe('component details', () => {
 
   it('points each disclosure chevron the way its panel opens, and turns it when open', () => {
     expect(read('components/search/filters.tsx')).not.toContain('ChevronUp');
-    expect(read('components/layout/footer.tsx')).not.toContain('ChevronDown');
+    expect(read('components/layout/footer.astro')).not.toContain('ChevronDown');
     expect(
-      read('components/layout/footer.tsx').match(/group-aria-expanded:rotate-180/g)
+      read('components/layout/footer.astro').match(/group-aria-expanded:rotate-180/g)
     ).toHaveLength(1);
   });
 

@@ -14,6 +14,7 @@ import { Icon } from '@/components/ui/icon';
 import { Input } from '@/components/ui/input';
 import { searchTextDirection } from '@/lib/i18n/locales';
 import { useMessages } from '@/lib/i18n/messages-context';
+import { useIsHydrated } from '@/lib/react/use-is-hydrated';
 import { MAX_SEARCH_QUERY_LENGTH } from '@qafiyah/config';
 
 type Props = {
@@ -70,6 +71,7 @@ export function SearchInput({
   const wasFocusedRef = useRef(false);
   const inputRef = useRef<HTMLInputElement>(null);
   const errorId = useId();
+  const isHydrated = useIsHydrated();
 
   const handleInputMouseDown: MouseEventHandler<HTMLInputElement> = (event) => {
     wasFocusedRef.current = event.currentTarget === document.activeElement;
@@ -100,6 +102,7 @@ export function SearchInput({
           placeholder={placeholder}
           maxLength={MAX_SEARCH_QUERY_LENGTH}
           value={inputValue}
+          readOnly={!isHydrated}
           onChange={onInputChange}
           onKeyDown={onKeyDown}
           onBlur={onInputBlur}

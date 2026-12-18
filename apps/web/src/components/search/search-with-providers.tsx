@@ -7,7 +7,7 @@ import {
   QueryClientProvider,
 } from '@tanstack/react-query';
 import { NuqsAdapter } from 'nuqs/adapters/react';
-import { useLayoutEffect, useState } from 'react';
+import { useState } from 'react';
 
 import { IslandErrorBoundary } from '@/components/island-error-boundary';
 import { StateMessage } from '@/components/ui-extended/state-message';
@@ -31,9 +31,11 @@ const SEARCH_RETRY_MAX_DELAY_MILLISECONDS = 4000;
 
 export function SearchWithProviders({
   filterOptions,
+  serverSearch,
   locale,
 }: {
   readonly filterOptions: SearchFilterOptions;
+  readonly serverSearch: string;
   readonly locale?: Locale;
 }) {
   const { errors } = useMessages(locale);
@@ -73,10 +75,6 @@ export function SearchWithProviders({
       })
   );
 
-  useLayoutEffect(() => {
-    document.querySelector('#search-shell')?.remove();
-  }, []);
-
   return (
     <MessagesProvider locale={locale}>
       <QueryClientProvider client={queryClient}>
@@ -91,7 +89,7 @@ export function SearchWithProviders({
             />
           }
         >
-          <NuqsAdapter>
+          <NuqsAdapter serverSearch={serverSearch}>
             <SearchContainer filterOptions={filterOptions} />
           </NuqsAdapter>
         </IslandErrorBoundary>

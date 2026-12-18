@@ -170,7 +170,7 @@ describe('GET /poets/[slug]', () => {
     answer(okInLocale(FACETS, 'ar'));
     vi.mocked(listPublishedLocales).mockResolvedValue(['en']);
     const html = await (await render('https://qafiyah.com/poets/oNbs?meter=altawil')).text();
-    expect(html).toMatch(/<astro-island[^>]*footer[^>]*\/en\/poets\/oNbs\?meter=altawil/);
+    expect(html).toMatch(/<a href="\/en\/poets\/oNbs\?meter=altawil" hreflang="en"/i);
     expect(html).not.toContain('<link rel="alternate"');
   });
 

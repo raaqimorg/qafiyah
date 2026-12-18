@@ -104,11 +104,12 @@ describe('reduced motion', () => {
 
 describe('page chrome', () => {
   it('opens the footer menu items with the shared pressed fill', () => {
-    expect(read('components/layout/footer.tsx')).not.toContain('active:bg-surface-hover');
+    expect(read('components/layout/footer-links.tsx')).not.toContain('active:bg-surface-hover');
+    expect(read('components/layout/footer-links.tsx')).toContain('active:bg-surface-pressed');
   });
 
   it('never shrinks the footer text as the screen widens', () => {
-    expect(read('components/layout/footer.tsx')).not.toContain('sm:text-micro');
+    expect(read('components/layout/footer.astro')).not.toContain('sm:text-micro');
   });
 
   it('separates breadcrumbs with a mirrored chevron icon at a readable size', () => {

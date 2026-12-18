@@ -1,9 +1,7 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 
-import { MESSAGES } from '@/lib/i18n/messages';
-
-import { resultsFocusTarget, SearchShell, shouldFocusResults } from './search-container';
+import { resultsFocusTarget, shouldFocusResults } from './search-container';
 import { SearchWithProviders } from './search-with-providers';
 
 import type { SearchFilterOptions } from '@/lib/search/filter-options';
@@ -20,60 +18,40 @@ const NO_OPTIONS: SearchFilterOptions = {
 describe('SearchContainer', () => {
   it('marks the search field and its tools as a named search landmark', () => {
     const html = renderToStaticMarkup(
-      <SearchWithProviders locale="en" filterOptions={NO_OPTIONS} />
+      <SearchWithProviders locale="en" filterOptions={NO_OPTIONS} serverSearch="" />
     );
     expect(html).toMatch(/<div[^>]*role="search"[^>]*aria-label="Search"/);
   });
 
-  it('offers no search-by-feeling link, in the island or its placeholder', () => {
-    const island = renderToStaticMarkup(
-      <SearchWithProviders locale="en" filterOptions={NO_OPTIONS} />
+  it('offers no search-by-feeling link', () => {
+    const html = renderToStaticMarkup(
+      <SearchWithProviders locale="en" filterOptions={NO_OPTIONS} serverSearch="" />
     );
-    const shell = renderToStaticMarkup(<SearchShell messages={MESSAGES.en} />);
-    for (const html of [island, shell]) expect(html).not.toContain('/feelings');
+    expect(html).not.toContain('/feelings');
   });
 });
 
-function skeleton(html: string): string {
-  return html
-    .replaceAll(/<label[^>]*>.*?<\/label>/g, '')
-    .replaceAll(/<(\/?)button/g, '<$1div')
-    .replaceAll(/<(\w+)([^>]*)>/g, (_, tag: string, attributes: string) => {
-      const cls = /class="([^"]*)"/.exec(attributes)?.[1];
-      return cls === undefined ? `<${tag}>` : `<${tag} class="${cls}">`;
-    })
-    .replaceAll(/>[^<]+</g, '><')
-    .replaceAll('<div class="flex flex-wrap justify-end gap-1"></div>', '');
-}
+describe('the server render of the search island', () => {
+  const html = renderToStaticMarkup(
+    <SearchWithProviders locale="ar" filterOptions={NO_OPTIONS} serverSearch="" />
+  );
 
-const BLOCK_START = '<div class="flex w-full flex-col gap-4 md:gap-6"';
+  it('renders the idle spacer and an empty field for the bare home page', () => {
+    expect(html).toContain('h-home-idle');
+    expect(html).toContain('value=""');
+  });
 
-function idleBlock(html: string): string {
-  const start = html.indexOf(BLOCK_START);
-  const end = html.indexOf('<p role="status"');
-  return skeleton(html.slice(start, end));
-}
+  it('keeps the field read-only until the island hydrates', () => {
+    expect(html).toMatch(/<input[^>]*readOnly=""/);
+  });
 
-function shellBlock(html: string): string {
-  return skeleton(html.slice(html.indexOf(BLOCK_START)));
-}
+  it('lets the filters button wrap its label', () => {
+    expect(html.match(/min-h-control-lg/g)).toHaveLength(1);
+    expect(html.match(/whitespace-normal/g)).toHaveLength(1);
+  });
 
-describe('SearchShell', () => {
-  for (const locale of ['ar', 'en'] as const) {
-    it(`has the same tag and class skeleton as the idle island in ${locale}`, () => {
-      const island = renderToStaticMarkup(
-        <SearchWithProviders locale={locale} filterOptions={NO_OPTIONS} />
-      );
-      const shell = renderToStaticMarkup(<SearchShell messages={MESSAGES[locale]} />);
-      expect(`${idleBlock(island)}</div></section>`).toBe(shellBlock(shell));
-    });
-  }
-
-  it('renders the same field attributes as the island', () => {
-    const shell = renderToStaticMarkup(<SearchShell messages={MESSAGES.en} />);
-    expect(shell).toContain('type="search"');
-    expect(shell).toContain('inputMode="search"');
-    expect(shell).toContain('enterKeyHint="search"');
+  it('breaks the home title inside a narrow screen', () => {
+    expect(html).toMatch(/<p class="[^"]*text-display[^"]*wrap-anywhere/);
   });
 });
 
@@ -95,19 +73,6 @@ describe('shouldFocusResults', () => {
   });
 });
 
-describe('SearchShell tools row', () => {
-  it('lets the filters button wrap its label, as the live row does', () => {
-    const html = renderToStaticMarkup(<SearchShell messages={MESSAGES.en} />);
-    expect(html.match(/min-h-control-lg/g)).toHaveLength(1);
-    expect(html.match(/whitespace-normal/g)).toHaveLength(1);
-  });
-
-  it('breaks the home title inside a narrow screen', () => {
-    const html = renderToStaticMarkup(<SearchShell messages={MESSAGES.en} />);
-    expect(html).toMatch(/<p class="[^"]*text-display[^"]*wrap-anywhere/);
-  });
-});
-
 describe('resultsFocusTarget', () => {
   it('sends focus to the poets heading, then the poems heading, then the no-results message', () => {
     expect(resultsFocusTarget('results', 3)).toBe('poets');
@@ -116,18 +81,20 @@ describe('resultsFocusTarget', () => {
     expect(resultsFocusTarget('loading', 0)).toBeNull();
     expect(resultsFocusTarget('error', 0)).toBeNull();
   });
+});
 
-  it('renders the idle spacer and an empty field, the same for every visitor', () => {
-    const html = renderToStaticMarkup(<SearchShell messages={MESSAGES.ar} />);
-    expect(html).toContain('h-home-idle');
-    expect(html).not.toContain('value=');
-  });
+describe('the server render of a search link', () => {
+  const html = renderToStaticMarkup(
+    <SearchWithProviders
+      locale="ar"
+      filterOptions={NO_OPTIONS}
+      serverSearch="?q=%D8%AD%D8%A8&utm_source=x"
+    />
+  );
 
-  it('removes the static shell before the first paint of the island', () => {
-    const { readFileSync } = require('node:fs') as typeof import('node:fs');
-    const source = readFileSync(new URL('./search-with-providers.tsx', import.meta.url), 'utf8');
-    expect(source).toMatch(
-      /useLayoutEffect\(\(\) => \{\s*document\.querySelector\('#search-shell'\)\?\.remove\(\);/
-    );
+  it('draws the query in the field and the results spacer, so the page does not jump when results load', () => {
+    expect(html).toContain('value="حب"');
+    expect(html).toContain('h-home-results');
+    expect(html).not.toContain('h-home-idle');
   });
 });

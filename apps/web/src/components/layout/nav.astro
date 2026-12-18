@@ -1,12 +1,12 @@
 ---
 import { buttonVariants } from '@/components/ui/button';
-import { AccountControl } from '@/components/layout/account-control';
+import AccountControl from '@/components/layout/account-control.astro';
 import Logo from '@/components/layout/logo.astro';
 import { Icon } from '@/components/ui/icon';
 import { textLinkVariants } from '@/components/ui/text-link';
 import { Menu, X } from 'lucide-react';
 import { NAV_LINKS } from '@/components/layout/nav-links';
-import { localeParam, pathForLocale, pageLocale } from '@/lib/i18n/locales';
+import { pathForLocale, pageLocale } from '@/lib/i18n/locales';
 import { messagesFor } from '@/lib/i18n/messages';
 import { LOGO_LINK } from '@/styles/design-tokens';
 import { cn } from '@/lib/class-names';
@@ -44,7 +44,7 @@ const MENU_LINK = cn(textLinkVariants({ variant: 'menu' }), 'py-2.5 wrap-anywher
         <Logo locale={locale} class="h-10 w-auto md:h-12 xl:h-14" />
       </a>
       <div class="flex items-center gap-3 md:hidden">
-        <AccountControl client:load compact {...localeParam(locale)} />
+        <AccountControl compact />
         <button
           id="qaf-menu-toggle"
           type="button"
@@ -70,7 +70,7 @@ const MENU_LINK = cn(textLinkVariants({ variant: 'menu' }), 'py-2.5 wrap-anywher
           </li>
         ))}
         <li class="hidden items-center in-data-user:flex">
-          <AccountControl client:load {...localeParam(locale)} />
+          <AccountControl />
         </li>
       </ul>
     </div>

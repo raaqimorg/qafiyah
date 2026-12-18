@@ -1,0 +1,71 @@
+---
+import { buttonVariants } from '@/components/ui/button';
+import { pathForLocale, pageLocale } from '@/lib/i18n/locales';
+import { messagesFor } from '@/lib/i18n/messages';
+import { HEADING } from '@/styles/design-tokens';
+import { LOCALES } from '@qafiyah/config';
+
+import type { ConsentChoice } from '@/lib/analytics/consent';
+
+const locale = pageLocale(Astro.locals);
+const consent = messagesFor(locale).layout.consent;
+const privacyHref = pathForLocale(locale, '/privacy');
+const choices: readonly ConsentChoice[] =
+  LOCALES[locale].dir === 'rtl' ? ['granted', 'denied'] : ['denied', 'granted'];
+---
+
+<section
+  id="consent-banner"
+  hidden
+  aria-label={consent.label}
+  class="fixed inset-x-3 bottom-[calc(0.75rem+env(safe-area-inset-bottom))] z-40 mx-auto flex max-w-(--container-form) flex-col gap-3 rounded-lg border border-border bg-surface-raised p-4 shadow-overlay sm:inset-x-auto sm:end-6 sm:bottom-[calc(1.5rem+env(safe-area-inset-bottom))] sm:mx-0 sm:w-96"
+>
+  <h2 class={HEADING.section}>{consent.label}</h2>
+  <p class="text-caption text-text">
+    {consent.text}{' '}
+    <a href={privacyHref} class="underline underline-offset-4">
+      {consent.privacy}
+    </a>
+  </p>
+  <div class="grid grid-cols-2 gap-2">
+    {choices.map((choice) => (
+      <button
+        type="button"
+        data-consent-choice={choice}
+        class={buttonVariants({ variant: 'outline' })}
+      >
+        {choice === 'granted' ? consent.accept : consent.decline}
+      </button>
+    ))}
+  </div>
+</section>
+
+<script>
+  import {
+    fetchConsentRequired,
+    OPEN_CONSENT_EVENT,
+    readConsentChoice,
+    saveConsentChoice,
+  } from '@/lib/analytics/consent-choice';
+  import { trackEvent } from '@/lib/analytics/track-event';
+
+  const banner = document.querySelector<HTMLElement>('#consent-banner');
+  if (banner) {
+    window.addEventListener(OPEN_CONSENT_EVENT, () => {
+      banner.hidden = false;
+    });
+    for (const button of banner.querySelectorAll<HTMLButtonElement>('[data-consent-choice]')) {
+      button.addEventListener('click', () => {
+        const choice = button.dataset['consentChoice'] === 'granted' ? 'granted' : 'denied';
+        saveConsentChoice(choice);
+        trackEvent('consent_choice', { choice });
+        banner.hidden = true;
+      });
+    }
+    if (readConsentChoice() === null) {
+      void fetchConsentRequired().then((required) => {
+        if (required) banner.hidden = false;
+      });
+    }
+  }
+</script>
