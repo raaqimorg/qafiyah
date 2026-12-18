@@ -350,6 +350,40 @@ async fn a_real_api_key_is_limited_by_its_plan_and_its_usage_is_flushed() {
 }
 
 #[tokio::test]
+async fn a_revoked_api_key_loses_its_plan_on_the_next_request() {
+    let Some(h) = harness().await else { return };
+    h.isolated("revoked", |h, email| async move {
+        let user = users::service::upsert_user(h.state.users.as_ref(), &identity(&email))
+            .await
+            .expect("a user");
+        let raw =
+            api_keys::service::create_api_key(h.state.api_keys.as_ref(), user.id, Some("revoked"))
+                .await
+                .expect("an API key")
+                .value;
+        let cached = h.call("GET", "/v1/meters", Some(&raw), None).await;
+        assert_eq!(cached.header("x-ratelimit-limit"), Some("500"));
+        let api_key_id = h
+            .state
+            .api_keys
+            .list_active_by_user_id(user.id)
+            .await
+            .expect("API keys")[0]
+            .id;
+        let revoke = format!("/account/api-keys/{api_key_id}?userId={}", user.id);
+        assert_eq!(
+            h.call("DELETE", &revoke, Some(INTERNAL_STATIC_API_KEY), None)
+                .await
+                .status,
+            StatusCode::NO_CONTENT
+        );
+        let after = h.call("GET", "/v1/meters", Some(&raw), None).await;
+        assert_ne!(after.header("x-ratelimit-limit"), Some("500"));
+    })
+    .await;
+}
+
+#[tokio::test]
 async fn usage_that_cannot_be_stored_as_counted_is_refused_and_writes_nothing() {
     let Some(h) = harness().await else { return };
     h.isolated("usage-range", |h, email| async move {
