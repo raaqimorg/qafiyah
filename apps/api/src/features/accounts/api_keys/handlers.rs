@@ -69,6 +69,7 @@ pub(crate) async fn delete(
         .update_revoked_at(params.user_id, api_key_id)
         .await?
     {
+        state.api_key_cache.remove_api_key(api_key_id);
         Ok(StatusCode::NO_CONTENT)
     } else {
         Err(AppError::NotFound(Resource::ApiKey))

@@ -42,4 +42,6 @@ fi
 echo "[data-push] uploading ${category}/${folder}..." >&2
 data_r2 "${source_dir}" copy --immutable --exclude SHA256SUMS --exclude '.*' /data "r2:${DATA_BUCKET}/${category}/${folder}"
 data_r2 "${source_dir}" copyto /data/SHA256SUMS "r2:${DATA_BUCKET}/${category}/${folder}/SHA256SUMS"
-echo "[data-push] uploaded ${category}/${folder}" >&2
+digest="$(sha256sum "${source_dir}/SHA256SUMS")"
+data_pin "${digest%% *}" "${category}" "${folder}"
+echo "[data-push] uploaded ${category}/${folder}, and pinned it in ${DATA_PINS}: commit that file" >&2

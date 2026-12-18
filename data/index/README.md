@@ -24,7 +24,7 @@ Restore the dump into the dev database first (`bun run db:reset --dump <folder>`
 bun run index:push 0050_12_12_2026
 ```
 
-It checks that the dev database holds that dump, builds the index on your machine, packs it, and runs `bun run data:push` on the folder.
+It checks that the dev database holds that dump, builds the index on your machine, packs it, and runs `bun run data:push` on the folder. Commit the new pin in `data/snapshots.sha256`: until a deploy carries it, the deploy builds the index itself.
 
 ## Install (server)
 

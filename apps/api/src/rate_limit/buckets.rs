@@ -30,14 +30,14 @@ pub enum Bucket {
 }
 
 impl Bucket {
-    pub(super) fn is_per_ip(self) -> bool {
+    pub(super) fn is_shared(self) -> bool {
         matches!(
             self,
-            Self::AnonymousIp(_)
-                | Self::UserIp(_)
-                | Self::ApiKeyLookupIp(_)
-                | Self::VisitorIp(_)
-                | Self::McpIp(_)
+            Self::ApiKeyLookupUnknownIp
+                | Self::AnonymousUnknownIp
+                | Self::McpHourly
+                | Self::McpPerSecond
+                | Self::McpUnknownIp
         )
     }
 }

@@ -18,16 +18,12 @@ if [[ $# -eq 0 ]]; then
     echo "[data-pull] no R2 token in .env, nothing to download" >&2
     exit 0
   fi
-  listing="$(data_r2 "${PWD}" lsf -R --files-only --include '/*/SHA256SUMS' "r2:${DATA_BUCKET}/db/")" || {
-    echo "[data-pull] cannot list r2:${DATA_BUCKET}/db/ (check the network and the DATA_* values in .env)" >&2
-    exit 1
-  }
-  newest="$(printf '%s\n' "${listing}" | LC_ALL=C sort | tail -1)"
+  newest="$(awk '$2 ~ /^db\// { print $2 }' "${DATA_PINS}" | LC_ALL=C sort | tail -1)"
   if [[ -z "${newest}" ]]; then
-    echo "[data-pull] the bucket holds no complete db/ folder" >&2
+    echo "[data-pull] ${DATA_PINS} pins no db/ folder" >&2
     exit 1
   fi
-  set -- "db/${newest%/SHA256SUMS}"
+  set -- "${newest}"
 fi
 
 if [[ $# -ne 1 || "$1" != */* ]]; then
@@ -46,6 +42,12 @@ if [[ -f "${target}/SHA256SUMS" ]]; then
   exit 0
 fi
 
+pinned="$(data_pinned_digest "${category}" "${folder}")"
+if [[ -z "${pinned}" ]]; then
+  echo "[data-pull] ${DATA_PINS} does not pin ${category}/${folder}" >&2
+  exit 1
+fi
+
 if ! data_complete_in_bucket "${category}" "${folder}"; then
   echo "[data-pull] ${category}/${folder} is not complete in the bucket" >&2
   exit 1
@@ -58,6 +60,11 @@ trap 'rm -rf "${download}"' EXIT
 
 echo "[data-pull] downloading ${category}/${folder}..." >&2
 data_r2 "${PWD}/${target}" copy "r2:${DATA_BUCKET}/${category}/${folder}" /data/.download
+downloaded="$(sha256sum "${download}/SHA256SUMS")"
+if [[ "${downloaded%% *}" != "${pinned}" ]]; then
+  echo "[data-pull] the SHA256SUMS of ${category}/${folder} does not match ${DATA_PINS}" >&2
+  exit 1
+fi
 if ! (cd "${download}" && sha256sum -c --quiet SHA256SUMS >&2); then
   echo "[data-pull] checksum mismatch in ${category}/${folder}" >&2
   exit 1
