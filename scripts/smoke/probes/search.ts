@@ -175,17 +175,17 @@ export const searchOkProbes: readonly Probe[] = [
   },
   {
     url: searchUrl({ query: POET_QUERY_AR, sections: ['poets'], meter: ['albasit'] }),
-    expect: 'client-error',
+    expect: 400,
     note: 'poem-only filter with the poets section is rejected',
   },
   {
     url: searchUrl({ sections: ['poets', 'poems'], rhyme: ['meem'] }),
-    expect: 'client-error',
+    expect: 400,
     note: 'poem-only filter with both sections (incl. poets) is rejected',
   },
   {
     url: searchUrl({ query: POET_QUERY_AR, sections: ['poets'], poemType: ['hurr'] }),
-    expect: 'client-error',
+    expect: 400,
     note: 'poem type filter with the poets section is rejected',
   },
   {
@@ -211,12 +211,12 @@ export const searchOkProbes: readonly Probe[] = [
 export const searchSemanticEdgeProbes: readonly Probe[] = [
   {
     url: searchUrl({ query: QUERY_AR, exact: 'maybe' }),
-    expect: 'client-error',
+    expect: 400,
     note: 'invalid exact value rejected, not silently ignored',
   },
   {
     url: searchUrl({ query: QUERY_AR, exact: 'True' }),
-    expect: 'client-error',
+    expect: 400,
     note: 'uppercase exact rejected (picklist is case-sensitive)',
   },
   {
@@ -247,55 +247,55 @@ export const searchUnicodeProbes: readonly Probe[] = [
   { url: searchUrl({ query: EMOJI_AT_LIMIT }), expect: 'ok', note: 'astral emoji exactly at cap' },
   {
     url: searchUrl({ query: DIACRITICS_ONLY }),
-    expect: 'healthy',
+    expect: 200,
     note: 'combining marks with no base letters',
   },
   {
     url: searchUrl({ query: EMOJI_OVER_LIMIT }),
-    expect: 'client-error',
+    expect: 400,
     note: 'emoji one past the character cap',
   },
   {
     url: searchUrl({ query: COMBINING_OVERFLOW }),
-    expect: 'healthy',
+    expect: 400,
     note: 'combining-mark stack past code-point cap (1 grapheme)',
   },
   {
     url: searchUrl({ query: BIDI_OVERRIDE }),
-    expect: 'healthy',
+    expect: 200,
     note: 'RLO/PDF direction override',
   },
-  { url: searchUrl({ query: BOM_PREFIXED }), expect: 'healthy', note: 'leading BOM / ZWNBSP' },
+  { url: searchUrl({ query: BOM_PREFIXED }), expect: 200, note: 'leading BOM / ZWNBSP' },
   {
     url: searchUrl({ query: PRESENTATION_FORM }),
-    expect: 'healthy',
+    expect: 200,
     note: 'lam-alef ligature form',
   },
   {
     url: searchUrl({ query: NUL_QUERY }),
-    expect: 'healthy',
+    expect: 400,
     note: 'embedded NUL byte (truncation)',
   },
 ];
 
 export const searchEncodingProbes: readonly Probe[] = [
-  { url: `${SEARCH}?query=%`, expect: 'healthy', note: 'lone percent sign' },
-  { url: `${SEARCH}?query=%zz`, expect: 'healthy', note: 'invalid percent hex' },
-  { url: `${SEARCH}?query=%e0%a4`, expect: 'healthy', note: 'truncated UTF-8 sequence' },
-  { url: `${SEARCH}?query=%0a%09%0d`, expect: 'healthy', note: 'encoded control chars in value' },
+  { url: `${SEARCH}?query=%`, expect: 200, note: 'lone percent sign' },
+  { url: `${SEARCH}?query=%zz`, expect: 200, note: 'invalid percent hex' },
+  { url: `${SEARCH}?query=%e0%a4`, expect: 200, note: 'truncated UTF-8 sequence' },
+  { url: `${SEARCH}?query=%0a%09%0d`, expect: 200, note: 'encoded control chars in value' },
   { url: `${SEARCH}?query=%2520`, expect: 'ok', note: 'double-encoded space → literal "%20"' },
   { url: `${SEARCH}?query=a+b`, expect: 'ok', note: 'plus-as-space in query value' },
   { url: `${SEARCH}?query=`, expect: 'ok', note: 'explicit empty query → defaults' },
   { url: `${SEARCH}?`, expect: 'ok', note: 'trailing bare question mark' },
-  { url: `${SEARCH}?query`, expect: 'healthy', note: 'value-less key (no =)' },
+  { url: `${SEARCH}?query`, expect: 200, note: 'value-less key (no =)' },
   {
     url: `${SEARCH}?query=${ar('حب')}&query=${ar('نار')}`,
-    expect: 'healthy',
+    expect: 400,
     note: 'repeated scalar q (first/last/array?)',
   },
   {
     url: `${SEARCH}?${ar('سؤال')}=x`,
-    expect: 'healthy',
+    expect: 400,
     note: 'non-ASCII param *key* (unknown, stripped)',
   },
 ];
@@ -303,52 +303,52 @@ export const searchEncodingProbes: readonly Probe[] = [
 export const searchArrayDecoderProbes: readonly Probe[] = [
   {
     url: rawSearchWithQuery('era%5B1000000%5D=jahili'),
-    expect: 'healthy',
+    expect: 400,
     note: 'huge sparse index (no array-blowup OOM)',
   },
   {
     url: rawSearchWithQuery('sections%5B1%5D=poems&sections%5B0%5D=poets'),
-    expect: 'healthy',
+    expect: 400,
     note: 'out-of-order indices',
   },
   {
     url: rawSearchWithQuery('sections%5B0%5D=poems&sections%5B0%5D=poets'),
-    expect: 'healthy',
+    expect: 400,
     note: 'duplicate index (collision)',
   },
   {
     url: rawSearchWithQuery('sections%5B0%5D=poems&sections%5B5%5D=poets'),
-    expect: 'healthy',
+    expect: 400,
     note: 'gap → sparse length may exceed maxLength',
   },
   {
     url: rawSearchWithQuery('era%5Bx%5D=jahili'),
-    expect: 'healthy',
+    expect: 400,
     note: 'non-numeric index',
   },
-  { url: rawSearchWithQuery('era%5B-1%5D=jahili'), expect: 'healthy', note: 'negative index' },
+  { url: rawSearchWithQuery('era%5B-1%5D=jahili'), expect: 400, note: 'negative index' },
   {
     url: rawSearchWithQuery('era%5B%5D=jahili'),
-    expect: 'healthy',
+    expect: 400,
     note: 'empty PHP-style brackets',
   },
   {
     url: rawSearchWithQuery('era%5B0%5D%5B0%5D=jahili'),
-    expect: 'healthy',
+    expect: 400,
     note: 'nested brackets (object-in-array)',
   },
   {
     url: rawSearch(`query%5B0%5D=${ar(QUERY_AR)}`),
-    expect: 'healthy',
+    expect: 400,
     note: 'scalar q sent as array',
   },
 ];
 
 export const searchCursorShapeProbes: readonly Probe[] = [
-  { url: searchUrl({ query: QUERY_AR, poemsCursor: '' }), expect: 'healthy', note: 'empty cursor' },
+  { url: searchUrl({ query: QUERY_AR, poemsCursor: '' }), expect: 400, note: 'empty cursor' },
   {
     url: searchUrl({ query: QUERY_AR, poemsCursor: `${offsetCursor(20)}==` }),
-    expect: 'healthy',
+    expect: 400,
     note: 'padded base64',
   },
   {
@@ -356,27 +356,27 @@ export const searchCursorShapeProbes: readonly Probe[] = [
       query: QUERY_AR,
       poemsCursor: Buffer.from('{"offset":20}').toString('base64'),
     }),
-    expect: 'healthy',
+    expect: 400,
     note: 'standard base64 alphabet',
   },
   {
     url: searchUrl({ query: QUERY_AR, poemsCursor: cursorOf({ offset: 20, extra: 1 }) }),
-    expect: 'client-error',
+    expect: 400,
     note: 'unknown field in the cursor',
   },
   {
     url: searchUrl({ query: QUERY_AR, poemsCursor: cursorOf({ offset: 20.5 }) }),
-    expect: 'client-error',
+    expect: 400,
     note: 'fractional offset',
   },
   {
     url: searchUrl({ query: QUERY_AR, poemsCursor: 'A'.repeat(2048) }),
-    expect: 'client-error',
+    expect: 400,
     note: 'cursor past max length',
   },
   {
     url: searchUrl({ query: QUERY_AR, poemsCursor: offsetCursor(7) }),
-    expect: 'healthy',
+    expect: 200,
     note: 'offset off the page grid',
   },
 ];
@@ -400,12 +400,12 @@ export const searchAbsentSlugProbes: readonly Probe[] = [
   },
   {
     url: searchUrl({ query: QUERY_AR, theme: [''] }),
-    expect: 'client-error',
+    expect: 400,
     note: 'empty-string slug fails ^[a-z]',
   },
   {
     url: searchUrl({ query: QUERY_AR, era: ['jahili', 'JAHILI'] }),
-    expect: 'client-error',
+    expect: 400,
     note: 'one bad slug fails the whole array',
   },
 ];
@@ -413,7 +413,7 @@ export const searchAbsentSlugProbes: readonly Probe[] = [
 export const searchRejectProbes: readonly Probe[] = [
   {
     url: searchUrl({ query: QUERY_AR, poemsCursor: '2' }),
-    expect: 'client-error',
+    expect: 400,
     note: 'a page number is not a cursor',
   },
   {
@@ -421,7 +421,7 @@ export const searchRejectProbes: readonly Probe[] = [
       query: QUERY_AR,
       poemsCursor: offsetCursor(MAX_SEARCH_RESULT_COUNT - SEARCH_POEMS_PER_PAGE + 1),
     }),
-    expect: 'client-error',
+    expect: 400,
     note: 'poems cursor past the result window',
   },
   {
@@ -430,27 +430,27 @@ export const searchRejectProbes: readonly Probe[] = [
       poetsCursor: offsetCursor(MAX_SEARCH_RESULT_COUNT - SEARCH_POETS_PER_PAGE + 1),
       sections: ['poets'],
     }),
-    expect: 'client-error',
+    expect: 400,
     note: 'poets cursor past the result window',
   },
   {
     url: searchUrl({ query: QUERY_AR, poemsCursor: cursorOf({ after: 1 }) }),
-    expect: 'client-error',
+    expect: 400,
     note: 'a cursor of another list',
   },
   {
     url: searchUrl({ query: QUERY_AR, poemsCursor: cursorOf({ offset: -20 }) }),
-    expect: 'client-error',
+    expect: 400,
     note: 'negative offset',
   },
   {
     url: searchUrl({ query: QUERY_AR, extra: { poemsPage: '2' } }),
-    expect: 'client-error',
+    expect: 400,
     note: 'the old page parameter is refused',
   },
   {
     url: searchUrl({ query: QUERY_AR, sections: ['banana'] }),
-    expect: 'client-error',
+    expect: 400,
     note: 'unknown type',
   },
   {
@@ -460,17 +460,17 @@ export const searchRejectProbes: readonly Probe[] = [
   },
   {
     url: searchUrl({ query: QUERY_AR, era: ['JAHILI'] }),
-    expect: 'client-error',
+    expect: 400,
     note: 'uppercase slug rejected',
   },
   {
     url: searchUrl({ query: QUERY_AR, meter: ['meter1'] }),
-    expect: 'client-error',
+    expect: 400,
     note: 'slug with digit rejected',
   },
   {
     url: searchUrl({ query: 'ا'.repeat(MAX_SEARCH_QUERY_LENGTH + 1) }),
-    expect: 'client-error',
+    expect: 400,
     note: 'query past max length',
   },
   {
@@ -479,7 +479,7 @@ export const searchRejectProbes: readonly Probe[] = [
       sections: ['poets'],
       poemsCursor: offsetCursor(MAX_SEARCH_RESULT_COUNT),
     }),
-    expect: 'client-error',
+    expect: 400,
     note: 'unused section cursor still validated',
   },
   {
@@ -487,12 +487,12 @@ export const searchRejectProbes: readonly Probe[] = [
       query: QUERY_AR,
       era: Array.from({ length: MAX_FILTER_VALUE_COUNT + 1 }, () => 'jahili'),
     }),
-    expect: 'client-error',
+    expect: 400,
     note: 'filter values past MAX_FILTER_VALUE_COUNT',
   },
   {
     url: searchUrl({ query: QUERY_AR, era: ['-jahili'] }),
-    expect: 'client-error',
+    expect: 400,
     note: 'slug with leading hyphen rejected',
   },
 ];

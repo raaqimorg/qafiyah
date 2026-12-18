@@ -85,6 +85,11 @@ Keep a script in bash only when it mostly runs other commands (Docker, git, rclo
   - A run that starts or reuses its own server sends three searches first. So the warm-up of the search index after a restart does not count against the probes.
   - Every real poem or poet that a probe names comes from `smoke/fixtures.ts`, which the fallback sample is built from. The `llms.txt` link probes use the examples in the API docs, and `fixtures.test.ts` keeps those in the sample.
   - On the stack surface, `observability.ts` also checks the Prometheus and Grafana chain from end to end.
+  - Each probe names the exact status it expects: a number, a short list, or `ok` and `not-found`. Where a surface answers differently, `expectOn` names that surface's status, with the reason in the note.
+  - `coverage.test.ts` fails when an OpenAPI path, an API route, a web page (and its English twin), an MCP tool, or an nginx server or location has no probe. Add the probe in the same change as the route.
+  - A probe with `locale` runs only where `GET /v1/locales` lists that locale, and shows as SKIP elsewhere.
+  - A probe with `pathAsIs` goes through `curl --path-as-is`, because `fetch` resolves `..` and `//` before it sends. It checks the status only.
+  - `bun run deploy` ends with `bun run smoke:prod`.
 - `api/` holds these tools:
   - `conformance.ts` runs Schemathesis in Docker (its image is pinned there, and its settings are in `schemathesis.toml`). It sends the documented examples to every OpenAPI operation. It fails unless each one answers 2xx and matches the spec.
   - `conformance.ts --fuzz` (`bun run api:fuzz`) runs Schemathesis against the dev API only, with the settings in `schemathesis-fuzz.toml`.

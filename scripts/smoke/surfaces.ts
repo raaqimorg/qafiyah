@@ -17,7 +17,7 @@ export const ALL_SURFACES: readonly SurfaceName[] = ['dev', 'stack', 'prod'];
 
 export const GATEWAY_SURFACES: readonly SurfaceName[] = ['stack', 'prod'];
 
-export type Host = 'web' | 'api' | 'mcp';
+export type Host = 'web' | 'www' | 'api' | 'mcp';
 
 export const STACK_STATIC_API_KEY_FULL = 'dev-stack-full';
 export const STACK_STATIC_API_KEY_INTERNAL = 'dev-stack-internal';
@@ -38,6 +38,7 @@ export type Surface = {
 
 const HOST_HEADERS: Readonly<Record<Host, string>> = {
   web: PRODUCTION_DOMAIN,
+  www: `www.${PRODUCTION_DOMAIN}`,
   api: `api.${PRODUCTION_DOMAIN}`,
   mcp: `mcp.${PRODUCTION_DOMAIN}`,
 };

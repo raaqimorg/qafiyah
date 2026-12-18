@@ -115,3 +115,13 @@ export const isWellFormedXml: Check = {
     return Result.succeed(undefined);
   },
 };
+
+export const linksTo = (prefix: string, min = 1): Check => ({
+  name: `at least ${min} link to ${prefix}`,
+  run: (body) => {
+    const count = body.split(`href="${prefix}`).length - 1;
+    return count >= min
+      ? Result.succeed(undefined)
+      : Result.fail(`${count} links to ${prefix}, expected at least ${min}`);
+  },
+});

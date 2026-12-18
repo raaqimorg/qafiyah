@@ -18,8 +18,10 @@ import { verseProbes } from '../probes/verses';
 import { apiContractProbes } from './api-contract';
 import { authProbes } from './auth';
 import { cachingProbes } from './caching';
+import { gatewayProbes } from './gateway';
 import { healthProbes } from './health';
 import { inputSafetyProbes } from './input-safety';
+import { localeProbes } from './locales';
 import { mcpProbes } from './mcp';
 import { proxyProbes } from './proxy';
 import { routingProbes } from './routing';
@@ -55,6 +57,8 @@ export const SUITES: readonly Suite[] = [
   { name: 'well-known', probes: wellKnownProbes },
   { name: 'sitemaps', probes: sitemapProbes },
   { name: 'seo', probes: seoProbes },
+  { name: 'locales', probes: localeProbes },
+  { name: 'gateway', probes: gatewayProbes },
   { name: 'auth', probes: authProbes },
   { name: 'caching', probes: cachingProbes },
   { name: 'security-headers', probes: securityHeaderProbes },

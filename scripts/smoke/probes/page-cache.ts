@@ -1,5 +1,5 @@
 import { FIXTURE_POET } from '../fixtures';
-import { WEB } from '../target';
+import { MCP, WEB } from '../target';
 
 import type { LimitBurst } from '../types';
 
@@ -44,5 +44,20 @@ export const limitBursts: readonly LimitBurst[] = [
     count: 100,
     verifiedBot: true,
     expect: 'unlimited',
+  },
+  {
+    note: 'rapid MCP calls from one client are limited with Retry-After, never 5xx',
+    url: `${MCP}/mcp`,
+    host: 'mcp',
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      Accept: 'application/json, text/event-stream',
+      'MCP-Protocol-Version': '2025-06-18',
+    },
+    body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/list', params: {} }),
+    count: 100,
+    verifiedBot: false,
+    expect: 'limited',
   },
 ];

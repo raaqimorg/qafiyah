@@ -80,7 +80,7 @@ The gateway's WAF still runs in `DetectionOnly` (`services.md`). So these rules 
 
 - Before you add a route under a blocked path or extension, or a new `POST` route, change the rule in the dashboard.
 - Keep one custom rule free for an incident.
-- `bun run smoke:prod` sends a few requests that these rules block. Those probes expect only "no 5xx", so a `403` passes.
+- `bun run smoke:prod` sends a few requests that these rules block. On prod, those probes expect Cloudflare's `403` (`expectOn: { prod: ... }` in `scripts/smoke/`). Where the rule lists only examples, a probe accepts either its origin status or the `403`.
 
 The rate limiting rule is a flood guard far above what a visitor sends:
 

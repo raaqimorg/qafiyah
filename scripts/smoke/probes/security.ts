@@ -13,8 +13,9 @@ const isHtml = (res: WireHead): boolean => (res.headers.get('content-type') ?? '
 export const securityProbes: readonly Probe[] = [
   {
     url: `${SEARCH}?query=${encodeURIComponent(CRLF_PAYLOAD)}`,
-    expect: 'healthy',
+    expect: 200,
     note: 'CRLF in query must not split response headers',
+    expectOn: { prod: [200, 403] },
     check: (_body, res) =>
       (res.headers.get('set-cookie') ?? '').includes('smoke_crlf')
         ? Result.fail('CRLF injection leaked a Set-Cookie header')
@@ -22,8 +23,9 @@ export const securityProbes: readonly Probe[] = [
   },
   {
     url: `${WEB}/poets?q=${encodeURIComponent(XSS_TAG)}`,
-    expect: 'healthy',
+    expect: 200,
     note: 'SSR must escape or strip a <script> payload',
+    expectOn: { prod: 403 },
     check: (body, res) =>
       isHtml(res) && body.includes(XSS_TAG)
         ? Result.fail('SSR reflected an unescaped <script> from the query')
@@ -31,8 +33,9 @@ export const securityProbes: readonly Probe[] = [
   },
   {
     url: `${WEB}/poets?q=${encodeURIComponent(XSS_ATTR)}`,
-    expect: 'healthy',
+    expect: 200,
     note: 'SSR must escape an attribute-breakout payload',
+    expectOn: { prod: [200, 403] },
     check: (body, res) =>
       isHtml(res) && body.includes('onmouseover="smoke_xss()')
         ? Result.fail('SSR reflected an unescaped attribute-breakout payload')
