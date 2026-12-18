@@ -34,4 +34,4 @@ export const LOGO_LINK =
 export const HOME_SPACER = { idle: 'h-home-idle', results: 'h-home-results' } as const;
 
 export const HIGHLIGHT_MARK =
-  'rounded-sm bg-brand box-decoration-clone px-1 py-0.5 text-surface forced-colors:bg-system-mark forced-colors:text-system-mark-text';
+  'rounded-sm bg-brand box-decoration-clone px-1 text-surface forced-colors:bg-system-mark forced-colors:text-system-mark-text';
