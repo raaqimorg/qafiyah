@@ -14,7 +14,7 @@ import { parseReply, type TranslatedVerse } from './poem-translation-reply';
 import {
   PIECE_VERSES,
   pieces,
-  titleIsFirstHalf,
+  titleIsFirstPart,
   userMessage,
   type SourcePoem,
 } from './poem-translation-request';
@@ -228,7 +228,7 @@ function poemRows(
   pieceVerses: number,
   replies: ReadonlyMap<string, string>
 ): { title: string; verses: TranslatedVerse[] } | string {
-  const needsTitle = !titleIsFirstHalf(poem);
+  const needsTitle = !titleIsFirstPart(poem);
   const verses: TranslatedVerse[] = [];
   let title = '';
   for (const [index, piece] of pieces(poem, pieceVerses).entries()) {

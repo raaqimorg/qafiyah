@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'bun:test';
 
 import {
-  halves,
+  splitParts,
   pieces,
-  titleIsFirstHalf,
+  titleIsFirstPart,
   userMessage,
   type SourcePoem,
 } from './poem-translation-request';
@@ -20,13 +20,13 @@ const poem = (title: string, count: number): SourcePoem => ({
   })),
 });
 
-describe('halves', () => {
+describe('splitParts', () => {
   it('splits at the first star', () => {
-    expect(halves('أ*ب')).toEqual(['أ', 'ب']);
+    expect(splitParts('أ*ب')).toEqual(['أ', 'ب']);
   });
 
-  it('gives an empty second half to a single-line verse', () => {
-    expect(halves('سطر واحد')).toEqual(['سطر واحد', '']);
+  it('gives an empty second part to a single-line verse', () => {
+    expect(splitParts('سطر واحد')).toEqual(['سطر واحد', '']);
   });
 });
 
@@ -47,7 +47,7 @@ describe('pieces', () => {
 });
 
 describe('userMessage', () => {
-  it('sends each verse as two halves', () => {
+  it('sends each verse as two parts', () => {
     const [piece] = pieces(poem('قفا نبك', 1));
     expect(piece).toBeDefined();
     expect(JSON.parse(userMessage(piece!)).verses).toEqual([
@@ -56,16 +56,16 @@ describe('userMessage', () => {
   });
 });
 
-describe('titleIsFirstHalf', () => {
-  it('accepts a title that is the first half without its vowel marks', () => {
-    expect(titleIsFirstHalf(poem('قفا نبك من ذكرى حبيب ومنزل', 1))).toBe(true);
+describe('titleIsFirstPart', () => {
+  it('accepts a title that is the first part without its vowel marks', () => {
+    expect(titleIsFirstPart(poem('قفا نبك من ذكرى حبيب ومنزل', 1))).toBe(true);
   });
 
-  it('accepts a title cut short from the start of the first half', () => {
-    expect(titleIsFirstHalf(poem('قفا نبك', 1))).toBe(true);
+  it('accepts a title cut short from the start of the first part', () => {
+    expect(titleIsFirstPart(poem('قفا نبك', 1))).toBe(true);
   });
 
-  it('refuses a title that differs from the first half', () => {
-    expect(titleIsFirstHalf(poem('المعلقة', 1))).toBe(false);
+  it('refuses a title that differs from the first part', () => {
+    expect(titleIsFirstPart(poem('المعلقة', 1))).toBe(false);
   });
 });

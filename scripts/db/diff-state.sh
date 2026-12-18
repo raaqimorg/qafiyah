@@ -14,7 +14,7 @@ after_dir="$2"
 out_file="$3"
 
 if [[ ! -d "${before_dir}" ]]; then
-  echo "[diff-state] no before snapshot at ${before_dir}, skipping (first dump?)" >&2
+  echo "[diff-state] no before state at ${before_dir}, skipping (first dump?)" >&2
   exit 0
 fi
 

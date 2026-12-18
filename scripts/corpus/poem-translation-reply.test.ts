@@ -52,7 +52,7 @@ describe('parseReply', () => {
     expect(parseReply(piece!, fenced, false).ok).toBe(true);
   });
 
-  it('refuses a missing half, a star, a dash, a bracket, Arabic, and a long half', () => {
+  it('refuses a missing part, a star, a dash, a bracket, Arabic, and a long part', () => {
     const result = parseReply(
       piece!,
       reply([
@@ -64,7 +64,7 @@ describe('parseReply', () => {
     expect(result.ok).toBe(false);
     if (result.ok) return;
     expect(result.problems).toEqual([
-      'verse 1 has no second half',
+      'verse 1 has no second part',
       'verse 1 first has a *',
       'verse 1 first has a bracket',
       'verse 1 first has a dash',

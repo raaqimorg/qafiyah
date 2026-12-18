@@ -54,7 +54,7 @@ export const apiContractProbes: readonly Probe[] = [
   list('/feelings', 'feelings list'),
   list('/word-endings', 'word endings list'),
   list('/collections', 'collections list'),
-  list('/poem-types', 'verse forms list'),
+  list('/poem-types', 'poem types list'),
   {
     url: `${API}/v1/poems/not-a-real-slug`,
     note: 'malformed poem slug is 400',
