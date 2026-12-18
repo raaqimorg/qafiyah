@@ -12,7 +12,7 @@ export const SITE_LOGO_PATH = organizationLogo.src;
 export const SITE_WORDMARK_PATH = wordmarkUrl;
 export const APPLE_TOUCH_ICON_PATH = appleTouchIcon.src;
 
-export const SITE_TAGLINE_AR = 'مرجع الشعر العربي';
+export const SITE_TAGLINE_AR = 'فهرس الشعر العربي';
 const SITE_TITLE = `${SITE_NAME_AR} | ${SITE_TAGLINE_AR}`;
 
 export type SocialImage = {

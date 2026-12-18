@@ -165,7 +165,7 @@ const pages = {
   about: {
     title: 'About us',
     description:
-      'Qafiyah is a website for reading and searching Arabic poetry, a project of Raaqim.',
+      'Qafiyah is a catalog of Arabic poetry, from the pre-Islamic era to the present, to read and search, a project of Raaqim.',
   },
   privacy: {
     title: 'Privacy policy',
@@ -394,7 +394,7 @@ export const en = {
     },
   },
   siteName: SITE_NAME_EN,
-  tagline: 'Classical Arabic poetry',
+  tagline: 'The Arabic poetry catalog',
   homeDescription:
     'We collect the poetry of the Arabs. Ibn Abbas said: poetry is the record of the Arabs; when a word of the Quran eludes us, we seek it there.',
   poem: {

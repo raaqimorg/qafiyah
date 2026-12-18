@@ -13,12 +13,18 @@ describe('Logo', () => {
     expect(html).toContain('fill="currentColor"');
   });
 
+  it('crops each logo to its ink, so its edges sit on the page gutter', async () => {
+    const container = await AstroContainer.create();
+    const arabic = await container.renderToString(Logo);
+    expect(arabic).toContain('viewBox="1 0.17 46.46 48"');
+  });
+
   it('draws the English wordmark for English pages, at the Arabic height', async () => {
     const container = await AstroContainer.create();
     const arabic = await container.renderToString(Logo);
     const english = await container.renderToString(Logo, { props: { locale: 'en' } });
     expect(english).not.toBe(arabic);
-    expect(english).toContain('viewBox="3 -1506 3182 2527"');
+    expect(english).toContain('viewBox="55.78 -1126.38 3101.57 1609.1"');
     expect(english).toContain('height="48"');
     expect(english).toContain('fill="currentColor"');
     expect(english).not.toContain('fill="black"');

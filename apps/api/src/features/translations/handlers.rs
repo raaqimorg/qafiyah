@@ -29,6 +29,7 @@ pub async fn resolve_response_locale(
     path = "/locales",
     tag = "locales",
     operation_id = "locales.list",
+    summary = "List locales",
     description = "The locales, other than Arabic, that every poem, poet, term, and feeling is translated into. Pass one as `locale` to a read route to get its text in that locale. Empty until the first translation is added.",
     responses(
         (status = 200, description = "Every published locale.", body = ListResponse<LocaleSummary>),

@@ -1,3 +1,4 @@
+use utoipa::openapi::external_docs::ExternalDocsBuilder;
 use utoipa::openapi::header::{Header, HeaderBuilder};
 use utoipa::openapi::schema::{ObjectBuilder, Type};
 use utoipa::openapi::security::{ApiKey, ApiKeyValue, SecurityRequirement, SecurityScheme};
@@ -40,7 +41,7 @@ pub enum ListErrors {
     Internal(ProblemDetails),
     #[response(
         status = 503,
-        description = "Temporarily unavailable: the database or search index did not answer in time",
+        description = "Temporarily unavailable; retry after `Retry-After` seconds",
         headers(
             ("retry-after" = i64, description = "Seconds to wait before retrying"),
         )
@@ -72,7 +73,7 @@ pub enum LookupErrors {
     Internal(ProblemDetails),
     #[response(
         status = 503,
-        description = "Temporarily unavailable: the database or search index did not answer in time",
+        description = "Temporarily unavailable; retry after `Retry-After` seconds",
         headers(
             ("retry-after" = i64, description = "Seconds to wait before retrying"),
         )
@@ -85,6 +86,13 @@ pub fn finish_document(doc: &mut Document) {
         ContactBuilder::new()
             .name(Some(SITE_NAME_EN))
             .url(Some(PRODUCTION_SITE_URL))
+            .build(),
+    );
+    doc.info.terms_of_service = Some(format!("{PRODUCTION_SITE_URL}/terms"));
+    doc.external_docs = Some(
+        ExternalDocsBuilder::new()
+            .url(format!("{PRODUCTION_SITE_URL}/developers"))
+            .description(Some("Guides, rate limits, and free API keys"))
             .build(),
     );
     doc.servers = Some(vec![ServerBuilder::new().url(API_V1_PREFIX).build()]);
@@ -206,12 +214,12 @@ impl Modify for ProblemContentType {
     info(
         title = "Qafiyah API",
         version = "1.0.0",
-        description = "Public, read-only REST API for Qafiyah, an open catalog of Arabic poetry from the pre-Islamic era to the present: poems with their full verse text, poets, and the eras, meters, rhymes, themes, poem types, and collections that classify them, with full-text search over poems and poets.
+        description = "Public, read-only REST API for Qafiyah, a catalog of Arabic poetry from the pre-Islamic era to the present: poems with their full verse text, poets, and the eras, meters, rhymes, themes, poem types, and collections that classify them, with full-text search over poems and poets.
 
 Conventions:
 - Every endpoint is GET. Responses are JSON, except `GET /poems/random`, which answers in plain text.
 - No API key is needed. An anonymous client gets 60 requests an hour per IP address (an IPv6 /64 counts as one address, and its /48 shares ten times that). A free API key from https://qafiyah.com/developers, sent in the `x-api-key` header, gives 500 requests an hour and 10 a second, and at most 1,500 an hour from any one IP address. An unknown API key counts as no API key, so check `x-ratelimit-limit` after adding one.
-- Every rate-limited response, errors included, carries `x-ratelimit-limit`, `x-ratelimit-remaining`, and `x-ratelimit-reset` (Unix seconds). Past the limit the answer is 429 with `Retry-After`. When the API is briefly overloaded or a backing store does not answer in time, it is 503 with `Retry-After`.
+- Every rate-limited response, errors included, carries `x-ratelimit-limit`, `x-ratelimit-remaining`, and `x-ratelimit-reset` (Unix seconds). Past the limit the answer is 429 with `Retry-After`. When the API is briefly overloaded, it is 503 with `Retry-After`.
 - Poems and poets are addressed by four-letter, case-sensitive slugs (`gnNg`, `PAKT`), and eras, meters, rhymes, themes, poem types, and collections by lowercase transliterated slugs (`jahili`, `altawil`). Take them from list responses.
 - Paged lists (`GET /poems`, `GET /poems/slugs`, `GET /poets`, `GET /poets/slugs`, `GET /feelings/{slug}/verses`, and `GET /word-endings/{slug}/words`) return `totalCount`, `nextCursor`, and `previousCursor`. For the next page, send `nextCursor` back as `cursor`. `nextCursor` is null on the last page and `previousCursor` on the first. A cursor works only on the list that gave it out. `GET /search` pages its two sections with `poemsCursor` and `poetsCursor`. The taxonomy lists return every term at once.
 - To select several values of one filter, repeat the parameter once per value. `GET /poets` takes a single `era`.
