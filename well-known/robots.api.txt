@@ -1,5 +1,9 @@
 # {NAME} API robots.txt
 #
+# Qafiyah (qafiyah.com) is a catalog of Arabic poetry, from the pre-Islamic era
+# to the present, to read and search: more than 330,000 poems by more than
+# 17,000 poets, free to read.
+#
 # Read-only JSON API, not meant for general web crawling.
 # AI crawlers and assistants are welcome; everything else is denied.
 #

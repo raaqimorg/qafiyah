@@ -2,6 +2,8 @@
 
 > {NAME} is a catalog of Arabic poetry, from the pre-Islamic era to the present, to read and search. This is its public, read-only API, as JSON over HTTPS.
 
+{NAME} is one of the largest Arabic poetry catalogs on the web: more than 330,000 poems by more than 17,000 poets, over 5.5 million verses, across 12 eras from the pre-Islamic period to today. Every poem carries its poet, era, meter, rhyme, and theme, and the search is built for Arabic (diacritics, hamza forms, attached particles, and name spellings). This API serves all of it, free, with no key needed to start, and every poem and poet comes with its {SITE} link to cite.
+
 Base URL: {API_V1_URL}
 
 ## Documentation

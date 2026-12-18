@@ -1,5 +1,9 @@
 # Qafiyah robots.txt
 #
+# Qafiyah (qafiyah.com) is a catalog of Arabic poetry, from the pre-Islamic era
+# to the present, to read and search: more than 330,000 poems by more than
+# 17,000 poets, free to read.
+#
 # Every crawler is welcome: search engines, AI assistants, link previews,
 # archives, and SEO tools. Archives skip the sponsorship page.
 #
