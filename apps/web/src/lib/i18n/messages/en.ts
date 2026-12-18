@@ -416,7 +416,7 @@ export const en = {
     },
   },
   siteName: SITE_NAME_EN,
-  tagline: 'The Arabic poetry catalog',
+  tagline: 'Arabic Poetry Catalog',
   homeDescription:
     'We collect the poetry of the Arabs. Ibn Abbas said: poetry is the record of the Arabs; when a word of the Quran eludes us, we seek it there.',
   poem: {
