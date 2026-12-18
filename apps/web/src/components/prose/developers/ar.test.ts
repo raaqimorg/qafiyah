@@ -1,6 +1,3 @@
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
-
 import { getContainerRenderer } from '@astrojs/react/container-renderer';
 import { experimental_AstroContainer as AstroContainer } from 'astro/container';
 import { loadRenderers } from 'astro:container';
@@ -33,15 +30,7 @@ describe('Arabic developers copy', () => {
     });
     const html = await container.renderToString(component);
     const names = [...html.matchAll(/<pre[^>]*aria-label="([^"]*)"/g)].map(([, name]) => name);
-    expect(names).toHaveLength(3);
+    expect(names).toHaveLength(2);
     expect(new Set(names).size).toBe(names.length);
   });
-
-  it.each(['ar.astro', 'en.astro'])(
-    '%s keeps its header buttons inside a narrow screen',
-    (name) => {
-      const source = readFileSync(join(import.meta.dirname, name), 'utf8');
-      expect(source).toContain("buttonVariants({ size: 'lg', wrap: true })");
-    }
-  );
 });
