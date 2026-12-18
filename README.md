@@ -8,23 +8,24 @@
   <a href="LICENSE"><img alt="Code: MIT" src="https://img.shields.io/badge/code-MIT-blue.svg"></a>
 </p>
 
-Qafiyah is a catalog of Arabic poetry, from the pre-Islamic era to the present, to read and search. Search every verse for a word or a phrase, or browse by poet, meter, rhyme, era, and theme. The code is open source, and a free JSON API and an MCP server for AI assistants are public. Use it at [qafiyah.com](https://qafiyah.com).
+Qafiyah is a catalog of Arabic poetry, from the pre-Islamic era to the present, to read and search. Search every verse for a word or a phrase, or browse by poet, era, meter, rhyme, theme, and feeling. The code is open source, and a free JSON API and an MCP server for AI assistants are public. Use it at [qafiyah.com](https://qafiyah.com).
 
-|   Poems |    Verses |  Poets | Meters | Rhymes | Eras | Themes | Collections |
-| ------: | --------: | -----: | -----: | -----: | ---: | -----: | ----------: |
-| 340,795 | 5,850,742 | 17,341 |     44 |     36 |   12 |     10 |           1 |
+|   Poems |    Verses |  Poets | Meters | Rhymes | Eras | Themes | Poem types | Collections |
+| ------: | --------: | -----: | -----: | -----: | ---: | -----: | ---------: | ----------: |
+| 340,796 | 5,711,545 | 17,341 |     44 |     36 |   12 |     10 |          3 |           1 |
 
-<sub>From snapshot <code>0046_15_10_2026</code>. Verses counts each stored verse of a poem. Poets, eras, and meters each count one "unknown" entry for unattributed records.</sub>
+<sub>From snapshot <code>0052_17_12_2026</code>. Poems and verses count every stored row, variants included. Poets, eras, and meters each count one "unknown" row for unattributed records.</sub>
 
 <p align="center">
-  <img src=".github/readme_screenshot_home.webp" alt="The Qafiyah home page: a search box over the whole corpus" width="49%">
-  <img src=".github/readme_screenshot_poem.webp" alt="A poem page on Qafiyah, showing the poet, era, meter, and verse count above the verses" width="49%">
+  <img src=".github/readme_screenshots.webp" alt="Four Qafiyah pages in Safari on an iPhone: a search for a verse, a poem, the feelings wheel with its verses, and a poet page" width="100%">
 </p>
 
 ## What it does
 
-- **Search every verse.** Find a word or a phrase across 5,850,742 verses. Search reads Arabic the way people type it.
-- **Browse.** By poet, meter, rhyme, era, theme, and collection.
+- **Search every verse.** Find a word or a phrase across 5,711,545 verses. Search reads Arabic the way people type it.
+- **Browse.** By poet, era, meter, rhyme, theme, poem type, and collection.
+- **The feelings wheel.** 127 feelings, each with the verses that express it.
+- **Word endings.** Every word of the catalog by its last letters, a rhyming dictionary drawn from real poems.
 - **A free API.** Read-only JSON for the whole catalog, with no key for light use.
 - **An MCP server.** AI assistants can search the catalog and quote it, with a link to each poem.
 
@@ -88,6 +89,7 @@ flowchart LR
     indexer["search-indexer<br/>one-shot job"] --> db
     indexer --> index
     browser -->|"browser errors"| sentry[("Sentry")]
+    browser -->|"page views"| ga[("Google Analytics")]
 ```
 
 | Part                                                   | Role                                                                                                 |
@@ -99,6 +101,7 @@ flowchart LR
 | [`crates/corpus`](crates/corpus/AGENTS.md)             | Diesel schema of the corpus database, shared by the API and the indexer                              |
 | [`apps/mcp`](apps/mcp/AGENTS.md)                       | MCP server for AI assistants, nine read-only tools over the API                                      |
 | [`apps/gateway`](apps/gateway/AGENTS.md)               | The gateway: nginx with ModSecurity and the OWASP rules, in front of the website. Configuration only |
+| [`apps/observability`](apps/observability/AGENTS.md)   | Prometheus, Loki, Tempo, Alloy, and Grafana. Configuration only                                      |
 | [`scripts/`](scripts/AGENTS.md)                        | Repo tooling and the CI gate, one `bun run` name per entry point                                     |
 
 Search reads Arabic the way people do. Hamza forms, alif maqsura, and ta marbuta fold to their base letters. Matching ignores diacritics, and the display keeps them. An exact title always ranks above scattered matches. For the full account, see [`docs/search.md`](docs/search.md).
@@ -107,7 +110,7 @@ Search reads Arabic the way people do. Hamza forms, alif maqsura, and ta marbuta
 
 ## Develop
 
-You need [Bun](https://bun.sh) 1.4.3, a Docker engine ([OrbStack](https://orbstack.dev) or Docker Desktop), [rustup](https://rustup.rs), and Bash 4 or later. Install Bun first, then run:
+You need [Bun](https://bun.sh) 1.4.3, a Docker engine ([OrbStack](https://orbstack.dev) or Docker Desktop), [rustup](https://rustup.rs), and Bash 4.4 or later. Install Bun first, then run:
 
 ```bash
 git clone https://github.com/raaqimorg/qafiyah.git
