@@ -9,6 +9,7 @@ import {
 } from '@qafiyah/config';
 
 const PROXY_TIMEOUT_MILLISECONDS = 8000;
+const REQUEST_ID_HEADER = 'x-request-id';
 const FORWARDED_RESPONSE_HEADERS = [
   'content-type',
   'cache-control',
@@ -30,8 +31,8 @@ export async function proxyRequest({ params, request, url }: ProxyContext): Prom
 
   const headers = new Headers();
   if (STATIC_API_KEY_INTERNAL) headers.set(API_KEY_HEADER, STATIC_API_KEY_INTERNAL);
-  const ifNoneMatch = request.headers.get('if-none-match');
-  if (ifNoneMatch !== null) headers.set('if-none-match', ifNoneMatch);
+  const requestId = request.headers.get(REQUEST_ID_HEADER);
+  if (requestId !== null) headers.set(REQUEST_ID_HEADER, requestId);
   const clientIp = request.headers.get(CLIENT_IP_HEADER);
   if (clientIp !== null) headers.set(CLOUDFLARE_CONNECTING_IP_HEADER, clientIp);
 
@@ -51,9 +52,6 @@ export async function proxyRequest({ params, request, url }: ProxyContext): Prom
     const value = upstream.headers.get(name);
     if (value !== null) responseHeaders.set(name, value);
   }
-  if (path === 'search' && (upstream.ok || upstream.status === 304)) {
-    responseHeaders.set('cache-control', CACHE_SEARCH);
-  }
-  if (upstream.status === 304) return new Response(null, { status: 304, headers: responseHeaders });
+  if (path === 'search' && upstream.ok) responseHeaders.set('cache-control', CACHE_SEARCH);
   return new Response(upstream.body, { status: upstream.status, headers: responseHeaders });
 }

@@ -76,8 +76,12 @@ async fn serve(config: Config) {
     };
 
     if let Err(e) = qafiyah_api::database::migrate(&config.accounts_database_url).await {
-        tracing::error!(stage = "migrate", error = %e);
-        std::process::exit(1);
+        tracing::error!(
+            stage = "migrate",
+            error = %e,
+            "serving without the accounts migrations, so the account routes may fail"
+        );
+        sentry::capture_boot_error("migrate", &e);
     }
 
     let accounts = match qafiyah_api::database::pool(

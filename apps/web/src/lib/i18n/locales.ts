@@ -31,6 +31,7 @@ export type LocaleRoute = { readonly locale: TranslatedLocale; readonly path: st
 
 const UNTRANSLATED_PATH_PREFIXES = ['/api/', '/auth/', '/sitemap', '/.well-known/', '/_'] as const;
 const UNTRANSLATED_PATHS = [
+  '/healthz',
   '/robots.txt',
   '/llms.txt',
   '/sitemap-index.xml',

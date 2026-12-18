@@ -14,6 +14,7 @@ const NOT_TRANSLATED = new Set([
   '/auth/x',
   '/auth/callback/x',
   '/auth/logout',
+  '/healthz',
   '/llms.txt',
   '/robots.txt',
   '/sitemap-index.xml',

@@ -62,8 +62,8 @@ These departures are not approved yet. A full scan found them on 2026-09-24. The
 
 - **What:** the web image runs nginx and Bun side by side under a shell loop that polls every 5 seconds. That nginx also carries the `api.qafiyah.com` server block (routing, the `/account` 404, and the API CSP), and the `mcp.qafiyah.com` server block (`/mcp` with its own request rate and connection limits, plus `/robots.txt` and `/llms.txt`).
 - **Where:** `apps/web/Dockerfile`, `apps/web/docker-entrypoint.sh`, `apps/web/nginx.conf`, `apps/web/nginx-csp-api.conf`, `docker-compose.yml` (`web` networks and `depends_on`), `docs/deployment/architecture.md`, `docs/topology.md`
-- **Why it's unusual:** requests pass through Cloudflare, the gateway nginx, the website's nginx, then Bun or the API. A change to the proxy behavior of the API needs a new web image. A crash of the Astro process also takes `api.qafiyah.com` and `mcp.qafiyah.com` down. The `while kill -0 ...; sleep 5` loop is a homemade supervisor. `web` also waits for `db` (`depends_on`), but it never talks to Postgres.
-- **Normal approach:** one process for each container. Route each hostname to its own service at the existing gateway (or with cloudflared ingress rules), and remove the `db` dependency of `web`.
+- **Why it's unusual:** requests pass through Cloudflare, the gateway nginx, the website's nginx, then Bun or the API. A change to the proxy behavior of the API needs a new web image. A crash of the Astro process also takes `api.qafiyah.com` and `mcp.qafiyah.com` down. The `while kill -0 ...; sleep 5` loop is a homemade supervisor.
+- **Normal approach:** one process for each container. Route each hostname to its own service at the existing gateway (or with cloudflared ingress rules).
 - **Status:** Needs review
 
 ### A self-hosted WAF that has only ever logged
@@ -810,7 +810,7 @@ Paths are relative to `apps/web/src/` unless they start at the repo root.
 
 - **What:** it runs with `restart: "no"`, `api` waits on `service_completed_successfully`, and it builds only when the index directory of the current index hash is missing or empty.
 - **Where:** `docker-compose.yml`, `docker-compose.dev.yml`
-- **Why:** the API starts only once search is populated, and an ordinary restart does not reindex. A deploy runs it before the API rollout, so a schema change is reindexed while the old API serves. A data-only change (a new dump restored onto a live volume) therefore needs the force flag: `bun run reindex` (dev) or `bun run reindex:prod`.
+- **Why:** the API starts only once search is populated, and an ordinary restart does not reindex. A deploy and a reseed do not run it: they install the prebuilt index of the dump from R2 (`scripts/data/index-install.sh`). A data-only change (a new dump restored onto a live volume) therefore needs the force flag: `bun run reindex` (dev) or `bun run reindex:prod`.
 - **Normal approach:** a long-running indexer service.
 - **Date:** 2026-06-17
 

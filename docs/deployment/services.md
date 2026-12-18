@@ -72,7 +72,7 @@ ORDER BY count(*) DESC;
 
 The website is Astro with server-side rendering. Every route renders when it is requested, by calling the internal `api` container over the contract. It uses `INTERNAL_API_URL=http://api-backend:8787`, through `openapi-fetch` with the generated schema types. A bundled nginx caches the rendered HTML, and serves the built static assets.
 
-- `PUBLIC_API_URL` is not set, so the browser islands use the production API.
+- `PUBLIC_API_URL` is not set, so the developers page links to `https://api.qafiyah.com`. The browser islands call `/api/v1` on the site's own origin.
 - The build runs only `astro build`. It needs no `DATABASE_URL`.
 - The serve image is **fully non-root**: nginx and the Bun server both run as `nginx`, under `tini`.
 - nginx listens on `8080`, and the container has no host port. Only `gateway` binds `127.0.0.1:80`, and it proxies to `web-gateway:8080`.
@@ -147,7 +147,7 @@ Pages that Cloudflare cached before a deploy show the previous build, with its i
 - **Add security headers** is off. It replaced the origin's `X-Frame-Options: DENY` and `Referrer-Policy: strict-origin-when-cross-origin` with weaker values. It also added the deprecated `X-XSS-Protection` and `Expect-CT`.
 - **Add TLS client auth headers** is off, because nothing uses mTLS.
 - **Remove "X-Powered-By" headers** is on.
-- **Add visitor location headers** is on, but nothing in the code reads the `cf-ip*` headers that it adds.
+- **Add visitor location headers** is on. `/api/consent` reads `CF-IPCountry` to choose who sees the consent banner, so keep it on.
 
 ### Sitemap
 
@@ -161,7 +161,7 @@ Pages that Cloudflare cached before a deploy show the previous build, with its i
 
 ### nginx and TLS
 
-The full configuration is `apps/web/nginx.conf`. The image has it at `/etc/nginx/nginx.conf`. nginx proxies HTML to the Astro server on `127.0.0.1:4321`, serves `/app/apps/web/dist/client` from disk, and answers a `/healthz` inside the container.
+The full configuration is `apps/web/nginx.conf`. The image has it at `/etc/nginx/nginx.conf`. nginx proxies HTML to the Astro server on `127.0.0.1:4321`, serves `/app/apps/web/dist/client` from disk, and passes `/healthz` to the Astro server, so the healthcheck fails when Astro hangs.
 
 TLS ends at Cloudflare. So the configuration is plain HTTP by design, and `$scheme` is always `http`:
 
