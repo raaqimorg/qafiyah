@@ -54,7 +54,7 @@ export function PoemCard({ result, position }: { result: PoemSearchResult; posit
     >
       <div className="flex h-full w-full flex-col gap-4">
         <div className="flex flex-row items-start gap-3">
-          <div className="flex min-w-0 flex-1 flex-col gap-1.5 rtl:gap-0.5">
+          <div className="flex min-w-0 flex-1 flex-col gap-0.5">
             <a
               href={href}
               onClick={openPoem}
@@ -72,7 +72,7 @@ export function PoemCard({ result, position }: { result: PoemSearchResult; posit
               onClick={() => trackResult('poet', poet.slug, position)}
               className={cn(
                 textLinkVariants({ variant: 'quiet', tone: 'muted' }),
-                'w-fit text-micro underline-offset-4 transition-colors md:text-caption pointer-coarse:before:-top-1.5 pointer-coarse:before:-bottom-4 rtl:pointer-coarse:before:-top-0.5'
+                'w-fit text-micro underline-offset-4 transition-colors md:text-caption pointer-coarse:before:-top-0.5 pointer-coarse:before:-bottom-4'
               )}
             >
               {poet.name}
