@@ -487,7 +487,7 @@ The API is not only a thin database connector. The crate has no doc comments bey
 
 ### Key revocation, plan changes, and usage are eventually consistent
 
-- **What:** resolved keys are kept for `API_KEY_CACHE_LIFETIME_SECONDS` (up to 60 seconds). A revocation removes the key from the cache of the process that serves it, with no invalidation across processes. The `usage_hourly` counters are in memory. They flush once a minute, and drop that minute when a flush fails.
+- **What:** resolved keys are kept for `API_KEY_CACHE_LIFETIME_SECONDS` (up to 60 seconds). A revocation removes the key from the cache of the process that serves it, with no invalidation across processes. The `usage_hourly` counters are in memory. They flush once a minute and once more when the API stops, and drop that minute when a flush fails.
 - **Where:** `apps/api/src/features/accounts/api_keys/cache.rs`, `apps/api/src/features/accounts/usage/service.rs`
 - **Why:** production runs one API process, so a revocation takes effect at once. Only during a rollout, while two processes run, can the other one keep a revoked key for up to its lifetime. Usage is a reporting number, not billing, so a failed flush is not retried.
 - **Normal approach:** invalidate across processes through a shared cache, and write usage per request or retry failed writes.

@@ -1,3 +1,4 @@
+use std::borrow::Cow;
 use std::collections::{HashMap, HashSet};
 
 use fancy_regex::Regex;
@@ -311,7 +312,9 @@ fn byte_offsets(text: &str) -> Vec<usize> {
 }
 
 fn replace_all(regex: &Regex, text: &str, replacement: &str) -> String {
-    regex.replace_all(text, replacement).into_owned()
+    regex
+        .try_replacen(text, 0, replacement)
+        .map_or_else(|_| text.to_owned(), Cow::into_owned)
 }
 
 impl Analysis {
@@ -538,6 +541,17 @@ mod tests {
 
     use super::*;
     use crate::dictionary::{Dictionary, NoDictionary};
+
+    #[test]
+    fn a_pattern_that_passes_its_backtrack_limit_keeps_the_token_unchanged() {
+        let regex = fancy_regex::RegexBuilder::new("(?=(a+)+b)a")
+            .backtrack_limit(10)
+            .build()
+            .expect("a regex");
+        let text = "aaaaaaaaaaaaaaaaaaaaaaaac";
+        assert!(regex.try_replacen(text, 0, "x").is_err());
+        assert_eq!(replace_all(&regex, text, "x"), text);
+    }
 
     #[derive(Deserialize)]
     struct Vector {
