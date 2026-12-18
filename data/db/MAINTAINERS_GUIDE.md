@@ -38,6 +38,7 @@ There are two paths:
 - [ ] It restores correctly: run `bun run db:reset`, then `./scripts/dev/compose.sh exec db psql -U qafiyah -d qafiyah -c "SELECT count(*) FROM poems;"`.
 - [ ] If the dump changes the schema (it adds, removes, or renames a table or a column, or changes the type of a column), the fallback sample and its `manifest.json` are generated again from it: run `scripts/db/create-fallback-dump.sh`, then `bun test scripts/smoke/fixtures.test.ts`. Commit them. A dump that only adds, changes, or deletes rows leaves the sample as it is (see "Fallback sample dataset" in `README.md`).
 - [ ] It is uploaded: `bun run data:push data/db/{new-dir}`. Git ignores the folder, so the dump itself is never committed.
+- [ ] Its pin in `data/snapshots.sha256` is committed. `db:reseed` refuses a dump that the deployed commit does not pin.
 - [ ] It is shipped. A deploy keeps the data volume, so production gets a new dump only in this way, and only when the maintainer asks:
   1. Release the version that holds the code for the new dump into `main` (step 0 of `.claude/skills/deploy/SKILL.md`).
   2. Run `bun run db:reseed {new-dir}`. It pulls the API, indexer, and web images of `main`, downloads that dump to the server, deletes every other dump there, restores it beside the live database, rebuilds search from it, swaps it in, replaces the API and the web, and purges Cloudflare. The API keeps serving, and the accounts database is not touched.

@@ -12,6 +12,7 @@ All four use the same layout, in the bucket and on disk: `{category}/{sequence}_
 ## The bucket
 
 - Each snapshot folder holds its files and a `SHA256SUMS`. The upload writes `SHA256SUMS` last, so a folder without it is not complete.
+- `data/snapshots.sha256`, in git, pins the SHA-256 of each snapshot's `SHA256SUMS`. A download is used only when its `SHA256SUMS` matches that pin. So a token that can write to the bucket cannot swap a snapshot: the pins come from the repo, not from the bucket.
 - A bucket lock keeps every snapshot under `db/`, `avatars/`, and `feelings/` forever. No token can delete or overwrite one, not even the maintainer's. The lock does not cover `index/`, which can be built again.
 - The bucket has no public URL.
 
@@ -31,7 +32,7 @@ bun run data:pull db/0046_15_10_2026           # one dump
 bun run data:pull avatars/0001_09_10_2026      # one avatar snapshot
 ```
 
-It checks `SHA256SUMS` after each download. `bun run dev --dump <folder>` and `bun run db:reset --dump <folder>` run the second command for you.
+It refuses a snapshot that `data/snapshots.sha256` does not pin. After each download, it checks the `SHA256SUMS` against the pin, then each file against the `SHA256SUMS`. With no argument, it takes the newest pinned dump. `bun run dev --dump <folder>` and `bun run db:reset --dump <folder>` run the second command for you.
 
 ## Upload (maintainers)
 
@@ -39,7 +40,7 @@ It checks `SHA256SUMS` after each download. `bun run dev --dump <folder>` and `b
 bun run data:push data/db/0047_25_10_2026
 ```
 
-It writes `SHA256SUMS`, uploads the files, and uploads `SHA256SUMS` last. It needs the maintainer token, and it refuses a folder that is already complete in the bucket. If an upload fails, run it again. It uploads the missing files.
+It writes `SHA256SUMS`, uploads the files, uploads `SHA256SUMS` last, and adds the pin to `data/snapshots.sha256`. Commit that file with the change that uses the snapshot: `db:reseed` and deploys read the pins of the commit that they deploy. It needs the maintainer token, and it refuses a folder that is already complete in the bucket. If an upload fails, run it again. It uploads the missing files.
 
 ## Take a record out
 
