@@ -1,6 +1,6 @@
 # syntax=docker/dockerfile:1
 
-FROM oven/bun:1.4.3-alpine AS base
+FROM oven/bun:1.4.5-alpine AS base
 WORKDIR /app
 ENV NODE_ENV=production
 
@@ -29,7 +29,7 @@ COPY package.json bun.lock ./
 COPY apps/web/package.json apps/web/package.json
 RUN bun install --frozen-lockfile --production --ignore-scripts --linker hoisted --filter @qafiyah/web
 
-FROM oven/bun:1.4.3-alpine AS serve
+FROM oven/bun:1.4.5-alpine AS serve
 RUN apk add --no-cache nginx tini && apk upgrade --no-cache libssl3 libcrypto3
 WORKDIR /app
 COPY --from=build     /app/apps/web/dist  ./apps/web/dist
