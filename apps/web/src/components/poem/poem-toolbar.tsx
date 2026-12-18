@@ -200,7 +200,7 @@ export function PoemToolbar({
               aria-label={messages.toolbar.hideDiacritics}
               onClick={onToggleDiacritics}
             >
-              <Icon icon={Eraser} />
+              <Icon icon={Eraser} opticalScale={0.78} />
             </Button>
           </ToolbarButton>
         </ToolbarGroup>
