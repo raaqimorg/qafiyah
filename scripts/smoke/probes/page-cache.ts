@@ -1,7 +1,7 @@
 import { FIXTURE_POET } from '../fixtures';
 import { WEB } from '../target';
 
-import type { RequestBurst } from '../types';
+import type { LimitBurst } from '../types';
 
 export type CachedPageProbe = { readonly note: string; readonly url: string };
 
@@ -23,10 +23,26 @@ export const repeatedSearches: readonly CachedPageProbe[] = [
   },
 ];
 
-export const searchBursts: readonly RequestBurst[] = [
+export const limitBursts: readonly LimitBurst[] = [
   {
     note: 'rapid poet searches from one visitor are limited with Retry-After, never 5xx',
     url: `${WEB}/poets?q=${encodeURIComponent('حب')}`,
     count: 45,
+    verifiedBot: false,
+    expect: 'limited',
+  },
+  {
+    note: 'rapid page views from one visitor are limited with Retry-After, never 5xx',
+    url: `${WEB}/poems/${FIXTURE_POET.poems[0]}`,
+    count: 100,
+    verifiedBot: false,
+    expect: 'limited',
+  },
+  {
+    note: 'a verified crawler reads pages at full speed',
+    url: `${WEB}/poems/${FIXTURE_POET.poems[0]}`,
+    count: 100,
+    verifiedBot: true,
+    expect: 'unlimited',
   },
 ];

@@ -79,17 +79,31 @@ export const fetchWire = (
 
 const isTransient = (wire: WireResponse): boolean => wire.status >= 500;
 
+export const MAX_RETRY_AFTER_SECONDS = 60;
+
+export const retryAfterWait = (wire: WireResponse): Duration.Duration | undefined => {
+  const header = wire.res.headers.get('retry-after');
+  if (wire.status !== 429 || header === null || header.trim() === '') return undefined;
+  const seconds = Number(header);
+  return Number.isInteger(seconds) && seconds >= 0 && seconds <= MAX_RETRY_AFTER_SECONDS
+    ? Duration.seconds(seconds)
+    : undefined;
+};
+
 const backoff = (attempt: number) => Effect.sleep(Duration.millis(RETRY_BACKOFF_MS * attempt));
 
 export const fetchWireResilient = (url: string, timeoutMs: number, init: WireInit = {}) => {
   const maxAttempts = SURFACE.manageServer ? 1 : PROD_MAX_ATTEMPTS;
   const attempt = (count: number): Effect.Effect<WireResponse, FetchError, HttpClient.HttpClient> =>
     fetchWire(url, timeoutMs, init).pipe(
-      Effect.flatMap((wire) =>
-        isTransient(wire) && count < maxAttempts
+      Effect.flatMap((wire) => {
+        if (count >= maxAttempts) return Effect.succeed(wire);
+        const wait = retryAfterWait(wire);
+        if (wait !== undefined) return Effect.sleep(wait).pipe(Effect.andThen(attempt(count + 1)));
+        return isTransient(wire)
           ? backoff(count).pipe(Effect.andThen(attempt(count + 1)))
-          : Effect.succeed(wire)
-      ),
+          : Effect.succeed(wire);
+      }),
       Effect.catchTag('FetchError', (error) =>
         count < maxAttempts
           ? backoff(count).pipe(Effect.andThen(attempt(count + 1)))

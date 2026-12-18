@@ -1,9 +1,9 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 
-import { Effect, Exit, Layer } from 'effect';
+import { Duration, Effect, Exit, Layer } from 'effect';
 import { FetchHttpClient, HttpClient } from 'effect/http';
 
-import { fetchWire, waitForServer } from './http';
+import { fetchWire, MAX_RETRY_AFTER_SECONDS, retryAfterWait, waitForServer } from './http';
 
 const ClientLayer = Layer.mergeAll(
   FetchHttpClient.layer,
@@ -89,5 +89,37 @@ describe('fetchWire', () => {
 describe('waitForServer', () => {
   test('succeeds once the server answers', async () => {
     expect(Exit.isSuccess(await exec(waitForServer(`${base}/`)))).toBe(true);
+  });
+});
+
+describe('retryAfterWait', () => {
+  const wire = (status: number, retryAfter?: string) => ({
+    status,
+    body: '',
+    res: {
+      status,
+      headers: new Headers(retryAfter === undefined ? {} : { 'retry-after': retryAfter }),
+    },
+  });
+  const seconds = (status: number, retryAfter?: string) => {
+    const wait = retryAfterWait(wire(status, retryAfter));
+    return wait === undefined ? undefined : Duration.toSeconds(wait);
+  };
+
+  test('waits as long as a short Retry-After asks', () => {
+    expect(seconds(429, '60')).toBe(60);
+  });
+
+  test('does not wait out a long Retry-After, such as an hourly API limit', () => {
+    expect(seconds(429, String(MAX_RETRY_AFTER_SECONDS + 1))).toBeUndefined();
+  });
+
+  test('does not retry a 429 without a usable Retry-After', () => {
+    expect(seconds(429)).toBeUndefined();
+    expect(seconds(429, 'soon')).toBeUndefined();
+  });
+
+  test('does not retry any other status', () => {
+    expect(seconds(503, '5')).toBeUndefined();
   });
 });

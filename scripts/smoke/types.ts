@@ -36,6 +36,11 @@ export type RequestBurst = {
   readonly count: number;
 };
 
+export type LimitBurst = RequestBurst & {
+  readonly verifiedBot: boolean;
+  readonly expect: 'limited' | 'unlimited';
+};
+
 export type Suite = {
   readonly name: string;
   readonly probes: readonly Probe[];

@@ -33,6 +33,7 @@ export const WEB = SURFACE.web;
 export const API = SURFACE.api;
 export const MCP = SURFACE.mcp;
 export const SEARCH = `${API}${API_V1_PREFIX}/search`;
+export const VERIFIED_BOT_HEADER = 'X-Verified-Bot';
 
 function resolveApiKey(): string | undefined {
   const fromProcess = process.env['SMOKE_API_KEY'] ?? process.env['STATIC_API_KEY_FULL'];
