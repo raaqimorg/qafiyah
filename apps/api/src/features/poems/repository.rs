@@ -557,6 +557,7 @@ async fn list_variants(
                 .eq(primary_id)
                 .or(poems::variant_of_id.eq(primary_id)),
         )
+        .filter(poems::is_hidden.eq(false))
         .order((poems::variant_of_id.is_not_null().asc(), poems::id.asc()))
         .select((
             poems::id,
@@ -579,6 +580,8 @@ async fn list_related_poems(
         .inner_join(eras::table.on(eras::id.eq(poets::era_id)))
         .inner_join(meters::table.on(meters::id.eq(poems::meter_id)))
         .filter(related_poems::poem_id.eq(id))
+        .filter(poems::is_hidden.eq(false))
+        .filter(poets::is_hidden.eq(false))
         .order(related_poems::rank.asc())
         .select((
             poems::title,

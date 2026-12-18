@@ -62,3 +62,15 @@ data_complete_in_bucket() {
   }
   [[ "${listing}" == "SHA256SUMS" ]]
 }
+
+DATA_PINS="data/snapshots.sha256"
+
+data_pinned_digest() {
+  awk -v name="$1/$2" '$2 == name { print $1 }' "${DATA_PINS}"
+}
+
+data_pin() {
+  local digest="$1" name="$2/$3"
+  { grep -v "  ${name}\$" "${DATA_PINS}" || true; printf '%s  %s\n' "${digest}" "${name}"; } | LC_ALL=C sort -k2 >"${DATA_PINS}.new"
+  mv -f "${DATA_PINS}.new" "${DATA_PINS}"
+}

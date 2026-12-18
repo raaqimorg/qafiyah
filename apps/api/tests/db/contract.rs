@@ -913,6 +913,63 @@ async fn a_poem_without_a_variant_source_has_no_variant_source_field() {
 }
 
 #[tokio::test]
+async fn a_hidden_poem_is_never_listed_as_a_variant_or_a_related_poem() {
+    let Some(h) = h().await else { return };
+    let pairs = h
+        .texts(
+            "SELECT shown.slug || '|' || hidden.slug AS value FROM public.poems shown \
+         JOIN public.poems hidden ON hidden.is_hidden AND hidden.id <> shown.id \
+         AND (hidden.id = COALESCE(shown.variant_of_id, shown.id) \
+         OR hidden.variant_of_id = COALESCE(shown.variant_of_id, shown.id)) \
+         WHERE NOT shown.is_hidden \
+         UNION ALL \
+         SELECT shown.slug || '|' || hidden.slug FROM public.related_poems r \
+         JOIN public.poems shown ON shown.id = r.poem_id AND NOT shown.is_hidden \
+         JOIN public.poems hidden ON hidden.id = r.related_poem_id \
+         JOIN public.poets pt ON pt.id = hidden.poet_id \
+         WHERE hidden.is_hidden OR pt.is_hidden \
+         LIMIT 20",
+            &[],
+        )
+        .await;
+    for pair in pairs {
+        let (shown, hidden) = pair.split_once('|').expect("two slugs");
+        let poem = h.get(&format!("/v1/poems/{shown}")).await.json();
+        for list in ["variants", "relatedPoems"] {
+            let listed = poem["data"][list].as_array().cloned().unwrap_or_default();
+            assert!(
+                listed.iter().all(|item| item["slug"] != hidden),
+                "{shown} lists the hidden poem {hidden} in {list}"
+            );
+        }
+    }
+}
+
+#[tokio::test]
+async fn a_poem_takes_its_hidden_flag_from_its_poet_through_a_cascading_key() {
+    let Some(h) = h().await else { return };
+    assert!(
+        h.flag(
+            "SELECT EXISTS (SELECT 1 FROM pg_constraint WHERE conrelid = 'public.poems'::regclass \
+         AND contype = 'f' AND confupdtype = 'c' \
+         AND pg_get_constraintdef(oid) LIKE 'FOREIGN KEY (poet_id, is_hidden) REFERENCES poets(id, is_hidden)%') AS value",
+            &[],
+        )
+        .await,
+        "the poem queries filter only on poems.is_hidden, so poems need the cascading key to poets(id, is_hidden)"
+    );
+    assert_eq!(
+        h.count(
+            "SELECT count(*) AS value FROM public.poems p JOIN public.poets pt ON pt.id = p.poet_id \
+         WHERE p.is_hidden <> pt.is_hidden",
+            &[],
+        )
+        .await,
+        0
+    );
+}
+
+#[tokio::test]
 async fn a_variant_names_its_primary_poem_and_the_primary_poem_lists_it() {
     let Some(h) = h().await else { return };
     let pair: Option<(String, String)> = h

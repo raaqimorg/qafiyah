@@ -95,6 +95,14 @@ impl ApiKeyCache {
         );
     }
 
+    pub fn remove_api_key(&self, api_key_id: i64) {
+        self.entries().retain(|_, entry| {
+            entry
+                .client
+                .is_none_or(|client| client.api_key_id != api_key_id)
+        });
+    }
+
     pub fn len(&self) -> usize {
         self.entries().len().saturating_add(self.misses().len())
     }
@@ -186,6 +194,19 @@ mod tests {
         assert_eq!(cached.hourly_request_limit, 500);
         assert_eq!(cached.per_second_request_limit, 10);
         assert_eq!(cached.hourly_ip_request_limit, Some(1_500));
+    }
+
+    #[test]
+    fn a_removed_api_key_is_no_longer_cached_and_other_api_keys_stay() {
+        let cache = ApiKeyCache::default();
+        cache.insert_result("qaf_a", Some(client(1)), 0);
+        cache.insert_result("qaf_b", Some(client(2)), 0);
+        cache.remove_api_key(1);
+        assert_eq!(cache.get("qaf_a", 1), None);
+        assert_eq!(
+            cache.get("qaf_b", 1).map(|r| r.map(|k| k.api_key_id)),
+            Some(Some(2))
+        );
     }
 
     #[test]
