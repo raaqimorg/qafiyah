@@ -2,6 +2,7 @@ import { Result } from 'effect';
 
 import { PRODUCTION_SITE_URL } from '@qafiyah/config';
 
+import { containsText } from '../checks/body';
 import { headerIncludes, redirectsToPath } from '../checks/headers';
 import { isNoStore, isStatus } from '../checks/status';
 import { FIXTURE_POET } from '../fixtures';
@@ -109,6 +110,16 @@ export const gatewayProbes: readonly Probe[] = [
     note: 'a static JSON file is cached for five minutes',
     expect: 'ok',
     checks: [headerIncludes('Cache-Control', 'max-age=300')],
+    surfaces: STACK_ONLY,
+  },
+  {
+    url: `${WEB}/ads.txt`,
+    note: 'ads.txt names the AdSense account',
+    expect: 'ok',
+    checks: [
+      headerIncludes('content-type', 'text/plain'),
+      containsText('google.com, pub-3428023189340273, DIRECT, f08c47fec0942fa0'),
+    ],
     surfaces: STACK_ONLY,
   },
   {
