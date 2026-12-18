@@ -61,7 +61,9 @@ Website visitors never reach those buckets, because the site calls the API with 
 
 There are three layers, outermost first.
 
-**Cloudflare** has three custom rules and one rate limiting rule, set in the dashboard. The Free plan allows five custom rules and one rate limiting rule.
+**Cloudflare** has three custom rules, one rate limiting rule, and one Request Header Transform Rule, set in the dashboard. The Free plan allows five custom rules and one rate limiting rule.
+
+The transform rule, "Tell the origin whether the client is a verified bot", sets `X-Verified-Bot` to `to_string(cf.client.bot)` on every request, and so replaces any value that a client sends. The website's nginx exempts a request with `true` from every `limit_req` on `qafiyah.com` (below). If the rule is removed, search engine crawlers get the same limits as everyone else.
 
 The custom rules block a request with Cloudflare's own `403`, so it never reaches the tunnel. In order:
 
@@ -93,9 +95,14 @@ The rate limiting rule is a flood guard far above what a visitor sends:
 - It counts each IPv6 address alone, not by /64, so it does nothing against rotation inside a block. On 2026-09-28, 182 requests from two addresses in one /64 through one data center passed. 180 requests from one address were blocked after about 110.
 - A client's new connections can also reach different data centers, which splits its count.
 
-**The website's nginx** applies `limit_req` from `apps/web/nginx.conf`:
+**The website's nginx** applies `limit_req` from `apps/web/nginx.conf`. Every limit answers with the HTML 429 page and `Retry-After: 60`:
 
-- 60 requests a minute for each address, with a burst of 30, on `/api/v1/`, `/account`, `/api/me`, and `/auth/`.
+- Pages: 20 a minute for each address, with a burst of 80. This counts every page request, but not `/_astro/`, static files, `/api/`, `/account`, or `/auth/`. It makes copying the site slow: one address needs about 12 days for the 360,000 poem and poet pages. A reader sends 4 to 20 pages a minute, and the fastest clicking measured on 2026-12-18 sent 83 in one minute, which the burst covers.
+- `/api/v1/`: 60 a minute, with a burst of 60. Search, the search filters, loading more results, and a poet's filters all call it. On 2026-12-18 a fast searcher sent at most 55 a minute and 13 in 10 seconds.
+- `/api/me`: 180 a minute, with a burst of 60. Every page calls it once, so it has its own limit, apart from search.
+- `/account`, `/api/consent`, and `/auth/`: 60 a minute, with a burst of 30.
+- A verified crawler is never limited. Cloudflare's Request Header Transform Rule "Tell the origin whether the client is a verified bot" sets `X-Verified-Bot` to `true` or `false` from `cf.client.bot` on every request, so a client cannot send its own value. nginx gives a request with `true` an empty key, and `limit_req` does not count an empty key. nginx trusts the header only because the gateway listens on `127.0.0.1`, so every request comes through the Cloudflare Tunnel. The stack smoke run sends `true` on its probes, and checks both cases with a burst.
+- `bun run smoke:prod` sends about 110 page requests from one address, more than the burst. It waits out a `429` whose `Retry-After` is 60 seconds or less, and tries again, up to three times in all.
 - It counts the exact address, so an IPv6 client that rotates inside its /64 gets a new allowance each time.
 - It also holds each address to 10 requests in flight at once (`limit_conn`), on `/api/v1/` and on `api.qafiyah.com` (which has no `limit_req`). So one address cannot hold more than half of the API's 20 Postgres connections. The extra requests get the same 429.
 

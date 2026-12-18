@@ -25,7 +25,7 @@ import {
 } from './http';
 import { observabilityChecks } from './observability';
 import { conditionals, differentials } from './probes/http-shape';
-import { repeatedSearches, searchBursts, strayQueryPages } from './probes/page-cache';
+import { limitBursts, repeatedSearches, strayQueryPages } from './probes/page-cache';
 import { anonymousBursts } from './probes/rate-limit';
 import { SUITES } from './suites';
 import { latencyTargets } from './suites/latency';
@@ -45,12 +45,13 @@ import {
   STACK_OAUTH_STATE_SECRET,
   SURFACE,
   SURFACE_SELECTION,
+  VERIFIED_BOT_HEADER,
   WEB,
 } from './target';
 
 import type { CachedPageProbe } from './probes/page-cache';
 import type { Host, SurfaceName } from './surfaces';
-import type { Check, Expectation, Probe, RequestBurst, WireHead } from './types';
+import type { Check, Expectation, LimitBurst, Probe, RequestBurst, WireHead } from './types';
 
 const DEV_SERVER_LOG = '/tmp/dev-server.log';
 const SHUTDOWN_GRACE_MS = 5000;
@@ -165,7 +166,7 @@ const runProbe = (probe: Probe) =>
   Effect.gen(function* () {
     const started = yield* Clock.currentTimeMillis;
     const headers: Record<string, string> = { ...probeKeyHeaders(probe), ...probe.headers };
-    if (SURFACE.name === 'stack') headers['Host'] = hostHeader(probeHost(probe));
+    if (SURFACE.name === 'stack') Object.assign(headers, stackHeaders(probeHost(probe), true));
     const init: WireInit = {
       ...(probe.method === undefined ? {} : { method: probe.method }),
       ...(probe.body === undefined ? {} : { body: probe.body }),
@@ -203,11 +204,18 @@ function hostForUrl(url: string): 'web' | 'api' {
   return 'web';
 }
 
+function stackHeaders(host: Host, verifiedBot: boolean): Record<string, string> {
+  return {
+    Host: hostHeader(host),
+    ...(verifiedBot ? { [VERIFIED_BOT_HEADER]: 'true' } : {}),
+  };
+}
+
 function smokeHeaders(url: string): Readonly<Record<string, string>> {
   const headers: Record<string, string> = {};
   if (API_KEY !== undefined && API_KEY !== '' && hostForUrl(url) === 'api')
     headers[API_KEY_HEADER] = API_KEY;
-  if (SURFACE.name === 'stack') headers['Host'] = hostHeader(hostForUrl(url));
+  if (SURFACE.name === 'stack') Object.assign(headers, stackHeaders(hostForUrl(url), true));
   return headers;
 }
 
@@ -335,10 +343,12 @@ const fireBurst = (burstSpec: RequestBurst, init: WireInit) =>
     { concurrency: 'unbounded' }
   );
 
-const runSearchBurst = (spec: RequestBurst) =>
+const runLimitBurst = (spec: LimitBurst) =>
   Effect.gen(function* () {
     const started = yield* Clock.currentTimeMillis;
-    const results = yield* fireBurst(spec, smokeInit(spec.url));
+    const results = yield* fireBurst(spec, {
+      headers: stackHeaders(hostForUrl(spec.url), spec.verifiedBot),
+    });
     const ms = yield* elapsedSince(started);
     let limited = 0;
     for (const [index, result] of results.entries()) {
@@ -360,7 +370,10 @@ const runSearchBurst = (spec: RequestBurst) =>
         limited += 1;
       }
     }
-    if (limited === 0) return fail(spec.note, spec.url, ms, `none of ${spec.count} was limited`);
+    if (spec.expect === 'limited' && limited === 0)
+      return fail(spec.note, spec.url, ms, `none of ${spec.count} was limited`);
+    if (spec.expect === 'unlimited' && limited > 0)
+      return fail(spec.note, spec.url, ms, `${limited} of ${spec.count} were limited`);
     return pass(spec.note, spec.url, ms);
   });
 
@@ -574,15 +587,15 @@ const runCaches = Effect.gen(function* () {
         [...strayQueryPages, ...repeatedSearches],
         'stack-only; it reads the origin nginx cache status'
       )),
-      ...(yield* skipped(searchBursts, 'stack-only; never burst a live site')),
+      ...(yield* skipped(limitBursts, 'stack-only; never burst a live site')),
     ];
   }
   yield* heading('page cache (a stray query string shares the entry)');
   const pages = yield* sequential(strayQueryPages, runStrayQueryPage);
   yield* heading('search cache (a repeated search is a hit)');
   const searches = yield* sequential(repeatedSearches, runRepeatedSearch);
-  yield* heading('poet search limit (burst)');
-  const bursts = yield* sequential(searchBursts, runSearchBurst);
+  yield* heading('origin request limits (burst)');
+  const bursts = yield* sequential(limitBursts, runLimitBurst);
   return [...pages, ...searches, ...bursts];
 });
 
