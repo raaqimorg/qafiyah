@@ -3,6 +3,7 @@ pub mod client_ip;
 pub mod config;
 pub mod observability;
 pub mod tools;
+pub mod well_known;
 
 #[cfg(test)]
 mod test_support;
@@ -65,6 +66,7 @@ pub fn app(server: McpServer, allowed_hosts: &[String]) -> Router {
     let routes = Router::new()
         .route_service("/mcp", mcp)
         .route("/healthz", get(|| async { StatusCode::OK }))
+        .merge(well_known::router())
         .fallback(|| async { StatusCode::NOT_FOUND });
     with_deadline(routes, Duration::from_secs(REQUEST_DEADLINE_SECONDS))
 }
@@ -200,6 +202,14 @@ mod tests {
             .header("host", "localhost")
             .body(Body::empty())
             .expect("a request")
+    }
+
+    #[tokio::test]
+    async fn serves_robots_and_llms_text() {
+        let (_fake, app) = served(&[]).await;
+        for path in ["/robots.txt", "/llms.txt"] {
+            assert_eq!(status(app.clone(), get_request(path)).await, StatusCode::OK);
+        }
     }
 
     #[tokio::test]

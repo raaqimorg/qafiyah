@@ -6,6 +6,10 @@ pub const DEV_WEB_PORT: u16 = 4321;
 
 pub const PRODUCTION_SITE_URL: &str = "https://qafiyah.com";
 
+pub const PRODUCTION_API_URL: &str = "https://api.qafiyah.com";
+
+pub const PRODUCTION_MCP_URL: &str = "https://mcp.qafiyah.com/mcp";
+
 pub const PRODUCTION_ENVIRONMENT: &str = "production";
 
 pub struct Config {

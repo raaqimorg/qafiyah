@@ -18,6 +18,7 @@ RUN cargo chef cook --release --locked --package qafiyah-mcp --recipe-path recip
 COPY Cargo.toml Cargo.lock ./
 COPY apps/mcp apps/mcp
 COPY crates crates
+COPY well-known well-known
 RUN cargo build --release --locked --package qafiyah-mcp \
     && cp target/release/qafiyah-mcp /qafiyah-mcp
 
