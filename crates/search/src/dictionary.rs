@@ -4,6 +4,7 @@ use std::path::Path;
 use std::sync::mpsc::{self, Receiver, Sender};
 use std::sync::{Arc, Mutex};
 use std::thread;
+use std::time::Duration;
 
 use hunspell_rs::Hunspell;
 use quick_cache::sync::Cache;
@@ -19,6 +20,8 @@ impl DictionaryStems for NoDictionary {
         None
     }
 }
+
+const STEM_ANSWER_WAIT: Duration = Duration::from_secs(1);
 
 type Job = (String, Sender<Option<String>>);
 
@@ -51,8 +54,11 @@ fn stem_with(hunspell: &Hunspell, word: &str) -> Option<String> {
         .and_then(longest)
 }
 
-fn serve(affixes: &str, words: &str, jobs: &Arc<Mutex<Receiver<Job>>>) {
+fn serve(affixes: &str, words: &str, loaded: &Sender<()>, jobs: &Arc<Mutex<Receiver<Job>>>) {
     let hunspell = Hunspell::new(affixes, words);
+    if loaded.send(()).is_err() {
+        return;
+    }
     loop {
         let job = match jobs.lock() {
             Ok(receiver) => receiver.recv(),
@@ -86,13 +92,25 @@ impl Dictionary {
         let (affixes, words) = dictionary_files(dir)?;
         let (sender, receiver) = mpsc::channel::<Job>();
         let receiver = Arc::new(Mutex::new(receiver));
-        for index in 0..threads.max(1) {
-            let (affixes, words, receiver) =
-                (affixes.clone(), words.clone(), Arc::clone(&receiver));
+        let (loaded, all_loaded) = mpsc::channel::<()>();
+        let threads = threads.max(1);
+        for index in 0..threads {
+            let (affixes, words, loaded, receiver) = (
+                affixes.clone(),
+                words.clone(),
+                loaded.clone(),
+                Arc::clone(&receiver),
+            );
             thread::Builder::new()
                 .name(format!("dictionary-{index}"))
-                .spawn(move || serve(&affixes, &words, &receiver))
+                .spawn(move || serve(&affixes, &words, &loaded, &receiver))
                 .map_err(|error| format!("starting a dictionary thread: {error}"))?;
+        }
+        drop(loaded);
+        for _ in 0..threads {
+            all_loaded
+                .recv()
+                .map_err(|_| "a dictionary thread stopped while loading".to_string())?;
         }
         Ok(Self {
             stemmer: Stemmer::Workers(Mutex::new(sender)),
@@ -119,7 +137,7 @@ impl Dictionary {
                 if sent != Some(true) {
                     return None;
                 }
-                answered.recv().ok().flatten()
+                answered.recv_timeout(STEM_ANSWER_WAIT).ok().flatten()
             }
             Stemmer::PerThread { affixes, words } => THREAD_HUNSPELL.with(|cell| {
                 let mut cell = cell.borrow_mut();
@@ -176,6 +194,18 @@ mod tests {
         assert!(before.is_some());
         assert_eq!(dictionary.ask("كتاب\0"), None);
         assert_eq!(dictionary.ask("الكتاب"), before);
+    }
+
+    #[test]
+    fn a_worker_that_never_answers_gives_no_stem_after_the_answer_wait() {
+        let (jobs, _unread) = mpsc::channel::<Job>();
+        let dictionary = Dictionary {
+            stemmer: Stemmer::Workers(Mutex::new(jobs)),
+            cache: Cache::new(1),
+        };
+        let started = std::time::Instant::now();
+        assert_eq!(dictionary.longest_stem("الكتاب"), None);
+        assert!(started.elapsed() >= STEM_ANSWER_WAIT);
     }
 
     #[test]

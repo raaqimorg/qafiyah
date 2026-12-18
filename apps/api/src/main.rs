@@ -124,13 +124,12 @@ async fn serve(config: Config) {
                 std::process::exit(1);
             }
         };
-        tokio::spawn(
-            axum::serve(
-                metrics_listener,
-                qafiyah_api::observability::metrics::router(metrics.clone()),
-            )
-            .into_future(),
-        );
+        let metrics_router = qafiyah_api::observability::metrics::router(metrics.clone());
+        tokio::spawn(async move {
+            if let Err(e) = axum::serve(metrics_listener, metrics_router).await {
+                tracing::error!(stage = "serve_metrics", error = %e);
+            }
+        });
     }
 
     tracing::info!(stage = "ready", port = config.port);
@@ -146,15 +145,23 @@ async fn serve(config: Config) {
     )
     .with_trusted_proxies(config.trusted_proxies);
     qafiyah_api::rate_limit::layer::spawn_window_sweeper(state.limiter.clone());
+    let usage = state.usage.clone();
+    let usage_repository: Arc<
+        dyn qafiyah_api::features::accounts::usage::repository::UsageRepository,
+    > = Arc::new(
+        qafiyah_api::features::accounts::usage::repository::PgUsageRepository::new(accounts),
+    );
     qafiyah_api::features::accounts::usage::service::spawn_usage_flusher(
-        state.usage.clone(),
-        Arc::new(
-            qafiyah_api::features::accounts::usage::repository::PgUsageRepository::new(accounts),
-        ),
+        usage.clone(),
+        usage_repository.clone(),
     );
 
     let app = qafiyah_api::app(state);
-    match qafiyah_api::serve(listener, app, qafiyah_api::shutdown_signal()).await {
+    let served = qafiyah_api::serve(listener, app, qafiyah_api::shutdown_signal()).await;
+    if let Err(e) = usage.flush_to(usage_repository.as_ref()).await {
+        tracing::error!(stage = "usage_flush", error = %e);
+    }
+    match served {
         Ok(()) => tracing::info!(stage = "stopped"),
         Err(e) => {
             tracing::error!(stage = "serve", error = %e);

@@ -253,7 +253,7 @@ mod tests {
     use super::*;
 
     const INDEXED_SOURCE_SHA256: &str =
-        "2c5d0699484ec50789a599d26ee321e2420d3dfb0700939cc57a830cfdd3cec6";
+        "858010a9a6f5257076fa60ea94d372da279511016da6106631709841b5b54788";
 
     #[test]
     fn a_change_to_the_indexed_code_bumps_the_index_version_or_updates_this_checksum() {
