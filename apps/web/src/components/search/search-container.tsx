@@ -153,6 +153,7 @@ export function SearchContainer({
               validationError={input.validationError}
               onKeyDown={handlers.onKeyDown}
               onInputChange={handlers.onInputChange}
+              onTextTypedBeforeHydration={handlers.onTextTypedBeforeHydration}
               onInputBlur={handlers.onInputBlur}
               onClearInput={handlers.onClearInput}
               onSearch={handlers.onSearch}

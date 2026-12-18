@@ -3,7 +3,12 @@ import { readFileSync } from 'node:fs';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 
-import { SEARCH_FIELD, SEARCH_INPUT_ATTRIBUTES, SearchInput } from './search-input';
+import {
+  SEARCH_FIELD,
+  SEARCH_INPUT_ATTRIBUTES,
+  SearchInput,
+  textTypedBeforeHydration,
+} from './search-input';
 
 describe('SearchInput', () => {
   it('puts focus back in the field when the clear button removes itself', () => {
@@ -24,6 +29,7 @@ describe('SearchInput', () => {
         placeholder="Search"
         hasQueryToShow
         onInputChange={() => {}}
+        onTextTypedBeforeHydration={() => {}}
         onInputBlur={() => {}}
         onClearInput={() => {}}
         onSearch={() => {}}
@@ -53,6 +59,7 @@ describe('SearchInput', () => {
         placeholder="ابحث"
         hasQueryToShow
         onInputChange={() => {}}
+        onTextTypedBeforeHydration={() => {}}
         onInputBlur={() => {}}
         onClearInput={() => {}}
         onSearch={() => {}}
@@ -79,6 +86,7 @@ describe('SearchInput', () => {
         placeholder="ابحث"
         hasQueryToShow={false}
         onInputChange={() => {}}
+        onTextTypedBeforeHydration={() => {}}
         onInputBlur={() => {}}
         onClearInput={() => {}}
         onSearch={() => {}}
@@ -98,6 +106,7 @@ describe('SearchInput', () => {
         placeholder="ابحث"
         hasQueryToShow
         onInputChange={() => {}}
+        onTextTypedBeforeHydration={() => {}}
         onInputBlur={() => {}}
         onClearInput={() => {}}
         onSearch={() => {}}
@@ -124,6 +133,7 @@ describe('SearchInput', () => {
         placeholder="ابحث"
         hasQueryToShow={false}
         onInputChange={() => {}}
+        onTextTypedBeforeHydration={() => {}}
         onInputBlur={() => {}}
         onClearInput={() => {}}
         onSearch={() => {}}
@@ -173,5 +183,17 @@ describe('SEARCH_FIELD error row', () => {
 
   it('frees the end padding while the placeholder shows, since the clear button only appears with text', () => {
     expect(SEARCH_FIELD.input.split(' ')).toContain('placeholder-shown:pe-2');
+  });
+
+  it('keeps text typed into the field before hydration', () => {
+    expect(textTypedBeforeHydration('حب', '')).toBe('حب');
+  });
+
+  it('leaves the state alone when the field still shows it', () => {
+    expect(textTypedBeforeHydration('حب', 'حب')).toBeNull();
+  });
+
+  it('keeps the query from the address when nothing was typed before hydration', () => {
+    expect(textTypedBeforeHydration('', 'حب')).toBeNull();
   });
 });
