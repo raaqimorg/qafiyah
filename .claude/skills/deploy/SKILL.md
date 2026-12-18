@@ -110,25 +110,3 @@ docker compose run --rm -e SEARCH_INDEXER_FORCE=true search-indexer
 ## 5. Major Postgres version upgrade
 
 This is not a normal deploy. A new major image needs a volume wipe, or it restarts in a loop. The Postgres volume also holds the accounts database, so back it up first. The ordered steps are in `docs/deployment/troubleshooting.md`.
-
-## 6. Enforce the WAF (change ModSecurity from DetectionOnly to On)
-
-Do this only when the logs are clean against real traffic with Arabic queries. The background and the validation history are in `docs/deployment/services.md`.
-
-```bash
-# 1. First, look for requests that it would block (DetectionOnly only logs them):
-docker compose logs -f gateway | grep -i modsecurity   # especially /v1/search and Arabic query strings
-
-# 2. Check that routing still works:
-curl -s -H 'Host: qafiyah.com'     'http://127.0.0.1:80/api/v1/poems/random?option=slug' -o /dev/null -w 'apex %{http_code}\n'
-curl -s -H 'Host: api.qafiyah.com' http://127.0.0.1:80/v1/docs -o /dev/null -w 'api  %{http_code}\n'
-
-# 3. When the logs are clean, enforce it:
-#    set MODSEC_RULE_ENGINE: On in docker-compose.yml, release it into main (step 0), then run step 1 (bun run deploy).
-```
-
-If a legitimate request keeps tripping a rule after that, exclude that rule id (CRS tuning). Do **not** lower `BLOCKING_PARANOIA` to 0.
-
-**Rollback:** set `MODSEC_RULE_ENGINE: DetectionOnly` again, merge it into `main` as an urgent fix, and deploy. The gateway then blocks nothing, and the tunnel configuration needs no change.
-
-Removing the gateway from the path is not a quick rollback. The deploy script names `gateway`, and its rolling replace scales `web` to two replicas. A host port on `web` allows only one replica. So that change also needs changes to `scripts/deploy/vps.sh`.

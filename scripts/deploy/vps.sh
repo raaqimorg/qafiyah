@@ -74,12 +74,12 @@ pull_verified_images "$target_sha" "${verified_images[@]}"
 
 docker compose up -d --no-deps db gateway db-monitor-role postgres-exporter blackbox-exporter prometheus loki tempo alloy grafana
 changed_config=$(git diff --name-only "$deployed" HEAD -- apps/gateway apps/observability) ||
-  changed_config="apps/gateway/proxy_backend.conf.template apps/observability/prometheus.yml apps/observability/rules.yml apps/observability/loki.yml apps/observability/tempo.yml apps/observability/alloy/ apps/observability/grafana/"
+  changed_config="apps/gateway/default.conf.template apps/observability/prometheus.yml apps/observability/rules.yml apps/observability/loki.yml apps/observability/tempo.yml apps/observability/alloy/ apps/observability/grafana/"
 reload_gateway=false
 recreate=()
 for path in $changed_config; do
   case "$path" in
-    apps/gateway/proxy_backend.conf.template) reload_gateway=true ;;
+    apps/gateway/default.conf.template) reload_gateway=true ;;
     apps/observability/prometheus.yml | apps/observability/rules.yml) recreate+=(prometheus) ;;
     apps/observability/loki.yml) recreate+=(loki) ;;
     apps/observability/tempo.yml) recreate+=(tempo) ;;
@@ -90,13 +90,12 @@ done
 if [[ "$reload_gateway" == true ]]; then
   echo "→ applying the changed gateway template with a graceful nginx reload"
   gateway=$(docker compose ps -q gateway)
-  docker exec "$gateway" mkdir -p /tmp/gateway-templates/includes
-  docker cp apps/gateway/proxy_backend.conf.template "$gateway:/tmp/gateway-templates/includes/proxy_backend.conf.template"
-  docker exec "$gateway" sh -c 'cp /etc/nginx/includes/proxy_backend.conf /tmp/proxy_backend.conf.live &&
+  docker exec "$gateway" mkdir -p /tmp/gateway-templates
+  docker cp apps/gateway/default.conf.template "$gateway:/tmp/gateway-templates/default.conf.template"
+  docker exec "$gateway" sh -c 'cp /etc/nginx/conf.d/default.conf /tmp/default.conf.live &&
     NGINX_ENVSUBST_TEMPLATE_DIR=/tmp/gateway-templates /docker-entrypoint.d/20-envsubst-on-templates.sh >/dev/null &&
-    /docker-entrypoint.d/92-update-real_ip.sh &&
     nginx -t -q && nginx -s reload 2>/dev/null ||
-    { cp /tmp/proxy_backend.conf.live /etc/nginx/includes/proxy_backend.conf; echo "✗ the new gateway template failed nginx -t, so the old one stays live" >&2; exit 1; }'
+    { cp /tmp/default.conf.live /etc/nginx/conf.d/default.conf; echo "✗ the new gateway template failed nginx -t, so the old one stays live" >&2; exit 1; }'
 fi
 if ((${#recreate[@]} > 0)); then
   mapfile -t recreate < <(printf '%s\n' "${recreate[@]}" | sort -u)

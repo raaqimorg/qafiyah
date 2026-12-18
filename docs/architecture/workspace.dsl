@@ -16,7 +16,7 @@ workspace "Qafiyah" "The architecture of qafiyah.com, an Arabic poetry catalog, 
         assistants = softwareSystem "AI assistants" "Claude, ChatGPT, Cursor, and other MCP clients, which search and quote the catalog for their users." "External"
 
         qafiyah = softwareSystem "Qafiyah" "The Arabic poetry catalog at qafiyah.com, its public API at api.qafiyah.com, and its MCP server at mcp.qafiyah.com." {
-            gateway = container "Gateway" "Inspects every request and passes it to the website." "nginx, ModSecurity, OWASP CRS"
+            gateway = container "Gateway" "Passes every request to the website, with the client address and a new request id." "nginx"
             web = container "Website" "Renders and caches pages, signs developers in, routes api.qafiyah.com to the API and mcp.qafiyah.com to the MCP server, and proxies the browser's API calls." "Astro SSR, nginx, React" {
                 nginx = component "nginx" "Routes by Host, caches pages and searches, and serves static files." "nginx"
                 pages = component "Pages" "Server-renders every page, and rewrites to /404 when the API has nothing." "Astro"
@@ -217,7 +217,7 @@ workspace "Qafiyah" "The architecture of qafiyah.com, an Arabic poetry catalog, 
             title "Qafiyah: a website search"
             reader -> cloudflare "Types a query, and the search island requests /api/v1/search"
             cloudflare -> qafiyah.gateway "Forwards it, unless its cache has the same search from the last five minutes"
-            qafiyah.gateway -> qafiyah.web "Passes it after the WAF checks"
+            qafiyah.gateway -> qafiyah.web "Passes it on"
             qafiyah.web -> qafiyah.api "On an nginx cache miss, the proxy forwards it with the internal key"
             qafiyah.api -> qafiyah.search "Runs the ranked poem query"
             autoLayout lr
@@ -227,12 +227,12 @@ workspace "Qafiyah" "The architecture of qafiyah.com, an Arabic poetry catalog, 
             title "Qafiyah: a poet page and its filters"
             reader -> cloudflare "Opens /poets/{slug}"
             cloudflare -> qafiyah.gateway "Forwards it, unless its page cache has it"
-            qafiyah.gateway -> qafiyah.web "Passes it after the WAF checks"
+            qafiyah.gateway -> qafiyah.web "Passes it on"
             qafiyah.web -> qafiyah.api "Renders the page from the poet, its first poems, and their facets"
             qafiyah.api -> qafiyah.corpus "Reads them"
             reader -> cloudflare "Picks a meter, and the poet island requests /api/v1/poems for this poet"
             cloudflare -> qafiyah.gateway "Forwards it uncached"
-            qafiyah.gateway -> qafiyah.web "Passes it after the WAF checks"
+            qafiyah.gateway -> qafiyah.web "Passes it on"
             qafiyah.web -> qafiyah.api "The proxy forwards it, because it names exactly one poet"
             qafiyah.api -> qafiyah.corpus "Reads the filtered poems and facets"
             autoLayout lr

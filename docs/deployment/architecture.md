@@ -16,12 +16,12 @@ Production is one small Linux VPS behind Cloudflare. **Nothing is reachable from
 
 To see the tunnel's name and id, run `cloudflared tunnel list`.
 
-**The `gateway` container is the only gateway.** Every host enters on `127.0.0.1:80`, which runs ModSecurity v3 with the OWASP CRS:
+**The `gateway` container is the only gateway.** Every host enters on `127.0.0.1:80`, a plain nginx proxy:
 
-- It inspects every request, and proxies it to the website's nginx over a dedicated `gateway` network, as `web-gateway:8080`.
+- It proxies every request to the website's nginx over a dedicated `gateway` network, as `web-gateway:8080`.
 - It keeps the original `Host`, so the website's nginx routes by it. The apex goes to the Astro server-side renderer. `api.*` goes to the `api` container over a dedicated `backend` network, as `api-backend:8787`. `mcp.*` goes to the `mcp` container over the same network, as `mcp-backend:8788`, and only its `/mcp`, `/robots.txt`, and `/llms.txt` paths; every other path answers 404.
 - The website's nginx, the API, and the MCP server have no host port. Each is reachable only inside its networks.
-- The tunnel configuration still points at `localhost:80`; the WAF did not change it.
+- The tunnel configuration points at `localhost:80`.
 
 SSH clients connect with `ProxyCommand cloudflared access ssh --hostname ssh.qafiyah.com`.
 
@@ -33,7 +33,7 @@ The trade-offs: there is no public port to fall back on, so if the tunnel is dow
 
 | Container                                               | Role                                     | Host bind (loopback)      | Public?     |
 | ------------------------------------------------------- | ---------------------------------------- | ------------------------- | ----------- |
-| `qafiyah-gateway`                                       | ModSecurity + OWASP CRS (gateway)        | `127.0.0.1:80`            | via tunnel  |
+| `qafiyah-gateway`                                       | nginx proxy (gateway)                    | `127.0.0.1:80`            | via tunnel  |
 | `qafiyah-web-N`                                         | Astro SSR + nginx (Host routing)         | none (`web:8080`)         | via gateway |
 | `qafiyah-api-N`                                         | Rust / axum API (mounted at `/v1`)       | none (`api-backend:8787`) | via nginx   |
 | `qafiyah-mcp-N`                                         | Rust MCP server (at `/mcp`)              | none (`mcp-backend:8788`) | via nginx   |
@@ -113,7 +113,7 @@ After that, the script removes the app images that no container uses and that ar
 2. It waits until the new replicas pass their healthcheck.
 3. It removes the old replicas by id.
 
-For the overlap to serve traffic, both nginx hops look up their upstream for each request, instead of keeping the IP from startup. The gateway proxies `web-gateway:8080` through an nginx variable (`apps/gateway/proxy_backend.conf.template`, mounted over the image's template). The website's nginx proxies `api-backend:8787` the same way (`apps/web/nginx.conf`). Both use `resolver 127.0.0.11 valid=5s`. For up to 5 seconds after a rollout removes a replica, they can still pick its IP. So both use a connect timeout of 2 seconds, and try the request once more on the live replica (#323).
+For the overlap to serve traffic, both nginx hops look up their upstream for each request, instead of keeping the IP from startup. The gateway proxies `web-gateway:8080` through an nginx variable (`apps/gateway/default.conf.template`). The website's nginx proxies `api-backend:8787` the same way (`apps/web/nginx.conf`). Both use `resolver 127.0.0.11 valid=5s`. For up to 5 seconds after a rollout removes a replica, they can still pick its IP. So both use a connect timeout of 2 seconds, and try the request once more on the live replica (#323).
 
 Because the rollout scales `web` and `api`, they have **no `container_name`**. Their replicas are `qafiyah-web-2` and so on, so address them by service name. They also have **no host port**; they only `expose` one.
 

@@ -185,13 +185,13 @@ services:
       - "8080"
 
   gateway:
-    image: owasp/modsecurity-crs:4.29.0-nginx-alpine-202609301109
+    image: nginxinc/nginx-unprivileged:1.31.7-alpine
     container_name: qafiyah-gateway
     restart: unless-stopped
     <<: *default-logging
-    mem_limit: 256m
+    mem_limit: 64m
     cpus: 1.0
-    pids_limit: 512
+    pids_limit: 128
     security_opt:
       - no-new-privileges:true
     cap_drop:
@@ -200,20 +200,10 @@ services:
       web:
         condition: service_healthy
     volumes:
-      - ./apps/gateway/proxy_backend.conf.template:/etc/nginx/templates/includes/proxy_backend.conf.template:ro
+      - ./apps/gateway/default.conf.template:/etc/nginx/templates/default.conf.template:ro
     environment:
       BACKEND: http://web-gateway:8080
-      PORT: "8080"
-      SERVER_NAME: qafiyah.com
-      NGINX_ALWAYS_TLS_REDIRECT: "off"
-      REAL_IP_HEADER: CF-Connecting-IP
       SET_REAL_IP_FROM: 172.28.0.1
-      MODSEC_RULE_ENGINE: DetectionOnly
-      MODSEC_AUDIT_LOG_PARTS: AHZ
-      BLOCKING_PARANOIA: "1"
-      ANOMALY_INBOUND: "5"
-      MODSEC_REQ_BODY_NOFILES_LIMIT: "16384"
-      MODSEC_REQ_BODY_LIMIT: "65536"
     networks:
       - gateway
     ports:

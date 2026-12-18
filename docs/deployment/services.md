@@ -186,33 +186,16 @@ TLS ends at Cloudflare. So the configuration is plain HTTP by design, and `$sche
 
 ## Gateway (`apps/gateway`)
 
-The gateway is the [OWASP ModSecurity CRS image](https://github.com/coreruleset/modsecurity-crs-docker) (`owasp/modsecurity-crs:*-nginx-alpine`). `docker-compose.yml` pins it by its exact CRS and date tag. It is ModSecurity v3 with the **OWASP Core Rule Set**, which has signatures for SQL injection, XSS, remote code execution, scanners, file inclusion, and more.
+The gateway is the stock `nginxinc/nginx-unprivileged` image, pinned by tag in `docker-compose.yml`. It runs as a non-root nginx on `127.0.0.1:80`, and passes every request to `web-gateway:8080` with the original `Host`. It runs no WAF. Cloudflare's custom rules and rate limit refuse attack probes before they reach the tunnel (`docs/deployment/environments.md`).
 
-It runs as a non-root reverse proxy on `127.0.0.1:80`. It inspects every request, and forwards it to `web-gateway:8080` with the original `Host`. Environment variables in `docker-compose.yml` set all of its configuration; nothing is in the image:
+`apps/gateway/default.conf.template` is its one configuration file. The image fills in two environment variables when it starts:
 
-- `BACKEND=http://web-gateway:8080` (the `web` service's alias on the dedicated `gateway` network), `PORT=8080`, `SERVER_NAME=qafiyah.com`.
-- `NGINX_ALWAYS_TLS_REDIRECT=off`: TLS ends at Cloudflare, so the gateway never redirects to https itself.
-- `REAL_IP_HEADER=CF-Connecting-IP` and `SET_REAL_IP_FROM=172.28.0.1` (dev: `172.29.0.1`): these give CRS the real client address for its scores.
-  - The single address is the gateway of the `gateway` network. The host's `cloudflared` appears to the container from that address, through docker-proxy on the published `127.0.0.1:80`.
-  - Cloudflare sends that header, so the WAF scores each request against the real visitor. This was verified on 2026-09-28: the address that Cloudflare adds to `X-Forwarded-For` for the website's nginx is the visitor's.
-  - The gateway's access log still shows `172.28.0.1`. The image's `main` log format prints `$realip_remote_addr`, which is the connecting peer.
-  - If the **Remove visitor IP headers** Managed Transform is turned on, the header disappears. Then the WAF scores every request as `172.28.0.1`. The website's nginx does not depend on the header, because it reads `X-Forwarded-For` itself.
-- `BLOCKING_PARANOIA=1` (the paranoia level), `ANOMALY_INBOUND=5` (the block threshold).
+- `BACKEND=http://web-gateway:8080`: the `web` service's alias on the dedicated `gateway` network.
+- `SET_REAL_IP_FROM=172.28.0.1` (dev: `172.29.0.1`): the gateway of the `gateway` network. The host's `cloudflared` reaches the container from that address, through docker-proxy on the published `127.0.0.1:80`. nginx takes the visitor address from `CF-Connecting-IP` only when the request comes from there.
 
-### Backend proxy override (`apps/gateway/proxy_backend.conf.template`)
+The file, and the reason for each setting, are in `apps/gateway/AGENTS.md`.
 
-`apps/gateway/proxy_backend.conf.template` is the image's own template, with a variable in `proxy_pass`. So nginx looks up `web-gateway:8080` for each request, and does not keep one IP. This lets the zero-downtime web rollout in `docs/deployment/architecture.md` work. The file, the reason for it, and how to update it when the image changes are in `apps/gateway/AGENTS.md`.
-
-### Rollout: DetectionOnly to On
-
-CRS can block **Arabic search input** by mistake, because unusual encodings or punctuation can trip the SQL injection or XSS rules. So the WAF ships with **`MODSEC_RULE_ENGINE=DetectionOnly`**. In this mode, it evaluates the rules and **logs** the requests that it would block, but lets every request through. Run it this way against real traffic first, then enforce it. Its audit log keeps parts A, H, and Z only (`MODSEC_AUDIT_LOG_PARTS`), so request headers such as cookies and API keys never reach Loki. `.claude/skills/deploy/SKILL.md` has the ordered steps to change to `On`, and the bypass and rollback.
-
-> **Check before enforcement (2026-06-18): `On` is considered safe.**
->
-> - A [Schemathesis](https://schemathesis.readthedocs.io) schema fuzz of every operation in the OpenAPI document ran through the full proxy chain (`gateway`, then the website's nginx, then `api`). It used `MODSEC_RULE_ENGINE=On` with the production settings (`BLOCKING_PARANOIA=1`, `ANOMALY_INBOUND=5`).
-> - Of 1737 cases, CRS blocked exactly **2**. Both were blocked by rule `949110` (inbound anomaly score 10, over the threshold of 5). Both were extreme fuzzer payloads, with NUL bytes and control characters in the query parameters of `/v1/poems`.
-> - **CRS did not block legitimate Arabic `/v1/search` queries.** They reached the API and its normal input validation. This answers the main concern about false positives.
-> - Synthetic fuzzing cannot model real traffic perfectly. So after the change, still follow `docker compose logs -f gateway` for the first day. The result stays a go-ahead.
+The gateway ran ModSecurity with the OWASP Core Rule Set until version 40, in detection mode only. Its log for one week (2026-12-11 to 2026-12-18) showed 54 requests that it would block. All of them were real Arabic searches that tripped rule 942100 (SQL injection), and none was an attack. So it was removed instead of enforced.
 
 ## Search: Tantivy and the indexer (`apps/search-indexer`, Rust)
 
