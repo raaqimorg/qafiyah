@@ -8,13 +8,13 @@
   <a href="LICENSE"><img alt="Code: MIT" src="https://img.shields.io/badge/code-MIT-blue.svg"></a>
 </p>
 
-Qafiyah is a catalog of Arabic poetry, from the pre-Islamic era to the present, to read and search. Search every verse for a word or a phrase, or browse by poet, era, meter, rhyme, theme, and feeling. The code is open source, and a free JSON API and an MCP server for AI assistants are public. Use it at [qafiyah.com](https://qafiyah.com).
+Qafiyah is a catalog of Arabic poetry, from the pre-Islamic era to the present, to read and search. Search every verse for a word or a phrase, or browse by poet, era, meter, rhyme, theme, and feeling. The code is open source. Anyone can use the free JSON API and the MCP server for AI assistants. Read it at [qafiyah.com](https://qafiyah.com).
 
 |   Poems |    Verses |  Poets | Meters | Rhymes | Eras | Themes | Poem types | Collections |
 | ------: | --------: | -----: | -----: | -----: | ---: | -----: | ---------: | ----------: |
 | 340,796 | 5,711,545 | 17,341 |     44 |     36 |   12 |     10 |          3 |           1 |
 
-<sub>From snapshot <code>0052_17_12_2026</code>. Poems and verses count every stored row, variants included. Poets, eras, and meters each count one "unknown" row for unattributed records.</sub>
+<sub>From snapshot <code>0052_17_12_2026</code>. Poems and verses count every stored row, hidden poems and variants included. Eras and meters each count one "unknown" row. Poets count seven placeholder rows: one "unknown", and one "anonymous" for each of six eras.</sub>
 
 <p align="center">
   <img src=".github/readme_screenshots.webp" alt="Four Qafiyah pages in Safari on an iPhone, from right to left: a search for a verse, a poem, a poet page, and the feelings wheel with its verses" width="100%">
@@ -25,13 +25,13 @@ Qafiyah is a catalog of Arabic poetry, from the pre-Islamic era to the present, 
 - **Search every verse.** Find a word or a phrase across 5,711,545 verses. Search reads Arabic the way people type it.
 - **Browse.** By poet, era, meter, rhyme, theme, poem type, and collection.
 - **The feelings wheel.** 127 feelings, each with the verses that express it.
-- **Word endings.** Every word of the catalog by its last letters, a rhyming dictionary drawn from real poems.
+- **Word endings.** Words that end with the same 1 to 4 letters, drawn from words that the poems use at least 3 times.
 - **A free API.** Read-only JSON for the whole catalog, with no key for light use.
 - **An MCP server.** AI assistants can search the catalog and quote it, with a link to each poem.
 
 ## Use it
 
-**Read.** Browse [qafiyah.com](https://qafiyah.com), or follow [@qafiyahx](https://x.com/qafiyahx) on X for a poem a day. Qafiyah is also on [Telegram](https://t.me/qafiyahx).
+**Read.** Browse [qafiyah.com](https://qafiyah.com), or follow Qafiyah on [X](https://x.com/qafiyahx) and [Telegram](https://t.me/qafiyahx).
 
 **Ask the API.** You need no key and no sign-up:
 
@@ -43,13 +43,13 @@ curl "https://api.qafiyah.com/v1/poems/random?option=shareText"
 
 ## API
 
-`https://api.qafiyah.com/v1` serves read-only JSON for poems, poets, eras, meters, rhymes, themes, collections, and full-text search. To explore it, open the [interactive docs](https://api.qafiyah.com/v1/docs), the [OpenAPI document](https://api.qafiyah.com/v1/openapi.json), or [llms.txt](https://api.qafiyah.com/llms.txt).
+`https://api.qafiyah.com/v1` serves read-only JSON for poems, poets, eras, meters, rhymes, themes, poem types, collections, feelings, word endings, and full-text search. To explore it, open the [interactive docs](https://api.qafiyah.com/v1/docs), the [OpenAPI document](https://api.qafiyah.com/v1/openapi.json), or [llms.txt](https://api.qafiyah.com/llms.txt).
 
-| Access   | Limit                                                                            |
-| -------- | -------------------------------------------------------------------------------- |
-| No key   | 60 requests per hour per address (an IPv6 /64 is one address)                    |
-| Free key | 500 requests per hour, at most 10 per second and 1,500 per hour from one address |
-| Higher   | free, write to [api@qafiyah.com](mailto:api@qafiyah.com)                         |
+| Access   | Limit                                                                                    |
+| -------- | ---------------------------------------------------------------------------------------- |
+| No key   | 60 requests an hour for each IP address (an IPv6 /64 counts as one IP address)           |
+| Free key | 500 requests an hour, at most 10 a second, and at most 1,500 an hour from one IP address |
+| Higher   | free, write to [api@qafiyah.com](mailto:api@qafiyah.com)                                 |
 
 To create a key, sign in with Google or GitHub on the [developers page](https://qafiyah.com/developers). Send the key in the `x-api-key` header. The API treats a key that it does not recognize as no key.
 
@@ -67,13 +67,13 @@ Each IP address can make 600 calls an hour. The [developers page](https://qafiya
 
 ## Data
 
-Postgres is the source of truth. The search index is built from it, and the API opens it from disk. Poet avatars come from Cloudflare R2 at `cdn.qafiyah.com`. Versioned snapshots hold the database dumps ([`data/db/`](data/db/README.md)), the avatar archives ([`data/avatars/`](data/avatars/README.md)), and the verse feelings ([`data/feelings/`](data/feelings/README.md)).
+Postgres is the source of truth. The search indexer builds the search index from it, and the API opens that index from disk. Poet avatars come from Cloudflare R2 at `cdn.qafiyah.com`. Versioned snapshots hold the database dumps ([`data/db/`](data/db/README.md)), the avatar archives ([`data/avatars/`](data/avatars/README.md)), and the verse feelings ([`data/feelings/`](data/feelings/README.md)).
 
-The 100-poem sample that `bun run dev` restores is in this repo. To use the full catalog, use the free [API](#api). If you need a higher limit, write to [api@qafiyah.com](mailto:api@qafiyah.com), and we raise it for free. The snapshots are for the maintainers ([`data/README.md`](data/README.md)).
+This repo holds the 100-poem sample that `bun run dev` restores. For the full catalog, use the free [API](#api). Only the maintainers use the snapshots ([`data/README.md`](data/README.md)).
 
 ## How it works
 
-A request enters through Cloudflare, passes the gateway, and reaches the website, the API, or the MCP server. The website renders pages on the server, and it calls the API to do so. The MCP server calls the API for each tool. The API reads records from Postgres and searches its own index on disk.
+A request enters through Cloudflare and its tunnel, passes the gateway, and reaches the `web` container. Its nginx sends `qafiyah.com` to the website, `api.qafiyah.com` to the API, and `mcp.qafiyah.com` to the MCP server. The website renders pages on the server and calls the API to do so. The MCP server calls the API for each tool. The API reads records from Postgres and searches its own index on disk. The browser, the website, and the API report errors to Sentry.
 
 ```mermaid
 flowchart LR
@@ -88,23 +88,25 @@ flowchart LR
     api --> index[("search index<br/>Tantivy, on disk")]
     indexer["search-indexer<br/>one-shot job"] --> db
     indexer --> index
-    browser -->|"browser errors"| sentry[("Sentry")]
+    browser -->|"errors"| sentry[("Sentry")]
+    web -->|"errors"| sentry
+    api -->|"errors"| sentry
     browser -->|"page views"| ga[("Google Analytics")]
 ```
 
-| Part                                                   | Role                                                                                                 |
-| ------------------------------------------------------ | ---------------------------------------------------------------------------------------------------- |
-| [`apps/web`](apps/web/AGENTS.md)                       | Server-rendered pages, with React islands for search, the random poem, the poem toolbar, and sharing |
-| [`apps/api`](apps/api/AGENTS.md)                       | Read-only `/v1` API, its OpenAPI contract generated from the code                                    |
-| [`apps/search-indexer`](apps/search-indexer/AGENTS.md) | One-shot job that builds the search index from Postgres                                              |
-| [`crates/search`](crates/search/AGENTS.md)             | Index schema and Arabic analysis shared by the two above                                             |
-| [`crates/corpus`](crates/corpus/AGENTS.md)             | Diesel schema of the corpus database, shared by the API and the indexer                              |
-| [`apps/mcp`](apps/mcp/AGENTS.md)                       | MCP server for AI assistants, nine read-only tools over the API                                      |
-| [`apps/gateway`](apps/gateway/AGENTS.md)               | The gateway: nginx with ModSecurity and the OWASP rules, in front of the website. Configuration only |
-| [`apps/observability`](apps/observability/AGENTS.md)   | Prometheus, Loki, Tempo, Alloy, and Grafana. Configuration only                                      |
-| [`scripts/`](scripts/AGENTS.md)                        | Repo tooling and the CI gate, one `bun run` name per entry point                                     |
+| Part                                                   | Role                                                                                                                     |
+| ------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------ |
+| [`apps/web`](apps/web/AGENTS.md)                       | Server-rendered pages, with React islands for search, the poem and its toolbar, a poet's poem list, and the share button |
+| [`apps/api`](apps/api/AGENTS.md)                       | Read-only `/v1` API, its OpenAPI contract generated from the code                                                        |
+| [`apps/search-indexer`](apps/search-indexer/AGENTS.md) | One-shot job that builds the search index from Postgres                                                                  |
+| [`crates/search`](crates/search/AGENTS.md)             | Index schema and Arabic analysis shared by the two above                                                                 |
+| [`crates/corpus`](crates/corpus/AGENTS.md)             | Diesel schema of the corpus database, shared by the API and the indexer                                                  |
+| [`apps/mcp`](apps/mcp/AGENTS.md)                       | MCP server for AI assistants, nine read-only tools over the API                                                          |
+| [`apps/gateway`](apps/gateway/AGENTS.md)               | The gateway: nginx with ModSecurity and the OWASP rules, in front of `web`. Configuration only                           |
+| [`apps/observability`](apps/observability/AGENTS.md)   | Prometheus, Loki, Tempo, Alloy, and Grafana. Configuration only                                                          |
+| [`scripts/`](scripts/AGENTS.md)                        | Repo tooling and the CI gate, one `bun run` name per entry point                                                         |
 
-Search reads Arabic the way people do. Hamza forms, alif maqsura, and ta marbuta fold to their base letters. Matching ignores diacritics, and the display keeps them. An exact title always ranks above scattered matches. For the full account, see [`docs/search.md`](docs/search.md).
+Search reads Arabic the way people type it. Search folds the hamza forms to their base letters, alif maqsura to ya, and ta marbuta to ha. Matching ignores diacritics, and the display keeps them. An exact title always ranks above scattered matches. For the full account, see [`docs/search.md`](docs/search.md).
 
 [`docs/topology.md`](docs/topology.md) maps the whole system, and [`docs/deployment/`](docs/deployment/README.md) covers operations.
 
@@ -117,10 +119,10 @@ git clone https://github.com/raaqimorg/qafiyah.git
 cd qafiyah
 bun install
 bun run doctor   # checks every other tool and its version
-bun run dev      # the site at http://localhost:4321, the API at http://localhost:8787
+bun run dev      # the website at http://localhost:4321, the API at http://localhost:8787
 ```
 
-`bun run doctor` prints the command that fixes each problem it finds, and `bun run dev` runs the same check first. The first run starts Postgres in Docker, restores a 100-poem sample, and builds the search index. It needs no `.env` file and no secrets. For everyday commands and troubleshooting, see [`docs/development.md`](docs/development.md).
+`bun run doctor` prints the command that fixes each problem it finds, and `bun run dev` runs the same check first. The first run starts Postgres in Docker, restores a 100-poem sample, and builds the search index. You need no `.env` file and no secrets. For everyday commands and troubleshooting, see [`docs/development.md`](docs/development.md).
 
 ## Contributing
 
