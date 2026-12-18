@@ -274,6 +274,7 @@ export const ar = {
   layout,
   count: (noun, count) => formatArabicCount({ count, nounForms: COUNT_NOUN_FORMS[noun] }),
   number: formatArabicNumber,
+  pageNumber: (lead, page) => `${lead}، الصفحة ${toArabicDigits(page)}`,
   errors: {
     unexpected: 'عذرا، وقع خلل غير متوقع.',
     loadFailed: 'تعذر تحميل البيانات.',
@@ -378,7 +379,7 @@ export const ar = {
   account,
   poets: {
     indexTitle: 'شعراء العرب ودواوينهم',
-    indexDescription: `صفحة الشعراء على ${SITE_NAME_AR}. تصفح دواوين الشعراء من العصر الجاهلي إلى المعاصر.`,
+    indexDescription: `تصفح دواوين أكثر من ١٧ ألف شاعر على ${SITE_NAME_AR}، من العصر الجاهلي إلى المعاصر، مرتبين بعدد قصائدهم. ابحث بالاسم أو اختر عصرا، ومنهم ابن الرومي وأبو العلاء المعري.`,
     indexListName: 'قائمة الشعراء',
     indexListDescription: `قائمة بجميع الشعراء في موقع ${SITE_NAME_AR}`,
     headingEra: (era, count) => `شعراء العصر ال${era} (${count})`,

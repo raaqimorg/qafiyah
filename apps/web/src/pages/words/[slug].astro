@@ -7,7 +7,12 @@ import Layout from '@/layouts/layout.astro';
 import { wordEndingSlugSchema } from '@/lib/api/brands';
 import * as v from 'valibot';
 import { HEADING } from '@/styles/design-tokens';
-import { derivePagination, hasReachedFirstPage, readCursor } from '@/lib/lists/pagination';
+import {
+  derivePagination,
+  hasReachedFirstPage,
+  readCursor,
+  readPageNumber,
+} from '@/lib/lists/pagination';
 import { CACHE_HTML } from '@/lib/server/cache';
 import { listPublishedLocales } from '@/lib/server/published-locales';
 import { buildAlternates } from '@/lib/i18n/alternates';
@@ -26,10 +31,11 @@ import { DEFAULT_LOCALE } from '@qafiyah/config';
 const locale = pageLocale(Astro.locals);
 const messages = messagesFor(locale);
 const cursor = readCursor(Astro.url);
+const pageNumber = readPageNumber(Astro.url, cursor);
 const parsedSlug = v.safeParse(wordEndingSlugSchema, Astro.params['slug']);
 if (!parsedSlug.success) return Astro.rewrite('/404');
 const slug = parsedSlug.output;
-const canonical = wordEndingUrl(slug, cursor);
+const canonical = wordEndingUrl(slug, cursor, pageNumber);
 if (!isCanonical(Astro.url, canonical))
   return Astro.redirect(pathForLocale(locale, canonical), 301);
 const [wordEnding, wordPage, locales] = await Promise.all([
@@ -41,8 +47,16 @@ if (!wordEnding || !wordPage) return Astro.rewrite('/404');
 if (hasReachedFirstPage(cursor, wordPage)) {
   return Astro.redirect(pathForLocale(locale, wordEndingUrl(slug)), 301);
 }
-const pagination = derivePagination(wordPage, (c) => pathForLocale(locale, wordEndingUrl(slug, c)));
-const seo = buildWordEndingSeo({ wordEnding, words: wordPage.data, cursor, locale });
+const pagination = derivePagination(wordPage, pageNumber, (c, n) =>
+  pathForLocale(locale, wordEndingUrl(slug, c, n))
+);
+const seo = buildWordEndingSeo({
+  wordEnding,
+  words: wordPage.data,
+  cursor,
+  pageNumber,
+  locale,
+});
 const longerCards = longerEndingsInLocale(wordEnding.longer, locale).map((longerEnding) => ({
   title: wordEndingLabel(longerEnding, locale),
   subtitle: messages.count('words', longerEnding.wordCount),

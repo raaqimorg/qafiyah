@@ -14,7 +14,7 @@ import {
   type CreativeWorkRef,
 } from '@/lib/seo/json-ld/thing-ref';
 import { websiteRef } from '@/lib/seo/json-ld/website';
-import { sanitizeMetaText, withBrand } from '@/lib/seo/meta-text';
+import { sanitizeMetaText, withBrand, withPageNumber } from '@/lib/seo/meta-text';
 import { feelingsUrl, feelingUrl, poemUrl } from '@/lib/urls';
 
 import type { FeelingVerse } from '@/lib/api/schema-types';
@@ -86,9 +86,10 @@ export function buildFeelingSeo(input: {
   readonly parents: readonly FeelingSummary[];
   readonly verses: readonly FeelingVerse[];
   readonly cursor: string | undefined;
+  readonly pageNumber?: number | undefined;
   readonly locale: Locale;
 }): FeelingsSeo<CreativeWorkRef> {
-  const { feeling, parents, verses, cursor, locale } = input;
+  const { feeling, parents, verses, cursor, pageNumber = 1, locale } = input;
   const messages = messagesFor(locale);
   const text = messages.feelings;
   const lead = text.heading(feeling.name);
@@ -96,7 +97,7 @@ export function buildFeelingSeo(input: {
 
   const collectionJsonLd = collectionPageNode({
     name: lead,
-    url: `${SITE_URL}${pathForLocale(locale, feelingUrl(feeling.slug, cursor))}`,
+    url: `${SITE_URL}${pathForLocale(locale, feelingUrl(feeling.slug, cursor, pageNumber))}`,
     description: `${lead} (${count})`,
     isPartOf: websiteRef(),
     mainEntity: buildItemList(
@@ -119,7 +120,7 @@ export function buildFeelingSeo(input: {
   ];
 
   return {
-    title: withBrand(lead, messages.siteName),
+    title: withBrand(withPageNumber(lead, pageNumber, messages), messages.siteName),
     description: text.description(feeling.name, count, knownPoetNames(verses, 2)),
     jsonLd: [collectionJsonLd, buildBreadcrumbList(crumbItems)],
   };

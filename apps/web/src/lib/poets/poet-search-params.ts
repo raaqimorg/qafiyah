@@ -2,6 +2,7 @@ import {
   createLoader,
   createSerializer,
   type inferParserType,
+  parseAsInteger,
   parseAsNativeArrayOf,
   parseAsString,
 } from 'nuqs';
@@ -13,6 +14,7 @@ export const poetSearchParsers = {
   rhyme: parseAsSlugs,
   theme: parseAsSlugs,
   cursor: parseAsString,
+  page: parseAsInteger,
 };
 
 export type PoetSearchValues = inferParserType<typeof poetSearchParsers>;
@@ -22,5 +24,8 @@ export const loadPoetSearchParams = createLoader(poetSearchParsers);
 export const serializePoetSearch = createSerializer(poetSearchParsers);
 
 export function canonicalPoetSearch(search: URLSearchParams): URLSearchParams {
-  return new URLSearchParams(serializePoetSearch(loadPoetSearchParams(search)));
+  const values = loadPoetSearchParams(search);
+  const page =
+    values.cursor === null || values.page === null || values.page < 2 ? null : values.page;
+  return new URLSearchParams(serializePoetSearch({ ...values, page }));
 }

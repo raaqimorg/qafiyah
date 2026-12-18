@@ -2,7 +2,7 @@
 import ListPageBody from '@/components/list-page-body.astro';
 import Layout from '@/layouts/layout.astro';
 import { pathForLocale, pageLocale } from '@/lib/i18n/locales';
-import { hasReachedFirstPage, readCursor } from '@/lib/lists/pagination';
+import { hasReachedFirstPage, readCursor, readPageNumber } from '@/lib/lists/pagination';
 import { CACHE_HTML } from '@/lib/server/cache';
 import { buildTaxonomyTermView, findTaxonomyTerm } from '@/lib/seo/taxonomy-pages';
 import { isCanonical, isPathSegment, taxonomyUrl } from '@/lib/urls';
@@ -10,9 +10,10 @@ import { isBrowsableTaxonomy } from '@/lib/browsable-taxonomies';
 
 const locale = pageLocale(Astro.locals);
 const cursor = readCursor(Astro.url);
+const pageNumber = readPageNumber(Astro.url, cursor);
 const { taxonomy, slug } = Astro.params;
 if (!isBrowsableTaxonomy(taxonomy) || !slug || !isPathSegment(slug)) return Astro.rewrite('/404');
-const canonical = taxonomyUrl(taxonomy, slug, cursor);
+const canonical = taxonomyUrl(taxonomy, slug, cursor, pageNumber);
 if (!isCanonical(Astro.url, canonical))
   return Astro.redirect(pathForLocale(locale, canonical), 301);
 const load = await findTaxonomyTerm(taxonomy, slug, cursor, locale);
@@ -21,7 +22,7 @@ if (hasReachedFirstPage(cursor, load.page)) {
   return Astro.redirect(pathForLocale(locale, taxonomyUrl(taxonomy, slug)), 301);
 }
 Astro.response.headers.set('Cache-Control', CACHE_HTML);
-const { layout, body } = buildTaxonomyTermView(taxonomy, load, locale);
+const { layout, body } = buildTaxonomyTermView(taxonomy, load, locale, pageNumber);
 ---
 
 <Layout {...layout}>
