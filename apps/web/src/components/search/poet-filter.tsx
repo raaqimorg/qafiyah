@@ -88,14 +88,18 @@ export function PoetSelect({ label, value, name, onChange }: Props) {
     return name ?? messages.count('poets', 1);
   };
 
-  const choose = (poet: PoetSearchResult) => {
-    queryClient.setQueryData(poetNameKey(poet.slug, locale), poet.name);
-    onChange(poet.slug);
+  const clear = () => {
+    onChange(null);
     setIsOpen(false);
   };
 
-  const clear = () => {
-    onChange(null);
+  const choose = (poet: PoetSearchResult) => {
+    if (poet.slug === chosenSlug) {
+      clear();
+      return;
+    }
+    queryClient.setQueryData(poetNameKey(poet.slug, locale), poet.name);
+    onChange(poet.slug);
     setIsOpen(false);
   };
 
@@ -159,6 +163,16 @@ export function PoetSelect({ label, value, name, onChange }: Props) {
               />
             </CommandItem>
           ))}
+          {text.trim() === '' && chosenSlug !== undefined && (
+            <CommandItem value={chosenSlug} aria-checked onSelect={clear}>
+              <SelectOptionContent
+                label={name ?? messages.count('poets', 1)}
+                isChosen
+                showCounts={false}
+                poemCount={undefined}
+              />
+            </CommandItem>
+          )}
         </CommandList>
         <p
           role="status"
