@@ -1,6 +1,8 @@
 ---
+import { Check, Copy, X } from 'lucide-react';
 import CopyButtonScript from '@/components/copy-button-script.astro';
 import { buttonVariants } from '@/components/ui/button';
+import { Icon } from '@/components/ui/icon';
 import { PROSE } from '@/styles/design-tokens';
 import { messagesFor } from '@/lib/i18n/messages';
 import { pageLocale } from '@/lib/i18n/locales';
@@ -15,9 +17,9 @@ const { code, label } = Astro.props;
 const messages = messagesFor(pageLocale(Astro.locals));
 ---
 
-<div class="flex flex-wrap items-start gap-2">
+<div class="flex items-center rounded-md bg-surface-sunken pe-1" dir="ltr">
   <pre
-    class={cn(PROSE.code, 'min-w-0 flex-1 basis-48')}
+    class={cn(PROSE.code, 'min-w-0 flex-1 bg-transparent')}
     dir="ltr"
     tabindex="0"
     role="region"
@@ -28,9 +30,24 @@ const messages = messagesFor(pageLocale(Astro.locals));
     data-copy={code}
     data-copied-label={messages.account.copied}
     data-failed-label={messages.toolbar.copyFailed}
-    class={cn(buttonVariants({ variant: 'outline', size: 'sm' }), 'shrink-0')}
+    aria-label={messages.account.copy}
+    class={cn(buttonVariants({ variant: 'subtle', size: 'icon' }), 'group relative shrink-0')}
   >
-    {messages.account.copy}
+    <Icon
+      icon={Copy}
+      size="sm"
+      className="transition-opacity duration-base group-data-copied:opacity-0 group-data-copied:duration-0 group-data-failed:opacity-0 group-data-failed:duration-0"
+    />
+    <Icon
+      icon={Check}
+      size="sm"
+      className="absolute text-brand opacity-0 group-data-copied:animate-copy-check motion-reduce:group-data-copied:animate-none motion-reduce:group-data-copied:opacity-100"
+    />
+    <Icon
+      icon={X}
+      size="sm"
+      className="absolute text-danger opacity-0 group-data-failed:opacity-100"
+    />
   </button>
 </div>
 <CopyButtonScript />

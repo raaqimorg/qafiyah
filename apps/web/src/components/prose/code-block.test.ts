@@ -1,10 +1,14 @@
+import { getContainerRenderer } from '@astrojs/react/container-renderer';
 import { experimental_AstroContainer as AstroContainer } from 'astro/container';
+import { loadRenderers } from 'astro:container';
 import { describe, expect, it } from 'vitest';
 
 import CodeBlock from './code-block.astro';
 
 async function render(label: string): Promise<string> {
-  const container = await AstroContainer.create();
+  const container = await AstroContainer.create({
+    renderers: await loadRenderers([getContainerRenderer()]),
+  });
   return await container.renderToString(CodeBlock, {
     request: new Request('http://localhost/'),
     props: { code: 'curl https://api.example.com/v1/poems', label },
@@ -29,12 +33,12 @@ describe('CodeBlock', () => {
     expect(second).toContain('aria-label="Second"');
   });
 
-  it('offers a copy button for the whole block, using the shared copy script', async () => {
+  it('offers a copy icon button inside the block, using the shared copy script', async () => {
     const html = await render('Request example');
-    const button = /<button[^>]*>[^<]*<\/button>/.exec(html)?.[0] ?? '';
+    const button = /<button[^>]*>/.exec(html)?.[0] ?? '';
     expect(button).toContain('data-copy="curl https://api.example.com/v1/poems"');
     expect(button).toContain('data-copied-label="تم النسخ"');
     expect(button).toContain('data-failed-label="');
-    expect(button).toContain('>نسخ</button>');
+    expect(button).toContain('aria-label="نسخ"');
   });
 });
