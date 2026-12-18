@@ -33,15 +33,11 @@ if [[ "${poems}" -eq 0 ]]; then
   exit 1
 fi
 
-if [[ -n "${folder}" ]] && ./scripts/data/index-install.sh "${folder}" "${next}" --replace; then
-  echo "→ installed the prebuilt search index of ${folder}"
-else
-  echo "→ building the search index from ${next}, while the API keeps serving ${live} and the current index"
-  if ! POSTGRES_DB="${next}" docker compose run --rm --no-deps -e SEARCH_INDEXER_FORCE=true search-indexer; then
-    echo "✗ the search index build failed, so ${live} stays as it is" >&2
-    exit 1
-  fi
+if [[ -z "${folder}" ]] || ! ./scripts/data/index-install.sh "${folder}" "${next}" --replace; then
+  echo "✗ no prebuilt search index fits ${folder:-this dump}, so ${live} stays as it is: run bun run index:push ${folder:-<dump-folder>} from this commit first (production never reindexes)" >&2
+  exit 1
 fi
+echo "→ installed the prebuilt search index of ${folder}"
 
 echo "→ swapping ${next} (${poems} poems) in for ${live}"
 if ! admin_psql >/dev/null <<SQL; then

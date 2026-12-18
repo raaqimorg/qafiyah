@@ -1,4 +1,4 @@
-use std::num::NonZeroUsize;
+use std::cell::RefCell;
 use std::panic::{self, AssertUnwindSafe};
 use std::path::Path;
 use std::sync::mpsc::{self, Receiver, Sender};
@@ -6,7 +6,7 @@ use std::sync::{Arc, Mutex};
 use std::thread;
 
 use hunspell_rs::Hunspell;
-use lru::LruCache;
+use quick_cache::sync::Cache;
 
 pub trait DictionaryStems: Send + Sync {
     fn longest_stem(&self, word: &str) -> Option<String>;
@@ -22,9 +22,18 @@ impl DictionaryStems for NoDictionary {
 
 type Job = (String, Sender<Option<String>>);
 
+enum Stemmer {
+    Workers(Mutex<Sender<Job>>),
+    PerThread { affixes: String, words: String },
+}
+
 pub struct Dictionary {
-    jobs: Mutex<Sender<Job>>,
-    cache: Mutex<LruCache<String, Option<String>>>,
+    stemmer: Stemmer,
+    cache: Cache<String, Option<String>>,
+}
+
+thread_local! {
+    static THREAD_HUNSPELL: RefCell<Option<Hunspell>> = const { RefCell::new(None) };
 }
 
 fn longest(stems: Vec<String>) -> Option<String> {
@@ -34,6 +43,12 @@ fn longest(stems: Vec<String>) -> Option<String> {
             .cmp(&character_count(b))
             .then_with(|| a.cmp(b))
     })
+}
+
+fn stem_with(hunspell: &Hunspell, word: &str) -> Option<String> {
+    panic::catch_unwind(AssertUnwindSafe(|| hunspell.stem(word)))
+        .ok()
+        .and_then(longest)
 }
 
 fn serve(affixes: &str, words: &str, jobs: &Arc<Mutex<Receiver<Job>>>) {
@@ -46,24 +61,29 @@ fn serve(affixes: &str, words: &str, jobs: &Arc<Mutex<Receiver<Job>>>) {
         let Ok((word, answer)) = job else {
             return;
         };
-        let stems = panic::catch_unwind(AssertUnwindSafe(|| hunspell.stem(&word)));
-        if answer.send(stems.ok().and_then(longest)).is_err() {
+        if answer.send(stem_with(&hunspell, &word)).is_err() {
             continue;
         }
     }
 }
 
+fn dictionary_files(dir: &Path) -> Result<(String, String), String> {
+    let affixes = dir.join("ar.aff");
+    let words = dir.join("ar.dic");
+    for file in [&affixes, &words] {
+        if !file.is_file() {
+            return Err(format!("the dictionary file {} is missing", file.display()));
+        }
+    }
+    Ok((
+        affixes.to_string_lossy().into_owned(),
+        words.to_string_lossy().into_owned(),
+    ))
+}
+
 impl Dictionary {
     pub fn open(dir: &Path, threads: usize, cached_words: usize) -> Result<Self, String> {
-        let affixes = dir.join("ar.aff");
-        let words = dir.join("ar.dic");
-        for file in [&affixes, &words] {
-            if !file.is_file() {
-                return Err(format!("the dictionary file {} is missing", file.display()));
-            }
-        }
-        let affixes = affixes.to_string_lossy().into_owned();
-        let words = words.to_string_lossy().into_owned();
+        let (affixes, words) = dictionary_files(dir)?;
         let (sender, receiver) = mpsc::channel::<Job>();
         let receiver = Arc::new(Mutex::new(receiver));
         for index in 0..threads.max(1) {
@@ -74,24 +94,39 @@ impl Dictionary {
                 .spawn(move || serve(&affixes, &words, &receiver))
                 .map_err(|error| format!("starting a dictionary thread: {error}"))?;
         }
-        let capacity = NonZeroUsize::new(cached_words).unwrap_or(NonZeroUsize::MIN);
         Ok(Self {
-            jobs: Mutex::new(sender),
-            cache: Mutex::new(LruCache::new(capacity)),
+            stemmer: Stemmer::Workers(Mutex::new(sender)),
+            cache: Cache::new(cached_words.max(1)),
+        })
+    }
+
+    pub fn open_per_thread(dir: &Path, cached_words: usize) -> Result<Self, String> {
+        let (affixes, words) = dictionary_files(dir)?;
+        Ok(Self {
+            stemmer: Stemmer::PerThread { affixes, words },
+            cache: Cache::new(cached_words.max(1)),
         })
     }
 
     fn ask(&self, word: &str) -> Option<String> {
-        let (answer, answered) = mpsc::channel();
-        let sent = self
-            .jobs
-            .lock()
-            .ok()
-            .map(|jobs| jobs.send((word.to_owned(), answer)).is_ok());
-        if sent != Some(true) {
-            return None;
+        match &self.stemmer {
+            Stemmer::Workers(jobs) => {
+                let (answer, answered) = mpsc::channel();
+                let sent = jobs
+                    .lock()
+                    .ok()
+                    .map(|jobs| jobs.send((word.to_owned(), answer)).is_ok());
+                if sent != Some(true) {
+                    return None;
+                }
+                answered.recv().ok().flatten()
+            }
+            Stemmer::PerThread { affixes, words } => THREAD_HUNSPELL.with(|cell| {
+                let mut cell = cell.borrow_mut();
+                let hunspell = cell.get_or_insert_with(|| Hunspell::new(affixes, words));
+                stem_with(hunspell, word)
+            }),
         }
-        answered.recv().ok().flatten()
     }
 }
 
@@ -100,18 +135,11 @@ impl DictionaryStems for Dictionary {
         if word.contains('\0') {
             return None;
         }
-        if let Some(found) = self
-            .cache
-            .lock()
-            .ok()
-            .and_then(|mut cache| cache.get(word).cloned())
-        {
+        if let Some(found) = self.cache.get(word) {
             return found;
         }
         let stem = self.ask(word);
-        if let Ok(mut cache) = self.cache.lock() {
-            cache.put(word.to_owned(), stem.clone());
-        }
+        self.cache.insert(word.to_owned(), stem.clone());
         stem
     }
 }
@@ -120,9 +148,12 @@ impl DictionaryStems for Dictionary {
 mod tests {
     use super::*;
 
+    fn dictionary_dir() -> std::path::PathBuf {
+        Path::new(env!("CARGO_MANIFEST_DIR")).join("hunspell/ar")
+    }
+
     fn one_thread() -> Dictionary {
-        let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("hunspell/ar");
-        Dictionary::open(&dir, 1, 10).expect("the Ayaspell dictionary")
+        Dictionary::open(&dictionary_dir(), 1, 10).expect("the Ayaspell dictionary")
     }
 
     #[test]
@@ -145,5 +176,30 @@ mod tests {
         assert!(before.is_some());
         assert_eq!(dictionary.ask("كتاب\0"), None);
         assert_eq!(dictionary.ask("الكتاب"), before);
+    }
+
+    #[test]
+    fn a_per_thread_dictionary_stems_like_the_worker_threads() {
+        let workers = one_thread();
+        let per_thread =
+            Dictionary::open_per_thread(&dictionary_dir(), 10).expect("the Ayaspell dictionary");
+        for word in ["الكتاب", "والشعراء", "قصيدة", "كتب"] {
+            assert_eq!(per_thread.longest_stem(word), workers.longest_stem(word));
+        }
+    }
+
+    #[test]
+    fn a_per_thread_dictionary_answers_from_every_thread() {
+        let dictionary =
+            Dictionary::open_per_thread(&dictionary_dir(), 10).expect("the Ayaspell dictionary");
+        let expected = dictionary.longest_stem("الكتاب");
+        thread::scope(|scope| {
+            let answers: Vec<_> = (0..4)
+                .map(|_| scope.spawn(|| dictionary.longest_stem("الكتاب")))
+                .collect();
+            for answer in answers {
+                assert_eq!(answer.join().ok().flatten(), expected);
+            }
+        });
     }
 }
