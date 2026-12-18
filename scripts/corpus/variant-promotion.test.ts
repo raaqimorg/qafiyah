@@ -14,7 +14,7 @@ const verses = [
 ];
 
 describe('verseRows', () => {
-  it('joins the two halves of each verse with one star', () => {
+  it('joins the two parts of each verse with one star', () => {
     expect(Result.getOrThrow(verseRows(verses))).toEqual([
       'قِفا نَبكِ*بِسَقطِ اللِّوى',
       'فتُوضِحَ*لما نسجَتْها',
@@ -25,11 +25,11 @@ describe('verseRows', () => {
     expect(failureOf(verseRows([verses[1]!, verses[0]!]))).toContain('verse 1');
   });
 
-  it('refuses a half-line that holds a star', () => {
+  it('refuses a part that holds a star', () => {
     expect(failureOf(verseRows([{ n: 1, sadr: 'a*b', ajuz: 'c' }]))).toContain('star');
   });
 
-  it('refuses an empty half-line', () => {
+  it('refuses an empty part', () => {
     expect(failureOf(verseRows([{ n: 1, sadr: ' ', ajuz: 'c' }]))).toContain('empty');
   });
 });

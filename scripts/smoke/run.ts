@@ -594,7 +594,7 @@ const runCaches = Effect.gen(function* () {
   const pages = yield* sequential(strayQueryPages, runStrayQueryPage);
   yield* heading('search cache (a repeated search is a hit)');
   const searches = yield* sequential(repeatedSearches, runRepeatedSearch);
-  yield* heading('origin request limits (burst)');
+  yield* heading('origin request limits');
   const bursts = yield* sequential(limitBursts, runLimitBurst);
   return [...pages, ...searches, ...bursts];
 });
@@ -602,7 +602,7 @@ const runCaches = Effect.gen(function* () {
 const runAnonymous = Effect.gen(function* () {
   if (SURFACE.name !== 'prod')
     return yield* skipped(anonymousBursts, 'prod-only; enforcement is off elsewhere');
-  yield* heading('anonymous client request limit (burst)');
+  yield* heading('anonymous client request limit');
   return yield* sequential(anonymousBursts, runAnonymousBurst);
 });
 

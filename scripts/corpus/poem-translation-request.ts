@@ -19,7 +19,7 @@ export type Piece = {
   readonly verses: readonly PoemVerse[];
 };
 
-export function halves(content: string): readonly [first: string, second: string] {
+export function splitParts(content: string): readonly [first: string, second: string] {
   const star = content.indexOf('*');
   return star === -1 ? [content, ''] : [content.slice(0, star), content.slice(star + 1)];
 }
@@ -39,15 +39,15 @@ export function userMessage(piece: Piece): string {
     era: piece.poem.era,
     meter: piece.poem.meter,
     verses: piece.verses.map((verse) => {
-      const [first, second] = halves(verse.content);
+      const [first, second] = splitParts(verse.content);
       return { position: verse.position, first, second };
     }),
   });
 }
 
-export function titleIsFirstHalf(poem: SourcePoem): boolean {
+export function titleIsFirstPart(poem: SourcePoem): boolean {
   const first = poem.verses[0];
   if (first === undefined) return false;
   const title = lettersOnly(poem.title);
-  return title !== '' && lettersOnly(halves(first.content)[0]).startsWith(title);
+  return title !== '' && lettersOnly(splitParts(first.content)[0]).startsWith(title);
 }

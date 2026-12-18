@@ -39,17 +39,16 @@ impl Limiter {
             .unwrap_or_else(|poisoned| poisoned.into_inner())
     }
 
-    fn evict_to_max_count(windows: &mut HashMap<Bucket, Window>, now: i64) {
-        if windows.len() < RATE_LIMIT_MAX_WINDOW_COUNT {
-            return;
-        }
-        windows.retain(|_, window| now < window.expires_at);
+    fn evict_expired_when_full(windows: &mut HashMap<Bucket, Window>, now: i64) {
         if windows.len() >= RATE_LIMIT_MAX_WINDOW_COUNT {
-            windows.retain(|bucket, _| !bucket.is_per_ip());
+            windows.retain(|_, window| now < window.expires_at);
         }
-        if windows.len() >= RATE_LIMIT_MAX_WINDOW_COUNT {
-            windows.clear();
-        }
+    }
+
+    fn can_track(windows: &HashMap<Bucket, Window>, bucket: Bucket) -> bool {
+        windows.len() < RATE_LIMIT_MAX_WINDOW_COUNT
+            || bucket.is_shared()
+            || windows.contains_key(&bucket)
     }
 
     #[expect(
@@ -58,7 +57,7 @@ impl Limiter {
     )]
     pub fn check_limits(&self, request_limits: &[RequestLimit], now: i64) -> LimitCheck {
         let mut windows = self.windows();
-        Self::evict_to_max_count(&mut windows, now);
+        Self::evict_expired_when_full(&mut windows, now);
 
         let current: Vec<(i64, u32)> = request_limits
             .iter()
@@ -86,13 +85,15 @@ impl Limiter {
             .map(|(request_limit, (expires_at, request_count))| {
                 let counted = if is_allowed {
                     let counted = request_count.saturating_add(1);
-                    windows.insert(
-                        request_limit.bucket,
-                        Window {
-                            expires_at,
-                            request_count: counted,
-                        },
-                    );
+                    if Self::can_track(&windows, request_limit.bucket) {
+                        windows.insert(
+                            request_limit.bucket,
+                            Window {
+                                expires_at,
+                                request_count: counted,
+                            },
+                        );
+                    }
                     counted
                 } else {
                     request_count
@@ -633,34 +634,49 @@ mod tests {
     }
 
     #[test]
-    fn a_full_map_of_live_windows_is_flushed_at_the_request_limit_pinned_not_endorsed() {
+    fn a_full_map_of_live_windows_keeps_every_window() {
         let mut windows = full_map(1_001);
-        Limiter::evict_to_max_count(&mut windows, 1_000);
-        assert!(windows.is_empty());
-        let mut below = full_map(1_001);
-        below.remove(&Bucket::UserHourly(0));
-        Limiter::evict_to_max_count(&mut below, 1_000);
-        assert_eq!(below.len(), RATE_LIMIT_MAX_WINDOW_COUNT - 1);
+        Limiter::evict_expired_when_full(&mut windows, 1_000);
+        assert_eq!(windows.len(), RATE_LIMIT_MAX_WINDOW_COUNT);
     }
 
     #[test]
-    fn check_all_bounds_the_map_before_tracking_a_new_bucket() {
+    fn a_full_map_does_not_track_a_new_bucket_and_keeps_counting_a_known_one() {
+        let limiter = Limiter {
+            windows: Mutex::new(full_map(SECONDS_PER_HOUR)),
+        };
+        let new_caller = [RequestLimit {
+            bucket: Bucket::UserHourly(-1),
+            limit: 5,
+            window_seconds: SECONDS_PER_HOUR,
+        }];
+        assert!(limiter.check_limits(&new_caller, 1_000).is_allowed);
+        assert_eq!(limiter.window_count(), RATE_LIMIT_MAX_WINDOW_COUNT);
+        let known_caller = [RequestLimit {
+            bucket: Bucket::UserHourly(0),
+            limit: 2,
+            window_seconds: SECONDS_PER_HOUR,
+        }];
+        assert!(limiter.check_limits(&known_caller, 1_000).is_allowed);
+        assert!(!limiter.check_limits(&known_caller, 1_000).is_allowed);
+    }
+
+    #[test]
+    fn a_full_map_still_tracks_the_shared_buckets() {
         let limiter = Limiter {
             windows: Mutex::new(full_map(1_001)),
         };
-        limiter.check_limits(
-            &[RequestLimit {
-                bucket: Bucket::UserHourly(-1),
-                limit: 5,
-                window_seconds: SECONDS_PER_HOUR,
-            }],
-            1_000,
-        );
-        assert_eq!(limiter.window_count(), 1);
+        let shared = [RequestLimit {
+            bucket: Bucket::McpHourly,
+            limit: 1,
+            window_seconds: SECONDS_PER_HOUR,
+        }];
+        assert!(limiter.check_limits(&shared, 1_000).is_allowed);
+        assert!(!limiter.check_limits(&shared, 1_000).is_allowed);
     }
 
     #[test]
-    fn expired_windows_are_dropped_before_the_map_is_flushed() {
+    fn a_full_map_drops_its_expired_windows() {
         let mut windows = full_map(1_001);
         windows.insert(
             Bucket::UserHourly(-1),
@@ -669,56 +685,9 @@ mod tests {
                 request_count: 1,
             },
         );
-        Limiter::evict_to_max_count(&mut windows, 5_000);
+        Limiter::evict_expired_when_full(&mut windows, 5_000);
         assert_eq!(windows.len(), 1);
         assert!(windows.contains_key(&Bucket::UserHourly(-1)));
-    }
-
-    #[test]
-    fn a_full_map_drops_per_ip_windows_before_users_and_blocks() {
-        let mut windows = visitor_map(1_001);
-        let kept = [
-            Bucket::UserHourly(7),
-            Bucket::UserPerSecond(7),
-            Bucket::AnonymousIpv6Block("2001:db8:5::".parse().expect("an address")),
-            Bucket::VisitorIpv6Block("2001:db8:6::".parse().expect("an address")),
-            Bucket::AnonymousUnknownIp,
-            Bucket::McpHourly,
-            Bucket::McpPerSecond,
-            Bucket::McpIpv6Block("2001:db8:7::".parse().expect("an address")),
-            Bucket::McpUnknownIp,
-        ];
-        for bucket in kept {
-            windows.insert(
-                bucket,
-                Window {
-                    expires_at: 1_001,
-                    request_count: 3,
-                },
-            );
-        }
-        for bucket in [
-            Bucket::AnonymousIp("192.0.2.1".parse().expect("an address")),
-            Bucket::UserIp("192.0.2.2".parse().expect("an address")),
-            Bucket::McpIp("192.0.2.3".parse().expect("an address")),
-        ] {
-            windows.insert(
-                bucket,
-                Window {
-                    expires_at: 1_001,
-                    request_count: 1,
-                },
-            );
-        }
-        Limiter::evict_to_max_count(&mut windows, 1_000);
-        assert_eq!(windows.len(), kept.len());
-        for bucket in kept {
-            assert_eq!(
-                windows.get(&bucket).map(|window| window.request_count),
-                Some(3),
-                "{bucket:?}"
-            );
-        }
     }
 
     #[test]

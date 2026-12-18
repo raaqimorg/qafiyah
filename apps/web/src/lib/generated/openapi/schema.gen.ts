@@ -9,7 +9,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description Every curated collection (al-dawawin) with its poem count. Counts include primary poems only. */
+        /**
+         * List collections
+         * @description Every curated collection (al-dawawin) with its poem count. Counts include primary poems only.
+         */
         get: operations["collections.list"];
         put?: never;
         post?: never;
@@ -26,7 +29,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description A collection by slug, with its poem count. */
+        /**
+         * Get a collection
+         * @description A collection by slug, with its poem count.
+         */
         get: operations["collections.get"];
         put?: never;
         post?: never;
@@ -43,7 +49,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description Every literary era (al-usur al-adabiyya) with its poem and poet counts, oldest first, with the unknown era last. Counts include primary poems only. */
+        /**
+         * List eras
+         * @description Every literary era (al-usur al-adabiyya) with its poem and poet counts, oldest first, with the unknown era last. Counts include primary poems only.
+         */
         get: operations["eras.list"];
         put?: never;
         post?: never;
@@ -60,7 +69,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description An era by slug, with its poem and poet counts. */
+        /**
+         * Get an era
+         * @description An era by slug, with its poem and poet counts.
+         */
         get: operations["eras.get"];
         put?: never;
         post?: never;
@@ -77,7 +89,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description The feelings of the Feelings Wheel in Arabic that have verses, as a flat list in tree order: each core feeling, then its children, each followed by its own children. Each item counts the verses of its whole branch. */
+        /**
+         * List feelings
+         * @description The feelings of the Feelings Wheel in Arabic that have verses, as a flat list in tree order: each core feeling, then its children, each followed by its own children. Each item counts the verses of its whole branch.
+         */
         get: operations["feelings.list"];
         put?: never;
         post?: never;
@@ -94,7 +109,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description A feeling by slug, with the count of verses in its whole branch. A feeling with no verses is not found. */
+        /**
+         * Get a feeling
+         * @description A feeling by slug, with the count of verses in its whole branch. A feeling with no verses is not found.
+         */
         get: operations["feelings.get"];
         put?: never;
         post?: never;
@@ -111,7 +129,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description A page of 30 classical verses that express the feeling or a feeling below it, the strongest first. Each verse appears once and names its strongest feeling in the branch. Pass the page's `nextCursor` or `previousCursor` as `cursor` for the page after or before it. */
+        /**
+         * List a feeling's verses
+         * @description A page of 30 classical verses that express the feeling or a feeling below it, the strongest first. Each verse appears once and names its strongest feeling in the branch. Pass the page's `nextCursor` or `previousCursor` as `cursor` for the page after or before it.
+         */
         get: operations["feelings.listVerses"];
         put?: never;
         post?: never;
@@ -128,7 +149,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description The locales, other than Arabic, that every poem, poet, term, and feeling is translated into. Pass one as `locale` to a read route to get its text in that locale. Empty until the first translation is added. */
+        /**
+         * List locales
+         * @description The locales, other than Arabic, that every poem, poet, term, and feeling is translated into. Pass one as `locale` to a read route to get its text in that locale. Empty until the first translation is added.
+         */
         get: operations["locales.list"];
         put?: never;
         post?: never;
@@ -145,7 +169,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description Every prosodic meter (al-buhur) with its poem and poet counts, in name order. Counts include primary poems only. */
+        /**
+         * List meters
+         * @description Every prosodic meter (al-buhur) with its poem and poet counts, in name order. Counts include primary poems only.
+         */
         get: operations["meters.list"];
         put?: never;
         post?: never;
@@ -162,7 +189,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description A meter by slug, with its poem and poet counts. */
+        /**
+         * Get a meter
+         * @description A meter by slug, with its poem and poet counts.
+         */
         get: operations["meters.get"];
         put?: never;
         post?: never;
@@ -179,7 +209,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description Every poem type (anwa' al-qasida) with its poem and poet counts, most poems first. Counts include primary poems only. */
+        /**
+         * List poem types
+         * @description Every poem type (anwa' al-qasida) with its poem and poet counts, most poems first. Counts include primary poems only.
+         */
         get: operations["poemTypes.list"];
         put?: never;
         post?: never;
@@ -196,7 +229,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description A poem type by slug, with its poem and poet counts. */
+        /**
+         * Get a poem type
+         * @description A poem type by slug, with its poem and poet counts.
+         */
         get: operations["poemTypes.get"];
         put?: never;
         post?: never;
@@ -213,7 +249,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description A page of 30 poems in catalog order, oldest entries first, holding primary poems only (a poem's variants are listed on the poem). Pass the page's `nextCursor` or `previousCursor` as `cursor` for the page after or before it, with the same filters. Filter by poet, era, theme, meter, rhyme, and collection: values of one filter combine with OR and different filters with AND. A slug that matches nothing gives an empty page rather than an error. */
+        /**
+         * List poems
+         * @description A page of 30 poems in catalog order, oldest entries first, holding primary poems only (a poem's variants are listed on the poem). Pass the page's `nextCursor` or `previousCursor` as `cursor` for the page after or before it, with the same filters. Filter by poet, era, theme, meter, rhyme, and collection: values of one filter combine with OR and different filters with AND. A slug that matches nothing gives an empty page rather than an error.
+         */
         get: operations["poems.list"];
         put?: never;
         post?: never;
@@ -230,7 +269,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description The number of poems in the catalog, counting primary poems only: the same poems `GET /poems` pages through with no filter. */
+        /**
+         * Count poems
+         * @description The number of poems in the catalog, counting primary poems only: the same poems `GET /poems` pages through with no filter.
+         */
         get: operations["poems.count"];
         put?: never;
         post?: never;
@@ -247,7 +289,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description The meters, rhymes, and themes of one poet's poems, each with a poem count, for building filters over `GET /poems?poet=`. Narrow with the same `meter`, `rhyme`, and `theme` params as `GET /poems`: each list is counted under the other two filters but not its own, so it keeps every value that can still be added, and a selected value stays listed even at a count of zero. Values with no matching poem are left out. Lists are ordered by poem count descending, then by name. */
+        /**
+         * Count a poet's poems by term
+         * @description The meters, rhymes, and themes of one poet's poems, each with a poem count, for building filters over `GET /poems?poet=`. Narrow with the same `meter`, `rhyme`, and `theme` params as `GET /poems`: each list is counted under the other two filters but not its own, so it keeps every value that can still be added, and a selected value stays listed even at a count of zero. Values with no matching poem are left out. Lists are ordered by poem count descending, then by name.
+         */
         get: operations["poems.facets"];
         put?: never;
         post?: never;
@@ -264,7 +309,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description A random poem, as plain text that is never cached. By default, or with `option=slug`, the body is the poem's slug, for `GET /poems/{slug}`. With `option=shareText` it is the share text: one verse of the poem, its two parts on two lines, then a blank line and the poet's name, at most 280 characters. A poet is picked at random first and then one of their poems, so every poet is equally likely. A poem is eligible when it is a primary poem by a named poet of the jahili, islami, umawi, or abbasi era, in the amudi form, at least four verses long, of a known meter, with diacritics (at least 0.3 diacritics for each letter), and has at least one verse with two parts. */
+        /**
+         * Get a random poem
+         * @description A random poem, as plain text that is never cached. By default, or with `option=slug`, the body is the poem's slug, for `GET /poems/{slug}`. With `option=shareText` it is the share text: one verse of the poem, its two parts on two lines, then a blank line and the poet's name, at most 280 characters. A poet is picked at random first and then one of their poems, so every poet is equally likely. A poem is eligible when it is a primary poem by a named poet of the jahili, islami, umawi, or abbasi era, in the amudi form, at least four verses long, of a known meter, with diacritics (at least 0.3 diacritics for each letter), and has at least one verse with two parts.
+         */
         get: operations["poems.random"];
         put?: never;
         post?: never;
@@ -281,7 +329,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description The slug of every primary poem, 45,000 a page in catalog order, oldest entries first, for sitemaps and incremental crawling. A new poem joins the last page, so a crawler that kept the last `nextCursor` it saw (or the last page's `previousCursor`) only reads what came after. */
+        /**
+         * List poem slugs
+         * @description The slug of every primary poem, 45,000 a page in catalog order, oldest entries first, for sitemaps and incremental crawling. A new poem joins the last page, so a crawler that kept the last `nextCursor` it saw (or the last page's `previousCursor`) only reads what came after.
+         */
         get: operations["poems.listSlugs"];
         put?: never;
         post?: never;
@@ -298,7 +349,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description A poem by slug: its full verse text, its classification, the previous and next poems in the poet's list, its variants, and up to 10 related poems. A variant has its own slug and names its primary poem in `variantOf`. A former slug of a poem merged into another answers 301 to the kept poem. */
+        /**
+         * Get a poem
+         * @description A poem by slug: its full verse text, its classification, the previous and next poems in the poet's list, its variants, and up to 10 related poems. A variant has its own slug and names its primary poem in `variantOf`. A former slug of a poem merged into another answers 301 to the kept poem.
+         */
         get: operations["poems.get"];
         put?: never;
         post?: never;
@@ -315,7 +369,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description A page of 30 poets with their poem counts, most poems first, then by name. Narrow to one era or several, or search names with `query`, which orders by relevance and keeps the same order for ties. Pass the page's `nextCursor` or `previousCursor` as `cursor` for the page after or before it, with the same `era` and `query`. */
+        /**
+         * List poets
+         * @description A page of 30 poets with their poem counts, most poems first, then by name. Narrow to one era or several, or search names with `query`, which orders by relevance and keeps the same order for ties. Pass the page's `nextCursor` or `previousCursor` as `cursor` for the page after or before it, with the same `era` and `query`.
+         */
         get: operations["poets.list"];
         put?: never;
         post?: never;
@@ -332,7 +389,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description The slug of every poet with at least one poem, with an avatar flag, 45,000 a page in catalog order, oldest entries first, for sitemaps and incremental crawling. */
+        /**
+         * List poet slugs
+         * @description The slug of every poet with at least one poem, with an avatar flag, 45,000 a page in catalog order, oldest entries first, for sitemaps and incremental crawling.
+         */
         get: operations["poets.listSlugs"];
         put?: never;
         post?: never;
@@ -349,7 +409,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description A poet by slug, with nickname, biography, era, poem count, and whether an avatar image exists. A former slug of a poet merged into another answers 301 to the kept poet. */
+        /**
+         * Get a poet
+         * @description A poet by slug, with nickname, biography, era, poem count, and whether an avatar image exists. A former slug of a poet merged into another answers 301 to the kept poet.
+         */
         get: operations["poets.get"];
         put?: never;
         post?: never;
@@ -366,7 +429,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description Every rhyme letter (al-qawafi) with its poem and poet counts, in a fixed letter order with the alif, hamza, and ta marbuta forms first. Counts include primary poems only. */
+        /**
+         * List rhymes
+         * @description Every rhyme letter (al-qawafi) with its poem and poet counts, in a fixed letter order with the alif, hamza, and ta marbuta forms first. Counts include primary poems only.
+         */
         get: operations["rhymes.list"];
         put?: never;
         post?: never;
@@ -383,7 +449,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description A rhyme letter by slug, with its poem and poet counts. */
+        /**
+         * Get a rhyme
+         * @description A rhyme letter by slug, with its poem and poet counts.
+         */
         get: operations["rhymes.get"];
         put?: never;
         post?: never;
@@ -400,7 +469,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description Full-text search over poems and poets, in two sections paged on their own. Poems match by title and verse text, poets by name and nickname. Without `query` the sections are browsed instead: poems newest first, with the classical eras first unless an era is chosen, and poets newest first, all narrowed by the filters. A poem found in several variants appears once, as its best-matching variant. Each section's `totalCount` stops at 10,000, so 10,000 means 10,000 or more, and the poems total counts poems, not variants. `relevance` is the raw search score, comparable only within one section. Repeat a filter to match any of its values. The meter, rhyme, theme, poem type, and collection filters apply to poems only and need `sections=poems`: with the default `sections`, which includes poets, a request using them is refused with 400. */
+        /**
+         * Search poems and poets
+         * @description Full-text search over poems and poets, in two sections paged on their own. Poems match by title and verse text, poets by name and nickname. Without `query` the sections are browsed instead: poems newest first, with the classical eras first unless an era is chosen, and poets newest first, all narrowed by the filters. A poem found in several variants appears once, as its best-matching variant. Each section's `totalCount` stops at 10,000, so 10,000 means 10,000 or more, and the poems total counts poems, not variants. `relevance` is the raw search score, comparable only within one section. Repeat a filter to match any of its values. The meter, rhyme, theme, poem type, and collection filters apply to poems only and need `sections=poems`: with the default `sections`, which includes poets, a request using them is refused with 400.
+         */
         get: operations["search.search"];
         put?: never;
         post?: never;
@@ -417,7 +489,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description Every theme (al-aghrad) with its poem count. Counts include primary poems only. */
+        /**
+         * List themes
+         * @description Every theme (al-aghrad) with its poem count. Counts include primary poems only.
+         */
         get: operations["themes.list"];
         put?: never;
         post?: never;
@@ -434,7 +509,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description A theme by slug, with its poem count. */
+        /**
+         * Get a theme
+         * @description A theme by slug, with its poem count.
+         */
         get: operations["themes.get"];
         put?: never;
         post?: never;
@@ -451,7 +529,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description The one-letter word endings of the words in the catalog's poems, most words first. Each word ending leads to the longer word endings inside it. */
+        /**
+         * List word endings
+         * @description The one-letter word endings of the words in the catalog's poems, most words first. Each word ending leads to the longer word endings inside it.
+         */
         get: operations["wordEndings.list"];
         put?: never;
         post?: never;
@@ -468,7 +549,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description The slug of every word ending of one to four letters that has a page, in the order of the word endings. */
+        /**
+         * List word-ending slugs
+         * @description The slug of every word ending of one to four letters that has a page, in the order of the word endings.
+         */
         get: operations["wordEndings.listSlugs"];
         put?: never;
         post?: never;
@@ -485,7 +569,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description A word ending by slug, with its word count, the shorter word endings inside it, and the longer word endings that have a page. A word ending with fewer than 10 words is not found. */
+        /**
+         * Get a word ending
+         * @description A word ending by slug, with its word count, the shorter word endings inside it, and the longer word endings that have a page. A word ending with fewer than 10 words is not found.
+         */
         get: operations["wordEndings.get"];
         put?: never;
         post?: never;
@@ -502,7 +589,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description A page of 100 words that end with the word ending. The words that end a verse most often come first, then the words used most. Pass the page's `nextCursor` or `previousCursor` as `cursor` for the page after or before it. */
+        /**
+         * List a word ending's words
+         * @description A page of 100 words that end with the word ending. The words that end a verse most often come first, then the words used most. Pass the page's `nextCursor` or `previousCursor` as `cursor` for the page after or before it.
+         */
         get: operations["wordEndings.listWords"];
         put?: never;
         post?: never;
@@ -678,7 +768,7 @@ export interface components {
                  * @example 70
                  */
                 verseCount: number;
-                /** @description The verses in order, with diacritics as transmitted. Each verse is an array of parts: the two parts (hemistichs) of an amudi verse, one part for an unsplit verse (a hurr verse, a stanza's closing verse, or a part stored alone), or more parts where the source stored them so. */
+                /** @description The verses in order, with diacritics as transmitted. Each verse is an array of parts: the two parts (hemistichs) of an amudi verse, one part for an unsplit verse (a hurr verse, a stanza's closing verse, or a part stored alone), or more parts where the verse is divided further. */
                 verses: string[][];
             };
         };
@@ -1260,7 +1350,7 @@ export interface components {
              * @example 70
              */
             verseCount: number;
-            /** @description The verses in order, with diacritics as transmitted. Each verse is an array of parts: the two parts (hemistichs) of an amudi verse, one part for an unsplit verse (a hurr verse, a stanza's closing verse, or a part stored alone), or more parts where the source stored them so. */
+            /** @description The verses in order, with diacritics as transmitted. Each verse is an array of parts: the two parts (hemistichs) of an amudi verse, one part for an unsplit verse (a hurr verse, a stanza's closing verse, or a part stored alone), or more parts where the verse is divided further. */
             verses: string[][];
         };
         PoemOriginal: {
@@ -1714,7 +1804,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Temporarily unavailable: the database or search index did not answer in time */
+            /** @description Temporarily unavailable; retry after `Retry-After` seconds */
             503: {
                 headers: {
                     /** @description Seconds to wait before retrying */
@@ -1846,7 +1936,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Temporarily unavailable: the database or search index did not answer in time */
+            /** @description Temporarily unavailable; retry after `Retry-After` seconds */
             503: {
                 headers: {
                     /** @description Seconds to wait before retrying */
@@ -1957,7 +2047,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Temporarily unavailable: the database or search index did not answer in time */
+            /** @description Temporarily unavailable; retry after `Retry-After` seconds */
             503: {
                 headers: {
                     /** @description Seconds to wait before retrying */
@@ -2089,7 +2179,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Temporarily unavailable: the database or search index did not answer in time */
+            /** @description Temporarily unavailable; retry after `Retry-After` seconds */
             503: {
                 headers: {
                     /** @description Seconds to wait before retrying */
@@ -2200,7 +2290,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Temporarily unavailable: the database or search index did not answer in time */
+            /** @description Temporarily unavailable; retry after `Retry-After` seconds */
             503: {
                 headers: {
                     /** @description Seconds to wait before retrying */
@@ -2332,7 +2422,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Temporarily unavailable: the database or search index did not answer in time */
+            /** @description Temporarily unavailable; retry after `Retry-After` seconds */
             503: {
                 headers: {
                     /** @description Seconds to wait before retrying */
@@ -2469,7 +2559,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Temporarily unavailable: the database or search index did not answer in time */
+            /** @description Temporarily unavailable; retry after `Retry-After` seconds */
             503: {
                 headers: {
                     /** @description Seconds to wait before retrying */
@@ -2574,7 +2664,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Temporarily unavailable: the database or search index did not answer in time */
+            /** @description Temporarily unavailable; retry after `Retry-After` seconds */
             503: {
                 headers: {
                     /** @description Seconds to wait before retrying */
@@ -2685,7 +2775,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Temporarily unavailable: the database or search index did not answer in time */
+            /** @description Temporarily unavailable; retry after `Retry-After` seconds */
             503: {
                 headers: {
                     /** @description Seconds to wait before retrying */
@@ -2817,7 +2907,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Temporarily unavailable: the database or search index did not answer in time */
+            /** @description Temporarily unavailable; retry after `Retry-After` seconds */
             503: {
                 headers: {
                     /** @description Seconds to wait before retrying */
@@ -2928,7 +3018,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Temporarily unavailable: the database or search index did not answer in time */
+            /** @description Temporarily unavailable; retry after `Retry-After` seconds */
             503: {
                 headers: {
                     /** @description Seconds to wait before retrying */
@@ -3060,7 +3150,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Temporarily unavailable: the database or search index did not answer in time */
+            /** @description Temporarily unavailable; retry after `Retry-After` seconds */
             503: {
                 headers: {
                     /** @description Seconds to wait before retrying */
@@ -3218,7 +3308,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Temporarily unavailable: the database or search index did not answer in time */
+            /** @description Temporarily unavailable; retry after `Retry-After` seconds */
             503: {
                 headers: {
                     /** @description Seconds to wait before retrying */
@@ -3323,7 +3413,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Temporarily unavailable: the database or search index did not answer in time */
+            /** @description Temporarily unavailable; retry after `Retry-After` seconds */
             503: {
                 headers: {
                     /** @description Seconds to wait before retrying */
@@ -3475,7 +3565,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Temporarily unavailable: the database or search index did not answer in time */
+            /** @description Temporarily unavailable; retry after `Retry-After` seconds */
             503: {
                 headers: {
                     /** @description Seconds to wait before retrying */
@@ -3572,7 +3662,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Temporarily unavailable: the database or search index did not answer in time */
+            /** @description Temporarily unavailable; retry after `Retry-After` seconds */
             503: {
                 headers: {
                     /** @description Seconds to wait before retrying */
@@ -3683,7 +3773,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Temporarily unavailable: the database or search index did not answer in time */
+            /** @description Temporarily unavailable; retry after `Retry-After` seconds */
             503: {
                 headers: {
                     /** @description Seconds to wait before retrying */
@@ -3830,7 +3920,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Temporarily unavailable: the database or search index did not answer in time */
+            /** @description Temporarily unavailable; retry after `Retry-After` seconds */
             503: {
                 headers: {
                     /** @description Seconds to wait before retrying */
@@ -3958,7 +4048,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Temporarily unavailable: the database or search index did not answer in time */
+            /** @description Temporarily unavailable; retry after `Retry-After` seconds */
             503: {
                 headers: {
                     /** @description Seconds to wait before retrying */
@@ -4069,7 +4159,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Temporarily unavailable: the database or search index did not answer in time */
+            /** @description Temporarily unavailable; retry after `Retry-After` seconds */
             503: {
                 headers: {
                     /** @description Seconds to wait before retrying */
@@ -4216,7 +4306,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Temporarily unavailable: the database or search index did not answer in time */
+            /** @description Temporarily unavailable; retry after `Retry-After` seconds */
             503: {
                 headers: {
                     /** @description Seconds to wait before retrying */
@@ -4327,7 +4417,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Temporarily unavailable: the database or search index did not answer in time */
+            /** @description Temporarily unavailable; retry after `Retry-After` seconds */
             503: {
                 headers: {
                     /** @description Seconds to wait before retrying */
@@ -4459,7 +4549,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Temporarily unavailable: the database or search index did not answer in time */
+            /** @description Temporarily unavailable; retry after `Retry-After` seconds */
             503: {
                 headers: {
                     /** @description Seconds to wait before retrying */
@@ -4646,7 +4736,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Temporarily unavailable: the database or search index did not answer in time */
+            /** @description Temporarily unavailable; retry after `Retry-After` seconds */
             503: {
                 headers: {
                     /** @description Seconds to wait before retrying */
@@ -4757,7 +4847,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Temporarily unavailable: the database or search index did not answer in time */
+            /** @description Temporarily unavailable; retry after `Retry-After` seconds */
             503: {
                 headers: {
                     /** @description Seconds to wait before retrying */
@@ -4889,7 +4979,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Temporarily unavailable: the database or search index did not answer in time */
+            /** @description Temporarily unavailable; retry after `Retry-After` seconds */
             503: {
                 headers: {
                     /** @description Seconds to wait before retrying */
@@ -5000,7 +5090,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Temporarily unavailable: the database or search index did not answer in time */
+            /** @description Temporarily unavailable; retry after `Retry-After` seconds */
             503: {
                 headers: {
                     /** @description Seconds to wait before retrying */
@@ -5105,7 +5195,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Temporarily unavailable: the database or search index did not answer in time */
+            /** @description Temporarily unavailable; retry after `Retry-After` seconds */
             503: {
                 headers: {
                     /** @description Seconds to wait before retrying */
@@ -5237,7 +5327,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Temporarily unavailable: the database or search index did not answer in time */
+            /** @description Temporarily unavailable; retry after `Retry-After` seconds */
             503: {
                 headers: {
                     /** @description Seconds to wait before retrying */
@@ -5374,7 +5464,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Temporarily unavailable: the database or search index did not answer in time */
+            /** @description Temporarily unavailable; retry after `Retry-After` seconds */
             503: {
                 headers: {
                     /** @description Seconds to wait before retrying */

@@ -55,6 +55,7 @@ pub(crate) struct PoetsParams {
     path = "/poets",
     tag = "poets",
     operation_id = "poets.list",
+    summary = "List poets",
     description = "A page of 30 poets with their poem counts, most poems first, then by name. Narrow to one era or several, or search names with `query`, which orders by relevance and keeps the same order for ties. Pass the page's `nextCursor` or `previousCursor` as `cursor` for the page after or before it, with the same `era` and `query`.",
     params(PoetsParams),
     responses(
@@ -107,6 +108,7 @@ pub(crate) async fn list(
     path = "/poets/slugs",
     tag = "poets",
     operation_id = "poets.listSlugs",
+    summary = "List poet slugs",
     description = "The slug of every poet with at least one poem, with an avatar flag, 45,000 a page in catalog order, oldest entries first, for sitemaps and incremental crawling.",
     params(SlugPageParams),
     responses(
@@ -138,6 +140,7 @@ pub(crate) async fn list_slugs(
     path = "/poets/{slug}",
     tag = "poets",
     operation_id = "poets.get",
+    summary = "Get a poet",
     description = "A poet by slug, with nickname, biography, era, poem count, and whether an avatar image exists. A former slug of a poet merged into another answers 301 to the kept poet.",
     params(
         ("slug" = String, Path, description = "The poet's `slug`, from a list or search response.", pattern = "^[a-zA-Z]{4}$", example = "PAKT"),

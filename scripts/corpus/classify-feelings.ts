@@ -223,7 +223,7 @@ const exportRows = Command.make(
     yield* fs.writeFileString(join(dir, 'verses.jsonl'), `${verses.join('\n')}\n`);
     yield* fs.writeFileString(join(dir, 'feelings.jsonl'), `${feelings.join('\n')}\n`);
     yield* Console.log(
-      `exported ${verses.length} verse rows and ${feelings.length} feelings to ${dir}`
+      `exported ${verses.length} verses and ${feelings.length} feelings to ${dir}`
     );
   })
 );
@@ -366,7 +366,7 @@ const writeSql = Command.make(
     yield* fs.writeFileString(out, loadSql(rows));
     yield* Console.log(`${rows.length} verse feelings written to ${out}`);
     if (unclassified > 0)
-      yield* Console.log(`${unclassified} verse rows have no result yet, run classify to add them`);
+      yield* Console.log(`${unclassified} verses have no result yet, run classify to add them`);
   })
 );
 

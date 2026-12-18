@@ -19,7 +19,7 @@ import { messagesFor } from '@/lib/i18n/messages';
 import { DEFAULT_LOCALE, LOCALES } from '@qafiyah/config';
 import { listPoets } from '@/lib/server/poets';
 import { listEras } from '@/lib/server/taxonomies';
-import { hasReachedFirstPage, readCursor } from '@/lib/lists/pagination';
+import { hasReachedFirstPage, readCursor, readPageNumber } from '@/lib/lists/pagination';
 import { isCanonical, poetsUrl } from '@/lib/urls';
 import { cn } from '@/lib/class-names';
 
@@ -27,13 +27,14 @@ const locale = pageLocale(Astro.locals);
 const messages = messagesFor(locale);
 const arabicOnly = locale === DEFAULT_LOCALE;
 const cursor = readCursor(Astro.url);
+const pageNumber = readPageNumber(Astro.url, cursor);
 const eraSlug = (Astro.url.searchParams.get('era') ?? '').trim() || undefined;
 const queryParam = Astro.url.searchParams.get('q') ?? '';
 const query =
   (arabicOnly ? sanitizeArabicInput(queryParam) : queryParam)
     .trim()
     .slice(0, MAX_SEARCH_QUERY_LENGTH) || undefined;
-const canonical = poetsUrl({ era: eraSlug, query, cursor });
+const canonical = poetsUrl({ era: eraSlug, query, cursor, page: pageNumber });
 if (!isCanonical(Astro.url, canonical))
   return Astro.redirect(pathForLocale(locale, canonical), 301);
 
@@ -61,7 +62,15 @@ const {
   heading,
   emptyText,
   items,
-} = buildPoetsIndexView({ page: poetPage, cursor, era, query, eraSlug, locale });
+} = buildPoetsIndexView({
+  page: poetPage,
+  cursor,
+  pageNumber,
+  era,
+  query,
+  eraSlug,
+  locale,
+});
 
 const chips = [
   {

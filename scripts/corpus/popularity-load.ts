@@ -51,7 +51,7 @@ export function pageViewerCountRows(body: unknown): Result.Result<PageViewerCoun
   return Result.all(results.map((row: unknown) => pageViewerCountRow(row)));
 }
 
-export type ViewerJump = {
+export type ViewerCountJump = {
   readonly slug: string;
   readonly before: number;
   readonly after: number;
@@ -63,7 +63,7 @@ const JUMP_FLOOR = 50;
 export function sharpJumps(
   previous: ReadonlyMap<string, number>,
   rows: readonly PageViewerCount[]
-): ViewerJump[] {
+): ViewerCountJump[] {
   return rows.flatMap((row) => {
     const before = previous.get(row.slug) ?? 0;
     const sharp =

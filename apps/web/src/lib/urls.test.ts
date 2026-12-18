@@ -37,6 +37,11 @@ describe('taxonomyUrl', () => {
       '/rhymes/meem?cursor=eyJhZnRlciI6MzB9'
     );
   });
+  it('adds the page number after the cursor from page 2 on, and never without a cursor', () => {
+    expect(taxonomyUrl('meters', 'tawil', 'c', 3)).toBe('/meters/tawil?cursor=c&page=3');
+    expect(taxonomyUrl('meters', 'tawil', 'c', 1)).toBe('/meters/tawil?cursor=c');
+    expect(taxonomyUrl('meters', 'tawil', undefined, 3)).toBe('/meters/tawil');
+  });
   it('percent-encodes a slug with non-ASCII letters, as the request URL does', () => {
     const url = new URL('https://qafiyah.com/meters/الطويل?cursor=eyJhZnRlciI6MzB9');
     expect(taxonomyUrl('meters', 'الطويل', 'eyJhZnRlciI6MzB9')).toBe(
@@ -109,16 +114,32 @@ describe('poetUrl', () => {
   });
   it('writes the same query the poet page list writes to the address bar', () => {
     const states = [
-      { meter: [], rhyme: [], theme: [], cursor: null },
-      { meter: [], rhyme: [], theme: [], cursor: 'eyJhZnRlciI6MzB9' },
-      { meter: ['altawil'], rhyme: [], theme: [], cursor: null },
-      { meter: ['alkamil', 'altawil'], rhyme: ['alef-maqsura'], theme: ['alnasib'], cursor: 'c' },
-      { meter: [], rhyme: ['meem', 'noon'], theme: ['alhikma'], cursor: 'eyJiZWZvcmUiOjMxfQ' },
+      { meter: [], rhyme: [], theme: [], cursor: null, page: null },
+      { meter: [], rhyme: [], theme: [], cursor: 'eyJhZnRlciI6MzB9', page: 2 },
+      { meter: ['altawil'], rhyme: [], theme: [], cursor: null, page: null },
+      {
+        meter: ['alkamil', 'altawil'],
+        rhyme: ['alef-maqsura'],
+        theme: ['alnasib'],
+        cursor: 'c',
+        page: 7,
+      },
+      {
+        meter: [],
+        rhyme: ['meem', 'noon'],
+        theme: ['alhikma'],
+        cursor: 'eyJiZWZvcmUiOjMxfQ',
+        page: null,
+      },
     ];
     for (const state of states) {
-      expect(poetUrl('mutanabbi', { ...state, cursor: state.cursor ?? undefined })).toBe(
-        `/poets/mutanabbi${serializePoetSearch(state)}`
-      );
+      expect(
+        poetUrl('mutanabbi', {
+          ...state,
+          cursor: state.cursor ?? undefined,
+          page: state.page ?? undefined,
+        })
+      ).toBe(`/poets/mutanabbi${serializePoetSearch(state)}`);
     }
   });
   it('encodes a slug the way the request URL encodes its path, so a canonical slug never redirects', () => {

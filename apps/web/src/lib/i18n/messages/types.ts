@@ -297,6 +297,7 @@ export type Messages = {
   readonly account: AccountMessages;
   readonly count: (noun: CountNoun, count: number) => string;
   readonly number: (value: number) => string;
+  readonly pageNumber: (lead: string, page: number) => string;
   readonly errors: ErrorMessages;
   readonly search: SearchMessages;
   readonly feelingVerse: FeelingVerseMessages;

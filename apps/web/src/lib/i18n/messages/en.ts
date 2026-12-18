@@ -165,7 +165,7 @@ const pages = {
   about: {
     title: 'About us',
     description:
-      'Qafiyah is a website for reading and searching Arabic poetry, a project of Raaqim.',
+      'Qafiyah is a catalog of Arabic poetry, from the pre-Islamic era to the present, to read and search, a project of Raaqim.',
   },
   privacy: {
     title: 'Privacy policy',
@@ -232,6 +232,7 @@ export const en = {
     return counted(one, other)(count);
   },
   number: (value) => number.format(value),
+  pageNumber: (lead, page) => `${lead}, page ${number.format(page)}`,
   errors: {
     unexpected: 'Sorry, something went wrong.',
     loadFailed: 'Could not load the data.',
@@ -308,7 +309,7 @@ export const en = {
   poets: {
     indexTitle: 'Arab poets and their poems',
     indexDescription:
-      'The poets on Qafiyah. Browse the poems of Arab poets from the pre-Islamic era to today, in English translation.',
+      'Browse the poems of more than 17,000 Arab poets in English translation, from the pre-Islamic era to today, ranked by poem count. Search by name or pick an era.',
     indexListName: 'List of poets',
     indexListDescription: 'A list of every poet on Qafiyah',
     headingEra: (era, count) => `Poets of the ${era} era (${count})`,
@@ -394,7 +395,7 @@ export const en = {
     },
   },
   siteName: SITE_NAME_EN,
-  tagline: 'Classical Arabic poetry',
+  tagline: 'The Arabic poetry catalog',
   homeDescription:
     'We collect the poetry of the Arabs. Ibn Abbas said: poetry is the record of the Arabs; when a word of the Quran eludes us, we seek it there.',
   poem: {

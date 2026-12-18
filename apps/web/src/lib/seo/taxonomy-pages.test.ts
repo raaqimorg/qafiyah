@@ -43,7 +43,7 @@ describe('buildTaxonomyTermView', () => {
     expect(layout.canonical).toBe('/en/meters/altaweel');
     expect(body.heading).toBe('Poems in the Tawil meter (12 poems)');
     expect(body.items[0]?.href).toBe('/en/poems/p1');
-    expect(body.pagination.nextUrl).toBe('/en/meters/altaweel?cursor=n');
+    expect(body.pagination.nextUrl).toBe('/en/meters/altaweel?cursor=n&page=2');
     expect(body).not.toHaveProperty('crumbItems');
     expect(layout.crumbItems?.map((item) => item.path)).toEqual([
       '/en',
@@ -65,15 +65,39 @@ describe('buildTaxonomyTermView', () => {
 
     expect(layout.title).toBe('بحر الطويل: قصائده وشعراؤه | قافية');
     expect(layout.description).toBe(
-      'تصفح ١٢ قصيدة على بحر الطويل على قافية، من شعرائه المتنبي، ضمن أرشيف قافية الشامل للشعر العربي.'
+      'تصفح ١٢ قصيدة على بحر الطويل على قافية، من شعرائه المتنبي، ضمن فهرس قافية الشامل للشعر العربي.'
     );
     expect(layout.canonical).toBe('/meters/altaweel');
     expect((layout.jsonLd[0] as { name: string }).name).toBe('قصائد بحر الطويل');
     expect(body.heading).toBe('قصائد بحر الطويل (١٢ قصيدة)');
     expect(body.items[0]?.subtitle).toBe('المتنبي');
     expect(body.pagination.previousUrl).toBeUndefined();
-    expect(body.pagination.nextUrl).toBe('/meters/altaweel?cursor=n');
-    expect(layout.nextUrl).toBe('/meters/altaweel?cursor=n');
+    expect(body.pagination.nextUrl).toBe('/meters/altaweel?cursor=n&page=2');
+    expect(layout.nextUrl).toBe('/meters/altaweel?cursor=n&page=2');
+  });
+
+  it('numbers a later page in its title, canonical, hreflang, and links', () => {
+    const { layout } = buildTaxonomyTermView(
+      'meters',
+      {
+        term: { name: 'الطويل', slug: 'altaweel', poemCount: 120 },
+        cursor: 'c',
+        page: pageOf(poems, { nextCursor: 'n', previousCursor: 'p' }),
+        locales: ['en'],
+      },
+      'ar',
+      3
+    );
+
+    expect(layout.title).toBe('بحر الطويل: قصائده وشعراؤه، الصفحة ٣ | قافية');
+    expect(layout.canonical).toBe('/meters/altaweel?cursor=c&page=3');
+    expect(layout.alternates.map((alternate) => alternate.href)).toEqual([
+      '/meters/altaweel?cursor=c&page=3',
+      '/en/meters/altaweel?cursor=c&page=3',
+      '/meters/altaweel?cursor=c&page=3',
+    ]);
+    expect(layout.previousUrl).toBe('/meters/altaweel?cursor=p&page=2');
+    expect(layout.nextUrl).toBe('/meters/altaweel?cursor=n&page=4');
   });
 
   it('renders the rhymes heading without a prefix and uses the meter as the card subtitle', () => {

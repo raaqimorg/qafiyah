@@ -68,6 +68,7 @@ pub(crate) struct PoemsParams {
     path = "/poems",
     tag = "poems",
     operation_id = "poems.list",
+    summary = "List poems",
     description = "A page of 30 poems in catalog order, oldest entries first, holding primary poems only (a poem's variants are listed on the poem). Pass the page's `nextCursor` or `previousCursor` as `cursor` for the page after or before it, with the same filters. Filter by poet, era, theme, meter, rhyme, and collection: values of one filter combine with OR and different filters with AND. A slug that matches nothing gives an empty page rather than an error.",
     params(PoemsParams),
     responses(
@@ -114,6 +115,7 @@ pub(crate) async fn list(
     path = "/poems/slugs",
     tag = "poems",
     operation_id = "poems.listSlugs",
+    summary = "List poem slugs",
     description = "The slug of every primary poem, 45,000 a page in catalog order, oldest entries first, for sitemaps and incremental crawling. A new poem joins the last page, so a crawler that kept the last `nextCursor` it saw (or the last page's `previousCursor`) only reads what came after.",
     params(SlugPageParams),
     responses(
@@ -145,6 +147,7 @@ pub(crate) async fn list_slugs(
     path = "/poems/count",
     tag = "poems",
     operation_id = "poems.count",
+    summary = "Count poems",
     description = "The number of poems in the catalog, counting primary poems only: the same poems `GET /poems` pages through with no filter.",
     responses(
         (status = 200, description = "The total poem count.", body = ItemResponse<TotalCount>),
@@ -191,6 +194,7 @@ pub(crate) struct FacetsParams {
     path = "/poems/facets",
     tag = "poems",
     operation_id = "poems.facets",
+    summary = "Count a poet's poems by term",
     description = "The meters, rhymes, and themes of one poet's poems, each with a poem count, for building filters over `GET /poems?poet=`. Narrow with the same `meter`, `rhyme`, and `theme` params as `GET /poems`: each list is counted under the other two filters but not its own, so it keeps every value that can still be added, and a selected value stays listed even at a count of zero. Values with no matching poem are left out. Lists are ordered by poem count descending, then by name.",
     params(FacetsParams),
     responses(
@@ -229,6 +233,7 @@ pub(crate) async fn list_facets(
     path = "/poems/{slug}",
     tag = "poems",
     operation_id = "poems.get",
+    summary = "Get a poem",
     description = "A poem by slug: its full verse text, its classification, the previous and next poems in the poet's list, its variants, and up to 10 related poems. A variant has its own slug and names its primary poem in `variantOf`. A former slug of a poem merged into another answers 301 to the kept poem.",
     params(
         ("slug" = String, Path, description = "The poem's `slug`, from a list or search response.", pattern = "^[a-zA-Z]{4}$", example = "gnNg"),
@@ -294,6 +299,7 @@ pub(crate) struct RandomParams {
     path = "/poems/random",
     tag = "poems",
     operation_id = "poems.random",
+    summary = "Get a random poem",
     description = "A random poem, as plain text that is never cached. By default, or with `option=slug`, the body is the poem's slug, for `GET /poems/{slug}`. With `option=shareText` it is the share text: one verse of the poem, its two parts on two lines, then a blank line and the poet's name, at most 280 characters. A poet is picked at random first and then one of their poems, so every poet is equally likely. A poem is eligible when it is a primary poem by a named poet of the jahili, islami, umawi, or abbasi era, in the amudi form, at least four verses long, of a known meter, with diacritics (at least 0.3 diacritics for each letter), and has at least one verse with two parts.",
     params(RandomParams),
     responses(

@@ -1,6 +1,13 @@
+const PAGE_NUMBER = /^[1-9][0-9]{0,5}$/u;
+
 export function readCursor(url: URL): string | undefined {
   const raw = url.searchParams.get('cursor');
   return raw === null || raw === '' ? undefined : raw;
+}
+
+export function readPageNumber(url: URL, cursor: string | undefined): number {
+  const raw = url.searchParams.get('page');
+  return cursor !== undefined && raw !== null && PAGE_NUMBER.test(raw) ? Number(raw) : 1;
 }
 
 type Cursors = {
@@ -15,11 +22,13 @@ export type PaginationView = {
 
 export function derivePagination(
   page: Cursors,
-  buildUrl: (cursor: string) => string
+  pageNumber: number,
+  buildUrl: (cursor: string, pageNumber: number) => string
 ): PaginationView {
   return {
-    nextUrl: page.nextCursor === null ? undefined : buildUrl(page.nextCursor),
-    previousUrl: page.previousCursor === null ? undefined : buildUrl(page.previousCursor),
+    nextUrl: page.nextCursor === null ? undefined : buildUrl(page.nextCursor, pageNumber + 1),
+    previousUrl:
+      page.previousCursor === null ? undefined : buildUrl(page.previousCursor, pageNumber - 1),
   };
 }
 

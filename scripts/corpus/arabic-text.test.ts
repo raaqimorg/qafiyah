@@ -3,11 +3,11 @@ import { describe, expect, test } from 'bun:test';
 import { lettersOnly, stripDiacritics } from './arabic-text';
 
 describe('stripDiacritics', () => {
-  test('removes harakat and keeps spacing', () => {
+  test('removes the diacritics and keeps spacing', () => {
     expect(stripDiacritics('قِفا نَبكِ مِن ذِكرى حَبيبٍ وَمَنزِلِ')).toBe('قفا نبك من ذكرى حبيب ومنزل');
   });
 
-  test('leaves an unvocalized line untouched', () => {
+  test('leaves a line without diacritics untouched', () => {
     expect(stripDiacritics('ونسج الثلج على الطيور')).toBe('ونسج الثلج على الطيور');
   });
 });
@@ -17,7 +17,7 @@ describe('lettersOnly', () => {
     expect(lettersOnly('قِفا نَبكِ مِن ذِكرى حَبيبٍ وَمَنزِلِ')).toBe('قفانبكمنذكرىحبيبومنزل');
   });
 
-  test('gives vocalized and unvocalized copies the same length', () => {
+  test('gives copies with and without diacritics the same length', () => {
     expect(lettersOnly('أَلا فَاعْجِلْ')).toBe(lettersOnly('ألا فاعجل'));
   });
 

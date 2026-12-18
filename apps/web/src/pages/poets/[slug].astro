@@ -9,7 +9,7 @@ import { cn } from '@/lib/class-names';
 import Layout from '@/layouts/layout.astro';
 import { HEADING, PROSE } from '@/styles/design-tokens';
 import { buildPoetLayout } from '@/lib/seo/poets-page';
-import { hasReachedFirstPage, readCursor } from '@/lib/lists/pagination';
+import { hasReachedFirstPage, readCursor, readPageNumber } from '@/lib/lists/pagination';
 import {
   canonicalPoetFilters,
   areAllPoetFiltersListed,
@@ -31,12 +31,13 @@ import { CDN_URL } from '@qafiyah/config';
 const locale = pageLocale(Astro.locals);
 const messages = messagesFor(locale);
 const cursor = readCursor(Astro.url);
+const pageNumber = readPageNumber(Astro.url, cursor);
 const { meter, rhyme, theme } = loadPoetSearchParams(Astro.url.searchParams);
 const filters: PoetFilterSelection = canonicalPoetFilters({ meter, rhyme, theme });
 const { slug: slugParam } = Astro.params;
 const poetSlug = slugParam as PoetSlug | undefined;
 if (poetSlug !== undefined && !isPathSegment(poetSlug)) return Astro.rewrite('/404');
-const canonical = poetSlug ? poetUrl(poetSlug, { ...filters, cursor }) : null;
+const canonical = poetSlug ? poetUrl(poetSlug, { ...filters, cursor, page: pageNumber }) : null;
 if (canonical !== null && !isCanonical(Astro.url, canonical)) {
   return Astro.redirect(pathForLocale(locale, canonical), 301);
 }
@@ -58,7 +59,11 @@ const [poet, poemPage, facetsResult, locales] = poetSlug
     ])
   : [null, null, null, []];
 if (!poet) return Astro.rewrite('/404');
-const keptPath = findKeptPoetPath(slugParam as string, poet, { ...filters, cursor });
+const keptPath = findKeptPoetPath(slugParam as string, poet, {
+  ...filters,
+  cursor,
+  page: pageNumber,
+});
 if (keptPath) {
   const redirect = Astro.redirect(pathForLocale(locale, keptPath), 301);
   redirect.headers.set('Cache-Control', CACHE_HTML);
@@ -104,14 +109,14 @@ const {
   worksJsonLd,
   crumbItems,
   crumbsJsonLd,
-} = buildPoetLayout({ poet, page: poemPage, filters, locale });
+} = buildPoetLayout({ poet, page: poemPage, filters, pageNumber, locale });
 ---
 
 <Layout
   title={title}
   description={description}
-  canonical={pathForLocale(locale, poetUrl(slug, { ...filters, cursor }))}
-  alternates={buildAlternates(poetUrl(slug, { ...filters, cursor }), locales)}
+  canonical={pathForLocale(locale, poetUrl(slug, { ...filters, cursor, page: pageNumber }))}
+  alternates={buildAlternates(poetUrl(slug, { ...filters, cursor, page: pageNumber }), locales)}
   robotsIndex={!isFiltered}
   previousUrl={pagination.previousUrl}
   nextUrl={pagination.nextUrl}

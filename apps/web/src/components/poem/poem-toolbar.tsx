@@ -3,11 +3,11 @@
 import {
   Check,
   Copy,
-  Eraser,
   ListChevronsDownUp,
   ListChevronsUpDown,
   Minus,
   Plus,
+  RemoveFormatting,
 } from 'lucide-react';
 import { useEffect, useState, type ReactNode } from 'react';
 
@@ -200,7 +200,7 @@ export function PoemToolbar({
               aria-label={messages.toolbar.hideDiacritics}
               onClick={onToggleDiacritics}
             >
-              <Icon icon={Eraser} />
+              <Icon icon={RemoveFormatting} />
             </Button>
           </ToolbarButton>
         </ToolbarGroup>

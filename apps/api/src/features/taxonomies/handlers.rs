@@ -118,6 +118,7 @@ async fn get_term(
     path = "/meters",
     tag = "meters",
     operation_id = "meters.list",
+    summary = "List meters",
     description = "Every prosodic meter (al-buhur) with its poem and poet counts, in name order. Counts include primary poems only.",
     params(LocaleParams),
     responses(
@@ -137,6 +138,7 @@ pub(crate) async fn list_meters(
     path = "/meters/{slug}",
     tag = "meters",
     operation_id = "meters.get",
+    summary = "Get a meter",
     description = "A meter by slug, with its poem and poet counts.",
     params(
         ("slug" = String, Path, description = "The term's `slug`, from its list.", pattern = "^[a-z][a-z-]*$", example = "altawil"),
@@ -160,6 +162,7 @@ pub(crate) async fn get_meter(
     path = "/rhymes",
     tag = "rhymes",
     operation_id = "rhymes.list",
+    summary = "List rhymes",
     description = "Every rhyme letter (al-qawafi) with its poem and poet counts, in a fixed letter order with the alif, hamza, and ta marbuta forms first. Counts include primary poems only.",
     params(LocaleParams),
     responses(
@@ -179,6 +182,7 @@ pub(crate) async fn list_rhymes(
     path = "/rhymes/{slug}",
     tag = "rhymes",
     operation_id = "rhymes.get",
+    summary = "Get a rhyme",
     description = "A rhyme letter by slug, with its poem and poet counts.",
     params(
         ("slug" = String, Path, description = "The term's `slug`, from its list.", pattern = "^[a-z][a-z-]*$", example = "meem"),
@@ -202,6 +206,7 @@ pub(crate) async fn get_rhyme(
     path = "/eras",
     tag = "eras",
     operation_id = "eras.list",
+    summary = "List eras",
     description = "Every literary era (al-usur al-adabiyya) with its poem and poet counts, oldest first, with the unknown era last. Counts include primary poems only.",
     params(LocaleParams),
     responses(
@@ -221,6 +226,7 @@ pub(crate) async fn list_eras(
     path = "/eras/{slug}",
     tag = "eras",
     operation_id = "eras.get",
+    summary = "Get an era",
     description = "An era by slug, with its poem and poet counts.",
     params(
         ("slug" = String, Path, description = "The term's `slug`, from its list.", pattern = "^[a-z][a-z-]*$", example = "jahili"),
@@ -244,6 +250,7 @@ pub(crate) async fn get_era(
     path = "/themes",
     tag = "themes",
     operation_id = "themes.list",
+    summary = "List themes",
     description = "Every theme (al-aghrad) with its poem count. Counts include primary poems only.",
     params(LocaleParams),
     responses(
@@ -263,6 +270,7 @@ pub(crate) async fn list_themes(
     path = "/themes/{slug}",
     tag = "themes",
     operation_id = "themes.get",
+    summary = "Get a theme",
     description = "A theme by slug, with its poem count.",
     params(
         ("slug" = String, Path, description = "The term's `slug`, from its list.", pattern = "^[a-z][a-z-]*$", example = "alhikma"),
@@ -286,6 +294,7 @@ pub(crate) async fn get_theme(
     path = "/collections",
     tag = "collections",
     operation_id = "collections.list",
+    summary = "List collections",
     description = "Every curated collection (al-dawawin) with its poem count. Counts include primary poems only.",
     params(LocaleParams),
     responses(
@@ -305,6 +314,7 @@ pub(crate) async fn list_collections(
     path = "/collections/{slug}",
     tag = "collections",
     operation_id = "collections.get",
+    summary = "Get a collection",
     description = "A collection by slug, with its poem count.",
     params(
         ("slug" = String, Path, description = "The term's `slug`, from its list.", pattern = "^[a-z][a-z-]*$", example = "almuallaqat"),
@@ -328,6 +338,7 @@ pub(crate) async fn get_collection(
     path = "/poem-types",
     tag = "poem-types",
     operation_id = "poemTypes.list",
+    summary = "List poem types",
     description = "Every poem type (anwa' al-qasida) with its poem and poet counts, most poems first. Counts include primary poems only.",
     params(LocaleParams),
     responses(
@@ -347,6 +358,7 @@ pub(crate) async fn list_poem_types(
     path = "/poem-types/{slug}",
     tag = "poem-types",
     operation_id = "poemTypes.get",
+    summary = "Get a poem type",
     description = "A poem type by slug, with its poem and poet counts.",
     params(
         ("slug" = String, Path, description = "The term's `slug`, from its list.", pattern = "^[a-z][a-z-]*$", example = "amudi"),

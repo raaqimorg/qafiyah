@@ -8,7 +8,7 @@ const failureOf = (result: Result.Result<unknown, string>): string =>
   Result.isFailure(result) ? result.failure : '';
 
 describe('cleanVerse', () => {
-  it('drops the vowel marks and joins the two halves with a space', () => {
+  it('drops the vowel marks and joins the two parts with a space', () => {
     expect(cleanVerse('أَلا فَاعْجِلْ لِبُرْجَةَ بِالصَّبُوحِ*صَرِيحاً إِنَّها بِنْتُ الصَّرِيحِ')).toBe(
       'ألا فاعجل لبرجة بالصبوح صريحا إنها بنت الصريح'
     );
@@ -33,7 +33,7 @@ describe('feelingRows', () => {
     ['ألا هبي بصحنك', []],
   ]);
 
-  it('gives each verse row the feelings of its text, each feeling once', () => {
+  it('gives each verse the feelings of its text, each feeling once', () => {
     const { rows } = Result.getOrThrow(
       feelingRows(
         [
@@ -50,7 +50,7 @@ describe('feelingRows', () => {
     ]);
   });
 
-  it('counts the verse rows whose text has no result', () => {
+  it('counts the verses whose text has no result', () => {
     const { unclassified } = Result.getOrThrow(
       feelingRows([{ poemId: 5, position: 2, content: 'لخولة أطلال*ببرقة ثهمد' }], results, feelings)
     );

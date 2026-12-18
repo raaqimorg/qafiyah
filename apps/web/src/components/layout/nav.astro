@@ -41,10 +41,7 @@ const MENU_LINK = cn(textLinkVariants({ variant: 'menu' }), 'py-2.5 wrap-anywher
     <div class="flex items-center justify-between gap-4">
       <a
         href={pathForLocale(locale, '/')}
-        class={cn(
-          LOGO_LINK,
-          '-ms-0.5 flex min-h-control-md min-w-control-md items-center justify-center md:ms-0'
-        )}
+        class={cn(LOGO_LINK, 'flex min-h-control-md min-w-control-md items-center justify-start')}
         aria-label={layout.homeLabel}
       >
         <Logo locale={locale} class="h-10 w-auto md:h-12 xl:h-14" />
@@ -54,7 +51,7 @@ const MENU_LINK = cn(textLinkVariants({ variant: 'menu' }), 'py-2.5 wrap-anywher
         <button
           id="qaf-menu-toggle"
           type="button"
-          class={cn(buttonVariants({ variant: 'subtle', size: 'icon' }), 'group -me-2.5')}
+          class={cn(buttonVariants({ variant: 'subtle', size: 'icon' }), 'group -me-3.25')}
           aria-label={layout.menu}
           aria-controls="qaf-mobile-menu"
           aria-expanded="false"
