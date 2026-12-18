@@ -204,6 +204,11 @@ services:
     environment:
       BACKEND: http://web-gateway:8080
       SET_REAL_IP_FROM: 172.28.0.1
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/healthz"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
     networks:
       - gateway
     ports:
