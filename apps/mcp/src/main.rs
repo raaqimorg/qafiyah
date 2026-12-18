@@ -88,13 +88,12 @@ async fn run(config: Config) {
                 std::process::exit(1);
             }
         };
-        tokio::spawn(
-            axum::serve(
-                metrics_listener,
-                qafiyah_mcp::observability::metrics::router(metrics),
-            )
-            .into_future(),
-        );
+        let metrics_router = qafiyah_mcp::observability::metrics::router(metrics);
+        tokio::spawn(async move {
+            if let Err(e) = axum::serve(metrics_listener, metrics_router).await {
+                tracing::error!(stage = "serve_metrics", error = %e);
+            }
+        });
     }
 
     tracing::info!(stage = "ready", port = config.port);
