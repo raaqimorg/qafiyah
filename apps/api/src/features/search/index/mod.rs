@@ -8,7 +8,7 @@ use std::cmp::Ordering;
 use std::collections::HashMap;
 use std::path::Path;
 use std::sync::{Arc, Mutex};
-use std::time::Instant;
+use std::time::{Duration, Instant};
 
 use async_trait::async_trait;
 use qafiyah_search::{
@@ -31,7 +31,7 @@ use self::highlight::{DocTerms, Mark, highlight};
 use self::poems::PoemQuery;
 use self::poets::poet_query;
 use self::query::{DocumentCounts, QueryBuilder, to_relevance};
-use crate::database::StoreError;
+use crate::database::{PG_ACQUIRE_TIMEOUT_SECONDS, StoreError};
 use crate::features::poets::types::{
     PoetCursorKey, PoetListParams, PoetRef, PoetSearchResult, PoetSummary,
 };
@@ -115,19 +115,21 @@ pub struct TantivyIndex {
 
 async fn in_a_slot<T: Send + 'static>(
     slots: &Arc<Semaphore>,
+    wait: Duration,
     work: impl FnOnce() -> Result<T, String> + Send + 'static,
-) -> Result<T, String> {
-    let slot = Arc::clone(slots)
-        .acquire_owned()
+) -> Result<T, StoreError> {
+    let slot = tokio::time::timeout(wait, Arc::clone(slots).acquire_owned())
         .await
-        .map_err(|error| error.to_string())?;
+        .map_err(|_| StoreError::Unavailable("every search slot is busy".to_string()))?
+        .map_err(|error| StoreError::Search(error.to_string()))?;
     tokio::task::spawn_blocking(move || {
         let result = work();
         drop(slot);
         result
     })
     .await
-    .map_err(|error| error.to_string())?
+    .map_err(|error| StoreError::Search(error.to_string()))?
+    .map_err(StoreError::Search)
 }
 
 async fn traced<T>(
@@ -190,9 +192,12 @@ impl TantivyIndex {
         let started = Instant::now();
         let slots = Arc::clone(&self.slots);
         let result = traced(index, async move {
-            in_a_slot(&slots, move || work(&engine))
-                .await
-                .map_err(StoreError::Search)
+            in_a_slot(
+                &slots,
+                Duration::from_secs(PG_ACQUIRE_TIMEOUT_SECONDS),
+                move || work(&engine),
+            )
+            .await
         })
         .await;
         self.metrics
@@ -373,6 +378,22 @@ fn page<T: Clone>(ranked: &[T], offset: u32, size: u32) -> Vec<T> {
     ranked.iter().skip(start).take(size).cloned().collect()
 }
 
+fn first_in_order<T>(items: &mut Vec<T>, count: usize, order: impl Fn(&T, &T) -> Ordering) {
+    if count == 0 {
+        items.clear();
+        return;
+    }
+    if items.len() > count {
+        items.select_nth_unstable_by(count.saturating_sub(1), &order);
+        items.truncate(count);
+    }
+    items.sort_by(order);
+}
+
+fn page_end(offset: u32, size: u32) -> usize {
+    usize::try_from(offset.saturating_add(size)).unwrap_or(usize::MAX)
+}
+
 fn by_score(a: Score, b: Score) -> Ordering {
     b.total_cmp(&a)
 }
@@ -433,7 +454,11 @@ impl Engine {
             let total_count = capped_count(best_by_primary.len());
             let mut ranked_groups: Vec<(Score, i64, DocAddress)> =
                 best_by_primary.into_values().collect();
-            ranked_groups.sort_by(|a, b| by_score(a.0, b.0).then_with(|| a.1.cmp(&b.1)));
+            first_in_order(
+                &mut ranked_groups,
+                page_end(params.offset, params.page_size),
+                |a, b| by_score(a.0, b.0).then_with(|| a.1.cmp(&b.1)),
+            );
             (
                 ranked_groups
                     .into_iter()
@@ -447,10 +472,13 @@ impl Engine {
                 .into_iter()
                 .map(|(score, address)| (score, poem_ids.at(address), address))
                 .collect();
+            let end = page_end(params.offset, params.page_size);
             if plan.favor_classical {
-                matches.sort_by(|a, b| by_score(a.0, b.0).then_with(|| b.1.cmp(&a.1)));
+                first_in_order(&mut matches, end, |a, b| {
+                    by_score(a.0, b.0).then_with(|| b.1.cmp(&a.1))
+                });
             } else {
-                matches.sort_by_key(|matched| std::cmp::Reverse(matched.1));
+                first_in_order(&mut matches, end, |a, b| b.1.cmp(&a.1));
             }
             (
                 matches
@@ -839,7 +867,7 @@ mod slot_tests {
             let (slots, running, most) =
                 (Arc::clone(&slots), Arc::clone(&running), Arc::clone(&most));
             tokio::spawn(async move {
-                in_a_slot(&slots, move || {
+                in_a_slot(&slots, Duration::from_secs(5), move || {
                     let now = running.fetch_add(1, Ordering::SeqCst).saturating_add(1);
                     most.fetch_max(now, Ordering::SeqCst);
                     std::thread::sleep(Duration::from_millis(20));
@@ -853,5 +881,32 @@ mod slot_tests {
             job.await.expect("a job").expect("a search");
         }
         assert_eq!(most.load(Ordering::SeqCst), 2);
+    }
+
+    #[test]
+    fn the_first_items_in_order_match_a_full_sort() {
+        let all: Vec<(u32, u32)> = (0..500u32)
+            .map(|i| (i.wrapping_mul(7919) % 61, i))
+            .collect();
+        let order = |a: &(u32, u32), b: &(u32, u32)| b.0.cmp(&a.0).then_with(|| a.1.cmp(&b.1));
+        let mut sorted = all.clone();
+        sorted.sort_by(order);
+        for count in [0, 1, 20, 499, 500, 900] {
+            let mut first = all.clone();
+            first_in_order(&mut first, count, order);
+            assert_eq!(
+                first,
+                sorted.iter().take(count).copied().collect::<Vec<_>>(),
+                "{count}"
+            );
+        }
+    }
+
+    #[tokio::test]
+    async fn a_search_that_finds_every_slot_busy_is_unavailable() {
+        let slots = Arc::new(Semaphore::new(1));
+        let _held = Arc::clone(&slots).acquire_owned().await.expect("a slot");
+        let outcome = in_a_slot(&slots, Duration::from_millis(10), || Ok(())).await;
+        assert!(matches!(outcome, Err(StoreError::Unavailable(_))));
     }
 }
