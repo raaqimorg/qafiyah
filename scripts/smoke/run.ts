@@ -9,6 +9,7 @@ import { API_KEY_HEADER } from '@qafiyah/config';
 
 import { capture, exitCodeOf, run } from '../lib/command';
 import { CheckFailed, UsageError } from '../lib/errors';
+import { parseJsonObject } from '../lib/json';
 import { bold, cyan, dim, green, red, yellow } from '../lib/paint';
 import { ROOT } from '../lib/root';
 import { runScript } from '../lib/run-script';
@@ -88,21 +89,15 @@ const withDefaultCheck = (probes: readonly Probe[]): readonly Probe[] =>
   });
 
 function statusMatches(expect: Expectation, status: number): boolean {
-  return match(expect)
-    .with('ok', () => status === 200)
-    .with('not-found', () => status === 404)
-    .with('client-error', () => status >= 400 && status < 500)
-    .with('healthy', () => status < 500)
-    .exhaustive();
+  if (typeof expect === 'number') return status === expect;
+  if (Array.isArray(expect)) return expect.includes(status);
+  return expect === 'ok' ? status === 200 : status === 404;
 }
 
 function describeExpectation(expect: Expectation): string {
-  return match(expect)
-    .with('ok', () => '200')
-    .with('not-found', () => '404')
-    .with('client-error', () => '4xx')
-    .with('healthy', () => 'non-5xx')
-    .exhaustive();
+  if (typeof expect === 'number') return String(expect);
+  if (Array.isArray(expect)) return expect.join(' or ');
+  return expect === 'ok' ? '200' : '404';
 }
 
 type Verdict = 'pass' | 'fail' | 'skip';
@@ -135,8 +130,12 @@ const skip = (note: string, url: string, detail: string): Outcome => ({
   detail,
 });
 
-const skipReason = (probe: Probe): string | null =>
-  probeSurfaces(probe).includes(SURFACE.name) ? null : `not on the ${SURFACE.name} surface`;
+const skipReason = (probe: Probe, published: ReadonlySet<string>): string | null => {
+  if (!probeSurfaces(probe).includes(SURFACE.name)) return `not on the ${SURFACE.name} surface`;
+  if (probe.locale !== undefined && !published.has(probe.locale))
+    return `the ${probe.locale} locale is not published here`;
+  return null;
+};
 
 const outcomeLine = (o: Outcome) => {
   const ms = dim(`${o.ms.toFixed(0)}ms`);
@@ -162,6 +161,34 @@ function runChecks(body: string, res: WireHead, checks: readonly Check[]): strin
   return null;
 }
 
+const runPathAsIs = (probe: Probe, headers: Readonly<Record<string, string>>, started: number) =>
+  Effect.gen(function* () {
+    const sent = yield* Effect.result(
+      capture([
+        'curl',
+        '--silent',
+        '--path-as-is',
+        '--max-time',
+        String(REQUEST_TIMEOUT_MS / 1000),
+        '--output',
+        '/dev/null',
+        '--write-out',
+        '%{http_code}',
+        ...Object.entries(headers).flatMap(([name, value]) => ['--header', `${name}: ${value}`]),
+        probe.url,
+      ])
+    );
+    const ms = yield* elapsedSince(started);
+    if (Result.isFailure(sent)) return fail(probe.note, probe.url, ms, sent.failure.message);
+    const status = Number(sent.success.stdout.trim());
+    const expected = probe.expectOn?.[SURFACE.name] ?? probe.expect;
+    if (expected === undefined)
+      return fail(probe.note, probe.url, ms, 'a raw path probe needs an expect');
+    return statusMatches(expected, status)
+      ? pass(probe.note, probe.url, ms)
+      : fail(probe.note, probe.url, ms, `HTTP ${status}, wanted ${describeExpectation(expected)}`);
+  });
+
 const runProbe = (probe: Probe) =>
   Effect.gen(function* () {
     const started = yield* Clock.currentTimeMillis;
@@ -173,18 +200,20 @@ const runProbe = (probe: Probe) =>
       ...(probe.redirect === undefined ? {} : { redirect: probe.redirect }),
       headers,
     };
+    if (probe.pathAsIs === true) return yield* runPathAsIs(probe, headers, started);
     const result = yield* Effect.result(fetchWireResilient(probe.url, REQUEST_TIMEOUT_MS, init));
     const ms = yield* elapsedSince(started);
     if (Result.isFailure(result)) {
       return fail(probe.note, probe.url, ms, `${result.failure.kind}: ${result.failure.message}`);
     }
     const { status, body, res } = result.success;
-    if (probe.expect !== undefined && !statusMatches(probe.expect, status)) {
+    const expected = probe.expectOn?.[SURFACE.name] ?? probe.expect;
+    if (expected !== undefined && !statusMatches(expected, status)) {
       return fail(
         probe.note,
         probe.url,
         ms,
-        `HTTP ${status}, wanted ${describeExpectation(probe.expect)}`
+        `HTTP ${status}, wanted ${describeExpectation(expected)}`
       );
     }
     if (probe.check !== undefined) {
@@ -264,6 +293,8 @@ const runDifferential = (diff: (typeof differentials)[number]) =>
 
 const runConditional = (c: (typeof conditionals)[number]) =>
   Effect.gen(function* () {
+    if (!c.surfaces.includes(SURFACE.name))
+      return skip(c.note, c.url, `not on the ${SURFACE.name} surface`);
     const started = yield* Clock.currentTimeMillis;
     const first = yield* Effect.result(
       fetchWireResilient(c.url, REQUEST_TIMEOUT_MS, smokeInit(c.url))
@@ -277,7 +308,9 @@ const runConditional = (c: (typeof conditionals)[number]) =>
       );
     }
     const etag = first.success.res.headers.get('etag');
-    if (etag === null || etag === '') return skip(c.note, c.url, 'no ETag emitted');
+    if (etag === null || etag === '') {
+      return fail(c.note, c.url, yield* elapsedSince(started), 'no ETag emitted');
+    }
     const headers = { ...smokeHeaders(c.url), 'If-None-Match': etag };
     const second = yield* Effect.result(fetchWireResilient(c.url, REQUEST_TIMEOUT_MS, { headers }));
     const ms = yield* elapsedSince(started);
@@ -347,7 +380,12 @@ const runLimitBurst = (spec: LimitBurst) =>
   Effect.gen(function* () {
     const started = yield* Clock.currentTimeMillis;
     const results = yield* fireBurst(spec, {
-      headers: stackHeaders(hostForUrl(spec.url), spec.verifiedBot),
+      ...(spec.method === undefined ? {} : { method: spec.method }),
+      ...(spec.body === undefined ? {} : { body: spec.body }),
+      headers: {
+        ...spec.headers,
+        ...stackHeaders(spec.host ?? hostForUrl(spec.url), spec.verifiedBot),
+      },
     });
     const ms = yield* elapsedSince(started);
     let limited = 0;
@@ -362,7 +400,8 @@ const runLimitBurst = (spec: LimitBurst) =>
         );
       }
       const { status, res } = result.success;
-      if (status >= 500) return fail(spec.note, spec.url, ms, `${label} returned ${status}`);
+      if (status !== 200 && status !== 429)
+        return fail(spec.note, spec.url, ms, `${label} returned ${status}`);
       if (status === 429) {
         if (res.headers.get('retry-after') === null) {
           return fail(spec.note, spec.url, ms, `${label} is a 429 without Retry-After`);
@@ -526,7 +565,32 @@ const waitForDev = Effect.gen(function* () {
 const printed = <R>(outcomes: Effect.Effect<readonly Outcome[], never, R>) =>
   outcomes.pipe(Effect.tap((list) => Effect.forEach(list, outcomeLine, { discard: true })));
 
-const runSuites = (suiteFilter: Option.Option<string>) =>
+function localesOf(body: string): ReadonlySet<string> {
+  const parsed = parseJsonObject(body);
+  if (Result.isFailure(parsed)) return new Set();
+  const data = parsed.success['data'];
+  if (!Array.isArray(data)) return new Set();
+  return new Set(
+    data.flatMap((entry: unknown) =>
+      typeof entry === 'object' &&
+      entry !== null &&
+      'locale' in entry &&
+      typeof entry.locale === 'string'
+        ? [entry.locale]
+        : []
+    )
+  );
+}
+
+const publishedLocales = Effect.gen(function* () {
+  const url = `${API}/v1/locales`;
+  const result = yield* Effect.result(fetchWireResilient(url, REQUEST_TIMEOUT_MS, smokeInit(url)));
+  return Result.isSuccess(result) && result.success.status === 200
+    ? localesOf(result.success.body)
+    : new Set<string>();
+});
+
+const runSuites = (suiteFilter: Option.Option<string>, published: ReadonlySet<string>) =>
   Effect.forEach(
     SUITES.filter((suite) => Option.isNone(suiteFilter) || suite.name === suiteFilter.value),
     (suite) =>
@@ -543,7 +607,7 @@ const runSuites = (suiteFilter: Option.Option<string>) =>
           Effect.forEach(
             withDefaultCheck(visible),
             (probe) => {
-              const reason = skipReason(probe);
+              const reason = skipReason(probe, published);
               return reason === null
                 ? runProbe(probe)
                 : Effect.succeed(skip(probe.note, probe.url, reason));
@@ -580,9 +644,45 @@ const skipped = (
   reason: string
 ) => printed(Effect.succeed(items.map((item) => skip(item.note, item.url, reason))));
 
+const BUILD_ASSET = /\/_astro\/[^"'\s)]+\.(?:css|js)/;
+const BUILD_ASSET_NOTE = 'a build asset the homepage names is served immutable';
+
+const runBuildAsset = Effect.gen(function* () {
+  const home = `${WEB}/`;
+  const started = yield* Clock.currentTimeMillis;
+  const page = yield* Effect.result(fetchWireResilient(home, REQUEST_TIMEOUT_MS, smokeInit(home)));
+  if (Result.isFailure(page))
+    return fail(BUILD_ASSET_NOTE, home, yield* elapsedSince(started), page.failure.message);
+  const path = BUILD_ASSET.exec(page.success.body)?.[0];
+  if (path === undefined)
+    return fail(
+      BUILD_ASSET_NOTE,
+      home,
+      yield* elapsedSince(started),
+      'the homepage names no /_astro/ asset'
+    );
+  const url = `${WEB}${path}`;
+  const asset = yield* Effect.result(fetchWireResilient(url, REQUEST_TIMEOUT_MS, smokeInit(url)));
+  const ms = yield* elapsedSince(started);
+  if (Result.isFailure(asset)) return fail(BUILD_ASSET_NOTE, url, ms, asset.failure.message);
+  if (asset.success.status !== 200)
+    return fail(BUILD_ASSET_NOTE, url, ms, `returned ${asset.success.status}`);
+  const cacheControl = asset.success.res.headers.get('cache-control') ?? '';
+  return cacheControl.includes('immutable') && cacheControl.includes('max-age=31536000')
+    ? pass(BUILD_ASSET_NOTE, url, ms)
+    : fail(BUILD_ASSET_NOTE, url, ms, `Cache-Control "${cacheControl}" is not a year, immutable`);
+});
+
 const runCaches = Effect.gen(function* () {
+  yield* heading('build assets');
+  const assets =
+    SURFACE.name === 'dev'
+      ? [skip(BUILD_ASSET_NOTE, `${WEB}/`, 'the dev server serves unbuilt sources')]
+      : [yield* runBuildAsset];
+  yield* Effect.forEach(assets, outcomeLine, { discard: true });
   if (SURFACE.name !== 'stack') {
     return [
+      ...assets,
       ...(yield* skipped(
         [...strayQueryPages, ...repeatedSearches],
         'stack-only; it reads the origin nginx cache status'
@@ -596,7 +696,7 @@ const runCaches = Effect.gen(function* () {
   const searches = yield* sequential(repeatedSearches, runRepeatedSearch);
   yield* heading('origin request limits');
   const bursts = yield* sequential(limitBursts, runLimitBurst);
-  return [...pages, ...searches, ...bursts];
+  return [...assets, ...pages, ...searches, ...bursts];
 });
 
 const runAnonymous = Effect.gen(function* () {
@@ -748,7 +848,7 @@ const smoke = Command.make(
         if (SURFACE.name === 'dev') yield* waitForDev;
         if (SURFACE.manageServer) yield* warmSearch;
         const all = [
-          ...(yield* runSuites(suite)),
+          ...(yield* runSuites(suite, yield* publishedLocales)),
           ...(yield* runShapes),
           ...(yield* runCaches),
           ...(yield* runAnonymous),

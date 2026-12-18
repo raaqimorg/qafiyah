@@ -143,3 +143,7 @@ REMOTE
 } | remote_exec ./scripts/lib/reclaimable.sh ./scripts/lib/tag-db-container.sh ./scripts/lib/rollout.sh ./scripts/lib/pull-images.sh ./scripts/lib/purge-cloudflare.sh
 
 check_public_health
+
+echo ""
+echo "→ production smoke test (read-only, one request at a time)"
+bun run smoke:prod

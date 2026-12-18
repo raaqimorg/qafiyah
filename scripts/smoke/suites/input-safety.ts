@@ -1,8 +1,18 @@
-import { isHealthy, isStatus } from '../checks/status';
+import { Result } from 'effect';
+
+import { isStatus } from '../checks/status';
 import { GATEWAY_SURFACES } from '../surfaces';
 import { WEB } from '../target';
 
-import type { Probe } from '../types';
+import type { Check, Probe } from '../types';
+
+const setsNoCookie: Check = {
+  name: 'sets no cookie',
+  run: (_body, res) =>
+    res.headers.get('set-cookie') === null
+      ? Result.succeed(undefined)
+      : Result.fail('the response sets a cookie'),
+};
 
 export const inputSafetyProbes: readonly Probe[] = [
   {
@@ -13,14 +23,16 @@ export const inputSafetyProbes: readonly Probe[] = [
   },
   {
     url: `${WEB}/%2e%2e/%2e%2e/%2e%2e/etc/passwd`,
-    note: 'encoded traversal does not escape',
-    checks: [isHealthy],
+    note: 'encoded traversal is refused',
+    pathAsIs: true,
+    expect: 400,
     surfaces: GATEWAY_SURFACES,
   },
   {
     url: `${WEB}//poets`,
-    note: 'leading double slash is handled',
-    checks: [isHealthy],
+    note: 'a leading double slash is refused',
+    pathAsIs: true,
+    expect: 400,
     surfaces: GATEWAY_SURFACES,
   },
   {
@@ -43,14 +55,16 @@ export const inputSafetyProbes: readonly Probe[] = [
   },
   {
     url: `${WEB}/poets?q=%0d%0aSet-Cookie:x`,
-    note: 'crlf in query is neutralized',
-    checks: [isHealthy],
+    note: 'crlf in query redirects to the canonical page and splits no header',
+    redirect: 'manual',
+    checks: [isStatus(301), setsNoCookie],
     surfaces: GATEWAY_SURFACES,
   },
   {
     url: `${WEB}/poets?q=%00`,
-    note: 'embedded nul is handled',
-    checks: [isHealthy],
+    note: 'an embedded nul redirects to the canonical page',
+    redirect: 'manual',
+    checks: [isStatus(301)],
     surfaces: GATEWAY_SURFACES,
   },
 ];

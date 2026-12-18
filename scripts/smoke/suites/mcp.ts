@@ -2,6 +2,7 @@ import { Result } from 'effect';
 
 import { parseJson } from '../../lib/json';
 import { isStatus } from '../checks/status';
+import { FIXTURE_POET } from '../fixtures';
 import { ALL_SURFACES, GATEWAY_SURFACES } from '../surfaces';
 import { MCP } from '../target';
 
@@ -57,13 +58,17 @@ const namesTheServer: Check = {
     }),
 };
 
-const listsNineReadOnlyTools: Check = {
-  name: 'tools/list has nine read-only tools',
+const listsEveryProbedTool: Check = {
+  name: 'tools/list names exactly the probed tools, all read-only',
   run: (body) =>
     Result.flatMap(resultOf(body), (result): Result.Result<void, string> => {
       const tools = result['tools'];
-      if (!Array.isArray(tools) || tools.length !== 9)
-        return Result.fail('there are not nine tools');
+      if (!Array.isArray(tools)) return Result.fail('tools is not an array');
+      const names = tools.map((tool: unknown) => (isObject(tool) ? tool['name'] : undefined));
+      const unprobed = names.filter((name) => !MCP_TOOL_NAMES.includes(String(name)));
+      const missing = MCP_TOOL_NAMES.filter((name) => !names.includes(name));
+      if (unprobed.length > 0) return Result.fail(`tools with no probe: ${unprobed.join(', ')}`);
+      if (missing.length > 0) return Result.fail(`probed tools not listed: ${missing.join(', ')}`);
       const writable = tools.filter((tool: unknown) => {
         const annotations = isObject(tool) ? tool['annotations'] : undefined;
         return !isObject(annotations) || annotations['readOnlyHint'] !== true;
@@ -104,7 +109,133 @@ const post = (body: string, headers: Readonly<Record<string, string>> = {}) =>
     anonymousClient: true,
   }) as const;
 
+const call = (name: string, args: Json): string => rpc('tools/call', { name, arguments: args });
+
+function toolText(body: string): Result.Result<{ isError: unknown; text: string }, string> {
+  return Result.flatMap(resultOf(body), (result) => {
+    const content = result['content'];
+    const first: unknown = Array.isArray(content) ? content[0] : undefined;
+    const text = isObject(first) ? first['text'] : undefined;
+    return typeof text === 'string'
+      ? Result.succeed({ isError: result['isError'], text })
+      : Result.fail('the result has no text content');
+  });
+}
+
+const toolAnswers = (needle: string): Check => ({
+  name: `the tool answers JSON that names ${needle}`,
+  run: (body) =>
+    Result.flatMap(toolText(body), ({ isError, text }): Result.Result<void, string> => {
+      if (isError !== false) return Result.fail(`the tool answered an error: ${text}`);
+      if (!isObject(Result.getOrUndefined(parseJson(text))))
+        return Result.fail('the tool text is not a JSON object');
+      return text.includes(needle)
+        ? Result.succeed(undefined)
+        : Result.fail(`the tool text does not name ${needle}`);
+    }),
+});
+
+const toolRefuses: Check = {
+  name: 'the tool answers a tool error',
+  run: (body) =>
+    Result.flatMap(toolText(body), ({ isError }): Result.Result<void, string> =>
+      isError === true ? Result.succeed(undefined) : Result.fail('isError is not true')
+    ),
+};
+
+const rpcError = (code: number): Check => ({
+  name: `JSON-RPC error ${code}`,
+  run: (body) => {
+    const parsed = parseJson(body);
+    if (Result.isFailure(parsed)) return Result.fail('the body is not JSON');
+    const error = isObject(parsed.success) ? parsed.success['error'] : undefined;
+    return isObject(error) && error['code'] === code
+      ? Result.succeed(undefined)
+      : Result.fail(`the body has no error with code ${code}`);
+  },
+});
+
+const [poem] = FIXTURE_POET.poems;
+
+const tools: readonly (readonly [string, Json, string])[] = [
+  ['get_poem', { slug: poem }, poem],
+  ['get_poet', { slug: FIXTURE_POET.slug }, FIXTURE_POET.slug],
+  ['get_random_poem', {}, '"slug"'],
+  ['list_poems', { poet: [FIXTURE_POET.slug] }, poem],
+  ['list_poets', { era: ['jahili'] }, '"poemCount"'],
+  ['list_terms', { taxonomy: 'meters' }, 'altawil'],
+  ['list_feelings', {}, 'alhuzn'],
+  ['list_feeling_verses', { slug: 'alhuzn' }, 'alhuzn'],
+  ['search', { query: SEARCH_QUERY, sections: ['poems'] }, SEARCH_QUERY],
+];
+
+export const MCP_TOOL_NAMES: readonly string[] = tools.map(([name]) => name);
+
+const toolProbes: readonly Probe[] = tools
+  .filter(([name]) => name !== 'search')
+  .map(([name, args, needle]) => ({
+    ...post(call(name, args)),
+    note: `mcp ${name} answers a result`,
+    checks: [isStatus(200), toolAnswers(needle)],
+    surfaces: ALL_SURFACES,
+  }));
+
 export const mcpProbes: readonly Probe[] = [
+  ...toolProbes,
+  {
+    ...post(call('get_poem', { slug: 'zzzz' })),
+    note: 'mcp get_poem of a slug no poem has answers a tool error',
+    checks: [isStatus(200), toolRefuses],
+    surfaces: ALL_SURFACES,
+  },
+  {
+    ...post(call('get_poem', { slug: 'bad' })),
+    note: 'mcp get_poem of a malformed slug answers a tool error',
+    checks: [isStatus(200), toolRefuses],
+    surfaces: ALL_SURFACES,
+  },
+  {
+    ...post(call('no_such_tool', {})),
+    note: 'mcp refuses an unknown tool with -32602',
+    checks: [isStatus(200), rpcError(-32602)],
+    surfaces: ALL_SURFACES,
+  },
+  {
+    ...post(rpc('no/such/method', {})),
+    note: 'mcp refuses an unknown method with -32601',
+    checks: [isStatus(200), rpcError(-32601)],
+    surfaces: ALL_SURFACES,
+  },
+  {
+    ...post('{not json'),
+    note: 'mcp refuses malformed JSON with -32700',
+    checks: [isStatus(400), rpcError(-32700)],
+    surfaces: ALL_SURFACES,
+  },
+  {
+    ...post(TOOLS_LIST, { Accept: 'text/html' }),
+    note: 'mcp refuses a client that accepts neither JSON nor an event stream',
+    checks: [isStatus(406)],
+    surfaces: ALL_SURFACES,
+  },
+  {
+    ...post(TOOLS_LIST, { 'Content-Type': 'text/plain' }),
+    note: 'mcp refuses a body that is not JSON by its content type',
+    checks: [isStatus(415)],
+    surfaces: ALL_SURFACES,
+  },
+  {
+    ...post(TOOLS_LIST, { 'MCP-Protocol-Version': '1999-01-01' }),
+    note: 'mcp refuses an unknown protocol version',
+    checks: [isStatus(400)],
+    surfaces: ALL_SURFACES,
+  },
+  {
+    ...post(rpc('tools/list', { padding: 'a'.repeat(70_000) })),
+    note: 'the mcp host refuses a body past 64 KB',
+    checks: [isStatus(413)],
+    surfaces: GATEWAY_SURFACES,
+  },
   {
     url: `${MCP}/healthz`,
     note: 'mcp healthz is 200',
@@ -121,8 +252,8 @@ export const mcpProbes: readonly Probe[] = [
   },
   {
     ...post(TOOLS_LIST),
-    note: 'mcp tools/list answers nine read-only tools',
-    checks: [isStatus(200), listsNineReadOnlyTools],
+    note: 'mcp tools/list answers exactly the probed tools, all read-only',
+    checks: [isStatus(200), listsEveryProbedTool],
     surfaces: ALL_SURFACES,
   },
   {

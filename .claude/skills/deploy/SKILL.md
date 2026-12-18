@@ -36,6 +36,7 @@ bun run deploy        # scripts/deploy/vps.sh
 5. It purges the Cloudflare cache. If the purge fails, the deploy exits with an error. Then purge everything in the Cloudflare dashboard at once.
 6. It removes the app images that no container uses and that are older than a week.
 7. From your machine, through Cloudflare, it requests `https://qafiyah.com/api/v1/poems/random?option=slug` and `https://api.qafiyah.com/v1/poems/random?option=slug`. It exits with an error if either one does not answer 200.
+8. It runs `bun run smoke:prod`. A failure here means the new code is live and a probe found a problem.
 
 `docs/deployment/architecture.md` explains what it does internally. Bun is not installed on the host, so always run this from your dev machine.
 

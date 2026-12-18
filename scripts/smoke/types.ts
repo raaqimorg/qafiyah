@@ -1,7 +1,8 @@
 import type { Host, SurfaceName } from './surfaces';
+import type { Locale } from '@qafiyah/config';
 import type { Result } from 'effect';
 
-export type Expectation = 'ok' | 'client-error' | 'not-found' | 'healthy';
+export type Expectation = 'ok' | 'not-found' | number | readonly number[];
 
 export type WireHead = { readonly status: number; readonly headers: Headers };
 
@@ -16,6 +17,7 @@ export type Probe = {
   readonly url: string;
   readonly note: string;
   readonly expect?: Expectation;
+  readonly expectOn?: Readonly<Partial<Record<SurfaceName, Expectation>>>;
   readonly method?: string;
   readonly body?: string;
   readonly headers?: Readonly<Record<string, string>>;
@@ -28,12 +30,18 @@ export type Probe = {
   readonly surfaces?: readonly SurfaceName[];
   readonly anonymousClient?: boolean;
   readonly apiKey?: string | undefined;
+  readonly locale?: Locale;
+  readonly pathAsIs?: boolean;
 };
 
 export type RequestBurst = {
   readonly note: string;
   readonly url: string;
   readonly count: number;
+  readonly host?: Host;
+  readonly method?: string;
+  readonly body?: string;
+  readonly headers?: Readonly<Record<string, string>>;
 };
 
 export type LimitBurst = RequestBurst & {

@@ -42,6 +42,13 @@ export const sitemapProbes: readonly Probe[] = [
     surfaces: ALL_SURFACES,
   },
   {
+    url: `${WEB}/sitemap/words.xml`,
+    note: 'word endings sitemap is well-formed',
+    expect: 'ok',
+    checks: [isWellFormedXml],
+    surfaces: ALL_SURFACES,
+  },
+  {
     url: `${WEB}/sitemap/poems/999999.xml`,
     note: 'out-of-range shard is 404',
     checks: [isStatus(404)],
