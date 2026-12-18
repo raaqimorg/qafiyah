@@ -255,7 +255,7 @@ services:
       - ./scripts/db/monitor-role.sh:/monitor-role.sh:ro
 
   postgres-exporter:
-    image: prometheuscommunity/postgres-exporter:v0.20.1
+    image: prometheuscommunity/postgres-exporter:v0.21.1
     container_name: qafiyah-postgres-exporter
     restart: unless-stopped
     <<: *default-logging
@@ -286,7 +286,7 @@ services:
       retries: 5
 
   blackbox-exporter:
-    image: prom/blackbox-exporter:v0.28.0
+    image: prom/blackbox-exporter:v0.30.0
     container_name: qafiyah-blackbox-exporter
     restart: unless-stopped
     <<: *default-logging
@@ -306,7 +306,7 @@ services:
       metrics:
 
   prometheus:
-    image: prom/prometheus:v3.15.0
+    image: prom/prometheus:v3.17.0
     container_name: qafiyah-prometheus
     restart: unless-stopped
     stop_grace_period: 30s
@@ -341,7 +341,7 @@ services:
       metrics:
 
   grafana:
-    image: grafana/grafana:13.2.3
+    image: grafana/grafana:13.4.0
     container_name: qafiyah-grafana
     restart: unless-stopped
     <<: *default-logging
@@ -383,7 +383,7 @@ services:
       - observability
 
   loki:
-    image: grafana/loki:3.7.8
+    image: grafana/loki:3.7.11
     container_name: qafiyah-loki
     restart: unless-stopped
     stop_grace_period: 30s
@@ -422,7 +422,7 @@ services:
       - traces
 
   alloy:
-    image: grafana/alloy:v1.20.1
+    image: grafana/alloy:v1.23.0
     container_name: qafiyah-alloy
     restart: unless-stopped
     <<: *default-logging
