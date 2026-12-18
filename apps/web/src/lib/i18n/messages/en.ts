@@ -248,6 +248,8 @@ export const en = {
     poemTypesLabel: 'Poem types',
     themesLabel: 'Themes',
     collectionsLabel: 'Collections',
+    poetLabel: 'Poet',
+    poetSearchPlaceholder: 'Search by poet name',
     rhymesLabel: 'Rhymes',
     allPlaceholder: 'All',
     noFilteredResults: 'No results with these filters',

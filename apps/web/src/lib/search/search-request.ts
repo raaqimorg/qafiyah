@@ -12,6 +12,7 @@ export type SearchInput = {
   readonly themes: readonly string[];
   readonly poemTypes: readonly string[];
   readonly collections: readonly string[];
+  readonly poets: readonly string[];
   readonly exact: boolean;
   readonly locale: Locale;
 };
@@ -46,7 +47,7 @@ export function searchRequestParams(input: SearchInput): SearchRequestParams {
     theme: poems ? [...input.themes] : [],
     poemType: poems ? [...input.poemTypes] : [],
     collection: poems ? [...input.collections] : [],
-    poet: [],
+    poet: poems ? [...input.poets] : [],
     exact: input.exact,
     ...localeParam(input.locale),
   };

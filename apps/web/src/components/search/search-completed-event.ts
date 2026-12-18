@@ -11,6 +11,7 @@ export type SearchCompletion = {
   readonly themes: readonly string[];
   readonly poemTypes: readonly string[];
   readonly collections: readonly string[];
+  readonly poets: readonly string[];
   readonly poemResultCount: number;
   readonly poetResultCount: number;
 };
@@ -30,6 +31,7 @@ function searchKey(completion: SearchCompletion): string {
     completion.themes,
     completion.poemTypes,
     completion.collections,
+    completion.poets,
   ]);
 }
 
@@ -47,6 +49,7 @@ function searchCompletedProperties(completion: SearchCompletion): EventParams {
     theme_filter_count: completion.themes.length,
     poem_type_filter_count: completion.poemTypes.length,
     collection_filter_count: completion.collections.length,
+    poet_filter_count: completion.poets.length,
   };
 }
 
