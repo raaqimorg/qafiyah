@@ -50,14 +50,6 @@ These departures are not approved yet. A full scan found them on 2026-09-24. The
 - **Normal approach:** the VPS runs `docker compose pull` and `docker rollout` (or Kamal), and a rollback redeploys the previous tag.
 - **Status:** Needs review
 
-### Dependabot never updates Docker images
-
-- **What:** `.github/dependabot.yml` has `bun`, `cargo`, and `github-actions` entries but no `docker` or `docker-compose` entry.
-- **Where:** `.github/dependabot.yml`
-- **Why it's unusual:** base images (`rust`, `alpine`, `oven/bun`, `postgres`, and the exact CRS tags) never get update PRs.
-- **Normal approach:** `docker` and `docker-compose` entries next to the existing ones.
-- **Status:** Needs review
-
 ### Dev stacks are documented as running on the production VPS
 
 - **What:** the dev override renames containers, ports, volumes, and subnets so a dev clone can run beside production on the same 8 GB host.
