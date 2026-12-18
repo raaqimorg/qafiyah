@@ -84,6 +84,20 @@ const examplePart = (example: TermExample | undefined) =>
   example ? `، منها «${example.title}» نظمها ${example.poet}` : '';
 
 const eraPhrase = (name: string) => (name.includes(' ') ? `عصر ${name}` : `العصر ال${name}`);
+const ERA_POEMS: Readonly<Record<string, string>> = {
+  جاهلي: 'قصائد الجاهليين',
+  إسلامي: 'قصائد صدر الإسلام',
+  أموي: 'قصائد الأمويين',
+  عباسي: 'قصائد العباسيين',
+  أندلسي: 'قصائد الأندلسيين',
+  فاطمي: 'قصائد الفاطميين',
+  أيوبي: 'قصائد الأيوبيين',
+  مملوكي: 'قصائد عصر المماليك',
+  عثماني: 'قصائد العثمانيين',
+  حديث: 'قصائد العصر الحديث',
+  معاصر: 'قصائد المعاصرين',
+  'غير معروف': 'قصائد مجهولة العصر',
+};
 
 const taxonomies = {
   eras: {
@@ -92,7 +106,8 @@ const taxonomies = {
       `تصفح ${poemCountLabel} من شعر ${eraPhrase(name)} على ${SITE_NAME_AR}${poetsPart(poets)}، ${CATALOG_TAIL}`,
     jsonLdName: (name) => `قصائد ${eraPhrase(name)}`,
     jsonLdDescriptionLead: (name) => `مجموعة قصائد من شعر ${eraPhrase(name)}`,
-    heading: (name, poemCountLabel) => `قصائد ${eraPhrase(name)} (${poemCountLabel})`,
+    heading: (name, poemCountLabel) =>
+      `${ERA_POEMS[name] ?? `قصائد ${eraPhrase(name)}`} (${poemCountLabel})`,
     emptyText: 'لا توجد قصائد في هذا العصر.',
     indexTitle: 'عصور الشعر العربي',
     indexDescription: (known, termCountLabel) =>
