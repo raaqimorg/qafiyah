@@ -19,7 +19,7 @@ To see the tunnel's name and id, run `cloudflared tunnel list`.
 **The `gateway` container is the only gateway.** Every host enters on `127.0.0.1:80`, which runs ModSecurity v3 with the OWASP CRS:
 
 - It inspects every request, and proxies it to the website's nginx over a dedicated `gateway` network, as `web-gateway:8080`.
-- It keeps the original `Host`, so the website's nginx routes by it. The apex goes to the Astro server-side renderer. `api.*` goes to the `api` container over a dedicated `backend` network, as `api-backend:8787`. `mcp.*` goes to the `mcp` container over the same network, as `mcp-backend:8788`, and only its `/mcp` path; every other path answers 404.
+- It keeps the original `Host`, so the website's nginx routes by it. The apex goes to the Astro server-side renderer. `api.*` goes to the `api` container over a dedicated `backend` network, as `api-backend:8787`. `mcp.*` goes to the `mcp` container over the same network, as `mcp-backend:8788`, and only its `/mcp`, `/robots.txt`, and `/llms.txt` paths; every other path answers 404.
 - The website's nginx, the API, and the MCP server have no host port. Each is reachable only inside its networks.
 - The tunnel configuration still points at `localhost:80`; the WAF did not change it.
 
@@ -51,7 +51,7 @@ The trade-offs: there is no public port to fall back on, so if the tunnel is dow
 The last eight containers are the private observability stack (`apps/observability/AGENTS.md`). To open it, run `bun run observe`. It forwards a port over the existing SSH connection, which goes through the tunnel.
 
 - **The database seeds itself** on the first boot, from the newest dump in `data/db/` (downloaded from the R2 bucket `qafiyah-data`). This happens only when the data volume is empty.
-  - In production, `bun run db:reseed <dump-folder>` forces a restore. It downloads that dump, deletes every other dump on the server, and restores the dump into a second database beside the live one, with the restore script of the synced checkout. It rebuilds search from that second database, then swaps the two databases in one transaction (`scripts/db/restore-and-swap.sh`). In dev, `bun run db:reset` forces a restore.
+  - In production, `bun run db:reseed <dump-folder>` forces a restore. It downloads that dump, deletes every other dump on the server, and restores the dump into a second database beside the live one, with the restore script of the synced checkout. It unpacks the prebuilt search index of that dump beside the live one, swaps the two databases in one transaction, and only then moves the new index into place (`scripts/db/restore-and-swap.sh`). If the swap fails, the old database and its index stay live. If the index move fails, the script swaps the databases back. In dev, `bun run db:reset` forces a restore.
   - After a restore, the script renames the running container to `<container>-<dump-number>` (for example, `qafiyah-db-0019`). So `docker ps` shows which dump is live.
   - `container_name` in the Compose files does not change. Compose keeps track of the container by its own labels.
 - **`search-indexer`** is a one-shot init job. To force a reindex, see `apps/search-indexer/AGENTS.md` and `docs/deployment/services.md`.
@@ -82,7 +82,6 @@ docker compose up -d --no-deps db gateway \
 #   the gateway template: rendered again inside the running gateway, then nginx -t and nginx -s reload
 #   prometheus.yml, rules.yml, loki.yml, tempo.yml, config.alloy, grafana/: docker compose up -d --no-deps --force-recreate <service>
 ./scripts/data/index-install.sh <dump> qafiyah               # download and swap in the prebuilt search index of the current dump, if the volume lacks it and the bucket has it
-docker compose run --rm search-indexer                         # wait for a healthy db, then reindex if its index hash changed; the old API serves meanwhile
 # then a rolling replace of api, then web (see rollout() in scripts/lib/rollout.sh):
 #   docker compose up -d --no-deps --no-recreate --scale api=2 api   # add a new replica
 #   <wait until the new replica's healthcheck passes>                # the old one keeps serving

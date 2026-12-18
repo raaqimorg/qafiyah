@@ -28,4 +28,4 @@ It checks that the dev database holds that dump, builds the index on your machin
 
 ## Install (server)
 
-`bun run deploy` and `bun run db:reseed` run `scripts/data/index-install.sh`. It checks that the database holds the same dump, downloads the matching snapshot, unpacks it beside the live index, and swaps the directories in. When no snapshot matches, the deploy or the reseed stops before it changes the API or the database. Run `bun run index:push <dump-folder>` from the commit you deploy, then run it again.
+`bun run deploy` and `bun run db:reseed` run `scripts/data/index-install.sh`. It checks that the database holds the same dump, downloads the matching snapshot, unpacks it beside the live index, and swaps the directories in. A reseed runs it in two steps: `--stage` unpacks the index before the database swap, and `--activate` moves it into place after the swap commits. When no snapshot matches, the deploy or the reseed stops before it changes the API or the database. Run `bun run index:push <dump-folder>` from the commit you deploy, then run it again.

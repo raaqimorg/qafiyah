@@ -4,13 +4,13 @@ shopt -s inherit_errexit
 trap 'echo "${BASH_SOURCE[0]}:${LINENO}: ${BASH_COMMAND} failed with exit $?" >&2' ERR
 cd "$(dirname "$0")/../.."
 
-if [[ $# -lt 2 || $# -gt 3 || ($# -eq 3 && "$3" != --replace) ]]; then
-  echo "usage: $0 <dump-folder> <database> [--replace], for example 0050_12_12_2026 qafiyah_next --replace" >&2
+if [[ $# -lt 2 || $# -gt 3 || ($# -eq 3 && ! "$3" =~ ^--(replace|stage|activate)$) ]]; then
+  echo "usage: $0 <dump-folder> <database> [--replace|--stage|--activate], for example 0050_12_12_2026 qafiyah_next --stage" >&2
   exit 1
 fi
 dump="$1"
 database="$2"
-replace="${3:-}"
+mode="${3:-}"
 
 source ./scripts/data/r2.sh
 data_check_name db "${dump}"
@@ -29,8 +29,38 @@ indexer() {
 
 listed="$(indexer search-indexer /usr/local/bin/qafiyah-search-indexer dirs)"
 mapfile -t dirs < <(printf '%s' "${listed}")
+
+activate() {
+  # shellcheck disable=SC2016 # the container shell expands these, not this one
+  indexer --entrypoint sh search-indexer -c '
+set -eu
+for name in "$@"; do
+  test -f "/search-index/.incoming-$name/$name/meta.json"
+done
+for name in "$@"; do
+  rm -rf "/search-index/.old-$name"
+  if [ -d "/search-index/$name" ]; then
+    mv "/search-index/$name" "/search-index/.old-$name"
+  fi
+  mv "/search-index/.incoming-$name/$name" "/search-index/$name"
+  rm -rf "/search-index/.incoming-$name" "/search-index/.old-$name"
+  for other in "/search-index/${name%%-*}"-*; do
+    if [ "$other" != "/search-index/$name" ]; then
+      rm -rf "$other"
+    fi
+  done
+done
+' sh "${dirs[@]}"
+}
+
+if [[ "${mode}" == --activate ]]; then
+  activate
+  echo "[index] activated the staged index of ${dump}" >&2
+  exit 0
+fi
+
 # shellcheck disable=SC2016 # the container shell expands these, not this one
-if [[ "${replace}" != --replace ]] &&
+if [[ -z "${mode}" ]] &&
   indexer --entrypoint sh search-indexer -c 'test -f "/search-index/$1/meta.json" && test -f "/search-index/$2/meta.json"' sh "${dirs[@]}"; then
   echo "[index] the volume already holds ${dirs[*]}" >&2
   exit 0
@@ -47,24 +77,17 @@ fi
 indexer --volume "${PWD}/data/index/${folder}:/incoming:ro" --entrypoint sh search-indexer -c '
 set -eu
 for name in "$@"; do
-  rm -rf "/search-index/.incoming-$name" "/search-index/.old-$name"
+  rm -rf "/search-index/.incoming-$name"
   mkdir "/search-index/.incoming-$name"
   tar -xf "/incoming/$name.tar" -C "/search-index/.incoming-$name"
   test -f "/search-index/.incoming-$name/$name/meta.json"
 done
-for name in "$@"; do
-  if [ -d "/search-index/$name" ]; then
-    mv "/search-index/$name" "/search-index/.old-$name"
-  fi
-  mv "/search-index/.incoming-$name/$name" "/search-index/$name"
-  rm -rf "/search-index/.incoming-$name" "/search-index/.old-$name"
-  for other in "/search-index/${name%%-*}"-*; do
-    if [ "$other" != "/search-index/$name" ]; then
-      rm -rf "$other"
-    fi
-  done
-done
 ' sh "${dirs[@]}"
-
 rm -rf "data/index/${folder}"
+
+if [[ "${mode}" == --stage ]]; then
+  echo "[index] staged index/${folder} beside the live index" >&2
+  exit 0
+fi
+activate
 echo "[index] installed index/${folder}" >&2

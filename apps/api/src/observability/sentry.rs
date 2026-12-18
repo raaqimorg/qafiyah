@@ -48,6 +48,13 @@ pub fn capture(error: &AppError, error_code: &str, method: &str, path: &str) {
     );
 }
 
+pub fn capture_boot_error(stage: &str, error: &str) {
+    sentry::with_scope(
+        |scope| scope.set_tag("stage", stage),
+        || sentry::capture_message(error, sentry::Level::Error),
+    );
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
