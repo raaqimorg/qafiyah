@@ -35,7 +35,7 @@ async function findPoetName(slug: string, locale: Locale): Promise<string | null
   return data.data[0]?.poet.name ?? null;
 }
 
-export const poetNameKey = (slug: string | undefined, locale: Locale) =>
+const poetNameKey = (slug: string | undefined, locale: Locale) =>
   ['search', 'poet-name', slug, locale] as const;
 
 export function usePoetName(slug: string | undefined, locale: Locale) {
@@ -60,10 +60,11 @@ function useDelayedValue(value: string, delayMilliseconds: number): string {
 type Props = {
   readonly label: string;
   readonly value: readonly string[];
+  readonly name: string | null;
   readonly onChange: (slug: string | null) => void;
 };
 
-export function PoetSelect({ label, value, onChange }: Props) {
+export function PoetSelect({ label, value, name, onChange }: Props) {
   const messages = useMessages();
   const { locale } = messages;
   const queryClient = useQueryClient();
@@ -82,11 +83,9 @@ export function PoetSelect({ label, value, onChange }: Props) {
     refetchOnWindowFocus: false,
   });
 
-  const chosenName = usePoetName(chosenSlug, locale);
-
   const shownValue = (): string => {
     if (chosenSlug === undefined) return messages.search.allPlaceholder;
-    return chosenName.data ?? messages.count('poets', 1);
+    return name ?? messages.count('poets', 1);
   };
 
   const choose = (poet: PoetSearchResult) => {
@@ -161,7 +160,10 @@ export function PoetSelect({ label, value, onChange }: Props) {
             </CommandItem>
           ))}
         </CommandList>
-        <p role="status" className="px-3 text-center text-caption text-text-muted empty:hidden">
+        <p
+          role="status"
+          className="px-2 py-4 text-center text-caption text-text-muted empty:hidden"
+        >
           {statusText ?? ''}
         </p>
       </Command>

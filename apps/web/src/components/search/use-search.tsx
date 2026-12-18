@@ -128,7 +128,7 @@ export function useSearch() {
   const selectedPoemTypes = splitCsvSlugs(poemTypeSlugs);
   const selectedCollections = splitCsvSlugs(collectionSlugs);
   const selectedPoets = v.is(poetSlugSchema, poetSlug) ? [poetSlug] : [];
-  usePoetName(selectedPoets[0], messages.locale);
+  const poetName = usePoetName(selectedPoets[0], messages.locale).data ?? null;
 
   const hasFilters =
     selectedEras.length > 0 ||
@@ -370,6 +370,7 @@ export function useSearch() {
       collections: selectedCollections,
       poets: selectedPoets,
     },
+    poetName,
     handlers: {
       onInputChange: handleInputChange,
       onKeyDown: handleKeyDown,

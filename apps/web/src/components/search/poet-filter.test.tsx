@@ -4,14 +4,19 @@ import { describe, expect, it } from 'vitest';
 
 import { messagesFor } from '@/lib/i18n/messages';
 
-import { PoetSelect, poetNameKey } from './poet-filter';
+import { PoetSelect } from './poet-filter';
 
 const messages = messagesFor('ar');
 
-const render = (selected: readonly string[], client = new QueryClient()) =>
+const render = (selected: readonly string[], name: string | null = null) =>
   renderToStaticMarkup(
-    <QueryClientProvider client={client}>
-      <PoetSelect label={messages.search.poetLabel} value={selected} onChange={() => {}} />
+    <QueryClientProvider client={new QueryClient()}>
+      <PoetSelect
+        label={messages.search.poetLabel}
+        value={selected}
+        name={name}
+        onChange={() => {}}
+      />
     </QueryClientProvider>
   );
 
@@ -21,9 +26,7 @@ describe('PoetSelect', () => {
   });
 
   it('shows the chosen poet by name once the name is known', () => {
-    const client = new QueryClient();
-    client.setQueryData(poetNameKey('tQHW', 'ar'), 'أبو نواس');
-    expect(render(['tQHW'], client)).toContain('أبو نواس');
+    expect(render(['tQHW'], 'أبو نواس')).toContain('أبو نواس');
   });
 
   it('shows "one poet" until the name of a poet from the address arrives', () => {

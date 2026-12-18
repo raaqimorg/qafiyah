@@ -80,6 +80,7 @@ export function FilterSelect({
 
 type PoetFilter = {
   readonly selected: readonly string[];
+  readonly name: string | null;
   readonly onChange: (slug: string | null) => void;
 };
 
@@ -102,7 +103,12 @@ export function SearchFilters({ poet, filters }: Props) {
       </h2>
       <FilterGrid>
         <div className="col-span-2 md:col-span-3">
-          <PoetSelect label={text.poetLabel} value={poet.selected} onChange={poet.onChange} />
+          <PoetSelect
+            label={text.poetLabel}
+            value={poet.selected}
+            name={poet.name}
+            onChange={poet.onChange}
+          />
         </div>
         {FILTER_KEYS.map((key) => (
           <FilterSelect
