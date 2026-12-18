@@ -76,11 +76,11 @@ export function buildWordEndingsIndexSeo(
   const messages = messagesFor(locale);
   const text = messages.wordEndings;
   return {
-    title: withBrand(text.indexHeading, messages.siteName),
+    title: withBrand(text.indexTitle, messages.siteName),
     description: text.indexDescription,
     jsonLd: [
       collectionPageNode({
-        name: text.indexHeading,
+        name: text.indexTitle,
         url: `${SITE_URL}${pathForLocale(locale, wordEndingsUrl())}`,
         description: text.indexDescription,
         isPartOf: websiteRef(),

@@ -227,7 +227,8 @@ export type FeelingsMessages = {
 };
 
 export type WordEndingsMessages = {
-  readonly indexHeading: string;
+  readonly indexTitle: string;
+  readonly indexHeading: (letterCountLabel: string) => string;
   readonly indexDescription: string;
   readonly label: (wordEnding: string, translation: string | undefined) => string;
   readonly heading: (wordEnding: string, translation: string | undefined) => string;
@@ -324,7 +325,6 @@ export type Messages = {
     readonly variantOf: string;
     readonly meterLabel: string;
     readonly rhymeLabel: string;
-    readonly rhymeLink: (name: string) => string;
     readonly verseCountLabel: string;
     readonly themeLabel: string;
     readonly muallaqaTitle: (poet: string) => string;
