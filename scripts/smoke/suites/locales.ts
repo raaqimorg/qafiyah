@@ -86,12 +86,6 @@ export const localeProbes: readonly Probe[] = [
     expect: 'not-found',
   }),
   english({
-    url: `${WEB}/en/`,
-    note: 'the English home with a trailing slash: 404 on the dev server, the home behind the gateway',
-    expect: 'not-found',
-    expectOn: { stack: 200, prod: 200 },
-  }),
-  english({
     url: `${API}/v1/poems/${FIXTURE_POEM}?locale=en`,
     note: 'the API answers a poem in English, with Content-Language en',
     expect: 'ok',

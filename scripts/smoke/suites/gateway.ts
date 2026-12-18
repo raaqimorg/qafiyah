@@ -1,15 +1,78 @@
+import { Result } from 'effect';
+
 import { PRODUCTION_SITE_URL } from '@qafiyah/config';
 
-import { headerIncludes } from '../checks/headers';
+import { headerIncludes, redirectsToPath } from '../checks/headers';
 import { isNoStore, isStatus } from '../checks/status';
 import { FIXTURE_POET } from '../fixtures';
+import { GATEWAY_SURFACES } from '../surfaces';
 import { API, WEB } from '../target';
 
 import type { Probe } from '../types';
 
 const STACK_ONLY = ['stack'] as const;
 
+const ALLOWS_READS = headerIncludes('Allow', 'GET, HEAD, OPTIONS');
+
+const trailingSlash = (path: string, target: string, locale?: 'en'): Probe => ({
+  url: `${WEB}${path}`,
+  note: `${path} redirects to ${target}, the one URL of the page`,
+  redirect: 'manual',
+  checks: [isStatus(301), redirectsToPath(target)],
+  surfaces: GATEWAY_SURFACES,
+  ...(locale === undefined ? {} : { locale }),
+});
+
 export const gatewayProbes: readonly Probe[] = [
+  trailingSlash('/about/', '/about'),
+  trailingSlash(`/poems/${FIXTURE_POET.poems[0]}/`, `/poems/${FIXTURE_POET.poems[0]}`),
+  trailingSlash('/about/?smoke=1', '/about?smoke=1'),
+  trailingSlash('/en/', '/en', 'en'),
+  trailingSlash('/en/about/', '/en/about', 'en'),
+  {
+    url: `${WEB}/about`,
+    note: 'OPTIONS on a page answers 204 and names the methods a page takes',
+    method: 'OPTIONS',
+    checks: [isStatus(204), ALLOWS_READS],
+    surfaces: GATEWAY_SURFACES,
+  },
+  {
+    url: `${WEB}/about`,
+    note: 'a POST to a page is 405 with the methods a page takes',
+    method: 'POST',
+    checks: [isStatus(405), ALLOWS_READS],
+    surfaces: STACK_ONLY,
+  },
+  {
+    url: `${WEB}/poets`,
+    note: 'a DELETE to the poets search is 405 with the methods a page takes',
+    method: 'DELETE',
+    checks: [isStatus(405), ALLOWS_READS],
+    surfaces: STACK_ONLY,
+  },
+  {
+    url: `${WEB}/en/poets`,
+    note: 'a PUT to the English poets search is 405 with the methods a page takes',
+    method: 'PUT',
+    checks: [isStatus(405), ALLOWS_READS],
+    surfaces: STACK_ONLY,
+    locale: 'en',
+  },
+  {
+    url: `${WEB}/about`,
+    note: 'a page answers GET with no Allow header',
+    expect: 'ok',
+    checks: [
+      {
+        name: 'no Allow header',
+        run: (_body, res) =>
+          res.headers.get('allow') === null
+            ? Result.succeed(undefined)
+            : Result.fail(`Allow is "${res.headers.get('allow')}"`),
+      },
+    ],
+    surfaces: GATEWAY_SURFACES,
+  },
   {
     url: `${WEB}/poets?smoke=www`,
     note: 'the www host redirects to the apex with the same path and query',

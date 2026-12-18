@@ -42,7 +42,6 @@ export const httpShapeProbes: readonly Probe[] = [
     url: `${WEB}/`,
     method: 'OPTIONS',
     expect: 204,
-    expectOn: { stack: 200, prod: 200 },
     note: 'OPTIONS on web root',
   },
   { url: `${SEARCH}/`, expect: 404, note: 'trailing slash on endpoint' },
