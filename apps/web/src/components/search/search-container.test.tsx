@@ -41,8 +41,9 @@ describe('the server render of the search island', () => {
     expect(html).toContain('value=""');
   });
 
-  it('keeps the field read-only until the island hydrates', () => {
-    expect(html).toMatch(/<input[^>]*readOnly=""/);
+  it('lets the field take typing before the island hydrates', () => {
+    expect(html).toMatch(/<input[^>]*type="search"/);
+    expect(html).not.toMatch(/<input[^>]*readOnly/);
   });
 
   it('lets the filters button wrap its label', () => {
