@@ -17,7 +17,7 @@ import { websiteRef } from '@/lib/seo/json-ld/website';
 import { knownTermName } from '@/lib/seo/known-term-name';
 import {
   sanitizeMetaText,
-  excerptAtWordBoundary,
+  excerptWithEllipsis,
   truncateMetaText,
   withBrand,
 } from '@/lib/seo/meta-text';
@@ -32,6 +32,7 @@ import type { Messages } from '@/lib/i18n/messages/types';
 
 const PART_SEPARATOR = ' - ';
 const VERSE_SEPARATOR = '\n';
+const JSON_LD_VERSE_LIMIT = 20;
 const KEYWORD_SEPARATOR = ', ';
 const TRAILING_PUNCTUATION_REGEX = /[\s.:،,؛;!?؟…]+$/u;
 
@@ -86,7 +87,10 @@ function buildCrumbItems(poem: Poem, slug: string, messages: Messages): readonly
 }
 
 function buildPoemText(poem: Poem): string {
-  return poem.verses.map((verse) => verse.join(PART_SEPARATOR)).join(VERSE_SEPARATOR);
+  return poem.verses
+    .slice(0, JSON_LD_VERSE_LIMIT)
+    .map((verse) => verse.join(PART_SEPARATOR))
+    .join(VERSE_SEPARATOR);
 }
 
 function buildPoemKeywords(poem: Poem): string {
@@ -160,11 +164,26 @@ function buildPoemJsonLd(
   return [article, buildBreadcrumbList(crumbItems)];
 }
 
-const TITLE_OPENING_MAX_LENGTH = 45;
+const SEARCH_TITLE_MAX_LENGTH = 60;
+const SEARCH_TITLE_LEAD_MIN_LENGTH = 24;
 
-function shortenTitle(title: string): string {
-  if (title.length <= TITLE_OPENING_MAX_LENGTH) return title;
-  return `${excerptAtWordBoundary(title, TITLE_OPENING_MAX_LENGTH).replace(/[\s,;:.!?-]+$/, '')}…`;
+function budgetedSearchTitle(title: string, poet: string, siteName: string): string {
+  const byline = ` - ${poet}`;
+  const brandLength = withBrand('', siteName).length;
+  const leadMax = Math.max(
+    SEARCH_TITLE_LEAD_MIN_LENGTH,
+    SEARCH_TITLE_MAX_LENGTH - byline.length - brandLength
+  );
+  const lead = `${excerptWithEllipsis(title, leadMax)}${byline}`;
+  const branded = withBrand(lead, siteName);
+  return branded.length <= SEARCH_TITLE_MAX_LENGTH ? branded : lead;
+}
+
+function buildOpening(poem: Poem): string {
+  return (poem.verses[0] ?? [])
+    .map((part) => stripDiacritics(part).replace(TRAILING_PUNCTUATION_REGEX, ''))
+    .filter((part) => part !== '')
+    .join(PART_SEPARATOR);
 }
 
 export function buildPoemLayout(
@@ -176,10 +195,7 @@ export function buildPoemLayout(
   const messages = messagesFor(locale);
   const displayTitle = cleanPoemTitle(poem.title);
   const poetName = poem.poet.name;
-  const opening = stripDiacritics(poem.verses[0]?.[0] ?? '').replace(
-    TRAILING_PUNCTUATION_REGEX,
-    ''
-  );
+  const opening = buildOpening(poem);
   const description = truncateMetaText(
     sanitizeMetaText(
       messages.poem.metaDescription({
@@ -196,7 +212,13 @@ export function buildPoemLayout(
     withBrand(`${lead} - ${sanitizeMetaText(poetName)}`, messages.siteName);
   const pageTitle = titleOf(sanitizeMetaText(displayTitle));
   const searchTitle =
-    locale === DEFAULT_LOCALE ? pageTitle : titleOf(shortenTitle(sanitizeMetaText(displayTitle)));
+    locale === DEFAULT_LOCALE
+      ? pageTitle
+      : budgetedSearchTitle(
+          sanitizeMetaText(displayTitle),
+          sanitizeMetaText(poetName),
+          messages.siteName
+        );
   const muallaqaTitle = muallaqaSearchTitle(slug, poetName, messages);
   const canonicalSlug = poem.variantOf?.slug ?? slug;
   const canonical = pathForLocale(locale, poemUrl(canonicalSlug));

@@ -438,9 +438,10 @@ export const en = {
     translatedBy: (name) => `Translated by ${name}.`,
     machineTranslated: 'Machine translation.',
     readOriginal: 'Read the original Arabic poem',
-    metaDescription: ({ title, poet, meter, opening }) => {
+    metaDescription: ({ title, poet, verseCount, meter, rhyme, opening }) => {
       const bareTitle = withoutEndPunctuation(title);
-      const lead = `${bareTitle}: a poem by ${poet}${meter === undefined ? '' : ` in the ${meter} meter`}, translated from the Arabic.`;
+      const details = `${meter === undefined ? '' : ` in the ${meter} meter`}${rhyme === undefined ? '' : `, rhyming on ${rhyme}`}`;
+      const lead = `${bareTitle}: a poem of ${counted('verse', 'verses')(verseCount)} by ${poet}${details}, translated from the Arabic.`;
       return opening === '' || withoutEndPunctuation(opening) === bareTitle
         ? lead
         : `${lead} It opens: ${opening}`;
