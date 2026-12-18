@@ -14,7 +14,7 @@ import TaxonomyTermPage from './[taxonomy]/[slug].astro';
 
 const get = apiServer.GET as unknown as ReturnType<typeof vi.fn>;
 
-const SECTIONS = ['meters', 'rhymes', 'themes', 'collections'] as const;
+const SECTIONS = ['eras', 'meters', 'rhymes', 'themes', 'collections'] as const;
 
 async function render(taxonomy: string, url: string) {
   const container = await AstroContainer.create({

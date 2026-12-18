@@ -5,6 +5,7 @@
 ## Browse
 
 - [Poets]({SITE}/poets): Paginated index of poets
+- [Eras]({SITE}/eras): Eras of Arabic poetry, from pre-Islamic to modern, with the poems of each
 - [Meters]({SITE}/meters): Classical Arabic meters (al-ʿarūḍ)
 - [Rhymes]({SITE}/rhymes): Rhyme letters (qāfiyah)
 - [Themes]({SITE}/themes): Thematic categories

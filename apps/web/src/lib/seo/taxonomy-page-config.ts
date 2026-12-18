@@ -1,14 +1,16 @@
 import { listCollections, findCollection } from '@/lib/server/collections';
 import {
+  listEras,
   listMeters,
   listRhymes,
   listThemes,
+  findEra,
   findMeter,
   findRhyme,
   findTheme,
 } from '@/lib/server/taxonomies';
 
-import type { CollectionSlug, MeterSlug, RhymeSlug, ThemeSlug } from '@/lib/api/brands';
+import type { CollectionSlug, EraSlug, MeterSlug, RhymeSlug, ThemeSlug } from '@/lib/api/brands';
 import type { PoemSummary, TermStats } from '@/lib/api/schema-types';
 import type { BrowsableTaxonomy } from '@/lib/browsable-taxonomies';
 import type { CountNoun } from '@/lib/i18n/messages/types';
@@ -23,6 +25,11 @@ export type TermPageConfig = {
 
 // oxlint-disable typescript/no-unsafe-type-assertion -- the route validates each slug before the lookup builds its brand
 export const TERM_PAGE_CONFIG: Record<BrowsableTaxonomy, TermPageConfig> = {
+  eras: {
+    findTerm: (slug, locale) => findEra(slug as EraSlug, locale),
+    filtersFor: (slug) => ({ era: [slug as EraSlug] }),
+    subtitle: (poem) => poem.poet.name,
+  },
   meters: {
     findTerm: (slug, locale) => findMeter(slug as MeterSlug, locale),
     filtersFor: (slug) => ({ meter: [slug as MeterSlug] }),
@@ -52,6 +59,7 @@ export type IndexPageConfig = {
 };
 
 export const INDEX_PAGE_CONFIG: Record<BrowsableTaxonomy, IndexPageConfig> = {
+  eras: { listTerms: listEras, countNoun: 'eras' },
   meters: { listTerms: listMeters, countNoun: 'meters' },
   rhymes: { listTerms: listRhymes, filter: (term) => term.poemCount > 0, countNoun: 'letters' },
   themes: { listTerms: listThemes, countNoun: 'themes' },
