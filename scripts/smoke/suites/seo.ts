@@ -154,11 +154,14 @@ const optionalPages = OPTIONAL_PAGES.flatMap(([slug, path, types]) =>
 
 const EXPECTED_JSON_LD_TYPES: Readonly<Record<string, readonly string[]>> = {
   '/': ['WebSite', 'Organization'],
-  '/poets': ['CollectionPage'],
+  '/poets': ['CollectionPage', 'BreadcrumbList'],
   '/feelings': ['CollectionPage', 'BreadcrumbList'],
   '/feelings/alhuzn': ['CollectionPage', 'BreadcrumbList'],
   '/words': ['CollectionPage', 'BreadcrumbList'],
   [`/words/${WORD_ENDING_FIXTURE.slug}`]: ['CollectionPage', 'BreadcrumbList'],
+  '/about': ['Organization', 'BreadcrumbList'],
+  '/developers': ['BreadcrumbList'],
+  '/privacy': ['BreadcrumbList'],
   ...Object.fromEntries(optionalPages),
 };
 
@@ -175,6 +178,9 @@ const paths = [
   '/words',
   `/words/${WORD_ENDING_FIXTURE.slug}`,
   '/poets',
+  '/about',
+  '/developers',
+  '/privacy',
   '/404',
   ...optionalPages.map(([path]) => path),
 ];

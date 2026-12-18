@@ -68,7 +68,6 @@ export default defineConfig({
     allowedDomains: [{ hostname: new URL(PRODUCTION_SITE_URL).hostname, protocol: 'https' }],
   },
   server: { port: Number(process.env.WEB_PORT ?? DEV_WEB_PORT) },
-  build: { inlineStylesheets: 'always' },
   prefetch: false,
   devToolbar: { enabled: false },
   fonts: [
