@@ -18,6 +18,8 @@ export type BiographyReply =
 const SOURCES_HEADING = 'مصادر الدراسة';
 const MIN_LENGTH_RATIO = 0.5;
 const MAX_LENGTH_RATIO = 3;
+const TRANSLATOR_NOTE =
+  /\bWait, (?:I\b|the (?:Arabic|bio)|wait)|\bwait, the Arabic|\bHmm\b|\bLet me (?:correct|restate|rewrite|re-?translate|fix|write that|translate)|\bCorrect(?:ed)? version\b|\bCorrecting:|\bI must (?:keep|follow|translate|avoid)\b|\bI should render\b|\bthe Arabic (?:gives|says|reads)\b|\bin the Arabic(?= text\b| biography\b| source\b| as\b| is\b| and is\b|[.)])|\bspelled \S+ in the Arabic\b|\bthe bio\b|\bI transliterate\b|\bI render\b|\bin ASCII\b|\bI will keep that\b|\bHere is the (?:full )?translation\b|\bthe translation above\b|\? No[.,]|\bNote: the\b|\bActually the English name\b|\bthe catalog knows\b|\bEnglish name given\b|\brendered here as\b|\bthe English form\b|\bthe instructions\b|\bwhich I give\b|\bappears in the source as\b/;
 
 export function biographyWithoutSources(biography: string): string {
   return (biography.split(SOURCES_HEADING)[0] ?? '').trim();
@@ -50,6 +52,8 @@ export function parseBiography(source: SourceBiography, text: string): Biography
   else if (/[^\u0020-\u007E‘’“”]/.test(biography))
     problems.push('the biography has a non-ASCII character');
   if (/[\u2013\u2014]/.test(biography)) problems.push('the biography has a dash');
+  if (TRANSLATOR_NOTE.test(biography))
+    problems.push('the biography talks about its own translation');
   const ratio = biography.length / source.biography.length;
   if (biography !== '' && (ratio < MIN_LENGTH_RATIO || ratio > MAX_LENGTH_RATIO))
     problems.push(`the biography is ${ratio.toFixed(2)} times the length of the Arabic`);
