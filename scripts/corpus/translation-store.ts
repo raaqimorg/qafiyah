@@ -1,19 +1,19 @@
 import { Database } from 'bun:sqlite';
-import { resolve } from 'node:path';
+import { dirname, resolve } from 'node:path';
 
 import Anthropic from '@anthropic-ai/sdk';
-import { Effect, FileSystem, Schema, Stream } from 'effect';
+import { Effect, FileSystem, Result, Schema, Stream } from 'effect';
 
 import { queryDevDb } from '../lib/dev-db';
 import { CheckFailed } from '../lib/errors';
 import { decodeJson } from '../lib/json';
 import { ROOT } from '../lib/root';
 
-import { sqliteSchema } from './translation-load';
+import { writeSql, type Write } from './translation-sql';
 
-export const TRANSLATIONS_FILE = resolve(ROOT, 'data/translations/translations.sqlite');
+export const JOBS_FILE = resolve(ROOT, '.dev/translation-jobs.sqlite');
 
-export class SqliteFailed extends Schema.TaggedError<SqliteFailed>()('SqliteFailed', {
+class SqliteFailed extends Schema.TaggedError<SqliteFailed>()('SqliteFailed', {
   message: Schema.String,
 }) {}
 
@@ -39,25 +39,29 @@ const storeOf = (db: Database): Store => ({
 export const openStore = (file: string, stateSchema: string) =>
   Effect.gen(function* () {
     const fs = yield* FileSystem.FileSystem;
-    if (!(yield* fs.exists(file))) {
-      return yield* new CheckFailed({
-        message: `${file} does not exist; run bun run corpus:translations init`,
-      });
-    }
+    yield* fs.makeDirectory(dirname(file), { recursive: true });
     const db = yield* Effect.acquireRelease(
       Effect.try({
-        try: () => new Database(file),
+        try: () => new Database(file, { create: true }),
         catch: (cause) => new SqliteFailed({ message: messageOf(cause) }),
       }),
       (opened) => Effect.sync(() => opened.close())
     );
     const store = storeOf(db);
-    yield* store.sync((open) => {
-      open.run(sqliteSchema());
-      open.run(stateSchema);
-    });
+    yield* store.sync((open) => open.run(stateSchema));
     return store;
   });
+
+export const writeTranslations = (writes: readonly Write[]) =>
+  Effect.gen(function* () {
+    if (writes.every((write) => write.rows.length === 0)) return;
+    const sql = writeSql(writes);
+    if (Result.isFailure(sql)) return yield* new CheckFailed({ message: sql.failure });
+    yield* queryDevDb(sql.success);
+  });
+
+export const devDbSet = (sql: string) =>
+  devDbLines(sql).pipe(Effect.map((lines) => new Set(lines)));
 
 export const anthropic = <A>(call: (client: Anthropic) => Promise<A>) =>
   Effect.tryPromise({

@@ -22,13 +22,15 @@ import {
   anthropic,
   batchResults,
   devDbRows,
+  devDbSet,
+  JOBS_FILE,
   messageDollars,
   messageText,
   nowIso,
   openStore,
   readPrompt,
   type Store,
-  TRANSLATIONS_FILE,
+  writeTranslations,
 } from './translation-store';
 
 import type { Database } from 'bun:sqlite';
@@ -63,17 +65,30 @@ CREATE TABLE IF NOT EXISTS biography_translation_batch_poets (
 );`;
 
 const BIOGRAPHIES_SQL = `
-SELECT json_build_object('slug', p.slug, 'name', p.name, 'era', e.name, 'biography', p.biography)
+SELECT json_build_object('slug', p.slug, 'name', p.name, 'era', e.name, 'biography', p.biography,
+  'english_name', t.name, 'english_nickname', coalesce(t.nickname, ''))
 FROM poets p JOIN eras e ON e.id = p.era_id
+JOIN poet_translations t ON t.poet_id = p.id AND t.locale = '${LOCALE}'
 WHERE NOT p.is_hidden AND coalesce(p.biography, '') <> ''
 ORDER BY md5(p.slug)`;
+
+const TRANSLATED_SQL = `SELECT p.slug FROM poet_translations t JOIN poets p ON p.id = t.poet_id WHERE t.locale = '${LOCALE}' AND t.biography IS NOT NULL`;
+
+const englishSql = (slugs: readonly string[]) => `
+SELECT json_build_object('slug', p.slug, 'biography', t.biography)
+FROM poet_translations t JOIN poets p ON p.id = t.poet_id
+WHERE t.locale = '${LOCALE}' AND t.biography IS NOT NULL AND p.slug IN (${slugs.map((slug) => `'${slug}'`).join(', ')})`;
 
 const DatabaseBiography = Schema.Struct({
   slug: Schema.String,
   name: Schema.String,
   era: Schema.String,
   biography: Schema.String,
+  english_name: Schema.String,
+  english_nickname: Schema.String,
 });
+
+const EnglishBiography = Schema.Struct({ slug: Schema.String, biography: Schema.String });
 
 const positive = Schema.Int.check(Schema.isGreaterThan(0));
 
@@ -86,35 +101,22 @@ function slugSet(db: Database, sql: string): Set<string> {
   );
 }
 
-const sourceBiographies = (store: Store) =>
-  Effect.gen(function* () {
-    const names = yield* store.sync(
-      (db) =>
-        new Map(
-          db
-            .query<{ slug: string; name: string; nickname: string | null }, [string]>(
-              'SELECT poet_slug AS slug, name, nickname FROM poet_translations WHERE locale = ?'
-            )
-            .all(LOCALE)
-            .map((row) => [row.slug, row] as const)
-        )
-    );
-    const biographies = new Map<string, SourceBiography>();
-    for (const poet of yield* devDbRows(DatabaseBiography, BIOGRAPHIES_SQL)) {
-      const english = names.get(poet.slug);
-      const biography = biographyWithoutSources(poet.biography);
-      if (english === undefined || biography === '') continue;
-      biographies.set(poet.slug, {
-        slug: poet.slug,
-        name: poet.name,
-        englishName: english.name,
-        englishNickname: english.nickname ?? '',
-        era: poet.era,
-        biography,
-      });
-    }
-    return biographies;
-  });
+const sourceBiographies = Effect.gen(function* () {
+  const biographies = new Map<string, SourceBiography>();
+  for (const poet of yield* devDbRows(DatabaseBiography, BIOGRAPHIES_SQL)) {
+    const biography = biographyWithoutSources(poet.biography);
+    if (biography === '') continue;
+    biographies.set(poet.slug, {
+      slug: poet.slug,
+      name: poet.name,
+      englishName: poet.english_name,
+      englishNickname: poet.english_nickname,
+      era: poet.era,
+      biography,
+    });
+  }
+  return biographies;
+});
 
 const submit = Command.make(
   'submit',
@@ -125,14 +127,11 @@ const submit = Command.make(
     ),
   },
   Effect.fn(function* ({ count }) {
-    const store = yield* openStore(TRANSLATIONS_FILE, STATE_SCHEMA);
-    const [done, open, spent] = yield* store.sync(
+    const store = yield* openStore(JOBS_FILE, STATE_SCHEMA);
+    const done = yield* devDbSet(TRANSLATED_SQL);
+    const [open, spent] = yield* store.sync(
       (db) =>
         [
-          slugSet(
-            db,
-            `SELECT poet_slug AS slug FROM poet_translations WHERE locale = '${LOCALE}' AND biography IS NOT NULL`
-          ),
           slugSet(
             db,
             'SELECT poet_slug AS slug FROM biography_translation_batch_poets JOIN biography_translation_batches b ON b.id = batch_id WHERE b.collected_at IS NULL'
@@ -143,7 +142,7 @@ const submit = Command.make(
           ),
         ] as const
     );
-    const chosen = [...(yield* sourceBiographies(store)).values()]
+    const chosen = [...(yield* sourceBiographies).values()]
       .filter(
         (biography) =>
           !done.has(biography.slug) && !open.has(biography.slug) && !spent.has(biography.slug)
@@ -227,18 +226,24 @@ const collectBatch = (store: Store, sources: ReadonlyMap<string, SourceBiography
       if (reply.ok) biographies.push({ slug: source.slug, biography: reply.biography });
       else failed.push(`${source.slug}: ${reply.problems.join('; ')}`);
     }
+    yield* writeTranslations([
+      {
+        table: 'poet_translations',
+        rows: biographies.map(({ slug, biography }) => ({
+          poet_slug: slug,
+          locale: LOCALE,
+          biography,
+        })),
+        columns: ['biography'],
+        mode: 'update',
+      },
+    ]);
     const collectedAt = yield* nowIso;
     yield* store.sync((db) =>
-      db.transaction(() => {
-        const update = db.prepare(
-          'UPDATE poet_translations SET biography = ? WHERE poet_slug = ? AND locale = ?'
-        );
-        for (const { slug, biography } of biographies) update.run(biography, slug, LOCALE);
-        db.run('UPDATE biography_translation_batches SET collected_at = ? WHERE id = ?', [
-          collectedAt,
-          id,
-        ]);
-      })()
+      db.run('UPDATE biography_translation_batches SET collected_at = ? WHERE id = ?', [
+        collectedAt,
+        id,
+      ])
     );
     yield* Console.log(
       [
@@ -252,7 +257,7 @@ const collect = Command.make(
   'collect',
   {},
   Effect.fn(function* () {
-    const store = yield* openStore(TRANSLATIONS_FILE, STATE_SCHEMA);
+    const store = yield* openStore(JOBS_FILE, STATE_SCHEMA);
     const open = yield* store.sync((db) =>
       db
         .query<{ id: string }, []>(
@@ -261,7 +266,7 @@ const collect = Command.make(
         .all()
     );
     if (open.length === 0) return yield* Console.log('no batch is waiting');
-    const sources = yield* sourceBiographies(store);
+    const sources = yield* sourceBiographies;
     yield* Effect.forEach(open, ({ id }) => collectBatch(store, sources, id), { discard: true });
   }, Effect.scoped)
 );
@@ -298,18 +303,23 @@ const judge = Command.make(
   },
   Effect.fn(function* ({ id, count }) {
     const fs = yield* FileSystem.FileSystem;
-    const store = yield* openStore(TRANSLATIONS_FILE, STATE_SCHEMA);
-    const sources = yield* sourceBiographies(store);
-    const sample = yield* store.sync((db) =>
+    const store = yield* openStore(JOBS_FILE, STATE_SCHEMA);
+    const sources = yield* sourceBiographies;
+    const slugs = yield* store.sync((db) =>
       db
-        .query<{ slug: string; biography: string }, [string, string]>(
-          `SELECT t.poet_slug AS slug, t.biography FROM biography_translation_batch_poets bp
-             JOIN poet_translations t ON t.poet_slug = bp.poet_slug AND t.locale = ?
-             WHERE bp.batch_id = ? AND t.biography IS NOT NULL ORDER BY random()`
+        .query<{ slug: string }, [string]>(
+          'SELECT poet_slug AS slug FROM biography_translation_batch_poets WHERE batch_id = ? ORDER BY random()'
         )
-        .all(LOCALE, id)
-        .slice(0, count)
+        .all(id)
+        .map((row) => row.slug)
     );
+    if (slugs.some((slug) => !SLUG.test(slug))) {
+      return yield* new CheckFailed({ message: 'a poet slug has an unexpected character' });
+    }
+    const sample =
+      slugs.length === 0
+        ? []
+        : (yield* devDbRows(EnglishBiography, englishSql(slugs))).slice(0, count);
     const judged = yield* Effect.forEach(
       sample,
       (next) =>

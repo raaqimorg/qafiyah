@@ -23,13 +23,15 @@ import {
   batchResults,
   devDbLines,
   devDbRows,
+  devDbSet,
+  JOBS_FILE,
   messageDollars,
   messageText,
   nowIso,
   openStore,
   readPrompt,
   type Store,
-  TRANSLATIONS_FILE,
+  writeTranslations,
 } from './translation-store';
 
 import type Anthropic from '@anthropic-ai/sdk';
@@ -110,7 +112,7 @@ const sourcePoems = (slugs: readonly string[]) =>
   });
 
 const openPoemStore = Effect.gen(function* () {
-  const store = yield* openStore(TRANSLATIONS_FILE, STATE_SCHEMA);
+  const store = yield* openStore(JOBS_FILE, STATE_SCHEMA);
   yield* store.sync((db) => {
     const columns = db
       .query<{ name: string }, []>('PRAGMA table_info(translation_batch_poems)')
@@ -133,7 +135,20 @@ function slugSet(db: Database, sql: string): Set<string> {
   );
 }
 
-const TRANSLATED_SQL = `SELECT poem_slug AS slug FROM poem_translations WHERE locale = '${LOCALE}'`;
+const TRANSLATED_SQL = `SELECT p.slug FROM poem_translations t JOIN poems p ON p.id = t.poem_id WHERE t.locale = '${LOCALE}'`;
+
+function englishVersesSql(slugs: readonly string[]): string {
+  return `
+SELECT json_build_object('slug', p.slug, 'position', v.position, 'content', v.content)
+FROM poem_translation_verses v JOIN poems p ON p.id = v.poem_id
+WHERE v.locale = '${LOCALE}' AND p.slug IN (${slugs.map((slug) => `'${slug}'`).join(', ')})`;
+}
+
+const EnglishVerse = Schema.Struct({
+  slug: Schema.String,
+  position: Schema.Number,
+  content: Schema.String,
+});
 
 const submit = Command.make(
   'submit',
@@ -145,10 +160,10 @@ const submit = Command.make(
   },
   Effect.fn(function* ({ count }) {
     const store = yield* openPoemStore;
-    const [done, open, spent, tried] = yield* store.sync(
+    const done = yield* devDbSet(TRANSLATED_SQL);
+    const [open, spent, tried] = yield* store.sync(
       (db) =>
         [
-          slugSet(db, TRANSLATED_SQL),
           slugSet(
             db,
             'SELECT poem_slug AS slug FROM translation_batch_poems JOIN translation_batches b ON b.id = batch_id WHERE b.collected_at IS NULL'
@@ -260,15 +275,14 @@ const collectBatch = (store: Store, id: string) =>
       if (message.stop_reason !== 'end_turn') continue;
       replies.set(result.custom_id, messageText(message.content));
     }
-    const rows = yield* store.sync((db) => {
-      const done = slugSet(db, TRANSLATED_SQL);
-      return db
+    const done = yield* devDbSet(TRANSLATED_SQL);
+    const rows = (yield* store.sync((db) =>
+      db
         .query<{ slug: string; pieceVerses: number }, [string]>(
           'SELECT poem_slug AS slug, piece_verses AS pieceVerses FROM translation_batch_poems WHERE batch_id = ?'
         )
         .all(id)
-        .filter((row) => !done.has(row.slug));
-    });
+    )).filter((row) => !done.has(row.slug));
     const poems = yield* sourcePoems(rows.map((row) => row.slug));
     const failed: string[] = [];
     const translations: { slug: string; title: string; verses: TranslatedVerse[] }[] = [];
@@ -281,25 +295,30 @@ const collectBatch = (store: Store, id: string) =>
       if (typeof translation === 'string') failed.push(translation);
       else translations.push({ slug, ...translation });
     }
+    yield* writeTranslations([
+      {
+        table: 'poem_translations',
+        rows: translations.map(({ slug, title }) => ({ poem_slug: slug, locale: LOCALE, title })),
+        columns: ['title'],
+        mode: 'upsert',
+      },
+      {
+        table: 'poem_translation_verses',
+        rows: translations.flatMap(({ slug, verses }) =>
+          verses.map((verse) => ({
+            poem_slug: slug,
+            locale: LOCALE,
+            position: verse.position,
+            content: verse.content,
+          }))
+        ),
+        columns: ['content'],
+        mode: 'replace',
+      },
+    ]);
     const collectedAt = yield* nowIso;
     yield* store.sync((db) =>
-      db.transaction(() => {
-        const poemInsert = db.prepare(
-          'INSERT OR REPLACE INTO poem_translations (poem_slug, locale, title) VALUES (?, ?, ?)'
-        );
-        const verseDelete = db.prepare(
-          'DELETE FROM poem_translation_verses WHERE poem_slug = ? AND locale = ?'
-        );
-        const verseInsert = db.prepare(
-          'INSERT INTO poem_translation_verses (poem_slug, locale, position, content) VALUES (?, ?, ?, ?)'
-        );
-        for (const { slug, title, verses } of translations) {
-          poemInsert.run(slug, LOCALE, title);
-          verseDelete.run(slug, LOCALE);
-          for (const verse of verses) verseInsert.run(slug, LOCALE, verse.position, verse.content);
-        }
-        db.run('UPDATE translation_batches SET collected_at = ? WHERE id = ?', [collectedAt, id]);
-      })()
+      db.run('UPDATE translation_batches SET collected_at = ? WHERE id = ?', [collectedAt, id])
     );
     yield* Console.log(
       [
@@ -370,28 +389,28 @@ const judge = Command.make(
   Effect.fn(function* ({ id, count }) {
     const fs = yield* FileSystem.FileSystem;
     const store = yield* openPoemStore;
-    const english = yield* store.sync((db) => {
-      const slugs = db
-        .query<{ slug: string }, [string, string, number]>(
-          `SELECT b.poem_slug AS slug FROM translation_batch_poems b
-           JOIN poem_translations t ON t.poem_slug = b.poem_slug AND t.locale = ?
-           WHERE b.batch_id = ? ORDER BY random() LIMIT ?`
+    const done = yield* devDbSet(TRANSLATED_SQL);
+    const slugs = (yield* store.sync((db) =>
+      db
+        .query<{ slug: string }, [string]>(
+          'SELECT poem_slug AS slug FROM translation_batch_poems WHERE batch_id = ? ORDER BY random()'
         )
-        .all(LOCALE, id, count)
-        .map((row) => row.slug);
-      const verses = db.query<{ position: number; content: string }, [string, string]>(
-        'SELECT position, content FROM poem_translation_verses WHERE poem_slug = ? AND locale = ?'
-      );
-      return new Map(
-        slugs.map(
-          (slug) =>
-            [
-              slug,
-              new Map(verses.all(slug, LOCALE).map((row) => [row.position, row.content] as const)),
-            ] as const
-        )
-      );
-    });
+        .all(id)
+        .map((row) => row.slug)
+    ))
+      .filter((slug) => done.has(slug))
+      .slice(0, count);
+    if (slugs.some((slug) => !SLUG.test(slug))) {
+      return yield* new CheckFailed({ message: 'a poem slug has an unexpected character' });
+    }
+    const english = new Map<string, Map<number, string>>(
+      slugs.map((slug) => [slug, new Map<number, string>()] as const)
+    );
+    if (slugs.length > 0) {
+      for (const verse of yield* devDbRows(EnglishVerse, englishVersesSql(slugs))) {
+        english.get(verse.slug)?.set(verse.position, verse.content);
+      }
+    }
     if (english.size === 0) {
       return yield* new CheckFailed({
         message: `${id} has no translated poems; run collect first`,
