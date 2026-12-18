@@ -79,19 +79,25 @@ describe('Nav', () => {
     expect(html).toMatch(/id="qaf-mobile-menu"[^>]*class="[^"]*pt-\(--menu-top\)/);
     expect(html).not.toMatch(/id="qaf-mobile-menu"[^>]*class="[^"]*(pt-30|short:pt-20)/);
     expect(navSource).toMatch(
-      /setProperty\(\s*'--menu-top',\s*`\$\{[^`]*nav\.getBoundingClientRect\(\)\.bottom/
+      /setProperty\(\s*'--menu-top',\s*`\$\{[^`]*header\.getBoundingClientRect\(\)\.bottom/
     );
   });
 
-  it('keeps the sticky nav above every raised content layer, such as a verse copy button or the floating share button', async () => {
+  it('keeps the sticky header above every raised content layer, such as a verse copy button or the floating share button', async () => {
     const html = await renderNav('/');
-    expect(html).toMatch(/<nav class="sticky top-0 z-30 /);
+    expect(html).toMatch(/<header class="sticky top-0 z-30 /);
+  });
+
+  it('wraps the main menu in a header, so every page has a banner landmark', async () => {
+    const html = await renderNav('/');
+    expect(html).toMatch(/^\s*<header[^>]*>\s*<nav[^>]*aria-label="القائمة الرئيسية"/);
+    expect(html).toMatch(/<\/nav>\s*<\/header>/);
   });
 
   it('moves focus to the main region when a resize to the desktop width closes the open menu', async () => {
     const navSource = readFileSync(fileURLToPath(new URL('./nav.astro', import.meta.url)), 'utf8');
     const handler = navSource.slice(navSource.indexOf("matchMedia('(width >= 48rem)')"));
-    expect(handler).toMatch(/nav\.contains\(document\.activeElement\)/);
+    expect(handler).toMatch(/header\.contains\(document\.activeElement\)/);
     expect(handler).toMatch(/querySelector<HTMLElement>\('#main'\)\?\.focus\(\)/);
   });
 

@@ -94,7 +94,7 @@ const chips = [
   robotsIndex={!isFiltered}
   previousUrl={pagination.previousUrl}
   nextUrl={pagination.nextUrl}
-  jsonLd={cursor === undefined ? [collectionJsonLd] : [collectionJsonLd, crumbsJsonLd]}
+  jsonLd={[collectionJsonLd, crumbsJsonLd]}
   crumbItems={cursor === undefined ? undefined : crumbItems}
 >
   <ListPageBody heading={heading} items={items} emptyText={emptyText} pagination={pagination}>

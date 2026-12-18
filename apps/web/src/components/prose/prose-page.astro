@@ -7,6 +7,7 @@ import { buildAlternates } from '@/lib/i18n/alternates';
 import { pathForLocale, pageLocale } from '@/lib/i18n/locales';
 import { messagesFor } from '@/lib/i18n/messages';
 import { listPublishedLocales } from '@/lib/server/published-locales';
+import { buildBreadcrumbList } from '@/lib/seo/json-ld/breadcrumb-list';
 import { withBrand } from '@/lib/seo/meta-text';
 import type { AnyJsonLdDoc } from '@/lib/seo/serialize-json-ld';
 import { cn } from '@/lib/class-names';
@@ -26,6 +27,10 @@ const locales = await listPublishedLocales();
 const entry = await getEntry('pages', `${page}/${locale}`);
 if (entry === undefined) throw new Error(`Missing content: ${page}/${locale}`);
 const { Content } = await render(entry);
+const crumbsJsonLd = buildBreadcrumbList([
+  { name: messages.siteName, path: pathForLocale(locale, '/') },
+  { name: text.title, path: pathForLocale(locale, path) },
+]);
 ---
 
 <Layout
@@ -33,7 +38,7 @@ const { Content } = await render(entry);
   description={text.description}
   canonical={pathForLocale(locale, path)}
   alternates={buildAlternates(path, locales)}
-  jsonLd={jsonLd}
+  jsonLd={jsonLd === undefined ? [crumbsJsonLd] : [jsonLd, crumbsJsonLd]}
 >
   <div class={cn(PROSE.page, 'gap-4 prose-body')} dir={LOCALES[locale].dir}>
     <Content />
