@@ -215,7 +215,7 @@ pub struct OffsetCursor<const PAGE_SIZE: u32>(u32);
 impl<const PAGE_SIZE: u32> OffsetCursor<PAGE_SIZE> {
     pub fn parse(raw: &str) -> Result<Self, String> {
         decode_offset_cursor(raw)
-            .filter(|offset| offset % PAGE_SIZE == 0)
+            .filter(|offset| offset.is_multiple_of(PAGE_SIZE))
             .filter(|offset| offset.saturating_add(PAGE_SIZE) <= MAX_SEARCH_RESULT_COUNT)
             .map(Self)
             .ok_or_else(|| NOT_A_CURSOR.to_string())
