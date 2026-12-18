@@ -169,7 +169,7 @@ TLS ends at Cloudflare. So the configuration is plain HTTP by design, and `$sche
 - A path with `//`, a backslash, an encoded slash or backslash, or a dot segment gets 400. nginx keys its cache and its limits on the normalized path, so it refuses any path that Astro could read differently.
 - The baseline security headers are `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, and `X-Frame-Options: DENY`.
   - They are in `apps/web/nginx-security-headers.conf`. They reach browsers unchanged only while Cloudflare's **Add security headers** Managed Transform stays off (above).
-  - The file is included at server scope. It is included again in every `location` that sets its own headers, because nginx then drops the inherited `add_header`.
+  - The file is included once, at `http` scope. `add_header_inherit merge` keeps it, and each server's CSP, in every `location`, also one that adds its own headers. Without it, nginx drops the inherited `add_header` as soon as a `location` sets one.
 - The Content-Security-Policy is different for each host.
   - `apps/web/nginx-csp.conf` is for qafiyah.com and www. Its `connect-src` also lists the GitHub and Google avatar hosts (`avatars.githubusercontent.com`, `lh3.googleusercontent.com`). The account control in the navigation fetches the avatar of the signed-in user, to cache it. A new sign-in provider needs its avatar host there. It also lists `www.google.com`, where the Google tag sends Google signals data (`docs/analytics.md`).
   - `apps/web/nginx-csp-api.conf` is for api.qafiyah.com and mcp.qafiyah.com. Its `script-src` allows only the API's own scripts and the inline script of the docs page. The API serves the Scalar script itself (`apps/api/AGENTS.md`, "vendor/scalar/").
