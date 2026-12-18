@@ -101,6 +101,18 @@ describe('the pre-commit check', () => {
   test('accepts clean staged changes', () => {
     expect(stage('notes.txt', 'clean\n')).toBe(0);
   });
+
+  test('checks a staged rename under its new name', () => {
+    writeFileSync(join(work, 'before.txt'), 'one\ntwo\nthree\n');
+    git(['add', 'before.txt']);
+    git(['commit', '-q', '-m', 'add before']);
+    git(['mv', 'before.txt', 'after.txt']);
+    expect(guard(['pre-commit'])).toBe(0);
+    writeFileSync(join(work, 'after.txt'), 'one\ntwo\nthree\nzorblax\n');
+    git(['add', 'after.txt']);
+    expect(guard(['pre-commit'])).toBe(1);
+    git(['reset', '-q', '--hard', 'origin/main']);
+  });
 });
 
 describe('the commit-msg check', () => {
