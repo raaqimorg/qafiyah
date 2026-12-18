@@ -166,6 +166,7 @@ export default defineConfig({
   vite: {
     build: { target: ['chrome93', 'edge93', 'firefox92', 'safari15.4'] },
     plugins: [tailwindcss()],
+    environments: { client: { define: { __SENTRY_TRACING__: false } } },
     optimizeDeps: {
       include: ['@tanstack/react-query', 'nuqs', 'nuqs/adapters/react'],
     },

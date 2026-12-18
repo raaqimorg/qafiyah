@@ -1,0 +1,242 @@
+---
+import { ChevronUp, Cookie } from 'lucide-react';
+
+import {
+  FOOTER_LINK,
+  FooterLinkList,
+  MENU_ROW,
+  footerLinks,
+} from '@/components/layout/footer-links';
+import RandomPoemLink from '@/components/poem/random-poem-link.astro';
+import { cardVariants } from '@/components/ui/card';
+import { Icon } from '@/components/ui/icon';
+import { OVERLAY_ARROW, OverlayArrowMark } from '@/components/ui/overlay-arrow';
+import { cn } from '@/lib/class-names';
+import { pageLocale } from '@/lib/i18n/locales';
+import { messagesFor } from '@/lib/i18n/messages';
+import { LOCALES } from '@qafiyah/config';
+
+import type { OtherLocale } from '@/lib/i18n/alternates';
+import type { ColorScheme } from '@/lib/settings/settings-schema';
+
+interface Props {
+  locales?: readonly OtherLocale[];
+}
+
+const { locales = [] } = Astro.props;
+const locale = pageLocale(Astro.locals);
+const footer = messagesFor(locale).layout.footer;
+const colorSchemes: readonly { readonly value: ColorScheme; readonly name: string }[] = [
+  { value: 'system', name: footer.colorSchemeSystem },
+  { value: 'light', name: footer.colorSchemeLight },
+  { value: 'dark', name: footer.colorSchemeDark },
+];
+---
+
+<footer
+  data-site-footer
+  class="relative flex w-full flex-wrap items-center justify-between gap-x-4 py-4 text-caption text-text-muted in-data-[in-app-browser=x]:pb-14 xl:text-body"
+>
+  <RandomPoemLink />
+  <div class="ms-auto flex items-center">
+    <button
+      type="button"
+      popovertarget="footer-menu"
+      aria-haspopup="dialog"
+      aria-expanded="false"
+      data-footer-menu-trigger
+      class={cn(FOOTER_LINK, 'group -me-2 gap-1 sm:-me-3')}
+    >
+      <span>{footer.more}</span>
+      <Icon
+        icon={ChevronUp}
+        size="sm"
+        className="group-aria-expanded:rotate-180 motion-safe:transition-transform"
+      />
+    </button>
+    <div
+      id="footer-menu"
+      popover
+      role="dialog"
+      aria-label={footer.more}
+      tabindex="-1"
+      class={cn(
+        cardVariants({ variant: 'popover' }),
+        'inset-auto m-0 max-h-(--popover-available-height) w-52 max-w-(--popover-available-width) flex-col overflow-visible p-1 text-inherit outline-hidden open:flex'
+      )}
+    >
+      <div class="min-h-0 overflow-y-auto">
+        <div class="p-1">
+          <div
+            role="radiogroup"
+            aria-label={footer.colorScheme}
+            dir={LOCALES[locale].dir}
+            class="grid grid-cols-3 gap-0.5 rounded-md bg-surface-sunken p-0.5"
+          >
+            {colorSchemes.map((item) => (
+              <label class="flex min-h-11 items-center justify-center rounded-sm text-caption text-text-muted select-none hover:text-text has-checked:bg-surface-raised has-checked:text-text has-checked:shadow-raised has-focus-visible:ring-2 has-focus-visible:ring-text forced-colors:has-checked:bg-system-highlight forced-colors:has-checked:text-system-highlight-text forced-colors:has-checked:forced-color-adjust-none">
+                <input type="radio" name="color-scheme" value={item.value} class="sr-only" />
+                {item.name}
+              </label>
+            ))}
+          </div>
+        </div>
+        <nav aria-label={footer.label} class="mt-1 border-t border-border pt-1">
+          <FooterLinkList links={footerLinks(locale, locales)} />
+          <button type="button" hidden data-cookie-settings class={MENU_ROW}>
+            <Icon icon={Cookie} size="sm" />
+            <span>{footer.cookieSettings}</span>
+          </button>
+        </nav>
+      </div>
+      <span data-popover-arrow class="absolute dark:-my-px">
+        <OverlayArrowMark
+          data-slot="popover-arrow"
+          width={OVERLAY_ARROW.width}
+          height={OVERLAY_ARROW.height}
+          style={{ display: 'block' }}
+        />
+      </span>
+    </div>
+  </div>
+</footer>
+
+<script>
+  import {
+    arrow,
+    autoUpdate,
+    computePosition,
+    flip,
+    hide,
+    limitShift,
+    offset,
+    shift,
+    size,
+  } from '@floating-ui/dom';
+
+  import { openConsentBanner, readConsentRequired } from '@/lib/analytics/consent-choice';
+  import { trackEvent } from '@/lib/analytics/track-event';
+  import { OVERLAY_ARROW } from '@/components/ui/overlay-arrow';
+  import { setColorScheme } from '@/lib/settings/color-scheme-actions';
+  import { getSettings } from '@/lib/settings/settings-store';
+  import { COLLISION_PADDING, arrowPlacement } from '@/lib/browser/popover-placement';
+
+  import type { ColorScheme } from '@/lib/settings/settings-schema';
+
+  const COLOR_SCHEMES = ['system', 'light', 'dark'] as const satisfies readonly ColorScheme[];
+
+  const trigger = document.querySelector<HTMLButtonElement>('[data-footer-menu-trigger]');
+  const menu = document.querySelector<HTMLElement>('#footer-menu');
+  const arrowElement = menu?.querySelector<HTMLElement>('[data-popover-arrow]');
+  const cookieSettings = menu?.querySelector<HTMLButtonElement>('[data-cookie-settings]');
+
+  if (trigger && menu && arrowElement && cookieSettings) {
+    let stopUpdates: (() => void) | undefined;
+    let interactedOutside = false;
+    let hadFocus = false;
+
+    const place = async () => {
+      const { x, y, placement, middlewareData } = await computePosition(trigger, menu, {
+        strategy: 'fixed',
+        placement: 'top-end',
+        middleware: [
+          offset({ mainAxis: OVERLAY_ARROW.sideOffset + OVERLAY_ARROW.height }),
+          shift({
+            mainAxis: true,
+            crossAxis: false,
+            limiter: limitShift(),
+            padding: COLLISION_PADDING,
+          }),
+          flip({ padding: COLLISION_PADDING }),
+          size({
+            padding: COLLISION_PADDING,
+            apply({ availableWidth, availableHeight }) {
+              menu.style.setProperty('--popover-available-width', `${availableWidth}px`);
+              menu.style.setProperty('--popover-available-height', `${availableHeight}px`);
+            },
+          }),
+          arrow({ element: arrowElement }),
+          hide({ strategy: 'referenceHidden', padding: COLLISION_PADDING }),
+        ],
+      });
+      const ratio = window.devicePixelRatio || 1;
+      const round = (value: number) => Math.round(value * ratio) / ratio;
+      menu.style.left = `${round(x)}px`;
+      menu.style.top = `${round(y)}px`;
+      menu.style.visibility = middlewareData.hide?.referenceHidden === true ? 'hidden' : '';
+      Object.assign(arrowElement.style, arrowPlacement(placement, middlewareData.arrow));
+    };
+
+    menu.addEventListener('beforetoggle', (event) => {
+      if (event.newState === 'open') {
+        interactedOutside = false;
+        const scheme = getSettings().colorScheme;
+        for (const input of menu.querySelectorAll<HTMLInputElement>('input[name="color-scheme"]')) {
+          input.checked = input.value === scheme;
+        }
+        cookieSettings.hidden = readConsentRequired() !== true;
+      } else {
+        hadFocus = menu.contains(document.activeElement);
+      }
+    });
+
+    menu.addEventListener('toggle', (event) => {
+      const isOpen = event.newState === 'open';
+      trigger.setAttribute('aria-expanded', String(isOpen));
+      if (isOpen) {
+        stopUpdates = autoUpdate(trigger, menu, () => {
+          void place();
+        });
+        return;
+      }
+      stopUpdates?.();
+      stopUpdates = undefined;
+      if (hadFocus && !interactedOutside) trigger.focus();
+    });
+
+    document.addEventListener(
+      'pointerdown',
+      (event) => {
+        const target = event.target;
+        if (!(target instanceof Node) || menu.contains(target) || trigger.contains(target)) return;
+        interactedOutside = true;
+      },
+      true
+    );
+
+    document.addEventListener('focusin', (event) => {
+      const target = event.target;
+      if (!menu.matches(':popover-open') || !(target instanceof Node)) return;
+      if (menu.contains(target) || trigger.contains(target)) return;
+      interactedOutside = true;
+      menu.hidePopover();
+    });
+
+    menu.addEventListener('change', (event) => {
+      const input = event.target;
+      if (!(input instanceof HTMLInputElement) || input.name !== 'color-scheme') return;
+      const picked = COLOR_SCHEMES.find((value) => value === input.value);
+      if (picked !== undefined) setColorScheme(picked);
+    });
+
+    menu.addEventListener('click', (event) => {
+      const link = event.target instanceof Element ? event.target.closest('a') : null;
+      if (link === null) return;
+      const language = link.getAttribute('hreflang');
+      if (language === null) {
+        trackEvent('menu_link_click', {
+          link_group: link.dataset['linkGroup'] ?? '',
+          link_url: link.getAttribute('href') ?? '',
+        });
+      } else {
+        trackEvent('language_switch', { to_locale: language });
+      }
+    });
+
+    cookieSettings.addEventListener('click', () => {
+      menu.hidePopover();
+      trackEvent('menu_link_click', { link_group: 'legal', link_url: 'cookie-settings' });
+      openConsentBanner();
+    });
+  }
+</script>

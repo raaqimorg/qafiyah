@@ -60,7 +60,7 @@ function PreviousNextSide({
 
   if (side.href === undefined) {
     return (
-      <span aria-hidden="true" className={cn(DISABLED_CLASS, layout)}>
+      <span aria-hidden="true" aria-disabled="true" className={cn(DISABLED_CLASS, layout)}>
         {content}
       </span>
     );

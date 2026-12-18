@@ -12,7 +12,7 @@ describe('home page', () => {
 
   it('fills the free row of the page grid, so the idle home fits one screen with the banner, nav, and footer', () => {
     const wrapper =
-      /<div class="([^"]*)">\s*<div id="search-shell"/.exec(source)?.[1]?.split(' ') ?? [];
+      /<div class="([^"]*)">\s*<SearchWithProviders/.exec(source)?.[1]?.split(' ') ?? [];
     expect(wrapper).toContain('self-stretch');
     expect(wrapper).not.toContain('min-h-svh');
   });
@@ -22,13 +22,13 @@ describe('home page', () => {
     expect(css).toContain('--spacing-home-idle: 18svh;');
   });
 
-  it('keeps the static search shell in the page flow, so the footer does not jump when the island hydrates', () => {
-    const shell = /<div id="search-shell" class="([^"]*)"/.exec(source)?.[1]?.split(' ') ?? [];
-    expect(shell).not.toContain('absolute');
+  it('server-renders the search island and hydrates it, so the home title is painted once', () => {
+    expect(source).toMatch(/<SearchWithProviders\s+client:load/);
+    expect(source).not.toContain('client:only');
+    expect(source).not.toContain('search-shell');
   });
 
-  it('renders the same search shell for every query string, because nginx caches the home page once for all of them', () => {
-    expect(source).toContain('<SearchShell messages={messages} />');
-    expect(source).not.toContain('searchParams');
+  it('renders a search link with its query on the server, so the results layout paints at once', () => {
+    expect(source).toContain('serverSearch={Astro.url.search}');
   });
 });

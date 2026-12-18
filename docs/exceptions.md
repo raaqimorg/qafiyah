@@ -202,14 +202,6 @@ These departures are not approved yet. A full scan found them on 2026-09-24. The
 - **Normal approach:** render the poem statically in Astro, and keep a small island for the toolbar. Highlight with Text Fragments (`#:~:text=`), or with a small script that uses the CSS Custom Highlight API.
 - **Status:** Needs review
 
-### The home page hand-copies the search UI as a placeholder and deletes it by DOM query
-
-- **What:** `index.astro` duplicates the search UI as a static, inert `#search-shell` overlay, and the `client:only` island removes it on mount with `document.querySelector('#search-shell')?.remove()`.
-- **Where:** `apps/web/src/pages/index.astro`, `apps/web/src/components/search/search-with-providers.tsx`
-- **Why it's unusual:** the markup, classes, and icons of the shell must be kept the same as `search-container.tsx` and `search-input.tsx` by hand. It is also unusual for an island to reach outside its own root to delete page DOM.
-- **Normal approach:** Astro's `<div slot="fallback">` inside the `client:only` component, which Astro swaps out on load, or server-render the island with `client:load`.
-- **Status:** Needs review
-
 ### API errors render through several paths and four problem structs
 
 - **What:** handlers return a bare status with `ProblemDetails` in the response extensions, which `error::add_problem_details` re-renders. The limiter and the account guard call `render_at` directly, and `/account` JSON bodies fall back to axum's plain-text `Json` rejection.
@@ -716,7 +708,7 @@ Paths are relative to `apps/web/src/` unless they start at the repo root.
 
 - **What:** Arabic poem text (titles, verses, feeling verses, search snippets) is set in KFGQPC Uthman Taha Naskh, regular and bold, from the King Fahd Glorious Quran Printing Complex (qurancomplex.gov.sa/fonts). The two files in `apps/web/src/assets/fonts/` are the Complex's TTFs converted to WOFF2 with `woff2_compress`. Every glyph is kept. The conversion drops the `DSIG` signature, which it voids, and rewrites the `head` table's checksum and flags, as the WOFF2 format requires. Every other table is kept. `NOTICE` carries their license. The owner asked for them.
 - **Where:** `apps/web/src/assets/fonts/kfgqpc-naskh-regular.woff2`, `apps/web/src/assets/fonts/kfgqpc-naskh-bold.woff2`, `apps/web/src/styles/globals.css`, `apps/web/src/layouts/layout.astro`
-- **Why:** the Complex's license forbids adding or removing glyphs, so there is no subset. The Complex confirmed that it allows converting the format. Its letters are smaller than its size says, so its `@font-face` takes `size-adjust: 112%`, at every size it is used. Astro's font config has no `size-adjust`, so the two faces are plain `@font-face` rules in `globals.css`, not entries in `astro.config.mjs`, and the layout preloads the regular file with a `<link>` on Arabic pages.
+- **Why:** the Complex's license forbids adding or removing glyphs, so there is no subset. The Complex confirmed that it allows converting the format. Its letters are smaller than its size says, so its `@font-face` takes `size-adjust: 112%`, at every size it is used. Astro's font config has no `size-adjust`, so the two faces are plain `@font-face` rules in `globals.css`, not entries in `astro.config.mjs`, and the layout preloads the regular file with a `<link>` on Arabic pages that set `preloadPoemFont`.
 - **Normal approach:** a subset WOFF2, as `@fontsource` gives IBM Plex Sans Arabic and Source Serif 4.
 - **Date:** 2026-12-13
 

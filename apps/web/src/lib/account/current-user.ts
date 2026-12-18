@@ -17,7 +17,7 @@ export type CurrentUserLoad =
   | { readonly kind: 'signed-in'; readonly user: CachedUser }
   | { readonly kind: 'failed' };
 
-export function hasSignedInHint(): boolean {
+function hasSignedInHint(): boolean {
   return document.cookie.split('; ').includes(`${SIGNED_IN_HINT_COOKIE}=1`);
 }
 

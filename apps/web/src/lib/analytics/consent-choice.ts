@@ -1,3 +1,5 @@
+import * as v from 'valibot';
+
 import { CONSENT_REQUIRED_KEY, CONSENT_STORAGE_KEY, type ConsentChoice } from './consent';
 
 export const OPEN_CONSENT_EVENT = 'qafiyah:consent-open';
@@ -49,4 +51,21 @@ export function saveConsentRequired(required: boolean): void {
 
 export function openConsentBanner(): void {
   window.dispatchEvent(new Event(OPEN_CONSENT_EVENT));
+}
+
+const consentResponse = v.object({ required: v.boolean() });
+
+export async function fetchConsentRequired(): Promise<boolean> {
+  const saved = readConsentRequired();
+  if (saved !== null) return saved;
+  try {
+    const response = await fetch('/api/consent');
+    if (!response.ok) return false;
+    const parsed = v.safeParse(consentResponse, await response.json());
+    if (!parsed.success) return false;
+    saveConsentRequired(parsed.output.required);
+    return parsed.output.required;
+  } catch {
+    return false;
+  }
 }

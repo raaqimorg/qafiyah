@@ -1,5 +1,4 @@
 ---
-import { SearchShell } from '@/components/search/search-container';
 import { SearchWithProviders } from '@/components/search/search-with-providers';
 import { buttonVariants } from '@/components/ui/button';
 import Layout from '@/layouts/layout.astro';
@@ -45,15 +44,13 @@ const alternates = buildAlternates('/', await localesPromise);
   canonical={pathForLocale(locale, '/')}
   alternates={alternates}
   jsonLd={jsonLd}
+  preloadPoemFont
 >
   <div class="relative flex w-full flex-1 flex-col self-stretch">
-    <div id="search-shell" class="pointer-events-none bg-surface select-none">
-      <SearchShell messages={messages} />
-    </div>
-
     <SearchWithProviders
-      client:only="react"
+      client:load
       filterOptions={filterOptions}
+      serverSearch={Astro.url.search}
       {...localeParam(locale)}
     />
     <noscript>

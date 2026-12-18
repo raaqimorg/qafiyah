@@ -10,12 +10,6 @@ export type CachedUser = {
   readonly avatarFailedAt: number | null;
 };
 
-export type UserState =
-  | { readonly kind: 'pending' }
-  | { readonly kind: 'anonymous' }
-  | { readonly kind: 'loading' }
-  | { readonly kind: 'signed-in'; readonly user: CachedUser };
-
 export function readCachedUser(storage: Pick<Storage, 'getItem'>): CachedUser | undefined {
   try {
     const raw = storage.getItem(CACHED_USER_STORAGE_KEY);
@@ -38,23 +32,24 @@ export function readCachedUser(storage: Pick<Storage, 'getItem'>): CachedUser | 
   }
 }
 
-export function isAvatarReady(user: CachedUser): boolean {
-  return user.avatarUrl === null || user.avatarData !== null || user.avatarFailedAt !== null;
-}
-
 export function getInitial(user: Pick<CachedUser, 'displayName'>, fallback = ''): string {
   const name = user.displayName?.trim() ?? '';
   return (name === '' ? fallback.trim() : name).charAt(0).toUpperCase();
 }
 
-export function stateFromHint(
-  getStorage: () => Pick<Storage, 'getItem'> | undefined,
-  hint: string | null
-): UserState {
-  if (hint === null) return { kind: 'pending' };
-  if (hint === 'anonymous') return { kind: 'anonymous' };
-  const storage = getStorage();
-  const user = storage === undefined ? undefined : readCachedUser(storage);
-  if (user === undefined || !isAvatarReady(user)) return { kind: 'loading' };
-  return { kind: 'signed-in', user };
+type UserRoot = {
+  readonly style: Pick<CSSStyleDeclaration, 'setProperty' | 'removeProperty'>;
+  readonly dataset: DOMStringMap;
+};
+
+export function showUser(root: UserRoot, user: CachedUser): void {
+  root.style.removeProperty('--user-avatar');
+  root.style.removeProperty('--user-initial');
+  if (user.avatarData === null) {
+    const initial = getInitial(user);
+    if (initial !== '') root.style.setProperty('--user-initial', JSON.stringify(initial));
+  } else {
+    root.style.setProperty('--user-avatar', `url("${user.avatarData}")`);
+  }
+  root.dataset['user'] = 'signed-in';
 }
