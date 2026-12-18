@@ -106,11 +106,10 @@ describe('GET /poems/[slug]', () => {
     expect(html).not.toContain(SOURCE);
   });
 
-  it('keeps the Arabic head exactly as before when the poem has no translation', async () => {
+  it('sets no hreflang when the poem has no translation', async () => {
     get.mockResolvedValue(okInLocale({ data: POEM }, 'ar'));
     const html = await (await render('https://qafiyah.com/poems/rHUD')).text();
-    expect(html.match(/hreflang=/g)).toHaveLength(1);
-    expect(html).toContain(`<link rel="alternate" hreflang="ar" href="${SITE_URL}/poems/rHUD">`);
+    expect(html).not.toContain('hreflang=');
     expect(html).toContain('<meta property="og:locale" content="ar_AR">');
     expect(html).not.toContain('og:locale:alternate');
     expect(html).not.toContain('x-default');

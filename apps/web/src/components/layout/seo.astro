@@ -83,7 +83,7 @@ const jsonLdRaw = jsonLd ?? [];
 const jsonLdEntries = Array.isArray(jsonLdRaw) ? jsonLdRaw : [jsonLdRaw];
 
 const allPreconnect = [...new Set(preconnect)];
-const { htmlLang, ogLocale } = LOCALES[locale];
+const { ogLocale } = LOCALES[locale];
 const ogLocaleAlternates = alternates.flatMap((alternate) => {
   const meta = Object.values(LOCALES).find((entry) => entry.htmlLang === alternate.hreflang);
   return meta === undefined || meta.ogLocale === ogLocale ? [] : [meta.ogLocale];
@@ -103,9 +103,6 @@ const isArticle = ogType === 'article';
 <meta name="googlebot" content={robotsContent} />
 
 {robotsIndex && <link rel="canonical" href={canonicalUrl} />}
-{robotsIndex && alternates.length === 0 && (
-  <link rel="alternate" hreflang={htmlLang} href={canonicalUrl} />
-)}
 {robotsIndex &&
   alternates.map((alternate) => (
     <link rel="alternate" hreflang={alternate.hreflang} href={absolutize(alternate.href)} />
