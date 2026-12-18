@@ -9,6 +9,7 @@ type PoemMeta = {
   readonly meter: string | undefined;
   readonly rhyme: string | undefined;
   readonly opening: string;
+  readonly openingPart: string;
 };
 
 type ErrorMessages = {

@@ -170,20 +170,17 @@ const SEARCH_TITLE_LEAD_MIN_LENGTH = 24;
 function budgetedSearchTitle(title: string, poet: string, siteName: string): string {
   const byline = ` - ${poet}`;
   const brandLength = withBrand('', siteName).length;
-  const leadMax = Math.max(
-    SEARCH_TITLE_LEAD_MIN_LENGTH,
-    SEARCH_TITLE_MAX_LENGTH - byline.length - brandLength
-  );
-  const lead = `${excerptWithEllipsis(title, leadMax)}${byline}`;
-  const branded = withBrand(lead, siteName);
-  return branded.length <= SEARCH_TITLE_MAX_LENGTH ? branded : lead;
+  const full = `${title}${byline}`;
+  if (full.length + brandLength <= SEARCH_TITLE_MAX_LENGTH) return withBrand(full, siteName);
+  if (full.length <= SEARCH_TITLE_MAX_LENGTH) return full;
+  const leadMax = Math.max(SEARCH_TITLE_LEAD_MIN_LENGTH, SEARCH_TITLE_MAX_LENGTH - byline.length);
+  return `${excerptWithEllipsis(title, leadMax)}${byline}`;
 }
 
-function buildOpening(poem: Poem): string {
+function openingParts(poem: Poem): string[] {
   return (poem.verses[0] ?? [])
     .map((part) => stripDiacritics(part).replace(TRAILING_PUNCTUATION_REGEX, ''))
-    .filter((part) => part !== '')
-    .join(PART_SEPARATOR);
+    .filter((part) => part !== '');
 }
 
 export function buildPoemLayout(
@@ -195,7 +192,7 @@ export function buildPoemLayout(
   const messages = messagesFor(locale);
   const displayTitle = cleanPoemTitle(poem.title);
   const poetName = poem.poet.name;
-  const opening = buildOpening(poem);
+  const opening = openingParts(poem);
   const description = truncateMetaText(
     sanitizeMetaText(
       messages.poem.metaDescription({
@@ -204,7 +201,8 @@ export function buildPoemLayout(
         verseCount: poem.verseCount,
         meter: knownTermName(poem.meter),
         rhyme: knownTermName(poem.rhyme),
-        opening,
+        opening: opening.join(PART_SEPARATOR),
+        openingPart: opening[0] ?? '',
       })
     )
   );

@@ -438,13 +438,12 @@ export const en = {
     translatedBy: (name) => `Translated by ${name}.`,
     machineTranslated: 'Machine translation.',
     readOriginal: 'Read the original Arabic poem',
-    metaDescription: ({ title, poet, verseCount, meter, rhyme, opening }) => {
+    metaDescription: ({ title, poet, verseCount, meter, openingPart }) => {
       const bareTitle = withoutEndPunctuation(title);
-      const details = `${meter === undefined ? '' : ` in the ${meter} meter`}${rhyme === undefined ? '' : `, rhyming on ${rhyme}`}`;
-      const lead = `${bareTitle}: a poem of ${counted('verse', 'verses')(verseCount)} by ${poet}${details}, translated from the Arabic.`;
-      return opening === '' || withoutEndPunctuation(opening) === bareTitle
+      const lead = `${bareTitle}: a poem of ${counted('verse', 'verses')(verseCount)} by ${poet}${meter === undefined ? '' : ` in the ${meter} meter`}, translated from the Arabic.`;
+      return openingPart === '' || withoutEndPunctuation(openingPart) === bareTitle
         ? lead
-        : `${lead} It opens: ${opening}`;
+        : `${lead} It opens: ${openingPart}`;
     },
   },
 } as const satisfies Messages;

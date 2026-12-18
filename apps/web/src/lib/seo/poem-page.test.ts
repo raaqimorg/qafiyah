@@ -129,6 +129,17 @@ describe('buildPoemLayout', () => {
     expect(layout.ogTitle).toBe("Stop, my friends, and let us weep - Imru' al-Qais | Qafiyah");
   });
 
+  it('drops the site name before it cuts an English title that does not fit with it', () => {
+    const poem = {
+      ...basePoem,
+      title: 'Prayer and peace upon the chosen one',
+      poet: { name: 'Hamdun ibn al-Hajj', slug: 'hmdn' },
+    } as Parameters<typeof buildPoemLayout>[0];
+    expect(
+      buildPoemLayout(poem, 'brda' as Parameters<typeof buildPoemLayout>[1], [], 'en').title
+    ).toBe('Prayer and peace upon the chosen one - Hamdun ibn al-Hajj');
+  });
+
   it('fits a long English title into 60 characters on a word boundary while share cards keep it whole', () => {
     const poem = {
       ...basePoem,
@@ -136,7 +147,7 @@ describe('buildPoemLayout', () => {
       poet: { name: 'Muhammad ibn Hamza', slug: 'mhmd' },
     } as Parameters<typeof buildPoemLayout>[0];
     const layout = buildPoemLayout(poem, 'brda' as Parameters<typeof buildPoemLayout>[1], [], 'en');
-    expect(layout.title).toBe('Turn me toward the ruined… - Muhammad ibn Hamza | Qafiyah');
+    expect(layout.title).toBe('Turn me toward the ruined campsite… - Muhammad ibn Hamza');
     expect(layout.ogTitle).toBe(
       'Turn me toward the ruined campsite, where the sweet-smelling trees still grow - Muhammad ibn Hamza | Qafiyah'
     );
