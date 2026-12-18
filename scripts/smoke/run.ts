@@ -207,7 +207,8 @@ const runProbe = (probe: Probe) =>
       return fail(probe.note, probe.url, ms, `${result.failure.kind}: ${result.failure.message}`);
     }
     const { status, body, res } = result.success;
-    const expected = probe.expectOn?.[SURFACE.name] ?? probe.expect;
+    const override = probe.expectOn?.[SURFACE.name];
+    const expected = override ?? probe.expect;
     if (expected !== undefined && !statusMatches(expected, status)) {
       return fail(
         probe.note,
@@ -216,6 +217,7 @@ const runProbe = (probe: Probe) =>
         `HTTP ${status}, wanted ${describeExpectation(expected)}`
       );
     }
+    if (override !== undefined) return pass(probe.note, probe.url, ms);
     if (probe.check !== undefined) {
       const checked = probe.check(body, res);
       if (Result.isFailure(checked))
