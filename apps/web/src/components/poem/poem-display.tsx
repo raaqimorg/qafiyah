@@ -33,7 +33,7 @@ import { stripDiacritics } from '@/lib/arabic';
 import { cn } from '@/lib/class-names';
 import { pathForLocale } from '@/lib/i18n/locales';
 import { MessagesProvider, useMessages } from '@/lib/i18n/messages-context';
-import { buildHighlightRegex, highlightSegments, parseHighlightTerms } from '@/lib/poems/highlight';
+import { buildHighlightRegex, highlightSegments, parseHighlightWords } from '@/lib/poems/highlight';
 import { HURR_POEM_TYPE_SLUG, TWO_PART_POEM_TYPES } from '@/lib/poems/poem-layout';
 import { POEM_SCALE } from '@/lib/poems/poem-scale';
 import { formatSelectedVerses, formatPoemText } from '@/lib/poems/poem-text';
@@ -51,25 +51,25 @@ const SHARE_BUTTON_DELAY_MILLISECONDS = 300;
 const VERSE_GAP = 'gap-verse-gap sm:gap-verse-gap-wide';
 const PART_GAP = 'gap-part-gap sm:gap-part-gap-wide';
 
-function useHighlightTerms(): readonly string[] {
-  const [terms, setTerms] = useState<readonly string[]>([]);
+function useHighlightWords(): readonly string[] {
+  const [words, setWords] = useState<readonly string[]>([]);
 
   useEffect(() => {
-    const parsed = parseHighlightTerms(window.location.hash);
+    const parsed = parseHighlightWords(window.location.hash);
     // oxlint-disable-next-line react/set-state-in-effect
-    if (parsed.length > 0) setTerms(parsed);
+    if (parsed.length > 0) setWords(parsed);
   }, []);
 
   useEffect(() => {
-    if (terms.length === 0) return;
+    if (words.length === 0) return;
     requestAnimationFrame(() => {
       const el = document.querySelector('[data-highlight]');
       const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
       el?.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'center' });
     });
-  }, [terms]);
+  }, [words]);
 
-  return terms;
+  return words;
 }
 
 function highlightVerse(text: string, regex: RegExp): ReactNode {
@@ -209,13 +209,13 @@ function PoemBody({
         : verses.map((verse) => verse.map((part) => stripDiacritics(part))),
     [verses, areDiacriticsShown]
   );
-  const highlightTerms = useHighlightTerms();
+  const highlightWords = useHighlightWords();
   const highlightRegex = useMemo(
     () =>
       buildHighlightRegex(
-        areDiacriticsShown ? highlightTerms : highlightTerms.map((term) => stripDiacritics(term))
+        areDiacriticsShown ? highlightWords : highlightWords.map((word) => stripDiacritics(word))
       ),
-    [highlightTerms, areDiacriticsShown]
+    [highlightWords, areDiacriticsShown]
   );
   const columnStyle: CSSProperties & Record<'--poem-scale' | '--poem-spacing', number> = {
     '--poem-scale': fontScale,

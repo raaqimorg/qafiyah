@@ -12,7 +12,7 @@ describe('Footer', () => {
     expect(html).toMatch(/<nav[^>]*aria-label="[^"]+"/);
   });
 
-  it('puts the theme and the links behind one More menu button', () => {
+  it('puts the color scheme and the links behind one More menu button', () => {
     const html = renderToStaticMarkup(<Footer locale="en" />);
     const buttons = [
       ...html.matchAll(/<button[^>]*aria-haspopup="(?:menu|dialog)"[^>]*>[\s\S]*?<\/button>/g),
@@ -57,9 +57,8 @@ describe('Footer', () => {
 
   it('starts the menu with the color scheme as one segmented choice, then the links', () => {
     const html = renderToStaticMarkup(<Footer locale="en" />);
-    const picker = /<div[^>]*role="radiogroup"[^>]*aria-label="Theme"[^>]*>([\s\S]*?)<\/div>/.exec(
-      html
-    );
+    const picker =
+      /<div[^>]*role="radiogroup"[^>]*aria-label="Appearance"[^>]*>([\s\S]*?)<\/div>/.exec(html);
     const radios = [
       ...(picker?.[1] ?? '').matchAll(/<button[^>]*role="radio"[^>]*>([^<]+)<\/button>/g),
     ];

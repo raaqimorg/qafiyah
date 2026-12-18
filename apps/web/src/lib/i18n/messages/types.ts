@@ -210,7 +210,7 @@ export type TermPageMessages = {
 };
 
 export type FeelingsMessages = {
-  readonly tree: string;
+  readonly wheel: string;
   readonly indexTitle: string;
   readonly indexDescription: string;
   readonly indexJsonLdDescription: string;

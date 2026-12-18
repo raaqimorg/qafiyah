@@ -27,7 +27,8 @@ import { SETTINGS_STORAGE_KEY } from '@/lib/settings/settings-schema';
   };
 
   const readColorScheme = () => {
-    const colorScheme = readStored()?.theme;
+    const stored = readStored();
+    const colorScheme = stored?.v >= 2 ? stored.colorScheme : stored?.theme;
     return colorScheme === 'dark' || colorScheme === 'light' ? colorScheme : 'system';
   };
 

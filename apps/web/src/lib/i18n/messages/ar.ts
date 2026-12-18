@@ -158,7 +158,7 @@ const taxonomies = {
 } as const satisfies Readonly<Record<BrowsableTaxonomy, TermPageMessages>>;
 
 const feelings = {
-  tree: 'شجرة المشاعر',
+  wheel: 'شجرة المشاعر',
   indexTitle: 'شجرة المشاعر في الشعر العربي',
   indexDescription:
     'لا تعرف كيف تعبر عن شعورك؟ اختر ما يقرب منه في شجرة المشاعر، واقرأ من الشعر ما يشبهه.',

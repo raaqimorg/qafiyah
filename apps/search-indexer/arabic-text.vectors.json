@@ -114,7 +114,7 @@
     "foldForSort": "ابج"
   },
   {
-    "note": "U+061A is tashkeel, U+061B is not",
+    "note": "U+061A is a diacritic, U+061B is not",
     "input": "اؚب؛ج",
     "stripDiacritics": "اب؛ج",
     "foldForSort": "اب؛ج"

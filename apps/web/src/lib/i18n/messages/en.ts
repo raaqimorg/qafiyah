@@ -116,7 +116,7 @@ const taxonomies = {
 } as const satisfies Readonly<Record<BrowsableTaxonomy, TermPageMessages>>;
 
 const feelings = {
-  tree: 'Feelings wheel',
+  wheel: 'Feelings wheel',
   indexTitle: 'Feelings wheel of Arabic poetry',
   indexDescription:
     'Not sure how to put a feeling into words? Pick the nearest one on the feelings wheel and read the poetry that matches it.',
@@ -371,7 +371,7 @@ export const en = {
     footer: {
       label: 'Site links',
       more: 'More',
-      colorScheme: 'Theme',
+      colorScheme: 'Appearance',
       colorSchemeSystem: 'System',
       colorSchemeLight: 'Light',
       colorSchemeDark: 'Dark',

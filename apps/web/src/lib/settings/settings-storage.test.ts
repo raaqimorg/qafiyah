@@ -36,7 +36,7 @@ describe('safeGet and safeSet', () => {
 describe('readStoredSettings', () => {
   it('round-trips through the storage keys', () => {
     const s = memory({
-      [SETTINGS_STORAGE_KEY]: JSON.stringify({ v: 1, theme: 'dark' }),
+      [SETTINGS_STORAGE_KEY]: JSON.stringify({ v: 2, colorScheme: 'dark' }),
     });
     expect(readStoredSettings(s)).toEqual({ colorScheme: 'dark' });
   });

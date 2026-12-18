@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 function storageWith(colorScheme: string | null): Pick<Storage, 'getItem' | 'setItem'> {
   const values = new Map<string, string>();
   if (colorScheme !== null) {
-    values.set('qafiyah:settings', JSON.stringify({ v: 1, theme: colorScheme }));
+    values.set('qafiyah:settings', JSON.stringify({ v: 2, colorScheme: colorScheme }));
   }
   return {
     getItem: (key) => values.get(key) ?? null,
