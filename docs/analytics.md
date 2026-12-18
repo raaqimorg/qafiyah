@@ -7,7 +7,7 @@ The website measures use with Google Analytics 4 (property stream `qafiyah`, mea
 - The head sets Consent Mode defaults before the tag loads: analytics cookies denied in the EU (with its territories that have their own country code, such as Réunion and Åland), the UK, Iceland, Liechtenstein, Norway, and Switzerland (`lib/analytics/consent.ts`), and granted elsewhere. Ad storage, ad user data, and ad personalization are denied everywhere.
 - Visitors from those countries see a banner. `/api/consent` reads `CF-IPCountry` and answers `no-store`. A saved choice (`localStorage`, `qafiyah:analytics-consent`) updates consent before the first page view. The answer from `/api/consent` is kept for the browser session (`sessionStorage`, `qafiyah:consent-required`), so a visitor asks once a visit, and asks again on the next visit, from wherever they are then. A failed check shows no banner, and the region default keeps analytics cookies denied.
 - Allow and Don't allow have the same style, so refusing is as easy as allowing. Allow sits on the right in both languages.
-- "Cookie settings" in the More menu opens the banner again. Choosing Don't allow there also deletes the `_ga` cookies that an earlier Allow left.
+- "Cookie settings" in the More menu opens the banner again. The menu shows it only when this visit's `/api/consent` answer says consent is required, so other visitors never see it. Choosing Don't allow there also deletes the `_ga` cookies that an earlier Allow left.
 - Until a visitor allows cookies, GA4 receives cookieless pings and models them.
 
 ## Events
