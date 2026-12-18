@@ -1,6 +1,6 @@
 # {NAME} API
 
-> {NAME} is an open-source project dedicated to the Arabic language, making its poetic heritage freely accessible to researchers, developers, and poetry lovers alike. This is its public, read-only API: an open catalog of Arabic poetry from the pre-Islamic era to the present, as JSON over HTTPS.
+> {NAME} is a catalog of Arabic poetry, from the pre-Islamic era to the present, to read and search. This is its public, read-only API, as JSON over HTTPS.
 
 Base URL: {API_V1_URL}
 

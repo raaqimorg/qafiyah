@@ -87,11 +87,11 @@ describe('Footer', () => {
     expect(ar).toContain('<span>تغيير اللغة</span>');
   });
 
-  it('ends the menu with a Cookie settings button that reopens the consent choice', () => {
+  it('hides Cookie settings until the visit is known to need consent', () => {
     const html = renderToStaticMarkup(<Footer locale="en" />);
-    expect(html).toMatch(
-      /href="\/en\/terms"[\s\S]*?<\/ul><\/div><button type="button"[^>]*><svg[\s\S]*?<\/svg><span>Cookie settings<\/span><\/button><\/nav>/
-    );
+    expect(html).not.toContain('Cookie settings');
+    const source = readFileSync(fileURLToPath(new URL('./footer.tsx', import.meta.url)), 'utf8');
+    expect(source).toContain('setIsConsentRequired(readConsentRequired() === true)');
   });
 
   it('offers no language when the page has no translation', () => {

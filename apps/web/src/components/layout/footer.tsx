@@ -18,7 +18,7 @@ import { Icon, type IconGlyphProps } from '@/components/ui/icon';
 import { NEW_TAB_LINK } from '@/components/ui/new-tab';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { textLinkVariants } from '@/components/ui/text-link';
-import { openConsentBanner } from '@/lib/analytics/consent-choice';
+import { openConsentBanner, readConsentRequired } from '@/lib/analytics/consent-choice';
 import { trackEvent } from '@/lib/analytics/track-event';
 import { cn } from '@/lib/class-names';
 import { pathForLocale } from '@/lib/i18n/locales';
@@ -227,11 +227,15 @@ function FooterMenu({
   const footer = messagesFor(locale).layout.footer;
   const [colorScheme, setColorSchemeState] = useState<ColorScheme>('system');
   const [isOpen, setIsOpen] = useState(false);
+  const [isConsentRequired, setIsConsentRequired] = useState(false);
   return (
     <Popover
       open={isOpen}
       onOpenChange={(open) => {
-        if (open) setColorSchemeState(getSettings().colorScheme);
+        if (open) {
+          setColorSchemeState(getSettings().colorScheme);
+          setIsConsentRequired(readConsentRequired() === true);
+        }
         setIsOpen(open);
       }}
     >
@@ -263,18 +267,20 @@ function FooterMenu({
         </div>
         <nav aria-label={footer.label} className="mt-1 border-t border-border pt-1">
           <FooterLinkList links={links} />
-          <button
-            type="button"
-            className={MENU_ROW}
-            onClick={() => {
-              setIsOpen(false);
-              trackEvent('menu_link_click', { link_group: 'legal', link_url: 'cookie-settings' });
-              openConsentBanner();
-            }}
-          >
-            <Icon icon={Cookie} size="sm" />
-            <span>{footer.cookieSettings}</span>
-          </button>
+          {isConsentRequired && (
+            <button
+              type="button"
+              className={MENU_ROW}
+              onClick={() => {
+                setIsOpen(false);
+                trackEvent('menu_link_click', { link_group: 'legal', link_url: 'cookie-settings' });
+                openConsentBanner();
+              }}
+            >
+              <Icon icon={Cookie} size="sm" />
+              <span>{footer.cookieSettings}</span>
+            </button>
+          )}
         </nav>
       </PopoverContent>
     </Popover>

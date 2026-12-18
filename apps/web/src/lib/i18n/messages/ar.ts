@@ -64,18 +64,18 @@ const layout = {
     developers: 'للمطورين',
     privacy: 'الخصوصية',
     terms: 'الشروط',
-    cookieSettings: 'ملفات تعريف الارتباط',
+    cookieSettings: 'ملفات الارتباط',
   },
   consent: {
-    label: 'ملفات تعريف الارتباط',
-    text: 'نستخدم أداة Google Analytics لنعرف كيف يستخدم الموقع. هل تسمح لها بحفظ ملفات تعريف الارتباط في متصفحك؟',
+    label: 'ملفات الارتباط',
+    text: 'نستخدم أداة Google Analytics لنعرف كيف يستخدم الموقع. هل تسمح لها بحفظ ملفات الارتباط في متصفحك؟',
     privacy: 'سياسة الخصوصية',
     accept: 'أسمح',
     decline: 'لا أسمح',
   },
 } as const satisfies LayoutMessages;
 
-const ARCHIVE_TAIL = 'ضمن أرشيف قافية الشامل للشعر العربي.';
+const CATALOG_TAIL = 'ضمن فهرس قافية الشامل للشعر العربي.';
 
 const poetsPart = (poets: readonly string[]) =>
   poets.length > 0 ? `، من شعرائه ${poets.join(' و')}` : '';
@@ -86,7 +86,7 @@ const taxonomies = {
   meters: {
     titleLead: (name) => `بحر ${name}: قصائده وشعراؤه`,
     description: (name, poemCountLabel, poets) =>
-      `تصفح ${poemCountLabel} على بحر ${name} على ${SITE_NAME_AR}${poetsPart(poets)}، ${ARCHIVE_TAIL}`,
+      `تصفح ${poemCountLabel} على بحر ${name} على ${SITE_NAME_AR}${poetsPart(poets)}، ${CATALOG_TAIL}`,
     jsonLdName: (name) => `قصائد بحر ${name}`,
     jsonLdDescriptionLead: (name) => `مجموعة قصائد على بحر ${name}`,
     heading: (name, poemCountLabel) => `قصائد بحر ${name} (${poemCountLabel})`,
@@ -107,7 +107,7 @@ const taxonomies = {
   rhymes: {
     titleLead: (name) => `قصائد على روي ${name}`,
     description: (name, poemCountLabel, _poets, example) =>
-      `تصفح ${poemCountLabel} قافيتها ${name} على ${SITE_NAME_AR}${examplePart(example)}، ${ARCHIVE_TAIL}`,
+      `تصفح ${poemCountLabel} قافيتها ${name} على ${SITE_NAME_AR}${examplePart(example)}، ${CATALOG_TAIL}`,
     jsonLdName: (name) => `قصائد قافية ${name}`,
     jsonLdDescriptionLead: (name) => `مجموعة قصائد على قافية ${name}`,
     heading: (name, poemCountLabel) => `${name} (${poemCountLabel})`,
@@ -124,7 +124,7 @@ const taxonomies = {
   themes: {
     titleLead: (name) => `شعر ${name}`,
     description: (name, poemCountLabel, poets) =>
-      `تصفح ${poemCountLabel} في غرض ${name} على ${SITE_NAME_AR}${poetsPart(poets)}، ${ARCHIVE_TAIL}`,
+      `تصفح ${poemCountLabel} في غرض ${name} على ${SITE_NAME_AR}${poetsPart(poets)}، ${CATALOG_TAIL}`,
     jsonLdName: (name) => `قصائد غرض ${name}`,
     jsonLdDescriptionLead: (name) => `مجموعة قصائد من غرض ${name}`,
     heading: (name, poemCountLabel) => `قصائد ${name} (${poemCountLabel})`,
@@ -141,7 +141,7 @@ const taxonomies = {
   collections: {
     titleLead: (name) => `ديوان ${name}`,
     description: (name, poemCountLabel, _poets, example) =>
-      `تصفح ${poemCountLabel} في ديوان ${name} على ${SITE_NAME_AR}${examplePart(example)}، ${ARCHIVE_TAIL}`,
+      `تصفح ${poemCountLabel} في ديوان ${name} على ${SITE_NAME_AR}${examplePart(example)}، ${CATALOG_TAIL}`,
     jsonLdName: (name) => `قصائد ديوان ${name}`,
     jsonLdDescriptionLead: (name) => `مجموعة قصائد من ديوان ${name}`,
     heading: (name, poemCountLabel) => `قصائد ${name} (${poemCountLabel})`,
@@ -168,7 +168,7 @@ const feelings = {
   description: (feeling, verseCountLabel, poets) =>
     `تصفح ${verseCountLabel} في ${feeling} من الشعر الجاهلي إلى الأندلسي${
       poets.length === 0 ? '' : `، من شعرائها ${poets.join(' و')}`
-    }، ضمن أرشيف ${SITE_NAME_AR} الشامل للشعر العربي.`,
+    }، ضمن فهرس ${SITE_NAME_AR} الشامل للشعر العربي.`,
 } as const satisfies FeelingsMessages;
 
 const wordEndings = {
@@ -212,7 +212,8 @@ const searchResults = {
 const pages = {
   about: {
     title: 'من نحن',
-    description: 'قافية موقع لقراءة الشعر العربي والبحث فيه، وهي أحد مشاريع راقم.',
+    description:
+      'قافية فهرس للشعر العربي من العصر الجاهلي إلى اليوم، للقراءة والبحث، وهي أحد مشاريع راقم.',
   },
   privacy: {
     title: 'سياسة الخصوصية',

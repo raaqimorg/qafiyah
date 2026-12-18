@@ -1,14 +1,14 @@
 <h1 align="center">Qafiyah <sub dir="rtl">قافية</sub></h1>
 
-<p align="center" dir="rtl"><b>مرجع الشعر العربي</b></p>
-<p align="center">The Arabic poetry reference</p>
+<p align="center" dir="rtl"><b>فهرس الشعر العربي</b></p>
+<p align="center">The Arabic poetry catalog</p>
 
 <p align="center">
   <a href="https://github.com/raaqimorg/qafiyah/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/raaqimorg/qafiyah/actions/workflows/ci.yml/badge.svg"></a>
   <a href="LICENSE"><img alt="Code: MIT" src="https://img.shields.io/badge/code-MIT-blue.svg"></a>
 </p>
 
-Qafiyah is an open-source reference for Arabic poetry. Search every verse for a word or a phrase, or browse by poet, meter, rhyme, era, and theme. The code, a free JSON API, and an MCP server for AI assistants are all public. Use it at [qafiyah.com](https://qafiyah.com).
+Qafiyah is a catalog of Arabic poetry, from the pre-Islamic era to the present, to read and search. Search every verse for a word or a phrase, or browse by poet, meter, rhyme, era, and theme. The code is open source, and a free JSON API and an MCP server for AI assistants are public. Use it at [qafiyah.com](https://qafiyah.com).
 
 |   Poems |    Verses |  Poets | Meters | Rhymes | Eras | Themes | Collections |
 | ------: | --------: | -----: | -----: | -----: | ---: | -----: | ----------: |

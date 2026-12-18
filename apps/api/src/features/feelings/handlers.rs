@@ -35,6 +35,7 @@ async fn get_feeling(
     path = "/feelings",
     tag = "feelings",
     operation_id = "feelings.list",
+    summary = "List feelings",
     description = "The feelings of the Feelings Wheel in Arabic that have verses, as a flat list in tree order: each core feeling, then its children, each followed by its own children. Each item counts the verses of its whole branch.",
     params(LocaleParams),
     responses(
@@ -66,6 +67,7 @@ pub(crate) async fn list(
     path = "/feelings/{slug}",
     tag = "feelings",
     operation_id = "feelings.get",
+    summary = "Get a feeling",
     description = "A feeling by slug, with the count of verses in its whole branch. A feeling with no verses is not found.",
     params(
         ("slug" = String, Path, description = "The feeling's `slug`, from its list.", pattern = "^[a-z][a-z-]*$", example = "alhuzn"),
@@ -97,6 +99,7 @@ pub(crate) async fn get(
     path = "/feelings/{slug}/verses",
     tag = "feelings",
     operation_id = "feelings.listVerses",
+    summary = "List a feeling's verses",
     description = "A page of 30 classical verses that express the feeling or a feeling below it, the strongest first. Each verse appears once and names its strongest feeling in the branch. Pass the page's `nextCursor` or `previousCursor` as `cursor` for the page after or before it.",
     params(
         ("slug" = String, Path, description = "The feeling's `slug`, from its list.", pattern = "^[a-z][a-z-]*$", example = "alhuzn"),

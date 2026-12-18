@@ -65,7 +65,7 @@ describe('buildTaxonomyTermView', () => {
 
     expect(layout.title).toBe('بحر الطويل: قصائده وشعراؤه | قافية');
     expect(layout.description).toBe(
-      'تصفح ١٢ قصيدة على بحر الطويل على قافية، من شعرائه المتنبي، ضمن أرشيف قافية الشامل للشعر العربي.'
+      'تصفح ١٢ قصيدة على بحر الطويل على قافية، من شعرائه المتنبي، ضمن فهرس قافية الشامل للشعر العربي.'
     );
     expect(layout.canonical).toBe('/meters/altaweel');
     expect((layout.jsonLd[0] as { name: string }).name).toBe('قصائد بحر الطويل');

@@ -33,6 +33,7 @@ async fn get_word_ending_summary(
     path = "/word-endings",
     tag = "word-endings",
     operation_id = "wordEndings.list",
+    summary = "List word endings",
     description = "The one-letter word endings of the words in the catalog's poems, most words first. Each word ending leads to the longer word endings inside it.",
     params(LocaleParams),
     responses(
@@ -65,6 +66,7 @@ pub(crate) async fn list(
     path = "/word-endings/slugs",
     tag = "word-endings",
     operation_id = "wordEndings.listSlugs",
+    summary = "List word-ending slugs",
     description = "The slug of every word ending of one to four letters that has a page, in the order of the word endings.",
     responses(
         (status = 200, description = "Every word ending slug.", body = ListResponse<WordEndingSitemapEntry>),
@@ -93,6 +95,7 @@ pub(crate) async fn list_slugs(
     path = "/word-endings/{slug}",
     tag = "word-endings",
     operation_id = "wordEndings.get",
+    summary = "Get a word ending",
     description = "A word ending by slug, with its word count, the shorter word endings inside it, and the longer word endings that have a page. A word ending with fewer than 10 words is not found.",
     params(
         ("slug" = String, Path, description = "The word ending's `slug`, from a list or another word ending.", pattern = "^[a-zA-Z]{4}$", example = "zHmY"),
@@ -131,6 +134,7 @@ pub(crate) async fn get(
     path = "/word-endings/{slug}/words",
     tag = "word-endings",
     operation_id = "wordEndings.listWords",
+    summary = "List a word ending's words",
     description = "A page of 100 words that end with the word ending. The words that end a verse most often come first, then the words used most. Pass the page's `nextCursor` or `previousCursor` as `cursor` for the page after or before it.",
     params(
         ("slug" = String, Path, description = "The word ending's `slug`, from a list or another word ending.", pattern = "^[a-zA-Z]{4}$", example = "zHmY"),
