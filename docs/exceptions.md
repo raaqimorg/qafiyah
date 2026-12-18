@@ -68,7 +68,7 @@ These departures are not approved yet. A full scan found them on 2026-09-24. The
 
 ### The `web` service runs two processes and is also the API's public ingress
 
-- **What:** the web image runs nginx and Bun side by side under a shell loop that polls every 5 seconds. That nginx also carries the `api.qafiyah.com` server block (routing, the `/account` 404, and the API CSP), and the `mcp.qafiyah.com` server block (only `/mcp`, with its own request rate and connection limits).
+- **What:** the web image runs nginx and Bun side by side under a shell loop that polls every 5 seconds. That nginx also carries the `api.qafiyah.com` server block (routing, the `/account` 404, and the API CSP), and the `mcp.qafiyah.com` server block (`/mcp` with its own request rate and connection limits, plus `/robots.txt` and `/llms.txt`).
 - **Where:** `apps/web/Dockerfile`, `apps/web/docker-entrypoint.sh`, `apps/web/nginx.conf`, `apps/web/nginx-csp-api.conf`, `docker-compose.yml` (`web` networks and `depends_on`), `docs/deployment/architecture.md`, `docs/topology.md`
 - **Why it's unusual:** requests pass through Cloudflare, the gateway nginx, the website's nginx, then Bun or the API. A change to the proxy behavior of the API needs a new web image. A crash of the Astro process also takes `api.qafiyah.com` and `mcp.qafiyah.com` down. The `while kill -0 ...; sleep 5` loop is a homemade supervisor. `web` also waits for `db` (`depends_on`), but it never talks to Postgres.
 - **Normal approach:** one process for each container. Route each hostname to its own service at the existing gateway (or with cloudflared ingress rules), and remove the `db` dependency of `web`.

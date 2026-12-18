@@ -30,7 +30,7 @@ The metrics in `apps/observability` hold the latency and the request count of ev
 The MCP server is Rust, axum, and rmcp (`apps/mcp/Dockerfile`), in an alpine image. It runs as a **non-root** user (`mcp`), with `tini` as PID 1, on a read-only root file system.
 
 - Its environment is the `mcp` service block in `docker-compose.yml`. It refuses to start in production without `STATIC_API_KEY_MCP`, `TRUSTED_PROXIES`, or `MCP_ALLOWED_HOSTS`.
-- The website's nginx serves `mcp.qafiyah.com`, and passes `/mcp` to `mcp-backend:8788` on the `backend` network. It limits each address to 600 requests a minute, and a request body to 64 KB.
+- The website's nginx serves `mcp.qafiyah.com`, and passes `/mcp`, `/robots.txt`, and `/llms.txt` to `mcp-backend:8788` on the `backend` network. It limits each address to 600 requests a minute, and a request body to 64 KB.
 - The MCP server calls the API at `api-backend:8787`, with `STATIC_API_KEY_MCP`. Its calls have their own limits (`docs/deployment/environments.md`, "Static API keys").
 - The healthcheck calls `GET /healthz`. Prometheus reads its metrics on port 9464, on the `metrics` network.
 

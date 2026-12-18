@@ -1,0 +1,14 @@
+# {NAME} MCP server robots.txt
+#
+# Qafiyah (qafiyah.com) is a catalog of Arabic poetry, from the pre-Islamic era
+# to the present, to read and search: more than 330,000 poems by more than
+# 17,000 poets, free to read.
+#
+# This host serves only the MCP endpoint for AI assistants. Crawl the website.
+#
+# LLMs:     {MCP}/llms.txt
+# Website:  {SITE}
+
+User-agent: *
+Allow: /llms.txt
+Disallow: /

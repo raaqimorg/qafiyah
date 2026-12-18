@@ -1,6 +1,6 @@
 # Identity
 
-These are the official facts about Qafiyah: its name, description, organization, and links. This page is the single source of truth for anyone, human or AI, who refers to the project. For a fuller overview of the project, see `README.md`. For the machine-readable site indexes, see `well-known/llms.web.md` and `well-known/llms.api.md`.
+These are the official facts about Qafiyah: its name, description, organization, and links. This page is the single source of truth for anyone, human or AI, who refers to the project. For a fuller overview of the project, see `README.md`. For the machine-readable site indexes, see `well-known/llms.web.md`, `well-known/llms.api.md`, and `well-known/llms.mcp.md`.
 
 ## Name
 
