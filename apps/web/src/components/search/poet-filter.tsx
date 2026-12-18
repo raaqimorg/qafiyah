@@ -32,12 +32,14 @@ async function searchPoets(query: string, locale: Locale): Promise<readonly Poet
   return data.poets?.data ?? [];
 }
 
-async function findPoetName(slug: string, locale: Locale): Promise<string | null> {
+type PoetName = { readonly slug: string; readonly name: string | null };
+
+async function findPoetName(slug: string, locale: Locale): Promise<PoetName> {
   const { data, response } = await apiBrowser.GET('/poems', {
     params: { query: { poet: [slug], ...localeParam(locale) } },
   });
   if (data === undefined) throw new Error(`poet name request failed with HTTP ${response.status}`);
-  return data.data[0]?.poet.name ?? null;
+  return { slug, name: data.data[0]?.poet.name ?? null };
 }
 
 const poetNameKey = (slug: string, locale: Locale) =>
@@ -46,6 +48,14 @@ const poetNameKey = (slug: string, locale: Locale) =>
 export function parsePoetSlugs(raw: string): string[] {
   const valid = splitCsvSlugs(raw).filter((slug) => v.is(poetSlugSchema, slug));
   return [...new Set(valid)].slice(0, MAX_POETS);
+}
+
+function namesBySlug(results: readonly { readonly data?: PoetName | undefined }[]) {
+  return new Map(
+    results.flatMap(({ data }) =>
+      data?.name === undefined || data.name === null ? [] : [[data.slug, data.name] as const]
+    )
+  );
 }
 
 export function usePoetNames(
@@ -59,13 +69,7 @@ export function usePoetNames(
       staleTime: Infinity,
       refetchOnWindowFocus: false,
     })),
-    combine: (results) =>
-      new Map(
-        slugs.flatMap((slug, index) => {
-          const name = results[index]?.data;
-          return typeof name === 'string' ? [[slug, name] as const] : [];
-        })
-      ),
+    combine: namesBySlug,
   });
 }
 
@@ -118,7 +122,7 @@ export function PoetSelect({ label, value, names, onChange }: Props) {
   };
 
   const toggle = (slug: string, name?: string) => {
-    if (name !== undefined) queryClient.setQueryData(poetNameKey(slug, locale), name);
+    if (name !== undefined) queryClient.setQueryData(poetNameKey(slug, locale), { slug, name });
     onChange(toggleOption(value, slug));
   };
 

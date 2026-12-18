@@ -136,7 +136,7 @@ export function useSearch() {
     selectedPoemTypes.length > 0 ||
     selectedCollections.length > 0 ||
     selectedPoets.length > 0;
-  const hasPoetFilters = selectedEras.length > 0;
+  const hasPoetSectionFilters = selectedEras.length > 0;
   const hasCommittedQuery = query.trim().length > 0;
 
   const homeTitle = useRef<string | null>(null);
@@ -148,7 +148,9 @@ export function useSearch() {
   const committedQueryIsValid = query === '' || queryInputError(query, messages) === null;
   const canSearchPoems = committedQueryIsValid && (hasCommittedQuery || hasFilters);
   const canSearchPoets =
-    committedQueryIsValid && selectedPoets.length === 0 && (hasCommittedQuery || hasPoetFilters);
+    committedQueryIsValid &&
+    selectedPoets.length === 0 &&
+    (hasCommittedQuery || hasPoetSectionFilters);
 
   const searchInput = (
     section: SearchInput['section'],

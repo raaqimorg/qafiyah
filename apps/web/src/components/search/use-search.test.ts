@@ -14,7 +14,7 @@ describe('useSearch', () => {
       /const canSearchPoems = committedQueryIsValid && \(hasCommittedQuery \|\| hasFilters\);/
     );
     expect(source).toMatch(
-      /const canSearchPoets =\s*committedQueryIsValid && selectedPoets\.length === 0 && \(hasCommittedQuery \|\| hasPoetFilters\);/
+      /const canSearchPoets =\s*committedQueryIsValid &&\s*selectedPoets\.length === 0 &&\s*\(hasCommittedQuery \|\| hasPoetSectionFilters\);/
     );
   });
 
