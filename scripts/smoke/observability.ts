@@ -69,7 +69,7 @@ const LokiBody = Schema.Struct({
       result: Schema.Array(
         Schema.Struct({
           metric: Schema.optionalKey(Labels),
-          values: Schema.optionalKey(Schema.Array(Schema.Tuple([Schema.String, Schema.String]))),
+          values: Schema.optionalKey(Schema.Array(Schema.Tuple([Schema.Number, Schema.String]))),
         })
       ),
     })
@@ -196,8 +196,8 @@ const lokiQuery = (grafana: Grafana, expr: string) =>
       } satisfies QueryResult;
     }
     const vector = (body.data?.result ?? []).map((series) => {
-      const last = series.values?.at(-1) ?? [String(nowMs / 1000), '0'];
-      return { metric: series.metric ?? {}, value: [Number(last[0]), last[1]] as const };
+      const last = series.values?.at(-1) ?? [nowMs / 1000, '0'];
+      return { metric: series.metric ?? {}, value: [last[0], last[1]] as const };
     });
     return { vector, error: null } satisfies QueryResult;
   });
