@@ -10,12 +10,6 @@ export const isStatus = (wanted: number): Check => ({
       : Result.fail(`expected ${wanted}, got ${res.status}`),
 });
 
-export const isHealthy: Check = {
-  name: 'non-5xx',
-  run: (_body, res) =>
-    res.status < 500 ? Result.succeed(undefined) : Result.fail(`got ${res.status}`),
-};
-
 export const isNoStore: Check = {
   name: 'cache-control no-store',
   run: (_body, res) => {

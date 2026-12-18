@@ -13,6 +13,14 @@ export const healthProbes: readonly Probe[] = [
     surfaces: ALL_SURFACES,
   },
   {
+    url: `${API}/`,
+    note: 'the api host root redirects to the docs',
+    host: 'api',
+    redirect: 'manual',
+    checks: [isStatus(302)],
+    surfaces: ALL_SURFACES,
+  },
+  {
     url: `${WEB}/healthz`,
     note: 'web healthz through nginx',
     host: 'web',

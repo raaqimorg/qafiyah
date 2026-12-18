@@ -104,6 +104,8 @@ Back on the dev machine, `check_public_health` (`scripts/lib/remote.sh`) does a 
 - These checks, like the gateway smoke gate, use a path that reaches the API and Postgres. The gateway image answers `/healthz` itself for every host, so a `/healthz` check would pass with `web` or `api` down.
 - The live random poem is `no-store`, so no cache can answer it either.
 
+Last, the deploy runs `bun run smoke:prod`: every smoke probe through Cloudflare, one request at a time, and the OpenAPI conformance run. The deploy is already recorded in `refs/deployed` by then, so a failure here means the new code is live and a probe found a problem. Fix it forward, or deploy the previous commit.
+
 After that, the script removes the app images that no container uses and that are older than a week. Images of the last week stay, so a rollback to a recent commit pulls nothing. It then prints a one-line summary of what else can be removed. This is the **only** thing that a deploy ever deletes. It never deletes images in use, containers, or named volumes, and it never touches the database or the search index. To remove the rest by hand, run `docker system prune`, which also keeps the volumes. It also removes stopped containers, including the finished one-shot jobs.
 
 **Zero downtime.** The `rollout()` helper in `scripts/lib/rollout.sh` needs no plugin. `bun run deploy` rolls `api`, `mcp`, and `web` with it, and `bun run db:reseed` rolls `api` and `web` after its database swap. It works like this:

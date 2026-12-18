@@ -167,6 +167,7 @@ TLS ends at Cloudflare. So the configuration is plain HTTP by design, and `$sche
 
 - The redirect from www to the apex is its own `server` block, with `https://qafiyah.com` written into it.
 - Redirects on the same host (trailing slashes) stay relative (`absolute_redirect off`). So the browser keeps https, and never sees an `http://` Location or the internal port `:8080`.
+- Pages take only `GET` and `HEAD`. `OPTIONS` gets 204, and any other method gets 405, both with `Allow: GET, HEAD, OPTIONS`. The rule is in the page locations only. `/account`, `/auth/`, and `/api/` have their own locations, so the form posts to `/account/api-keys` and `/auth/logout` still work.
 - A path with `//`, a backslash, an encoded slash or backslash, or a dot segment gets 400. nginx keys its cache and its limits on the normalized path, so it refuses any path that Astro could read differently.
 - The baseline security headers are `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, and `X-Frame-Options: DENY`.
   - They are in `apps/web/nginx-security-headers.conf`. They reach browsers unchanged only while Cloudflare's **Add security headers** Managed Transform stays off (above).

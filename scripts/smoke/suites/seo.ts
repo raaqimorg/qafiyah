@@ -1,7 +1,7 @@
 import { Result } from 'effect';
 
 import { parseJson } from '../../lib/json';
-import { WORD_ENDING_FIXTURE } from '../fixtures';
+import { FIXTURE_POET, WORD_ENDING_FIXTURE } from '../fixtures';
 import { ALL_SURFACES } from '../surfaces';
 import { WEB } from '../target';
 
@@ -16,7 +16,8 @@ const RX = {
   desc: /<meta[^>]*name=["']description["'][^>]*content=["']([^"']+)["']/i,
   canonical: /<link[^>]*rel=["']canonical["'][^>]*href=["']([^"']+)["']/i,
   hreflang:
-    /<link[^>]*rel=["']alternate["'][^>]*hreflang=["']([^"']+)["'][^>]*href=["']([^"']+)["']/i,
+    /<link[^>]*rel=["']alternate["'][^>]*hreflang=["']([^"']+)["'][^>]*href=["']([^"']+)["']/gi,
+  lang: /<html[^>]*\blang=["']([^"']+)["']/i,
   ogImage: /<meta[^>]*property=["']og:image["'][^>]*content=["']([^"']+)["']/i,
   ogType: /<meta[^>]*property=["']og:type["'][^>]*content=["']([^"']+)["']/i,
   twitterCard: /<meta[^>]*name=["']twitter:card["'][^>]*content=["']([^"']+)["']/i,
@@ -57,15 +58,20 @@ const hasCanonical: Check = {
 };
 
 const selfReferencingHreflang: Check = {
-  name: 'self-referencing hreflang',
+  name: 'self-referencing hreflang, and x-default',
   run: (body) => {
-    const hreflang = RX.hreflang.exec(body);
-    if (!hreflang) return Result.fail('missing self-referencing hreflang');
+    const lang = RX.lang.exec(body)?.[1];
     const canonicalHref = RX.canonical.exec(body)?.[1]?.trim();
-    if (hreflang[2]?.trim() !== canonicalHref) {
-      return Result.fail(`hreflang href "${hreflang[2]}" does not match canonical`);
-    }
-    return Result.succeed(undefined);
+    const alternates = new Map(
+      [...body.matchAll(RX.hreflang)].map((match) => [match[1], match[2]?.trim()] as const)
+    );
+    if (lang === undefined) return Result.fail('missing <html lang>');
+    if (!alternates.has('x-default')) return Result.fail('missing hreflang x-default');
+    const own = alternates.get(lang);
+    if (own === undefined) return Result.fail(`missing hreflang for the page's own lang ${lang}`);
+    return own === canonicalHref
+      ? Result.succeed(undefined)
+      : Result.fail(`hreflang ${lang} href "${own}" does not match canonical`);
   },
 };
 
@@ -132,25 +138,15 @@ function jsonLdHasTypes(expected: readonly string[]): Check {
   };
 }
 
-const POEM_SLUG = process.env['SEO_POEM_SLUG'];
-const ERA_SLUG = process.env['SEO_ERA_SLUG'];
-const POET_SLUG = process.env['SEO_POET_SLUG'];
+const [FIXTURE_POEM] = FIXTURE_POET.poems;
 
-const isSet = (slug: string | undefined): slug is string => slug !== undefined && slug !== '';
-
-const OPTIONAL_PAGES: readonly (readonly [
-  string | undefined,
-  (slug: string) => string,
-  readonly string[],
-])[] = [
-  [ERA_SLUG, (slug) => `/eras/${slug}`, ['CollectionPage', 'BreadcrumbList']],
-  [POET_SLUG, (slug) => `/poets/${slug}`, ['Person', 'ItemList', 'BreadcrumbList']],
-  [POEM_SLUG, (slug) => `/poems/${slug}`, ['CreativeWork', 'BreadcrumbList']],
-];
-
-const optionalPages = OPTIONAL_PAGES.flatMap(([slug, path, types]) =>
-  isSet(slug) ? [[path(slug), types] as const] : []
-);
+const TERM_PAGES = [
+  '/eras/jahili',
+  '/meters/albasit',
+  '/rhymes/meem',
+  '/themes/almutafarriqat',
+  '/collections/almuallaqat',
+] as const;
 
 const EXPECTED_JSON_LD_TYPES: Readonly<Record<string, readonly string[]>> = {
   '/': ['WebSite', 'Organization'],
@@ -162,7 +158,10 @@ const EXPECTED_JSON_LD_TYPES: Readonly<Record<string, readonly string[]>> = {
   '/about': ['Organization', 'BreadcrumbList'],
   '/developers': ['BreadcrumbList'],
   '/privacy': ['BreadcrumbList'],
-  ...Object.fromEntries(optionalPages),
+  '/terms': ['BreadcrumbList'],
+  ...Object.fromEntries(TERM_PAGES.map((path) => [path, ['CollectionPage', 'BreadcrumbList']])),
+  [`/poets/${FIXTURE_POET.slug}`]: ['Person', 'ItemList', 'BreadcrumbList'],
+  [`/poems/${FIXTURE_POEM}`]: ['CreativeWork', 'BreadcrumbList'],
 };
 
 const TWITTER_CARD = 'summary';
@@ -174,17 +173,22 @@ const paths = [
   '/rhymes',
   '/themes',
   '/collections',
+  ...TERM_PAGES,
   '/feelings',
   '/feelings/alhuzn',
   '/words',
   `/words/${WORD_ENDING_FIXTURE.slug}`,
   '/poets',
+  `/poets/${FIXTURE_POET.slug}`,
+  `/poems/${FIXTURE_POEM}`,
   '/about',
   '/developers',
   '/privacy',
+  '/terms',
   '/404',
-  ...optionalPages.map(([path]) => path),
 ];
+
+const ENGLISH_PATHS = ['', `/poems/${FIXTURE_POEM}`, `/poets/${FIXTURE_POET.slug}`, '/eras/jahili'];
 
 function checksFor(path: string): readonly Check[] {
   const is404 = path === '/404';
@@ -205,10 +209,20 @@ function checksFor(path: string): readonly Check[] {
   ];
 }
 
-export const seoProbes: readonly Probe[] = paths.map((path) => ({
-  url: `${WEB}${path}`,
-  note: `seo shape for ${path}`,
-  expect: path === '/404' ? 'not-found' : 'ok',
-  checks: checksFor(path),
-  surfaces: ALL_SURFACES,
-}));
+export const seoProbes: readonly Probe[] = [
+  ...paths.map((path): Probe => ({
+    url: `${WEB}${path}`,
+    note: `seo shape for ${path}`,
+    expect: path === '/404' ? 'not-found' : 'ok',
+    checks: checksFor(path),
+    surfaces: ALL_SURFACES,
+  })),
+  ...ENGLISH_PATHS.map((path): Probe => ({
+    url: `${WEB}/en${path}`,
+    note: `seo shape for /en${path}`,
+    expect: 'ok',
+    checks: checksFor(path === '' ? '/' : path),
+    surfaces: ALL_SURFACES,
+    locale: 'en',
+  })),
+];

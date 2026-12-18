@@ -17,3 +17,16 @@ export const headerPresent = (name: string): Check => ({
   run: (_body, res) =>
     res.headers.get(name) === null ? Result.fail(`${name} is missing`) : Result.succeed(undefined),
 });
+
+export const redirectsToPath = (path: string): Check => ({
+  name: `Location path is ${path}`,
+  run: (_body, res) => {
+    const location = res.headers.get('location');
+    if (location === null) return Result.fail('Location is missing');
+    const target = new URL(location, 'http://smoke.invalid');
+    const actual = `${target.pathname}${target.search}`;
+    return actual === path
+      ? Result.succeed(undefined)
+      : Result.fail(`Location is "${actual}", expected "${path}"`);
+  },
+});

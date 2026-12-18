@@ -61,6 +61,10 @@ prometheus.exporter.unix "host" {
 	rootfs_path    = "/host/root"
 	udev_data_path = "/host/root/run/udev/data"
 
+	filesystem {
+		mount_points_exclude = "^/(dev|proc|run/credentials/.+|sys|var/lib/docker/.+|Users|Volumes|mnt/machines|opt/orbstack-guest)($|/)"
+	}
+
 	textfile {
 		directory = "/var/lib/alloy/textfile"
 	}
