@@ -74,6 +74,8 @@ This is the frontend for the qafiyah.com Arabic poetry catalog: Astro with serve
 
 See the "Web" section of `docs/exceptions.md`.
 
+`nginx.conf` exempts a request with `X-Verified-Bot: true` from every `limit_req` of the `qafiyah.com` server. A Cloudflare Request Header Transform Rule sets that header on every request, and nginx trusts it only because the gateway listens on `127.0.0.1` behind the Cloudflare Tunnel. Never publish the gateway or the web container on a public port. See `docs/deployment/environments.md` ("Where requests are limited").
+
 ## Everything else
 
 The navigation, the footer, the PostHog setup, the generation of the sitemaps, `robots.txt`, and `llms.txt`, and the Tailwind design tokens (`styles/design-tokens.ts`) are ordinary Astro and React plumbing. Each has one file, and nothing in them is unexpected.
