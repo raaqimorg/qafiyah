@@ -12,13 +12,12 @@ Pick the part that you need:
   - a VPS deploy, and a rollback
   - a new database dump, and a reindex
   - a major Postgres version upgrade
-  - the WAF change from DetectionOnly to On
 
   The skill is manual only (`disable-model-invocation: true`), so ask for it by name or start it yourself.
 
 - **To understand how the system is built:** read `docs/deployment/architecture.md`. It covers the traffic flow through the Cloudflare Tunnel and the gateway, the container stack, the isolation of production from dev, the security posture, and what a deploy does internally.
 - **To set up or configure an environment:** read `docs/deployment/environments.md`. It covers the VPS prerequisites, the first-boot seeding, the secrets, and the environment variables that gate API keys.
-- **To work on one service:** read `docs/deployment/services.md`. It covers the API, the MCP server, the website (caching, nginx, TLS), the gateway and its WAF, and the search indexer.
+- **To work on one service:** read `docs/deployment/services.md`. It covers the API, the MCP server, the website (caching, nginx, TLS), the gateway, and the search indexer.
 - **To manage secrets, or to set up a machine that decrypts them:** read `docs/deployment/secrets.md`. It covers SOPS and age, the schema that every key must pass, and what each machine needs.
 - **When something is broken, or for an operations task:** read `docs/deployment/troubleshooting.md`. It covers common host commands, known problems, and the recovery after a major version upgrade.
 

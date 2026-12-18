@@ -38,9 +38,6 @@ are under the SIL Open Font License, version 1.1, and not under the MIT
 license. The site serves them from the @fontsource/ibm-plex-sans-arabic and
 @fontsource/source-serif-4 packages, unmodified.
 
-The gateway runs the stock owasp/modsecurity-crs nginx image, under its
-own license.
-
 crates/search/src/arabic.rs ports the Arabic normalizer and light stemmer of
 Apache Lucene (https://lucene.apache.org), under the Apache License, version
 2.0. crates/search/arabic-stopwords.txt is Lucene's Arabic stop list by Jacques

@@ -86,7 +86,7 @@ The API reads the catalog from the `qafiyah` database. It keeps users, keys, ses
 flowchart LR
     browser["Browser"] --> cf["Cloudflare<br/>cache, custom rules, rate limit"]
     client["API client / AI assistant"] --> cf
-    cf --> tunnel["cloudflared tunnel"] --> gateway["gateway<br/>nginx + ModSecurity CRS<br/>(detection only)"]
+    cf --> tunnel["cloudflared tunnel"] --> gateway["gateway<br/>nginx"]
     subgraph webc["web container"]
         wnginx["nginx<br/>routes by host, page cache"] --> astro["Astro SSR<br/>+ /api/v1 allowlist proxy"]
     end
@@ -109,17 +109,17 @@ flowchart LR
     browser -->|"page views"| ga[("Google Analytics")]
 ```
 
-| Part                                                   | Role                                                                                                                       |
-| ------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------- |
-| [`apps/web`](apps/web/AGENTS.md)                       | Server-rendered pages, with React islands for search, the poem and its toolbar, a poet's poem list, and the share button   |
-| [`apps/api`](apps/api/AGENTS.md)                       | Read-only `/v1` API with its OpenAPI contract, and the internal `/account` routes for sign-in and API keys                 |
-| [`apps/search-indexer`](apps/search-indexer/AGENTS.md) | One-shot job that builds the search index from Postgres. A deploy installs a prebuilt index from R2 instead                |
-| [`crates/search`](crates/search/AGENTS.md)             | Index schema and Arabic analysis shared by the two above                                                                   |
-| [`crates/corpus`](crates/corpus/AGENTS.md)             | Diesel schema of the corpus database, shared by the API and the indexer                                                    |
-| [`apps/mcp`](apps/mcp/AGENTS.md)                       | MCP server for AI assistants, nine read-only tools over the API                                                            |
-| [`apps/gateway`](apps/gateway/AGENTS.md)               | The gateway: nginx with ModSecurity and the OWASP rules in detection mode (it logs, it blocks nothing). Configuration only |
-| [`apps/observability`](apps/observability/AGENTS.md)   | Prometheus, Loki, Tempo, Alloy, and Grafana. Configuration only                                                            |
-| [`scripts/`](scripts/AGENTS.md)                        | Repo tooling and the CI gate, one `bun run` name per entry point                                                           |
+| Part                                                   | Role                                                                                                                     |
+| ------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------ |
+| [`apps/web`](apps/web/AGENTS.md)                       | Server-rendered pages, with React islands for search, the poem and its toolbar, a poet's poem list, and the share button |
+| [`apps/api`](apps/api/AGENTS.md)                       | Read-only `/v1` API with its OpenAPI contract, and the internal `/account` routes for sign-in and API keys               |
+| [`apps/search-indexer`](apps/search-indexer/AGENTS.md) | One-shot job that builds the search index from Postgres. A deploy installs a prebuilt index from R2 instead              |
+| [`crates/search`](crates/search/AGENTS.md)             | Index schema and Arabic analysis shared by the two above                                                                 |
+| [`crates/corpus`](crates/corpus/AGENTS.md)             | Diesel schema of the corpus database, shared by the API and the indexer                                                  |
+| [`apps/mcp`](apps/mcp/AGENTS.md)                       | MCP server for AI assistants, nine read-only tools over the API                                                          |
+| [`apps/gateway`](apps/gateway/AGENTS.md)               | The gateway: a plain nginx proxy in front of `web` that sets the client address and the request id. Configuration only   |
+| [`apps/observability`](apps/observability/AGENTS.md)   | Prometheus, Loki, Tempo, Alloy, and Grafana. Configuration only                                                          |
+| [`scripts/`](scripts/AGENTS.md)                        | Repo tooling and the CI gate, one `bun run` name per entry point                                                         |
 
 Search reads Arabic the way people type it. Search folds the hamza forms to their base letters, alif maqsura to ya, and ta marbuta to ha. Matching ignores diacritics, and the display keeps them. An exact title always ranks above scattered matches. For the full account, see [`docs/search.md`](docs/search.md).
 
