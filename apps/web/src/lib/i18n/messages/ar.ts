@@ -408,7 +408,7 @@ export const ar = {
       ].filter((detail): detail is string => detail !== undefined);
       const detailsPart = details.length === 0 ? '' : ` على ${details.join(' و')}`;
       const verses = formatArabicCount({ count: verseCount, nounForms: COUNT_NOUN_FORMS.verses });
-      const structural = `قصيدة ${title} نظمها ${poet}، ${verses}${detailsPart}.`;
+      const structural = `قصيدة ${title} كاملة، نظمها ${poet}، ${verses}${detailsPart}.`;
       return opening === '' ? structural : `${structural} مطلعها: ${opening}.`;
     },
   },

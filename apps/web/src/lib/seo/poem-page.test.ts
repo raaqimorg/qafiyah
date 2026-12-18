@@ -129,16 +129,14 @@ describe('buildPoemLayout', () => {
     expect(layout.ogTitle).toBe("Stop, my friends, and let us weep - Imru' al-Qais | Qafiyah");
   });
 
-  it('shortens a long English opening in the title on a word boundary while share cards keep it whole', () => {
+  it('fits a long English title into 60 characters on a word boundary while share cards keep it whole', () => {
     const poem = {
       ...basePoem,
       title: 'Turn me toward the ruined campsite, where the sweet-smelling trees still grow',
       poet: { name: 'Muhammad ibn Hamza', slug: 'mhmd' },
     } as Parameters<typeof buildPoemLayout>[0];
     const layout = buildPoemLayout(poem, 'brda' as Parameters<typeof buildPoemLayout>[1], [], 'en');
-    expect(layout.title).toBe(
-      'Turn me toward the ruined campsite, where… - Muhammad ibn Hamza | Qafiyah'
-    );
+    expect(layout.title).toBe('Turn me toward the ruined… - Muhammad ibn Hamza | Qafiyah');
     expect(layout.ogTitle).toBe(
       'Turn me toward the ruined campsite, where the sweet-smelling trees still grow - Muhammad ibn Hamza | Qafiyah'
     );
@@ -171,13 +169,13 @@ describe('buildPoemLayout', () => {
     const layout = buildPoemLayout(basePoem, 'brda' as Parameters<typeof buildPoemLayout>[1]);
     expect(layout.description).toContain('الطويل');
     expect(layout.description).toContain('الراء');
-    expect(layout.description).toContain('مطلعها: صدر.');
+    expect(layout.description).toContain('مطلعها: صدر - عجز.');
   });
 
   it('names the poet as the subject of نظمها, so a name like أبو الطيب keeps its form', () => {
     const poem = { ...basePoem, poet: { ...basePoem.poet, name: 'أبو الطيب' } };
     const layout = buildPoemLayout(poem, 'brda' as Parameters<typeof buildPoemLayout>[1]);
-    expect(layout.description).toContain('قصيدة البردة نظمها أبو الطيب،');
+    expect(layout.description).toContain('قصيدة البردة كاملة، نظمها أبو الطيب،');
   });
 
   it('leaves an unknown meter out of the description instead of naming it', () => {
@@ -188,9 +186,9 @@ describe('buildPoemLayout', () => {
   });
 
   it('ends the description with one period when the opening line ends in punctuation', () => {
-    const poem = { ...basePoem, verses: [['ولسان حاله يقول:', 'عجز']] };
+    const poem = { ...basePoem, verses: [['صدر', 'ولسان حاله يقول:']] };
     const layout = buildPoemLayout(poem, 'brda' as Parameters<typeof buildPoemLayout>[1]);
-    expect(layout.description.endsWith('مطلعها: ولسان حاله يقول.')).toBe(true);
+    expect(layout.description.endsWith('مطلعها: صدر - ولسان حاله يقول.')).toBe(true);
   });
 
   it('keeps og and twitter description in sync (regression: they used to drift)', () => {

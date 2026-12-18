@@ -3,6 +3,7 @@ import { SITE_NAME_AR } from '@/lib/seo/site';
 import type { Messages } from '@/lib/i18n/messages/types';
 
 const META_DESCRIPTION_MAX_LENGTH = 300;
+const EXCERPT_TRAILING_REGEX = /[\s.,;:!?،؛…-]+$/u;
 
 export function sanitizeMetaText(value: string): string {
   return value
@@ -12,9 +13,7 @@ export function sanitizeMetaText(value: string): string {
 }
 
 export function truncateMetaText(value: string): string {
-  return value.length > META_DESCRIPTION_MAX_LENGTH
-    ? value.slice(0, META_DESCRIPTION_MAX_LENGTH)
-    : value;
+  return excerptWithEllipsis(value, META_DESCRIPTION_MAX_LENGTH);
 }
 
 export function excerptAtWordBoundary(value: string, maxLength: number): string {
@@ -22,6 +21,11 @@ export function excerptAtWordBoundary(value: string, maxLength: number): string 
   const cut = value.slice(0, maxLength);
   const lastSpace = cut.lastIndexOf(' ');
   return lastSpace > 0 ? cut.slice(0, lastSpace) : cut;
+}
+
+export function excerptWithEllipsis(value: string, maxLength: number): string {
+  if (value.length <= maxLength) return value;
+  return `${excerptAtWordBoundary(value, maxLength - 1).replace(EXCERPT_TRAILING_REGEX, '')}…`;
 }
 
 export function withPageNumber(
