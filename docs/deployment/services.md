@@ -56,6 +56,7 @@ For what a client leaves behind, the `db` command in `docker-compose.yml` sets t
 - `tcp_keepalives_idle=60`, `tcp_keepalives_interval=10`, `tcp_keepalives_count=3`: Postgres finds a client that disappeared without closing its socket within 90 seconds, not after the kernel's 2 hours.
 - `client_connection_check_interval=10s`: Postgres cancels a running query within 10 seconds after its client disconnects.
 - `max_parallel_workers_per_gather=0`: no parallel query plans. The container has one CPU (`cpus: 1.0`), so a leader and its workers would share it. A parallel hash aggregate over `poem_verses` ran for minutes, and the same query alone takes less than 2 seconds (#205).
+- `log_min_duration_statement=500ms`: Postgres logs each statement that runs longer than 500 milliseconds, with its duration. Alloy sends the line to Loki with the other container logs. Request queries take a few milliseconds, so a line from the API points to a slow request. The search indexer, restores, and data checks also write lines while they run.
 
 `idle_session_timeout` stays off, because it would close the API's pooled connections in quiet periods. To see who holds connections, run this against production:
 
