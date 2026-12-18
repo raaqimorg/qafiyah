@@ -91,6 +91,7 @@ pub(crate) struct SearchParams {
     path = "/search",
     tag = "search",
     operation_id = "search.search",
+    summary = "Search poems and poets",
     description = "Full-text search over poems and poets, in two sections paged on their own. Poems match by title and verse text, poets by name and nickname. Without `query` the sections are browsed instead: poems newest first, with the classical eras first unless an era is chosen, and poets newest first, all narrowed by the filters. A poem found in several variants appears once, as its best-matching variant. Each section's `totalCount` stops at 10,000, so 10,000 means 10,000 or more, and the poems total counts poems, not variants. `relevance` is the raw search score, comparable only within one section. Repeat a filter to match any of its values. The meter, rhyme, theme, poem type, and collection filters apply to poems only and need `sections=poems`: with the default `sections`, which includes poets, a request using them is refused with 400.",
     params(SearchParams),
     responses(
