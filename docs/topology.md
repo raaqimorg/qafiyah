@@ -27,7 +27,7 @@ Everything except the avatar store runs in one `docker compose` project on the V
 
 The website shares no network with Postgres. The API trusts forwarded visitor addresses only from `backend`, and only the website, the API, and the MCP server are on that network. The MCP server forwards a client IP address only when it came from the website's nginx (`TRUSTED_PROXIES`).
 
-One host never touches the VPS, the WAF, or the Compose stack:
+One host never touches the VPS, the gateway, or the Compose stack:
 
 - `cdn.qafiyah.com` serves poet avatar images directly from R2 (`poets/<slug>/avatar.webp`). See `data/avatars/README.md`.
 

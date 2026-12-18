@@ -61,4 +61,4 @@ As an alternative, `pg_upgrade` keeps the volume.
 
   The API's log line for a proxied `/v1/search` has `rate_limit_remaining`. See `docs/deployment/environments.md` ("Where requests are limited").
 
-- **`/healthz` never reaches the app through the gateway.** The ModSecurity image answers `/healthz` with `OK` itself, on every host. So to check routing, request `/api/v1/poems/random?option=slug` on the site, or `/v1/poems/random?option=slug` on the API, as the deploy does.
+- **`/healthz` through the gateway checks only the gateway and the website.** It reaches the Astro server, but never the API or Postgres. To check the whole path, request `/api/v1/poems/random?option=slug` on the site, or `/v1/poems/random?option=slug` on the API, as the deploy does.

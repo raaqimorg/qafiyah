@@ -66,14 +66,6 @@ These departures are not approved yet. A full scan found them on 2026-09-24. The
 - **Normal approach:** one process for each container. Route each hostname to its own service at the existing gateway (or with cloudflared ingress rules).
 - **Status:** Needs review
 
-### A self-hosted WAF that has only ever logged
-
-- **What:** gateway runs ModSecurity with OWASP CRS behind Cloudflare, and it has been in `DetectionOnly` since 2026-06-17.
-- **Where:** `docker-compose.yml` (`gateway`, `MODSEC_RULE_ENGINE`), `apps/gateway/`, `docs/deployment/services.md`, `.claude/skills/deploy/SKILL.md`
-- **Why it's unusual:** it is an extra nginx hop that blocks nothing. `services.md` records enforcement as validated safe on 2026-06-18, but it stays off. Each image upgrade needs the vendor template copied and patched again by hand.
-- **Normal approach:** Cloudflare's managed WAF rules and rate limiting, which are already in the path, with one reverse proxy at the origin.
-- **Status:** Needs review
-
 ### OAuth is a hand-written client with a redundant signed state
 
 - **What:** the authorize URLs, token exchange, and userinfo calls are hand-written. The state is HMAC-signed with `OAUTH_STATE_SECRET` on top of the cookie comparison, signatures are compared with a homemade constant-time loop, and there is no PKCE.
