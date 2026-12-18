@@ -55,3 +55,42 @@ updates:
         update-types:
           - minor
           - patch
+
+  - package-ecosystem: docker
+    directories:
+      - /apps/api
+      - /apps/mcp
+      - /apps/search-indexer
+      - /apps/web
+    schedule:
+      interval: weekly
+      day: monday
+    open-pull-requests-limit: 3
+    labels: ["📦 dependencies"]
+    commit-message:
+      prefix: "chore(deps,docker)"
+    groups:
+      minor-and-patch:
+        update-types:
+          - minor
+          - patch
+    ignore:
+      - dependency-name: "rust"
+
+  - package-ecosystem: docker-compose
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    open-pull-requests-limit: 3
+    labels: ["📦 dependencies"]
+    commit-message:
+      prefix: "chore(deps,docker)"
+    groups:
+      minor-and-patch:
+        update-types:
+          - minor
+          - patch
+    ignore:
+      - dependency-name: "postgres"
+        update-types: ["version-update:semver-major"]

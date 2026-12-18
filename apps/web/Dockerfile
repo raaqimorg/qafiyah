@@ -10,7 +10,8 @@ COPY apps/web/package.json apps/web/package.json
 RUN bun install --frozen-lockfile
 
 FROM deps AS build
-COPY . .
+COPY config.ts ./
+COPY apps/web apps/web
 ARG SENTRY_RELEASE=""
 RUN --mount=type=secret,id=sentry_auth_token \
     SENTRY_AUTH_TOKEN="$(cat /run/secrets/sentry_auth_token 2>/dev/null || true)"; \
