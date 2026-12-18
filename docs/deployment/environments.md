@@ -104,7 +104,8 @@ The rate limiting rule is a flood guard far above what a visitor sends:
 - A verified crawler is never limited. Cloudflare's Request Header Transform Rule "Tell the origin whether the client is a verified bot" sets `X-Verified-Bot` to `true` or `false` from `cf.client.bot` on every request, so a client cannot send its own value. nginx gives a request with `true` an empty key, and `limit_req` does not count an empty key. nginx trusts the header only because the gateway listens on `127.0.0.1`, so every request comes through the Cloudflare Tunnel. The stack smoke run sends `true` on its probes, and checks both cases with a burst.
 - `bun run smoke:prod` sends about 110 page requests from one address, more than the burst. It waits out a `429` whose `Retry-After` is 60 seconds or less, and tries again, up to three times in all.
 - It counts the exact address, so an IPv6 client that rotates inside its /64 gets a new allowance each time.
-- It also holds each address to 10 requests in flight at once (`limit_conn`), on `/api/v1/` and on `api.qafiyah.com` (which has no `limit_req`). So one address cannot hold more than half of the API's 20 Postgres connections. The extra requests get the same 429.
+- It also holds each address to 10 requests in flight at once (`limit_conn`), on `/api/v1/`, on `api.qafiyah.com` (which has no `limit_req`), and on `mcp.qafiyah.com/mcp`. So one address cannot hold more than half of the API's 20 Postgres connections. The extra requests get the same 429.
+- The MCP server also runs at most 10 requests at once for all callers (`MAX_CONCURRENT_MCP_REQUESTS`). So MCP traffic never holds more than half of those connections. A request past the limit waits, and gets a 503 at the 9-second deadline.
 
 **The API** applies the hourly buckets above to callers of `api.qafiyah.com`:
 

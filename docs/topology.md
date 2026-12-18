@@ -27,7 +27,7 @@ Everything except the avatar store runs in one `docker compose` project on the V
 
 The website shares no network with Postgres. The API trusts forwarded visitor addresses only from `backend`, and only the website, the API, and the MCP server are on that network. The MCP server forwards a client IP address only when it came from the website's nginx (`TRUSTED_PROXIES`).
 
-Two hosts never touch the VPS, the WAF, or the Compose stack:
+One host never touches the VPS, the WAF, or the Compose stack:
 
 - `cdn.qafiyah.com` serves poet avatar images directly from R2 (`poets/<slug>/avatar.webp`). See `data/avatars/README.md`.
 
@@ -54,7 +54,7 @@ The observability stack is private. Grafana listens on loopback. To reach it, ru
 
 ![A website search, from the search island through Cloudflare, the gateway, the website, and the API to the search index](architecture/generated/structurizr/search.gen.svg)
 
-Cloudflare never caches `/api/`. So the website's nginx is the one shared cache for searches.
+Cloudflare caches a successful search for 5 minutes in each data center (`docs/deployment/services.md`). On a Cloudflare miss, the website's nginx cache answers it.
 
 The browser never holds an API key. The website's proxy forwards only the paths on its allowlist, and adds the internal key itself (`docs/exceptions.md`, "Two API clients, and no key ever reaches the browser"). `docs/search.md` explains how ranking works.
 

@@ -20,6 +20,7 @@ use axum::{BoxError, Router};
 use rmcp::transport::streamable_http_server::session::never::NeverSessionManager;
 use rmcp::transport::streamable_http_server::{StreamableHttpServerConfig, StreamableHttpService};
 use tower::ServiceBuilder;
+use tower::limit::ConcurrencyLimit;
 use tower::timeout::TimeoutLayer;
 use tower::timeout::error::Elapsed;
 
@@ -27,6 +28,7 @@ use crate::tools::McpServer;
 
 pub const REQUEST_DEADLINE_SECONDS: u64 = 9;
 pub const MAX_REQUEST_BODY_BYTES: usize = 65_536;
+pub const MAX_CONCURRENT_MCP_REQUESTS: usize = 10;
 
 async fn deadline_passed(error: BoxError) -> StatusCode {
     if error.is::<Elapsed>() {
@@ -64,7 +66,10 @@ pub fn app(server: McpServer, allowed_hosts: &[String]) -> Router {
         transport_config(allowed_hosts),
     );
     let routes = Router::new()
-        .route_service("/mcp", mcp)
+        .route_service(
+            "/mcp",
+            ConcurrencyLimit::new(mcp, MAX_CONCURRENT_MCP_REQUESTS),
+        )
         .route("/healthz", get(|| async { StatusCode::OK }))
         .merge(well_known::router())
         .fallback(|| async { StatusCode::NOT_FOUND });
@@ -238,6 +243,39 @@ mod tests {
         assert_eq!(
             status(app, get_request("/slow")).await,
             StatusCode::SERVICE_UNAVAILABLE
+        );
+    }
+
+    #[tokio::test]
+    async fn mcp_requests_past_the_concurrency_limit_wait_for_a_free_slot() {
+        let delay = Duration::from_millis(200);
+        let fake = FakeApi::slow(delay).await;
+        let server = McpServer::new(
+            ApiClient::new(&fake.url, None, Duration::from_secs(2)).expect("a client"),
+            Arc::from(Vec::<IpNet>::new()),
+            Metrics::default(),
+            SiteUrl::new(PRODUCTION_SITE_URL),
+            1_000,
+        );
+        let app = app(server, &[]);
+        let call = rpc(
+            "tools/call",
+            &json!({ "name": "list_feelings", "arguments": {} }),
+        );
+        let started = tokio::time::Instant::now();
+        let mut calls = tokio::task::JoinSet::new();
+        for _ in 0..=MAX_CONCURRENT_MCP_REQUESTS {
+            let request = post(
+                "localhost",
+                call.clone(),
+                &[("mcp-protocol-version", "2025-06-18")],
+            );
+            calls.spawn(status(app.clone(), request));
+        }
+        while calls.join_next().await.is_some() {}
+        assert!(
+            started.elapsed() >= delay * 2,
+            "the request past the limit waited for a slot"
         );
     }
 

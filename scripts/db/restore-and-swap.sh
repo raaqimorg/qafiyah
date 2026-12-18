@@ -36,24 +36,37 @@ if [[ "${poems}" -eq 0 ]]; then
   exit 1
 fi
 
-if [[ -z "${folder}" ]] || ! ./scripts/data/index-install.sh "${folder}" "${next}" --replace; then
+if [[ -z "${folder}" ]] || ! ./scripts/data/index-install.sh "${folder}" "${next}" --stage; then
   echo "✗ no prebuilt search index fits ${folder:-this dump}, so ${live} stays as it is: run bun run index:push ${folder:-<dump-folder>} from this commit first (production never reindexes)" >&2
   exit 1
 fi
-echo "→ installed the prebuilt search index of ${folder}"
+echo "→ staged the prebuilt search index of ${folder} beside the live index"
 
-echo "→ swapping ${next} (${poems} poems) in for ${live}"
-if ! admin_psql >/dev/null <<SQL; then
-ALTER DATABASE ${live} WITH ALLOW_CONNECTIONS false;
-SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE datname IN ('${live}', '${next}') AND pid <> pg_backend_pid();
+swap() {
+  admin_psql >/dev/null <<SQL
+ALTER DATABASE $1 WITH ALLOW_CONNECTIONS false;
+SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE datname IN ('$1', '$2') AND pid <> pg_backend_pid();
 BEGIN;
-ALTER DATABASE ${live} RENAME TO ${previous};
-ALTER DATABASE ${next} RENAME TO ${live};
+ALTER DATABASE $1 RENAME TO $3;
+ALTER DATABASE $2 RENAME TO $1;
 COMMIT;
 SQL
+}
+
+echo "→ swapping ${next} (${poems} poems) in for ${live}"
+if ! swap "${live}" "${next}" "${previous}"; then
   admin_psql -c "ALTER DATABASE ${live} WITH ALLOW_CONNECTIONS true"
-  echo "✗ the swap failed, and ${live} still serves the old dump" >&2
+  echo "✗ the swap failed, and ${live} still serves the old dump and its index" >&2
+  exit 1
+fi
+
+if ! ./scripts/data/index-install.sh "${folder}" "${live}" --activate; then
+  echo "✗ the new search index did not activate, so ${live} goes back to the old dump" >&2
+  if ! swap "${live}" "${previous}" "${next}"; then
+    echo "✗ the swap back failed too: ${live} serves the new dump with the old index, and ${previous} holds the old dump" >&2
+  fi
+  admin_psql -c "ALTER DATABASE ${live} WITH ALLOW_CONNECTIONS true"
   exit 1
 fi
 admin_psql -c "DROP DATABASE ${previous}"
-echo "✓ ${live} serves the new dump"
+echo "✓ ${live} serves the new dump and its index"

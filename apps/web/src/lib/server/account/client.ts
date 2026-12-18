@@ -1,7 +1,7 @@
 import { STATIC_API_KEY_INTERNAL, INTERNAL_API_URL } from '@/lib/server/env';
 import { API_KEY_HEADER } from '@qafiyah/config';
 
-const ACCOUNT_TIMEOUT_MILLISECONDS = 5000;
+const ACCOUNT_TIMEOUT_MILLISECONDS = 8000;
 
 export type AccountResult<T> =
   | { readonly ok: true; readonly status: number; readonly value: T | undefined }

@@ -73,38 +73,53 @@ This repo holds the 100-poem sample that `bun run dev` restores. For the full ca
 
 ## How it works
 
-A request enters through Cloudflare and its tunnel, passes the gateway, and reaches the `web` container. Its nginx sends `qafiyah.com` to the website, `api.qafiyah.com` to the API, and `mcp.qafiyah.com` to the MCP server. The website renders pages on the server and calls the API to do so. The MCP server calls the API for each tool. The API reads records from Postgres and searches its own index on disk. The browser, the website, and the API report errors to Sentry.
+A request reaches Cloudflare, which answers from its cache when it can. Otherwise it goes through the Cloudflare Tunnel and the gateway to the `web` container. Its nginx routes by host:
+
+- `www.qafiyah.com` redirects to `qafiyah.com`.
+- `qafiyah.com` goes to the Astro server through the nginx page cache. Astro renders pages from the API. It also proxies the islands' `/api/v1/*` calls, for allowlisted paths only.
+- `api.qafiyah.com` goes to the API. `/account` answers 404 there.
+- `mcp.qafiyah.com` serves only `/mcp`, `/robots.txt`, and `/llms.txt`.
+
+The API reads the catalog from the `qafiyah` database. It keeps users, keys, sessions, and usage in `qafiyah_accounts`, on the same Postgres server. It searches a Tantivy index on disk. A deploy or a reseed installs the prebuilt index of the dump from R2. The search indexer builds an index from Postgres only when the volume has none, and in `bun run reindex:prod`. Avatars load from `cdn.qafiyah.com` (R2 through Cloudflare, not the tunnel). The browser, the website, and the API report errors to Sentry. [`docs/topology.md`](docs/topology.md) shows the traces, metrics, and logs.
 
 ```mermaid
 flowchart LR
-    browser["Browser"] --> cf["Cloudflare edge + Tunnel"]
-    assistant["AI assistant"] --> cf
-    cf --> gateway["gateway<br/>nginx + ModSecurity CRS"]
-    gateway -->|"qafiyah.com<br/>api.qafiyah.com<br/>mcp.qafiyah.com"| web["web<br/>nginx + Astro SSR + React islands"]
-    web -->|"api.qafiyah.com<br/>+ SSR /v1 fetch"| api["api<br/>Rust, axum"]
-    web -->|"mcp.qafiyah.com"| mcp["mcp<br/>Rust, axum, rmcp"]
-    mcp --> api
-    api --> db[("Postgres")]
+    browser["Browser"] --> cf["Cloudflare<br/>cache, custom rules, rate limit"]
+    client["API client / AI assistant"] --> cf
+    cf --> tunnel["cloudflared tunnel"] --> gateway["gateway<br/>nginx + ModSecurity CRS<br/>(detection only)"]
+    subgraph webc["web container"]
+        wnginx["nginx<br/>routes by host, page cache"] --> astro["Astro SSR<br/>+ /api/v1 allowlist proxy"]
+    end
+    gateway --> wnginx
+    wnginx -->|"api.qafiyah.com"| api["api<br/>Rust, axum"]
+    wnginx -->|"mcp.qafiyah.com"| mcp["mcp<br/>Rust, axum, rmcp"]
+    astro -->|"/v1 and /account<br/>internal key"| api
+    astro -->|"sign in"| oauth["Google, GitHub"]
+    mcp -->|"/v1, MCP key"| api
+    api --> corpus[("Postgres: qafiyah<br/>catalog")]
+    api --> accounts[("Postgres: qafiyah_accounts<br/>users, keys, sessions, usage")]
     api --> index[("search index<br/>Tantivy, on disk")]
-    indexer["search-indexer<br/>one-shot job"] --> db
+    r2[("R2: prebuilt index")] -->|"deploy, reseed"| index
+    indexer["search-indexer<br/>one-shot job"] --> corpus
     indexer --> index
+    browser -->|"avatars"| cdn[("cdn.qafiyah.com<br/>R2 via Cloudflare")]
     browser -->|"errors"| sentry[("Sentry")]
-    web -->|"errors"| sentry
+    astro -->|"errors"| sentry
     api -->|"errors"| sentry
     browser -->|"page views"| ga[("Google Analytics")]
 ```
 
-| Part                                                   | Role                                                                                                                     |
-| ------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------ |
-| [`apps/web`](apps/web/AGENTS.md)                       | Server-rendered pages, with React islands for search, the poem and its toolbar, a poet's poem list, and the share button |
-| [`apps/api`](apps/api/AGENTS.md)                       | Read-only `/v1` API, its OpenAPI contract generated from the code                                                        |
-| [`apps/search-indexer`](apps/search-indexer/AGENTS.md) | One-shot job that builds the search index from Postgres                                                                  |
-| [`crates/search`](crates/search/AGENTS.md)             | Index schema and Arabic analysis shared by the two above                                                                 |
-| [`crates/corpus`](crates/corpus/AGENTS.md)             | Diesel schema of the corpus database, shared by the API and the indexer                                                  |
-| [`apps/mcp`](apps/mcp/AGENTS.md)                       | MCP server for AI assistants, nine read-only tools over the API                                                          |
-| [`apps/gateway`](apps/gateway/AGENTS.md)               | The gateway: nginx with ModSecurity and the OWASP rules, in front of `web`. Configuration only                           |
-| [`apps/observability`](apps/observability/AGENTS.md)   | Prometheus, Loki, Tempo, Alloy, and Grafana. Configuration only                                                          |
-| [`scripts/`](scripts/AGENTS.md)                        | Repo tooling and the CI gate, one `bun run` name per entry point                                                         |
+| Part                                                   | Role                                                                                                                       |
+| ------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------- |
+| [`apps/web`](apps/web/AGENTS.md)                       | Server-rendered pages, with React islands for search, the poem and its toolbar, a poet's poem list, and the share button   |
+| [`apps/api`](apps/api/AGENTS.md)                       | Read-only `/v1` API with its OpenAPI contract, and the internal `/account` routes for sign-in and API keys                 |
+| [`apps/search-indexer`](apps/search-indexer/AGENTS.md) | One-shot job that builds the search index from Postgres. A deploy installs a prebuilt index from R2 instead                |
+| [`crates/search`](crates/search/AGENTS.md)             | Index schema and Arabic analysis shared by the two above                                                                   |
+| [`crates/corpus`](crates/corpus/AGENTS.md)             | Diesel schema of the corpus database, shared by the API and the indexer                                                    |
+| [`apps/mcp`](apps/mcp/AGENTS.md)                       | MCP server for AI assistants, nine read-only tools over the API                                                            |
+| [`apps/gateway`](apps/gateway/AGENTS.md)               | The gateway: nginx with ModSecurity and the OWASP rules in detection mode (it logs, it blocks nothing). Configuration only |
+| [`apps/observability`](apps/observability/AGENTS.md)   | Prometheus, Loki, Tempo, Alloy, and Grafana. Configuration only                                                            |
+| [`scripts/`](scripts/AGENTS.md)                        | Repo tooling and the CI gate, one `bun run` name per entry point                                                           |
 
 Search reads Arabic the way people type it. Search folds the hamza forms to their base letters, alif maqsura to ya, and ta marbuta to ha. Matching ignores diacritics, and the display keeps them. An exact title always ranks above scattered matches. For the full account, see [`docs/search.md`](docs/search.md).
 

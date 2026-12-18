@@ -25,7 +25,7 @@ schemars = "1"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 tokio = { version = "1", features = ["macros", "rt-multi-thread", "signal", "time", "net"] }
-tower = { version = "0.5", features = ["timeout"] }
+tower = { version = "0.5", features = ["limit", "timeout"] }
 tracing = "0.1.44"
 tracing-subscriber = { version = "0.3.23", features = ["json", "env-filter", "fmt"] }
 opentelemetry = { version = "0.33", default-features = false, features = ["trace"] }

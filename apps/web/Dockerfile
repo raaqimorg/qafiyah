@@ -39,6 +39,7 @@ COPY apps/web/nginx-security-headers.conf /etc/nginx/nginx-security-headers.conf
 COPY apps/web/nginx-csp.conf /etc/nginx/nginx-csp.conf
 COPY apps/web/nginx-csp-api.conf /etc/nginx/nginx-csp-api.conf
 COPY apps/web/nginx-bad-bots.conf /etc/nginx/nginx-bad-bots.conf
+COPY apps/web/nginx-real-ip.conf /etc/nginx/nginx-real-ip.conf
 COPY apps/web/docker-entrypoint.sh /docker-entrypoint.sh
 RUN chmod +x /docker-entrypoint.sh \
     && mkdir -p /var/cache/nginx/astro /var/lib/web-assets/_astro \

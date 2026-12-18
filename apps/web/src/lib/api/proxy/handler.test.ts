@@ -72,11 +72,18 @@ describe('the api proxy', () => {
     expect(target).toBe('http://api.test/v1/search?query=x');
   });
 
-  it('forwards an if-none-match header', async () => {
+  it('forwards the request id the gateway set, so the api logs the same id', async () => {
+    const { proxyRequest } = await import('./handler');
+    await proxyRequest(call('search', { 'x-request-id': 'abc123' }));
+    const [, init] = fetchMock.mock.calls[0] as [string, RequestInit];
+    expect((init.headers as Headers).get('x-request-id')).toBe('abc123');
+  });
+
+  it('never forwards a conditional header, since the nginx cache answers those', async () => {
     const { proxyRequest } = await import('./handler');
     await proxyRequest(call('search', { 'if-none-match': '"abc"' }));
     const [, init] = fetchMock.mock.calls[0] as [string, RequestInit];
-    expect((init.headers as Headers).get('if-none-match')).toBe('"abc"');
+    expect((init.headers as Headers).get('if-none-match')).toBeNull();
   });
 
   it('forwards the visitor address nginx set as the address the api trusts', async () => {
@@ -130,16 +137,11 @@ describe('the api proxy', () => {
   it('marks a successful search public, since the proxy strips the per-caller headers', async () => {
     const readPolicy = 'max-age=300, stale-while-revalidate=86400';
     const { proxyRequest } = await import('./handler');
-    for (const status of [200, 304]) {
-      fetchMock.mockResolvedValue(
-        new Response(status === 304 ? null : '{}', {
-          status,
-          headers: { 'cache-control': `private, ${readPolicy}` },
-        })
-      );
-      const response = await proxyRequest(call('search'));
-      expect(response.headers.get('cache-control')).toBe(`public, ${readPolicy}`);
-    }
+    fetchMock.mockResolvedValue(
+      new Response('{}', { status: 200, headers: { 'cache-control': `private, ${readPolicy}` } })
+    );
+    const response = await proxyRequest(call('search'));
+    expect(response.headers.get('cache-control')).toBe(`public, ${readPolicy}`);
   });
 
   it('leaves a failed search and the random poem uncacheable', async () => {
@@ -155,14 +157,6 @@ describe('the api proxy', () => {
     );
     const random = await proxyRequest(call('poems/random'));
     expect(random.headers.get('cache-control')).toBe('no-store');
-  });
-
-  it('returns a 304 with an empty body', async () => {
-    fetchMock.mockResolvedValue(new Response(null, { status: 304 }));
-    const { proxyRequest } = await import('./handler');
-    const response = await proxyRequest(call('search'));
-    expect(response.status).toBe(304);
-    expect(await response.text()).toBe('');
   });
 
   it('passes a 429 and a 5xx status through with when to retry', async () => {

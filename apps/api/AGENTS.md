@@ -42,7 +42,7 @@ The database and the search index are behind traits, so the dependencies point i
   - It holds key generation and hashing, session ids and their lifetime, email normalization, the key cache (`api_keys/cache.rs`), and the usage recorder.
   - It holds the traits `UserRepository`, `SessionRepository`, `ApiKeyRepository`, and `UsageRepository`.
   - `accounts/handlers.rs` holds the account router and its guard, `require_internal_api_key`. The account routes keep their request and response bodies (`UpsertUserBody`, `UserIdBody`, `SessionIdBody`, `CreateApiKeyBody`) in their `handlers.rs`, in the same way as the public types.
-  - Its schema is in `apps/api/migrations/`, the only migrations in the repo. There is one directory for each migration, with an `up.sql`, and Diesel applies them at startup. The corpus database has no migrations; the `data/db/` dumps manage it.
+  - Its schema is in `apps/api/migrations/`, the only migrations in the repo. There is one directory for each migration, with an `up.sql`, and Diesel applies them at startup. A failed migration is logged and sent to Sentry, and the API starts anyway, so an accounts outage never stops the website. The corpus database has no migrations; the `data/db/` dumps manage it.
 - The `repository.rs` files are the Postgres adapters. They and `database.rs` are the only code that uses Diesel.
   - `translations/repository.rs` reads the translation tables for the `locale` parameter, and `translations/service.rs` puts the translated text into the Arabic response (`docs/i18n.md`). Search never reads the translation tables.
   - `database.rs` holds the deadpool pool (`pool`, `corpus_setup`, `accounts_setup`).
