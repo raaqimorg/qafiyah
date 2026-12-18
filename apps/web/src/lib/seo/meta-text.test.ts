@@ -1,6 +1,14 @@
 import { describe, expect, it } from 'vitest';
 
-import { excerptAtWordBoundary, sanitizeMetaText, truncateMetaText, withBrand } from './meta-text';
+import { messagesFor } from '@/lib/i18n/messages';
+
+import {
+  excerptAtWordBoundary,
+  sanitizeMetaText,
+  truncateMetaText,
+  withBrand,
+  withPageNumber,
+} from './meta-text';
 
 describe('sanitizeMetaText', () => {
   it('strips quotes and backslashes and collapses whitespace', () => {
@@ -46,6 +54,22 @@ describe('excerptAtWordBoundary', () => {
 
   it('returns the raw cut when there is no space to cut on', () => {
     expect(excerptAtWordBoundary('abcdefghij', 5)).toBe('abcde');
+  });
+});
+
+describe('withPageNumber', () => {
+  it('leaves the first page as it is', () => {
+    expect(withPageNumber('ديوان المتنبي', 1, messagesFor('ar'))).toBe('ديوان المتنبي');
+  });
+
+  it('adds the page number in Arabic digits from page 2 on', () => {
+    expect(withPageNumber('ديوان المتنبي', 12, messagesFor('ar'))).toBe('ديوان المتنبي، الصفحة ١٢');
+  });
+
+  it('adds the page number in English on English pages', () => {
+    expect(withPageNumber('Poems of al-Mutanabbi', 2, messagesFor('en'))).toBe(
+      'Poems of al-Mutanabbi, page 2'
+    );
   });
 });
 

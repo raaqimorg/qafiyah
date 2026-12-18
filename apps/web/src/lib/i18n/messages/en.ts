@@ -232,6 +232,7 @@ export const en = {
     return counted(one, other)(count);
   },
   number: (value) => number.format(value),
+  pageNumber: (lead, page) => `${lead}, page ${number.format(page)}`,
   errors: {
     unexpected: 'Sorry, something went wrong.',
     loadFailed: 'Could not load the data.',
@@ -308,7 +309,7 @@ export const en = {
   poets: {
     indexTitle: 'Arab poets and their poems',
     indexDescription:
-      'The poets on Qafiyah. Browse the poems of Arab poets from the pre-Islamic era to today, in English translation.',
+      'Browse the poems of more than 17,000 Arab poets in English translation, from the pre-Islamic era to today, ranked by poem count. Search by name or pick an era.',
     indexListName: 'List of poets',
     indexListDescription: 'A list of every poet on Qafiyah',
     headingEra: (era, count) => `Poets of the ${era} era (${count})`,

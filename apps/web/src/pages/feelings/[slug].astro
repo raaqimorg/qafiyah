@@ -8,7 +8,12 @@ import { Pagination } from '@/components/previous-next';
 import Layout from '@/layouts/layout.astro';
 import { HEADING } from '@/styles/design-tokens';
 import { buildFeelingTree, findFeelingPath, type FeelingNode } from '@/lib/feelings/feeling-tree';
-import { derivePagination, hasReachedFirstPage, readCursor } from '@/lib/lists/pagination';
+import {
+  derivePagination,
+  hasReachedFirstPage,
+  readCursor,
+  readPageNumber,
+} from '@/lib/lists/pagination';
 import { CACHE_HTML } from '@/lib/server/cache';
 import { listPublishedLocales } from '@/lib/server/published-locales';
 import { buildAlternates } from '@/lib/i18n/alternates';
@@ -21,9 +26,10 @@ import { feelingUrl, isCanonical, isPathSegment } from '@/lib/urls';
 const locale = pageLocale(Astro.locals);
 const messages = messagesFor(locale);
 const cursor = readCursor(Astro.url);
+const pageNumber = readPageNumber(Astro.url, cursor);
 const { slug } = Astro.params;
 if (!slug || !isPathSegment(slug)) return Astro.rewrite('/404');
-const canonical = feelingUrl(slug, cursor);
+const canonical = feelingUrl(slug, cursor, pageNumber);
 if (!isCanonical(Astro.url, canonical))
   return Astro.redirect(pathForLocale(locale, canonical), 301);
 const [feelings, versePage, locales] = await Promise.all([
@@ -45,13 +51,16 @@ if (!feeling) return Astro.rewrite('/404');
 if (hasReachedFirstPage(cursor, versePage)) {
   return Astro.redirect(pathForLocale(locale, feelingUrl(slug)), 301);
 }
-const pagination = derivePagination(versePage, (c) => pathForLocale(locale, feelingUrl(slug, c)));
+const pagination = derivePagination(versePage, pageNumber, (c, n) =>
+  pathForLocale(locale, feelingUrl(slug, c, n))
+);
 const count = messages.count('verses', feeling.verseCount);
 const seo = buildFeelingSeo({
   feeling,
   parents: chain.slice(0, -1),
   verses: versePage.data,
   cursor,
+  pageNumber,
   locale,
 });
 Astro.response.headers.set('Cache-Control', CACHE_HTML);
