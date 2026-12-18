@@ -1,7 +1,7 @@
 <h1 align="center">Qafiyah <sub dir="rtl">قافية</sub></h1>
 
 <p align="center" dir="rtl"><b>فهرس الشعر العربي</b></p>
-<p align="center">The Arabic poetry catalog</p>
+<p align="center">Arabic Poetry Catalog</p>
 
 <p align="center">
   <a href="https://github.com/raaqimorg/qafiyah/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/raaqimorg/qafiyah/actions/workflows/ci.yml/badge.svg"></a>

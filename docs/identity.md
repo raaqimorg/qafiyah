@@ -7,7 +7,7 @@ These are the official facts about Qafiyah: its name, description, organization,
 - Arabic: قافية
 - English: Qafiyah
 - Tagline (Arabic): فهرس الشعر العربي
-- Tagline (English): The Arabic poetry catalog
+- Tagline (English): Arabic Poetry Catalog
 
 ## Description
 
