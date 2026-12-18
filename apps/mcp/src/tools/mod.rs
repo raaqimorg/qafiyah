@@ -26,7 +26,7 @@ use crate::observability::tracing::{TARGET, mark_failed};
 use results::{Page, SiteUrl, Subject};
 use slugs::is_four_letter_slug;
 
-const INSTRUCTIONS: &str = "Qafiyah (qafiyah.com) is an open catalog of Arabic poetry: poems, poets, eras, meters, rhymes, themes, collections, and the feelings that verses express. Search in Arabic. Quote verses exactly as the tools give them, never from memory, and give the qafiyah.com url of each poem or poet you quote.";
+const INSTRUCTIONS: &str = "Qafiyah (qafiyah.com) is a catalog of Arabic poetry, from the pre-Islamic era to the present: poems, poets, eras, meters, rhymes, themes, collections, and the feelings that verses express. Search in Arabic. Quote verses exactly as the tools give them, never from memory, and give the qafiyah.com url of each poem or poet you quote.";
 
 type QueryParams = Vec<(&'static str, String)>;
 

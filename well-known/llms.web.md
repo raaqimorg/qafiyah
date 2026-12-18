@@ -1,6 +1,6 @@
 # قافية (Qafiyah)
 
-> Qafiyah is an open-source project dedicated to the Arabic language, making its poetic heritage freely accessible to researchers and poetry lovers alike. We're committed to a high-quality experience: precise search, an easy interface, and reliable texts we continuously review and improve. Site language is Arabic.
+> Qafiyah is a catalog of Arabic poetry, from the pre-Islamic era to the present, to read and search. We work for a high-quality experience: precise search, an easy interface, and reliable texts that we keep reviewing and improving. Site language is Arabic.
 
 ## Browse
 

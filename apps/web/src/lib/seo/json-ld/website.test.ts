@@ -16,7 +16,7 @@ describe('websiteNode', () => {
   it('describes the Arabic home in Arabic', () => {
     const node = websiteNode();
     expect(node.name).toBe('قافية');
-    expect(node.alternateName).toEqual(['مرجع الشعر العربي', 'Qafiyah']);
+    expect(node.alternateName).toEqual(['فهرس الشعر العربي', 'Qafiyah']);
     expect(node.inLanguage).toBe('ar');
     expect(node.publisher.name).toBe('قافية');
     expect(node.potentialAction.target).toBe(`${SITE_URL}/?q={search_term_string}`);
@@ -26,7 +26,7 @@ describe('websiteNode', () => {
     const node = websiteNode('en');
     expect(node['@id']).toBe(`${SITE_URL}/#website`);
     expect(node.name).toBe('قافية');
-    expect(node.alternateName).toEqual(['مرجع الشعر العربي', 'Qafiyah']);
+    expect(node.alternateName).toEqual(['فهرس الشعر العربي', 'Qafiyah']);
     expect(node.inLanguage).toBe('en');
     expect(node.publisher.name).toBe('قافية');
     expect(node.potentialAction.target).toBe(`${SITE_URL}/en?q={search_term_string}`);

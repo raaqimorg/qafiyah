@@ -6,20 +6,18 @@ These are the official facts about Qafiyah: its name, description, organization,
 
 - Arabic: قافية
 - English: Qafiyah
-- Tagline (Arabic): مرجع الشعر العربي
+- Tagline (Arabic): فهرس الشعر العربي
+- Tagline (English): The Arabic poetry catalog
 
 ## Description
 
 Use these texts as they are.
 
-**English:** Qafiyah is an open-source project dedicated to the Arabic language, making its
-poetic heritage freely accessible to researchers and poetry lovers alike. We're committed to a
-high-quality experience: precise search, an easy interface, and reliable texts we continuously
-review and improve.
+**English:** Qafiyah is a catalog of Arabic poetry, from the pre-Islamic era to the present, to read and search. We work for a high-quality experience: precise search, an easy interface, and reliable texts that we keep reviewing and improving.
 
-**Arabic:** قافية مشروع عربي مفتوح المصدر، يهدف إلى خدمة اللغة العربية وإتاحة تراثها الشعري
-للجميع، خدمةً للباحثين ومحبّي الشعر العربي. ونحرص على أن تكون التجربة بجودة عالية: بحثٌ دقيق،
-وواجهةٌ سهلة، ونصوصٌ موثوقة نعمل باستمرار على تدقيقها وتحسينها.
+**Arabic:** قافية فهرس للشعر العربي من العصر الجاهلي إلى اليوم، للقراءة والبحث. ونحرص على أن تكون التجربة بجودة عالية: بحثٌ دقيق، وواجهةٌ سهلة، ونصوصٌ موثوقة نعمل باستمرار على تدقيقها وتحسينها.
+
+Call Qafiyah a catalog (فهرس) everywhere: not a reference, an archive, a library, or a project. "Open source" describes the code only. Never call the catalog or its data open.
 
 **Motto (Arabic, classical):** نعنى بجمع شعر العرب، فحفظه من حفظ كتاب الله، كما قال ابن عباس:
 الشعر ديوان العرب، فإذا خفي علينا الحرف من القرآن، رجعنا إلى ديوانهم فالتمسناه فيه

@@ -1,6 +1,6 @@
 # About us
 
-Qafiyah is a website for reading and searching Arabic poetry. It is a project of [Raaqim](https://raaqim.org).
+Qafiyah is a catalog of Arabic poetry, from the pre-Islamic era to the present, to read and search. It is a project of [Raaqim](https://raaqim.org).
 
 The source code of Qafiyah is published on [GitHub](https://github.com/raaqimorg/qafiyah) under the MIT license. Developers can use the [API](/en/developers).
 
