@@ -54,8 +54,11 @@ fn stem_with(hunspell: &Hunspell, word: &str) -> Option<String> {
         .and_then(longest)
 }
 
-fn serve(affixes: &str, words: &str, jobs: &Arc<Mutex<Receiver<Job>>>) {
+fn serve(affixes: &str, words: &str, loaded: &Sender<()>, jobs: &Arc<Mutex<Receiver<Job>>>) {
     let hunspell = Hunspell::new(affixes, words);
+    if loaded.send(()).is_err() {
+        return;
+    }
     loop {
         let job = match jobs.lock() {
             Ok(receiver) => receiver.recv(),
@@ -89,13 +92,25 @@ impl Dictionary {
         let (affixes, words) = dictionary_files(dir)?;
         let (sender, receiver) = mpsc::channel::<Job>();
         let receiver = Arc::new(Mutex::new(receiver));
-        for index in 0..threads.max(1) {
-            let (affixes, words, receiver) =
-                (affixes.clone(), words.clone(), Arc::clone(&receiver));
+        let (loaded, all_loaded) = mpsc::channel::<()>();
+        let threads = threads.max(1);
+        for index in 0..threads {
+            let (affixes, words, loaded, receiver) = (
+                affixes.clone(),
+                words.clone(),
+                loaded.clone(),
+                Arc::clone(&receiver),
+            );
             thread::Builder::new()
                 .name(format!("dictionary-{index}"))
-                .spawn(move || serve(&affixes, &words, &receiver))
+                .spawn(move || serve(&affixes, &words, &loaded, &receiver))
                 .map_err(|error| format!("starting a dictionary thread: {error}"))?;
+        }
+        drop(loaded);
+        for _ in 0..threads {
+            all_loaded
+                .recv()
+                .map_err(|_| "a dictionary thread stopped while loading".to_string())?;
         }
         Ok(Self {
             stemmer: Stemmer::Workers(Mutex::new(sender)),
