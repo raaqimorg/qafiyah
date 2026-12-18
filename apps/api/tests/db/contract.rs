@@ -1131,6 +1131,24 @@ async fn the_database_plans_no_parallel_workers_on_its_one_cpu() {
     assert_eq!(setting.max_parallel_workers_per_gather, "0");
 }
 
+#[tokio::test]
+async fn the_database_logs_statements_slower_than_half_a_second() {
+    let Some(h) = h().await else { return };
+    #[derive(diesel::QueryableByName)]
+    struct Setting {
+        #[diesel(sql_type = diesel::sql_types::Text)]
+        log_min_duration_statement: String,
+    }
+    let mut conn = h.corpus.get().await.expect("a connection");
+    let setting = diesel_async::RunQueryDsl::get_result::<Setting>(
+        diesel::sql_query("SHOW log_min_duration_statement"),
+        &mut conn,
+    )
+    .await
+    .expect("the setting");
+    assert_eq!(setting.log_min_duration_statement, "500ms");
+}
+
 const PRIMARY_AND_NOT_HIDDEN: &str = "variant_of_id IS NULL AND NOT is_hidden";
 
 #[expect(clippy::expect_used, reason = "a missing page is a failed test")]
