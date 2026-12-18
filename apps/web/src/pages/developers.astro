@@ -9,6 +9,7 @@ import { pathForLocale, pageLocale } from '@/lib/i18n/locales';
 import { messagesFor } from '@/lib/i18n/messages';
 import { CACHE_HTML } from '@/lib/server/cache';
 import { listPublishedLocales } from '@/lib/server/published-locales';
+import { buildBreadcrumbList } from '@/lib/seo/json-ld/breadcrumb-list';
 import { withBrand } from '@/lib/seo/meta-text';
 import { LOCALES } from '@qafiyah/config';
 
@@ -19,6 +20,10 @@ const messages = messagesFor(locale);
 const page = messages.pages.developers;
 const Body = BODY[locale];
 const locales = await listPublishedLocales();
+const crumbsJsonLd = buildBreadcrumbList([
+  { name: messages.siteName, path: pathForLocale(locale, '/') },
+  { name: page.title, path: pathForLocale(locale, '/developers') },
+]);
 
 Astro.response.headers.set('Cache-Control', CACHE_HTML);
 ---
@@ -28,6 +33,7 @@ Astro.response.headers.set('Cache-Control', CACHE_HTML);
   description={page.description}
   canonical={pathForLocale(locale, '/developers')}
   alternates={buildAlternates('/developers', locales)}
+  jsonLd={crumbsJsonLd}
 >
   <div class={cn(PROSE.page, 'gap-12')} dir={LOCALES[locale].dir}>
     <Body />

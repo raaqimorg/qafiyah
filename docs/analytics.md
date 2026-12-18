@@ -41,6 +41,8 @@ Set these in the GA4 property. The site depends on them.
    - Turn off "Site search". The `search` event covers it, with filters and result counts.
 2. Custom definitions: register each event parameter above as an event-scoped custom dimension, except `search_term`, `method`, `page_location`, and `page_title`, which GA4 already has. Register `poem_result_count`, `poet_result_count`, `loaded`, and `position` as custom metrics.
 3. Data retention: set event data to 14 months.
+4. Data collection: keep Google signals on. It adds the age, gender, and interest reports. GA4 then hides report rows with small user counts. The tag sends signals data to `www.google.com`, so the site's `connect-src` lists it (`apps/web/nginx-csp.conf`).
+5. Key events: mark `share` and `copy_poem`.
 
 ## Popularity
 

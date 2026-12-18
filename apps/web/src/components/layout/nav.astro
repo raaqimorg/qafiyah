@@ -33,11 +33,8 @@ const DESKTOP_LINK = cn(textLinkVariants({ variant: 'nav' }), 'px-1.5 hover:unde
 const MENU_LINK = cn(textLinkVariants({ variant: 'menu' }), 'py-2.5 wrap-anywhere short:py-2');
 ---
 
-<nav
-  class="sticky top-0 z-30 -mx-(--gutter) bg-surface px-(--gutter) py-2"
-  aria-label={layout.mainMenu}
->
-  <div class="w-full">
+<header class="sticky top-0 z-30 -mx-(--gutter) bg-surface px-(--gutter) py-2">
+  <nav class="w-full" aria-label={layout.mainMenu}>
     <div class="flex items-center justify-between gap-4">
       <a
         href={pathForLocale(locale, '/')}
@@ -77,46 +74,46 @@ const MENU_LINK = cn(textLinkVariants({ variant: 'menu' }), 'py-2.5 wrap-anywher
         </li>
       </ul>
     </div>
-  </div>
-  <div
-    id="qaf-mobile-menu"
-    hidden
-    class="fixed inset-0 -z-10 flex flex-col bg-surface px-(--gutter) pt-(--menu-top) pb-16 short:pb-6 md:hidden motion-safe:transition-transform motion-safe:duration-base motion-safe:ease-in-out motion-safe:starting:translate-x-full motion-safe:rtl:starting:-translate-x-full"
-  >
-    <div class="mt-auto flex min-h-0 flex-col items-end overflow-auto overscroll-contain px-2 text-heading">
-      <ul class="flex w-full flex-col">
-        {menuLinks.map((link) => (
-          <li class="w-full border-b border-border text-start">
-            <a
-              href={link.localHref}
-              aria-current={isActiveLink(link.href) ? 'page' : undefined}
-              class={MENU_LINK}
-            >
-              {link.name}
-            </a>
-          </li>
-        ))}
-      </ul>
+    <div
+      id="qaf-mobile-menu"
+      hidden
+      class="fixed inset-0 -z-10 flex flex-col bg-surface px-(--gutter) pt-(--menu-top) pb-16 short:pb-6 md:hidden motion-safe:transition-transform motion-safe:duration-base motion-safe:ease-in-out motion-safe:starting:translate-x-full motion-safe:rtl:starting:-translate-x-full"
+    >
+      <div class="mt-auto flex min-h-0 flex-col items-end overflow-auto overscroll-contain px-2 text-heading">
+        <ul class="flex w-full flex-col">
+          {menuLinks.map((link) => (
+            <li class="w-full border-b border-border text-start">
+              <a
+                href={link.localHref}
+                aria-current={isActiveLink(link.href) ? 'page' : undefined}
+                class={MENU_LINK}
+              >
+                {link.name}
+              </a>
+            </li>
+          ))}
+        </ul>
+      </div>
     </div>
-  </div>
-</nav>
+  </nav>
+</header>
 
 <script>
   const toggle = document.querySelector<HTMLButtonElement>('#qaf-menu-toggle');
   const menu = document.querySelector<HTMLElement>('#qaf-mobile-menu');
-  const nav = menu?.closest('nav');
-  if (toggle && menu && nav) {
+  const header = menu?.closest('header');
+  if (toggle && menu && header) {
     const setOpen = (isOpen: boolean) => {
       menu.style.setProperty(
         '--menu-top',
-        `${Math.ceil(nav.getBoundingClientRect().bottom) + 16}px`
+        `${Math.ceil(header.getBoundingClientRect().bottom) + 16}px`
       );
       menu.hidden = !isOpen;
       toggle.setAttribute('aria-expanded', String(isOpen));
       document.documentElement.toggleAttribute('data-menu-open', isOpen);
       for (const element of document.body.children) {
         if (
-          element !== nav &&
+          element !== header &&
           !element.matches('[data-sponsor-banner]') &&
           element instanceof HTMLElement
         ) {
@@ -137,7 +134,7 @@ const MENU_LINK = cn(textLinkVariants({ variant: 'menu' }), 'py-2.5 wrap-anywher
     });
     matchMedia('(width >= 48rem)').addEventListener('change', (event) => {
       if (!event.matches || menu.hidden) return;
-      const hadFocus = nav.contains(document.activeElement);
+      const hadFocus = header.contains(document.activeElement);
       setOpen(false);
       if (hadFocus) document.querySelector<HTMLElement>('#main')?.focus();
     });

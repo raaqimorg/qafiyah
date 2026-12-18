@@ -10,6 +10,8 @@ import { useMessages } from '@/lib/i18n/messages-context';
 import { type SelectOption } from '@/lib/search/filter-options';
 import { HEADING, SEARCH_TOOLS } from '@/styles/design-tokens';
 
+import { PoetSelect } from './poet-filter';
+
 import type { CountNoun, Messages } from '@/lib/i18n/messages/types';
 import type React from 'react';
 
@@ -22,6 +24,10 @@ type MultiFilter = {
 const FILTER_KEYS = ['eras', 'meters', 'poemTypes', 'themes', 'rhymes', 'collections'] as const;
 
 type FilterKey = (typeof FILTER_KEYS)[number];
+
+const BADGE_KEYS = ['poets', ...FILTER_KEYS] as const;
+
+type BadgeKey = (typeof BADGE_KEYS)[number];
 
 const FILTER_LABELS = {
   eras: 'erasLabel',
@@ -72,11 +78,18 @@ export function FilterSelect({
   );
 }
 
+type PoetFilter = {
+  readonly selected: readonly string[];
+  readonly names: ReadonlyMap<string, string>;
+  readonly onChange: (slugs: string[]) => void;
+};
+
 type Props = {
+  readonly poet: PoetFilter;
   readonly filters: Readonly<Record<FilterKey, MultiFilter>>;
 };
 
-export function SearchFilters({ filters }: Props) {
+export function SearchFilters({ poet, filters }: Props) {
   const titleId = useId();
   const text = useMessages().search;
   return (
@@ -89,6 +102,14 @@ export function SearchFilters({ filters }: Props) {
         {text.filtersTitle}
       </h2>
       <FilterGrid>
+        <div className="col-span-2 md:col-span-3">
+          <PoetSelect
+            label={text.poetLabel}
+            value={poet.selected}
+            names={poet.names}
+            onChange={poet.onChange}
+          />
+        </div>
         {FILTER_KEYS.map((key) => (
           <FilterSelect
             key={key}
@@ -168,14 +189,14 @@ export function ExactToggle({ isExact, onToggle }: ExactToggleProps) {
 }
 
 type FilterBadgesProps = {
-  readonly selection: Readonly<Record<FilterKey, readonly string[]>>;
+  readonly selection: Readonly<Record<BadgeKey, readonly string[]>>;
 };
 
 export function FilterBadges({ selection }: FilterBadgesProps) {
   const messages = useMessages();
   return (
     <div className="flex flex-wrap justify-end gap-1">
-      {FILTER_KEYS.filter((key) => selection[key].length > 0).map((key) => (
+      {BADGE_KEYS.filter((key) => selection[key].length > 0).map((key) => (
         <Badge key={key}>{messages.count(key, selection[key].length)}</Badge>
       ))}
     </div>

@@ -13,6 +13,7 @@ const SEARCH: SearchCompletion = {
   themes: ['ghazal', 'ritha'],
   poemTypes: [],
   collections: [],
+  poets: ['tQHW'],
   poemResultCount: 12,
   poetResultCount: 1,
 };
@@ -35,6 +36,7 @@ describe('searchEvent', () => {
       theme_filter_count: 2,
       poem_type_filter_count: 0,
       collection_filter_count: 0,
+      poet_filter_count: 1,
     });
   });
 
@@ -55,5 +57,11 @@ describe('searchEvent', () => {
     const first = searchEvent(null, true, SEARCH);
     const exact = { ...SEARCH, exact: true };
     expect(searchEvent(first?.key ?? null, true, exact)).not.toBeNull();
+  });
+
+  it('sends a new event when the poet changes', () => {
+    const first = searchEvent(null, true, SEARCH);
+    const otherPoet = { ...SEARCH, poets: ['yoFB'] };
+    expect(searchEvent(first?.key ?? null, true, otherPoet)).not.toBeNull();
   });
 });
