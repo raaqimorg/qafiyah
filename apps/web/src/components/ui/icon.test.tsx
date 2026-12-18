@@ -35,14 +35,6 @@ describe('Icon', () => {
   });
 });
 
-describe('Icon opticalScale', () => {
-  it('shrinks a glyph that fills its grid and keeps the shared stroke weight', () => {
-    const html = renderToStaticMarkup(<Icon icon={Share2} opticalScale={0.8} />);
-    expect(html).toContain('stroke-width="2.1875"');
-    expect(html).toContain('scale:0.8');
-  });
-});
-
 describe('brand marks', () => {
   it('render through Icon at a token size, hidden from screen readers', () => {
     for (const mark of Object.values(BRAND_MARKS)) {

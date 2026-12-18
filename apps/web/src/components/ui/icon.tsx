@@ -2,12 +2,11 @@ import { cva, type VariantProps } from 'class-variance-authority';
 
 import { cn } from '@/lib/class-names';
 
-import type { ComponentType, CSSProperties } from 'react';
+import type { ComponentType } from 'react';
 
 export type IconGlyphProps = {
   readonly className?: string;
   readonly strokeWidth?: number;
-  readonly style?: CSSProperties | undefined;
   readonly 'aria-hidden'?: 'true';
 };
 
@@ -31,15 +30,13 @@ const iconVariants = cva('shrink-0', {
 type IconProps = VariantProps<typeof iconVariants> & {
   readonly icon: ComponentType<IconGlyphProps>;
   readonly className?: string;
-  readonly opticalScale?: number;
 };
 
-function Icon({ icon: Glyph, size, className, opticalScale = 1 }: IconProps) {
+function Icon({ icon: Glyph, size, className }: IconProps) {
   return (
     <Glyph
       aria-hidden="true"
-      strokeWidth={ICON_STROKE_WIDTH / opticalScale}
-      style={opticalScale === 1 ? undefined : { scale: opticalScale }}
+      strokeWidth={ICON_STROKE_WIDTH}
       className={cn(iconVariants({ size }), className)}
     />
   );

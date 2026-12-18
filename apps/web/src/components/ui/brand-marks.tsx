@@ -3,7 +3,7 @@ import type { ReactNode } from 'react';
 
 type MarkProps = IconGlyphProps & { readonly children: ReactNode };
 
-function Mark({ className, strokeWidth, style, children }: MarkProps) {
+function Mark({ className, strokeWidth, children }: MarkProps) {
   return (
     <svg
       xmlns="http://www.w3.org/2000/svg"
@@ -16,7 +16,6 @@ function Mark({ className, strokeWidth, style, children }: MarkProps) {
       aria-hidden="true"
       focusable="false"
       className={className}
-      style={style}
     >
       {children}
     </svg>
