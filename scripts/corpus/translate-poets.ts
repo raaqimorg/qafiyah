@@ -45,7 +45,7 @@ CREATE TABLE IF NOT EXISTS poet_translation_batches (
 
 const POETS_SQL = `
 SELECT json_build_object('slug', p.slug, 'name', p.name, 'nickname', coalesce(p.nickname, ''),
-  'era', e.name, 'death_ce', p.death_ce, 'nameEn', coalesce(t.name, ''))
+  'era', e.name, 'death_ce', p.death_ce, 'englishName', coalesce(t.name, ''))
 FROM poets p JOIN eras e ON e.id = p.era_id
 LEFT JOIN poet_translations t ON t.poet_id = p.id AND t.locale = 'en'
 WHERE NOT p.is_hidden
@@ -59,7 +59,7 @@ const SourcePoet = Schema.Struct({
   death_ce: Schema.NullOr(Schema.Number),
 });
 
-const DatabasePoet = Schema.Struct({ ...SourcePoet.fields, nameEn: Schema.String });
+const DatabasePoet = Schema.Struct({ ...SourcePoet.fields, englishName: Schema.String });
 
 const PoetGroups = Schema.Record(Schema.String, Schema.Array(SourcePoet));
 
@@ -101,14 +101,14 @@ const submit = Command.make(
     const poets = (yield* devDbRows(DatabasePoet, POETS_SQL)).filter(
       (poet) => !done.has(poet.slug)
     );
-    const named = poets.filter((poet) => poet.nameEn !== '');
+    const named = poets.filter((poet) => poet.englishName !== '');
     yield* store.sync((db) =>
       db.transaction(() => {
-        for (const poet of named) insertPoet(db, poet.slug, poet.nameEn, null);
+        for (const poet of named) insertPoet(db, poet.slug, poet.englishName, null);
       })()
     );
     const todo = poets
-      .filter((poet) => poet.nameEn === '')
+      .filter((poet) => poet.englishName === '')
       .map(({ slug, name, nickname, era, death_ce }) => ({ slug, name, nickname, era, death_ce }));
     if (todo.length === 0) {
       return yield* Console.log(

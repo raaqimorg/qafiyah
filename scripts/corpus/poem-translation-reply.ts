@@ -2,9 +2,9 @@ import { Result } from 'effect';
 
 import { parseModelReply } from '../lib/json';
 
-import { halves, type Piece } from './poem-translation-request';
+import { splitParts, type Piece } from './poem-translation-request';
 
-const MAX_HALF_WORDS = 24;
+const MAX_PART_WORDS = 24;
 
 export type TranslatedVerse = { readonly position: number; readonly content: string };
 
@@ -23,8 +23,8 @@ function textProblems(label: string, text: string): string[] {
   const problems = FORBIDDEN.filter(({ pattern }) => pattern.test(text)).map(
     ({ problem }) => `${label} ${problem}`
   );
-  if (text.trim().split(/\s+/).length > MAX_HALF_WORDS)
-    problems.push(`${label} has more than ${MAX_HALF_WORDS} words`);
+  if (text.trim().split(/\s+/).length > MAX_PART_WORDS)
+    problems.push(`${label} has more than ${MAX_PART_WORDS} words`);
   return problems;
 }
 
@@ -66,9 +66,9 @@ export function parseReply(piece: Piece, text: string, needsTitle: boolean): Pie
     }
     const first = stringField(verse, 'first') ?? '';
     const second = stringField(verse, 'second') ?? '';
-    const wantsSecond = halves(source.content)[1].trim() !== '';
-    if (first === '') problems.push(`${label} has no first half`);
-    if (wantsSecond && second === '') problems.push(`${label} has no second half`);
+    const wantsSecond = splitParts(source.content)[1].trim() !== '';
+    if (first === '') problems.push(`${label} has no first part`);
+    if (wantsSecond && second === '') problems.push(`${label} has no second part`);
     problems.push(
       ...textProblems(`${label} first`, first),
       ...textProblems(`${label} second`, second)

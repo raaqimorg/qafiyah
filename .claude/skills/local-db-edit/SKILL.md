@@ -35,13 +35,13 @@ Its last line names the newest dump in the bucket (`using db/{dump}`), and it do
 
 ## 2. Record the "before" state
 
-Know which tables the edit changes before you make it. The task tells you, for example "add an index to `poems`" or "delete a row from `poets`". Take a snapshot of only those tables, into a scratch directory outside the repo. Your session's scratchpad directory is a good choice. Below, it is `$BEFORE`:
+Know which tables the edit changes before you make it. The task tells you, for example "add an index to `poems`" or "delete a row from `poets`". Capture the state of only those tables, into a scratch directory outside the repo. Your session's scratchpad directory is a good choice. Below, it is `$BEFORE`:
 
 ```bash
-scripts/db/snapshot-state.sh "$BEFORE" {table}...
+scripts/db/capture-state.sh "$BEFORE" {table}...
 ```
 
-This records the full schema, which is small. It also writes a CSV for each named table, ordered by primary key. It does _not_ take a snapshot of every table, on purpose. `poem_verses`, `verses`, and `related_poems` have millions of rows, so a full diff of the corpus on every task would be much too slow. Give only the tables that the task changes.
+This records the full schema, which is small. It also writes a CSV for each named table, ordered by primary key. It does _not_ capture every table, on purpose. `poem_verses`, `verses`, and `related_poems` have millions of rows, so a full diff of the corpus on every task would be much too slow. Give only the tables that the task changes.
 
 ## 3. Make the edit
 
@@ -51,12 +51,12 @@ This records the full schema, which is small. It also writes a CSV for each name
 
 You can also pipe in or mount a one-off SQL file, as the task needs.
 
-## 4. Take a snapshot, compare, and upload
+## 4. Capture the state, compare, and upload
 
 First, choose the directory name of the new dump. Find the latest number with the same command as in step 1, then use `{N+1:04d}_{DD}_{MM}_{YYYY}`. Below, it is `{new-dir}`:
 
 ```bash
-scripts/db/snapshot-state.sh "$AFTER" {table}...
+scripts/db/capture-state.sh "$AFTER" {table}...
 scripts/db/diff-state.sh "$BEFORE" "$AFTER" data/db/{new-dir}/CHANGES.md
 ```
 
