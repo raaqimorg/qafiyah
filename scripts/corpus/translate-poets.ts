@@ -15,13 +15,12 @@ import {
   anthropic,
   batchResults,
   devDbRows,
+  JOBS_FILE,
   nowIso,
   openStore,
   readPrompt,
-  TRANSLATIONS_FILE,
+  writeTranslations,
 } from './translation-store';
-
-import type { Database } from 'bun:sqlite';
 
 const PROMPT = resolve(ROOT, 'scripts/corpus/poet-translation-prompt.txt');
 const LOCALE = 'en';
@@ -45,10 +44,10 @@ CREATE TABLE IF NOT EXISTS poet_translation_batches (
 
 const POETS_SQL = `
 SELECT json_build_object('slug', p.slug, 'name', p.name, 'nickname', coalesce(p.nickname, ''),
-  'era', e.name, 'death_ce', p.death_ce, 'englishName', coalesce(t.name, ''))
+  'era', e.name, 'death_ce', p.death_ce)
 FROM poets p JOIN eras e ON e.id = p.era_id
-LEFT JOIN poet_translations t ON t.poet_id = p.id AND t.locale = 'en'
 WHERE NOT p.is_hidden
+  AND NOT EXISTS (SELECT 1 FROM poet_translations t WHERE t.poet_id = p.id AND t.locale = '${LOCALE}')
 ORDER BY p.slug`;
 
 const SourcePoet = Schema.Struct({
@@ -59,22 +58,13 @@ const SourcePoet = Schema.Struct({
   death_ce: Schema.NullOr(Schema.Number),
 });
 
-const DatabasePoet = Schema.Struct({ ...SourcePoet.fields, englishName: Schema.String });
-
 const PoetGroups = Schema.Record(Schema.String, Schema.Array(SourcePoet));
-
-function insertPoet(db: Database, slug: string, name: string, nickname: string | null): void {
-  db.run(
-    'INSERT OR REPLACE INTO poet_translations (poet_slug, locale, name, nickname) VALUES (?, ?, ?, ?)',
-    [slug, LOCALE, name, nickname]
-  );
-}
 
 const submit = Command.make(
   'submit',
   {},
   Effect.fn(function* () {
-    const store = yield* openStore(TRANSLATIONS_FILE, STATE_SCHEMA);
+    const store = yield* openStore(JOBS_FILE, STATE_SCHEMA);
     const waiting = yield* store.sync((db) =>
       db
         .query<{ id: string }, []>(
@@ -87,34 +77,8 @@ const submit = Command.make(
         message: `${waiting.id} is still waiting; run collect first`,
       });
     }
-    const done = yield* store.sync(
-      (db) =>
-        new Set(
-          db
-            .query<{ slug: string }, [string]>(
-              'SELECT poet_slug AS slug FROM poet_translations WHERE locale = ?'
-            )
-            .all(LOCALE)
-            .map((row) => row.slug)
-        )
-    );
-    const poets = (yield* devDbRows(DatabasePoet, POETS_SQL)).filter(
-      (poet) => !done.has(poet.slug)
-    );
-    const named = poets.filter((poet) => poet.englishName !== '');
-    yield* store.sync((db) =>
-      db.transaction(() => {
-        for (const poet of named) insertPoet(db, poet.slug, poet.englishName, null);
-      })()
-    );
-    const todo = poets
-      .filter((poet) => poet.englishName === '')
-      .map(({ slug, name, nickname, era, death_ce }) => ({ slug, name, nickname, era, death_ce }));
-    if (todo.length === 0) {
-      return yield* Console.log(
-        `kept ${named.length} English names from the database; every poet is translated`
-      );
-    }
+    const todo = yield* devDbRows(SourcePoet, POETS_SQL);
+    if (todo.length === 0) return yield* Console.log('every poet is translated');
     const system = yield* readPrompt(PROMPT);
     const groups = Array.from({ length: Math.ceil(todo.length / POETS_PER_REQUEST) }, (_, index) =>
       todo.slice(index * POETS_PER_REQUEST, (index + 1) * POETS_PER_REQUEST)
@@ -140,7 +104,7 @@ const submit = Command.make(
       ])
     );
     yield* Console.log(
-      `kept ${named.length} English names from the database; submitted ${batch.id}: ${todo.length} poets in ${requests.length} requests`
+      `submitted ${batch.id}: ${todo.length} poets in ${requests.length} requests`
     );
   }, Effect.scoped)
 );
@@ -149,7 +113,7 @@ const collect = Command.make(
   'collect',
   {},
   Effect.fn(function* () {
-    const store = yield* openStore(TRANSLATIONS_FILE, STATE_SCHEMA);
+    const store = yield* openStore(JOBS_FILE, STATE_SCHEMA);
     const row = yield* store.sync((db) =>
       db
         .query<{ id: string; requests: string }, []>(
@@ -185,20 +149,30 @@ const collect = Command.make(
         message.content.flatMap((block) => (block.type === 'text' ? [block.text] : [])).join('')
       );
     }
+    const poets: { poet_slug: string; locale: string; name: string; nickname: string | null }[] =
+      [];
+    for (const [customId, text] of replies) {
+      const reply = parsePoetReply(groups[customId] ?? [], text);
+      failed.push(...reply.problems.map((problem) => `${customId}: ${problem}`));
+      for (const poet of reply.poets) {
+        poets.push({
+          poet_slug: poet.slug,
+          locale: LOCALE,
+          name: poet.name,
+          nickname: poet.nickname,
+        });
+      }
+    }
+    translated = poets.length;
+    yield* writeTranslations([
+      { table: 'poet_translations', rows: poets, columns: ['name', 'nickname'], mode: 'upsert' },
+    ]);
     const collectedAt = yield* nowIso;
     yield* store.sync((db) =>
-      db.transaction(() => {
-        for (const [customId, text] of replies) {
-          const reply = parsePoetReply(groups[customId] ?? [], text);
-          failed.push(...reply.problems.map((problem) => `${customId}: ${problem}`));
-          for (const poet of reply.poets) insertPoet(db, poet.slug, poet.name, poet.nickname);
-          translated += reply.poets.length;
-        }
-        db.run('UPDATE poet_translation_batches SET collected_at = ? WHERE id = ?', [
-          collectedAt,
-          row.id,
-        ]);
-      })()
+      db.run('UPDATE poet_translation_batches SET collected_at = ? WHERE id = ?', [
+        collectedAt,
+        row.id,
+      ])
     );
     yield* Console.log(
       [

@@ -14,12 +14,14 @@ import {
   anthropic,
   batchResults,
   devDbLines,
+  devDbSet,
+  JOBS_FILE,
   messageDollars,
   messageText,
   nowIso,
   openStore,
   readPrompt,
-  TRANSLATIONS_FILE,
+  writeTranslations,
 } from './translation-store';
 import { parseMeaningReply } from './word-meaning-reply';
 
@@ -77,7 +79,7 @@ const submit = Command.make(
     ),
   },
   Effect.fn(function* ({ count }) {
-    const store = yield* openStore(TRANSLATIONS_FILE, STATE_SCHEMA);
+    const store = yield* openStore(JOBS_FILE, STATE_SCHEMA);
     const waiting = yield* store.sync((db) =>
       db
         .query<{ id: string }, []>('SELECT id FROM word_meaning_batches WHERE collected_at IS NULL')
@@ -88,15 +90,12 @@ const submit = Command.make(
         message: `${waiting.id} is still waiting; run collect first`,
       });
     }
-    const [done, spent] = yield* store.sync(
-      (db) =>
-        [
-          wordSet(db, `SELECT word FROM word_meanings WHERE locale = '${LOCALE}'`),
-          wordSet(
-            db,
-            `SELECT word FROM word_meaning_batch_words GROUP BY word HAVING count(*) >= ${MAX_ATTEMPTS}`
-          ),
-        ] as const
+    const done = yield* devDbSet(`SELECT word FROM word_meanings WHERE locale = '${LOCALE}'`);
+    const spent = yield* store.sync((db) =>
+      wordSet(
+        db,
+        `SELECT word FROM word_meaning_batch_words GROUP BY word HAVING count(*) >= ${MAX_ATTEMPTS}`
+      )
     );
     const todo = (yield* devDbLines(WORDS_SQL))
       .filter((word) => !done.has(word) && !spent.has(word))
@@ -152,7 +151,7 @@ const collect = Command.make(
   'collect',
   {},
   Effect.fn(function* () {
-    const store = yield* openStore(TRANSLATIONS_FILE, STATE_SCHEMA);
+    const store = yield* openStore(JOBS_FILE, STATE_SCHEMA);
     const row = yield* store.sync((db) =>
       db
         .query<{ id: string; requests: string }, []>(
@@ -184,25 +183,20 @@ const collect = Command.make(
       }
       replies.set(result.custom_id, messageText(message.content));
     }
+    const meanings: { word: string; locale: string; meaning: string }[] = [];
+    for (const [customId, text] of replies) {
+      const reply = parseMeaningReply(groups[customId] ?? [], text);
+      problems.push(...reply.problems.map((problem) => `${customId}: ${problem}`));
+      for (const { word, meaning } of reply.meanings)
+        meanings.push({ word, locale: LOCALE, meaning });
+    }
+    yield* writeTranslations([
+      { table: 'word_meanings', rows: meanings, columns: ['meaning'], mode: 'upsert' },
+    ]);
+    const meaningCount = meanings.length;
     const collectedAt = yield* nowIso;
-    const meaningCount = yield* store.sync((db) =>
-      db.transaction(() => {
-        let saved = 0;
-        const insert = db.prepare(
-          'INSERT OR REPLACE INTO word_meanings (word, locale, meaning) VALUES (?, ?, ?)'
-        );
-        for (const [customId, text] of replies) {
-          const reply = parseMeaningReply(groups[customId] ?? [], text);
-          problems.push(...reply.problems.map((problem) => `${customId}: ${problem}`));
-          for (const { word, meaning } of reply.meanings) insert.run(word, LOCALE, meaning);
-          saved += reply.meanings.length;
-        }
-        db.run('UPDATE word_meaning_batches SET collected_at = ? WHERE id = ?', [
-          collectedAt,
-          row.id,
-        ]);
-        return saved;
-      })()
+    yield* store.sync((db) =>
+      db.run('UPDATE word_meaning_batches SET collected_at = ? WHERE id = ?', [collectedAt, row.id])
     );
     yield* Console.log(
       [

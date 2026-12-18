@@ -1,3 +1,5 @@
+import { Result } from 'effect';
+
 type Column = {
   readonly name: string;
   readonly type: 'text' | 'integer';
@@ -79,26 +81,12 @@ export const TRANSLATION_TABLES: readonly TranslationTable[] = [
   },
 ];
 
-export type Row = Readonly<Record<string, string | number | null>>;
+type Row = Readonly<Record<string, string | number | null>>;
 
 function fileColumns(table: TranslationTable): Column[] {
   return table.reference === null
     ? [...table.columns]
     : [text(table.reference.column, true), ...table.columns];
-}
-
-export function sqliteSchema(): string {
-  return TRANSLATION_TABLES.map((table) => {
-    const columns = fileColumns(table).map(
-      (column) =>
-        `  ${column.name} ${column.type === 'integer' ? 'INTEGER' : 'TEXT'}${column.required ? ' NOT NULL' : ''}`
-    );
-    return `CREATE TABLE IF NOT EXISTS ${table.name} (\n${[...columns, `  PRIMARY KEY (${table.key.join(', ')})`].join(',\n')}\n);\n`;
-  }).join('\n');
-}
-
-export function fileColumnNames(table: TranslationTable): string[] {
-  return fileColumns(table).map((column) => column.name);
 }
 
 function csvField(value: string | number | null): string {
@@ -123,7 +111,6 @@ function stageSql(table: TranslationTable, rows: readonly Row[]): string[] {
     `CREATE TEMP TABLE ${stageName(table)} (${definition}) ON COMMIT DROP;`,
     `COPY ${stageName(table)} (${names.join(', ')}) FROM STDIN WITH (FORMAT csv);`,
     `${data}\\.`,
-    `ANALYZE ${stageName(table)};`,
   ];
 }
 
@@ -138,9 +125,98 @@ function missingCheckSql(table: TranslationTable): string[] {
   ];
 }
 
-const LOCALES_SQL = `CREATE TEMP TABLE stage_locales ON COMMIT DROP AS ${TRANSLATION_TABLES.map(
-  (table) => `SELECT locale FROM ${stageName(table)}`
-).join(' UNION ')};`;
+function databaseKey(table: TranslationTable): string[] {
+  return table.key.map((name) => (name === table.reference?.column ? table.reference.into : name));
+}
+
+function stagedRows(table: TranslationTable, names: readonly string[]): string {
+  const reference = table.reference;
+  if (reference === null) {
+    return `SELECT ${names.join(', ')} FROM ${stageName(table)}`;
+  }
+  const selected = names.map((name) => `s.${name}`).join(', ');
+  return `SELECT t.${reference.select}, ${selected} FROM ${stageName(table)} s JOIN public.${reference.table} t ON t.slug = s.${reference.column}`;
+}
+
+function upsertSql(table: TranslationTable, written: readonly string[]): string {
+  const key = databaseKey(table);
+  const names = table.columns
+    .map((column) => column.name)
+    .filter((name) => written.includes(name) || key.includes(name));
+  const into = table.reference === null ? names : [table.reference.into, ...names];
+  const updates = names.filter((name) => !key.includes(name));
+  const conflict =
+    updates.length === 0
+      ? 'DO NOTHING'
+      : `DO UPDATE SET ${updates.map((name) => `${name} = EXCLUDED.${name}`).join(', ')}`;
+  return `INSERT INTO public.${table.name} (${into.join(', ')}) ${stagedRows(table, names)} ON CONFLICT (${key.join(', ')}) ${conflict};`;
+}
+
+function updateSql(
+  table: TranslationTable,
+  reference: Reference,
+  written: readonly string[]
+): string {
+  const key = databaseKey(table);
+  const sets = written.map((name) => `${name} = s.${name}`).join(', ');
+  const matches = key
+    .map((name) =>
+      name === reference.into ? `x.${name} = t.${reference.select}` : `x.${name} = s.${name}`
+    )
+    .join(' AND ');
+  return `UPDATE public.${table.name} x SET ${sets} FROM ${stageName(table)} s JOIN public.${reference.table} t ON t.slug = s.${reference.column} WHERE ${matches};`;
+}
+
+function replaceVersesSql(): string {
+  return 'DELETE FROM public.poem_translation_verses v USING (SELECT DISTINCT t.id, s.locale FROM stage_poem_translation_verses s JOIN public.poems t ON t.slug = s.poem_slug) d WHERE v.poem_id = d.id AND v.locale = d.locale;';
+}
+
+export type Write = {
+  readonly table: string;
+  readonly rows: readonly Row[];
+  readonly columns: readonly string[];
+  readonly mode: 'upsert' | 'update' | 'replace';
+};
+
+function writeStatements(
+  write: Write
+): Result.Result<{ table: TranslationTable; statements: string[] }, string> {
+  const table = TRANSLATION_TABLES.find((candidate) => candidate.name === write.table);
+  if (table === undefined) return Result.fail(`no translation table is named ${write.table}`);
+  const known = new Set(table.columns.map((column) => column.name));
+  const unknown = write.columns.find((name) => !known.has(name));
+  if (unknown !== undefined) return Result.fail(`${table.name} has no column ${unknown}`);
+  const reference = table.reference;
+  if (write.mode === 'update') {
+    if (reference === null) return Result.fail(`${table.name} has no slug to update by`);
+    return Result.succeed({ table, statements: [updateSql(table, reference, write.columns)] });
+  }
+  if (write.mode === 'replace') {
+    if (table.name !== 'poem_translation_verses') {
+      return Result.fail(`only poem_translation_verses can be replaced, not ${table.name}`);
+    }
+    return Result.succeed({
+      table,
+      statements: [replaceVersesSql(), upsertSql(table, write.columns)],
+    });
+  }
+  return Result.succeed({ table, statements: [upsertSql(table, write.columns)] });
+}
+
+export function writeSql(writes: readonly Write[]): Result.Result<string, string> {
+  const staged: string[] = [];
+  const checks: string[] = [];
+  const statements: string[] = [];
+  for (const write of writes) {
+    const written = writeStatements(write);
+    if (Result.isFailure(written)) return Result.fail(written.failure);
+    const { table } = written.success;
+    staged.push(...stageSql(table, write.rows));
+    checks.push(...missingCheckSql(table));
+    statements.push(...written.success.statements);
+  }
+  return Result.succeed(['BEGIN;', ...staged, ...checks, ...statements, 'COMMIT;', ''].join('\n'));
+}
 
 const SHOWN_POEMS =
   'public.poems p JOIN public.poets a ON a.id = p.poet_id WHERE NOT p.is_hidden AND NOT a.is_hidden AND p.variant_of_id IS NULL';
@@ -206,54 +282,31 @@ const COVERAGE_CHECK_SQL = [
   ),
 ];
 
-function insertSql(table: TranslationTable): string {
-  const names = table.columns.map((column) => column.name);
+const LOCALE_PATTERN = /^[a-z]{2,3}(-[a-z0-9]{2,8})?$/;
+
+function liveViewSql(table: TranslationTable, locale: string): string {
+  const names = table.columns.map((column) => `x.${column.name}`).join(', ');
   const reference = table.reference;
-  if (reference === null) {
-    return `INSERT INTO public.${table.name} (${names.join(', ')}) SELECT ${names.join(', ')} FROM ${stageName(table)};`;
+  const source =
+    reference === null
+      ? `SELECT ${names} FROM public.${table.name} x`
+      : `SELECT r.slug AS ${reference.column}, ${names} FROM public.${table.name} x JOIN public.${reference.table} r ON r.${reference.select} = x.${reference.into}`;
+  return `CREATE TEMP VIEW ${stageName(table)} AS ${source} WHERE x.locale = '${locale}';`;
+}
+
+export function publishSql(locale: string): Result.Result<string, string> {
+  if (!LOCALE_PATTERN.test(locale) || locale === 'ar') {
+    return Result.fail(`${locale} is not a translation locale`);
   }
-  const selected = names.map((name) => `s.${name}`).join(', ');
-  return `INSERT INTO public.${table.name} (${reference.into}, ${names.join(', ')}) SELECT t.${reference.select}, ${selected} FROM ${stageName(table)} s JOIN public.${reference.table} t ON t.slug = s.${reference.column};`;
-}
-
-function eachForeignKeySql(statement: string): string[] {
-  return [
-    'DO $$ DECLARE k record; BEGIN',
-    `  FOR k IN SELECT * FROM stage_foreign_keys LOOP EXECUTE ${statement}; END LOOP;`,
-    'END $$;',
-  ];
-}
-
-function foreignKeySql(): { drop: string[]; add: string[] } {
-  const relations = TRANSLATION_TABLES.map((table) => `'public.${table.name}'::regclass`).join(
-    ', '
+  return Result.succeed(
+    [
+      'BEGIN;',
+      ...TRANSLATION_TABLES.map((table) => liveViewSql(table, locale)),
+      `CREATE TEMP TABLE stage_locales ON COMMIT DROP AS SELECT '${locale}'::text AS locale;`,
+      ...COVERAGE_CHECK_SQL,
+      `INSERT INTO public.published_locales (locale) VALUES ('${locale}') ON CONFLICT DO NOTHING;`,
+      'COMMIT;',
+      '',
+    ].join('\n')
   );
-  return {
-    drop: [
-      `CREATE TEMP TABLE stage_foreign_keys ON COMMIT DROP AS SELECT conrelid::regclass::text AS relation, conname AS name, pg_get_constraintdef(oid) AS definition FROM pg_constraint WHERE contype = 'f' AND conrelid IN (${relations});`,
-      ...eachForeignKeySql("format('ALTER TABLE %s DROP CONSTRAINT %I', k.relation, k.name)"),
-    ],
-    add: eachForeignKeySql(
-      "format('ALTER TABLE %s ADD CONSTRAINT %I %s', k.relation, k.name, k.definition)"
-    ),
-  };
-}
-
-export function loadSql(rows: ReadonlyMap<string, readonly Row[]>): string {
-  const foreignKeys = foreignKeySql();
-  return [
-    'BEGIN;',
-    ...TRANSLATION_TABLES.flatMap((table) => stageSql(table, rows.get(table.name) ?? [])),
-    ...TRANSLATION_TABLES.flatMap((table) => missingCheckSql(table)),
-    LOCALES_SQL,
-    'ANALYZE stage_locales;',
-    ...COVERAGE_CHECK_SQL,
-    `TRUNCATE ${TRANSLATION_TABLES.map((table) => `public.${table.name}`).join(', ')}, public.published_locales;`,
-    ...foreignKeys.drop,
-    ...TRANSLATION_TABLES.map((table) => insertSql(table)),
-    'INSERT INTO public.published_locales (locale) SELECT locale FROM stage_locales;',
-    ...foreignKeys.add,
-    'COMMIT;',
-    '',
-  ].join('\n');
 }
