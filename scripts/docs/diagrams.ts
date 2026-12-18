@@ -1,11 +1,16 @@
 #!/usr/bin/env bun
 
-import { mkdtemp, readdir, rm, unlink } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
+import { Console, Effect, FileSystem } from 'effect';
+import { Command } from 'effect/cli';
+
+import { checkFlag } from '../lib/cli';
+import { output } from '../lib/command';
+import { CheckFailed } from '../lib/errors';
 import { writeOrCheckGeneratedFile } from '../lib/generated-file';
 import { ROOT } from '../lib/root';
+import { runScript } from '../lib/run-script';
 
 import { generatedName, stale, withHeader } from './diagram-files';
 
@@ -17,24 +22,15 @@ const OUT_DIR = 'docs/architecture/generated/structurizr';
 const REMEDY = ['Run: bun run docs:diagrams, then review the diff.'];
 const CALLER = `${process.getuid?.() ?? 0}:${process.getgid?.() ?? 0}`;
 
-const check = process.argv.includes('--check');
+const listed = (dir: string) =>
+  Effect.gen(function* () {
+    const fs = yield* FileSystem.FileSystem;
+    return (yield* fs.exists(dir)) ? yield* fs.readDirectory(dir) : [];
+  });
 
-async function run(cmd: readonly string[]): Promise<void> {
-  const proc = Bun.spawn([...cmd], { stdout: 'pipe', stderr: 'pipe' });
-  const [out, err, code] = await Promise.all([
-    new Response(proc.stdout).text(),
-    new Response(proc.stderr).text(),
-    proc.exited,
-  ]);
-  if (code !== 0) throw new Error(`${cmd.slice(0, 5).join(' ')} exited ${code}\n${out}${err}`);
-}
-
-async function listed(dir: string): Promise<string[]> {
-  return await readdir(dir).catch(() => []);
-}
-
-async function render(work: string): Promise<Map<string, string>> {
-  await run([
+const render = Effect.fn('render')(function* (work: string) {
+  const fs = yield* FileSystem.FileSystem;
+  yield* output([
     'docker',
     'run',
     '--rm',
@@ -53,8 +49,8 @@ async function render(work: string): Promise<Map<string, string>> {
     '-o',
     '/work',
   ]);
-  await Bun.write(join(work, LEGEND), Bun.file(join(SOURCE_DIR, LEGEND)));
-  await run([
+  yield* fs.copyFile(join(SOURCE_DIR, LEGEND), join(work, LEGEND));
+  yield* output([
     'docker',
     'run',
     '--rm',
@@ -69,45 +65,60 @@ async function render(work: string): Promise<Map<string, string>> {
     '/work',
     '/work/structurizr-*.puml',
   ]);
-  const rendered = new Map<string, string>();
-  for (const file of (await listed(work)).sort((a, b) => a.localeCompare(b))) {
+  const files = (yield* listed(work)).toSorted((a, b) => a.localeCompare(b));
+  const named = files.flatMap((file) => {
     const name = generatedName(file);
-    if (name !== undefined) rendered.set(name, withHeader(await Bun.file(join(work, file)).text()));
+    return name === undefined ? [] : [{ file, name }];
+  });
+  const rendered = yield* Effect.forEach(named, ({ file, name }) =>
+    fs.readFileString(join(work, file)).pipe(Effect.map((svg) => [name, withHeader(svg)] as const))
+  );
+  if (rendered.length === 0) {
+    return yield* new CheckFailed({ message: 'The export produced no diagrams.' });
   }
-  if (rendered.size === 0) throw new Error('The export produced no diagrams.');
-  return rendered;
-}
+  return new Map(rendered);
+});
 
-async function settle(rendered: Map<string, string>): Promise<number> {
-  let failed = 0;
-  for (const [name, svg] of rendered) {
-    failed += await writeOrCheckGeneratedFile({
+const settle = Effect.fn('settle')(function* (
+  rendered: ReadonlyMap<string, string>,
+  check: boolean
+) {
+  const fs = yield* FileSystem.FileSystem;
+  const outcomes = yield* Effect.forEach([...rendered], ([name, svg]) =>
+    writeOrCheckGeneratedFile({
       out: join(OUT_DIR, name),
       rendered: svg,
       summary: `the ${name.replace('.gen.svg', '')} view of docs/architecture/workspace.dsl`,
       remedy: REMEDY,
       check,
-    });
-  }
-  for (const name of stale(await listed(OUT_DIR), [...rendered.keys()])) {
+    }).pipe(
+      Effect.as(0),
+      Effect.catchTag('CheckFailed', (error) => Console.error(error.message).pipe(Effect.as(1)))
+    )
+  );
+  const staleNames = stale(yield* listed(OUT_DIR), [...rendered.keys()]);
+  const removals = yield* Effect.forEach(staleNames, (name) => {
     const path = join(OUT_DIR, name);
-    if (check) {
-      console.error([`${path} is no longer a view of the model.`, '', ...REMEDY, ''].join('\n'));
-      failed += 1;
-    } else {
-      await unlink(path);
-      console.log(`removed ${path}`);
-    }
+    return check
+      ? Console.error(
+          [`${path} is no longer a view of the model.`, '', ...REMEDY, ''].join('\n')
+        ).pipe(Effect.as(1))
+      : fs.remove(path).pipe(Effect.andThen(Console.log(`removed ${path}`)), Effect.as(0));
+  });
+  const failed = [...outcomes, ...removals].reduce((sum, count) => sum + count, 0);
+  if (failed > 0) {
+    return yield* new CheckFailed({ message: `${failed} diagram files are out of date.` });
   }
-  return failed;
-}
+});
 
-const work = await mkdtemp(join(tmpdir(), 'qafiyah-diagrams-'));
-try {
-  process.exitCode = (await settle(await render(work))) === 0 ? 0 : 1;
-} catch (error) {
-  console.error(error instanceof Error ? error.message : String(error));
-  process.exitCode = 1;
-} finally {
-  await rm(work, { recursive: true, force: true });
-}
+const diagrams = Command.make(
+  'docs-diagrams',
+  { check: checkFlag },
+  Effect.fn(function* ({ check }) {
+    const fs = yield* FileSystem.FileSystem;
+    const work = yield* fs.makeTempDirectoryScoped({ prefix: 'qafiyah-diagrams-' });
+    yield* settle(yield* render(work), check);
+  }, Effect.scoped)
+);
+
+runScript(Command.run(diagrams, { version: '1' }));

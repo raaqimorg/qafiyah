@@ -1,9 +1,11 @@
 #!/usr/bin/env bun
 
+import { Effect, FileSystem } from 'effect';
 import { hasSqlDetails, parse, parsePlPgSQL } from 'libpg-query';
 
 import { reportViolations } from '../lib/report';
 import { ROOT } from '../lib/root';
+import { runScript } from '../lib/run-script';
 import { listTrackedFiles } from '../lib/tracked-files';
 
 const PSQL_VARIABLE = /(?<![:\w]):(?:'[A-Za-z_]\w*'|"[A-Za-z_]\w*"|[A-Za-z_]\w*)/g;
@@ -28,31 +30,30 @@ function describe(error: unknown, sql: string): string {
   return error instanceof Error ? error.message : String(error);
 }
 
-async function syntaxError(path: string): Promise<string | undefined> {
-  const sql = substitutePsqlVariables(await Bun.file(`${ROOT}/${path}`).text());
-  try {
-    await parse(sql);
-    await parsePlPgSQL(sql);
-    return undefined;
-  } catch (error) {
-    return `${path}: ${describe(error, sql)}`;
-  }
-}
+const syntaxError = Effect.fn('syntaxError')(function* (path: string) {
+  const fs = yield* FileSystem.FileSystem;
+  const sql = substitutePsqlVariables(yield* fs.readFileString(`${ROOT}/${path}`));
+  const parseWith = (parser: (text: string) => Promise<unknown>) =>
+    Effect.tryPromise({
+      try: () => parser(sql),
+      catch: (error) => `${path}: ${describe(error, sql)}`,
+    });
+  return yield* parseWith(parse).pipe(
+    Effect.andThen(parseWith(parsePlPgSQL)),
+    Effect.as(undefined),
+    Effect.catch((message) => Effect.succeed(message))
+  );
+});
 
-const tracked = listTrackedFiles();
-if (tracked.isErr()) {
-  console.error(tracked.error);
-  process.exit(1);
-}
-
-const files = tracked.value.filter((path) => path.endsWith('.sql'));
-const errors = await Promise.all(files.map((path) => syntaxError(path)));
-
-process.exit(
-  reportViolations({
-    title: 'SQL the PostgreSQL 18 parser rejects:',
-    lines: errors.filter((error): error is string => error !== undefined),
-    rule: ['Each .sql file must parse, PL/pgSQL function and DO bodies included.'],
-    ok: `PostgreSQL 18 parser accepts all ${files.length} SQL files, PL/pgSQL bodies included.`,
+runScript(
+  Effect.gen(function* () {
+    const files = (yield* listTrackedFiles).filter((path) => path.endsWith('.sql'));
+    const errors = yield* Effect.forEach(files, syntaxError, { concurrency: 'unbounded' });
+    yield* reportViolations({
+      title: 'SQL the PostgreSQL 18 parser rejects:',
+      lines: errors.filter((error): error is string => error !== undefined),
+      rule: ['Each .sql file must parse, PL/pgSQL function and DO bodies included.'],
+      ok: `PostgreSQL 18 parser accepts all ${files.length} SQL files, PL/pgSQL bodies included.`,
+    });
   })
 );

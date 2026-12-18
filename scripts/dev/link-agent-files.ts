@@ -1,46 +1,42 @@
 #!/usr/bin/env bun
 
-import { lstatSync, readlinkSync, symlinkSync, unlinkSync } from 'node:fs';
 import { dirname, relative } from 'node:path';
 
+import { Console, Effect, FileSystem } from 'effect';
+
 import { ROOT } from '../lib/root';
+import { runScript } from '../lib/run-script';
 import { walkFiles } from '../lib/walk';
 
 const SOURCE = 'AGENTS.md';
 const LINKS = ['CLAUDE.md', 'GEMINI.md'] as const;
 
-function ensureLink(dir: string, name: string): void {
+const ensureLink = Effect.fn('ensureLink')(function* (dir: string, name: string) {
+  const fs = yield* FileSystem.FileSystem;
   const linkPath = `${dir}/${name}`;
   const label = relative(ROOT, linkPath);
-  let existing: ReturnType<typeof lstatSync> | undefined;
-  try {
-    existing = lstatSync(linkPath);
-  } catch {
-    existing = undefined;
+  const target = yield* fs.readLink(linkPath).pipe(Effect.option);
+  if (target._tag === 'Some') {
+    if (target.value === SOURCE) return yield* Console.log(`  ok    ${label}`);
+    yield* fs.remove(linkPath);
+  } else if (yield* fs.exists(linkPath)) {
+    return yield* Console.log(`  skip  ${label} (exists, not a symlink)`);
   }
+  yield* fs.symlink(SOURCE, linkPath).pipe(
+    Effect.andThen(Console.log(`  link  ${label} -> ${SOURCE}`)),
+    Effect.catch((error) =>
+      Console.log(
+        `  warn  ${label}: ${error.message}\n        On Windows, creating symlinks needs Developer Mode or an admin shell.`
+      )
+    )
+  );
+});
 
-  if (existing) {
-    if (!existing.isSymbolicLink()) {
-      console.log(`  skip  ${label} (exists, not a symlink)`);
-      return;
-    }
-    if (readlinkSync(linkPath) === SOURCE) {
-      console.log(`  ok    ${label}`);
-      return;
-    }
-    unlinkSync(linkPath);
-  }
-
-  try {
-    symlinkSync(SOURCE, linkPath, 'file');
-    console.log(`  link  ${label} -> ${SOURCE}`);
-  } catch (e) {
-    console.log(`  warn  ${label}: ${e instanceof Error ? e.message : String(e)}`);
-    console.log('        On Windows, creating symlinks needs Developer Mode or an admin shell.');
-  }
-}
-
-for (const agentsFile of walkFiles(ROOT, { exts: [SOURCE] })) {
-  const dir = dirname(agentsFile);
-  for (const name of LINKS) ensureLink(dir, name);
-}
+runScript(
+  Effect.gen(function* () {
+    const agentsFiles = yield* walkFiles(ROOT, { exts: [SOURCE] });
+    yield* Effect.forEach(agentsFiles, (agentsFile) =>
+      Effect.forEach(LINKS, (name) => ensureLink(dirname(agentsFile), name))
+    );
+  })
+);

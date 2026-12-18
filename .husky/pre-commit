@@ -1,5 +1,5 @@
 #!/usr/bin/env sh
-set -e
+set -eu
 
 ./scripts/check/commit-identity.sh pre-commit
 ./scripts/check/forbidden-terms.sh pre-commit

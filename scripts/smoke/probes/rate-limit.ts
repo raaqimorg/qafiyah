@@ -1,4 +1,4 @@
-import { err, ok } from 'neverthrow';
+import { Result } from 'effect';
 
 import {
   allChecks,
@@ -23,7 +23,9 @@ export const rateLimitProbes: readonly Probe[] = [
     expect: 'ok',
     note: '/v1/poems/random with an API key returns a real poem slug',
     check: (body) =>
-      /^[a-zA-Z]{4}$/.test(body.trim()) ? ok(undefined) : err(`body "${body}" is not a slug`),
+      /^[a-zA-Z]{4}$/.test(body.trim())
+        ? Result.succeed(undefined)
+        : Result.fail(`body "${body}" is not a slug`),
   },
   {
     url: OPENAPI_SPEC,

@@ -1,3 +1,7 @@
+import { Result } from 'effect';
+
+import { parseModelReply } from '../lib/json';
+
 export const JUDGE_SYSTEM = `You review English free-verse translations of classical Arabic poems. You know the classical lexicon and the standard commentaries on famous poems.
 
 The translations aim at the sense, not the words: each Arabic verse becomes an English couplet, one line per hemistich, written as natural English verse. Small shifts of wording, image detail, or emphasis are intended and are not errors.
@@ -30,17 +34,8 @@ function isScore(value: unknown): value is VerseScore {
 }
 
 export function parseScores(text: string): VerseScore[] | null {
-  try {
-    const reply: unknown = JSON.parse(
-      text
-        .trim()
-        .replace(/^```[a-z]*\n?/, '')
-        .replace(/\n?```$/, '')
-    );
-    if (typeof reply !== 'object' || reply === null) return null;
-    const verses = (reply as Readonly<Record<string, unknown>>)['verses'];
-    return Array.isArray(verses) && verses.every((verse) => isScore(verse)) ? verses : null;
-  } catch {
-    return null;
-  }
+  const reply = Result.getOrNull(parseModelReply(text));
+  if (typeof reply !== 'object' || reply === null) return null;
+  const verses = (reply as Readonly<Record<string, unknown>>)['verses'];
+  return Array.isArray(verses) && verses.every((verse) => isScore(verse)) ? verses : null;
 }

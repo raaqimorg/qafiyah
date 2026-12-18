@@ -1,34 +1,43 @@
-export type RelevanceCase = {
-  readonly id: string;
-  readonly group: string;
-  readonly query: string;
-  readonly expectedPoem?: { readonly poetSlug: string; readonly title?: string };
-  readonly expectedPoetSlug?: string;
-  readonly isFoundOnly?: boolean;
-};
+import { Schema } from 'effect';
 
-export type PoemSearchResult = {
-  readonly slug: string;
-  readonly snippet: string;
-  readonly title: string;
-  readonly poet: { readonly slug: string };
-};
-export type PoetSearchResult = { readonly slug: string };
+export const RelevanceCase = Schema.Struct({
+  id: Schema.String,
+  group: Schema.String,
+  query: Schema.String,
+  expectedPoem: Schema.optionalKey(
+    Schema.Struct({ poetSlug: Schema.String, title: Schema.optionalKey(Schema.String) })
+  ),
+  expectedPoetSlug: Schema.optionalKey(Schema.String),
+  isFoundOnly: Schema.optionalKey(Schema.Boolean),
+});
+export type RelevanceCase = typeof RelevanceCase.Type;
 
-export type CaseResult = {
-  readonly id: string;
-  readonly group: string;
-  readonly query: string;
-  readonly rank: number | null;
-  readonly isFound: boolean;
-  readonly totalCount: number;
-  readonly milliseconds: number;
-  readonly poemSlugs: readonly string[];
-  readonly poetSlugs: readonly string[];
-  readonly poemTotalCount: number;
-  readonly poetTotalCount: number;
-  readonly snippets: readonly string[];
-};
+export const PoemSearchResult = Schema.Struct({
+  slug: Schema.String,
+  snippet: Schema.String,
+  title: Schema.String,
+  poet: Schema.Struct({ slug: Schema.String }),
+});
+export type PoemSearchResult = typeof PoemSearchResult.Type;
+
+export const PoetSearchResult = Schema.Struct({ slug: Schema.String });
+export type PoetSearchResult = typeof PoetSearchResult.Type;
+
+export const CaseResult = Schema.Struct({
+  id: Schema.String,
+  group: Schema.String,
+  query: Schema.String,
+  rank: Schema.NullOr(Schema.Number),
+  isFound: Schema.Boolean,
+  totalCount: Schema.Number,
+  milliseconds: Schema.Number,
+  poemSlugs: Schema.Array(Schema.String),
+  poetSlugs: Schema.Array(Schema.String),
+  poemTotalCount: Schema.Number,
+  poetTotalCount: Schema.Number,
+  snippets: Schema.Array(Schema.String),
+});
+export type CaseResult = typeof CaseResult.Type;
 
 export type GroupSummary = {
   readonly group: string;

@@ -1,5 +1,7 @@
 import { describe, expect, test } from 'bun:test';
 
+import { Effect } from 'effect';
+
 import { type CheckOutcome, type DoctorEnv, runChecks } from './doctor-checks';
 
 const GIB = 1024 ** 3;
@@ -35,31 +37,32 @@ function fakeEnv({ outputs = {}, failing = [], env = {} }: Fake): DoctorEnv {
     rustChannel: '1.99.1',
     hasNodeModules: true,
     which: (name) => name === 'sops' || name === 'age' || name === 'cargo',
-    probe: async (command) => {
-      const key = command.join(' ');
-      const output = all[key];
-      if (output === undefined || output === null) return undefined;
-      return { code: failing.includes(key) ? 1 : 0, output };
-    },
+    probe: (command) =>
+      Effect.sync(() => {
+        const key = command.join(' ');
+        const output = all[key];
+        if (output === undefined || output === null) return undefined;
+        return { code: failing.includes(key) ? 1 : 0, output };
+      }),
     ...env,
   };
 }
 
 async function outcome(name: string, fake: Fake = {}): Promise<CheckOutcome> {
-  const outcomes = await runChecks(fakeEnv(fake), ['run', 'commit', 'optional']);
+  const outcomes = await Effect.runPromise(runChecks(fakeEnv(fake), ['run', 'commit', 'optional']));
   const found = outcomes.find((item) => item.name === name);
-  if (found === undefined) throw new Error(`no check named ${name}`);
-  return found;
+  expect(found?.name).toBe(name);
+  return found ?? { name, group: 'run', status: 'fail', detail: '' };
 }
 
 describe('runChecks', () => {
   test('passes every check on a ready machine', async () => {
-    const outcomes = await runChecks(fakeEnv({}), ['run', 'commit', 'optional']);
+    const outcomes = await Effect.runPromise(runChecks(fakeEnv({}), ['run', 'commit', 'optional']));
     expect(outcomes.filter((item) => item.status !== 'ok')).toEqual([]);
   });
 
   test('runs only the groups it is asked for', async () => {
-    const outcomes = await runChecks(fakeEnv({}), ['run']);
+    const outcomes = await Effect.runPromise(runChecks(fakeEnv({}), ['run']));
     expect(new Set(outcomes.map((item) => item.group))).toEqual(new Set(['run']));
   });
 
@@ -68,7 +71,7 @@ describe('runChecks', () => {
       outputs: { 'bash --version': 'GNU bash, version 3.2.57(1)-release (arm64-apple-darwin25)' },
     });
     expect(bash.status).toBe('fail');
-    expect(bash.detail).toBe('3.2.57 (needs 4)');
+    expect(bash.detail).toBe('3.2.57 (needs 4.4)');
     expect(bash.fix).toContain('brew install bash');
   });
 

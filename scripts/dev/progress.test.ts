@@ -1,5 +1,7 @@
 import { describe, expect, test } from 'bun:test';
 
+import { Effect, Stream } from 'effect';
+
 import {
   cargoProgress,
   composeProgress,
@@ -7,7 +9,7 @@ import {
   fit,
   imageBuildProgress,
   indexerProgress,
-  readLines,
+  textLines,
 } from './progress';
 
 describe('indexerProgress', () => {
@@ -111,29 +113,23 @@ describe('elapsed', () => {
   });
 });
 
-describe('readLines', () => {
+describe('textLines', () => {
+  const linesOf = (chunks: readonly string[]) =>
+    Effect.runPromise(
+      textLines(Stream.fromIterable(chunks.map((chunk) => new TextEncoder().encode(chunk)))).pipe(
+        Stream.runCollect
+      )
+    );
+
   test('hands over whole lines even when a chunk ends mid-line', async () => {
-    const chunks = ['first li', 'ne\nsecond\nthi', 'rd'];
-    const stream = new ReadableStream<Uint8Array>({
-      start(controller) {
-        for (const chunk of chunks) controller.enqueue(new TextEncoder().encode(chunk));
-        controller.close();
-      },
-    });
-    const lines: string[] = [];
-    await readLines(stream, (line) => lines.push(line));
-    expect(lines).toEqual(['first line', 'second', 'third']);
+    expect(await linesOf(['first li', 'ne\nsecond\nthi', 'rd'])).toEqual([
+      'first line',
+      'second',
+      'third',
+    ]);
   });
 
   test('drops the carriage return of a CRLF line', async () => {
-    const stream = new ReadableStream<Uint8Array>({
-      start(controller) {
-        controller.enqueue(new TextEncoder().encode('one\r\ntwo\r\n'));
-        controller.close();
-      },
-    });
-    const lines: string[] = [];
-    await readLines(stream, (line) => lines.push(line));
-    expect(lines).toEqual(['one', 'two']);
+    expect(await linesOf(['one\r\ntwo\r\n'])).toEqual(['one', 'two']);
   });
 });

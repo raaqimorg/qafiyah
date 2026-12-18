@@ -1,5 +1,6 @@
-import { err, ok, type Result } from 'neverthrow';
+import { Result } from 'effect';
 
+import { parseJson } from '../../lib/json';
 import { isStatus } from '../checks/status';
 import { ALL_SURFACES, GATEWAY_SURFACES } from '../surfaces';
 import { MCP } from '../target';
@@ -32,39 +33,44 @@ type Json = Readonly<Record<string, unknown>>;
 const isObject = (value: unknown): value is Json =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
 
-function resultOf(body: string): Result<Json, string> {
-  try {
-    const parsed: unknown = JSON.parse(body);
-    if (!isObject(parsed)) return err('the body is not a JSON object');
-    const result = parsed['result'];
-    return isObject(result) ? ok(result) : err('the response has no `result` object');
-  } catch {
-    return err('the body is not JSON');
-  }
+function resultOf(body: string): Result.Result<Json, string> {
+  return Result.flatMap(
+    Result.mapError(parseJson(body), () => 'the body is not JSON'),
+    (parsed): Result.Result<Json, string> => {
+      if (!isObject(parsed)) return Result.fail('the body is not a JSON object');
+      const result = parsed['result'];
+      return isObject(result)
+        ? Result.succeed(result)
+        : Result.fail('the response has no `result` object');
+    }
+  );
 }
 
 const namesTheServer: Check = {
   name: 'initialize names the qafiyah server',
   run: (body) =>
-    resultOf(body).andThen((result) => {
+    Result.flatMap(resultOf(body), (result): Result.Result<void, string> => {
       const info = result['serverInfo'];
       return isObject(info) && info['name'] === 'qafiyah'
-        ? ok(undefined)
-        : err('serverInfo.name is not qafiyah');
+        ? Result.succeed(undefined)
+        : Result.fail('serverInfo.name is not qafiyah');
     }),
 };
 
 const listsNineReadOnlyTools: Check = {
   name: 'tools/list has nine read-only tools',
   run: (body) =>
-    resultOf(body).andThen((result) => {
+    Result.flatMap(resultOf(body), (result): Result.Result<void, string> => {
       const tools = result['tools'];
-      if (!Array.isArray(tools) || tools.length !== 9) return err('there are not nine tools');
+      if (!Array.isArray(tools) || tools.length !== 9)
+        return Result.fail('there are not nine tools');
       const writable = tools.filter((tool: unknown) => {
         const annotations = isObject(tool) ? tool['annotations'] : undefined;
         return !isObject(annotations) || annotations['readOnlyHint'] !== true;
       });
-      return writable.length === 0 ? ok(undefined) : err('a tool is not marked read-only');
+      return writable.length === 0
+        ? Result.succeed(undefined)
+        : Result.fail('a tool is not marked read-only');
     }),
 };
 
@@ -73,22 +79,18 @@ function searchedQuery(result: Json): string | undefined {
   const first: unknown = Array.isArray(content) ? content[0] : undefined;
   const text = isObject(first) ? first['text'] : undefined;
   if (typeof text !== 'string') return undefined;
-  try {
-    const parsed: unknown = JSON.parse(text);
-    return isObject(parsed) && typeof parsed['query'] === 'string' ? parsed['query'] : undefined;
-  } catch {
-    return undefined;
-  }
+  const parsed = Result.getOrUndefined(parseJson(text));
+  return isObject(parsed) && typeof parsed['query'] === 'string' ? parsed['query'] : undefined;
 }
 
 const searchSucceeds: Check = {
   name: 'a search answers its query without a tool error',
   run: (body) =>
-    resultOf(body).andThen((result) => {
-      if (result['isError'] !== false) return err('the search answered a tool error');
+    Result.flatMap(resultOf(body), (result): Result.Result<void, string> => {
+      if (result['isError'] !== false) return Result.fail('the search answered a tool error');
       return searchedQuery(result) === SEARCH_QUERY
-        ? ok(undefined)
-        : err('the search did not answer its query');
+        ? Result.succeed(undefined)
+        : Result.fail('the search did not answer its query');
     }),
 };
 

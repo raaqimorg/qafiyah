@@ -1,5 +1,7 @@
 #!/usr/bin/env bash
-set -euo pipefail
+set -Eeuo pipefail
+shopt -s inherit_errexit
+trap 'echo "${BASH_SOURCE[0]}:${LINENO}: ${BASH_COMMAND} failed with exit $?" >&2' ERR
 
 cd "$(dirname "$0")/../.."
 
@@ -16,8 +18,10 @@ dev_default PG_MONITOR_PASSWORD qafiyah-dev-pg-monitor
 dev_default GRAFANA_ADMIN_PASSWORD qafiyah-dev-grafana
 dev_default IMAGE_TAG dev
 
-dev_default DEV_UID "$(id -u)"
-dev_default DEV_GID "$(id -g)"
+uid="$(id -u)"
+gid="$(id -g)"
+dev_default DEV_UID "${uid}"
+dev_default DEV_GID "${gid}"
 mkdir -p .dev/search-index
 
 export COMPOSE_PROJECT_NAME="${COMPOSE_PROJECT_NAME:-qafiyah-dev}"

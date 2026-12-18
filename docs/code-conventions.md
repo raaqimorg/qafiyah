@@ -52,7 +52,8 @@ These conventions apply to every language in the repo. For rules that apply to o
 
 ## Errors
 
-- Fallible logic returns `Result<T, E>` (`neverthrow` in TypeScript, `thiserror` in Rust). Use `throw` or `panic!` only for the unexpected.
+- Fallible logic returns `Result<T, E>` (`neverthrow` in the website, `thiserror` in Rust). Use `throw` or `panic!` only for the unexpected.
+- Scripts in `scripts/` use Effect instead (`docs/exceptions.md`, "Scripts run on Effect"). A pure function returns Effect's `Result`, and the rest returns an `Effect` with a typed error. `scripts/AGENTS.md` has the rules.
 
 ## Generated files
 

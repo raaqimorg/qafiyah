@@ -1,6 +1,11 @@
 #!/usr/bin/env bun
 
+import { Effect, FileSystem } from 'effect';
+import { Command } from 'effect/cli';
+
+import { checkFlag } from '../lib/cli';
 import { writeOrCheckGeneratedFile } from '../lib/generated-file';
+import { runScript } from '../lib/run-script';
 
 const SOURCES = {
   ROBOTS_WEB_TEMPLATE: 'well-known/robots.web.txt',
@@ -23,20 +28,24 @@ const escape = (content: string): string =>
     .replaceAll('`', String.raw`\``)
     .replaceAll('${', '\\${');
 
-const entries = await Promise.all(
-  Object.entries(SOURCES).map(
-    async ([name, path]) => `export const ${name} = \`${escape(await Bun.file(path).text())}\`;`
-  )
-);
-
-const rendered = `${HEADER}${entries.join('\n\n')}\n`;
-
-process.exit(
-  await writeOrCheckGeneratedFile({
-    out: OUT,
-    rendered,
-    summary: 'llms.txt / robots.txt / security.txt templates for the website',
-    remedy: ['Run: bun run well-known:generate, then review the diff.'],
-    check: process.argv.includes('--check'),
+const generate = Command.make(
+  'well-known-generate',
+  { check: checkFlag },
+  Effect.fn(function* ({ check }) {
+    const fs = yield* FileSystem.FileSystem;
+    const entries = yield* Effect.forEach(Object.entries(SOURCES), ([name, path]) =>
+      fs
+        .readFileString(path)
+        .pipe(Effect.map((text) => `export const ${name} = \`${escape(text)}\`;`))
+    );
+    yield* writeOrCheckGeneratedFile({
+      out: OUT,
+      rendered: `${HEADER}${entries.join('\n\n')}\n`,
+      summary: 'llms.txt / robots.txt / security.txt templates for the website',
+      remedy: ['Run: bun run well-known:generate, then review the diff.'],
+      check,
+    });
   })
 );
+
+runScript(Command.run(generate, { version: '1' }));

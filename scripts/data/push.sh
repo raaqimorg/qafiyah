@@ -1,5 +1,7 @@
 #!/usr/bin/env bash
-set -euo pipefail
+set -Eeuo pipefail
+shopt -s inherit_errexit
+trap 'echo "${BASH_SOURCE[0]}:${LINENO}: ${BASH_COMMAND} failed with exit $?" >&2' ERR
 
 if [[ $# -ne 1 || ! -d "$1" ]]; then
   echo "usage: $0 <snapshot-folder>, for example data/db/0047_25_10_2026" >&2
@@ -14,6 +16,7 @@ cd "$(dirname "$0")/../.."
 
 if [[ -f .env ]]; then
   set -a
+  # shellcheck source=/dev/null # .env is local and untracked
   source .env
   set +a
 fi
@@ -28,7 +31,8 @@ if data_complete_in_bucket "${category}" "${folder}"; then
   exit 1
 fi
 
-mapfile -t files < <(cd "${source_dir}" && find . -maxdepth 1 -type f ! -name SHA256SUMS ! -name '.*' | sed 's|^\./||' | LC_ALL=C sort)
+listed="$(cd "${source_dir}" && find . -maxdepth 1 -type f ! -name SHA256SUMS ! -name '.*' | sed 's|^\./||' | LC_ALL=C sort)"
+mapfile -t files < <(printf '%s' "${listed}")
 if [[ ${#files[@]} -eq 0 ]]; then
   echo "[data-push] ${source_dir} holds no files" >&2
   exit 1

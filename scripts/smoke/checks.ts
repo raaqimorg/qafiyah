@@ -1,10 +1,12 @@
-import { err, ok, type Result } from 'neverthrow';
+import { Result } from 'effect';
 
 import { MAX_SEARCH_QUERY_LENGTH, POEMS_PER_PAGE, SECONDS_PER_HOUR } from '@qafiyah/config';
 
+import { parseJson, parseJsonObject } from '../lib/json';
+
 import { SEARCH } from './target';
 
-import type { BodyCheck } from './types';
+import type { BodyCheck, WireHead } from './types';
 
 export const ar = (s: string) => encodeURIComponent(s);
 
@@ -78,92 +80,84 @@ export const COMBINING_OVERFLOW = `ح${'\u0651'.repeat(MAX_SEARCH_QUERY_LENGTH +
 export const expectJsonObject: BodyCheck = (body, res) => {
   const contentType = res.headers.get('content-type') ?? '';
   if (!contentType.includes('json')) {
-    return err(`200 but content-type is "${contentType}", expected JSON`);
+    return Result.fail(`200 but content-type is "${contentType}", expected JSON`);
   }
-  let parsed: unknown;
-  try {
-    parsed = JSON.parse(body);
-  } catch {
-    return err(`200 with JSON content-type but body did not parse (${body.length} bytes)`);
+  const decoded = parseJson(body);
+  if (Result.isFailure(decoded)) {
+    return Result.fail(`200 with JSON content-type but body did not parse (${body.length} bytes)`);
   }
+  const parsed = decoded.success;
   if (parsed === null || typeof parsed !== 'object') {
-    return err(`200 JSON body is ${parsed === null ? 'null' : typeof parsed}, expected an object`);
+    return Result.fail(
+      `200 JSON body is ${parsed === null ? 'null' : typeof parsed}, expected an object`
+    );
   }
-  if ('error' in (parsed as Record<string, unknown>)) {
-    return err('200 response carries a top-level `error` field');
+  if ('error' in parsed) {
+    return Result.fail('200 response carries a top-level `error` field');
   }
-  return ok(undefined);
+  return Result.succeed(undefined);
 };
 
 export const expectMarkup: BodyCheck = (body, res) => {
   const contentType = res.headers.get('content-type') ?? '';
   if (!contentType.includes('html')) {
-    return err(`200 but content-type is "${contentType}", expected HTML`);
+    return Result.fail(`200 but content-type is "${contentType}", expected HTML`);
   }
   if (!body.includes('<')) {
-    return err(`200 HTML but body carries no markup (${body.length} bytes)`);
+    return Result.fail(`200 HTML but body carries no markup (${body.length} bytes)`);
   }
-  return ok(undefined);
+  return Result.succeed(undefined);
 };
-
-export function parseJsonObject(body: string): Result<Record<string, unknown>, string> {
-  let parsed: unknown;
-  try {
-    parsed = JSON.parse(body);
-  } catch {
-    return err('body did not parse as JSON');
-  }
-  if (parsed === null || typeof parsed !== 'object') return err('body is not a JSON object');
-  return ok(parsed as Record<string, unknown>);
-}
 
 export const expectRealPage: BodyCheck = (body) => {
   const parsed = parseJsonObject(body);
-  if (parsed.isErr()) return err(parsed.error);
-  const data = parsed.value['data'];
-  if (!Array.isArray(data)) return err('response has no data array');
+  if (Result.isFailure(parsed)) return Result.fail(parsed.failure);
+  const data = parsed.success['data'];
+  if (!Array.isArray(data)) return Result.fail('response has no data array');
   if (data.length !== POEMS_PER_PAGE) {
-    return err(`${data.length} poems, expected the full ${POEMS_PER_PAGE}`);
+    return Result.fail(`${data.length} poems, expected the full ${POEMS_PER_PAGE}`);
   }
-  if (typeof parsed.value['nextCursor'] !== 'string')
-    return err('a full first page has no nextCursor');
-  return ok(undefined);
+  if (typeof parsed.success['nextCursor'] !== 'string')
+    return Result.fail('a full first page has no nextCursor');
+  return Result.succeed(undefined);
 };
 
-function checkRetryAfter(res: Response): Result<void, string> {
+function checkRetryAfter(res: WireHead): Result.Result<void, string> {
   const cacheControl = res.headers.get('Cache-Control') ?? '';
   if (!cacheControl.includes('no-store')) {
-    return err(`429 Cache-Control "${cacheControl}" is not no-store`);
+    return Result.fail(`429 Cache-Control "${cacheControl}" is not no-store`);
   }
   const retryAfter = res.headers.get('Retry-After');
-  if (retryAfter === null) return err('429 is missing Retry-After');
+  if (retryAfter === null) return Result.fail('429 is missing Retry-After');
   const seconds = Number(retryAfter);
-  if (!Number.isInteger(seconds)) return err(`429 Retry-After "${retryAfter}" is not an integer`);
+  if (!Number.isInteger(seconds))
+    return Result.fail(`429 Retry-After "${retryAfter}" is not an integer`);
   if (seconds < 1 || seconds > SECONDS_PER_HOUR) {
-    return err(`429 Retry-After ${seconds}s outside [1, ${SECONDS_PER_HOUR}]`);
+    return Result.fail(`429 Retry-After ${seconds}s outside [1, ${SECONDS_PER_HOUR}]`);
   }
-  return ok(undefined);
+  return Result.succeed(undefined);
 }
 
 export const expectRateLimited: BodyCheck = (body, res) => {
   if (res.status === 429) {
     const retry = checkRetryAfter(res);
-    if (retry.isErr()) return retry;
+    if (Result.isFailure(retry)) return retry;
     const parsed = parseJsonObject(body);
-    if (parsed.isErr()) return err(parsed.error);
-    const code = parsed.value['code'];
-    if (code !== 'TOO_MANY_REQUESTS') return err(`429 body code is ${String(code)}`);
-    return ok(undefined);
+    if (Result.isFailure(parsed)) return Result.fail(parsed.failure);
+    const code = parsed.success['code'];
+    if (code !== 'TOO_MANY_REQUESTS') return Result.fail(`429 body code is ${String(code)}`);
+    return Result.succeed(undefined);
   }
-  if (res.status !== 200) return err(`status ${res.status}, expected 200 or 429`);
-  return ok(undefined);
+  if (res.status !== 200) return Result.fail(`status ${res.status}, expected 200 or 429`);
+  return Result.succeed(undefined);
 };
 
 export const expectOpenApiDocuments429: BodyCheck = (body) => {
   const parsed = parseJsonObject(body);
-  if (parsed.isErr()) return err(parsed.error);
-  const paths = parsed.value['paths'];
-  if (paths === null || typeof paths !== 'object') return err('openapi spec has no paths object');
+  if (Result.isFailure(parsed)) return Result.fail(parsed.failure);
+  const paths = parsed.success['paths'];
+  if (paths === null || typeof paths !== 'object')
+    return Result.fail('openapi spec has no paths object');
   const documents429 = (path: string): boolean => {
     const entry = (paths as Record<string, unknown>)[path];
     const get =
@@ -172,9 +166,11 @@ export const expectOpenApiDocuments429: BodyCheck = (body) => {
       get && typeof get === 'object' ? (get as Record<string, unknown>)['responses'] : undefined;
     return responses !== null && typeof responses === 'object' && '429' in responses;
   };
-  if (!documents429('/poems')) return err('openapi spec does not document 429 on GET /poems');
-  if (!documents429('/search')) return err('openapi spec does not document 429 on GET /search');
-  return ok(undefined);
+  if (!documents429('/poems'))
+    return Result.fail('openapi spec does not document 429 on GET /poems');
+  if (!documents429('/search'))
+    return Result.fail('openapi spec does not document 429 on GET /search');
+  return Result.succeed(undefined);
 };
 
 export const headerIncludes =
@@ -182,21 +178,21 @@ export const headerIncludes =
   (_body, res) => {
     const value = res.headers.get(name) ?? '';
     return value.includes(needle)
-      ? ok(undefined)
-      : err(`${name} "${value}" does not include "${needle}"`);
+      ? Result.succeed(undefined)
+      : Result.fail(`${name} "${value}" does not include "${needle}"`);
   };
 
 export const headerPresent =
   (name: string): BodyCheck =>
   (_body, res) =>
-    res.headers.get(name) === null ? err(`${name} is missing`) : ok(undefined);
+    res.headers.get(name) === null ? Result.fail(`${name} is missing`) : Result.succeed(undefined);
 
 export const allChecks =
   (...checks: readonly BodyCheck[]): BodyCheck =>
   (body, res) => {
     for (const check of checks) {
       const result = check(body, res);
-      if (result.isErr()) return result;
+      if (Result.isFailure(result)) return result;
     }
-    return ok(undefined);
+    return Result.succeed(undefined);
   };

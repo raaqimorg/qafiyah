@@ -6,11 +6,10 @@ PUBLIC_SITE_URL="${PUBLIC_SITE_URL:-https://qafiyah.com}"
 PUBLIC_API_URL="${PUBLIC_API_URL:-https://api.qafiyah.com}"
 
 remote_exec() {
-  {
-    for helper in "$@"; do cat "$helper"; done
-    printf 'REMOTE_DIR=%q\n' "$REMOTE_DIR"
-    cat
-  } | ssh "$REMOTE_HOST" 'script=$(mktemp) && cat >"$script" && bash "$script" </dev/null; status=$?; rm -f "$script"; exit "$status"'
+  local helpers="" script
+  if (($# > 0)); then helpers="$(cat -- "$@")" || return 1; fi
+  script="$(cat)" || return 1
+  printf '%s\nREMOTE_DIR=%q\n%s\n' "${helpers}" "${REMOTE_DIR}" "${script}" | ssh "$REMOTE_HOST" 'script=$(mktemp) && cat >"$script" && bash "$script" </dev/null; status=$?; rm -f "$script"; exit "$status"'
 }
 
 require_images() {

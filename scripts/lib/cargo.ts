@@ -1,8 +1,8 @@
-import { err, ok, type Result } from 'neverthrow';
+import { Effect } from 'effect';
 
-export function runCargoBin(bin: string): Result<string, string> {
-  const output = Bun.spawnSync(['cargo', 'run', '--quiet', '-p', 'qafiyah-api', '--bin', bin]);
-  const decoder = new TextDecoder();
-  if (output.exitCode !== 0) return err(decoder.decode(output.stderr));
-  return ok(`${decoder.decode(output.stdout).trim()}\n`);
-}
+import { output } from './command';
+
+export const runCargoBin = (bin: string) =>
+  output(['cargo', 'run', '--quiet', '-p', 'qafiyah-api', '--bin', bin]).pipe(
+    Effect.map((stdout) => `${stdout.trim()}\n`)
+  );
