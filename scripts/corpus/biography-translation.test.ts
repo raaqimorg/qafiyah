@@ -47,6 +47,35 @@ describe('parseBiography', () => {
     });
   });
 
+  it('refuses a reply that corrects itself or comments on the translation', () => {
+    const notes = [
+      'He was born in Jubba... Wait, I must avoid marks. He was born in Jubaa and died there in 1950.',
+      'He was born in 1975. Hmm, let me correct that: he was born in Doha in 1975 and lives there.',
+      'He belongs to the Anis tribe, spelled Ans in the Arabic, and lives in Sanaa, Yemen, today.',
+      'The book "al-Nawair" (rendered here as "al-Nawaer") holds poems of his, printed in Cairo.',
+      'He was born in Tabuk. The date appears in the source as "2441405", which I give as written.',
+    ];
+    for (const note of notes) {
+      expect(parseBiography(source, note)).toMatchObject({
+        ok: false,
+        problems: expect.arrayContaining(['the biography talks about its own translation']),
+      });
+    }
+  });
+
+  it('accepts honest text that only looks like a note', () => {
+    const honest = [
+      'He excelled in the Arabic language and taught in the Arabic, Islamic, and literary sciences.',
+      'He wrote "Criticism and Correction: Correcting the Correction" and worked in translation.',
+      'He said to them: "Wait a little so that I may speak with you." Then he left the city.',
+    ];
+    for (const text of honest) {
+      expect(parseBiography(source, text)).not.toMatchObject({
+        problems: expect.arrayContaining(['the biography talks about its own translation']),
+      });
+    }
+  });
+
   it('refuses an empty reply', () => {
     expect(parseBiography(source, '  ')).toEqual({
       ok: false,

@@ -15,4 +15,4 @@ Translate the biography faithfully:
 
 Write plain ASCII text with no Arabic script, no letters with marks such as ā or ṣ, no ʾ or ʿ, and no en or em dashes. Curly quotes are allowed. Use commas, periods, and parentheses.
 
-Return only the English biography, with no heading, no notes, and no code fence.
+Return only the English biography, with no heading, no notes, and no code fence. Write the final text only: never correct yourself in it, and never comment on the Arabic, the translation, the source, or these rules.
