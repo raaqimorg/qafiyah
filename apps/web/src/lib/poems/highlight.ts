@@ -1,5 +1,5 @@
-export const MAX_HIGHLIGHT_TERMS = 32;
-export const MAX_HIGHLIGHT_TERM_LENGTH = 64;
+export const MAX_HIGHLIGHT_WORDS = 32;
+export const MAX_HIGHLIGHT_WORD_LENGTH = 64;
 
 export function decodeUriComponentOrKeep(value: string): string {
   try {
@@ -13,10 +13,10 @@ export function escapeRegExp(value: string): string {
   return value.replaceAll(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
 
-export function buildHighlightRegex(terms: readonly string[]): RegExp | null {
-  if (terms.length === 0) return null;
-  const ordered = [...terms].sort((a, b) => b.length - a.length);
-  const alternation = ordered.map((term) => escapeRegExp(term)).join('|');
+export function buildHighlightRegex(words: readonly string[]): RegExp | null {
+  if (words.length === 0) return null;
+  const ordered = [...words].sort((a, b) => b.length - a.length);
+  const alternation = ordered.map((word) => escapeRegExp(word)).join('|');
   try {
     return new RegExp(`(?<![\\p{L}\\p{M}])(?:${alternation})(?![\\p{L}\\p{M}])`, 'gu');
   } catch {
@@ -24,14 +24,14 @@ export function buildHighlightRegex(terms: readonly string[]): RegExp | null {
   }
 }
 
-export function parseHighlightTerms(hash: string): readonly string[] {
+export function parseHighlightWords(hash: string): readonly string[] {
   if (!hash.startsWith('#h=')) return [];
   return hash
     .slice('#h='.length)
     .split(',')
-    .slice(0, MAX_HIGHLIGHT_TERMS)
+    .slice(0, MAX_HIGHLIGHT_WORDS)
     .map((part) => decodeUriComponentOrKeep(part).trim())
-    .filter((term) => term.length > 0 && term.length <= MAX_HIGHLIGHT_TERM_LENGTH);
+    .filter((word) => word.length > 0 && word.length <= MAX_HIGHLIGHT_WORD_LENGTH);
 }
 
 export type HighlightSegment = { readonly text: string; readonly isHighlighted: boolean };

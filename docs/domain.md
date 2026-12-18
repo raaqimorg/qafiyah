@@ -18,23 +18,28 @@ Forms at each boundary:
 
 | Name                  | Arabic       | Meaning                                                                                                                                                             | Replaces                                                                                                                 |
 | --------------------- | ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
-| catalog               |              | The whole data set that the site, the API and the MCP server serve.                                                                                                 | none                                                                                                                     |
+| catalog               |              | What Qafiyah is to the public: the whole data set that the site, the API and the MCP server serve.                                                                  | none                                                                                                                     |
+| corpus                |              | The poems, poets, and their data in the corpus database, as code and maintainers see them. The accounts database is not part of it.                                 | none                                                                                                                     |
 | poem                  | قصيدة        | One catalog poem.                                                                                                                                                   | `PoemRecord`, `PoemLink`, `PoemNavRef`, `PoemDetail`, `PoemListItem` (see the type shapes in `docs/code-conventions.md`) |
 | poet                  | شاعر         | The author of poems.                                                                                                                                                | `PoetStats`, `PoetProfile`, `PoetBrief`, `PoetListing`, `PoetListItem`                                                   |
 | verse                 | بيت          | One stored line of a poem, of any poem type.                                                                                                                        | line, row, entry, halves, the JSON key `lines`                                                                           |
 | part                  | شطر          | One piece of a verse, split at `*`. In an `amudi` or `nabati` poem, a part is a hemistich. The docs keep the word hemistich only where every verse has two parts.   | half, `halves`, hemistich (in code)                                                                                      |
 | variant               | رواية        | Another text of the same poem. The main text is the **primary**.                                                                                                    | recension, reading, family                                                                                               |
+| primary               |              | The variant that the site shows as the main text. Its `variant_of_id` is NULL.                                                                                      | main text, canonical poem                                                                                                |
 | variant source        | مصدر الرواية | Who narrated, edited, or vocalized a variant.                                                                                                                       | `poems.source`                                                                                                           |
 | poem type             | نوع القصيدة  | The poem's form: `amudi`, `hurr`, or `nabati`.                                                                                                                      | form, verse form, classical layout                                                                                       |
 | meter                 | بحر          | The metrical pattern of a poem.                                                                                                                                     | none                                                                                                                     |
 | rhyme                 | قافية        | The rhyme of a poem, by its rhyme `letter`.                                                                                                                         | rawi, rawiy, qafiya, letters                                                                                             |
+| rhyme letter          | حرف الروي    | The consonant that every verse of a poem ends on. It names the rhyme. The rhyme pages say روي.                                                                      | none                                                                                                                     |
 | era                   | عصر          | The period of a poet. A poem has its poet's era.                                                                                                                    | none                                                                                                                     |
 | theme                 | غرض          | The purpose of a poem.                                                                                                                                              | genre (for theme)                                                                                                        |
 | collection            | ديوان        | A curated anthology that a poem belongs to.                                                                                                                         | `diwan` (as a code name)                                                                                                 |
 | muallaqa              | معلقة        | One of the famous pre-Islamic odes. The web keeps the word in `MUALLAQA_SEARCH_TITLES` and `muallaqaSearchTitle`, the SEO title override in `lib/seo/poem-page.ts`. | none                                                                                                                     |
 | feeling               | شعور         | A node of the Feelings Wheel. Verses express feelings.                                                                                                              | none                                                                                                                     |
+| feelings wheel        | شجرة المشاعر | The Feelings Wheel (Geoffrey Roberts, 2015) that holds every feeling. The Arabic UI calls it a tree, because the page draws it as one. The message key is `wheel`.  | tree (in code)                                                                                                           |
 | wheel name            |              | The English word of a feeling on the wheel.                                                                                                                         | `wheel_term`                                                                                                             |
 | word ending           | نهاية الكلمة | The last 1 to 4 letters of corpus words, with the words that end with them.                                                                                         | words (as the API route), ending (alone)                                                                                 |
+| word, base word       | كلمة         | A run of Arabic letters in a verse, and the form that its prefixed forms join ("Word ending" below).                                                                | none                                                                                                                     |
 | meaning               | معنى         | The translated meaning of one word on a word ending page.                                                                                                           | gloss, `word_glosses`                                                                                                    |
 | use count             |              | How often a word appears in all verses. `final use count`: how often as the last word of a verse.                                                                   | `uses`, `final_uses`                                                                                                     |
 | parent ending         |              | The ending one letter shorter.                                                                                                                                      | `parent`                                                                                                                 |
@@ -46,46 +51,53 @@ Forms at each boundary:
 | unknown               | غير معروف    | The real row for an unrecorded poet, meter, or era. Slug `ghayrmaruf`, constant `UNKNOWN_SLUG`.                                                                     | `UNKNOWN_TERM_SLUG`, `UNKNOWN_ENTITY_NAME`                                                                               |
 | related poem          | قصيدة مشابهة | A poem that the related-poems list shows for another poem.                                                                                                          | poem relation, `related_id`                                                                                              |
 | popularity            | شهرة         | How many people opened a poem. Counted in `viewer_count`.                                                                                                           | `viewers`                                                                                                                |
-| preview               | مقتطف        | The first three hemistichs of a poem, shown in lists.                                                                                                               | `sample` (for the poem field)                                                                                            |
+| preview               | مقتطف        | The first three parts of a poem, shown in lists.                                                                                                                    | `sample` (for the poem field)                                                                                            |
+| snippet               |              | The text of a search result, with the query words marked.                                                                                                           | excerpt, highlight (for the text)                                                                                        |
 | share text            | نص المشاركة  | One verse and the poet's name, for sharing.                                                                                                                         | excerpt, fragment, tweet                                                                                                 |
 | genre, gender, nation |              | Schema-only poem and poet attributes. The app reads none of them.                                                                                                   | none                                                                                                                     |
 
 ### Classification
 
-| Name     | Meaning                                                                                              | Replaces                                                              |
-| -------- | ---------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------- |
-| taxonomy | One kind of classification: era, meter, rhyme, theme, collection, or poem type.                      | `TermKind`, `Counted`, `PoemCounted`, `Kind`, classification, section |
-| term     | One value of a taxonomy, such as `altawil`.                                                          | `MeterRef`, `EraRef`, `ThemeRef`, `RhymeRef`, `PoemTypeRef`           |
-| filter   | What a request narrows a list by. A filter parameter is singular and repeatable: `?meter=a&meter=b`. | facets (for inputs), `*Slugs`, `*_slugs`                              |
-| facet    | The poem count for each filter value.                                                                | `FacetCounts`                                                         |
-| stats    | A precomputed count table (`*_stats`) and its rows.                                                  | stats for anything that is not a count                                |
+| Name     | Meaning                                                                                                                                                   | Replaces                                                              |
+| -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------- |
+| taxonomy | One kind of classification: era, meter, rhyme, theme, collection, or poem type.                                                                           | `TermKind`, `Counted`, `PoemCounted`, `Kind`, classification, section |
+| term     | One value of a taxonomy, such as `altawil`. Not a word of a search: that is a query word. A Tantivy term inside `crates/search` keeps the library's word. | `MeterRef`, `EraRef`, `ThemeRef`, `RhymeRef`, `PoemTypeRef`           |
+| filter   | What a request narrows a list by. A filter parameter is singular and repeatable: `?meter=a&meter=b`.                                                      | facets (for inputs), `*Slugs`, `*_slugs`                              |
+| facet    | The poem count for each filter value.                                                                                                                     | `FacetCounts`                                                         |
+| stats    | A precomputed count table (`*_stats`) and its rows.                                                                                                       | stats for anything that is not a count                                |
 
 ### Technical
 
-| Name                     | Meaning                                                                                                                                    | Replaces                                           |
-| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------- |
-| slug                     | The public id in a URL. Ids never leave the database. Log fields that hold a slug end in `_slug`.                                          | `poem_id` and `poet_id` for slugs                  |
-| locale                   | The requested language code.                                                                                                               | language, lang (except the HTML attribute), served |
-| translation              | The translated rows of one locale. `original` is the Arabic value it replaces.                                                             | localize                                           |
-| published locale         | A locale that `GET /v1/locales` lists. The web serves its pages (`findPublishedLocales`, `listPublishedLocales`, `TRANSLATED_LOCALES`).    | translation locales                                |
-| page, cursor             | A page of a list, and the opaque token for the next or previous page.                                                                      | slice, `next`, `prev` (as cursors)                 |
-| previous poem, next poem | The poet's poem before and after this one.                                                                                                 | `prev`, `next` (as poems)                          |
-| response                 | The JSON wrapper of a list, a page, or one item, with its `data` field.                                                                    | envelope                                           |
-| search result            | One match of a search.                                                                                                                     | hit, result, card                                  |
-| search section           | The part of a search response for poems or for poets.                                                                                      | `types`                                            |
-| problem details          | The RFC 9457 error body.                                                                                                                   | problem, problem body, route problem               |
-| user                     | A person with an account.                                                                                                                  | viewer, profile, account (for the person)          |
-| visitor                  | A person on the website, for rate limits.                                                                                                  | none                                               |
-| anonymous client         | An API caller with no key.                                                                                                                 | anon                                               |
-| API key                  | A key that a user creates. The keys that a deployment sets are static API keys.                                                            | keys (alone)                                       |
-| plan                     | The set of request limits that a user's API keys share, from the `plans` table.                                                            | tier, `PlanView`                                   |
-| color scheme             | The light, dark, or system look that a visitor picks. The UI label is "Theme", and the stored key is `theme`.                              | theme (for light and dark)                         |
-| request limit            | A rate limit with its unit: hourly, per second, or hourly for one IP address.                                                              | requests, burst, ceiling (alone), quota            |
-| short link               | An outbound redirect such as `/go/x`.                                                                                                      | go (as a module)                                   |
-| website                  | The site at qafiyah.com: the Astro app in `apps/web` and its nginx. The Compose service is `web`. Say "the website's nginx" for its nginx. | web app, web container, web nginx                  |
-| gateway                  | The nginx service with the web application firewall in front of everything. It passes every request to the website.                        | edge (for anything but Cloudflare)                 |
-| snapshot                 | A versioned data set in R2.                                                                                                                | snapshot (for a file writer or a state diff)       |
-| reindex                  | Write every document of the corpus into a new index directory.                                                                             | rebuild                                            |
+| Name                     | Meaning                                                                                                                                               | Replaces                                                         |
+| ------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------- |
+| slug                     | The public id in a URL. Ids never leave the database. Log fields that hold a slug end in `_slug`.                                                     | `poem_id` and `poet_id` for slugs                                |
+| locale                   | The requested language code.                                                                                                                          | language, lang (except the HTML attribute), served               |
+| translation              | The translated rows of one locale. `original` is the Arabic value it replaces.                                                                        | localize                                                         |
+| published locale         | A locale that `GET /v1/locales` lists. The web serves its pages (`findPublishedLocales`, `listPublishedLocales`, `TRANSLATED_LOCALES`).               | translation locales                                              |
+| page, cursor             | A page of a list, and the opaque token for the next or previous page.                                                                                 | slice, `next`, `prev` (as cursors)                               |
+| previous poem, next poem | The poet's poem before and after this one.                                                                                                            | `prev`, `next` (as poems)                                        |
+| response                 | The JSON wrapper of a list, a page, or one item, with its `data` field.                                                                               | envelope                                                         |
+| search result            | One match of a search.                                                                                                                                | hit, result, card (as a data name; a UI component may be a card) |
+| query word               | A word of the search text. The search marks it in a snippet, and a poem page marks it from the `#h=` fragment.                                        | search term, highlight term                                      |
+| search section           | The part of a search response for poems or for poets.                                                                                                 | `types`                                                          |
+| relevance tier           | One rung of the search ranking ladder (`tier::` in `apps/api/src/features/search/index/rules.rs`, `docs/search.md`).                                  | none                                                             |
+| problem details          | The RFC 9457 error body.                                                                                                                              | problem, problem body, route problem                             |
+| reader                   | A person who reads the website.                                                                                                                       | none                                                             |
+| user                     | A person with an account.                                                                                                                             | viewer, profile, account (for the person)                        |
+| visitor                  | A reader, as rate limits count them.                                                                                                                  | none                                                             |
+| anonymous client         | An API caller with no key.                                                                                                                            | anon                                                             |
+| API key                  | A key that a user creates. The keys that a deployment sets are static API keys.                                                                       | keys (alone)                                                     |
+| plan                     | The set of request limits that a user's API keys share, from the `plans` table.                                                                       | tier (for a plan), `PlanView`                                    |
+| rate limit               | The mechanism that refuses requests past a request limit. It names the `x-ratelimit-*` headers, the `rate_limit` module, and the `/rate-limits` page. | none                                                             |
+| color scheme             | The light, dark, or system look that a reader picks. The UI label is "Appearance" (المظهر), and the stored key is `colorScheme`.                      | theme (for light and dark)                                       |
+| request limit            | One rate limit with its unit: hourly, per second, or hourly for one IP address. The website calls them "usage limits" (حدود الاستخدام).                | requests, burst, ceiling (alone), quota                          |
+| reading toolbar          | The poem page's controls for font size, verse spacing, and diacritics. They reset on every load. The English label of font size is "Text size".       | text size (in code), line spacing                                |
+| short link               | An outbound redirect such as `/go/x`.                                                                                                                 | go (as a module)                                                 |
+| website                  | The site at qafiyah.com: the Astro app in `apps/web` and its nginx. The Compose service is `web`. Say "the website's nginx" for its nginx.            | web app, web container, web nginx                                |
+| gateway                  | The nginx service with the web application firewall in front of everything. It passes every request to the website.                                   | edge (for anything but Cloudflare)                               |
+| snapshot                 | A versioned data set in R2.                                                                                                                           | snapshot (for a file writer or a state diff)                     |
+| dump                     | A snapshot of the corpus database (`data/db/`), named `{sequence}_{DD}_{MM}_{YYYY}`. The sample is the committed 100-poem dump `0000_default`.        | database dump snapshot                                           |
+| reindex                  | Write every document of the corpus into a new index directory.                                                                                        | rebuild                                                          |
 
 ## Poem
 
@@ -102,11 +114,11 @@ A poem does **not** have its own era. Its era is its poet's era, and the databas
 
 Every poem has exactly one poet, meter, theme, rhyme, and poem type. The collection and genre are optional (see "Poem type" below).
 
-A poem's content is its ordered rows (`poem_verses` to `verses`), one row for each displayed line.
+A poem's content is its ordered verses (the `poem_verses` table, the `verses` field), one stored verse for each displayed line.
 
-- A row that holds a full verse separates its two hemistichs with `*`.
-- A row with no `*` is a single line: a free-verse line, the closing line of a stanza, or a half-line stored alone.
-- The API returns each row as one entry of its `*`-separated parts. It never pairs a row with the next row (`apps/api/src/features/poems/service.rs`, `parse_verses`).
+- A full verse separates its two parts with `*`.
+- A verse with no `*` has one part: a free-verse line, the closing line of a stanza, or a part stored alone.
+- The API returns each verse as an array of its `*`-separated parts. It never pairs a verse with the next one (`apps/api/src/features/poems/service.rs`, `parse_verses`).
 
 For a عمودي poem, the `title` is its first hemistich, with these changes:
 
@@ -115,15 +127,13 @@ For a عمودي poem, the `title` is its first hemistich, with these changes:
 
 This is a data rule that the dump process keeps. The application does not enforce it when it reads.
 
-## Verse and hemistich
+## Verse and part
 
-These are not database entities. They describe the shape of a poem's content.
+A **verse** (بيت) is one stored line of a poem, of any poem type. A **part** (شطر) is one piece of a verse, split at `*`. In an `amudi` or `nabati` poem, a full verse has two parts, the classical hemistichs: the first starts the line, and the second completes it. Together, the two carry one metrical unit.
 
-A **verse** (بيت, the classical Arabic couplet or line) is a pair of **hemistichs** (شطر, half-lines). The first hemistich starts the line, and the second completes it. Together, the two carry one metrical unit.
+A poem's `verses` field holds one entry for each verse:
 
-A poem's `verses` field holds one entry for each stored row:
-
-- two hemistichs for a full verse
+- two parts for a full verse
 - one part for a single line
 - more parts only where the source stored them that way
 
@@ -202,7 +212,7 @@ The era is an attribute of the **poet**. Every poem gets its era from its poet.
 
 - `poems.era_id` is a copy of the poet's era, for filters.
 - The composite foreign key `(poet_id, era_id) REFERENCES poets (id, era_id) ON UPDATE CASCADE` keeps the copy equal to the poet's era. So a poem cannot hold another era, and a change to a poet's era moves their poems with it.
-- The poems list filters on that copy through `(era_id, id)`, like every other facet.
+- The poems list filters on that copy through `(era_id, id)`, like every other filter.
 
 ## Theme (غرض, gharad)
 
@@ -240,7 +250,7 @@ The poem type has no unknown value. A poem that fails a structural validation pa
 
 ## Related poems
 
-Each poem has a list of up to 10 related poems, computed in advance (the `related_poems` table: `poem_id`, `related_poem_id`, `rank`). `refresh_related_poems()` refreshes it before every database dump snapshot (see `data/db/MAINTAINERS_GUIDE.md`).
+Each poem has a list of up to 10 related poems, computed in advance (the `related_poems` table: `poem_id`, `related_poem_id`, `rank`). `refresh_related_poems()` refreshes it before every dump (see `data/db/MAINTAINERS_GUIDE.md`).
 
 The generator takes its candidates from a pool (`tmp_pool` in `scripts/db/sql/refresh-related-poems.sql`). A poem is in the pool only if it meets all of these conditions:
 
@@ -295,9 +305,9 @@ After such an edit on a running database, run `SELECT public.refresh_random_poem
 
 ## Word ending
 
-A word ending page (`/words/{slug}`) lists the corpus words that end with the same 1 to 4 letters, for a reader who looks for "words that end with" those letters. "Rhyme" stays the name of the rawiy taxonomy (`/rhymes`); this feature never uses it.
+A word ending page (`/words/{slug}`) lists the corpus words that end with the same 1 to 4 letters, for a reader who looks for "words that end with" those letters. "Rhyme" stays the name of the rhyme taxonomy (`/rhymes`); this feature never uses it.
 
-- **Word:** a run of Arabic letters in a verse of a shown poem. `count_verse_words()` (`scripts/db/sql/word-endings.sql`) splits each verse at `*`, removes tashkeel, Quranic marks, and tatweel, maps Persian yeh to ي, keheh to ك, and alef wasla to ا, and splits on every other character. A hidden poem does not count.
+- **Word:** a run of Arabic letters in a verse of a poem that is not hidden. `count_verse_words()` (`scripts/db/sql/word-endings.sql`) splits each verse at `*`, removes diacritics, Quranic marks, and tatweel, maps Persian yeh to ي, keheh to ك, and alef wasla to ا, and splits on every other character. A hidden poem does not count.
 - **Base word:** `bun run corpus:list-words` joins each prefixed form to its base word (`scripts/corpus/word-bases.ts`). It strips و ف ب ك ل and the article forms (ال، لل، وال، بال، and so on), longest first, while the rest has 3 letters or more and is itself a corpus word with 2 uses or more.
   - والقلب and بالقلب join القلب, and then قلب.
   - A guard keeps a word whose letters are a stem in the Hunspell dictionary (`crates/search/hunspell/ar/ar.dic`): كتاب, بلد, and فقد stay whole.
@@ -310,15 +320,15 @@ A word ending page (`/words/{slug}`) lists the corpus words that end with the sa
   - `words (word, use_count, final_use_count)`: the merged list that the job writes. The API does not read it.
   - `word_ending_slugs (ending, slug)`: the permanent slug of each ending. The refresh only adds rows, so a URL never moves to another ending.
   - `word_endings (ending, slug, parent_ending, word_count)` and `word_ending_words (ending, rank, word, use_count, final_use_count)`: the pages that exist now, and their ranked words. `refresh_word_endings()` rebuilds both from `words`. An ending that falls below 10 words loses its page, and its slug answers 404.
-- **Rebuild:** run `bun run corpus:list-words` (about a minute), apply `reports/corpus/words/words.sql` to the dev database, and ship the tables in the next dump (the `local-db-edit` skill). Run it only on a database that holds the newest dump, because it mints the slugs. A restore never runs the refresh.
+- **Refresh:** run `bun run corpus:list-words` (about a minute), apply `reports/corpus/words/words.sql` to the dev database, and ship the tables in the next dump (the `local-db-edit` skill). Run it only on a database that holds the newest dump, because it mints the slugs. A restore never runs the refresh.
 
 ## Translation
 
-A translation is a set of rows in the translation tables (`poet_translations`, `poem_translations`, and the others that end in `_translations`, and `word_meanings`) for one locale. The Arabic text stays the original, and the translated page links back to it. A published locale translates every shown poem, poet, and term. A word ending keeps its Arabic words, and a translation adds a label, a description, and an optional meaning for each word. The search index holds the English text of poems and poets next to the Arabic (`docs/search.md`). The rules for when a page exists are in `docs/i18n.md`.
+A translation is a set of rows in the translation tables (`poet_translations`, `poem_translations`, and the others that end in `_translations`, and `word_meanings`) for one locale. The Arabic text stays the original, and the translated page links back to it. A published locale translates every poem, poet, and term that is not hidden. A word ending keeps its Arabic words, and a translation adds a label, a description, and an optional meaning for each word. The search index holds the English text of poems and poets next to the Arabic (`docs/search.md`). The rules for when a page exists are in `docs/i18n.md`.
 
 ## Diacritics (تشكيل, tashkeel)
 
-`poems.has_diacritics` says that a poem is vocalized. It is true when the poem's verses hold at least 0.3 harakat (U+064B to U+0652) for each Arabic letter (U+0621 to U+064A). A careful selective vocalization measures about 0.4, and a full one about 0.8.
+`poems.has_diacritics` says that a poem has diacritics. It is true when the poem's verses hold at least 0.3 diacritics (U+064B to U+0652) for each Arabic letter (U+0621 to U+064A). A poem with diacritics on selected words measures about 0.4, and one with diacritics on every letter about 0.8.
 
 `refresh_poem_diacritics()` (`scripts/db/sql/poem-diacritics.sql`) sets it when a dump is made. A restore keeps the stored values. After a manual edit of verses, run `SELECT public.refresh_poem_diacritics();`.
 
@@ -338,7 +348,7 @@ The rules for the kept poem are these, in order:
 
 1. A poem in a collection (the curated Mu'allaqat) is always kept, and is always the primary.
 2. Otherwise, the longest text is kept.
-3. Then the text with the most vocalization.
+3. Then the text with the most diacritics.
 4. Then the poem with the most known fields.
 5. Then the lowest id.
 
@@ -368,14 +378,14 @@ For the site, a poet with `poets.is_hidden` set does not exist:
 - Their old slugs stop redirecting.
 - They are not in any list, search result, sitemap, random poem, related-poems list, or taxonomy count.
 
-The rows stay in the database, so unhiding the poet brings everything back. Hiding is an editorial choice. A removal request needs a deletion, because the dumps go to anyone who asks.
+The rows stay in the database, so unhiding the poet brings everything back. Hiding is an editorial choice, and it is also the answer to a removal request: the poet is hidden, never deleted.
 
 `poems.is_hidden` is a copy of the poet's flag. The composite foreign key `(poet_id, is_hidden) REFERENCES poets (id, is_hidden) ON UPDATE CASCADE` keeps it equal, the same arrangement as `era_id`.
 
 - So `UPDATE poets SET is_hidden = true WHERE slug = '<slug>'` hides the poems in the same statement.
 - The partial indexes on primaries only (`variant_of_id IS NULL AND NOT is_hidden`) keep the list queries index-only.
 - `reattribute_poem` gives a moved poem the flag of its new poet.
-- `merge_poet` refuses to merge a hidden poet with a shown one.
+- `merge_poet` refuses to merge a hidden poet with one that is not hidden.
 
 A change takes effect on the site with the next dump. The snapshot steps refresh the counts and the related poems, and the reseed reindexes search.
 
@@ -410,4 +420,4 @@ They are **tables**, not views. As views, they counted the whole `poems` table a
 
 `refresh_taxonomy_stats()` (`scripts/db/sql/refresh-taxonomy-stats.sql`) rebuilds them in about 3 seconds for the full corpus. It runs with `refresh_related_poems()` before every dump, and again on restore in `scripts/db/init.sh`. Until it runs, any change to a poem's or a poet's taxonomy leaves the tables out of date.
 
-`GET /v1/poems` also reads its total from these tables when the filter is a single term (one value of one facet). So an out-of-date table also makes the pagination of that list wrong.
+`GET /v1/poems` also reads its total from these tables when the filter is a single term (one value of one filter). So an out-of-date table also makes the pagination of that list wrong.

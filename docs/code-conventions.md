@@ -48,7 +48,7 @@ These conventions apply to every language in the repo. For rules that apply to o
   | Search index fields and stored document keys     | `snake_case`           | `poet_poem_count`                                   |
   | Cookies                                          | `qafiyah_<snake_case>` | `qafiyah_session`, `qafiyah_signed_in`              |
   | Browser storage keys                             | `qafiyah:<kebab-case>` | `qafiyah:settings`, `qafiyah:current-user`          |
-  | Analytics events and properties                  | `snake_case`           | `search_completed`, `poem_result_count`             |
+  | Analytics events and properties                  | `snake_case`           | `setting_change`, `poem_result_count`               |
 
 ## Errors
 

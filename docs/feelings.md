@@ -9,7 +9,7 @@ The `/feelings` page helps a reader who can't name what they feel. It draws the 
   - `feeling_verses` holds one row for each verse and feeling: `(poem_id, position, feeling_id, strength)`. A verse holds up to three feelings.
   - `strength` is 3 for a strong, explicit feeling, and 2 for a clear one.
 - `refresh_taxonomy_stats()` fills two tables from `feeling_verses` (`docs/domain.md`, "Taxonomy counts"):
-  - `feeling_branch_verses` holds one row for each feeling and each shown verse of its branch (the feeling and every feeling below it). Each row has the verse's strongest feeling in that branch and its rank there.
+  - `feeling_branch_verses` holds one row for each feeling and each verse of its branch that is not hidden (the feeling and every feeling below it). Each row has the verse's strongest feeling in that branch and its rank there.
   - The rank puts the strongest verses first. Within one strength, it follows a hash of the verse's poem and position: a fixed shuffle, so a page mixes poets and eras.
   - `feeling_stats` holds each feeling's verse count, from the same rows.
 - A deleted verse row takes its feelings with it, like the other tables that hang off a poem.

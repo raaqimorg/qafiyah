@@ -6,14 +6,14 @@ import {
   buildHighlightRegex,
   escapeRegExp,
   highlightSegments,
-  MAX_HIGHLIGHT_TERM_LENGTH,
-  MAX_HIGHLIGHT_TERMS,
-  parseHighlightTerms,
+  MAX_HIGHLIGHT_WORD_LENGTH,
+  MAX_HIGHLIGHT_WORDS,
+  parseHighlightWords,
   decodeUriComponentOrKeep,
 } from './highlight';
 
 describe('decodeUriComponentOrKeep', () => {
-  it('decodes a percent-encoded term', () => {
+  it('decodes a percent-encoded word', () => {
     expect(decodeUriComponentOrKeep('%D9%8A%D8%A7')).toBe('يا');
   });
 
@@ -31,7 +31,7 @@ describe('escapeRegExp', () => {
 });
 
 describe('buildHighlightRegex', () => {
-  it('returns null for no terms', () => {
+  it('returns null for no words', () => {
     expect(buildHighlightRegex([])).toBeNull();
   });
 
@@ -54,23 +54,23 @@ describe('buildHighlightRegex', () => {
   });
 });
 
-describe('parseHighlightTerms', () => {
-  it('reads terms from a #h= fragment', () => {
-    expect(parseHighlightTerms('#h=%D9%8A%D8%A7,هذا')).toEqual(['يا', 'هذا']);
+describe('parseHighlightWords', () => {
+  it('reads words from a #h= fragment', () => {
+    expect(parseHighlightWords('#h=%D9%8A%D8%A7,هذا')).toEqual(['يا', 'هذا']);
   });
 
   it('returns nothing for any other fragment', () => {
-    expect(parseHighlightTerms('')).toEqual([]);
-    expect(parseHighlightTerms('#other')).toEqual([]);
+    expect(parseHighlightWords('')).toEqual([]);
+    expect(parseHighlightWords('#other')).toEqual([]);
   });
 
-  it('drops empty terms and caps the count at the real constant', () => {
+  it('drops empty words and caps the count at the real constant', () => {
     const many = Array.from({ length: 40 }, (_, i) => `t${i}`).join(',');
-    expect(parseHighlightTerms(`#h=${many}`)).toHaveLength(MAX_HIGHLIGHT_TERMS);
+    expect(parseHighlightWords(`#h=${many}`)).toHaveLength(MAX_HIGHLIGHT_WORDS);
   });
 
-  it('drops terms longer than the real constant', () => {
-    expect(parseHighlightTerms(`#h=${'x'.repeat(MAX_HIGHLIGHT_TERM_LENGTH + 1)}`)).toEqual([]);
+  it('drops words longer than the real constant', () => {
+    expect(parseHighlightWords(`#h=${'x'.repeat(MAX_HIGHLIGHT_WORD_LENGTH + 1)}`)).toEqual([]);
   });
 });
 
@@ -89,7 +89,7 @@ describe('highlightSegments', () => {
     expect(highlightSegments('نص', regex)).toEqual([{ text: 'نص', isHighlighted: false }]);
   });
 
-  it('still finds a vocalized search term once the verse and the term both lose their tashkeel', () => {
+  it('still finds a search word with diacritics once the verse and the word both lose them', () => {
     const verse = 'وَإِذا الشَّدائِدُ مَرَّةً أَشْجَتْكُمُ';
     const regex = buildHighlightRegex([stripDiacritics('الشَّدائِدُ مَرَّةً')]) as RegExp;
     expect(highlightSegments(stripDiacritics(verse), regex)).toContainEqual({

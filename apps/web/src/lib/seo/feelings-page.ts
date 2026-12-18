@@ -44,7 +44,7 @@ export function buildFeelingsIndexSeo(
   const messages = messagesFor(locale);
   const text = messages.feelings;
   const collectionJsonLd = collectionPageNode({
-    name: text.tree,
+    name: text.wheel,
     url: `${SITE_URL}${pathForLocale(locale, feelingsUrl())}`,
     description: text.indexJsonLdDescription,
     isPartOf: websiteRef(),

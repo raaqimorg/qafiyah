@@ -17,7 +17,7 @@ import { searchQueryKey, searchRequestParams } from '@/lib/search/search-request
 
 import { broadeningFor } from './broader-search';
 import { parsePoetSlugs, usePoetNames } from './poet-filter';
-import { useSearchCompletedEvent } from './search-completed-event';
+import { useSearchEvent } from './search-event';
 import { getSearchPageTitle } from './search-format';
 import { deriveSearchStatus, deriveSectionStatus } from './search-status';
 
@@ -233,7 +233,7 @@ export function useSearch() {
 
   const isSettled = searchStatus.kind === 'results' || searchStatus.kind === 'empty';
   const hasPartialFailure = poemsStatus.kind === 'error' || poetsStatus.kind === 'error';
-  useSearchCompletedEvent(isSettled && !hasPartialFailure, {
+  useSearchEvent(isSettled && !hasPartialFailure, {
     query,
     exact,
     eras: selectedEras,
