@@ -27,6 +27,8 @@ type SearchMessages = {
   readonly poemTypesLabel: string;
   readonly themesLabel: string;
   readonly collectionsLabel: string;
+  readonly poetLabel: string;
+  readonly poetSearchPlaceholder: string;
   readonly rhymesLabel: string;
   readonly allPlaceholder: string;
   readonly noFilteredResults: string;

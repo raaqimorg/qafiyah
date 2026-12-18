@@ -14,8 +14,16 @@ describe('useSearch', () => {
       /const canSearchPoems = committedQueryIsValid && \(hasCommittedQuery \|\| hasFilters\);/
     );
     expect(source).toMatch(
-      /const canSearchPoets = committedQueryIsValid && \(hasCommittedQuery \|\| hasPoetFilters\);/
+      /const canSearchPoets =\s*committedQueryIsValid && selectedPoets\.length === 0 && \(hasCommittedQuery \|\| hasPoetFilters\);/
     );
+  });
+
+  it('leaves out the poets section while a poet is chosen, since it would list other poets', () => {
+    expect(source).toMatch(/selectedPoets\.length === 0 &&/);
+  });
+
+  it('reads the poet from the address only when it is a valid slug, so a bad one sends nothing', () => {
+    expect(source).toMatch(/v\.is\(poetSlugSchema, poetSlug\) \? \[poetSlug\] : \[\]/);
   });
 
   it('clears the committed query with the text, so the results go too, as a new history entry', () => {

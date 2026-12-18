@@ -289,6 +289,8 @@ export const ar = {
     poemTypesLabel: 'الأنواع',
     themesLabel: 'الأغراض',
     collectionsLabel: 'الدواوين',
+    poetLabel: 'الشاعر',
+    poetSearchPlaceholder: 'ابحث باسم الشاعر',
     rhymesLabel: 'القوافي',
     allPlaceholder: 'الكل',
     noFilteredResults: 'لا توجد نتائج بهذه الفلاتر',

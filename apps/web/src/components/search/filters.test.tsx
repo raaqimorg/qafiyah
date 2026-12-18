@@ -1,3 +1,4 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 
@@ -20,14 +21,23 @@ const ALL = {
   rhymes: EMPTY,
   collections: EMPTY,
 };
+const NO_POET = { selected: [], onChange: () => {} };
+
+const renderFilters = (poet: { selected: readonly string[]; onChange: () => void } = NO_POET) =>
+  renderToStaticMarkup(
+    <QueryClientProvider client={new QueryClient()}>
+      <SearchFilters poet={poet} filters={ALL} />
+    </QueryClientProvider>
+  );
 
 describe('SearchFilters', () => {
   const text = messagesFor('ar').search;
   const labels = (html: string) =>
     [...html.matchAll(/<p id="[^"]*" class="[^"]*">([^<]*)<\/p>/g)].map((match) => match[1]);
 
-  it('offers era, meter, poem type, theme, rhyme, and collection filters for poems, in that order', () => {
-    expect(labels(renderToStaticMarkup(<SearchFilters filters={ALL} />))).toEqual([
+  it('offers poet, era, meter, poem type, theme, rhyme, and collection filters for poems, in that order', () => {
+    expect(labels(renderFilters())).toEqual([
+      text.poetLabel,
       text.erasLabel,
       text.metersLabel,
       text.poemTypesLabel,
@@ -35,6 +45,17 @@ describe('SearchFilters', () => {
       text.rhymesLabel,
       text.collectionsLabel,
     ]);
+  });
+
+  it('gives the poet filter the whole first row, because seven filters do not fill the grid evenly', () => {
+    expect(renderFilters()).toMatch(/<div class="col-span-2 md:col-span-3">[\s\S]*الشاعر/);
+  });
+
+  it('offers a clear link only when a poet is chosen', () => {
+    expect(renderFilters()).not.toContain(`aria-label="مسح ${text.poetLabel}"`);
+    expect(renderFilters({ selected: ['tQHW'], onChange: () => {} })).toContain(
+      `مسح ${text.poetLabel}`
+    );
   });
 });
 
@@ -117,6 +138,7 @@ describe('FilterBadges', () => {
           themes: [],
           rhymes: [],
           collections: [],
+          poets: [],
         }}
       />
     );
@@ -130,16 +152,17 @@ describe('FilterBadges', () => {
     themes: [],
     rhymes: [],
     collections: [],
+    poets: ['tQHW'],
   };
 
   it('shows one badge for each filter with a selection, in filter order', () => {
     const html = renderToStaticMarkup(<FilterBadges selection={selection} />);
-    expect(html.match(/<span/g)).toHaveLength(2);
+    expect(html.match(/<span/g)).toHaveLength(3);
   });
 
   it('shows nothing when no filter has a selection', () => {
     const html = renderToStaticMarkup(
-      <FilterBadges selection={{ ...selection, eras: [], poemTypes: [] }} />
+      <FilterBadges selection={{ ...selection, eras: [], poemTypes: [], poets: [] }} />
     );
     expect(html).not.toContain('<span');
   });
@@ -164,7 +187,7 @@ describe('filter sources', () => {
   });
 
   it('lines the filters panel up with the edges of the search field', () => {
-    const html = renderToStaticMarkup(<SearchFilters filters={ALL} />);
+    const html = renderFilters();
     const section =
       /<section id="search-filters"[^>]*class="([^"]*)"/.exec(html)?.[1]?.split(' ') ?? [];
     expect(section).not.toContain('px-1');

@@ -241,6 +241,7 @@ export function SearchContainer({
 
             {flags.isFilterPanelOpen && (
               <SearchFilters
+                poet={{ selected: selection.poets, onChange: handlers.onPoetChange }}
                 filters={{
                   eras: {
                     selected: selection.eras,
