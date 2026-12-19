@@ -14,5 +14,6 @@ This directory is configuration only, with no code and no build. The production 
 5. `proxy_set_header X-Request-ID $request_id;` gives every request a new id, and `traceparent` and `tracestate` are set to empty. So a client cannot choose the request id, or join requests into one trace. The website's nginx logs the id, and the API keeps it (`apps/observability/AGENTS.md`, "Traces and request ids").
 6. `real_ip_header CF-Connecting-IP` with `set_real_ip_from ${SET_REAL_IP_FROM}` gives nginx the visitor address. It appends that address to `X-Forwarded-For`, which the website's nginx trusts from the gateway network only.
 7. `access_log off`. The website's nginx logs every request, with the same request id.
+8. `keepalive_timeout` is 100s. cloudflared keeps an idle connection for 90s (its default `keepAliveTimeout`), so the gateway must keep it longer. With the image's 65s, cloudflared could send a request on a connection that nginx had just closed.
 
 A deploy applies a changed template without stopping traffic: it renders the template again in the running container, checks it with `nginx -t`, and reloads nginx. A template that fails the check is rolled back (#338).
