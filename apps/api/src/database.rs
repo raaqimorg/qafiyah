@@ -14,9 +14,12 @@ use diesel::sql_types::{Interval, Nullable, Text, Timestamptz};
 use diesel::{Connection, ConnectionError, QueryResult};
 use diesel_async::async_connection_wrapper::AsyncConnectionWrapper;
 use diesel_async::pooled_connection::deadpool::{Object, Pool};
-use diesel_async::pooled_connection::{AsyncDieselConnectionManager, ManagerConfig};
+use diesel_async::pooled_connection::{
+    AsyncDieselConnectionManager, ManagerConfig, RecyclingMethod,
+};
 use diesel_async::{AsyncConnection, AsyncPgConnection, SimpleAsyncConnection};
 use diesel_migrations::{EmbeddedMigrations, MigrationHarness, embed_migrations};
+use tracing::Instrument;
 
 use crate::observability::tracing::{TARGET, mark_failed};
 pub use qafiyah_corpus::schema as corpus;
@@ -167,6 +170,12 @@ pub fn pool(
             Ok(conn)
         })
     });
+    config.recycling_method = RecyclingMethod::CustomFunction(Box::new(|conn| {
+        Box::pin(
+            conn.batch_execute("SELECT 1")
+                .instrument(tracing::info_span!(target: TARGET, "pool check")),
+        )
+    }));
     let manager = AsyncDieselConnectionManager::<AsyncPgConnection>::new_with_config(url, config);
     let pool = Pool::builder(manager)
         .max_size(max_size)

@@ -55,7 +55,7 @@ Anonymous callers share an hourly bucket for each address:
 - An IPv6 caller is counted by its /64, which is the block that one subscriber usually gets. So rotating addresses inside it gives no extra allowance.
 - Its /48 shares a second bucket of ten times the anonymous limit. So rotating across /64s stops there.
 
-Website visitors never reach those buckets, because the site calls the API with `STATIC_API_KEY_INTERNAL`. A visitor's search through the site gets its own buckets instead (below). Each caller with a key gets its own bucket and its own number. A caller over the limit gets `429` as `application/problem+json`, with `Retry-After`. Every response carries `x-ratelimit-limit`, `x-ratelimit-remaining`, and `x-ratelimit-reset`.
+Website visitors never reach those buckets, because the site calls the API with `STATIC_API_KEY_INTERNAL`. A visitor's search through the site gets its own buckets instead (below). Each caller with a key gets its own bucket and its own number. A caller over the limit gets `429` as `application/problem+json`, with `Retry-After`. Every response to a counted caller carries `x-ratelimit-limit`, `x-ratelimit-remaining`, and `x-ratelimit-reset`. An unlimited static key gets none.
 
 ### Where requests are limited
 
@@ -100,7 +100,7 @@ The rate limiting rule is a flood guard far above what a visitor sends:
 - Pages: 20 a minute for each address, with a burst of 80. This counts every page request, but not `/_astro/`, `/api/`, `/account`, or `/auth/`. It also counts paths that end in a file extension (`.png`, `.json`, `.txt`, and the like): Astro renders those that are not files on disk, such as `/poems/x.png`. The few real files there (icons, logo, manifest) are cached for a day, so a reader adds a handful at most. It makes copying the site slow: one address needs about 12 days for the 360,000 poem and poet pages. A reader sends 4 to 20 pages a minute, and the fastest clicking measured on 2026-12-18 sent 83 in one minute, which the burst covers.
 - `/api/v1/`: 60 a minute, with a burst of 60. Search, the search filters, loading more results, and a poet's filters all call it. On 2026-12-18 a fast searcher sent at most 55 a minute and 13 in 10 seconds.
 - `/api/me`: 180 a minute, with a burst of 60. Every page of a signed-in visitor calls it once, so it has its own limit, apart from search.
-- `/account`, `/api/consent`, and `/auth/`: 60 a minute, with a burst of 30.
+- `/account`, `/api/consent`, `/auth/`, and `/poems/random`: 60 a minute, with a burst of 30.
 - A verified crawler is never limited. Cloudflare's Request Header Transform Rule "Tell the origin whether the client is a verified bot" sets `X-Verified-Bot` to `true` or `false` from `cf.client.bot` on every request, so a client cannot send its own value. nginx gives a request with `true` an empty key, and `limit_req` does not count an empty key. nginx trusts the header only because the gateway listens on `127.0.0.1`, so every request comes through the Cloudflare Tunnel. The stack smoke run sends `true` on its probes, and checks both cases with a burst.
 - `bun run smoke:prod` sends about 110 page requests from one address, more than the burst. It waits out a `429` whose `Retry-After` is 60 seconds or less, and tries again, up to three times in all.
 - It counts the exact address, so an IPv6 client that rotates inside its /64 gets a new allowance each time.

@@ -57,7 +57,7 @@ export const rateLimitProbes: readonly Probe[] = [
 
 export const anonymousBursts: readonly RequestBurst[] = [
   {
-    note: 'an anonymous client sends /v1/poems x8: no 5xx, every response valid, the remaining request count visibly decrements',
+    note: 'an anonymous client sends /v1/poems x8, one after another so they share one connection and one address: no 5xx, every response valid, the remaining request count visibly decrements',
     url: POEMS_LIST,
     count: 8,
   },

@@ -513,6 +513,24 @@ mod tests {
     }
 
     #[test]
+    fn every_input_with_properties_refuses_unknown_ones() {
+        let mut found = Vec::new();
+        for tool in McpServer::tool_router().list_all() {
+            let schema = serde_json::to_value(tool.input_schema.as_ref()).expect("a schema");
+            let has_properties = schema["properties"]
+                .as_object()
+                .is_some_and(|properties| !properties.is_empty());
+            if has_properties && schema["additionalProperties"] != Value::Bool(false) {
+                found.push(tool.name.to_string());
+            }
+        }
+        assert!(
+            found.is_empty(),
+            "a misspelled argument must not pass silently: {found:?}"
+        );
+    }
+
+    #[test]
     fn every_tool_has_a_title() {
         for tool in McpServer::tool_router().list_all() {
             assert!(

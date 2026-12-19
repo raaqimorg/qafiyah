@@ -38,31 +38,31 @@ const searchText = encodeURIComponent('سلام');
 const TRIP_WARM_UP = '/about';
 
 export const TRIP_BUDGETS: readonly TripBudget[] = [
-  { note: 'home page', host: 'web', path: '/', apiCalls: 6, queries: 7 },
-  { note: 'poem page', host: 'web', path: `/poems/${poem}`, apiCalls: 1, queries: 6 },
-  { note: 'English poem page', host: 'web', path: `/en/poems/${poem}`, apiCalls: 1, queries: 18 },
+  { note: 'home page', host: 'web', path: '/', apiCalls: 6, queries: 6 },
+  { note: 'poem page', host: 'web', path: `/poems/${poem}`, apiCalls: 1, queries: 5 },
+  { note: 'English poem page', host: 'web', path: `/en/poems/${poem}`, apiCalls: 1, queries: 15 },
   { note: 'missing poem page', host: 'web', path: '/poems/zzzzz', apiCalls: 0, queries: 0 },
-  { note: 'random poem redirect', host: 'web', path: '/poems/random', apiCalls: 1, queries: 6 },
-  { note: 'poets list', host: 'web', path: '/poets', apiCalls: 2, queries: 2 },
-  { note: 'poet page', host: 'web', path: `/poets/${FIXTURE_POET.slug}`, apiCalls: 3, queries: 15 },
-  { note: 'taxonomy list', host: 'web', path: '/eras', apiCalls: 1, queries: 2 },
-  { note: 'taxonomy page', host: 'web', path: '/eras/jahili', apiCalls: 2, queries: 6 },
+  { note: 'random poem redirect', host: 'web', path: '/poems/random', apiCalls: 1, queries: 1 },
+  { note: 'poets list', host: 'web', path: '/poets', apiCalls: 2, queries: 1 },
+  { note: 'poet page', host: 'web', path: `/poets/${FIXTURE_POET.slug}`, apiCalls: 3, queries: 12 },
+  { note: 'taxonomy list', host: 'web', path: '/eras', apiCalls: 1, queries: 1 },
+  { note: 'taxonomy page', host: 'web', path: '/eras/jahili', apiCalls: 2, queries: 4 },
   {
     note: 'collection page',
     host: 'web',
     path: '/collections/almuallaqat',
     apiCalls: 2,
-    queries: 6,
+    queries: 4,
   },
-  { note: 'feelings list', host: 'web', path: '/feelings', apiCalls: 1, queries: 4 },
-  { note: 'feeling page', host: 'web', path: '/feelings/alhuzn', apiCalls: 2, queries: 10 },
-  { note: 'word endings list', host: 'web', path: '/words', apiCalls: 1, queries: 2 },
+  { note: 'feelings list', host: 'web', path: '/feelings', apiCalls: 1, queries: 2 },
+  { note: 'feeling page', host: 'web', path: '/feelings/alhuzn', apiCalls: 2, queries: 5 },
+  { note: 'word endings list', host: 'web', path: '/words', apiCalls: 1, queries: 1 },
   {
     note: 'word ending page',
     host: 'web',
     path: `/words/${WORD_ENDING_FIXTURE.slug}`,
     apiCalls: 2,
-    queries: 10,
+    queries: 5,
   },
   { note: 'developers page', host: 'web', path: '/developers', apiCalls: 0, queries: 0 },
   { note: 'privacy page', host: 'web', path: '/privacy', apiCalls: 0, queries: 0 },
@@ -81,57 +81,57 @@ export const TRIP_BUDGETS: readonly TripBudget[] = [
     host: 'web',
     path: `/api/v1/poems?poet=${FIXTURE_POET.slug}`,
     apiCalls: 1,
-    queries: 4,
+    queries: 3,
   },
-  { note: 'sitemap index', host: 'web', path: '/sitemap-index.xml', apiCalls: 1, queries: 2 },
+  { note: 'sitemap index', host: 'web', path: '/sitemap-index.xml', apiCalls: 1, queries: 1 },
   {
     note: 'poem sitemap shard',
     host: 'web',
     path: '/sitemap/poems/1.xml',
     apiCalls: 2,
-    queries: 6,
+    queries: 3,
   },
-  { note: 'poet sitemap', host: 'web', path: '/sitemap/poets.xml', apiCalls: 1, queries: 4 },
+  { note: 'poet sitemap', host: 'web', path: '/sitemap/poets.xml', apiCalls: 1, queries: 2 },
   {
     note: 'taxonomy sitemap',
     host: 'web',
     path: '/sitemap/taxonomies.xml',
     apiCalls: 6,
-    queries: 14,
+    queries: 7,
   },
   { note: 'root sitemap', host: 'web', path: '/sitemap/root.xml', apiCalls: 0, queries: 0 },
-  { note: 'word sitemap', host: 'web', path: '/sitemap/words.xml', apiCalls: 1, queries: 2 },
+  { note: 'word sitemap', host: 'web', path: '/sitemap/words.xml', apiCalls: 1, queries: 1 },
   {
     note: 'English pages sitemap',
     host: 'web',
     path: '/sitemap/en/pages.xml',
     apiCalls: 6,
-    queries: 34,
+    queries: 17,
   },
   {
     note: 'English poem sitemap shard',
     host: 'web',
     path: '/sitemap/en/poems/1.xml',
     apiCalls: 2,
-    queries: 6,
+    queries: 3,
   },
   {
     note: 'English poet sitemap',
     host: 'web',
     path: '/sitemap/en/poets.xml',
     apiCalls: 1,
-    queries: 4,
+    queries: 2,
   },
   {
     note: 'English word sitemap',
     host: 'web',
     path: '/sitemap/en/words.xml',
     apiCalls: 1,
-    queries: 2,
+    queries: 1,
   },
   { note: 'robots.txt', host: 'web', path: '/robots.txt', apiCalls: 0, queries: 0 },
   { note: 'llms.txt', host: 'web', path: '/llms.txt', apiCalls: 0, queries: 0 },
-  { note: 'API poem', host: 'api', path: `/v1/poems/${poem}`, apiCalls: 1, queries: 6 },
+  { note: 'API poem', host: 'api', path: `/v1/poems/${poem}`, apiCalls: 1, queries: 5 },
   {
     note: 'API search',
     host: 'api',
@@ -145,7 +145,7 @@ export const TRIP_BUDGETS: readonly TripBudget[] = [
     path: '/mcp',
     tool: { name: 'get_poem', arguments: { slug: poem } },
     apiCalls: 1,
-    queries: 6,
+    queries: 5,
   },
   {
     note: 'MCP search',
@@ -238,8 +238,13 @@ export function tripQueries(host: TripBudget['host'], requestId: string) {
     ? {
         apiCalls: `${entry}{ resource.service.name = "api" && kind = server }`,
         queries: `${entry}{ resource.service.name = "api" && name = "query" }`,
+        poolChecks: `${entry}{ resource.service.name = "api" && name = "pool check" }`,
       }
-    : { apiCalls: api, queries: `${api} >> { name = "query" }` };
+    : {
+        apiCalls: api,
+        queries: `${api} >> { name = "query" }`,
+        poolChecks: `${api} >> { name = "pool check" }`,
+      };
 }
 
 type Grafana = { readonly url: string; readonly headers: Readonly<Record<string, string>> };
@@ -279,7 +284,7 @@ const countSpans = (grafana: Grafana, traceql: string) =>
 const send = (base: string, budget: TripBudget, agent: string) => {
   const headers = { Host: hostHeader(budget.host), 'User-Agent': agent, 'X-Verified-Bot': 'true' };
   if (budget.tool === undefined)
-    return fetchWire(`${base}${budget.path}`, REQUEST_TIMEOUT_MS, { headers });
+    return fetchWire(`${base}${budget.path}`, REQUEST_TIMEOUT_MS, { headers, redirect: 'manual' });
   return fetchWire(`${base}${budget.path}`, REQUEST_TIMEOUT_MS, {
     method: 'POST',
     headers: { ...headers, ...RPC_HEADERS },
@@ -291,11 +296,17 @@ type Counts = { readonly apiCalls: number; readonly queries: number };
 
 const settledCounts = (grafana: Grafana, budget: TripBudget, requestId: string) =>
   Effect.gen(function* () {
-    const queries = tripQueries(budget.host, requestId);
+    const traceql = tripQueries(budget.host, requestId);
     const read = Effect.all({
-      apiCalls: countSpans(grafana, queries.apiCalls),
-      queries: countSpans(grafana, queries.queries),
-    });
+      apiCalls: countSpans(grafana, traceql.apiCalls),
+      queries: countSpans(grafana, traceql.queries),
+      poolChecks: countSpans(grafana, traceql.poolChecks),
+    }).pipe(
+      Effect.map(({ apiCalls, queries, poolChecks }) => ({
+        apiCalls,
+        queries: queries - poolChecks,
+      }))
+    );
     const started = yield* Clock.currentTimeMillis;
     let last: Counts = yield* read;
     for (;;) {

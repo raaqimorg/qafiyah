@@ -15,7 +15,7 @@ use super::{
 use crate::observability::metrics::Tool;
 
 #[derive(Debug, Deserialize, JsonSchema)]
-#[serde(rename_all = "camelCase")]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub enum SearchSection {
     Poems,
     Poets,
@@ -31,7 +31,7 @@ impl SearchSection {
 }
 
 #[derive(Debug, Deserialize, JsonSchema)]
-#[serde(rename_all = "camelCase")]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct SearchInput {
     #[serde(default)]
     #[schemars(
