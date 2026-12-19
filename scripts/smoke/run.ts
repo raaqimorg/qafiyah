@@ -26,7 +26,12 @@ import {
 } from './http';
 import { observabilityChecks } from './observability';
 import { conditionals, differentials } from './probes/http-shape';
-import { limitBursts, repeatedSearches, strayQueryPages } from './probes/page-cache';
+import {
+  limitBursts,
+  repeatedSearches,
+  strayQueryPages,
+  strayQueryRedirects,
+} from './probes/page-cache';
 import { anonymousBursts } from './probes/rate-limit';
 import { SUITES } from './suites';
 import { latencyTargets } from './suites/latency';
@@ -374,6 +379,37 @@ const runServedFromCache = (note: string, url: string, then: string) =>
 const runStrayQueryPage = (page: CachedPageProbe) =>
   runServedFromCache(page.note, page.url, `${page.url}?smoke=${crypto.randomUUID()}`);
 
+const manual = (url: string): WireInit => ({ ...smokeInit(url), redirect: 'manual' });
+
+const runStrayQueryRedirect = (page: CachedPageProbe) =>
+  Effect.gen(function* () {
+    const started = yield* Clock.currentTimeMillis;
+    const stray = `${page.url}?smoke=${crypto.randomUUID()}`;
+    for (let use = 0; use < NGINX_CACHE_MIN_USES; use += 1) {
+      const warm = yield* Effect.result(
+        fetchWireResilient(stray, REQUEST_TIMEOUT_MS, manual(stray))
+      );
+      if (Result.isFailure(warm))
+        return fail(page.note, stray, yield* elapsedSince(started), warm.failure.message);
+      if (warm.success.status !== 301) {
+        return fail(
+          page.note,
+          stray,
+          yield* elapsedSince(started),
+          `expected 301, got ${warm.success.status}`
+        );
+      }
+    }
+    const bare = yield* Effect.result(
+      fetchWireResilient(page.url, REQUEST_TIMEOUT_MS, manual(page.url))
+    );
+    const ms = yield* elapsedSince(started);
+    if (Result.isFailure(bare)) return fail(page.note, page.url, ms, bare.failure.message);
+    return bare.success.status === 200
+      ? pass(page.note, page.url, ms)
+      : fail(page.note, page.url, ms, `the bare page answered ${bare.success.status}`);
+  });
+
 const runRepeatedSearch = (search: CachedPageProbe) =>
   runServedFromCache(search.note, search.url, search.url);
 
@@ -692,7 +728,7 @@ const runCaches = Effect.gen(function* () {
     return [
       ...assets,
       ...(yield* skipped(
-        [...strayQueryPages, ...repeatedSearches],
+        [...strayQueryPages, ...strayQueryRedirects, ...repeatedSearches],
         'stack-only; it reads the origin nginx cache status'
       )),
       ...(yield* skipped(limitBursts, 'stack-only; never burst a live site')),
@@ -700,11 +736,12 @@ const runCaches = Effect.gen(function* () {
   }
   yield* heading('page cache (a stray query string shares the entry)');
   const pages = yield* sequential(strayQueryPages, runStrayQueryPage);
+  const redirects = yield* sequential(strayQueryRedirects, runStrayQueryRedirect);
   yield* heading('search cache (a repeated search is a hit)');
   const searches = yield* sequential(repeatedSearches, runRepeatedSearch);
   yield* heading('origin request limits');
   const bursts = yield* sequential(limitBursts, runLimitBurst);
-  return [...assets, ...pages, ...searches, ...bursts];
+  return [...assets, ...pages, ...redirects, ...searches, ...bursts];
 });
 
 const runAnonymous = Effect.gen(function* () {
