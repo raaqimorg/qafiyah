@@ -11,7 +11,7 @@ use super::{LOCALE_DESCRIPTION, LOCALE_PATTERN, McpServer, QueryParams, add_para
 use crate::observability::metrics::Tool;
 
 #[derive(Debug, Deserialize, JsonSchema)]
-#[serde(rename_all = "camelCase")]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
 #[schemars(inline)]
 pub enum Taxonomy {
     Eras,
@@ -36,7 +36,7 @@ impl Taxonomy {
 }
 
 #[derive(Debug, Deserialize, JsonSchema)]
-#[serde(rename_all = "camelCase")]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct ListTermsInput {
     #[schemars(
         description = "Which taxonomy to list: eras, meters, rhymes, themes, poemTypes, or collections."

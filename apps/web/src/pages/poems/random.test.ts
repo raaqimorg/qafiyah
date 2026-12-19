@@ -10,6 +10,7 @@ process.env['INTERNAL_API_URL'] = 'http://api.test';
 process.env['STATIC_API_KEY_INTERNAL'] = 'internal-key';
 
 import { MESSAGES } from '@/lib/i18n/messages';
+import { keepRequestId, REQUEST_ID_HEADER } from '@/lib/server/request-id';
 import ServerErrorPage from '@/pages/500.astro';
 import { fakeContext } from '@/test/context';
 import { failedBody } from '@/test/fetch';
@@ -33,6 +34,20 @@ describe('GET /poems/random', () => {
     expect(response.status).toBe(302);
     expect(response.headers.get('location')).toBe('/poems/abcd');
     expect(response.headers.get('cache-control')).toBe('no-store');
+  });
+
+  it('sends the API key and the page request id to the API', async () => {
+    const fetchMock = vi.fn(async (_url: string, _init?: RequestInit) => new Response('abcd'));
+    vi.stubGlobal('fetch', fetchMock);
+    const { GET } = await load();
+    const context = fakeContext({
+      url: 'https://qafiyah.com/poems/random',
+      headers: { [REQUEST_ID_HEADER]: 'abc123' },
+    });
+    await keepRequestId(context, async () => await GET(context));
+    const headers = new Headers(fetchMock.mock.calls[0]?.[1]?.headers);
+    expect(headers.get(REQUEST_ID_HEADER)).toBe('abc123');
+    expect(headers.get('x-api-key')).toBe('internal-key');
   });
 
   it('redirects an English request to the English poem', async () => {

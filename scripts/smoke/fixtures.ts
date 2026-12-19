@@ -19,3 +19,5 @@ export const WORD_ENDING_FIXTURE = {
   ending: 'ا',
   slug: 'zHmY',
 } as const;
+
+export const PROD_AVATAR_FIXTURE_POET = 'cBcB';

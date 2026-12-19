@@ -1,4 +1,5 @@
 import { expectJsonObject } from '../checks';
+import { headerIncludes } from '../checks/headers';
 import { isStatus } from '../checks/status';
 import { FIXTURE_POET } from '../fixtures';
 import { ALL_SURFACES, GATEWAY_SURFACES } from '../surfaces';
@@ -57,6 +58,12 @@ export const routingProbes: readonly Probe[] = [
     surfaces: ALL_SURFACES,
   },
   { url: `${API}/v1/docs`, note: 'api reference HTML', expect: 'ok', surfaces: ALL_SURFACES },
+  {
+    url: `${API}/v1/docs/scalar-api-reference-1.68.0.js`,
+    note: 'the script the api reference loads',
+    checks: [isStatus(200), headerIncludes('content-type', 'javascript')],
+    surfaces: ALL_SURFACES,
+  },
   {
     url: `${API}/v1/go/x`,
     note: 'go link redirects',

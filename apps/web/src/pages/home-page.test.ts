@@ -29,6 +29,6 @@ describe('home page', () => {
   });
 
   it('renders a search link with its query on the server, so the results layout paints at once', () => {
-    expect(source).toContain('serverSearch={Astro.url.search}');
+    expect(source).toContain('serverSearch={serverSearchOf(Astro.url)}');
   });
 });

@@ -116,7 +116,7 @@ nginx also does these things:
 **The nginx cache key** keeps the query string only where the page reads one:
 
 - the API proxy under `/api/`
-- the taxonomy term pages (`/collections`, `/meters`, `/rhymes`, and `/themes`, which read `cursor`)
+- the taxonomy term pages (`/collections`, `/eras`, `/meters`, `/rhymes`, and `/themes`, which read `cursor`)
 - the feeling pages (`/feelings/{slug}`, which read `cursor`)
 - the word ending pages (`/words/{slug}`, which read `cursor`)
 - `/poets` (`cursor`, `era`, `q`)
