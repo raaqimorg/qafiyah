@@ -8,6 +8,7 @@ import { claimRequestTiming, timeRequest } from './lib/observability/request-tim
 import { stripCachedTraceTags } from './lib/observability/strip-cached-trace-tags';
 import { cachePermanentRedirects } from './lib/server/cache-permanent-redirects';
 import { OTEL_EXPORTER_OTLP_METRICS_ENDPOINT } from './lib/server/env';
+import { keepRequestId } from './lib/server/request-id';
 import { routeLocale } from './lib/server/route-locale';
 
 import type { MiddlewareHandler } from 'astro';
@@ -27,6 +28,7 @@ const timeRequests: MiddlewareHandler = (context, next) =>
       );
 
 export const onRequest = sequence(
+  keepRequestId,
   routeLocale,
   cachePermanentRedirects,
   stripCachedTraceTags,

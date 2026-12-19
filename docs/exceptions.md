@@ -286,7 +286,7 @@ These departures are not approved yet. A full scan found them on 2026-09-24. The
 
 - **What:** the nav renders `<AccountControl client:load compact />` and `<AccountControl client:load />` as separate React roots. Both call `loadCurrentUser()` from `lib/account/current-user.ts`, which sends one `/api/me` request for the page and gives both the same result. So the signed-in hint cookie, the cached user, and the avatar are written once.
 - **Where:** `apps/web/src/components/layout/nav.astro`, `apps/web/src/components/layout/account-control.tsx`, `apps/web/src/lib/account/current-user.ts`
-- **Why it's unusual:** one control is two islands, and they share the request through a module-level promise. The promise lasts one page, because the site has no client-side router. A signed-out visitor still sends the request: when the accounts API fails, `/api/me` answers 204 and the hint cookie is cleared, so only the request on the next page can bring the control back.
+- **Why it's unusual:** one control is two islands, and they share the request through a module-level promise. The promise lasts one page, because the site has no client-side router. A visitor without the signed-in hint cookie sends no request and counts as signed out, because sign-in sets the hint and sign-out clears it. When the accounts API fails, `/api/me` answers 503, so the browser keeps the hint and asks again on the next page. Only an unknown or expired session (401 from the API) gets 204, which clears the hint.
 - **Normal approach:** one island styled responsively.
 - **Status:** Needs review
 
@@ -617,7 +617,7 @@ Paths are relative to `apps/web/src/` unless they start at the repo root.
 - **What:** `user-init.astro` reads the `qafiyah_signed_in=1` signed-in hint cookie (not HttpOnly) and the cached user in localStorage (`qafiyah:current-user`, which holds a 48px data-URL avatar). `account/current-user.ts` fetches the avatar again once a day, because GitHub keeps the same URL for a new picture. Then it sets `data-user` and `--user-avatar` on `<html>`, before the first paint. The server-rendered markup has the link for a signed-in user and a skeleton, and CSS picks one.
 - **Where:** `components/layout/user-init.astro`, `components/layout/account-control.tsx`
 - **Why:** pages are cached without cookies, so the server render cannot know the user. With this, the control never flashes or moves the navigation.
-  - The hint cookie is set at sign-in, cleared at sign-out, and synced again by `account-control.tsx` from `/api/me`. Keep those states rendering the same markup on the server and on hydration.
+  - The hint cookie is set at sign-in, cleared at sign-out, and synced again by `account-control.tsx` from `/api/me`. Without it, `current-user.ts` sends no `/api/me` request. Keep those states rendering the same markup on the server and on hydration.
   - Anonymous visitors see no account control. The slot and its navigation `<li>` are hidden unless `data-user` is set, and `account-control.tsx` keeps that attribute in step with `/api/me`.
   - Accounts serve only API keys for now. So the only way in is `/developers`, linked from the footer and the about page.
 - **Normal approach:** render the control on the client after fetching the session.

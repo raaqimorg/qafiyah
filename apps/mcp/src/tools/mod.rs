@@ -153,12 +153,18 @@ impl McpServer {
             .get::<ConnectInfo<SocketAddr>>()
             .map(|ConnectInfo(address)| address.ip());
         let client_ip = forwarded_client_ip(&request_parts.headers, peer, &self.trusted_proxies);
+        let request_id = request_parts
+            .headers
+            .get("x-request-id")
+            .and_then(|value| value.to_str().ok())
+            .unwrap_or_default();
         let span = tracing::info_span!(
             target: TARGET,
             "tool",
             "otel.name" = format!("tool {}", tool.name()),
             "otel.kind" = "server",
             tool = tool.name(),
+            request_id,
         );
         let reply = self
             .api

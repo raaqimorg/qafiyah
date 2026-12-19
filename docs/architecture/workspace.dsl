@@ -69,7 +69,7 @@ workspace "Qafiyah" "The architecture of qafiyah.com, an Arabic poetry catalog, 
         qafiyah -> github "Fetches main from, at each deploy" "git over HTTPS"
 
         cloudflare -> qafiyah.gateway "Forwards qafiyah.com, api.qafiyah.com, and mcp.qafiyah.com to" "HTTP over the Cloudflare Tunnel"
-        qafiyah.gateway -> qafiyah.web "Passes inspected requests to" "HTTP, gateway network"
+        qafiyah.gateway -> qafiyah.web "Passes every request to" "HTTP, gateway network"
         qafiyah.web -> qafiyah.api "Fetches page data and makes account calls, and routes api.qafiyah.com to" "HTTP/JSON, backend network"
         qafiyah.web -> qafiyah.mcp "Routes mcp.qafiyah.com to" "HTTP, backend network"
         qafiyah.mcp -> qafiyah.api "Calls the catalog with the MCP key and the client IP address" "HTTP/JSON, backend network"
@@ -106,10 +106,11 @@ workspace "Qafiyah" "The architecture of qafiyah.com, an Arabic poetry catalog, 
         qafiyah.grafana -> qafiyah.tempo "Queries" "TraceQL over HTTP, observability network"
         qafiyah.monitorRole -> qafiyah.corpus "Creates the qafiyah_monitor role in" "SQL, default network"
 
-        qafiyah.gateway -> qafiyah.web.nginx "Passes inspected requests to" "HTTP, gateway network"
+        qafiyah.gateway -> qafiyah.web.nginx "Passes every request to" "HTTP, gateway network"
         qafiyah.web.nginx -> qafiyah.web.pages "Forwards page requests it has not cached to" "HTTP"
         qafiyah.web.nginx -> qafiyah.web.proxy "Forwards /api/v1 calls it has not cached to" "HTTP"
         qafiyah.web.nginx -> qafiyah.api "Routes api.qafiyah.com to" "HTTP, backend network"
+        qafiyah.web.nginx -> qafiyah.mcp "Routes mcp.qafiyah.com to" "HTTP, backend network"
         qafiyah.web.pages -> qafiyah.web.catalog "Fetches page data through" "TypeScript"
         qafiyah.web.pages -> qafiyah.web.identity "Signs developers in and loads accounts through" "TypeScript"
         qafiyah.web.pages -> qafiyah.web.islands "Ships to the browser" "HTML, JavaScript"
@@ -173,7 +174,7 @@ workspace "Qafiyah" "The architecture of qafiyah.com, an Arabic poetry catalog, 
                 }
             }
             production.cf.cloudflareEdge -> production.vps.cloudflared "Carries requests through the tunnel, which the VPS dials out to open" "Cloudflare Tunnel"
-            production.vps.cloudflared -> production.vps.compose.gatewayInstance "Forwards qafiyah.com and api.qafiyah.com to" "HTTP, 127.0.0.1:80"
+            production.vps.cloudflared -> production.vps.compose.gatewayInstance "Forwards qafiyah.com, www.qafiyah.com, api.qafiyah.com, and mcp.qafiyah.com to" "HTTP, 127.0.0.1:80"
             production.vps.cloudflared -> production.vps.sshd "Forwards ssh.qafiyah.com to" "SSH, 127.0.0.1:22"
         }
     }
