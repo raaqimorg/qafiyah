@@ -3,7 +3,12 @@ import { describe, expect, test } from 'bun:test';
 import { ROOT } from '../lib/root';
 
 import { conditionals, differentials } from './probes/http-shape';
-import { limitBursts, repeatedSearches, strayQueryPages } from './probes/page-cache';
+import {
+  limitBursts,
+  repeatedSearches,
+  strayQueryPages,
+  strayQueryRedirects,
+} from './probes/page-cache';
 import { anonymousBursts } from './probes/rate-limit';
 import { SUITES } from './suites';
 import { latencyTargets } from './suites/latency';
@@ -46,7 +51,9 @@ const TARGETS: readonly Target[] = [
   ...differentials.flatMap((diff) => [target(diff.a, ALL_SURFACES), target(diff.b, ALL_SURFACES)]),
   ...conditionals.map((conditional) => target(conditional.url, conditional.surfaces)),
   ...latencyTargets.map((latency) => target(latency.url, ALL_SURFACES)),
-  ...[...strayQueryPages, ...repeatedSearches].map((page) => target(page.url, ['stack'])),
+  ...[...strayQueryPages, ...strayQueryRedirects, ...repeatedSearches].map((page) =>
+    target(page.url, ['stack'])
+  ),
   ...limitBursts.map((burst) => target(burst.url, ['stack'], burst.host)),
   ...anonymousBursts.map((burst) => target(burst.url, ['prod'])),
 ];
