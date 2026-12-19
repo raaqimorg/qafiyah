@@ -123,7 +123,7 @@ nginx also does these things:
 - `/poets/{slug}` (`cursor`, `meter`, `rhyme`, `theme`)
 - `/words`, which reads none but answers a stray query string with a 301 to the bare page. Under a path-only key, two such requests would store that 301 as the bare page itself, a redirect loop.
 
-The home page (`/` and `/{locale}`) adds only its search parameters to the key: `q`, `exact`, and the seven `*_slugs` filters. The server draws the search for those, so a shared search link paints its final layout at once. Every other page uses only its path as the key. So a stray query string (`utm_source`, `fbclid`) gets the one cached entry, and never forces a render.
+The home page (`/` and `/{locale}`) keeps the whole query string in the key, because the server draws the search of a shared search link. nginx reads `$arg_q` without case and without decoding the name, while the page reads `q` exactly, so a key built from single parameters let `/?Q=a&q=b` be stored as the page for `?q=a`. Every other page uses only its path as the key. So a stray query string (`utm_source`, `fbclid`) gets the one cached entry, and never forces a render.
 
 The pages that read a query string accept only one spelling of it. They answer every other spelling with a 301 to their canonical URL, before they call the API. Examples are an unknown parameter (the old `page` among them), a repeated `cursor`, or filters out of order or repeated. A cursor that leads back to the first page also gets a 301, to the bare URL. `poetUrl` writes poet filters sorted and without repeats. So each page has one URL.
 
@@ -179,7 +179,7 @@ TLS ends at Cloudflare. So the configuration is plain HTTP by design, and `$sche
 - The redirect from www to the apex is its own `server` block, with `https://qafiyah.com` written into it.
 - Redirects on the same host (trailing slashes) stay relative (`absolute_redirect off`). So the browser keeps https, and never sees an `http://` Location or the internal port `:8080`.
 - Pages take only `GET` and `HEAD`. `OPTIONS` gets 204, and any other method gets 405, both with `Allow: GET, HEAD, OPTIONS`. The rule is in the page locations only. `/account`, `/auth/`, and `/api/` have their own locations, so the form posts to `/account/api-keys` and `/auth/logout` still work.
-- A path with `//`, a backslash, an encoded slash or backslash, or a dot segment gets 400. nginx keys its cache and its limits on the normalized path, so it refuses any path that Astro could read differently.
+- A path with `//`, a backslash, an encoded slash, backslash, or percent sign, or a dot segment gets 400. Astro decodes a path until it stops changing, so a path encoded twice (`/%2561ccount`) would reach `/account` past its nginx limits. nginx keys its cache and its limits on the normalized path, so it refuses any path that Astro could read differently.
 - The baseline security headers are `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, and `X-Frame-Options: DENY`.
   - They are in `apps/web/nginx-security-headers.conf`. They reach browsers unchanged only while Cloudflare's **Add security headers** Managed Transform stays off (above).
   - The file is included once, at `http` scope. `add_header_inherit merge` keeps it, and each server's CSP, in every `location`, also one that adds its own headers. Without it, nginx drops the inherited `add_header` as soon as a `location` sets one.

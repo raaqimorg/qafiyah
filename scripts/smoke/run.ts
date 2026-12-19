@@ -29,6 +29,7 @@ import { conditionals, differentials } from './probes/http-shape';
 import {
   limitBursts,
   repeatedSearches,
+  caseSplitQueryPages,
   strayQueryPages,
   strayQueryRedirects,
 } from './probes/page-cache';
@@ -381,6 +382,32 @@ const runStrayQueryPage = (page: CachedPageProbe) =>
 
 const manual = (url: string): WireInit => ({ ...smokeInit(url), redirect: 'manual' });
 
+const runCaseSplitQuery = (page: CachedPageProbe) =>
+  Effect.gen(function* () {
+    const started = yield* Clock.currentTimeMillis;
+    const marker = crypto.randomUUID();
+    const mixed = `${page.url}?Q=${marker}-a&q=${marker}-b`;
+    for (let use = 0; use < NGINX_CACHE_MIN_USES; use += 1) {
+      const warm = yield* Effect.result(
+        fetchWireResilient(mixed, REQUEST_TIMEOUT_MS, smokeInit(mixed))
+      );
+      if (Result.isFailure(warm))
+        return fail(page.note, mixed, yield* elapsedSince(started), warm.failure.message);
+    }
+    const plain = `${page.url}?q=${marker}-a`;
+    const read = yield* Effect.result(
+      fetchWireResilient(plain, REQUEST_TIMEOUT_MS, smokeInit(plain))
+    );
+    const ms = yield* elapsedSince(started);
+    if (Result.isFailure(read)) return fail(page.note, plain, ms, read.failure.message);
+    const cache = read.success.res.headers.get('x-cache-status');
+    if (cache !== null && SERVED_FROM_CACHE.has(cache))
+      return fail(page.note, plain, ms, `x-cache-status ${cache}: it got the page stored for Q`);
+    if (read.success.body.includes(`${marker}-b`))
+      return fail(page.note, plain, ms, 'the page holds the other search');
+    return pass(page.note, plain, ms);
+  });
+
 const runStrayQueryRedirect = (page: CachedPageProbe) =>
   Effect.gen(function* () {
     const started = yield* Clock.currentTimeMillis;
@@ -453,6 +480,10 @@ const runLimitBurst = (spec: LimitBurst) =>
       if (status === 429) {
         if (res.headers.get('retry-after') === null) {
           return fail(spec.note, spec.url, ms, `${label} is a 429 without Retry-After`);
+        }
+        const host = spec.host ?? hostForUrl(spec.url);
+        if (host === 'api' && res.headers.get('access-control-allow-origin') === null) {
+          return fail(spec.note, spec.url, ms, `${label} is a 429 a browser cannot read (no CORS)`);
         }
         limited += 1;
       }
@@ -732,7 +763,7 @@ const runCaches = Effect.gen(function* () {
     return [
       ...assets,
       ...(yield* skipped(
-        [...strayQueryPages, ...strayQueryRedirects, ...repeatedSearches],
+        [...strayQueryPages, ...caseSplitQueryPages, ...strayQueryRedirects, ...repeatedSearches],
         'stack-only; it reads the origin nginx cache status'
       )),
       ...(yield* skipped(limitBursts, 'stack-only; never burst a live site')),
@@ -740,12 +771,13 @@ const runCaches = Effect.gen(function* () {
   }
   yield* heading('page cache (a stray query string shares the entry)');
   const pages = yield* sequential(strayQueryPages, runStrayQueryPage);
+  const caseSplit = yield* sequential(caseSplitQueryPages, runCaseSplitQuery);
   const redirects = yield* sequential(strayQueryRedirects, runStrayQueryRedirect);
   yield* heading('search cache (a repeated search is a hit)');
   const searches = yield* sequential(repeatedSearches, runRepeatedSearch);
   yield* heading('origin request limits');
   const bursts = yield* sequential(limitBursts, runLimitBurst);
-  return [...assets, ...pages, ...redirects, ...searches, ...bursts];
+  return [...assets, ...pages, ...caseSplit, ...redirects, ...searches, ...bursts];
 });
 
 const runAnonymous = Effect.gen(function* () {

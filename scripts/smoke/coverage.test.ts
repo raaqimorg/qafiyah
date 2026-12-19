@@ -7,6 +7,7 @@ import {
   limitBursts,
   repeatedSearches,
   strayQueryPages,
+  caseSplitQueryPages,
   strayQueryRedirects,
 } from './probes/page-cache';
 import { anonymousBursts } from './probes/rate-limit';
@@ -52,8 +53,8 @@ const TARGETS: readonly Target[] = [
   ...differentials.flatMap((diff) => [target(diff.a, ALL_SURFACES), target(diff.b, ALL_SURFACES)]),
   ...conditionals.map((conditional) => target(conditional.url, conditional.surfaces)),
   ...latencyTargets.map((latency) => target(latency.url, ALL_SURFACES)),
-  ...[...strayQueryPages, ...strayQueryRedirects, ...repeatedSearches].map((page) =>
-    target(page.url, ['stack'])
+  ...[...strayQueryPages, ...caseSplitQueryPages, ...strayQueryRedirects, ...repeatedSearches].map(
+    (page) => target(page.url, ['stack'])
   ),
   ...limitBursts.map((burst) => target(burst.url, ['stack'], burst.host)),
   ...anonymousBursts.map((burst) => target(burst.url, ['prod'])),

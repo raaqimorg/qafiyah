@@ -13,10 +13,14 @@ const basePoet = {
   era: { name: 'معاصر', slug: 'muasir' },
 } as unknown as Parameters<typeof buildPoetLayout>[0]['poet'];
 
-function pageOf<T>(data: T[], cursors: { nextCursor?: string; previousCursor?: string } = {}) {
+function pageOf<T>(
+  data: T[],
+  cursors: { nextCursor?: string; previousCursor?: string; pageNumber?: number } = {}
+) {
   return {
     data,
     totalCount: data.length,
+    pageNumber: cursors.pageNumber ?? 1,
     nextCursor: cursors.nextCursor ?? null,
     previousCursor: cursors.previousCursor ?? null,
   };
@@ -123,10 +127,9 @@ describe('buildPoetLayout', () => {
       poet: basePoet,
       page: pageOf([], { nextCursor: 'n', previousCursor: 'p' }),
       filters: { meter: ['altawil'], rhyme: [], theme: ['alnasib'] },
+      pageNumber: 3,
     });
-    expect(layout.pagination.nextUrl).toBe(
-      '/poets/CCMr?meter=altawil&theme=alnasib&cursor=n&page=2'
-    );
+    expect(layout.pagination.nextUrl).toBe('/poets/CCMr?meter=altawil&theme=alnasib&cursor=n');
     expect(layout.pagination.previousUrl).toBe('/poets/CCMr?meter=altawil&theme=alnasib&cursor=p');
     expect(layout.crumbItems.at(-1)?.path).toBe('/poets/CCMr');
   });
@@ -140,8 +143,8 @@ describe('buildPoetLayout', () => {
     });
     expect(first.title).toBe('ديوان إباء إسماعيل | قافية');
     expect(later.title).toBe('ديوان إباء إسماعيل، الصفحة ٢ | قافية');
-    expect(later.pagination.previousUrl).toBe('/poets/CCMr?cursor=p');
-    expect(later.pagination.nextUrl).toBe('/poets/CCMr?cursor=n&page=3');
+    expect(later.pagination.previousUrl).toBe('/poets/CCMr');
+    expect(later.pagination.nextUrl).toBe('/poets/CCMr?cursor=n');
   });
 
   it('puts a nickname that adds something at the end of the subtitle', () => {

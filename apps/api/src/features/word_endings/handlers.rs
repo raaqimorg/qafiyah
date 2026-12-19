@@ -152,7 +152,7 @@ pub(crate) async fn list_words(
 ) -> Result<Response, AppError> {
     let summary = get_word_ending_summary(&state, &raw).await?;
     let response_locale = resolve_response_locale(&state, params.locale.as_ref()).await?;
-    let cursor = params.cursor.map(PageCursor::into_inner);
+    let (cursor, page_number) = PageCursor::split(params.cursor);
     let words = word_endings::service::list_word_ending_words(
         state.word_endings.as_ref(),
         state.translations.as_ref(),
@@ -164,6 +164,11 @@ pub(crate) async fn list_words(
     crate::observability::logging::record_result_count(u64::from(summary.word_count));
     Ok(with_content_language(
         response_locale.code(),
-        Json(PageResponse::new(words, summary.word_count, |word| word)),
+        Json(PageResponse::new(
+            words,
+            page_number,
+            summary.word_count,
+            |word| word,
+        )),
     ))
 }

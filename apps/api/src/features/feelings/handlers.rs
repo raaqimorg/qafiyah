@@ -117,7 +117,7 @@ pub(crate) async fn list_verses(
 ) -> Result<Response, AppError> {
     let response_locale = resolve_response_locale(&state, params.locale.as_ref()).await?;
     let feeling = get_feeling(&state, &raw, None).await?;
-    let cursor = params.cursor.map(PageCursor::into_inner);
+    let (cursor, page_number) = PageCursor::split(params.cursor);
     let verses = feelings::service::list_feeling_verses(
         state.feelings.as_ref(),
         state.translations.as_ref(),
@@ -130,6 +130,11 @@ pub(crate) async fn list_verses(
     crate::observability::logging::record_result_count(u64::from(total_count));
     Ok(with_content_language(
         response_locale.code(),
-        Json(PageResponse::new(verses, total_count, |verse| verse)),
+        Json(PageResponse::new(
+            verses,
+            page_number,
+            total_count,
+            |verse| verse,
+        )),
     ))
 }

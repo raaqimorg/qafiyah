@@ -146,11 +146,16 @@ describe('PreviousNext', () => {
   });
 });
 
-const pageUrl = (cursor: string) => `/meters/altawil?cursor=${cursor}`;
+const pageUrl = (cursor: string | undefined) =>
+  cursor === undefined ? '/meters/altawil' : `/meters/altawil?cursor=${cursor}`;
 
-function renderPages(nextCursor: string | null, previousCursor: string | null): string {
+function renderPages(
+  nextCursor: string | null,
+  previousCursor: string | null,
+  pageNumber = previousCursor === null ? 1 : 3
+): string {
   return renderToStaticMarkup(
-    <Pagination {...derivePagination({ nextCursor, previousCursor }, 1, pageUrl)} />
+    <Pagination {...derivePagination({ nextCursor, previousCursor }, pageNumber, pageUrl)} />
   );
 }
 
@@ -172,6 +177,10 @@ describe('Pagination', () => {
     const html = renderPages('n', 'p');
     expect(html).toContain('rel="next"');
     expect(html).toContain('<a href="/meters/altawil?cursor=p" rel="prev"');
+  });
+
+  it('links back from page 2 to the bare first page', () => {
+    expect(renderPages('n', 'p', 2)).toContain('<a href="/meters/altawil" rel="prev"');
   });
 
   it('disables the next link on the last page', () => {

@@ -29,7 +29,11 @@ static EXPOSE_HEADERS_VALUE: LazyLock<HeaderValue> = LazyLock::new(|| {
 
 const ALLOW_METHODS: &str = "GET,HEAD,OPTIONS";
 
-const ALLOW_HEADERS: &str = API_KEY_HEADER;
+const ALLOW_HEADERS: [&str; 2] = [API_KEY_HEADER, "if-none-match"];
+
+static ALLOW_HEADERS_VALUE: LazyLock<HeaderValue> = LazyLock::new(|| {
+    HeaderValue::from_str(&ALLOW_HEADERS.join(",")).unwrap_or_else(|_| HeaderValue::from_static(""))
+});
 
 const PREFLIGHT_MAX_AGE_SECONDS: &str = "600";
 
@@ -65,7 +69,7 @@ fn preflight() -> Response {
     set_header(
         &mut response,
         header::ACCESS_CONTROL_ALLOW_HEADERS,
-        HeaderValue::from_static(ALLOW_HEADERS),
+        ALLOW_HEADERS_VALUE.clone(),
     );
     set_header(&mut response, header::VARY, HeaderValue::from_static(VARY));
     response
@@ -94,12 +98,12 @@ mod tests {
     use super::*;
 
     #[test]
-    fn preflight_advertises_the_api_key_header() {
+    fn preflight_advertises_the_api_key_and_revalidation_headers() {
         let response = preflight();
         assert_eq!(response.status(), StatusCode::NO_CONTENT);
         assert_eq!(
             response.headers().get(header::ACCESS_CONTROL_ALLOW_HEADERS),
-            Some(&HeaderValue::from_static("x-api-key"))
+            Some(&HeaderValue::from_static("x-api-key,if-none-match"))
         );
     }
 }

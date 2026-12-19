@@ -21,7 +21,7 @@ async fn any_options_request_is_answered_by_the_preflight_before_routing() {
         );
         assert_eq!(
             sent.header("access-control-allow-headers"),
-            Some("x-api-key")
+            Some("x-api-key,if-none-match")
         );
         assert_eq!(sent.header("access-control-max-age"), Some("600"));
         assert_eq!(sent.header("vary"), Some("Access-Control-Request-Headers"));

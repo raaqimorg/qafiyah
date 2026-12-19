@@ -97,7 +97,7 @@ export function buildFeelingSeo(input: {
 
   const collectionJsonLd = collectionPageNode({
     name: lead,
-    url: `${SITE_URL}${pathForLocale(locale, feelingUrl(feeling.slug, cursor, pageNumber))}`,
+    url: `${SITE_URL}${pathForLocale(locale, feelingUrl(feeling.slug, cursor))}`,
     description: `${lead} (${count})`,
     isPartOf: websiteRef(),
     mainEntity: buildItemList(

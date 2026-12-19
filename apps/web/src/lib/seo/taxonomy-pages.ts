@@ -95,7 +95,7 @@ export function buildTaxonomyTermView(
 
   const collectionJsonLd = collectionPageNode<CreativeWorkRef>({
     name: text.jsonLdName(name),
-    url: `${SITE_URL}${at(taxonomyUrl(taxonomy, slug, cursor, pageNumber))}`,
+    url: `${SITE_URL}${at(taxonomyUrl(taxonomy, slug, cursor))}`,
     description: text.jsonLdDescriptionLead(name),
     isPartOf: websiteRef(),
     mainEntity: buildItemList(
@@ -115,9 +115,7 @@ export function buildTaxonomyTermView(
     { name, path: at(taxonomyUrl(taxonomy, slug)) },
   ];
 
-  const pagination = derivePagination(page, pageNumber, (c, n) =>
-    at(taxonomyUrl(taxonomy, slug, c, n))
-  );
+  const pagination = derivePagination(page, pageNumber, (c) => at(taxonomyUrl(taxonomy, slug, c)));
 
   const items: readonly CardListItem[] = poems.map((poem) => ({
     title: poem.title,
@@ -133,13 +131,10 @@ export function buildTaxonomyTermView(
       distinctPoetNames(poems, 2),
       firstAttributedPoem(poems)
     ),
-    canonical: at(taxonomyUrl(taxonomy, slug, cursor, pageNumber)),
+    canonical: at(taxonomyUrl(taxonomy, slug, cursor)),
     previousUrl: pagination.previousUrl,
     nextUrl: pagination.nextUrl,
-    alternates: buildAlternates(
-      taxonomyUrl(taxonomy, slug, cursor, pageNumber),
-      load.locales ?? []
-    ),
+    alternates: buildAlternates(taxonomyUrl(taxonomy, slug, cursor), load.locales ?? []),
     jsonLd: [collectionJsonLd, buildBreadcrumbList(crumbItems)],
     crumbItems,
   };

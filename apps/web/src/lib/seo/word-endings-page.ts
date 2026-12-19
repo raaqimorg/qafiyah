@@ -119,7 +119,7 @@ export function buildWordEndingSeo(input: {
     jsonLd: [
       collectionPageNode({
         name: heading,
-        url: `${SITE_URL}${pathForLocale(locale, wordEndingUrl(wordEnding.slug, cursor, pageNumber))}`,
+        url: `${SITE_URL}${pathForLocale(locale, wordEndingUrl(wordEnding.slug, cursor))}`,
         description: `${heading} (${count})`,
         isPartOf: websiteRef(),
         mainEntity: buildItemList(
