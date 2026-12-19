@@ -123,11 +123,14 @@ describe('buildPoetLayout', () => {
       poet: basePoet,
       page: pageOf([], { nextCursor: 'n', previousCursor: 'p' }),
       filters: { meter: ['altawil'], rhyme: [], theme: ['alnasib'] },
+      pageNumber: 3,
     });
     expect(layout.pagination.nextUrl).toBe(
-      '/poets/CCMr?meter=altawil&theme=alnasib&cursor=n&page=2'
+      '/poets/CCMr?meter=altawil&theme=alnasib&cursor=n&page=4'
     );
-    expect(layout.pagination.previousUrl).toBe('/poets/CCMr?meter=altawil&theme=alnasib&cursor=p');
+    expect(layout.pagination.previousUrl).toBe(
+      '/poets/CCMr?meter=altawil&theme=alnasib&cursor=p&page=2'
+    );
     expect(layout.crumbItems.at(-1)?.path).toBe('/poets/CCMr');
   });
 
@@ -140,7 +143,7 @@ describe('buildPoetLayout', () => {
     });
     expect(first.title).toBe('ديوان إباء إسماعيل | قافية');
     expect(later.title).toBe('ديوان إباء إسماعيل، الصفحة ٢ | قافية');
-    expect(later.pagination.previousUrl).toBe('/poets/CCMr?cursor=p');
+    expect(later.pagination.previousUrl).toBe('/poets/CCMr');
     expect(later.pagination.nextUrl).toBe('/poets/CCMr?cursor=n&page=3');
   });
 

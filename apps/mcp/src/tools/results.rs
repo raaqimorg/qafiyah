@@ -13,9 +13,28 @@ pub enum Page {
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct SiteUrl(Arc<str>);
 
+const SITE_LANGUAGE: &str = "ar";
+
+fn is_language_tag(text: &str) -> bool {
+    !text.is_empty()
+        && text.len() <= 11
+        && text
+            .bytes()
+            .all(|byte| byte.is_ascii_lowercase() || byte.is_ascii_digit() || byte == b'-')
+}
+
 impl SiteUrl {
     pub fn new(base: &str) -> Self {
         Self(Arc::from(base.trim_end_matches('/')))
+    }
+
+    pub fn in_language(&self, language: Option<&str>) -> Self {
+        match language {
+            Some(language) if language != SITE_LANGUAGE && is_language_tag(language) => {
+                Self(Arc::from(format!("{}/{language}", self.0)))
+            }
+            _ => self.clone(),
+        }
     }
 
     pub fn page(&self, page: Page, slug: &str) -> String {
@@ -166,6 +185,22 @@ mod tests {
             site.page(Page::Poet, "Wxyz"),
             "https://qafiyah.com/poets/Wxyz"
         );
+    }
+
+    #[test]
+    fn an_answer_in_another_language_links_that_language_s_pages() {
+        let site = SiteUrl::new("https://qafiyah.com");
+        assert_eq!(
+            site.in_language(Some("en")).page(Page::Poet, "Wxyz"),
+            "https://qafiyah.com/en/poets/Wxyz"
+        );
+        for language in [None, Some("ar"), Some("EN"), Some("../x")] {
+            assert_eq!(
+                site.in_language(language).page(Page::Poem, "Abcd"),
+                "https://qafiyah.com/poems/Abcd",
+                "{language:?}"
+            );
+        }
     }
 
     #[test]

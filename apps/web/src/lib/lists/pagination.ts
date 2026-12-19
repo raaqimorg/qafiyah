@@ -23,12 +23,15 @@ export type PaginationView = {
 export function derivePagination(
   page: Cursors,
   pageNumber: number,
-  buildUrl: (cursor: string, pageNumber: number) => string
+  buildUrl: (cursor: string | undefined, pageNumber: number) => string
 ): PaginationView {
+  const previousIsFirst = pageNumber <= 2;
   return {
     nextUrl: page.nextCursor === null ? undefined : buildUrl(page.nextCursor, pageNumber + 1),
     previousUrl:
-      page.previousCursor === null ? undefined : buildUrl(page.previousCursor, pageNumber - 1),
+      page.previousCursor === null
+        ? undefined
+        : buildUrl(previousIsFirst ? undefined : page.previousCursor, pageNumber - 1),
   };
 }
 

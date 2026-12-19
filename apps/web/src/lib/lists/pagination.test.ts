@@ -41,7 +41,8 @@ describe('readPageNumber', () => {
 });
 
 describe('derivePagination', () => {
-  const buildUrl = (cursor: string, pageNumber: number) => `/x?cursor=${cursor}&page=${pageNumber}`;
+  const buildUrl = (cursor: string | undefined, pageNumber: number) =>
+    cursor === undefined ? '/x' : `/x?cursor=${cursor}&page=${pageNumber}`;
 
   it('links both directions on a middle page, one page number apart', () => {
     expect(derivePagination({ nextCursor: 'n', previousCursor: 'p' }, 3, buildUrl)).toStrictEqual({
@@ -57,10 +58,10 @@ describe('derivePagination', () => {
     });
   });
 
-  it('links back only on the last page', () => {
+  it('links back from page 2 to the bare first page, which needs no redirect', () => {
     expect(derivePagination({ nextCursor: null, previousCursor: 'p' }, 2, buildUrl)).toStrictEqual({
       nextUrl: undefined,
-      previousUrl: '/x?cursor=p&page=1',
+      previousUrl: '/x',
     });
   });
 });

@@ -1,9 +1,11 @@
-import { containsText, notContainsText } from '../checks/body';
+import { containsText, expiresBetween, notContainsText } from '../checks/body';
 import { headerIncludes } from '../checks/headers';
 import { ALL_SURFACES } from '../surfaces';
 import { API, MCP, WEB } from '../target';
 
 import type { Probe } from '../types';
+
+const SECURITY_TXT_EXPIRES = expiresBetween(Date.now(), 30, 366);
 
 export const wellKnownProbes: readonly Probe[] = [
   {
@@ -24,10 +26,10 @@ export const wellKnownProbes: readonly Probe[] = [
   },
   {
     url: `${WEB}/.well-known/security.txt`,
-    note: 'web security.txt has no placeholder',
+    note: 'web security.txt has no placeholder and expires within a year, not within a month',
     host: 'web',
     expect: 'ok',
-    checks: [notContainsText('{EMAIL}')],
+    checks: [notContainsText('{EMAIL}'), SECURITY_TXT_EXPIRES],
     surfaces: ALL_SURFACES,
   },
   {
@@ -48,10 +50,10 @@ export const wellKnownProbes: readonly Probe[] = [
   },
   {
     url: `${API}/.well-known/security.txt`,
-    note: 'api security.txt has no placeholder',
+    note: 'api security.txt has no placeholder and expires within a year, not within a month',
     host: 'api',
     expect: 'ok',
-    checks: [notContainsText('{EMAIL}')],
+    checks: [notContainsText('{EMAIL}'), SECURITY_TXT_EXPIRES],
     surfaces: ALL_SURFACES,
   },
   {

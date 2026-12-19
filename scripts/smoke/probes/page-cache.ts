@@ -12,8 +12,11 @@ export const strayQueryPages: readonly CachedPageProbe[] = [
     note: 'a poem page with a stray query string is served from the cached page',
     url: `${WEB}/poems/${FIXTURE_POET.poems[0]}`,
   },
+];
+
+export const caseSplitQueryPages: readonly CachedPageProbe[] = [
   {
-    note: 'the homepage with a search query string is served from the cached page',
+    note: 'the homepage keeps q and Q apart, so one search cannot be stored as another',
     url: `${WEB}/`,
   },
 ];

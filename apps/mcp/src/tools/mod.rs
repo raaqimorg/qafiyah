@@ -172,13 +172,15 @@ impl McpServer {
             .instrument(span.clone())
             .await;
         let (outcome, result) = match reply {
-            Ok(ApiReply::Body(body)) => match shape(&body, &self.site_url) {
-                Some(value) => (Outcome::Ok, success(&value)),
-                None => (
-                    Outcome::BadResponse,
-                    error(results::failure_text(&ApiFailure::BadResponse, subject)),
-                ),
-            },
+            Ok(ApiReply::Body { text, language }) => {
+                match shape(&text, &self.site_url.in_language(language.as_deref())) {
+                    Some(value) => (Outcome::Ok, success(&value)),
+                    None => (
+                        Outcome::BadResponse,
+                        error(results::failure_text(&ApiFailure::BadResponse, subject)),
+                    ),
+                }
+            }
             Ok(ApiReply::FormerSlug(location)) => {
                 former_slug_outcome(&self.site_url, tool, subject, &location)
             }

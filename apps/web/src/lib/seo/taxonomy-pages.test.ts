@@ -114,7 +114,7 @@ describe('buildTaxonomyTermView', () => {
     expect(body.heading).toBe('الراء (٥ قصائد)');
     expect(body.items[0]?.subtitle).toBe('الكامل');
     expect(layout.canonical).toBe('/rhymes/r?cursor=c');
-    expect(layout.previousUrl).toBe('/rhymes/r?cursor=p');
+    expect(layout.previousUrl).toBe('/rhymes/r');
     expect(layout.title).toBe('قصائد على روي الراء | قافية');
   });
 

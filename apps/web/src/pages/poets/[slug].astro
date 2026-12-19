@@ -38,8 +38,13 @@ const { slug: slugParam } = Astro.params;
 const poetSlug = slugParam as PoetSlug | undefined;
 if (poetSlug !== undefined && !isPathSegment(poetSlug)) return Astro.rewrite('/404');
 const canonical = poetSlug ? poetUrl(poetSlug, { ...filters, cursor, page: pageNumber }) : null;
-if (canonical !== null && !isCanonical(Astro.url, canonical)) {
-  return Astro.redirect(pathForLocale(locale, canonical), 301);
+if (poetSlug !== undefined && canonical !== null && !isCanonical(Astro.url, canonical)) {
+  const named = await findPoet(poetSlug, locale);
+  const kept =
+    named === null
+      ? null
+      : findKeptPoetPath(poetSlug, named, { ...filters, cursor, page: pageNumber });
+  return Astro.redirect(pathForLocale(locale, kept ?? canonical), 301);
 }
 const [poet, poemPage, facetsResult, locales] = poetSlug
   ? await Promise.all([
