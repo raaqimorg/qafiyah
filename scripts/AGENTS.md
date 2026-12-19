@@ -85,6 +85,9 @@ Keep a script in bash only when it mostly runs other commands (Docker, git, rclo
   - A run that starts or reuses its own server sends three searches first. So the warm-up of the search index after a restart does not count against the probes.
   - Every real poem or poet that a probe names comes from `smoke/fixtures.ts`, which the fallback sample is built from. The `llms.txt` link probes use the examples in the API docs, and `fixtures.test.ts` keeps those in the sample.
   - On the stack surface, `observability.ts` also checks the Prometheus and Grafana chain from end to end.
+  - On the stack surface, `trips.ts` runs first. It sends each route in `TRIP_BUDGETS` once, finds its request id in the website's nginx log in Loki, and counts its API calls and database queries in Tempo. A route that makes more or fewer than its budget fails. `bun run smoke:stack --suite round-trips` runs only this step.
+    - The budgets hold on a fresh stack, in the list's order: a warm-up request fills the locale cache, and the home page fills the cache of the search filter lists.
+    - `coverage.test.ts` fails when a web page file has neither a budget nor a reason in `TRIP_EXEMPT`. Add the budget in the same change as the page.
   - Each probe names the exact status it expects: a number, a short list, or `ok` and `not-found`. Where a surface answers differently, `expectOn` names that surface's status, with the reason in the note. The probe's checks describe the usual answer, so they do not run on that surface.
   - `coverage.test.ts` fails when an OpenAPI path, an API route, a web page (and its English twin), an MCP tool, or an nginx server or location has no probe. Add the probe in the same change as the route.
   - A probe with `locale` runs only where `GET /v1/locales` lists that locale, and shows as SKIP elsewhere.
