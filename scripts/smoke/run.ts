@@ -49,6 +49,7 @@ import {
   VERIFIED_BOT_HEADER,
   WEB,
 } from './target';
+import { tripChecks } from './trips';
 
 import type { CachedPageProbe } from './probes/page-cache';
 import type { Host, SurfaceName } from './surfaces';
@@ -780,6 +781,26 @@ const runObservability = Effect.gen(function* () {
   );
 });
 
+const runTrips = Effect.gen(function* () {
+  if (SURFACE.grafana === null) return [];
+  yield* heading('round trips');
+  const password = process.env['GRAFANA_ADMIN_PASSWORD'] ?? STACK_GRAFANA_PASSWORD;
+  return yield* printed(
+    tripChecks(WEB, SURFACE.grafana, password).pipe(
+      Effect.map((results) =>
+        results.map((result) =>
+          result.failure === null
+            ? pass(result.note, result.url, result.ms)
+            : fail(result.note, result.url, result.ms, result.failure)
+        )
+      ),
+      Effect.catch((error) =>
+        Effect.succeed([fail('round trips', SURFACE.grafana ?? '', 0, error.message)])
+      )
+    )
+  );
+});
+
 const conformanceStep = (label: string, args: readonly string[]) =>
   Effect.gen(function* () {
     yield* Console.log(`\n${cyan('\u2014')} ${bold(label)} ${cyan('\u2014')}`);
@@ -854,7 +875,9 @@ const smoke = Command.make(
         if (SURFACE.manageServer) yield* startSurface;
         if (SURFACE.name === 'dev') yield* waitForDev;
         if (SURFACE.manageServer) yield* warmSearch;
+        const trips = Option.isNone(suite) || suite.value === 'round-trips' ? yield* runTrips : [];
         const all = [
+          ...trips,
           ...(yield* runSuites(suite, yield* publishedLocales)),
           ...(yield* runShapes),
           ...(yield* runCaches),

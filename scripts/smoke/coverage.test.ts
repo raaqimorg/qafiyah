@@ -10,6 +10,7 @@ import { latencyTargets } from './suites/latency';
 import { MCP_TOOL_NAMES } from './suites/mcp';
 import { ALL_SURFACES, type Host, type SurfaceName } from './surfaces';
 import { API, MCP, WEB } from './target';
+import { TRIP_BUDGETS, TRIP_EXEMPT } from './trips';
 
 import type { Probe } from './types';
 
@@ -221,6 +222,16 @@ describe('smoke coverage', () => {
     const files = await pageFiles();
     expect(files.length).toBeGreaterThan(20);
     expect(files.filter((file) => !covered(paths, pagePattern(file)))).toEqual([]);
+  });
+
+  test('every web page file has a round-trip budget or a reason it has none', async () => {
+    const budgeted = TRIP_BUDGETS.filter((budget) => budget.host === 'web').map(
+      (budget) => new URL(budget.path, 'http://x').pathname
+    );
+    const missing = (await pageFiles()).filter(
+      (file) => TRIP_EXEMPT[file] === undefined && !covered(budgeted, pagePattern(file))
+    );
+    expect(missing).toEqual([]);
   });
 
   test('every page that has an English twin has an English probe', async () => {
