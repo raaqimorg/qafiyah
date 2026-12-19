@@ -18,6 +18,13 @@ export const strayQueryPages: readonly CachedPageProbe[] = [
   },
 ];
 
+export const strayQueryRedirects: readonly CachedPageProbe[] = [
+  {
+    note: 'a stray query string on the word endings list never stores its 301 as the bare page',
+    url: `${WEB}/words`,
+  },
+];
+
 export const repeatedSearches: readonly CachedPageProbe[] = [
   {
     note: 'a repeated website search is answered from the nginx cache',

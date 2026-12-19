@@ -121,6 +121,7 @@ nginx also does these things:
 - the word ending pages (`/words/{slug}`, which read `cursor`)
 - `/poets` (`cursor`, `era`, `q`)
 - `/poets/{slug}` (`cursor`, `meter`, `rhyme`, `theme`)
+- `/words`, which reads none but answers a stray query string with a 301 to the bare page. Under a path-only key, two such requests would store that 301 as the bare page itself, a redirect loop.
 
 The home page (`/` and `/{locale}`) adds only its search parameters to the key: `q`, `exact`, and the seven `*_slugs` filters. The server draws the search for those, so a shared search link paints its final layout at once. Every other page uses only its path as the key. So a stray query string (`utm_source`, `fbclid`) gets the one cached entry, and never forces a render.
 
