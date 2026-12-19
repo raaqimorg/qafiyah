@@ -33,6 +33,7 @@ export const CACHE_HTML = htmlCacheControl(IS_DEV);
 export const CACHE_SITEMAP = cacheControl({
   maxAgeSeconds: 5 * SECONDS_PER_MINUTE,
   staleWhileRevalidateSeconds: 5 * SECONDS_PER_MINUTE,
+  sharedMaxAgeSeconds: 1 * SECONDS_PER_DAY,
 });
 export const CACHE_WELL_KNOWN = cacheControl({
   maxAgeSeconds: 1 * SECONDS_PER_DAY,

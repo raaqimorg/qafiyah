@@ -330,20 +330,25 @@ const runConditional = (c: (typeof conditionals)[number]) =>
   });
 
 const SERVED_FROM_CACHE = new Set(['HIT', 'STALE', 'UPDATING', 'REVALIDATED']);
+const NGINX_CACHE_MIN_USES = 2;
 
 const runServedFromCache = (note: string, url: string, then: string) =>
   Effect.gen(function* () {
     const started = yield* Clock.currentTimeMillis;
-    const warm = yield* Effect.result(fetchWireResilient(url, REQUEST_TIMEOUT_MS, smokeInit(url)));
-    if (Result.isFailure(warm))
-      return fail(note, url, yield* elapsedSince(started), `warm-up ${warm.failure.message}`);
-    if (warm.success.status !== 200) {
-      return fail(
-        note,
-        url,
-        yield* elapsedSince(started),
-        `warm-up returned ${warm.success.status}`
+    for (let use = 0; use < NGINX_CACHE_MIN_USES; use += 1) {
+      const warm = yield* Effect.result(
+        fetchWireResilient(url, REQUEST_TIMEOUT_MS, smokeInit(url))
       );
+      if (Result.isFailure(warm))
+        return fail(note, url, yield* elapsedSince(started), `warm-up ${warm.failure.message}`);
+      if (warm.success.status !== 200) {
+        return fail(
+          note,
+          url,
+          yield* elapsedSince(started),
+          `warm-up returned ${warm.success.status}`
+        );
+      }
     }
     const second = yield* Effect.result(
       fetchWireResilient(then, REQUEST_TIMEOUT_MS, smokeInit(then))

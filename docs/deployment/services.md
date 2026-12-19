@@ -95,11 +95,12 @@ Sentry has one uptime monitor, which is all that the plan includes. It requests 
 Each route sets `Cache-Control` from `apps/web/src/lib/server/cache.ts`:
 
 - HTML: one day at nginx (`s-maxage`), but only one minute in the browser. A deploy clears the nginx cache, but it cannot clear a browser's cache.
-- Sitemaps: five minutes.
+- Sitemaps: one day at nginx and Cloudflare, five minutes in the browser. Only a deploy or a reseed changes them, and both clear the caches.
 - Well-known files: one day.
 - 404 pages and pages for signed-in users: `no-store`.
+- Permanent redirects (301): the HTML time, from the `cachePermanentRedirects` middleware, unless the route sets its own. So a canonical redirect does not reach the origin each time.
 
-nginx (`proxy_cache`) follows these values. It combines concurrent misses into one request (`proxy_cache_lock`). It serves a stale copy on upstream errors and during a background refresh. New or edited poems appear within the cache time, with no rebuild.
+nginx (`proxy_cache`) follows these values. It stores a page only on its second request (`proxy_cache_min_uses 2`). Crawlers fetch most pages once, so without this they would fill the 1 GB cache with pages nobody asks for again. It combines concurrent misses into one request (`proxy_cache_lock`). It serves a stale copy on upstream errors and during a background refresh. New or edited poems appear within the cache time, with no rebuild.
 
 nginx also does these things:
 
