@@ -18,7 +18,7 @@ use crate::observability::metrics::Tool;
 pub const MAX_POEM_CHARACTER_COUNT: usize = 7_000;
 
 #[derive(Debug, Deserialize, JsonSchema)]
-#[serde(rename_all = "camelCase")]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct ListPoemsInput {
     #[serde(default)]
     #[schemars(
@@ -60,7 +60,7 @@ pub struct ListPoemsInput {
 }
 
 #[derive(Debug, Deserialize, JsonSchema)]
-#[serde(rename_all = "camelCase")]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct PoemInput {
     #[schemars(
         description = "The poem's four-letter slug, such as Abcd.",

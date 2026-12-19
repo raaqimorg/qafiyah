@@ -48,6 +48,12 @@ describe('tripQueries', () => {
       '{ resource.service.name = "mcp" && span.request_id = "abc" } >> { resource.service.name = "api" && name = "query" }'
     );
   });
+
+  test('the pool checks of reused connections are counted apart from the queries', () => {
+    expect(tripQueries('web', 'abc').poolChecks).toBe(
+      '{ resource.service.name = "api" && span.request_id = "abc" && kind = server } >> { name = "pool check" }'
+    );
+  });
 });
 
 describe('TRIP_BUDGETS', () => {

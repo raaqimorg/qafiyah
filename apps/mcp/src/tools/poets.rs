@@ -16,7 +16,7 @@ use super::{
 use crate::observability::metrics::Tool;
 
 #[derive(Debug, Deserialize, JsonSchema)]
-#[serde(rename_all = "camelCase")]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct ListPoetsInput {
     #[serde(default)]
     #[schemars(
@@ -41,7 +41,7 @@ pub struct ListPoetsInput {
 }
 
 #[derive(Debug, Deserialize, JsonSchema)]
-#[serde(rename_all = "camelCase")]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct PoetInput {
     #[schemars(
         description = "The poet's four-letter slug, such as Abcd.",

@@ -246,9 +246,7 @@ groups:
               refId: A
               instant: true
               expr: >-
-                (histogram_count(sum(rate(mcp_tool_call_duration_seconds{outcome="refused"}[15m])))
-                / histogram_count(sum(rate(mcp_tool_call_duration_seconds[15m]))))
-                and on () (histogram_count(sum(increase(mcp_tool_call_duration_seconds[15m]))) >= 50)
+                sum(increase(mcp_rate_limit_refusals_total{limit=~"hourly|per_second"}[15m])) or vector(0)
           - refId: C
             datasourceUid: __expr__
             model:
@@ -256,13 +254,16 @@ groups:
               type: threshold
               expression: A
               conditions:
-                - evaluator: { type: gt, params: [0.05] }
+                - evaluator: { type: gt, params: [0] }
         for: 1m
         noDataState: OK
         execErrState: Error
         labels: { severity: warning, service: mcp }
         annotations:
-          summary: More than 5% of MCP tool calls were refused by the rate limits over 15 minutes.
+          summary: >-
+            The shared MCP limits (all MCP calls together, hourly or per second) refused calls over
+            15 minutes, so every MCP user was refused. Refusals by one address's own limit do not
+            fire this alert; the Health dashboard shows refusals by limit.
 
   - orgId: 1
     name: resources

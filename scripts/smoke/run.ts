@@ -413,11 +413,15 @@ const runStrayQueryRedirect = (page: CachedPageProbe) =>
 const runRepeatedSearch = (search: CachedPageProbe) =>
   runServedFromCache(search.note, search.url, search.url);
 
-const fireBurst = (burstSpec: RequestBurst, init: WireInit) =>
+const fireBurst = (
+  burstSpec: RequestBurst,
+  init: WireInit,
+  concurrency: 'unbounded' | 1 = 'unbounded'
+) =>
   Effect.forEach(
     Array.from({ length: burstSpec.count }),
     () => Effect.result(fetchWire(burstSpec.url, REQUEST_TIMEOUT_MS, init)),
-    { concurrency: 'unbounded' }
+    { concurrency }
   );
 
 const runLimitBurst = (spec: LimitBurst) =>
@@ -463,7 +467,7 @@ const runLimitBurst = (spec: LimitBurst) =>
 const runAnonymousBurst = (spec: RequestBurst) =>
   Effect.gen(function* () {
     const started = yield* Clock.currentTimeMillis;
-    const results = yield* fireBurst(spec, {});
+    const results = yield* fireBurst(spec, {}, 1);
     const ms = yield* elapsedSince(started);
     let lowestRemaining = Number.POSITIVE_INFINITY;
     let limit: number | undefined;

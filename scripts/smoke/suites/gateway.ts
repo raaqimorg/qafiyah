@@ -1,11 +1,11 @@
 import { Result } from 'effect';
 
-import { PRODUCTION_SITE_URL } from '@qafiyah/config';
+import { CDN_URL, PRODUCTION_DOMAIN, PRODUCTION_SITE_URL } from '@qafiyah/config';
 
 import { containsText } from '../checks/body';
 import { headerIncludes, redirectsToPath } from '../checks/headers';
 import { isNoStore, isStatus } from '../checks/status';
-import { FIXTURE_POET } from '../fixtures';
+import { FIXTURE_POET, PROD_AVATAR_FIXTURE_POET } from '../fixtures';
 import { GATEWAY_SURFACES } from '../surfaces';
 import { API, WEB } from '../target';
 
@@ -24,7 +24,42 @@ const trailingSlash = (path: string, target: string, locale?: 'en'): Probe => ({
   ...(locale === undefined ? {} : { locale }),
 });
 
+const PROD_ONLY = ['prod'] as const;
+
+const toHttps = (host: string, target: string): Probe => ({
+  url: `http://${host}/`,
+  note: `plain http on ${host} redirects to https`,
+  redirect: 'manual',
+  checks: [isStatus(301), headerIncludes('Location', target)],
+  surfaces: PROD_ONLY,
+});
+
 export const gatewayProbes: readonly Probe[] = [
+  toHttps(PRODUCTION_DOMAIN, `https://${PRODUCTION_DOMAIN}/`),
+  toHttps(`www.${PRODUCTION_DOMAIN}`, `https://${PRODUCTION_DOMAIN}/`),
+  toHttps(`api.${PRODUCTION_DOMAIN}`, `https://api.${PRODUCTION_DOMAIN}/`),
+  toHttps(`mcp.${PRODUCTION_DOMAIN}`, `https://mcp.${PRODUCTION_DOMAIN}/`),
+  toHttps(`cdn.${PRODUCTION_DOMAIN}`, `${CDN_URL}/`),
+  {
+    url: `https://www.${PRODUCTION_DOMAIN}/poets?smoke=www`,
+    note: 'Cloudflare redirects the www host to the apex with the same path and query',
+    redirect: 'manual',
+    checks: [isStatus(301), headerIncludes('Location', `${PRODUCTION_SITE_URL}/poets?smoke=www`)],
+    surfaces: PROD_ONLY,
+  },
+  {
+    url: `${CDN_URL}/poets/${PROD_AVATAR_FIXTURE_POET}/avatar.webp`,
+    note: 'the CDN serves a poet avatar',
+    expect: 'ok',
+    checks: [headerIncludes('content-type', 'image/webp')],
+    surfaces: PROD_ONLY,
+  },
+  {
+    url: `${CDN_URL}/poets/zzzzz/avatar.webp`,
+    note: 'the CDN answers 404 for a poet with no avatar',
+    expect: 'not-found',
+    surfaces: PROD_ONLY,
+  },
   trailingSlash('/about/', '/about'),
   trailingSlash(`/poems/${FIXTURE_POET.poems[0]}/`, `/poems/${FIXTURE_POET.poems[0]}`),
   trailingSlash('/about/?smoke=1', '/about?smoke=1'),
@@ -42,7 +77,8 @@ export const gatewayProbes: readonly Probe[] = [
     note: 'a POST to a page is 405 with the methods a page takes',
     method: 'POST',
     checks: [isStatus(405), ALLOWS_READS],
-    surfaces: STACK_ONLY,
+    surfaces: GATEWAY_SURFACES,
+    expectOn: { prod: 403 },
   },
   {
     url: `${WEB}/poets`,
@@ -86,14 +122,14 @@ export const gatewayProbes: readonly Probe[] = [
     url: `${WEB}/_astro/smoke-missing.js`,
     note: 'a missing build asset is a 404 after the earlier-assets fallback',
     expect: 'not-found',
-    surfaces: STACK_ONLY,
+    surfaces: GATEWAY_SURFACES,
   },
   {
     url: `${WEB}/favicon.ico`,
     note: 'an image is cached for a day',
     expect: 'ok',
     checks: [headerIncludes('Cache-Control', 'max-age=86400')],
-    surfaces: STACK_ONLY,
+    surfaces: GATEWAY_SURFACES,
   },
   {
     url: `${WEB}/open-graph.png`,
@@ -103,14 +139,14 @@ export const gatewayProbes: readonly Probe[] = [
       headerIncludes('Cache-Control', 'max-age=86400'),
       headerIncludes('content-type', 'png'),
     ],
-    surfaces: STACK_ONLY,
+    surfaces: GATEWAY_SURFACES,
   },
   {
     url: `${WEB}/manifest.json`,
     note: 'a static JSON file is cached for five minutes',
     expect: 'ok',
     checks: [headerIncludes('Cache-Control', 'max-age=300')],
-    surfaces: STACK_ONLY,
+    surfaces: GATEWAY_SURFACES,
   },
   {
     url: `${WEB}/ads.txt`,
@@ -120,7 +156,7 @@ export const gatewayProbes: readonly Probe[] = [
       headerIncludes('content-type', 'text/plain'),
       containsText('google.com, pub-3428023189340273, DIRECT, f08c47fec0942fa0'),
     ],
-    surfaces: STACK_ONLY,
+    surfaces: GATEWAY_SURFACES,
   },
   {
     url: `${WEB}/api/consent`,

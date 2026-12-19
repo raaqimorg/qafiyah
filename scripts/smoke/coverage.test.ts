@@ -83,11 +83,22 @@ const API_ROUTE_FILES = [
 ] as const;
 
 async function apiRoutes(): Promise<readonly string[]> {
+  const sources = await Promise.all(
+    API_ROUTE_FILES.map(async ([file, prefix]) => ({
+      prefix,
+      source: await Bun.file(`${ROOT}/${file}`).text(),
+    }))
+  );
+  const constants = new Map<string, string>();
+  for (const { source } of sources) {
+    for (const match of source.matchAll(/const ([A-Z][A-Z0-9_]*): &str = "([^"]*)";/g)) {
+      if (match[1] !== undefined && match[2] !== undefined) constants.set(match[1], match[2]);
+    }
+  }
   const routes: string[] = [];
-  for (const [file, prefix] of API_ROUTE_FILES) {
-    const source = await Bun.file(`${ROOT}/${file}`).text();
-    for (const match of source.matchAll(/\.route\(\s*"([^"]+)"/g)) {
-      const route = match[1] ?? '';
+  for (const { prefix, source } of sources) {
+    for (const match of source.matchAll(/\.route\(\s*(?:"([^"]+)"|([A-Za-z_][A-Za-z0-9_]*))/g)) {
+      const route = match[1] ?? constants.get(match[2] ?? '') ?? `unresolved ${match[2] ?? ''}`;
       routes.push(route === '/' && prefix !== '' ? prefix : `${prefix}${route}`);
     }
   }
