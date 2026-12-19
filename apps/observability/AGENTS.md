@@ -29,6 +29,7 @@ This directory is configuration only: the Prometheus, Loki, Tempo, Alloy, and Gr
   - It filters on `COMPOSE_PROJECT`, so it does not ship a dev stack on the same host a second time.
   - It looks for new containers every 5 seconds, and reads each one from its first line. So it keeps a container that lives about 10 seconds or longer complete. A shorter one-shot, such as `db-monitor-role` under `compose run --rm`, only prints to the terminal.
   - It pushes the logs to Loki with `service` and `container` labels. It sends at most 10 lines a second for each service, beyond a burst of 2,000 (`stage.limit` by `service`).
+  - Loki deletes logs older than 7 days (`retention_period`). Its compactor writes marker files to `/tmp`, so the read-only container mounts a `tmpfs` there. Without it, every retention run fails with "read-only file system" and the logs are never deleted.
   - Loki has no retention by size, so this log line limit caps its disk. A continuous flood on three services stores about 130 MB a day, which is under 1 GB over the 7 days, at the measured compression of 6.6 times.
   - It counts dropped lines for each service (`loki_process_dropped_lines_by_label_total`, on the Health dashboard). The metrics still count every request.
   - It also runs cAdvisor (CPU and memory only, against the limits of each container) and the node exporter (host CPU, memory, and disk). Prometheus scrapes them from `alloy:12345/api/v0/component/...`.

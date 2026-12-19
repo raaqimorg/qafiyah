@@ -35,7 +35,7 @@ describe('cache constants', () => {
     expect(htmlCacheControl(true)).toBe(CACHE_NO_STORE);
   });
   it('sitemap cache 5m / SWR 5m', () => {
-    expect(CACHE_SITEMAP).toBe('public, max-age=300, stale-while-revalidate=300');
+    expect(CACHE_SITEMAP).toBe('public, max-age=300, s-maxage=86400, stale-while-revalidate=300');
   });
   it('well-known files cache 1d / SWR 1d', () => {
     expect(CACHE_WELL_KNOWN).toBe('public, max-age=86400, stale-while-revalidate=86400');

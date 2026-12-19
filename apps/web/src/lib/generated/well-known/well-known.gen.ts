@@ -24,6 +24,8 @@ Disallow: /poems/random
 Disallow: /en/account
 Disallow: /en/login
 Disallow: /en/poems/random
+Disallow: /*?q=
+Disallow: /*&q=
 
 User-agent: archive.org_bot
 User-agent: ia_archiver
@@ -38,6 +40,8 @@ Disallow: /poems/random
 Disallow: /en/account
 Disallow: /en/login
 Disallow: /en/poems/random
+Disallow: /*?q=
+Disallow: /*&q=
 
 Sitemap: {SITE}/sitemap-index.xml
 `;
