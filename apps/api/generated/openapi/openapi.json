@@ -8484,6 +8484,7 @@
         "required": [
           "data",
           "totalCount",
+          "pageNumber",
           "nextCursor",
           "previousCursor"
         ],
@@ -8542,6 +8543,16 @@
             "description": "The cursor of the next page, or null on the last page.",
             "example": "eyJhZnRlciI6MTI2NH0"
           },
+          "pageNumber": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32",
+            "description": "The number of this page, from 1. Null when the cursor came from before page numbers were added.",
+            "example": 2,
+            "minimum": 0
+          },
           "previousCursor": {
             "type": [
               "string",
@@ -8565,6 +8576,7 @@
         "required": [
           "data",
           "totalCount",
+          "pageNumber",
           "nextCursor",
           "previousCursor"
         ],
@@ -8584,6 +8596,16 @@
             ],
             "description": "The cursor of the next page, or null on the last page.",
             "example": "eyJhZnRlciI6MTI2NH0"
+          },
+          "pageNumber": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32",
+            "description": "The number of this page, from 1. Null when the cursor came from before page numbers were added.",
+            "example": 2,
+            "minimum": 0
           },
           "previousCursor": {
             "type": [
@@ -8608,6 +8630,7 @@
         "required": [
           "data",
           "totalCount",
+          "pageNumber",
           "nextCursor",
           "previousCursor"
         ],
@@ -8677,6 +8700,16 @@
             "description": "The cursor of the next page, or null on the last page.",
             "example": "eyJhZnRlciI6MTI2NH0"
           },
+          "pageNumber": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32",
+            "description": "The number of this page, from 1. Null when the cursor came from before page numbers were added.",
+            "example": 2,
+            "minimum": 0
+          },
           "previousCursor": {
             "type": [
               "string",
@@ -8700,6 +8733,7 @@
         "required": [
           "data",
           "totalCount",
+          "pageNumber",
           "nextCursor",
           "previousCursor"
         ],
@@ -8750,6 +8784,16 @@
             "description": "The cursor of the next page, or null on the last page.",
             "example": "eyJhZnRlciI6MTI2NH0"
           },
+          "pageNumber": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32",
+            "description": "The number of this page, from 1. Null when the cursor came from before page numbers were added.",
+            "example": 2,
+            "minimum": 0
+          },
           "previousCursor": {
             "type": [
               "string",
@@ -8773,6 +8817,7 @@
         "required": [
           "data",
           "totalCount",
+          "pageNumber",
           "nextCursor",
           "previousCursor"
         ],
@@ -8826,6 +8871,16 @@
             "description": "The cursor of the next page, or null on the last page.",
             "example": "eyJhZnRlciI6MTI2NH0"
           },
+          "pageNumber": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32",
+            "description": "The number of this page, from 1. Null when the cursor came from before page numbers were added.",
+            "example": 2,
+            "minimum": 0
+          },
           "previousCursor": {
             "type": [
               "string",
@@ -8849,6 +8904,7 @@
         "required": [
           "data",
           "totalCount",
+          "pageNumber",
           "nextCursor",
           "previousCursor"
         ],
@@ -8885,6 +8941,16 @@
             "description": "The cursor of the next page, or null on the last page.",
             "example": "eyJhZnRlciI6MTI2NH0"
           },
+          "pageNumber": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32",
+            "description": "The number of this page, from 1. Null when the cursor came from before page numbers were added.",
+            "example": 2,
+            "minimum": 0
+          },
           "previousCursor": {
             "type": [
               "string",
@@ -8908,6 +8974,7 @@
         "required": [
           "data",
           "totalCount",
+          "pageNumber",
           "nextCursor",
           "previousCursor"
         ],
@@ -8951,6 +9018,16 @@
             "description": "The cursor of the next page, or null on the last page.",
             "example": "eyJhZnRlciI6MTI2NH0"
           },
+          "pageNumber": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32",
+            "description": "The number of this page, from 1. Null when the cursor came from before page numbers were added.",
+            "example": 2,
+            "minimum": 0
+          },
           "previousCursor": {
             "type": [
               "string",
@@ -8974,6 +9051,7 @@
         "required": [
           "data",
           "totalCount",
+          "pageNumber",
           "nextCursor",
           "previousCursor"
         ],
@@ -9025,6 +9103,16 @@
             ],
             "description": "The cursor of the next page, or null on the last page.",
             "example": "eyJhZnRlciI6MTI2NH0"
+          },
+          "pageNumber": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32",
+            "description": "The number of this page, from 1. Null when the cursor came from before page numbers were added.",
+            "example": 2,
+            "minimum": 0
           },
           "previousCursor": {
             "type": [

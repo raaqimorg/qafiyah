@@ -2,7 +2,7 @@ use std::net::IpAddr;
 use std::time::Duration;
 
 use reqwest::StatusCode;
-use reqwest::header::{LOCATION, RETRY_AFTER};
+use reqwest::header::{CONTENT_LANGUAGE, LOCATION, RETRY_AFTER};
 use url::Url;
 
 use crate::client_ip::CLOUDFLARE_CONNECTING_IP_HEADER;
@@ -20,7 +20,10 @@ pub struct ApiClient {
 
 #[derive(Debug, PartialEq, Eq)]
 pub enum ApiReply {
-    Body(String),
+    Body {
+        text: String,
+        language: Option<String>,
+    },
     FormerSlug(String),
 }
 
@@ -101,11 +104,18 @@ impl ApiClient {
             }
         })?;
         match response.status() {
-            StatusCode::OK => response
-                .text()
-                .await
-                .map(ApiReply::Body)
-                .map_err(|_| ApiFailure::Unavailable),
+            StatusCode::OK => {
+                let language = response
+                    .headers()
+                    .get(CONTENT_LANGUAGE)
+                    .and_then(|value| value.to_str().ok())
+                    .map(str::to_string);
+                response
+                    .text()
+                    .await
+                    .map(|text| ApiReply::Body { text, language })
+                    .map_err(|_| ApiFailure::Unavailable)
+            }
             StatusCode::MOVED_PERMANENTLY => response
                 .headers()
                 .get(LOCATION)
@@ -172,7 +182,13 @@ mod tests {
         let reply = api_client(&fake.url, Duration::from_secs(2))
             .get(&["poems", "Abcd"], &[], client_ip())
             .await;
-        assert_eq!(reply, Ok(ApiReply::Body("{}".into())));
+        assert_eq!(
+            reply,
+            Ok(ApiReply::Body {
+                text: "{}".into(),
+                language: None
+            })
+        );
         let recorded = fake.requests().await;
         assert_eq!(recorded.len(), 1);
         assert_eq!(recorded[0].path_and_query, "/v1/poems/Abcd");

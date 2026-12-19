@@ -381,6 +381,8 @@ For the site, a poet with `poets.is_hidden` set does not exist:
 
 The rows stay in the database, so unhiding the poet brings everything back. Hiding is an editorial choice, and it is also the answer to a removal request: the poet is hidden, never deleted.
 
+A hidden poet's avatar stays in R2, so `cdn.qafiyah.com/poets/<slug>/avatar.webp` still answers 200. This is deliberate. No page links to it, the slug is random, and unhiding the poet needs no new upload. `data/avatars/README.md` says how to delete an avatar when a poet leaves the database.
+
 `poems.is_hidden` is a copy of the poet's flag. The composite foreign key `(poet_id, is_hidden) REFERENCES poets (id, is_hidden) ON UPDATE CASCADE` keeps it equal, the same arrangement as `era_id`.
 
 - So `UPDATE poets SET is_hidden = true WHERE slug = '<slug>'` hides the poems in the same statement.

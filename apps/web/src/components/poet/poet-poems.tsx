@@ -16,7 +16,7 @@ import { localeParam, pathForLocale } from '@/lib/i18n/locales';
 import { MessagesProvider, useMessages } from '@/lib/i18n/messages-context';
 import { createListQueryClient } from '@/lib/lists/list-query-client';
 import { scrollToList } from '@/lib/lists/list-scroll';
-import { derivePagination, hasReachedFirstPage } from '@/lib/lists/pagination';
+import { derivePagination, hasReachedFirstPage, pageNumberOf } from '@/lib/lists/pagination';
 import {
   canonicalPoetFilters,
   hasPoetFilters,
@@ -117,10 +117,9 @@ function PoetPoemsList({ poetSlug, facets: serverFacets }: Props) {
   const queryClient = useQueryClient();
   const capturePageview = usePageviewCapture();
   const state = toListState(params);
-  const pageNumber = state.cursor === undefined ? 1 : (params.page ?? 1);
   const pageUrl = pathForLocale(
     locale,
-    poetUrl(poetSlug, { ...state.filters, cursor: state.cursor, page: pageNumber })
+    poetUrl(poetSlug, { ...state.filters, cursor: state.cursor })
   );
 
   const applyPoetSearch = async (requested: PoetSearchValues): Promise<boolean> => {
@@ -178,7 +177,7 @@ function PoetPoemsList({ poetSlug, facets: serverFacets }: Props) {
   useEffect(() => {
     if (firstPage === undefined) return;
     queryClient.setQueryData(poemsKey(poetSlug, { filters, cursor: undefined }), firstPage);
-    void setParams({ cursor: null, page: null }, { history: 'replace' });
+    void setParams({ cursor: null }, { history: 'replace' });
   }, [firstPage, filters, poetSlug, queryClient, setParams]);
 
   if (poems === undefined) return null;
@@ -186,8 +185,8 @@ function PoetPoemsList({ poetSlug, facets: serverFacets }: Props) {
   const isFiltered = hasPoetFilters(state.filters);
   const facets = facetsQuery.data;
   const isBusy = poemsQuery.isPlaceholderData || facetsQuery.isPlaceholderData;
-  const pagination = derivePagination(poems, pageNumber, (cursor, page) =>
-    pathForLocale(locale, poetUrl(poetSlug, { ...state.filters, cursor, page }))
+  const pagination = derivePagination(poems, pageNumberOf(poems), (cursor) =>
+    pathForLocale(locale, poetUrl(poetSlug, { ...state.filters, cursor }))
   );
 
   const countText = messages.count('poems', poems.totalCount);
@@ -199,7 +198,6 @@ function PoetPoemsList({ poetSlug, facets: serverFacets }: Props) {
       rhyme: [...next.rhyme],
       theme: [...next.theme],
       cursor: null,
-      page: null,
     });
   };
 

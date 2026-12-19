@@ -125,3 +125,21 @@ export const linksTo = (prefix: string, min = 1): Check => ({
       : Result.fail(`${count} links to ${prefix}, expected at least ${min}`);
   },
 });
+
+const DAY_MS = 86_400_000;
+
+export function expiresBetween(now: number, soonestDays: number, latestDays: number): Check {
+  return {
+    name: `Expires between ${soonestDays} and ${latestDays} days away`,
+    run: (body) => {
+      const line = body.split('\n').find((text) => text.startsWith('Expires:'));
+      const expires =
+        line === undefined ? Number.NaN : Date.parse(line.slice('Expires:'.length).trim());
+      if (Number.isNaN(expires)) return Result.fail('no readable Expires line');
+      const days = Math.floor((expires - now) / DAY_MS);
+      if (days < soonestDays) return Result.fail(`Expires is ${days} days away: renew it`);
+      if (days > latestDays) return Result.fail(`Expires is ${days} days away, more than a year`);
+      return Result.succeed(undefined);
+    },
+  };
+}

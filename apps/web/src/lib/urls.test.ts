@@ -37,11 +37,6 @@ describe('taxonomyUrl', () => {
       '/rhymes/meem?cursor=eyJhZnRlciI6MzB9'
     );
   });
-  it('adds the page number after the cursor from page 2 on, and never without a cursor', () => {
-    expect(taxonomyUrl('meters', 'tawil', 'c', 3)).toBe('/meters/tawil?cursor=c&page=3');
-    expect(taxonomyUrl('meters', 'tawil', 'c', 1)).toBe('/meters/tawil?cursor=c');
-    expect(taxonomyUrl('meters', 'tawil', undefined, 3)).toBe('/meters/tawil');
-  });
   it('percent-encodes a slug with non-ASCII letters, as the request URL does', () => {
     const url = new URL('https://qafiyah.com/meters/الطويل?cursor=eyJhZnRlciI6MzB9');
     expect(taxonomyUrl('meters', 'الطويل', 'eyJhZnRlciI6MzB9')).toBe(
@@ -122,14 +117,12 @@ describe('poetUrl', () => {
         rhyme: ['alef-maqsura'],
         theme: ['alnasib'],
         cursor: 'c',
-        page: 7,
       },
       {
         meter: [],
         rhyme: ['meem', 'noon'],
         theme: ['alhikma'],
         cursor: 'eyJiZWZvcmUiOjMxfQ',
-        page: null,
       },
     ];
     for (const state of states) {
@@ -137,7 +130,6 @@ describe('poetUrl', () => {
         poetUrl('mutanabbi', {
           ...state,
           cursor: state.cursor ?? undefined,
-          page: state.page ?? undefined,
         })
       ).toBe(`/poets/mutanabbi${serializePoetSearch(state)}`);
     }

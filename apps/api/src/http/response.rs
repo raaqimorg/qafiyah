@@ -17,6 +17,9 @@ pub struct PageResponse<T> {
     /// Number of items in the whole list. In a search section it stops at 10,000.
     #[schema(example = 104)]
     pub total_count: u32,
+    /// The number of this page, from 1. Null when the cursor came from before page numbers were added.
+    #[schema(required = true, example = 2)]
+    pub page_number: Option<u32>,
     /// The cursor of the next page, or null on the last page.
     #[schema(required = true, example = "eyJhZnRlciI6MTI2NH0")]
     pub next_cursor: Option<String>,
@@ -28,14 +31,22 @@ pub struct PageResponse<T> {
 impl<T> PageResponse<T> {
     pub fn new<U, K: CursorKey>(
         page: Page<U, K>,
+        page_number: Option<u32>,
         total_count: u32,
         item: impl FnMut(U) -> T,
     ) -> Self {
+        let next_number = page_number.map(|number| number.saturating_add(1));
+        let previous_number = page_number.map(|number| number.saturating_sub(1).max(1));
         Self {
             data: page.items.into_iter().map(item).collect(),
             total_count,
-            next_cursor: page.next_cursor.map(pagination::encode_cursor),
-            previous_cursor: page.previous_cursor.map(pagination::encode_cursor),
+            page_number,
+            next_cursor: page
+                .next_cursor
+                .map(|cursor| pagination::encode_page_cursor(cursor, next_number)),
+            previous_cursor: page
+                .previous_cursor
+                .map(|cursor| pagination::encode_page_cursor(cursor, previous_number)),
         }
     }
 }

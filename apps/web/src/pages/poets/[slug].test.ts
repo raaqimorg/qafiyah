@@ -157,13 +157,21 @@ describe('GET /poets/[slug]', () => {
     expect(html).toContain('noindex');
   });
 
-  it('redirects reordered filters and an unknown parameter to the canonical URL without calling the API', async () => {
+  it('redirects reordered filters and an unknown parameter to the canonical URL with one poet lookup', async () => {
+    answer(okInLocale(FACETS, 'ar'));
     const response = await render(
       'https://qafiyah.com/poets/oNbs?meter=alwafir&meter=altawil&meter=alwafir&utm_source=x'
     );
     expect(response.status).toBe(301);
     expect(response.headers.get('location')).toBe('/poets/oNbs?meter=altawil&meter=alwafir');
-    expect(get).not.toHaveBeenCalled();
+    expect(get.mock.calls.map(([path]) => path)).toEqual(['/poets/{slug}']);
+  });
+
+  it('sends a former slug with a stray parameter to the kept slug in one redirect', async () => {
+    answer(okInLocale(FACETS, 'ar'));
+    const response = await render('https://qafiyah.com/poets/APCy?fbclid=x', 'APCy');
+    expect(response.status).toBe(301);
+    expect(response.headers.get('location')).toBe('/poets/oNbs');
   });
 
   it('links the same filtered view in English from the footer, and prints no hreflang on the noindex page', async () => {
