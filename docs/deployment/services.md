@@ -142,6 +142,7 @@ The second rule applies to `cdn.qafiyah.com`, because R2 sends no `Cache-Control
 
 - It keeps an avatar at the edge for 30 days, and tells the browser to keep it for 1 day.
 - The browser time is short because a purge cannot reach a browser. A replaced avatar shows within a day.
+- It keeps a 404 at the edge for only 5 minutes, so an avatar uploaded after someone asked for it shows within 5 minutes, not after 30 days.
 
 Pages that Cloudflare cached before a deploy show the previous build, with its inline styles and its scripts. So `bun run deploy` and `bun run db:reseed` purge the whole Cloudflare cache after the new containers pass their checks (`scripts/lib/purge-cloudflare.sh`). Both also replace `web`, whose new container starts with an empty nginx page cache. So no page keeps the data of the previous dump. It uses `CLOUDFLARE_ZONE_ID` and `CLOUDFLARE_CACHE_PURGE_TOKEN` from the production secrets. That token can only purge the cache of the `qafiyah.com` zone, which includes the avatars on `cdn.qafiyah.com`. If the purge fails, the command exits with an error and shows Cloudflare's response. Then purge everything in the dashboard by hand, before you do anything else.
 
