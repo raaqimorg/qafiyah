@@ -12,7 +12,7 @@ import {
   unwrap,
 } from './call-api';
 import { apiServer } from './client';
-import { nthSlugPage, countPages } from './sitemap/slug-pages';
+import { nthSlugPage, countPages, type PageCursors } from './sitemap/slug-pages';
 
 import type {
   CollectionSlug,
@@ -50,11 +50,13 @@ async function listPoemSlugs(
   return { slugs: result.data.data, nextCursor: result.data.nextCursor };
 }
 
+const poemSlugCursors: PageCursors = new Map();
+
 export async function findPoemSlugPage(
   pageNumber: number
 ): Promise<{ slugs: readonly string[]; nextCursor: string | null } | null> {
   if (pageNumber > countPages(await countPoems(), POEM_SLUGS_PER_PAGE)) return null;
-  return await nthSlugPage(listPoemSlugs, pageNumber);
+  return await nthSlugPage(listPoemSlugs, pageNumber, poemSlugCursors);
 }
 
 export const findPoem = (slug: PoemSlug, locale: Locale = DEFAULT_LOCALE): Promise<Poem | null> =>

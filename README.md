@@ -12,9 +12,9 @@ Qafiyah is a catalog of Arabic poetry, from the pre-Islamic era to the present, 
 
 |   Poems |    Verses |  Poets | Meters | Rhymes | Eras | Themes | Poem types | Collections |
 | ------: | --------: | -----: | -----: | -----: | ---: | -----: | ---------: | ----------: |
-| 340,796 | 5,711,545 | 17,341 |     44 |     36 |   12 |     10 |          3 |           1 |
+| 340,655 | 5,709,785 | 17,339 |     44 |     36 |   12 |     10 |          3 |           1 |
 
-<sub>From snapshot <code>0052_17_12_2026</code>. Poems and verses count every stored row, hidden poems and variants included. Eras and meters each count one "unknown" row. Poets count seven placeholder rows: one "unknown", and one "anonymous" for each of six eras.</sub>
+<sub>From snapshot <code>0053_18_12_2026</code>. Poems and verses count every stored row, hidden poems and variants included. Eras and meters each count one "unknown" row. Poets count seven placeholder rows: one "unknown", and one "anonymous" for each of six eras.</sub>
 
 <p align="center">
   <img src=".github/readme_screenshots.webp" alt="Four Qafiyah pages in Safari on an iPhone, from right to left: a search for a verse, a poem, a poet page, and the feelings wheel with its verses" width="100%">

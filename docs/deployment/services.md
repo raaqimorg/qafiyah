@@ -100,11 +100,13 @@ Each route sets `Cache-Control` from `apps/web/src/lib/server/cache.ts`:
 - 404 pages and pages for signed-in users: `no-store`.
 - Permanent redirects (301): the HTML time, from the `cachePermanentRedirects` middleware, unless the route sets its own. So a canonical redirect does not reach the origin each time.
 
+Astro itself keeps two things in memory: the search filter lists of each language for five minutes (`search-filter-options.ts`), and the start cursor of each poem sitemap shard until it restarts (`sitemap/slug-pages.ts`). So shard N costs one API call instead of N once the shards before it were seen.
+
 nginx (`proxy_cache`) follows these values. It stores a page only on its second request (`proxy_cache_min_uses 2`). Crawlers fetch most pages once, so without this they would fill the 1 GB cache with pages nobody asks for again. It combines concurrent misses into one request (`proxy_cache_lock`). It serves a stale copy on upstream errors and during a background refresh. New or edited poems appear within the cache time, with no rebuild.
 
 nginx also does these things:
 
-- It sends every URL to its canonical form on the https apex: www goes to the apex, and trailing slashes are removed.
+- It sends every URL to its canonical form on the https apex: trailing slashes are removed, and www goes to the apex if a request gets past Cloudflare's redirect rule.
 - It sets the baseline security headers.
 - It compresses text with gzip.
 - It serves `/_astro/` as immutable.
@@ -133,7 +135,7 @@ The first rule applies to every path on the host `qafiyah.com`:
 - It makes responses eligible for cache, and takes the Edge TTL and the Browser TTL from the origin's `Cache-Control`. When there is no `Cache-Control`, it does not cache.
 - So the origin decides. `no-store` and `private` responses are never stored there: `/account`, `/login`, `/auth/`, `/api/me`, the poet page filters, the random poem, 404 pages, and a refused search.
 - Under `/api/`, only a successful search is `public` (`max-age=300`). So a data center serves a repeated search as fresh for five minutes.
-- The cache key keeps the whole query string. A stray query string on a page that reads none misses Cloudflare, and nginx answers it from its own cache.
+- The cache key keeps the whole query string. Poem pages read none, so a URL Rewrite Transform Rule, "Drop the query string on poem pages, which read none", removes it on `/poems/*` and `/en/poems/*` before the cache. So `fbclid` and `utm_` links share the one cached page, and the browser keeps its URL for analytics. A stray query string on another page misses Cloudflare once.
 
 The second rule applies to `cdn.qafiyah.com`, because R2 sends no `Cache-Control` for avatars:
 
@@ -148,6 +150,12 @@ Pages that Cloudflare cached before a deploy show the previous build, with its i
 - **Add security headers** is off. It replaced the origin's `X-Frame-Options: DENY` and `Referrer-Policy: strict-origin-when-cross-origin` with weaker values. It also added the deprecated `X-XSS-Protection` and `Expect-CT`.
 - **Add TLS client auth headers** is off, because nothing uses mTLS.
 - **Remove "X-Powered-By" headers** is on.
+
+**Other zone settings** in the dashboard:
+
+- The SSL/TLS mode is **Full (strict)**. Every proxied host reaches the server through the Tunnel, or R2 for `cdn.qafiyah.com`, so the mode only matters if a plain proxied record is ever added. Then it refuses an origin without a valid certificate.
+- A Single Redirect, "www to the apex in one step", answers `www.qafiyah.com` with a 301 to `https://qafiyah.com` and the same path and query, at the edge. The nginx `www` server block stays as a fallback.
+- CAA records allow only the certificate authorities that Cloudflare uses (it adds its own list next to `pki.goog`, `letsencrypt.org`, and `ssl.com`).
 - **Add visitor location headers** is on. `/api/consent` reads `CF-IPCountry` to choose who sees the consent banner, so keep it on.
 
 ### Sitemap

@@ -59,7 +59,7 @@ function cachedAvatar(fetchedAt: number | null): string {
 }
 
 function avatarBrowser(cached: string) {
-  const browser = fakeBrowser('', cached);
+  const browser = fakeBrowser(`${SIGNED_IN_HINT_COOKIE}=1`, cached);
   vi.spyOn(Date, 'now').mockReturnValue(NOW);
   vi.stubGlobal(
     'createImageBitmap',
@@ -92,8 +92,18 @@ afterEach(() => {
 });
 
 describe('loadCurrentUser', () => {
+  test('a visitor without the signed-in hint is anonymous without a request', async () => {
+    const { storage } = fakeBrowser('', CACHED);
+    const fetch = respondWith();
+    const { loadCurrentUser } = await freshSession();
+
+    expect(await loadCurrentUser()).toEqual({ kind: 'anonymous' });
+    expect(fetch).not.toHaveBeenCalled();
+    expect(storage.removeItem).toHaveBeenCalledTimes(1);
+  });
+
   test('sends one /api/me request however many controls ask', async () => {
-    fakeBrowser('');
+    fakeBrowser(`${SIGNED_IN_HINT_COOKIE}=1`);
     const fetch = respondWith(new Response(null, { status: 204 }));
     const { loadCurrentUser } = await freshSession();
 
@@ -121,8 +131,8 @@ describe('loadCurrentUser', () => {
     expect(store.has(CACHED_USER_STORAGE_KEY)).toBe(false);
   });
 
-  test('a signed-in answer sets the hint and caches the user once for both controls', async () => {
-    const { document, storage, store } = fakeBrowser('');
+  test('a signed-in answer keeps the hint and caches the user once for both controls', async () => {
+    const { document, storage, store } = fakeBrowser(`${SIGNED_IN_HINT_COOKIE}=1`);
     respondWith(new Response(SIGNED_IN, { status: 200 }));
     const { loadCurrentUser } = await freshSession();
 
@@ -138,14 +148,14 @@ describe('loadCurrentUser', () => {
         avatarFailedAt: null,
       },
     });
-    expect(document.cookie).toContain(`${SIGNED_IN_HINT_COOKIE}=1;`);
+    expect(document.cookie).toBe(`${SIGNED_IN_HINT_COOKIE}=1`);
     expect(document.documentElement.dataset['user']).toBe('signed-in');
     expect(storage.setItem).toHaveBeenCalledTimes(1);
     expect(store.get(CACHED_USER_STORAGE_KEY)).toBe(CACHED);
   });
 
   test('fetches the avatar once for both controls', async () => {
-    fakeBrowser('');
+    fakeBrowser(`${SIGNED_IN_HINT_COOKIE}=1`);
     const fetch = respondWith(
       new Response(JSON.stringify({ displayName: 'أحمد', avatarUrl: 'https://avatars.test/a' }), {
         status: 200,

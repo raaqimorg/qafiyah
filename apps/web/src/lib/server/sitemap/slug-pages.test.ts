@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import { POEM_SLUGS_PER_PAGE } from '@qafiyah/config';
 
@@ -56,5 +56,15 @@ describe('nthSlugPage', () => {
 
   it('is null past the last page', async () => {
     expect(await nthSlugPage(fetchPage, 4)).toBeNull();
+  });
+
+  it('starts from the nearest page it has seen', async () => {
+    const cursors = new Map<number, string>();
+    const counted = vi.fn(fetchPage);
+    await nthSlugPage(counted, 2, cursors);
+    counted.mockClear();
+    expect((await nthSlugPage(counted, 3, cursors))?.slugs).toEqual(['e']);
+    expect(counted).toHaveBeenCalledTimes(2);
+    expect(counted).toHaveBeenNthCalledWith(1, 'c2');
   });
 });

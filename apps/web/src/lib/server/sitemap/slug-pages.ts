@@ -14,13 +14,20 @@ type SlugPage<T> = { readonly slugs: readonly T[]; readonly nextCursor: string |
 
 type FetchSlugPage<T> = (cursor: string | undefined) => Promise<SlugPage<T> | null>;
 
+export type PageCursors = Map<number, string>;
+
 export async function nthSlugPage<T>(
   fetchPage: FetchSlugPage<T>,
-  n: number
+  n: number,
+  cursors: PageCursors = new Map()
 ): Promise<SlugPage<T> | null> {
-  let page = await fetchPage(undefined);
-  for (let index = 1; index < n && page !== null; index += 1) {
-    page = page.nextCursor === null ? null : await fetchPage(page.nextCursor);
+  let index = n;
+  while (index > 1 && !cursors.has(index)) index -= 1;
+  let page = await fetchPage(cursors.get(index));
+  for (; index < n && page !== null; index += 1) {
+    if (page.nextCursor === null) return null;
+    cursors.set(index + 1, page.nextCursor);
+    page = await fetchPage(page.nextCursor);
   }
   return page;
 }

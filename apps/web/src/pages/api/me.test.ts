@@ -42,4 +42,29 @@ describe('GET /api/me', () => {
     expect(response.status).toBe(200);
     expect(await response.json()).toEqual({ displayName: 'أ', avatarUrl: null });
   });
+
+  it('is 204 when the session is unknown, so the browser drops its hint', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => new Response(null, { status: 401 }))
+    );
+    const { GET } = await load();
+    const response = await GET(
+      fakeContext({ url: 'https://qafiyah.com/api/me', cookies: { qafiyah_session: 'gone' } })
+    );
+    expect(response.status).toBe(204);
+  });
+
+  it('is 503 when the accounts API fails, so the browser keeps its hint', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => new Response(null, { status: 503 }))
+    );
+    const { GET } = await load();
+    const response = await GET(
+      fakeContext({ url: 'https://qafiyah.com/api/me', cookies: { qafiyah_session: 'sess-1' } })
+    );
+    expect(response.status).toBe(503);
+    expect(response.headers.get('cache-control')).toBe('no-store');
+  });
 });

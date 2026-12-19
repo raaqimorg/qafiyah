@@ -27,10 +27,15 @@ function answer(failing?: string) {
   );
 }
 
+const FRESH_MILLISECONDS = 5 * 60 * 1000;
+let clock = 0;
+
 describe('getSearchFilterOptions', () => {
   beforeEach(() => {
     get.mockReset();
     answer();
+    clock += 2 * FRESH_MILLISECONDS;
+    vi.spyOn(Date, 'now').mockReturnValue(clock);
   });
 
   it('turns each taxonomy list into select options with their poem counts', async () => {
@@ -48,6 +53,17 @@ describe('getSearchFilterOptions', () => {
   it('orders the meters classically, the way the filter shows them', async () => {
     const options = (await getSearchFilterOptions('ar'))._unsafeUnwrap();
     expect(options.meters.map((option) => option.value)).toEqual(['altawil', 'alrajz']);
+  });
+
+  it('keeps the lists of a locale for five minutes', async () => {
+    await getSearchFilterOptions('ar');
+    vi.spyOn(Date, 'now').mockReturnValue(clock + FRESH_MILLISECONDS - 1);
+    get.mockClear();
+    expect((await getSearchFilterOptions('ar')).isOk()).toBe(true);
+    expect(get).not.toHaveBeenCalled();
+    vi.spyOn(Date, 'now').mockReturnValue(clock + FRESH_MILLISECONDS);
+    await getSearchFilterOptions('ar');
+    expect(get).toHaveBeenCalledTimes(6);
   });
 
   it('fails as a whole when one list cannot be fetched, so the page can skip caching', async () => {

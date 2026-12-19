@@ -101,6 +101,11 @@ async function loadAvatar(payload: CurrentUser): Promise<CachedUser> {
 }
 
 async function fetchCurrentUser(): Promise<CurrentUserLoad> {
+  if (!hasSignedInHint()) {
+    syncSignedInHint(false);
+    writeCachedUser(undefined);
+    return { kind: 'anonymous' };
+  }
   try {
     const response = await fetch('/api/me', { credentials: 'same-origin' });
     // oxlint-disable-next-line typescript/no-unsafe-assignment -- the /api/me response is the app's own typed contract
