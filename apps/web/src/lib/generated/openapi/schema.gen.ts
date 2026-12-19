@@ -1027,6 +1027,12 @@ export interface components {
              */
             nextCursor: string | null;
             /**
+             * Format: int32
+             * @description The number of this page, from 1. Null when the cursor came from before page numbers were added.
+             * @example 2
+             */
+            pageNumber: number | null;
+            /**
              * @description The cursor of the previous page, or null on the first page.
              * @example eyJiZWZvcmUiOjEyMzV9
              */
@@ -1047,6 +1053,12 @@ export interface components {
              * @example eyJhZnRlciI6MTI2NH0
              */
             nextCursor: string | null;
+            /**
+             * Format: int32
+             * @description The number of this page, from 1. Null when the cursor came from before page numbers were added.
+             * @example 2
+             */
+            pageNumber: number | null;
             /**
              * @description The cursor of the previous page, or null on the first page.
              * @example eyJiZWZvcmUiOjEyMzV9
@@ -1099,6 +1111,12 @@ export interface components {
              */
             nextCursor: string | null;
             /**
+             * Format: int32
+             * @description The number of this page, from 1. Null when the cursor came from before page numbers were added.
+             * @example 2
+             */
+            pageNumber: number | null;
+            /**
              * @description The cursor of the previous page, or null on the first page.
              * @example eyJiZWZvcmUiOjEyMzV9
              */
@@ -1136,6 +1154,12 @@ export interface components {
              * @example eyJhZnRlciI6MTI2NH0
              */
             nextCursor: string | null;
+            /**
+             * Format: int32
+             * @description The number of this page, from 1. Null when the cursor came from before page numbers were added.
+             * @example 2
+             */
+            pageNumber: number | null;
             /**
              * @description The cursor of the previous page, or null on the first page.
              * @example eyJiZWZvcmUiOjEyMzV9
@@ -1179,6 +1203,12 @@ export interface components {
              */
             nextCursor: string | null;
             /**
+             * Format: int32
+             * @description The number of this page, from 1. Null when the cursor came from before page numbers were added.
+             * @example 2
+             */
+            pageNumber: number | null;
+            /**
              * @description The cursor of the previous page, or null on the first page.
              * @example eyJiZWZvcmUiOjEyMzV9
              */
@@ -1210,6 +1240,12 @@ export interface components {
              * @example eyJhZnRlciI6MTI2NH0
              */
             nextCursor: string | null;
+            /**
+             * Format: int32
+             * @description The number of this page, from 1. Null when the cursor came from before page numbers were added.
+             * @example 2
+             */
+            pageNumber: number | null;
             /**
              * @description The cursor of the previous page, or null on the first page.
              * @example eyJiZWZvcmUiOjEyMzV9
@@ -1248,6 +1284,12 @@ export interface components {
              * @example eyJhZnRlciI6MTI2NH0
              */
             nextCursor: string | null;
+            /**
+             * Format: int32
+             * @description The number of this page, from 1. Null when the cursor came from before page numbers were added.
+             * @example 2
+             */
+            pageNumber: number | null;
             /**
              * @description The cursor of the previous page, or null on the first page.
              * @example eyJiZWZvcmUiOjEyMzV9
@@ -1289,6 +1331,12 @@ export interface components {
              * @example eyJhZnRlciI6MTI2NH0
              */
             nextCursor: string | null;
+            /**
+             * Format: int32
+             * @description The number of this page, from 1. Null when the cursor came from before page numbers were added.
+             * @example 2
+             */
+            pageNumber: number | null;
             /**
              * @description The cursor of the previous page, or null on the first page.
              * @example eyJiZWZvcmUiOjEyMzV9

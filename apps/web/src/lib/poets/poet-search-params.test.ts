@@ -4,14 +4,11 @@ import { canonicalPoetSearch, loadPoetSearchParams } from './poet-search-params'
 
 describe('loadPoetSearchParams', () => {
   it('reads each repeated filter into its own list, and the cursor', () => {
-    expect(
-      loadPoetSearchParams('?meter=altawil&meter=alkamil&theme=alnasib&cursor=c&page=2')
-    ).toEqual({
+    expect(loadPoetSearchParams('?meter=altawil&meter=alkamil&theme=alnasib&cursor=c')).toEqual({
       meter: ['altawil', 'alkamil'],
       rhyme: [],
       theme: ['alnasib'],
       cursor: 'c',
-      page: 2,
     });
   });
 
@@ -21,7 +18,6 @@ describe('loadPoetSearchParams', () => {
       rhyme: [],
       theme: [],
       cursor: null,
-      page: null,
     });
   });
 });
@@ -32,14 +28,8 @@ describe('canonicalPoetSearch', () => {
     expect(canonicalPoetSearch(search).toString()).toBe('meter=altawil&theme=alnasib&cursor=c');
   });
 
-  it('drops an old page number that has no cursor', () => {
+  it('drops the old page number, which the API cursor now carries', () => {
     expect(canonicalPoetSearch(new URLSearchParams('page=3')).toString()).toBe('');
-  });
-
-  it('keeps the page number that rides with a cursor, after the cursor', () => {
-    expect(canonicalPoetSearch(new URLSearchParams('page=3&cursor=c')).toString()).toBe(
-      'cursor=c&page=3'
-    );
-    expect(canonicalPoetSearch(new URLSearchParams('cursor=c&page=1')).toString()).toBe('cursor=c');
+    expect(canonicalPoetSearch(new URLSearchParams('page=3&cursor=c')).toString()).toBe('cursor=c');
   });
 });

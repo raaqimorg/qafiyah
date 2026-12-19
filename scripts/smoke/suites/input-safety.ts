@@ -54,6 +54,12 @@ export const inputSafetyProbes: readonly Probe[] = [
     surfaces: GATEWAY_SURFACES,
   },
   {
+    url: `${WEB}/%2561ccount`,
+    note: 'a path encoded twice is refused, so it cannot reach a page past its nginx limits',
+    checks: [isStatus(400)],
+    surfaces: GATEWAY_SURFACES,
+  },
+  {
     url: `${WEB}/poets?q=%0d%0aSet-Cookie:x`,
     note: 'crlf in query redirects to the canonical page and splits no header',
     redirect: 'manual',

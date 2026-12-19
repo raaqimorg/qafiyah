@@ -81,7 +81,7 @@ pub(crate) async fn list(
     SafeQuery(params): SafeQuery<PoemsParams>,
 ) -> Result<Response, AppError> {
     let response_locale = resolve_response_locale(&state, params.locale.as_ref()).await?;
-    let cursor = params.cursor.map(PageCursor::into_inner);
+    let (cursor, page_number) = PageCursor::split(params.cursor);
     let filters = PoemFilters {
         poets: params.poet.into_slugs(),
         eras: params.era.into_slugs(),
@@ -106,7 +106,12 @@ pub(crate) async fn list(
     crate::observability::logging::record_result_count(u64::try_from(total).unwrap_or(0));
     Ok(with_content_language(
         response_locale.code(),
-        Json(PageResponse::new(poems, total.cast_unsigned(), |poem| poem)),
+        Json(PageResponse::new(
+            poems,
+            page_number,
+            total.cast_unsigned(),
+            |poem| poem,
+        )),
     ))
 }
 
@@ -127,7 +132,7 @@ pub(crate) async fn list_slugs(
     State(state): State<AppState>,
     SafeQuery(params): SafeQuery<SlugPageParams>,
 ) -> Result<Json<PageResponse<String>>, AppError> {
-    let cursor = params.cursor.map(PageCursor::into_inner);
+    let (cursor, page_number) = PageCursor::split(params.cursor);
     let (slugs, total) = tokio::try_join!(
         state.poems.list_slugs(cursor.as_ref(), POEM_SLUGS_PER_PAGE),
         state.poems.count()
@@ -137,6 +142,7 @@ pub(crate) async fn list_slugs(
     );
     Ok(Json(PageResponse::new(
         slugs,
+        page_number,
         total.cast_unsigned(),
         |slug| slug,
     )))

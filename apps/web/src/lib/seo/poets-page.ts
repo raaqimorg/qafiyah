@@ -69,8 +69,8 @@ export function buildPoetsIndexView(input: {
   const poets = page.data;
   const isFiltered = Boolean(era ?? query);
 
-  const pagination = derivePagination(page, pageNumber, (c, n) =>
-    at(poetsUrl({ era: eraSlug, query, cursor: c, page: n }))
+  const pagination = derivePagination(page, pageNumber, (c) =>
+    at(poetsUrl({ era: eraSlug, query, cursor: c }))
   );
 
   const poetsLabel = messages.count('poets', page.totalCount);
@@ -91,7 +91,7 @@ export function buildPoetsIndexView(input: {
 
   const collectionJsonLd = collectionPageNode({
     name: text.indexListName,
-    url: `${SITE_URL}${at(poetsUrl({ cursor, page: pageNumber }))}`,
+    url: `${SITE_URL}${at(poetsUrl({ cursor }))}`,
     description: text.indexListDescription,
     isPartOf: websiteRef(),
     mainEntity: buildItemList(
@@ -207,8 +207,8 @@ export function buildPoetLayout(input: {
   const at = (path: string): string => pathForLocale(locale, path);
   const poems = page.data;
   const slug = poet.slug;
-  const pagination = derivePagination(page, pageNumber, (c, n) =>
-    at(poetUrl(slug, { ...filters, cursor: c, page: n }))
+  const pagination = derivePagination(page, pageNumber, (c) =>
+    at(poetUrl(slug, { ...filters, cursor: c }))
   );
 
   const poemCountLabel = messages.count('poems', poet.poemCount);

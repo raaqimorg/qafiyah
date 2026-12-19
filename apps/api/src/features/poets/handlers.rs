@@ -72,7 +72,7 @@ pub(crate) async fn list(
         .query
         .map(|text| text.as_str().to_owned())
         .unwrap_or_default();
-    let cursor = params.cursor.map(PageCursor::into_inner);
+    let (cursor, page_number) = PageCursor::split(params.cursor);
     if cursor
         .as_ref()
         .is_some_and(|cursor| cursor.key().score.is_some() == query.is_empty())
@@ -97,6 +97,7 @@ pub(crate) async fn list(
         response_locale.code(),
         Json(PageResponse::new(
             poets.results,
+            page_number,
             poets.total_count,
             |poet| poet,
         )),
@@ -120,7 +121,7 @@ pub(crate) async fn list_slugs(
     State(state): State<AppState>,
     SafeQuery(params): SafeQuery<SlugPageParams>,
 ) -> Result<Json<PageResponse<PoetSitemapEntry>>, AppError> {
-    let cursor = params.cursor.map(PageCursor::into_inner);
+    let (cursor, page_number) = PageCursor::split(params.cursor);
     let (slugs, total) = tokio::try_join!(
         state.poets.list_slugs(cursor.as_ref(), POET_SLUGS_PER_PAGE),
         state.poets.count()
@@ -130,6 +131,7 @@ pub(crate) async fn list_slugs(
     );
     Ok(Json(PageResponse::new(
         slugs,
+        page_number,
         total.cast_unsigned(),
         |poet| poet,
     )))

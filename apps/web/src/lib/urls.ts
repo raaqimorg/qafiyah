@@ -51,15 +51,14 @@ function encodedPath(section: string, slug: string): string {
   return new URL(`/${section}/${segment}`, SITE_URL).pathname;
 }
 
-function setPosition(params: URLSearchParams, cursor?: string, page?: number): void {
+function setPosition(params: URLSearchParams, cursor?: string): void {
   if (cursor === undefined || cursor === '') return;
   params.set('cursor', cursor);
-  if (page !== undefined && page > 1) params.set('page', String(page));
 }
 
-function withCursor(path: string, cursor?: string, page?: number): string {
+function withCursor(path: string, cursor?: string): string {
   const params = new URLSearchParams();
-  setPosition(params, cursor, page);
+  setPosition(params, cursor);
   const search = params.toString();
   return search === '' ? path : `${path}?${search}`;
 }
@@ -68,21 +67,16 @@ export function taxonomyIndexUrl(taxonomy: BrowsableTaxonomy): string {
   return `/${taxonomy}`;
 }
 
-export function taxonomyUrl(
-  taxonomy: BrowsableTaxonomy,
-  slug: string,
-  cursor?: string,
-  page?: number
-): string {
-  return withCursor(encodedPath(taxonomy, slug), cursor, page);
+export function taxonomyUrl(taxonomy: BrowsableTaxonomy, slug: string, cursor?: string): string {
+  return withCursor(encodedPath(taxonomy, slug), cursor);
 }
 
 export function feelingsUrl(): string {
   return '/feelings';
 }
 
-export function feelingUrl(slug: string, cursor?: string, page?: number): string {
-  return withCursor(encodedPath('feelings', slug), cursor, page);
+export function feelingUrl(slug: string, cursor?: string): string {
+  return withCursor(encodedPath('feelings', slug), cursor);
 }
 
 export function searchUrl(query: string): string {
@@ -93,27 +87,25 @@ export function wordEndingsUrl(): string {
   return '/words';
 }
 
-export function wordEndingUrl(slug: string, cursor?: string, page?: number): string {
-  return withCursor(encodedPath('words', slug), cursor, page);
+export function wordEndingUrl(slug: string, cursor?: string): string {
+  return withCursor(encodedPath('words', slug), cursor);
 }
 
 export function poetsUrl(options?: {
   cursor?: string | undefined;
-  page?: number | undefined;
   era?: string | undefined;
   query?: string | undefined;
 }): string {
   const params = new URLSearchParams();
   if (options?.era !== undefined && options.era !== '') params.set('era', options.era);
   if (options?.query !== undefined && options.query !== '') params.set('q', options.query);
-  setPosition(params, options?.cursor, options?.page);
+  setPosition(params, options?.cursor);
   const search = params.toString();
   return search ? `/poets?${search}` : '/poets';
 }
 
 export type PoetUrlOptions = {
   readonly cursor?: string | undefined;
-  readonly page?: number | undefined;
   readonly meter?: readonly string[] | undefined;
   readonly rhyme?: readonly string[] | undefined;
   readonly theme?: readonly string[] | undefined;
@@ -129,7 +121,7 @@ export function poetUrl(slug: string, options?: PoetUrlOptions): string {
   for (const key of ['meter', 'rhyme', 'theme'] as const) {
     for (const value of filters[key]) params.append(key, value);
   }
-  setPosition(params, options?.cursor, options?.page);
+  setPosition(params, options?.cursor);
   const query = params.toString();
   const path = encodedPath('poets', slug);
   return query === '' ? path : `${path}?${query}`;

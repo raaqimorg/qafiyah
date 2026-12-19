@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { derivePagination, hasReachedFirstPage, readCursor, readPageNumber } from './pagination';
+import { derivePagination, hasReachedFirstPage, readCursor, pageNumberOf } from './pagination';
 
 describe('readCursor', () => {
   it('reads the cursor param', () => {
@@ -14,46 +14,29 @@ describe('readCursor', () => {
   });
 });
 
-describe('readPageNumber', () => {
-  const read = (search: string) => {
-    const url = new URL(`https://x.test/meters/altawil${search}`);
-    return readPageNumber(url, readCursor(url));
-  };
-
-  it('reads the page number that rides with a cursor', () => {
-    expect(read('?cursor=c&page=3')).toBe(3);
+describe('pageNumberOf', () => {
+  it('reads the page number that the API sent', () => {
+    expect(pageNumberOf({ nextCursor: null, previousCursor: 'p', pageNumber: 3 })).toBe(3);
   });
-  it('is 1 without a cursor, whatever the page param says', () => {
-    expect(read('?page=3')).toBe(1);
-  });
-  it('is 1 for a missing or malformed page number', () => {
-    for (const search of [
-      '?cursor=c',
-      '?cursor=c&page=',
-      '?cursor=c&page=0',
-      '?cursor=c&page=02',
-      '?cursor=c&page=x',
-      '?cursor=c&page=-2',
-    ]) {
-      expect(read(search)).toBe(1);
-    }
+  it('is 1 for a cursor from before page numbers', () => {
+    expect(pageNumberOf({ nextCursor: null, previousCursor: 'p', pageNumber: null })).toBe(1);
   });
 });
 
 describe('derivePagination', () => {
-  const buildUrl = (cursor: string | undefined, pageNumber: number) =>
-    cursor === undefined ? '/x' : `/x?cursor=${cursor}&page=${pageNumber}`;
+  const buildUrl = (cursor: string | undefined) =>
+    cursor === undefined ? '/x' : `/x?cursor=${cursor}`;
 
-  it('links both directions on a middle page, one page number apart', () => {
+  it('links both directions on a middle page, with the cursors', () => {
     expect(derivePagination({ nextCursor: 'n', previousCursor: 'p' }, 3, buildUrl)).toStrictEqual({
-      nextUrl: '/x?cursor=n&page=4',
-      previousUrl: '/x?cursor=p&page=2',
+      nextUrl: '/x?cursor=n',
+      previousUrl: '/x?cursor=p',
     });
   });
 
   it('links forward only on the first page', () => {
     expect(derivePagination({ nextCursor: 'n', previousCursor: null }, 1, buildUrl)).toStrictEqual({
-      nextUrl: '/x?cursor=n&page=2',
+      nextUrl: '/x?cursor=n',
       previousUrl: undefined,
     });
   });

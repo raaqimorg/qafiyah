@@ -39,6 +39,7 @@ describe.each(SECTIONS)('GET /%s/[slug]', (section) => {
     ['?page=2', `/${section}/altawil`],
     ['?cursor=', `/${section}/altawil`],
     ['?cursor=a&cursor=b', `/${section}/altawil?cursor=a`],
+    ['?cursor=a&page=57', `/${section}/altawil?cursor=a`],
   ])('redirects %s to the canonical URL without calling the API', async (query, canonical) => {
     const response = await render(section, `${base}${query}`);
     expect(response.status).toBe(301);

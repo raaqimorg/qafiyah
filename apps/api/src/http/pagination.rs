@@ -118,10 +118,14 @@ impl CursorKey for i32 {
 }
 
 #[derive(Serialize, Deserialize)]
-#[serde(rename_all = "camelCase", deny_unknown_fields)]
-enum Wire<W> {
-    After(W),
-    Before(W),
+#[serde(deny_unknown_fields)]
+struct Wire<W> {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    after: Option<W>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    before: Option<W>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    page: Option<u32>,
 }
 
 #[derive(Serialize, Deserialize)]
@@ -140,17 +144,36 @@ fn from_text<T: DeserializeOwned>(raw: &str) -> Option<T> {
 }
 
 pub fn encode_cursor<K: CursorKey>(cursor: Cursor<K>) -> String {
-    to_text(&match cursor {
-        Cursor::After(key) => Wire::After(key.into_wire()),
-        Cursor::Before(key) => Wire::Before(key.into_wire()),
+    encode_page_cursor(cursor, None)
+}
+
+pub fn encode_page_cursor<K: CursorKey>(cursor: Cursor<K>, page: Option<u32>) -> String {
+    let (after, before) = match cursor {
+        Cursor::After(key) => (Some(key.into_wire()), None),
+        Cursor::Before(key) => (None, Some(key.into_wire())),
+    };
+    to_text(&Wire {
+        after,
+        before,
+        page,
     })
 }
 
+fn decode_page_cursor<K: CursorKey>(raw: &str) -> Option<(Cursor<K>, Option<u32>)> {
+    let wire = from_text::<Wire<K::Wire>>(raw)?;
+    if wire.page == Some(0) {
+        return None;
+    }
+    let cursor = match (wire.after, wire.before) {
+        (Some(key), None) => Cursor::After(K::from_wire(key)),
+        (None, Some(key)) => Cursor::Before(K::from_wire(key)),
+        _ => return None,
+    };
+    Some((cursor, wire.page))
+}
+
 pub fn decode_cursor<K: CursorKey>(raw: &str) -> Option<Cursor<K>> {
-    Some(match from_text::<Wire<K::Wire>>(raw)? {
-        Wire::After(wire) => Cursor::After(K::from_wire(wire)),
-        Wire::Before(wire) => Cursor::Before(K::from_wire(wire)),
-    })
+    decode_page_cursor(raw).map(|(cursor, _)| cursor)
 }
 
 pub fn encode_offset_cursor(offset: u32) -> String {
@@ -181,17 +204,27 @@ fn cursor_text<'de, D: Deserializer<'de>>(deserializer: D) -> Result<String, D::
 }
 
 #[derive(Debug)]
-pub struct PageCursor<K>(Cursor<K>);
+pub struct PageCursor<K> {
+    cursor: Cursor<K>,
+    page: Option<u32>,
+}
 
 impl<K: CursorKey> PageCursor<K> {
     pub fn parse(raw: &str) -> Result<Self, String> {
-        decode_cursor(raw)
-            .map(Self)
+        decode_page_cursor(raw)
+            .map(|(cursor, page)| Self { cursor, page })
             .ok_or_else(|| NOT_A_CURSOR.to_string())
     }
 
     pub fn into_inner(self) -> Cursor<K> {
-        self.0
+        self.cursor
+    }
+
+    pub fn split(cursor: Option<Self>) -> (Option<Cursor<K>>, Option<u32>) {
+        match cursor {
+            None => (None, Some(1)),
+            Some(Self { cursor, page }) => (Some(cursor), page),
+        }
     }
 }
 
@@ -410,6 +443,23 @@ mod tests {
     }
 
     #[test]
+    fn a_cursor_carries_the_number_of_the_page_it_opens() {
+        let raw = encode_page_cursor(Cursor::After(1264), Some(3));
+        assert_eq!(
+            raw,
+            to_text(&serde_json::json!({ "after": 1264, "page": 3 }))
+        );
+        let (cursor, page) = PageCursor::split(Some(PageCursor::<i32>::parse(&raw).unwrap()));
+        assert_eq!((cursor, page), (Some(Cursor::After(1264)), Some(3)));
+        assert_eq!(PageCursor::<i32>::split(None), (None, Some(1)));
+        let old = PageCursor::<i32>::parse("eyJhZnRlciI6MTI2NH0").unwrap();
+        assert_eq!(
+            PageCursor::split(Some(old)),
+            (Some(Cursor::After(1264)), None)
+        );
+    }
+
+    #[test]
     fn anything_but_a_cursor_of_the_right_kind_is_refused() {
         for raw in ["", "1264", "eyJhZnRlciI6MTI2NH0=", "not base64!", "e30"] {
             assert_eq!(decode_cursor::<i32>(raw), None, "{raw}");
@@ -428,6 +478,13 @@ mod tests {
         );
         assert_eq!(decode_offset_cursor(&encode_cursor(Cursor::After(5))), None);
         assert_eq!(decode_cursor::<i32>(&encode_offset_cursor(5)), None);
+        for wire in [
+            serde_json::json!({ "after": 1, "page": 0 }),
+            serde_json::json!({ "page": 2 }),
+            serde_json::json!({ "after": 1, "before": 2 }),
+        ] {
+            assert_eq!(decode_cursor::<i32>(&to_text(&wire)), None, "{wire}");
+        }
     }
 
     #[test]
