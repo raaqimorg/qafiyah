@@ -54,7 +54,7 @@ The observability stack is private. Grafana listens on loopback. To reach it, ru
 
 ![A website search, from the search island through Cloudflare, the gateway, the website, and the API to the search index](architecture/generated/structurizr/search.gen.svg)
 
-Cloudflare caches a successful search for 5 minutes in each data center (`docs/deployment/services.md`). On a Cloudflare miss, the website's nginx answers from its cache when the same search came in before (it stores a response on its second request), and otherwise asks Astro.
+Cloudflare caches a successful search for 5 minutes, and a copy stored in one data center also serves the others (`docs/deployment/services.md`). On a Cloudflare miss, the website's nginx answers from its cache when the same search came in before (it stores a response on its second request), and otherwise asks Astro.
 
 The browser never holds an API key. The website's proxy forwards only the paths on its allowlist, and adds the internal key itself (`docs/exceptions.md`, "Two API clients, and no key ever reaches the browser"). `docs/search.md` explains how ranking works.
 

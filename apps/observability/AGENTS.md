@@ -80,6 +80,7 @@ The one-shot `db-monitor-role` job (`scripts/db/monitor-role.sh`) makes sure tha
 
 - The gateway sets `X-Request-ID` on every request, and removes any `traceparent` and `tracestate` that a client sent. So a client cannot choose a request id, or join many requests into one trace.
 - The website's nginx logs that id with Cloudflare's `cf_ray`, and passes it to Astro and to the API proxy. Astro keeps it for the render (`keepRequestId` in `apps/web/src/lib/server/request-id.ts`, with `AsyncLocalStorage`) and sends it on every API call of that page. The API keeps it, logs it, and returns it as `x-request-id`. So a page and its API calls share one request id.
+- A page response has no `x-request-id`, because Cloudflare caches HTML. To find a reader's page request, search the website's nginx log for the hex part of the `cf-ray` they saw. The colo suffix can differ.
 - The MCP server records the request id on its tool span.
 - The API continues a trace when a `traceparent` comes with the request, and starts one otherwise. It records the trace id on its request span, so its log lines carry it.
 - The MCP server starts a trace for each tool call, and sends its `traceparent` to the API.
