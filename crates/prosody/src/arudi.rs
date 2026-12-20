@@ -335,11 +335,11 @@ fn consonant_choices(slots: &[Slot], index: usize) -> Vec<Choice> {
         return vec![Choice::new("1", 0, Spelled::Plain)];
     }
     let mut choices = vec![
-        Choice::new("1", 1, Spelled::Plain),
-        Choice::new("0", 1, Spelled::Plain),
+        Choice::new("1", 0, Spelled::Plain),
+        Choice::new("0", 0, Spelled::Plain),
     ];
     if is_last {
-        choices.push(Choice::new("10", 2, Spelled::Nunated));
+        choices.push(Choice::new("10", 1, Spelled::Nunated));
     }
     choices
 }
@@ -394,8 +394,8 @@ fn letter_choices(slots: &[Slot], index: usize, part_start: bool) -> Vec<Choice>
                     consonant_choices(slots, index)
                 }
                 None => vec![
-                    Choice::new("0", 1, Spelled::LongVowel),
-                    Choice::new("1", 1, Spelled::Plain),
+                    Choice::new("0", 0, Spelled::LongVowel),
+                    Choice::new("1", 0, Spelled::Plain),
                 ],
             }
         }
@@ -654,11 +654,15 @@ mod tests {
     }
 
     #[test]
-    fn an_unmarked_consonant_gets_every_reading_at_a_cost() {
+    fn an_unmarked_consonant_may_move_or_be_still_at_no_cost() {
         let sounded = sounds("كَتب");
         let ta = sounded.get(1).unwrap();
-        assert!(ta.choices.len() > 1);
-        assert!(ta.choices.iter().all(|choice| choice.cost > 0));
+        let bits: Vec<(&str, u16)> = ta
+            .choices
+            .iter()
+            .map(|choice| (choice.bits.as_str(), choice.cost))
+            .collect();
+        assert_eq!(bits, vec![("1", 0), ("0", 0)]);
     }
 
     #[test]

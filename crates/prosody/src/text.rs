@@ -292,6 +292,13 @@ pub(crate) fn normalize_part(part: &str) -> NormalizedPart {
             source: first.source.clone(),
         });
     }
+    for first in words
+        .iter_mut()
+        .skip(1)
+        .filter_map(|word| word.letters.first_mut())
+    {
+        first.marks.shadda = false;
+    }
     for word in &mut words {
         move_alif_marks(word);
     }
@@ -399,6 +406,15 @@ mod tests {
             part.suspect_marks.first().unwrap().kind,
             SuspectKind::ShaddaOnFirstLetter
         );
+    }
+
+    #[test]
+    fn a_shadda_of_idgham_on_the_first_letter_of_a_later_word_is_dropped() {
+        let part = normalize_part("دِمنةٌ لَّم");
+        let lam = part.words.get(1).unwrap().letters.first().unwrap();
+        assert!(!lam.marks.shadda);
+        assert_eq!(lam.marks.vowel, Some(Vowel::Fatha));
+        assert!(part.suspect_marks.is_empty());
     }
 
     #[test]

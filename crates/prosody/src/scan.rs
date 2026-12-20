@@ -240,7 +240,9 @@ fn evidence(parts: &[Vec<Sounded>]) -> Evidence {
         .flatten()
         .filter(|letter| letter.choices.iter().any(|choice| !choice.bits.is_empty()));
     let (total, unresolved) = sounding.fold((0_usize, 0_usize), |(total, unresolved), letter| {
-        let guessed = letter.choices.iter().all(|choice| choice.cost > 0);
+        let guessed = ["0", "1"]
+            .iter()
+            .all(|bits| letter.choices.iter().any(|choice| choice.bits == *bits));
         (
             total.saturating_add(1),
             unresolved.saturating_add(usize::from(guessed)),
@@ -495,6 +497,13 @@ mod tests {
     fn the_cheapest_reading_of_a_part_is_its_scansion_without_a_meter() {
         let irregular = IrregularWords::load().unwrap();
         assert_eq!(cheapest_scansion("كَتَبَ كَتَبَ", &irregular), "1111110");
+    }
+
+    #[test]
+    fn unmarked_letters_in_a_partly_marked_verse_do_not_use_up_the_cost_budget() {
+        let found = scan(&["أمِنْ أمِّ أوفَى دِمنةٌ لَّم تَكَلَّمِ", "بحَومانةِ الدُّرَّاجِ فالمتثلَّمِ؟"]);
+        assert_eq!(found.verdict, Verdict::Detected);
+        assert_eq!(found.candidates.first().unwrap().meter, "altawil");
     }
 
     #[test]
