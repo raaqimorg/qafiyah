@@ -11,6 +11,8 @@ import { UsageError } from '../lib/errors';
 import { ROOT } from '../lib/root';
 import { runScript } from '../lib/run-script';
 
+import { MUTANTS_OUTPUT, prepareMutantsOutput } from './mutants-core';
+
 const mutateScope = (all: boolean, base: string, dir: string) =>
   Effect.gen(function* () {
     if (all) return ['--jobs', '4'];
@@ -55,6 +57,7 @@ const mutants = Command.make(
     }
     yield* run(['./scripts/dev/compose.sh', 'up', '-d', '--wait', 'db']);
     yield* run(['./scripts/dev/compose.sh', 'run', '--rm', '--no-deps', 'search-indexer']);
+    yield* prepareMutantsOutput(ROOT);
     const urls = serviceUrls(process.env);
     yield* run(
       [
@@ -63,7 +66,7 @@ const mutants = Command.make(
         '--package',
         'qafiyah-api',
         '--output',
-        'reports/mutants',
+        MUTANTS_OUTPUT,
         '--no-shuffle',
         ...scope,
         ...passthrough,
