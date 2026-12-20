@@ -57,6 +57,8 @@ Anonymous callers share an hourly bucket for each address:
 
 Website visitors never reach those buckets, because the site calls the API with `STATIC_API_KEY_INTERNAL`. A visitor's search through the site gets its own buckets instead (below). Each caller with a key gets its own bucket and its own number. A caller over the limit gets `429` as `application/problem+json`, with `Retry-After`. Every response to a counted caller carries `x-ratelimit-limit`, `x-ratelimit-remaining`, and `x-ratelimit-reset`. An unlimited static key gets none.
 
+Every request that matches a `/v1` route counts, whatever the answer: 200, 301, 302, 304, 400, 404 for an unknown slug, 404 for an unknown `/v1` path, 405, and `HEAD`. A path outside `/v1` (`/`, `/healthz`, `/robots.txt`, `/llms.txt`) and a CORS preflight do not count.
+
 ### Where requests are limited
 
 There are three layers, outermost first.
@@ -131,6 +133,10 @@ These keys do not touch `qafiyah_accounts` on purpose. So an outage of the accou
 **The website and the API read the same `STATIC_API_KEY_INTERNAL`.** Compose and `bun run dev` pass that one variable to both, so the two cannot differ.
 
 The key is server-only: the renderer reads it, and it never reaches the browser. No key of any kind ships in the browser bundle. The browser calls `/api/v1/search`, `/api/v1/poems/random`, `/api/v1/poems`, and `/api/v1/poems/facets` on its own origin. `apps/web/src/lib/api/proxy/allowlist.ts` refuses every other path, and every `poems` or `poems/facets` request that does not name exactly one poet.
+
+### Cursor secret
+
+`CURSOR_SECRET` (secret, `openssl rand -hex 32`) signs the page number inside each list cursor, so a client cannot claim a false page number. A cursor without a valid signature still opens its page, but with `pageNumber` null. A new value only makes the cursors already handed out lose their page numbers. In production, the API refuses to start without it.
 
 ### The anonymous limit
 

@@ -51,7 +51,7 @@ The check runs at these points:
 
 The VPS does not run it, so the VPS needs no Bun. This is safe, because `bun run deploy` ships only a commit whose GitHub CI run passed.
 
-The apps check again at startup. So a manual `docker compose` run with a broken `.env` still fails closed. In production, the API stops without `STATIC_API_KEY_INTERNAL` or `STATIC_API_KEY_FULL`, and the website stops without `STATIC_API_KEY_INTERNAL` or `OAUTH_STATE_SECRET`.
+The apps check again at startup. So a manual `docker compose` run with a broken `.env` still fails closed. In production, the API stops without `STATIC_API_KEY_INTERNAL`, `STATIC_API_KEY_FULL`, or `CURSOR_SECRET`, and the website stops without `STATIC_API_KEY_INTERNAL` or `OAUTH_STATE_SECRET`.
 
 ## Setting up a machine
 

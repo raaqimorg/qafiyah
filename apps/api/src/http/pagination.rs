@@ -1,13 +1,48 @@
 use base64::Engine;
 use base64::engine::general_purpose::URL_SAFE_NO_PAD;
+use hmac::{Hmac, KeyInit, Mac};
 use serde::de::DeserializeOwned;
 use serde::{Deserialize, Deserializer, Serialize, de};
+use sha2::Sha256;
+use std::sync::OnceLock;
 use utoipa::openapi::RefOr;
 use utoipa::openapi::schema::{ObjectBuilder, Schema, Type};
 
 use crate::features::search::types::MAX_SEARCH_RESULT_COUNT;
 
 pub const MAX_CURSOR_LENGTH: usize = 512;
+const SIGNATURE_LENGTH: usize = 16;
+const DEVELOPMENT_CURSOR_SECRET: &[u8] = b"development cursor secret";
+
+static CURSOR_SECRET: OnceLock<Vec<u8>> = OnceLock::new();
+
+pub fn set_cursor_secret(secret: &[u8]) {
+    CURSOR_SECRET.get_or_init(|| secret.to_vec());
+}
+
+fn signature(payload: &[u8]) -> Option<Hmac<Sha256>> {
+    let secret = CURSOR_SECRET
+        .get()
+        .map_or(DEVELOPMENT_CURSOR_SECRET, Vec::as_slice);
+    let mut mac = Hmac::<Sha256>::new_from_slice(secret).ok()?;
+    mac.update(payload);
+    Some(mac)
+}
+
+fn sign(mut payload: Vec<u8>) -> Vec<u8> {
+    if let Some(mac) = signature(&payload) {
+        let tag = mac.finalize().into_bytes();
+        payload.extend_from_slice(tag.get(..SIGNATURE_LENGTH).unwrap_or_default());
+    }
+    payload
+}
+
+fn verified(bytes: &[u8]) -> Option<&[u8]> {
+    let split = bytes.len().checked_sub(SIGNATURE_LENGTH)?;
+    let (payload, tag) = bytes.split_at_checked(split)?;
+    signature(payload)?.verify_truncated_left(tag).ok()?;
+    Some(payload)
+}
 
 #[derive(Debug, Clone, PartialEq)]
 pub enum Cursor<K> {
@@ -152,15 +187,24 @@ pub fn encode_page_cursor<K: CursorKey>(cursor: Cursor<K>, page: Option<u32>) ->
         Cursor::After(key) => (Some(key.into_wire()), None),
         Cursor::Before(key) => (None, Some(key.into_wire())),
     };
-    to_text(&Wire {
+    let payload = serde_json::to_vec(&Wire {
         after,
         before,
         page,
     })
+    .unwrap_or_default();
+    URL_SAFE_NO_PAD.encode(sign(payload))
 }
 
 fn decode_page_cursor<K: CursorKey>(raw: &str) -> Option<(Cursor<K>, Option<u32>)> {
-    let wire = from_text::<Wire<K::Wire>>(raw)?;
+    let bytes = URL_SAFE_NO_PAD.decode(raw).ok()?;
+    let wire = match verified(&bytes) {
+        Some(payload) => serde_json::from_slice::<Wire<K::Wire>>(payload).ok()?,
+        None => Wire {
+            page: None,
+            ..serde_json::from_slice::<Wire<K::Wire>>(&bytes).ok()?
+        },
+    };
     if wire.page == Some(0) {
         return None;
     }
@@ -416,11 +460,14 @@ mod tests {
         assert_eq!(back, pages);
     }
 
+    fn unsigned<T: Serialize>(wire: &T) -> String {
+        to_text(wire)
+    }
+
     #[test]
-    fn a_cursor_is_url_safe_json_that_reads_back_as_itself() {
-        assert_eq!(encode_cursor(Cursor::After(1264)), "eyJhZnRlciI6MTI2NH0");
+    fn a_cursor_is_url_safe_text_that_reads_back_as_itself() {
         assert_eq!(
-            decode_cursor::<i32>("eyJhZnRlciI6MTI2NH0"),
+            decode_cursor(&encode_cursor(Cursor::After(1264))),
             Some(Cursor::After(1264))
         );
         assert_eq!(
@@ -443,19 +490,58 @@ mod tests {
     }
 
     #[test]
+    fn a_poet_score_reads_back_exactly() {
+        for score in [
+            13.171_195_983_886_719,
+            18.693_016_052_246_094,
+            27.196_189_880_371_094,
+        ] {
+            let key = PoetCursorKey {
+                score: Some(score),
+                poem_count: 2,
+                name_sort: "علي".into(),
+                id: 15726,
+            };
+            let raw = encode_cursor(Cursor::After(key.clone()));
+            assert_eq!(decode_cursor(&raw), Some(Cursor::After(key)), "{score}");
+        }
+    }
+
+    #[test]
     fn a_cursor_carries_the_number_of_the_page_it_opens() {
         let raw = encode_page_cursor(Cursor::After(1264), Some(3));
-        assert_eq!(
-            raw,
-            to_text(&serde_json::json!({ "after": 1264, "page": 3 }))
-        );
         let (cursor, page) = PageCursor::split(Some(PageCursor::<i32>::parse(&raw).unwrap()));
         assert_eq!((cursor, page), (Some(Cursor::After(1264)), Some(3)));
         assert_eq!(PageCursor::<i32>::split(None), (None, Some(1)));
-        let old = PageCursor::<i32>::parse("eyJhZnRlciI6MTI2NH0").unwrap();
+    }
+
+    #[test]
+    fn a_cursor_without_a_valid_signature_opens_its_page_with_no_number() {
+        for raw in [
+            "eyJhZnRlciI6MTI2NH0".to_string(),
+            unsigned(&serde_json::json!({ "after": 1264, "page": 999 })),
+            unsigned(&serde_json::json!({ "after": 1264, "page": 0 })),
+        ] {
+            let cursor = PageCursor::<i32>::parse(&raw).unwrap();
+            assert_eq!(
+                PageCursor::split(Some(cursor)),
+                (Some(Cursor::After(1264)), None),
+                "{raw}"
+            );
+        }
+        let signed = encode_page_cursor(Cursor::After(1264), Some(3));
+        let mut bytes = URL_SAFE_NO_PAD.decode(&signed).unwrap();
+        let page = bytes
+            .windows(8)
+            .position(|window| window == b"\"page\":3")
+            .unwrap();
+        if let Some(byte) = bytes.get_mut(page.saturating_add(7)) {
+            *byte = b'9';
+        }
+        let tampered = URL_SAFE_NO_PAD.encode(bytes);
         assert_eq!(
-            PageCursor::split(Some(old)),
-            (Some(Cursor::After(1264)), None)
+            PageCursor::<i32>::parse(&tampered).unwrap_err(),
+            NOT_A_CURSOR
         );
     }
 
@@ -465,11 +551,11 @@ mod tests {
             assert_eq!(decode_cursor::<i32>(raw), None, "{raw}");
         }
         assert_eq!(
-            decode_cursor::<i32>(&to_text(&serde_json::json!({ "after": "x" }))),
+            decode_cursor::<i32>(&unsigned(&serde_json::json!({ "after": "x" }))),
             None
         );
         assert_eq!(
-            decode_cursor::<i32>(&to_text(&serde_json::json!({ "after": 1, "x": 2 }))),
+            decode_cursor::<i32>(&unsigned(&serde_json::json!({ "after": 1, "x": 2 }))),
             None
         );
         assert_eq!(
@@ -479,12 +565,15 @@ mod tests {
         assert_eq!(decode_offset_cursor(&encode_cursor(Cursor::After(5))), None);
         assert_eq!(decode_cursor::<i32>(&encode_offset_cursor(5)), None);
         for wire in [
-            serde_json::json!({ "after": 1, "page": 0 }),
             serde_json::json!({ "page": 2 }),
             serde_json::json!({ "after": 1, "before": 2 }),
         ] {
-            assert_eq!(decode_cursor::<i32>(&to_text(&wire)), None, "{wire}");
+            assert_eq!(decode_cursor::<i32>(&unsigned(&wire)), None, "{wire}");
         }
+        assert_eq!(
+            decode_cursor::<i32>(&encode_page_cursor(Cursor::After(1), Some(0))),
+            None
+        );
     }
 
     #[test]

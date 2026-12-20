@@ -17,7 +17,7 @@ pub struct PageResponse<T> {
     /// Number of items in the whole list. In a search section it stops at 10,000.
     #[schema(example = 104)]
     pub total_count: u32,
-    /// The number of this page, from 1. Null when the cursor came from before page numbers were added.
+    /// The number of this page, from 1. Null when the cursor carries no valid signature of this API.
     #[schema(required = true, example = 2)]
     pub page_number: Option<u32>,
     /// The cursor of the next page, or null on the last page.

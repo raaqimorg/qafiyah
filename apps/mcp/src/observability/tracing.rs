@@ -92,7 +92,7 @@ mod tests {
         let span = tracing::info_span!(target: TARGET, "tool");
         let trace_id = span.context().span().span_context().trace_id().to_string();
         api_client
-            .get(&["poems", "Abcd"], &[], None)
+            .get(&["poems", "Abcd"], &[], None, None)
             .instrument(span)
             .await
             .expect("a reply");

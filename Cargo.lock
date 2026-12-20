@@ -2428,6 +2428,7 @@ dependencies = [
  "diesel_migrations",
  "form_urlencoded",
  "futures-util",
+ "hmac",
  "ipnet",
  "mimalloc",
  "opentelemetry",

@@ -99,6 +99,9 @@ Each route sets `Cache-Control` from `apps/web/src/lib/server/cache.ts`:
 - Well-known files: one day.
 - 404 pages and pages for signed-in users: `no-store`.
 - Permanent redirects (301): the HTML time, from the `cachePermanentRedirects` middleware, unless the route sets its own. So a canonical redirect does not reach the origin each time.
+- A canonical redirect answers before any API call, except on a poet page. That page looks the slug up first, so a former slug goes straight to the kept poet in one redirect.
+
+The layers add up: a page can sit a day at nginx, then Cloudflare can fetch that copy and keep it another day. This never shows old data in practice, because pages change only at a deploy or a reseed, and both clear nginx and purge Cloudflare.
 
 Astro itself keeps two things in memory: the search filter lists of each language for five minutes (`search-filter-options.ts`), and the start cursor of each poem sitemap shard until it restarts (`sitemap/slug-pages.ts`). So shard N costs one API call instead of N once the shards before it were seen.
 
@@ -111,7 +114,7 @@ nginx also does these things:
 - It compresses text with gzip.
 - It serves `/_astro/` as immutable.
 - It serves the fixed-name files of `public/` (the favicon, the app icons, and the copies of the brand images) for one day, without `immutable`. So a changed file reaches every browser within a day. The pages link the content-named copies under `/_astro/` instead. The API's `/favicon.ico` uses the same one day.
-- It keeps the `/_astro/` files of every build from the last 7 days in the `qafiyah-web-assets` volume. When the current build does not have a file, nginx serves it from there. So a page that a browser kept from before a deploy still loads its scripts (#324). `apps/web/docker-entrypoint.sh` copies each build in when the container starts, and deletes the files that no build has used for 7 days.
+- It keeps the `/_astro/` files of every build from the last 7 days in the `qafiyah-web-assets` volume. When the current build does not have a file, nginx serves it from there. When no build has it, nginx answers a bare 404 itself, so a missing file never costs an Astro render. So a page that a browser kept from before a deploy still loads its scripts (#324). `apps/web/docker-entrypoint.sh` copies each build in when the container starts, and deletes the files that no build has used for 7 days.
 
 **The nginx cache key** keeps the query string only where the page reads one:
 
@@ -142,7 +145,7 @@ The second rule applies to `cdn.qafiyah.com`, because R2 sends no `Cache-Control
 
 - It keeps an avatar at the edge for 30 days, and tells the browser to keep it for 1 day.
 - The browser time is short because a purge cannot reach a browser. A replaced avatar shows within a day.
-- It keeps a 404 at the edge for only 5 minutes, so an avatar uploaded after someone asked for it shows within 5 minutes, not after 30 days.
+- It keeps a 404 at the edge for only 5 minutes, so an avatar uploaded after someone asked for it shows within 5 minutes, not after 30 days. The browser keeps that 404 for a day. The site links an avatar only when the API says `hasAvatar`, so only a file uploaded after its flag is set can meet this.
 
 Pages that Cloudflare cached before a deploy show the previous build, with its inline styles and its scripts. So `bun run deploy` and `bun run db:reseed` purge the whole Cloudflare cache after the new containers pass their checks (`scripts/lib/purge-cloudflare.sh`). Both also replace `web`, whose new container starts with an empty nginx page cache. So no page keeps the data of the previous dump. It uses `CLOUDFLARE_ZONE_ID` and `CLOUDFLARE_CACHE_PURGE_TOKEN` from the production secrets. That token can only purge the cache of the `qafiyah.com` zone, which includes the avatars on `cdn.qafiyah.com`. If the purge fails, the command exits with an error and shows Cloudflare's response. Then purge everything in the dashboard by hand, before you do anything else.
 
@@ -179,8 +182,9 @@ TLS ends at Cloudflare. So the configuration is plain HTTP by design, and `$sche
 - The redirect from www to the apex is its own `server` block, with `https://qafiyah.com` written into it.
 - Redirects on the same host (trailing slashes) stay relative (`absolute_redirect off`). So the browser keeps https, and never sees an `http://` Location or the internal port `:8080`.
 - Pages take only `GET` and `HEAD`. `OPTIONS` gets 204, and any other method gets 405, both with `Allow: GET, HEAD, OPTIONS`. The rule is in the page locations only. `/account`, `/auth/`, and `/api/` have their own locations, so the form posts to `/account/api-keys` and `/auth/logout` still work.
-- A path with `//`, a backslash, an encoded slash, backslash, or percent sign, or a dot segment gets 400. Astro decodes a path until it stops changing, so a path encoded twice (`/%2561ccount`) would reach `/account` past its nginx limits. nginx keys its cache and its limits on the normalized path, so it refuses any path that Astro could read differently.
-- The baseline security headers are `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, and `X-Frame-Options: DENY`.
+- A path with `//`, a backslash, an encoded slash, backslash, percent sign, `?`, `#`, or control byte (`%00` to `%1f`, `%7f`), or a dot segment gets 400. An encoded `?` would share the cache key of the real query URL, and Astro drops an encoded tab or newline from a path, so both would alias a page. Astro decodes a path until it stops changing, so a path encoded twice (`/%2561ccount`) would reach `/account` past its nginx limits. nginx keys its cache and its limits on the normalized path, so it refuses any path that Astro could read differently.
+- The baseline security headers are `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, `X-Frame-Options: DENY`, `Cross-Origin-Resource-Policy: same-origin`, `Cross-Origin-Opener-Policy: same-origin`, and `Permissions-Policy`. `Cross-Origin-Resource-Policy` stops other sites from embedding our files, such as `/open-graph.png` and the logos, as plain images.
+  - The gateway answers some bad requests itself, before any site's nginx sees them: 400 for a malformed request, 413, and 414 for a request line over 8 KB. These short HTML answers carry no security headers and no CORS headers, on every host, the API included.
   - They are in `apps/web/nginx-security-headers.conf`. They reach browsers unchanged only while Cloudflare's **Add security headers** Managed Transform stays off (above).
   - The file is included once, at `http` scope. `add_header_inherit merge` keeps it, and each server's CSP, in every `location`, also one that adds its own headers. Without it, nginx drops the inherited `add_header` as soon as a `location` sets one.
 - The Content-Security-Policy is different for each host.
