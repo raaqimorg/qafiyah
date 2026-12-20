@@ -154,6 +154,7 @@ export default defineConfig({
       project: 'javascript-astro',
       authToken: sentryAuthToken,
       autoInstrument: { requestHandler: false },
+      bundleSizeOptimizations: { excludeDebugStatements: true },
       sourcemaps: { upload: Boolean(sentryAuthToken), injectDebugIds: Boolean(sentryAuthToken) },
       errorHandler: sentryAuthToken
         ? (error) => {
