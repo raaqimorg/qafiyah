@@ -50,7 +50,7 @@ The database and the search index are behind traits, so the dependencies point i
   - It also holds the SQL functions that the queries call, `migrate` (which applies `migrations/` at startup), and `Uncached`. `Uncached` sends one query unnamed, so Postgres plans it for its values (see `docs/exceptions.md`).
   - There is one repository for each trait (`PgPoemRepository`, `PgPoetRepository`, `PgTaxonomyRepository`, `PgUserRepository`, `PgSessionRepository`, `PgApiKeyRepository`, `PgUsageRepository`, and so on).
   - Adapters return `database::StoreError`, never `AppError`. "Not found" is `None`.
-  - A pool that times out or cannot reach Postgres gives `StoreError::Unavailable` (503 with `Retry-After`). Any other failure is `Database` (500).
+  - A pool that times out or cannot reach Postgres gives `StoreError::Unavailable` (503 with `Retry-After`). So does a query that passes `statement_timeout` (SQLSTATE 57014) or loses its connection. Any other failure is `Database` (500).
   - `PgPool::get` tries again to open a refused connection for up to 2 seconds (`PG_CONNECT_RETRY_SECONDS`), before that 503. The reseed's database swap refuses new connections for about a tenth of a second, and a request waits through it (#330). deadpool alone returns the first refusal.
 - `search/index/` is the search adapter. `TantivyIndex` opens the two indexes that `apps/search-indexer` builds, from `SEARCH_INDEX_DIR`, and implements `SearchIndex`. The API does not start without them.
   - `rules.rs` holds the tuning constants: the relevance tiers, the poet boosts, and the request words.

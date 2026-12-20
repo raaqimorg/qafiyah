@@ -1,7 +1,7 @@
+import { isTermSlug } from '@/lib/urls';
 import { MAX_FILTER_VALUE_COUNT } from '@qafiyah/config';
 
 const CURSOR_SHAPE = /^[A-Za-z0-9_-]{1,512}$/u;
-const TERM_SLUG_SHAPE = /^[a-z][a-z-]{0,63}$/u;
 
 export function hasMalformedListParams(url: URL, termNames: readonly string[] = []): boolean {
   const cursor = url.searchParams.get('cursor');
@@ -9,8 +9,7 @@ export function hasMalformedListParams(url: URL, termNames: readonly string[] = 
   return termNames.some((name) => {
     const values = url.searchParams.getAll(name).filter((value) => value.trim() !== '');
     return (
-      values.length > MAX_FILTER_VALUE_COUNT ||
-      values.some((value) => !TERM_SLUG_SHAPE.test(value.trim()))
+      values.length > MAX_FILTER_VALUE_COUNT || values.some((value) => !isTermSlug(value.trim()))
     );
   });
 }

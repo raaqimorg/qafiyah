@@ -5,6 +5,7 @@ use axum::http::{HeaderValue, header};
 use axum::response::{IntoResponse, Response};
 use axum::routing::get;
 
+use crate::API_V1_PREFIX;
 use crate::features::site::handlers::API_DOCS_PATH;
 use crate::state::AppState;
 
@@ -84,7 +85,13 @@ pub fn router() -> Router<AppState> {
     Router::new()
         .route("/openapi.json", get(get_openapi_document))
         .route(API_DOCS_PATH, get(get_reference_page))
-        .route(SCALAR_SCRIPT_PATH, get(get_scalar_script))
+}
+
+pub fn script_router() -> Router<AppState> {
+    Router::new().route(
+        &format!("{API_V1_PREFIX}{SCALAR_SCRIPT_PATH}"),
+        get(get_scalar_script),
+    )
 }
 
 #[cfg(test)]
@@ -93,7 +100,6 @@ mod tests {
     use sha2::{Digest, Sha256};
 
     use super::*;
-    use crate::API_V1_PREFIX;
 
     #[test]
     fn serves_the_document_the_handlers_declare() {

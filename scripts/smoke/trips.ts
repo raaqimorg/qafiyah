@@ -70,8 +70,8 @@ export const TRIP_BUDGETS: readonly TripBudget[] = [
     apiCalls: 2,
     queries: 4,
   },
-  { note: 'feelings list', host: 'web', path: '/feelings', apiCalls: 1, queries: 2 },
-  { note: 'feeling page', host: 'web', path: '/feelings/alhuzn', apiCalls: 2, queries: 5 },
+  { note: 'feelings list', host: 'web', path: '/feelings', apiCalls: 1, queries: 1 },
+  { note: 'feeling page', host: 'web', path: '/feelings/alhuzn', apiCalls: 2, queries: 3 },
   { note: 'word endings list', host: 'web', path: '/words', apiCalls: 1, queries: 1 },
   {
     note: 'word ending page',
@@ -113,7 +113,7 @@ export const TRIP_BUDGETS: readonly TripBudget[] = [
     host: 'web',
     path: '/sitemap/taxonomies.xml',
     apiCalls: 6,
-    queries: 7,
+    queries: 6,
   },
   { note: 'root sitemap', host: 'web', path: '/sitemap/root.xml', apiCalls: 0, queries: 0 },
   { note: 'word sitemap', host: 'web', path: '/sitemap/words.xml', apiCalls: 1, queries: 1 },
@@ -122,7 +122,7 @@ export const TRIP_BUDGETS: readonly TripBudget[] = [
     host: 'web',
     path: '/sitemap/en/pages.xml',
     apiCalls: 6,
-    queries: 17,
+    queries: 16,
   },
   {
     note: 'English poem sitemap shard',

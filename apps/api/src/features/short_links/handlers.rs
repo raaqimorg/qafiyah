@@ -7,7 +7,7 @@ use serde::Deserialize;
 use crate::features::site::handlers::PRODUCTION_SITE_URL;
 use crate::http::cache::NO_STORE_CACHE_CONTROL;
 use crate::http::error::{AppError, ProblemDetails};
-use crate::http::extract::SafeQuery;
+use crate::http::extract::{FourLetterSlug, SafeQuery};
 use crate::http::response::redirect;
 use crate::state::AppState;
 
@@ -34,10 +34,8 @@ fn x_share_intent_url(path: Option<&str>) -> Option<String> {
         return None;
     }
     let without_query = path.split(['?', '#']).next().unwrap_or(path);
-    let rest = without_query.strip_prefix("/poems/")?;
-    if rest.is_empty() || rest.contains('/') {
-        return None;
-    }
+    let slug = without_query.strip_prefix("/poems/")?;
+    FourLetterSlug::parse(slug).ok()?;
     let poem_url = format!("{PRODUCTION_SITE_URL}{without_query}");
     Some(format!(
         "{X_SHARE_INTENT_URL}?url={}",
@@ -95,14 +93,6 @@ mod tests {
             x_share_intent_url(Some("/poems/TnKK")).unwrap(),
             "https://x.com/intent/tweet?url=https%3A%2F%2Fqafiyah.com%2Fpoems%2FTnKK"
         );
-        assert_eq!(
-            x_share_intent_url(Some("/poems/A-b_c.d!e~f*g'h(i)j")).unwrap(),
-            "https://x.com/intent/tweet?url=https%3A%2F%2Fqafiyah.com%2Fpoems%2FA-b_c.d!e~f*g'h(i)j"
-        );
-        assert_eq!(
-            x_share_intent_url(Some("/poems/%D8%A8 x")).unwrap(),
-            "https://x.com/intent/tweet?url=https%3A%2F%2Fqafiyah.com%2Fpoems%2F%25D8%25A8%20x"
-        );
         for path in [
             None,
             Some(""),
@@ -111,6 +101,9 @@ mod tests {
             Some("/poems/a/b"),
             Some("https://evil.test/poems/TnKK"),
             Some("//evil.test/poems/TnKK"),
+            Some("/poems/A-b_c.d!e~f*g'h(i)j"),
+            Some("/poems/%D8%A8 x"),
+            Some("/poems/.."),
         ] {
             assert!(x_share_intent_url(path).is_none(), "should refuse {path:?}");
         }

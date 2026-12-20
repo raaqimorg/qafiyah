@@ -1038,6 +1038,33 @@ async fn a_read_that_finds_every_connection_busy_is_unavailable_not_a_database_e
 }
 
 #[tokio::test]
+async fn a_read_past_the_statement_timeout_is_unavailable_not_a_database_error() {
+    let Ok(url) = std::env::var("QAFIYAH_TEST_DATABASE_URL") else {
+        return;
+    };
+    let pool = qafiyah_api::database::pool(
+        &url,
+        1,
+        std::time::Duration::from_secs(2),
+        "SET statement_timeout = '50ms'".to_string(),
+        std::time::Duration::ZERO,
+    )
+    .expect("a one-connection pool");
+    let mut conn = pool.get().await.expect("the one connection");
+    let result: Result<usize, qafiyah_api::database::StoreError> =
+        diesel_async::RunQueryDsl::execute(diesel::sql_query("SELECT pg_sleep(1)"), &mut conn)
+            .await
+            .map_err(Into::into);
+    assert!(
+        matches!(
+            result,
+            Err(qafiyah_api::database::StoreError::Unavailable(_))
+        ),
+        "{result:?}"
+    );
+}
+
+#[tokio::test]
 async fn a_planner_sensitive_list_is_never_kept_as_a_prepared_statement() {
     let Ok(url) = std::env::var("QAFIYAH_TEST_DATABASE_URL") else {
         return;

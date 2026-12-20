@@ -21,7 +21,9 @@ export const POET_FACET_LIST = {
 } as const satisfies Record<PoetFilterKey, keyof PoetFacetLists>;
 
 function sortedUnique(slugs: readonly string[]): readonly string[] {
-  return [...new Set(slugs)].filter((slug) => slug !== '').sort((a, b) => (a < b ? -1 : 1));
+  return [...new Set(slugs.map((slug) => slug.trim()))]
+    .filter((slug) => slug !== '')
+    .sort((a, b) => (a < b ? -1 : 1));
 }
 
 export function canonicalPoetFilters(selection: PoetFilterSelection): PoetFilterSelection {

@@ -7,6 +7,7 @@ import {
   feelingUrl,
   isCanonical,
   isPathSegment,
+  isTermSlug,
   poemUrl,
   poetAvatarUrl,
   poetsUrl,
@@ -50,6 +51,18 @@ describe('isPathSegment', () => {
     expect(isPathSegment('الطويل')).toBe(true);
     expect(isPathSegment('a/b')).toBe(false);
     expect(isPathSegment('..\\evil.test')).toBe(false);
+  });
+});
+
+describe('isTermSlug', () => {
+  it('takes lower-case Latin letters and hyphens only', () => {
+    expect(isTermSlug('altawil')).toBe(true);
+    expect(isTermSlug('ibn-zaydun')).toBe(true);
+    expect(isTermSlug('mamluki ')).toBe(false);
+    expect(isTermSlug('Altawil')).toBe(false);
+    expect(isTermSlug('الطويل')).toBe(false);
+    expect(isTermSlug('a/b')).toBe(false);
+    expect(isTermSlug('..\\evil.test')).toBe(false);
   });
 });
 
