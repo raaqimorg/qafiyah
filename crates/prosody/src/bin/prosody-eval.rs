@@ -5,7 +5,10 @@ use std::io::{self, BufRead, Write};
 use std::path::PathBuf;
 use std::process::ExitCode;
 
-use qafiyah_prosody::{Prosody, Verdict};
+use qafiyah_prosody::{PoemCandidate, PoemScan, Prosody, Verdict};
+
+const UNKNOWN_LABEL: &str = "ghayrmaruf";
+const MIN_SCANNED_VERSES: usize = 3;
 
 #[derive(serde::Deserialize)]
 struct PoemLine {
@@ -31,6 +34,86 @@ impl Tally {
         self.ambiguous = self.ambiguous.saturating_add(other.ambiguous);
         self.abstained = self.abstained.saturating_add(other.abstained);
     }
+}
+
+#[derive(Default)]
+struct Review {
+    fix_list: String,
+    needs_review: String,
+    proposals: String,
+    shapes: String,
+    fix_count: usize,
+    review_count: usize,
+    proposal_count: usize,
+    shape_count: usize,
+    unknown_count: usize,
+}
+
+fn strip_marks(text: &str) -> String {
+    text.chars()
+        .filter(|character| {
+            !('\u{064B}'..='\u{0652}').contains(character) && *character != '\u{0670}'
+        })
+        .collect()
+}
+
+fn table_slug(candidate: &PoemCandidate) -> String {
+    candidate
+        .shape_slug
+        .clone()
+        .unwrap_or_else(|| candidate.meter.clone())
+}
+
+fn fit_text(candidate: &PoemCandidate) -> String {
+    format!(
+        "{}/{}",
+        candidate.fitting_verse_count, candidate.scanned_verse_count
+    )
+}
+
+fn failed_rule(
+    prosody: &Prosody,
+    poem: &PoemLine,
+    scan: &PoemScan,
+    label: Option<&str>,
+) -> Option<&'static str> {
+    let top = scan.candidates.first()?;
+    if scan.verdict != Verdict::Detected {
+        return Some("not detected");
+    }
+    if top.scanned_verse_count < MIN_SCANNED_VERSES {
+        return Some("fewer than 3 verses scanned");
+    }
+    if top.fitting_verse_count.saturating_mul(10) < top.scanned_verse_count.saturating_mul(9) {
+        return Some("fewer than 90% of verses fit");
+    }
+    if let Some(label) = label {
+        let label_fit = scan
+            .candidates
+            .iter()
+            .find(|candidate| candidate.meter == label)
+            .map_or(0, |candidate| candidate.fitting_verse_count);
+        if label_fit.saturating_mul(4) > top.scanned_verse_count {
+            return Some("more than 25% of verses fit the label");
+        }
+    }
+    let stripped: Vec<Vec<String>> = poem
+        .verses
+        .iter()
+        .map(|verse| verse.iter().map(|part| strip_marks(part)).collect())
+        .collect();
+    let stripped_parts: Vec<Vec<&str>> = stripped
+        .iter()
+        .map(|verse| verse.iter().map(String::as_str).collect())
+        .collect();
+    let stripped_slices: Vec<&[&str]> = stripped_parts.iter().map(Vec::as_slice).collect();
+    let stripped_scan = prosody.scan_poem(&stripped_slices);
+    let agrees = stripped_scan.verdict == Verdict::Detected
+        && stripped_scan
+            .candidates
+            .first()
+            .is_some_and(|candidate| candidate.meter == top.meter);
+    (!agrees).then_some("the scan without marks disagrees")
 }
 
 struct Options {
@@ -73,7 +156,41 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
     let mut abstentions =
         String::from("slug\tlabel\tverdict\tevidence\tbest\tfit\tscansion\tfirst_verse\n");
     let mut deviating = String::from("slug\tlabel\tmeter\tverdict\tposition\tscansion\tverse\n");
+    let mut review = Review {
+        fix_list: String::from("slug\tlabel\tproposed\tfit\tlabel_fit\tfirst_verse\n"),
+        needs_review: String::from("slug\tlabel\tdetected\tfit\treason\tfirst_verse\n"),
+        proposals: String::from("slug\tproposed\tfit\tfirst_verse\n"),
+        shapes: String::from("slug\tlabel\tproposed\tfit\tfirst_verse\n"),
+        ..Review::default()
+    };
     for poem in &poems {
+        if poem.meter == UNKNOWN_LABEL {
+            review.unknown_count = review.unknown_count.saturating_add(1);
+            let verses: Vec<Vec<&str>> = poem
+                .verses
+                .iter()
+                .map(|verse| verse.iter().map(String::as_str).collect())
+                .collect();
+            let verse_slices: Vec<&[&str]> = verses.iter().map(Vec::as_slice).collect();
+            let scan = prosody.scan_poem(&verse_slices);
+            if let Some(top) = scan.candidates.first()
+                && failed_rule(&prosody, poem, &scan, None).is_none()
+            {
+                review.proposal_count = review.proposal_count.saturating_add(1);
+                writeln!(
+                    review.proposals,
+                    "{}\t{}\t{}\t{}",
+                    poem.slug,
+                    table_slug(top),
+                    fit_text(top),
+                    poem.verses
+                        .first()
+                        .map(|verse| verse.join(" * "))
+                        .unwrap_or_default()
+                )?;
+            }
+            continue;
+        }
         let Some(label) = prosody.family_of(&poem.meter).map(str::to_string) else {
             let count = skipped.entry(poem.meter.clone()).or_default();
             *count = count.saturating_add(1);
@@ -89,12 +206,7 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
         let tally = per_meter.entry(label.clone()).or_default();
         tally.poems = tally.poems.saturating_add(1);
         let top = scan.candidates.first();
-        let fit = top.map_or_else(String::new, |candidate| {
-            format!(
-                "{}/{}",
-                candidate.fitting_verse_count, candidate.scanned_verse_count
-            )
-        });
+        let fit = top.map_or_else(String::new, fit_text);
         let first = poem
             .verses
             .first()
@@ -103,8 +215,53 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
         match scan.verdict {
             Verdict::Detected if top.is_some_and(|candidate| candidate.meter == label) => {
                 tally.detected_correct = tally.detected_correct.saturating_add(1);
+                if let Some(candidate) = top
+                    && table_slug(candidate) != poem.meter
+                    && failed_rule(&prosody, poem, &scan, None).is_none()
+                {
+                    review.shape_count = review.shape_count.saturating_add(1);
+                    writeln!(
+                        review.shapes,
+                        "{}\t{}\t{}\t{}\t{first}",
+                        poem.slug,
+                        poem.meter,
+                        table_slug(candidate),
+                        fit_text(candidate)
+                    )?;
+                }
             }
             Verdict::Detected => {
+                if let Some(candidate) = top {
+                    match failed_rule(&prosody, poem, &scan, Some(&label)) {
+                        None => {
+                            review.fix_count = review.fix_count.saturating_add(1);
+                            let label_fit = scan
+                                .candidates
+                                .iter()
+                                .find(|other| other.meter == label)
+                                .map_or(0, |other| other.fitting_verse_count);
+                            writeln!(
+                                review.fix_list,
+                                "{}\t{}\t{}\t{}\t{label_fit}\t{first}",
+                                poem.slug,
+                                poem.meter,
+                                table_slug(candidate),
+                                fit_text(candidate)
+                            )?;
+                        }
+                        Some(reason) => {
+                            review.review_count = review.review_count.saturating_add(1);
+                            writeln!(
+                                review.needs_review,
+                                "{}\t{}\t{}\t{}\t{reason}\t{first}",
+                                poem.slug,
+                                poem.meter,
+                                table_slug(candidate),
+                                fit_text(candidate)
+                            )?;
+                        }
+                    }
+                }
                 tally.detected_wrong = tally.detected_wrong.saturating_add(1);
                 if let Some(candidate) = top {
                     writeln!(
@@ -179,10 +336,23 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
     for (meter, count) in &skipped {
         writeln!(summary, "- Skipped, label not scanned: {meter} ({count})")?;
     }
+    writeln!(
+        summary,
+        "\n## Review\n\n- Fix list: {}\n- Needs review: {}\n- Shape changes: {}\n- Proposals for {} poems with an unknown meter: {}",
+        review.fix_count,
+        review.review_count,
+        review.shape_count,
+        review.unknown_count,
+        review.proposal_count
+    )?;
     fs::write(options.out.join("summary.md"), &summary)?;
     fs::write(options.out.join("disagreements.tsv"), disagreements)?;
     fs::write(options.out.join("abstentions.tsv"), abstentions)?;
     fs::write(options.out.join("deviating.tsv"), deviating)?;
+    fs::write(options.out.join("fix-list.tsv"), &review.fix_list)?;
+    fs::write(options.out.join("needs-review.tsv"), &review.needs_review)?;
+    fs::write(options.out.join("proposals.tsv"), &review.proposals)?;
+    fs::write(options.out.join("shapes.tsv"), &review.shapes)?;
     io::stdout().lock().write_all(summary.as_bytes())?;
     Ok(())
 }

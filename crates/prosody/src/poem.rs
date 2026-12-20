@@ -9,7 +9,6 @@ use crate::scan::{
 use crate::words::WordTable;
 
 const VERSE_COST_CAP: u32 = 8;
-const MAX_CANDIDATES: usize = 3;
 const MIN_MARKED_VERSES: usize = 3;
 
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
@@ -234,11 +233,7 @@ pub(crate) fn scan_poem(
             Vec::new(),
         ),
     };
-    let candidates = scored
-        .into_iter()
-        .take(MAX_CANDIDATES)
-        .map(|entry| entry.candidate)
-        .collect();
+    let candidates = scored.into_iter().map(|entry| entry.candidate).collect();
     PoemScan {
         verdict,
         evidence,

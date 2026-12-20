@@ -20,7 +20,7 @@
   "prefer_on_tie": [
     {
       "winner": "alrajz",
-      "over": ["alkamil"]
+      "over": ["alkamil", "alsarie"]
     },
     {
       "winner": "alhazaj",
@@ -143,7 +143,11 @@
         "tayy_kashf": "10110",
         "khabl_kashf": "1110",
         "tayy_waqf": "101100",
-        "salm": "1010"
+        "salm": "1010",
+        "kashf": "101010",
+        "khabn_kashf": "11010",
+        "waqf": "1010100",
+        "khabn_waqf": "110100"
       }
     }
   },
@@ -1108,6 +1112,68 @@
                 "khabl_kashf": 1,
                 "tayy_waqf": 0,
                 "salm": 0
+              }
+            }
+          ]
+        },
+        {
+          "shape": "mashtur",
+          "shape_slug": "mashturalsari",
+          "first": [
+            {
+              "foot": "mustafilun",
+              "variations": {
+                "salim": 0,
+                "khabn": 0,
+                "tayy": 0,
+                "khabl": 2
+              }
+            },
+            {
+              "foot": "mustafilun",
+              "variations": {
+                "salim": 0,
+                "khabn": 0,
+                "tayy": 0,
+                "khabl": 2
+              }
+            },
+            {
+              "foot": "mafulatu",
+              "variations": {
+                "kashf": 0,
+                "khabn_kashf": 0,
+                "waqf": 0,
+                "khabn_waqf": 0
+              }
+            }
+          ],
+          "second": [
+            {
+              "foot": "mustafilun",
+              "variations": {
+                "salim": 0,
+                "khabn": 0,
+                "tayy": 0,
+                "khabl": 2
+              }
+            },
+            {
+              "foot": "mustafilun",
+              "variations": {
+                "salim": 0,
+                "khabn": 0,
+                "tayy": 0,
+                "khabl": 2
+              }
+            },
+            {
+              "foot": "mafulatu",
+              "variations": {
+                "kashf": 0,
+                "khabn_kashf": 0,
+                "waqf": 0,
+                "khabn_waqf": 0
               }
             }
           ]

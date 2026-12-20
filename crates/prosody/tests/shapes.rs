@@ -117,3 +117,15 @@ fn two_mashtur_rajaz_lines_in_one_verse_both_end_in_qat() {
         detected("alrajz", Shape::Mashtur)
     );
 }
+
+#[test]
+fn a_mashtur_line_ending_in_mafulun_is_rajaz_and_names_mashtur_sarie() {
+    let prosody = Prosody::new().unwrap();
+    let scan = prosody.scan_verse(&VerseText {
+        parts: &["لَمَّا رَآنِي أرْعَشَتْ أَطْرَافِي"],
+        is_opening: false,
+    });
+    let top = scan.candidates.first().unwrap();
+    assert_eq!(top.meter, "alrajz");
+    assert!(top.ambiguous_with.contains(&"alsarie".to_string()));
+}
