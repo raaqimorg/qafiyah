@@ -203,7 +203,7 @@ pub(crate) fn scan_poem(
     };
     let winner = scored
         .first()
-        .filter(|_| matches!(verdict, Verdict::Detected | Verdict::Ambiguous))
+        .filter(|_| verdict != Verdict::Abstained(AbstainReason::NeedsDiacritics))
         .map(|top| top.form);
     let (verse_scans, deviating_positions) = match winner {
         Some(form) => {
@@ -279,6 +279,23 @@ mod tests {
         assert_eq!(found.verdict, Verdict::Detected);
         assert_eq!(found.deviating_positions, vec![4]);
         assert_eq!(found.verses.len(), 5);
+    }
+
+    #[test]
+    fn an_abstained_poem_still_lists_the_verses_that_break_its_best_meter() {
+        let verses: Vec<&[&str]> = vec![
+            MUALLAQA[0].as_slice(),
+            MUALLAQA[1].as_slice(),
+            &NOT_A_VERSE,
+            &NOT_A_VERSE,
+        ];
+        let found = scan(&verses);
+        assert_eq!(
+            found.verdict,
+            Verdict::Abstained(AbstainReason::NoMeterFits)
+        );
+        assert_eq!(found.candidates.first().unwrap().meter, "altawil");
+        assert_eq!(found.deviating_positions, vec![2, 3]);
     }
 
     #[test]

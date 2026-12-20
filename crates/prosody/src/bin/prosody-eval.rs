@@ -61,7 +61,7 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
         String::from("slug\tlabel\tdetected\tfit\tscore\tmargin\tfirst_verse\n");
     let mut abstentions =
         String::from("slug\tlabel\tverdict\tevidence\tbest\tfit\tscansion\tfirst_verse\n");
-    let mut deviating = String::from("slug\tmeter\tposition\tscansion\tverse\n");
+    let mut deviating = String::from("slug\tlabel\tmeter\tverdict\tposition\tscansion\tverse\n");
     for line in io::stdin().lock().lines() {
         let poem: PoemLine = serde_json::from_str(&line?)?;
         let Some(label) = prosody.family_of(&poem.meter).map(str::to_string) else {
@@ -136,9 +136,10 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
                     .join(" * ");
                 writeln!(
                     deviating,
-                    "{}\t{}\t{position}\t{scansion}\t{}",
+                    "{}\t{label}\t{}\t{:?}\t{position}\t{scansion}\t{}",
                     poem.slug,
                     top.map_or("-", |candidate| candidate.meter.as_str()),
+                    scan.verdict,
                     verse.join(" * ")
                 )?;
             }

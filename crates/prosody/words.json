@@ -1,28 +1,101 @@
 [
-  { "spelling": "اللَّٰه" },
-  { "spelling": "لِلَّٰه" },
-  { "spelling": "إِلَٰه" },
-  { "spelling": "الرَّحْمَٰن" },
-  { "spelling": "هَٰذَا" },
-  { "spelling": "هَٰذِهِ" },
-  { "spelling": "هَٰذِي" },
-  { "spelling": "هَٰذَانِ" },
-  { "spelling": "هَٰذَيْنِ" },
-  { "spelling": "هَٰؤُلَاءِ" },
-  { "spelling": "هَٰكَذَا" },
-  { "spelling": "ذَٰلِكَ" },
-  { "spelling": "ذَٰلِكُمْ" },
-  { "spelling": "ذَٰلِكُمَا" },
-  { "spelling": "لَٰكِن" },
-  { "spelling": "أُولَٰئِكَ", "silent": [1] },
-  { "spelling": "أُولُو", "silent": [1] },
-  { "spelling": "أُولِي", "silent": [1] },
-  { "spelling": "أُولَاتُ", "silent": [1] },
-  { "spelling": "عَمْرو", "silent": [3] },
-  { "spelling": "مِائَة", "silent": [1] },
-  { "spelling": "مِائَتَانِ", "silent": [1] },
-  { "spelling": "مِائَتَيْنِ", "silent": [1] },
-  { "spelling": "دَاوُٰد" },
-  { "spelling": "طَاوُٰس" },
-  { "spelling": "أَنَا", "optional_silent": [2] }
+  {
+    "spelling": "اللَّٰه"
+  },
+  {
+    "spelling": "لِلَّٰه"
+  },
+  {
+    "spelling": "إِلَٰه"
+  },
+  {
+    "spelling": "الرَّحْمَٰن"
+  },
+  {
+    "spelling": "هَٰذَا"
+  },
+  {
+    "spelling": "هَٰذِهِ"
+  },
+  {
+    "spelling": "هَٰذِي"
+  },
+  {
+    "spelling": "هَٰذَانِ"
+  },
+  {
+    "spelling": "هَٰذَيْنِ"
+  },
+  {
+    "spelling": "هَٰؤُلَاءِ"
+  },
+  {
+    "spelling": "هَٰكَذَا"
+  },
+  {
+    "spelling": "ذَٰلِكَ"
+  },
+  {
+    "spelling": "ذَٰلِكُمْ"
+  },
+  {
+    "spelling": "ذَٰلِكُمَا"
+  },
+  {
+    "spelling": "لَٰكِن"
+  },
+  {
+    "spelling": "أُولَٰئِكَ",
+    "silent": [1]
+  },
+  {
+    "spelling": "أُولُو",
+    "silent": [1]
+  },
+  {
+    "spelling": "أُولِي",
+    "silent": [1]
+  },
+  {
+    "spelling": "أُولَاتُ",
+    "silent": [1]
+  },
+  {
+    "spelling": "عَمْرو",
+    "silent": [3]
+  },
+  {
+    "spelling": "مِائَة",
+    "silent": [1]
+  },
+  {
+    "spelling": "مِائَتَانِ",
+    "silent": [1]
+  },
+  {
+    "spelling": "مِائَتَيْنِ",
+    "silent": [1]
+  },
+  {
+    "spelling": "دَاوُٰد"
+  },
+  {
+    "spelling": "طَاوُٰس"
+  },
+  {
+    "spelling": "أَنَا",
+    "optional_silent": [2]
+  },
+  {
+    "spelling": "الَّذِي"
+  },
+  {
+    "spelling": "الَّتِي"
+  },
+  {
+    "spelling": "الَّذِينَ"
+  },
+  {
+    "spelling": "بْن"
+  }
 ]

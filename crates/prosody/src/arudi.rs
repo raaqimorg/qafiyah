@@ -203,7 +203,28 @@ fn mark_article_lam(slots: &mut [Slot], lam_index: usize) {
     }
 }
 
-fn mark_article_and_wasl(slots: &mut [Slot]) {
+fn mark_article_and_wasl(slots: &mut [Slot], is_last_word: bool) {
+    let lone_article = match slots {
+        [alif, lam] => alif.letter.base == 'ا' && lam.letter.base == 'ل',
+        [prefix, alif, lam] => {
+            is_last_word
+                && PREFIXES.contains(&prefix.letter.base)
+                && alif.letter.base == 'ا'
+                && lam.letter.base == 'ل'
+                && (is_bare(&lam.letter) || lam.letter.marks.sukun)
+        }
+        _ => false,
+    };
+    if lone_article {
+        let start = slots.len().saturating_sub(2);
+        if let Some(alif) = slots.get_mut(start) {
+            alif.role = Role::Wasl;
+        }
+        if let Some(lam) = slots.get_mut(start.saturating_add(1)) {
+            lam.role = Role::ArticleLamMoon;
+        }
+        return;
+    }
     if let Some(start) = article_start(slots) {
         if let Some(alif) = slots.get_mut(start) {
             alif.role = Role::Wasl;
@@ -240,7 +261,9 @@ fn mark_article_and_wasl(slots: &mut [Slot]) {
             .is_some_and(|alif| match alif.letter.marks.vowel {
                 Some(Vowel::Kasra | Vowel::Damma) => true,
                 Some(Vowel::Fatha) => false,
-                None => slots.get(2).is_some_and(|next| next.letter.marks.sukun),
+                None => slots
+                    .get(2)
+                    .is_some_and(|next| next.letter.marks.sukun || next.letter.marks.shadda),
             });
     if prefixed_wasl && let Some(alif) = slots.get_mut(1) {
         alif.role = Role::Wasl;
@@ -287,7 +310,8 @@ fn precedes_long_vowel(slots: &[Slot], index: usize) -> bool {
             next_is_last && slots.get(index).is_some_and(|slot| slot.letter.base == 'و');
         (next.letter.base == 'ا' && next.role == Role::Normal && !silent_plural_alif)
             || (next.letter.base == 'ى' && next_is_last && next.letter.marks.vowel.is_none())
-            || (matches!(next.letter.base, 'و' | 'ي') && !next_is_last && is_bare(&next.letter))
+            || (is_bare(&next.letter)
+                && (next.letter.base == 'ي' || (next.letter.base == 'و' && !next_is_last)))
     })
 }
 
@@ -467,7 +491,7 @@ pub(crate) fn sound_part(words: &[Word], irregular: &IrregularWords) -> Vec<Soun
             })
             .collect();
         apply_irregular(&mut slots, irregular);
-        mark_article_and_wasl(&mut slots);
+        mark_article_and_wasl(&mut slots, word_index.saturating_add(1) == words.len());
         let starts_with_wasl = slots.first().is_some_and(|first| first.role == Role::Wasl);
         if word_index > 0
             && starts_with_wasl
@@ -697,6 +721,32 @@ mod tests {
             .map(|choice| choice.bits.as_str())
             .collect();
         assert_eq!(bits, vec!["1"]);
+    }
+
+    #[test]
+    fn an_unmarked_alladhi_doubles_its_lam() {
+        assert_eq!(only_scansion("الذي"), "10110");
+        assert_eq!(only_scansion("الذِي"), "10110");
+    }
+
+    #[test]
+    fn alladhi_after_a_prefix_keeps_its_doubled_lam() {
+        assert_eq!(only_scansion("بِالَّذي"), "10110");
+    }
+
+    #[test]
+    fn a_lone_article_at_the_end_of_a_part_closes_the_part() {
+        assert_eq!(only_scansion("عَنْ ال"), "110");
+    }
+
+    #[test]
+    fn the_ba_of_ibn_written_without_alif_is_still() {
+        assert_eq!(only_scansion("عَلِيُّ بنُ عَمْرٍو"), "1101011010");
+    }
+
+    #[test]
+    fn an_unmarked_waw_before_a_final_ya_is_a_moving_consonant() {
+        assert_eq!(only_scansion("ذَوي"), "110");
     }
 
     #[test]
