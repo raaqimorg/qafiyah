@@ -9,6 +9,7 @@ use crate::scan::{
 
 const VERSE_COST_CAP: u32 = 8;
 const MAX_CANDIDATES: usize = 3;
+const MIN_MARKED_VERSES: usize = 3;
 
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
 pub struct PoemCandidate {
@@ -59,7 +60,7 @@ fn fits(cost: Option<u16>) -> bool {
 fn score_forms(meters: &Meters, forms: &[VerseForms]) -> Vec<Scored> {
     let scanned: Vec<&VerseForms> = forms
         .iter()
-        .filter(|verse| verse.unscannable.is_none())
+        .filter(|verse| verse.unscannable.is_none() && verse.evidence != Evidence::LettersOnly)
         .collect();
     let mut form_ids: Vec<usize> = scanned.iter().flat_map(|verse| verse.forms()).collect();
     form_ids.sort_unstable();
@@ -184,8 +185,12 @@ pub(crate) fn scan_poem(
         top.candidate.margin =
             after_tie.map_or(u32::MAX, |next| next.saturating_sub(top.candidate.score));
     }
+    let marked_verses = forms
+        .iter()
+        .filter(|verse| verse.evidence != Evidence::LettersOnly)
+        .count();
     let verdict = match scored.first() {
-        _ if evidence == Evidence::LettersOnly => {
+        _ if marked_verses < MIN_MARKED_VERSES.min(forms.len()) => {
             Verdict::Abstained(AbstainReason::NeedsDiacritics)
         }
         _ if forms.iter().all(|verse| verse.unscannable.is_some()) => {
@@ -296,6 +301,33 @@ mod tests {
         );
         assert_eq!(found.candidates.first().unwrap().meter, "altawil");
         assert_eq!(found.deviating_positions, vec![2, 3]);
+    }
+
+    #[test]
+    fn verses_without_marks_do_not_count_toward_the_fit() {
+        let bare: [&str; 2] = ["قفا نبك من ذكرى حبيب ومنزل", "بسقط اللوى بين الدخول فحومل"];
+        let verses: Vec<&[&str]> = vec![
+            MUALLAQA[0].as_slice(),
+            MUALLAQA[1].as_slice(),
+            MUALLAQA[2].as_slice(),
+            &bare,
+        ];
+        let found = scan(&verses);
+        let top = found.candidates.first().unwrap();
+        assert_eq!(top.meter, "altawil");
+        assert_eq!(top.scanned_verse_count, 3);
+    }
+
+    #[test]
+    fn a_long_poem_with_fewer_than_three_marked_verses_needs_diacritics() {
+        let bare: [&str; 2] = ["قفا نبك من ذكرى حبيب ومنزل", "بسقط اللوى بين الدخول فحومل"];
+        let verses: Vec<&[&str]> =
+            vec![MUALLAQA[0].as_slice(), MUALLAQA[1].as_slice(), &bare, &bare];
+        let found = scan(&verses);
+        assert_eq!(
+            found.verdict,
+            Verdict::Abstained(AbstainReason::NeedsDiacritics)
+        );
     }
 
     #[test]
