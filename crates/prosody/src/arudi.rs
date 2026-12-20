@@ -274,12 +274,12 @@ fn is_long_vowel_candidate(slots: &[Slot], index: usize) -> bool {
     match slot.letter.base {
         'ا' => index > 0 && slot.role == Role::Normal,
         'ى' => is_last && slot.letter.marks.vowel.is_none(),
-        'و' | 'ي' => index > 0 && is_bare(&slot.letter) && !precedes_long_alif(slots, index),
+        'و' | 'ي' => index > 0 && is_bare(&slot.letter) && !precedes_long_vowel(slots, index),
         _ => false,
     }
 }
 
-fn precedes_long_alif(slots: &[Slot], index: usize) -> bool {
+fn precedes_long_vowel(slots: &[Slot], index: usize) -> bool {
     let next_index = index.saturating_add(1);
     slots.get(next_index).is_some_and(|next| {
         let next_is_last = next_index.saturating_add(1) == slots.len();
@@ -287,6 +287,7 @@ fn precedes_long_alif(slots: &[Slot], index: usize) -> bool {
             next_is_last && slots.get(index).is_some_and(|slot| slot.letter.base == 'و');
         (next.letter.base == 'ا' && next.role == Role::Normal && !silent_plural_alif)
             || (next.letter.base == 'ى' && next_is_last && next.letter.marks.vowel.is_none())
+            || (matches!(next.letter.base, 'و' | 'ي') && !next_is_last && is_bare(&next.letter))
     })
 }
 
@@ -395,6 +396,11 @@ fn letter_choices(slots: &[Slot], index: usize, part_start: bool) -> Vec<Choice>
                 Some(_) => vec![Choice::new("0", 0, Spelled::Plain)],
                 None if previous.is_some_and(|before| before.letter.marks.sukun) => {
                     consonant_choices(slots, index)
+                }
+                None if previous.is_some_and(|before| matches!(before.letter.base, 'و' | 'ي'))
+                    && precedes_long_vowel(slots, index.saturating_sub(1)) =>
+                {
+                    vec![Choice::new("0", 0, Spelled::LongVowel)]
                 }
                 None => vec![
                     Choice::new("0", 0, Spelled::LongVowel),
@@ -654,6 +660,11 @@ mod tests {
     #[test]
     fn a_bare_alif_with_kasra_after_a_prefix_is_a_hamzat_al_wasl() {
         assert_eq!(only_scansion("فَاِدْفَعُوها"), "1011010");
+    }
+
+    #[test]
+    fn an_unmarked_waw_before_an_unmarked_long_ya_is_a_moving_consonant() {
+        assert_eq!(only_scansion("طَويلٌ"), "11010");
     }
 
     #[test]
