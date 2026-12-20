@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest';
 
-import { derivePagination, hasReachedFirstPage, readCursor, pageNumberOf } from './pagination';
+import {
+  derivePagination,
+  hasMalformedListParams,
+  readCursor,
+  pageNumberOf,
+  redirectsToFirstPage,
+} from './pagination';
 
 describe('readCursor', () => {
   it('reads the cursor param', () => {
@@ -49,12 +55,41 @@ describe('derivePagination', () => {
   });
 });
 
-describe('hasReachedFirstPage', () => {
+describe('redirectsToFirstPage', () => {
   it('is true when a cursor leads back to the first page', () => {
-    expect(hasReachedFirstPage('p', { nextCursor: 'n', previousCursor: null })).toBe(true);
+    expect(
+      redirectsToFirstPage('p', { nextCursor: 'n', previousCursor: null, pageNumber: 1 })
+    ).toBe(true);
   });
-  it('is false for the bare first page and for any later page', () => {
-    expect(hasReachedFirstPage(undefined, { nextCursor: 'n', previousCursor: null })).toBe(false);
-    expect(hasReachedFirstPage('n', { nextCursor: null, previousCursor: 'p' })).toBe(false);
+  it('is true when the API cannot number the page of a cursor', () => {
+    expect(
+      redirectsToFirstPage('p', { nextCursor: 'n', previousCursor: 'q', pageNumber: null })
+    ).toBe(true);
+  });
+  it('is false for the bare first page and for any numbered later page', () => {
+    expect(
+      redirectsToFirstPage(undefined, { nextCursor: 'n', previousCursor: null, pageNumber: 1 })
+    ).toBe(false);
+    expect(
+      redirectsToFirstPage('n', { nextCursor: null, previousCursor: 'p', pageNumber: 2 })
+    ).toBe(false);
+  });
+});
+
+describe('hasMalformedListParams', () => {
+  const at = (search: string) => new URL(`https://x.test/poets${search}`);
+  it('accepts a cursor of base64url text and slug-shaped filters', () => {
+    expect(hasMalformedListParams(at('?cursor=eyJhZnRlciI6MzB9_-'))).toBe(false);
+    expect(hasMalformedListParams(at('?era=jahili&era=&cursor='), ['era'])).toBe(false);
+  });
+  it('refuses any other cursor', () => {
+    expect(hasMalformedListParams(at(`?cursor=${'!'.repeat(10)}`))).toBe(true);
+    expect(hasMalformedListParams(at(`?cursor=${'a'.repeat(513)}`))).toBe(true);
+  });
+  it('refuses a filter value that is not a term slug, and too many values', () => {
+    expect(hasMalformedListParams(at('?era=%D8%A8'), ['era'])).toBe(true);
+    expect(hasMalformedListParams(at(`?era=${'a'.repeat(65)}`), ['era'])).toBe(true);
+    expect(hasMalformedListParams(at(`?meter=a${'&meter=a'.repeat(100)}`), ['meter'])).toBe(true);
+    expect(hasMalformedListParams(at('?era=%D8%A8'))).toBe(false);
   });
 });

@@ -19,13 +19,19 @@ import { messagesFor } from '@/lib/i18n/messages';
 import { DEFAULT_LOCALE, LOCALES } from '@qafiyah/config';
 import { listPoets } from '@/lib/server/poets';
 import { listEras } from '@/lib/server/taxonomies';
-import { hasReachedFirstPage, pageNumberOf, readCursor } from '@/lib/lists/pagination';
+import {
+  hasMalformedListParams,
+  redirectsToFirstPage,
+  pageNumberOf,
+  readCursor,
+} from '@/lib/lists/pagination';
 import { isCanonical, poetsUrl } from '@/lib/urls';
 import { cn } from '@/lib/class-names';
 
 const locale = pageLocale(Astro.locals);
 const messages = messagesFor(locale);
 const arabicOnly = locale === DEFAULT_LOCALE;
+if (hasMalformedListParams(Astro.url, ['era'])) return Astro.rewrite('/404');
 const cursor = readCursor(Astro.url);
 const eraSlug = (Astro.url.searchParams.get('era') ?? '').trim() || undefined;
 const queryParam = Astro.url.searchParams.get('q') ?? '';
@@ -45,7 +51,7 @@ const [eras, poetPage, locales] = await Promise.all([
 const era = eraSlug === undefined ? undefined : eras.find((option) => option.slug === eraSlug);
 if (eraSlug !== undefined && !era) return Astro.rewrite('/404');
 if (!poetPage) return Astro.rewrite('/404');
-if (hasReachedFirstPage(cursor, poetPage)) {
+if (redirectsToFirstPage(cursor, poetPage)) {
   return Astro.redirect(pathForLocale(locale, poetsUrl({ era: eraSlug, query })), 301);
 }
 Astro.response.headers.set('Cache-Control', CACHE_HTML);

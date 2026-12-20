@@ -19,7 +19,7 @@ use crate::http::error::{AppError, Resource};
 use crate::http::extract::{
     FourLetterSlug, NoParams, PoetFilter, SafePath, SafeQuery, TermFilter, invalid_path_slug,
 };
-use crate::http::pagination::{IdCursor, PageCursor, SlugPageParams};
+use crate::http::pagination::{IdCursor, ListScope, PageCursor, SlugPageParams};
 use crate::http::response::{
     ItemResponse, PageResponse, permanent_redirect, with_content_language,
 };
@@ -79,9 +79,10 @@ pub(crate) struct PoemsParams {
 pub(crate) async fn list(
     State(state): State<AppState>,
     SafeQuery(params): SafeQuery<PoemsParams>,
+    scope: ListScope,
 ) -> Result<Response, AppError> {
     let response_locale = resolve_response_locale(&state, params.locale.as_ref()).await?;
-    let (cursor, page_number) = PageCursor::split(params.cursor);
+    let (cursor, page_number) = PageCursor::split(params.cursor, &scope);
     let filters = PoemFilters {
         poets: params.poet.into_slugs(),
         eras: params.era.into_slugs(),
@@ -109,6 +110,7 @@ pub(crate) async fn list(
         Json(PageResponse::new(
             poems,
             page_number,
+            &scope,
             total.cast_unsigned(),
             |poem| poem,
         )),
@@ -131,8 +133,9 @@ pub(crate) async fn list(
 pub(crate) async fn list_slugs(
     State(state): State<AppState>,
     SafeQuery(params): SafeQuery<SlugPageParams>,
+    scope: ListScope,
 ) -> Result<Json<PageResponse<String>>, AppError> {
-    let (cursor, page_number) = PageCursor::split(params.cursor);
+    let (cursor, page_number) = PageCursor::split(params.cursor, &scope);
     let (slugs, total) = tokio::try_join!(
         state.poems.list_slugs(cursor.as_ref(), POEM_SLUGS_PER_PAGE),
         state.poems.count()
@@ -143,6 +146,7 @@ pub(crate) async fn list_slugs(
     Ok(Json(PageResponse::new(
         slugs,
         page_number,
+        &scope,
         total.cast_unsigned(),
         |slug| slug,
     )))

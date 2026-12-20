@@ -36,6 +36,7 @@ const poem = FIXTURE_POET.poems[0];
 const searchText = encodeURIComponent('سلام');
 
 const TRIP_WARM_UP = '/about';
+const FORMER_POET_SLUG = 'ZVzn';
 
 export const TRIP_BUDGETS: readonly TripBudget[] = [
   { note: 'home page', host: 'web', path: '/', apiCalls: 6, queries: 6 },
@@ -45,6 +46,21 @@ export const TRIP_BUDGETS: readonly TripBudget[] = [
   { note: 'random poem redirect', host: 'web', path: '/poems/random', apiCalls: 1, queries: 1 },
   { note: 'poets list', host: 'web', path: '/poets', apiCalls: 2, queries: 1 },
   { note: 'poet page', host: 'web', path: `/poets/${FIXTURE_POET.slug}`, apiCalls: 3, queries: 12 },
+  {
+    note: 'English poet page',
+    host: 'web',
+    path: `/en/poets/${FIXTURE_POET.slug}`,
+    apiCalls: 3,
+    queries: 24,
+  },
+  { note: 'English poets list', host: 'web', path: '/en/poets', apiCalls: 2, queries: 5 },
+  {
+    note: 'former poet slug redirect',
+    host: 'web',
+    path: `/poets/${FORMER_POET_SLUG}`,
+    apiCalls: 4,
+    queries: 6,
+  },
   { note: 'taxonomy list', host: 'web', path: '/eras', apiCalls: 1, queries: 1 },
   { note: 'taxonomy page', host: 'web', path: '/eras/jahili', apiCalls: 2, queries: 4 },
   {

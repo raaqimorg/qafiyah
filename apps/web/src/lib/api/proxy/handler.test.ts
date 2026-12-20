@@ -130,8 +130,19 @@ describe('the api proxy', () => {
     const response = await proxyRequest(call('poems/random'));
     expect(response.headers.get('content-type')).toBe('application/json');
     expect(response.headers.get('cache-control')).toBe('public');
-    expect(response.headers.get('etag')).toBe('"e"');
     expect(response.headers.get('x-upstream-secret')).toBeNull();
+  });
+
+  it('forwards the ETag of search only, since the other routes are never stored to revalidate', async () => {
+    const { proxyRequest } = await import('./handler');
+    for (const [path, search, etag] of [
+      ['search', '?query=x', '"e"'],
+      ['poems/facets', '?poet=oNbs', null],
+    ] as const) {
+      fetchMock.mockResolvedValue(new Response('{}', { status: 200, headers: { etag: '"e"' } }));
+      const response = await proxyRequest(call(path, {}, search));
+      expect(response.headers.get('etag')).toBe(etag);
+    }
   });
 
   it('marks a successful search public, since the proxy strips the per-caller headers', async () => {

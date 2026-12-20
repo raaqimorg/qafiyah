@@ -26,6 +26,7 @@ pub struct Config {
     pub anonymous_hourly_request_limit: u32,
     pub mcp_request_limits: McpRequestLimits,
     pub trusted_proxies: Vec<IpNet>,
+    pub cursor_secret: Option<String>,
 }
 
 fn required_in_production(
@@ -113,6 +114,8 @@ impl Config {
             lookup("STATIC_API_KEY_MCP"),
             &environment,
         )?;
+        let cursor_secret =
+            required_in_production("CURSOR_SECRET", lookup("CURSOR_SECRET"), &environment)?;
         let trusted_proxies = trusted_proxies(lookup("TRUSTED_PROXIES").as_deref(), &environment)?;
         let required = |name: &str| lookup(name).ok_or_else(|| format!("{name} is required"));
         let metrics_port = lookup("METRICS_PORT")
@@ -157,6 +160,7 @@ impl Config {
                 ),
             },
             trusted_proxies,
+            cursor_secret,
             environment,
         })
     }
@@ -270,6 +274,7 @@ mod tests {
             ("SEARCH_INDEX_DIR", "/index"),
             ("SEARCH_DICTIONARY_DIR", "/dictionary"),
             ("ENVIRONMENT", "production"),
+            ("CURSOR_SECRET", "c"),
         ];
         assert_eq!(
             Config::from_vars(vars(&base), 1).err(),
@@ -297,12 +302,13 @@ mod tests {
         );
     }
 
-    const PRODUCTION_VARS: [(&str, &str); 8] = [
+    const PRODUCTION_VARS: [(&str, &str); 9] = [
         ("DATABASE_URL", "x"),
         ("ACCOUNTS_DATABASE_URL", "y"),
         ("SEARCH_INDEX_DIR", "/index"),
         ("SEARCH_DICTIONARY_DIR", "/dictionary"),
         ("ENVIRONMENT", "production"),
+        ("CURSOR_SECRET", "c"),
         ("STATIC_API_KEY_INTERNAL", "i"),
         ("STATIC_API_KEY_FULL", "f"),
         ("TRUSTED_PROXIES", "172.27.0.0/24"),
@@ -351,6 +357,17 @@ mod tests {
             let error = Config::from_vars(vars(&pairs), 1).err().expect("a refusal");
             assert!(error.contains("TRUSTED_PROXIES"), "{error}");
         }
+    }
+
+    #[test]
+    fn production_refuses_a_missing_cursor_secret() {
+        let mut pairs = PRODUCTION_VARS.to_vec();
+        pairs.retain(|(name, _)| *name != "CURSOR_SECRET");
+        pairs.push(("STATIC_API_KEY_MCP", "m"));
+        assert_eq!(
+            Config::from_vars(vars(&pairs), 1).err(),
+            Some("CURSOR_SECRET is required when ENVIRONMENT=production".into())
+        );
     }
 
     #[test]

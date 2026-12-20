@@ -10,7 +10,8 @@ import { HEADING } from '@/styles/design-tokens';
 import { buildFeelingTree, findFeelingPath, type FeelingNode } from '@/lib/feelings/feeling-tree';
 import {
   derivePagination,
-  hasReachedFirstPage,
+  hasMalformedListParams,
+  redirectsToFirstPage,
   pageNumberOf,
   readCursor,
 } from '@/lib/lists/pagination';
@@ -25,6 +26,7 @@ import { feelingUrl, isCanonical, isPathSegment } from '@/lib/urls';
 
 const locale = pageLocale(Astro.locals);
 const messages = messagesFor(locale);
+if (hasMalformedListParams(Astro.url)) return Astro.rewrite('/404');
 const cursor = readCursor(Astro.url);
 const { slug } = Astro.params;
 if (!slug || !isPathSegment(slug)) return Astro.rewrite('/404');
@@ -47,7 +49,7 @@ for (const [depth, index] of path.entries()) {
 }
 const feeling = chain.at(-1);
 if (!feeling) return Astro.rewrite('/404');
-if (hasReachedFirstPage(cursor, versePage)) {
+if (redirectsToFirstPage(cursor, versePage)) {
   return Astro.redirect(pathForLocale(locale, feelingUrl(slug)), 301);
 }
 const pageNumber = pageNumberOf(versePage);

@@ -158,11 +158,10 @@ pub fn bad_slug_text(slug: &str, subject: Subject) -> String {
     )
 }
 
-pub fn former_slug_json(slug: &str, url: &str, tool: &str) -> Value {
+pub fn former_slug_json(slug: &str, tool: &str) -> Value {
     serde_json::json!({
         "isFormerSlug": true,
         "slug": slug,
-        "url": url,
         "note": format!("The slug you sent is a former slug. Call {tool} again with the kept slug {slug}."),
     })
 }

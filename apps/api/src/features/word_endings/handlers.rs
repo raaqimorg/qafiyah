@@ -11,7 +11,7 @@ use crate::features::word_endings::types::{
 };
 use crate::http::error::{AppError, Resource};
 use crate::http::extract::{FourLetterSlug, NoParams, SafePath, SafeQuery, invalid_path_slug};
-use crate::http::pagination::PageCursor;
+use crate::http::pagination::{ListScope, PageCursor};
 use crate::http::response::{ItemResponse, ListResponse, PageResponse, with_content_language};
 use crate::state::AppState;
 
@@ -149,10 +149,11 @@ pub(crate) async fn list_words(
     State(state): State<AppState>,
     SafePath(raw): SafePath<String>,
     SafeQuery(params): SafeQuery<ListWordsQuery>,
+    scope: ListScope,
 ) -> Result<Response, AppError> {
     let summary = get_word_ending_summary(&state, &raw).await?;
     let response_locale = resolve_response_locale(&state, params.locale.as_ref()).await?;
-    let (cursor, page_number) = PageCursor::split(params.cursor);
+    let (cursor, page_number) = PageCursor::split(params.cursor, &scope);
     let words = word_endings::service::list_word_ending_words(
         state.word_endings.as_ref(),
         state.translations.as_ref(),
@@ -167,6 +168,7 @@ pub(crate) async fn list_words(
         Json(PageResponse::new(
             words,
             page_number,
+            &scope,
             summary.word_count,
             |word| word,
         )),

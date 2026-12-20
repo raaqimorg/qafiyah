@@ -23,7 +23,7 @@ use crate::api::{ApiClient, ApiFailure, ApiReply};
 use crate::client_ip::forwarded_client_ip;
 use crate::observability::metrics::{Metrics, Outcome, Tool};
 use crate::observability::tracing::{TARGET, mark_failed};
-use results::{Page, SiteUrl, Subject};
+use results::{SiteUrl, Subject};
 use slugs::is_four_letter_slug;
 
 const INSTRUCTIONS: &str = "Qafiyah (qafiyah.com) is a catalog of Arabic poetry, from the pre-Islamic era to the present: poems, poets, eras, meters, rhymes, themes, collections, and the feelings that verses express. Search in Arabic. Quote verses exactly as the tools give them, never from memory, and give the qafiyah.com url of each poem or poet you quote.";
@@ -80,7 +80,6 @@ fn add_repeated_param(query_params: &mut QueryParams, name: &'static str, values
 }
 
 fn former_slug_outcome(
-    site: &SiteUrl,
     tool: Tool,
     subject: Option<Subject>,
     location: &str,
@@ -90,15 +89,10 @@ fn former_slug_outcome(
         .next()
         .and_then(|path| path.rsplit('/').next())
         .filter(|slug| is_four_letter_slug(slug));
-    let url = match (subject, slug) {
-        (Some(Subject::Poem), Some(slug)) => Some(site.page(Page::Poem, slug)),
-        (Some(Subject::Poet), Some(slug)) => Some(site.page(Page::Poet, slug)),
-        _ => None,
-    };
-    match (slug, url) {
-        (Some(slug), Some(url)) => (
+    match (subject, slug) {
+        (Some(Subject::Poem | Subject::Poet), Some(slug)) => (
             Outcome::Ok,
-            success(&results::former_slug_json(slug, &url, tool.name())),
+            success(&results::former_slug_json(slug, tool.name())),
         ),
         _ => (
             Outcome::BadResponse,
@@ -168,7 +162,12 @@ impl McpServer {
         );
         let reply = self
             .api
-            .get(path_segments, query_params, client_ip)
+            .get(
+                path_segments,
+                query_params,
+                client_ip,
+                Some(request_id).filter(|id| !id.is_empty()),
+            )
             .instrument(span.clone())
             .await;
         let (outcome, result) = match reply {
@@ -181,9 +180,7 @@ impl McpServer {
                     ),
                 }
             }
-            Ok(ApiReply::FormerSlug(location)) => {
-                former_slug_outcome(&self.site_url, tool, subject, &location)
-            }
+            Ok(ApiReply::FormerSlug(location)) => former_slug_outcome(tool, subject, &location),
             Err(failure) => (
                 Outcome::from(&failure),
                 error(results::failure_text(&failure, subject)),
@@ -262,7 +259,7 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn a_former_slug_answers_the_kept_slug_and_url_with_one_call() {
+    async fn a_former_slug_answers_the_kept_slug_with_one_call() {
         let fake = FakeApi::serving(
             StatusCode::MOVED_PERMANENTLY,
             &[("location", "/v1/poems/Wxyz")],
@@ -284,7 +281,6 @@ mod tests {
             json!({
                 "isFormerSlug": true,
                 "slug": "Wxyz",
-                "url": "https://qafiyah.com/poems/Wxyz",
                 "note": "The slug you sent is a former slug. Call get_poem again with the kept slug Wxyz.",
             })
         );
@@ -515,14 +511,11 @@ mod tests {
     }
 
     #[test]
-    fn every_input_with_properties_refuses_unknown_ones() {
+    fn every_input_refuses_unknown_properties() {
         let mut found = Vec::new();
         for tool in McpServer::tool_router().list_all() {
             let schema = serde_json::to_value(tool.input_schema.as_ref()).expect("a schema");
-            let has_properties = schema["properties"]
-                .as_object()
-                .is_some_and(|properties| !properties.is_empty());
-            if has_properties && schema["additionalProperties"] != Value::Bool(false) {
+            if schema["additionalProperties"] != Value::Bool(false) {
                 found.push(tool.name.to_string());
             }
         }

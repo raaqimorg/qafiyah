@@ -9,7 +9,12 @@ import { cn } from '@/lib/class-names';
 import Layout from '@/layouts/layout.astro';
 import { HEADING, PROSE } from '@/styles/design-tokens';
 import { buildPoetLayout } from '@/lib/seo/poets-page';
-import { hasReachedFirstPage, pageNumberOf, readCursor } from '@/lib/lists/pagination';
+import {
+  hasMalformedListParams,
+  redirectsToFirstPage,
+  pageNumberOf,
+  readCursor,
+} from '@/lib/lists/pagination';
 import {
   canonicalPoetFilters,
   areAllPoetFiltersListed,
@@ -30,6 +35,7 @@ import { CDN_URL } from '@qafiyah/config';
 
 const locale = pageLocale(Astro.locals);
 const messages = messagesFor(locale);
+if (hasMalformedListParams(Astro.url, ['meter', 'rhyme', 'theme'])) return Astro.rewrite('/404');
 const cursor = readCursor(Astro.url);
 const { meter, rhyme, theme } = loadPoetSearchParams(Astro.url.searchParams);
 const filters: PoetFilterSelection = canonicalPoetFilters({ meter, rhyme, theme });
@@ -67,7 +73,7 @@ if (keptPath) {
   return redirect;
 }
 if (!poemPage || !facetsResult) return Astro.rewrite('/404');
-if (hasReachedFirstPage(cursor, poemPage)) {
+if (redirectsToFirstPage(cursor, poemPage)) {
   return Astro.redirect(pathForLocale(locale, poetUrl(poet.slug, filters)), 301);
 }
 const facets = facetsResult.match(

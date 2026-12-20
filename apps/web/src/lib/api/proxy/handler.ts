@@ -49,6 +49,7 @@ export async function proxyRequest({ params, request, url }: ProxyContext): Prom
 
   const responseHeaders = new Headers();
   for (const name of FORWARDED_RESPONSE_HEADERS) {
+    if (name === 'etag' && path !== 'search') continue;
     const value = upstream.headers.get(name);
     if (value !== null) responseHeaders.set(name, value);
   }

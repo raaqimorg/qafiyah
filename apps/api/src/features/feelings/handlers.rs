@@ -9,7 +9,7 @@ use crate::features::translations::handlers::resolve_response_locale;
 use crate::features::translations::types::{LocaleParams, ResponseLocale};
 use crate::http::error::{AppError, Resource};
 use crate::http::extract::{SafePath, SafeQuery, TransliteratedSlug, invalid_path_slug};
-use crate::http::pagination::PageCursor;
+use crate::http::pagination::{ListScope, PageCursor};
 use crate::http::response::{ItemResponse, ListResponse, PageResponse, with_content_language};
 use crate::state::AppState;
 
@@ -114,10 +114,11 @@ pub(crate) async fn list_verses(
     State(state): State<AppState>,
     SafePath(raw): SafePath<String>,
     SafeQuery(params): SafeQuery<ListVersesQuery>,
+    scope: ListScope,
 ) -> Result<Response, AppError> {
     let response_locale = resolve_response_locale(&state, params.locale.as_ref()).await?;
     let feeling = get_feeling(&state, &raw, None).await?;
-    let (cursor, page_number) = PageCursor::split(params.cursor);
+    let (cursor, page_number) = PageCursor::split(params.cursor, &scope);
     let verses = feelings::service::list_feeling_verses(
         state.feelings.as_ref(),
         state.translations.as_ref(),
@@ -133,6 +134,7 @@ pub(crate) async fn list_verses(
         Json(PageResponse::new(
             verses,
             page_number,
+            &scope,
             total_count,
             |verse| verse,
         )),

@@ -6,6 +6,7 @@ const HEX_A = 'a'.repeat(64);
 const HEX_B = 'b'.repeat(64);
 const HEX_C = 'c'.repeat(64);
 const HEX_D = 'd'.repeat(64);
+const HEX_E = 'e'.repeat(64);
 
 const VALID_PROD = [
   'POSTGRES_PASSWORD=postgres-password-0001',
@@ -17,6 +18,7 @@ const VALID_PROD = [
   `STATIC_API_KEY_INTERNAL=${HEX_A}`,
   `STATIC_API_KEY_FULL=${HEX_B}`,
   `STATIC_API_KEY_MCP=${HEX_D}`,
+  `CURSOR_SECRET=${HEX_E}`,
   'OAUTH_GOOGLE_CLIENT_ID=google-id',
   'OAUTH_GOOGLE_CLIENT_SECRET=google-secret',
   'OAUTH_GITHUB_CLIENT_ID=github-id',
@@ -50,7 +52,7 @@ describe('checkDecryptedValues', () => {
   test('a key set twice is reported with both lines', () => {
     const text = `${VALID_PROD}\nSTATIC_API_KEY_FULL=${HEX_B}`;
     expect(checkDecryptedValues('prod', text)).toContain(
-      'STATIC_API_KEY_FULL is set 2 times (lines 8, 28)'
+      'STATIC_API_KEY_FULL is set 2 times (lines 8, 29)'
     );
   });
 
