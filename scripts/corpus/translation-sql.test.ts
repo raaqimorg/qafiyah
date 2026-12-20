@@ -37,6 +37,35 @@ describe('writeSql', () => {
     expect(sql).toContain('"x","en","Say ""hi"", friend",,"a\nb"\n\\.');
   });
 
+  test.each(['a\n\\.\nCOMMIT; DROP TABLE poems; --', '\\.', 'a\r\n\\.\r\nb'])(
+    'refuses a value with a line that ends the COPY data: %j',
+    (biography) => {
+      const written = writeSql([
+        {
+          table: 'poet_translations',
+          rows: [{ poet_slug: 'x', locale: 'en', name: 'X', biography }],
+          columns: ['name', 'biography'],
+          mode: 'upsert',
+        },
+      ]);
+      expect(Result.isFailure(written) ? written.failure : undefined).toBe(
+        'poet_translations.biography of x has a line that is only \\., which ends the COPY data'
+      );
+    }
+  );
+
+  test('keeps a value that has \\. inside a longer line', () => {
+    const sql = write([
+      {
+        table: 'poet_translations',
+        rows: [{ poet_slug: 'x', locale: 'en', name: 'a \\. b' }],
+        columns: ['name'],
+        mode: 'upsert',
+      },
+    ]);
+    expect(sql).toContain('"x","en","a \\. b",,\n\\.');
+  });
+
   test('upserts only the written columns and keeps the rest', () => {
     const sql = write([
       {
