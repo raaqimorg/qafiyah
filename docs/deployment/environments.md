@@ -57,7 +57,7 @@ Anonymous callers share an hourly bucket for each address:
 
 Website visitors never reach those buckets, because the site calls the API with `STATIC_API_KEY_INTERNAL`. A visitor's search through the site gets its own buckets instead (below). Each caller with a key gets its own bucket and its own number. A caller over the limit gets `429` as `application/problem+json`, with `Retry-After`. Every response to a counted caller carries `x-ratelimit-limit`, `x-ratelimit-remaining`, and `x-ratelimit-reset`. An unlimited static key gets none.
 
-Every request that matches a `/v1` route counts, whatever the answer: 200, 301, 302, 304, 400, 404 for an unknown slug, 404 for an unknown `/v1` path, 405, and `HEAD`. A path outside `/v1` (`/`, `/healthz`, `/robots.txt`, `/llms.txt`) and a CORS preflight do not count.
+Every request that matches a `/v1` route counts, whatever the answer: 200, 301, 302, 304, 400, 404 for an unknown slug, 404 for an unknown `/v1` path (`/v1/` too), 405, and `HEAD`. A path outside `/v1` (`/`, `/healthz`, `/robots.txt`, `/llms.txt`), the API reference script (`/v1/docs/scalar-api-reference-*.js`, cached for a year), and a CORS preflight do not count.
 
 ### Where requests are limited
 

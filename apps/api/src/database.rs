@@ -202,8 +202,24 @@ pub fn to_i32<T: TryInto<i32>>(value: T) -> Result<i32, StoreError> {
 
 impl From<diesel::result::Error> for StoreError {
     fn from(error: diesel::result::Error) -> Self {
-        StoreError::Database(error.to_string())
+        if is_unavailable(&error) {
+            StoreError::Unavailable(error.to_string())
+        } else {
+            StoreError::Database(error.to_string())
+        }
     }
+}
+
+fn is_unavailable(error: &diesel::result::Error) -> bool {
+    use diesel::pg::sql_state;
+    use diesel::result::{DatabaseErrorKind, Error};
+    let Error::DatabaseError(kind, information) = error else {
+        return false;
+    };
+    matches!(
+        kind,
+        DatabaseErrorKind::ClosedConnection | DatabaseErrorKind::UnableToSendCommand
+    ) || information.sqlstate() == Some(sql_state::QUERY_CANCELED)
 }
 
 impl From<PoolError<diesel_async::pooled_connection::PoolError>> for StoreError {

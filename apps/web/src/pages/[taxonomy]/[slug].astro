@@ -10,14 +10,14 @@ import {
 } from '@/lib/lists/pagination';
 import { CACHE_HTML } from '@/lib/server/cache';
 import { buildTaxonomyTermView, findTaxonomyTerm } from '@/lib/seo/taxonomy-pages';
-import { isCanonical, isPathSegment, taxonomyUrl } from '@/lib/urls';
+import { isCanonical, isTermSlug, taxonomyUrl } from '@/lib/urls';
 import { isBrowsableTaxonomy } from '@/lib/browsable-taxonomies';
 
 const locale = pageLocale(Astro.locals);
 if (hasMalformedListParams(Astro.url)) return Astro.rewrite('/404');
 const cursor = readCursor(Astro.url);
 const { taxonomy, slug } = Astro.params;
-if (!isBrowsableTaxonomy(taxonomy) || !slug || !isPathSegment(slug)) return Astro.rewrite('/404');
+if (!isBrowsableTaxonomy(taxonomy) || !slug || !isTermSlug(slug)) return Astro.rewrite('/404');
 const canonical = taxonomyUrl(taxonomy, slug, cursor);
 if (!isCanonical(Astro.url, canonical))
   return Astro.redirect(pathForLocale(locale, canonical), 301);

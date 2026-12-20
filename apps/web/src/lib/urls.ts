@@ -38,6 +38,12 @@ export function isPathSegment(value: string): boolean {
   return !/[/\\]/u.test(value);
 }
 
+const TERM_SLUG_SHAPE = /^[a-z][a-z-]{0,63}$/u;
+
+export function isTermSlug(value: string): boolean {
+  return TERM_SLUG_SHAPE.test(value);
+}
+
 export function isCanonical(url: URL, canonical: string): boolean {
   return `${url.pathname}${url.search}` === canonical;
 }

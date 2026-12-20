@@ -45,7 +45,7 @@ Postgres allows 100 connections, and keeps 3 of them for superusers. Every clien
   - It runs `SELECT 1` before it gives out a connection, and replaces the connection if that fails.
   - A request waits at most 2 seconds for a free connection. After that, it gets 503 with `Retry-After: 2`.
   - A whole request gets 6 seconds (`REQUEST_DEADLINE_SECONDS`). After that, it gets the same 503.
-  - Each connection sets `statement_timeout = 5s` when it opens. The accounts connections also set `lock_timeout = 2s`.
+  - Each connection sets `statement_timeout = 5s` when it opens. The accounts connections also set `lock_timeout = 2s`. A query that passes the timeout gets the same 503.
 - The search indexer holds 1 connection while it reindexes. `pg_dump` (for backups and dump scripts) holds 1 while it runs.
 
 The worst case is about 30 connections. So no external pooler is necessary while one API process is the only long-lived client. When a client process stops, its sockets close, and Postgres ends its sessions at once.
@@ -114,6 +114,8 @@ nginx also does these things:
 - It compresses text with gzip.
 - It serves `/_astro/` as immutable.
 - It serves the fixed-name files of `public/` (the favicon, the app icons, and the copies of the brand images) for one day, without `immutable`. So a changed file reaches every browser within a day. The pages link the content-named copies under `/_astro/` instead. The API's `/favicon.ico` uses the same one day.
+- It answers 404 itself for Astro's built-in endpoints that the site does not use: the image endpoint `/_image` and the server islands under `/_server-islands/`. The image endpoint would otherwise answer under a cache key without its query string.
+- It answers `OPTIONS` with 204 and refuses other methods but `GET` and `HEAD` with 405 on `/poems/random` and its translated twins, as it does on the pages.
 - It keeps the `/_astro/` files of every build from the last 7 days in the `qafiyah-web-assets` volume. When the current build does not have a file, nginx serves it from there. When no build has it, nginx answers a bare 404 itself, so a missing file never costs an Astro render. So a page that a browser kept from before a deploy still loads its scripts (#324). `apps/web/docker-entrypoint.sh` copies each build in when the container starts, and deletes the files that no build has used for 7 days.
 
 **The nginx cache key** keeps the query string only where the page reads one:

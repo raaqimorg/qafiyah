@@ -17,7 +17,7 @@ use axum::error_handling::HandleErrorLayer;
 use axum::extract::OriginalUri;
 use axum::http::Method;
 use axum::middleware::{from_fn, from_fn_with_state};
-use axum::routing::get;
+use axum::routing::{any, get};
 use axum::{BoxError, Router};
 use tower::ServiceBuilder;
 use tower::timeout::TimeoutLayer;
@@ -109,8 +109,17 @@ pub fn app(state: AppState) -> Router {
             rate_limit::layer::limit_requests,
         ));
 
+    let limited_slash = Router::new()
+        .route(&format!("{API_V1_PREFIX}/"), any(no_route))
+        .layer(from_fn_with_state(
+            state.clone(),
+            rate_limit::layer::limit_requests,
+        ));
+
     Router::new()
         .nest(API_V1_PREFIX, limited)
+        .merge(limited_slash)
+        .merge(site::spec::script_router())
         .nest(
             accounts::handlers::ACCOUNT_PREFIX,
             accounts::handlers::with_internal_api_key_guard(

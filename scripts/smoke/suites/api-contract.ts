@@ -129,6 +129,12 @@ export const apiContractProbes: readonly Probe[] = [
     surfaces: ALL_SURFACES,
   },
   {
+    url: `${API}/v1/go/x-share?path=${encodeURIComponent(`/poems/${FIXTURE_POET.poems[0]} x`)}`,
+    note: 'the share link refuses a poem path that is not a four-letter slug',
+    checks: [isStatus(400), expectProblemJson('BAD_REQUEST')],
+    surfaces: ALL_SURFACES,
+  },
+  {
     url: `${API}/v1/poems/random?option=slug`,
     note: 'a random poem slug',
     expect: 'ok',

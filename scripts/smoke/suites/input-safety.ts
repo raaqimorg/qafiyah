@@ -17,6 +17,13 @@ const setsNoCookie: Check = {
 
 export const inputSafetyProbes: readonly Probe[] = [
   {
+    url: `${WEB}/eras/jahili%20`,
+    note: 'a term slug with a trailing space is 404, not a redirect',
+    redirect: 'manual',
+    expect: 'not-found',
+    surfaces: GATEWAY_SURFACES,
+  },
+  {
     url: `${WEB}/${'a'.repeat(256)}`,
     note: 'a path segment past NAME_MAX is 414',
     checks: [isStatus(414)],
