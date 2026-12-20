@@ -217,6 +217,7 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
                 tally.detected_correct = tally.detected_correct.saturating_add(1);
                 if let Some(candidate) = top
                     && table_slug(candidate) != poem.meter
+                    && prosody.produces(&poem.meter)
                     && failed_rule(&prosody, poem, &scan, None).is_none()
                 {
                     review.shape_count = review.shape_count.saturating_add(1);

@@ -281,6 +281,10 @@ pub(crate) struct VerseForms {
 }
 
 impl VerseForms {
+    pub(crate) fn part_count(&self) -> usize {
+        self.sounded.len()
+    }
+
     pub(crate) fn forms(&self) -> Vec<usize> {
         self.per_part
             .first()

@@ -65,6 +65,11 @@ fn score_forms(meters: &Meters, forms: &[VerseForms]) -> Vec<Scored> {
     let mut form_ids: Vec<usize> = scanned.iter().flat_map(|verse| verse.forms()).collect();
     form_ids.sort_unstable();
     form_ids.dedup();
+    let single_part_verses = scanned
+        .iter()
+        .filter(|verse| verse.part_count() == 1)
+        .count();
+    let mostly_single_part = single_part_verses.saturating_mul(2) > scanned.len();
     let mut best_by_meter: HashMap<String, Scored> = HashMap::new();
     for form_id in form_ids {
         let Some(form) = meters.form(form_id) else {
@@ -86,10 +91,11 @@ fn score_forms(meters: &Meters, forms: &[VerseForms]) -> Vec<Scored> {
             margin: 0,
             ambiguous_with: Vec::new(),
         };
-        if best_by_meter
-            .get(&candidate.meter)
-            .is_some_and(|existing| existing.candidate.score <= score)
-        {
+        let takes_mashtur_on_a_tie = mostly_single_part && candidate.shape == Shape::Mashtur;
+        if best_by_meter.get(&candidate.meter).is_some_and(|existing| {
+            existing.candidate.score < score
+                || (existing.candidate.score == score && !takes_mashtur_on_a_tie)
+        }) {
             continue;
         }
         best_by_meter.insert(
@@ -325,6 +331,15 @@ mod tests {
             found.verdict,
             Verdict::Abstained(AbstainReason::NeedsDiacritics)
         );
+    }
+
+    #[test]
+    fn a_poem_of_single_part_lines_takes_the_mashtur_shape() {
+        let line: [&str; 1] = ["لَمَّا رَآنِي أرْعَشَتْ أَطْرَافِي"];
+        let found = scan(&[&line, &line, &line]);
+        let top = found.candidates.first().unwrap();
+        assert_eq!(top.meter, "alrajz");
+        assert_eq!(top.shape, Shape::Mashtur);
     }
 
     #[test]

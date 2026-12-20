@@ -293,6 +293,12 @@ impl Meters {
             .map(|form| form.meter.as_str())
     }
 
+    pub(crate) fn produces(&self, slug: &str) -> bool {
+        self.forms
+            .iter()
+            .any(|form| form.meter == slug || form.shape_slug.as_deref() == Some(slug))
+    }
+
     pub(crate) fn preferred_on_tie(&self, tied: &[String]) -> Option<String> {
         if tied.len() < 2 {
             return None;
@@ -455,6 +461,15 @@ mod tests {
             assert!(METERS_TABLE_SLUGS.contains(&row.as_str()), "{row}");
             assert!(METERS_TABLE_SLUGS.contains(&family.as_str()), "{family}");
         }
+    }
+
+    #[test]
+    fn only_the_meters_and_shapes_with_a_form_are_produced() {
+        let meters = Meters::load().unwrap();
+        assert!(meters.produces("alkamil"));
+        assert!(meters.produces("majzualkamil"));
+        assert!(!meters.produces("alkhabab"));
+        assert!(!meters.produces("maqtualkamil"));
     }
 
     #[test]

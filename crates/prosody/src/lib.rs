@@ -41,6 +41,10 @@ impl Prosody {
         self.meters.family_of(meter_slug)
     }
 
+    pub fn produces(&self, meter_slug: &str) -> bool {
+        self.meters.produces(meter_slug)
+    }
+
     pub fn cheapest_scansion(&self, part: &str) -> String {
         scan::cheapest_scansion(part, &self.irregular, &self.words)
     }
