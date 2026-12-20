@@ -62,6 +62,7 @@ const mutants = Command.make(
       '--no-deps',
       'search-indexer',
     ]);
+    yield* fs.makeDirectory(join(ROOT, 'reports'), { recursive: true });
     const urls = serviceUrls(process.env);
     yield* run(
       [
