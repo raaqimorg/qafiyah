@@ -53,7 +53,18 @@ fn options() -> Result<Options, String> {
 
 fn run() -> Result<(), Box<dyn std::error::Error>> {
     let options = options()?;
-    let prosody = Prosody::new()?;
+    let mut prosody = Prosody::new()?;
+    let lines: Vec<String> = io::stdin().lock().lines().collect::<Result<_, _>>()?;
+    let poems: Vec<PoemLine> = lines
+        .iter()
+        .map(|line| serde_json::from_str(line))
+        .collect::<Result<_, _>>()?;
+    drop(lines);
+    for poem in &poems {
+        for part in poem.verses.iter().flatten() {
+            prosody.learn_part(part);
+        }
+    }
     fs::create_dir_all(&options.out)?;
     let mut per_meter: BTreeMap<String, Tally> = BTreeMap::new();
     let mut skipped: BTreeMap<String, usize> = BTreeMap::new();
@@ -62,10 +73,9 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
     let mut abstentions =
         String::from("slug\tlabel\tverdict\tevidence\tbest\tfit\tscansion\tfirst_verse\n");
     let mut deviating = String::from("slug\tlabel\tmeter\tverdict\tposition\tscansion\tverse\n");
-    for line in io::stdin().lock().lines() {
-        let poem: PoemLine = serde_json::from_str(&line?)?;
+    for poem in &poems {
         let Some(label) = prosody.family_of(&poem.meter).map(str::to_string) else {
-            let count = skipped.entry(poem.meter).or_default();
+            let count = skipped.entry(poem.meter.clone()).or_default();
             *count = count.saturating_add(1);
             continue;
         };

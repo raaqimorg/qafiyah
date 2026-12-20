@@ -3,6 +3,7 @@ mod meters;
 mod poem;
 mod scan;
 mod text;
+mod words;
 
 pub use arudi::IrregularWordsError;
 pub use meters::{MetersError, Shape};
@@ -24,6 +25,7 @@ pub enum ProsodyError {
 pub struct Prosody {
     meters: meters::Meters,
     irregular: arudi::IrregularWords,
+    words: words::WordTable,
 }
 
 impl Prosody {
@@ -31,6 +33,7 @@ impl Prosody {
         Ok(Self {
             meters: meters::Meters::load()?,
             irregular: arudi::IrregularWords::load()?,
+            words: words::WordTable::default(),
         })
     }
 
@@ -39,14 +42,19 @@ impl Prosody {
     }
 
     pub fn cheapest_scansion(&self, part: &str) -> String {
-        scan::cheapest_scansion(part, &self.irregular)
+        scan::cheapest_scansion(part, &self.irregular, &self.words)
     }
 
     pub fn scan_poem(&self, verses: &[&[&str]]) -> PoemScan {
-        poem::scan_poem(&self.meters, &self.irregular, verses)
+        poem::scan_poem(&self.meters, &self.irregular, &self.words, verses)
     }
 
     pub fn scan_verse(&self, verse: &VerseText<'_>) -> VerseScan {
-        scan::scan_verse(&self.meters, &self.irregular, verse)
+        scan::scan_verse(&self.meters, &self.irregular, &self.words, verse)
+    }
+
+    pub fn learn_part(&mut self, part: &str) {
+        let normalized = text::normalize_part(part);
+        self.words.learn(&normalized.words, &self.irregular);
     }
 }

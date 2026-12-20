@@ -6,6 +6,7 @@ use crate::scan::{
     AbstainReason, COST_BUDGET, DETECT_MARGIN, Evidence, Verdict, VerseForms, VerseScan, VerseText,
     scan_verse, verse_forms,
 };
+use crate::words::WordTable;
 
 const VERSE_COST_CAP: u32 = 8;
 const MAX_CANDIDATES: usize = 3;
@@ -134,6 +135,7 @@ fn rescan_under(meters: &Meters, verse: &VerseForms, form: usize) -> VerseScan {
 pub(crate) fn scan_poem(
     meters: &Meters,
     irregular: &IrregularWords,
+    words: &WordTable,
     verses: &[&[&str]],
 ) -> PoemScan {
     let texts: Vec<VerseText<'_>> = verses
@@ -146,7 +148,7 @@ pub(crate) fn scan_poem(
         .collect();
     let forms: Vec<VerseForms> = texts
         .iter()
-        .map(|text| verse_forms(meters, irregular, text))
+        .map(|text| verse_forms(meters, irregular, words, text))
         .collect();
     let evidence = poem_evidence(&forms);
     let mut scored = score_forms(meters, &forms);
@@ -227,7 +229,7 @@ pub(crate) fn scan_poem(
         None => (
             texts
                 .iter()
-                .map(|text| scan_verse(meters, irregular, text))
+                .map(|text| scan_verse(meters, irregular, words, text))
                 .collect(),
             Vec::new(),
         ),
@@ -263,7 +265,7 @@ mod tests {
     fn scan(verses: &[&[&str]]) -> PoemScan {
         let meters = Meters::load().unwrap();
         let irregular = IrregularWords::load().unwrap();
-        scan_poem(&meters, &irregular, verses)
+        scan_poem(&meters, &irregular, &WordTable::default(), verses)
     }
 
     #[test]

@@ -480,6 +480,14 @@ fn is_prefixed_huwa(slots: &[Slot]) -> bool {
 }
 
 pub(crate) fn sound_part(words: &[Word], irregular: &IrregularWords) -> Vec<Sounded> {
+    sound_words(words, irregular, true)
+}
+
+pub(crate) fn sound_words(
+    words: &[Word],
+    irregular: &IrregularWords,
+    ends_part: bool,
+) -> Vec<Sounded> {
     let mut sounded: Vec<Sounded> = Vec::new();
     for (word_index, word) in words.iter().enumerate() {
         let mut slots: Vec<Slot> = word
@@ -517,10 +525,11 @@ pub(crate) fn sound_part(words: &[Word], irregular: &IrregularWords) -> Vec<Soun
             }
         }
     }
-    if let Some(last) = sounded
-        .iter_mut()
-        .rev()
-        .find(|letter| letter.choices.iter().any(|choice| !choice.bits.is_empty()))
+    if ends_part
+        && let Some(last) = sounded
+            .iter_mut()
+            .rev()
+            .find(|letter| letter.choices.iter().any(|choice| !choice.bits.is_empty()))
     {
         lengthen_at_part_end(&mut last.choices);
     }

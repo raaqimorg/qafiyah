@@ -3,6 +3,7 @@ use std::collections::HashMap;
 use crate::arudi::{Choice, IrregularWords, Sounded, Spelled, sound_part};
 use crate::meters::{Accept, Meters, PartKind, Trie};
 use crate::text::{Vowel, normalize_part};
+use crate::words::WordTable;
 use std::ops::Range;
 
 use crate::meters::Shape;
@@ -257,8 +258,14 @@ fn evidence(parts: &[Vec<Sounded>]) -> Evidence {
     }
 }
 
-pub(crate) fn cheapest_scansion(part: &str, irregular: &IrregularWords) -> String {
-    sound_part(&normalize_part(part).words, irregular)
+pub(crate) fn cheapest_scansion(
+    part: &str,
+    irregular: &IrregularWords,
+    words: &WordTable,
+) -> String {
+    let mut normalized = normalize_part(part).words;
+    words.fill(&mut normalized);
+    sound_part(&normalized, irregular)
         .iter()
         .filter_map(|letter| letter.choices.iter().min_by_key(|choice| choice.cost))
         .map(|choice| choice.bits.as_str())
@@ -328,12 +335,14 @@ impl VerseForms {
 pub(crate) fn verse_forms(
     meters: &Meters,
     irregular: &IrregularWords,
+    words: &WordTable,
     verse: &VerseText<'_>,
 ) -> VerseForms {
     let mut suspect_marks = Vec::new();
     let mut sounded = Vec::new();
     for (index, part) in verse.parts.iter().enumerate() {
-        let normalized = normalize_part(part);
+        let mut normalized = normalize_part(part);
+        words.fill(&mut normalized.words);
         suspect_marks.extend(normalized.suspect_marks.into_iter().map(|mut mark| {
             mark.part = index;
             mark
@@ -379,9 +388,10 @@ pub(crate) fn verse_forms(
 pub(crate) fn scan_verse(
     meters: &Meters,
     irregular: &IrregularWords,
+    words: &WordTable,
     verse: &VerseText<'_>,
 ) -> VerseScan {
-    let forms = verse_forms(meters, irregular, verse);
+    let forms = verse_forms(meters, irregular, words, verse);
     let evidence = forms.evidence;
     let suspect_marks = forms.suspect_marks.clone();
     if let Some(reason) = forms.unscannable {
@@ -470,6 +480,7 @@ mod tests {
         scan_verse(
             &meters,
             &irregular,
+            &WordTable::default(),
             &VerseText {
                 parts,
                 is_opening: false,
@@ -496,7 +507,10 @@ mod tests {
     #[test]
     fn the_cheapest_reading_of_a_part_is_its_scansion_without_a_meter() {
         let irregular = IrregularWords::load().unwrap();
-        assert_eq!(cheapest_scansion("كَتَبَ كَتَبَ", &irregular), "1111110");
+        assert_eq!(
+            cheapest_scansion("كَتَبَ كَتَبَ", &irregular, &WordTable::default()),
+            "1111110"
+        );
     }
 
     #[test]
