@@ -109,3 +109,11 @@ fn majzu_mutadarak_has_three_feet_in_each_part() {
         detected("almutadarak", Shape::Majzu)
     );
 }
+
+#[test]
+fn two_mashtur_rajaz_lines_in_one_verse_both_end_in_qat() {
+    assert_eq!(
+        top("هاجِرَتِي يا بِنْتَ آلِ سَعْدِ", "أَإِنْ حَلَبْتِ لِقْحَةً لِلْوَرْدِ"),
+        detected("alrajz", Shape::Mashtur)
+    );
+}

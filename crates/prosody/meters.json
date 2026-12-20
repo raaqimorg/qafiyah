@@ -873,6 +873,72 @@
               }
             }
           ]
+        },
+        {
+          "shape": "mashtur",
+          "shape_slug": "mashturalrajaz",
+          "first": [
+            {
+              "foot": "mustafilun",
+              "variations": {
+                "salim": 0,
+                "khabn": 0,
+                "tayy": 0,
+                "khabl": 2
+              }
+            },
+            {
+              "foot": "mustafilun",
+              "variations": {
+                "salim": 0,
+                "khabn": 0,
+                "tayy": 0,
+                "khabl": 2
+              }
+            },
+            {
+              "foot": "mustafilun",
+              "variations": {
+                "salim": 0,
+                "khabn": 0,
+                "tayy": 0,
+                "khabl": 2,
+                "qat": 0,
+                "khabn_qat": 0
+              }
+            }
+          ],
+          "second": [
+            {
+              "foot": "mustafilun",
+              "variations": {
+                "salim": 0,
+                "khabn": 0,
+                "tayy": 0,
+                "khabl": 2
+              }
+            },
+            {
+              "foot": "mustafilun",
+              "variations": {
+                "salim": 0,
+                "khabn": 0,
+                "tayy": 0,
+                "khabl": 2
+              }
+            },
+            {
+              "foot": "mustafilun",
+              "variations": {
+                "salim": 0,
+                "khabn": 0,
+                "tayy": 0,
+                "khabl": 2,
+                "qat": 0,
+                "khabn_qat": 0
+              }
+            }
+          ]
         }
       ]
     },

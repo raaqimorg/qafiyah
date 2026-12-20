@@ -436,6 +436,7 @@ mod tests {
             .map(|(meter, _)| meter)
             .collect();
         found.sort();
+        found.dedup();
         assert_eq!(found, vec!["alkamil".to_string(), "alrajz".to_string()]);
     }
 
