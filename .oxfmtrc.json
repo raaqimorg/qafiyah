@@ -37,6 +37,7 @@
     "**/env.d.ts",
     "apps/web/.astro",
     "**/*.html",
+    "**/*.astro",
     "apps/api/generated/openapi/openapi.json",
     "apps/web/src/lib/generated/openapi/schema.gen.ts",
     "crates/search/analysis.vectors.json",
