@@ -51,6 +51,11 @@ async fn the_share_link_refuses_anything_but_a_poem_path() {
         "path=//evil.test/poems/TnKK",
         "path=https://evil.test/poems/TnKK",
         "path=/poems/a/b",
+        "path=/poems/..",
+        "path=/poems/TnKK%20",
+        "path=/poems/@evil",
+        "path=/poems/Tn%5CK",
+        "path=/poems/TnKKx",
     ] {
         let sent = send_request(
             app_with(&search_index),
@@ -100,19 +105,4 @@ async fn the_share_link_refuses_a_second_path_and_unknown_parameters_by_name() {
         assert_eq!(sent.status, StatusCode::BAD_REQUEST, "{query}");
         assert_eq!(sent.json()["detail"], detail, "{query}");
     }
-}
-
-#[tokio::test]
-async fn the_share_link_accepts_a_non_slug_segment_which_is_pinned_not_endorsed() {
-    let search_index = search_index().await;
-    let sent = send_request(
-        app_with(&search_index),
-        request("GET", "/v1/go/x-share?path=/poems/.."),
-    )
-    .await;
-    assert_eq!(sent.status, StatusCode::FOUND);
-    assert_eq!(
-        sent.header("location"),
-        Some("https://x.com/intent/tweet?url=https%3A%2F%2Fqafiyah.com%2Fpoems%2F..")
-    );
 }

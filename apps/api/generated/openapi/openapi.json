@@ -4511,7 +4511,7 @@
               "maxLength": 512,
               "pattern": "^[A-Za-z0-9_-]+$"
             },
-            "example": "eyJhZnRlciI6eyJzY29yZSI6MS41LCJwb2VtQ291bnQiOjEwMCwibmFtZVNvcnQiOiLYstmH2YrYsSIsImlkIjoxfX0"
+            "example": "eyJhZnRlciI6eyJwb2VtQ291bnQiOjEwMCwibmFtZVNvcnQiOiLYstmH2YrYsSIsImlkIjoxfX0"
           },
           {
             "name": "era",
@@ -8535,8 +8535,7 @@
               "string",
               "null"
             ],
-            "description": "The cursor of the next page, or null on the last page.",
-            "example": "eyJhZnRlciI6MTI2NH0"
+            "description": "The cursor of the next page, or null on the last page."
           },
           "pageNumber": {
             "type": [
@@ -8553,8 +8552,7 @@
               "string",
               "null"
             ],
-            "description": "The cursor of the previous page, or null on the first page.",
-            "example": "eyJiZWZvcmUiOjEyMzV9"
+            "description": "The cursor of the previous page, or null on the first page."
           },
           "totalCount": {
             "type": "integer",
@@ -8589,8 +8587,7 @@
               "string",
               "null"
             ],
-            "description": "The cursor of the next page, or null on the last page.",
-            "example": "eyJhZnRlciI6MTI2NH0"
+            "description": "The cursor of the next page, or null on the last page."
           },
           "pageNumber": {
             "type": [
@@ -8607,8 +8604,7 @@
               "string",
               "null"
             ],
-            "description": "The cursor of the previous page, or null on the first page.",
-            "example": "eyJiZWZvcmUiOjEyMzV9"
+            "description": "The cursor of the previous page, or null on the first page."
           },
           "totalCount": {
             "type": "integer",
@@ -8692,8 +8688,7 @@
               "string",
               "null"
             ],
-            "description": "The cursor of the next page, or null on the last page.",
-            "example": "eyJhZnRlciI6MTI2NH0"
+            "description": "The cursor of the next page, or null on the last page."
           },
           "pageNumber": {
             "type": [
@@ -8710,8 +8705,7 @@
               "string",
               "null"
             ],
-            "description": "The cursor of the previous page, or null on the first page.",
-            "example": "eyJiZWZvcmUiOjEyMzV9"
+            "description": "The cursor of the previous page, or null on the first page."
           },
           "totalCount": {
             "type": "integer",
@@ -8776,8 +8770,7 @@
               "string",
               "null"
             ],
-            "description": "The cursor of the next page, or null on the last page.",
-            "example": "eyJhZnRlciI6MTI2NH0"
+            "description": "The cursor of the next page, or null on the last page."
           },
           "pageNumber": {
             "type": [
@@ -8794,8 +8787,7 @@
               "string",
               "null"
             ],
-            "description": "The cursor of the previous page, or null on the first page.",
-            "example": "eyJiZWZvcmUiOjEyMzV9"
+            "description": "The cursor of the previous page, or null on the first page."
           },
           "totalCount": {
             "type": "integer",
@@ -8863,8 +8855,7 @@
               "string",
               "null"
             ],
-            "description": "The cursor of the next page, or null on the last page.",
-            "example": "eyJhZnRlciI6MTI2NH0"
+            "description": "The cursor of the next page, or null on the last page."
           },
           "pageNumber": {
             "type": [
@@ -8881,8 +8872,7 @@
               "string",
               "null"
             ],
-            "description": "The cursor of the previous page, or null on the first page.",
-            "example": "eyJiZWZvcmUiOjEyMzV9"
+            "description": "The cursor of the previous page, or null on the first page."
           },
           "totalCount": {
             "type": "integer",
@@ -8933,8 +8923,7 @@
               "string",
               "null"
             ],
-            "description": "The cursor of the next page, or null on the last page.",
-            "example": "eyJhZnRlciI6MTI2NH0"
+            "description": "The cursor of the next page, or null on the last page."
           },
           "pageNumber": {
             "type": [
@@ -8951,8 +8940,7 @@
               "string",
               "null"
             ],
-            "description": "The cursor of the previous page, or null on the first page.",
-            "example": "eyJiZWZvcmUiOjEyMzV9"
+            "description": "The cursor of the previous page, or null on the first page."
           },
           "totalCount": {
             "type": "integer",
@@ -9010,8 +8998,7 @@
               "string",
               "null"
             ],
-            "description": "The cursor of the next page, or null on the last page.",
-            "example": "eyJhZnRlciI6MTI2NH0"
+            "description": "The cursor of the next page, or null on the last page."
           },
           "pageNumber": {
             "type": [
@@ -9028,8 +9015,7 @@
               "string",
               "null"
             ],
-            "description": "The cursor of the previous page, or null on the first page.",
-            "example": "eyJiZWZvcmUiOjEyMzV9"
+            "description": "The cursor of the previous page, or null on the first page."
           },
           "totalCount": {
             "type": "integer",
@@ -9096,8 +9082,7 @@
               "string",
               "null"
             ],
-            "description": "The cursor of the next page, or null on the last page.",
-            "example": "eyJhZnRlciI6MTI2NH0"
+            "description": "The cursor of the next page, or null on the last page."
           },
           "pageNumber": {
             "type": [
@@ -9114,8 +9099,7 @@
               "string",
               "null"
             ],
-            "description": "The cursor of the previous page, or null on the first page.",
-            "example": "eyJiZWZvcmUiOjEyMzV9"
+            "description": "The cursor of the previous page, or null on the first page."
           },
           "totalCount": {
             "type": "integer",

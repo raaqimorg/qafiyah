@@ -22,14 +22,14 @@ import { pathForLocale, pageLocale } from '@/lib/i18n/locales';
 import { messagesFor } from '@/lib/i18n/messages';
 import { listFeelings, listFeelingVerses } from '@/lib/server/feelings';
 import { buildFeelingSeo } from '@/lib/seo/feelings-page';
-import { feelingUrl, isCanonical, isPathSegment } from '@/lib/urls';
+import { feelingUrl, isCanonical, isTermSlug } from '@/lib/urls';
 
 const locale = pageLocale(Astro.locals);
 const messages = messagesFor(locale);
 if (hasMalformedListParams(Astro.url)) return Astro.rewrite('/404');
 const cursor = readCursor(Astro.url);
 const { slug } = Astro.params;
-if (!slug || !isPathSegment(slug)) return Astro.rewrite('/404');
+if (!slug || !isTermSlug(slug)) return Astro.rewrite('/404');
 const canonical = feelingUrl(slug, cursor);
 if (!isCanonical(Astro.url, canonical))
   return Astro.redirect(pathForLocale(locale, canonical), 301);

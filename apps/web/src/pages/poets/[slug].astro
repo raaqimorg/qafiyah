@@ -86,7 +86,11 @@ const facets = facetsResult.match(
     return undefined;
   }
 );
-if (facets === null || (facets !== undefined && !areAllPoetFiltersListed(filters, facets))) {
+if (
+  facets === null ||
+  (facets !== undefined && !areAllPoetFiltersListed(filters, facets)) ||
+  (hasPoetFilters(filters) && poemPage.totalCount === 0)
+) {
   return Astro.rewrite('/404');
 }
 Astro.response.headers.set('Cache-Control', facets === undefined ? CACHE_NO_STORE : CACHE_HTML);

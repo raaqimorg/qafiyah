@@ -28,6 +28,12 @@ describe('canonicalPoetFilters', () => {
       canonicalPoetFilters({ meter: ['altawil', 'alkamil', 'altawil'], rhyme: ['noon'], theme: [] })
     ).toEqual({ meter: ['alkamil', 'altawil'], rhyme: ['noon'], theme: [] });
   });
+
+  it('trims each value, so a padded value redirects once to the bare slug', () => {
+    expect(
+      canonicalPoetFilters({ meter: [' altawil', 'altawil '], rhyme: [' '], theme: [] })
+    ).toEqual({ meter: ['altawil'], rhyme: [], theme: [] });
+  });
 });
 
 describe('hasPoetFilters', () => {

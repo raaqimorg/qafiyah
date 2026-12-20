@@ -1019,10 +1019,7 @@ export interface components {
                  */
                 position: number;
             }[];
-            /**
-             * @description The cursor of the next page, or null on the last page.
-             * @example eyJhZnRlciI6MTI2NH0
-             */
+            /** @description The cursor of the next page, or null on the last page. */
             nextCursor: string | null;
             /**
              * Format: int32
@@ -1030,10 +1027,7 @@ export interface components {
              * @example 2
              */
             pageNumber: number | null;
-            /**
-             * @description The cursor of the previous page, or null on the first page.
-             * @example eyJiZWZvcmUiOjEyMzV9
-             */
+            /** @description The cursor of the previous page, or null on the first page. */
             previousCursor: string | null;
             /**
              * Format: int32
@@ -1046,10 +1040,7 @@ export interface components {
         PageResponse_FourLetterSlug: {
             /** @description The items of this page. */
             data: string[];
-            /**
-             * @description The cursor of the next page, or null on the last page.
-             * @example eyJhZnRlciI6MTI2NH0
-             */
+            /** @description The cursor of the next page, or null on the last page. */
             nextCursor: string | null;
             /**
              * Format: int32
@@ -1057,10 +1048,7 @@ export interface components {
              * @example 2
              */
             pageNumber: number | null;
-            /**
-             * @description The cursor of the previous page, or null on the first page.
-             * @example eyJiZWZvcmUiOjEyMzV9
-             */
+            /** @description The cursor of the previous page, or null on the first page. */
             previousCursor: string | null;
             /**
              * Format: int32
@@ -1103,10 +1091,7 @@ export interface components {
                 /** @description Always `poem`. */
                 type: components["schemas"]["PoemResultType"];
             }[];
-            /**
-             * @description The cursor of the next page, or null on the last page.
-             * @example eyJhZnRlciI6MTI2NH0
-             */
+            /** @description The cursor of the next page, or null on the last page. */
             nextCursor: string | null;
             /**
              * Format: int32
@@ -1114,10 +1099,7 @@ export interface components {
              * @example 2
              */
             pageNumber: number | null;
-            /**
-             * @description The cursor of the previous page, or null on the first page.
-             * @example eyJiZWZvcmUiOjEyMzV9
-             */
+            /** @description The cursor of the previous page, or null on the first page. */
             previousCursor: string | null;
             /**
              * Format: int32
@@ -1147,10 +1129,7 @@ export interface components {
                  */
                 title: string;
             }[];
-            /**
-             * @description The cursor of the next page, or null on the last page.
-             * @example eyJhZnRlciI6MTI2NH0
-             */
+            /** @description The cursor of the next page, or null on the last page. */
             nextCursor: string | null;
             /**
              * Format: int32
@@ -1158,10 +1137,7 @@ export interface components {
              * @example 2
              */
             pageNumber: number | null;
-            /**
-             * @description The cursor of the previous page, or null on the first page.
-             * @example eyJiZWZvcmUiOjEyMzV9
-             */
+            /** @description The cursor of the previous page, or null on the first page. */
             previousCursor: string | null;
             /**
              * Format: int32
@@ -1195,10 +1171,7 @@ export interface components {
                 /** @description Always `poet`. */
                 type: components["schemas"]["PoetResultType"];
             }[];
-            /**
-             * @description The cursor of the next page, or null on the last page.
-             * @example eyJhZnRlciI6MTI2NH0
-             */
+            /** @description The cursor of the next page, or null on the last page. */
             nextCursor: string | null;
             /**
              * Format: int32
@@ -1206,10 +1179,7 @@ export interface components {
              * @example 2
              */
             pageNumber: number | null;
-            /**
-             * @description The cursor of the previous page, or null on the first page.
-             * @example eyJiZWZvcmUiOjEyMzV9
-             */
+            /** @description The cursor of the previous page, or null on the first page. */
             previousCursor: string | null;
             /**
              * Format: int32
@@ -1233,10 +1203,7 @@ export interface components {
                  */
                 slug: string;
             }[];
-            /**
-             * @description The cursor of the next page, or null on the last page.
-             * @example eyJhZnRlciI6MTI2NH0
-             */
+            /** @description The cursor of the next page, or null on the last page. */
             nextCursor: string | null;
             /**
              * Format: int32
@@ -1244,10 +1211,7 @@ export interface components {
              * @example 2
              */
             pageNumber: number | null;
-            /**
-             * @description The cursor of the previous page, or null on the first page.
-             * @example eyJiZWZvcmUiOjEyMzV9
-             */
+            /** @description The cursor of the previous page, or null on the first page. */
             previousCursor: string | null;
             /**
              * Format: int32
@@ -1277,10 +1241,7 @@ export interface components {
                  */
                 slug: string;
             }[];
-            /**
-             * @description The cursor of the next page, or null on the last page.
-             * @example eyJhZnRlciI6MTI2NH0
-             */
+            /** @description The cursor of the next page, or null on the last page. */
             nextCursor: string | null;
             /**
              * Format: int32
@@ -1288,10 +1249,7 @@ export interface components {
              * @example 2
              */
             pageNumber: number | null;
-            /**
-             * @description The cursor of the previous page, or null on the first page.
-             * @example eyJiZWZvcmUiOjEyMzV9
-             */
+            /** @description The cursor of the previous page, or null on the first page. */
             previousCursor: string | null;
             /**
              * Format: int32
@@ -1324,10 +1282,7 @@ export interface components {
                  */
                 word: string;
             }[];
-            /**
-             * @description The cursor of the next page, or null on the last page.
-             * @example eyJhZnRlciI6MTI2NH0
-             */
+            /** @description The cursor of the next page, or null on the last page. */
             nextCursor: string | null;
             /**
              * Format: int32
@@ -1335,10 +1290,7 @@ export interface components {
              * @example 2
              */
             pageNumber: number | null;
-            /**
-             * @description The cursor of the previous page, or null on the first page.
-             * @example eyJiZWZvcmUiOjEyMzV9
-             */
+            /** @description The cursor of the previous page, or null on the first page. */
             previousCursor: string | null;
             /**
              * Format: int32
@@ -3988,7 +3940,7 @@ export interface operations {
             query?: {
                 /**
                  * @description The `nextCursor` or `previousCursor` value of a page of this list. Leave it out for the first page.
-                 * @example eyJhZnRlciI6eyJzY29yZSI6MS41LCJwb2VtQ291bnQiOjEwMCwibmFtZVNvcnQiOiLYstmH2YrYsSIsImlkIjoxfX0
+                 * @example eyJhZnRlciI6eyJwb2VtQ291bnQiOjEwMCwibmFtZVNvcnQiOiLYstmH2YrYsSIsImlkIjoxfX0
                  */
                 cursor?: string;
                 /**
