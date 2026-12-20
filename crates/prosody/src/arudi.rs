@@ -237,8 +237,11 @@ fn mark_article_and_wasl(slots: &mut [Slot]) {
         && base_at(1) == Some('ا')
         && slots
             .get(1)
-            .is_some_and(|alif| alif.letter.marks.vowel.is_none())
-        && slots.get(2).is_some_and(|next| next.letter.marks.sukun);
+            .is_some_and(|alif| match alif.letter.marks.vowel {
+                Some(Vowel::Kasra | Vowel::Damma) => true,
+                Some(Vowel::Fatha) => false,
+                None => slots.get(2).is_some_and(|next| next.letter.marks.sukun),
+            });
     if prefixed_wasl && let Some(alif) = slots.get_mut(1) {
         alif.role = Role::Wasl;
     }
@@ -646,6 +649,11 @@ mod tests {
     #[test]
     fn a_pronoun_ha_after_an_unmarked_first_letter_may_lengthen() {
         assert!(scansions("لهُ عِناجٌ").contains(&"11011010".to_string()));
+    }
+
+    #[test]
+    fn a_bare_alif_with_kasra_after_a_prefix_is_a_hamzat_al_wasl() {
+        assert_eq!(only_scansion("فَاِدْفَعُوها"), "1011010");
     }
 
     #[test]
