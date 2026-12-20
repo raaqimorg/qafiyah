@@ -85,6 +85,12 @@ export const apiContractProbes: readonly Probe[] = [
     surfaces: ALL_SURFACES,
   },
   {
+    url: `${API}/v1/search?query=%D8%AD%D8%A8&exact=`,
+    note: 'an empty exact flag is 400',
+    checks: [isStatus(400), expectProblemJson('BAD_REQUEST')],
+    surfaces: ALL_SURFACES,
+  },
+  {
     url: `${API}/v1/poems/${ABSENT_SLUG}`,
     note: 'a well-formed poem slug that no poem has is 404',
     checks: [isStatus(404), expectProblemJson('NOT_FOUND')],

@@ -210,3 +210,41 @@ async fn the_poets_section_keeps_its_cursor_era_and_exact_flag() {
     assert!(params.is_exact);
     assert_eq!(params.eras, vec!["abbasi".to_string()]);
 }
+
+#[tokio::test]
+async fn an_exact_flag_that_is_not_true_or_false_is_refused() {
+    let search_index = FakeSearchIndex::one_poem_and_one_poet();
+    for exact in ["", "yes", "1"] {
+        let sent = send_request(
+            app_with(&search_index),
+            request("GET", &format!("/v1/search?query=x&exact={exact}")),
+        )
+        .await;
+        assert_eq!(sent.status, StatusCode::BAD_REQUEST, "exact={exact}");
+        assert_eq!(sent.json()["code"], "BAD_REQUEST", "exact={exact}");
+    }
+    assert!(search_index.asked().is_empty());
+}
+
+#[tokio::test]
+async fn a_search_without_the_exact_flag_is_not_exact() {
+    let search_index = FakeSearchIndex::one_poem_and_one_poet();
+    let sent = send_request(
+        app_with(&search_index),
+        request("GET", "/v1/search?query=x&sections=poets&exact=false"),
+    )
+    .await;
+    assert_eq!(sent.status, StatusCode::OK, "{}", sent.body);
+    let sent = send_request(
+        app_with(&search_index),
+        request("GET", "/v1/search?query=x&sections=poets"),
+    )
+    .await;
+    assert_eq!(sent.status, StatusCode::OK, "{}", sent.body);
+    let asked = search_index.asked();
+    let [Asked::Poets(with_false), Asked::Poets(without)] = asked.as_slice() else {
+        panic!("two poets searches: {asked:?}");
+    };
+    assert!(!with_false.is_exact);
+    assert!(!without.is_exact);
+}
