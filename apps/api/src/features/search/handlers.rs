@@ -79,8 +79,9 @@ pub(crate) struct SearchParams {
     #[param(inline, example = json!(["almuallaqat"]))]
     collection: TermFilter,
     /// When true, match the literal phrase only (poem title or text, and poet name or nickname), with no stemming, fuzzy, or autocomplete expansion (Arabic letter normalization still applies, except that a standalone hamza in a poem phrase must match as typed). Applies to both sections.
+    #[serde(default)]
     #[param(example = false)]
-    exact: Option<bool>,
+    exact: bool,
     /// A locale from GET /locales. With `en`, `query` also searches the English titles, verses, and poet names, and the results carry their English names, with English snippets when the English text matched. Arabic when left out, `ar`, or a locale that GET /locales does not list. The `Content-Language` header names the locale returned.
     #[param(inline, example = "en")]
     locale: Option<Locale>,
@@ -118,7 +119,7 @@ pub(crate) async fn search(
         });
     let poems_offset = params.poems_cursor.map_or(0, OffsetCursor::offset);
     let poets_offset = params.poets_cursor.map_or(0, OffsetCursor::offset);
-    let is_exact = params.exact == Some(true);
+    let is_exact = params.exact;
 
     let poem_only = [
         ("meter", params.meter.is_empty()),
