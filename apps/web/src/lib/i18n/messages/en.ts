@@ -384,6 +384,7 @@ export const en = {
     pagination: 'Pagination',
     nextPage: 'Next',
     previousPage: 'Previous',
+    pageOf: (page, pageCount) => `${page} of ${pageCount}`,
     clearAll: 'Clear all',
     searchIn: (label) => `Search ${label.toLowerCase()}`,
     noMatches: 'No matches',

@@ -77,8 +77,9 @@ Astro.response.headers.set('Cache-Control', CACHE_HTML);
   nextUrl={pagination.nextUrl}
   crumbItems={seo.crumbItems}
 >
-  <ListPageBody heading={wordEndingHeading(wordEnding, locale)}>
-    <p class="text-micro text-text-subtle">{messages.count('words', wordEnding.wordCount)}</p>
+  <ListPageBody
+    heading={`${wordEndingHeading(wordEnding, locale)} (${messages.count('words', wordEnding.wordCount)})`}
+  >
     <ol class={CARD_LIST_CLASS}>
       {wordPage.data.map((item) => (
         <li>

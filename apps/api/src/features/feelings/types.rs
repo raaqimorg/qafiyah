@@ -80,4 +80,5 @@ pub struct FeelingRow {
     pub name: String,
     pub wheel_name: Option<String>,
     pub sort_order: i32,
+    pub verse_count: i32,
 }

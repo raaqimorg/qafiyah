@@ -32,26 +32,55 @@ describe('pageNumberOf', () => {
 describe('derivePagination', () => {
   const buildUrl = (cursor: string | undefined) =>
     cursor === undefined ? '/x' : `/x?cursor=${cursor}`;
+  const fullPage = { data: Array.from({ length: 30 }), totalCount: 95 };
 
-  it('links both directions on a middle page, with the cursors', () => {
-    expect(derivePagination({ nextCursor: 'n', previousCursor: 'p' }, 3, buildUrl)).toStrictEqual({
+  it('links both directions from a middle page and counts the pages', () => {
+    expect(
+      derivePagination({ ...fullPage, nextCursor: 'n', previousCursor: 'p' }, 3, buildUrl)
+    ).toStrictEqual({
       nextUrl: '/x?cursor=n',
       previousUrl: '/x?cursor=p',
+      pageNumber: 3,
+      pageCount: 4,
     });
   });
 
   it('links forward only on the first page', () => {
-    expect(derivePagination({ nextCursor: 'n', previousCursor: null }, 1, buildUrl)).toStrictEqual({
+    expect(
+      derivePagination({ ...fullPage, nextCursor: 'n', previousCursor: null }, 1, buildUrl)
+    ).toStrictEqual({
       nextUrl: '/x?cursor=n',
       previousUrl: undefined,
+      pageNumber: 1,
+      pageCount: 4,
     });
   });
 
   it('links back from page 2 to the bare first page, which needs no redirect', () => {
-    expect(derivePagination({ nextCursor: null, previousCursor: 'p' }, 2, buildUrl)).toStrictEqual({
-      nextUrl: undefined,
-      previousUrl: '/x',
-    });
+    const view = derivePagination(
+      { data: Array.from({ length: 5 }), totalCount: 35, nextCursor: null, previousCursor: 'p' },
+      2,
+      buildUrl
+    );
+    expect(view.previousUrl).toBe('/x');
+  });
+
+  it('counts the last page by its own number, since it may hold fewer items', () => {
+    const view = derivePagination(
+      { data: Array.from({ length: 5 }), totalCount: 95, nextCursor: null, previousCursor: 'p' },
+      4,
+      buildUrl
+    );
+    expect(view.pageCount).toBe(4);
+  });
+
+  it('counts at least one more page while a next cursor exists', () => {
+    const view = derivePagination(
+      { data: Array.from({ length: 30 }), totalCount: 10, nextCursor: 'n', previousCursor: 'p' },
+      5,
+      buildUrl
+    );
+    expect(view.pageCount).toBe(6);
   });
 });
 

@@ -108,7 +108,6 @@ The poem is the core content entity. It has these fields:
 - `verses`: one entry for each verse, in order
 - `verse_count`: the number of verses, so always the length of `verses`
 - `preview`: the first three parts, for previews
-- `keywords`
 
 A poem does **not** have its own era. Its era is its poet's era, and the database keeps a synchronized copy of it (see "Era" below).
 

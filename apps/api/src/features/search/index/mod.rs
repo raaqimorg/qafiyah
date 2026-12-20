@@ -552,7 +552,7 @@ impl Engine {
         is_exact: bool,
         eras: &[String],
         locale: Option<&str>,
-    ) -> Result<(Searcher, Vec<PoetIndexRow>), String> {
+    ) -> Result<(Searcher, Vec<(Score, DocAddress)>), String> {
         let searcher = self.poets.reader.searcher();
         let document_counts = self.poets.document_counts(&searcher);
         let builder = self.builder(
@@ -572,50 +572,50 @@ impl Engine {
         let found = searcher
             .search(clause.as_ref(), &CollectAll)
             .map_err(|error| error.to_string())?;
-        let rows = found
-            .into_iter()
-            .map(|(score, address)| {
-                let poet: StoredPoet = read_stored(&searcher, self.poets.fields.stored, address)?;
-                Ok(PoetIndexRow { score, poet })
-            })
-            .collect::<Result<Vec<_>, String>>()?;
-        Ok((searcher, rows))
+        Ok((searcher, found))
     }
 
     fn search_poets(
         &self,
         params: &PoetSearchParams,
     ) -> Result<SearchResults<Vec<PoetSearchResult>>, String> {
-        let (_, mut rows) = self.query_poet_rows(
+        let (searcher, found) = self.query_poet_rows(
             &params.query,
             params.is_exact,
             &params.eras,
             params.locale.as_deref(),
         )?;
+        let sort_keys = PoetSortKeys::of(&searcher, &found)?;
+        let mut rows = sort_keys.rows(found);
+        let total_count = capped_count(rows.len());
+        let end = page_end(params.offset, params.page_size);
         if params.query.is_empty() {
-            rows.sort_by_key(|row| std::cmp::Reverse(row.poet.id));
+            first_in_order(&mut rows, end, |a, b| b.id.cmp(&a.id));
         } else {
-            rows.sort_by(|a, b| {
+            first_in_order(&mut rows, end, |a, b| {
                 by_score(a.score, b.score)
-                    .then_with(|| b.poet.poem_count.cmp(&a.poet.poem_count))
-                    .then_with(|| a.poet.name_sort.cmp(&b.poet.name_sort))
-                    .then_with(|| a.poet.id.cmp(&b.poet.id))
+                    .then_with(|| b.poem_count.cmp(&a.poem_count))
+                    .then_with(|| a.name_sort.cmp(b.name_sort))
+                    .then_with(|| a.id.cmp(&b.id))
             });
         }
-        let total_count = capped_count(rows.len());
         let results = page(&rows, params.offset, params.page_size)
             .into_iter()
-            .map(|row| PoetSearchResult {
-                result_type: PoetResultType::Poet,
-                relevance: to_relevance(row.score),
-                name: row.poet.name,
-                slug: row.poet.slug,
-                era: Term {
-                    name: row.poet.era_name,
-                    slug: row.poet.era_slug,
-                },
+            .map(|row| {
+                let poet: StoredPoet =
+                    read_stored(&searcher, self.poets.fields.stored, row.address)?;
+                Ok(PoetSearchResult {
+                    result_type: PoetResultType::Poet,
+                    relevance: to_relevance(row.score),
+                    name: poet.name,
+                    slug: poet.slug,
+                    era: Term {
+                        name: poet.era_name,
+                        slug: poet.era_slug,
+                    },
+                })
             })
-            .collect();
+            .collect::<Result<Vec<_>, String>>()?;
         Ok(SearchResults {
             results,
             total_count,
@@ -626,22 +626,18 @@ impl Engine {
         &self,
         params: &PoetListParams,
     ) -> Result<SearchResults<Page<PoetSummary, PoetCursorKey>>, String> {
-        let (_, mut rows) =
+        let (searcher, found) =
             self.query_poet_rows(&params.query, false, &params.eras, params.locale.as_deref())?;
-        rows.retain(|row| row.poet.poem_count > 0);
+        let sort_keys = PoetSortKeys::of(&searcher, &found)?;
+        let mut rows = sort_keys.rows(found);
+        rows.retain(|row| row.poem_count > 0);
         let total_count = u32::try_from(rows.len()).unwrap_or(u32::MAX);
         let has_text = !params.query.is_empty();
         let before = params
             .cursor
             .as_ref()
             .is_some_and(pagination::Cursor::is_before);
-        let position = |row: &PoetIndexRow| PoetCursorKey {
-            score: has_text.then(|| to_relevance(row.score)),
-            poem_count: row.poet.poem_count,
-            name_sort: row.poet.name_sort.clone(),
-            id: i32::try_from(row.poet.id).unwrap_or(i32::MAX),
-        };
-        let order = |a: &PoetCursorKey, b: &PoetCursorKey| {
+        let order = |a: &PoetPosition<'_>, b: &PoetPosition<'_>| {
             let larger = |x: Ordering| if before { x } else { x.reverse() };
             let smaller = |x: Ordering| if before { x.reverse() } else { x };
             let score = match (a.score, b.score) {
@@ -650,31 +646,35 @@ impl Engine {
             };
             score
                 .then_with(|| larger(a.poem_count.cmp(&b.poem_count)))
-                .then_with(|| smaller(a.name_sort.cmp(&b.name_sort)))
+                .then_with(|| smaller(a.name_sort.cmp(b.name_sort)))
                 .then_with(|| smaller(a.id.cmp(&b.id)))
         };
-        let mut positioned: Vec<(PoetCursorKey, PoetSummary)> = rows
+        let mut positioned: Vec<(PoetPosition<'_>, DocAddress)> = rows
             .iter()
-            .map(|row| {
-                (
-                    position(row),
-                    PoetSummary {
-                        name: row.poet.name.clone(),
-                        slug: row.poet.slug.clone(),
-                        poem_count: row.poet.poem_count,
-                    },
-                )
-            })
+            .map(|row| (row.position(has_text), row.address))
             .collect();
-        positioned.sort_by(|a, b| order(&a.0, &b.0));
         if let Some(cursor) = &params.cursor {
-            let after = cursor.key();
-            positioned.retain(|(key, _)| order(key, after) == Ordering::Greater);
+            let after = PoetPosition::of_key(cursor.key());
+            positioned.retain(|(position, _)| order(position, &after) == Ordering::Greater);
         }
         let limit = usize::try_from(params.page_size.saturating_add(1)).unwrap_or(usize::MAX);
-        positioned.truncate(limit);
+        first_in_order(&mut positioned, limit, |a, b| order(&a.0, &b.0));
+        let summaries = positioned
+            .into_iter()
+            .map(|(position, address)| {
+                let poet: StoredPoet = read_stored(&searcher, self.poets.fields.stored, address)?;
+                Ok((
+                    position.to_key(),
+                    PoetSummary {
+                        name: poet.name,
+                        slug: poet.slug,
+                        poem_count: position.poem_count,
+                    },
+                ))
+            })
+            .collect::<Result<Vec<_>, String>>()?;
         let page = pagination::build_page(
-            positioned,
+            summaries,
             params.cursor.as_ref(),
             params.page_size,
             |(position, _)| position.clone(),
@@ -686,10 +686,129 @@ impl Engine {
     }
 }
 
+struct PoetSortKeys {
+    ids: FastColumn,
+    poem_counts: FastColumn,
+    name_sorts: Vec<SegmentNameSorts>,
+}
+
+#[derive(Default)]
+struct SegmentNameSorts {
+    ordinals: Option<tantivy::columnar::Column<u64>>,
+    found_ordinals: Vec<u64>,
+    names: Vec<String>,
+}
+
+impl PoetSortKeys {
+    fn of(searcher: &Searcher, found: &[(Score, DocAddress)]) -> Result<Self, String> {
+        let mut name_sorts = Vec::new();
+        for (segment, reader) in searcher.segment_readers().iter().enumerate() {
+            let Some(column) = reader
+                .fast_fields()
+                .str(fast_fields::NAME_SORT)
+                .map_err(|error| error.to_string())?
+            else {
+                name_sorts.push(SegmentNameSorts::default());
+                continue;
+            };
+            let (dictionary, ordinals) = column.into_parts();
+            let mut found_ordinals: Vec<u64> = found
+                .iter()
+                .filter(|(_, address)| usize::try_from(address.segment_ord) == Ok(segment))
+                .filter_map(|(_, address)| ordinals.first(address.doc_id))
+                .collect();
+            found_ordinals.sort_unstable();
+            found_ordinals.dedup();
+            let mut names = Vec::with_capacity(found_ordinals.len());
+            dictionary
+                .sorted_ords_to_term_cb(&found_ordinals, |term| {
+                    names.push(String::from_utf8_lossy(term).into_owned());
+                })
+                .map_err(|error| error.to_string())?;
+            name_sorts.push(SegmentNameSorts {
+                ordinals: Some(ordinals),
+                found_ordinals,
+                names,
+            });
+        }
+        Ok(Self {
+            ids: FastColumn::of(searcher, fast_fields::ID),
+            poem_counts: FastColumn::of(searcher, fast_fields::POEM_COUNT),
+            name_sorts,
+        })
+    }
+
+    fn name_sort(&self, address: DocAddress) -> &str {
+        usize::try_from(address.segment_ord)
+            .ok()
+            .and_then(|segment| self.name_sorts.get(segment))
+            .and_then(|segment| {
+                let ordinal = segment.ordinals.as_ref()?.first(address.doc_id)?;
+                let at = segment.found_ordinals.binary_search(&ordinal).ok()?;
+                segment.names.get(at)
+            })
+            .map_or("", String::as_str)
+    }
+
+    fn rows(&self, found: Vec<(Score, DocAddress)>) -> Vec<PoetIndexRow<'_>> {
+        found
+            .into_iter()
+            .map(|(score, address)| PoetIndexRow {
+                score,
+                address,
+                id: self.ids.at(address),
+                poem_count: self.poem_counts.at(address),
+                name_sort: self.name_sort(address),
+            })
+            .collect()
+    }
+}
+
 #[derive(Clone)]
-struct PoetIndexRow {
+struct PoetIndexRow<'a> {
     score: Score,
-    poet: StoredPoet,
+    address: DocAddress,
+    id: i64,
+    poem_count: i64,
+    name_sort: &'a str,
+}
+
+impl<'a> PoetIndexRow<'a> {
+    fn position(&self, has_text: bool) -> PoetPosition<'a> {
+        PoetPosition {
+            score: has_text.then(|| to_relevance(self.score)),
+            poem_count: self.poem_count,
+            name_sort: self.name_sort,
+            id: i32::try_from(self.id).unwrap_or(i32::MAX),
+        }
+    }
+}
+
+struct PoetPosition<'a> {
+    score: Option<f64>,
+    poem_count: i64,
+    name_sort: &'a str,
+    id: i32,
+}
+
+impl<'a> PoetPosition<'a> {
+    fn of_key(key: &'a PoetCursorKey) -> Self {
+        Self {
+            score: key.score,
+            poem_count: key.poem_count,
+            name_sort: &key.name_sort,
+            id: key.id,
+        }
+    }
+
+    fn to_key(&self) -> PoetCursorKey {
+        PoetCursorKey {
+            score: self.score,
+            poem_count: self.poem_count,
+            name_sort: self.name_sort.to_owned(),
+            id: self.id,
+        }
+    }
 }
 
 #[async_trait]

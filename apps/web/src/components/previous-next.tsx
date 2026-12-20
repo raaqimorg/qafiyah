@@ -17,6 +17,7 @@ type Props = {
   readonly label: string;
   readonly previous: Side;
   readonly next: Side;
+  readonly center?: React.ReactNode;
   readonly onLinkClick?: ((event: React.MouseEvent<HTMLAnchorElement>) => void) | undefined;
   readonly className?: string | undefined;
 };
@@ -72,7 +73,7 @@ function PreviousNextSide({
   );
 }
 
-export function PreviousNext({ label, previous, next, onLinkClick, className }: Props) {
+export function PreviousNext({ label, previous, next, center, onLinkClick, className }: Props) {
   if (previous.href === undefined && next.href === undefined) return null;
   const titled = [previous, next].some(
     (side) => side.title !== undefined || side.emptyTitle !== undefined
@@ -88,6 +89,7 @@ export function PreviousNext({ label, previous, next, onLinkClick, className }: 
       )}
     >
       <PreviousNextSide side={previous} rel="prev" titled={titled} onLinkClick={onLinkClick} />
+      {center}
       <PreviousNextSide side={next} rel="next" titled={titled} onLinkClick={onLinkClick} />
     </nav>
   );
@@ -96,18 +98,26 @@ export function PreviousNext({ label, previous, next, onLinkClick, className }: 
 export function Pagination({
   nextUrl,
   previousUrl,
+  pageNumber,
+  pageCount,
   onLinkClick,
   locale,
 }: PaginationView & {
   readonly onLinkClick?: Props['onLinkClick'];
   readonly locale?: Locale | undefined;
 }) {
-  const { layout } = useMessages(locale);
+  const messages = useMessages(locale);
+  const { layout } = messages;
   return (
     <PreviousNext
       label={layout.pagination}
       previous={{ href: previousUrl, label: layout.previousPage }}
       next={{ href: nextUrl, label: layout.nextPage }}
+      center={
+        <span aria-current="page" className="text-text-subtle tabular-nums">
+          {layout.pageOf(messages.number(pageNumber), messages.number(pageCount))}
+        </span>
+      }
       onLinkClick={onLinkClick}
     />
   );
