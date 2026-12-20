@@ -15,7 +15,6 @@ use crate::http::pagination::{self, Cursor, Page};
 #[async_trait]
 pub trait FeelingRepository: Send + Sync {
     async fn list(&self) -> Result<Vec<FeelingRow>, StoreError>;
-    async fn count_verses_by_branch(&self) -> Result<Vec<(i32, i32)>, StoreError>;
     async fn list_verses(
         &self,
         feeling_id: i32,
@@ -34,7 +33,16 @@ impl PgFeelingRepository {
     }
 }
 
-type FeelingRowTuple = (i32, Option<i32>, String, String, Option<String>, i32);
+type FeelingRowTuple = (
+    i32,
+    Option<i32>,
+    String,
+    String,
+    Option<String>,
+    i32,
+    Option<i32>,
+    Option<i64>,
+);
 
 type FeelingVerseRow = (
     String,
@@ -95,7 +103,8 @@ fn feeling_verse_from_row(
 impl FeelingRepository for PgFeelingRepository {
     async fn list(&self) -> Result<Vec<FeelingRow>, StoreError> {
         let mut conn = self.pool.get().await?;
-        Ok(feelings::table
+        feelings::table
+            .left_join(feeling_stats::table.on(feeling_stats::id.eq(feelings::id)))
             .select((
                 feelings::id,
                 feelings::parent_id,
@@ -103,32 +112,29 @@ impl FeelingRepository for PgFeelingRepository {
                 feelings::name,
                 feelings::wheel_name,
                 feelings::sort_order,
+                feeling_stats::id.nullable(),
+                feeling_stats::verse_count.nullable(),
             ))
             .order(feelings::id.asc())
             .load::<FeelingRowTuple>(&mut conn)
             .await?
             .into_iter()
             .map(
-                |(id, parent_id, slug, name, wheel_name, sort_order)| FeelingRow {
-                    id,
-                    parent_id,
-                    slug,
-                    name,
-                    wheel_name,
-                    sort_order,
+                |(id, parent_id, slug, name, wheel_name, sort_order, stats_id, verse_count)| {
+                    Ok(FeelingRow {
+                        id,
+                        parent_id,
+                        slug,
+                        name,
+                        wheel_name,
+                        sort_order,
+                        verse_count: match stats_id {
+                            Some(_) => to_i32(require_value(verse_count)?)?,
+                            None => 0,
+                        },
+                    })
                 },
             )
-            .collect())
-    }
-
-    async fn count_verses_by_branch(&self) -> Result<Vec<(i32, i32)>, StoreError> {
-        let mut conn = self.pool.get().await?;
-        feeling_stats::table
-            .select((feeling_stats::id, feeling_stats::verse_count))
-            .load::<(i32, Option<i64>)>(&mut conn)
-            .await?
-            .into_iter()
-            .map(|(id, count)| Ok((id, to_i32(require_value(count)?)?)))
             .collect()
     }
 

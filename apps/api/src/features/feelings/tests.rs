@@ -25,6 +25,7 @@ fn row(id: i32, parent_id: Option<i32>, slug: &str) -> FeelingRow {
         name: format!("ال{slug}"),
         wheel_name: Some(slug.to_uppercase()),
         sort_order: id,
+        verse_count: 0,
     }
 }
 
@@ -56,20 +57,21 @@ fn verse(feeling: &str) -> FeelingVerse {
 #[async_trait]
 impl FeelingRepository for FakeFeelingRepository {
     async fn list(&self) -> Result<Vec<FeelingRow>, StoreError> {
-        Ok(vec![
+        let counts = if self.with_verses {
+            [3, 2, 1, 0]
+        } else {
+            [0; 4]
+        };
+        Ok([
             row(1, None, "sad"),
             row(2, Some(1), "lonely"),
             row(3, None, "happy"),
             row(4, Some(3), "free"),
-        ])
-    }
-
-    async fn count_verses_by_branch(&self) -> Result<Vec<(i32, i32)>, StoreError> {
-        Ok(if self.with_verses {
-            vec![(1, 3), (2, 2), (3, 1), (4, 0)]
-        } else {
-            Vec::new()
-        })
+        ]
+        .into_iter()
+        .zip(counts)
+        .map(|(row, verse_count)| FeelingRow { verse_count, ..row })
+        .collect())
     }
 
     async fn list_verses(
