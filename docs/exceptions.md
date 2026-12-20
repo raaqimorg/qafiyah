@@ -221,7 +221,7 @@ These departures are not approved yet. A full scan found them on 2026-09-24. The
 ### Outbound links go through the API's `/v1/go/*` redirector
 
 - **What:** About page and footer links point to `api.qafiyah.com/v1/go/{x,github,telegram,raaqim}`, while the same destinations exist as web constants for JSON-LD `sameAs`.
-- **Where:** `apps/web/src/lib/urls.ts`, `apps/web/src/pages/about.astro`, `apps/web/src/components/layout/footer.tsx`, `config.ts`, `apps/api/src/features/short_links/handlers.rs`, `apps/api/src/lib.rs`
+- **Where:** `apps/web/src/lib/urls.ts`, `apps/web/src/pages/about.astro`, `apps/web/src/components/layout/footer.astro`, `config.ts`, `apps/api/src/features/short_links/handlers.rs`, `apps/api/src/lib.rs`
 - **Why it's unusual:** each click is a round trip through the data API, and counts against the visitor's anonymous request limit. So a spent request limit gives a 429, not a redirect. There are also two sources of truth for the URLs.
 - **Normal approach:** link to the external URL directly from one web constant.
 - **Status:** Needs review
@@ -264,14 +264,6 @@ These departures are not approved yet. A full scan found them on 2026-09-24. The
 - **Where:** `apps/api/src/features/poets/handlers.rs`, `apps/api/src/features/search/index/poets.rs`, `apps/api/src/features/poets/repository.rs`, `apps/api/generated/openapi/openapi.json`
 - **Why it's unusual:** the two reads can disagree on counts until a reindex. The contract also shows the same `poemCount` as `int64` in `PoetSummary`, and as `int32` in `Poet`.
 - **Normal approach:** one source per resource, or at least one type for the shared field.
-- **Status:** Needs review
-
-### The footer is one React island
-
-- **What:** `<Footer client:idle />` hydrates the whole footer, static links included, only to host `RandomPoemButton`, the theme menu, and the links menu. The links menu renders its content in place and always mounted (Radix `forceMount`), hidden by CSS while closed, so every link stays in the server HTML.
-- **Where:** `apps/web/src/layouts/layout.astro`, `apps/web/src/components/layout/footer.tsx`
-- **Why it's unusual:** static markup ships as JavaScript on every page. Because the footer wraps itself in `IslandErrorBoundary fallback={null}`, a crash in the button removes the entire footer.
-- **Normal approach:** a `footer.astro` with one small island.
 - **Status:** Needs review
 
 ### Poem result cards navigate with JavaScript
@@ -626,7 +618,7 @@ Paths are relative to `apps/web/src/` unless they start at the repo root.
 ### The footer leaves room for X's toolbar only inside X's in-app browser
 
 - **What:** `in-app-browser-init.astro` sets `data-in-app-browser="x"` on `<html>`, before the first paint, when the user agent contains `Twitter for iPhone`. The footer then adds 56px of bottom padding (`in-data-[in-app-browser=x]:pb-14`). Every other browser gets the plain footer.
-- **Where:** `components/layout/in-app-browser-init.astro`, `lib/browser/in-app-browser.ts`, `components/layout/footer.tsx`
+- **Where:** `components/layout/in-app-browser-init.astro`, `lib/browser/in-app-browser.ts`, `components/layout/footer.astro`
 - **Why:** X's in-app browser on iPhone floats its toolbar over the bottom 64pt of the page, and it does not report the toolbar through `env(safe-area-inset-bottom)`. So the toolbar covers the footer links, and no browser API tells the page. Pages are cached by path, so the server cannot vary the HTML by user agent.
   - X's in-app browser on Android (`TwitterAndroid`) is left out until someone checks whether its toolbar covers the page.
 - **Normal approach:** pad the footer with `env(safe-area-inset-bottom)`, or give every browser the same padding.
@@ -791,7 +783,7 @@ Paths are relative to `apps/web/src/` unless they start at the repo root.
 ### The analytics consent banner is our own, and only EU, UK, and Swiss visitors see it
 
 - **What:** a small React island asks for analytics cookies with two equal buttons, Allow and Don't allow. It saves the choice in `localStorage` and sends it to Google Analytics with a Consent Mode `update`. It opens only when `/api/consent` answers `required: true`, which it does for a `CF-IPCountry` in the EU, the UK, Iceland, Liechtenstein, Norway, or Switzerland. "Cookie settings" in the More menu opens it again anywhere. The head sets Consent Mode defaults first: analytics denied for those countries and granted elsewhere, ads denied everywhere.
-- **Where:** `components/layout/consent-banner.tsx`, `components/layout/google-analytics.astro`, `lib/analytics/consent.ts`, `lib/analytics/consent-choice.ts`, `pages/api/consent.ts`, `components/layout/footer.tsx`, the `/api/consent` entries in `nginx.conf`
+- **Where:** `components/layout/consent-banner.tsx`, `components/layout/google-analytics.astro`, `lib/analytics/consent.ts`, `lib/analytics/consent-choice.ts`, `pages/api/consent.ts`, `components/layout/footer.astro`, the `/api/consent` entries in `nginx.conf`
 - **Why:** pages are cached at Cloudflare and nginx for up to a day, so the server cannot render the banner by country. A consent platform would bring its own look, and would need overrides for the theme, Arabic, and right-to-left. Most readers are in Arab countries and are measured with no banner.
 - **Normal approach:** a consent platform (such as vanilla-cookieconsent, or a Google-certified CMP), shown to every visitor or placed by the server from the visitor's country.
 - **Date:** 2026-12-17
