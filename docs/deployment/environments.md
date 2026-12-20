@@ -136,7 +136,7 @@ The key is server-only: the renderer reads it, and it never reaches the browser.
 
 ### Cursor secret
 
-`CURSOR_SECRET` (secret, `openssl rand -hex 32`) signs the page number inside each list cursor, so a client cannot claim a false page number. A cursor without a valid signature still opens its page, but with `pageNumber` null. A new value only makes the cursors already handed out lose their page numbers. In production, the API refuses to start without it.
+`CURSOR_SECRET` (secret, `openssl rand -hex 32`) signs the page number inside each list cursor, together with the list and its filters, so a client cannot claim a false page number or carry one to another list. A cursor without a valid signature still opens its page, but with `pageNumber` null. A new value only makes the cursors already handed out lose their page numbers. In production, the API refuses to start without it.
 
 ### The anonymous limit
 

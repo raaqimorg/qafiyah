@@ -4,7 +4,7 @@ use axum::response::{IntoResponse, Response};
 use serde::Serialize;
 use utoipa::ToSchema;
 
-use crate::http::pagination::{self, CursorKey, Page};
+use crate::http::pagination::{self, CursorKey, ListScope, Page};
 
 #[derive(Serialize, ToSchema)]
 #[serde(rename_all = "camelCase")]
@@ -32,6 +32,7 @@ impl<T> PageResponse<T> {
     pub fn new<U, K: CursorKey>(
         page: Page<U, K>,
         page_number: Option<u32>,
+        scope: &ListScope,
         total_count: u32,
         item: impl FnMut(U) -> T,
     ) -> Self {
@@ -43,10 +44,10 @@ impl<T> PageResponse<T> {
             page_number,
             next_cursor: page
                 .next_cursor
-                .map(|cursor| pagination::encode_page_cursor(cursor, next_number)),
+                .map(|cursor| pagination::encode_page_cursor(cursor, next_number, scope)),
             previous_cursor: page
                 .previous_cursor
-                .map(|cursor| pagination::encode_page_cursor(cursor, previous_number)),
+                .map(|cursor| pagination::encode_page_cursor(cursor, previous_number, scope)),
         }
     }
 }
