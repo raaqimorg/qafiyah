@@ -132,6 +132,7 @@ const colorSchemes: readonly { readonly value: ColorScheme; readonly name: strin
 
   if (trigger && menu && arrowElement && cookieSettings) {
     let stopUpdates: (() => void) | undefined;
+    let isOpen = false;
     let interactedOutside = false;
     let hadFocus = false;
 
@@ -170,6 +171,7 @@ const colorSchemes: readonly { readonly value: ColorScheme; readonly name: strin
     menu.addEventListener('beforetoggle', (event) => {
       if (event.newState === 'open') {
         interactedOutside = false;
+        menu.style.visibility = 'hidden';
         const scheme = getSettings().colorScheme;
         for (const input of menu.querySelectorAll<HTMLInputElement>('input[name="color-scheme"]')) {
           input.checked = input.value === scheme;
@@ -181,7 +183,7 @@ const colorSchemes: readonly { readonly value: ColorScheme; readonly name: strin
     });
 
     menu.addEventListener('toggle', (event) => {
-      const isOpen = event.newState === 'open';
+      isOpen = event.newState === 'open';
       trigger.setAttribute('aria-expanded', String(isOpen));
       if (isOpen) {
         stopUpdates = autoUpdate(trigger, menu, () => {
@@ -206,7 +208,7 @@ const colorSchemes: readonly { readonly value: ColorScheme; readonly name: strin
 
     document.addEventListener('focusin', (event) => {
       const target = event.target;
-      if (!menu.matches(':popover-open') || !(target instanceof Node)) return;
+      if (!isOpen || !(target instanceof Node)) return;
       if (menu.contains(target) || trigger.contains(target)) return;
       interactedOutside = true;
       menu.hidePopover();

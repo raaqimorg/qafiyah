@@ -124,9 +124,9 @@ const MENU_LINK = cn(textLinkVariants({ variant: 'menu' }), 'py-2.5 wrap-anywher
     toggle.addEventListener('click', () =>
       setOpen(toggle.getAttribute('aria-expanded') !== 'true')
     );
-    for (const link of menu.querySelectorAll('a')) {
-      link.addEventListener('click', () => setOpen(false));
-    }
+    window.addEventListener('pagehide', () => {
+      if (!menu.hidden) setOpen(false);
+    });
     document.addEventListener('keydown', (event) => {
       if (event.key !== 'Escape' || menu.hidden) return;
       setOpen(false);

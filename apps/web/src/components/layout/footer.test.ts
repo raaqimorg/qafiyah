@@ -108,4 +108,12 @@ describe('Footer', () => {
   it('returns focus to the button when the menu closes from inside, and not after a click elsewhere', () => {
     expect(source).toContain('if (hadFocus && !interactedOutside) trigger.focus();');
   });
+
+  it('hides the menu until its first placement, so it never paints at the corner of the screen', () => {
+    expect(source).toMatch(/newState === 'open'[\s\S]*menu\.style\.visibility = 'hidden'/);
+  });
+
+  it('tracks the open state from the toggle event, since :popover-open throws in browsers without popovers', () => {
+    expect(source).not.toContain(':popover-open');
+  });
 });

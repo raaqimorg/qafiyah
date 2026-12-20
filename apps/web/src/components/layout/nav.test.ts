@@ -179,6 +179,12 @@ describe('Nav', () => {
     expect(source).toContain('element.inert = isOpen');
   });
 
+  it('keeps the mobile menu open while a menu link loads its page, and closes it as the page leaves', () => {
+    const source = readFileSync(fileURLToPath(new URL('./nav.astro', import.meta.url)), 'utf8');
+    expect(source).not.toMatch(/addEventListener\('click', \(\) => setOpen\(false\)\)/);
+    expect(source).toMatch(/addEventListener\('pagehide'[\s\S]*setOpen\(false\)/);
+  });
+
   it('lets a phone menu link break inside a long word', async () => {
     const html = await renderNav('/');
     const link = /<a[^>]*class="([^"]*)"[^>]*>[^<]*<\/a>\s*<\/li>\s*<\/ul>/.exec(
