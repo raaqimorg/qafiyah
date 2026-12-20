@@ -271,9 +271,20 @@ fn is_long_vowel_candidate(slots: &[Slot], index: usize) -> bool {
     match slot.letter.base {
         'ا' => index > 0 && slot.role == Role::Normal,
         'ى' => is_last && slot.letter.marks.vowel.is_none(),
-        'و' | 'ي' => index > 0 && is_bare(&slot.letter),
+        'و' | 'ي' => index > 0 && is_bare(&slot.letter) && !precedes_long_alif(slots, index),
         _ => false,
     }
+}
+
+fn precedes_long_alif(slots: &[Slot], index: usize) -> bool {
+    let next_index = index.saturating_add(1);
+    slots.get(next_index).is_some_and(|next| {
+        let next_is_last = next_index.saturating_add(1) == slots.len();
+        let silent_plural_alif =
+            next_is_last && slots.get(index).is_some_and(|slot| slot.letter.base == 'و');
+        (next.letter.base == 'ا' && next.role == Role::Normal && !silent_plural_alif)
+            || (next.letter.base == 'ى' && next_is_last && next.letter.marks.vowel.is_none())
+    })
 }
 
 fn is_moving(letter: &Letter) -> bool {
@@ -292,7 +303,10 @@ fn consonant_choices(slots: &[Slot], index: usize) -> Vec<Choice> {
             && letter.base == 'ه'
             && !letter.marks.tanween
             && matches!(letter.marks.vowel, Some(Vowel::Damma | Vowel::Kasra))
-            && previous.is_some_and(|before| is_moving(&before.letter));
+            && previous.is_some_and(|before| {
+                is_moving(&before.letter)
+                    || (index == 1 && is_bare(&before.letter) && before.role == Role::Normal)
+            });
         let plural_mim = is_last
             && letter.base == 'م'
             && previous.is_some_and(|before| matches!(before.letter.base, 'ه' | 'ك' | 'ت'));
@@ -612,6 +626,31 @@ mod tests {
         let all = scansions("لَهُمْ دَارٌ");
         assert!(all.contains(&"1101010".to_string()));
         assert!(all.contains(&"11101010".to_string()));
+    }
+
+    #[test]
+    fn an_unmarked_waw_before_a_long_alif_is_a_moving_consonant() {
+        assert_eq!(only_scansion("فَوارِسَ"), "110110");
+    }
+
+    #[test]
+    fn an_unmarked_ya_before_a_long_alif_is_a_moving_consonant() {
+        assert_eq!(only_scansion("زِيادِ"), "11010");
+    }
+
+    #[test]
+    fn an_unmarked_waw_before_a_final_alif_maqsura_is_a_moving_consonant() {
+        assert_eq!(only_scansion("سِوى قِ"), "11010");
+    }
+
+    #[test]
+    fn a_pronoun_ha_after_an_unmarked_first_letter_may_lengthen() {
+        assert!(scansions("لهُ عِناجٌ").contains(&"11011010".to_string()));
+    }
+
+    #[test]
+    fn a_hamzat_al_wasl_after_fa_before_a_still_sad_is_silent() {
+        assert_eq!(only_scansion("فَاصْلَياها"), "1011010");
     }
 
     #[test]

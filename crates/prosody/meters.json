@@ -17,7 +17,12 @@
     "manhukalmutadarik": "almutadarak",
     "alkhabab": "almutadarak"
   },
-  "prefer_on_tie": [{ "winner": "alrajz", "over": ["alkamil"] }],
+  "prefer_on_tie": [
+    {
+      "winner": "alrajz",
+      "over": ["alkamil"]
+    }
+  ],
   "feet": {
     "faulun": {
       "name": "فعولن",
@@ -31,11 +36,20 @@
     },
     "mafailun": {
       "name": "مفاعيلن",
-      "variations": { "salim": "1101010", "qabd": "110110", "kaff": "110101", "hadhf": "11010" }
+      "variations": {
+        "salim": "1101010",
+        "qabd": "110110",
+        "kaff": "110101",
+        "hadhf": "11010"
+      }
     },
     "failun": {
       "name": "فاعلن",
-      "variations": { "salim": "10110", "khabn": "1110", "qat": "1010" }
+      "variations": {
+        "salim": "10110",
+        "khabn": "1110",
+        "qat": "1010"
+      }
     },
     "mustafilun": {
       "name": "مستفعلن",
@@ -44,14 +58,18 @@
         "khabn": "110110",
         "tayy": "101110",
         "khabl": "11110",
-        "qat": "10100",
-        "khabn_qat": "1100",
+        "qat": "101010",
+        "khabn_qat": "11010",
         "tayy_qat": "10110"
       }
     },
     "mustafi_lun": {
       "name": "مستفع لن",
-      "variations": { "salim": "1010110", "khabn": "110110", "kaff": "101011" }
+      "variations": {
+        "salim": "1010110",
+        "khabn": "110110",
+        "kaff": "101011"
+      }
     },
     "failatun": {
       "name": "فاعلاتن",
@@ -67,7 +85,12 @@
         "batr": "1010"
       }
     },
-    "fa_i_latun": { "name": "فاع لاتن", "variations": { "salim": "1011010" } },
+    "fa_i_latun": {
+      "name": "فاع لاتن",
+      "variations": {
+        "salim": "1011010"
+      }
+    },
     "mutafailun": {
       "name": "متفاعلن",
       "variations": {
@@ -75,8 +98,8 @@
         "idmar": "1010110",
         "waqs": "110110",
         "khazl": "101110",
-        "qat": "11100",
-        "idmar_qat": "10100",
+        "qat": "111010",
+        "idmar_qat": "101010",
         "hadhadh": "111",
         "idmar_hadhadh": "101"
       }
@@ -111,16 +134,66 @@
         {
           "shape": "full",
           "first": [
-            { "foot": "faulun", "variations": { "salim": 0, "qabd": 0 } },
-            { "foot": "mafailun", "variations": { "salim": 0, "kaff": 1, "qabd": 2 } },
-            { "foot": "faulun", "variations": { "salim": 0, "qabd": 0 } },
-            { "foot": "mafailun", "variations": { "qabd": 0 } }
+            {
+              "foot": "faulun",
+              "variations": {
+                "salim": 0,
+                "qabd": 0
+              }
+            },
+            {
+              "foot": "mafailun",
+              "variations": {
+                "salim": 0,
+                "kaff": 1,
+                "qabd": 2
+              }
+            },
+            {
+              "foot": "faulun",
+              "variations": {
+                "salim": 0,
+                "qabd": 0
+              }
+            },
+            {
+              "foot": "mafailun",
+              "variations": {
+                "qabd": 0
+              }
+            }
           ],
           "second": [
-            { "foot": "faulun", "variations": { "salim": 0, "qabd": 0 } },
-            { "foot": "mafailun", "variations": { "salim": 0, "kaff": 1, "qabd": 2 } },
-            { "foot": "faulun", "variations": { "salim": 0, "qabd": 0 } },
-            { "foot": "mafailun", "variations": { "salim": 0, "qabd": 0, "hadhf": 0 } }
+            {
+              "foot": "faulun",
+              "variations": {
+                "salim": 0,
+                "qabd": 0
+              }
+            },
+            {
+              "foot": "mafailun",
+              "variations": {
+                "salim": 0,
+                "kaff": 1,
+                "qabd": 2
+              }
+            },
+            {
+              "foot": "faulun",
+              "variations": {
+                "salim": 0,
+                "qabd": 0
+              }
+            },
+            {
+              "foot": "mafailun",
+              "variations": {
+                "salim": 0,
+                "qabd": 0,
+                "hadhf": 0
+              }
+            }
           ]
         }
       ]
@@ -131,16 +204,45 @@
         {
           "shape": "full",
           "first": [
-            { "foot": "failatun", "variations": { "salim": 0, "khabn": 0 } },
-            { "foot": "failun", "variations": { "salim": 0, "khabn": 0 } },
             {
               "foot": "failatun",
-              "variations": { "salim": 0, "khabn": 0, "hadhf": 0, "khabn_hadhf": 0 }
+              "variations": {
+                "salim": 0,
+                "khabn": 0
+              }
+            },
+            {
+              "foot": "failun",
+              "variations": {
+                "salim": 0,
+                "khabn": 0
+              }
+            },
+            {
+              "foot": "failatun",
+              "variations": {
+                "salim": 0,
+                "khabn": 0,
+                "hadhf": 0,
+                "khabn_hadhf": 0
+              }
             }
           ],
           "second": [
-            { "foot": "failatun", "variations": { "salim": 0, "khabn": 0 } },
-            { "foot": "failun", "variations": { "salim": 0, "khabn": 0 } },
+            {
+              "foot": "failatun",
+              "variations": {
+                "salim": 0,
+                "khabn": 0
+              }
+            },
+            {
+              "foot": "failun",
+              "variations": {
+                "salim": 0,
+                "khabn": 0
+              }
+            },
             {
               "foot": "failatun",
               "variations": {
@@ -162,16 +264,69 @@
         {
           "shape": "full",
           "first": [
-            { "foot": "mustafilun", "variations": { "salim": 0, "khabn": 0, "tayy": 1 } },
-            { "foot": "failun", "variations": { "salim": 0, "khabn": 0 } },
-            { "foot": "mustafilun", "variations": { "salim": 0, "khabn": 0, "tayy": 1 } },
-            { "foot": "failun", "variations": { "khabn": 0, "salim": 1 } }
+            {
+              "foot": "mustafilun",
+              "variations": {
+                "salim": 0,
+                "khabn": 0,
+                "tayy": 1
+              }
+            },
+            {
+              "foot": "failun",
+              "variations": {
+                "salim": 0,
+                "khabn": 0
+              }
+            },
+            {
+              "foot": "mustafilun",
+              "variations": {
+                "salim": 0,
+                "khabn": 0,
+                "tayy": 1
+              }
+            },
+            {
+              "foot": "failun",
+              "variations": {
+                "khabn": 0,
+                "salim": 1
+              }
+            }
           ],
           "second": [
-            { "foot": "mustafilun", "variations": { "salim": 0, "khabn": 0, "tayy": 1 } },
-            { "foot": "failun", "variations": { "salim": 0, "khabn": 0 } },
-            { "foot": "mustafilun", "variations": { "salim": 0, "khabn": 0, "tayy": 1 } },
-            { "foot": "failun", "variations": { "khabn": 0, "qat": 0, "salim": 1 } }
+            {
+              "foot": "mustafilun",
+              "variations": {
+                "salim": 0,
+                "khabn": 0,
+                "tayy": 1
+              }
+            },
+            {
+              "foot": "failun",
+              "variations": {
+                "salim": 0,
+                "khabn": 0
+              }
+            },
+            {
+              "foot": "mustafilun",
+              "variations": {
+                "salim": 0,
+                "khabn": 0,
+                "tayy": 1
+              }
+            },
+            {
+              "foot": "failun",
+              "variations": {
+                "khabn": 0,
+                "qat": 0,
+                "salim": 1
+              }
+            }
           ]
         }
       ]
@@ -182,14 +337,48 @@
         {
           "shape": "full",
           "first": [
-            { "foot": "mufaalatun", "variations": { "salim": 0, "asb": 0 } },
-            { "foot": "mufaalatun", "variations": { "salim": 0, "asb": 0 } },
-            { "foot": "mufaalatun", "variations": { "qatf": 0 } }
+            {
+              "foot": "mufaalatun",
+              "variations": {
+                "salim": 0,
+                "asb": 0
+              }
+            },
+            {
+              "foot": "mufaalatun",
+              "variations": {
+                "salim": 0,
+                "asb": 0
+              }
+            },
+            {
+              "foot": "mufaalatun",
+              "variations": {
+                "qatf": 0
+              }
+            }
           ],
           "second": [
-            { "foot": "mufaalatun", "variations": { "salim": 0, "asb": 0 } },
-            { "foot": "mufaalatun", "variations": { "salim": 0, "asb": 0 } },
-            { "foot": "mufaalatun", "variations": { "qatf": 0 } }
+            {
+              "foot": "mufaalatun",
+              "variations": {
+                "salim": 0,
+                "asb": 0
+              }
+            },
+            {
+              "foot": "mufaalatun",
+              "variations": {
+                "salim": 0,
+                "asb": 0
+              }
+            },
+            {
+              "foot": "mufaalatun",
+              "variations": {
+                "qatf": 0
+              }
+            }
           ]
         }
       ]
@@ -202,26 +391,57 @@
           "first": [
             {
               "foot": "mutafailun",
-              "variations": { "salim": 0, "idmar": 0, "waqs": 2, "khazl": 2 }
+              "variations": {
+                "salim": 0,
+                "idmar": 0,
+                "waqs": 2,
+                "khazl": 2
+              }
             },
             {
               "foot": "mutafailun",
-              "variations": { "salim": 0, "idmar": 0, "waqs": 2, "khazl": 2 }
+              "variations": {
+                "salim": 0,
+                "idmar": 0,
+                "waqs": 2,
+                "khazl": 2
+              }
             },
-            { "foot": "mutafailun", "variations": { "salim": 0, "idmar": 0 } }
+            {
+              "foot": "mutafailun",
+              "variations": {
+                "salim": 0,
+                "idmar": 0
+              }
+            }
           ],
           "second": [
             {
               "foot": "mutafailun",
-              "variations": { "salim": 0, "idmar": 0, "waqs": 2, "khazl": 2 }
+              "variations": {
+                "salim": 0,
+                "idmar": 0,
+                "waqs": 2,
+                "khazl": 2
+              }
             },
             {
               "foot": "mutafailun",
-              "variations": { "salim": 0, "idmar": 0, "waqs": 2, "khazl": 2 }
+              "variations": {
+                "salim": 0,
+                "idmar": 0,
+                "waqs": 2,
+                "khazl": 2
+              }
             },
             {
               "foot": "mutafailun",
-              "variations": { "salim": 0, "idmar": 0, "qat": 0, "idmar_qat": 0 }
+              "variations": {
+                "salim": 0,
+                "idmar": 0,
+                "qat": 0,
+                "idmar_qat": 0
+              }
             }
           ]
         }
@@ -233,12 +453,37 @@
         {
           "shape": "full",
           "first": [
-            { "foot": "mafailun", "variations": { "salim": 0, "kaff": 1, "qabd": 2 } },
-            { "foot": "mafailun", "variations": { "salim": 0 } }
+            {
+              "foot": "mafailun",
+              "variations": {
+                "salim": 0,
+                "kaff": 1,
+                "qabd": 2
+              }
+            },
+            {
+              "foot": "mafailun",
+              "variations": {
+                "salim": 0
+              }
+            }
           ],
           "second": [
-            { "foot": "mafailun", "variations": { "salim": 0, "kaff": 1, "qabd": 2 } },
-            { "foot": "mafailun", "variations": { "salim": 0, "hadhf": 0 } }
+            {
+              "foot": "mafailun",
+              "variations": {
+                "salim": 0,
+                "kaff": 1,
+                "qabd": 2
+              }
+            },
+            {
+              "foot": "mafailun",
+              "variations": {
+                "salim": 0,
+                "hadhf": 0
+              }
+            }
           ]
         }
       ]
@@ -251,25 +496,50 @@
           "first": [
             {
               "foot": "mustafilun",
-              "variations": { "salim": 0, "khabn": 0, "tayy": 0, "khabl": 2 }
+              "variations": {
+                "salim": 0,
+                "khabn": 0,
+                "tayy": 0,
+                "khabl": 2
+              }
             },
             {
               "foot": "mustafilun",
-              "variations": { "salim": 0, "khabn": 0, "tayy": 0, "khabl": 2 }
+              "variations": {
+                "salim": 0,
+                "khabn": 0,
+                "tayy": 0,
+                "khabl": 2
+              }
             },
             {
               "foot": "mustafilun",
-              "variations": { "salim": 0, "khabn": 0, "tayy": 0, "khabl": 2 }
+              "variations": {
+                "salim": 0,
+                "khabn": 0,
+                "tayy": 0,
+                "khabl": 2
+              }
             }
           ],
           "second": [
             {
               "foot": "mustafilun",
-              "variations": { "salim": 0, "khabn": 0, "tayy": 0, "khabl": 2 }
+              "variations": {
+                "salim": 0,
+                "khabn": 0,
+                "tayy": 0,
+                "khabl": 2
+              }
             },
             {
               "foot": "mustafilun",
-              "variations": { "salim": 0, "khabn": 0, "tayy": 0, "khabl": 2 }
+              "variations": {
+                "salim": 0,
+                "khabn": 0,
+                "tayy": 0,
+                "khabl": 2
+              }
             },
             {
               "foot": "mustafilun",
@@ -292,16 +562,60 @@
         {
           "shape": "full",
           "first": [
-            { "foot": "failatun", "variations": { "salim": 0, "khabn": 0, "kaff": 2, "shakl": 2 } },
-            { "foot": "failatun", "variations": { "salim": 0, "khabn": 0, "kaff": 2, "shakl": 2 } },
-            { "foot": "failatun", "variations": { "hadhf": 0, "khabn_hadhf": 0 } }
-          ],
-          "second": [
-            { "foot": "failatun", "variations": { "salim": 0, "khabn": 0, "kaff": 2, "shakl": 2 } },
-            { "foot": "failatun", "variations": { "salim": 0, "khabn": 0, "kaff": 2, "shakl": 2 } },
             {
               "foot": "failatun",
-              "variations": { "salim": 0, "khabn": 0, "hadhf": 0, "khabn_hadhf": 0, "qasr": 0 }
+              "variations": {
+                "salim": 0,
+                "khabn": 0,
+                "kaff": 2,
+                "shakl": 2
+              }
+            },
+            {
+              "foot": "failatun",
+              "variations": {
+                "salim": 0,
+                "khabn": 0,
+                "kaff": 2,
+                "shakl": 2
+              }
+            },
+            {
+              "foot": "failatun",
+              "variations": {
+                "hadhf": 0,
+                "khabn_hadhf": 0
+              }
+            }
+          ],
+          "second": [
+            {
+              "foot": "failatun",
+              "variations": {
+                "salim": 0,
+                "khabn": 0,
+                "kaff": 2,
+                "shakl": 2
+              }
+            },
+            {
+              "foot": "failatun",
+              "variations": {
+                "salim": 0,
+                "khabn": 0,
+                "kaff": 2,
+                "shakl": 2
+              }
+            },
+            {
+              "foot": "failatun",
+              "variations": {
+                "salim": 0,
+                "khabn": 0,
+                "hadhf": 0,
+                "khabn_hadhf": 0,
+                "qasr": 0
+              }
             }
           ]
         }
@@ -315,26 +629,57 @@
           "first": [
             {
               "foot": "mustafilun",
-              "variations": { "salim": 0, "khabn": 0, "tayy": 0, "khabl": 2 }
+              "variations": {
+                "salim": 0,
+                "khabn": 0,
+                "tayy": 0,
+                "khabl": 2
+              }
             },
             {
               "foot": "mustafilun",
-              "variations": { "salim": 0, "khabn": 0, "tayy": 0, "khabl": 2 }
+              "variations": {
+                "salim": 0,
+                "khabn": 0,
+                "tayy": 0,
+                "khabl": 2
+              }
             },
-            { "foot": "mafulatu", "variations": { "tayy_kashf": 0, "khabl_kashf": 0 } }
+            {
+              "foot": "mafulatu",
+              "variations": {
+                "tayy_kashf": 0,
+                "khabl_kashf": 0
+              }
+            }
           ],
           "second": [
             {
               "foot": "mustafilun",
-              "variations": { "salim": 0, "khabn": 0, "tayy": 0, "khabl": 2 }
+              "variations": {
+                "salim": 0,
+                "khabn": 0,
+                "tayy": 0,
+                "khabl": 2
+              }
             },
             {
               "foot": "mustafilun",
-              "variations": { "salim": 0, "khabn": 0, "tayy": 0, "khabl": 2 }
+              "variations": {
+                "salim": 0,
+                "khabn": 0,
+                "tayy": 0,
+                "khabl": 2
+              }
             },
             {
               "foot": "mafulatu",
-              "variations": { "tayy_kashf": 0, "khabl_kashf": 1, "tayy_waqf": 0, "salm": 0 }
+              "variations": {
+                "tayy_kashf": 0,
+                "khabl_kashf": 1,
+                "tayy_waqf": 0,
+                "salm": 0
+              }
             }
           ]
         }
@@ -346,16 +691,56 @@
         {
           "shape": "full",
           "first": [
-            { "foot": "mustafilun", "variations": { "salim": 0, "khabn": 0, "tayy": 0 } },
-            { "foot": "mafulatu", "variations": { "tayy": 0, "khabn": 1, "salim": 2 } },
-            { "foot": "mustafilun", "variations": { "tayy": 0, "salim": 1, "khabn": 1 } }
-          ],
-          "second": [
-            { "foot": "mustafilun", "variations": { "salim": 0, "khabn": 0, "tayy": 0 } },
-            { "foot": "mafulatu", "variations": { "tayy": 0, "khabn": 1, "salim": 2 } },
             {
               "foot": "mustafilun",
-              "variations": { "tayy": 0, "salim": 1, "khabn": 1, "tayy_qat": 1 }
+              "variations": {
+                "salim": 0,
+                "khabn": 0,
+                "tayy": 0
+              }
+            },
+            {
+              "foot": "mafulatu",
+              "variations": {
+                "tayy": 0,
+                "khabn": 1,
+                "salim": 2
+              }
+            },
+            {
+              "foot": "mustafilun",
+              "variations": {
+                "tayy": 0,
+                "salim": 1,
+                "khabn": 1
+              }
+            }
+          ],
+          "second": [
+            {
+              "foot": "mustafilun",
+              "variations": {
+                "salim": 0,
+                "khabn": 0,
+                "tayy": 0
+              }
+            },
+            {
+              "foot": "mafulatu",
+              "variations": {
+                "tayy": 0,
+                "khabn": 1,
+                "salim": 2
+              }
+            },
+            {
+              "foot": "mustafilun",
+              "variations": {
+                "tayy": 0,
+                "salim": 1,
+                "khabn": 1,
+                "tayy_qat": 1
+              }
             }
           ]
         }
@@ -367,19 +752,60 @@
         {
           "shape": "full",
           "first": [
-            { "foot": "failatun", "variations": { "salim": 0, "khabn": 0, "kaff": 2, "shakl": 2 } },
-            { "foot": "mustafi_lun", "variations": { "salim": 0, "khabn": 0, "kaff": 2 } },
             {
               "foot": "failatun",
-              "variations": { "salim": 0, "khabn": 0, "hadhf": 1, "khabn_hadhf": 1 }
+              "variations": {
+                "salim": 0,
+                "khabn": 0,
+                "kaff": 2,
+                "shakl": 2
+              }
+            },
+            {
+              "foot": "mustafi_lun",
+              "variations": {
+                "salim": 0,
+                "khabn": 0,
+                "kaff": 2
+              }
+            },
+            {
+              "foot": "failatun",
+              "variations": {
+                "salim": 0,
+                "khabn": 0,
+                "hadhf": 1,
+                "khabn_hadhf": 1
+              }
             }
           ],
           "second": [
-            { "foot": "failatun", "variations": { "salim": 0, "khabn": 0, "kaff": 2, "shakl": 2 } },
-            { "foot": "mustafi_lun", "variations": { "salim": 0, "khabn": 0, "kaff": 2 } },
             {
               "foot": "failatun",
-              "variations": { "salim": 0, "khabn": 0, "tashith": 0, "hadhf": 1, "khabn_hadhf": 1 }
+              "variations": {
+                "salim": 0,
+                "khabn": 0,
+                "kaff": 2,
+                "shakl": 2
+              }
+            },
+            {
+              "foot": "mustafi_lun",
+              "variations": {
+                "salim": 0,
+                "khabn": 0,
+                "kaff": 2
+              }
+            },
+            {
+              "foot": "failatun",
+              "variations": {
+                "salim": 0,
+                "khabn": 0,
+                "tashith": 0,
+                "hadhf": 1,
+                "khabn_hadhf": 1
+              }
             }
           ]
         }
@@ -391,12 +817,34 @@
         {
           "shape": "full",
           "first": [
-            { "foot": "mafailun", "variations": { "qabd": 0, "kaff": 0 } },
-            { "foot": "fa_i_latun", "variations": { "salim": 0 } }
+            {
+              "foot": "mafailun",
+              "variations": {
+                "qabd": 0,
+                "kaff": 0
+              }
+            },
+            {
+              "foot": "fa_i_latun",
+              "variations": {
+                "salim": 0
+              }
+            }
           ],
           "second": [
-            { "foot": "mafailun", "variations": { "qabd": 0, "kaff": 0 } },
-            { "foot": "fa_i_latun", "variations": { "salim": 0 } }
+            {
+              "foot": "mafailun",
+              "variations": {
+                "qabd": 0,
+                "kaff": 0
+              }
+            },
+            {
+              "foot": "fa_i_latun",
+              "variations": {
+                "salim": 0
+              }
+            }
           ]
         }
       ]
@@ -407,12 +855,36 @@
         {
           "shape": "full",
           "first": [
-            { "foot": "mafulatu", "variations": { "tayy": 0, "khabn": 1, "salim": 2 } },
-            { "foot": "mustafilun", "variations": { "tayy": 0 } }
+            {
+              "foot": "mafulatu",
+              "variations": {
+                "tayy": 0,
+                "khabn": 1,
+                "salim": 2
+              }
+            },
+            {
+              "foot": "mustafilun",
+              "variations": {
+                "tayy": 0
+              }
+            }
           ],
           "second": [
-            { "foot": "mafulatu", "variations": { "tayy": 0, "khabn": 1, "salim": 2 } },
-            { "foot": "mustafilun", "variations": { "tayy": 0 } }
+            {
+              "foot": "mafulatu",
+              "variations": {
+                "tayy": 0,
+                "khabn": 1,
+                "salim": 2
+              }
+            },
+            {
+              "foot": "mustafilun",
+              "variations": {
+                "tayy": 0
+              }
+            }
           ]
         }
       ]
@@ -423,12 +895,39 @@
         {
           "shape": "full",
           "first": [
-            { "foot": "mustafi_lun", "variations": { "salim": 0, "khabn": 0, "kaff": 2 } },
-            { "foot": "failatun", "variations": { "salim": 0, "khabn": 0 } }
+            {
+              "foot": "mustafi_lun",
+              "variations": {
+                "salim": 0,
+                "khabn": 0,
+                "kaff": 2
+              }
+            },
+            {
+              "foot": "failatun",
+              "variations": {
+                "salim": 0,
+                "khabn": 0
+              }
+            }
           ],
           "second": [
-            { "foot": "mustafi_lun", "variations": { "salim": 0, "khabn": 0, "kaff": 2 } },
-            { "foot": "failatun", "variations": { "salim": 0, "khabn": 0, "tashith": 1 } }
+            {
+              "foot": "mustafi_lun",
+              "variations": {
+                "salim": 0,
+                "khabn": 0,
+                "kaff": 2
+              }
+            },
+            {
+              "foot": "failatun",
+              "variations": {
+                "salim": 0,
+                "khabn": 0,
+                "tashith": 1
+              }
+            }
           ]
         }
       ]
@@ -439,18 +938,67 @@
         {
           "shape": "full",
           "first": [
-            { "foot": "faulun", "variations": { "salim": 0, "qabd": 0 } },
-            { "foot": "faulun", "variations": { "salim": 0, "qabd": 0 } },
-            { "foot": "faulun", "variations": { "salim": 0, "qabd": 0 } },
-            { "foot": "faulun", "variations": { "salim": 0, "qabd": 1, "hadhf": 0 } }
-          ],
-          "second": [
-            { "foot": "faulun", "variations": { "salim": 0, "qabd": 0 } },
-            { "foot": "faulun", "variations": { "salim": 0, "qabd": 0 } },
-            { "foot": "faulun", "variations": { "salim": 0, "qabd": 0 } },
             {
               "foot": "faulun",
-              "variations": { "salim": 0, "qabd": 1, "hadhf": 0, "qasr": 0, "batr": 1 }
+              "variations": {
+                "salim": 0,
+                "qabd": 0
+              }
+            },
+            {
+              "foot": "faulun",
+              "variations": {
+                "salim": 0,
+                "qabd": 0
+              }
+            },
+            {
+              "foot": "faulun",
+              "variations": {
+                "salim": 0,
+                "qabd": 0
+              }
+            },
+            {
+              "foot": "faulun",
+              "variations": {
+                "salim": 0,
+                "qabd": 1,
+                "hadhf": 0
+              }
+            }
+          ],
+          "second": [
+            {
+              "foot": "faulun",
+              "variations": {
+                "salim": 0,
+                "qabd": 0
+              }
+            },
+            {
+              "foot": "faulun",
+              "variations": {
+                "salim": 0,
+                "qabd": 0
+              }
+            },
+            {
+              "foot": "faulun",
+              "variations": {
+                "salim": 0,
+                "qabd": 0
+              }
+            },
+            {
+              "foot": "faulun",
+              "variations": {
+                "salim": 0,
+                "qabd": 1,
+                "hadhf": 0,
+                "qasr": 0,
+                "batr": 1
+              }
             }
           ]
         }
@@ -462,16 +1010,72 @@
         {
           "shape": "full",
           "first": [
-            { "foot": "failun", "variations": { "salim": 0, "khabn": 0, "qat": 0 } },
-            { "foot": "failun", "variations": { "salim": 0, "khabn": 0, "qat": 0 } },
-            { "foot": "failun", "variations": { "salim": 0, "khabn": 0, "qat": 0 } },
-            { "foot": "failun", "variations": { "salim": 0, "khabn": 0, "qat": 0 } }
+            {
+              "foot": "failun",
+              "variations": {
+                "salim": 0,
+                "khabn": 0,
+                "qat": 0
+              }
+            },
+            {
+              "foot": "failun",
+              "variations": {
+                "salim": 0,
+                "khabn": 0,
+                "qat": 0
+              }
+            },
+            {
+              "foot": "failun",
+              "variations": {
+                "salim": 0,
+                "khabn": 0,
+                "qat": 0
+              }
+            },
+            {
+              "foot": "failun",
+              "variations": {
+                "salim": 0,
+                "khabn": 0,
+                "qat": 0
+              }
+            }
           ],
           "second": [
-            { "foot": "failun", "variations": { "salim": 0, "khabn": 0, "qat": 0 } },
-            { "foot": "failun", "variations": { "salim": 0, "khabn": 0, "qat": 0 } },
-            { "foot": "failun", "variations": { "salim": 0, "khabn": 0, "qat": 0 } },
-            { "foot": "failun", "variations": { "salim": 0, "khabn": 0, "qat": 0 } }
+            {
+              "foot": "failun",
+              "variations": {
+                "salim": 0,
+                "khabn": 0,
+                "qat": 0
+              }
+            },
+            {
+              "foot": "failun",
+              "variations": {
+                "salim": 0,
+                "khabn": 0,
+                "qat": 0
+              }
+            },
+            {
+              "foot": "failun",
+              "variations": {
+                "salim": 0,
+                "khabn": 0,
+                "qat": 0
+              }
+            },
+            {
+              "foot": "failun",
+              "variations": {
+                "salim": 0,
+                "khabn": 0,
+                "qat": 0
+              }
+            }
           ]
         }
       ]

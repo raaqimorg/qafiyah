@@ -36,6 +36,10 @@ impl Prosody {
         self.meters.family_of(meter_slug)
     }
 
+    pub fn cheapest_scansion(&self, part: &str) -> String {
+        scan::cheapest_scansion(part, &self.irregular)
+    }
+
     pub fn scan_verse(&self, verse: &VerseText<'_>) -> VerseScan {
         scan::scan_verse(&self.meters, &self.irregular, verse)
     }

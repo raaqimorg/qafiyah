@@ -255,6 +255,14 @@ fn evidence(parts: &[Vec<Sounded>]) -> Evidence {
     }
 }
 
+pub(crate) fn cheapest_scansion(part: &str, irregular: &IrregularWords) -> String {
+    sound_part(&normalize_part(part).words, irregular)
+        .iter()
+        .filter_map(|letter| letter.choices.iter().min_by_key(|choice| choice.cost))
+        .map(|choice| choice.bits.as_str())
+        .collect()
+}
+
 pub(crate) fn scan_verse(
     meters: &Meters,
     irregular: &IrregularWords,
@@ -430,6 +438,12 @@ mod tests {
         let found = scan(&["مُتَفَاعِلُنْ مُسْتَفْعِلُنْ مُسْتَفْعِلُنْ", "مُسْتَفْعِلُنْ مُسْتَفْعِلُنْ مُسْتَفْعِلُ"]);
         assert_eq!(found.verdict, Verdict::Detected);
         assert_eq!(found.candidates.first().unwrap().meter, "alkamil");
+    }
+
+    #[test]
+    fn the_cheapest_reading_of_a_part_is_its_scansion_without_a_meter() {
+        let irregular = IrregularWords::load().unwrap();
+        assert_eq!(cheapest_scansion("كَتَبَ كَتَبَ", &irregular), "1111110");
     }
 
     #[test]

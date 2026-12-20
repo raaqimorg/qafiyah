@@ -457,6 +457,26 @@ mod tests {
     }
 
     #[test]
+    fn the_qat_of_mustafilun_is_mafulun() {
+        let meters = Meters::load().unwrap();
+        let found = accepts(&meters, PartKind::Second, "10101101010110101010");
+        assert!(
+            found.iter().any(|(meter, _)| meter == "alrajz"),
+            "{found:?}"
+        );
+    }
+
+    #[test]
+    fn the_qat_of_mutafailun_is_failatun() {
+        let meters = Meters::load().unwrap();
+        let found = accepts(&meters, PartKind::Second, "11101101110110111010");
+        assert!(
+            found.iter().any(|(meter, _)| meter == "alkamil"),
+            "{found:?}"
+        );
+    }
+
+    #[test]
     fn a_pattern_that_no_meter_allows_is_rejected() {
         let meters = Meters::load().unwrap();
         assert!(accepts(&meters, PartKind::First, "1111111").is_empty());

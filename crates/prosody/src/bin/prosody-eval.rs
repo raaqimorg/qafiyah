@@ -58,7 +58,8 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
     let mut per_meter: BTreeMap<String, Tally> = BTreeMap::new();
     let mut skipped: BTreeMap<String, usize> = BTreeMap::new();
     let mut disagreements = String::from("slug\tlabel\tdetected\tcost\tmargin\tverse\n");
-    let mut abstentions = String::from("slug\tlabel\tverdict\tevidence\tbest\tcost\tverse\n");
+    let mut abstentions =
+        String::from("slug\tlabel\tverdict\tevidence\tbest\tcost\tscansion\tverse\n");
     for line in io::stdin().lock().lines() {
         let poem: PoemLine = serde_json::from_str(&line?)?;
         let Some(label) = prosody.family_of(&poem.meter).map(str::to_string) else {
@@ -101,12 +102,17 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
         if !matches!(scan.verdict, Verdict::Detected) {
             writeln!(
                 abstentions,
-                "{}\t{label}\t{:?}\t{:?}\t{}\t{}\t{}",
+                "{}\t{label}\t{:?}\t{:?}\t{}\t{}\t{}\t{}",
                 poem.slug,
                 scan.verdict,
                 scan.evidence,
                 top.map_or("-", |candidate| candidate.meter.as_str()),
                 top.map_or(0, |candidate| candidate.cost),
+                parts
+                    .iter()
+                    .map(|part| prosody.cheapest_scansion(part))
+                    .collect::<Vec<_>>()
+                    .join(" * "),
                 first.join(" * ")
             )?;
         }
