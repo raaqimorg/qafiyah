@@ -153,7 +153,7 @@ export default defineConfig({
       org: 'qafiyah',
       project: 'javascript-astro',
       authToken: sentryAuthToken,
-      autoInstrumentation: { requestHandler: false },
+      autoInstrument: { requestHandler: false },
       sourcemaps: { upload: Boolean(sentryAuthToken), injectDebugIds: Boolean(sentryAuthToken) },
       errorHandler: sentryAuthToken
         ? (error) => {
