@@ -39,6 +39,7 @@ pub enum Evidence {
 pub enum MatchKind {
     Exact,
     Licensed,
+    Repaired,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
@@ -241,9 +242,12 @@ fn evidence(parts: &[Vec<Sounded>]) -> Evidence {
         .flatten()
         .filter(|letter| letter.choices.iter().any(|choice| !choice.bits.is_empty()));
     let (total, unresolved) = sounding.fold((0_usize, 0_usize), |(total, unresolved), letter| {
-        let guessed = ["0", "1"]
-            .iter()
-            .all(|bits| letter.choices.iter().any(|choice| choice.bits == *bits));
+        let guessed = ["0", "1"].iter().all(|bits| {
+            letter
+                .choices
+                .iter()
+                .any(|choice| !choice.repaired && choice.bits == *bits)
+        });
         (
             total.saturating_add(1),
             unresolved.saturating_add(usize::from(guessed)),
@@ -302,6 +306,14 @@ impl VerseForms {
             .collect()
     }
 
+    fn repaired(&self, found: &[&PartMatch]) -> bool {
+        found.iter().zip(&self.sounded).any(|(part, sounded)| {
+            chosen(sounded, &part.path)
+                .iter()
+                .any(|(_, choice)| choice.repaired)
+        })
+    }
+
     pub(crate) fn cost(&self, form: usize) -> Option<u16> {
         self.found(form).map(|found| {
             found
@@ -323,7 +335,9 @@ impl VerseForms {
             meter: form.meter.clone(),
             shape: form.shape,
             shape_slug: form.shape_slug.clone(),
-            match_kind: if cost == 0 {
+            match_kind: if self.repaired(&found) {
+                MatchKind::Repaired
+            } else if cost == 0 {
                 MatchKind::Exact
             } else {
                 MatchKind::Licensed
@@ -531,6 +545,24 @@ mod tests {
         assert_eq!(top.meter, "altawil");
         let first_foot = top.parts.first().unwrap().feet.first().unwrap();
         assert_eq!(first_foot.variation, "thalm");
+    }
+
+    #[test]
+    fn a_verse_with_one_wrong_mark_fits_its_meter_as_repaired() {
+        let found = scan(&["قِفَا نَبَكِ مِنْ ذِكْرَى حَبِيبٍ وَمَنْزِلِ", "بِسِقْطِ اللِّوَى بَيْنَ الدَّخُولِ فَحَوْمَلِ"]);
+        assert_eq!(found.verdict, Verdict::Detected);
+        let top = found.candidates.first().unwrap();
+        assert_eq!(top.meter, "altawil");
+        assert_eq!(top.match_kind, MatchKind::Repaired);
+    }
+
+    #[test]
+    fn a_verse_with_correct_marks_is_not_repaired() {
+        let found = scan(&["قِفَا نَبْكِ مِنْ ذِكْرَى حَبِيبٍ وَمَنْزِلِ", "بِسِقْطِ اللِّوَى بَيْنَ الدَّخُولِ فَحَوْمَلِ"]);
+        assert_ne!(
+            found.candidates.first().unwrap().match_kind,
+            MatchKind::Repaired
+        );
     }
 
     #[test]

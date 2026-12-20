@@ -42,9 +42,12 @@ fn is_fully_marked(word: &Word, irregular: &IrregularWords) -> bool {
     sound_words(std::slice::from_ref(word), irregular, false)
         .iter()
         .all(|letter| {
-            !["0", "1"]
-                .iter()
-                .all(|bits| letter.choices.iter().any(|choice| choice.bits == *bits))
+            !["0", "1"].iter().all(|bits| {
+                letter
+                    .choices
+                    .iter()
+                    .any(|choice| !choice.repaired && choice.bits == *bits)
+            })
         })
 }
 

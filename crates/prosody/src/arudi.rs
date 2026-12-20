@@ -19,7 +19,10 @@ pub(crate) struct Choice {
     pub(crate) bits: String,
     pub(crate) cost: u16,
     pub(crate) spelled: Spelled,
+    pub(crate) repaired: bool,
 }
+
+pub(crate) const REPAIR_COST: u16 = 3;
 
 impl Choice {
     fn new(bits: &str, cost: u16, spelled: Spelled) -> Self {
@@ -27,6 +30,14 @@ impl Choice {
             bits: bits.to_string(),
             cost,
             spelled,
+            repaired: false,
+        }
+    }
+
+    fn repair(bits: &str, spelled: Spelled) -> Self {
+        Self {
+            repaired: true,
+            ..Self::new(bits, REPAIR_COST, spelled)
         }
     }
 
@@ -513,6 +524,31 @@ fn dedupe(choices: Vec<Choice>) -> Vec<Choice> {
     kept
 }
 
+fn repairs(slots: &[Slot], index: usize) -> Vec<Choice> {
+    let inside_word = index > 0 && index.saturating_add(1) < slots.len();
+    let Some(slot) = slots.get(index).filter(|_| inside_word) else {
+        return Vec::new();
+    };
+    if slot.role != Role::Normal || matches!(slot.letter.base, 'ا' | 'ى' | 'آ') {
+        return Vec::new();
+    }
+    let marks = slot.letter.marks;
+    if marks.tanween || marks.dagger_alif {
+        return Vec::new();
+    }
+    let before_long_vowel = is_long_vowel_candidate(slots, index.saturating_add(1));
+    match (marks.vowel.is_some(), marks.sukun, marks.shadda) {
+        (true, _, false) if before_long_vowel => vec![Choice::repair("01", Spelled::Doubled)],
+        (true, _, false) => vec![
+            Choice::repair("0", Spelled::Plain),
+            Choice::repair("01", Spelled::Doubled),
+        ],
+        (false, true, false) => vec![Choice::repair("1", Spelled::Plain)],
+        (true, _, true) => vec![Choice::repair("1", Spelled::Plain)],
+        _ => Vec::new(),
+    }
+}
+
 fn is_prefixed_huwa(slots: &[Slot]) -> bool {
     let bases: Vec<char> = slots.iter().map(|slot| slot.letter.base).collect();
     matches!(bases.as_slice(), ['و' | 'ف' | 'ل', 'ه', 'و' | 'ي'])
@@ -560,6 +596,7 @@ pub(crate) fn sound_words(
             if index == 1 && is_prefixed_huwa(&slots) {
                 choices.push(Choice::new("0", 0, Spelled::Plain));
             }
+            choices.extend(repairs(&slots, index));
             if let Some(slot) = slots.get(index) {
                 sounded.push(Sounded {
                     letter: slot.letter.base,
@@ -603,6 +640,7 @@ mod tests {
                     sounded
                         .choices
                         .iter()
+                        .filter(|choice| !choice.repaired)
                         .map(move |choice| format!("{path}{}", choice.bits))
                 })
                 .collect();
@@ -614,6 +652,28 @@ mod tests {
         let all = scansions(part);
         assert_eq!(all.len(), 1, "{part} has several readings: {all:?}");
         all.into_iter().next().unwrap()
+    }
+
+    #[test]
+    fn a_marked_letter_inside_a_word_may_take_another_reading_at_a_repair_cost() {
+        let ba = sounds("نَبْكِ").into_iter().nth(1).unwrap();
+        let repaired: Vec<(&str, u16)> = ba
+            .choices
+            .iter()
+            .filter(|choice| choice.repaired)
+            .map(|choice| (choice.bits.as_str(), choice.cost))
+            .collect();
+        assert_eq!(repaired, vec![("1", REPAIR_COST)]);
+    }
+
+    #[test]
+    fn the_first_and_last_letters_of_a_word_are_never_repaired() {
+        let letters = sounds("نَبْكِ");
+        assert!(
+            [letters.first().unwrap(), letters.last().unwrap()]
+                .iter()
+                .all(|letter| letter.choices.iter().all(|choice| !choice.repaired))
+        );
     }
 
     #[test]
@@ -760,6 +820,7 @@ mod tests {
         let bits: Vec<&str> = ha
             .choices
             .iter()
+            .filter(|choice| !choice.repaired)
             .map(|choice| choice.bits.as_str())
             .collect();
         assert_eq!(bits, vec!["1", "0"]);
