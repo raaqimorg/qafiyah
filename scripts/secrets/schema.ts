@@ -29,6 +29,7 @@ export const KEY_SPECS: Readonly<Record<string, KeySpec>> = {
   STATIC_API_KEY_INTERNAL: { presence: prodRequired, format: 'hex64', isSecret: true },
   STATIC_API_KEY_FULL: { presence: prodRequired, format: 'hex64', isSecret: true },
   STATIC_API_KEY_MCP: { presence: prodRequired, format: 'hex64', isSecret: true },
+  CURSOR_SECRET: { presence: prodRequired, format: 'hex64', isSecret: true },
   ANONYMOUS_HOURLY_REQUEST_LIMIT: { presence: devOnly, format: 'positive-int', isSecret: false },
   SENTRY_DSN_API: { presence: devOptional, format: 'url', isSecret: false },
   SENTRY_AUTH_TOKEN: { presence: devOnly, format: 'text', isSecret: true },

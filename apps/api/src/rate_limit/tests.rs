@@ -579,3 +579,19 @@ async fn without_trusted_proxies_the_web_container_cannot_forward_a_visitor() {
     assert_eq!(sent.status, StatusCode::OK);
     assert_eq!(sent.header("x-ratelimit-limit"), None);
 }
+
+#[tokio::test]
+async fn an_unknown_v1_route_is_counted() {
+    let search_index = FakeSearchIndex::empty();
+    let app = app(&search_index, 2);
+    let first = send_request(
+        app.clone(),
+        request_from_ip("/v1/nope", "203.0.113.9", None),
+    )
+    .await;
+    assert_eq!(first.status, StatusCode::NOT_FOUND);
+    assert_eq!(first.header("x-ratelimit-remaining"), Some("1"));
+    let root = send_request(app, request_from_ip("/nope", "203.0.113.9", None)).await;
+    assert_eq!(root.status, StatusCode::NOT_FOUND);
+    assert_eq!(root.header("x-ratelimit-remaining"), None);
+}

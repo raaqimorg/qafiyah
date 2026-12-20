@@ -23,6 +23,7 @@ export const STACK_STATIC_API_KEY_FULL = 'dev-stack-full';
 export const STACK_STATIC_API_KEY_INTERNAL = 'dev-stack-internal';
 export const STACK_STATIC_API_KEY_MCP = 'dev-stack-mcp';
 export const STACK_OAUTH_STATE_SECRET = 'dev-stack-oauth-state-secret';
+export const STACK_CURSOR_SECRET = 'dev-stack-cursor-secret';
 export const STACK_GRAFANA_PASSWORD = 'dev-stack-grafana';
 
 export type Surface = {

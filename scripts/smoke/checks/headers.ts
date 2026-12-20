@@ -18,6 +18,12 @@ export const headerPresent = (name: string): Check => ({
     res.headers.get(name) === null ? Result.fail(`${name} is missing`) : Result.succeed(undefined),
 });
 
+export const headerAbsent = (name: string): Check => ({
+  name: `${name} absent`,
+  run: (_body, res) =>
+    res.headers.get(name) === null ? Result.succeed(undefined) : Result.fail(`${name} is present`),
+});
+
 export const redirectsToPath = (path: string): Check => ({
   name: `Location path is ${path}`,
   run: (_body, res) => {

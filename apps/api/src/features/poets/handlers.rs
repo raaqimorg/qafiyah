@@ -20,7 +20,7 @@ use crate::http::extract::{
     FourLetterSlug, SafePath, SafeQuery, SearchQuery, TermFilter, invalid_path_slug,
     invalid_query_parameter,
 };
-use crate::http::pagination::{NOT_A_CURSOR, PageCursor, SlugPageParams};
+use crate::http::pagination::{ListScope, NOT_A_CURSOR, PageCursor, SlugPageParams};
 use crate::http::response::{
     ItemResponse, PageResponse, permanent_redirect, with_content_language,
 };
@@ -66,13 +66,14 @@ pub(crate) struct PoetsParams {
 pub(crate) async fn list(
     State(state): State<AppState>,
     SafeQuery(params): SafeQuery<PoetsParams>,
+    scope: ListScope,
 ) -> Result<Response, AppError> {
     let response_locale = resolve_response_locale(&state, params.locale.as_ref()).await?;
     let query = params
         .query
         .map(|text| text.as_str().to_owned())
         .unwrap_or_default();
-    let (cursor, page_number) = PageCursor::split(params.cursor);
+    let (cursor, page_number) = PageCursor::split(params.cursor, &scope);
     if cursor
         .as_ref()
         .is_some_and(|cursor| cursor.key().score.is_some() == query.is_empty())
@@ -98,6 +99,7 @@ pub(crate) async fn list(
         Json(PageResponse::new(
             poets.results,
             page_number,
+            &scope,
             poets.total_count,
             |poet| poet,
         )),
@@ -120,8 +122,9 @@ pub(crate) async fn list(
 pub(crate) async fn list_slugs(
     State(state): State<AppState>,
     SafeQuery(params): SafeQuery<SlugPageParams>,
+    scope: ListScope,
 ) -> Result<Json<PageResponse<PoetSitemapEntry>>, AppError> {
-    let (cursor, page_number) = PageCursor::split(params.cursor);
+    let (cursor, page_number) = PageCursor::split(params.cursor, &scope);
     let (slugs, total) = tokio::try_join!(
         state.poets.list_slugs(cursor.as_ref(), POET_SLUGS_PER_PAGE),
         state.poets.count()
@@ -132,6 +135,7 @@ pub(crate) async fn list_slugs(
     Ok(Json(PageResponse::new(
         slugs,
         page_number,
+        &scope,
         total.cast_unsigned(),
         |poet| poet,
     )))

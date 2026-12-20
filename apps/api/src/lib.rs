@@ -15,7 +15,7 @@ use std::time::Duration;
 
 use axum::error_handling::HandleErrorLayer;
 use axum::extract::OriginalUri;
-use axum::http::{Method, Uri};
+use axum::http::Method;
 use axum::middleware::{from_fn, from_fn_with_state};
 use axum::routing::get;
 use axum::{BoxError, Router};
@@ -103,6 +103,7 @@ pub fn app(state: AppState) -> Router {
     let limited = cached
         .merge(no_store)
         .method_not_allowed_fallback(method_not_allowed)
+        .fallback(no_route)
         .layer(from_fn_with_state(
             state.clone(),
             rate_limit::layer::limit_requests,
@@ -118,9 +119,7 @@ pub fn app(state: AppState) -> Router {
             ),
         )
         .merge(site::handlers::router())
-        .fallback(|method: Method, uri: Uri| async move {
-            AppError::from(ProblemDetails::no_route(&method, uri.path()))
-        })
+        .fallback(no_route)
         .layer(
             ServiceBuilder::new()
                 .layer(HandleErrorLayer::new(deadline_passed))
@@ -157,6 +156,10 @@ pub async fn shutdown_signal() {
         () = terminate => {},
     }
     tracing::info!(stage = "draining");
+}
+
+async fn no_route(method: Method, OriginalUri(uri): OriginalUri) -> AppError {
+    AppError::from(ProblemDetails::no_route(&method, uri.path()))
 }
 
 async fn method_not_allowed(method: Method, uri: OriginalUri) -> AppError {

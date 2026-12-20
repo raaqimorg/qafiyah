@@ -21,7 +21,7 @@ All nine tools are read-only and call the {NAME} API.
 - `get_poem`: one poem with all its verses, its poet, era, meter, rhyme, and theme.
 - `get_random_poem`: a random poem.
 - `list_poets`, `get_poet`: poets and one poet's details.
-- `list_terms`: the eras, meters, rhymes, themes, and collections.
+- `list_terms`: the eras, meters, rhymes, themes, poem types, and collections.
 - `list_feelings`, `list_feeling_verses`: the Feelings Wheel, and the classical verses that express each feeling.
 
 ## Limits

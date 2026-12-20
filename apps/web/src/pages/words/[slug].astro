@@ -9,7 +9,8 @@ import * as v from 'valibot';
 import { HEADING } from '@/styles/design-tokens';
 import {
   derivePagination,
-  hasReachedFirstPage,
+  hasMalformedListParams,
+  redirectsToFirstPage,
   pageNumberOf,
   readCursor,
 } from '@/lib/lists/pagination';
@@ -30,6 +31,7 @@ import { DEFAULT_LOCALE } from '@qafiyah/config';
 
 const locale = pageLocale(Astro.locals);
 const messages = messagesFor(locale);
+if (hasMalformedListParams(Astro.url)) return Astro.rewrite('/404');
 const cursor = readCursor(Astro.url);
 const parsedSlug = v.safeParse(wordEndingSlugSchema, Astro.params['slug']);
 if (!parsedSlug.success) return Astro.rewrite('/404');
@@ -43,7 +45,7 @@ const [wordEnding, wordPage, locales] = await Promise.all([
   listPublishedLocales(),
 ]);
 if (!wordEnding || !wordPage) return Astro.rewrite('/404');
-if (hasReachedFirstPage(cursor, wordPage)) {
+if (redirectsToFirstPage(cursor, wordPage)) {
   return Astro.redirect(pathForLocale(locale, wordEndingUrl(slug)), 301);
 }
 const pageNumber = pageNumberOf(wordPage);

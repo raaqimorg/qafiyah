@@ -1028,7 +1028,7 @@ export interface components {
             nextCursor: string | null;
             /**
              * Format: int32
-             * @description The number of this page, from 1. Null when the cursor came from before page numbers were added.
+             * @description The number of this page, from 1. Null when the cursor carries no valid signature of this API.
              * @example 2
              */
             pageNumber: number | null;
@@ -1055,7 +1055,7 @@ export interface components {
             nextCursor: string | null;
             /**
              * Format: int32
-             * @description The number of this page, from 1. Null when the cursor came from before page numbers were added.
+             * @description The number of this page, from 1. Null when the cursor carries no valid signature of this API.
              * @example 2
              */
             pageNumber: number | null;
@@ -1112,7 +1112,7 @@ export interface components {
             nextCursor: string | null;
             /**
              * Format: int32
-             * @description The number of this page, from 1. Null when the cursor came from before page numbers were added.
+             * @description The number of this page, from 1. Null when the cursor carries no valid signature of this API.
              * @example 2
              */
             pageNumber: number | null;
@@ -1156,7 +1156,7 @@ export interface components {
             nextCursor: string | null;
             /**
              * Format: int32
-             * @description The number of this page, from 1. Null when the cursor came from before page numbers were added.
+             * @description The number of this page, from 1. Null when the cursor carries no valid signature of this API.
              * @example 2
              */
             pageNumber: number | null;
@@ -1204,7 +1204,7 @@ export interface components {
             nextCursor: string | null;
             /**
              * Format: int32
-             * @description The number of this page, from 1. Null when the cursor came from before page numbers were added.
+             * @description The number of this page, from 1. Null when the cursor carries no valid signature of this API.
              * @example 2
              */
             pageNumber: number | null;
@@ -1242,7 +1242,7 @@ export interface components {
             nextCursor: string | null;
             /**
              * Format: int32
-             * @description The number of this page, from 1. Null when the cursor came from before page numbers were added.
+             * @description The number of this page, from 1. Null when the cursor carries no valid signature of this API.
              * @example 2
              */
             pageNumber: number | null;
@@ -1286,7 +1286,7 @@ export interface components {
             nextCursor: string | null;
             /**
              * Format: int32
-             * @description The number of this page, from 1. Null when the cursor came from before page numbers were added.
+             * @description The number of this page, from 1. Null when the cursor carries no valid signature of this API.
              * @example 2
              */
             pageNumber: number | null;
@@ -1333,7 +1333,7 @@ export interface components {
             nextCursor: string | null;
             /**
              * Format: int32
-             * @description The number of this page, from 1. Null when the cursor came from before page numbers were added.
+             * @description The number of this page, from 1. Null when the cursor carries no valid signature of this API.
              * @example 2
              */
             pageNumber: number | null;

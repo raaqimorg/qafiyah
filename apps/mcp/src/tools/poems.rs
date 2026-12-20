@@ -60,6 +60,10 @@ pub struct ListPoemsInput {
 }
 
 #[derive(Debug, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct RandomPoemInput {}
+
+#[derive(Debug, Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct PoemInput {
     #[schemars(
@@ -217,6 +221,7 @@ impl McpServer {
     )]
     pub(super) async fn get_random_poem(
         &self,
+        Parameters(RandomPoemInput {}): Parameters<RandomPoemInput>,
         Extension(request_parts): Extension<Parts>,
     ) -> Result<CallToolResult, ErrorData> {
         let query_params: QueryParams = vec![("option", "slug".to_string())];
@@ -321,7 +326,7 @@ mod tests {
     async fn get_random_poem_answers_a_slug_and_its_url() {
         let fake = FakeApi::serving(StatusCode::OK, &[], "Abcd").await;
         let result = server(&fake)
-            .get_random_poem(request_parts())
+            .get_random_poem(Parameters(RandomPoemInput {}), request_parts())
             .await
             .expect("a result");
         assert_eq!(

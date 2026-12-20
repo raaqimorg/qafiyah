@@ -7,7 +7,7 @@ This is the read-only MCP server for qafiyah.com, in Rust with axum and the offi
 - `config.rs`: one `Config`, read from the environment (see "Settings").
 - `client_ip.rs`: `forwarded_client_ip` reads `CF-Connecting-IP` only when the request's peer is in `TRUSTED_PROXIES`. From any other peer, the app sends the API no client IP address.
 - `api.rs`: `ApiClient`, the one module that calls the API. It owns the URL building and the headers; each tool file owns its API path and query names.
-  - It sends `STATIC_API_KEY_MCP` as `x-api-key`, the client IP address as `CF-Connecting-IP`, and no other header.
+  - It sends `STATIC_API_KEY_MCP` as `x-api-key`, the client IP address as `CF-Connecting-IP`, the request id that nginx gave the call as `x-request-id`, and no other header. So an MCP call and its API call share one request id in the logs.
   - It builds each URL from percent-encoded path segments, and follows no redirects.
   - It turns each answer into an `ApiReply` (a 200 body, or the `Location` of a 301 from a former slug) or an `ApiFailure` (429, 400, 404, `Unavailable` for no answer or a 5xx, and `BadResponse` for a 301 without `Location` or any other status). A 200 body that the tool cannot parse also counts as a bad response. A URL too long to send (over 64 KB, such as a query of 11,000 letters) is a `BadRequest`, like a 400.
 - `tools/`: the MCP server.

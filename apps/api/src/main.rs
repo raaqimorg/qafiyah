@@ -39,6 +39,10 @@ fn main() {
         }
     };
 
+    if let Some(secret) = &config.cursor_secret {
+        qafiyah_api::http::pagination::set_cursor_secret(secret.as_bytes());
+    }
+
     let reporting = sentry::SentryConfig::from_env(config.environment.clone());
     let _guard = sentry::init(&reporting);
 

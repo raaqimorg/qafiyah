@@ -1,7 +1,7 @@
 use axum::http::StatusCode;
 
 use crate::features::poets::types::PoetCursorKey;
-use crate::http::pagination::Cursor;
+use crate::http::pagination::{self, Cursor};
 use crate::test_support::{Asked, FakeSearchIndex, app_with, request, send_request};
 
 #[tokio::test]
@@ -107,9 +107,15 @@ async fn a_poets_list_cursor_continues_after_its_poet() {
     assert_eq!(sent.status, StatusCode::OK, "{}", sent.body);
     let body = sent.json();
     assert!(body["nextCursor"].is_null());
+    let previous = body["previousCursor"].as_str().expect("a previous cursor");
     assert_eq!(
-        body["previousCursor"],
-        "eyJiZWZvcmUiOnsicG9lbUNvdW50Ijo3LCJuYW1lU29ydCI6Im4iLCJpZCI6M319"
+        pagination::decode_cursor::<PoetCursorKey>(previous),
+        Some(Cursor::Before(PoetCursorKey {
+            score: None,
+            poem_count: 7,
+            name_sort: "n".into(),
+            id: 3,
+        }))
     );
     let asked = search_index.asked();
     let [Asked::PoetList(params)] = asked.as_slice() else {

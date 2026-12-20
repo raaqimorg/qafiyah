@@ -1378,8 +1378,10 @@ async fn a_feeling_page_lists_each_verse_of_its_branch_once_and_matches_its_coun
             .json();
         assert_eq!(before["data"].as_array().map(Vec::len), Some(30));
         assert_eq!(
-            before["nextCursor"].as_str(),
-            Some(after(i64::try_from(before_last).unwrap_or(0)).as_str())
+            before["nextCursor"]
+                .as_str()
+                .and_then(pagination::decode_cursor::<i32>),
+            Some(Cursor::After(i32::try_from(before_last).unwrap_or(0)))
         );
         assert_eq!(before["previousCursor"].is_null(), before_last == 30);
     }

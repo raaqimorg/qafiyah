@@ -7,6 +7,8 @@ use url::Url;
 
 use crate::client_ip::CLOUDFLARE_CONNECTING_IP_HEADER;
 
+const REQUEST_ID_HEADER: &str = "x-request-id";
+
 pub const API_V1_PREFIX: &str = "/v1";
 pub const API_KEY_HEADER: &str = "x-api-key";
 pub const API_CALL_TIMEOUT_SECONDS: u64 = 8;
@@ -85,6 +87,7 @@ impl ApiClient {
         path_segments: &[&str],
         query_params: &[(&str, String)],
         client_ip: Option<IpAddr>,
+        request_id: Option<&str>,
     ) -> Result<ApiReply, ApiFailure> {
         let mut request = self
             .http_client
@@ -95,6 +98,9 @@ impl ApiClient {
         }
         if let Some(client_ip) = client_ip {
             request = request.header(CLOUDFLARE_CONNECTING_IP_HEADER, client_ip.to_string());
+        }
+        if let Some(request_id) = request_id {
+            request = request.header(REQUEST_ID_HEADER, request_id);
         }
         let response = request.send().await.map_err(|error| {
             if error.is_builder() {
@@ -177,10 +183,10 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn a_call_sends_the_key_and_the_client_ip_and_nothing_else() {
+    async fn a_call_sends_the_key_the_client_ip_and_the_request_id_and_nothing_else() {
         let fake = FakeApi::serving(StatusCode::OK, &[], "{}").await;
         let reply = api_client(&fake.url, Duration::from_secs(2))
-            .get(&["poems", "Abcd"], &[], client_ip())
+            .get(&["poems", "Abcd"], &[], client_ip(), Some("request-1"))
             .await;
         assert_eq!(
             reply,
@@ -203,6 +209,13 @@ mod tests {
                 .map(|v| v.as_bytes()),
             Some(&b"203.0.113.7"[..])
         );
+        assert_eq!(
+            recorded[0]
+                .headers
+                .get("x-request-id")
+                .map(|v| v.as_bytes()),
+            Some(&b"request-1"[..])
+        );
         assert!(recorded[0].headers.get("x-forwarded-for").is_none());
     }
 
@@ -210,7 +223,7 @@ mod tests {
     async fn a_call_without_a_client_ip_sends_no_ip_header() {
         let fake = FakeApi::serving(StatusCode::OK, &[], "{}").await;
         let _reply = api_client(&fake.url, Duration::from_secs(2))
-            .get(&["feelings"], &[], None)
+            .get(&["feelings"], &[], None, None)
             .await;
         let recorded = fake.requests().await;
         assert!(recorded[0].headers.get("cf-connecting-ip").is_none());
@@ -220,7 +233,7 @@ mod tests {
     async fn a_segment_cannot_change_the_route() {
         let fake = FakeApi::serving(StatusCode::OK, &[], "{}").await;
         let _reply = api_client(&fake.url, Duration::from_secs(2))
-            .get(&["poems", "a/b"], &[], None)
+            .get(&["poems", "a/b"], &[], None, None)
             .await;
         assert_eq!(fake.requests().await[0].path_and_query, "/v1/poems/a%2Fb");
     }
@@ -230,7 +243,7 @@ mod tests {
         let fake = FakeApi::serving(StatusCode::OK, &[], "{}").await;
         let text = "قِفا نَبكِ";
         let _reply = api_client(&fake.url, Duration::from_secs(2))
-            .get(&["search"], &[("query", text.into())], None)
+            .get(&["search"], &[("query", text.into())], None, None)
             .await;
         let recorded = fake.requests().await;
         assert_eq!(
@@ -247,6 +260,7 @@ mod tests {
                 &["poems"],
                 &[("era", "jahili".into()), ("era", "abbasi".into())],
                 None,
+                None,
             )
             .await;
         assert_eq!(
@@ -259,7 +273,7 @@ mod tests {
     async fn a_url_too_long_to_send_is_a_bad_request_and_is_never_sent() {
         let fake = FakeApi::serving(StatusCode::OK, &[], "{}").await;
         let reply = api_client(&fake.url, Duration::from_secs(2))
-            .get(&["search"], &[("query", "ب".repeat(12_000))], None)
+            .get(&["search"], &[("query", "ب".repeat(12_000))], None, None)
             .await;
         assert_eq!(reply, Err(ApiFailure::BadRequest(None)));
         assert!(fake.requests().await.is_empty());
@@ -274,7 +288,7 @@ mod tests {
         )
         .await;
         let reply = api_client(&fake.url, Duration::from_secs(2))
-            .get(&["poems", "Abcd"], &[], None)
+            .get(&["poems", "Abcd"], &[], None, None)
             .await;
         assert_eq!(reply, Ok(ApiReply::FormerSlug("/v1/poems/Wxyz".into())));
         assert_eq!(fake.requests().await.len(), 1);
@@ -335,14 +349,14 @@ mod tests {
         for (status, headers, body, failure) in cases {
             let fake = FakeApi::serving(status, headers, body).await;
             let reply = api_client(&fake.url, Duration::from_secs(2))
-                .get(&["poems"], &[], None)
+                .get(&["poems"], &[], None, None)
                 .await;
             assert_eq!(reply, Err(failure), "{status} {headers:?}");
         }
         let teapot = FakeApi::serving(StatusCode::IM_A_TEAPOT, &[], "").await;
         assert_eq!(
             api_client(&teapot.url, Duration::from_secs(2))
-                .get(&["poems"], &[], None)
+                .get(&["poems"], &[], None, None)
                 .await,
             Err(ApiFailure::BadResponse)
         );
@@ -353,7 +367,7 @@ mod tests {
         let slow = FakeApi::slow(Duration::from_millis(500)).await;
         assert_eq!(
             api_client(&slow.url, Duration::from_millis(50))
-                .get(&["poems"], &[], None)
+                .get(&["poems"], &[], None, None)
                 .await,
             Err(ApiFailure::Unavailable)
         );
@@ -364,7 +378,7 @@ mod tests {
         drop(listener);
         assert_eq!(
             api_client(&format!("http://{address}"), Duration::from_secs(2))
-                .get(&["poems"], &[], None)
+                .get(&["poems"], &[], None, None)
                 .await,
             Err(ApiFailure::Unavailable)
         );
