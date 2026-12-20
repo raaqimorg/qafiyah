@@ -35,7 +35,9 @@
         "qabd": "1101",
         "hadhf": "110",
         "qasr": "1100",
-        "batr": "10"
+        "batr": "10",
+        "thalm": "1010",
+        "tharm": "101"
       }
     },
     "mafailun": {
@@ -44,7 +46,10 @@
         "salim": "1101010",
         "qabd": "110110",
         "kaff": "110101",
-        "hadhf": "11010"
+        "hadhf": "11010",
+        "kharm": "101010",
+        "kharb": "10101",
+        "shatr": "10110"
       }
     },
     "failun": {
@@ -122,7 +127,11 @@
         "asb": "1101010",
         "aql": "110110",
         "naqs": "110101",
-        "qatf": "11010"
+        "qatf": "11010",
+        "adb": "101110",
+        "qasm": "101010",
+        "jamam": "10110",
+        "aqs": "10101"
       }
     },
     "mafulatu": {
@@ -149,7 +158,9 @@
               "foot": "faulun",
               "variations": {
                 "salim": 0,
-                "qabd": 0
+                "qabd": 0,
+                "thalm": 1,
+                "tharm": 1
               }
             },
             {
@@ -456,7 +467,9 @@
               "foot": "mufaalatun",
               "variations": {
                 "salim": 0,
-                "asb": 0
+                "asb": 0,
+                "adb": 1,
+                "qasm": 1
               }
             },
             {
@@ -504,7 +517,9 @@
               "foot": "mufaalatun",
               "variations": {
                 "salim": 0,
-                "asb": 0
+                "asb": 0,
+                "adb": 1,
+                "qasm": 1
               }
             },
             {
@@ -714,7 +729,10 @@
               "variations": {
                 "salim": 0,
                 "kaff": 1,
-                "qabd": 2
+                "qabd": 2,
+                "kharm": 1,
+                "kharb": 2,
+                "shatr": 3
               }
             },
             {
@@ -1203,7 +1221,9 @@
               "foot": "mafailun",
               "variations": {
                 "qabd": 0,
-                "kaff": 0
+                "kaff": 0,
+                "kharb": 1,
+                "shatr": 1
               }
             },
             {
@@ -1324,7 +1344,9 @@
               "foot": "faulun",
               "variations": {
                 "salim": 0,
-                "qabd": 0
+                "qabd": 0,
+                "thalm": 1,
+                "tharm": 1
               }
             },
             {
@@ -1392,7 +1414,9 @@
               "foot": "faulun",
               "variations": {
                 "salim": 0,
-                "qabd": 0
+                "qabd": 0,
+                "thalm": 1,
+                "tharm": 1
               }
             },
             {

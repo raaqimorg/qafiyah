@@ -507,6 +507,15 @@ mod tests {
     }
 
     #[test]
+    fn a_tawil_verse_may_open_with_kharm() {
+        let found = scan(&["إِنْ تَأْخُذوا أَسْماءَ مَوْقِفَ ساعَةٍ", "فَمَأْخَذُ لَيْلى وَهْيَ عَذْراءُ أَعْجَبُ"]);
+        let top = found.candidates.first().unwrap();
+        assert_eq!(top.meter, "altawil");
+        let first_foot = top.parts.first().unwrap().feet.first().unwrap();
+        assert_eq!(first_foot.variation, "thalm");
+    }
+
+    #[test]
     fn a_verse_that_no_meter_fits_abstains() {
         let found = scan(&["كَتَبَ كَتَبَ كَتَبَ كَتَبَ", "كَتَبَ كَتَبَ كَتَبَ كَتَبَ"]);
         assert_eq!(
