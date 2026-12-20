@@ -20,18 +20,12 @@ fn depth_first<'a>(rows: &'a [FeelingRow], parent_id: Option<i32>, out: &mut Vec
     }
 }
 
-pub fn build_feeling_tree(rows: &[FeelingRow], verse_counts: &[(i32, i32)]) -> Vec<Feeling> {
-    let verse_count = |id: i32| {
-        verse_counts
-            .iter()
-            .find(|(feeling_id, _)| *feeling_id == id)
-            .map_or(0, |(_, count)| *count)
-    };
+pub fn build_feeling_tree(rows: &[FeelingRow]) -> Vec<Feeling> {
     let mut ordered = Vec::new();
     depth_first(rows, None, &mut ordered);
     ordered
         .into_iter()
-        .filter(|row| verse_count(row.id) > 0)
+        .filter(|row| row.verse_count > 0)
         .map(|row| Feeling {
             id: row.id,
             name: row.name.clone(),
@@ -41,7 +35,7 @@ pub fn build_feeling_tree(rows: &[FeelingRow], verse_counts: &[(i32, i32)]) -> V
                 .parent_id
                 .and_then(|parent_id| rows.iter().find(|other| other.id == parent_id))
                 .map(|parent| parent.slug.clone()),
-            verse_count: verse_count(row.id),
+            verse_count: row.verse_count,
             translation: None,
         })
         .collect()
@@ -53,8 +47,7 @@ pub async fn list_feelings(
     locale: Option<&str>,
 ) -> Result<Vec<Feeling>, StoreError> {
     let rows = feelings.list().await?;
-    let verse_counts = feelings.count_verses_by_branch().await?;
-    let mut tree = build_feeling_tree(&rows, &verse_counts);
+    let mut tree = build_feeling_tree(&rows);
     let Some(locale) = locale else {
         return Ok(tree);
     };
@@ -114,7 +107,21 @@ mod tests {
             name: slug.into(),
             wheel_name: None,
             sort_order,
+            verse_count: 0,
         }
+    }
+
+    fn counted(counts: &[(i32, i32)]) -> Vec<FeelingRow> {
+        rows()
+            .into_iter()
+            .map(|row| FeelingRow {
+                verse_count: counts
+                    .iter()
+                    .find(|(id, _)| *id == row.id)
+                    .map_or(0, |(_, count)| *count),
+                ..row
+            })
+            .collect()
     }
 
     fn rows() -> Vec<FeelingRow> {
@@ -135,7 +142,7 @@ mod tests {
     fn feelings_come_depth_first_with_siblings_in_their_order() {
         let counts = [(1, 1), (2, 1), (3, 1), (4, 1), (5, 1)];
         assert_eq!(
-            slugs(build_feeling_tree(&rows(), &counts)),
+            slugs(build_feeling_tree(&counted(&counts))),
             vec!["happy", "sad", "hurt", "lonely", "isolated"]
         );
     }
@@ -143,7 +150,7 @@ mod tests {
     #[test]
     fn a_feeling_carries_its_branch_count_and_names_its_parent() {
         let counts = [(1, 15), (2, 4), (3, 2), (4, 13), (5, 10)];
-        let tree = build_feeling_tree(&rows(), &counts);
+        let tree = build_feeling_tree(&counted(&counts));
         let find = |slug: &str| {
             tree.iter()
                 .find(|feeling| feeling.slug == slug)
@@ -158,7 +165,7 @@ mod tests {
     fn a_feeling_with_no_verses_is_left_out() {
         let counts = [(1, 3), (3, 3), (4, 0)];
         assert_eq!(
-            slugs(build_feeling_tree(&rows(), &counts)),
+            slugs(build_feeling_tree(&counted(&counts))),
             vec!["sad", "hurt"]
         );
     }

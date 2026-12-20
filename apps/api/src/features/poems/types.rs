@@ -93,8 +93,6 @@ pub struct Poem {
     pub verse_count: i32,
     /// The first three parts joined by ` * `.
     pub preview: String,
-    /// Every word of the text in order, separated by commas.
-    pub keywords: String,
     /// The poet.
     pub poet: PoetRef,
     /// The poem's era, which is its poet's.
@@ -269,7 +267,6 @@ pub enum PoemError {
 pub struct ParsedVerses {
     pub verses: Vec<Vec<String>>,
     pub preview: String,
-    pub keywords: String,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, ToSchema)]

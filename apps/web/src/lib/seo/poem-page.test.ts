@@ -6,7 +6,6 @@ import { buildPoemLayout } from './poem-page';
 
 const basePoem = {
   title: 'البردة',
-  keywords: 'مدح',
   verses: [
     ['صَدْرٌ', 'عَجُزٌ'],
     ['صدر ثان', 'عجز ثان'],

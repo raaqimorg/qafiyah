@@ -1667,6 +1667,48 @@ async fn the_poets_list_and_its_total_leave_out_a_poet_with_no_poems() {
     .await;
 }
 
+#[tokio::test]
+async fn poets_with_equal_counts_are_listed_in_the_order_of_their_stored_sort_names() {
+    let list = vec![
+        poet(1, "Abdz", "عبدالعزيز", "عبدالعزيز", "", 5),
+        poet(2, "Abdl", "عبد الله", "عبد الله", "", 5),
+        poet(3, "Abbs", "عباس", "عباس", "", 5),
+        poet(4, "Abdr", "عبدالرحمن", "عبدالرحمن", "", 5),
+        poet(5, "Abd1", "عبد", "عبد", "", 5),
+    ];
+    with_poets(&list, |search_index| async move {
+        let (first, mut next, _) = poet_pages(&search_index, "", None).await;
+        let mut slugs = first;
+        while let Some(raw) = next {
+            let (page, following, _) = poet_pages(&search_index, "", Some(raw)).await;
+            slugs.extend(page);
+            next = following;
+        }
+        assert_eq!(slugs, ["Abbs", "Abd1", "Abdl", "Abdr", "Abdz"]);
+    })
+    .await;
+}
+
+#[tokio::test]
+async fn a_poets_search_total_counts_every_match_and_not_only_its_page() {
+    with_poets(&poets(), |search_index| async move {
+        let page = search_index
+            .search_poets(&PoetSearchParams {
+                query: "أحمد".into(),
+                is_exact: true,
+                page_size: 2,
+                offset: 2,
+                ..PoetSearchParams::default()
+            })
+            .await
+            .expect("a search");
+        let slugs: Vec<&str> = page.results.iter().map(|poet| poet.slug.as_str()).collect();
+        assert_eq!(slugs, ["Ahm4"]);
+        assert_eq!(page.total_count, 3);
+    })
+    .await;
+}
+
 #[expect(clippy::expect_used, reason = "a failed list is a failed test")]
 async fn poet_pages(
     search_index: &TantivyIndex,

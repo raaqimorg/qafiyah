@@ -85,9 +85,6 @@ pub fn shape_poems(response: &mut Value, site: &SiteUrl) {
 }
 
 pub fn shape_poem(response: &mut Value, site: &SiteUrl, max_character_count: usize) {
-    if let Some(data) = response.get_mut("data").and_then(Value::as_object_mut) {
-        data.remove("keywords");
-    }
     add_url_at(response, "/data", site, Page::Poem);
     add_url_at(response, "/data/poet", site, Page::Poet);
     for pointer in ["/data/nextPoem", "/data/previousPoem", "/data/variantOf"] {
@@ -365,19 +362,6 @@ mod tests {
         for part in ["2", "3", "https://qafiyah.com/poems/Abcd"] {
             assert!(note.contains(part), "{note}");
         }
-    }
-
-    #[test]
-    fn a_poem_result_leaves_out_the_keywords_that_repeat_its_text() {
-        let mut response = json!({ "data": {
-            "slug": "Abcd",
-            "keywords": "every, word, of, the, poem, again",
-            "verseCount": 1,
-            "verses": [["a", "b"]],
-        }});
-        shape_poem(&mut response, &SiteUrl::new(PRODUCTION_SITE_URL), 1_000);
-        assert!(response["data"].get("keywords").is_none());
-        assert_eq!(response["data"]["verses"], json!([["a", "b"]]));
     }
 
     #[test]
