@@ -242,7 +242,8 @@ fn move_alif_marks(word: &mut Word) {
         word.letters.get(index.saturating_sub(1)).cloned(),
         word.letters.get(index).cloned(),
     ) {
-        if alif.base == 'ا' && alif.marks.vowel == Some(Vowel::Fatha) {
+        let carries_fatha = alif.base == 'ا' || (alif.base == 'ى' && alif.marks.tanween);
+        if carries_fatha && alif.marks.vowel == Some(Vowel::Fatha) {
             let previous_open = previous.marks.vowel.is_none() && !previous.marks.sukun;
             if alif.marks.tanween || previous_open {
                 if let Some(target) = word.letters.get_mut(index.saturating_sub(1)) {
@@ -433,6 +434,15 @@ mod tests {
         let ba = marks.get(3).unwrap();
         assert_eq!(ba.0, 'ب');
         assert!(ba.1.tanween);
+        assert!(!marks.last().unwrap().1.tanween);
+    }
+
+    #[test]
+    fn fathatan_on_a_final_alif_maqsura_moves_to_the_letter_before_it() {
+        let marks = letters("قِلىً");
+        let lam = marks.get(1).unwrap();
+        assert_eq!(lam.0, 'ل');
+        assert!(lam.1.tanween);
         assert!(!marks.last().unwrap().1.tanween);
     }
 
