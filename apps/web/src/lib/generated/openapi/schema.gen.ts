@@ -3940,7 +3940,7 @@ export interface operations {
             query?: {
                 /**
                  * @description The `nextCursor` or `previousCursor` value of a page of this list. Leave it out for the first page.
-                 * @example eyJhZnRlciI6eyJwb2VtQ291bnQiOjEwMCwibmFtZVNvcnQiOiLYstmH2YrYsSIsImlkIjoxfX0
+                 * @example eyJhZnRlciI6eyJzY29yZSI6MS41LCJwb2VtQ291bnQiOjEwMCwibmFtZVNvcnQiOiLYstmH2YrYsSIsImlkIjoxfX0
                  */
                 cursor?: string;
                 /**

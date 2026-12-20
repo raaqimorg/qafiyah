@@ -35,7 +35,7 @@ pub(crate) struct PoetsParams {
     /// The `nextCursor` or `previousCursor` value of a page of this list. Leave it out for the first page.
     #[param(
         inline,
-        example = "eyJhZnRlciI6eyJwb2VtQ291bnQiOjEwMCwibmFtZVNvcnQiOiLYstmH2YrYsSIsImlkIjoxfX0"
+        example = "eyJhZnRlciI6eyJzY29yZSI6MS41LCJwb2VtQ291bnQiOjEwMCwibmFtZVNvcnQiOiLYstmH2YrYsSIsImlkIjoxfX0"
     )]
     cursor: Option<PoetCursor>,
     /// Narrow to the poets of these eras. Repeatable. Values are `slug` from GET /eras.
