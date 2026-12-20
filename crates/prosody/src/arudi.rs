@@ -450,6 +450,11 @@ fn dedupe(choices: Vec<Choice>) -> Vec<Choice> {
     kept
 }
 
+fn is_prefixed_huwa(slots: &[Slot]) -> bool {
+    let bases: Vec<char> = slots.iter().map(|slot| slot.letter.base).collect();
+    matches!(bases.as_slice(), ['و' | 'ف' | 'ل', 'ه', 'و' | 'ي'])
+}
+
 pub(crate) fn sound_part(words: &[Word], irregular: &IrregularWords) -> Vec<Sounded> {
     let mut sounded: Vec<Sounded> = Vec::new();
     for (word_index, word) in words.iter().enumerate() {
@@ -474,7 +479,10 @@ pub(crate) fn sound_part(words: &[Word], irregular: &IrregularWords) -> Vec<Soun
             drop_into_wasl(&mut previous.choices);
         }
         for index in 0..slots.len() {
-            let choices = letter_choices(&slots, index, word_index == 0);
+            let mut choices = letter_choices(&slots, index, word_index == 0);
+            if index == 1 && is_prefixed_huwa(&slots) {
+                choices.push(Choice::new("0", 0, Spelled::Plain));
+            }
             if let Some(slot) = slots.get(index) {
                 sounded.push(Sounded {
                     letter: slot.letter.base,
@@ -665,6 +673,30 @@ mod tests {
     #[test]
     fn an_unmarked_waw_before_an_unmarked_long_ya_is_a_moving_consonant() {
         assert_eq!(only_scansion("طَويلٌ"), "11010");
+    }
+
+    #[test]
+    fn the_ha_of_huwa_after_wa_may_be_still_even_when_marked() {
+        let sounded = sounds("وَهُوَ");
+        let ha = sounded.get(1).unwrap();
+        let bits: Vec<&str> = ha
+            .choices
+            .iter()
+            .map(|choice| choice.bits.as_str())
+            .collect();
+        assert_eq!(bits, vec!["1", "0"]);
+    }
+
+    #[test]
+    fn the_ha_of_a_bare_huwa_stays_moving() {
+        let sounded = sounds("هُوَ");
+        let ha = sounded.first().unwrap();
+        let bits: Vec<&str> = ha
+            .choices
+            .iter()
+            .map(|choice| choice.bits.as_str())
+            .collect();
+        assert_eq!(bits, vec!["1"]);
     }
 
     #[test]
