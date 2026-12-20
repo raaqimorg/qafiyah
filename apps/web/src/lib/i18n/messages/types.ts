@@ -129,6 +129,7 @@ export type LayoutMessages = {
   readonly pagination: string;
   readonly nextPage: string;
   readonly previousPage: string;
+  readonly pageOf: (page: string, pageCount: string) => string;
   readonly clearAll: string;
   readonly searchIn: (label: string) => string;
   readonly noMatches: string;
