@@ -123,7 +123,6 @@ pub async fn translate_poem(
     poem.title = row.title;
     poem.verses = parsed.verses;
     poem.preview = parsed.preview;
-    poem.keywords = parsed.keywords;
     rows.poet(&mut poem.poet);
     rows.term(Taxonomy::Era, &mut poem.era);
     rows.term(Taxonomy::Meter, &mut poem.meter);
@@ -433,7 +432,6 @@ mod tests {
             verses: Vec::new(),
             verse_count: 1,
             preview: String::new(),
-            keywords: String::new(),
             poet: poet("poet"),
             era: term("era"),
             meter: term("meter"),
