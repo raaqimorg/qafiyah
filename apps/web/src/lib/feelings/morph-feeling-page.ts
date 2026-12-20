@@ -28,7 +28,9 @@ function fadeOutBeforeRemoving(node: Node): boolean {
   if (node instanceof HTMLElement) node.inert = true;
   node.style.setProperty('--leave-duration', `${LEAVE_DURATION_MILLISECONDS}ms`);
   node.dataset['leaving'] = '';
-  setTimeout(() => node.remove(), LEAVE_DURATION_MILLISECONDS);
+  setTimeout(() => {
+    if (Object.hasOwn(node.dataset, 'leaving')) node.remove();
+  }, LEAVE_DURATION_MILLISECONDS);
   return false;
 }
 
