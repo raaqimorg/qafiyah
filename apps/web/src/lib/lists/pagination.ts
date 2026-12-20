@@ -27,6 +27,11 @@ type Cursors = {
 
 type NumberedCursors = Cursors & { readonly pageNumber: number | null };
 
+type CountedPage = Cursors & {
+  readonly data: readonly unknown[];
+  readonly totalCount: number;
+};
+
 export function pageNumberOf(page: NumberedCursors): number {
   return page.pageNumber ?? 1;
 }
@@ -34,10 +39,17 @@ export function pageNumberOf(page: NumberedCursors): number {
 export type PaginationView = {
   readonly nextUrl: string | undefined;
   readonly previousUrl: string | undefined;
+  readonly pageNumber: number;
+  readonly pageCount: number;
 };
 
+function countPages(page: CountedPage, pageNumber: number): number {
+  if (page.nextCursor === null || page.data.length === 0) return pageNumber;
+  return Math.max(pageNumber + 1, Math.ceil(page.totalCount / page.data.length));
+}
+
 export function derivePagination(
-  page: Cursors,
+  page: CountedPage,
   pageNumber: number,
   buildUrl: (cursor: string | undefined) => string
 ): PaginationView {
@@ -48,6 +60,8 @@ export function derivePagination(
       page.previousCursor === null
         ? undefined
         : buildUrl(previousIsFirst ? undefined : page.previousCursor),
+    pageNumber,
+    pageCount: countPages(page, pageNumber),
   };
 }
 
