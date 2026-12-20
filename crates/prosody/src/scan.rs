@@ -81,8 +81,8 @@ pub struct VerseText<'a> {
     pub is_opening: bool,
 }
 
-const COST_BUDGET: u16 = 6;
-const DETECT_MARGIN: u16 = 1;
+pub(crate) const COST_BUDGET: u16 = 6;
+pub(crate) const DETECT_MARGIN: u16 = 1;
 const MAX_CANDIDATES: usize = 3;
 
 struct Entry {
@@ -263,94 +263,145 @@ pub(crate) fn cheapest_scansion(part: &str, irregular: &IrregularWords) -> Strin
         .collect()
 }
 
-pub(crate) fn scan_verse(
+pub(crate) struct VerseForms {
+    sounded: Vec<Vec<Sounded>>,
+    per_part: Vec<HashMap<usize, PartMatch>>,
+    pub(crate) evidence: Evidence,
+    pub(crate) suspect_marks: Vec<SuspectMark>,
+    pub(crate) unscannable: Option<AbstainReason>,
+}
+
+impl VerseForms {
+    pub(crate) fn forms(&self) -> Vec<usize> {
+        self.per_part
+            .first()
+            .map(|matches| matches.keys().copied().collect())
+            .unwrap_or_default()
+    }
+
+    fn found(&self, form: usize) -> Option<Vec<&PartMatch>> {
+        if self.per_part.is_empty() {
+            return None;
+        }
+        self.per_part
+            .iter()
+            .map(|matches| matches.get(&form))
+            .collect()
+    }
+
+    pub(crate) fn cost(&self, form: usize) -> Option<u16> {
+        self.found(form).map(|found| {
+            found
+                .iter()
+                .fold(0_u16, |total, part| total.saturating_add(part.cost))
+        })
+    }
+
+    pub(crate) fn candidate(&self, meters: &Meters, form_id: usize) -> Option<MeterCandidate> {
+        let form = meters.form(form_id)?;
+        let found = self.found(form_id)?;
+        let cost = self.cost(form_id)?;
+        let parts = found
+            .iter()
+            .zip(&self.sounded)
+            .map(|(part, sounded)| part_scan(sounded, part))
+            .collect();
+        Some(MeterCandidate {
+            meter: form.meter.clone(),
+            shape: form.shape,
+            shape_slug: form.shape_slug.clone(),
+            match_kind: if cost == 0 {
+                MatchKind::Exact
+            } else {
+                MatchKind::Licensed
+            },
+            cost,
+            margin: 0,
+            ambiguous_with: Vec::new(),
+            parts,
+        })
+    }
+}
+
+pub(crate) fn verse_forms(
     meters: &Meters,
     irregular: &IrregularWords,
     verse: &VerseText<'_>,
-) -> VerseScan {
+) -> VerseForms {
     let mut suspect_marks = Vec::new();
-    let mut sounded_parts = Vec::new();
+    let mut sounded = Vec::new();
     for (index, part) in verse.parts.iter().enumerate() {
         let normalized = normalize_part(part);
         suspect_marks.extend(normalized.suspect_marks.into_iter().map(|mut mark| {
             mark.part = index;
             mark
         }));
-        sounded_parts.push(sound_part(&normalized.words, irregular));
+        sounded.push(sound_part(&normalized.words, irregular));
     }
-    let evidence = evidence(&sounded_parts);
-    let abstain = |reason| VerseScan {
-        verdict: Verdict::Abstained(reason),
-        evidence,
-        candidates: Vec::new(),
-        suspect_marks: suspect_marks.clone(),
-    };
-    let per_part: Vec<HashMap<usize, PartMatch>> = match sounded_parts.as_slice() {
-        [single] => vec![decode_part(
-            single,
-            meters,
-            &[PartKind::First, PartKind::Second],
-        )],
+    let evidence = evidence(&sounded);
+    let (per_part, unscannable) = match sounded.as_slice() {
+        [single] => (
+            vec![decode_part(
+                single,
+                meters,
+                &[PartKind::First, PartKind::Second],
+            )],
+            None,
+        ),
         [first, second] => {
             let first_kinds: &[PartKind] = if verse.is_opening {
                 &[PartKind::First, PartKind::Second]
             } else {
                 &[PartKind::First]
             };
-            vec![
-                decode_part(first, meters, first_kinds),
-                decode_part(second, meters, &[PartKind::Second]),
-            ]
+            (
+                vec![
+                    decode_part(first, meters, first_kinds),
+                    decode_part(second, meters, &[PartKind::Second]),
+                ],
+                None,
+            )
         }
-        [] => return abstain(AbstainReason::TooShort),
-        _ => return abstain(AbstainReason::NoMeterFits),
+        [] => (Vec::new(), Some(AbstainReason::TooShort)),
+        _ => (Vec::new(), Some(AbstainReason::NoMeterFits)),
     };
+    VerseForms {
+        sounded,
+        per_part,
+        evidence,
+        suspect_marks,
+        unscannable,
+    }
+}
+
+pub(crate) fn scan_verse(
+    meters: &Meters,
+    irregular: &IrregularWords,
+    verse: &VerseText<'_>,
+) -> VerseScan {
+    let forms = verse_forms(meters, irregular, verse);
+    let evidence = forms.evidence;
+    let suspect_marks = forms.suspect_marks.clone();
+    if let Some(reason) = forms.unscannable {
+        return VerseScan {
+            verdict: Verdict::Abstained(reason),
+            evidence,
+            candidates: Vec::new(),
+            suspect_marks,
+        };
+    }
     let mut best_by_meter: HashMap<String, MeterCandidate> = HashMap::new();
-    let Some(first_matches) = per_part.first() else {
-        return abstain(AbstainReason::TooShort);
-    };
-    for &form_id in first_matches.keys() {
-        let Some(form) = meters.form(form_id) else {
+    for form_id in forms.forms() {
+        let Some(candidate) = forms.candidate(meters, form_id) else {
             continue;
         };
-        let found: Option<Vec<&PartMatch>> = per_part
-            .iter()
-            .map(|matches| matches.get(&form_id))
-            .collect();
-        let Some(found) = found else {
-            continue;
-        };
-        let cost = found
-            .iter()
-            .fold(0_u16, |total, part| total.saturating_add(part.cost));
         if best_by_meter
-            .get(&form.meter)
-            .is_some_and(|existing| existing.cost <= cost)
+            .get(&candidate.meter)
+            .is_some_and(|existing| existing.cost <= candidate.cost)
         {
             continue;
         }
-        let parts = found
-            .iter()
-            .zip(&sounded_parts)
-            .map(|(part, sounded)| part_scan(sounded, part))
-            .collect();
-        best_by_meter.insert(
-            form.meter.clone(),
-            MeterCandidate {
-                meter: form.meter.clone(),
-                shape: form.shape,
-                shape_slug: form.shape_slug.clone(),
-                match_kind: if cost == 0 {
-                    MatchKind::Exact
-                } else {
-                    MatchKind::Licensed
-                },
-                cost,
-                margin: 0,
-                ambiguous_with: Vec::new(),
-                parts,
-            },
-        );
+        best_by_meter.insert(candidate.meter.clone(), candidate);
     }
     let mut candidates: Vec<MeterCandidate> = best_by_meter.into_values().collect();
     candidates.sort_by(|left, right| {

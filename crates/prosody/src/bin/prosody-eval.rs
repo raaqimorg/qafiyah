@@ -5,7 +5,7 @@ use std::io::{self, BufRead, Write};
 use std::path::PathBuf;
 use std::process::ExitCode;
 
-use qafiyah_prosody::{Prosody, Verdict, VerseText};
+use qafiyah_prosody::{Prosody, Verdict};
 
 #[derive(serde::Deserialize)]
 struct PoemLine {
@@ -57,9 +57,11 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
     fs::create_dir_all(&options.out)?;
     let mut per_meter: BTreeMap<String, Tally> = BTreeMap::new();
     let mut skipped: BTreeMap<String, usize> = BTreeMap::new();
-    let mut disagreements = String::from("slug\tlabel\tdetected\tcost\tmargin\tverse\n");
+    let mut disagreements =
+        String::from("slug\tlabel\tdetected\tfit\tscore\tmargin\tfirst_verse\n");
     let mut abstentions =
-        String::from("slug\tlabel\tverdict\tevidence\tbest\tcost\tscansion\tverse\n");
+        String::from("slug\tlabel\tverdict\tevidence\tbest\tfit\tscansion\tfirst_verse\n");
+    let mut deviating = String::from("slug\tmeter\tposition\tscansion\tverse\n");
     for line in io::stdin().lock().lines() {
         let poem: PoemLine = serde_json::from_str(&line?)?;
         let Some(label) = prosody.family_of(&poem.meter).map(str::to_string) else {
@@ -67,17 +69,27 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
             *count = count.saturating_add(1);
             continue;
         };
-        let Some(first) = poem.verses.first() else {
-            continue;
-        };
-        let parts: Vec<&str> = first.iter().map(String::as_str).collect();
-        let scan = prosody.scan_verse(&VerseText {
-            parts: &parts,
-            is_opening: true,
-        });
+        let verses: Vec<Vec<&str>> = poem
+            .verses
+            .iter()
+            .map(|verse| verse.iter().map(String::as_str).collect())
+            .collect();
+        let verse_slices: Vec<&[&str]> = verses.iter().map(Vec::as_slice).collect();
+        let scan = prosody.scan_poem(&verse_slices);
         let tally = per_meter.entry(label.clone()).or_default();
         tally.poems = tally.poems.saturating_add(1);
         let top = scan.candidates.first();
+        let fit = top.map_or_else(String::new, |candidate| {
+            format!(
+                "{}/{}",
+                candidate.fitting_verse_count, candidate.scanned_verse_count
+            )
+        });
+        let first = poem
+            .verses
+            .first()
+            .map(|verse| verse.join(" * "))
+            .unwrap_or_default();
         match scan.verdict {
             Verdict::Detected if top.is_some_and(|candidate| candidate.meter == label) => {
                 tally.detected_correct = tally.detected_correct.saturating_add(1);
@@ -87,12 +99,8 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
                 if let Some(candidate) = top {
                     writeln!(
                         disagreements,
-                        "{}\t{label}\t{}\t{}\t{}\t{}",
-                        poem.slug,
-                        candidate.meter,
-                        candidate.cost,
-                        candidate.margin,
-                        first.join(" * ")
+                        "{}\t{label}\t{}\t{fit}\t{}\t{}\t{first}",
+                        poem.slug, candidate.meter, candidate.score, candidate.margin,
                     )?;
                 }
             }
@@ -100,25 +108,44 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
             Verdict::Abstained(_) => tally.abstained = tally.abstained.saturating_add(1),
         }
         if !matches!(scan.verdict, Verdict::Detected) {
+            let scansion = verses
+                .first()
+                .map(|parts| {
+                    parts
+                        .iter()
+                        .map(|part| prosody.cheapest_scansion(part))
+                        .collect::<Vec<_>>()
+                        .join(" * ")
+                })
+                .unwrap_or_default();
             writeln!(
                 abstentions,
-                "{}\t{label}\t{:?}\t{:?}\t{}\t{}\t{}\t{}",
+                "{}\t{label}\t{:?}\t{:?}\t{}\t{fit}\t{scansion}\t{first}",
                 poem.slug,
                 scan.verdict,
                 scan.evidence,
                 top.map_or("-", |candidate| candidate.meter.as_str()),
-                top.map_or(0, |candidate| candidate.cost),
-                parts
+            )?;
+        }
+        for position in &scan.deviating_positions {
+            if let Some(verse) = poem.verses.get(*position) {
+                let scansion = verse
                     .iter()
                     .map(|part| prosody.cheapest_scansion(part))
                     .collect::<Vec<_>>()
-                    .join(" * "),
-                first.join(" * ")
-            )?;
+                    .join(" * ");
+                writeln!(
+                    deviating,
+                    "{}\t{}\t{position}\t{scansion}\t{}",
+                    poem.slug,
+                    top.map_or("-", |candidate| candidate.meter.as_str()),
+                    verse.join(" * ")
+                )?;
+            }
         }
     }
     let mut summary = String::from(
-        "# First-verse report\n\n| Label | Poems | Detected, same | Detected, other | Ambiguous | Abstained |\n| --- | --- | --- | --- | --- | --- |\n",
+        "# Poem report\n\n| Label | Poems | Detected, same | Detected, other | Ambiguous | Abstained |\n| --- | --- | --- | --- | --- | --- |\n",
     );
     let mut total = Tally::default();
     for (meter, tally) in &per_meter {
@@ -144,6 +171,7 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
     fs::write(options.out.join("summary.md"), &summary)?;
     fs::write(options.out.join("disagreements.tsv"), disagreements)?;
     fs::write(options.out.join("abstentions.tsv"), abstentions)?;
+    fs::write(options.out.join("deviating.tsv"), deviating)?;
     io::stdout().lock().write_all(summary.as_bytes())?;
     Ok(())
 }
