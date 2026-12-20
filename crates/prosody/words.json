@@ -42,7 +42,8 @@
     "spelling": "ذَٰلِكُمَا"
   },
   {
-    "spelling": "لَٰكِن"
+    "spelling": "لَٰكِن",
+    "optional_doubled": [2]
   },
   {
     "spelling": "أُولَٰئِكَ",
@@ -97,5 +98,148 @@
   },
   {
     "spelling": "بْن"
+  },
+  {
+    "spelling": "الإِلَٰه",
+    "also": ["الاله"]
+  },
+  {
+    "spelling": "إِلَٰهِي"
+  },
+  {
+    "spelling": "لَٰكِنَّ"
+  },
+  {
+    "spelling": "لَٰكِنَّهُ"
+  },
+  {
+    "spelling": "لَٰكِنَّهَا"
+  },
+  {
+    "spelling": "لَٰكِنَّنِي"
+  },
+  {
+    "spelling": "لَٰكِنِّي"
+  },
+  {
+    "spelling": "لَٰكِنَّكَ"
+  },
+  {
+    "spelling": "لَٰكِنَّهُمْ"
+  },
+  {
+    "spelling": "لَٰكِنَّا"
+  },
+  {
+    "spelling": "لَٰكِنَّمَا"
+  },
+  {
+    "spelling": "طَٰهَٰ"
+  },
+  {
+    "spelling": "يَابْن",
+    "silent": [1]
+  },
+  {
+    "spelling": "السَّمَٰوَات"
+  },
+  {
+    "spelling": "سَمَٰوَات"
+  },
+  {
+    "spelling": "الأُولَى"
+  },
+  {
+    "spelling": "حَتَّى"
+  },
+  {
+    "spelling": "كُلّ"
+  },
+  {
+    "spelling": "ثُمَّ"
+  },
+  {
+    "spelling": "مِمَّا"
+  },
+  {
+    "spelling": "عَمَّا"
+  },
+  {
+    "spelling": "مِنَّا"
+  },
+  {
+    "spelling": "عَنَّا"
+  },
+  {
+    "spelling": "مِنِّي"
+  },
+  {
+    "spelling": "عَنِّي"
+  },
+  {
+    "spelling": "إِلَّا"
+  },
+  {
+    "spelling": "أَلا",
+    "also": ["الا"],
+    "optional_doubled": [1]
+  },
+  {
+    "spelling": "إِن",
+    "also": ["ان"],
+    "optional_doubled": [1]
+  },
+  {
+    "spelling": "أَن",
+    "optional_doubled": [1]
+  },
+  {
+    "spelling": "لما",
+    "optional_doubled": [1]
+  },
+  {
+    "spelling": "إِنِّي",
+    "also": ["اني"]
+  },
+  {
+    "spelling": "أَنِّي"
+  },
+  {
+    "spelling": "إِنَّا"
+  },
+  {
+    "spelling": "إِذَا",
+    "also": ["اذا"]
+  },
+  {
+    "spelling": "إِلَى",
+    "also": ["الى"]
+  },
+  {
+    "spelling": "إِلَيْهِ",
+    "also": ["اليه"]
+  },
+  {
+    "spelling": "إِلَيْكَ",
+    "also": ["اليك"]
+  },
+  {
+    "spelling": "إِلَيْهَا",
+    "also": ["اليها"]
+  },
+  {
+    "spelling": "إِلَيْنَا",
+    "also": ["الينا"]
+  },
+  {
+    "spelling": "إِلَيْهِمْ",
+    "also": ["اليهم"]
+  },
+  {
+    "spelling": "الأَرْض",
+    "also": ["الارض"]
+  },
+  {
+    "spelling": "كُلَّمَا"
   }
 ]

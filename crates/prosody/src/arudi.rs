@@ -49,6 +49,8 @@ pub enum IrregularWordsError {
     Parse(#[from] serde_json::Error),
     #[error("words.json spelling {0} is not one word")]
     NotOneWord(String),
+    #[error("words.json gives {spelling} the other spelling {also}, which has a different length")]
+    OtherSpellingLength { spelling: String, also: String },
 }
 
 #[derive(serde::Deserialize)]
@@ -58,13 +60,18 @@ struct IrregularEntry {
     silent: Vec<usize>,
     #[serde(default)]
     optional_silent: Vec<usize>,
+    #[serde(default)]
+    optional_doubled: Vec<usize>,
+    #[serde(default)]
+    also: Vec<String>,
 }
 
-#[derive(Debug)]
+#[derive(Debug, Clone)]
 struct Irregular {
     letters: Vec<Letter>,
     silent: Vec<usize>,
     optional_silent: Vec<usize>,
+    optional_doubled: Vec<usize>,
 }
 
 #[derive(Debug, Default)]
@@ -81,14 +88,22 @@ impl IrregularWords {
             let (Some(word), true) = (words.pop(), words.is_empty()) else {
                 return Err(IrregularWordsError::NotOneWord(entry.spelling));
             };
-            by_letters.insert(
-                bases(&word.letters),
-                Irregular {
-                    letters: word.letters,
-                    silent: entry.silent,
-                    optional_silent: entry.optional_silent,
-                },
-            );
+            let irregular = Irregular {
+                letters: word.letters,
+                silent: entry.silent,
+                optional_silent: entry.optional_silent,
+                optional_doubled: entry.optional_doubled,
+            };
+            for also in &entry.also {
+                if also.chars().count() != irregular.letters.len() {
+                    return Err(IrregularWordsError::OtherSpellingLength {
+                        spelling: entry.spelling,
+                        also: also.clone(),
+                    });
+                }
+                by_letters.insert(also.clone(), irregular.clone());
+            }
+            by_letters.insert(bases(&irregular.letters), irregular);
         }
         Ok(Self { by_letters })
     }
@@ -108,6 +123,7 @@ enum Role {
     Normal,
     Silent,
     OptionalSilent,
+    OptionalDoubled,
     Wasl,
     ArticleLamSun,
     ArticleLamMoon,
@@ -134,6 +150,14 @@ fn apply_irregular(slots: &mut [Slot], irregular: &IrregularWords) {
         if !prefix.iter().all(|letter| PREFIXES.contains(&letter.base)) {
             return;
         }
+        let joins_a_long_alif = prefix
+            .last()
+            .is_some_and(|letter| matches!(letter.base, 'ب' | 'ك' | 'ل'))
+            && rest.first().is_some_and(|letter| letter.base == 'ا')
+            && rest.get(1).is_none_or(|letter| letter.base != 'ل');
+        if joins_a_long_alif {
+            continue;
+        }
         let Some(entry) = irregular.by_letters.get(&bases(rest)) else {
             continue;
         };
@@ -143,6 +167,7 @@ fn apply_irregular(slots: &mut [Slot], irregular: &IrregularWords) {
             .zip(&entry.letters)
             .enumerate()
         {
+            slot.letter.base = canonical.base;
             let marks = &mut slot.letter.marks;
             if marks.vowel.is_none() && !marks.sukun {
                 marks.vowel = canonical.marks.vowel;
@@ -155,6 +180,8 @@ fn apply_irregular(slots: &mut [Slot], irregular: &IrregularWords) {
                 slot.role = Role::Silent;
             } else if entry.optional_silent.contains(&index) {
                 slot.role = Role::OptionalSilent;
+            } else if entry.optional_doubled.contains(&index) && is_bare(&slot.letter) {
+                slot.role = Role::OptionalDoubled;
             }
         }
         return;
@@ -188,6 +215,18 @@ fn article_start(slots: &[Slot]) -> Option<usize> {
 }
 
 fn mark_article_lam(slots: &mut [Slot], lam_index: usize) {
+    let next_index = lam_index.saturating_add(1);
+    if slots.get(next_index).is_some_and(|next| {
+        next.letter.base == 'ا' && next.letter.marks.vowel != Some(Vowel::Fatha)
+    }) {
+        if let Some(lam) = slots.get_mut(lam_index) {
+            lam.letter.marks.vowel = Some(Vowel::Kasra);
+        }
+        if let Some(alif) = slots.get_mut(next_index) {
+            alif.role = Role::Wasl;
+        }
+        return;
+    }
     let next_is_sun = slots
         .get(lam_index.saturating_add(1))
         .is_some_and(|next| SUN_LETTERS.contains(&next.letter.base));
@@ -386,7 +425,7 @@ fn letter_choices(slots: &[Slot], index: usize, part_start: bool) -> Vec<Choice>
         Role::OptionalSilent => {
             return vec![Choice::silent(), Choice::new("0", 0, Spelled::LongVowel)];
         }
-        Role::Normal => {}
+        Role::Normal | Role::OptionalDoubled => {}
     }
     let after_tanween = previous.is_some_and(|before| before.letter.marks.tanween);
     match slot.letter.base {
@@ -512,6 +551,12 @@ pub(crate) fn sound_words(
         }
         for index in 0..slots.len() {
             let mut choices = letter_choices(&slots, index, word_index == 0);
+            if slots
+                .get(index)
+                .is_some_and(|slot| slot.role == Role::OptionalDoubled)
+            {
+                choices.push(Choice::new("01", 0, Spelled::Doubled));
+            }
             if index == 1 && is_prefixed_huwa(&slots) {
                 choices.push(Choice::new("0", 0, Spelled::Plain));
             }
@@ -756,6 +801,49 @@ mod tests {
     #[test]
     fn an_unmarked_waw_before_a_final_ya_is_a_moving_consonant() {
         assert_eq!(only_scansion("ذَوي"), "110");
+    }
+
+    #[test]
+    fn a_bare_alif_right_after_the_article_is_a_wasl_and_the_lam_moves() {
+        assert_eq!(only_scansion("الانْتِظارُ"), "11011010");
+    }
+
+    #[test]
+    fn al_ard_written_without_hamza_keeps_its_hamza() {
+        assert_eq!(only_scansion("الارْضُ"), "101010");
+    }
+
+    #[test]
+    fn lakinnahu_has_a_long_a_and_a_doubled_nun() {
+        assert_eq!(only_scansion("لكنه"), "1010110");
+    }
+
+    #[test]
+    fn idha_written_without_hamza_is_not_a_wasl() {
+        assert_eq!(only_scansion("قَالَ اذا"), "101110");
+    }
+
+    #[test]
+    fn hatta_without_shadda_still_doubles_its_ta() {
+        assert_eq!(only_scansion("حتى"), "1010");
+    }
+
+    #[test]
+    fn a_bare_in_may_be_read_as_inna() {
+        let sounded = sounds("ان كان");
+        let nun = sounded.get(1).unwrap();
+        assert!(nun.choices.iter().any(|choice| choice.bits == "01"));
+        assert!(nun.choices.iter().any(|choice| choice.bits == "0"));
+    }
+
+    #[test]
+    fn kana_after_wa_is_not_split_into_prefixes_and_in() {
+        assert_eq!(only_scansion("وَكانَ زَيْدٌ"), "11011010");
+    }
+
+    #[test]
+    fn kullama_doubles_its_lam() {
+        assert_eq!(only_scansion("كلما زَيْدٌ"), "101101010");
     }
 
     #[test]
