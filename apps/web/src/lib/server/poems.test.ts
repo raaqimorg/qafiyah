@@ -19,7 +19,6 @@ const POEM = {
   verses: [['شطر', 'شطر']],
   verseCount: 1,
   preview: 'شطر',
-  keywords: 'k',
   poet: { name: 'شاعر', slug: 'poet-x' },
   era: { name: 'الجاهلي', slug: 'jahili' },
   meter: { name: 'الطويل', slug: 'altaweel' },

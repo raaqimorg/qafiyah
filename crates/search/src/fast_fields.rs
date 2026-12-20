@@ -4,6 +4,7 @@ pub const IS_PRIMARY: &str = "is_primary";
 pub const VIEWER_COUNT: &str = "viewer_count";
 pub const ERA_RANK: &str = "era_rank";
 pub const POEM_COUNT: &str = "poem_count";
+pub const NAME_SORT: &str = "name_sort";
 
 #[cfg(test)]
 mod tests {
@@ -36,5 +37,6 @@ mod tests {
         ));
         assert!(matches!(field_type(&poems, ERA_RANK), FieldType::U64(_)));
         assert!(matches!(field_type(&poets, POEM_COUNT), FieldType::I64(_)));
+        assert!(matches!(field_type(&poets, NAME_SORT), FieldType::Str(_)));
     }
 }
