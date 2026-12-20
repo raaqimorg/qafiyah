@@ -21,6 +21,10 @@
     {
       "winner": "alrajz",
       "over": ["alkamil"]
+    },
+    {
+      "winner": "alhazaj",
+      "over": ["alwafir"]
     }
   ],
   "feet": {
@@ -60,7 +64,8 @@
         "khabl": "11110",
         "qat": "101010",
         "khabn_qat": "11010",
-        "tayy_qat": "10110"
+        "tayy_qat": "10110",
+        "tadhyil": "10101100"
       }
     },
     "mustafi_lun": {
@@ -68,7 +73,8 @@
       "variations": {
         "salim": "1010110",
         "khabn": "110110",
-        "kaff": "101011"
+        "kaff": "101011",
+        "khabn_qasr": "11010"
       }
     },
     "failatun": {
@@ -82,7 +88,8 @@
         "khabn_hadhf": "1110",
         "qasr": "101100",
         "tashith": "101010",
-        "batr": "1010"
+        "batr": "1010",
+        "tasbigh": "10110100"
       }
     },
     "fa_i_latun": {
@@ -100,8 +107,12 @@
         "khazl": "101110",
         "qat": "111010",
         "idmar_qat": "101010",
-        "hadhadh": "111",
-        "idmar_hadhadh": "101"
+        "hadhadh": "1110",
+        "idmar_hadhadh": "1010",
+        "tadhyil": "11101100",
+        "idmar_tadhyil": "10101100",
+        "tarfil": "111011010",
+        "idmar_tarfil": "101011010"
       }
     },
     "mufaalatun": {
@@ -328,6 +339,110 @@
               }
             }
           ]
+        },
+        {
+          "shape": "majzu",
+          "shape_slug": "majzualbasit",
+          "first": [
+            {
+              "foot": "mustafilun",
+              "variations": {
+                "salim": 0,
+                "khabn": 0,
+                "tayy": 1
+              }
+            },
+            {
+              "foot": "failun",
+              "variations": {
+                "salim": 0,
+                "khabn": 0
+              }
+            },
+            {
+              "foot": "mustafilun",
+              "variations": {
+                "salim": 0,
+                "khabn": 0
+              }
+            }
+          ],
+          "second": [
+            {
+              "foot": "mustafilun",
+              "variations": {
+                "salim": 0,
+                "khabn": 0,
+                "tayy": 1
+              }
+            },
+            {
+              "foot": "failun",
+              "variations": {
+                "salim": 0,
+                "khabn": 0
+              }
+            },
+            {
+              "foot": "mustafilun",
+              "variations": {
+                "salim": 0,
+                "khabn": 0,
+                "tadhyil": 0,
+                "qat": 0
+              }
+            }
+          ]
+        },
+        {
+          "shape": "mukhalla",
+          "shape_slug": "mukhallaalbasit",
+          "first": [
+            {
+              "foot": "mustafilun",
+              "variations": {
+                "salim": 0,
+                "khabn": 0,
+                "tayy": 1
+              }
+            },
+            {
+              "foot": "failun",
+              "variations": {
+                "salim": 0,
+                "khabn": 0
+              }
+            },
+            {
+              "foot": "mustafilun",
+              "variations": {
+                "khabn_qat": 0
+              }
+            }
+          ],
+          "second": [
+            {
+              "foot": "mustafilun",
+              "variations": {
+                "salim": 0,
+                "khabn": 0,
+                "tayy": 1
+              }
+            },
+            {
+              "foot": "failun",
+              "variations": {
+                "salim": 0,
+                "khabn": 0
+              }
+            },
+            {
+              "foot": "mustafilun",
+              "variations": {
+                "khabn_qat": 0
+              }
+            }
+          ]
         }
       ]
     },
@@ -377,6 +492,42 @@
               "foot": "mufaalatun",
               "variations": {
                 "qatf": 0
+              }
+            }
+          ]
+        },
+        {
+          "shape": "majzu",
+          "shape_slug": "majzualwafir",
+          "first": [
+            {
+              "foot": "mufaalatun",
+              "variations": {
+                "salim": 0,
+                "asb": 0
+              }
+            },
+            {
+              "foot": "mufaalatun",
+              "variations": {
+                "salim": 0,
+                "asb": 0
+              }
+            }
+          ],
+          "second": [
+            {
+              "foot": "mufaalatun",
+              "variations": {
+                "salim": 0,
+                "asb": 0
+              }
+            },
+            {
+              "foot": "mufaalatun",
+              "variations": {
+                "salim": 0,
+                "asb": 0
               }
             }
           ]
@@ -440,7 +591,112 @@
                 "salim": 0,
                 "idmar": 0,
                 "qat": 0,
+                "idmar_qat": 0,
+                "idmar_hadhadh": 0
+              }
+            }
+          ]
+        },
+        {
+          "shape": "majzu",
+          "shape_slug": "majzualkamil",
+          "first": [
+            {
+              "foot": "mutafailun",
+              "variations": {
+                "salim": 0,
+                "idmar": 0,
+                "waqs": 2,
+                "khazl": 2
+              }
+            },
+            {
+              "foot": "mutafailun",
+              "variations": {
+                "salim": 0,
+                "idmar": 0
+              }
+            }
+          ],
+          "second": [
+            {
+              "foot": "mutafailun",
+              "variations": {
+                "salim": 0,
+                "idmar": 0,
+                "waqs": 2,
+                "khazl": 2
+              }
+            },
+            {
+              "foot": "mutafailun",
+              "variations": {
+                "salim": 0,
+                "idmar": 0,
+                "tadhyil": 0,
+                "idmar_tadhyil": 0,
+                "tarfil": 0,
+                "idmar_tarfil": 0,
+                "qat": 0,
                 "idmar_qat": 0
+              }
+            }
+          ]
+        },
+        {
+          "shape": "ahadh",
+          "shape_slug": "ahdhalkamil",
+          "first": [
+            {
+              "foot": "mutafailun",
+              "variations": {
+                "salim": 0,
+                "idmar": 0,
+                "waqs": 2,
+                "khazl": 2
+              }
+            },
+            {
+              "foot": "mutafailun",
+              "variations": {
+                "salim": 0,
+                "idmar": 0,
+                "waqs": 2,
+                "khazl": 2
+              }
+            },
+            {
+              "foot": "mutafailun",
+              "variations": {
+                "hadhadh": 0,
+                "idmar_hadhadh": 0
+              }
+            }
+          ],
+          "second": [
+            {
+              "foot": "mutafailun",
+              "variations": {
+                "salim": 0,
+                "idmar": 0,
+                "waqs": 2,
+                "khazl": 2
+              }
+            },
+            {
+              "foot": "mutafailun",
+              "variations": {
+                "salim": 0,
+                "idmar": 0,
+                "waqs": 2,
+                "khazl": 2
+              }
+            },
+            {
+              "foot": "mutafailun",
+              "variations": {
+                "hadhadh": 0,
+                "idmar_hadhadh": 0
               }
             }
           ]
@@ -553,6 +809,52 @@
               }
             }
           ]
+        },
+        {
+          "shape": "majzu",
+          "shape_slug": "majzualrajaz",
+          "first": [
+            {
+              "foot": "mustafilun",
+              "variations": {
+                "salim": 0,
+                "khabn": 0,
+                "tayy": 0,
+                "khabl": 2
+              }
+            },
+            {
+              "foot": "mustafilun",
+              "variations": {
+                "salim": 0,
+                "khabn": 0,
+                "tayy": 0,
+                "khabl": 2
+              }
+            }
+          ],
+          "second": [
+            {
+              "foot": "mustafilun",
+              "variations": {
+                "salim": 0,
+                "khabn": 0,
+                "tayy": 0,
+                "khabl": 2
+              }
+            },
+            {
+              "foot": "mustafilun",
+              "variations": {
+                "salim": 0,
+                "khabn": 0,
+                "tayy": 0,
+                "khabl": 2,
+                "qat": 0,
+                "khabn_qat": 0
+              }
+            }
+          ]
         }
       ]
     },
@@ -615,6 +917,49 @@
                 "hadhf": 0,
                 "khabn_hadhf": 0,
                 "qasr": 0
+              }
+            }
+          ]
+        },
+        {
+          "shape": "majzu",
+          "shape_slug": "majzualramal",
+          "first": [
+            {
+              "foot": "failatun",
+              "variations": {
+                "salim": 0,
+                "khabn": 0,
+                "kaff": 2,
+                "shakl": 2
+              }
+            },
+            {
+              "foot": "failatun",
+              "variations": {
+                "salim": 0,
+                "khabn": 0
+              }
+            }
+          ],
+          "second": [
+            {
+              "foot": "failatun",
+              "variations": {
+                "salim": 0,
+                "khabn": 0,
+                "kaff": 2,
+                "shakl": 2
+              }
+            },
+            {
+              "foot": "failatun",
+              "variations": {
+                "salim": 0,
+                "khabn": 0,
+                "tasbigh": 0,
+                "hadhf": 0,
+                "khabn_hadhf": 0
               }
             }
           ]
@@ -805,6 +1150,43 @@
                 "tashith": 0,
                 "hadhf": 1,
                 "khabn_hadhf": 1
+              }
+            }
+          ]
+        },
+        {
+          "shape": "majzu",
+          "shape_slug": "majzualkhafif",
+          "first": [
+            {
+              "foot": "failatun",
+              "variations": {
+                "salim": 0,
+                "khabn": 0
+              }
+            },
+            {
+              "foot": "mustafi_lun",
+              "variations": {
+                "salim": 0,
+                "khabn": 0
+              }
+            }
+          ],
+          "second": [
+            {
+              "foot": "failatun",
+              "variations": {
+                "salim": 0,
+                "khabn": 0
+              }
+            },
+            {
+              "foot": "mustafi_lun",
+              "variations": {
+                "salim": 0,
+                "khabn": 0,
+                "khabn_qasr": 0
               }
             }
           ]
@@ -1001,6 +1383,55 @@
               }
             }
           ]
+        },
+        {
+          "shape": "majzu",
+          "shape_slug": "majzualmutaqarib",
+          "first": [
+            {
+              "foot": "faulun",
+              "variations": {
+                "salim": 0,
+                "qabd": 0
+              }
+            },
+            {
+              "foot": "faulun",
+              "variations": {
+                "salim": 0,
+                "qabd": 0
+              }
+            },
+            {
+              "foot": "faulun",
+              "variations": {
+                "hadhf": 0
+              }
+            }
+          ],
+          "second": [
+            {
+              "foot": "faulun",
+              "variations": {
+                "salim": 0,
+                "qabd": 0
+              }
+            },
+            {
+              "foot": "faulun",
+              "variations": {
+                "salim": 0,
+                "qabd": 0
+              }
+            },
+            {
+              "foot": "faulun",
+              "variations": {
+                "hadhf": 0,
+                "batr": 0
+              }
+            }
+          ]
         }
       ]
     },
@@ -1066,6 +1497,61 @@
                 "salim": 0,
                 "khabn": 0,
                 "qat": 0
+              }
+            },
+            {
+              "foot": "failun",
+              "variations": {
+                "salim": 0,
+                "khabn": 0,
+                "qat": 0
+              }
+            }
+          ]
+        },
+        {
+          "shape": "majzu",
+          "first": [
+            {
+              "foot": "failun",
+              "variations": {
+                "salim": 0,
+                "khabn": 0,
+                "qat": 1
+              }
+            },
+            {
+              "foot": "failun",
+              "variations": {
+                "salim": 0,
+                "khabn": 0,
+                "qat": 1
+              }
+            },
+            {
+              "foot": "failun",
+              "variations": {
+                "salim": 0,
+                "khabn": 0,
+                "qat": 0
+              }
+            }
+          ],
+          "second": [
+            {
+              "foot": "failun",
+              "variations": {
+                "salim": 0,
+                "khabn": 0,
+                "qat": 1
+              }
+            },
+            {
+              "foot": "failun",
+              "variations": {
+                "salim": 0,
+                "khabn": 0,
+                "qat": 1
               }
             },
             {
