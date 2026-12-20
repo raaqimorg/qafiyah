@@ -16,12 +16,15 @@ use crate::features::search::types::MAX_SEARCH_RESULT_COUNT;
 
 pub const MAX_CURSOR_LENGTH: usize = 512;
 const SIGNATURE_LENGTH: usize = 16;
-const DEVELOPMENT_CURSOR_SECRET: &[u8] = b"development cursor secret";
 
 static CURSOR_SECRET: OnceLock<Vec<u8>> = OnceLock::new();
 
 pub fn set_cursor_secret(secret: &[u8]) {
     CURSOR_SECRET.get_or_init(|| secret.to_vec());
+}
+
+fn cursor_secret() -> &'static [u8] {
+    CURSOR_SECRET.get_or_init(|| rand::random::<[u8; 32]>().to_vec())
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
@@ -55,10 +58,7 @@ impl<S: Send + Sync> FromRequestParts<S> for ListScope {
 }
 
 fn signature(scope: &ListScope, payload: &[u8]) -> Option<Hmac<Sha256>> {
-    let secret = CURSOR_SECRET
-        .get()
-        .map_or(DEVELOPMENT_CURSOR_SECRET, Vec::as_slice);
-    let mut mac = Hmac::<Sha256>::new_from_slice(secret).ok()?;
+    let mut mac = Hmac::<Sha256>::new_from_slice(cursor_secret()).ok()?;
     mac.update(scope.0.as_bytes());
     mac.update(&[0]);
     mac.update(payload);
