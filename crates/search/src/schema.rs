@@ -209,7 +209,7 @@ pub fn poets_schema() -> (Schema, PoetFields) {
     let fields = PoetFields {
         id: builder.add_i64_field(fast_fields::ID, FAST | INDEXED),
         poem_count: builder.add_i64_field(fast_fields::POEM_COUNT, FAST),
-        name_sort: builder.add_text_field("name_sort", STRING | FAST),
+        name_sort: builder.add_text_field(fast_fields::NAME_SORT, STRING | FAST),
         era_slug: slug_field(&mut builder, "era_slug"),
         name,
         name_exact: whole_value(&mut builder, "name_exact", Normalizer::Exact),
