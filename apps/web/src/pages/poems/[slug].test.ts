@@ -27,7 +27,6 @@ const POEM = {
   verses: [['قِفا نَبكِ مِن ذكرَى حبيبٍ وَّمنزِلِ', 'بِسَقطِ اللِّوى بينَ الدَّخولِ فحَوْمَلِ']],
   verseCount: 1,
   sample: 'قِفا نَبكِ',
-  keywords: 'قفا,نبك',
   poet: { name: 'امرؤ القيس', slug: 'lVoU', hasAvatar: false, isAnonymous: false },
   era: { name: 'جاهلي', slug: 'jahili' },
   meter: { name: 'الطويل', slug: 'altawil' },

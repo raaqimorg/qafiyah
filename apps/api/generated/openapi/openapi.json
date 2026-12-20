@@ -7881,7 +7881,6 @@
               "verses",
               "verseCount",
               "preview",
-              "keywords",
               "poet",
               "era",
               "meter",
@@ -7895,10 +7894,6 @@
               "era": {
                 "$ref": "#/components/schemas/Term",
                 "description": "The poem's era, which is its poet's."
-              },
-              "keywords": {
-                "type": "string",
-                "description": "Every word of the text in order, separated by commas."
               },
               "meter": {
                 "$ref": "#/components/schemas/Term",
@@ -9139,7 +9134,6 @@
           "verses",
           "verseCount",
           "preview",
-          "keywords",
           "poet",
           "era",
           "meter",
@@ -9153,10 +9147,6 @@
           "era": {
             "$ref": "#/components/schemas/Term",
             "description": "The poem's era, which is its poet's."
-          },
-          "keywords": {
-            "type": "string",
-            "description": "Every word of the text in order, separated by commas."
           },
           "meter": {
             "$ref": "#/components/schemas/Term",

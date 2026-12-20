@@ -24,7 +24,6 @@ pub fn parse_verses(stored: &[String]) -> ParsedVerses {
             .copied()
             .collect::<Vec<&str>>()
             .join(" * "),
-        keywords: parts.join(" ").replace(' ', ","),
         verses,
     }
 }
@@ -60,7 +59,6 @@ fn build_poem(slug: &str, row: PoemRow) -> Result<Poem, PoemError> {
         verses: parsed.verses,
         verse_count: row.verse_count,
         preview: parsed.preview,
-        keywords: parsed.keywords,
         poet: row.poet,
         era: row.era,
         meter: row.meter,
@@ -276,16 +274,9 @@ mod tests {
     }
 
     #[test]
-    fn the_preview_is_the_first_three_parts_and_keywords_are_every_word() {
+    fn the_preview_is_the_first_three_parts() {
         let parsed = parse_verses(&stored(&["one two*three", "four", "five*six"]));
         assert_eq!(parsed.preview, "one two * three * four");
-        assert_eq!(parsed.keywords, "one,two,three,four,five,six");
-    }
-
-    #[test]
-    fn turns_every_space_into_a_comma() {
-        let parsed = parse_verses(&stored(&["one two*three  four"]));
-        assert_eq!(parsed.keywords, "one,two,three,,four");
     }
 
     fn random_poem(verses: &[&str]) -> RandomPoemRow {
@@ -365,7 +356,6 @@ mod tests {
                     .collect::<Vec<_>>()
                     .join(" * ")
             );
-            assert!(!parsed.keywords.contains(' '));
         }
     }
 

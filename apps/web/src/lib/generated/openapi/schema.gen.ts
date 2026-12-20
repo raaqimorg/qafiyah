@@ -722,8 +722,6 @@ export interface components {
             data: {
                 /** @description The poem's era, which is its poet's. */
                 era: components["schemas"]["Term"];
-                /** @description Every word of the text in order, separated by commas. */
-                keywords: string;
                 /** @description The poem's meter. */
                 meter: components["schemas"]["Term"];
                 /** @description The poet's next poem in the order of `GET /poems?poet=`, primary poems only. Left out for the poet's last poem. */
@@ -1352,8 +1350,6 @@ export interface components {
         Poem: {
             /** @description The poem's era, which is its poet's. */
             era: components["schemas"]["Term"];
-            /** @description Every word of the text in order, separated by commas. */
-            keywords: string;
             /** @description The poem's meter. */
             meter: components["schemas"]["Term"];
             /** @description The poet's next poem in the order of `GET /poems?poet=`, primary poems only. Left out for the poet's last poem. */

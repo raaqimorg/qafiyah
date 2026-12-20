@@ -152,10 +152,12 @@ const pageUrl = (cursor: string | undefined) =>
 function renderPages(
   nextCursor: string | null,
   previousCursor: string | null,
-  pageNumber = previousCursor === null ? 1 : 3
+  pageNumber = previousCursor === null ? 1 : 3,
+  locale: 'ar' | 'en' = 'ar'
 ): string {
+  const page = { data: Array.from({ length: 30 }), totalCount: 3600, nextCursor, previousCursor };
   return renderToStaticMarkup(
-    <Pagination {...derivePagination({ nextCursor, previousCursor }, pageNumber, pageUrl)} />
+    <Pagination {...derivePagination(page, pageNumber, pageUrl)} locale={locale} />
   );
 }
 
@@ -171,6 +173,14 @@ describe('Pagination', () => {
       /<span aria-hidden="true" aria-disabled="true" class="[^"]*pointer-events-none[^"]*">السابق<\/span>/
     );
     expect(html).not.toContain('rel="prev"');
+  });
+
+  it('shows the current page out of the page count, marked as the current page', () => {
+    expect(renderPages('n', 'p', 3)).toMatch(/<span aria-current="page"[^>]*>٣ من ١٢٠<\/span>/);
+    expect(renderPages('n', 'p', 3)).not.toMatch(/aria-current="page" class="[^"]*border/);
+    expect(renderPages('n', 'p', 3, 'en')).toMatch(
+      /<span aria-current="page"[^>]*>3 of 120<\/span>/
+    );
   });
 
   it('links both ways from a middle page', () => {

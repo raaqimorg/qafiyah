@@ -27,7 +27,7 @@ const words = (...list: readonly string[]): readonly Word[] =>
 
 describe('wordEndingLabel', () => {
   it('names a one-letter ending by its letter alone, since the list heading already says what the items are', () => {
-    expect(wordEndingLabel({ ending: 'م' }, 'ar')).toBe('الميم (م)');
+    expect(wordEndingLabel({ ending: 'م' }, 'ar')).toBe('ميم');
   });
 
   it('shows a longer ending as its letters', () => {
@@ -41,7 +41,7 @@ describe('wordEndingHeading', () => {
   });
 
   it('names a one-letter ending by its letter', () => {
-    expect(wordEndingHeading({ ending: 'م' }, 'ar')).toBe('كلمات تنتهي بحرف الميم (م)');
+    expect(wordEndingHeading({ ending: 'م' }, 'ar')).toBe('كلمات تنتهي بحرف ميم');
   });
 
   it('has a name for each of the 36 letters', () => {

@@ -94,6 +94,19 @@ function csvField(value: string | number | null): string {
   return `"${String(value).replaceAll('"', '""')}"`;
 }
 
+const COPY_END_LINE = /^\\\.\r?$/mu;
+
+function copyEndProblem(table: TranslationTable, rows: readonly Row[]): string | undefined {
+  const names = fileColumns(table).map((column) => column.name);
+  for (const row of rows) {
+    const name = names.find((candidate) => COPY_END_LINE.test(String(row[candidate] ?? '')));
+    if (name !== undefined) {
+      return `${table.name}.${name} of ${String(row[names[0] ?? ''])} has a line that is only \\., which ends the COPY data`;
+    }
+  }
+  return undefined;
+}
+
 function stageName(table: TranslationTable): string {
   return `stage_${table.name}`;
 }
@@ -211,6 +224,8 @@ export function writeSql(writes: readonly Write[]): Result.Result<string, string
     const written = writeStatements(write);
     if (Result.isFailure(written)) return Result.fail(written.failure);
     const { table } = written.success;
+    const problem = copyEndProblem(table, write.rows);
+    if (problem !== undefined) return Result.fail(problem);
     staged.push(...stageSql(table, write.rows));
     checks.push(...missingCheckSql(table));
     statements.push(...written.success.statements);
