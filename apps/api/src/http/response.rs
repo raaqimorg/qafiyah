@@ -21,10 +21,10 @@ pub struct PageResponse<T> {
     #[schema(required = true, example = 2)]
     pub page_number: Option<u32>,
     /// The cursor of the next page, or null on the last page.
-    #[schema(required = true, example = "eyJhZnRlciI6MTI2NH0")]
+    #[schema(required = true)]
     pub next_cursor: Option<String>,
     /// The cursor of the previous page, or null on the first page.
-    #[schema(required = true, example = "eyJiZWZvcmUiOjEyMzV9")]
+    #[schema(required = true)]
     pub previous_cursor: Option<String>,
 }
 

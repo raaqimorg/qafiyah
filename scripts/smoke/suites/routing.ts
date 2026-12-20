@@ -1,5 +1,5 @@
 import { expectJsonObject } from '../checks';
-import { headerIncludes } from '../checks/headers';
+import { headerAbsent, headerIncludes } from '../checks/headers';
 import { isStatus } from '../checks/status';
 import { FIXTURE_POET } from '../fixtures';
 import { ALL_SURFACES, GATEWAY_SURFACES } from '../surfaces';
@@ -60,8 +60,12 @@ export const routingProbes: readonly Probe[] = [
   { url: `${API}/v1/docs`, note: 'api reference HTML', expect: 'ok', surfaces: ALL_SURFACES },
   {
     url: `${API}/v1/docs/scalar-api-reference-1.68.0.js`,
-    note: 'the script the api reference loads',
-    checks: [isStatus(200), headerIncludes('content-type', 'javascript')],
+    note: 'the script the api reference loads, outside the rate limit',
+    checks: [
+      isStatus(200),
+      headerIncludes('content-type', 'javascript'),
+      headerAbsent('x-ratelimit-remaining'),
+    ],
     surfaces: ALL_SURFACES,
   },
   {

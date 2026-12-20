@@ -591,7 +591,29 @@ async fn an_unknown_v1_route_is_counted() {
     .await;
     assert_eq!(first.status, StatusCode::NOT_FOUND);
     assert_eq!(first.header("x-ratelimit-remaining"), Some("1"));
+    let slash = send_request(app.clone(), request_from_ip("/v1/", "203.0.113.9", None)).await;
+    assert_eq!(slash.status, StatusCode::NOT_FOUND);
+    assert_eq!(slash.header("x-ratelimit-remaining"), Some("0"));
     let root = send_request(app, request_from_ip("/nope", "203.0.113.9", None)).await;
     assert_eq!(root.status, StatusCode::NOT_FOUND);
     assert_eq!(root.header("x-ratelimit-remaining"), None);
+}
+
+#[tokio::test]
+async fn the_scalar_script_is_not_counted() {
+    let search_index = FakeSearchIndex::empty();
+    let app = app(&search_index, 1);
+    for _ in 0..3 {
+        let sent = send_request(
+            app.clone(),
+            request_from_ip(
+                "/v1/docs/scalar-api-reference-1.68.0.js",
+                "203.0.113.10",
+                None,
+            ),
+        )
+        .await;
+        assert_eq!(sent.status, StatusCode::OK);
+        assert_eq!(sent.header("x-ratelimit-remaining"), None);
+    }
 }
