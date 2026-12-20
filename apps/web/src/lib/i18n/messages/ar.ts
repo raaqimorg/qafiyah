@@ -44,6 +44,7 @@ const layout = {
   pagination: 'ترقيم الصفحات',
   nextPage: 'التالي',
   previousPage: 'السابق',
+  pageOf: (page, pageCount) => `${page} من ${pageCount}`,
   clearAll: 'مسح الكل',
   searchIn: (label) => `ابحث في ${label}`,
   noMatches: 'لا نتائج مطابقة',
@@ -213,13 +214,11 @@ const wordEndings = {
     'كلمات الشعر العربي مرتبة بحسب حروفها الأخيرة: اختر حرفا لتتصفح الكلمات التي تنتهي به، ثم ضيق البحث إلى حرفين وثلاثة وأربعة.',
   label: (wordEnding) => {
     const letter = LETTER_NAMES[wordEnding];
-    return letter === undefined ? wordEnding : `${letter} (${wordEnding})`;
+    return letter ?? wordEnding;
   },
   heading: (wordEnding) => {
     const letter = LETTER_NAMES[wordEnding];
-    return letter === undefined
-      ? `كلمات تنتهي بـ ${wordEnding}`
-      : `كلمات تنتهي بحرف ${letter} (${wordEnding})`;
+    return letter === undefined ? `كلمات تنتهي بـ ${wordEnding}` : `كلمات تنتهي بحرف ${letter}`;
   },
   description: (heading, wordCountLabel, firstWords) =>
     `${heading}: ${wordCountLabel} من كلمات الشعر العربي مرتبة بحسب ورودها في أواخر الأبيات، منها ${firstWords.join('، ')}.`,
