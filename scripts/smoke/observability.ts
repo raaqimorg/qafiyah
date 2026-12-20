@@ -9,7 +9,7 @@ const UIDS = [
   'latency',
   'logs',
   'resources',
-  'search',
+  'search-latency',
   'slo',
   'statements',
   'web-nginx',
