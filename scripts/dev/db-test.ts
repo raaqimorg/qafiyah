@@ -11,7 +11,14 @@ import { serviceUrls } from './service-urls';
 runScript(
   Effect.gen(function* () {
     yield* run(['./scripts/dev/compose.sh', 'up', '-d', '--wait', 'db']);
-    yield* run(['./scripts/dev/compose.sh', 'run', '--rm', '--no-deps', 'search-indexer']);
+    yield* run([
+      './scripts/dev/compose.sh',
+      'run',
+      '--rm',
+      '--build',
+      '--no-deps',
+      'search-indexer',
+    ]);
     const urls = serviceUrls(process.env);
     yield* run(['cargo', 'test', '-p', 'qafiyah-api', '--locked', '--test', 'db'], {
       env: {

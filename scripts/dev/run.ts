@@ -423,7 +423,7 @@ const dev = Command.make(
     yield* tagDbContainer(withDump);
     yield* runStage(
       'search-indexer',
-      ['./scripts/dev/compose.sh', 'run', '--rm', '--no-deps', 'search-indexer'],
+      ['./scripts/dev/compose.sh', 'run', '--rm', '--build', '--no-deps', 'search-indexer'],
       withDump,
       { progress: (line) => indexerProgress(line) ?? imageBuildProgress(line) }
     );
