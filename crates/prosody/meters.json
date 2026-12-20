@@ -1,4 +1,22 @@
 {
+  "shape_rows": {
+    "majzualbasit": "albasit",
+    "mukhallaalbasit": "albasit",
+    "majzualkamil": "alkamil",
+    "ahdhalkamil": "alkamil",
+    "maqtualkamil": "alkamil",
+    "majzualwafir": "alwafir",
+    "ahdhalwafir": "alwafir",
+    "majzualrajaz": "alrajz",
+    "mashturalrajaz": "alrajz",
+    "majzualramal": "alramal",
+    "majzualkhafif": "alkhafif",
+    "majzualmutaqarib": "almutakarib",
+    "majzualmadid": "almadid",
+    "mashturalsari": "alsarie",
+    "manhukalmutadarik": "almutadarak",
+    "alkhabab": "almutadarak"
+  },
   "prefer_on_tie": [{ "winner": "alrajz", "over": ["alkamil"] }],
   "feet": {
     "faulun": {

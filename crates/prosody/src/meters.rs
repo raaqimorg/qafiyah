@@ -169,6 +169,7 @@ struct MetersFile {
     feet: BTreeMap<String, FootDefinition>,
     meters: Vec<MeterDefinition>,
     prefer_on_tie: Vec<TiePreference>,
+    shape_rows: BTreeMap<String, String>,
 }
 
 #[derive(Debug, Clone, serde::Deserialize)]
@@ -227,6 +228,7 @@ fn expand(
 #[derive(Debug, Default)]
 pub(crate) struct Meters {
     forms: Vec<Form>,
+    shape_rows: BTreeMap<String, String>,
     prefer_on_tie: Vec<TiePreference>,
     first: Trie,
     second: Trie,
@@ -237,6 +239,7 @@ impl Meters {
         let file: MetersFile = serde_json::from_str(include_str!("../meters.json"))?;
         let mut meters = Self {
             forms: Vec::new(),
+            shape_rows: file.shape_rows.clone(),
             prefer_on_tie: file.prefer_on_tie.clone(),
             first: Trie::new(),
             second: Trie::new(),
@@ -278,6 +281,16 @@ impl Meters {
 
     pub(crate) fn form(&self, id: usize) -> Option<&Form> {
         self.forms.get(id)
+    }
+
+    pub(crate) fn family_of<'a>(&'a self, slug: &'a str) -> Option<&'a str> {
+        if let Some(family) = self.shape_rows.get(slug) {
+            return Some(family.as_str());
+        }
+        self.forms
+            .iter()
+            .find(|form| form.meter == slug)
+            .map(|form| form.meter.as_str())
     }
 
     pub(crate) fn preferred_on_tie(&self, tied: &[String]) -> Option<String> {
@@ -424,6 +437,23 @@ mod tests {
             .collect();
         found.sort();
         assert_eq!(found, vec!["alkamil".to_string(), "alrajz".to_string()]);
+    }
+
+    #[test]
+    fn a_shape_row_belongs_to_its_family() {
+        let meters = Meters::load().unwrap();
+        assert_eq!(meters.family_of("majzualramal"), Some("alramal"));
+        assert_eq!(meters.family_of("altawil"), Some("altawil"));
+        assert_eq!(meters.family_of("almuwashshah"), None);
+    }
+
+    #[test]
+    fn every_shape_row_is_a_row_of_the_meters_table() {
+        let meters = Meters::load().unwrap();
+        for (row, family) in &meters.shape_rows {
+            assert!(METERS_TABLE_SLUGS.contains(&row.as_str()), "{row}");
+            assert!(METERS_TABLE_SLUGS.contains(&family.as_str()), "{family}");
+        }
     }
 
     #[test]

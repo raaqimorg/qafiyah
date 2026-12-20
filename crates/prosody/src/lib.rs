@@ -32,6 +32,10 @@ impl Prosody {
         })
     }
 
+    pub fn family_of<'a>(&'a self, meter_slug: &'a str) -> Option<&'a str> {
+        self.meters.family_of(meter_slug)
+    }
+
     pub fn scan_verse(&self, verse: &VerseText<'_>) -> VerseScan {
         scan::scan_verse(&self.meters, &self.irregular, verse)
     }
