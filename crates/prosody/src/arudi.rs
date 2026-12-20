@@ -1,0 +1,631 @@
+use std::collections::HashMap;
+use std::ops::Range;
+
+use crate::text::{Letter, Vowel, Word, normalize_part};
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum Spelled {
+    Silent,
+    Plain,
+    LongVowel,
+    Doubled,
+    Nunated,
+    DoubledNunated,
+    Lengthened,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct Choice {
+    pub(crate) bits: String,
+    pub(crate) cost: u16,
+    pub(crate) spelled: Spelled,
+}
+
+impl Choice {
+    fn new(bits: &str, cost: u16, spelled: Spelled) -> Self {
+        Self {
+            bits: bits.to_string(),
+            cost,
+            spelled,
+        }
+    }
+
+    fn silent() -> Self {
+        Self::new("", 0, Spelled::Silent)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct Sounded {
+    pub(crate) letter: char,
+    pub(crate) vowel: Option<Vowel>,
+    pub(crate) source: Range<usize>,
+    pub(crate) choices: Vec<Choice>,
+}
+
+#[derive(Debug, thiserror::Error)]
+pub enum IrregularWordsError {
+    #[error("words.json does not parse: {0}")]
+    Parse(#[from] serde_json::Error),
+    #[error("words.json spelling {0} is not one word")]
+    NotOneWord(String),
+}
+
+#[derive(serde::Deserialize)]
+struct IrregularEntry {
+    spelling: String,
+    #[serde(default)]
+    silent: Vec<usize>,
+    #[serde(default)]
+    optional_silent: Vec<usize>,
+}
+
+#[derive(Debug)]
+struct Irregular {
+    letters: Vec<Letter>,
+    silent: Vec<usize>,
+    optional_silent: Vec<usize>,
+}
+
+#[derive(Debug, Default)]
+pub(crate) struct IrregularWords {
+    by_letters: HashMap<String, Irregular>,
+}
+
+impl IrregularWords {
+    pub(crate) fn load() -> Result<Self, IrregularWordsError> {
+        let entries: Vec<IrregularEntry> = serde_json::from_str(include_str!("../words.json"))?;
+        let mut by_letters = HashMap::new();
+        for entry in entries {
+            let mut words = normalize_part(&entry.spelling).words;
+            let (Some(word), true) = (words.pop(), words.is_empty()) else {
+                return Err(IrregularWordsError::NotOneWord(entry.spelling));
+            };
+            by_letters.insert(
+                bases(&word.letters),
+                Irregular {
+                    letters: word.letters,
+                    silent: entry.silent,
+                    optional_silent: entry.optional_silent,
+                },
+            );
+        }
+        Ok(Self { by_letters })
+    }
+}
+
+fn bases(letters: &[Letter]) -> String {
+    letters.iter().map(|letter| letter.base).collect()
+}
+
+const PREFIXES: [char; 5] = ['و', 'ف', 'ب', 'ك', 'ل'];
+const SUN_LETTERS: [char; 14] = [
+    'ت', 'ث', 'د', 'ذ', 'ر', 'ز', 'س', 'ش', 'ص', 'ض', 'ط', 'ظ', 'ل', 'ن',
+];
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Role {
+    Normal,
+    Silent,
+    OptionalSilent,
+    Wasl,
+    ArticleLamSun,
+    ArticleLamMoon,
+}
+
+#[derive(Debug, Clone)]
+struct Slot {
+    letter: Letter,
+    role: Role,
+}
+
+fn is_bare(letter: &Letter) -> bool {
+    letter.marks.vowel.is_none() && !letter.marks.sukun && !letter.marks.shadda
+}
+
+fn apply_irregular(slots: &mut [Slot], irregular: &IrregularWords) {
+    let letters: Vec<Letter> = slots.iter().map(|slot| slot.letter.clone()).collect();
+    for prefix_length in 0..=2 {
+        let (Some(prefix), Some(rest)) =
+            (letters.get(..prefix_length), letters.get(prefix_length..))
+        else {
+            return;
+        };
+        if !prefix.iter().all(|letter| PREFIXES.contains(&letter.base)) {
+            return;
+        }
+        let Some(entry) = irregular.by_letters.get(&bases(rest)) else {
+            continue;
+        };
+        for (index, (slot, canonical)) in slots
+            .iter_mut()
+            .skip(prefix_length)
+            .zip(&entry.letters)
+            .enumerate()
+        {
+            let marks = &mut slot.letter.marks;
+            if marks.vowel.is_none() && !marks.sukun {
+                marks.vowel = canonical.marks.vowel;
+                marks.tanween = canonical.marks.tanween;
+                marks.sukun = canonical.marks.sukun;
+            }
+            marks.shadda |= canonical.marks.shadda;
+            marks.dagger_alif |= canonical.marks.dagger_alif;
+            if entry.silent.contains(&index) {
+                slot.role = Role::Silent;
+            } else if entry.optional_silent.contains(&index) {
+                slot.role = Role::OptionalSilent;
+            }
+        }
+        return;
+    }
+}
+
+fn article_start(slots: &[Slot]) -> Option<usize> {
+    let base_at = |index: usize| slots.get(index).map(|slot| slot.letter.base);
+    let is_prefix = |index: usize| {
+        slots
+            .get(index)
+            .is_some_and(|slot| PREFIXES.contains(&slot.letter.base) && !slot.letter.marks.sukun)
+    };
+    let candidates = [
+        (0, true),
+        (1, is_prefix(0)),
+        (2, is_prefix(0) && is_prefix(1)),
+    ];
+    candidates
+        .into_iter()
+        .filter(|(_, allowed)| *allowed)
+        .map(|(start, _)| start)
+        .find(|&start| {
+            base_at(start) == Some('ا')
+                && base_at(start.saturating_add(1)) == Some('ل')
+                && slots.len() >= start.saturating_add(4)
+                && slots
+                    .get(start.saturating_add(1))
+                    .is_some_and(|lam| is_bare(&lam.letter) || lam.letter.marks.sukun)
+        })
+}
+
+fn mark_article_lam(slots: &mut [Slot], lam_index: usize) {
+    let next_is_sun = slots
+        .get(lam_index.saturating_add(1))
+        .is_some_and(|next| SUN_LETTERS.contains(&next.letter.base));
+    if let Some(lam) = slots.get_mut(lam_index) {
+        lam.role = if next_is_sun {
+            Role::ArticleLamSun
+        } else {
+            Role::ArticleLamMoon
+        };
+    }
+    if next_is_sun && let Some(next) = slots.get_mut(lam_index.saturating_add(1)) {
+        next.letter.marks.shadda = true;
+    }
+}
+
+fn mark_article_and_wasl(slots: &mut [Slot]) {
+    if let Some(start) = article_start(slots) {
+        if let Some(alif) = slots.get_mut(start) {
+            alif.role = Role::Wasl;
+        }
+        mark_article_lam(slots, start.saturating_add(1));
+        return;
+    }
+    let base_at = |index: usize| slots.get(index).map(|slot| slot.letter.base);
+    let lam_lam = base_at(0) == Some('ل')
+        && base_at(1) == Some('ل')
+        && slots.len() >= 4
+        && slots
+            .first()
+            .is_some_and(|first| matches!(first.letter.marks.vowel, None | Some(Vowel::Kasra)))
+        && slots
+            .get(1)
+            .is_some_and(|lam| is_bare(&lam.letter) || lam.letter.marks.sukun);
+    if lam_lam {
+        mark_article_lam(slots, 1);
+        return;
+    }
+    if base_at(0) == Some('ا') && slots.len() >= 3 {
+        if let Some(alif) = slots.first_mut() {
+            alif.role = Role::Wasl;
+        }
+        return;
+    }
+    let prefixed_wasl = slots
+        .first()
+        .is_some_and(|first| PREFIXES.contains(&first.letter.base))
+        && base_at(1) == Some('ا')
+        && slots
+            .get(1)
+            .is_some_and(|alif| alif.letter.marks.vowel.is_none())
+        && slots.get(2).is_some_and(|next| next.letter.marks.sukun);
+    if prefixed_wasl && let Some(alif) = slots.get_mut(1) {
+        alif.role = Role::Wasl;
+    }
+}
+
+fn vowel_bits(letter: &Letter) -> Option<(String, Spelled)> {
+    let marks = letter.marks;
+    let doubled = if marks.shadda { "0" } else { "" };
+    if marks.vowel.is_some() || marks.dagger_alif {
+        let (tail, spelled) = match (marks.tanween, marks.dagger_alif, marks.shadda) {
+            (true, _, false) => ("10", Spelled::Nunated),
+            (true, _, true) => ("10", Spelled::DoubledNunated),
+            (false, true, _) => ("10", Spelled::Lengthened),
+            (false, false, true) => ("1", Spelled::Doubled),
+            (false, false, false) => ("1", Spelled::Plain),
+        };
+        return Some((format!("{doubled}{tail}"), spelled));
+    }
+    if marks.sukun {
+        return Some(("0".to_string(), Spelled::Plain));
+    }
+    None
+}
+
+fn is_long_vowel_candidate(slots: &[Slot], index: usize) -> bool {
+    let Some(slot) = slots.get(index) else {
+        return false;
+    };
+    let is_last = index.saturating_add(1) == slots.len();
+    match slot.letter.base {
+        'ا' => index > 0 && slot.role == Role::Normal,
+        'ى' => is_last && slot.letter.marks.vowel.is_none(),
+        'و' | 'ي' => index > 0 && is_bare(&slot.letter),
+        _ => false,
+    }
+}
+
+fn is_moving(letter: &Letter) -> bool {
+    letter.marks.vowel.is_some() || letter.marks.dagger_alif
+}
+
+fn consonant_choices(slots: &[Slot], index: usize) -> Vec<Choice> {
+    let Some(slot) = slots.get(index) else {
+        return vec![Choice::silent()];
+    };
+    let letter = &slot.letter;
+    let is_last = index.saturating_add(1) == slots.len();
+    let previous = index.checked_sub(1).and_then(|before| slots.get(before));
+    if let Some((bits, spelled)) = vowel_bits(letter) {
+        let pronoun_ha = is_last
+            && letter.base == 'ه'
+            && !letter.marks.tanween
+            && matches!(letter.marks.vowel, Some(Vowel::Damma | Vowel::Kasra))
+            && previous.is_some_and(|before| is_moving(&before.letter));
+        let plural_mim = is_last
+            && letter.base == 'م'
+            && previous.is_some_and(|before| matches!(before.letter.base, 'ه' | 'ك' | 'ت'));
+        if pronoun_ha || (plural_mim && bits == "1") {
+            return vec![
+                Choice::new(&bits, 0, spelled),
+                Choice::new(&format!("{bits}0"), 0, Spelled::Lengthened),
+            ];
+        }
+        if plural_mim && bits == "0" {
+            return vec![
+                Choice::new("0", 0, spelled),
+                Choice::new("10", 1, Spelled::Lengthened),
+            ];
+        }
+        return vec![Choice::new(&bits, 0, spelled)];
+    }
+    if letter.marks.shadda {
+        let mut choices = vec![Choice::new("01", 0, Spelled::Doubled)];
+        if is_last {
+            choices.push(Choice::new("010", 1, Spelled::DoubledNunated));
+        }
+        return choices;
+    }
+    if index == 0 || is_long_vowel_candidate(slots, index.saturating_add(1)) {
+        return vec![Choice::new("1", 0, Spelled::Plain)];
+    }
+    let mut choices = vec![
+        Choice::new("1", 1, Spelled::Plain),
+        Choice::new("0", 1, Spelled::Plain),
+    ];
+    if is_last {
+        choices.push(Choice::new("10", 2, Spelled::Nunated));
+    }
+    choices
+}
+
+fn letter_choices(slots: &[Slot], index: usize, part_start: bool) -> Vec<Choice> {
+    let Some(slot) = slots.get(index) else {
+        return vec![Choice::silent()];
+    };
+    let previous = index.checked_sub(1).and_then(|before| slots.get(before));
+    let is_last = index.saturating_add(1) == slots.len();
+    match slot.role {
+        Role::Silent | Role::ArticleLamSun => return vec![Choice::silent()],
+        Role::Wasl if part_start && index == 0 => return vec![Choice::new("1", 0, Spelled::Plain)],
+        Role::Wasl => return vec![Choice::silent()],
+        Role::ArticleLamMoon => return vec![Choice::new("0", 0, Spelled::Plain)],
+        Role::OptionalSilent => {
+            return vec![Choice::silent(), Choice::new("0", 0, Spelled::LongVowel)];
+        }
+        Role::Normal => {}
+    }
+    let after_tanween = previous.is_some_and(|before| before.letter.marks.tanween);
+    match slot.letter.base {
+        'آ' => vec![Choice::new("10", 0, Spelled::Lengthened)],
+        'ا' if index > 0 => {
+            let after_plural_waw =
+                is_last && previous.is_some_and(|before| before.letter.base == 'و');
+            if after_tanween || after_plural_waw {
+                vec![Choice::silent()]
+            } else {
+                vec![Choice::new("0", 0, Spelled::LongVowel)]
+            }
+        }
+        'ى' if is_long_vowel_candidate(slots, index) => {
+            if after_tanween {
+                vec![Choice::silent()]
+            } else {
+                vec![Choice::new("0", 0, Spelled::LongVowel)]
+            }
+        }
+        'و' | 'ي' if is_long_vowel_candidate(slots, index) => {
+            let long_vowel = if slot.letter.base == 'و' {
+                Vowel::Damma
+            } else {
+                Vowel::Kasra
+            };
+            match previous.and_then(|before| before.letter.marks.vowel) {
+                Some(vowel) if vowel == long_vowel => {
+                    vec![Choice::new("0", 0, Spelled::LongVowel)]
+                }
+                Some(_) => vec![Choice::new("0", 0, Spelled::Plain)],
+                None if previous.is_some_and(|before| before.letter.marks.sukun) => {
+                    consonant_choices(slots, index)
+                }
+                None => vec![
+                    Choice::new("0", 1, Spelled::LongVowel),
+                    Choice::new("1", 1, Spelled::Plain),
+                ],
+            }
+        }
+        _ => consonant_choices(slots, index),
+    }
+}
+
+fn drop_into_wasl(choices: &mut [Choice]) {
+    for choice in choices.iter_mut() {
+        if !choice.bits.ends_with('0') {
+            continue;
+        }
+        choice.bits.pop();
+        if matches!(choice.spelled, Spelled::LongVowel) {
+            choice.spelled = Spelled::Silent;
+        } else if !matches!(choice.spelled, Spelled::Lengthened) {
+            choice.bits.push('1');
+        }
+    }
+}
+
+fn lengthen_at_part_end(choices: &mut [Choice]) {
+    for choice in choices.iter_mut() {
+        if choice.bits.ends_with('1') {
+            choice.bits.push('0');
+            choice.spelled = Spelled::Lengthened;
+        }
+    }
+}
+
+fn dedupe(choices: Vec<Choice>) -> Vec<Choice> {
+    let mut kept: Vec<Choice> = Vec::new();
+    for choice in choices {
+        match kept
+            .iter_mut()
+            .find(|existing| existing.bits == choice.bits)
+        {
+            Some(existing) if existing.cost > choice.cost => *existing = choice,
+            Some(_) => {}
+            None => kept.push(choice),
+        }
+    }
+    kept
+}
+
+pub(crate) fn sound_part(words: &[Word], irregular: &IrregularWords) -> Vec<Sounded> {
+    let mut sounded: Vec<Sounded> = Vec::new();
+    for (word_index, word) in words.iter().enumerate() {
+        let mut slots: Vec<Slot> = word
+            .letters
+            .iter()
+            .map(|letter| Slot {
+                letter: letter.clone(),
+                role: Role::Normal,
+            })
+            .collect();
+        apply_irregular(&mut slots, irregular);
+        mark_article_and_wasl(&mut slots);
+        let starts_with_wasl = slots.first().is_some_and(|first| first.role == Role::Wasl);
+        if word_index > 0
+            && starts_with_wasl
+            && let Some(previous) = sounded
+                .iter_mut()
+                .rev()
+                .find(|letter| letter.choices.iter().any(|choice| !choice.bits.is_empty()))
+        {
+            drop_into_wasl(&mut previous.choices);
+        }
+        for index in 0..slots.len() {
+            let choices = letter_choices(&slots, index, word_index == 0);
+            if let Some(slot) = slots.get(index) {
+                sounded.push(Sounded {
+                    letter: slot.letter.base,
+                    vowel: slot.letter.marks.vowel,
+                    source: slot.letter.source.clone(),
+                    choices,
+                });
+            }
+        }
+    }
+    if let Some(last) = sounded
+        .iter_mut()
+        .rev()
+        .find(|letter| letter.choices.iter().any(|choice| !choice.bits.is_empty()))
+    {
+        lengthen_at_part_end(&mut last.choices);
+    }
+    for letter in &mut sounded {
+        letter.choices = dedupe(std::mem::take(&mut letter.choices));
+    }
+    sounded
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::text::normalize_part;
+
+    fn sounds(part: &str) -> Vec<Sounded> {
+        let irregular = IrregularWords::load().unwrap();
+        sound_part(&normalize_part(part).words, &irregular)
+    }
+
+    fn scansions(part: &str) -> Vec<String> {
+        let mut paths = vec![String::new()];
+        for sounded in sounds(part) {
+            paths = paths
+                .iter()
+                .flat_map(|path| {
+                    sounded
+                        .choices
+                        .iter()
+                        .map(move |choice| format!("{path}{}", choice.bits))
+                })
+                .collect();
+        }
+        paths
+    }
+
+    fn only_scansion(part: &str) -> String {
+        let all = scansions(part);
+        assert_eq!(all.len(), 1, "{part} has several readings: {all:?}");
+        all.into_iter().next().unwrap()
+    }
+
+    #[test]
+    fn tanween_before_shadda_keeps_the_shadda() {
+        assert_eq!(only_scansion("مِنْ عَدِي\u{64d}\u{651}"), "1011010");
+    }
+
+    #[test]
+    fn a_hamzat_al_wasl_after_a_voweled_fa_is_silent() {
+        assert_eq!(only_scansion("فَاعْجِلْ"), "1010");
+    }
+
+    #[test]
+    fn a_fully_marked_tawil_part_scans_to_its_feet() {
+        assert_eq!(
+            only_scansion("قِفَا نَبْكِ مِنْ ذِكْرَى حَبِيبٍ وَمَنْزِلِ"),
+            "11010110101011010110110"
+        );
+    }
+
+    #[test]
+    fn a_final_ha_stays_short_when_the_meter_needs_it() {
+        assert!(scansions("وَأَكْرَهُ أَنْ").contains(&"1101110".to_string()));
+    }
+
+    #[test]
+    fn a_pronoun_ha_after_a_moving_letter_may_lengthen() {
+        let all = scansions("بِهِ نَزَلْ");
+        assert!(all.contains(&"11110".to_string()));
+        assert!(all.contains(&"110110".to_string()));
+    }
+
+    #[test]
+    fn the_alif_after_waw_al_jamaa_is_silent() {
+        assert_eq!(only_scansion("تَأْخُذُوا"), "10110");
+    }
+
+    #[test]
+    fn the_waw_of_amr_is_silent() {
+        assert_eq!(only_scansion("عَمْرٍو"), "1010");
+    }
+
+    #[test]
+    fn a_fatha_on_the_alif_of_lam_alif_keeps_its_long_vowel() {
+        assert_eq!(only_scansion("الخِلاَجِ"), "1011010");
+    }
+
+    #[test]
+    fn the_lam_of_the_article_assimilates_into_a_sun_letter() {
+        assert_eq!(only_scansion("وَالشَّمْسِ"), "101010");
+    }
+
+    #[test]
+    fn the_lam_of_the_article_stays_before_a_moon_letter() {
+        assert_eq!(only_scansion("وَالْقَمَرِ"), "101110");
+    }
+
+    #[test]
+    fn a_long_vowel_before_a_hamzat_al_wasl_drops() {
+        assert_eq!(only_scansion("فِي البَيْتِ"), "101010");
+    }
+
+    #[test]
+    fn a_still_letter_before_a_hamzat_al_wasl_moves() {
+        assert_eq!(only_scansion("قَدْ اسْتَوَى"), "110110");
+    }
+
+    #[test]
+    fn a_hamzat_al_wasl_at_the_start_of_a_part_is_pronounced() {
+        assert_eq!(only_scansion("اسْتَوَى"), "10110");
+    }
+
+    #[test]
+    fn madda_is_a_hamza_and_a_long_vowel() {
+        assert_eq!(only_scansion("آمَنَ"), "10110");
+    }
+
+    #[test]
+    fn a_dagger_alif_is_a_long_vowel() {
+        assert_eq!(only_scansion("هٰذَا"), "1010");
+    }
+
+    #[test]
+    fn an_unmarked_irregular_word_takes_its_spelling_from_the_word_list() {
+        assert_eq!(only_scansion("هذا"), "1010");
+    }
+
+    #[test]
+    fn the_name_of_god_doubles_its_lam_and_lengthens_it() {
+        assert_eq!(only_scansion("بِاللهِ"), "101010");
+    }
+
+    #[test]
+    fn tanween_in_mid_part_is_a_still_nun() {
+        assert_eq!(only_scansion("حَبِيبٍ مَضَى"), "11010110");
+    }
+
+    #[test]
+    fn an_alif_maqsura_after_tanween_is_silent() {
+        assert_eq!(only_scansion("هُدًى"), "110");
+    }
+
+    #[test]
+    fn a_mim_of_the_plural_may_lengthen() {
+        let all = scansions("لَهُمْ دَارٌ");
+        assert!(all.contains(&"1101010".to_string()));
+        assert!(all.contains(&"11101010".to_string()));
+    }
+
+    #[test]
+    fn an_unmarked_consonant_gets_every_reading_at_a_cost() {
+        let sounded = sounds("كَتب");
+        let ta = sounded.get(1).unwrap();
+        assert!(ta.choices.len() > 1);
+        assert!(ta.choices.iter().all(|choice| choice.cost > 0));
+    }
+
+    #[test]
+    fn a_consonant_before_a_long_alif_moves() {
+        let sounded = sounds("قال");
+        assert_eq!(sounded.first().unwrap().choices.len(), 1);
+        assert_eq!(sounded.first().unwrap().choices.first().unwrap().bits, "1");
+    }
+}

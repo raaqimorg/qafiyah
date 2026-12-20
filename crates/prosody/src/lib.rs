@@ -1,0 +1,38 @@
+mod arudi;
+mod meters;
+mod scan;
+mod text;
+
+pub use arudi::IrregularWordsError;
+pub use meters::{MetersError, Shape};
+pub use scan::{
+    AbstainReason, Evidence, MatchKind, MeterCandidate, PartScan, ScannedFoot, Verdict, VerseScan,
+    VerseText,
+};
+pub use text::{SuspectKind, SuspectMark};
+
+#[derive(Debug, thiserror::Error)]
+pub enum ProsodyError {
+    #[error(transparent)]
+    Meters(#[from] MetersError),
+    #[error(transparent)]
+    IrregularWords(#[from] IrregularWordsError),
+}
+
+pub struct Prosody {
+    meters: meters::Meters,
+    irregular: arudi::IrregularWords,
+}
+
+impl Prosody {
+    pub fn new() -> Result<Self, ProsodyError> {
+        Ok(Self {
+            meters: meters::Meters::load()?,
+            irregular: arudi::IrregularWords::load()?,
+        })
+    }
+
+    pub fn scan_verse(&self, verse: &VerseText<'_>) -> VerseScan {
+        scan::scan_verse(&self.meters, &self.irregular, verse)
+    }
+}

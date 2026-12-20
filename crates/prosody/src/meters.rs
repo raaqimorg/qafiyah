@@ -1,0 +1,434 @@
+use std::collections::BTreeMap;
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Deserialize, serde::Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Shape {
+    Full,
+    Majzu,
+    Mashtur,
+    Manhuk,
+    Ahadh,
+    Maqtu,
+    Mukhalla,
+    Khabab,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum PartKind {
+    First,
+    Second,
+}
+
+#[derive(Debug, thiserror::Error)]
+pub enum MetersError {
+    #[error("meters.json does not parse: {0}")]
+    Parse(#[from] serde_json::Error),
+    #[error("meters.json names foot {0}, which it does not define")]
+    UnknownFoot(String),
+    #[error("meters.json names variation {variation} of foot {foot}, which it does not define")]
+    UnknownVariation { foot: String, variation: String },
+    #[error("meters.json gives variation {0} a pattern that is not made of 0 and 1")]
+    BadPattern(String),
+    #[error("meters.json has more forms or trie nodes than fit in u32")]
+    TooLarge,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct Form {
+    pub(crate) meter: String,
+    pub(crate) shape: Shape,
+    pub(crate) shape_slug: Option<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct FootUse {
+    pub(crate) foot: String,
+    pub(crate) foot_name: String,
+    pub(crate) variation: String,
+    pub(crate) pattern: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct Accept {
+    pub(crate) form: usize,
+    pub(crate) cost: u16,
+    pub(crate) feet: Vec<FootUse>,
+}
+
+#[derive(Debug, Default)]
+struct Node {
+    children: [Option<u32>; 2],
+    accepts: Vec<Accept>,
+}
+
+#[derive(Debug, Default)]
+pub(crate) struct Trie {
+    nodes: Vec<Node>,
+}
+
+impl Trie {
+    pub(crate) const ROOT: u32 = 0;
+
+    fn new() -> Self {
+        Self {
+            nodes: vec![Node::default()],
+        }
+    }
+
+    pub(crate) fn step(&self, node: u32, bit: char) -> Option<u32> {
+        let slot = match bit {
+            '0' => 0,
+            '1' => 1,
+            _ => return None,
+        };
+        let node = self.nodes.get(usize::try_from(node).ok()?)?;
+        node.children.get(slot).copied().flatten()
+    }
+
+    pub(crate) fn accepts(&self, node: u32) -> &[Accept] {
+        usize::try_from(node)
+            .ok()
+            .and_then(|index| self.nodes.get(index))
+            .map_or(&[], |node| node.accepts.as_slice())
+    }
+
+    fn insert(&mut self, pattern: &str, accept: Accept) -> Result<(), MetersError> {
+        let mut current: usize = 0;
+        for bit in pattern.chars() {
+            let slot = match bit {
+                '0' => 0,
+                '1' => 1,
+                _ => return Err(MetersError::BadPattern(pattern.to_string())),
+            };
+            let existing = self
+                .nodes
+                .get(current)
+                .and_then(|node| node.children.get(slot).copied().flatten());
+            current = match existing {
+                Some(next) => usize::try_from(next).map_err(|_| MetersError::TooLarge)?,
+                None => {
+                    let next = self.nodes.len();
+                    let id = u32::try_from(next).map_err(|_| MetersError::TooLarge)?;
+                    self.nodes.push(Node::default());
+                    if let Some(child) = self
+                        .nodes
+                        .get_mut(current)
+                        .and_then(|node| node.children.get_mut(slot))
+                    {
+                        *child = Some(id);
+                    }
+                    next
+                }
+            };
+        }
+        let Some(node) = self.nodes.get_mut(current) else {
+            return Err(MetersError::TooLarge);
+        };
+        match node
+            .accepts
+            .iter_mut()
+            .find(|existing| existing.form == accept.form)
+        {
+            Some(existing) if existing.cost > accept.cost => *existing = accept,
+            Some(_) => {}
+            None => node.accepts.push(accept),
+        }
+        Ok(())
+    }
+}
+
+#[derive(serde::Deserialize)]
+struct FootDefinition {
+    name: String,
+    variations: BTreeMap<String, String>,
+}
+
+#[derive(serde::Deserialize)]
+struct PositionDefinition {
+    foot: String,
+    variations: BTreeMap<String, u16>,
+}
+
+#[derive(serde::Deserialize)]
+struct FormDefinition {
+    shape: Shape,
+    #[serde(default)]
+    shape_slug: Option<String>,
+    first: Vec<PositionDefinition>,
+    second: Vec<PositionDefinition>,
+}
+
+#[derive(serde::Deserialize)]
+struct MeterDefinition {
+    slug: String,
+    forms: Vec<FormDefinition>,
+}
+
+#[derive(serde::Deserialize)]
+struct MetersFile {
+    feet: BTreeMap<String, FootDefinition>,
+    meters: Vec<MeterDefinition>,
+    prefer_on_tie: Vec<TiePreference>,
+}
+
+#[derive(Debug, Clone, serde::Deserialize)]
+struct TiePreference {
+    winner: String,
+    over: Vec<String>,
+}
+
+struct Expansion {
+    pattern: String,
+    cost: u16,
+    feet: Vec<FootUse>,
+}
+
+fn expand(
+    positions: &[PositionDefinition],
+    feet: &BTreeMap<String, FootDefinition>,
+) -> Result<Vec<Expansion>, MetersError> {
+    let mut expansions = vec![Expansion {
+        pattern: String::new(),
+        cost: 0,
+        feet: Vec::new(),
+    }];
+    for position in positions {
+        let definition = feet
+            .get(&position.foot)
+            .ok_or_else(|| MetersError::UnknownFoot(position.foot.clone()))?;
+        let mut next = Vec::new();
+        for (variation, cost) in &position.variations {
+            let pattern = definition.variations.get(variation).ok_or_else(|| {
+                MetersError::UnknownVariation {
+                    foot: position.foot.clone(),
+                    variation: variation.clone(),
+                }
+            })?;
+            for expansion in &expansions {
+                let mut used = expansion.feet.clone();
+                used.push(FootUse {
+                    foot: position.foot.clone(),
+                    foot_name: definition.name.clone(),
+                    variation: variation.clone(),
+                    pattern: pattern.clone(),
+                });
+                next.push(Expansion {
+                    pattern: format!("{}{pattern}", expansion.pattern),
+                    cost: expansion.cost.saturating_add(*cost),
+                    feet: used,
+                });
+            }
+        }
+        expansions = next;
+    }
+    Ok(expansions)
+}
+
+#[derive(Debug, Default)]
+pub(crate) struct Meters {
+    forms: Vec<Form>,
+    prefer_on_tie: Vec<TiePreference>,
+    first: Trie,
+    second: Trie,
+}
+
+impl Meters {
+    pub(crate) fn load() -> Result<Self, MetersError> {
+        let file: MetersFile = serde_json::from_str(include_str!("../meters.json"))?;
+        let mut meters = Self {
+            forms: Vec::new(),
+            prefer_on_tie: file.prefer_on_tie.clone(),
+            first: Trie::new(),
+            second: Trie::new(),
+        };
+        for meter in &file.meters {
+            for form in &meter.forms {
+                let id = meters.forms.len();
+                meters.forms.push(Form {
+                    meter: meter.slug.clone(),
+                    shape: form.shape,
+                    shape_slug: form.shape_slug.clone(),
+                });
+                for (positions, trie) in [
+                    (&form.first, &mut meters.first),
+                    (&form.second, &mut meters.second),
+                ] {
+                    for expansion in expand(positions, &file.feet)? {
+                        trie.insert(
+                            &expansion.pattern,
+                            Accept {
+                                form: id,
+                                cost: expansion.cost,
+                                feet: expansion.feet,
+                            },
+                        )?;
+                    }
+                }
+            }
+        }
+        Ok(meters)
+    }
+
+    pub(crate) fn trie(&self, kind: PartKind) -> &Trie {
+        match kind {
+            PartKind::First => &self.first,
+            PartKind::Second => &self.second,
+        }
+    }
+
+    pub(crate) fn form(&self, id: usize) -> Option<&Form> {
+        self.forms.get(id)
+    }
+
+    pub(crate) fn preferred_on_tie(&self, tied: &[String]) -> Option<String> {
+        if tied.len() < 2 {
+            return None;
+        }
+        self.prefer_on_tie
+            .iter()
+            .find(|preference| {
+                tied.contains(&preference.winner)
+                    && tied
+                        .iter()
+                        .all(|meter| meter == &preference.winner || preference.over.contains(meter))
+            })
+            .map(|preference| preference.winner.clone())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const METERS_TABLE_SLUGS: [&str; 44] = [
+        "almudare",
+        "almuqtadab",
+        "alhazaj",
+        "alkamil",
+        "almujtath",
+        "alwafir",
+        "almadid",
+        "altawil",
+        "alsarie",
+        "almunsarih",
+        "almutadarak",
+        "almutakarib",
+        "alrajz",
+        "alkhafif",
+        "alramal",
+        "albasit",
+        "ahdhalkamil",
+        "ahdhalwafir",
+        "alkhabab",
+        "aldubayt",
+        "almashub",
+        "almawaliya",
+        "almuwashshah",
+        "tafilaalrajaz",
+        "tafilaalramal",
+        "tafilaalkamil",
+        "tafilaalmutaqarib",
+        "silsila",
+        "shirtafila",
+        "ammi",
+        "majzualbasit",
+        "majzualkhafif",
+        "majzualrajaz",
+        "majzualramal",
+        "majzualkamil",
+        "majzualmutaqarib",
+        "majzualmadid",
+        "majzualwafir",
+        "mukhallaalbasit",
+        "mashturalrajaz",
+        "mashturalsari",
+        "maqtualkamil",
+        "manhukalmutadarik",
+        "ghayrmaruf",
+    ];
+
+    fn accepts(meters: &Meters, kind: PartKind, bits: &str) -> Vec<(String, Vec<String>)> {
+        let trie = meters.trie(kind);
+        let mut node = Trie::ROOT;
+        for bit in bits.chars() {
+            match trie.step(node, bit) {
+                Some(next) => node = next,
+                None => return Vec::new(),
+            }
+        }
+        trie.accepts(node)
+            .iter()
+            .map(|accept| {
+                (
+                    meters.form(accept.form).unwrap().meter.clone(),
+                    accept
+                        .feet
+                        .iter()
+                        .map(|foot| format!("{}/{}", foot.foot, foot.variation))
+                        .collect(),
+                )
+            })
+            .collect()
+    }
+
+    #[test]
+    fn meters_json_loads_the_sixteen_classical_meters() {
+        let meters = Meters::load().unwrap();
+        let slugs: std::collections::BTreeSet<&str> = meters
+            .forms
+            .iter()
+            .map(|form| form.meter.as_str())
+            .collect();
+        assert_eq!(slugs.len(), 16);
+    }
+
+    #[test]
+    fn every_meter_and_shape_slug_is_a_row_of_the_meters_table() {
+        let meters = Meters::load().unwrap();
+        for form in &meters.forms {
+            assert!(
+                METERS_TABLE_SLUGS.contains(&form.meter.as_str()),
+                "{}",
+                form.meter
+            );
+            if let Some(slug) = &form.shape_slug {
+                assert!(METERS_TABLE_SLUGS.contains(&slug.as_str()), "{slug}");
+            }
+        }
+    }
+
+    #[test]
+    fn the_first_part_of_imru_al_qays_is_tawil_with_its_feet_named() {
+        let meters = Meters::load().unwrap();
+        let found = accepts(&meters, PartKind::First, "11010110101011010110110");
+        assert_eq!(
+            found,
+            vec![(
+                "altawil".to_string(),
+                vec![
+                    "faulun/salim".to_string(),
+                    "mafailun/salim".to_string(),
+                    "faulun/salim".to_string(),
+                    "mafailun/qabd".to_string(),
+                ]
+            )]
+        );
+    }
+
+    #[test]
+    fn kamil_with_idmar_in_every_foot_is_also_rajaz() {
+        let meters = Meters::load().unwrap();
+        let mut found: Vec<String> = accepts(&meters, PartKind::First, "101011010101101010110")
+            .into_iter()
+            .map(|(meter, _)| meter)
+            .collect();
+        found.sort();
+        assert_eq!(found, vec!["alkamil".to_string(), "alrajz".to_string()]);
+    }
+
+    #[test]
+    fn a_pattern_that_no_meter_allows_is_rejected() {
+        let meters = Meters::load().unwrap();
+        assert!(accepts(&meters, PartKind::First, "1111111").is_empty());
+    }
+}
