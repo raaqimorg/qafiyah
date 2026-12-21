@@ -179,6 +179,7 @@ impl WordTable {
                 }
                 if let Some(marks) = agreed_marks(&spellings, index, total) {
                     letter.marks = marks;
+                    letter.filled = true;
                 }
             }
         }

@@ -21,6 +21,7 @@ pub(crate) struct Letter {
     pub(crate) base: char,
     pub(crate) marks: Marks,
     pub(crate) source: Range<usize>,
+    pub(crate) filled: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -132,6 +133,7 @@ impl Builder {
             base,
             marks: Marks::default(),
             source,
+            filled: false,
         });
     }
 

@@ -23,6 +23,8 @@ pub(crate) struct Choice {
 }
 
 pub(crate) const REPAIR_COST: u16 = 3;
+pub(crate) const DOUBLING_COST: u16 = 2;
+pub(crate) const PREFIXED_WASL_COST: u16 = 1;
 
 impl Choice {
     fn new(bits: &str, cost: u16, spelled: Spelled) -> Self {
@@ -136,6 +138,7 @@ enum Role {
     OptionalSilent,
     OptionalDoubled,
     Wasl,
+    OptionalWasl,
     ArticleLamSun,
     ArticleLamMoon,
 }
@@ -150,16 +153,16 @@ fn is_bare(letter: &Letter) -> bool {
     letter.marks.vowel.is_none() && !letter.marks.sukun && !letter.marks.shadda
 }
 
-fn apply_irregular(slots: &mut [Slot], irregular: &IrregularWords) {
+fn apply_irregular(slots: &mut [Slot], irregular: &IrregularWords) -> bool {
     let letters: Vec<Letter> = slots.iter().map(|slot| slot.letter.clone()).collect();
     for prefix_length in 0..=2 {
         let (Some(prefix), Some(rest)) =
             (letters.get(..prefix_length), letters.get(prefix_length..))
         else {
-            return;
+            return false;
         };
         if !prefix.iter().all(|letter| PREFIXES.contains(&letter.base)) {
-            return;
+            return false;
         }
         let joins_a_long_alif = prefix
             .last()
@@ -195,8 +198,9 @@ fn apply_irregular(slots: &mut [Slot], irregular: &IrregularWords) {
                 slot.role = Role::OptionalDoubled;
             }
         }
-        return;
+        return true;
     }
+    false
 }
 
 fn article_start(slots: &[Slot]) -> Option<usize> {
@@ -350,8 +354,22 @@ fn mark_article_and_wasl(slots: &mut [Slot], is_last_word: bool) {
                     .get(2)
                     .is_some_and(|next| next.letter.marks.sukun || next.letter.marks.shadda),
             });
+    let first_is_prefix = slots
+        .first()
+        .is_some_and(|first| PREFIXES.contains(&first.letter.base));
+    let second_is_alif = base_at(1) == Some('ا');
     if prefixed_wasl && let Some(alif) = slots.get_mut(1) {
         alif.role = Role::Wasl;
+        return;
+    }
+    let may_be_wasl = first_is_prefix
+        && second_is_alif
+        && slots.len() >= MIN_PREFIXED_WASL_LETTERS
+        && slots.iter().all(|slot| {
+            is_bare(&slot.letter) && !slot.letter.marks.tanween && !slot.letter.marks.dagger_alif
+        });
+    if may_be_wasl && let Some(alif) = slots.get_mut(1) {
+        alif.role = Role::OptionalWasl;
     }
 }
 
@@ -478,6 +496,12 @@ fn letter_choices(slots: &[Slot], index: usize, part_start: bool) -> Vec<Choice>
         Role::OptionalSilent => {
             return vec![Choice::silent(), Choice::new("0", 0, Spelled::LongVowel)];
         }
+        Role::OptionalWasl => {
+            return vec![
+                Choice::new("0", 0, Spelled::LongVowel),
+                Choice::new("", PREFIXED_WASL_COST, Spelled::Silent),
+            ];
+        }
         Role::Normal | Role::OptionalDoubled => {}
     }
     let after_tanween = previous.is_some_and(|before| before.letter.marks.tanween);
@@ -591,6 +615,44 @@ fn repairs(slots: &[Slot], index: usize) -> Vec<Choice> {
     }
 }
 
+fn is_written(letter: &Letter) -> bool {
+    let marks = letter.marks;
+    !letter.filled
+        && (marks.vowel.is_some()
+            || marks.sukun
+            || marks.shadda
+            || marks.tanween
+            || marks.dagger_alif)
+}
+
+const MIN_PREFIXED_WASL_LETTERS: usize = 5;
+const NEVER_DOUBLED: [char; 10] = ['ا', 'ى', 'ة', 'آ', 'أ', 'إ', 'ؤ', 'ئ', 'ء', 'ٱ'];
+
+fn doublings(slots: &[Slot], index: usize) -> Vec<Choice> {
+    let Some(slot) = slots.get(index).filter(|_| index > 0) else {
+        return Vec::new();
+    };
+    let marks = slot.letter.marks;
+    if slot.role != Role::Normal
+        || NEVER_DOUBLED.contains(&slot.letter.base)
+        || marks.shadda
+        || marks.sukun
+        || marks.tanween
+        || marks.dagger_alif
+    {
+        return Vec::new();
+    }
+    let mut choices = vec![Choice::new("01", DOUBLING_COST, Spelled::Doubled)];
+    if index.saturating_add(1) == slots.len() {
+        choices.push(Choice::new(
+            "010",
+            DOUBLING_COST.saturating_add(1),
+            Spelled::DoubledNunated,
+        ));
+    }
+    choices
+}
+
 fn is_prefixed_huwa(slots: &[Slot]) -> bool {
     let bases: Vec<char> = slots.iter().map(|slot| slot.letter.base).collect();
     matches!(bases.as_slice(), ['و' | 'ف' | 'ل', 'ه', 'و' | 'ي'])
@@ -664,8 +726,9 @@ pub(crate) fn sound_words(
                 role: Role::Normal,
             })
             .collect();
-        apply_irregular(&mut slots, irregular);
+        let is_irregular = apply_irregular(&mut slots, irregular);
         mark_article_and_wasl(&mut slots, word_index.saturating_add(1) == words.len());
+        let unwritten = !is_irregular && !word.letters.iter().any(is_written);
         let starts_with_wasl = slots.first().is_some_and(|first| first.role == Role::Wasl);
         if word_index > 0
             && starts_with_wasl
@@ -686,6 +749,9 @@ pub(crate) fn sound_words(
             }
             if index == 1 && is_prefixed_huwa(&slots) {
                 choices.push(Choice::new("0", 0, Spelled::Plain));
+            }
+            if unwritten {
+                choices.extend(doublings(&slots, index));
             }
             choices.extend(repairs(&slots, index));
             if let Some(slot) = slots.get(index) {
@@ -1096,5 +1162,83 @@ mod tests {
         let sounded = sounds("قال");
         assert_eq!(sounded.first().unwrap().choices.len(), 1);
         assert_eq!(sounded.first().unwrap().choices.first().unwrap().bits, "1");
+    }
+
+    fn choice_costs(part: &str, letter: usize) -> Vec<(String, u16)> {
+        sounds(part)
+            .into_iter()
+            .nth(letter)
+            .unwrap()
+            .choices
+            .into_iter()
+            .filter(|choice| !choice.repaired)
+            .map(|choice| (choice.bits, choice.cost))
+            .collect()
+    }
+
+    #[test]
+    fn a_letter_inside_a_word_without_written_marks_may_be_doubled_at_a_cost() {
+        assert!(choice_costs("تفاحا", 1).contains(&("01".to_string(), DOUBLING_COST)));
+        assert!(choice_costs("زفوها", 1).contains(&("01".to_string(), DOUBLING_COST)));
+    }
+
+    #[test]
+    fn a_ya_inside_a_word_without_written_marks_may_be_a_doubled_consonant_at_a_cost() {
+        assert!(choice_costs("أيام", 1).contains(&("01".to_string(), DOUBLING_COST)));
+    }
+
+    #[test]
+    fn the_last_letter_of_a_word_without_written_marks_may_be_doubled_at_a_cost() {
+        assert!(choice_costs("ضر من", 1).contains(&("01".to_string(), DOUBLING_COST)));
+    }
+
+    #[test]
+    fn the_first_letter_of_a_word_is_never_doubled() {
+        assert!(!choice_costs("ضر", 0).iter().any(|(bits, _)| bits == "01"));
+    }
+
+    #[test]
+    fn a_letter_of_a_word_with_a_written_mark_is_not_doubled() {
+        assert!(
+            !choice_costs("تُفاحا", 1)
+                .iter()
+                .any(|(bits, _)| bits == "01")
+        );
+    }
+
+    #[test]
+    fn an_alif_or_a_ta_marbuta_is_never_doubled() {
+        assert!(
+            !choice_costs("تفاحة", 2)
+                .iter()
+                .any(|(bits, _)| bits.starts_with("01"))
+        );
+        assert!(
+            !choice_costs("تفاحة من", 4)
+                .iter()
+                .any(|(bits, _)| bits.starts_with("01"))
+        );
+    }
+
+    #[test]
+    fn a_bare_alif_after_a_prefix_in_a_word_without_marks_may_be_a_hamzat_al_wasl_at_a_cost() {
+        let alif = choice_costs("وانحاز", 1);
+        assert!(
+            alif.contains(&(String::new(), PREFIXED_WASL_COST)),
+            "{alif:?}"
+        );
+        assert!(alif.contains(&("0".to_string(), 0)), "{alif:?}");
+    }
+
+    #[test]
+    fn a_bare_alif_after_a_prefix_in_a_short_word_stays_a_long_vowel() {
+        assert_eq!(choice_costs("واحد", 1), vec![("0".to_string(), 0)]);
+    }
+
+    #[test]
+    fn a_bare_lakin_may_end_in_a_still_nun_or_a_doubled_nun() {
+        let nun = choice_costs("ولكن من", 3);
+        assert!(nun.contains(&("0".to_string(), 0)), "{nun:?}");
+        assert!(nun.contains(&("01".to_string(), 0)), "{nun:?}");
     }
 }
