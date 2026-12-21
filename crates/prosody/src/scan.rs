@@ -322,6 +322,13 @@ impl VerseForms {
         })
     }
 
+    fn cheapest(&self) -> Option<u16> {
+        self.forms()
+            .into_iter()
+            .filter_map(|form| self.cost(form))
+            .min()
+    }
+
     pub(crate) fn candidate(&self, meters: &Meters, form_id: usize) -> Option<MeterCandidate> {
         let form = meters.form(form_id)?;
         let found = self.found(form_id)?;
@@ -362,37 +369,65 @@ fn starts_with_a_fragment(part: &str) -> bool {
 
 type PartMatches = HashMap<usize, PartMatch>;
 
+#[derive(Clone, Copy)]
+enum Break {
+    Fragment,
+    Moved,
+}
+
+const MOVED_BREAK_COST: u16 = 1;
+
 fn split_word_forms(
     meters: &Meters,
     irregular: &IrregularWords,
     words: &WordTable,
     [first, second]: [&str; 2],
     first_kinds: &[PartKind],
+    kind: Break,
 ) -> Option<VerseForms> {
-    if !starts_with_a_fragment(second) {
-        return None;
-    }
     let head = first.trim_end();
     let tail = second.trim_start();
     let tail_offset = second.len().saturating_sub(tail.len());
-    let mut normalized = normalize_part(&format!("{head}{tail}"));
+    let separator = match kind {
+        Break::Fragment => "",
+        Break::Moved => " ",
+    };
+    let tail_start = head.len().saturating_add(separator.len());
+    let mut normalized = normalize_part(&format!("{head}{separator}{tail}"));
     words.fill(&mut normalized.words);
-    let joined_word = normalize_part(head).words.len().checked_sub(1)?;
-    let start: usize = normalized
-        .words
-        .iter()
-        .take(joined_word)
-        .map(|word| word.letters.len())
-        .sum();
-    let end = start.saturating_add(normalized.words.get(joined_word)?.letters.len());
+    let head_words = normalize_part(head).words.len();
+    let last_head_word = head_words.checked_sub(1)?;
+    let letters_before = |count: usize| -> usize {
+        normalized
+            .words
+            .iter()
+            .take(count)
+            .map(|word| word.letters.len())
+            .sum()
+    };
+    let start = letters_before(last_head_word);
+    let written_break = letters_before(head_words);
+    let end = match kind {
+        Break::Fragment => written_break,
+        Break::Moved => letters_before(head_words.saturating_add(1)),
+    };
+    let penalty = match kind {
+        Break::Fragment => 0,
+        Break::Moved => MOVED_BREAK_COST,
+    };
     let mut sounded = sound_part(&normalized.words, irregular);
     let mut best: Option<(u16, usize, PartMatches, PartMatches)> = None;
-    for split in start.saturating_add(1)..end {
+    for split in (start.saturating_add(1)..end)
+        .filter(|split| *split != written_break || matches!(kind, Break::Fragment))
+    {
         let (Some(head_letters), Some(tail_letters)) = (sounded.get(..split), sounded.get(split..))
         else {
             continue;
         };
-        let first_matches = decode_part(head_letters, meters, first_kinds);
+        let mut first_matches = decode_part(head_letters, meters, first_kinds);
+        for found in first_matches.values_mut() {
+            found.cost = found.cost.saturating_add(penalty);
+        }
         let second_matches = decode_part(tail_letters, meters, &[PartKind::Second]);
         let cheapest = first_matches
             .iter()
@@ -413,16 +448,16 @@ fn split_word_forms(
         .split_off(split)
         .into_iter()
         .map(|mut letter| {
-            letter.source = if letter.source.start >= head.len() {
+            letter.source = if letter.source.start >= tail_start {
                 letter
                     .source
                     .start
-                    .saturating_sub(head.len())
+                    .saturating_sub(tail_start)
                     .saturating_add(tail_offset)
                     ..letter
                         .source
                         .end
-                        .saturating_sub(head.len())
+                        .saturating_sub(tail_start)
                         .saturating_add(tail_offset)
             } else {
                 0..0
@@ -430,6 +465,11 @@ fn split_word_forms(
             letter
         })
         .collect();
+    for letter in &mut sounded {
+        if letter.source.end > head.len() {
+            letter.source = head.len()..head.len();
+        }
+    }
     let parts = vec![sounded, second_letters];
     Some(VerseForms {
         evidence: evidence(&parts),
@@ -452,8 +492,15 @@ pub(crate) fn verse_forms(
         &[PartKind::First]
     };
     if let [first, second] = verse.parts
-        && let Some(forms) =
-            split_word_forms(meters, irregular, words, [first, second], first_kinds)
+        && starts_with_a_fragment(second)
+        && let Some(forms) = split_word_forms(
+            meters,
+            irregular,
+            words,
+            [first, second],
+            first_kinds,
+            Break::Fragment,
+        )
     {
         return forms;
     }
@@ -488,13 +535,30 @@ pub(crate) fn verse_forms(
         [] => (Vec::new(), Some(AbstainReason::TooShort)),
         _ => (Vec::new(), Some(AbstainReason::NoMeterFits)),
     };
-    VerseForms {
+    let forms = VerseForms {
         sounded,
         per_part,
         evidence,
         suspect_marks,
         unscannable,
+    };
+    if let [first, second] = verse.parts
+        && forms.cheapest().is_none_or(|cost| cost > COST_BUDGET)
+        && let Some(moved) = split_word_forms(
+            meters,
+            irregular,
+            words,
+            [first, second],
+            first_kinds,
+            Break::Moved,
+        )
+        && moved
+            .cheapest()
+            .is_some_and(|cost| forms.cheapest().is_none_or(|old| cost < old))
+    {
+        return moved;
     }
+    forms
 }
 
 pub(crate) fn scan_verse(
@@ -676,6 +740,24 @@ mod tests {
                 .start,
             0
         );
+    }
+
+    #[test]
+    fn a_verse_whose_written_break_falls_after_the_metrical_break_scans_with_the_break_moved_inside_the_word()
+     {
+        let found = scan(&["يُصَانُ حِمَاهُ بِالاِجْلاَلِ", "لاَ بِالسُّمْرِ وَالقُضْبِ"]);
+        assert_eq!(found.verdict, Verdict::Detected);
+        let top = found.candidates.first().unwrap();
+        assert_eq!(top.meter, "alwafir");
+        assert_eq!(top.shape, Shape::Majzu);
+    }
+
+    #[test]
+    fn a_verse_whose_written_break_falls_before_the_metrical_break_scans_with_the_break_moved_inside_the_word()
+     {
+        let found = scan(&["يُصَانُ حِمَاهُ بِالاِجْ", "لاَلِ لاَ بِالسُّمْرِ وَالقُضْبِ"]);
+        assert_eq!(found.verdict, Verdict::Detected);
+        assert_eq!(found.candidates.first().unwrap().meter, "alwafir");
     }
 
     #[test]
