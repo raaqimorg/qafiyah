@@ -57,7 +57,9 @@
       "variations": {
         "salim": "10110",
         "khabn": "1110",
-        "qat": "1010"
+        "qat": "1010",
+        "tadhyil": "101100",
+        "khabn_tadhyil": "11100"
       }
     },
     "mustafilun": {
@@ -70,7 +72,8 @@
         "qat": "101010",
         "khabn_qat": "11010",
         "tayy_qat": "10110",
-        "tadhyil": "10101100"
+        "tadhyil": "10101100",
+        "khabn_tadhyil": "1101100"
       }
     },
     "mustafi_lun": {
@@ -94,7 +97,8 @@
         "qasr": "101100",
         "tashith": "101010",
         "batr": "1010",
-        "tasbigh": "10110100"
+        "tasbigh": "10110100",
+        "khabn_qasr": "11100"
       }
     },
     "fa_i_latun": {
@@ -1721,6 +1725,125 @@
           ]
         }
       ]
+    }
+  ],
+  "free_verse": [
+    {
+      "meter": "alkamil",
+      "foot": "mutafailun",
+      "inner": {
+        "salim": 0,
+        "idmar": 0,
+        "waqs": 1,
+        "khazl": 1
+      },
+      "end": {
+        "salim": 0,
+        "idmar": 0,
+        "qat": 0,
+        "idmar_qat": 0,
+        "hadhadh": 0,
+        "idmar_hadhadh": 0,
+        "tadhyil": 0,
+        "idmar_tadhyil": 0,
+        "tarfil": 0,
+        "idmar_tarfil": 0
+      }
+    },
+    {
+      "meter": "alrajz",
+      "foot": "mustafilun",
+      "inner": {
+        "salim": 0,
+        "khabn": 0,
+        "tayy": 0,
+        "khabl": 1
+      },
+      "end": {
+        "salim": 0,
+        "khabn": 0,
+        "tayy": 0,
+        "khabl": 1,
+        "qat": 0,
+        "khabn_qat": 0,
+        "tadhyil": 0,
+        "khabn_tadhyil": 0
+      }
+    },
+    {
+      "meter": "alramal",
+      "foot": "failatun",
+      "inner": {
+        "salim": 0,
+        "khabn": 0,
+        "kaff": 1,
+        "shakl": 1
+      },
+      "end": {
+        "salim": 0,
+        "khabn": 0,
+        "hadhf": 0,
+        "khabn_hadhf": 0,
+        "qasr": 0,
+        "khabn_qasr": 0,
+        "tasbigh": 0
+      }
+    },
+    {
+      "meter": "almutakarib",
+      "foot": "faulun",
+      "inner": {
+        "salim": 0,
+        "qabd": 0
+      },
+      "end": {
+        "salim": 0,
+        "qabd": 0,
+        "hadhf": 0,
+        "qasr": 0
+      }
+    },
+    {
+      "meter": "almutadarak",
+      "foot": "failun",
+      "inner": {
+        "salim": 0,
+        "khabn": 0,
+        "qat": 1
+      },
+      "end": {
+        "salim": 0,
+        "khabn": 0,
+        "qat": 0,
+        "tadhyil": 0,
+        "khabn_tadhyil": 0
+      }
+    },
+    {
+      "meter": "alwafir",
+      "foot": "mufaalatun",
+      "inner": {
+        "salim": 0,
+        "asb": 0
+      },
+      "end": {
+        "salim": 0,
+        "asb": 0,
+        "qatf": 0
+      }
+    },
+    {
+      "meter": "alhazaj",
+      "foot": "mafailun",
+      "inner": {
+        "salim": 0,
+        "qabd": 1,
+        "kaff": 1
+      },
+      "end": {
+        "salim": 0,
+        "hadhf": 0
+      }
     }
   ]
 }

@@ -1,4 +1,5 @@
 mod arudi;
+mod free;
 mod meters;
 mod poem;
 mod scan;
@@ -6,6 +7,7 @@ mod text;
 mod words;
 
 pub use arudi::IrregularWordsError;
+pub use free::{FreeVerseCandidate, FreeVerseScan};
 pub use meters::{MetersError, Shape};
 pub use poem::{PoemCandidate, PoemScan};
 pub use scan::{
@@ -55,6 +57,10 @@ impl Prosody {
 
     pub fn scan_verse(&self, verse: &VerseText<'_>) -> VerseScan {
         scan::scan_verse(&self.meters, &self.irregular, &self.words, verse)
+    }
+
+    pub fn scan_free_verse(&self, lines: &[&str]) -> FreeVerseScan {
+        free::scan_free_verse(&self.meters, &self.irregular, &self.words, lines)
     }
 
     pub fn learn_part(&mut self, part: &str) {

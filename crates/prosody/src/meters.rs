@@ -165,8 +165,27 @@ struct MeterDefinition {
 }
 
 #[derive(serde::Deserialize)]
+struct FreeVerseDefinition {
+    meter: String,
+    foot: String,
+    inner: BTreeMap<String, u16>,
+    end: BTreeMap<String, u16>,
+}
+
+pub(crate) const INNER_FOOT: usize = 0;
+pub(crate) const LINE_END_FOOT: usize = 1;
+
+#[derive(Debug, Default)]
+pub(crate) struct FreeMeter {
+    pub(crate) meter: String,
+    pub(crate) foot: String,
+    pub(crate) trie: Trie,
+}
+
+#[derive(serde::Deserialize)]
 struct MetersFile {
     feet: BTreeMap<String, FootDefinition>,
+    free_verse: Vec<FreeVerseDefinition>,
     meters: Vec<MeterDefinition>,
     prefer_on_tie: Vec<TiePreference>,
     shape_rows: BTreeMap<String, String>,
@@ -232,6 +251,49 @@ pub(crate) struct Meters {
     prefer_on_tie: Vec<TiePreference>,
     first: Trie,
     second: Trie,
+    free_verse: Vec<FreeMeter>,
+}
+
+fn free_meter(
+    definition: &FreeVerseDefinition,
+    feet: &BTreeMap<String, FootDefinition>,
+) -> Result<FreeMeter, MetersError> {
+    let foot = feet
+        .get(&definition.foot)
+        .ok_or_else(|| MetersError::UnknownFoot(definition.foot.clone()))?;
+    let mut trie = Trie::new();
+    for (kind, variations) in [
+        (INNER_FOOT, &definition.inner),
+        (LINE_END_FOOT, &definition.end),
+    ] {
+        for (variation, cost) in variations {
+            let pattern =
+                foot.variations
+                    .get(variation)
+                    .ok_or_else(|| MetersError::UnknownVariation {
+                        foot: definition.foot.clone(),
+                        variation: variation.clone(),
+                    })?;
+            trie.insert(
+                pattern,
+                Accept {
+                    form: kind,
+                    cost: *cost,
+                    feet: vec![FootUse {
+                        foot: definition.foot.clone(),
+                        foot_name: foot.name.clone(),
+                        variation: variation.clone(),
+                        pattern: pattern.clone(),
+                    }],
+                },
+            )?;
+        }
+    }
+    Ok(FreeMeter {
+        meter: definition.meter.clone(),
+        foot: definition.foot.clone(),
+        trie,
+    })
 }
 
 impl Meters {
@@ -243,6 +305,11 @@ impl Meters {
             prefer_on_tie: file.prefer_on_tie.clone(),
             first: Trie::new(),
             second: Trie::new(),
+            free_verse: file
+                .free_verse
+                .iter()
+                .map(|definition| free_meter(definition, &file.feet))
+                .collect::<Result<_, _>>()?,
         };
         for meter in &file.meters {
             for form in &meter.forms {
@@ -277,6 +344,10 @@ impl Meters {
             PartKind::First => &self.first,
             PartKind::Second => &self.second,
         }
+    }
+
+    pub(crate) fn free_verse(&self) -> &[FreeMeter] {
+        &self.free_verse
     }
 
     pub(crate) fn form(&self, id: usize) -> Option<&Form> {
