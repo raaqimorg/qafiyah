@@ -118,8 +118,9 @@ impl WordTable {
             if total < MIN_SPELLINGS {
                 continue;
             }
+            let last = word.letters.len().saturating_sub(1);
             for (index, letter) in word.letters.iter_mut().enumerate() {
-                if has_mark(letter.marks) {
+                if has_mark(letter.marks) || index == last {
                     continue;
                 }
                 if let Some(marks) = agreed_marks(&spellings, index, total) {
@@ -160,9 +161,15 @@ mod tests {
 
     #[test]
     fn a_bare_word_takes_the_marks_the_corpus_agrees_on() {
-        let marks = filled(&table(&[("مِنْ", 3)]), "من");
+        let marks = filled(&table(&[("مِنْهُ", 3)]), "منه");
         assert_eq!(marks.first().unwrap().vowel, Some(Vowel::Kasra));
         assert!(marks.get(1).unwrap().sukun);
+    }
+
+    #[test]
+    fn the_last_letter_of_a_word_stays_bare_because_its_case_ending_depends_on_the_sentence() {
+        let marks = filled(&table(&[("أَبْصَرَ", 5)]), "أبصر");
+        assert_eq!(*marks.last().unwrap(), Marks::default());
     }
 
     #[test]
@@ -176,7 +183,6 @@ mod tests {
         let marks = filled(&table(&[("عِلْمٌ", 3), ("عَلَمٌ", 2)]), "علم");
         assert_eq!(marks.first().unwrap().vowel, Some(Vowel::Kasra));
         assert_eq!(*marks.get(1).unwrap(), Marks::default());
-        assert!(marks.get(2).unwrap().tanween);
     }
 
     #[test]
