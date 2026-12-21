@@ -24,6 +24,7 @@
     "ci": "bun scripts/ci.ts",
     "clean": "./scripts/dev/clean.sh",
     "corpus:classify-feelings": "bun scripts/corpus/classify-feelings.ts",
+    "corpus:derive-meters": "bun scripts/corpus/derive-meters.ts",
     "corpus:evaluate-meters": "bun scripts/corpus/evaluate-meters.ts",
     "corpus:list-words": "bun scripts/corpus/list-words.ts",
     "corpus:promote-variant": "bun scripts/corpus/promote-variant.ts",

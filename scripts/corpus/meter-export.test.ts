@@ -21,3 +21,9 @@ test('learns the classical word table for free verse and muwashshah only', () =>
   expect(learnsClassicalWords('muwashshah')).toBe(true);
   expect(learnsClassicalWords('nabati')).toBe(false);
 });
+
+test('exports the poet and the era of each poem', () => {
+  const sql = poemsSql('classical');
+  expect(sql).toContain("'poet', po.slug");
+  expect(sql).toContain("'era', e.slug");
+});
