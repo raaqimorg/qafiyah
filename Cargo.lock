@@ -823,9 +823,9 @@ checksum = "9e2488a10218a17366ce6bd38b6d081b4387a9548d350029db9feddc9bb44d6d"
 
 [[package]]
 name = "frostem"
-version = "2.20261217.0"
+version = "2.20261218.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "7f37897f5465e0f685139d145dda3bc2c1432f3ede9e22d4021353a41851ff47"
+checksum = "05bf3ef9eb2664c40765b84f1a2110a46be259ad22df5c8d20d2081827c728da"
 
 [[package]]
 name = "fs4"
@@ -2506,7 +2506,7 @@ name = "qafiyah-search"
 version = "0.0.0"
 dependencies = [
  "fancy-regex",
- "frostem 2.20261217.0",
+ "frostem 2.20261218.0",
  "hunspell-rs",
  "hunspell-sys",
  "levenshtein_automata",
@@ -2826,9 +2826,9 @@ dependencies = [
 
 [[package]]
 name = "rmcp"
-version = "3.15.0"
+version = "3.16.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "1bc956cc52c2f4e749a22e0f8f88749ced0622a9743ea897dedc1ecf182c5036"
+checksum = "e0bd0df65c02a8f9ea22a93879a9dffb1636f1ec5fb248b932067c1f2d7e7e50"
 dependencies = [
  "async-trait",
  "base64 0.23.1",
@@ -2864,9 +2864,9 @@ dependencies = [
 
 [[package]]
 name = "rmcp-macros"
-version = "3.15.0"
+version = "3.16.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "2db4246be2b9c4c8bfd529716053cdd6de80d682c3b0a9bd5624d74022d05d7b"
+checksum = "9a56cadc8545b7f9a7e68a544a35da53bbed24a8c23a36720a3fbbe128292c4f"
 dependencies = [
  "darling",
  "proc-macro2",
