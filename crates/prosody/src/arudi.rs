@@ -25,6 +25,7 @@ pub(crate) struct Choice {
 pub(crate) const REPAIR_COST: u16 = 3;
 pub(crate) const DOUBLING_COST: u16 = 2;
 pub(crate) const PREFIXED_WASL_COST: u16 = 1;
+pub(crate) const MOVING_GLIDE_COST: u16 = 2;
 
 impl Choice {
     fn new(bits: &str, cost: u16, spelled: Spelled) -> Self {
@@ -54,6 +55,16 @@ pub(crate) struct Sounded {
     pub(crate) vowel: Option<Vowel>,
     pub(crate) source: Range<usize>,
     pub(crate) choices: Vec<Choice>,
+}
+
+impl Sounded {
+    pub(crate) fn is_guessed(&self) -> bool {
+        ["0", "1"].iter().all(|bits| {
+            self.choices
+                .iter()
+                .any(|choice| !choice.repaired && choice.cost == 0 && choice.bits == *bits)
+        })
+    }
 }
 
 #[derive(Debug, thiserror::Error)]
@@ -653,6 +664,16 @@ fn doublings(slots: &[Slot], index: usize) -> Vec<Choice> {
     choices
 }
 
+fn moving_glide(slots: &[Slot], index: usize, choices: &[Choice]) -> Option<Choice> {
+    let slot = slots.get(index).filter(|_| index > 0)?;
+    let is_glide = matches!(slot.letter.base, 'و' | 'ي')
+        && slot.role == Role::Normal
+        && is_bare(&slot.letter)
+        && !slot.letter.marks.tanween;
+    let only_still = choices.iter().all(|choice| choice.bits == "0");
+    (is_glide && only_still).then(|| Choice::new("1", MOVING_GLIDE_COST, Spelled::Plain))
+}
+
 fn is_prefixed_huwa(slots: &[Slot]) -> bool {
     let bases: Vec<char> = slots.iter().map(|slot| slot.letter.base).collect();
     matches!(bases.as_slice(), ['و' | 'ف' | 'ل', 'ه', 'و' | 'ي'])
@@ -751,6 +772,8 @@ pub(crate) fn sound_words(
                 choices.push(Choice::new("0", 0, Spelled::Plain));
             }
             if unwritten {
+                let moving = moving_glide(&slots, index, &choices);
+                choices.extend(moving);
                 choices.extend(doublings(&slots, index));
             }
             choices.extend(repairs(&slots, index));
@@ -1240,5 +1263,53 @@ mod tests {
         let nun = choice_costs("ولكن من", 3);
         assert!(nun.contains(&("0".to_string(), 0)), "{nun:?}");
         assert!(nun.contains(&("01".to_string(), 0)), "{nun:?}");
+    }
+
+    fn filled_choice_costs(part: &str, letter: usize) -> Vec<(String, u16)> {
+        let irregular = IrregularWords::load().unwrap();
+        let mut words = normalize_part(part).words;
+        for filled in words.iter_mut().flat_map(|word| word.letters.iter_mut()) {
+            filled.filled = true;
+        }
+        sound_part(&words, &irregular)
+            .into_iter()
+            .nth(letter)
+            .unwrap()
+            .choices
+            .into_iter()
+            .filter(|choice| !choice.repaired)
+            .map(|choice| (choice.bits, choice.cost))
+            .collect()
+    }
+
+    #[test]
+    fn a_ya_after_a_kasra_that_the_word_table_filled_may_be_a_moving_consonant_at_a_cost() {
+        let ya = filled_choice_costs("رَضِيت", 2);
+        assert!(ya.contains(&("0".to_string(), 0)), "{ya:?}");
+        assert!(ya.contains(&("1".to_string(), MOVING_GLIDE_COST)), "{ya:?}");
+    }
+
+    #[test]
+    fn a_ya_after_a_fatha_that_the_word_table_filled_may_be_a_moving_consonant_at_a_cost() {
+        let ya = filled_choice_costs("وَيعصي", 1);
+        assert!(ya.contains(&("1".to_string(), MOVING_GLIDE_COST)), "{ya:?}");
+    }
+
+    #[test]
+    fn a_ya_after_a_written_kasra_stays_a_long_vowel() {
+        assert_eq!(choice_costs("رَضِيت", 2), vec![("0".to_string(), 0)]);
+    }
+
+    #[test]
+    fn a_reading_that_costs_does_not_make_a_letter_a_guess() {
+        let irregular = IrregularWords::load().unwrap();
+        let mut words = normalize_part("رَضِيت").words;
+        for filled in words.iter_mut().flat_map(|word| word.letters.iter_mut()) {
+            filled.filled = true;
+        }
+        let ya = sound_part(&words, &irregular).into_iter().nth(2).unwrap();
+        assert!(!ya.is_guessed());
+        let ta = sounds("كَتب").into_iter().nth(1).unwrap();
+        assert!(ta.is_guessed());
     }
 }

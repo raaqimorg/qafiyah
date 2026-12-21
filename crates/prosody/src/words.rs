@@ -1,6 +1,6 @@
 use std::collections::HashMap;
 
-use crate::arudi::{IrregularWords, PREFIXES, sound_words};
+use crate::arudi::{IrregularWords, PREFIXES, Sounded, sound_words};
 use crate::text::{Marks, Word};
 
 const MIN_SPELLINGS: u32 = 3;
@@ -39,16 +39,9 @@ fn has_mark(marks: Marks) -> bool {
 }
 
 fn is_fully_marked(word: &Word, irregular: &IrregularWords) -> bool {
-    sound_words(std::slice::from_ref(word), irregular, false)
+    !sound_words(std::slice::from_ref(word), irregular, false)
         .iter()
-        .all(|letter| {
-            !["0", "1"].iter().all(|bits| {
-                letter
-                    .choices
-                    .iter()
-                    .any(|choice| !choice.repaired && choice.bits == *bits)
-            })
-        })
+        .any(Sounded::is_guessed)
 }
 
 fn agrees(word: &Word, spelling: &[Marks]) -> bool {

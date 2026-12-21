@@ -257,15 +257,9 @@ fn evidence(parts: &[Vec<Sounded>]) -> Evidence {
         .flatten()
         .filter(|letter| letter.choices.iter().any(|choice| !choice.bits.is_empty()));
     let (total, unresolved) = sounding.fold((0_usize, 0_usize), |(total, unresolved), letter| {
-        let guessed = ["0", "1"].iter().all(|bits| {
-            letter
-                .choices
-                .iter()
-                .any(|choice| !choice.repaired && choice.bits == *bits)
-        });
         (
             total.saturating_add(1),
-            unresolved.saturating_add(usize::from(guessed)),
+            unresolved.saturating_add(usize::from(letter.is_guessed())),
         )
     });
     if unresolved == 0 {
