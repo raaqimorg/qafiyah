@@ -9,11 +9,13 @@ use qafiyah_prosody::{PoemCandidate, PoemScan, Prosody, Verdict};
 
 const UNKNOWN_LABEL: &str = "ghayrmaruf";
 const MIN_SCANNED_VERSES: usize = 3;
+const PROPOSAL_FIT_PERCENT: usize = 90;
 
 #[derive(serde::Deserialize)]
 struct PoemLine {
     slug: String,
     meter: String,
+    #[serde(default)]
     verses: Vec<Vec<String>>,
 }
 
@@ -118,19 +120,29 @@ fn failed_rule(
 
 struct Options {
     out: PathBuf,
+    free_verse: bool,
+    learn: Vec<PathBuf>,
 }
 
 fn options() -> Result<Options, String> {
     let mut out = None;
+    let mut free_verse = false;
+    let mut learn = Vec::new();
     let mut arguments = std::env::args().skip(1);
     while let Some(argument) = arguments.next() {
         match argument.as_str() {
             "--out" => out = arguments.next().map(PathBuf::from),
+            "--free-verse" => free_verse = true,
+            "--learn" => learn.push(PathBuf::from(
+                arguments.next().ok_or("--learn needs a file")?,
+            )),
             other => return Err(format!("unknown argument {other}")),
         }
     }
     Ok(Options {
         out: out.ok_or("--out <dir> is required")?,
+        free_verse,
+        learn,
     })
 }
 
@@ -143,12 +155,23 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
         .map(|line| serde_json::from_str(line))
         .collect::<Result<_, _>>()?;
     drop(lines);
+    for path in &options.learn {
+        for line in io::BufReader::new(fs::File::open(path)?).lines() {
+            let poem: PoemLine = serde_json::from_str(&line?)?;
+            for part in poem.verses.iter().flatten() {
+                prosody.learn_part(part);
+            }
+        }
+    }
     for poem in &poems {
         for part in poem.verses.iter().flatten() {
             prosody.learn_part(part);
         }
     }
     fs::create_dir_all(&options.out)?;
+    if options.free_verse {
+        return free_verse_report(&prosody, &poems, &options.out);
+    }
     let mut per_meter: BTreeMap<String, Tally> = BTreeMap::new();
     let mut skipped: BTreeMap<String, usize> = BTreeMap::new();
     let mut disagreements =
@@ -354,6 +377,135 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
     fs::write(options.out.join("needs-review.tsv"), &review.needs_review)?;
     fs::write(options.out.join("proposals.tsv"), &review.proposals)?;
     fs::write(options.out.join("shapes.tsv"), &review.shapes)?;
+    io::stdout().lock().write_all(summary.as_bytes())?;
+    Ok(())
+}
+
+fn free_verse_label<'a>(prosody: &'a Prosody, label: &'a str) -> Option<&'a str> {
+    match label {
+        "tafilaalkamil" => Some("alkamil"),
+        "tafilaalmutaqarib" => Some("almutakarib"),
+        "tafilaalrajaz" => Some("alrajz"),
+        "tafilaalramal" => Some("alramal"),
+        other => prosody.family_of(other),
+    }
+}
+
+fn free_verse_report(
+    prosody: &Prosody,
+    poems: &[PoemLine],
+    out: &std::path::Path,
+) -> Result<(), Box<dyn std::error::Error>> {
+    let mut per_meter: BTreeMap<String, Tally> = BTreeMap::new();
+    let mut skipped: BTreeMap<String, usize> = BTreeMap::new();
+    let mut classical_lines: usize = 0;
+    let mut unlabelled: usize = 0;
+    let mut disagreements = String::from("slug\tlabel\tdetected\tfit\tcost\tfirst_line\n");
+    let mut proposals = String::from("slug\tlabel\tproposed\tfit\tcost\tfirst_line\n");
+    let mut proposal_count: usize = 0;
+    for poem in poems {
+        let lines: Vec<&str> = poem.verses.iter().flatten().map(String::as_str).collect();
+        if lines.iter().any(|line| line.contains('*')) {
+            classical_lines = classical_lines.saturating_add(1);
+            continue;
+        }
+        let scan = prosody.scan_free_verse(&lines);
+        let top = scan
+            .candidates
+            .first()
+            .filter(|_| scan.verdict == Verdict::Detected && lines.len() >= MIN_SCANNED_VERSES);
+        let fit = top.map_or_else(String::new, |candidate| {
+            format!(
+                "{}/{}",
+                candidate.fitting_line_count, candidate.scanned_line_count
+            )
+        });
+        let first = lines.first().copied().unwrap_or_default();
+        let label = if poem.meter == UNKNOWN_LABEL || poem.meter == "shirtafila" {
+            None
+        } else {
+            free_verse_label(prosody, &poem.meter).filter(|family| {
+                scan.candidates
+                    .iter()
+                    .any(|candidate| candidate.meter == *family)
+            })
+        };
+        let Some(label) = label else {
+            if poem.meter == UNKNOWN_LABEL || poem.meter == "shirtafila" {
+                unlabelled = unlabelled.saturating_add(1);
+                if let Some(candidate) = top.filter(|candidate| {
+                    candidate.fitting_line_count.saturating_mul(100)
+                        >= candidate
+                            .scanned_line_count
+                            .saturating_mul(PROPOSAL_FIT_PERCENT)
+                }) {
+                    proposal_count = proposal_count.saturating_add(1);
+                    writeln!(
+                        proposals,
+                        "{}\t{}\t{}\t{fit}\t{}\t{first}",
+                        poem.slug, poem.meter, candidate.meter, candidate.cost
+                    )?;
+                }
+            } else {
+                let count = skipped.entry(poem.meter.clone()).or_default();
+                *count = count.saturating_add(1);
+            }
+            continue;
+        };
+        let tally = per_meter.entry(label.to_string()).or_default();
+        tally.poems = tally.poems.saturating_add(1);
+        match (top, scan.verdict) {
+            (Some(candidate), _) if candidate.meter == label => {
+                tally.detected_correct = tally.detected_correct.saturating_add(1);
+            }
+            (Some(candidate), _) => {
+                tally.detected_wrong = tally.detected_wrong.saturating_add(1);
+                writeln!(
+                    disagreements,
+                    "{}\t{label}\t{}\t{fit}\t{}\t{first}",
+                    poem.slug, candidate.meter, candidate.cost
+                )?;
+            }
+            (None, Verdict::Ambiguous) => {
+                tally.ambiguous = tally.ambiguous.saturating_add(1);
+            }
+            (None, _) => tally.abstained = tally.abstained.saturating_add(1),
+        }
+    }
+    let mut summary = String::from(
+        "# Free verse report\n\n| Label | Poems | Detected, same | Detected, other | Ambiguous | Abstained |\n| --- | --- | --- | --- | --- | --- |\n",
+    );
+    let mut total = Tally::default();
+    for (meter, tally) in &per_meter {
+        total.add(tally);
+        writeln!(
+            summary,
+            "| {meter} | {} | {} | {} | {} | {} |",
+            tally.poems,
+            tally.detected_correct,
+            tally.detected_wrong,
+            tally.ambiguous,
+            tally.abstained
+        )?;
+    }
+    writeln!(
+        summary,
+        "| all | {} | {} | {} | {} | {} |\n",
+        total.poems, total.detected_correct, total.detected_wrong, total.ambiguous, total.abstained
+    )?;
+    for (meter, count) in &skipped {
+        writeln!(
+            summary,
+            "- Skipped, label has no free verse foot: {meter} ({count})"
+        )?;
+    }
+    writeln!(
+        summary,
+        "- Skipped, classical verses stored as lines: {classical_lines}\n- Proposals for {unlabelled} poems without a named foot: {proposal_count}"
+    )?;
+    fs::write(out.join("summary.md"), &summary)?;
+    fs::write(out.join("disagreements.tsv"), disagreements)?;
+    fs::write(out.join("proposals.tsv"), proposals)?;
     io::stdout().lock().write_all(summary.as_bytes())?;
     Ok(())
 }
