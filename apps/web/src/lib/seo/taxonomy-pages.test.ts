@@ -10,11 +10,12 @@ import {
 
 const pageOf = (
   data: TaxonomyTermPoems['page']['data'],
-  cursors: { nextCursor?: string; previousCursor?: string } = {}
+  cursors: { cursor?: string; nextCursor?: string; previousCursor?: string } = {}
 ): TaxonomyTermPoems['page'] => ({
   data,
   totalCount: data.length,
   pageNumber: 1,
+  cursor: cursors.cursor ?? null,
   nextCursor: cursors.nextCursor ?? null,
   previousCursor: cursors.previousCursor ?? null,
 });
@@ -99,6 +100,27 @@ describe('buildTaxonomyTermView', () => {
     ]);
     expect(layout.previousUrl).toBe('/meters/altaweel?cursor=p');
     expect(layout.nextUrl).toBe('/meters/altaweel?cursor=n');
+  });
+
+  it('points a page opened by its previous cursor at the URL its next cursor opens', () => {
+    const { layout } = buildTaxonomyTermView(
+      'meters',
+      {
+        term: { name: 'الطويل', slug: 'altaweel', poemCount: 120 },
+        cursor: 'back',
+        page: pageOf(poems, { cursor: 'forward', nextCursor: 'n', previousCursor: 'p' }),
+        locales: ['en'],
+      },
+      'ar',
+      3
+    );
+
+    expect(layout.canonical).toBe('/meters/altaweel?cursor=forward');
+    expect(layout.alternates.map((alternate) => alternate.href)).toEqual([
+      '/meters/altaweel?cursor=forward',
+      '/en/meters/altaweel?cursor=forward',
+      '/meters/altaweel?cursor=forward',
+    ]);
   });
 
   it('renders the rhymes heading without a prefix and uses the meter as the card subtitle', () => {

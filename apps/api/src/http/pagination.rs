@@ -107,6 +107,7 @@ impl<K> Cursor<K> {
 #[derive(Debug, PartialEq)]
 pub struct Page<T, K> {
     pub items: Vec<T>,
+    pub cursor: Option<Cursor<K>>,
     pub next_cursor: Option<Cursor<K>>,
     pub previous_cursor: Option<Cursor<K>>,
 }
@@ -115,6 +116,7 @@ impl<T, K> Page<T, K> {
     pub fn empty() -> Self {
         Self {
             items: Vec::new(),
+            cursor: None,
             next_cursor: None,
             previous_cursor: None,
         }
@@ -123,6 +125,7 @@ impl<T, K> Page<T, K> {
     pub fn map<U>(self, convert: impl FnMut(T) -> U) -> Page<U, K> {
         Page {
             items: self.items.into_iter().map(convert).collect(),
+            cursor: self.cursor,
             next_cursor: self.next_cursor,
             previous_cursor: self.previous_cursor,
         }
@@ -142,7 +145,7 @@ pub fn rank_window(cursor: Option<&Cursor<i32>>, page_size: u32) -> (i32, i32) {
     }
 }
 
-pub fn build_page<T, K>(
+pub fn build_page<T, K: Clone>(
     mut rows: Vec<T>,
     cursor: Option<&Cursor<K>>,
     page_size: u32,
@@ -150,6 +153,7 @@ pub fn build_page<T, K>(
 ) -> Page<T, K> {
     let page_size = usize::try_from(page_size).unwrap_or(usize::MAX);
     let more = rows.len() > page_size;
+    let beyond = rows.get(page_size).map(&key);
     rows.truncate(page_size);
     let backward = cursor.is_some_and(Cursor::is_before);
     if backward {
@@ -168,8 +172,14 @@ pub fn build_page<T, K>(
             first.filter(|_| more).map(Cursor::Before),
         ),
     };
+    let own_cursor = match cursor {
+        None => None,
+        Some(Cursor::After(start)) => Some(Cursor::After(start.clone())),
+        Some(Cursor::Before(_)) => beyond.map(Cursor::After),
+    };
     Page {
         items: rows,
+        cursor: own_cursor,
         next_cursor,
         previous_cursor,
     }
@@ -421,6 +431,7 @@ mod tests {
             page(&[1, 2, 3, 4], None),
             Page {
                 items: vec![1, 2, 3],
+                cursor: None,
                 next_cursor: Some(Cursor::After(3)),
                 previous_cursor: None
             }
@@ -429,6 +440,7 @@ mod tests {
             page(&[1, 2, 3], None),
             Page {
                 items: vec![1, 2, 3],
+                cursor: None,
                 next_cursor: None,
                 previous_cursor: None
             }
@@ -441,6 +453,7 @@ mod tests {
             page(&[4, 5, 6, 7], Some(Cursor::After(3))),
             Page {
                 items: vec![4, 5, 6],
+                cursor: Some(Cursor::After(3)),
                 next_cursor: Some(Cursor::After(6)),
                 previous_cursor: Some(Cursor::Before(4))
             }
@@ -449,6 +462,7 @@ mod tests {
             page(&[7], Some(Cursor::After(6))),
             Page {
                 items: vec![7],
+                cursor: Some(Cursor::After(6)),
                 next_cursor: None,
                 previous_cursor: Some(Cursor::Before(7))
             }
@@ -461,6 +475,7 @@ mod tests {
             page(&[6, 5, 4, 3], Some(Cursor::Before(7))),
             Page {
                 items: vec![4, 5, 6],
+                cursor: Some(Cursor::After(3)),
                 next_cursor: Some(Cursor::After(6)),
                 previous_cursor: Some(Cursor::Before(4))
             }
@@ -469,6 +484,7 @@ mod tests {
             page(&[3, 2, 1], Some(Cursor::Before(4))),
             Page {
                 items: vec![1, 2, 3],
+                cursor: None,
                 next_cursor: Some(Cursor::After(3)),
                 previous_cursor: None
             }
@@ -477,16 +493,19 @@ mod tests {
 
     #[test]
     fn an_empty_page_points_nowhere() {
-        for cursor in [None, Some(Cursor::After(9)), Some(Cursor::Before(1))] {
+        for cursor in [None, Some(Cursor::Before(1))] {
             assert_eq!(
                 page(&[], cursor),
                 Page {
                     items: vec![],
+                    cursor: None,
                     next_cursor: None,
                     previous_cursor: None
                 }
             );
         }
+        assert_eq!(page(&[], Some(Cursor::After(9))).next_cursor, None);
+        assert_eq!(page(&[], Some(Cursor::After(9))).previous_cursor, None);
     }
 
     #[test]
@@ -524,6 +543,44 @@ mod tests {
         }
         back.reverse();
         assert_eq!(back, pages);
+    }
+
+    #[test]
+    fn a_page_opened_backward_names_the_cursor_that_opens_it_forward() {
+        let all: Vec<i32> = (1..=10).collect();
+        let fetch = |cursor: Option<&Cursor<i32>>| {
+            let rows: Vec<i32> = match cursor {
+                None => all.iter().copied().take(4).collect(),
+                Some(Cursor::After(k)) => all.iter().copied().filter(|r| r > k).take(4).collect(),
+                Some(Cursor::Before(k)) => all
+                    .iter()
+                    .rev()
+                    .copied()
+                    .filter(|r| r < k)
+                    .take(4)
+                    .collect(),
+            };
+            build_page(rows, cursor, 3, |row| *row)
+        };
+        let mut forward = vec![(None, fetch(None))];
+        while let Some(next) = forward
+            .last()
+            .and_then(|(_, page)| page.next_cursor.clone())
+        {
+            let page = fetch(Some(&next));
+            forward.push((Some(next), page));
+        }
+        for (opened_by, page) in &forward {
+            assert_eq!(&page.cursor, opened_by);
+            if let Some(previous) = &page.previous_cursor {
+                let before = fetch(Some(previous));
+                let index = forward
+                    .iter()
+                    .position(|(_, other)| other.items == before.items)
+                    .expect("the previous page is a forward page");
+                assert_eq!(before.cursor, forward[index].0);
+            }
+        }
     }
 
     fn unsigned<T: Serialize>(wire: &T) -> String {

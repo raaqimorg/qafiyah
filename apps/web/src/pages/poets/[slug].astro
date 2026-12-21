@@ -12,6 +12,7 @@ import { buildPoetLayout } from '@/lib/seo/poets-page';
 import {
   hasMalformedListParams,
   redirectsToFirstPage,
+  pageCursorOf,
   pageNumberOf,
   readCursor,
 } from '@/lib/lists/pagination';
@@ -95,6 +96,7 @@ if (
 }
 Astro.response.headers.set('Cache-Control', facets === undefined ? CACHE_NO_STORE : CACHE_HTML);
 const slug = poet.slug;
+const pageUrl = poetUrl(slug, { ...filters, cursor: pageCursorOf(cursor, poemPage) });
 const isFiltered = hasPoetFilters(filters);
 
 const BIOGRAPHY_CLASS = PROSE.paragraph;
@@ -128,8 +130,8 @@ const {
 <Layout
   title={title}
   description={description}
-  canonical={pathForLocale(locale, poetUrl(slug, { ...filters, cursor }))}
-  alternates={buildAlternates(poetUrl(slug, { ...filters, cursor }), locales)}
+  canonical={pathForLocale(locale, pageUrl)}
+  alternates={buildAlternates(pageUrl, locales)}
   robotsIndex={!isFiltered}
   previousUrl={pagination.previousUrl}
   nextUrl={pagination.nextUrl}

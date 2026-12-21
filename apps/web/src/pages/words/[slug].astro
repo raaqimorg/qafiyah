@@ -11,6 +11,7 @@ import {
   derivePagination,
   hasMalformedListParams,
   redirectsToFirstPage,
+  pageCursorOf,
   pageNumberOf,
   readCursor,
 } from '@/lib/lists/pagination';
@@ -49,13 +50,15 @@ if (redirectsToFirstPage(cursor, wordPage)) {
   return Astro.redirect(pathForLocale(locale, wordEndingUrl(slug)), 301);
 }
 const pageNumber = pageNumberOf(wordPage);
+const pageCursor = pageCursorOf(cursor, wordPage);
+const pageUrl = wordEndingUrl(slug, pageCursor);
 const pagination = derivePagination(wordPage, pageNumber, (c) =>
   pathForLocale(locale, wordEndingUrl(slug, c))
 );
 const seo = buildWordEndingSeo({
   wordEnding,
   words: wordPage.data,
-  cursor,
+  cursor: pageCursor,
   pageNumber,
   locale,
 });
@@ -70,8 +73,8 @@ Astro.response.headers.set('Cache-Control', CACHE_HTML);
 <Layout
   title={seo.title}
   description={seo.description}
-  canonical={pathForLocale(locale, canonical)}
-  alternates={buildAlternates(canonical, wordEnding.shorter.length === 0 ? locales : [])}
+  canonical={pathForLocale(locale, pageUrl)}
+  alternates={buildAlternates(pageUrl, wordEnding.shorter.length === 0 ? locales : [])}
   jsonLd={seo.jsonLd}
   previousUrl={pagination.previousUrl}
   nextUrl={pagination.nextUrl}

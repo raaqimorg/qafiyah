@@ -3,7 +3,7 @@ import { type BrowsableTaxonomy } from '@/lib/browsable-taxonomies';
 import { buildAlternates, type Alternate } from '@/lib/i18n/alternates';
 import { pathForLocale } from '@/lib/i18n/locales';
 import { messagesFor } from '@/lib/i18n/messages';
-import { derivePagination } from '@/lib/lists/pagination';
+import { derivePagination, pageCursorOf } from '@/lib/lists/pagination';
 import {
   type Breadcrumb,
   buildBreadcrumbList,
@@ -88,7 +88,8 @@ export function buildTaxonomyTermView(
   const messages = messagesFor(locale);
   const text = messages.taxonomies[taxonomy];
   const at = (path: string) => pathForLocale(locale, path);
-  const { term, cursor, page } = load;
+  const { term, page } = load;
+  const cursor = pageCursorOf(load.cursor, page);
   const poems = page.data;
   const { slug, name } = term;
   const poemCountLabel = messages.count('poems', term.poemCount);

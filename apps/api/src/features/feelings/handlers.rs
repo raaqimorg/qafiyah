@@ -70,7 +70,7 @@ pub(crate) async fn list(
     summary = "Get a feeling",
     description = "A feeling by slug, with the count of verses in its whole branch. A feeling with no verses is not found.",
     params(
-        ("slug" = String, Path, description = "The feeling's `slug`, from its list.", pattern = "^[a-z][a-z-]*$", example = "alhuzn"),
+        ("slug" = String, Path, description = "The feeling's `slug`, from its list.", pattern = "^[a-z][a-z-]*$", max_length = 64, example = "alhuzn"),
         LocaleParams,
     ),
     responses(
@@ -102,7 +102,7 @@ pub(crate) async fn get(
     summary = "List a feeling's verses",
     description = "A page of 30 classical verses that express the feeling or a feeling below it, the strongest first. Each verse appears once and names its strongest feeling in the branch. Pass the page's `nextCursor` or `previousCursor` as `cursor` for the page after or before it.",
     params(
-        ("slug" = String, Path, description = "The feeling's `slug`, from its list.", pattern = "^[a-z][a-z-]*$", example = "alhuzn"),
+        ("slug" = String, Path, description = "The feeling's `slug`, from its list.", pattern = "^[a-z][a-z-]*$", max_length = 64, example = "alhuzn"),
         ListVersesQuery,
     ),
     responses(
