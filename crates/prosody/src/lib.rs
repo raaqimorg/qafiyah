@@ -1,3 +1,5 @@
+use std::collections::BTreeMap;
+
 mod arudi;
 mod free;
 mod meters;
@@ -29,6 +31,16 @@ pub struct Prosody {
     nabati: meters::Meters,
     irregular: arudi::IrregularWords,
     words: words::WordTable,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
+pub struct MuwashshahScan {
+    pub lines: Vec<VerseScan>,
+    pub meters: Vec<(String, usize)>,
+}
+
+fn hemistichs<'a>(verses: &[&'a [&'a str]]) -> Vec<&'a [&'a str]> {
+    verses.iter().flat_map(|parts| parts.chunks(1)).collect()
 }
 
 impl Prosody {
@@ -64,14 +76,37 @@ impl Prosody {
     }
 
     pub fn scan_nabati_poem(&self, verses: &[&[&str]]) -> PoemScan {
-        let hemistichs: Vec<&[&str]> = verses.iter().flat_map(|parts| parts.chunks(1)).collect();
         poem::scan_poem(
             &self.nabati,
             &self.irregular,
             &self.words,
-            &hemistichs,
+            &hemistichs(verses),
             scan::Reading::Dialect,
         )
+    }
+
+    pub fn scan_muwashshah(&self, verses: &[&[&str]]) -> MuwashshahScan {
+        let lines: Vec<VerseScan> = hemistichs(verses)
+            .into_iter()
+            .map(|parts| {
+                self.scan_verse(&VerseText {
+                    parts,
+                    is_opening: false,
+                })
+            })
+            .collect();
+        let mut counts: BTreeMap<String, usize> = BTreeMap::new();
+        for line in &lines {
+            if line.verdict == Verdict::Detected
+                && let Some(top) = line.candidates.first()
+            {
+                let count = counts.entry(top.meter.clone()).or_default();
+                *count = count.saturating_add(1);
+            }
+        }
+        let mut meters: Vec<(String, usize)> = counts.into_iter().collect();
+        meters.sort_by(|left, right| right.1.cmp(&left.1).then_with(|| left.0.cmp(&right.0)));
+        MuwashshahScan { lines, meters }
     }
 
     pub fn scan_verse(&self, verse: &VerseText<'_>) -> VerseScan {

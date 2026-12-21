@@ -122,6 +122,7 @@ struct Options {
     out: PathBuf,
     free_verse: bool,
     nabati: bool,
+    muwashshah: bool,
     learn: Vec<PathBuf>,
 }
 
@@ -129,6 +130,7 @@ fn options() -> Result<Options, String> {
     let mut out = None;
     let mut free_verse = false;
     let mut nabati = false;
+    let mut muwashshah = false;
     let mut learn = Vec::new();
     let mut arguments = std::env::args().skip(1);
     while let Some(argument) = arguments.next() {
@@ -136,6 +138,7 @@ fn options() -> Result<Options, String> {
             "--out" => out = arguments.next().map(PathBuf::from),
             "--free-verse" => free_verse = true,
             "--nabati" => nabati = true,
+            "--muwashshah" => muwashshah = true,
             "--learn" => learn.push(PathBuf::from(
                 arguments.next().ok_or("--learn needs a file")?,
             )),
@@ -146,6 +149,7 @@ fn options() -> Result<Options, String> {
         out: out.ok_or("--out <dir> is required")?,
         free_verse,
         nabati,
+        muwashshah,
         learn,
     })
 }
@@ -183,6 +187,9 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
     }
     if options.nabati {
         return nabati_report(&prosody, &poems, &options.out);
+    }
+    if options.muwashshah {
+        return muwashshah_report(&prosody, &poems, &options.out);
     }
     let mut per_meter: BTreeMap<String, Tally> = BTreeMap::new();
     let mut skipped: BTreeMap<String, usize> = BTreeMap::new();
@@ -608,6 +615,71 @@ fn nabati_report(
     fs::write(out.join("summary.md"), &summary)?;
     fs::write(out.join("proposals.tsv"), proposals)?;
     fs::write(out.join("labelled.tsv"), labelled)?;
+    io::stdout().lock().write_all(summary.as_bytes())?;
+    Ok(())
+}
+
+const MAIN_METER_PERCENT: usize = 75;
+
+fn muwashshah_report(
+    prosody: &Prosody,
+    poems: &[PoemLine],
+    out: &std::path::Path,
+) -> Result<(), Box<dyn std::error::Error>> {
+    let mut lines = String::from("slug\tlabel\tlines\tdetected_lines\tmeters\tfirst_verse\n");
+    let mut one_meter: usize = 0;
+    let mut mixed: usize = 0;
+    let mut undetected: usize = 0;
+    let mut main_meters: BTreeMap<String, usize> = BTreeMap::new();
+    let mut scanned: usize = 0;
+    for poem in poems.iter().filter(|poem| poem.meter == "almuwashshah") {
+        scanned = scanned.saturating_add(1);
+        let verses: Vec<Vec<&str>> = poem
+            .verses
+            .iter()
+            .map(|verse| verse.iter().map(String::as_str).collect())
+            .collect();
+        let verse_slices: Vec<&[&str]> = verses.iter().map(Vec::as_slice).collect();
+        let scan = prosody.scan_muwashshah(&verse_slices);
+        let detected: usize = scan.meters.iter().map(|(_, count)| *count).sum();
+        match scan.meters.first() {
+            None => undetected = undetected.saturating_add(1),
+            Some((meter, count))
+                if count.saturating_mul(100)
+                    >= scan.lines.len().saturating_mul(MAIN_METER_PERCENT) =>
+            {
+                one_meter = one_meter.saturating_add(1);
+                let entry = main_meters.entry(meter.clone()).or_default();
+                *entry = entry.saturating_add(1);
+            }
+            Some(_) => mixed = mixed.saturating_add(1),
+        }
+        let meters = scan
+            .meters
+            .iter()
+            .map(|(meter, count)| format!("{meter} {count}"))
+            .collect::<Vec<_>>()
+            .join(", ");
+        writeln!(
+            lines,
+            "{}\t{}\t{}\t{detected}\t{meters}\t{}",
+            poem.slug,
+            poem.meter,
+            scan.lines.len(),
+            poem.verses
+                .first()
+                .map(|verse| verse.join(" * "))
+                .unwrap_or_default()
+        )?;
+    }
+    let mut summary = format!(
+        "# Muwashshah report\n\nEach line (part) is scanned on its own. The label stays; this report only lists meters.\n\n- Poems: {scanned}\n- One meter for at least {MAIN_METER_PERCENT}% of lines: {one_meter}\n- Several meters: {mixed}\n- No line detected: {undetected}\n\n| Main meter | Poems |\n| --- | --- |\n"
+    );
+    for (meter, count) in &main_meters {
+        writeln!(summary, "| {meter} | {count} |")?;
+    }
+    fs::write(out.join("summary.md"), &summary)?;
+    fs::write(out.join("muwashshah.tsv"), lines)?;
     io::stdout().lock().write_all(summary.as_bytes())?;
     Ok(())
 }
