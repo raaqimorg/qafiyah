@@ -2,7 +2,7 @@ use std::cell::RefCell;
 use std::panic::{self, AssertUnwindSafe};
 use std::path::Path;
 use std::sync::mpsc::{self, Receiver, Sender};
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, Mutex, PoisonError};
 use std::thread;
 use std::time::Duration;
 
@@ -35,8 +35,37 @@ pub struct Dictionary {
     cache: Cache<String, Option<String>>,
 }
 
+static HUNSPELL_LIFETIMES: Mutex<()> = Mutex::new(());
+
+struct LockedHunspell(Option<Hunspell>);
+
+impl LockedHunspell {
+    fn new(affixes: &str, words: &str) -> Self {
+        let _only_one = HUNSPELL_LIFETIMES
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner);
+        Self(Some(Hunspell::new(affixes, words)))
+    }
+
+    fn stem(&self, word: &str) -> Vec<String> {
+        self.0
+            .as_ref()
+            .map(|hunspell| hunspell.stem(word))
+            .unwrap_or_default()
+    }
+}
+
+impl Drop for LockedHunspell {
+    fn drop(&mut self) {
+        let _only_one = HUNSPELL_LIFETIMES
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner);
+        drop(self.0.take());
+    }
+}
+
 thread_local! {
-    static THREAD_HUNSPELL: RefCell<Option<Hunspell>> = const { RefCell::new(None) };
+    static THREAD_HUNSPELL: RefCell<Option<LockedHunspell>> = const { RefCell::new(None) };
 }
 
 fn longest(stems: Vec<String>) -> Option<String> {
@@ -48,14 +77,14 @@ fn longest(stems: Vec<String>) -> Option<String> {
     })
 }
 
-fn stem_with(hunspell: &Hunspell, word: &str) -> Option<String> {
+fn stem_with(hunspell: &LockedHunspell, word: &str) -> Option<String> {
     panic::catch_unwind(AssertUnwindSafe(|| hunspell.stem(word)))
         .ok()
         .and_then(longest)
 }
 
 fn serve(affixes: &str, words: &str, loaded: &Sender<()>, jobs: &Arc<Mutex<Receiver<Job>>>) {
-    let hunspell = Hunspell::new(affixes, words);
+    let hunspell = LockedHunspell::new(affixes, words);
     if loaded.send(()).is_err() {
         return;
     }
@@ -141,7 +170,7 @@ impl Dictionary {
             }
             Stemmer::PerThread { affixes, words } => THREAD_HUNSPELL.with(|cell| {
                 let mut cell = cell.borrow_mut();
-                let hunspell = cell.get_or_insert_with(|| Hunspell::new(affixes, words));
+                let hunspell = cell.get_or_insert_with(|| LockedHunspell::new(affixes, words));
                 stem_with(hunspell, word)
             }),
         }
