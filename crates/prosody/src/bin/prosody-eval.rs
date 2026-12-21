@@ -121,18 +121,21 @@ fn failed_rule(
 struct Options {
     out: PathBuf,
     free_verse: bool,
+    nabati: bool,
     learn: Vec<PathBuf>,
 }
 
 fn options() -> Result<Options, String> {
     let mut out = None;
     let mut free_verse = false;
+    let mut nabati = false;
     let mut learn = Vec::new();
     let mut arguments = std::env::args().skip(1);
     while let Some(argument) = arguments.next() {
         match argument.as_str() {
             "--out" => out = arguments.next().map(PathBuf::from),
             "--free-verse" => free_verse = true,
+            "--nabati" => nabati = true,
             "--learn" => learn.push(PathBuf::from(
                 arguments.next().ok_or("--learn needs a file")?,
             )),
@@ -142,6 +145,7 @@ fn options() -> Result<Options, String> {
     Ok(Options {
         out: out.ok_or("--out <dir> is required")?,
         free_verse,
+        nabati,
         learn,
     })
 }
@@ -164,13 +168,21 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
         }
     }
     for poem in &poems {
-        for part in poem.verses.iter().flatten() {
+        for part in poem
+            .verses
+            .iter()
+            .flatten()
+            .flat_map(|part| part.split('*'))
+        {
             prosody.learn_part(part);
         }
     }
     fs::create_dir_all(&options.out)?;
     if options.free_verse {
         return free_verse_report(&prosody, &poems, &options.out);
+    }
+    if options.nabati {
+        return nabati_report(&prosody, &poems, &options.out);
     }
     let mut per_meter: BTreeMap<String, Tally> = BTreeMap::new();
     let mut skipped: BTreeMap<String, usize> = BTreeMap::new();
@@ -506,6 +518,96 @@ fn free_verse_report(
     fs::write(out.join("summary.md"), &summary)?;
     fs::write(out.join("disagreements.tsv"), disagreements)?;
     fs::write(out.join("proposals.tsv"), proposals)?;
+    io::stdout().lock().write_all(summary.as_bytes())?;
+    Ok(())
+}
+
+fn hemistichs(poem: &PoemLine) -> Vec<&str> {
+    poem.verses
+        .iter()
+        .flatten()
+        .flat_map(|part| part.split('*'))
+        .map(str::trim)
+        .filter(|part| !part.is_empty())
+        .collect()
+}
+
+fn nabati_report(
+    prosody: &Prosody,
+    poems: &[PoemLine],
+    out: &std::path::Path,
+) -> Result<(), Box<dyn std::error::Error>> {
+    let mut verdicts: BTreeMap<String, usize> = BTreeMap::new();
+    let mut proposed: BTreeMap<String, usize> = BTreeMap::new();
+    let mut proposals = String::from("slug\tlabel\tproposed\tfit\tnext\tfirst_verse\n");
+    let mut labelled = String::from("slug\tlabel\tverdict\tdetected\tfit\tfirst_verse\n");
+    let mut proposal_count: usize = 0;
+    for poem in poems {
+        let parts = hemistichs(poem);
+        let verses: Vec<&[&str]> = parts.chunks(1).collect();
+        let scan = prosody.scan_nabati_poem(&verses);
+        let verdict = match scan.verdict {
+            Verdict::Abstained(reason) => format!("abstained, {reason:?}"),
+            Verdict::Detected => String::from("Detected"),
+            Verdict::Ambiguous => String::from("Ambiguous"),
+        };
+        let count = verdicts.entry(verdict.clone()).or_default();
+        *count = count.saturating_add(1);
+        let top = scan.candidates.first();
+        let fit = top.map_or_else(String::new, fit_text);
+        let first = parts
+            .iter()
+            .take(2)
+            .copied()
+            .collect::<Vec<_>>()
+            .join(" * ");
+        if poem.meter != UNKNOWN_LABEL {
+            writeln!(
+                labelled,
+                "{}\t{}\t{verdict}\t{}\t{fit}\t{first}",
+                poem.slug,
+                poem.meter,
+                top.map_or("-", |candidate| candidate.meter.as_str())
+            )?;
+        }
+        let Some(candidate) = top.filter(|candidate| {
+            scan.verdict == Verdict::Detected
+                && candidate.scanned_verse_count >= MIN_SCANNED_VERSES
+                && candidate.fitting_verse_count.saturating_mul(100)
+                    >= candidate
+                        .scanned_verse_count
+                        .saturating_mul(PROPOSAL_FIT_PERCENT)
+        }) else {
+            continue;
+        };
+        proposal_count = proposal_count.saturating_add(1);
+        let count = proposed.entry(candidate.meter.clone()).or_default();
+        *count = count.saturating_add(1);
+        let next = scan
+            .candidates
+            .get(1)
+            .map(|other| format!("{} {}", other.meter, fit_text(other)))
+            .unwrap_or_default();
+        writeln!(
+            proposals,
+            "{}\t{}\t{}\t{fit}\t{next}\t{first}",
+            poem.slug, poem.meter, candidate.meter
+        )?;
+    }
+    let mut summary = format!(
+        "# Nabati report\n\nEach hemistich is scanned on its own, so fit counts are hemistichs.\n\n- Poems: {}\n- Proposals (detected, at least {MIN_SCANNED_VERSES} hemistichs, at least {PROPOSAL_FIT_PERCENT}% fit): {proposal_count}\n\n| Verdict | Poems |\n| --- | --- |\n",
+        poems.len()
+    );
+    for (verdict, count) in &verdicts {
+        writeln!(summary, "| {verdict} | {count} |")?;
+    }
+    summary.push_str("\n| Proposed meter | Poems |\n| --- | --- |\n");
+    for (meter, count) in &proposed {
+        writeln!(summary, "| {meter} | {count} |")?;
+    }
+    fs::write(out.join("summary.md"), &summary)?;
+    fs::write(out.join("proposals.tsv"), proposals)?;
+    fs::write(out.join("labelled.tsv"), labelled)?;
     io::stdout().lock().write_all(summary.as_bytes())?;
     Ok(())
 }

@@ -618,6 +618,19 @@ pub(crate) fn speak_dialect(words: &[Word], sounded: &mut [Sounded]) {
         }
         start = start.saturating_add(word.letters.len());
     }
+    let mut after_long_vowel = false;
+    for letter in sounded.iter_mut() {
+        if after_long_vowel
+            && letter.choices.iter().any(|choice| choice.bits == "0")
+            && !letter.choices.iter().any(|choice| choice.bits == "1")
+        {
+            letter.choices.push(Choice::new("1", 0, Spelled::Plain));
+        }
+        after_long_vowel = letter
+            .choices
+            .iter()
+            .any(|choice| choice.spelled == Spelled::LongVowel && choice.bits == "0");
+    }
     for letter in sounded.iter_mut() {
         if letter
             .choices
@@ -765,6 +778,12 @@ mod tests {
     #[test]
     fn in_dialect_a_long_vowel_may_shorten_at_a_cost() {
         assert!(dialect_readings("يَا رَبْ").contains(&("110".to_string(), 1)));
+    }
+
+    #[test]
+    fn in_dialect_a_still_letter_after_a_long_vowel_may_count_as_a_short_syllable() {
+        let readings = dialect_readings("قَالْ لِي");
+        assert!(readings.contains(&("10110".to_string(), 0)), "{readings:?}");
     }
 
     fn only_scansion(part: &str) -> String {
