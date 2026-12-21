@@ -1,6 +1,6 @@
 use std::collections::HashMap;
 
-use crate::arudi::{IrregularWords, sound_words};
+use crate::arudi::{IrregularWords, PREFIXES, sound_words};
 use crate::text::{Marks, Word};
 
 const MIN_SPELLINGS: u32 = 3;
@@ -99,22 +99,66 @@ impl WordTable {
         }
     }
 
+    fn agreeing(&self, word: &Word, key: &str) -> (Vec<(&Vec<Marks>, u32)>, u32) {
+        let spellings: Vec<(&Vec<Marks>, u32)> = self
+            .spellings
+            .get(key)
+            .map(|known| {
+                known
+                    .iter()
+                    .filter(|(spelling, _)| agrees(word, spelling))
+                    .map(|(spelling, count)| (spelling, *count))
+                    .collect()
+            })
+            .unwrap_or_default();
+        let total = spellings
+            .iter()
+            .fold(0_u32, |sum, (_, count)| sum.saturating_add(*count));
+        (spellings, total)
+    }
+
+    fn hamza_spelling(&self, word: &Word) -> Option<(usize, char)> {
+        let letters = &word.letters;
+        let index = match letters.as_slice() {
+            [first, ..] if first.base == 'ا' => 0,
+            [prefix, second, ..] if PREFIXES.contains(&prefix.base) && second.base == 'ا' => 1,
+            _ => return None,
+        };
+        if has_mark(letters.get(index)?.marks) {
+            return None;
+        }
+        let key = |base: char| -> String {
+            letters
+                .iter()
+                .enumerate()
+                .map(|(at, letter)| if at == index { base } else { letter.base })
+                .collect()
+        };
+        let (_, bare_total) = self.agreeing(word, &bare(word));
+        let counts: Vec<(char, u32)> = ['أ', 'إ', 'آ']
+            .into_iter()
+            .map(|base| (base, self.agreeing(word, &key(base)).1))
+            .collect();
+        let all = counts
+            .iter()
+            .fold(bare_total, |sum, (_, count)| sum.saturating_add(*count));
+        let (base, count) = counts.into_iter().max_by_key(|(_, count)| *count)?;
+        (count >= MIN_SPELLINGS
+            && count.saturating_mul(100) >= all.saturating_mul(AGREEMENT_PERCENT))
+        .then_some((index, base))
+    }
+
     pub(crate) fn fill(&self, words: &mut [Word]) {
         for word in words {
             if word.letters.iter().all(|letter| has_mark(letter.marks)) {
                 continue;
             }
-            let Some(known) = self.spellings.get(&bare(word)) else {
-                continue;
-            };
-            let spellings: Vec<(&Vec<Marks>, u32)> = known
-                .iter()
-                .filter(|(spelling, _)| agrees(word, spelling))
-                .map(|(spelling, count)| (spelling, *count))
-                .collect();
-            let total = spellings
-                .iter()
-                .fold(0_u32, |sum, (_, count)| sum.saturating_add(*count));
+            if let Some((index, base)) = self.hamza_spelling(word)
+                && let Some(letter) = word.letters.get_mut(index)
+            {
+                letter.base = base;
+            }
+            let (spellings, total) = self.agreeing(word, &bare(word));
             if total < MIN_SPELLINGS {
                 continue;
             }
@@ -170,6 +214,33 @@ mod tests {
     fn the_last_letter_of_a_word_stays_bare_because_its_case_ending_depends_on_the_sentence() {
         let marks = filled(&table(&[("أَبْصَرَ", 5)]), "أبصر");
         assert_eq!(*marks.last().unwrap(), Marks::default());
+    }
+
+    fn filled_bases(table: &WordTable, text: &str) -> String {
+        let mut words = normalize_part(text).words;
+        table.fill(&mut words);
+        bare(words.first().unwrap())
+    }
+
+    #[test]
+    fn a_bare_alif_the_corpus_writes_with_a_hamza_takes_the_hamza() {
+        let table = table(&[("أَنْفاسِهِ", 3)]);
+        assert_eq!(filled_bases(&table, "انفاسه"), "أنفاسه");
+        assert_eq!(
+            filled(&table, "انفاسه").first().unwrap().vowel,
+            Some(Vowel::Fatha)
+        );
+    }
+
+    #[test]
+    fn a_bare_alif_after_a_prefix_the_corpus_writes_with_a_hamza_takes_the_hamza() {
+        assert_eq!(filled_bases(&table(&[("وَإِنْ", 3)]), "وان"), "وإن");
+    }
+
+    #[test]
+    fn a_bare_alif_the_corpus_mostly_writes_bare_stays_bare() {
+        let table = table(&[("انْتَمَى", 4), ("أَنْتَمِي", 1)]);
+        assert_eq!(filled_bases(&table, "انتمى"), "انتمى");
     }
 
     #[test]

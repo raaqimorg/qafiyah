@@ -124,7 +124,7 @@ fn bases(letters: &[Letter]) -> String {
     letters.iter().map(|letter| letter.base).collect()
 }
 
-const PREFIXES: [char; 5] = ['و', 'ف', 'ب', 'ك', 'ل'];
+pub(crate) const PREFIXES: [char; 5] = ['و', 'ف', 'ب', 'ك', 'ل'];
 const SUN_LETTERS: [char; 14] = [
     'ت', 'ث', 'د', 'ذ', 'ر', 'ز', 'س', 'ش', 'ص', 'ض', 'ط', 'ظ', 'ل', 'ن',
 ];
