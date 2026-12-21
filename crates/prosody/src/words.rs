@@ -99,6 +99,16 @@ impl WordTable {
         }
     }
 
+    pub(crate) fn absorb(&mut self, other: Self) {
+        for (word, spellings) in other.spellings {
+            let known = self.spellings.entry(word).or_default();
+            for (marks, count) in spellings {
+                let total = known.entry(marks).or_default();
+                *total = total.saturating_add(count);
+            }
+        }
+    }
+
     fn agreeing(&self, word: &Word, key: &str) -> (Vec<(&Vec<Marks>, u32)>, u32) {
         let spellings: Vec<(&Vec<Marks>, u32)> = self
             .spellings
@@ -201,6 +211,14 @@ mod tests {
             .iter()
             .map(|letter| letter.marks)
             .collect()
+    }
+
+    #[test]
+    fn two_tables_learned_apart_add_up_to_the_table_learned_together() {
+        let mut first = table(&[("مِنْهُ", 2)]);
+        first.absorb(table(&[("مِنْهُ", 1)]));
+        let marks = filled(&first, "منه");
+        assert_eq!(marks.first().unwrap().vowel, Some(Vowel::Kasra));
     }
 
     #[test]

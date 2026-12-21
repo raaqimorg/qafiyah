@@ -1,6 +1,7 @@
 use std::collections::BTreeMap;
 
 mod arudi;
+mod band;
 mod free;
 mod meters;
 mod poem;
@@ -9,6 +10,7 @@ mod text;
 mod words;
 
 pub use arudi::IrregularWordsError;
+pub use band::{Band, band};
 pub use free::{FreeVerseCandidate, FreeVerseScan};
 pub use meters::{MetersError, Shape};
 pub use poem::{PoemCandidate, PoemScan};
@@ -125,6 +127,10 @@ impl Prosody {
 
     pub fn scan_free_verse(&self, lines: &[&str]) -> FreeVerseScan {
         free::scan_free_verse(&self.meters, &self.irregular, &self.words, lines)
+    }
+
+    pub fn absorb_words(&mut self, other: Self) {
+        self.words.absorb(other.words);
     }
 
     pub fn learn_part(&mut self, part: &str) {
