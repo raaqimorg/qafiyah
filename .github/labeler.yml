@@ -32,6 +32,7 @@
 "🧰 tooling":
   - changed-files:
       - any-glob-to-any-file:
+          - crates/prosody/**
           - scripts/**
           - .github/workflows/**
           - .husky/**
