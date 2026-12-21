@@ -350,12 +350,113 @@ impl VerseForms {
     }
 }
 
+fn starts_with_a_fragment(part: &str) -> bool {
+    normalize_part(part)
+        .words
+        .first()
+        .is_some_and(|word| match word.letters.as_slice() {
+            [only] => only.base != 'و',
+            _ => false,
+        })
+}
+
+type PartMatches = HashMap<usize, PartMatch>;
+
+fn split_word_forms(
+    meters: &Meters,
+    irregular: &IrregularWords,
+    words: &WordTable,
+    [first, second]: [&str; 2],
+    first_kinds: &[PartKind],
+) -> Option<VerseForms> {
+    if !starts_with_a_fragment(second) {
+        return None;
+    }
+    let head = first.trim_end();
+    let tail = second.trim_start();
+    let tail_offset = second.len().saturating_sub(tail.len());
+    let mut normalized = normalize_part(&format!("{head}{tail}"));
+    words.fill(&mut normalized.words);
+    let joined_word = normalize_part(head).words.len().checked_sub(1)?;
+    let start: usize = normalized
+        .words
+        .iter()
+        .take(joined_word)
+        .map(|word| word.letters.len())
+        .sum();
+    let end = start.saturating_add(normalized.words.get(joined_word)?.letters.len());
+    let mut sounded = sound_part(&normalized.words, irregular);
+    let mut best: Option<(u16, usize, PartMatches, PartMatches)> = None;
+    for split in start.saturating_add(1)..end {
+        let (Some(head_letters), Some(tail_letters)) = (sounded.get(..split), sounded.get(split..))
+        else {
+            continue;
+        };
+        let first_matches = decode_part(head_letters, meters, first_kinds);
+        let second_matches = decode_part(tail_letters, meters, &[PartKind::Second]);
+        let cheapest = first_matches
+            .iter()
+            .filter_map(|(form, found)| {
+                second_matches
+                    .get(form)
+                    .map(|other| found.cost.saturating_add(other.cost))
+            })
+            .min();
+        if let Some(cost) = cheapest
+            && best.as_ref().is_none_or(|(lowest, ..)| cost < *lowest)
+        {
+            best = Some((cost, split, first_matches, second_matches));
+        }
+    }
+    let (_, split, first_matches, second_matches) = best?;
+    let second_letters: Vec<Sounded> = sounded
+        .split_off(split)
+        .into_iter()
+        .map(|mut letter| {
+            letter.source = if letter.source.start >= head.len() {
+                letter
+                    .source
+                    .start
+                    .saturating_sub(head.len())
+                    .saturating_add(tail_offset)
+                    ..letter
+                        .source
+                        .end
+                        .saturating_sub(head.len())
+                        .saturating_add(tail_offset)
+            } else {
+                0..0
+            };
+            letter
+        })
+        .collect();
+    let parts = vec![sounded, second_letters];
+    Some(VerseForms {
+        evidence: evidence(&parts),
+        sounded: parts,
+        per_part: vec![first_matches, second_matches],
+        suspect_marks: normalized.suspect_marks,
+        unscannable: None,
+    })
+}
+
 pub(crate) fn verse_forms(
     meters: &Meters,
     irregular: &IrregularWords,
     words: &WordTable,
     verse: &VerseText<'_>,
 ) -> VerseForms {
+    let first_kinds: &[PartKind] = if verse.is_opening {
+        &[PartKind::First, PartKind::Second]
+    } else {
+        &[PartKind::First]
+    };
+    if let [first, second] = verse.parts
+        && let Some(forms) =
+            split_word_forms(meters, irregular, words, [first, second], first_kinds)
+    {
+        return forms;
+    }
     let mut suspect_marks = Vec::new();
     let mut sounded = Vec::new();
     for (index, part) in verse.parts.iter().enumerate() {
@@ -377,20 +478,13 @@ pub(crate) fn verse_forms(
             )],
             None,
         ),
-        [first, second] => {
-            let first_kinds: &[PartKind] = if verse.is_opening {
-                &[PartKind::First, PartKind::Second]
-            } else {
-                &[PartKind::First]
-            };
-            (
-                vec![
-                    decode_part(first, meters, first_kinds),
-                    decode_part(second, meters, &[PartKind::Second]),
-                ],
-                None,
-            )
-        }
+        [first, second] => (
+            vec![
+                decode_part(first, meters, first_kinds),
+                decode_part(second, meters, &[PartKind::Second]),
+            ],
+            None,
+        ),
         [] => (Vec::new(), Some(AbstainReason::TooShort)),
         _ => (Vec::new(), Some(AbstainReason::NoMeterFits)),
     };
@@ -562,6 +656,25 @@ mod tests {
         assert_ne!(
             found.candidates.first().unwrap().match_kind,
             MatchKind::Repaired
+        );
+    }
+
+    #[test]
+    fn a_word_split_across_the_parts_scans_as_one_line() {
+        let found = scan(&["يَا حَلِيفَ الكَمَالِ بِالطَّائِرِ المَيْمُو", "نِ مَوْلُودُكَ اسْتَهَلَّ مَصَانَهْ"]);
+        assert_eq!(found.verdict, Verdict::Detected);
+        let top = found.candidates.first().unwrap();
+        assert_eq!(top.meter, "alkhafif");
+        assert_eq!(
+            top.parts
+                .last()
+                .unwrap()
+                .feet
+                .first()
+                .unwrap()
+                .text_range
+                .start,
+            0
         );
     }
 
