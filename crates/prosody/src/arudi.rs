@@ -253,7 +253,42 @@ fn mark_article_lam(slots: &mut [Slot], lam_index: usize) {
     }
 }
 
+fn split_doubled_article(slots: &[Slot]) -> Option<usize> {
+    let start = match slots {
+        [_, _, _] => 0,
+        [prefix, _, _, _]
+            if PREFIXES.contains(&prefix.letter.base) && !prefix.letter.marks.sukun =>
+        {
+            1
+        }
+        _ => return None,
+    };
+    let alif = slots.get(start)?;
+    let lam = slots.get(start.saturating_add(1))?;
+    let sun = slots.get(start.saturating_add(2))?;
+    (alif.letter.base == 'ا'
+        && lam.letter.base == 'ل'
+        && (is_bare(&lam.letter) || lam.letter.marks.sukun)
+        && SUN_LETTERS.contains(&sun.letter.base)
+        && sun.letter.marks.vowel.is_none()
+        && !sun.letter.marks.tanween)
+        .then_some(start)
+}
+
 fn mark_article_and_wasl(slots: &mut [Slot], is_last_word: bool) {
+    if is_last_word && let Some(start) = split_doubled_article(slots) {
+        if let Some(alif) = slots.get_mut(start) {
+            alif.role = Role::Wasl;
+        }
+        if let Some(lam) = slots.get_mut(start.saturating_add(1)) {
+            lam.role = Role::ArticleLamSun;
+        }
+        if let Some(sun) = slots.get_mut(start.saturating_add(2)) {
+            sun.letter.marks.shadda = false;
+            sun.letter.marks.sukun = true;
+        }
+        return;
+    }
     let lone_article = match slots {
         [alif, lam] => alif.letter.base == 'ا' && lam.letter.base == 'ل',
         [prefix, alif, lam] => {
@@ -731,6 +766,12 @@ mod tests {
     #[test]
     fn the_lam_of_the_article_assimilates_into_a_sun_letter() {
         assert_eq!(only_scansion("وَالشَّمْسِ"), "101010");
+    }
+
+    #[test]
+    fn an_article_with_half_a_doubled_sun_letter_at_the_end_of_a_part_drops_its_lam() {
+        assert_eq!(only_scansion("صُرُوفُ الدْ"), "11010");
+        assert_eq!(only_scansion("صُرُوفُ الد"), "11010");
     }
 
     #[test]
