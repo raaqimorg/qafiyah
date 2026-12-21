@@ -1,6 +1,13 @@
 [workspace]
 resolver = "3"
-members = ["apps/search-indexer", "apps/api", "apps/mcp", "crates/corpus", "crates/prosody", "crates/search"]
+members = [
+  "apps/search-indexer",
+  "apps/api",
+  "apps/mcp",
+  "crates/corpus",
+  "crates/prosody",
+  "crates/search",
+]
 
 [workspace.package]
 version = "0.0.0"
