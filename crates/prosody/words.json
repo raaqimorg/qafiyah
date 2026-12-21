@@ -1,0 +1,242 @@
+[
+  {
+    "spelling": "اللَّٰه"
+  },
+  {
+    "spelling": "لِلَّٰه"
+  },
+  {
+    "spelling": "إِلَٰه"
+  },
+  {
+    "spelling": "الرَّحْمَٰن"
+  },
+  {
+    "spelling": "هَٰذَا"
+  },
+  {
+    "spelling": "هَٰذِهِ"
+  },
+  {
+    "spelling": "هَٰذِي"
+  },
+  {
+    "spelling": "هَٰذَانِ"
+  },
+  {
+    "spelling": "هَٰذَيْنِ"
+  },
+  {
+    "spelling": "هَٰؤُلَاءِ"
+  },
+  {
+    "spelling": "هَٰكَذَا"
+  },
+  {
+    "spelling": "ذَٰلِكَ"
+  },
+  {
+    "spelling": "ذَٰلِكُمْ"
+  },
+  {
+    "spelling": "ذَٰلِكُمَا"
+  },
+  {
+    "spelling": "لَٰكِن",
+    "optional_doubled": [2]
+  },
+  {
+    "spelling": "أُولَٰئِكَ",
+    "silent": [1]
+  },
+  {
+    "spelling": "أُولُو",
+    "silent": [1]
+  },
+  {
+    "spelling": "أُولِي",
+    "silent": [1]
+  },
+  {
+    "spelling": "أُولَاتُ",
+    "silent": [1]
+  },
+  {
+    "spelling": "عَمْرو",
+    "silent": [3]
+  },
+  {
+    "spelling": "مِائَة",
+    "silent": [1]
+  },
+  {
+    "spelling": "مِائَتَانِ",
+    "silent": [1]
+  },
+  {
+    "spelling": "مِائَتَيْنِ",
+    "silent": [1]
+  },
+  {
+    "spelling": "دَاوُٰد"
+  },
+  {
+    "spelling": "طَاوُٰس"
+  },
+  {
+    "spelling": "أَنَا",
+    "optional_silent": [2]
+  },
+  {
+    "spelling": "الَّذِي"
+  },
+  {
+    "spelling": "الَّتِي"
+  },
+  {
+    "spelling": "الَّذِينَ"
+  },
+  {
+    "spelling": "بْن"
+  },
+  {
+    "spelling": "الإِلَٰه",
+    "also": ["الاله"]
+  },
+  {
+    "spelling": "إِلَٰهِي"
+  },
+  {
+    "spelling": "لَٰكِنَّهُ"
+  },
+  {
+    "spelling": "لَٰكِنَّهَا"
+  },
+  {
+    "spelling": "لَٰكِنَّنِي"
+  },
+  {
+    "spelling": "لَٰكِنِّي"
+  },
+  {
+    "spelling": "لَٰكِنَّكَ"
+  },
+  {
+    "spelling": "لَٰكِنَّهُمْ"
+  },
+  {
+    "spelling": "لَٰكِنَّا"
+  },
+  {
+    "spelling": "لَٰكِنَّمَا"
+  },
+  {
+    "spelling": "طَٰهَٰ"
+  },
+  {
+    "spelling": "يَابْن",
+    "silent": [1]
+  },
+  {
+    "spelling": "السَّمَٰوَات"
+  },
+  {
+    "spelling": "سَمَٰوَات"
+  },
+  {
+    "spelling": "الأُولَى"
+  },
+  {
+    "spelling": "حَتَّى"
+  },
+  {
+    "spelling": "كُلّ"
+  },
+  {
+    "spelling": "ثُمَّ"
+  },
+  {
+    "spelling": "مِمَّا"
+  },
+  {
+    "spelling": "عَمَّا"
+  },
+  {
+    "spelling": "مِنَّا"
+  },
+  {
+    "spelling": "عَنَّا"
+  },
+  {
+    "spelling": "مِنِّي"
+  },
+  {
+    "spelling": "عَنِّي"
+  },
+  {
+    "spelling": "إِلَّا"
+  },
+  {
+    "spelling": "أَلا",
+    "also": ["الا"],
+    "optional_doubled": [1]
+  },
+  {
+    "spelling": "إِن",
+    "also": ["ان"],
+    "optional_doubled": [1]
+  },
+  {
+    "spelling": "أَن",
+    "optional_doubled": [1]
+  },
+  {
+    "spelling": "لما",
+    "optional_doubled": [1]
+  },
+  {
+    "spelling": "إِنِّي",
+    "also": ["اني"]
+  },
+  {
+    "spelling": "أَنِّي"
+  },
+  {
+    "spelling": "إِنَّا"
+  },
+  {
+    "spelling": "إِذَا",
+    "also": ["اذا"]
+  },
+  {
+    "spelling": "إِلَى",
+    "also": ["الى"]
+  },
+  {
+    "spelling": "إِلَيْهِ",
+    "also": ["اليه"]
+  },
+  {
+    "spelling": "إِلَيْكَ",
+    "also": ["اليك"]
+  },
+  {
+    "spelling": "إِلَيْهَا",
+    "also": ["اليها"]
+  },
+  {
+    "spelling": "إِلَيْنَا",
+    "also": ["الينا"]
+  },
+  {
+    "spelling": "إِلَيْهِمْ",
+    "also": ["اليهم"]
+  },
+  {
+    "spelling": "الأَرْض",
+    "also": ["الارض"]
+  },
+  {
+    "spelling": "كُلَّمَا"
+  }
+]
