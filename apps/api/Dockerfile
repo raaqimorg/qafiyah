@@ -23,7 +23,7 @@ COPY well-known well-known
 RUN cargo build --release --locked --package qafiyah-api \
     && cp target/release/qafiyah-api /qafiyah-api
 
-FROM alpine:3.24 AS runtime
+FROM alpine:3.25 AS runtime
 ENV PORT=8787
 RUN apk add --no-cache tini wget libgcc libstdc++ && adduser -D -u 1000 api && install -d -o api -g api /search-index
 COPY --from=build /qafiyah-api /usr/local/bin/qafiyah-api
