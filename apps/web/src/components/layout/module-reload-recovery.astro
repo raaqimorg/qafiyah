@@ -26,11 +26,15 @@ const MODULE_RELOAD_COOLDOWN_MILLISECONDS = 10000;
     let last = 0;
     try {
       last = Number.parseInt(sessionStorage.getItem(key) ?? '0', 10) || 0;
-    } catch {}
+    } catch {
+      return;
+    }
     if (now - last < cooldown) return;
     try {
       sessionStorage.setItem(key, String(now));
-    } catch {}
+    } catch {
+      return;
+    }
     window.location.reload();
   };
 

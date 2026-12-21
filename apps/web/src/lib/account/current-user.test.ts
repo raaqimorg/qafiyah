@@ -193,6 +193,26 @@ describe('loadCurrentUser', () => {
     expect(document.cookie).toBe(`${SIGNED_IN_HINT_COOKIE}=1`);
     expect(storage.removeItem).not.toHaveBeenCalled();
   });
+
+  test('a failed request ends the loading placeholder, so it does not pulse for the life of the page', async () => {
+    const { document } = fakeBrowser(`${SIGNED_IN_HINT_COOKIE}=1`);
+    document.documentElement.dataset['user'] = 'loading';
+    respondWith(new Response(null, { status: 503 }));
+    const { loadCurrentUser } = await freshSession();
+
+    expect(await loadCurrentUser()).toEqual({ kind: 'failed' });
+    expect(document.documentElement.dataset['user']).toBeUndefined();
+  });
+
+  test('a failed request keeps the cached user that the page already shows', async () => {
+    const { document } = fakeBrowser(`${SIGNED_IN_HINT_COOKIE}=1`, CACHED);
+    document.documentElement.dataset['user'] = 'signed-in';
+    respondWith(new TypeError('Failed to fetch'));
+    const { loadCurrentUser } = await freshSession();
+
+    expect(await loadCurrentUser()).toEqual({ kind: 'failed' });
+    expect(document.documentElement.dataset['user']).toBe('signed-in');
+  });
 });
 
 describe('the cached avatar', () => {

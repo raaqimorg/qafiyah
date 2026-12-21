@@ -46,6 +46,13 @@ describe('isFeelingNavigation', () => {
     expect(source).toMatch(/\.focus\(\{ preventScroll: true \}\)/);
   });
 
+  it('removes a leaving node at the end of its fade only while it still leaves, since the next morph can reuse it', () => {
+    const source = readFileSync(join(import.meta.dirname, 'morph-feeling-page.ts'), 'utf8');
+    expect(source).toMatch(
+      /setTimeout\(\(\) => \{\s*if \(Object\.hasOwn\(node\.dataset, 'leaving'\)\) node\.remove\(\);\s*\}, LEAVE_DURATION_MILLISECONDS\)/
+    );
+  });
+
   it('removes the route announcers of earlier visits, which the morph keeps in the body', () => {
     const navigation = readFileSync(
       join(import.meta.dirname, '..', '..', 'components', 'feelings', 'feeling-navigation.astro'),
