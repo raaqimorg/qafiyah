@@ -381,14 +381,21 @@ fn consonant_choices(slots: &[Slot], index: usize) -> Vec<Choice> {
             && letter.base == 'ه'
             && !letter.marks.tanween
             && matches!(letter.marks.vowel, Some(Vowel::Damma | Vowel::Kasra))
-            && previous.is_some_and(|before| {
-                is_moving(&before.letter)
-                    || (index == 1 && is_bare(&before.letter) && before.role == Role::Normal)
-            });
+            && previous.is_some();
+        let after_moving = previous.is_some_and(|before| {
+            is_moving(&before.letter)
+                || (index == 1 && is_bare(&before.letter) && before.role == Role::Normal)
+        });
         let plural_mim = is_last
             && letter.base == 'م'
             && previous.is_some_and(|before| matches!(before.letter.base, 'ه' | 'ك' | 'ت'));
-        if pronoun_ha || (plural_mim && bits == "1") {
+        if pronoun_ha && !after_moving && bits == "1" {
+            return vec![
+                Choice::new(&bits, 0, spelled),
+                Choice::new("10", 1, Spelled::Lengthened),
+            ];
+        }
+        if (pronoun_ha && after_moving) || (plural_mim && bits == "1") {
             return vec![
                 Choice::new(&bits, 0, spelled),
                 Choice::new(&format!("{bits}0"), 0, Spelled::Lengthened),
@@ -801,6 +808,24 @@ mod tests {
     #[test]
     fn a_pronoun_ha_after_an_unmarked_first_letter_may_lengthen() {
         assert!(scansions("لهُ عِناجٌ").contains(&"11011010".to_string()));
+    }
+
+    #[test]
+    fn a_pronoun_ha_after_a_long_vowel_may_lengthen_at_a_cost() {
+        let sounded = sounds("ضَمَمْناهُ إِلى");
+        let ha = sounded.iter().find(|letter| letter.letter == 'ه').unwrap();
+        let readings: Vec<(&str, u16)> = ha
+            .choices
+            .iter()
+            .filter(|choice| !choice.repaired)
+            .map(|choice| (choice.bits.as_str(), choice.cost))
+            .collect();
+        assert_eq!(readings, vec![("1", 0), ("10", 1)]);
+    }
+
+    #[test]
+    fn a_pronoun_ha_after_a_still_letter_may_lengthen_at_a_cost() {
+        assert!(scansions("مِنْهُ نَزَلْ").contains(&"1010110".to_string()));
     }
 
     #[test]
