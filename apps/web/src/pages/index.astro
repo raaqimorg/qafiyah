@@ -14,11 +14,13 @@ import {
   NO_SEARCH_FILTER_OPTIONS,
 } from '@/lib/server/search-filter-options';
 import { listPublishedLocales } from '@/lib/server/published-locales';
-import { serverSearchOf } from '@/lib/search/server-search';
+import { hasStrayParams, serverSearchOf } from '@/lib/search/server-search';
 import { poetsUrl } from '@/lib/urls';
 
 const locale = pageLocale(Astro.locals);
 const messages = messagesFor(locale);
+if (hasStrayParams(Astro.url))
+  return Astro.redirect(pathForLocale(locale, `/${serverSearchOf(Astro.url)}`), 301);
 const localesPromise = listPublishedLocales();
 const filterOptions = await getSearchFilterOptions(locale).match(
   (options) => {

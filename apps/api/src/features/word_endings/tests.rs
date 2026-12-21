@@ -81,6 +81,7 @@ impl WordEndingRepository for FakeWordEndingRepository {
                     meaning: None,
                 })
                 .collect(),
+            cursor: None,
             next_cursor: None,
             previous_cursor: None,
         })

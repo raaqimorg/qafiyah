@@ -12,6 +12,7 @@ import {
   derivePagination,
   hasMalformedListParams,
   redirectsToFirstPage,
+  pageCursorOf,
   pageNumberOf,
   readCursor,
 } from '@/lib/lists/pagination';
@@ -53,6 +54,8 @@ if (redirectsToFirstPage(cursor, versePage)) {
   return Astro.redirect(pathForLocale(locale, feelingUrl(slug)), 301);
 }
 const pageNumber = pageNumberOf(versePage);
+const pageCursor = pageCursorOf(cursor, versePage);
+const pageUrl = feelingUrl(slug, pageCursor);
 const pagination = derivePagination(versePage, pageNumber, (c) =>
   pathForLocale(locale, feelingUrl(slug, c))
 );
@@ -61,7 +64,7 @@ const seo = buildFeelingSeo({
   feeling,
   parents: chain.slice(0, -1),
   verses: versePage.data,
-  cursor,
+  cursor: pageCursor,
   pageNumber,
   locale,
 });
@@ -71,8 +74,8 @@ Astro.response.headers.set('Cache-Control', CACHE_HTML);
 <Layout
   title={seo.title}
   description={seo.description}
-  alternates={buildAlternates(canonical, locales)}
-  canonical={pathForLocale(locale, canonical)}
+  alternates={buildAlternates(pageUrl, locales)}
+  canonical={pathForLocale(locale, pageUrl)}
   jsonLd={seo.jsonLd}
   previousUrl={pagination.previousUrl}
   nextUrl={pagination.nextUrl}

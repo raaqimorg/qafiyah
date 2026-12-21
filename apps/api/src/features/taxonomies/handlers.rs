@@ -141,7 +141,7 @@ pub(crate) async fn list_meters(
     summary = "Get a meter",
     description = "A meter by slug, with its poem and poet counts.",
     params(
-        ("slug" = String, Path, description = "The term's `slug`, from its list.", pattern = "^[a-z][a-z-]*$", example = "altawil"),
+        ("slug" = String, Path, description = "The term's `slug`, from its list.", pattern = "^[a-z][a-z-]*$", max_length = 64, example = "altawil"),
         LocaleParams,
     ),
     responses(
@@ -185,7 +185,7 @@ pub(crate) async fn list_rhymes(
     summary = "Get a rhyme",
     description = "A rhyme letter by slug, with its poem and poet counts.",
     params(
-        ("slug" = String, Path, description = "The term's `slug`, from its list.", pattern = "^[a-z][a-z-]*$", example = "meem"),
+        ("slug" = String, Path, description = "The term's `slug`, from its list.", pattern = "^[a-z][a-z-]*$", max_length = 64, example = "meem"),
         LocaleParams,
     ),
     responses(
@@ -229,7 +229,7 @@ pub(crate) async fn list_eras(
     summary = "Get an era",
     description = "An era by slug, with its poem and poet counts.",
     params(
-        ("slug" = String, Path, description = "The term's `slug`, from its list.", pattern = "^[a-z][a-z-]*$", example = "jahili"),
+        ("slug" = String, Path, description = "The term's `slug`, from its list.", pattern = "^[a-z][a-z-]*$", max_length = 64, example = "jahili"),
         LocaleParams,
     ),
     responses(
@@ -273,7 +273,7 @@ pub(crate) async fn list_themes(
     summary = "Get a theme",
     description = "A theme by slug, with its poem count.",
     params(
-        ("slug" = String, Path, description = "The term's `slug`, from its list.", pattern = "^[a-z][a-z-]*$", example = "alhikma"),
+        ("slug" = String, Path, description = "The term's `slug`, from its list.", pattern = "^[a-z][a-z-]*$", max_length = 64, example = "alhikma"),
         LocaleParams,
     ),
     responses(
@@ -317,7 +317,7 @@ pub(crate) async fn list_collections(
     summary = "Get a collection",
     description = "A collection by slug, with its poem count.",
     params(
-        ("slug" = String, Path, description = "The term's `slug`, from its list.", pattern = "^[a-z][a-z-]*$", example = "almuallaqat"),
+        ("slug" = String, Path, description = "The term's `slug`, from its list.", pattern = "^[a-z][a-z-]*$", max_length = 64, example = "almuallaqat"),
         LocaleParams,
     ),
     responses(
@@ -361,7 +361,7 @@ pub(crate) async fn list_poem_types(
     summary = "Get a poem type",
     description = "A poem type by slug, with its poem and poet counts.",
     params(
-        ("slug" = String, Path, description = "The term's `slug`, from its list.", pattern = "^[a-z][a-z-]*$", example = "amudi"),
+        ("slug" = String, Path, description = "The term's `slug`, from its list.", pattern = "^[a-z][a-z-]*$", max_length = 64, example = "amudi"),
         LocaleParams,
     ),
     responses(

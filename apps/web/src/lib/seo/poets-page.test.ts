@@ -15,12 +15,18 @@ const basePoet = {
 
 function pageOf<T>(
   data: T[],
-  cursors: { nextCursor?: string; previousCursor?: string; pageNumber?: number } = {}
+  cursors: {
+    cursor?: string;
+    nextCursor?: string;
+    previousCursor?: string;
+    pageNumber?: number;
+  } = {}
 ) {
   return {
     data,
     totalCount: data.length,
     pageNumber: cursors.pageNumber ?? 1,
+    cursor: cursors.cursor ?? null,
     nextCursor: cursors.nextCursor ?? null,
     previousCursor: cursors.previousCursor ?? null,
   };

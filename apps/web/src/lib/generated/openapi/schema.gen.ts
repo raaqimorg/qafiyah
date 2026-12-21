@@ -1000,6 +1000,8 @@ export interface components {
         };
         /** @description One page of a longer list under `data`. Pass `nextCursor` or `previousCursor` as the `cursor` parameter to get the next or previous page. */
         PageResponse_FeelingVerse: {
+            /** @description The cursor of this page, as the `nextCursor` of the page before gave it, or null on the first page. A page that `previousCursor` opened holds the same items under another cursor, so link to this one. */
+            cursor: string | null;
             /** @description The items of this page. */
             data: {
                 /** @description The poem's era. */
@@ -1038,6 +1040,8 @@ export interface components {
         };
         /** @description One page of a longer list under `data`. Pass `nextCursor` or `previousCursor` as the `cursor` parameter to get the next or previous page. */
         PageResponse_FourLetterSlug: {
+            /** @description The cursor of this page, as the `nextCursor` of the page before gave it, or null on the first page. A page that `previousCursor` opened holds the same items under another cursor, so link to this one. */
+            cursor: string | null;
             /** @description The items of this page. */
             data: string[];
             /** @description The cursor of the next page, or null on the last page. */
@@ -1059,6 +1063,8 @@ export interface components {
         };
         /** @description One page of a longer list under `data`. Pass `nextCursor` or `previousCursor` as the `cursor` parameter to get the next or previous page. */
         PageResponse_PoemSearchResult: {
+            /** @description The cursor of this page, as the `nextCursor` of the page before gave it, or null on the first page. A page that `previousCursor` opened holds the same items under another cursor, so link to this one. */
+            cursor: string | null;
             /** @description The items of this page. */
             data: {
                 /** @description The poem's era, which is its poet's. */
@@ -1110,6 +1116,8 @@ export interface components {
         };
         /** @description One page of a longer list under `data`. Pass `nextCursor` or `previousCursor` as the `cursor` parameter to get the next or previous page. */
         PageResponse_PoemSummary: {
+            /** @description The cursor of this page, as the `nextCursor` of the page before gave it, or null on the first page. A page that `previousCursor` opened holds the same items under another cursor, so link to this one. */
+            cursor: string | null;
             /** @description The items of this page. */
             data: {
                 /** @description The poem's era, which is its poet's. Included in `relatedPoems`, left out in `GET /poems` lists. */
@@ -1148,6 +1156,8 @@ export interface components {
         };
         /** @description One page of a longer list under `data`. Pass `nextCursor` or `previousCursor` as the `cursor` parameter to get the next or previous page. */
         PageResponse_PoetSearchResult: {
+            /** @description The cursor of this page, as the `nextCursor` of the page before gave it, or null on the first page. A page that `previousCursor` opened holds the same items under another cursor, so link to this one. */
+            cursor: string | null;
             /** @description The items of this page. */
             data: {
                 /** @description The poet's era. */
@@ -1190,6 +1200,8 @@ export interface components {
         };
         /** @description One page of a longer list under `data`. Pass `nextCursor` or `previousCursor` as the `cursor` parameter to get the next or previous page. */
         PageResponse_PoetSitemapEntry: {
+            /** @description The cursor of this page, as the `nextCursor` of the page before gave it, or null on the first page. A page that `previousCursor` opened holds the same items under another cursor, so link to this one. */
+            cursor: string | null;
             /** @description The items of this page. */
             data: {
                 /**
@@ -1222,6 +1234,8 @@ export interface components {
         };
         /** @description One page of a longer list under `data`. Pass `nextCursor` or `previousCursor` as the `cursor` parameter to get the next or previous page. */
         PageResponse_PoetSummary: {
+            /** @description The cursor of this page, as the `nextCursor` of the page before gave it, or null on the first page. A page that `previousCursor` opened holds the same items under another cursor, so link to this one. */
+            cursor: string | null;
             /** @description The items of this page. */
             data: {
                 /**
@@ -1260,6 +1274,8 @@ export interface components {
         };
         /** @description One page of a longer list under `data`. Pass `nextCursor` or `previousCursor` as the `cursor` parameter to get the next or previous page. */
         PageResponse_WordEndingWord: {
+            /** @description The cursor of this page, as the `nextCursor` of the page before gave it, or null on the first page. A page that `previousCursor` opened holds the same items under another cursor, so link to this one. */
+            cursor: string | null;
             /** @description The items of this page. */
             data: {
                 /**

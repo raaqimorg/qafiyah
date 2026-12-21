@@ -116,6 +116,7 @@ impl<T> PageResponse<T> {
             page_number: offset
                 .checked_div(page_size)
                 .map(|pages| pages.saturating_add(1)),
+            cursor: (offset > 0).then(|| pagination::encode_offset_cursor(offset)),
             next_cursor: (following < total_count
                 && following.saturating_add(page_size) <= MAX_SEARCH_RESULT_COUNT)
                 .then(|| pagination::encode_offset_cursor(following)),

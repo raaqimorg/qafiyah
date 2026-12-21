@@ -4,6 +4,7 @@ import {
   derivePagination,
   hasMalformedListParams,
   readCursor,
+  pageCursorOf,
   pageNumberOf,
   redirectsToFirstPage,
 } from './pagination';
@@ -120,5 +121,16 @@ describe('hasMalformedListParams', () => {
     expect(hasMalformedListParams(at(`?era=${'a'.repeat(65)}`), ['era'])).toBe(true);
     expect(hasMalformedListParams(at(`?meter=a${'&meter=a'.repeat(100)}`), ['meter'])).toBe(true);
     expect(hasMalformedListParams(at('?era=%D8%A8'))).toBe(false);
+  });
+});
+
+describe('pageCursorOf', () => {
+  it('prefers the cursor the API names for the page', () => {
+    expect(pageCursorOf('back', { cursor: 'forward' })).toBe('forward');
+  });
+
+  it('keeps the request cursor when the API names none', () => {
+    expect(pageCursorOf('c', { cursor: null })).toBe('c');
+    expect(pageCursorOf(undefined, { cursor: null })).toBeUndefined();
   });
 });

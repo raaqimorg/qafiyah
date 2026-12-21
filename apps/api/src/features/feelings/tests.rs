@@ -87,6 +87,7 @@ impl FeelingRepository for FakeFeelingRepository {
         };
         Ok(Page {
             items,
+            cursor: None,
             next_cursor: None,
             previous_cursor: None,
         })

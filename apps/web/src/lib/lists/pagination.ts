@@ -31,6 +31,13 @@ type CountedPage = Cursors & {
   readonly totalCount: number;
 };
 
+export function pageCursorOf(
+  cursor: string | undefined,
+  page: { readonly cursor: string | null }
+): string | undefined {
+  return page.cursor ?? cursor;
+}
+
 export function pageNumberOf(page: NumberedCursors): number {
   return page.pageNumber ?? 1;
 }
