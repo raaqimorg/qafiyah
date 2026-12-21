@@ -236,6 +236,20 @@ fn apply_mark(letter: &mut Letter, mark: Mark, conflicted: &mut bool) -> Option<
     }
 }
 
+fn clear_long_vowel_sukun(word: &mut Word) {
+    let mut previous_vowel = None;
+    for letter in &mut word.letters {
+        let long = matches!(
+            (letter.base, previous_vowel),
+            ('ي', Some(Vowel::Kasra)) | ('و', Some(Vowel::Damma))
+        );
+        if long && letter.marks.sukun && !letter.marks.shadda {
+            letter.marks.sukun = false;
+        }
+        previous_vowel = letter.marks.vowel;
+    }
+}
+
 fn move_alif_marks(word: &mut Word) {
     let mut index: usize = 1;
     while let (Some(previous), Some(alif)) = (
@@ -301,6 +315,7 @@ pub(crate) fn normalize_part(part: &str) -> NormalizedPart {
         first.marks.shadda = false;
     }
     for word in &mut words {
+        clear_long_vowel_sukun(word);
         move_alif_marks(word);
     }
     NormalizedPart {

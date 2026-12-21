@@ -785,6 +785,11 @@ mod tests {
     }
 
     #[test]
+    fn a_long_vowel_written_with_a_sukun_before_a_hamzat_al_wasl_drops() {
+        assert_eq!(only_scansion("قُوْمِيْ اصْبَحِيْنِيْ"), "101011010");
+    }
+
+    #[test]
     fn a_still_letter_before_a_hamzat_al_wasl_moves() {
         assert_eq!(only_scansion("قَدْ اسْتَوَى"), "110110");
     }
