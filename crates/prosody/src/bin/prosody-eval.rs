@@ -120,6 +120,7 @@ fn failed_rule(
 
 struct Options {
     out: PathBuf,
+    input: Option<PathBuf>,
     free_verse: bool,
     nabati: bool,
     muwashshah: bool,
@@ -128,6 +129,7 @@ struct Options {
 
 fn options() -> Result<Options, String> {
     let mut out = None;
+    let mut input = None;
     let mut free_verse = false;
     let mut nabati = false;
     let mut muwashshah = false;
@@ -136,6 +138,7 @@ fn options() -> Result<Options, String> {
     while let Some(argument) = arguments.next() {
         match argument.as_str() {
             "--out" => out = arguments.next().map(PathBuf::from),
+            "--input" => input = arguments.next().map(PathBuf::from),
             "--free-verse" => free_verse = true,
             "--nabati" => nabati = true,
             "--muwashshah" => muwashshah = true,
@@ -147,6 +150,7 @@ fn options() -> Result<Options, String> {
     }
     Ok(Options {
         out: out.ok_or("--out <dir> is required")?,
+        input,
         free_verse,
         nabati,
         muwashshah,
@@ -157,7 +161,12 @@ fn options() -> Result<Options, String> {
 fn run() -> Result<(), Box<dyn std::error::Error>> {
     let options = options()?;
     let mut prosody = Prosody::new()?;
-    let lines: Vec<String> = io::stdin().lock().lines().collect::<Result<_, _>>()?;
+    let lines: Vec<String> = match &options.input {
+        Some(path) => io::BufReader::new(fs::File::open(path)?)
+            .lines()
+            .collect::<Result<_, _>>()?,
+        None => io::stdin().lock().lines().collect::<Result<_, _>>()?,
+    };
     let poems: Vec<PoemLine> = lines
         .iter()
         .map(|line| serde_json::from_str(line))

@@ -806,6 +806,32 @@ Paths are relative to `apps/web/src/` unless they start at the repo root.
 - **Normal approach:** a build into a new directory and a swap, listed here for its cleanup guarantees.
 - **Date:** 2026-06-26
 
+## Prosody (`crates/prosody`)
+
+### A handwritten prosody engine with its own decoder
+
+- **What:** the crate scans Arabic verse with its own rules (the sounds of each letter, with costs) and its own decoder, which walks those sounds through tries of meter patterns and keeps the cheapest path to each node.
+- **Where:** `crates/prosody/src`
+- **Why:** no maintained Rust library scans Arabic verse, and the published engines need full tashkeel, which most of the corpus lacks. A regex or automaton library cannot carry the foot names and the cost of each reading along the path.
+- **Normal approach:** use a library.
+- **Date:** 2026-12-20
+
+### A tool binary inside a library crate, and a report run longer than 5 minutes
+
+- **What:** `prosody-eval` lives in `crates/prosody/src/bin`, and `bun run corpus:evaluate-meters` runs it over the dev database. The classical run takes about 9 minutes, so it stays a standalone script, outside CI.
+- **Where:** `crates/prosody/src/bin/prosody-eval.rs`, `scripts/corpus/evaluate-meters.ts`
+- **Why:** the tool only exists to measure the crate on the corpus, and it needs the crate's internals through its public API. A separate crate would add a member for one file.
+- **Normal approach:** a library crate has no binary, and every check runs in CI.
+- **Date:** 2026-12-20
+
+### Committed gold verses and a snapshot of the sample poems
+
+- **What:** `gold/verses.json` holds hand-checked verses with their meter and scansion, and `tests/fixtures/sample-poems.json` holds the verses of the 100 sample poems with the verdict that was reviewed for each.
+- **Where:** `crates/prosody/gold/verses.json`, `crates/prosody/tests/fixtures/sample-poems.json`, `crates/prosody/tests/gold.rs`, `crates/prosody/tests/sample.rs`
+- **Why:** a change to one prosody rule moves verdicts far from the code it touches. The snapshot shows every such move in a test failure. The precedent is `crates/search/analysis.vectors.json`.
+- **Normal approach:** small unit tests with inline inputs.
+- **Date:** 2026-12-20
+
 ## Scripts (`scripts/`)
 
 ### Scripts run on Effect
