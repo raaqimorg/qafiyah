@@ -22,7 +22,7 @@ COPY well-known well-known
 RUN cargo build --release --locked --package qafiyah-mcp \
     && cp target/release/qafiyah-mcp /qafiyah-mcp
 
-FROM alpine:3.24 AS runtime
+FROM alpine:3.25 AS runtime
 ENV MCP_PORT=8788
 RUN apk add --no-cache tini wget && adduser -D -u 1000 mcp
 COPY --from=build /qafiyah-mcp /usr/local/bin/qafiyah-mcp
