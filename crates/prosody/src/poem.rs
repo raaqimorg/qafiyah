@@ -3,8 +3,8 @@ use std::collections::HashMap;
 use crate::arudi::IrregularWords;
 use crate::meters::{Meters, Shape};
 use crate::scan::{
-    AbstainReason, COST_BUDGET, DETECT_MARGIN, Evidence, Verdict, VerseForms, VerseScan, VerseText,
-    scan_verse, verse_forms,
+    AbstainReason, COST_BUDGET, DETECT_MARGIN, Evidence, Reading, Verdict, VerseForms, VerseScan,
+    VerseText, scan_verse_as, verse_forms,
 };
 use crate::words::WordTable;
 
@@ -57,10 +57,13 @@ fn fits(cost: Option<u16>) -> bool {
     cost.is_some_and(|cost| cost <= COST_BUDGET)
 }
 
-fn score_forms(meters: &Meters, forms: &[VerseForms]) -> Vec<Scored> {
+fn score_forms(meters: &Meters, forms: &[VerseForms], reading: Reading) -> Vec<Scored> {
     let scanned: Vec<&VerseForms> = forms
         .iter()
-        .filter(|verse| verse.unscannable.is_none() && verse.evidence != Evidence::LettersOnly)
+        .filter(|verse| {
+            verse.unscannable.is_none()
+                && (reading == Reading::Dialect || verse.evidence != Evidence::LettersOnly)
+        })
         .collect();
     let mut form_ids: Vec<usize> = scanned.iter().flat_map(|verse| verse.forms()).collect();
     form_ids.sort_unstable();
@@ -142,6 +145,7 @@ pub(crate) fn scan_poem(
     irregular: &IrregularWords,
     words: &WordTable,
     verses: &[&[&str]],
+    reading: Reading,
 ) -> PoemScan {
     let texts: Vec<VerseText<'_>> = verses
         .iter()
@@ -153,10 +157,10 @@ pub(crate) fn scan_poem(
         .collect();
     let forms: Vec<VerseForms> = texts
         .iter()
-        .map(|text| verse_forms(meters, irregular, words, text))
+        .map(|text| verse_forms(meters, irregular, words, text, reading))
         .collect();
     let evidence = poem_evidence(&forms);
-    let mut scored = score_forms(meters, &forms);
+    let mut scored = score_forms(meters, &forms, reading);
     let top_score = scored.first().map(|top| top.candidate.score);
     let mut tied: Vec<String> = scored
         .iter()
@@ -197,7 +201,9 @@ pub(crate) fn scan_poem(
         .filter(|verse| verse.evidence != Evidence::LettersOnly)
         .count();
     let verdict = match scored.first() {
-        _ if marked_verses < MIN_MARKED_VERSES.min(forms.len()) => {
+        _ if reading == Reading::Classical
+            && marked_verses < MIN_MARKED_VERSES.min(forms.len()) =>
+        {
             Verdict::Abstained(AbstainReason::NeedsDiacritics)
         }
         _ if forms.iter().all(|verse| verse.unscannable.is_some()) => {
@@ -234,7 +240,7 @@ pub(crate) fn scan_poem(
         None => (
             texts
                 .iter()
-                .map(|text| scan_verse(meters, irregular, words, text))
+                .map(|text| scan_verse_as(meters, irregular, words, text, reading))
                 .collect(),
             Vec::new(),
         ),
@@ -266,7 +272,33 @@ mod tests {
     fn scan(verses: &[&[&str]]) -> PoemScan {
         let meters = Meters::load().unwrap();
         let irregular = IrregularWords::load().unwrap();
-        scan_poem(&meters, &irregular, &WordTable::default(), verses)
+        scan_poem(
+            &meters,
+            &irregular,
+            &WordTable::default(),
+            verses,
+            Reading::Classical,
+        )
+    }
+
+    fn scan_nabati(verses: &[&[&str]]) -> PoemScan {
+        let meters = Meters::load_nabati().unwrap();
+        let irregular = IrregularWords::load().unwrap();
+        scan_poem(
+            &meters,
+            &irregular,
+            &WordTable::default(),
+            verses,
+            Reading::Dialect,
+        )
+    }
+
+    #[test]
+    fn a_nabati_poem_on_template_66_is_almashub() {
+        let verse: &[&str] = &["مُسْتَفْعِلُنْ مُسْتَفْعِلُنْ فَاعِلَاتُنْ", "مُسْتَفْعِلُنْ مُسْتَفْعِلُنْ فَاعِلَاتْ"];
+        let found = scan_nabati(&[verse, verse, verse]);
+        assert_eq!(found.verdict, Verdict::Detected);
+        assert_eq!(found.candidates.first().unwrap().meter, "almashub");
     }
 
     #[test]

@@ -1845,5 +1845,387 @@
         "hadhf": 0
       }
     }
+  ],
+  "nabati_templates": [
+    {
+      "number": "01",
+      "meter": "almutakarib",
+      "syllables": "-++-++-++"
+    },
+    {
+      "number": "02",
+      "meter": "almutakarib",
+      "syllables": "-++-++-++-+"
+    },
+    {
+      "number": "03",
+      "meter": "almutakarib",
+      "syllables": "-++-++-++-++"
+    },
+    {
+      "number": "04",
+      "meter": "almutadarak",
+      "syllables": "+-++-++"
+    },
+    {
+      "number": "05",
+      "meter": "almutadarak",
+      "syllables": "+-++-+++"
+    },
+    {
+      "number": "06",
+      "meter": "almutadarak",
+      "syllables": "+-++-++-+"
+    },
+    {
+      "number": "07",
+      "meter": "almutadarak",
+      "syllables": "+-++-++-+1+"
+    },
+    {
+      "number": "08",
+      "meter": "almutadarak",
+      "syllables": "+-++-++-+++"
+    },
+    {
+      "number": "09",
+      "meter": "almutadarak",
+      "syllables": "+-++-++-++-+"
+    },
+    {
+      "number": "10",
+      "meter": "altawil",
+      "syllables": "-++-+++-+"
+    },
+    {
+      "number": "11",
+      "meter": "altawil",
+      "syllables": "-++-+++-++"
+    },
+    {
+      "number": "12",
+      "meter": "altawil",
+      "syllables": "-++-+++-+++"
+    },
+    {
+      "number": "13",
+      "meter": "altawil",
+      "syllables": "-++-+++-++-++"
+    },
+    {
+      "number": "14",
+      "meter": "altawil",
+      "syllables": "-++-+++-++-+++"
+    },
+    {
+      "number": "15",
+      "meter": "altawil",
+      "syllables": "-++-+++-++-+1+"
+    },
+    {
+      "number": "16",
+      "meter": "altawil",
+      "syllables": "-++-+++-++-+-+"
+    },
+    {
+      "number": "17",
+      "meter": "qalibdal",
+      "syllables": "-+++-++"
+    },
+    {
+      "number": "18",
+      "meter": "qalibdal",
+      "syllables": "-+++-++-+++-++"
+    },
+    {
+      "number": "19",
+      "meter": "almumtad",
+      "syllables": "+-++-+++-+"
+    },
+    {
+      "number": "20",
+      "meter": "almumtad",
+      "syllables": "+-++-+++-++"
+    },
+    {
+      "number": "21",
+      "meter": "almumtad",
+      "syllables": "+-++-+++-+++"
+    },
+    {
+      "number": "22",
+      "meter": "almumtad",
+      "syllables": "+-++-+++-++-+"
+    },
+    {
+      "number": "23",
+      "meter": "almumtad",
+      "syllables": "+-++-+++-++-++"
+    },
+    {
+      "number": "24",
+      "meter": "almadid",
+      "syllables": "+-+++-++-+"
+    },
+    {
+      "number": "25",
+      "meter": "almadid",
+      "syllables": "+-+++-++-++"
+    },
+    {
+      "number": "26",
+      "meter": "almadid",
+      "syllables": "+-+++-++-+++"
+    },
+    {
+      "number": "27",
+      "meter": "almadid",
+      "syllables": "+-+++-++-++++"
+    },
+    {
+      "number": "28",
+      "meter": "almadid",
+      "syllables": "+-+++-++-+++-+"
+    },
+    {
+      "number": "29",
+      "meter": "albasit",
+      "syllables": "++-++-+"
+    },
+    {
+      "number": "30",
+      "meter": "albasit",
+      "syllables": "++-++-++"
+    },
+    {
+      "number": "31",
+      "meter": "albasit",
+      "syllables": "++-++-+(-)+"
+    },
+    {
+      "number": "32",
+      "meter": "albasit",
+      "syllables": "++-++-+++"
+    },
+    {
+      "number": "33",
+      "meter": "albasit",
+      "syllables": "++-++-+++-+"
+    },
+    {
+      "number": "34",
+      "meter": "albasit",
+      "syllables": "++-++-+++-++"
+    },
+    {
+      "number": "35",
+      "meter": "albasit",
+      "syllables": "++-++-+++-+++"
+    },
+    {
+      "number": "36",
+      "meter": "albasit",
+      "syllables": "++-++-+++-++-+"
+    },
+    {
+      "number": "37",
+      "meter": "albasit",
+      "syllables": "++-++-+++-++-++"
+    },
+    {
+      "number": "38",
+      "meter": "alhazaj",
+      "syllables": "-+++-+++"
+    },
+    {
+      "number": "39",
+      "meter": "alhazaj",
+      "syllables": "-+++-+++-++"
+    },
+    {
+      "number": "40",
+      "meter": "alhazaj",
+      "syllables": "-+++-+++-+++-++"
+    },
+    {
+      "number": "41",
+      "meter": "alhazaj",
+      "syllables": "-+++-+++-+++-+++"
+    },
+    {
+      "number": "42",
+      "meter": "alhazaj",
+      "syllables": "-+++-+++-+++-+++-+++"
+    },
+    {
+      "number": "43",
+      "meter": "alramal",
+      "syllables": "+-+++-+(+)"
+    },
+    {
+      "number": "44",
+      "meter": "alramal",
+      "syllables": "+-+++-+++"
+    },
+    {
+      "number": "45",
+      "meter": "alramal",
+      "syllables": "+-+++-++++"
+    },
+    {
+      "number": "46",
+      "meter": "alramal",
+      "syllables": "+-+++-+++-+"
+    },
+    {
+      "number": "47",
+      "meter": "alramal",
+      "syllables": "+-+++-+++-++"
+    },
+    {
+      "number": "48",
+      "meter": "alramal",
+      "syllables": "+-+++-+++-++++"
+    },
+    {
+      "number": "49",
+      "meter": "alramal",
+      "syllables": "+-+++-+++-+++-++"
+    },
+    {
+      "number": "50",
+      "meter": "alramal",
+      "syllables": "+-+++-+++-+++-++++"
+    },
+    {
+      "number": "51",
+      "meter": "alrajz",
+      "syllables": "++-+++-+"
+    },
+    {
+      "number": "52",
+      "meter": "alrajz",
+      "syllables": "++-+++-++"
+    },
+    {
+      "number": "53",
+      "meter": "alrajz",
+      "syllables": "++-+++-+1+"
+    },
+    {
+      "number": "54",
+      "meter": "alrajz",
+      "syllables": "++-+++-+++"
+    },
+    {
+      "number": "55",
+      "meter": "alrajz",
+      "syllables": "++-+++-+1++"
+    },
+    {
+      "number": "56",
+      "meter": "alrajz",
+      "syllables": "++-+++-++++"
+    },
+    {
+      "number": "57",
+      "meter": "alrajz",
+      "syllables": "++-+++-+++-+"
+    },
+    {
+      "number": "58",
+      "meter": "alrajz",
+      "syllables": "++-+++-+++-++"
+    },
+    {
+      "number": "59",
+      "meter": "alrajz",
+      "syllables": "++-+++-+++-+++"
+    },
+    {
+      "number": "60",
+      "meter": "alrajz",
+      "syllables": "++-+++-+++-+++-+"
+    },
+    {
+      "number": "61",
+      "meter": "qalibkaf",
+      "syllables": "+-++-+++-+++-++-++"
+    },
+    {
+      "number": "62",
+      "meter": "qalibkaf",
+      "syllables": "+-++-+++-+++-++-++++"
+    },
+    {
+      "number": "63",
+      "meter": "qalibkaf",
+      "syllables": "+-++-+++-+++-++-+++-++"
+    },
+    {
+      "number": "64",
+      "meter": "qaliblam",
+      "syllables": "-+++-+++-++-+++"
+    },
+    {
+      "number": "65",
+      "meter": "almashub",
+      "syllables": "++-+++-++-+"
+    },
+    {
+      "number": "66",
+      "meter": "almashub",
+      "syllables": "++-+++-++-++"
+    },
+    {
+      "number": "67",
+      "meter": "almashub",
+      "syllables": "++-+++-++-+++"
+    },
+    {
+      "number": "68",
+      "meter": "almashub",
+      "syllables": "++-+++-++-+++-++"
+    },
+    {
+      "number": "69",
+      "meter": "qalibnun",
+      "syllables": "++-+++-+++-++-+"
+    },
+    {
+      "number": "70",
+      "meter": "qalibnun",
+      "syllables": "++-+++-+++-++-++"
+    },
+    {
+      "number": "71",
+      "meter": "almujtath",
+      "syllables": "++-++-+++-+++-+"
+    },
+    {
+      "number": "72",
+      "meter": "almujtath",
+      "syllables": "++-++-+++-+++-++"
+    },
+    {
+      "number": "73",
+      "meter": "almujtath",
+      "syllables": "++-++-+++-+++-++-+"
+    },
+    {
+      "number": "74",
+      "meter": "almujtath",
+      "syllables": "++-++-+++-+++-++++"
+    },
+    {
+      "number": "75",
+      "meter": "qalibain",
+      "syllables": "++-++-++-++"
+    },
+    {
+      "number": "76",
+      "meter": "qalibfa",
+      "syllables": "++++++++"
+    }
   ]
 }

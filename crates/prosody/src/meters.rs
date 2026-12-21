@@ -186,9 +186,49 @@ pub(crate) struct FreeMeter {
 struct MetersFile {
     feet: BTreeMap<String, FootDefinition>,
     free_verse: Vec<FreeVerseDefinition>,
+    nabati_templates: Vec<NabatiTemplate>,
     meters: Vec<MeterDefinition>,
     prefer_on_tie: Vec<TiePreference>,
     shape_rows: BTreeMap<String, String>,
+}
+
+#[derive(serde::Deserialize)]
+struct NabatiTemplate {
+    number: String,
+    meter: String,
+    syllables: String,
+}
+
+const ONE_HEMISTICH_VARIANT_COST: u16 = 1;
+
+fn template_patterns(syllables: &str) -> Result<Vec<(String, u16)>, MetersError> {
+    let mut patterns = vec![(String::new(), 0_u16)];
+    let mut optional = false;
+    for symbol in syllables.chars() {
+        let choices: &[(&str, u16)] = match symbol {
+            '(' => {
+                optional = true;
+                continue;
+            }
+            ')' => continue,
+            '+' if optional => &[("10", 0), ("", ONE_HEMISTICH_VARIANT_COST)],
+            '-' if optional => &[("1", 0), ("", ONE_HEMISTICH_VARIANT_COST)],
+            '+' => &[("10", 0)],
+            '-' => &[("1", 0)],
+            '1' => &[("10", 0), ("1", ONE_HEMISTICH_VARIANT_COST)],
+            _ => return Err(MetersError::BadPattern(syllables.to_string())),
+        };
+        optional = false;
+        patterns = patterns
+            .iter()
+            .flat_map(|(pattern, cost)| {
+                choices.iter().map(move |(bits, extra)| {
+                    (format!("{pattern}{bits}"), cost.saturating_add(*extra))
+                })
+            })
+            .collect();
+    }
+    Ok(patterns)
 }
 
 #[derive(Debug, Clone, serde::Deserialize)]
@@ -299,19 +339,63 @@ fn free_meter(
 impl Meters {
     pub(crate) fn load() -> Result<Self, MetersError> {
         let file: MetersFile = serde_json::from_str(include_str!("../meters.json"))?;
+        let mut meters = Self::build(&file, &file.meters)?;
+        meters.free_verse = file
+            .free_verse
+            .iter()
+            .map(|definition| free_meter(definition, &file.feet))
+            .collect::<Result<_, _>>()?;
+        Ok(meters)
+    }
+
+    pub(crate) fn load_nabati() -> Result<Self, MetersError> {
+        let file: MetersFile = serde_json::from_str(include_str!("../meters.json"))?;
+        let mut meters = Self::build(&file, &[])?;
+        for template in &file.nabati_templates {
+            let id = meters.forms.len();
+            meters.forms.push(Form {
+                meter: template.meter.clone(),
+                shape: Shape::Full,
+                shape_slug: None,
+            });
+            let foot = format!("qalib{}", template.number);
+            for (pattern, cost) in template_patterns(&template.syllables)? {
+                let mut endings = vec![(pattern.clone(), String::from("salim"))];
+                if pattern.ends_with("10") {
+                    endings.push((format!("{pattern}0"), String::from("salim_overlong")));
+                }
+                for (bits, variation) in endings {
+                    for trie in [&mut meters.first, &mut meters.second] {
+                        trie.insert(
+                            &bits,
+                            Accept {
+                                form: id,
+                                cost,
+                                feet: vec![FootUse {
+                                    foot: foot.clone(),
+                                    foot_name: template.syllables.clone(),
+                                    variation: variation.clone(),
+                                    pattern: bits.clone(),
+                                }],
+                            },
+                        )?;
+                    }
+                }
+            }
+        }
+        Ok(meters)
+    }
+
+    fn build(file: &MetersFile, definitions: &[MeterDefinition]) -> Result<Self, MetersError> {
         let mut meters = Self {
             forms: Vec::new(),
             shape_rows: file.shape_rows.clone(),
             prefer_on_tie: file.prefer_on_tie.clone(),
             first: Trie::new(),
             second: Trie::new(),
-            free_verse: file
-                .free_verse
-                .iter()
-                .map(|definition| free_meter(definition, &file.feet))
-                .collect::<Result<_, _>>()?,
+            free_verse: Vec::new(),
         };
-        for meter in &file.meters {
+        for meter in definitions {
             for form in &meter.forms {
                 let id = meters.forms.len();
                 meters.forms.push(Form {
@@ -459,6 +543,63 @@ mod tests {
                 )
             })
             .collect()
+    }
+
+    fn nabati_meters_at(bits: &str) -> Vec<String> {
+        let meters = Meters::load_nabati().unwrap();
+        let mut found: Vec<String> = accepts(&meters, PartKind::First, bits)
+            .into_iter()
+            .map(|(meter, feet)| format!("{meter} {}", feet.join(" ")))
+            .collect();
+        found.sort();
+        found
+    }
+
+    #[test]
+    fn nabati_template_66_is_almashub() {
+        assert_eq!(
+            nabati_meters_at("101011010101101011010"),
+            vec!["almashub qalib66/salim"]
+        );
+    }
+
+    #[test]
+    fn a_nabati_syllable_marked_either_may_be_long_or_short() {
+        assert!(
+            nabati_meters_at("1011010110101101010")
+                .contains(&"almutadarak qalib07/salim".to_string())
+        );
+        assert!(
+            nabati_meters_at("101101011010110110")
+                .contains(&"almutadarak qalib07/salim".to_string())
+        );
+    }
+
+    #[test]
+    fn a_nabati_syllable_in_parentheses_may_be_dropped() {
+        assert!(nabati_meters_at("10101101011010").contains(&"albasit qalib31/salim".to_string()));
+        assert!(nabati_meters_at("101011010110110").contains(&"albasit qalib31/salim".to_string()));
+    }
+
+    #[test]
+    fn a_nabati_variant_that_one_hemistich_takes_costs_one() {
+        assert_eq!(
+            template_patterns("+1(-)").unwrap(),
+            vec![
+                (String::from("10101"), 0),
+                (String::from("1010"), 1),
+                (String::from("1011"), 1),
+                (String::from("101"), 2),
+            ]
+        );
+    }
+
+    #[test]
+    fn a_nabati_hemistich_may_end_on_an_overlong_syllable() {
+        assert_eq!(
+            nabati_meters_at("1010110101011010110100"),
+            vec!["almashub qalib66/salim_overlong"]
+        );
     }
 
     #[test]

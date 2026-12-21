@@ -596,6 +596,42 @@ fn is_prefixed_huwa(slots: &[Slot]) -> bool {
     matches!(bases.as_slice(), ['و' | 'ف' | 'ل', 'ه', 'و' | 'ي'])
 }
 
+pub(crate) const DIALECT_SHORTENING_COST: u16 = 1;
+
+pub(crate) fn speak_dialect(words: &[Word], sounded: &mut [Sounded]) {
+    let mut start: usize = 0;
+    for word in words {
+        let first = word.letters.first();
+        let clusters = first.is_some_and(|letter| {
+            !matches!(letter.base, 'ا' | 'أ' | 'إ' | 'آ' | 'ى')
+                && letter.marks.vowel.is_none()
+                && !letter.marks.shadda
+                && !letter.marks.tanween
+        });
+        if clusters && let Some(letter) = sounded.get_mut(start) {
+            let bits = if start == 0 { "" } else { "0" };
+            if letter.choices.iter().any(|choice| !choice.bits.is_empty())
+                && !letter.choices.iter().any(|choice| choice.bits == bits)
+            {
+                letter.choices.push(Choice::new(bits, 0, Spelled::Plain));
+            }
+        }
+        start = start.saturating_add(word.letters.len());
+    }
+    for letter in sounded.iter_mut() {
+        if letter
+            .choices
+            .iter()
+            .any(|choice| choice.spelled == Spelled::LongVowel && choice.bits == "0")
+            && !letter.choices.iter().any(|choice| choice.bits.is_empty())
+        {
+            letter
+                .choices
+                .push(Choice::new("", DIALECT_SHORTENING_COST, Spelled::Silent));
+        }
+    }
+}
+
 pub(crate) fn sound_part(words: &[Word], irregular: &IrregularWords) -> Vec<Sounded> {
     sound_words(words, irregular, true)
 }
@@ -688,6 +724,47 @@ mod tests {
                 .collect();
         }
         paths
+    }
+
+    fn dialect_readings(part: &str) -> Vec<(String, u16)> {
+        let irregular = IrregularWords::load().unwrap();
+        let words = normalize_part(part).words;
+        let mut sounded = sound_part(&words, &irregular);
+        speak_dialect(&words, &mut sounded);
+        let mut paths = vec![(String::new(), 0_u16)];
+        for letter in sounded {
+            paths = paths
+                .iter()
+                .flat_map(|(path, cost)| {
+                    letter
+                        .choices
+                        .iter()
+                        .filter(|choice| !choice.repaired)
+                        .map(move |choice| {
+                            (
+                                format!("{path}{}", choice.bits),
+                                cost.saturating_add(choice.cost),
+                            )
+                        })
+                })
+                .collect();
+        }
+        paths
+    }
+
+    #[test]
+    fn in_dialect_a_bare_first_letter_inside_a_part_may_be_still() {
+        assert!(dialect_readings("يَا نْكُونْ").contains(&("100100".to_string(), 0)));
+    }
+
+    #[test]
+    fn in_dialect_a_bare_first_letter_of_a_part_may_be_silent() {
+        assert!(dialect_readings("حْنَا").contains(&("10".to_string(), 0)));
+    }
+
+    #[test]
+    fn in_dialect_a_long_vowel_may_shorten_at_a_cost() {
+        assert!(dialect_readings("يَا رَبْ").contains(&("110".to_string(), 1)));
     }
 
     fn only_scansion(part: &str) -> String {

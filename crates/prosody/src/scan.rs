@@ -1,7 +1,8 @@
 use std::collections::HashMap;
 
-use crate::arudi::{Choice, IrregularWords, Sounded, Spelled, sound_part};
+use crate::arudi::{Choice, IrregularWords, Sounded, Spelled, sound_part, speak_dialect};
 use crate::meters::{Accept, Meters, PartKind, Trie};
+use crate::text::Word;
 use crate::text::{Vowel, normalize_part};
 use crate::words::WordTable;
 use std::ops::Range;
@@ -81,6 +82,20 @@ pub struct VerseScan {
 pub struct VerseText<'a> {
     pub parts: &'a [&'a str],
     pub is_opening: bool,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum Reading {
+    Classical,
+    Dialect,
+}
+
+fn sound_as(words: &[Word], irregular: &IrregularWords, reading: Reading) -> Vec<Sounded> {
+    let mut sounded = sound_part(words, irregular);
+    if reading == Reading::Dialect {
+        speak_dialect(words, &mut sounded);
+    }
+    sounded
 }
 
 pub(crate) const COST_BUDGET: u16 = 6;
@@ -384,6 +399,7 @@ fn split_word_forms(
     [first, second]: [&str; 2],
     first_kinds: &[PartKind],
     kind: Break,
+    reading: Reading,
 ) -> Option<VerseForms> {
     let head = first.trim_end();
     let tail = second.trim_start();
@@ -415,7 +431,7 @@ fn split_word_forms(
         Break::Fragment => 0,
         Break::Moved => MOVED_BREAK_COST,
     };
-    let mut sounded = sound_part(&normalized.words, irregular);
+    let mut sounded = sound_as(&normalized.words, irregular, reading);
     let mut best: Option<(u16, usize, PartMatches, PartMatches)> = None;
     for split in (start.saturating_add(1)..end)
         .filter(|split| *split != written_break || matches!(kind, Break::Fragment))
@@ -485,6 +501,7 @@ pub(crate) fn verse_forms(
     irregular: &IrregularWords,
     words: &WordTable,
     verse: &VerseText<'_>,
+    reading: Reading,
 ) -> VerseForms {
     let first_kinds: &[PartKind] = if verse.is_opening {
         &[PartKind::First, PartKind::Second]
@@ -500,6 +517,7 @@ pub(crate) fn verse_forms(
             [first, second],
             first_kinds,
             Break::Fragment,
+            reading,
         )
     {
         return forms;
@@ -513,7 +531,7 @@ pub(crate) fn verse_forms(
             mark.part = index;
             mark
         }));
-        sounded.push(sound_part(&normalized.words, irregular));
+        sounded.push(sound_as(&normalized.words, irregular, reading));
     }
     let evidence = evidence(&sounded);
     let (per_part, unscannable) = match sounded.as_slice() {
@@ -551,6 +569,7 @@ pub(crate) fn verse_forms(
             [first, second],
             first_kinds,
             Break::Moved,
+            reading,
         )
         && moved
             .cheapest()
@@ -567,7 +586,17 @@ pub(crate) fn scan_verse(
     words: &WordTable,
     verse: &VerseText<'_>,
 ) -> VerseScan {
-    let forms = verse_forms(meters, irregular, words, verse);
+    scan_verse_as(meters, irregular, words, verse, Reading::Classical)
+}
+
+pub(crate) fn scan_verse_as(
+    meters: &Meters,
+    irregular: &IrregularWords,
+    words: &WordTable,
+    verse: &VerseText<'_>,
+    reading: Reading,
+) -> VerseScan {
+    let forms = verse_forms(meters, irregular, words, verse, reading);
     let evidence = forms.evidence;
     let suspect_marks = forms.suspect_marks.clone();
     if let Some(reason) = forms.unscannable {

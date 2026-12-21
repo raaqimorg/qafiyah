@@ -26,6 +26,7 @@ pub enum ProsodyError {
 
 pub struct Prosody {
     meters: meters::Meters,
+    nabati: meters::Meters,
     irregular: arudi::IrregularWords,
     words: words::WordTable,
 }
@@ -34,6 +35,7 @@ impl Prosody {
     pub fn new() -> Result<Self, ProsodyError> {
         Ok(Self {
             meters: meters::Meters::load()?,
+            nabati: meters::Meters::load_nabati()?,
             irregular: arudi::IrregularWords::load()?,
             words: words::WordTable::default(),
         })
@@ -52,11 +54,38 @@ impl Prosody {
     }
 
     pub fn scan_poem(&self, verses: &[&[&str]]) -> PoemScan {
-        poem::scan_poem(&self.meters, &self.irregular, &self.words, verses)
+        poem::scan_poem(
+            &self.meters,
+            &self.irregular,
+            &self.words,
+            verses,
+            scan::Reading::Classical,
+        )
+    }
+
+    pub fn scan_nabati_poem(&self, verses: &[&[&str]]) -> PoemScan {
+        let hemistichs: Vec<&[&str]> = verses.iter().flat_map(|parts| parts.chunks(1)).collect();
+        poem::scan_poem(
+            &self.nabati,
+            &self.irregular,
+            &self.words,
+            &hemistichs,
+            scan::Reading::Dialect,
+        )
     }
 
     pub fn scan_verse(&self, verse: &VerseText<'_>) -> VerseScan {
         scan::scan_verse(&self.meters, &self.irregular, &self.words, verse)
+    }
+
+    pub fn scan_nabati_verse(&self, verse: &VerseText<'_>) -> VerseScan {
+        scan::scan_verse_as(
+            &self.nabati,
+            &self.irregular,
+            &self.words,
+            verse,
+            scan::Reading::Dialect,
+        )
     }
 
     pub fn scan_free_verse(&self, lines: &[&str]) -> FreeVerseScan {
