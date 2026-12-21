@@ -1,6 +1,6 @@
 use std::collections::HashMap;
 
-use crate::arudi::{IrregularWords, Sounded, Spelled, sound_words};
+use crate::arudi::{Choice, IrregularWords, Sounded, Spelled, sound_words};
 use crate::meters::{FreeMeter, INNER_FOOT, LINE_END_FOOT, Meters, Trie};
 use crate::scan::{AbstainReason, DETECT_MARGIN, Verdict};
 use crate::text::normalize_part;
@@ -41,6 +41,16 @@ fn sound_line(line: &str, irregular: &IrregularWords, words: &WordTable) -> Vec<
     let mut normalized = normalize_part(line);
     words.fill(&mut normalized.words);
     let mut sounded = sound_words(&normalized.words, irregular, false);
+    if let Some(first) = sounded.first_mut()
+        && first.letter == 'ا'
+        && let Some(pronounced) = first.choices.first().cloned()
+    {
+        first.choices.push(Choice {
+            bits: String::new(),
+            spelled: Spelled::Silent,
+            ..pronounced
+        });
+    }
     if let Some(last) = sounded
         .iter_mut()
         .rev()
@@ -91,10 +101,13 @@ fn decode(trie: &Trie, lines: &[Vec<Sounded>]) -> Score {
     for line in lines {
         let before = states.values().min().copied().unwrap_or_default();
         let mut current = states;
-        for letter in line {
+        for (index, letter) in line.iter().enumerate() {
             let mut next: HashMap<u32, Score> = HashMap::new();
             for (&node, &score) in &current {
                 for choice in &letter.choices {
+                    if index == 0 && node == Trie::ROOT && choice.bits.is_empty() {
+                        continue;
+                    }
                     for (reached, added) in advance(trie, node, &choice.bits) {
                         let cost = score
                             .cost
@@ -254,6 +267,20 @@ mod tests {
         let top = found.candidates.first().unwrap();
         assert_eq!(top.meter, "almutakarib");
         assert_eq!(top.fitting_line_count, 2);
+    }
+
+    #[test]
+    fn a_hamzat_al_wasl_that_starts_a_line_drops_when_the_foot_runs_on_from_the_line_before() {
+        let found = scan(&["فَفِي الأَرْبَعِينَ تَشِيخُ اليَدَانِ", "اللَّتَانِ تَقُولانِ كُلَّ الكَلامْ"]);
+        let top = found.candidates.first().unwrap();
+        assert_eq!(top.meter, "almutakarib");
+        assert_eq!(top.fitting_line_count, 2);
+    }
+
+    #[test]
+    fn a_hamzat_al_wasl_that_starts_the_poem_is_pronounced() {
+        let found = scan(&["اللَّتَانِ تَقُولانِ كُلَّ الكَلامْ"]);
+        assert_ne!(found.candidates.first().unwrap().meter, "almutakarib");
     }
 
     #[test]
