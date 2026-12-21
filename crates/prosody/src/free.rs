@@ -10,6 +10,12 @@ const LINE_TADWIR_COST: u32 = 1;
 const LINE_RESET_COST: u32 = 4;
 const FIT_PERCENT: usize = 75;
 
+const ERAS_BEFORE_FREE_VERSE: [&str; 4] = ["jahili", "islami", "umawi", "abbasi"];
+
+pub fn era_has_free_verse(era: &str) -> bool {
+    !ERAS_BEFORE_FREE_VERSE.contains(&era)
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
 pub struct FreeVerseCandidate {
     pub meter: String,
@@ -290,5 +296,14 @@ mod tests {
             found.verdict,
             Verdict::Abstained(AbstainReason::NoMeterFits)
         );
+    }
+
+    #[test]
+    fn the_abbasid_era_and_the_eras_before_it_have_no_free_verse() {
+        for era in ["jahili", "islami", "umawi", "abbasi"] {
+            assert!(!era_has_free_verse(era), "{era}");
+        }
+        assert!(era_has_free_verse("hadith"));
+        assert!(era_has_free_verse("ghayrmaruf"));
     }
 }

@@ -5,15 +5,19 @@ mod band;
 mod free;
 mod meters;
 mod poem;
+mod rhythm;
 mod scan;
 mod text;
 mod words;
 
 pub use arudi::IrregularWordsError;
-pub use band::{Band, band};
-pub use free::{FreeVerseCandidate, FreeVerseScan};
+pub use band::{
+    Band, Decision, POET_RULE, PoetOpinion, RhythmOpinion, RulesOpinion, Source, band, decide,
+};
+pub use free::{FreeVerseCandidate, FreeVerseScan, era_has_free_verse};
 pub use meters::{MetersError, Shape};
 pub use poem::{PoemCandidate, PoemScan};
+pub use rhythm::{RhythmScan, RhythmTable, RhythmVote};
 pub use scan::{
     AbstainReason, Evidence, MatchKind, MeterCandidate, PartScan, ScannedFoot, Verdict, VerseScan,
     VerseText,
@@ -127,6 +131,18 @@ impl Prosody {
 
     pub fn scan_free_verse(&self, lines: &[&str]) -> FreeVerseScan {
         free::scan_free_verse(&self.meters, &self.irregular, &self.words, lines)
+    }
+
+    pub fn rhythm_signature(&self, part: &str) -> String {
+        rhythm::signature(part, &self.irregular, &self.words)
+    }
+
+    pub fn meter_slugs(&self) -> Vec<&str> {
+        self.meters.meter_slugs()
+    }
+
+    pub fn free_verse_slugs(&self) -> Vec<&str> {
+        self.meters.free_verse_slugs()
     }
 
     pub fn absorb_words(&mut self, other: Self) {

@@ -1,4 +1,4 @@
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, HashMap, HashSet};
 use std::fmt::Write as _;
 use std::fs;
 use std::io::{self, BufRead, Write};
@@ -8,7 +8,9 @@ use std::process::ExitCode;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
 use qafiyah_prosody::{
-    Band, FreeVerseScan, PoemCandidate, PoemScan, Prosody, ProsodyError, Verdict, band,
+    Band, FreeVerseScan, PoemCandidate, PoemScan, PoetOpinion, Prosody, ProsodyError,
+    RhythmOpinion, RhythmScan, RhythmTable, RulesOpinion, Source, Verdict, band, decide,
+    era_has_free_verse,
 };
 
 const UNKNOWN_LABEL: &str = "ghayrmaruf";
@@ -20,7 +22,20 @@ struct PoemLine {
     slug: String,
     meter: String,
     #[serde(default)]
+    poet: Option<String>,
+    #[serde(default)]
+    era: Option<String>,
+    #[serde(default)]
     verses: Vec<Vec<String>>,
+}
+
+type PoetMeters = HashMap<String, BTreeMap<String, usize>>;
+
+struct Context<'a> {
+    prosody: &'a Prosody,
+    rhythm: &'a RhythmTable,
+    poets: &'a PoetMeters,
+    vote_takes_detected: bool,
 }
 
 #[derive(Default)]
@@ -154,6 +169,79 @@ fn in_parallel<T: Sync, R: Send>(
     Ok(found.into_iter().map(|(_, result)| result).collect())
 }
 
+fn known_family<'a>(prosody: &'a Prosody, meters: &[&str], poem: &'a PoemLine) -> Option<&'a str> {
+    free_verse_label(prosody, &poem.meter).filter(|family| meters.contains(family))
+}
+
+fn learn_rhythm(prosody: &Prosody, poems: &[&PoemLine], meters: &[&str]) -> RhythmTable {
+    let mut table = RhythmTable::new(meters);
+    for poem in poems {
+        if let Some(family) = known_family(prosody, meters, poem) {
+            for part in poem.verses.iter().flatten() {
+                table.learn(family, &prosody.rhythm_signature(part));
+            }
+        }
+    }
+    table
+}
+
+struct Second {
+    rhythm: RhythmScan,
+    poet_top: usize,
+    poet_next: usize,
+    poet_total: usize,
+}
+
+impl Second {
+    fn columns(&self) -> String {
+        format!(
+            "{}\t{:.3}\t{}\t{}/{}/{}",
+            self.rhythm
+                .votes
+                .first()
+                .map_or("-", |vote| vote.meter.as_str()),
+            self.rhythm.margin(),
+            self.rhythm.window_count,
+            self.poet_top,
+            self.poet_next,
+            self.poet_total
+        )
+    }
+}
+
+fn second_opinion(
+    context: &Context<'_>,
+    poem: &PoemLine,
+    label: Option<&str>,
+    top: Option<&str>,
+    next: Option<&str>,
+) -> Second {
+    let signatures: Vec<String> = poem
+        .verses
+        .iter()
+        .flatten()
+        .map(|part| context.prosody.rhythm_signature(part))
+        .collect();
+    let rhythm = context.rhythm.vote(&signatures, label);
+    let known = poem.poet.as_ref().and_then(|poet| context.poets.get(poet));
+    let count = |meter: Option<&str>| {
+        meter
+            .and_then(|meter| {
+                known
+                    .and_then(|counts| counts.get(meter))
+                    .map(|count| count.saturating_sub(usize::from(label == Some(meter))))
+            })
+            .unwrap_or_default()
+    };
+    let total = known.map_or(0, |counts| counts.values().sum::<usize>());
+    Second {
+        rhythm,
+        poet_top: count(top),
+        poet_next: count(next),
+        poet_total: total.saturating_sub(usize::from(label.is_some())),
+    }
+}
+
 fn learn(poems: &[&PoemLine]) -> Result<Prosody, ProsodyError> {
     let mut prosody = Prosody::new()?;
     for part in poems
@@ -169,20 +257,33 @@ fn learn(poems: &[&PoemLine]) -> Result<Prosody, ProsodyError> {
 struct Banded {
     band: Band,
     same: Option<bool>,
+    source: Source,
+    rule: &'static str,
     row: String,
 }
 
 #[derive(Default)]
 struct BandCount {
     unknown: usize,
+    unknown_by_rhythm: usize,
     same: usize,
     other: usize,
 }
 
+impl BandCount {
+    fn labelled(&self) -> usize {
+        self.same.saturating_add(self.other)
+    }
+}
+
 struct Bands {
-    counts: BTreeMap<Band, BandCount>,
+    rules: BTreeMap<(Band, &'static str), BandCount>,
     unknown_rows: String,
     labelled_rows: String,
+}
+
+fn as_number(count: usize) -> f64 {
+    f64::from(u32::try_from(count).unwrap_or(u32::MAX))
 }
 
 fn percent(part: usize, whole: usize) -> String {
@@ -197,16 +298,14 @@ fn percent(part: usize, whole: usize) -> String {
     )
 }
 
+const BAND_COLUMNS: &str = "meter\tnamed_by\trule\tfit\tmargin\tnext_meter\tverdict\trules_meter\trhythm\trhythm_margin\twindows\tpoet\tfirst_verse\n";
+
 impl Bands {
     fn new() -> Self {
         Self {
-            counts: BTreeMap::new(),
-            unknown_rows: String::from(
-                "slug\tband\tmeter\tfit\tmargin\tnext_meter\tverdict\tfirst_verse\n",
-            ),
-            labelled_rows: String::from(
-                "slug\tband\tlabel\tmeter\tfit\tmargin\tnext_meter\tverdict\tfirst_verse\n",
-            ),
+            rules: BTreeMap::new(),
+            unknown_rows: format!("slug\tband\t{BAND_COLUMNS}"),
+            labelled_rows: format!("slug\tband\tlabel\t{BAND_COLUMNS}"),
         }
     }
 
@@ -214,18 +313,21 @@ impl Bands {
         let Some(banded) = banded else {
             return;
         };
-        let count = self.counts.entry(banded.band).or_default();
+        let count = self.rules.entry((banded.band, banded.rule)).or_default();
         match banded.same {
             None => {
                 count.unknown = count.unknown.saturating_add(1);
+                if banded.source == Source::Rhythm {
+                    count.unknown_by_rhythm = count.unknown_by_rhythm.saturating_add(1);
+                }
                 self.unknown_rows.push_str(&banded.row);
             }
-            Some(same) => {
-                if same {
-                    count.same = count.same.saturating_add(1);
-                } else {
-                    count.other = count.other.saturating_add(1);
-                }
+            Some(true) => {
+                count.same = count.same.saturating_add(1);
+                self.labelled_rows.push_str(&banded.row);
+            }
+            Some(false) => {
+                count.other = count.other.saturating_add(1);
                 self.labelled_rows.push_str(&banded.row);
             }
         }
@@ -234,21 +336,56 @@ impl Bands {
     fn summarize(&self, summary: &mut String, unit: &str) -> std::fmt::Result {
         writeln!(
             summary,
-            "\n## Confidence bands\n\nEvery poem with a best meter gets a band. A: detected, at least 3 {unit} scanned, at least 90% fit. B: detected, 80% to 90% fit. C: detected, under 80% fit or fewer than 3 {unit} scanned. D: not detected (too few {unit} fit, too close, or ambiguous), best meter by score. Accuracy is measured on labelled poems: the label is hidden, and the best meter is compared with the label's family.\n\n| Band | Unknown poems | Unknown, this band and above | Labelled poems | Same family | Accuracy |\n| --- | --- | --- | --- | --- | --- |"
+            "\n## Confidence bands\n\nEvery poem gets one meter and a band. Two opinions name the meter: the rules (the scan of the {unit}) and the rhythm vote (the letter rhythms that the labelled poems of each meter use, counted without the poem itself and without its marks). The second table lists the rule that put a poem in its band.\n\n\"Accuracy\" is measured on labelled poems: the label is hidden, and the meter is compared with the label's family. The labels themselves are wrong in about 2% of poems, so no band can measure above about 98%. \"Expected for unknown\" weights the accuracy of each rule by the number of unknown poems under it, because unknown poems fall under the weaker rules of a band more often than labelled poems do.\n\n| Band | Unknown poems | Unknown, this band and above | Of them named by the rhythm vote | Labelled poems | Same family | Accuracy | Expected for unknown |\n| --- | --- | --- | --- | --- | --- | --- | --- |"
         )?;
         let mut cumulative: usize = 0;
         for letter in Band::ALL {
-            let empty = BandCount::default();
-            let count = self.counts.get(&letter).unwrap_or(&empty);
-            cumulative = cumulative.saturating_add(count.unknown);
-            let labelled = count.same.saturating_add(count.other);
+            let mut total = BandCount::default();
+            let mut expected_right = 0.0_f64;
+            let mut weighed: usize = 0;
+            for ((_, _), count) in self.rules.iter().filter(|((band, _), _)| *band == letter) {
+                total.unknown = total.unknown.saturating_add(count.unknown);
+                total.unknown_by_rhythm = total
+                    .unknown_by_rhythm
+                    .saturating_add(count.unknown_by_rhythm);
+                total.same = total.same.saturating_add(count.same);
+                total.other = total.other.saturating_add(count.other);
+                if count.labelled() > 0 {
+                    expected_right += as_number(count.unknown) * as_number(count.same)
+                        / as_number(count.labelled());
+                    weighed = weighed.saturating_add(count.unknown);
+                }
+            }
+            cumulative = cumulative.saturating_add(total.unknown);
+            let expected = if weighed == 0 {
+                String::from("-")
+            } else {
+                format!("{:.1}%", 100.0 * expected_right / as_number(weighed))
+            };
             writeln!(
                 summary,
-                "| {} | {} | {cumulative} | {labelled} | {} | {} |",
+                "| {} | {} | {cumulative} | {} | {} | {} | {} | {expected} |",
+                letter.letter(),
+                total.unknown,
+                total.unknown_by_rhythm,
+                total.labelled(),
+                total.same,
+                percent(total.same, total.labelled()),
+            )?;
+        }
+        writeln!(
+            summary,
+            "\n| Band | Rule | Unknown poems | Labelled poems | Same family | Accuracy |\n| --- | --- | --- | --- | --- | --- |"
+        )?;
+        for ((letter, rule), count) in &self.rules {
+            writeln!(
+                summary,
+                "| {} | {rule} | {} | {} | {} | {} |",
                 letter.letter(),
                 count.unknown,
+                count.labelled(),
                 count.same,
-                percent(count.same, labelled)
+                percent(count.same, count.labelled()),
             )?;
         }
         Ok(())
@@ -268,34 +405,107 @@ fn margin_text(margin: u32) -> String {
     }
 }
 
-fn banded_poem(poem: &PoemLine, scan: &PoemScan, label: Option<(&str, &str)>) -> Option<Banded> {
-    let top = scan.candidates.first()?;
-    let found = band(
-        scan.verdict,
-        top.fitting_verse_count,
-        top.scanned_verse_count,
+struct Rules {
+    verdict: Verdict,
+    meter: String,
+    shown: String,
+    next: Option<String>,
+    next_text: String,
+    fitting: usize,
+    scanned: usize,
+    margin: Option<u32>,
+}
+
+fn banded(
+    context: &Context<'_>,
+    poem: &PoemLine,
+    label: Option<(&str, &str)>,
+    rules: Option<&Rules>,
+    first: &str,
+) -> Option<Banded> {
+    let second = second_opinion(
+        context,
+        poem,
+        label.map(|(_, family)| family),
+        rules.map(|rules| rules.meter.as_str()),
+        rules.and_then(|rules| rules.next.as_deref()),
     );
-    let next = scan
-        .candidates
-        .get(1)
-        .map(|other| format!("{} {}", other.meter, fit_text(other)))
-        .unwrap_or_default();
+    let rules_opinion = rules.map(|rules| RulesOpinion {
+        verdict: rules.verdict,
+        meter: &rules.meter,
+        next: rules.next.as_deref(),
+        fitting: rules.fitting,
+        scanned: rules.scanned,
+        margin: rules.margin.unwrap_or(u32::MAX),
+    });
+    let rhythm_opinion = second
+        .rhythm
+        .votes
+        .first()
+        .filter(|_| second.rhythm.window_count > 0)
+        .map(|vote| RhythmOpinion {
+            meter: &vote.meter,
+            margin: second.rhythm.margin(),
+            takes_detected: context.vote_takes_detected,
+        });
+    let decision = decide(
+        rules_opinion.as_ref(),
+        rhythm_opinion.as_ref(),
+        PoetOpinion {
+            top: second.poet_top,
+            next: second.poet_next,
+        },
+    )?;
+    let meter = match rules {
+        Some(rules) if decision.source == Source::Rules => rules.shown.as_str(),
+        _ => decision.meter.as_str(),
+    };
     let label_columns = label.map_or_else(String::new, |(slug, _)| format!("{slug}\t"));
     let row = format!(
-        "{}\t{}\t{label_columns}{}\t{}\t{}\t{next}\t{:?}\t{}\n",
+        "{}\t{}\t{label_columns}{meter}\t{}\t{}\t{}/{}\t{}\t{}\t{}\t{}\t{}\t{first}\n",
         poem.slug,
-        found.letter(),
-        table_slug(top),
-        fit_text(top),
-        margin_text(top.margin),
-        scan.verdict,
-        first_verse(poem)
+        decision.band.letter(),
+        decision.source.name(),
+        decision.rule,
+        rules.map_or(0, |rules| rules.fitting),
+        rules.map_or(0, |rules| rules.scanned),
+        rules
+            .and_then(|rules| rules.margin)
+            .map_or_else(|| String::from("-"), |margin| margin.to_string()),
+        rules.map_or("", |rules| rules.next_text.as_str()),
+        rules.map_or_else(|| String::from("-"), |rules| format!("{:?}", rules.verdict)),
+        rules.map_or("-", |rules| rules.shown.as_str()),
+        second.columns(),
     );
     Some(Banded {
-        band: found,
-        same: label.map(|(_, family)| top.meter == family),
+        band: decision.band,
+        same: label.map(|(_, family)| decision.meter == family),
+        source: decision.source,
+        rule: decision.rule,
         row,
     })
+}
+
+fn banded_poem(
+    context: &Context<'_>,
+    poem: &PoemLine,
+    scan: &PoemScan,
+    label: Option<(&str, &str)>,
+) -> Option<Banded> {
+    let next = scan.candidates.get(1);
+    let rules = scan.candidates.first().map(|top| Rules {
+        verdict: scan.verdict,
+        meter: top.meter.clone(),
+        shown: table_slug(top),
+        next: next.map(|other| other.meter.clone()),
+        next_text: next
+            .map(|other| format!("{} {}", other.meter, fit_text(other)))
+            .unwrap_or_default(),
+        fitting: top.fitting_verse_count,
+        scanned: top.scanned_verse_count,
+        margin: Some(top.margin).filter(|margin| *margin != u32::MAX),
+    });
+    banded(context, poem, label, rules.as_ref(), &first_verse(poem))
 }
 
 fn first_verse(poem: &PoemLine) -> String {
@@ -346,7 +556,8 @@ impl ClassicalRow {
     }
 }
 
-fn classical_row(prosody: &Prosody, poem: &PoemLine) -> Result<ClassicalRow, std::fmt::Error> {
+fn classical_row(context: &Context<'_>, poem: &PoemLine) -> Result<ClassicalRow, std::fmt::Error> {
+    let prosody = context.prosody;
     let verses: Vec<Vec<&str>> = poem
         .verses
         .iter()
@@ -356,7 +567,7 @@ fn classical_row(prosody: &Prosody, poem: &PoemLine) -> Result<ClassicalRow, std
     if poem.meter == UNKNOWN_LABEL {
         let scan = prosody.scan_poem(&verse_slices);
         let mut row = ClassicalRow::new(RowKind::Unknown);
-        row.banded = banded_poem(poem, &scan, None);
+        row.banded = banded_poem(context, poem, &scan, None);
         if let Some(top) = scan.candidates.first()
             && failed_rule(prosody, poem, &scan, None).is_none()
         {
@@ -385,7 +596,7 @@ fn classical_row(prosody: &Prosody, poem: &PoemLine) -> Result<ClassicalRow, std
         Verdict::Abstained(_) => Outcome::Abstained,
     };
     let mut row = ClassicalRow::new(RowKind::Labelled(label.clone(), outcome));
-    row.banded = banded_poem(poem, &scan, Some((&poem.meter, &label)));
+    row.banded = banded_poem(context, poem, &scan, Some((&poem.meter, &label)));
     match (&row.kind, top) {
         (RowKind::Labelled(_, Outcome::Same), Some(candidate)) => {
             if table_slug(candidate) != poem.meter
@@ -532,12 +743,17 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
         .map(|line| serde_json::from_str(line))
         .collect::<Result<_, _>>()?;
     drop(lines);
+    let own: HashSet<&str> = poems.iter().map(|poem| poem.slug.as_str()).collect();
     let mut learned: Vec<PoemLine> = Vec::new();
     for path in &options.learn {
         for line in io::BufReader::new(fs::File::open(path)?).lines() {
-            learned.push(serde_json::from_str(&line?)?);
+            let poem: PoemLine = serde_json::from_str(&line?)?;
+            if !own.contains(poem.slug.as_str()) {
+                learned.push(poem);
+            }
         }
     }
+    drop(own);
     let workers = std::thread::available_parallelism().map_or(1, NonZero::get);
     let share = poems
         .len()
@@ -550,12 +766,48 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
     for table in in_parallel(&shares, |share| learn(share))? {
         prosody.absorb_words(table?);
     }
+    let meters: Vec<String> = if options.free_verse {
+        prosody.free_verse_slugs()
+    } else if options.nabati || options.muwashshah {
+        Vec::new()
+    } else {
+        prosody.meter_slugs()
+    }
+    .into_iter()
+    .map(str::to_string)
+    .collect();
+    let meter_slugs: Vec<&str> = meters.iter().map(String::as_str).collect();
+    let mut rhythm = RhythmTable::new(&meter_slugs);
+    let mut poets = PoetMeters::new();
+    if !meter_slugs.is_empty() {
+        for table in in_parallel(&shares, |share| learn_rhythm(&prosody, share, &meter_slugs))? {
+            rhythm.absorb(&table);
+        }
+        for poem in &all {
+            if let (Some(poet), Some(family)) =
+                (&poem.poet, known_family(&prosody, &meter_slugs, poem))
+            {
+                let count = poets
+                    .entry(poet.clone())
+                    .or_default()
+                    .entry(family.to_string())
+                    .or_default();
+                *count = count.saturating_add(1);
+            }
+        }
+    }
     drop(shares);
     drop(all);
     drop(learned);
+    let context = Context {
+        prosody: &prosody,
+        rhythm: &rhythm,
+        poets: &poets,
+        vote_takes_detected: !options.free_verse,
+    };
     fs::create_dir_all(&options.out)?;
     if options.free_verse {
-        return free_verse_report(&prosody, &poems, &options.out);
+        return free_verse_report(&context, &poems, &options.out);
     }
     if options.nabati {
         return nabati_report(&prosody, &poems, &options.out);
@@ -578,7 +830,7 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
         ..Review::default()
     };
     let mut bands = Bands::new();
-    let rows = in_parallel(&poems, |poem| classical_row(&prosody, poem))?;
+    let rows = in_parallel(&poems, |poem| classical_row(&context, poem))?;
     for row in rows {
         let row = row?;
         bands.add(&row.banded);
@@ -683,6 +935,7 @@ fn free_verse_label<'a>(prosody: &'a Prosody, label: &'a str) -> Option<&'a str>
 }
 
 enum FreeKind {
+    BeforeFreeVerse,
     ClassicalLines,
     Unlabelled,
     Skipped(String),
@@ -697,44 +950,35 @@ struct FreeRow {
 }
 
 fn banded_free_verse(
+    context: &Context<'_>,
     poem: &PoemLine,
     scan: &FreeVerseScan,
     first: &str,
     label: Option<(&str, &str)>,
 ) -> Option<Banded> {
-    let top = scan.candidates.first()?;
-    let found = band(scan.verdict, top.fitting_line_count, top.scanned_line_count);
     let next = scan.candidates.get(1);
-    let margin = next.map_or_else(
-        || String::from("-"),
-        |other| other.cost.saturating_sub(top.cost).to_string(),
-    );
-    let next_meter = next
-        .map(|other| {
-            format!(
-                "{} {}/{}",
-                other.meter, other.fitting_line_count, other.scanned_line_count
-            )
-        })
-        .unwrap_or_default();
-    let label_columns = label.map_or_else(String::new, |(slug, _)| format!("{slug}\t"));
-    let row = format!(
-        "{}\t{}\t{label_columns}{}\t{}/{}\t{margin}\t{next_meter}\t{:?}\t{first}\n",
-        poem.slug,
-        found.letter(),
-        top.meter,
-        top.fitting_line_count,
-        top.scanned_line_count,
-        scan.verdict,
-    );
-    Some(Banded {
-        band: found,
-        same: label.map(|(_, family)| top.meter == family),
-        row,
-    })
+    let rules = scan.candidates.first().map(|top| Rules {
+        verdict: scan.verdict,
+        meter: top.meter.clone(),
+        shown: top.meter.clone(),
+        next: next.map(|other| other.meter.clone()),
+        next_text: next
+            .map(|other| {
+                format!(
+                    "{} {}/{}",
+                    other.meter, other.fitting_line_count, other.scanned_line_count
+                )
+            })
+            .unwrap_or_default(),
+        fitting: top.fitting_line_count,
+        scanned: top.scanned_line_count,
+        margin: next.map(|other| other.cost.saturating_sub(top.cost)),
+    });
+    banded(context, poem, label, rules.as_ref(), first)
 }
 
-fn free_verse_row(prosody: &Prosody, poem: &PoemLine) -> Result<FreeRow, std::fmt::Error> {
+fn free_verse_row(context: &Context<'_>, poem: &PoemLine) -> Result<FreeRow, std::fmt::Error> {
+    let prosody = context.prosody;
     let lines: Vec<&str> = poem.verses.iter().flatten().map(String::as_str).collect();
     let mut row = FreeRow {
         kind: FreeKind::ClassicalLines,
@@ -743,6 +987,14 @@ fn free_verse_row(prosody: &Prosody, poem: &PoemLine) -> Result<FreeRow, std::fm
         disagreement: String::new(),
     };
     if lines.iter().any(|line| line.contains('*')) {
+        return Ok(row);
+    }
+    if poem
+        .era
+        .as_deref()
+        .is_some_and(|era| !era_has_free_verse(era))
+    {
+        row.kind = FreeKind::BeforeFreeVerse;
         return Ok(row);
     }
     let scan = prosody.scan_free_verse(&lines);
@@ -770,7 +1022,7 @@ fn free_verse_row(prosody: &Prosody, poem: &PoemLine) -> Result<FreeRow, std::fm
     let Some(label) = label else {
         if is_unlabelled {
             row.kind = FreeKind::Unlabelled;
-            row.banded = banded_free_verse(poem, &scan, first, None);
+            row.banded = banded_free_verse(context, poem, &scan, first, None);
             if let Some(candidate) = top.filter(|candidate| {
                 candidate.fitting_line_count.saturating_mul(100)
                     >= candidate
@@ -788,7 +1040,7 @@ fn free_verse_row(prosody: &Prosody, poem: &PoemLine) -> Result<FreeRow, std::fm
         }
         return Ok(row);
     };
-    row.banded = banded_free_verse(poem, &scan, first, Some((&poem.meter, label)));
+    row.banded = banded_free_verse(context, poem, &scan, first, Some((&poem.meter, label)));
     let outcome = match (top, scan.verdict) {
         (Some(candidate), _) if candidate.meter == label => Outcome::Same,
         (Some(candidate), _) => {
@@ -807,22 +1059,24 @@ fn free_verse_row(prosody: &Prosody, poem: &PoemLine) -> Result<FreeRow, std::fm
 }
 
 fn free_verse_report(
-    prosody: &Prosody,
+    context: &Context<'_>,
     poems: &[PoemLine],
     out: &std::path::Path,
 ) -> Result<(), Box<dyn std::error::Error>> {
     let mut per_meter: BTreeMap<String, Tally> = BTreeMap::new();
     let mut skipped: BTreeMap<String, usize> = BTreeMap::new();
     let mut classical_lines: usize = 0;
+    let mut before_free_verse: usize = 0;
     let mut unlabelled: usize = 0;
     let mut disagreements = String::from("slug\tlabel\tdetected\tfit\tcost\tfirst_line\n");
     let mut proposals = String::from("slug\tlabel\tproposed\tfit\tcost\tfirst_line\n");
     let mut proposal_count: usize = 0;
     let mut bands = Bands::new();
-    for row in in_parallel(poems, |poem| free_verse_row(prosody, poem))? {
+    for row in in_parallel(poems, |poem| free_verse_row(context, poem))? {
         let row = row?;
         bands.add(&row.banded);
         match row.kind {
+            FreeKind::BeforeFreeVerse => before_free_verse = before_free_verse.saturating_add(1),
             FreeKind::ClassicalLines => classical_lines = classical_lines.saturating_add(1),
             FreeKind::Unlabelled => {
                 unlabelled = unlabelled.saturating_add(1);
@@ -881,7 +1135,7 @@ fn free_verse_report(
     }
     writeln!(
         summary,
-        "- Skipped, classical verses stored as lines: {classical_lines}\n- Proposals for {unlabelled} poems without a named foot: {proposal_count}"
+        "- Skipped, classical verses stored as lines: {classical_lines}\n- Skipped, poet of an era before free verse (pre-Islamic to Abbasid): {before_free_verse}\n- Proposals for {unlabelled} poems without a named foot: {proposal_count}"
     )?;
     bands.summarize(&mut summary, "lines")?;
     bands.write(out)?;
@@ -967,6 +1221,8 @@ fn nabati_row(prosody: &Prosody, poem: &PoemLine) -> Result<NabatiRow, std::fmt:
         row.banded = Some(Banded {
             band: found,
             same: halves_agree,
+            source: Source::Rules,
+            rule: "rules alone, by fit",
             row: format!(
                 "{}\t{}\t{}\t{fit}\t{}\t{next}\t{}\t{}\t{first}\n",
                 poem.slug,
@@ -1064,8 +1320,9 @@ fn nabati_report(
     )?;
     let mut cumulative: usize = 0;
     for letter in Band::ALL {
-        let empty = BandCount::default();
-        let count = counts.get(&letter).unwrap_or(&empty);
+        let Some(count) = counts.get(&letter) else {
+            continue;
+        };
         cumulative = cumulative.saturating_add(count.unknown);
         let halved = count.same.saturating_add(count.other);
         writeln!(

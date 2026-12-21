@@ -434,6 +434,13 @@ impl Meters {
         &self.free_verse
     }
 
+    pub(crate) fn free_verse_slugs(&self) -> Vec<&str> {
+        self.free_verse
+            .iter()
+            .map(|meter| meter.meter.as_str())
+            .collect()
+    }
+
     pub(crate) fn form(&self, id: usize) -> Option<&Form> {
         self.forms.get(id)
     }
@@ -446,6 +453,13 @@ impl Meters {
             .iter()
             .find(|form| form.meter == slug)
             .map(|form| form.meter.as_str())
+    }
+
+    pub(crate) fn meter_slugs(&self) -> Vec<&str> {
+        let mut slugs: Vec<&str> = self.forms.iter().map(|form| form.meter.as_str()).collect();
+        slugs.sort_unstable();
+        slugs.dedup();
+        slugs
     }
 
     pub(crate) fn produces(&self, slug: &str) -> bool {
