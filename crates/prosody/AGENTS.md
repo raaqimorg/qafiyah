@@ -12,7 +12,7 @@ Finds the meter of Arabic verse. It is a dev tool: it reads poems from the dev d
 - `src/poem.rs` scores every form over all verses of a poem. A meter is detected when at least 75% of the verses fit it and the next meter is far enough behind.
 - `src/free.rs` scans free verse: one pass over the whole poem for each one-foot meter, where a line may end on any foot and a foot may run on into the next line.
 - Nabati (`Prosody::scan_nabati_poem`) reads the text in dialect: a vowelless first letter may be still, a long vowel may shorten at a cost, and a still letter after a long vowel may count as a short syllable. Its meters are the 76 syllable templates of Sowayan's study of nabati prosody (`nabati_templates` in `meters.json`: `+` long, `-` short, `1` either, `(x)` dropped in one hemistich). Each hemistich is scored on its own, so the fit counts are hemistichs.
-- A muwashshah (`Prosody::scan_muwashshah`) is scanned line by line, and each meter is listed with the lines it was detected on. Its label never changes.
+- A muwashshah (`Prosody::scan_muwashshah`) is scanned part by part, and each meter is listed with the parts it was detected on. Its label never changes.
 - `src/bin/prosody-eval.rs` reads poems as JSON Lines and writes a report: the fix list, the needs-review list, and the proposals for unknown meters (classical, the default), or `--free-verse`, `--nabati`, or `--muwashshah`. Run it with `bun run corpus:evaluate-meters --mode <mode>`.
 
 ## Tests

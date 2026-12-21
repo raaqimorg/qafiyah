@@ -35,11 +35,11 @@ pub struct Prosody {
 
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
 pub struct MuwashshahScan {
-    pub lines: Vec<VerseScan>,
+    pub parts: Vec<VerseScan>,
     pub meters: Vec<(String, usize)>,
 }
 
-fn hemistichs<'a>(verses: &[&'a [&'a str]]) -> Vec<&'a [&'a str]> {
+fn single_part_verses<'a>(verses: &[&'a [&'a str]]) -> Vec<&'a [&'a str]> {
     verses.iter().flat_map(|parts| parts.chunks(1)).collect()
 }
 
@@ -80,13 +80,13 @@ impl Prosody {
             &self.nabati,
             &self.irregular,
             &self.words,
-            &hemistichs(verses),
+            &single_part_verses(verses),
             scan::Reading::Dialect,
         )
     }
 
     pub fn scan_muwashshah(&self, verses: &[&[&str]]) -> MuwashshahScan {
-        let lines: Vec<VerseScan> = hemistichs(verses)
+        let parts: Vec<VerseScan> = single_part_verses(verses)
             .into_iter()
             .map(|parts| {
                 self.scan_verse(&VerseText {
@@ -96,9 +96,9 @@ impl Prosody {
             })
             .collect();
         let mut counts: BTreeMap<String, usize> = BTreeMap::new();
-        for line in &lines {
-            if line.verdict == Verdict::Detected
-                && let Some(top) = line.candidates.first()
+        for part in &parts {
+            if part.verdict == Verdict::Detected
+                && let Some(top) = part.candidates.first()
             {
                 let count = counts.entry(top.meter.clone()).or_default();
                 *count = count.saturating_add(1);
@@ -106,7 +106,7 @@ impl Prosody {
         }
         let mut meters: Vec<(String, usize)> = counts.into_iter().collect();
         meters.sort_by(|left, right| right.1.cmp(&left.1).then_with(|| left.0.cmp(&right.0)));
-        MuwashshahScan { lines, meters }
+        MuwashshahScan { parts, meters }
     }
 
     pub fn scan_verse(&self, verse: &VerseText<'_>) -> VerseScan {

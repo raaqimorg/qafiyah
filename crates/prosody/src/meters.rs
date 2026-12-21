@@ -199,7 +199,7 @@ struct NabatiTemplate {
     syllables: String,
 }
 
-const ONE_HEMISTICH_VARIANT_COST: u16 = 1;
+const ONE_PART_VARIANT_COST: u16 = 1;
 
 fn template_patterns(syllables: &str) -> Result<Vec<(String, u16)>, MetersError> {
     let mut patterns = vec![(String::new(), 0_u16)];
@@ -211,11 +211,11 @@ fn template_patterns(syllables: &str) -> Result<Vec<(String, u16)>, MetersError>
                 continue;
             }
             ')' => continue,
-            '+' if optional => &[("10", 0), ("", ONE_HEMISTICH_VARIANT_COST)],
-            '-' if optional => &[("1", 0), ("", ONE_HEMISTICH_VARIANT_COST)],
+            '+' if optional => &[("10", 0), ("", ONE_PART_VARIANT_COST)],
+            '-' if optional => &[("1", 0), ("", ONE_PART_VARIANT_COST)],
             '+' => &[("10", 0)],
             '-' => &[("1", 0)],
-            '1' => &[("10", 0), ("1", ONE_HEMISTICH_VARIANT_COST)],
+            '1' => &[("10", 0), ("1", ONE_PART_VARIANT_COST)],
             _ => return Err(MetersError::BadPattern(syllables.to_string())),
         };
         optional = false;

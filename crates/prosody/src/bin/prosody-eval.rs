@@ -538,7 +538,7 @@ fn free_verse_report(
     Ok(())
 }
 
-fn hemistichs(poem: &PoemLine) -> Vec<&str> {
+fn parts_of(poem: &PoemLine) -> Vec<&str> {
     poem.verses
         .iter()
         .flatten()
@@ -559,7 +559,7 @@ fn nabati_report(
     let mut labelled = String::from("slug\tlabel\tverdict\tdetected\tfit\tfirst_verse\n");
     let mut proposal_count: usize = 0;
     for poem in poems {
-        let parts = hemistichs(poem);
+        let parts = parts_of(poem);
         let verses: Vec<&[&str]> = parts.chunks(1).collect();
         let scan = prosody.scan_nabati_poem(&verses);
         let verdict = match scan.verdict {
@@ -611,7 +611,7 @@ fn nabati_report(
         )?;
     }
     let mut summary = format!(
-        "# Nabati report\n\nEach hemistich is scanned on its own, so fit counts are hemistichs.\n\n- Poems: {}\n- Proposals (detected, at least {MIN_SCANNED_VERSES} hemistichs, at least {PROPOSAL_FIT_PERCENT}% fit): {proposal_count}\n\n| Verdict | Poems |\n| --- | --- |\n",
+        "# Nabati report\n\nEach part is scanned on its own, so fit counts are parts.\n\n- Poems: {}\n- Proposals (detected, at least {MIN_SCANNED_VERSES} parts, at least {PROPOSAL_FIT_PERCENT}% fit): {proposal_count}\n\n| Verdict | Poems |\n| --- | --- |\n",
         poems.len()
     );
     for (verdict, count) in &verdicts {
@@ -635,7 +635,7 @@ fn muwashshah_report(
     poems: &[PoemLine],
     out: &std::path::Path,
 ) -> Result<(), Box<dyn std::error::Error>> {
-    let mut lines = String::from("slug\tlabel\tlines\tdetected_lines\tmeters\tfirst_verse\n");
+    let mut rows = String::from("slug\tlabel\tparts\tdetected_parts\tmeters\tfirst_verse\n");
     let mut one_meter: usize = 0;
     let mut mixed: usize = 0;
     let mut undetected: usize = 0;
@@ -655,7 +655,7 @@ fn muwashshah_report(
             None => undetected = undetected.saturating_add(1),
             Some((meter, count))
                 if count.saturating_mul(100)
-                    >= scan.lines.len().saturating_mul(MAIN_METER_PERCENT) =>
+                    >= scan.parts.len().saturating_mul(MAIN_METER_PERCENT) =>
             {
                 one_meter = one_meter.saturating_add(1);
                 let entry = main_meters.entry(meter.clone()).or_default();
@@ -670,11 +670,11 @@ fn muwashshah_report(
             .collect::<Vec<_>>()
             .join(", ");
         writeln!(
-            lines,
+            rows,
             "{}\t{}\t{}\t{detected}\t{meters}\t{}",
             poem.slug,
             poem.meter,
-            scan.lines.len(),
+            scan.parts.len(),
             poem.verses
                 .first()
                 .map(|verse| verse.join(" * "))
@@ -682,13 +682,13 @@ fn muwashshah_report(
         )?;
     }
     let mut summary = format!(
-        "# Muwashshah report\n\nEach line (part) is scanned on its own. The label stays; this report only lists meters.\n\n- Poems: {scanned}\n- One meter for at least {MAIN_METER_PERCENT}% of lines: {one_meter}\n- Several meters: {mixed}\n- No line detected: {undetected}\n\n| Main meter | Poems |\n| --- | --- |\n"
+        "# Muwashshah report\n\nEach part is scanned on its own. The label stays; this report only lists meters.\n\n- Poems: {scanned}\n- One meter for at least {MAIN_METER_PERCENT}% of parts: {one_meter}\n- Several meters: {mixed}\n- No part detected: {undetected}\n\n| Main meter | Poems |\n| --- | --- |\n"
     );
     for (meter, count) in &main_meters {
         writeln!(summary, "| {meter} | {count} |")?;
     }
     fs::write(out.join("summary.md"), &summary)?;
-    fs::write(out.join("muwashshah.tsv"), lines)?;
+    fs::write(out.join("muwashshah.tsv"), rows)?;
     io::stdout().lock().write_all(summary.as_bytes())?;
     Ok(())
 }
