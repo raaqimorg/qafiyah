@@ -26,6 +26,10 @@ export const strayQueryRedirects: readonly CachedPageProbe[] = [
     note: 'a stray query string on the word endings list never stores its 301 as the bare page',
     url: `${WEB}/words`,
   },
+  {
+    note: 'a stray query string on the homepage is sent to the URL without it',
+    url: `${WEB}/`,
+  },
 ];
 
 export const repeatedSearches: readonly CachedPageProbe[] = [

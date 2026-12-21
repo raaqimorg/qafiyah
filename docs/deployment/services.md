@@ -113,7 +113,7 @@ nginx also does these things:
 - It sets the baseline security headers.
 - It compresses text with gzip.
 - It serves `/_astro/` as immutable.
-- It serves the fixed-name files of `public/` (the favicon, the app icons, and the copies of the brand images) for one day, without `immutable`. So a changed file reaches every browser within a day. The pages link the content-named copies under `/_astro/` instead. The API's `/favicon.ico` uses the same one day.
+- It serves the fixed-name files of `public/` (the favicon, the app icons, and the copies of the brand images) for one day, without `immutable`. So a changed file reaches every browser within a day. The `.json` and `.txt` files (`manifest.json` and `ads.txt`) get five minutes instead. The pages link the content-named copies under `/_astro/` instead. The API's `/favicon.ico` uses the same one day.
 - It answers 404 itself for Astro's built-in endpoints that the site does not use: the image endpoint `/_image` and the server islands under `/_server-islands/`. The image endpoint would otherwise answer under a cache key without its query string.
 - It answers `OPTIONS` with 204 and refuses other methods but `GET` and `HEAD` with 405 on `/poems/random` and its translated twins, as it does on the pages.
 - It keeps the `/_astro/` files of every build from the last 7 days in the `qafiyah-web-assets` volume. When the current build does not have a file, nginx serves it from there. When no build has it, nginx answers a bare 404 itself, so a missing file never costs an Astro render. So a page that a browser kept from before a deploy still loads its scripts (#324). `apps/web/docker-entrypoint.sh` copies each build in when the container starts, and deletes the files that no build has used for 7 days.
@@ -128,9 +128,9 @@ nginx also does these things:
 - `/poets/{slug}` (`cursor`, `meter`, `rhyme`, `theme`)
 - `/words`, which reads none but answers a stray query string with a 301 to the bare page. Under a path-only key, two such requests would store that 301 as the bare page itself, a redirect loop.
 
-The home page (`/` and `/{locale}`) keeps the whole query string in the key, because the server draws the search of a shared search link. nginx reads `$arg_q` without case and without decoding the name, while the page reads `q` exactly, so a key built from single parameters let `/?Q=a&q=b` be stored as the page for `?q=a`. Every other page uses only its path as the key. So a stray query string (`utm_source`, `fbclid`) gets the one cached entry, and never forces a render.
+The home page (`/` and `/{locale}`) keeps the whole query string in the key, because the server draws the search of a shared search link. It answers a parameter that is not a search parameter (`utm_source`, `fbclid`) with a 301 to the URL without it, so a stray query string never adds an entry. nginx reads `$arg_q` without case and without decoding the name, while the page reads `q` exactly, so a key built from single parameters let `/?Q=a&q=b` be stored as the page for `?q=a`. Every other page uses only its path as the key. So a stray query string (`utm_source`, `fbclid`) gets the one cached entry, and never forces a render.
 
-The pages that read a query string accept only one spelling of it. They answer every other spelling with a 301 to their canonical URL, before they call the API. Examples are an unknown parameter (the old `page` among them), a repeated `cursor`, or filters out of order or repeated. A cursor that leads back to the first page also gets a 301, to the bare URL. `poetUrl` writes poet filters sorted and without repeats. So each page has one URL.
+The pages that read a query string accept only one spelling of it. They answer every other spelling with a 301 to their canonical URL, before they call the API. Examples are an unknown parameter (the old `page` among them), a repeated `cursor`, or filters out of order or repeated. A cursor that leads back to the first page also gets a 301, to the bare URL. `poetUrl` writes poet filters sorted and without repeats. So each page has one URL. A later page has two cursors, one from the next link and one from the previous link. Its canonical link and its hreflang links use the API's `cursor`, which is always the next link's cursor.
 
 A poet name search on `/poets?q=` is the one input with an unlimited number of values. So while `q` is present, nginx limits it for each visitor: 60 a minute with a burst of 30, then the 429 page. The stack smoke run checks all three behaviors (`scripts/smoke/probes/page-cache.ts` and the caching suite).
 
@@ -139,7 +139,7 @@ A poet name search on `/poets?q=` is the one input with an unlimited number of v
 The first rule applies to every path on the host `qafiyah.com`:
 
 - It makes responses eligible for cache, and takes the Edge TTL and the Browser TTL from the origin's `Cache-Control`. When there is no `Cache-Control`, it does not cache.
-- So the origin decides. `no-store` and `private` responses are never stored there: `/account`, `/login`, `/auth/`, `/api/me`, the poet page filters, the random poem, 404 pages, and a refused search.
+- So the origin decides. `no-store` and `private` responses are never stored there: `/account`, `/login`, `/auth/`, `/api/me`, a poet page whose filter list failed to load, the random poem, 404 pages, and a refused search.
 - Under `/api/`, only a successful search is `public` (`max-age=300`). So a data center serves a repeated search as fresh for five minutes.
 - The cache key keeps the whole query string. Poem pages read none, so a URL Rewrite Transform Rule, "Drop the query string on poem pages, which read none", removes it on `/poems/*` and `/en/poems/*` before the cache. So `fbclid` and `utm_` links share the one cached page, and the browser keeps its URL for analytics. A stray query string on another page misses Cloudflare once.
 

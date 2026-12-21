@@ -20,6 +20,9 @@ pub struct PageResponse<T> {
     /// The number of this page, from 1. Null when the cursor carries no valid signature of this API.
     #[schema(required = true, example = 2)]
     pub page_number: Option<u32>,
+    /// The cursor of this page, as the `nextCursor` of the page before gave it, or null on the first page. A page that `previousCursor` opened holds the same items under another cursor, so link to this one.
+    #[schema(required = true)]
+    pub cursor: Option<String>,
     /// The cursor of the next page, or null on the last page.
     #[schema(required = true)]
     pub next_cursor: Option<String>,
@@ -42,6 +45,9 @@ impl<T> PageResponse<T> {
             data: page.items.into_iter().map(item).collect(),
             total_count,
             page_number,
+            cursor: page
+                .cursor
+                .map(|cursor| pagination::encode_page_cursor(cursor, page_number, scope)),
             next_cursor: page
                 .next_cursor
                 .map(|cursor| pagination::encode_page_cursor(cursor, next_number, scope)),

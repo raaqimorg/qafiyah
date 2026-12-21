@@ -22,6 +22,7 @@ import { listEras } from '@/lib/server/taxonomies';
 import {
   hasMalformedListParams,
   redirectsToFirstPage,
+  pageCursorOf,
   pageNumberOf,
   readCursor,
 } from '@/lib/lists/pagination';
@@ -55,6 +56,8 @@ if (redirectsToFirstPage(cursor, poetPage)) {
   return Astro.redirect(pathForLocale(locale, poetsUrl({ era: eraSlug, query })), 301);
 }
 Astro.response.headers.set('Cache-Control', CACHE_HTML);
+const pageCursor = pageCursorOf(cursor, poetPage);
+const pageUrl = poetsUrl({ era: eraSlug, query, cursor: pageCursor });
 
 const {
   title,
@@ -69,7 +72,7 @@ const {
   items,
 } = buildPoetsIndexView({
   page: poetPage,
-  cursor,
+  cursor: pageCursor,
   pageNumber: pageNumberOf(poetPage),
   era,
   query,
@@ -94,8 +97,8 @@ const chips = [
 <Layout
   title={title}
   description={description}
-  canonical={pathForLocale(locale, canonical)}
-  alternates={buildAlternates(canonical, locales)}
+  canonical={pathForLocale(locale, pageUrl)}
+  alternates={buildAlternates(pageUrl, locales)}
   robotsIndex={!isFiltered}
   previousUrl={pagination.previousUrl}
   nextUrl={pagination.nextUrl}
