@@ -36,6 +36,7 @@ struct Context<'a> {
     rhythm: &'a RhythmTable,
     poets: &'a PoetMeters,
     vote_takes_detected: bool,
+    dialect: &'a Prosody,
 }
 
 #[derive(Default)]
@@ -531,6 +532,7 @@ enum RowKind {
 struct ClassicalRow {
     kind: RowKind,
     banded: Option<Banded>,
+    nabati: String,
     proposal: String,
     shape: String,
     fix: String,
@@ -545,6 +547,7 @@ impl ClassicalRow {
         Self {
             kind,
             banded: None,
+            nabati: String::new(),
             proposal: String::new(),
             shape: String::new(),
             fix: String::new(),
@@ -554,6 +557,34 @@ impl ClassicalRow {
             deviating: String::new(),
         }
     }
+}
+
+fn nabati_candidate(context: &Context<'_>, poem: &PoemLine, banded: Option<&Banded>) -> String {
+    let Some(banded) = banded.filter(|banded| matches!(banded.band, Band::D | Band::E)) else {
+        return String::new();
+    };
+    let parts = parts_of(poem);
+    let verses: Vec<&[&str]> = parts.chunks(1).collect();
+    let scan = context.dialect.scan_nabati_poem(&verses);
+    scan.candidates
+        .first()
+        .filter(|top| {
+            band(
+                scan.verdict,
+                top.fitting_verse_count,
+                top.scanned_verse_count,
+            ) == Band::A
+        })
+        .map_or_else(String::new, |top| {
+            format!(
+                "{}\t{}\t{}\t{}\t{}\n",
+                poem.slug,
+                banded.band.letter(),
+                top.meter,
+                fit_text(top),
+                first_verse(poem)
+            )
+        })
 }
 
 fn classical_row(context: &Context<'_>, poem: &PoemLine) -> Result<ClassicalRow, std::fmt::Error> {
@@ -568,6 +599,7 @@ fn classical_row(context: &Context<'_>, poem: &PoemLine) -> Result<ClassicalRow,
         let scan = prosody.scan_poem(&verse_slices);
         let mut row = ClassicalRow::new(RowKind::Unknown);
         row.banded = banded_poem(context, poem, &scan, None);
+        row.nabati = nabati_candidate(context, poem, row.banded.as_ref());
         if let Some(top) = scan.candidates.first()
             && failed_rule(prosody, poem, &scan, None).is_none()
         {
@@ -799,11 +831,13 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
     drop(shares);
     drop(all);
     drop(learned);
+    let dialect = Prosody::new()?;
     let context = Context {
         prosody: &prosody,
         rhythm: &rhythm,
         poets: &poets,
         vote_takes_detected: !options.free_verse,
+        dialect: &dialect,
     };
     fs::create_dir_all(&options.out)?;
     if options.free_verse {
@@ -830,10 +864,16 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
         ..Review::default()
     };
     let mut bands = Bands::new();
+    let mut nabati_candidates = String::from("slug\tband\tnabati_meter\tnabati_fit\tfirst_verse\n");
+    let mut nabati_count: usize = 0;
     let rows = in_parallel(&poems, |poem| classical_row(&context, poem))?;
     for row in rows {
         let row = row?;
         bands.add(&row.banded);
+        if !row.nabati.is_empty() {
+            nabati_count = nabati_count.saturating_add(1);
+            nabati_candidates.push_str(&row.nabati);
+        }
         match row.kind {
             RowKind::Unknown => {
                 review.unknown_count = review.unknown_count.saturating_add(1);
@@ -911,7 +951,12 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
         review.proposal_count
     )?;
     bands.summarize(&mut summary, "verses")?;
+    writeln!(
+        summary,
+        "\nNabati candidates: {nabati_count} unknown poems of band D or E fit a nabati template when read as dialect (detected, at least 3 parts, at least 90% of the parts). Such a poem may be nabati verse stored as classical verse. The list is nabati-candidates.tsv. The template never changes the meter or the band."
+    )?;
     bands.write(&options.out)?;
+    fs::write(options.out.join("nabati-candidates.tsv"), nabati_candidates)?;
     fs::write(options.out.join("summary.md"), &summary)?;
     fs::write(options.out.join("disagreements.tsv"), disagreements)?;
     fs::write(options.out.join("abstentions.tsv"), abstentions)?;

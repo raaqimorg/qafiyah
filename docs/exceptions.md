@@ -818,11 +818,19 @@ Paths are relative to `apps/web/src/` unless they start at the repo root.
 
 ### A tool binary inside a library crate, and a report run longer than 5 minutes
 
-- **What:** `prosody-eval` lives in `crates/prosody/src/bin`, and `bun run corpus:evaluate-meters` runs it over the dev database. The classical run takes about 9 minutes, so it stays a standalone script, outside CI.
+- **What:** `prosody-eval` lives in `crates/prosody/src/bin`, and `bun run corpus:evaluate-meters` runs it over the dev database. The classical run takes about 7 minutes on all cores, so it stays a standalone script, outside CI.
 - **Where:** `crates/prosody/src/bin/prosody-eval.rs`, `scripts/corpus/evaluate-meters.ts`
 - **Why:** the tool only exists to measure the crate on the corpus, and it needs the crate's internals through its public API. A separate crate would add a member for one file.
 - **Normal approach:** a library crate has no binary, and every check runs in CI.
 - **Date:** 2026-12-20
+
+### A handwritten rhythm vote learned from the labelled poems
+
+- **What:** `prosody-eval` gives every poem a second opinion on its meter: a naive Bayes vote over windows of 8 letter sounds, learned in memory from the labelled poems of the same run. A labelled poem's own windows are taken out before it votes. `decide` joins the vote with the rules into a band from A to E, and the report measures each band on the labelled poems.
+- **Where:** `crates/prosody/src/rhythm.rs`, `crates/prosody/src/band.rs`, `crates/prosody/src/bin/prosody-eval.rs`
+- **Why:** the rules abstain on a sixth of the labelled poems, and the goal is a meter with a measured confidence for every poem. The vote needs no marks and no feet, so its errors differ from the rules' errors. It is under 200 lines of counting. A machine learning library would add a model file and a training step for the same counts.
+- **Normal approach:** rules only, or a trained model from a library.
+- **Date:** 2026-12-22
 
 ### Committed gold verses and a snapshot of the sample poems
 
