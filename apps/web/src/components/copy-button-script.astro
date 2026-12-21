@@ -4,6 +4,7 @@
   const COPIED_MILLISECONDS = 2000;
   const FAILED_MILLISECONDS = 5000;
   const timers = new Map<HTMLButtonElement, number>();
+  const idleLabels = new WeakMap<HTMLButtonElement, string>();
 
   const status = document.createElement('div');
   status.setAttribute('role', 'status');
@@ -16,6 +17,14 @@
     window.setTimeout(() => {
       status.textContent = message;
     }, 50);
+  }
+
+  function idleLabelOf(button: HTMLButtonElement): string {
+    const known = idleLabels.get(button);
+    if (known !== undefined) return known;
+    const label = button.getAttribute('aria-label') ?? button.textContent?.trim() ?? '';
+    idleLabels.set(button, label);
+    return label;
   }
 
   function setLabel(button: HTMLButtonElement, label: string): void {
@@ -49,7 +58,7 @@
     if (!(event.target instanceof Element)) return;
     const button = event.target.closest<HTMLButtonElement>('[data-copy]');
     if (button === null) return;
-    const idleLabel = button.getAttribute('aria-label') ?? button.textContent?.trim() ?? '';
+    const idleLabel = idleLabelOf(button);
     navigator.clipboard.writeText(button.dataset['copy'] ?? '').then(
       () => {
         show(button, idleLabel, true);

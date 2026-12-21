@@ -120,6 +120,8 @@ async function fetchCurrentUser(): Promise<CurrentUserLoad> {
     writeCachedUser(user);
     return { kind: 'signed-in', user };
   } catch {
+    const root = document.documentElement;
+    if (root.dataset['user'] === 'loading') delete root.dataset['user'];
     return { kind: 'failed' };
   }
 }
