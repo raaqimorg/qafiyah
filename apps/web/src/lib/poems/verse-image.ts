@@ -1,6 +1,6 @@
 import { err, errAsync, ok, okAsync, type Result, ResultAsync } from 'neverthrow';
 
-import { SITE_WORDMARK_PATH } from '@/lib/seo/site';
+import wordmarkDataUrl from '@/assets/images/logo.svg?inline';
 import { PRODUCTION_DOMAIN } from '@qafiyah/config';
 
 export type VerseImageText = {
@@ -101,7 +101,7 @@ function canvasBlob(canvas: HTMLCanvasElement): ResultAsync<Blob, Error> {
 
 function loadLogo(): ResultAsync<HTMLImageElement, Error> {
   const logo = new Image();
-  logo.src = SITE_WORDMARK_PATH;
+  logo.src = wordmarkDataUrl;
   return ResultAsync.fromPromise(logo.decode(), toError).map(() => logo);
 }
 

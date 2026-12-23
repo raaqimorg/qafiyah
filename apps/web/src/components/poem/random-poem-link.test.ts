@@ -59,6 +59,10 @@ describe('RandomPoemLink', () => {
     expect(html).toContain('sm:px-3');
   });
 
+  it('does not report a failed connection, which the reader already sees', () => {
+    expect(source).toMatch(/if \(result\.error\.kind !== 'network'\) \{\s*reportError\(/);
+  });
+
   it('uses the shared isPlainClick helper', () => {
     expect(source).toContain('isPlainClick(event)');
     expect(source).not.toContain('event.metaKey');

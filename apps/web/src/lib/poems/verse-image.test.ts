@@ -1,6 +1,6 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { layoutVerseImage } from './verse-image';
+import { drawVerseImage, layoutVerseImage } from './verse-image';
 
 const measure = (line: string, fontSize: number) => line.length * fontSize * 0.5;
 
@@ -60,5 +60,31 @@ describe('layoutVerseImage', () => {
   it('gives no card when the text is too tall even at the smallest font', () => {
     const text = Array.from({ length: 60 }, () => 'أ').join('\n');
     expect(layoutVerseImage(text, measure, 1)).toBeNull();
+  });
+});
+
+describe('drawVerseImage', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it('reads the logo from the bundle, so a dropped connection cannot fail the image', async () => {
+    const logos: { src: string }[] = [];
+    vi.stubGlobal('document', { fonts: { ready: Promise.resolve() } });
+    vi.stubGlobal(
+      'Image',
+      class {
+        src = '';
+        constructor() {
+          logos.push(this);
+        }
+        decode() {
+          return Promise.reject(new Error('stop after the logo'));
+        }
+      }
+    );
+    await drawVerseImage({ text: 'أ', poet: 'شاعر', font: 'serif' }, 'verse', 'rtl');
+    expect(logos).toHaveLength(1);
+    expect(logos[0]?.src).toMatch(/^data:image\/svg\+xml/);
   });
 });

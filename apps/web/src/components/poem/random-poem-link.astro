@@ -71,10 +71,12 @@ const layout = messagesFor(locale).layout;
       void fetchRandomPoemSlug(WEB_API_PROXY_PREFIX).then((result) => {
         if (result.isErr()) {
           console.error('fetchRandomPoemSlug failed', result.error);
-          reportError('fetchRandomPoemSlug failed', result.error, {
-            feature: 'random-poem',
-            tags: { surface: 'client', error_kind: result.error.kind },
-          });
+          if (result.error.kind !== 'network') {
+            reportError('fetchRandomPoemSlug failed', result.error, {
+              feature: 'random-poem',
+              tags: { surface: 'client', error_kind: result.error.kind },
+            });
+          }
           show('error');
           return;
         }

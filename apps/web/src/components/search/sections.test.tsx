@@ -41,7 +41,12 @@ describe('SearchSection', () => {
     expect(button?.[1]).toContain('border-border');
     expect(button?.[1]).toContain('h-control-md');
     expect(button?.[1]).not.toContain('h-auto');
-    expect(button?.[2]).not.toContain('<span');
+    expect(button?.[2]).not.toContain('<span class');
+  });
+
+  it('keeps the load more label in its own element, so a translated page can still add the spinner', () => {
+    const button = /<button [^>]*>([\s\S]*?)<\/button>/.exec(render());
+    expect(button?.[1]).toMatch(/^<span>[^<]+<\/span>$/);
   });
 
   it('sets the heading and the count in type tokens', () => {

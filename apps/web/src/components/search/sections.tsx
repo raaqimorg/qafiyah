@@ -121,7 +121,7 @@ export function SearchSection(props: SectionProps) {
                 }
               >
                 {isFetchingNextPage && <Icon icon={Loader2} className="motion-safe:animate-spin" />}
-                {messages.search.loadMorePoems}
+                <span>{messages.search.loadMorePoems}</span>
               </Button>
             </div>
           )}

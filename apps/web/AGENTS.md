@@ -64,7 +64,7 @@ This is the frontend for the qafiyah.com Arabic poetry catalog: Astro with serve
 - `lib/analytics/track-event.ts` sends a Google Analytics event through `gtag`, which `components/layout/google-analytics.astro` loads. `docs/analytics.md` lists every event and the consent rules.
 - `lib/arabic.ts` holds text helpers for Arabic: digit conversion, the agreement of singular, dual, and plural nouns, and input sanitization.
 - `lib/seo/` holds the metadata and JSON-LD builders for each route type.
-- `assets/images/` holds the images that pages show or link, imported so that the build gives each one a content-named URL under `/_astro/`. `public/` keeps a copy of `logo.svg`, `open-graph.png`, `organization-logo.png`, and `apple-touch-icon.png` at its fixed name, for links from outside the site. Change both copies together.
+- `assets/images/` holds the images that pages show or link, imported so that the build gives each one a content-named URL under `/_astro/`. `public/` keeps a copy of `logo.svg`, `open-graph.png`, `organization-logo.png`, and `apple-touch-icon.png` at its fixed name, for links from outside the site. Change both copies together. The share image reads the same `logo.svg` with `?inline`, from inside the bundle, so it needs no request.
 - Every language uses the same pages: the middleware in `lib/server/route-locale.ts` serves `/en/x` with the page file of `/x`. `lib/i18n/` holds the locale helpers, the hreflang builder, and the message catalogs. The fetchers in `lib/server/` take a `locale`, and `lib/server/published-locales.ts` reads `GET /v1/locales`. The rules are in `docs/i18n.md`.
 
 ## Deliberate, non-obvious behavior
