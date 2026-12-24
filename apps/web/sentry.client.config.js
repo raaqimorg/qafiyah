@@ -1,21 +1,11 @@
 import * as Sentry from '@sentry/astro';
 
-const LOW_SIGNAL_REJECTION_MAX_LENGTH = 3;
-
 const MEETS_BUILD_TARGET =
   typeof Object.hasOwn === 'function' && typeof Array.prototype.at === 'function';
 
-function isLowSignalRejection(event) {
-  const values = event.exception?.values;
-  if (!values || values.length === 0) {
-    return false;
-  }
-  return values.every((value) => {
-    const isUnhandledRejection = value.mechanism?.type === 'onunhandledrejection';
-    const hasNoStack = (value.stacktrace?.frames?.length ?? 0) === 0;
-    const message = value.value?.trim() ?? '';
-    return isUnhandledRejection && hasNoStack && message.length <= LOW_SIGNAL_REJECTION_MAX_LENGTH;
-  });
+function isBrowserAutomation(event) {
+  const frames = event.exception?.values?.flatMap((value) => value.stacktrace?.frames ?? []) ?? [];
+  return frames.some((frame) => frame.function?.startsWith('UtilityScript.'));
 }
 
 Sentry.init({
@@ -29,6 +19,7 @@ Sentry.init({
   },
   allowUrls: [/\/_astro\//],
   ignoreErrors: [
+    /^Non-Error promise rejection captured with value: .{0,3}$/,
     /Object Not Found Matching Id/,
     /View transition was skipped because document visibility state is hidden/,
     /Transition was aborted because of invalid state/,
@@ -52,6 +43,6 @@ Sentry.init({
     if (event.request?.url) {
       event.request.url = event.request.url.split('?')[0];
     }
-    return isLowSignalRejection(event) ? null : event;
+    return isBrowserAutomation(event) ? null : event;
   },
 });
