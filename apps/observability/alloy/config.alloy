@@ -27,7 +27,38 @@ discovery.relabel "containers" {
 loki.source.docker "containers" {
 	host       = "unix:///var/run/docker.sock"
 	targets    = discovery.relabel.containers.output
+	forward_to = [loki.process.requests.receiver]
+}
+
+loki.process "requests" {
 	forward_to = [loki.process.limit.receiver]
+
+	stage.match {
+		selector = "{service=\"web\"} |= \"\\\"source\\\":\\\"nginx\\\"\""
+
+		stage.json {
+			expressions = {status = "status"}
+		}
+
+		stage.labels {
+			values = {status = ""}
+		}
+
+		stage.metrics {
+			metric.counter {
+				name              = "requests_total"
+				description       = "Requests that the website's nginx logged, by status"
+				prefix            = "nginx_"
+				match_all         = true
+				action            = "inc"
+				max_idle_duration = "24h"
+			}
+		}
+
+		stage.label_drop {
+			values = ["status"]
+		}
+	}
 }
 
 loki.process "limit" {

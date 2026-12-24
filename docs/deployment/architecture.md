@@ -109,9 +109,11 @@ After that, the script removes the app images that no container uses and that ar
 
 **Zero downtime.** The `rollout()` helper in `scripts/lib/rollout.sh` needs no plugin. `bun run deploy` rolls `api`, `mcp`, and `web` with it, and `bun run db:reseed` rolls `api` and `web` after its database swap. It works like this:
 
-1. It doubles the `web` or `api` replicas on the new image.
+1. It adds new replicas on the new image, as many as `scale` in `docker-compose.yml` says (2 for `web`, 1 for `api` and `mcp`).
 2. It waits until the new replicas pass their healthcheck.
-3. It removes the old replicas by id.
+3. It removes the old replicas by id, one every 7 seconds. The gateway tries a failed request again only once, and it can keep the address of a removed replica for 5 seconds. So two replicas must not stop together. Replicas that a failed rollout left behind go away at the next deploy.
+
+**The website always runs two replicas.** Bun renders pages on one CPU core, and the server has four. On 2026-12-22, a burst of about 70 requests a second filled the core of a single new replica during a deploy, and visitors got errors. Two replicas served the same burst at about 70% of a core each. The website's nginx counts its rate limits (`limit_req`) in each replica, so a visitor's real limit is up to twice the configured value. The Cloudflare rate limit in front of it does not change.
 
 For the overlap to serve traffic, both nginx hops look up their upstream for each request, instead of keeping the IP from startup. The gateway proxies `web-gateway:8080` through an nginx variable (`apps/gateway/default.conf.template`). The website's nginx proxies `api-backend:8787` the same way (`apps/web/nginx.conf`). Both use `resolver 127.0.0.11 valid=5s`. For up to 5 seconds after a rollout removes a replica, they can still pick its IP. So both use a connect timeout of 2 seconds, and try the request once more on the live replica (#323).
 

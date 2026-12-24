@@ -185,6 +185,11 @@ groups:
                 / histogram_count(sum by (job) (rate(http_server_request_duration_seconds{http_route!="/healthz"}[5m]))))
                 and on (job) (histogram_count(sum by (job) (increase(http_server_request_duration_seconds{http_route!="/healthz"}[5m]))) >= 20),
                 "service", "$1", "job", "(.*)")
+                or label_replace(
+                (sum(rate(nginx_requests_total{status=~"499|5.."}[5m]))
+                / sum(rate(nginx_requests_total[5m])))
+                and (sum(increase(nginx_requests_total[5m])) >= 20),
+                "service", "nginx", "", "")
           - refId: C
             datasourceUid: __expr__
             model:
@@ -198,7 +203,7 @@ groups:
         execErrState: Error
         labels: { severity: critical }
         annotations:
-          summary: More than 5% of requests answered 5xx over the last 5 minutes.
+          summary: More than 5% of requests failed over the last 5 minutes. For nginx, a request that the visitor gave up on (499) counts too.
 
   - orgId: 1
     name: mcp

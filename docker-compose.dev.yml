@@ -30,6 +30,7 @@ services:
       TRUSTED_PROXIES: 172.26.0.0/24
   web:
     container_name: qafiyah-dev-web
+    scale: 1
     build:
       context: .
       dockerfile: apps/web/Dockerfile

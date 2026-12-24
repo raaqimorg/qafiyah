@@ -9,8 +9,11 @@ rollout() {
     docker compose up -d --no-deps --wait "$svc"
     return
   fi
-  target=$((2 * n_old))
-  echo "→ rolling $svc ($n_old -> $target -> $n_old)"
+  config=$(docker compose config "$svc")
+  n_new=$(sed -n "/^  $svc:/,/^  [^ ]/s/^    scale: //p" <<<"$config")
+  n_new="${n_new:-1}"
+  target=$((n_old + n_new))
+  echo "→ rolling $svc ($n_old -> $target -> $n_new)"
   docker compose up -d --no-deps --no-recreate --scale "$svc=$target" "$svc"
   deadline=$((SECONDS + 150))
   while :; do
@@ -24,9 +27,10 @@ rollout() {
     ((SECONDS >= deadline)) && { echo "✗ rollout $svc timeout ($h/$n healthy)"; docker compose logs --tail=40 "$svc"; exit 1; }
     sleep 2
   done
-  echo "  $svc: new replica(s) healthy → settling, then draining old"
-  sleep 7
-  local -a old_ids
-  mapfile -t old_ids < <(printf '%s' "$old")
-  docker stop "${old_ids[@]}" >/dev/null && docker rm "${old_ids[@]}" >/dev/null
+  echo "  $svc: new replica(s) healthy → draining the old one by one"
+  for id in $old; do
+    sleep 7
+    docker stop "$id" >/dev/null
+    docker rm "$id" >/dev/null
+  done
 }

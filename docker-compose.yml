@@ -151,6 +151,7 @@ services:
 
   web:
     image: ghcr.io/raaqimorg/qafiyah-web:${IMAGE_TAG:?IMAGE_TAG is required (bun run deploy sets it in .env)}
+    scale: 2
     restart: unless-stopped
     stop_grace_period: 30s
     <<: *default-logging
@@ -415,7 +416,7 @@ services:
     restart: unless-stopped
     stop_grace_period: 30s
     <<: *default-logging
-    mem_limit: 384m
+    mem_limit: 512m
     cpus: 0.5
     pids_limit: 128
     security_opt:
